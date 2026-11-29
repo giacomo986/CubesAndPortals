@@ -508,9 +508,18 @@ public:
     // chest's model can swing its lid the way a chest's boxes do; the second
     // is how bright the cell is, 0.15..1, by the rule a box is lit by. The
     // three ints are the cell, for whatever a client dresses there
-    // (core.cell_look).
-    using ModelDraw =
-        std::function<void(ModelId, const Mat4 &, float, float, const Mat4 &, const Mat4 &, int, int, int)>;
+    // (core.cell_look). All the cells of a frame at once, so the client can
+    // draw the many that wear the same still model in one call (a forest's
+    // grass is thousands of them).
+    struct ModelCell {
+        ModelId model;
+        Mat4    place;
+        float   open;
+        float   light;
+        int     x, y, z;
+        bool    casts;   // solid: a plant does not shade the sun's map
+    };
+    using ModelDraw = std::function<void(const std::vector<ModelCell> &, const Mat4 &, const Mat4 &)>;
     void set_model_draw(ModelDraw d)
     {
         m_draw_model = std::move(d);
@@ -540,13 +549,6 @@ private:
 
     // The cells that wear a model, found while walking the boxes and drawn
     // after them: a model binds its own shader and the boxes are one call.
-    struct ModelCell {
-        ModelId model;
-        Mat4    place;
-        float   open;
-        float   light;
-        int     x, y, z;
-    };
     std::vector<ModelCell> m_model_cells;
     int                     m_parts_drawn = 0;      // cells, not vertices
 

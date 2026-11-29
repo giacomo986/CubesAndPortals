@@ -1265,6 +1265,12 @@ niente: mai un cubo, perché un cubo è l'unica cosa che quel blocco non è.
 Limiti dichiarati: un blocco-modello prende la luce direzionale dei corpi e non
 quella della sua cella, non si anima e non viene tagliato da un portale.
 
+**Tanti costano poco se il modello è fermo.** Un modello senza scheletro e senza
+clip `open` o `loop` si disegna 60 celle a chiamata, così una foresta d'erba e
+fiori è qualche decina di chiamate; uno con una clip, o vestito da
+`core.cell_look`, è una chiamata per cella. Un blocco non solido (una pianta) non
+fa ombra.
+
 Quello che una forma **non** cambia: un oggetto caduto si posa sulla cella e non
 sulla scatola. E quello che **non** viaggia con lei: se il blocco è solido, la
 sua durezza, il suo livello e il suo materiale restano del server -- chi non ha

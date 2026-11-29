@@ -1167,6 +1167,11 @@ nada: nunca um cubo, porque um cubo é a única coisa que esse bloco não é.
 Limites declarados: um bloco-modelo recebe a luz direcional dos corpos e não a da sua célula, não é
 animado e não é cortado por um portal.
 
+**Muitos custam pouco se o modelo é parado.** Um modelo sem esqueleto e sem clip `open` ou `loop`
+é desenhado 60 células por chamada, então uma floresta de grama e flores são algumas dezenas de
+chamadas; um com clip, ou vestido por `core.cell_look`, é uma chamada por célula. Um bloco que não
+é sólido (uma planta) não faz sombra.
+
 O que uma forma **não** muda: um item largado pousa na célula e não na caixa. E o que **não** viaja
 com ela: se o bloco é sólido, a sua dureza, o seu nível e o seu material continuam sendo do servidor
 -- quem não tem o mod os descobre quando o servidor recusa. TODO.md OPEN-43.

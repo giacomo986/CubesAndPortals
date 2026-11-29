@@ -92,6 +92,18 @@ public:
     // same place and bones, `px` pixels wide on the screen (core.outline: the
     // creature under the pointer, the one being fought). Called BEFORE draw,
     // which covers its inside.
+    // Many cells wearing this model, still: one call per kModelInstances of
+    // them instead of one each (kModelInstVS). Only for a model with no skin.
+    // A cell that `casts` goes to the sun's shadow map like any model; one that
+    // does not -- a plant, nothing solid -- leaves the casters' places to
+    // bodies, which grass within reach used to fill.
+    struct Cell {
+        Mat4  place;
+        float light;   // as draw()'s
+        bool  casts;
+    };
+    void draw_cells(const Mat4 &projection, const Mat4 &view, const Cell *cells, size_t count);
+
     void draw_outline(const Mat4 &projection, const Mat4 &view, const Mat4 &model,
                       const std::vector<float> &bones, const float rgba[4], float px) const;
 

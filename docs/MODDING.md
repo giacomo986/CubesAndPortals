@@ -1158,6 +1158,11 @@ cube is the one thing that block is not.
 Declared limits: a model block takes the bodies' directional light and not its cell's, it is not
 animated and it is not cut by a portal.
 
+**Many of them cost little if the model is still.** A model with no skin and no `open` or `loop`
+clip is drawn 60 cells to a call, so a forest of grass and flowers is a few dozen calls; one with a
+clip, or dressed by `core.cell_look`, is one call per cell. A block that is not solid (a plant)
+casts no shadow.
+
 What a shape does **not** change: a dropped item rests on the cell and not on the box. And what does
 **not** travel with it: if the block is solid, its hardness, level and material stay the server's --
 whoever lacks the mod finds them out when the server refuses. TODO.md OPEN-43.

@@ -729,6 +729,11 @@ Mods:
 - OPEN-54: meshing twice as slow with the new light; one shadow map, no
   cascades; box bodies cast none; 256 casters at most.
 - OPEN-55: 16 dyes, not free colours.
+- Still block models (no skin, no clip) are drawn 60 to a call (2026-11-29: a
+  forest by the plaza had 9166 in sight, one call each, 18.6 ms a frame on the
+  CPU: 50 fps, now about 600 on the RX 5700). Plants (not solid) cast no shadow
+  any more. Each open portal in sight still costs about 1.1 ms (`snapshot`):
+  four of them, about 160 fps.
 - A window once open streams until closed after 30 s unwanted; 70 MB of VRAM a
   window. Gates are 1 x 2: a kart does not fit.
 - A far portal between servers is a mouth: 24 a room, not virtual.

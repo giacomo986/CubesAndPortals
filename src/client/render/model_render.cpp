@@ -362,4 +362,86 @@ void ModelRenderer::draw(const Mat4 &projection, const Mat4 &view, const Mat4 &m
     gfx_state_set(&state);
 }
 
+void ModelRenderer::draw_cells(const Mat4 &projection, const Mat4 &view, const Cell *cells, size_t count)
+{
+    if (m_index_count == 0 || count == 0) return;
+
+    // One shader for every model, as the outline's: its uniforms are the same
+    // for all of them.
+    constexpr int kModelInstances = 60;   // kModelInstVS's uInst / 4
+    static gfx_shader shader = gfx_shader_create(shaders::kModelInstVS, shaders::kModelInstFS);
+    if (shader.id == 0) return;
+    static const int loc_vp = gfx_uniform_location(shader, "uViewProj"), loc_inst = gfx_uniform_location(shader, "uInst"),
+                     loc_tex = gfx_uniform_location(shader, "uTexture"), loc_colour = gfx_uniform_location(shader, "uColour"),
+                     loc_glow = gfx_uniform_location(shader, "uGlow"), loc_lamp = gfx_uniform_location(shader, "uLampTint"),
+                     loc_sun_on = gfx_uniform_location(shader, "uSunOn"), loc_sun_dir = gfx_uniform_location(shader, "uSunDir"),
+                     loc_inv_vp = gfx_uniform_location(shader, "uInvViewProj"),
+                     loc_shadow_vp = gfx_uniform_location(shader, "uShadowVP"), loc_shadow = gfx_uniform_location(shader, "uShadow"),
+                     loc_shadow_on = gfx_uniform_location(shader, "uShadowOn"),
+                     loc_shadow_texel = gfx_uniform_location(shader, "uShadowTexel");
+    static WaterUniforms water = [] { WaterUniforms w; w.locate(shader); return w; }();
+
+    gfx_shader_bind(shader);
+    const Mat4 vp = mat4_multiply(projection, view);
+    gfx_uniform_set_mat4(loc_vp, vp.m);
+    gfx_uniform_set_f(loc_sun_on, sun.on ? 1.0f : 0.0f);
+    if (sun.on) {
+        gfx_uniform_set_v3(loc_sun_dir, sun.dir);
+        gfx_uniform_set_mat4(loc_inv_vp, mat4_invert(vp).m);
+        gfx_uniform_set_mat4(loc_shadow_vp, sun.shadow_vp.m);
+        gfx_uniform_set_f(loc_shadow_on, sun.shadows ? 1.0f : 0.0f);
+        gfx_uniform_set_f(loc_shadow_texel, sun.texel);
+        gfx_texture_bind(sun.map, 3);
+        gfx_uniform_set_int(loc_shadow, 3);
+    }
+    gfx_uniform_set_int(loc_tex, 0);
+    gfx_uniform_set_v3(loc_lamp, lamp_tint);
+    water.set(projection, view);
+
+    static std::vector<float> inst;
+    for (size_t first = 0; first < count; first += kModelInstances) {
+        const size_t n = std::min(count - first, (size_t)kModelInstances);
+        inst.assign(n * 16, 0.0f);
+        for (size_t i = 0; i < n; ++i) {
+            const Cell &c = cells[first + i];
+            float      *o = &inst[i * 16];
+            for (int r = 0; r < 3; ++r)
+                for (int k = 0; k < 4; ++k) o[r * 4 + k] = c.place.at(r, k);
+            o[12] = std::max(c.light, night_sight * 0.55f);
+
+            if (c.casts && recording && sun.on && caster_count < kMaxCasters &&
+                length_sq(Vec3{c.place.m[12], c.place.m[13], c.place.m[14]} - caster_eye) <
+                    kCasterReach * kCasterReach) {
+                if (casters.size() <= caster_count) casters.emplace_back();
+                Caster &k = casters[caster_count++];
+                k.who     = this;
+                k.place   = c.place;
+                k.bones.clear();
+                k.texture = gfx_texture{0};
+            }
+        }
+        gfx_uniform_set_v4(loc_inst, inst.data(), (int)n * 4);
+
+        // draw()'s order: the solid parts, then the see-through ones over them.
+        gfx_state state = gfx_state_default();
+        for (int see = 0; see < 2; ++see)
+            for (const Part &p : m_parts) {
+                if ((p.colour[3] < 1.0f) != (see == 1)) continue;
+                if (see == 1) {
+                    state.blend       = GFX_BLEND_ALPHA;
+                    state.depth_write = false;
+                }
+                state.cull = p.double_sided ? GFX_CULL_NONE : mirrored ? GFX_CULL_FRONT : GFX_CULL_BACK;
+                gfx_state_set(&state);
+                gfx_texture_bind(p.texture, 0);
+                gfx_uniform_set_v4(loc_colour, p.colour, 1);
+                gfx_uniform_set_f(loc_glow, p.glow ? 1.0f : 0.0f);
+                gfx_draw_instanced(m_mesh, (int)p.index_count, (int)p.first_index, (int)n);
+            }
+    }
+
+    gfx_state state = gfx_state_default();
+    gfx_state_set(&state);
+}
+
 } // namespace cnp

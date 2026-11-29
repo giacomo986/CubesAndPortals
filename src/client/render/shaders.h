@@ -1243,6 +1243,81 @@ void main()
 }
 )";
 
+// Many cells wearing the same still model (ModelRenderer::draw_cells): one call
+// for up to kModelInstances of them, each cell's place and light read by
+// gl_InstanceID from uInst. No bones -- only a model with no skin comes here --
+// so the uniforms the bones took hold the cells instead: 4 x 60 vec4 and the
+// view-projection, under GL 3.3's floor of 1024 components. Drawn one per cell,
+// the tall grass of a forest cost 18 ms a frame on the CPU (9000 calls).
+inline constexpr const char *kModelInstVS = R"(#version 330 core
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aNormal;
+layout(location = 2) in vec2 aUV;
+
+uniform mat4 uViewProj;
+uniform vec4 uInst[240];   // per cell: three rows of its place, then (light, 0, 0, 0)
+
+out vec2 vUV;
+out vec3 vNormal;   // already in the world: the place is turned in here
+out vec4 vClip;
+flat out float vLight;
+
+void main()
+{
+    int  b = gl_InstanceID * 4;
+    vec4 p = vec4(aPos, 1.0);
+    vec3 w = vec3(dot(uInst[b], p), dot(uInst[b + 1], p), dot(uInst[b + 2], p));
+    vNormal = vec3(dot(uInst[b].xyz, aNormal), dot(uInst[b + 1].xyz, aNormal), dot(uInst[b + 2].xyz, aNormal));
+    vUV     = aUV;
+    vLight  = uInst[b + 3].x;
+    gl_Position = uViewProj * vec4(w, 1.0);
+    vClip       = gl_Position;
+}
+)";
+
+// kModelFS's light without what a still block never does: fade, dissolve.
+inline constexpr const char *kModelInstFS = R"(#version 330 core
+in vec2 vUV;
+in vec3 vNormal;
+in vec4 vClip;
+flat in float vLight;
+
+uniform sampler2D uTexture;
+uniform vec4 uColour;
+uniform float uGlow;
+uniform vec3 uLampTint;
+uniform float           uSunOn;
+uniform vec3            uSunDir;
+uniform mat4            uInvViewProj;
+uniform mat4            uShadowVP;
+uniform sampler2DShadow uShadow;
+uniform float           uShadowOn;
+uniform float           uShadowTexel;
+
+out vec4 fragColour;
+)" CNP_WATER_GLSL CNP_SUN_GLSL R"(
+void main()
+{
+    vec3 n = normalize(vNormal);
+    float ndl;
+    if (uSunOn > 0.5) {
+        ndl = max(dot(n, uSunDir), 0.0);
+        if (ndl > 0.0) {
+            vec4 w = uInvViewProj * vClip;
+            ndl *= sun_shadow(w.xyz / w.w, n);
+        }
+    } else {
+        ndl = max(dot(n, normalize(vec3(0.4, 0.9, 0.25))), 0.0);
+    }
+    float lit = 0.45 + 0.55 * ndl;
+    lit = mix(lit * vLight, 1.0, uGlow);
+    vec4 tex = texture(uTexture, vUV);
+    if (tex.a < 0.5) discard;
+    vec3 rgb = tex.rgb * uColour.rgb * lit * mix(uLampTint, vec3(1.0), uGlow);
+    fragColour = vec4(water_fade(rgb, vClip), uColour.a);
+}
+)";
+
 // A model's outline (ModelRenderer::draw_outline): the same skinning, every
 // vertex pushed out along its normal as the normal falls on the screen, by a
 // width in pixels whatever the distance; drawn before the model and writing no
