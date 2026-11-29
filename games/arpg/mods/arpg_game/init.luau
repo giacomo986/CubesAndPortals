@@ -1833,14 +1833,33 @@ if serving then
     function SV.drop(code: string, x: number, y: number, z: number)
         local id = SV.next_id
         SV.next_id += 1
-        local a = math.random() * 2 * math.pi
-        local d = 0.4 + math.random() * 1.1
-        x, z = x + math.cos(a) * d, z + math.sin(a) * d
         -- On the floor under where it fell: what a flying imp drops fell from
         -- a node or two up, and was left in the air, out of reach of the feet
         -- that walk over potions and gold to take them.
-        local _, _, _, down = core.raycast(x, y + 0.5, z, 0, -1, 0, 12)
-        y = if down then math.floor(y + 0.5 - down + 0.5) else math.floor(y + 0.5)
+        local function floor_under(fx: number, fz: number): number
+            local _, _, _, down = core.raycast(fx, y + 0.5, fz, 0, -1, 0, 12)
+            return if down then math.floor(y + 0.5 - down + 0.5) else math.floor(y + 0.5)
+        end
+        -- Scattered round where it fell, but only where a body can stand and
+        -- nothing stands between: thrown blindly, things landed inside a
+        -- corridor's wall or past it, and a quest's item could not be taken
+        -- (2026-11-29). Eight tries, then where it fell.
+        local fx, fy, fz = x, floor_under(x, z), z
+        for _ = 1, 8 do
+            local a = math.random() * 2 * math.pi
+            local d = 0.4 + math.random() * 1.1
+            local cx, cz = math.cos(a), math.sin(a)
+            local tx, tz = x + cx * d, z + cz * d
+            local _, _, _, wall = core.raycast(x, y + 0.5, z, cx, 0, cz, d + 0.3)
+            if wall == nil then
+                local ty = floor_under(tx, tz)
+                if SV.standable(tx, ty, tz) then
+                    fx, fy, fz = tx, ty, tz
+                    break
+                end
+            end
+        end
+        x, y, z = fx, fy, fz
         SV.ground[id] = { code = code, x = x, y = y, z = z }
         tell(0, string.format("gi %d %.2f %d %.2f %s", id, x, y, z, code))
     end
