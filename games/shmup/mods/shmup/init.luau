@@ -1076,7 +1076,7 @@ if serving then
         elseif verb == "power" then
             local f = fliers[ev.player]
             if f == nil or f.out then
-                core.chat(ev.player, "Board a fighter first (F).")
+                core.chat(ev.player, "Board a fighter first ({key:f}).")
                 return
             end
             for _, k in { "sp", "fp", "fp", "fp", "hm", "hm", "dg", "dg", "lz", "wm", "wm" } do
@@ -1537,11 +1537,11 @@ if drawing then
                 core.hud.text(0.5, 0.2, if lives <= 0 and score > 0 then "SHOT DOWN" else `WAVE {wave}`, 0.06, 1, 255, 240, 120, 255)
             end
             if pad_near() then
-                if clock % 1 < 0.7 then core.hud.text(0.5, 0.6, "press F to take off", 0.045, 1, 255, 255, 255, 255) end
+                if clock % 1 < 0.7 then core.hud.text(0.5, 0.6, "press {key:f} to take off", 0.045, 1, 255, 255, 255, 255) end
             else
                 core.hud.text(0.5, 0.6, "walk up to a fighter", 0.035, 1, 200, 230, 255, 255)
             end
-            core.hud.text(0.5, 0.95, "W A S D move   SPACE fire   F back to the hangar", 0.024, 1, 255, 255, 255, 200)
+            core.hud.text(0.5, 0.95, "{key:w} {key:a} {key:s} {key:d} move   {key:space} fire   {key:f} back to the hangar", 0.024, 1, 255, 255, 255, 200)
         elseif mode == "play" then
             core.hud.text(0.94, 0.035, `WAVE {wave}`, 0.035, 2, 120, 220, 255, 255)
             core.hud.text(0.94, 0.075, `LEVEL {(wave - 1) // 10 + 1}`, 0.028, 2, 120, 220, 255, 255)

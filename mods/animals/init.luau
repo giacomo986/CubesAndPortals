@@ -376,7 +376,7 @@ core.event.on("core:used_mob", function(ev)
     core.player_wear(ev.player, PONY.SLOT, PONY.RIDDEN)
     core.body_movement(ev.player, PONY.WALK, PONY.CANTER, 0, PONY.JUMP)
     core.body_mount(ev.player, true)
-    core.notice(ev.player, "Riding: Ctrl, or right click the ground, to get off")
+    core.notice(ev.player, "Riding: {key:ctrl}, or right click the ground, to get off")
 end)
 
 -- Off onto the ground clicked, beside it.

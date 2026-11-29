@@ -208,7 +208,7 @@ if serving then
                 core.body_model(p, KART_MODEL)
                 core.player_place(p, ev.x + 0.5, ev.y + 1, ev.z + 0.5)
                 tell(p, "kart 1")
-                core.notice(p, "F to get out of the kart")
+                core.notice(p, "{key:f} to get out of the kart")
             end
         elseif ev.held == ROPE or ev.held == PORTAL then
             ev.cancel = true   -- a click on a block is the gun's (below), not a placement

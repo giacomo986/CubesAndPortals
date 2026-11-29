@@ -1708,8 +1708,8 @@ if drawing then
         if now < safe_until and now % 0.2 < 0.1 then
             core.hud.rect(0.5, 0.5, 4, 1, 255, 255, 255, 40)
         end
-        core.hud.text(0.5, 0.95, if power == 2 then "A D walk   W jump   S down   Shift run   F fire   E leave"
-                                 else "A D walk   W jump   S down   Shift run   E leave", 0.024, 1, 255, 255, 255, 200)
+        core.hud.text(0.5, 0.95, if power == 2 then "{key:a} {key:d} walk   {key:w} jump   {key:s} down   {key:shift} run   {key:f} fire   {key:e} leave"
+                                 else "{key:a} {key:d} walk   {key:w} jump   {key:s} down   {key:shift} run   {key:e} leave", 0.024, 1, 255, 255, 255, 200)
         if boss_hp > 0 and boss_max > 0 then
             core.hud.text(0.5, 0.155, "FURNACE", 0.03, 1, 255, 140, 40, 255)
             core.hud.rect(0.5, 0.2, 0.31, 0.022, 20, 20, 26, 210)

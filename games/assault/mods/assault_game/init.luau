@@ -2690,7 +2690,7 @@ if serving then
                 tell(p, "team 1")
                 tell(p, ammo_line(s))
                 tell(p, `credits {A.credits}`)
-                tell(p, "msg LIBERATE LA VALLE: B ALLA BASE PER IL NEGOZIO")
+                tell(p, "msg LIBERATE LA VALLE: {key:b} ALLA BASE PER IL NEGOZIO")
                 core.log(`assault_game: {core.player_name(p)} joins`)
             end
             if s.home then

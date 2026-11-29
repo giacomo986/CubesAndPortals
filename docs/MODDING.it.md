@@ -2423,7 +2423,11 @@ gioca: `mouse_left`, `mouse_right`, e i tasti `key_w`, `key_a`, `key_s`, `key_d`
 `key_space`, `key_shift`, `key_ctrl`, `key_f`, `key_r`, `key_e`, `key_q`, `key_v`,
 `key_c`, `key_b`, `key_f4`, `key_f8`, `key_i`, `key_k`, `key_h`, `key_1` … `key_9`; il rilascio è lo stesso nome con `_up` (`key_w_up`,
 `mouse_left_up`). Ognuno è il tasto del gioco per quello che fa, non per la lettera stampata: chi ha
-spostato Avanti sulla freccia in su in Opzioni > Comandi manda ancora `key_w`. Un mod con un tasto
+spostato Avanti sulla freccia in su in Opzioni > Comandi manda ancora `key_w`. Un testo che nomina
+un tasto lo scrive `{key:NOME}`, con lo stesso NOME (`"press {key:f} to take off"`,
+`"{key:goals:page}: all the goals"`): il client di ogni giocatore mostra il tasto che ha lì, "F", o
+"G" se l'ha spostato, in un avviso, in chat, nel testo dell'hud o in una pagina, che venga dal
+server o dal lato del giocatore. Un mod con un tasto
 suo lo registra: `core.register_key("miomod:scatto", "G", "Scatto")` mette "Scatto" nella pagina
 Comandi, su G all'inizio e spostabile lì come quelli del gioco, e le sue pressioni arrivano come
 `key_miomod:scatto` e `key_miomod:scatto_up` (`mods/torches` mostra i punti bui con un tasto suo,

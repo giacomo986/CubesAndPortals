@@ -37,7 +37,15 @@ std::string from_environment();
 
 // `text` in the current language. The pointer is `text` itself when there is
 // no translation, else one that stays good until the next call.
+// `{key:NAME}` in it (after translation) becomes the key the player has in
+// that slot today, as the Controls page shows it: "{key:f}" is "F", or "G"
+// once they moved it. NAME is the game key a mod hears as core:input's
+// "key_NAME" (w, space, shift, ctrl, f, e...) or a mod's own key
+// (core.register_key). A key with no name is shown as "?".
 const char *tr(const char *text);
 inline const char *tr(const std::string &text) { return tr(text.c_str()); }
+
+// Who answers what key a slot has: set once by the client.
+void set_key_namer(std::string (*namer)(const std::string &slot));
 
 }   // namespace cnp::lang

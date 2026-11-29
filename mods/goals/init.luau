@@ -32,12 +32,12 @@ local GOALS: { Goal } = {
       -- Every tree's: the plain one is trees:trunk, not timber:log.
       items = { "trees:trunk", "timber:log", "timber:mossy_log", "woods:birch_log", "woods:spruce_log",
                 "woods:jungle_log", "woods:acacia_log", "woods:dark_oak_log" } },
-    { id = "planks", title = "Planks", hint = "Open the bag (E) and put a log in the crafting grid: four planks.", also = "pick",
+    { id = "planks", title = "Planks", hint = "Open the bag ({key:e}) and put a log in the crafting grid: four planks.", also = "pick",
       items = { "timber:planks", "woods:birch_planks", "woods:spruce_planks", "woods:jungle_planks",
                 "woods:acacia_planks", "woods:dark_oak_planks" } },
-    { id = "sticks", title = "Sticks", hint = "Two planks one above the other in the grid (E): four sticks.", also = "pick",
+    { id = "sticks", title = "Sticks", hint = "Two planks one above the other in the grid ({key:e}): four sticks.", also = "pick",
       items = { "timber:stick" } },
-    { id = "table", title = "A crafting table", hint = "Four planks in a square (E); put it down and right click it.", also = "pick",
+    { id = "table", title = "A crafting table", hint = "Four planks in a square ({key:e}); put it down and right click it.", also = "pick",
       items = { "craft:table" } },
     { id = "pick", title = "A wooden pick", hint = "On the crafting table: three planks along the top, two sticks down the middle.",
       items = { "tools:wood_pick" } },
@@ -99,8 +99,8 @@ if drawing then
         say(y, "Next goal:", 0.019, 200, 190, 150)
         say(y + 0.026, next_title, 0.023, 245, 235, 200)
         say(y + 0.054, next_hint, 0.018, 220, 220, 220)
-        -- ponytail: the starting key; a player who moved it in Controls sees J still.
-        say(y + 0.078, "J: all the goals", 0.015, 170, 170, 160)
+        -- {key:...}: the key in that slot, as the player moved it (lang::tr).
+        say(y + 0.078, "{key:goals:page}: all the goals", 0.015, 170, 170, 160)
     end)
 end
 

@@ -2138,7 +2138,10 @@ scrolls is the scenery the mod draws under it).
 `key_shift`, `key_ctrl`, `key_f`, `key_r`, `key_e`, `key_q`, `key_v`, `key_c`, `key_b`, `key_f4`,
 `key_f8`, `key_i`, `key_k`, `key_h`, `key_1` … `key_9`; the release is the same name with `_up` (`key_w_up`,
 `mouse_left_up`). Each of those is the game's key by what it does, not by the letter on it: a player
-who moved Forward to the up arrow in Options > Controls still sends `key_w`. A mod with a key of its
+who moved Forward to the up arrow in Options > Controls still sends `key_w`. Text that names a key
+writes it as `{key:NAME}`, the same NAME (`"press {key:f} to take off"`, `"{key:goals:page}: all the
+goals"`): every player's client shows the key they have there, "F", or "G" once moved, in a notice,
+the chat, hud text or a page, from a server or from the player's side alike. A mod with a key of its
 own registers it: `core.register_key("mymod:dash", "G", "Dash")` lists "Dash" on the Controls page,
 starting on G and movable there like the game's, and its presses arrive as `key_mymod:dash` and
 `key_mymod:dash_up` (`mods/torches` shows its dark spots on its own key, `games/platformer` throws

@@ -3069,7 +3069,7 @@ if drawing then
         if picking ~= "" then
             core.hud.text(0.5, 0.12, picking, 0.035, 1, 255, 255, 255, 255)
             core.hud.text(0.5, 0.17,
-                "CLICK A PIECE  TRY IT    W  KEEP IT    A / D  ANOTHER ONE THAT FITS    S  UNDO    F  CLOSE CIRCUIT    B  BACK",
+                "CLICK A PIECE  TRY IT    {key:w}  KEEP IT    {key:a} / {key:d}  ANOTHER ONE THAT FITS    {key:s}  UNDO    {key:f}  CLOSE CIRCUIT    {key:b}  BACK",
                 0.018, 1, 200, 200, 200, 255)
             -- The grid: what fits the open end lit, the rest dimmed, the one
             -- on trial framed in yellow, the one under the cursor named.
@@ -3118,14 +3118,14 @@ if drawing then
         elseif running then
             core.hud.text(0.5, 0.22, clock_text(time), 0.06, 1, 255, 255, 255, 255)
             core.hud.text(0.5, 0.28, `CHECKPOINT {passed} / {total}`, 0.03, 1, 220, 220, 220, 255)
-            core.hud.text(0.5, 0.32, "CTRL  DRIFT    R  BACK TO THE LAST CHECKPOINT    F  GET OUT", 0.018, 1, 180, 180, 180, 255)
+            core.hud.text(0.5, 0.32, "{key:ctrl}  DRIFT    {key:r}  BACK TO THE LAST CHECKPOINT    {key:f}  GET OUT", 0.018, 1, 180, 180, 180, 255)
         elseif not driving then
             if picking == "" then
                 core.hud.text(0.5, 0.22, "RIGHT CLICK A KART TO GET IN", 0.04, 1, 255, 255, 255, 255)
             end
         else
             core.hud.text(0.5, 0.22, "CROSS THE LINE TO START", 0.04, 1, 255, 255, 255, 255)
-            core.hud.text(0.5, 0.27, "CTRL  DRIFT    F  GET OUT", 0.018, 1, 180, 180, 180, 255)
+            core.hud.text(0.5, 0.27, "{key:ctrl}  DRIFT    {key:f}  GET OUT", 0.018, 1, 180, 180, 180, 255)
         end
         if last >= 0 then
             core.hud.text(0.97, 0.22, `LAST {clock_text(last)}`, 0.03, 2, 220, 220, 220, 255)

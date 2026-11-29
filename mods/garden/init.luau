@@ -224,7 +224,7 @@ function MOUNT.on(p: number, x: number, y: number, z: number)
     core.player_wear(p, MOUNT.SLOT, MOUNT.RIDDEN)
     core.body_movement(p, MOUNT.WALK, MOUNT.CANTER, 0, MOUNT.JUMP)
     core.body_mount(p, true)
-    core.notice(p, "Riding: Ctrl, or right click the ground, to get off")
+    core.notice(p, "Riding: {key:ctrl}, or right click the ground, to get off")
 end
 
 function MOUNT.off(p: number, x: number?, y: number?, z: number?)

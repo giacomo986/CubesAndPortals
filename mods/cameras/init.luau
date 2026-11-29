@@ -535,7 +535,7 @@ if drawing then
         if control == nil then
             return
         end
-        core.hud.text(0.5, 0.05, "A D: turn   ·   W S: up and down   ·   right click: step back", 0.028, 1,
+        core.hud.text(0.5, 0.05, "{key:a} {key:d}: turn   ·   {key:w} {key:s}: up and down   ·   right click: step back", 0.028, 1,
                       255, 255, 255, 230)
     end)
 

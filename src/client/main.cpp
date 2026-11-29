@@ -567,6 +567,21 @@ struct ModKey {
 };
 std::vector<ModKey>        g_mod_keys;
 std::map<std::string, int> g_mod_key_saved;   // name -> code, from the options file
+
+// The key in a slot today, by the name a mod hears it as ("f" for key_f,
+// which is the slot that starts as F) or a mod's own key's: for {key:NAME}
+// in any text (lang::tr). "" for no such slot.
+std::string key_in_slot(const std::string &slot)
+{
+    for (int k = 0; k < PLAT_KEY_COUNT; ++k) {
+        std::string name = plat_code_name(plat_key_default((plat_key)k));
+        for (char &c : name) c = (char)std::tolower((unsigned char)c);
+        if (name == slot) return plat_code_name(plat_key_code((plat_key)k));
+    }
+    for (const ModKey &m : g_mod_keys)
+        if (m.name == slot) return plat_code_name(m.code);
+    return "";
+}
 bool  g_portal_detail_changed = false;   // ScreenTargets makes the targets again
 bool  g_update_check  = true;    // ask GitHub for a newer release on the title screen
 bool  g_no_update_flag = false;  // --no-update-check: not this run, whatever the options say
@@ -627,6 +642,7 @@ void load_options(bool &debug)
         else if (key == "shadows") g_shadow_size = value >= 2048.0f ? 2048 : value >= 1024.0f ? 1024 : 0;
     }
     snd_set_volume(g_volume);
+    lang::set_key_namer(key_in_slot);
     lang::load(g_lang_dir, language);
 }
 
@@ -20372,8 +20388,8 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         camera_follow(s, player, dt);
         const Vec3 cam = camera_eye(s, player);
         render_frame(s, cam, camera_forward(s, player, cam), camera_up(s, player), show_debug,
-                     "WASD move  F fly  LMB break  RMB place  1-9 slot  E bag  "
-                     "CTRL+LMB/RMB portal end  ESC pause  F3 hud  F6 profiler  V view  Z/X turn piece");
+                     lang::tr("{key:w} {key:a} {key:s} {key:d} move  {key:f} fly  LMB break  RMB place  1-9 slot  {key:e} bag  "
+                     "{key:ctrl}+LMB/RMB portal end  {key:esc} pause  {key:f3} hud  {key:f6} profiler  {key:v} view  {key:z}/{key:x} turn piece"));
 
         if (shot_due > 0.0 && !shot_taken && plat_time() >= shot_due) {
             shot_taken = true;
@@ -22542,9 +22558,9 @@ int run_interactive(Scene &s, double seconds)
         camera_follow(s, player, dt);
         const Vec3 cam = camera_eye(s, player);
         render_frame(s, cam, camera_forward(s, player, cam), camera_up(s, player), show_debug,
-                     "WASD move  F fly  LMB break  RMB place  1-9 slot  E bag  ESC pause  "
-                     "F3 hud  F6 profiler  "
-                     "F5 portal target  V view  Z/X turn piece");
+                     lang::tr("{key:w} {key:a} {key:s} {key:d} move  {key:f} fly  LMB break  RMB place  1-9 slot  {key:e} bag  {key:esc} pause  "
+                     "{key:f3} hud  {key:f6} profiler  "
+                     "{key:f5} portal target  {key:v} view  {key:z}/{key:x} turn piece"));
 
         // --shot: after the frame, so what lands on disk is the frame that was
         // just drawn and not the one before it.

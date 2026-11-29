@@ -4798,7 +4798,7 @@ if drawing then
             region(cx, cy, mcell, mcell, function() end, { text = { m.name, "A MATERIAL. QUESTS ASK FOR IT." } })
         end
         core.hud.text(x0 + 0.03 / aspect, y0 + 0.745, `GOLD  {C.stat.gold}`, 0.02, 0, 240, 200, 60, 255)
-        core.hud.text(x0 + (BAG_W - 0.02) / aspect, y0 + 0.745, "CLICK: WEAR / SELL   CTRL+CLICK: DROP", 0.012, 2,
+        core.hud.text(x0 + (BAG_W - 0.02) / aspect, y0 + 0.745, "CLICK: WEAR / SELL   {key:ctrl}+CLICK: DROP", 0.012, 2,
                       170, 160, 150, 255)
     end
 
@@ -5541,7 +5541,7 @@ if drawing then
         if s.sp > 0 or s.kp > 0 then
             core.hud.text(0.5, 0.815, `POINTS TO SPEND: {s.sp} STAT (C)  {s.kp} SKILL (K)`, 0.016, 1, 255, 220, 90, 255)
         end
-        core.hud.text(0.98, 0.03, "LMB WALK / ATTACK   RMB SKILL   1-4 SKILL   Q R POTIONS   B PORTAL   I BAG   C STATS   K SKILLS",
+        core.hud.text(0.98, 0.03, "LMB WALK / ATTACK   RMB SKILL   {key:1}-{key:4} SKILL   {key:q} {key:r} POTIONS   {key:b} PORTAL   {key:i} BAG   {key:c} STATS   {key:k} SKILLS",
                       0.016, 2, 200, 200, 200, 200)
         if C.zone >= 0 and px then
             local lvl = L.level_at(px, py, pz)

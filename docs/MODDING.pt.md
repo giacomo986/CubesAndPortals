@@ -2176,7 +2176,11 @@ onde o que rola é o cenário que o mod desenha embaixo).
 `key_f`, `key_r`, `key_e`, `key_q`, `key_v`, `key_c`, `key_b`, `key_f4`, `key_f8`, `key_i`, `key_k`,
 `key_h`, `key_1` … `key_9`; a soltura é o mesmo nome com `_up` (`key_w_up`, `mouse_left_up`). Cada uma
 delas é a tecla do jogo pelo que ela faz, não pela letra impressa: um jogador que mudou Frente para a
-seta para cima em Opções > Controles ainda envia `key_w`. Um mod com uma tecla própria a registra:
+seta para cima em Opções > Controles ainda envia `key_w`. Um texto que nomeia uma tecla a
+escreve `{key:NOME}`, com o mesmo NOME (`"press {key:f} to take off"`,
+`"{key:goals:page}: all the goals"`): o cliente de cada jogador mostra a tecla que tem ali, "F", ou
+"G" depois de mudada, num aviso, no chat, no texto do hud ou numa página, venha do servidor ou do
+lado do jogador. Um mod com uma tecla própria a registra:
 `core.register_key("mymod:dash", "G", "Dash")` põe "Dash" na página Controles, começando em G e
 mudável ali como as do jogo, e os seus apertos chegam como `key_mymod:dash` e `key_mymod:dash_up`
 (`mods/torches` mostra os seus pontos escuros com uma tecla própria, `games/platformer` lança com

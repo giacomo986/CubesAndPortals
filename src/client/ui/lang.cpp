@@ -1,6 +1,7 @@
 #include "client/ui/lang.h"
 
 #include <algorithm>
+#include <cstring>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -140,7 +141,34 @@ std::string from_environment()
     return "en";
 }
 
-const char *tr(const char *text)
+std::string (*g_key_namer)(const std::string &) = nullptr;
+
+void set_key_namer(std::string (*namer)(const std::string &slot)) { g_key_namer = namer; }
+
+// Every {key:NAME} in it, the key in that slot.
+const char *with_keys(const char *text)
+{
+    if (text == nullptr || std::strstr(text, "{key:") == nullptr) return text;
+    // ponytail: eight strings round, good until the eighth call after; a
+    // caller keeps the pointer only as long as tr() says.
+    static std::string ring[8];
+    static size_t      at = 0;
+    std::string       &out = ring[at++ % 8];
+    out.clear();
+    const std::string in(text);
+    size_t            from = 0;
+    for (size_t k; (k = in.find("{key:", from)) != std::string::npos;) {
+        const size_t end = in.find('}', k);
+        if (end == std::string::npos) break;
+        std::string name = g_key_namer ? g_key_namer(in.substr(k + 5, end - k - 5)) : "";
+        out += in.substr(from, k - from) + (name.empty() ? "?" : name);
+        from = end + 1;
+    }
+    out += in.substr(from);
+    return out.c_str();
+}
+
+const char *tr_text(const char *text)
 {
     if (text == nullptr || text[0] == '\0' || (g_exact.empty() && g_patterns.empty())) return text;
     const std::string key(text);
@@ -163,5 +191,7 @@ const char *tr(const char *text)
     g_made[key];
     return text;
 }
+
+const char *tr(const char *text) { return with_keys(tr_text(text)); }
 
 }   // namespace cnp::lang

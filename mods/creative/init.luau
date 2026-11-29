@@ -245,7 +245,7 @@ if serving then
             end
             apply(ev.player, arg == "on")
             core.storage_set("on:" .. core.player_name(ev.player), if arg == "on" then "1" else "")
-            core.chat(ev.player, if arg == "on" then "Creative mode on: F flies, C opens the catalogue."
+            core.chat(ev.player, if arg == "on" then "Creative mode on: {key:f} flies, {key:c} opens the catalogue."
                                                 else "Creative mode off.")
             return
         end
