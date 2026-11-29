@@ -242,8 +242,9 @@ mondo che c'è dietro (`mods/gates`), portano a sette mondi, tutti stanze dello 
   raro; materiali, missioni della gente del paese, il riacquisto di ciò che si è venduto; il
   Macellaio, e il Custode della cripta con l'uscita in una stanza a sé. Guida in
   [`games/arpg/README.it.md`](games/arpg/README.it.md).
-- **Le camere di prova** (`games/chambers`): sei camere con i puzzle a portali, una portal gun che
-  cresce con chi gioca, cubi, pulsanti e pedane di lancio.
+- **Le camere di prova** (`games/chambers`): diciotto camere con i puzzle a portali, una portal gun
+  che cresce con chi gioca, cubi, pulsanti, pedane di lancio, torrette, ponti di luce, gel, un imbuto
+  e un pannello inclinato.
 - **Le backrooms** (`games/backrooms`): tre livelli infiniti con scale, buchi, piscine, scivoli,
   un quartiere infinito di case vuote tutte uguali sopra, un hotel e una festa con pagliacci che si
   muovono solo quando non li guardi; casse rare contengono la via del ritorno. Guida in

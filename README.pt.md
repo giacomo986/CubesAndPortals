@@ -243,8 +243,9 @@ mundo atrás dele (`mods/gates`), levam a sete mundos, todos salas do mesmo serv
   para cada item, mais rico quanto mais raro; materiais, missões do povo da cidade, recomprar o
   que se vendeu; o Açougueiro, e o Guardião da cripta com a saída numa sala própria. Guia em
   [`games/arpg/README.pt.md`](games/arpg/README.pt.md).
-- **As câmaras de testes** (`games/chambers`): seis câmaras de quebra-cabeça com portais, uma arma
-  de portais que cresce com você, cubos, botões e plataformas de lançamento.
+- **As câmaras de testes** (`games/chambers`): dezoito câmaras de quebra-cabeça com portais, uma
+  arma de portais que cresce com você, cubos, botões, plataformas de lançamento, torretas, pontes de
+  luz, géis, um funil e um painel inclinado.
 - **Os backrooms** (`games/backrooms`): três níveis infinitos com escadas, poços, piscinas,
   escorregadores, um subúrbio sem fim de casas vazias todas iguais por cima, um hotel e uma festa
   com palhaços que só se mexem quando não olha para eles; caixas raras guardam o caminho de volta. Guia em

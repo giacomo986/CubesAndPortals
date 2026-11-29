@@ -120,6 +120,7 @@ if serving then
     local EMITTER, TARGET = id("emitter"), id("target")
     local BRIDGE_EMITTER, DISPENSE_BOUNCE, DISPENSE_SPEED = id("bridge_emitter"), id("dispenser_bounce"),
         id("dispenser_speed")
+    local FUNNEL_EMITTER, FLIP, FLIP_PART = id("funnel_emitter"), id("flip"), id("flip_part")
     -- A face's index as a wallmounted cell's byte means it: +X -X +Y -Y +Z -Z.
     local function face_byte(nx: number, ny: number, nz: number): number
         return if nx > 0 then 0 elseif nx < 0 then 1 elseif ny > 0 then 2 elseif ny < 0 then 3
@@ -151,7 +152,8 @@ if serving then
         { x0 = 359, x1 = 380, h = 12, name = "Test chamber 15: three cubes" },
         { x0 = 384, x1 = 407, h = 8, name = "Test chamber 16: the light bridge" },
         { x0 = 411, x1 = 436, h = 12, name = "Test chamber 17: gels" },
-        { x0 = 440, x1 = 447, h = 5,
+        { x0 = 440, x1 = 471, h = 9, name = "Test chamber 18: the funnel and the panel" },
+        { x0 = 475, x1 = 482, h = 5,
           name = "Testing complete. The portal home is on the west wall; the button, more chambers." },
     }
     local DZ0, DZ1 = 5, 6   -- the doors' cells across
@@ -411,7 +413,7 @@ if serving then
     local timers: { [number]: number } = {}   -- seconds left, by door
     -- The last room's push button: the next level of the series past chamber
     -- 15 (levels of zones, below).
-    local MORE_X, MORE_Z = 445, 2
+    local MORE_X, MORE_Z = ROOMS[#ROOMS].x0 + 5, 2
 
     -- Trigger zones: a box (cells x0..x1, z0..z1 inclusive, y0..y1 in
     -- metres) in a room; the first body to come into it does its actions, once
@@ -456,12 +458,18 @@ if serving then
     -- The devices (devices.luau): light bridges' emitters, in a wall, and the
     -- way they lay; gel dispensers, in a ceiling, their gel and how far round
     -- where it lands they paint.
-    type Device = { kind: string, x: number, y: number, z: number, dx: number?, dz: number?, room: number,
-                    gel: string?, spread: number? }
+    -- An angled panel (flip) is two by two from its lower corner (x, z),
+    -- stood on at y, thrown at (vx, vy, vz) by the push button at `push`.
+    type Device = { kind: string, x: number, y: number, z: number, dx: number?, dy: number?, dz: number?, room: number,
+                    gel: string?, spread: number?, vx: number?, vy: number?, vz: number?, push: { number }? }
     local DEVICES: { Device } = {
         { kind = "bridge", x = 387, y = FL, z = -1, dx = 0, dz = 1, room = 17 },        -- 16
         { kind = "dispenser", x = 413, y = FL + 12, z = 2, gel = "bounce", spread = 1, room = 18 },   -- 17
         { kind = "dispenser", x = 424, y = FL + 12, z = 5, gel = "speed", spread = 2, room = 18 },
+        -- 18: the panel throws straight up into the white soffit over it; the
+        -- funnel crosses the room over the heads on the ledge.
+        { kind = "flip", x = 443, y = FL, z = 5, vx = 0, vy = 16, vz = 0, push = { 442, FL, 4 }, room = 19 },
+        { kind = "funnel", x = 456, y = FL + 7, z = -1, dx = 0, dz = 1, room = 19 },
     }
     local cubes: { [number]: boolean } = {}   -- every cube there is
     local D = Devices.server(tell, cubes)
@@ -472,6 +480,13 @@ if serving then
         local dz = if mir then -(d.dz or 0) else (d.dz or 0)
         if d.kind == "bridge" then
             D.bridge({ x = d.x + o, y = d.y, z = z, dx = d.dx or 0, dz = dz, room = room })
+        elseif d.kind == "funnel" then
+            D.funnel({ x = d.x + o, y = d.y, z = z, dx = d.dx or 0, dy = d.dy or 0, dz = dz, room = room })
+        elseif d.kind == "flip" then
+            local p = d.push :: { number }
+            D.flip({ x = d.x + o, y = d.y, z = if mir then Z1 - 1 - d.z else d.z,
+                     vx = d.vx, vy = d.vy, vz = if mir then -(d.vz or 0) else d.vz,
+                     push = { p[1] + o, p[2], if mir then Z1 - p[3] else p[3] }, room = room })
         else
             D.dispenser({ x = d.x + o, y = d.y, z = z, kind = d.gel, spread = d.spread, room = room })
         end
@@ -734,6 +749,27 @@ if serving then
         pit(427, 433)
     end
 
+    PIECES[19] = function()
+        -- 18: the funnel and the panel. By the way in, an angled panel in the
+        -- floor and its push button, under a white soffit hung at five; past it
+        -- a ledge four high, out of a jump, white on the north wall over it.
+        -- Thrown up into a portal in the soffit, out of one over the ledge.
+        -- On the ledge a post, white on its east face; high in the south
+        -- wall the funnel's emitter, its light across the room into the north
+        -- wall's white. A portal there and one on the post, and the funnel
+        -- goes east over the pit to the door, where it lets go.
+        fill(443, 444, FL - 1, FL - 1, 5, 6, FLIP_PART)
+        put(443, FL - 1, corner(5), FLIP)
+        put(442, FL, 4, PUSH)
+        fill(441, 447, FL + 5, FL + 5, 2, 9, PANEL)
+        fill(450, 459, FL, FL + 3, 0, Z1, METAL)
+        fill(450, 458, FL + 4, FL + 7, Z1 + 1, Z1 + 1, PANEL)
+        fill(452, 452, FL + 4, FL + 6, 3, 8, METAL)
+        fill(452, 452, FL + 4, FL + 5, 5, 6, PANEL)
+        put(456, FL + 7, -1, FUNNEL_EMITTER)
+        pit(460, 467)
+    end
+
     PIECES[#ROOMS] = function()
         -- The last room: the way home's rim, and the button for more.
         rim(ROOMS[#ROOMS].x0 - 1, 9, FL, false, RIM_BLUE)
@@ -824,7 +860,7 @@ if serving then
     -- doors of four blocks each drawing a whole door. The plan's version is
     -- kept, and a world behind it has the chambers built again over it, all
     -- of them, at its start (writes to columns not made yet wait for them).
-    local CHAMBERS = "13"
+    local CHAMBERS = "14"
     core.event.on("core:world_ready", function()
         if core.storage_get("chambers") ~= CHAMBERS then
             build()
@@ -2435,8 +2471,8 @@ if serving then
 
     -- The doors that open as somebody comes up to them: the lobby's, and
     -- those of the rooms with nothing to hold theirs open (01, 03, 05, 09,
-    -- 14 to 17); in a site's row, those of the same chambers.
-    local NEAR_DOORS = { 1, 2, 4, 6, 10, 15, 16, 17, 18 }
+    -- 14 to 18); in a site's row, those of the same chambers.
+    local NEAR_DOORS = { 1, 2, 4, 6, 10, 15, 16, 17, 18, 19 }
     local function step_doors()
         local keys_near = table.clone(NEAR_DOORS)
         for slot, lay in layouts do
@@ -2654,7 +2690,7 @@ if serving then
         D.step(dt)
     end
 
-    core.command("chamber", "<0..18> -- jump straight to a test chamber", "admin")
+    core.command("chamber", "<0..19> -- jump straight to a test chamber", "admin")
     core.event.on("core:command", function(ev)
         if ev.name ~= "chamber" then return end
         local n = tonumber(string.match(ev.args, "^%s*(%d+)"))

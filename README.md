@@ -240,8 +240,9 @@ or any world started from the title menu):
   materials, quests from the town's people, buying back what was sold; the Butcher, and the
   crypt's Keeper with its way out in a room of its own. Guide in
   [`games/arpg/README.md`](games/arpg/README.md).
-- **The test chambers** (`games/chambers`): six portal puzzle chambers, a portal gun that grows
-  with you, cubes, buttons and launch pads.
+- **The test chambers** (`games/chambers`): eighteen portal puzzle chambers, a portal gun that
+  grows with you, cubes, buttons, launch pads, sentries, light bridges, gels, a funnel and an angled
+  panel.
 - **The backrooms** (`games/backrooms`): three endless levels with stairs, pits, pools, slides,
   an endless suburb of identical empty houses over them, a hotel and a party with clowns that move
   only while you are not looking; rare crates hold the way back. Guide in

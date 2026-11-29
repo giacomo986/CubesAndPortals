@@ -663,8 +663,12 @@ Mods:
   gates and cable, sixteen channels, still not).
 - Track: shells do not climb loops. Bumps are the server pushing two karts
   apart, a round trip late, not a collision in the engine (OPEN-47).
-- Chambers: the funnel (a beam that carries) and the angled panel are written
-  (chambers_game/devices.luau) but no chamber uses them yet, so not tried.
+- Chamber 18 (2026-11-29), the funnel and the angled panel: thrown by the panel into a portal
+  in a white soffit, out over a ledge four high; then a portal where the funnel's light meets the
+  north wall and one on a post's east face carry the body over a pit to the door, where the light
+  lets go (devices.luau: the last cell of a beam not going up drops what it holds). Played by a
+  script only, both halves through; not by hand, and not in a survival site's row (POOL) yet.
+  Standing exactly on the panel's middle (a cell corner) no 1-wide portal is over the body.
 - Assault: tanks in the escape are behind the jeep when ripe.
 - Lizard man (Meshy, 2026-11-11, an add-on in `CubesAndPortals-addons/lizard`, not in the game):
   seen in a client, on the look pages (title and tools/track.sh's world, its

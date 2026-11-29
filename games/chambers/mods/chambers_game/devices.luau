@@ -337,15 +337,19 @@ function M.server(tell: (number, string) -> (), cubes: { [number]: boolean })
     end
 
     -- Where a body at (x, y, z) -- its middle -- is in a funnel: the speed it
-    -- is given, along the beam and in towards its middle; nil outside.
+    -- is given, along the beam and in towards its middle; nil outside. In the
+    -- last cell of the last piece, where the light meets a wall, it lets go:
+    -- what it carried there drops, a body by the door it was aimed at, a cube
+    -- onto a button under it.
     local function in_funnel(x: number, y: number, z: number): (number?, number, number)
         for _, f in funnels do
-            for _, s in f.segs do
+            for i, s in f.segs do
                 -- Along the piece from its first cell's middle, and off its line.
                 local ax, ay, az = s.x + 0.5, s.y + 0.5, s.z + 0.5
                 local rx, ry, rz = x - ax, y - ay, z - az
                 local along = rx * s.dx + ry * s.dy + rz * s.dz
-                if along < -0.6 or along > s.n - 0.4 then continue end
+                local stop = if i == #f.segs and s.dy <= 0 then s.n - 1 else s.n - 0.4
+                if along < -0.6 or along > stop then continue end
                 local ox, oy, oz = rx - s.dx * along, ry - s.dy * along, rz - s.dz * along
                 if ox * ox + oy * oy + oz * oz > 0.95 * 0.95 then continue end
                 return s.dx * FUNNEL_SPEED - ox * 3, s.dy * FUNNEL_SPEED - oy * 3, s.dz * FUNNEL_SPEED - oz * 3
