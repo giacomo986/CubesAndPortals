@@ -193,7 +193,7 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   each, 2 + players at each strike, 18 at most); the storm glider has its own
   wing and icon; every glider turns at 0.8 rad/s at most (11 m radius level,
   physics_box checks it) and banks up to 29 degrees about the sail. Bank and
-  the storm wing not yet seen in a client.
+  the storm wing tried by hand by Giacomo: fine.
 - ctest on :5 (2026-11-24): portal_continuity failed, 85-100% of pixels
   differing. Found 2026-11-25: not the renderer but the rig. Xephyr was at
   1280x720, and since raylib 6.2 (2026-11-22) a window bigger than the display
