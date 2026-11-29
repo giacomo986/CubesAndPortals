@@ -13,15 +13,15 @@
 # client then finds no device and records nothing, which it also says.
 
 set -u
-NAME="cnp_null_$$"
+SINK="cnp_null_$$"
 MODULE=""
 if command -v pactl > /dev/null 2>&1; then
-    MODULE=$(pactl load-module module-null-sink sink_name="$NAME" \
-                 sink_properties=device.description="$NAME" 2>/dev/null) || MODULE=""
+    MODULE=$(pactl load-module module-null-sink sink_name="$SINK" \
+                 sink_properties=device.description="$SINK" 2>/dev/null) || MODULE=""
 fi
 if [ -n "$MODULE" ]; then
     trap 'pactl unload-module "$MODULE" 2>/dev/null' EXIT INT TERM
-    PULSE_SINK="$NAME" "$@"
+    PULSE_SINK="$SINK" "$@"
     exit $?
 fi
 echo "null_sink: no sound server to make a sink on; running as it is" >&2

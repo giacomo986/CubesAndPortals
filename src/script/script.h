@@ -539,6 +539,8 @@ typedef struct script_host {
     int (*sound_loop)(void *ud, const char *name, double x, double y, double z, double range,
                       double gain);
     int (*sound_loop_move)(void *ud, int id, double x, double y, double z);
+    // Its gain changed while it goes round (core.sound_loop_gain), 0..1.
+    int (*sound_loop_gain)(void *ud, int id, double gain);
     int (*sound_loop_stop)(void *ud, int id);
     int (*raycast)(void *ud, double x, double y, double z, double dx, double dy, double dz,
                    double max, int *hx, int *hy, int *hz, float *distance);

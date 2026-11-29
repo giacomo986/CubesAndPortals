@@ -3033,6 +3033,19 @@ int host_sound_loop_move(void *ud, int id, double x, double y, double z)
     return 1;
 }
 
+// Its loudness changed (core.sound_loop_gain): an engine louder as it goes
+// faster, without starting again.
+int host_sound_loop_gain(void *ud, int id, double gain)
+{
+    ServerState *s  = static_cast<ServerState *>(ud);
+    const auto   it = s->sound_loops.find((uint32_t)id);
+    if (id <= 0 || it == s->sound_loops.end() || !(gain >= 0.0 && gain <= 1.0)) return 0;
+    if (it->second.gain == (float)gain) return 1;
+    it->second.gain = (float)gain;
+    ++s->sound_loops_version;
+    return 1;
+}
+
 // And stopping one (core.sound_loop_stop).
 int host_sound_loop_stop(void *ud, int id)
 {
@@ -7685,6 +7698,7 @@ int serve_room(int argc, char **argv)
         host.play_sound    = host_play_sound;
         host.sound_loop      = host_sound_loop;
         host.sound_loop_move = host_sound_loop_move;
+        host.sound_loop_gain = host_sound_loop_gain;
         host.sound_loop_stop = host_sound_loop_stop;
         host.raycast       = host_raycast;
         host.get_portal    = host_get_portal;

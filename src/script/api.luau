@@ -3910,6 +3910,18 @@ local api: { Fn } = {
            .. "hear where it is ten times a second. Returns 1, or 0 for an id not going round.",
     },
     {
+        name = "sound_loop_gain",
+        host = "sound_loop_gain",
+        ret  = "flag",
+        args = {
+            { name = "id", type = "int", doc = "From core.sound_loop." },
+            { name = "gain", type = "float", doc = "0 to 1, as core.sound_loop's." },
+        },
+        doc = "Changes how loud a loop is while it goes round, as an engine louder the faster "
+           .. "its kart goes: no new start, no step. Said every tick it is fine; players hear it "
+           .. "ten times a second. Returns 1, or 0 for an id not going round or a gain out of 0..1.",
+    },
+    {
         name = "sound_loop_stop",
         host = "sound_loop_stop",
         ret  = "flag",

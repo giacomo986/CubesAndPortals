@@ -607,8 +607,8 @@ Engine:
   at most instead of about 520 MB; all freed, the file's end back at 0), not
   in a game: the file itself is not cut shorter, it stops growing past the most
   ever kept in it at once.
-- A sound loop keeps the gain it was started with: a kart's engine steps
-  louder by starting again, it does not slide (no pitch either).
+- A sound loop has no pitch: a kart's engine gets louder with speed
+  (core.sound_loop_gain, 2026-11-29) but not higher. Pitch needs a protocol bump.
 - Coloured light: columns saved before it have none until relit; stained glass
   tints lamplight only, not daylight (a second colour byte a cell); cost not
   measured on the real GPU.

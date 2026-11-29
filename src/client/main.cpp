@@ -2811,6 +2811,15 @@ int host_sound_loop_move(void *ud, int id, double x, double y, double z)
     return 1;
 }
 
+int host_sound_loop_gain(void *ud, int id, double gain)
+{
+    Scene     *s  = static_cast<Scene *>(ud);
+    const auto it = s->own_loops.find((uint32_t)id);
+    if (id <= 0 || it == s->own_loops.end() || !(gain >= 0.0 && gain <= 1.0)) return 0;
+    it->second.gain = (float)gain;
+    return 1;
+}
+
 int host_sound_loop_stop(void *ud, int id)
 {
     Scene *s = static_cast<Scene *>(ud);
@@ -22701,6 +22710,7 @@ script_host make_client_host(Scene &scene)
     host.play_sound    = host_play_sound;
     host.sound_loop      = host_sound_loop;
     host.sound_loop_move = host_sound_loop_move;
+    host.sound_loop_gain = host_sound_loop_gain;
     host.sound_loop_stop = host_sound_loop_stop;
     host.raycast       = host_raycast;
     host.movement      = host_movement;

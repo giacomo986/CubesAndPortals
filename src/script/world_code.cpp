@@ -204,6 +204,7 @@ script_host world_code_host(script_host full)
     h.play_sound      = nullptr;
     h.sound_loop      = nullptr;
     h.sound_loop_move = nullptr;
+    h.sound_loop_gain = nullptr;
     h.sound_loop_stop = nullptr;
 
     return h;

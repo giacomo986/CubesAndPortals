@@ -3908,6 +3908,21 @@ Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 | `y` | number | — |  |
 | `z` | number | — |  |
 
+## `core.sound_loop_gain`
+
+```luau
+core.sound_loop_gain(id: number, gain: number) -> boolean
+```
+
+Changes how loud a loop is while it goes round, as an engine louder the faster its kart goes: no new start, no step. Said every tick it is fine; players hear it ten times a second. Returns 1, or 0 for an id not going round or a gain out of 0..1.
+
+Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `id` | number | — | From core.sound_loop. |
+| `gain` | number | — | 0 to 1, as core.sound_loop's. |
+
 ## `core.sound_loop_stop`
 
 ```luau
