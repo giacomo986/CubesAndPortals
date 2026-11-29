@@ -48,6 +48,10 @@ tudo o que está abaixo). `/perm` mostra e muda qual cargo uma permissão pede;
 | `/workshop [leave\|blocks]` | qualquer um com uma chave | Para a sua oficina (`mods/workshop`), uma sala plana onde as zonas são construídas com uma varinha, um pincel e um painel, testadas e propostas; `leave` sai para o spawn da primeira sala; `blocks` abre a paleta do pincel |
 | `/myroom [whitelist\|blacklist\|add NOME\|remove NOME\|look yes\|no]` | qualquer um com uma chave | Quem pode entrar na sua sala própria (`mods/home`): só os nomes da lista (whitelist) ou todos menos eles (blacklist, o padrão), e se os outros podem olhar para dentro pela sua moldura. Sozinho, diz a regra |
 | `/myroom leave` | qualquer um, na sala própria de um jogador | Para fora da sala, ao spawn da primeira sala do servidor: a saída quando a moldura dela não existe mais |
+| `/album` | qualquer um | Suas fotografias; uma moldura colocada ou usada as abre para pendurar uma ali (`mods/album`) |
+| `/circuits` | qualquer um | Como funcionam fios, cabos, bus gates e chips, algumas linhas no chat (`mods/circuits`) |
+| `/passport` | qualquer um | Os servidores amigos que carimbaram seu passaporte, e quantas vezes cada um (`mods/passport`) |
+| `/rewards` | quem derrotou l'Ospite | De novo na bolsa as ferramentas dos mundos que faltam: pistola de corda, pistola de portais, kart (`mods/rewards`) |
 
 ### Num mundo só
 
@@ -64,12 +68,14 @@ tudo o que está abaixo). `/perm` mostra e muda qual cargo uma permissão pede;
 | `/chamber <0..18>` | câmaras de teste | admin | Para essa câmara, com a arma de que precisa (azul a partir da 03, as duas a partir da 04) |
 | `/defense [kit\|turrets\|wave N]` | tower defense | qualquer um (recordes), admin (o resto) | Sem palavra, os recordes: a melhor onda do campo e de quem era, e a melhor de cada jogador aqui. `kit` os materiais de construção, `turrets` duas de cada torre e barricadas, `wave N` limpa o campo e começa a onda N |
 | `/inferno <hall\|brazier 1..4\|light>` | inferno | admin | Para a sala do coração ou um braseiro; `light` acende os quatro e abre o portão |
+| `/lab <wall\|glass\|head\|bounce\|view\|slide\|chase\|spin\|spiny\|spinz\|tiny\|g1\|room\|loop3\|loop3x\|loop5\|booth>` `/lab still` `/lab at GRAUS` `/lab scale S` | laboratório dos portais | qualquer um | Para essa estação dos testes de portais, com o teste escrito na tela; `still` para as aberturas que se movem ou as faz voltar, `at` para as que giram nesse ângulo, `scale` deixa seu corpo desse tamanho |
 | `/labphase <shield\|siege\|climb\|pit\|fire\|dark\|frost\|race>` | laboratório | admin | A luta com l'Ospite a partir dessa fase, a sala preparada (o percurso da subida, a lava, as lâmpadas apagadas, o kart para a corrida) e você no lugar; `pit` é a subida a partir do parkour do fosso |
 | `/parkour <1..18\|tower 1..7\|summit>` | parkour | admin | Para essa plataforma (do nível em que está, em sobrevivência), uma estação da torre ou o cume, contada como alcançada |
 | `/plat <room\|1-1\|1-2\|1-3\|bonus\|boss\|big\|fire>` | jogo de plataformas | admin | Para fora na sala, para dentro de um nível, ao cano bónus do 1-1 ou à sala do chefe do 1-3; `big` e `fire` dão esse poder num nível |
 | `/shmup <wave N\|power\|drops>` | jogo de tiro | admin | `wave N` começa já essa onda com 30 vidas (ou na próxima descolagem); `power` enche os potenciadores do caça; `drops` faz cada abate soltar um, ou não |
 | `/skies <manta\|village\|updraft\|phase2\|phase3\|kit\|reset>` | mundo das nuvens | admin | Para a ilha da Manta, a aldeia ou corrente mais próxima; a fase baixa da Manta ou a sua queda já; `kit` os planadores, cristais e armas; `reset` a luta do início |
 | `/track <start\|ring\|grand\|inferno\|loops\|portal\|power KIND\|kart>` | pista | admin | Para a linha de partida dessa pista (na sua sala); `power KIND` (boost, boost3, banana, shell, homing, ink, star, bolt) no seu kart; `kart` um kart no saco |
+| `/vlab <rail\|boat\|train\|watch>` `/vlab carry` | laboratório dos veículos | qualquer um | Para essa estação dos testes de veículos; `carry` faz a abertura K ir com você, ou ficar onde está |
 
 ## Para a equipe
 
@@ -81,6 +87,7 @@ tudo o que está abaixo). `/perm` mostra e muda qual cargo uma permissão pede;
 | `/creative on\|off` | admin | O modo criativo para você: voar sem o jetpack, nenhum dano, cavar dez vezes mais rápido; guardado pelo nome entre reinícios. Livre para o dono de um mundo iniciado pelo menu de título (`mods/creative`) |
 | `/give NOME ITEM [QUANTIDADE]` | give (admin) | Coloca itens, pelo nome (`chest:box`), na bolsa de um jogador online |
 | `/weather [clear\|rain\|storm] [MINUTOS]` | admin | O céu do sandbox: sem palavra, como está e quanto dura; com uma, esse céu agora, por MINUTOS ou pelo tempo de sempre (`mods/weather`) |
+| `/sky [meteors\|aurora\|eclipse\|impact\|clear]` | admin | O céu noturno do sandbox: sem palavra, o que está acontecendo; com uma, agora uma chuva de meteoros, uma aurora ou um eclipse, um meteoro caindo perto de você, ou tudo encerrado (`mods/sky`) |
 | `/time [day\|noon\|dusk\|night\|midnight\|dawn\|HH:MM]` | time (admin) | O relógio do mundo em que você está, em todo mundo: sem palavra, a hora; com uma, essa hora imediatamente para todos ali. No sandbox, voltar o relógio para antes da meia-noite conta um dia, como uma noite dormida |
 | `/story NOME [keys all\|MUNDO...\|ending\|clear]` | admin | O progresso de um jogador na história, com o jogador no seu mundo: sem palavra, quantas chaves e se o Hóspede foi derrotado. `keys all` ou `keys pista inferno ...` registra essas chaves e as coloca na bolsa (mundos: pista inferno arena arpg chambers backrooms parkour); `ending` são as sete e o Hóspede derrotado, o que abre o front e o assalto e dá as recompensas; `clear` tira tudo (`mods/keys`) |
 | `/season [spring\|summer\|autumn\|winter]` | admin | A estação do sandbox (cinco dias cada): sem palavra, qual é e que dia dela; com uma, o primeiro dia dessa estação (`mods/weather`) |

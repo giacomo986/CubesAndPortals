@@ -48,6 +48,10 @@ everything below it). `/perm` shows and changes which role a permission wants;
 | `/workshop [leave\|blocks]` | anybody with a key | Into your own workshop (`mods/workshop`), a flat room where zones are built with a wand, a brush and a panel, tried and proposed; `leave` goes out to the first room's spawn; `blocks` opens the brush's palette |
 | `/myroom [whitelist\|blacklist\|add NAME\|remove NAME\|look yes\|no]` | anybody with a key | Who may come into your own room (`mods/home`): only the names on its list (whitelist) or everybody but them (blacklist, the default), and whether the others may look in through your frame. Alone, says the rule |
 | `/myroom leave` | anybody, in a player's own room | Out of the room, to the spawn of the server's first room: the way out when its frame is gone |
+| `/album` | anybody | Your photographs; a frame put down or used opens them to hang one there (`mods/album`) |
+| `/circuits` | anybody | How wires, cables, bus gates and chips work, a few lines in chat (`mods/circuits`) |
+| `/passport` | anybody | The friend servers your passport is stamped by, and how many times each (`mods/passport`) |
+| `/rewards` | anybody who has beaten l'Ospite | The worlds' tools in your bag again, the ones missing: rope gun, portal gun, kart (`mods/rewards`) |
 
 ### In one world only
 
@@ -64,12 +68,14 @@ everything below it). `/perm` shows and changes which role a permission wants;
 | `/chamber <0..18>` | chambers | admin | To that test chamber, with the gun it needs (blue from 03, both from 04) |
 | `/defense [kit\|turrets\|wave N]` | tower defense | anybody (records), admin (the rest) | With no word, the records: the field's best wave and who held it, and the best wave of each player here. `kit` the building materials, `turrets` two of each turret and barricades, `wave N` clears the field and starts wave N |
 | `/inferno <hall\|brazier 1..4\|light>` | inferno | admin | To the heart's hall or a brazier; `light` lights all four and opens the gate |
+| `/lab <wall\|glass\|head\|bounce\|view\|slide\|chase\|spin\|spiny\|spinz\|tiny\|g1\|room\|loop3\|loop3x\|loop5\|booth>` `/lab still` `/lab at DEGREES` `/lab scale S` | portal lab | anybody | To that station of the portal checks, its test on screen; `still` stops the moving openings or starts them again, `at` stops the turning ones at that angle, `scale` makes your body that big |
 | `/labphase <shield\|siege\|climb\|pit\|fire\|dark\|frost\|race>` | lab | admin | L'Ospite's fight from that phase, the room laid out for it (the climb's route, the lava, the lamps out, the kart for the race) and you in place; `pit` is the climb from the pit's parkour |
 | `/parkour <1..18\|tower 1..7\|summit>` | parkour | admin | To that pad (of the level you are on, in survival), a tower station or the summit, counted as reached |
 | `/plat <room\|1-1\|1-2\|1-3\|bonus\|boss\|big\|fire>` | platform game | admin | Out to the room, into a level, to 1-1's bonus pipe or 1-3's boss hall; `big` and `fire` give that power in a level |
 | `/shmup <wave N\|power\|drops>` | shooter | admin | `wave N` starts that wave now with 30 lives (or at the next take-off); `power` fills your fighter's power-ups; `drops` makes every kill drop one, or not |
 | `/skies <manta\|village\|updraft\|phase2\|phase3\|kit\|reset>` | cloud world | admin | To the Manta's island, the nearest village or updraft; the Manta's low phase or its fall started now; `kit` the gliders, crystals and weapons; `reset` the fight back to the start |
 | `/track <start\|ring\|grand\|inferno\|loops\|portal\|power KIND\|kart>` | track | admin | To that track's start line (in its room); `power KIND` (boost, boost3, banana, shell, homing, ink, star, bolt) into your kart; `kart` a kart in your bag |
+| `/vlab <rail\|boat\|train\|watch>` `/vlab carry` | vehicle lab | anybody | To that station of the vehicle checks; `carry` makes opening K go with you, or stay |
 
 ## For the staff
 
@@ -81,6 +87,7 @@ everything below it). `/perm` shows and changes which role a permission wants;
 | `/creative on\|off` | admin | Creative mode for yourself: flying without the jetpack, no damage, digging ten times as fast; kept by name across restarts. Free for the owner of a world started from the title screen (`mods/creative`) |
 | `/give NAME ITEM [COUNT]` | give (admin) | Puts items, by name (`chest:box`), into an online player's bag |
 | `/weather [clear\|rain\|storm] [MINUTES]` | admin | The sandbox's sky: with no word, what it is and how long it lasts; with one, that sky now, for MINUTES or its usual time (`mods/weather`) |
+| `/sky [meteors\|aurora\|eclipse\|impact\|clear]` | admin | The sandbox's night sky: with no word, what is on; with one, a meteor shower, an aurora or an eclipse now, a meteor coming down near you, or all of them ended (`mods/sky`) |
 | `/time [day\|noon\|dusk\|night\|midnight\|dawn\|HH:MM]` | time (admin) | The clock of the world you are in, in every world: with no word, the hour; with one, that hour at once for everybody there. In the sandbox, turned back past midnight it counts a day, as a night slept through |
 | `/story NAME [keys all\|WORLD...\|ending\|clear]` | admin | A player's story progress, the player being in your world: with no word, how many keys and whether l'Ospite is beaten. `keys all` or `keys pista inferno ...` records those keys and puts them in the bag (worlds: pista inferno arena arpg chambers backrooms parkour); `ending` is all seven and l'Ospite beaten, which opens the front and the assault and gives the rewards; `clear` takes it all back (`mods/keys`) |
 | `/season [spring\|summer\|autumn\|winter]` | admin | The sandbox's season (five days each): with no word, which and what day of it; with one, the first day of that season (`mods/weather`) |

@@ -48,6 +48,10 @@ quello sotto). `/perm` mostra e cambia quale ruolo chiede un permesso;
 | `/workshop [leave\|blocks]` | chiunque abbia una chiave | Nella tua officina (`mods/workshop`), una stanza piatta dove si costruiscono le zone con una bacchetta, un pennello e un pannello, si provano e si propongono; `leave` esce allo spawn della prima stanza; `blocks` apre la tavolozza del pennello |
 | `/myroom [whitelist\|blacklist\|add NOME\|remove NOME\|look yes\|no]` | chiunque abbia una chiave | Chi può entrare nella tua stanza personale (`mods/home`): solo i nomi della lista (whitelist) o tutti tranne loro (blacklist, quella di partenza), e se gli altri possono guardare dentro dalla tua cornice. Da solo dice la regola |
 | `/myroom leave` | chiunque, nella stanza personale di qualcuno | Fuori dalla stanza, allo spawn della prima stanza del server: la via d'uscita quando la sua cornice non c'è più |
+| `/album` | chiunque | Le tue fotografie; una cornice posata o usata le apre per appenderne una lì (`mods/album`) |
+| `/circuits` | chiunque | Come funzionano fili, cavi, bus gate e chip, qualche riga in chat (`mods/circuits`) |
+| `/passport` | chiunque | I server amici che hanno timbrato il tuo passaporto, e quante volte ciascuno (`mods/passport`) |
+| `/rewards` | chi ha battuto l'Ospite | Di nuovo in borsa gli strumenti dei mondi che mancano: pistola a corda, pistola dei portali, kart (`mods/rewards`) |
 
 ### In un solo mondo
 
@@ -64,12 +68,14 @@ quello sotto). `/perm` mostra e cambia quale ruolo chiede un permesso;
 | `/chamber <0..18>` | camere di prova | admin | A quella camera, con la pistola che serve (blu dalla 03, entrambi dalla 04) |
 | `/defense [kit\|turrets\|wave N]` | tower defense | chiunque (record), admin (il resto) | Senza parola, i record: l'ondata migliore del campo e di chi era, e la migliore di ogni giocatore qui. `kit` i materiali da costruzione, `turrets` due di ogni torretta e le barricate, `wave N` svuota il campo e fa partire l'ondata N |
 | `/inferno <hall\|brazier 1..4\|light>` | inferno | admin | Alla sala del cuore o a un braciere; `light` li accende tutti e quattro e apre il cancello |
+| `/lab <wall\|glass\|head\|bounce\|view\|slide\|chase\|spin\|spiny\|spinz\|tiny\|g1\|room\|loop3\|loop3x\|loop5\|booth>` `/lab still` `/lab at GRADI` `/lab scale S` | laboratorio dei portali | chiunque | A quella stazione delle prove dei portali, con la prova scritta sullo schermo; `still` ferma le aperture che si muovono o le fa ripartire, `at` ferma quelle che girano a quell'angolo, `scale` fa il tuo corpo di quella grandezza |
 | `/labphase <shield\|siege\|climb\|pit\|fire\|dark\|frost\|race>` | laboratorio | admin | Lo scontro con l'Ospite da quella fase, la sala preparata (il percorso della salita, la lava, le lampade spente, il kart per la corsa) e tu al tuo posto; `pit` è la salita dal parkour della fossa |
 | `/parkour <1..18\|tower 1..7\|summit>` | parkour | admin | A quella piattaforma (del livello in cui sei, in sopravvivenza), a una stazione della torre o alla cima, contata come raggiunta |
 | `/plat <room\|1-1\|1-2\|1-3\|bonus\|boss\|big\|fire>` | gioco a piattaforme | admin | Fuori nella sala, dentro un livello, al tubo bonus della 1-1 o alla sala del boss della 1-3; `big` e `fire` danno quel potere in un livello |
 | `/shmup <wave N\|power\|drops>` | sparatutto | admin | `wave N` fa partire subito quell'ondata con 30 vite (o al prossimo decollo); `power` riempie i potenziamenti del caccia; `drops` fa lasciare un potenziamento a ogni nemico abbattuto, o no |
 | `/skies <manta\|village\|updraft\|phase2\|phase3\|kit\|reset>` | mondo delle nuvole | admin | All'isola della Manta, al villaggio o alla corrente più vicini; la fase bassa della Manta o la sua caduta subito; `kit` gli alianti, i cristalli e le armi; `reset` lo scontro da capo |
 | `/track <start\|ring\|grand\|inferno\|loops\|portal\|power KIND\|kart>` | pista | admin | Alla linea di partenza di quella pista (nella sua stanza); `power KIND` (boost, boost3, banana, shell, homing, ink, star, bolt) nel tuo kart; `kart` un kart nella borsa |
+| `/vlab <rail\|boat\|train\|watch>` `/vlab carry` | laboratorio dei veicoli | chiunque | A quella stazione delle prove dei veicoli; `carry` fa venire con te l'apertura K, o la lascia dov'è |
 
 ## Per lo staff
 
@@ -81,6 +87,7 @@ quello sotto). `/perm` mostra e cambia quale ruolo chiede un permesso;
 | `/creative on\|off` | admin | La modalità creativa per te: volo senza jetpack, nessun danno, scavo dieci volte più veloce; tenuta per nome tra un riavvio e l'altro. Libera per il proprietario di un mondo aperto dal menù del titolo (`mods/creative`) |
 | `/give NOME OGGETTO [QUANTI]` | give (admin) | Mette oggetti, per nome (`chest:box`), nella borsa di un giocatore online |
 | `/weather [clear\|rain\|storm] [MINUTI]` | admin | Il cielo del sandbox: senza parola, com'è e quanto dura; con una, quel cielo subito, per MINUTI o il suo tempo solito (`mods/weather`) |
+| `/sky [meteors\|aurora\|eclipse\|impact\|clear]` | admin | Il cielo notturno del sandbox: senza parola, cosa c'è; con una, subito una pioggia di meteore, un'aurora o un'eclissi, una meteora che cade vicino a te, o tutto finito (`mods/sky`) |
 | `/time [day\|noon\|dusk\|night\|midnight\|dawn\|HH:MM]` | time (admin) | L'orologio del mondo in cui sei, in ogni mondo: senza parola, l'ora; con una, quell'ora subito per tutti lì. Nel sandbox, portato indietro oltre la mezzanotte conta un giorno, come una notte dormita |
 | `/story NOME [keys all\|MONDO...\|ending\|clear]` | admin | I progressi della storia di un giocatore che è nel tuo mondo: senza parola, quante chiavi e se l'Ospite è battuto. `keys all` o `keys pista inferno ...` registra quelle chiavi e le mette in borsa (mondi: pista inferno arena arpg chambers backrooms parkour); `ending` sono tutte e sette più l'Ospite battuto, che apre il fronte e l'assalto e dà i premi; `clear` toglie tutto (`mods/keys`) |
 | `/season [spring\|summer\|autumn\|winter]` | admin | La stagione del sandbox (cinque giorni l'una): senza parola, quale e che giorno; con una, il primo giorno di quella stagione (`mods/weather`) |
