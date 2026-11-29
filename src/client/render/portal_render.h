@@ -231,7 +231,9 @@ private:
     // One target per link per depth from 1 upwards; depth zero is link.rt.
     gfx_rt rt_at(const PortalLink *links, int index, int depth) const;
 
-    void render_into(WorldRenderer &world_render, const PortalLink *links, int link_count,
+    // False when it left the opening to be drawn flat: one seen through
+    // another and too small on screen to be worth a world (kSmallDeep).
+    bool render_into(WorldRenderer &world_render, const PortalLink *links, int link_count,
                      int index, Vec3 pos, Vec3 forward, Vec3 up, float fov_y, float aspect,
                      float z_near, float z_far, int depth);
 

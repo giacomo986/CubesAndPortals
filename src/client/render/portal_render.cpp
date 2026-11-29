@@ -457,13 +457,13 @@ static bool opening_rect(const PortalSurface &s, const Mat4 &view_projection, in
     return x1 > x0 && y1 > y0;
 }
 
-void PortalRenderer::render_into(WorldRenderer &world_render, const PortalLink *links,
+bool PortalRenderer::render_into(WorldRenderer &world_render, const PortalLink *links,
                                  int link_count, int index, Vec3 pos, Vec3 forward, Vec3 up,
                                  float fov_y, float aspect, float z_near, float z_far, int depth)
 {
     const PortalLink &link   = links[index];
     const gfx_rt      target = rt_at(links, index, depth);
-    if (target.id == 0) return;
+    if (target.id == 0) return true;
 
     // Nothing is drawn for a one-way portal seen from behind, so nothing needs
     // rendering into its target either -- and that is the whole world pass for
@@ -484,7 +484,7 @@ void PortalRenderer::render_into(WorldRenderer &world_render, const PortalLink *
             m_oblique_applied[index] = false;
             m_clip_applied[index]    = false;
         }
-        return;
+        return true;
     }
 
     VirtualCamera vcam = portal_virtual_camera(link.src, link.dst, pos, forward, up);
@@ -524,6 +524,15 @@ void PortalRenderer::render_into(WorldRenderer &world_render, const PortalLink *
     int       x0 = 0, y0 = 0, x1 = tw, y1 = th;
     const bool cropped = opening_rect(link.src, seen_from, tw, th, x0, y0, x1, y1) &&
                          (x1 - x0 < tw || y1 - y0 < th);
+
+    // An opening seen through another, and small on screen, is not given a
+    // world of its own: the pass above draws it flat (draw_opening_terminal),
+    // as it draws the last level. Each view costs about 0.45 ms of CPU however
+    // few pixels it fills, and from the plaza's corner four of nine were such
+    // openings, 84 m off and 42 x 32 px (2026-11-29). 64 px on a 1920 screen,
+    // in proportion on any other and on a target made smaller (portal detail).
+    constexpr float kSmallDeep = 64.0f / 1920.0f;
+    if (depth > 0 && cropped && (float)std::max(x1 - x0, y1 - y0) < kSmallDeep * (float)tw) return false;
     if (cropped) {
         const float ax = 2.0f * (float)x0 / (float)tw - 1.0f, bx = 2.0f * (float)x1 / (float)tw - 1.0f;
         const float ay = 2.0f * (float)y0 / (float)th - 1.0f, by = 2.0f * (float)y1 / (float)th - 1.0f;
@@ -556,10 +565,14 @@ void PortalRenderer::render_into(WorldRenderer &world_render, const PortalLink *
     // openings this pass draws have to contain an image already, and a render
     // target cannot be bound while another one is.
     const bool deeper = depth < m_max_depth;
+    constexpr int kMostLinks = 8;   // more than any caller has (2 + Scene::kMoreShown)
+    bool          drawn[kMostLinks] = {};
     if (deeper)
-        for (int j = 0; j < link_count; ++j)
-            render_into(world_render, links, link_count, j, vcam.pos, vcam.forward, vcam.up,
-                        fov_y, aspect, z_near, z_far, depth + 1);
+        for (int j = 0; j < link_count; ++j) {
+            const bool d = render_into(world_render, links, link_count, j, vcam.pos, vcam.forward, vcam.up,
+                                       fov_y, aspect, z_near, z_far, depth + 1);
+            if (j < kMostLinks) drawn[j] = d;
+        }
 
     // The sun's shadows around what this camera sees (see render_target).
     // ponytail: one shadow pass per opening drawn; reuse the eye's map when
@@ -611,7 +624,7 @@ void PortalRenderer::render_into(WorldRenderer &world_render, const PortalLink *
     // is also a check nobody can break, so it is not counted as one.
     for (int j = 0; j < link_count; ++j) {
         if (dot(vcam.pos - links[j].src.center, links[j].src.normal) < 0.0f) continue;
-        if (deeper)
+        if (deeper && j < kMostLinks && drawn[j])
             draw_opening_from(links[j], rt_at(links, j, depth + 1), vcam.pos, projection, view);
         else
             draw_opening_terminal(links[j], vcam.pos, projection, view);
@@ -621,6 +634,7 @@ void PortalRenderer::render_into(WorldRenderer &world_render, const PortalLink *
     if (cropped) gfx_scissor_off();
     gfx_rt_end();
     ++m_pass_count;
+    return true;
 }
 
 // The last level. Drawn, and drawn FLAT.

@@ -737,8 +737,11 @@ Mods:
   0.11, models 0.15, bodies 0.07). From the plaza's worst corner, 9 views
   (gates, and openings seen through openings at 84 m, 42 x 32 px): 169 fps,
   210 after 2026-11-29 (water box per camera, models placed once per chunk and
-  cut per cell by the view, one setup per view). Next: a lesser view for small
-  or deep openings, a narrower walk.
+  cut per cell by the view, one setup per view), 230 with an opening seen
+  through another drawn flat under 64 px. Tried and dropped: a shorter range
+  for small openings (291 fps at 64 nodes for all, but a floor window onto the
+  pockets went all sky; kept to under 150 px it gained nothing). Left: a
+  narrower walk (1 ms from that corner).
 - A window once open streams until closed after 30 s unwanted; 70 MB of VRAM a
   window. Gates are 1 x 2: a kart does not fit.
 - A far portal between servers is a mouth: 24 a room, not virtual.
