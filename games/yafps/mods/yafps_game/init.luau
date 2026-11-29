@@ -173,6 +173,18 @@ if serving then
         return true
     end
 
+    -- Sounds (tools/make_fps_sounds.py), heard by everybody near the place;
+    -- the demons' own are the engine's, by their file names.
+    local function sound(name: string, x: number, y: number, z: number)
+        core.play_sound(`yafps_game:{name}`, x, y, z)
+    end
+    local function sound_all(name: string)
+        for _, p in core.players() do
+            local x, y, z = core.player_pos(p)
+            if x then sound(name, x, y + EYE, z) end
+        end
+    end
+
     local function ammo_line(s: Shooter): string
         return `ammo {s.ammo.bullets} {s.ammo.shells} {s.ammo.cells} {s.kills}`
     end
@@ -224,6 +236,7 @@ if serving then
         end
         state, next_at = "fight", clock
         tell(0, `wave {wave} {#to_spawn}`)
+        sound_all("wave")
         if twist > 0 then tell(0, `msg WAVE {wave}: {TWIST[twist]}`) end
         core.log(`yafps_game: wave {wave}, {#to_spawn} demons`)
 
@@ -288,6 +301,7 @@ if serving then
                 if guardian ~= 0 then
                     state = "guardian"
                     tell(0, `gate {CENTRE + 34} {GROUND} {CENTRE + 7}`)
+                    sound("gate", CENTRE + 34, GROUND + 1, CENTRE + 7)
                     tell(0, "msg THE GUARDIAN OF THE REACTOR")
                     core.log("yafps_game: the guardian is out")
                 end
@@ -303,6 +317,7 @@ if serving then
                 local m = core.spawn_mob(`yafps_game:{kind}`, CENTRE + g[1], GROUND, CENTRE + g[2])
                 if m ~= 0 and sturdier > 1 then core.mob_health(m, math.floor(HP[kind] * sturdier)) end
                 tell(0, `gate {CENTRE + g[1]} {GROUND} {CENTRE + g[2]}`)
+                sound("gate", CENTRE + g[1], GROUND + 1, CENTRE + g[2])
                 next_at = clock + 0.7
             end
             return
@@ -315,6 +330,7 @@ if serving then
         if n == 0 then
             state, next_at = "rest", clock + 8
             tell(0, `clear {wave}`)
+            sound_all("clear")
         end
     end
 
@@ -397,6 +413,7 @@ if serving then
         core.ecs.kill(id)
         local dead = core.blast(x, y, z, BLAST_R, BLAST_DMG)
         tell(0, string.format("boom %.2f %.2f %.2f", x, y, z))
+        sound("boom", x, y, z)
         local s = players[owner]
         if s and dead > 0 then
             s.kills += dead
@@ -462,6 +479,8 @@ if serving then
             if not s.dry then
                 s.dry = true
                 tell(p, "dry")
+                local x, y, z = core.player_pos(p)
+                if x then sound("dry", x, y + EYE, z) end
             end
             return
         end
@@ -471,6 +490,8 @@ if serving then
             tell(p, ammo_line(s))
         end
         tell(p, `fired {gun}`)
+        local px, py, pz = core.player_pos(p)
+        if px then sound(gun, px, py + EYE, pz) end
         if gun == "plasma" then
             s.plasma_at = clock + PLASMA_DELAY
             return
@@ -540,6 +561,7 @@ if serving then
                         core.ecs.kill(id)
                         tell(pl, ammo_line(s))
                         tell(pl, `got {p.gun or p.what}`)
+                        sound(if p.gun then "weapon" else "pickup", tx, ty + 0.5, tz)
                         break
                     end
                 end

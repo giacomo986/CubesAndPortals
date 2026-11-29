@@ -335,8 +335,12 @@ and since 2026-11-21 the lava's rumble, the kart's engine and bump, the
 balloon's burner and the music by land (tools/make_loop_sounds.py; recorded and
 measured, no seams, never heard by a person).
 
-Missing: the assault's own sounds (it uses the front's), the yafps base, the
-poolrooms.
+Since 2026-11-29 the base (yafps) has its own (tools/make_fps_sounds.py, 32 files at -3 dBFS
+peak): the five guns, a dry click, the plasma's burst, a gate as each demon comes through,
+pickups, the wave's horn and the clear, and every demon's say, hurt, death and shot or bite.
+A timed run recorded the horn, the gates and the pistol; never heard by a person.
+
+Missing: the assault's own sounds (it uses the front's), the poolrooms.
 
 Measured 2026-11-20 (every .ogg/.wav decoded): hard clipping, to be judged by
 ear and maybe made quieter -- assets/sounds/portal.ogg (159 samples at full
@@ -774,9 +778,6 @@ Mods:
   (src/modpack/mod_package.cpp now keeps the name it has in the mod; mods_play
   fails on a world's code not offered), and `tools/typecheck.sh` follows a link
   as the engine does.
-- `mods/villagers/init.luau` is at 194 of Luau's 200 locals and the fishers'
-  table is already copied because of it. Move the main chunk's state into one
-  table before the next villager feature.
 - `kMinProtocol` equals `kProtocol`: every alpha shuts out the one before. Fine
   now, with the launcher fetching the right build; to settle before a beta.
 - `src/client/main.cpp` is 22139 lines and `src/server/main.cpp` 10236. Not a
