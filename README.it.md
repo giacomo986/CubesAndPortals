@@ -13,6 +13,7 @@
 - [Scaricare il gioco](#scaricare-il-gioco)
 - [Compilare dal sorgente](#compilare-dal-sorgente)
 - [Contribuire](#contribuire)
+- [Add-on](#add-on)
 - [Uso dell'intelligenza artificiale](#uso-dellintelligenza-artificiale)
 - [Il gioco](#il-gioco)
   - [La piazza e i suoi mondi](#la-piazza-e-i-suoi-mondi)
@@ -188,6 +189,16 @@ Come si propone una modifica:
   così non viene rifiutata per principio: si chiede di dividerla o sistemarla.
 
 Chi contribuisce accetta che il suo contributo sia distribuito con la licenza del progetto (MIT).
+
+## Add-on
+
+Skin, specie per il giocatore e altre mod fatte fuori dal gioco stanno in un repository a parte,
+**[CubesAndPortals-addons](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/README.it.md)**, con esempi pronti da copiare: una specie, un mondo,
+blocchi, una creatura, un oggetto, un minigioco, un texture pack, un pezzo di kart, un suono e una stanza.
+
+**[La guida agli add-on](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/GUIDE.it.md)** spiega cosa serve (il gioco, un editor per Luau,
+Blender, un editor di immagini), cos'è un add-on (`mod.conf`, nomi, eventi, dati salvati), i passi
+per ogni tipo, come provarlo in gioco o da riga di comando, e come inviarlo.
 
 ## Uso dell'intelligenza artificiale
 
@@ -848,7 +859,7 @@ i link qui sotto portano a quello in italiano.
   [il platform](games/platformer/README.it.md), [lo sparatutto da sala giochi](games/shmup/README.it.md),
   [il tower defense](games/defense/README.it.md), [il mondo delle nuvole](games/skies/README.it.md).
 - [CubesAndPortals-addons](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/README.it.md): gli add-on tenuti fuori dal gioco, come l'uomo
-  lucertola.
+  lucertola, e [la guida](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/GUIDE.it.md) per farne uno.
 - [`TODO.md`](TODO.md) (in inglese): cosa manca e cosa non va.
 - [`docs/archive/`](docs/archive/README.md): lo storico, milestone per milestone, con le misure (in
   italiano, com'è stato scritto).

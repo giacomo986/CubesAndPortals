@@ -13,6 +13,7 @@
 - [Download](#download)
 - [Building from source](#building-from-source)
 - [Contributing](#contributing)
+- [Add-ons](#add-ons)
 - [Use of AI](#use-of-ai)
 - [The game](#the-game)
   - [The plaza and its worlds](#the-plaza-and-its-worlds)
@@ -187,6 +188,16 @@ How to propose a change:
 
 By contributing you agree that your contribution is distributed under the project's licence
 (MIT).
+
+## Add-ons
+
+Skins, player species and other mods made outside the game live in their own repository,
+**[CubesAndPortals-addons](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/README.md)**, with ready examples to copy: a species, a world,
+blocks, a creature, an item, a minigame, a texture pack, a kart part, a sound and a room.
+
+**[The add-on guide](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/GUIDE.md)** explains what you need (the game, an editor for Luau,
+Blender, an image editor), what an add-on is (`mod.conf`, names, events, saved data), the steps
+for each kind, how to try it in the game or from the command line, and how to send it.
 
 ## Use of AI
 
@@ -822,7 +833,7 @@ links below go to the English one.
   [the Inferno](games/inferno/README.md), [the parkour course](games/parkour/README.md),
   [the platform game](games/platformer/README.md), [the arcade shooter](games/shmup/README.md),
   [the tower defense](games/defense/README.md), [the cloud world](games/skies/README.md).
-- [CubesAndPortals-addons](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/README.md): add-ons kept outside the game, like the lizard man.
+- [CubesAndPortals-addons](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/README.md): add-ons kept outside the game, like the lizard man, and [the guide](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/GUIDE.md) to make one.
 - [`TODO.md`](TODO.md) (English): what is missing and what is broken.
 - [`docs/archive/`](docs/archive/README.md): the history, milestone by milestone, with the
   measurements (in Italian, as it was written).

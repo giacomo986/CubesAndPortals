@@ -2,6 +2,8 @@
 
 *[Leggi in italiano](MODDING.it.md) · [Leia em português](MODDING.pt.md)*
 
+Making an add-on outside the game, step by step for each kind: [the add-on guide](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/GUIDE.md).
+
 Status: M2 under way. This document describes what **works today**, not what is planned; for the
 whole plan see `DESIGN.md` §5 and §6.
 
