@@ -217,7 +217,7 @@ end
 
 local GROW = { birch = birch, jungle = jungle, acacia = acacia, dark_oak = dark_oak }
 local REGIONS = { "", "birch", "dark_oak", "jungle", "acacia", "", "birch" }
--- How much thinner than one column in eleven each kind stands: a birch wood
+-- How much thinner than one column in twenty-two each kind stands: a birch wood
 -- and an acacia savanna are open, a dark oak wood and a jungle are not.
 local THIN: { [string]: number } = { birch = 2, dark_oak = 1, jungle = 1, acacia = 5, spruce = 1 }
 
@@ -227,10 +227,10 @@ core.register_mapgen("woods:grow", function(ctx)
             local h = hash(x, z, ctx.seed + 0x3009)
             local in_plaza = x >= PLAZA_LO - REACH and x <= PLAZA_HI + REACH and z >= PLAZA_LO - REACH
                              and z <= PLAZA_HI + REACH
-            if not in_plaza and h % 11 == 0 then
+            if not in_plaza and h % 22 == 0 then
                 local biome = core.biome(x, z)
                 local kind = ""
-                if biome == "core:tundra" and h % 33 == 0 then
+                if biome == "core:tundra" and h % 66 == 0 then
                     kind = "spruce"
                 elseif biome == "core:plains" then
                     -- A wood's kind by region: squares of 48 bent out of
@@ -239,15 +239,15 @@ core.register_mapgen("woods:grow", function(ctx)
                     local wz = z + math.floor((smooth(x, z, 32, ctx.seed + 0x3E63) - 0.5) * 40)
                     kind = REGIONS[1 + hash(wx // 48, wz // 48, ctx.seed + 0x3E61) % #REGIONS]
                 end
-                if kind ~= "" and (h // 11) % THIN[kind] == 0 then
+                if kind ~= "" and (h // 22) % THIN[kind] == 0 then
                     local g = core.terrain_height(x, z)
                     local under = core.node_name(core.get_block(x, g - 1, z))
                     if g >= SEA and g + 16 < ctx.height and (under == "core:grass" or under == "core:snow"
                         or under == "core:dirt" or under == "rocks:podzol") then
                         if kind == "spruce" then
-                            spruce(ctx, x, g, z, h // 11)
+                            spruce(ctx, x, g, z, h // 22)
                         else
-                            GROW[kind](ctx, x, g, z, h // 11)
+                            GROW[kind](ctx, x, g, z, h // 22)
                         end
                     end
                 end
