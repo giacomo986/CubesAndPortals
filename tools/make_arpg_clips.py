@@ -1,11 +1,11 @@
 # The robot's clips for games/arpg: a bow drawn and loosed, a staff raised and
-# thrust, a nova, a war cry, a dagger's stab and a spinning slash. The swords',
+# thrust, a nova, a war cry, a dagger's stab, a spinning slash and the leap. The swords',
 # axes' and maces' blows are the robot's own sword_slash and sword_overhead.
 #
 #   flatpak run org.blender.Blender --background --python "$PWD/tools/make_arpg_clips.py"
 #   for m in robot robot_human robot_mole robot_frog; do
 #       python3 tools/gltf_add_clips.py mods/robot/$m.gltf ~/kart_assets/arpg_clips_$m.gltf \
-#           bow_shoot bow_aim staff_cast cast_nova war_cry dagger_stab spin_slash; done
+#           bow_shoot bow_aim staff_cast cast_nova war_cry dagger_stab spin_slash leap leap_slam; done
 #
 # Made once for each of the four bodies, from its own file: Blender writes a
 # species' arms with another turn at rest, so a key is only good for the file
@@ -28,7 +28,7 @@ BODIES = ("robot", "robot_human", "robot_mole", "robot_frog")
 FPS = 24
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 ORDER = ["hips", "spine", "chest", "neck", "head", "upper_arm_R", "forearm_R", "hand_R",
-         "upper_arm_L", "forearm_L", "hand_L"]
+         "upper_arm_L", "forearm_L", "hand_L", "thigh_R", "shin_R", "thigh_L", "shin_L"]
 
 
 def d(a):
@@ -42,7 +42,25 @@ DRAWN_BOW = {"upper_arm_L": [(X, 88), (Z, -12)], "upper_arm_R": [(X, 100), (Z, 3
              "chest": [(Z, 25)], "head": [(Z, -20)]}
 LOOSED_BOW = {"upper_arm_L": [(X, 88), (Z, -12)], "upper_arm_R": [(X, 75), (Z, 55)], "forearm_R": [(X, -40)],
               "chest": [(Z, 25)], "head": [(Z, -20)]}
+# The warrior's leap (arpg_game, LEAP): crouched to spring, stretched up with
+# the weapon raised in both hands, then tucked and held over the head for the
+# rest of the flight -- the clip holds its last key while the body flies. On
+# landing, leap_slam brings it down and the legs take the fall. A thigh turned
+# about +X goes forward as an arm does; a shin about -X bends the knee; the
+# chest, pointing up, leans forward about -X.
+LEAP_CROUCH = {"chest": [(X, -25)], "head": [(X, 15)], "upper_arm_R": [(X, -35)], "upper_arm_L": [(X, -35)],
+               "thigh_R": [(X, 45)], "thigh_L": [(X, 45)], "shin_R": [(X, -70)], "shin_L": [(X, -70)]}
+LEAP_UP = {"chest": [(X, 10)], "upper_arm_R": [(X, 150)], "upper_arm_L": [(X, 145)], "forearm_R": [(X, 15)],
+           "forearm_L": [(X, 15)], "thigh_R": [(X, -10)], "thigh_L": [(X, -15)]}
+LEAP_HOLD = {"chest": [(X, 15)], "head": [(X, -10)], "upper_arm_R": [(X, 165)], "upper_arm_L": [(X, 160)],
+             "forearm_R": [(X, 35)], "forearm_L": [(X, 35)],
+             "thigh_R": [(X, 65)], "thigh_L": [(X, 40)], "shin_R": [(X, -95)], "shin_L": [(X, -70)]}
+LEAP_SLAM = {"chest": [(X, -35)], "head": [(X, 20)], "upper_arm_R": [(X, 60)], "upper_arm_L": [(X, 55)],
+             "forearm_R": [(X, -35)], "forearm_L": [(X, -35)],
+             "thigh_R": [(X, 60)], "thigh_L": [(X, 20)], "shin_R": [(X, -90)], "shin_L": [(X, -45)]}
 CLIPS = {
+    "leap": [(0, LEAP_CROUCH), (3, LEAP_CROUCH), (6, LEAP_UP), (11, LEAP_HOLD), (24, LEAP_HOLD)],
+    "leap_slam": [(0, LEAP_HOLD), (3, LEAP_SLAM), (7, LEAP_SLAM), (12, {})],
     "bow_shoot": [(0, READY_BOW), (6, DRAWN_BOW), (11, DRAWN_BOW), (12, LOOSED_BOW), (16, READY_BOW)],
     "bow_aim": [(0, DRAWN_BOW), (12, DRAWN_BOW)],   # held as long as it is drawn (mods/archery)
     "staff_cast": [

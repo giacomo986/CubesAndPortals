@@ -84,10 +84,11 @@ type PState = { name: string, cls: number, lvl: number, xp: number, gold: number
                 zone: number, dirty: boolean, factors: string, target: number?, pending: number?, goal: any,
                 shop: string?, stash_open: boolean?, at_wp: number?, clip_until: number?, last_hit: number?,
                 mats: { number }, q: { [string]: { number } }, sold: { { code: string, price: number } },
-                full_said: number?, slow_until: number?, helper: Helper }
+                full_said: number?, slow_until: number?, helper: Helper,
+                leap: { at: number, hit: number }? }   -- in the air: when it lands, the blow it brings
 -- The warrior's hireling: hired at the gate warden, dressed in what is handed
 -- to it, fighting by its weapon; raised again there, dearly, once fallen.
-type Helper = { hired: boolean, alive: boolean, life: number, eq: { [number]: Item }, id: number,
+type Helper = { hired: boolean, alive: boolean, life: number, eq: { [number]: Item }, id: number, name: string,
                 next_blow: number, sip_at: number, act_until: number, walk_at: number, hits: { [number]: number },
                 dead_at: number, st: { [string]: any } }
 type MobInfo = { kind: string, lvl: number, rank: number, real: number, taken: number, name: string }
@@ -215,7 +216,8 @@ end
 -- The clip a body plays for a blow, a shot or a spell (core.player_clip, the
 -- robot's), and how long it lasts.
 D.CLIP = { sword_slash = 0.8, sword_overhead = 0.87, dagger_stab = 0.42, spin_slash = 0.54, war_cry = 0.83,
-           jump = 0.6, bow_shoot = 0.71, staff_cast = 0.54, cast_nova = 0.67 } :: { [string]: number }
+           jump = 0.6, bow_shoot = 0.71, staff_cast = 0.54, cast_nova = 0.67, leap = 1.0, leap_slam = 0.5 }
+           :: { [string]: number }
 
 -- How a stat reads on an item, and on the character sheet.
 D.STAT = {
@@ -2325,16 +2327,26 @@ if serving then
                 tell(0, string.format("fx cry %.2f %.2f %.2f", px, py, pz))
                 SV.anim(p, s, "war_cry")
                 ok = true
-            elseif n == 4 and at then
+            elseif n == 4 and at and s.leap == nil then
                 local to = landing(s, at, px, py, pz, 12)
                 if to then
-                    core.player_place(p, to[1], to[2], to[3])
+                    -- Thrown along an arc that comes down there (arpg_core's gravity,
+                    -- 25), not put there: the body flies and its client draws it
+                    -- flying. Long enough in the air for no axis to pass the 16
+                    -- a launch may give; the blow falls where it lands (step_leap).
+                    local dx, dy, dz = to[1] - px, to[2] - py, to[3] - pz
+                    local t = math.max(0.45, math.sqrt(dx * dx + dz * dz) / 15)
+                    local vy = dy / t + 12.5 * t
                     local hit = SV.weapon_hit(s) * (1 + 0.15 * (rank_of(s, 4) - 1))
-                    for _, m in SV.around(to[1], to[2], to[3], 3) do
-                        SV.deal(p, s, m, hit, to[1], to[3], true)
+                    if vy <= 16 and core.player_launch(p, dx / t, vy, dz / t, t + 0.5) then
+                        s.leap = { at = clock + t, hit = hit }
+                        tell(0, string.format("fx leap %.2f %.2f %.2f", px, py, pz))
+                        SV.anim(p, s, "leap")
+                    else   -- too steep a rise to throw: put there, as before
+                        core.player_place(p, to[1], to[2], to[3])
+                        s.leap = { at = clock, hit = hit }
+                        tell(0, string.format("fx leap %.2f %.2f %.2f", px, py, pz))
                     end
-                    tell(0, string.format("fx leap %.2f %.2f %.2f %.2f %.2f %.2f", px, py, pz, to[1], to[2], to[3]))
-                    SV.anim(p, s, "jump")
                     s.target = nil
                     ok = true
                 end
@@ -3656,6 +3668,16 @@ if serving then
             s.clip_until = nil
             core.player_clip(p, "")
         end
+        -- A leap coming down: the blow where the body is, whatever stopped it short.
+        if s.leap and clock >= s.leap.at then
+            local hit = s.leap.hit
+            s.leap = nil
+            for _, m in SV.around(px, py, pz, 3) do
+                SV.deal(p, s, m, hit, px, pz, true)
+            end
+            tell(0, string.format("fx cleave %.2f %.2f %.2f", px, py, pz))
+            SV.anim(p, s, "leap_slam")
+        end
         local n = L.at(px, pz)
         local a = L.AREAS[n]
         local zone = if a then a.zone else s.zone
@@ -4442,9 +4464,16 @@ if drawing then
                          or 0.3
             if kind == "blink" or kind == "leap" then
                 table.insert(C.fx, { kind = "blink", x = v[1], y = v[2], z = v[3], left = 0.5, life = 0.5 })
-                table.insert(C.fx, { kind = if kind == "leap" then "cleave" else "blink", x = v[4], y = v[5],
-                                     z = v[6], left = 0.5, life = 0.5 })
-                C.dest, C.chase, C.path = nil, nil, {}
+                -- A leap says where it left; its "cleave" comes when it lands.
+                if kind == "blink" then
+                    table.insert(C.fx, { kind = "blink", x = v[4], y = v[5], z = v[6], left = 0.5, life = 0.5 })
+                end
+                -- Everybody sees it; only whoever it was stops walking where they
+                -- were going -- a friend's leap stopped the whole party (2026-11-29).
+                local mx, my, mz = core.player_pos(C.me)
+                if mx and (mx - v[1]) ^ 2 + (my - v[2]) ^ 2 + (mz - v[3]) ^ 2 < 1.5 * 1.5 then
+                    C.dest, C.chase, C.path = nil, nil, {}
+                end
             else
                 table.insert(C.fx, { kind = kind, x = v[1], y = v[2], z = v[3], left = life, life = life })
             end
