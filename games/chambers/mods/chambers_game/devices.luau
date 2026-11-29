@@ -41,6 +41,8 @@ local WALK, SPRINT, JUMP = 4.8, 8, 8
 local FAST_WALK, FAST_SPRINT = 12, 16   -- on orange gel
 local BOUNCE = 15           -- at least: a body thrown 4.5 up off blue gel, past a wall four high
 local FUNNEL_SPEED = 3.0
+local FUNNEL_PULL = 1.2     -- back towards the middle, a second for each metre off it
+local FUNNEL_ESCAPE = 4.0   -- a body walking while carried goes that way, out of the light
 local REACH = 64            -- the longest a beam goes, through every portal it meets
 local HOPS = 6              -- and how many portals it goes through at most
 
@@ -337,11 +339,12 @@ function M.server(tell: (number, string) -> (), cubes: { [number]: boolean })
     end
 
     -- Where a body at (x, y, z) -- its middle -- is in a funnel: the speed it
-    -- is given, along the beam and in towards its middle; nil outside. In the
+    -- is given along the beam, and how far off the beam's line it is; nil
+    -- outside. In the
     -- last cell of the last piece, where the light meets a wall, it lets go:
     -- what it carried there drops, a body by the door it was aimed at, a cube
     -- onto a button under it.
-    local function in_funnel(x: number, y: number, z: number): (number?, number, number)
+    local function in_funnel(x: number, y: number, z: number): (number?, number, number, number, number, number)
         for _, f in funnels do
             for i, s in f.segs do
                 -- Along the piece from its first cell's middle, and off its line.
@@ -352,10 +355,18 @@ function M.server(tell: (number, string) -> (), cubes: { [number]: boolean })
                 if along < -0.6 or along > stop then continue end
                 local ox, oy, oz = rx - s.dx * along, ry - s.dy * along, rz - s.dz * along
                 if ox * ox + oy * oy + oz * oz > 0.95 * 0.95 then continue end
-                return s.dx * FUNNEL_SPEED - ox * 3, s.dy * FUNNEL_SPEED - oy * 3, s.dz * FUNNEL_SPEED - oz * 3
+                return s.dx * FUNNEL_SPEED, s.dy * FUNNEL_SPEED, s.dz * FUNNEL_SPEED, ox, oy, oz
             end
         end
-        return nil, 0, 0
+        return nil, 0, 0, 0, 0, 0
+    end
+
+    -- Where each player is trying to walk (the client's W A S D, said as they
+    -- change): forward and right, -1, 0 or 1. Turned into a way in the world
+    -- by where they look at the time.
+    local wishes: { [number]: { number } } = {}
+    function D.wish(p: number, f: number, r: number)
+        wishes[p] = if f == 0 and r == 0 then nil else { f, r }
     end
 
     -- ------------------------------------------------------------- gel
@@ -533,9 +544,25 @@ function M.server(tell: (number, string) -> (), cubes: { [number]: boolean })
                 core.body_movement(p, WALK, SPRINT, 0, JUMP, -GRAVITY)
             end
             -- In a funnel: carried along it, the fall it would have between two
-            -- ticks given back.
-            local fx, fy, fz = in_funnel(x, y + 0.9, z)
+            -- ticks given back. Walking, the way they walk, and out of the
+            -- light if they keep on; not walking, back to its middle slowly.
+            local fx, fy, fz, ox, oy, oz = in_funnel(x, y + 0.9, z)
             if fx ~= nil then
+                local w = wishes[p]
+                local lx, _, lz = core.player_look(p)
+                if w and lx then
+                    local l = math.sqrt(lx * lx + lz * lz)
+                    if l > 1e-3 then
+                        -- Facing +z the right hand is -x.
+                        local hx, hz = lx / l, lz / l
+                        local mx, mz = hx * w[1] - hz * w[2], hz * w[1] + hx * w[2]
+                        local m = math.sqrt(mx * mx + mz * mz)
+                        fx += mx / m * FUNNEL_ESCAPE
+                        fz += mz / m * FUNNEL_ESCAPE
+                    end
+                else
+                    fx, fy, fz = fx - ox * FUNNEL_PULL, fy - oy * FUNNEL_PULL, fz - oz * FUNNEL_PULL
+                end
                 core.player_launch(p, fx, fy + GRAVITY * dt * 0.5, fz, 0.6)
                 b.funnel = true
             elseif b.funnel then
@@ -543,14 +570,14 @@ function M.server(tell: (number, string) -> (), cubes: { [number]: boolean })
             end
         end
         for p in bodies do
-            if not here[p] then bodies[p] = nil end
+            if not here[p] then bodies[p] = nil; wishes[p] = nil end
         end
         for c in cubes do
             local x, y, z = core.mob_pos(c)
             if x == nil then continue end
-            local fx, fy, fz = in_funnel(x, y + 0.35, z)
+            local fx, fy, fz, ox, oy, oz = in_funnel(x, y + 0.35, z)
             if fx ~= nil then
-                core.mob_velocity(c, fx, fy + GRAVITY * dt * 0.5, fz)
+                core.mob_velocity(c, fx - ox * 3, fy - oy * 3 + GRAVITY * dt * 0.5, fz - oz * 3)
             elseif gel_under(x, y, z) == GEL_BOUNCE and clock - (cube_bounced[c] or -9) > 0.5 then
                 cube_bounced[c] = clock
                 core.mob_velocity(c, 0, 11, 0)

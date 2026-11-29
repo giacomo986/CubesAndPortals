@@ -1681,13 +1681,24 @@ if serving then
         end
     end
 
+    -- "move F R": where the player is trying to walk, for a funnel (devices).
+    local function heard_move(p: number, text: string): boolean
+        local f, r = string.match(text, "^move (%-?%d) (%-?%d)$")
+        if f == nil then return false end
+        D.wish(p, math.clamp(tonumber(f) :: number, -1, 1), math.clamp(tonumber(r) :: number, -1, 1))
+        return true
+    end
     core.event.on("core:net_message", function(ev)
         if ev.text == "left" or ev.text == "right" then
             click(ev.player, ev.text)
+        else
+            heard_move(ev.player :: number, ev.text :: string)
         end
     end)
     -- A process that is its own server: the clicks come straight here.
-    heard_click = click
+    heard_click = function(p: number, what: string)
+        if not heard_move(p, what) then click(p, what) end
+    end
 
     -- -------------------------------------------------------------- the tick
 
@@ -2801,6 +2812,12 @@ if drawing then
             core.net.send(0, what)
         end
     end
+    -- W A S D held, told to the server as they change: a funnel lets a body
+    -- go the way it walks (devices). The keys themselves, not where Options
+    -- moved them (core:input hears the keys by name).
+    -- ponytail: physical W A S D only; a moved forward key is not heard.
+    local held: { [string]: boolean } = {}
+    local said_move = "move 0 0"
     core.event.on("core:input", function(ev)
         if ev.action == "mouse_left" then
             ev.cancel = true
@@ -2808,6 +2825,18 @@ if drawing then
         elseif ev.action == "mouse_right" then
             ev.cancel = true
             ask("right", ev.player)
+        else
+            local k, up = string.match(ev.action, "^key_([wasd])(_?u?p?)$")
+            if k then
+                held[k] = up == ""
+                local f = (if held.w then 1 else 0) - (if held.s then 1 else 0)
+                local r = (if held.d then 1 else 0) - (if held.a then 1 else 0)
+                local text = `move {f} {r}`
+                if text ~= said_move then
+                    said_move = text
+                    ask(text, ev.player)
+                end
+            end
         end
     end)
 
