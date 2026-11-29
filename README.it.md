@@ -562,7 +562,8 @@ allarme.
 
 **Passaporto** (`mods/passport`). Ogni server amico da cui un portale ti porta timbra il tuo passaporto
 (`/passport`). Una cassetta delle lettere spedisce un pacco -- quello che hai in mano -- o una lettera a
-`nome@server` su un server amico, consegnati la prossima volta che entra.
+`nome@server` su un server amico, consegnati la prossima volta che entra. Un amico spento li riceve
+quando torna (un tentativo al minuto per tre giorni di server acceso, poi un pacco torna a te).
 
 **Giochi sulla piazza.** Scacchi (`mods/chess`) con tutte le regole classiche, l'orologio e nove
 varianti (960, re della collina, tre scacchi, corsa dei re, vinciperdi, atomica, crazyhouse,

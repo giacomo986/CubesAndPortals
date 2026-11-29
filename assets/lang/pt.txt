@@ -842,6 +842,7 @@ A letter from {} on {}: "{}" = Uma carta de {} em {}: "{}"
 A new stamp in your passport: {} = Um carimbo novo no seu passaporte: {}
 A parcel from {} on {}: {} {}, which this world does not know. = Uma encomenda de {} em {}: {} {}, que este mundo não conhece.
 A parcel from {} on {}: {} {}. = Uma encomenda de {} em {}: {} {}.
+Your parcel to {} on {} never got there: {} {} back. = Sua encomenda para {} em {} nunca chegou: {} {} voltam para você.
 A pocket door does not open inside a pocket = Uma porta de bolso não abre dentro de um bolso
 A pocket door needs a world with its pocket room (start it from the title menu) = Uma porta de bolso precisa de um mundo com sua sala de bolso (inicie-o pelo menu de título)
 A pocket hut, 3 by 3 and a hall inside: {} rubies = Uma cabana de bolso, 3 por 3 e um salão dentro: {} rubis

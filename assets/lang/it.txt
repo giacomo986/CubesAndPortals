@@ -841,6 +841,7 @@ A letter from {} on {}: "{}" = Una lettera da {} su {}: "{}"
 A new stamp in your passport: {} = Un nuovo timbro nel tuo passaporto: {}
 A parcel from {} on {}: {} {}, which this world does not know. = Un pacco da {} su {}: {} {}, che questo mondo non conosce.
 A parcel from {} on {}: {} {}. = Un pacco da {} su {}: {} {}.
+Your parcel to {} on {} never got there: {} {} back. = Il tuo pacco per {} su {} non è mai arrivato: {} {} tornano a te.
 A pocket door does not open inside a pocket = Una porta tascabile non si apre dentro una tasca
 A pocket door needs a world with its pocket room (start it from the title menu) = Una porta tascabile vuole un mondo con la sua stanza tascabile (avvialo dal menu iniziale)
 A pocket hut, 3 by 3 and a hall inside: {} rubies = Una capanna tascabile, 3 per 3 e una sala dentro: {} rubini

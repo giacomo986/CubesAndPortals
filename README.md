@@ -545,7 +545,8 @@ powers the cinnabar beside it: a door that opens, a lamp, an alarm.
 
 **Passport** (`mods/passport`). Every friend server a portal brings you from stamps your passport
 (`/passport`). A letterbox sends a parcel -- what is in your hand -- or a letter to `name@server` on a
-friend server, given to them the next time they are in.
+friend server, given to them the next time they are in. A friend that is down gets it when it is back
+(tried every minute for three days of this server running, then a parcel comes back to you).
 
 **Games on the plaza.** Chess (`mods/chess`) with every classic rule, a clock and nine variants
 (960, king of the hill, three-check, racing kings, losers, atomic, crazyhouse, horde). Cards

@@ -576,7 +576,9 @@ lado: uma porta que abre, uma lâmpada, um alarme.
 
 **Passaporte** (`mods/passport`). Cada servidor amigo de onde um portal traz você carimba seu
 passaporte (`/passport`). Uma caixa de correio envia uma encomenda -- o que está na sua mão -- ou uma
-carta para `nome@servidor` num servidor amigo, entregue na próxima vez que a pessoa entrar.
+carta para `nome@servidor` num servidor amigo, entregue na próxima vez que a pessoa entrar. Um amigo
+desligado recebe quando voltar (uma tentativa por minuto durante três dias de servidor ligado, depois
+uma encomenda volta para você).
 
 **Jogos na praça.** Xadrez (`mods/chess`) com todas as regras clássicas, um relógio e nove
 variantes (960, rei da colina, três xeques, corrida de reis, perde-ganha, atômico, crazyhouse,

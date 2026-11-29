@@ -620,7 +620,6 @@ Engine:
 Mods:
 - Blueprints: the ghost is sent whole on each change; a scaffold tower stays up
   if the server stops mid-build.
-- Passport: a letter to a friend server that is down is lost (no queue).
 - Sky: a meteorite could land in a cave under the player. Fixed 2026-11-21:
   the ground is looked for from 40 over the higher of the player and
   core.terrain_height, and a column already solid there is passed over. Not
