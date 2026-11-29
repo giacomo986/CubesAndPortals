@@ -381,7 +381,7 @@ declare core: {
     mobs_near: (x: number, y: number, z: number, r: number) -> { number },
     -- The creatures core.mobs_near finds, by id, nearest first; at most 32. An id stays the same creature while it lives, so a mod can follow the one it chose with core.mob_pos.
     mob_ids: (x: number, y: number, z: number, r: number, all: boolean?) -> { number },
-    -- Where that creature's feet are, or NOTHING once it is dead or gone.
+    -- Where that creature's feet are, or NOTHING once it is dead or gone. On a player's machine connected to a server, where that machine draws it: what a label over it follows.
     mob_pos: (id: number) -> (number?, number, number),
     -- Sends a worker (register_mob with fight "worker") to that cell, along a way core.find_path finds, opening doors if its kind does; it stops in the middle of it. Where there is no way it walks as near as it can and keeps trying: core.mob_going says when it is there. Returns 1, or 0 for one that is gone or not a worker.
     mob_goto: (id: number, x: number, y: number, z: number) -> boolean,

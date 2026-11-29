@@ -2256,7 +2256,7 @@ The creatures core.mobs_near finds, by id, nearest first; at most 32. An id stay
 core.mob_pos(id: number) -> (number?, number, number)
 ```
 
-Where that creature's feet are, or NOTHING once it is dead or gone.
+Where that creature's feet are, or NOTHING once it is dead or gone. On a player's machine connected to a server, where that machine draws it: what a label over it follows.
 
 | argument | type | default | notes |
 |---|---|---|---|

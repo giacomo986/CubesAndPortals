@@ -2392,7 +2392,8 @@ local api: { Fn } = {
         args = {
             { name = "id", type = "int", doc = "From core.mob_ids." },
         },
-        doc = "Where that creature's feet are, or NOTHING once it is dead or gone.",
+        doc = "Where that creature's feet are, or NOTHING once it is dead or gone. On a player's machine "
+           .. "connected to a server, where that machine draws it: what a label over it follows.",
     },
     {
         name = "mob_goto",

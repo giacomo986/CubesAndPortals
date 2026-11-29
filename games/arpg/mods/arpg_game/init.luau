@@ -413,6 +413,14 @@ function D.tier(level: number): number
 end
 D.NAME_A = { "BONE", "ROT", "GRAVE", "ASH", "BLIGHT", "GORE", "DOOM", "GRIM", "HUSK", "MIRE" }
 D.NAME_B = { "GRINDER", "MAW", "FANG", "SPINE", "HOWL", "REND", "SHROUD", "WAIL", "GNAW", "CLAW" }
+-- The hireling's name, drawn when it is hired and kept: old names of the
+-- northern kingdoms, men's and women's. A name, so not translated.
+D.HELPER_NAMES = { "ALDRIC", "OSRIC", "GODWIN", "WULFSTAN", "EADRIC", "LEOFRIC", "CUTHBERT", "SIGERIC",
+                   "WYSTAN", "OSWIN", "EDWY", "AELFRIC", "BEORN", "CYNRIC", "DUNSTAN", "EGBERT",
+                   "GARMUND", "HEREWARD", "INGELD", "LEOFWINE", "ORDGAR", "REDWALD", "SAEWARD", "TOSTIG",
+                   "WIGMUND", "WULFRIC", "BRIHTNOTH", "ATHELWOLD", "HROLF", "ULFKETIL", "THURKILL", "ORM",
+                   "AELFGIFU", "EADGYTH", "HILD", "WYNFLAED", "GODGIFU", "MILDRYTH", "OSTHRYTH", "AETHELFLAED",
+                   "SAETHRYTH", "EORMENGILD", "GUNHILD", "TOVA", "SIGRID", "ASTRITH" }
 
 -- ===================================================================== items
 -- An item is { b = base, r = rarity, l = level, x = unique, set or rare name,
@@ -1558,7 +1566,7 @@ if serving then
                  stash = {}, wps = 1, mana = 0, next_blow = 0, way_at = 0, way_to = { 0, 0, 0 }, st = {},
                  lreg_acc = 0, ls_acc = 0, ms_acc = 0, evade_until = 0, tp_cool = 0, restock = true, stock = {},
                  zone = -1, dirty = true, factors = "", mats = { 0, 0, 0, 0, 0, 0, 0, 0 }, q = {}, sold = {},
-                 helper = { hired = false, alive = false, life = 0, eq = {}, id = 0, next_blow = 0, sip_at = 0,
+                 helper = { hired = false, alive = false, life = 0, eq = {}, id = 0, name = "", next_blow = 0, sip_at = 0,
                             act_until = 0, walk_at = 0, hits = {}, dead_at = 0, st = {} } }
     end
 
@@ -1601,8 +1609,8 @@ if serving then
         end
         core.storage_set(`q:{s.name}`, table.concat(qs, ";"))
         local h = s.helper
-        core.storage_set(`h:{s.name}`, string.format("%d %d %d|%s", if h.hired then 1 else 0, if h.alive then 1 else 0,
-                                                     math.floor(h.life), pack(h.eq, 8)))
+        core.storage_set(`h:{s.name}`, string.format("%d %d %d %s|%s", if h.hired then 1 else 0, if h.alive then 1 else 0,
+                                                     math.floor(h.life), h.name, pack(h.eq, 8)))
         s.dirty = false
     end
 
@@ -1629,9 +1637,11 @@ if serving then
                 s.q[g] = { tonumber(i) :: number, tonumber(st) :: number, tonumber(c) :: number }
             end
         end
-        local hired, alive, life, eq = string.match(core.storage_get(`h:{s.name}`), "^(%d) (%d) (%d+)|(.*)$")
+        -- The name came after 2026-11-29: a hireling saved before gets one now.
+        local hired, alive, life, name, eq = string.match(core.storage_get(`h:{s.name}`), "^(%d) (%d) (%d+) ?(%u*)|(.*)$")
         if hired then
             s.helper.hired, s.helper.alive, s.helper.life = hired == "1", alive == "1", tonumber(life) or 0
+            s.helper.name = if name ~= "" then name :: string else D.HELPER_NAMES[math.random(1, #D.HELPER_NAMES)]
             unpack_into(s.helper.eq, eq or "")
         end
         return s
@@ -2705,10 +2715,12 @@ if serving then
 
     function SV.helper_stats(s: PState)
         local h = s.helper
-        local st: { [string]: any } = { str = 12 + 2 * s.lvl, def = 4 + s.lvl, life = 70 + 12 * s.lvl, dr = 0, ls = 0 }
+        local st: { [string]: any } = { str = 12 + 2 * s.lvl, def = 4 + s.lvl, life = 70 + 12 * s.lvl, dr = 0, ls = 0,
+                                        lreg = 0 }
         for _, it in h.eq do
             local add = IT.stats(it)
             st.life += (add.life or 0) + (add.vit or 0) * 2
+            st.lreg += add.lreg or 0   -- "replenish life": what it wears heals it as it heals its master
             st.str += add.str or 0
             st.dr += add.dr or 0
             local _, _, d = IT.base_numbers(it)
@@ -2746,8 +2758,9 @@ if serving then
 
     function SV.tell_helper(p: number, s: PState)
         local h = s.helper
-        tell(p, string.format("hq %d %d %d %d %d %d", if h.hired then 1 else 0, if h.alive then 1 else 0,
-                              math.floor(h.life), math.floor(h.st.life or 0), D.HELPER_HIRE(s.lvl), D.HELPER_RAISE(s.lvl)))
+        tell(p, string.format("hq %d %d %d %d %d %d %s", if h.hired then 1 else 0, if h.alive then 1 else 0,
+                              math.floor(h.life), math.floor(h.st.life or 0), D.HELPER_HIRE(s.lvl), D.HELPER_RAISE(s.lvl),
+                              if h.name ~= "" then h.name else "-"))
         for k = 1, 8 do
             tell(p, if h.eq[k] then `he {k} {IT.encode(h.eq[k])}` else `he {k}`)
         end
@@ -2770,6 +2783,7 @@ if serving then
             if s.gold < cost then SV.msg(p, "NOT ENOUGH GOLD"); return end
             s.gold -= cost
             h.hired, h.alive = true, true
+            h.name = D.HELPER_NAMES[math.random(1, #D.HELPER_NAMES)]
             SV.helper_stats(s)
             h.life = h.st.life
             SV.msg(p, "A HELPER FOLLOWS YOU NOW")
@@ -2914,7 +2928,10 @@ if serving then
             SV.msg(p, "YOUR HELPER DRINKS A LIFE POTION")
             s.dirty = true
         end
-        h.life = math.min(st.life, h.life + st.life * 0.004 * dt)   -- it heals slowly
+        -- It heals on its own: 1.5% of its life a second, about a minute to
+        -- full (a 250th until 2026-11-29: four minutes, too slow to see), and
+        -- what its gear replenishes on top.
+        h.life = math.min(st.life, h.life + (st.life * 0.015 + (st.lreg or 0)) * dt)
         if h.life <= 0 then
             h.alive, h.life = false, 0
             h.dead_at = clock + 2.5
@@ -4248,6 +4265,7 @@ if drawing then
     C.target_id = 0   -- the creature being fought (or last struck), by the server's id
     C.helper = nil :: { number }?   -- the hireling seen: { id, x, y, z, life, max }
     C.hq = { 0, 0, 0, 0, 0, 0 }      -- hired, alive, life, max, the cost to hire, to raise
+    C.hname = ""                     -- the hireling's name (D.HELPER_NAMES)
     C.heq = {} :: { [number]: Item? }   -- what it wears, by square
 
     local function decoded(code: string?): Item?
@@ -4309,6 +4327,7 @@ if drawing then
             C.helper = if #w >= 7 then { n[1], n[2], n[3], n[4], n[5], n[6] } else nil
         elseif what == "hq" then
             C.hq = { n[1], n[2], n[3], n[4], n[5], n[6] }
+            C.hname = if w[8] and w[8] ~= "-" then w[8] else ""
         elseif what == "he" then
             C.heq[n[1]] = decoded(w[3])
         elseif what == "mt" then
@@ -4771,6 +4790,9 @@ if drawing then
         local alive = hq[2] == 1
         core.hud.text(tx, y0 + 0.095, if alive then `YOUR HELPER  LIFE {hq[3]} / {hq[4]}` else "YOUR HELPER HAS FALLEN",
                       0.019, 0, if alive then 160 else 255, if alive then 230 else 90, if alive then 160 else 80, 255)
+        if C.hname ~= "" then   -- its name, on the right of the same line: a name, not translated
+            core.hud.text(x0 + (LEFT_W - 0.04) / aspect, y0 + 0.095, C.hname, 0.022, 2, 255, 215, 90, 255)
+        end
         if not alive then
             button(x0 + LEFT_W / 2 / aspect, y0 + 0.14, 0.34, 0.045, `RAISE ({hq[6]} GOLD)`, true, function() ask("hraise") end)
         end
@@ -5268,12 +5290,19 @@ if drawing then
             end
             if C.helper then
                 local hh = C.helper :: { number }
-                local sx, sy = project(hh[2], hh[3] + 2.1, hh[4])
+                -- Where its body is drawn, not where "hp" put it a quarter of a
+                -- second ago: the bar and the name went by jumps.
+                local mx, my, mz = core.mob_pos(hh[1])
+                local sx, sy = project(mx or hh[2], (my or hh[3]) + 2.1, mz or hh[4])
                 if sx then
                     local f = math.clamp(hh[5] / math.max(1, hh[6]), 0, 1)
                     core.hud.rect(sx, sy, 0.09, 0.012, 40, 10, 10, 220)
                     core.hud.rect(sx - 0.045 / aspect * (1 - f), sy, 0.09 * f, 0.012, 90, 220, 110, 255)
-                    core.hud.text(sx, sy - 0.018, "HELPER", 0.012, 1, 170, 240, 170, 255)
+                    if C.hname ~= "" then
+                        core.hud.text(sx, sy - 0.018, C.hname, 0.012, 1, 170, 240, 170, 255)   -- a name: not translated
+                    else
+                        core.hud.text(sx, sy - 0.018, "HELPER", 0.012, 1, 170, 240, 170, 255)
+                    end
                 end
             end
             for _, n in C.npcs do

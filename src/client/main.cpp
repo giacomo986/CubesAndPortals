@@ -5721,7 +5721,18 @@ int host_mob_ids(void *ud, double x, double y, double z, double r, int all, int 
 int host_mob_pos(void *ud, int id, float *x, float *y, float *z)
 {
     Scene *s = static_cast<Scene *>(ud);
-    return s->drops && ecs::mob_pos(*s->drops, (uint32_t)id, x, y, z) ? 1 : 0;
+    if (s->drops && ecs::mob_pos(*s->drops, (uint32_t)id, x, y, z)) return 1;
+    // Connected: where this client draws it, from the server's last word on
+    // it -- what a label over the creature has to follow. A world's own
+    // message about it comes four times a second and a name drawn from that
+    // went by jumps (arpg's helper, 2026-11-29).
+    if (s->conn != nullptr)
+        for (const net::RemotePlayer &p : s->conn->players())
+            if (p.kind == net::EntityKind::Mob && (uint32_t)p.id == (uint32_t)id) {
+                *x = p.x, *y = p.y, *z = p.z;
+                return 1;
+            }
+    return 0;
 }
 
 int host_slow_mobs(void *ud, double x, double y, double z, double r, double factor, double seconds)
