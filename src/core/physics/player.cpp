@@ -456,9 +456,19 @@ void player_update(Player &player, const World &world, const NodeRegistry &reg,
         const float down = std::clamp(-player.pitch / 1.2f, -1.0f, 1.0f);
         const float pace = kGlideSpeed + (down > 0.0f ? down * kGlideDive : down * (kGlideSpeed - kGlideStall));
         const float sink = kGlideSink + std::max(0.0f, down) * kGlideDiveSink;
-        const Vec3  h    = approach(Vec3{player.velocity.x, 0.0f, player.velocity.z}, fwd * pace, kGlideGrip, dt);
-        player.velocity.x = h.x;
-        player.velocity.z = h.z;
+        // Speed gathers towards the pace; the heading turns towards the look
+        // at kGlideTurn, so a curve is wide however fast the look swings.
+        const float spd  = std::sqrt(player.velocity.x * player.velocity.x + player.velocity.z * player.velocity.z);
+        Vec3        dir  = fwd;
+        if (spd > 0.5f) {
+            const float now_h = std::atan2(player.velocity.x, -player.velocity.z);
+            const float turn  = std::remainder(player.yaw - now_h, 6.2831853f);
+            const float h     = now_h + std::clamp(turn, -kGlideTurn * dt, kGlideTurn * dt);
+            dir               = Vec3{std::sin(h), 0.0f, -std::cos(h)};
+        }
+        const float to = pace + (spd - pace) * std::exp(-kGlideGrip * dt);
+        player.velocity.x = dir.x * to;
+        player.velocity.z = dir.z * to;
         player.velocity.y = std::max(player.velocity.y + rules.gravity * dt, -sink);
         player.body_pitch = 0.25f * down;
         const MoveResult r = move_body(world, reg, player.pos, player.velocity * dt,

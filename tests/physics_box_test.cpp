@@ -1068,6 +1068,15 @@ int main()
         check(limits_for([] { MovementRules r; r.glide = true; return r; }()).max_horizontal >=
                   kGlideSpeed + kGlideDive,
               "the server allows a glider its fastest dive");
+        // Looking round the other way, it turns no faster than kGlideTurn: a wide curve.
+        Player turning = level;
+        turning.yaw += 3.0f;
+        MovementRules gliding;
+        gliding.glide = true;
+        for (int i = 0; i < 60; ++i) player_update(turning, sky, reg, gliding, PlayerInput{}, 1.0f / 60.0f);
+        const float turned = std::atan2(turning.velocity.x, -turning.velocity.z) - std::atan2(level.velocity.x, -level.velocity.z);
+        std::printf("        a glider turned %.2f rad in a second\n", (double)turned);
+        check(turned > kGlideTurn * 0.9f && turned < kGlideTurn * 1.1f, "a glider curves wide, at kGlideTurn");
     }
 
     // In a balloon (core.body_balloon): jump held lifts it, crouch lets it

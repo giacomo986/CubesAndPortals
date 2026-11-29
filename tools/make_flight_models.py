@@ -11,6 +11,7 @@
 #   glider   a delta wing over the head, red and white panels from the nose
 #            back to the tips, a keel tube under it and the control frame
 #            (two uprights and the bar) down in front of the chest.
+#   storm_glider  the Cloud Manta's: its shape, storm blue, glowing edges.
 #   balloon  a wicker basket round the feet, four ropes up to the envelope,
 #            a burner in between, and the envelope: a ball of twelve gores,
 #            yellow and red, its mouth open at the bottom. Under the burner a
@@ -124,6 +125,30 @@ def glider(rig):
     rod(bm, nose, tip_r, 0.022, 2)
     # The control frame: two uprights from the keel down to the bar in front
     # of the chest, where the hands hold it.
+    rod(bm, (0, 0.35, 2.2), (-0.45, 0.45, 1.15), 0.02, 2)
+    rod(bm, (0, 0.35, 2.2), (0.45, 0.45, 1.15), 0.02, 2)
+    rod(bm, (-0.47, 0.45, 1.15), (0.47, 0.45, 1.15), 0.022, 2)
+    finish(ob, rig, bm)
+    return ob
+
+
+def storm_glider(rig):
+    """The Cloud Manta's glider (games/skies): the manta's own shape, wider
+    and swept, a dark storm-blue sail with pale inner panels, its leading
+    edges glowing like the bolts that brought it down, and the manta's tail
+    behind. The control frame is the glider's, where the same clip holds it."""
+    ob = new_object("storm_glider", rig, ["Storm_sail", "Storm_belly", "Tube", "Storm_glow"])
+    bm = bmesh.new()
+    nose, tail = (0.0, 1.0, 2.25), (0.0, -0.4, 2.3)
+    for s in (-1, 1):
+        mid, tip, back = (s * 1.25, 0.42, 2.2), (s * 2.7, -0.6, 2.0), (s * 1.35, -0.55, 2.16)
+        slab(bm, [nose, mid, tail] if s < 0 else [nose, tail, mid], 0.03, 1)
+        slab(bm, [mid, tip, back] if s < 0 else [mid, back, tip], 0.03, 0)
+        slab(bm, [mid, back, tail] if s < 0 else [mid, tail, back], 0.03, 0)
+        rod(bm, nose, mid, 0.026, 3)
+        rod(bm, mid, tip, 0.024, 3)
+    rod(bm, (0, 1.05, 2.2), (0, -0.45, 2.25), 0.025, 2)
+    rod(bm, (0, -0.42, 2.28), (0, -1.45, 2.34), 0.02, 0)   # the tail
     rod(bm, (0, 0.35, 2.2), (-0.45, 0.45, 1.15), 0.02, 2)
     rod(bm, (0, 0.35, 2.2), (0.45, 0.45, 1.15), 0.02, 2)
     rod(bm, (-0.47, 0.45, 1.15), (0.47, 0.45, 1.15), 0.022, 2)
@@ -256,6 +281,9 @@ def main():
     material("Sail_red", (0.80, 0.12, 0.10))
     material("Sail_white", (0.92, 0.90, 0.86))
     material("Tube", (0.55, 0.57, 0.60), rough=0.4, metal=0.8)
+    material("Storm_sail", (0.14, 0.18, 0.32))
+    material("Storm_belly", (0.55, 0.62, 0.78))
+    material("Storm_glow", (0.35, 0.85, 1.0), glow=True)
     material("Wicker", (0.62, 0.45, 0.24), rough=0.95)
     material("Wicker_rim", (0.42, 0.28, 0.14), rough=0.9)
     material("Rope", (0.80, 0.74, 0.60))
@@ -265,6 +293,8 @@ def main():
     material("Flame_inner", (1.0, 0.88, 0.45), glow=True)
     g = glider(rig)
     export(g, rig, os.path.join(ROOT, "mods", "glider", "glider.gltf"))
+    s = storm_glider(rig)
+    export(s, rig, os.path.join(ROOT, "mods", "glider", "storm_glider.gltf"))
     b = balloon(rig)
     flame_clips(rig, False)
     export(b, rig, os.path.join(ROOT, "mods", "balloon", "balloon.gltf"), animations=True)

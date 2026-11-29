@@ -66,7 +66,8 @@ ilhas. Durante a luta, a vida dela é uma barra no alto da tela de quem estiver 
    e quem ainda estiver a até 3,5 de onde ela chega é empurrado a 12 m/s. Um clique direito num
    para-raios chama um raio sobre o para-raios e do para-raios para dentro dela (visível, com um
    clarão no céu): 12% da vida, e redemoinhos. Ela desce 3 a cada para-raios. O primeiro
-   para-raios começa a luta.
+   para-raios começa a luta, e redemoinhos sobem para guardar cada para-raios (dois, um a mais
+   para cada jogador a mais).
 2. **Embaixo**: com os quatro para-raios atingidos, ela cai na ilha central e mergulha em volta
    dela de 3 a 8 acima da grama. Agora as armas contam; ficar embaixo dela custa 3 por segundo e um
    empurrão (um anel de vento). A cada 12 s chama redemoinhos.
@@ -78,7 +79,8 @@ Durante a luta **três homens-coruja chegam voando** e circulam as ilhas, atingi
 mais perto (um risco dourado) ou, quando ela está embaixo, bicando a Arraia.
 
 Quando ela cai, todos por perto recebem a **asa-delta da tempestade**
-(`glider:storm_glider`, `mods/glider`): uma asa-delta como a outra, e a cada 1,5 s no ar uma
+(`glider:storm_glider`, `mods/glider`): uma asa-delta como a outra com uma asa só dela (a forma da manta, azul de tempestade, as bordas
+brilhando), e a cada 1,5 s no ar uma
 rajada a levanta, então ela desce bem menos e vai bem mais longe. Um minuto depois as pontes e os
 para-raios voltam. `/manta` diz quantas vezes você a derrotou. Ninguém a até 220 das suas ilhas por
 um minuto: tudo volta ao começo.

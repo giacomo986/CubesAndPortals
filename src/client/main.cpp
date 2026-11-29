@@ -871,6 +871,9 @@ struct Session {
         // (fly_lean).
         float  lean_ahead = 0.0f, lean_right = 0.0f;
         double lean_at    = 0.0;
+        // Under a glider's wing, how far it banks into a curve (glide_bank).
+        float  bank    = 0.0f;
+        double bank_at = 0.0;
         // Astride a mount, which way the animal faces: where it goes, turned
         // to at an animal's pace (mount_heading).
         float  mount_yaw = 0.0f;
@@ -10091,6 +10094,34 @@ void fly_lean(const Session &w, Session::BodyMotion &m, const SkinnedModel &mode
     b.center = b.center + mid - tipped;
 }
 
+// A body hung under a glider's wing (the clip "glide", mods/glider) banks into
+// its curve: the way it goes turns towards the look at kGlideTurn, so the
+// angle between the two is how hard it is turning -- the right side down
+// turning right, up to kBank, eased in and out. Tipped about the wing over the
+// head, not the feet, so the wing stays where it flies and the body swings.
+// Everybody's, from how their drawn body moves.
+void glide_bank(Session::BodyMotion &m, Body &b, bool gliding, Vec3 v, double now)
+{
+    constexpr float kBank = 0.5f;    // 29 degrees, turning as hard as it can
+    constexpr float kHard = 0.35f;   // radians between the look and the way it goes: as hard
+    const float dt = (float)std::clamp(now - m.bank_at, 0.0, 0.1);
+    m.bank_at      = now;
+    float want     = 0.0f;
+    if (gliding && v.x * v.x + v.z * v.z > 1.0f) {
+        const float turn = std::remainder(b.yaw - std::atan2(v.x, -v.z), 6.2831853f);
+        want             = kBank * std::clamp(turn / kHard, -1.0f, 1.0f);
+    }
+    m.bank += (want - m.bank) * (1.0f - std::exp(-dt / 0.25f));
+    if (std::fabs(m.bank) < 1e-3f) return;
+    b.roll += m.bank;
+    const Vec3 wing{0.0f, 2.2f * b.scale, 0.0f};   // tools/make_flight_models.py: the sail at 2.2
+    const Vec3 tipped = mat4_transform_dir(
+        mat4_multiply(mat4_rotate_y(-b.yaw), mat4_multiply(mat4_rotate_x(b.pitch), mat4_rotate_z(-b.roll))), wing);
+    const Vec3 was = mat4_transform_dir(
+        mat4_multiply(mat4_rotate_y(-b.yaw), mat4_multiply(mat4_rotate_x(b.pitch), mat4_rotate_z(-(b.roll - m.bank)))), wing);
+    b.center = b.center + was - tipped;
+}
+
 // Where somebody else is drawn this frame (BodyMotion::glide_from): from where
 // they were drawn when the last position came to where it says, over the time
 // positions have been coming apart, so a body moves every frame and arrives as
@@ -10444,6 +10475,7 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
     }
     if (own) fly_lean(w, m, e->model, b, own->flying ? own->velocity : Vec3{}, now);
     else if (!lying) fly_lean(w, m, e->model, b, flying ? m.velocity : Vec3{}, now);
+    glide_bank(m, b, std::strcmp(name, "glide") == 0, own ? own->velocity : m.velocity, now);
 }
 
 // A block in the hand: a cube `size` across about `centre`, each face the

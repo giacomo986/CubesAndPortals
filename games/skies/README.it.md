@@ -67,7 +67,8 @@ sia entro 160.
    volare da lei, e chi è ancora entro 3,5 da dove arriva viene spinto via a 12 m/s. Un clic
    destro su un parafulmine chiama un fulmine sul parafulmine e dal parafulmine dentro di lei (si
    vede, con un lampo nel cielo): il 12% della sua salute, e turbini. Scende di 3 a ogni
-   parafulmine. Il primo parafulmine fa iniziare lo scontro.
+   parafulmine. Il primo parafulmine fa iniziare lo scontro, e i turbini si alzano a guardia di
+   ogni parafulmine (due, uno in più per ogni giocatore in più).
 2. **In basso**: colpiti quattro parafulmini, cade sull'isola centrale e ci gira intorno in
    picchiata da 3 a 8 sopra l'erba. Ora le armi contano; stare sotto di lei costa 3 al secondo e
    una spinta (un anello di vento). Ogni 12 s chiama turbini.
@@ -79,7 +80,8 @@ Mentre la si combatte **arrivano in volo tre uomini gufo** che girano intorno al
 il turbine più vicino (una striscia dorata) o, quando è in basso, beccano la Manta.
 
 Quando cade, tutti quelli vicini ricevono il **deltaplano della tempesta**
-(`glider:storm_glider`, `mods/glider`): un deltaplano come l'altro, e ogni 1,5 s in volo una
+(`glider:storm_glider`, `mods/glider`): un deltaplano come l'altro con un'ala tutta sua (la forma della manta, blu tempesta, i bordi che
+brillano), e ogni 1,5 s in volo una
 raffica lo solleva, così scende molto meno e va molto più lontano. Un minuto dopo ponti e
 parafulmini tornano. `/manta` dice quante volte l'hai sconfitta. Nessuno entro 220 dalle sue isole
 per un minuto: tutto torna all'inizio.

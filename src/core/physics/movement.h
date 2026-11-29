@@ -179,6 +179,9 @@ inline constexpr float kGlideSink     = 1.6f;
 inline constexpr float kGlideDiveSink = 5.0f;
 inline constexpr float kGlideGrip     = 1.2f;    // 1/s
 inline constexpr float kGlideStart    = -2.0f;   // m/s down before the wing takes it
+// And the way it goes turns towards the look at no more than kGlideTurn: a
+// wide curve, 11 m in radius at the glide's speed, 22 diving, not a turn on the spot.
+inline constexpr float kGlideTurn     = 0.8f;    // rad/s
 
 // A body in a balloon's basket (MovementRules::balloon), off the ground: jump
 // held lifts it at kBalloonRise, crouch lets it down at kBalloonFall, and

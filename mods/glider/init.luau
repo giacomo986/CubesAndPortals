@@ -4,7 +4,8 @@
 -- Held in the hand, it is ready: step off a height and, once falling, the
 -- wing opens over you (core.body_glide) and carries you where you look at 9
 -- m/s, sinking a metre and a half a second -- look down to dive faster, up to
--- slow it; crouch folds it and you drop. The ground, or the glider put away,
+-- slow it; crouch folds it and you drop. It turns towards the look in a wide
+-- curve (kGlideTurn, 11 m in radius), banking into it (glide_bank, the client). The ground, or the glider put away,
 -- ends it; a glide down to the ground is not a fall (the engine's). Everybody
 -- sees the wing over you while you are off the ground (core.player_wear,
 -- tools/make_flight_models.py), and you hung prone under it, your hands on
@@ -15,13 +16,15 @@ core.register_item(GLIDER, 1)
 -- The Cloud Manta's glider (games/skies: whoever is there when it falls gets
 -- one): no recipe, a glider like the other, and the storm's winds under it --
 -- every LIFT_EVERY seconds aloft a gust lifts it (core.player_launch), so it
--- sinks about a third as fast and goes three times as far.
+-- sinks about a third as fast and goes three times as far. Its own wing: the
+-- manta's shape in storm blue, its edges glowing (tools/make_flight_models.py).
 local STORM = "glider:storm_glider"
 core.register_item(STORM, 1)
-core.register_model("glider:storm_glider_held", "glider_held.gltf")
+core.register_model("glider:storm_glider_held", "storm_glider_held.gltf")
 local LIFT_EVERY, LIFT = 1.5, 6.0
 core.register_model("glider:glider_held", "glider_held.gltf")   -- tools/make_held_models.py
 local WING = core.register_model("glider:wing", "glider.gltf")
+local STORM_WING = core.register_model("glider:storm_wing", "storm_glider.gltf")
 core.recipe_shaped(GLIDER, 1,
     "animals:wool animals:wool animals:wool",
     "timber:stick timber:stick timber:stick",
@@ -31,7 +34,7 @@ local SLOT = 8   -- of core.player_wear's ten: mods/boats has 10, carts and the 
 
 local ready: { [number]: boolean } = {}   -- holding it: body_glide on
 local lift: { [number]: number } = {}     -- a storm glider's wait for its next gust
-local worn: { [number]: boolean } = {}    -- the wing drawn over them
+local worn: { [number]: number } = {}     -- the wing drawn over them (its model)
 
 -- Nothing under the feet for a node and a half: off the ground.
 local function aloft(p: number): boolean
@@ -60,10 +63,11 @@ core.event.on("core:tick", function(ev)
             ready[p] = holding or nil
         end
         local wear = holding and aloft(p)
-        if wear ~= (worn[p] == true) then
-            core.player_wear(p, SLOT, if wear then WING else 0)
-            core.player_clip(p, if wear then "glide" else "")
-            worn[p] = wear or nil
+        local wing = if not wear then 0 elseif held == STORM then STORM_WING else WING
+        if wing ~= (worn[p] or 0) then
+            core.player_wear(p, SLOT, wing)
+            if (worn[p] == nil) == wear then core.player_clip(p, if wear then "glide" else "") end
+            worn[p] = if wear then wing else nil
         end
         if wear and held == STORM then
             lift[p] = (lift[p] or LIFT_EVERY) - ev.dt

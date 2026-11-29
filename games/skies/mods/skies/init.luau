@@ -257,7 +257,7 @@ if serving then
         for s in squalls do
             if core.mob_pos(s) == nil then squalls[s] = nil else alive += 1 end
         end
-        for i = 1, math.min(n, 10 - alive) do
+        for i = 1, math.min(n, 18 - alive) do
             local a = i * 2.4
             local s = core.spawn_mob("skies:squall", x + math.cos(a) * 4, y + 3, z + math.sin(a) * 4)
             if s ~= 0 then squalls[s] = true end
@@ -295,11 +295,13 @@ if serving then
         if phase == "calm" then
             if manta == 0 then spawn_manta() end
             phase, spent = "rods", 0
+            -- Squalls rise to guard every rod, two and one more for each player more.
+            for _, g in RODS do call_squalls(g[1], g[2], g[3], 1 + n) end
             everyone("The Manta turns on you: strike all four rods to bring it down.")
         end
         if phase == "rods" then
             strike(r, 0.12)
-            call_squalls(r[1], r[2], r[3], 1 + n)
+            call_squalls(r[1], r[2], r[3], 2 + n)
             if spent >= 4 then
                 phase = "low"
                 squall_wait = 8

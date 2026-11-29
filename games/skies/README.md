@@ -64,7 +64,8 @@ While it is fought, its health is a bar at the top of the screen of everybody wi
    somebody on a bridge (said a moment before): a ball of wind seen flying from it, and whoever is
    still within 3.5 of where it lands is thrown 12 m/s away. A right click on a lightning rod calls
    a bolt down onto the rod and from the rod into it (seen, with a flash of the sky): 12% of its
-   health, and squalls. It comes down 3 with every rod. The first rod starts the fight.
+   health, and squalls. It comes down 3 with every rod. The first rod starts the fight, and squalls
+   rise to guard every rod (two, one more for each player more).
 2. **Low**: four rods struck, it falls onto the centre island and swoops round it 3 to 8 over the
    grass. Now weapons tell; standing under it costs 3 a second and a push (a ring of wind). Every
    12 s it calls squalls.
@@ -76,7 +77,8 @@ While it is fought **three owl men fly in** and circle the islands, striking the
 (a gold streak), or, low, pecking at the Manta.
 
 When it falls everybody near gets the **storm glider** (`glider:storm_glider`, `mods/glider`): a
-glider like the other, and every 1.5 s aloft a gust lifts it, so it sinks far less and goes much
+glider like the other with a wing of its own (the manta's shape, storm blue, its edges glowing),
+and every 1.5 s aloft a gust lifts it, so it sinks far less and goes much
 further. A minute later the bridges and the rods are back. `/manta` says how many times you have
 beaten it. Nobody within 220 of its islands for a minute: it all goes back to the start.
 

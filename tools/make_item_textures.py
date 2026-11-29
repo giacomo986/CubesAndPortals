@@ -488,6 +488,26 @@ SHAPES["glider_glider"] = ([
     "................",
     "................",
 ], {"r": (205, 35, 30), "w": (236, 232, 222), "t": (140, 145, 152)})
+# The Cloud Manta's glider (games/skies): the manta's swept wing in storm
+# blue, pale inside, its leading edges a bolt's cyan, the tail behind.
+SHAPES["glider_storm_glider"] = ([
+    "................",
+    ".......cc.......",
+    "......cbbc......",
+    ".....cbppbc.....",
+    "....cbbppbbc....",
+    "...cbbbppbbbc...",
+    "..cbbbbppbbbbc..",
+    ".cbbbbbppbbbbbc.",
+    "cbbbbbbttbbbbbbc",
+    ".bb...bttb...bb.",
+    "......tbbt......",
+    ".....t.bb.t.....",
+    "....ttttbttt....",
+    "........b.......",
+    "........b.......",
+    "................",
+], {"c": (90, 215, 255), "b": (36, 46, 84), "p": (140, 158, 200), "t": (140, 145, 152)})
 SHAPES["balloon_balloon"] = ([
     ".....yyrrrr.....",
     "...yyyrrryyyy...",
