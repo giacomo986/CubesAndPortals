@@ -368,6 +368,11 @@ function M.server(tell: (number, string) -> (), cubes: { [number]: boolean })
     function D.wish(p: number, f: number, r: number)
         wishes[p] = if f == 0 and r == 0 then nil else { f, r }
     end
+    -- Ctrl: let go, and not taken again until out of the light or standing.
+    local dropped: { [number]: boolean } = {}
+    function D.drop(p: number)
+        dropped[p] = true
+    end
 
     -- ------------------------------------------------------------- gel
 
@@ -547,6 +552,11 @@ function M.server(tell: (number, string) -> (), cubes: { [number]: boolean })
             -- ticks given back. Walking, the way they walk, and out of the
             -- light if they keep on; not walking, back to its middle slowly.
             local fx, fy, fz, ox, oy, oz = in_funnel(x, y + 0.9, z)
+            if dropped[p] and (fx == nil or on_ground(x, y, z)) then dropped[p] = nil end
+            if fx ~= nil and dropped[p] then
+                fx = nil
+                b.funnel = false
+            end
             if fx ~= nil then
                 local w = wishes[p]
                 local lx, _, lz = core.player_look(p)
@@ -570,7 +580,7 @@ function M.server(tell: (number, string) -> (), cubes: { [number]: boolean })
             end
         end
         for p in bodies do
-            if not here[p] then bodies[p] = nil; wishes[p] = nil end
+            if not here[p] then bodies[p] = nil; wishes[p] = nil; dropped[p] = nil end
         end
         for c in cubes do
             local x, y, z = core.mob_pos(c)

@@ -1683,6 +1683,10 @@ if serving then
 
     -- "move F R": where the player is trying to walk, for a funnel (devices).
     local function heard_move(p: number, text: string): boolean
+        if text == "drop" then
+            D.drop(p)
+            return true
+        end
         local f, r = string.match(text, "^move (%-?%d) (%-?%d)$")
         if f == nil then return false end
         D.wish(p, math.clamp(tonumber(f) :: number, -1, 1), math.clamp(tonumber(r) :: number, -1, 1))
@@ -1749,7 +1753,7 @@ if serving then
     -- 8: not 01 (nothing to do) nor 03 (its fixed orange is the chambers').
     local POOL: { { number } } = {
         { 3, 1 }, { 5, 2 }, { 6, 2 }, { 7, 3 }, { 8, 3 }, { 9, 4 }, { 10, 4 }, { 11, 5 },
-        { 12, 6 }, { 13, 5 }, { 14, 7 }, { 15, 6 }, { 16, 8 }, { 17, 4 }, { 18, 6 },
+        { 12, 6 }, { 13, 5 }, { 14, 7 }, { 15, 6 }, { 16, 8 }, { 17, 4 }, { 18, 6 }, { 19, 7 },
     }
     local base = { buttons = table.clone(buttons), vents = table.clone(vents), plates = table.clone(plates),
                    pedestals = table.clone(pedestals), pushes = table.clone(PUSHES), fixed = table.clone(fixed),
@@ -2813,9 +2817,8 @@ if drawing then
         end
     end
     -- W A S D held, told to the server as they change: a funnel lets a body
-    -- go the way it walks (devices). The keys themselves, not where Options
-    -- moved them (core:input hears the keys by name).
-    -- ponytail: physical W A S D only; a moved forward key is not heard.
+    -- go the way it walks (devices); Ctrl lets go of it. The game's slots,
+    -- wherever Options > Controls moved them.
     local held: { [string]: boolean } = {}
     local said_move = "move 0 0"
     core.event.on("core:input", function(ev)
@@ -2825,6 +2828,8 @@ if drawing then
         elseif ev.action == "mouse_right" then
             ev.cancel = true
             ask("right", ev.player)
+        elseif ev.action == "key_ctrl" then
+            ask("drop", ev.player)
         else
             local k, up = string.match(ev.action, "^key_([wasd])(_?u?p?)$")
             if k then
