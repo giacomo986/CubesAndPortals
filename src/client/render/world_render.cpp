@@ -769,8 +769,12 @@ void WorldRenderer::sync(World &world, const NodeRegistry &reg, int max_uploads_
             upload(it->second.alpha, alpha);
             it->second.parts = m_scratch_result.parts;
             it->second.pieces = false;
-            for (const PartCell &cell : it->second.parts)
-                if (reg.get(cell.block).piece.plan != 0) it->second.pieces = true;
+            it->second.models.clear();
+            for (const PartCell &cell : it->second.parts) {
+                const NodeDef &def = reg.get(cell.block);
+                if (def.piece.plan != 0) it->second.pieces = true;
+                if (def.model != kNoModel) it->second.models.push_back(place_model(it->second.origin, cell, def));
+            }
 
             m_scratch_liquid.clear();
             for (const LiquidCell &cell : m_scratch_result.liquids)
@@ -1037,10 +1041,46 @@ void emit_liquid_cell(const LiquidCell &cell, const NodeDef &def, std::vector<Pa
     }
 }
 
+WorldRenderer::ChunkMesh::PlacedModel WorldRenderer::place_model(Vec3 origin, const PartCell &cell,
+                                                                 const NodeDef &def)
+{
+    const float wx = origin.x + (float)cell.x, wy = origin.y + (float)cell.y, wz = origin.z + (float)cell.z;
+
+    // Turned about the middle of the cell, which is where a box is turned: a
+    // model turned about a corner leaves its cell. The rotation is the integer
+    // one the mesher uses, so what a player walks into and what they see agree
+    // about which way it faces.
+    const int o = node_cell_orientation(def.turn, cell.facing);
+    int       rot[3][3];
+    orientation_matrix(o, rot);
+
+    Mat4 place = mat4_identity();
+    for (int r = 0; r < 3; ++r)
+        for (int c = 0; c < 3; ++c) place.at(r, c) = (float)rot[r][c];
+
+    // T(cell + half) * R * T(-half): the cell's own middle, and not the world's
+    // origin.
+    const Mat4 to_cell  = mat4_translate(Vec3{wx + 0.5f, wy + 0.5f, wz + 0.5f});
+    const Mat4 from_mid = mat4_translate(Vec3{-0.5f, -0.5f, -0.5f});
+    return {cell, def.model, mat4_multiply(mat4_multiply(to_cell, place), from_mid), def.solid};
+}
+
+// Asked once per model per draw rather than once per cell: a view of a forest
+// asks about the same three plants thousands of times.
+bool WorldRenderer::model_ready(ModelId id)
+{
+    if (!m_model_ready) return true;
+    if (m_ready_seen.size() <= id) m_ready_seen.resize((size_t)id + 1, 0);
+    uint8_t &seen = m_ready_seen[id];
+    if (seen == 0) seen = m_model_ready(id) ? 2 : 1;
+    return seen == 2;
+}
+
 void WorldRenderer::draw_parts(const NodeRegistry &reg, const Mat4 &projection,
                                const Mat4 &view)
 {
     m_parts_drawn = 0;
+    m_ready_seen.assign(m_ready_seen.size(), 0);
     m_part_vertices.clear();
     m_part_see.clear();
     m_part_see_count = 0;
@@ -1056,41 +1096,9 @@ void WorldRenderer::draw_parts(const NodeRegistry &reg, const Mat4 &projection,
             // to draw falls through to the boxes, which is a shape rather than
             // a hole -- and to nothing at all if it has none, because the one
             // thing it is not is a cube.
-            if (def.model != kNoModel && m_draw_model && (!m_model_ready || m_model_ready(def.model))) {
-                const float wx = cm->origin.x + (float)cell.x;
-                const float wy = cm->origin.y + (float)cell.y;
-                const float wz = cm->origin.z + (float)cell.z;
-
-                // Turned about the middle of the cell, which is where a box is
-                // turned: a model turned about a corner leaves its cell. The
-                // rotation is the integer one the mesher uses, so what a player
-                // walks into and what they see agree about which way it faces.
-                const int o = node_cell_orientation(def.turn, cell.facing);
-                int       rot[3][3];
-                orientation_matrix(o, rot);
-
-                Mat4 place = mat4_identity();
-                for (int r = 0; r < 3; ++r)
-                    for (int c = 0; c < 3; ++c) place.at(r, c) = (float)rot[r][c];
-
-                // T(cell + half) * R * T(-half): the cell's own middle, and not
-                // the world's origin.
-                const Mat4 to_cell   = mat4_translate(Vec3{wx + 0.5f, wy + 0.5f, wz + 0.5f});
-                const Mat4 from_mid  = mat4_translate(Vec3{-0.5f, -0.5f, -0.5f});
-                // Collected and not drawn here: a model binds its own shader,
-                // and the boxes below are drawn in one call afterwards with
-                // this pass's shader still bound. Drawing a model in the middle
-                // of the loop would leave that call painting with a shader that
-                // knows nothing about an atlas.
-                m_model_cells.push_back(
-                    {def.model, mat4_multiply(mat4_multiply(to_cell, place), from_mid),
-                     m_open_at ? m_open_at((int)wx, (int)wy, (int)wz) : 0.0f,
-                     // The world shader's rule, said once more here because a
-                     // model is drawn by the model shader.
-                     cell_light(cell.light, false), (int)wx, (int)wy, (int)wz, def.solid});
-                ++m_parts_drawn;
-                continue;
-            }
+            // A cell wearing a model is drawn from cm->models, below, unless
+            // the model is not there to draw: then its boxes, here.
+            if (def.model != kNoModel && m_draw_model && model_ready(def.model)) continue;
 
             if (def.piece.plan != 0) {
                 ++m_parts_drawn;
@@ -1115,6 +1123,22 @@ void WorldRenderer::draw_parts(const NodeRegistry &reg, const Mat4 &projection,
                               cm->origin.y + (float)cell.y, cm->origin.z + (float)cell.z,
                               cell.facing, cell.light, open, into, cell.tint);
         }
+
+    // Collected and not drawn in the loop above: a model binds its own shader,
+    // and the boxes are drawn in one call afterwards with this pass's shader
+    // still bound. Drawing a model in the middle of the loop would leave that
+    // call painting with a shader that knows nothing about an atlas.
+    if (m_draw_model)
+        for (const ChunkMesh *cm : m_part_chunks)
+            for (const ChunkMesh::PlacedModel &pm : cm->models) {
+                if (reg.get(pm.cell.block).model != pm.model || !model_ready(pm.model)) continue;
+                const int x = (int)cm->origin.x + pm.cell.x, y = (int)cm->origin.y + pm.cell.y,
+                          z = (int)cm->origin.z + pm.cell.z;
+                // The world shader's rule for the light, said once more here
+                // because a model is drawn by the model shader.
+                m_model_cells.push_back({pm.model, pm.place, cell_light(pm.cell.light, false), x, y, z, pm.casts});
+                ++m_parts_drawn;
+            }
 
     // The models, after the boxes of this frame have been handed over and
     // before anything else binds a shader -- see the loop above for why they
@@ -1180,12 +1204,11 @@ void WorldRenderer::refresh_water()
     // Centred on the eye, and moved only once the eye is a quarter of the box
     // from its middle: every line a pixel sees starts at the eye, and the
     // quarter it may have gone is still far from any edge.
-    int  want[3];
-    bool moved = false;
+    int        want[3];
+    const bool moved = !water_box_holds(w, m_water_eye);
     for (int k = 0; k < 3; ++k) {
         const float e = k == 0 ? m_water_eye.x : k == 1 ? m_water_eye.y : m_water_eye.z;
         want[k]       = (int)std::floor(e) - kWaterBox[k] / 2;
-        if (std::abs(want[k] - w.box[k]) > kWaterBox[k] / 4) moved = true;
     }
     if (!moved && !w.stale) return;
     if (moved)
@@ -1241,11 +1264,36 @@ const WorldRenderer *g_water_world = nullptr;
 
 } // namespace
 
+bool WorldRenderer::water_box_holds(const WaterBox &w, Vec3 eye)
+{
+    for (int k = 0; k < 3; ++k) {
+        const float e = k == 0 ? eye.x : k == 1 ? eye.y : eye.z;
+        if (std::abs((int)std::floor(e) - kWaterBox[k] / 2 - w.box[k]) > kWaterBox[k] / 4) return false;
+    }
+    return true;
+}
+
 void WorldRenderer::set_water(bool on, Vec3 eye, int slot)
 {
     m_water_on   = on;
     m_water_eye  = eye;
     m_water_slot = slot < 0 || slot >= kWaterSlots ? 0 : slot;
+
+    // An opening's camera takes the box that already holds its eye, or else the
+    // one left longest. By the opening's number alone, two openings onto one
+    // world shared a box and rebuilt it in turn: the plaza's gates, two to each
+    // world, filled and sent 1 MB seven times a frame (2026-11-29).
+    if (on && m_water_slot > 0) {
+        int best = -1, oldest = 1;
+        for (int i = 1; i < kWaterSlots; ++i) {
+            const WaterBox &w = m_water[i];
+            if (w.used != 0 && water_box_holds(w, eye) && (best < 0 || (m_water[best].stale && !w.stale)))
+                best = i;
+            if (w.used < m_water[oldest].used) oldest = i;
+        }
+        m_water_slot = best >= 0 ? best : oldest;
+        m_water[m_water_slot].used = ++m_water_tick;
+    }
     if (on)
         g_water_world = this;
     else if (g_water_world == this)

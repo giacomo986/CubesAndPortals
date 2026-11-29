@@ -463,6 +463,18 @@ private:
         // does.
         std::vector<PartCell> parts;
 
+        // Those of them that wear a model, placed once when the chunk arrives
+        // and not in every view of every frame: an opening's camera sees
+        // thousands of a forest's plants (draw_parts). `block` is what the cell
+        // held when placed, so a table changed under the mesh is noticed.
+        struct PlacedModel {
+            PartCell cell;
+            ModelId  model;
+            Mat4     place;
+            bool     casts;
+        };
+        std::vector<PlacedModel> models;
+
         // Whether one of them is a track piece's corner, whose road reaches
         // out of this chunk (core/track/piece.h): it is drawn while that road
         // could be on screen, not only while this chunk is.
@@ -504,17 +516,14 @@ public:
     // before M11's `drawtype = mesh`. Such a cell then draws its boxes, or
     // nothing if it has none -- never a cube, because a cube is what it is not.
     //
-    // The first float is how far open the cell is (set_open_query), so a
-    // chest's model can swing its lid the way a chest's boxes do; the second
-    // is how bright the cell is, 0.15..1, by the rule a box is lit by. The
-    // three ints are the cell, for whatever a client dresses there
-    // (core.cell_look). All the cells of a frame at once, so the client can
+    // `light` is how bright the cell is, 0.15..1, by the rule a box is lit by.
+    // The three ints are the cell, for whatever a client dresses there
+    // (core.cell_look) and how far open it is (a chest's lid). All the cells of a frame at once, so the client can
     // draw the many that wear the same still model in one call (a forest's
     // grass is thousands of them).
     struct ModelCell {
         ModelId model;
         Mat4    place;
-        float   open;
         float   light;
         int     x, y, z;
         bool    casts;   // solid: a plant does not shade the sun's map
@@ -550,6 +559,9 @@ private:
     // The cells that wear a model, found while walking the boxes and drawn
     // after them: a model binds its own shader and the boxes are one call.
     std::vector<ModelCell> m_model_cells;
+    static ChunkMesh::PlacedModel place_model(Vec3 origin, const PartCell &cell, const NodeDef &def);
+    bool                 model_ready(ModelId id);
+    std::vector<uint8_t> m_ready_seen;   // per model this draw: 0 not asked, 1 no, 2 yes
     int                     m_parts_drawn = 0;      // cells, not vertices
 
     gfx_shader  m_shader{0};
@@ -630,7 +642,11 @@ private:
         bool                 any    = false;
         int                  lo[3] = {0, 0, 0}, hi[3] = {0, 0, 0};   // uWaterLo/Hi
         float                lava[4] = {0.9f, 0.4f, 0.08f, 1.0f};      // uLavaColor
+        uint64_t             used = 0;   // m_water_tick when a camera last took it
     };
+    // Whether refresh_water would leave this box where it is for an eye there.
+    static bool water_box_holds(const WaterBox &w, Vec3 eye);
+    uint64_t m_water_tick = 0;
     void mark_water_stale()
     {
         for (WaterBox &w : m_water) w.stale = true;

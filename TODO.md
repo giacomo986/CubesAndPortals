@@ -732,8 +732,13 @@ Mods:
 - Still block models (no skin, no clip) are drawn 60 to a call (2026-11-29: a
   forest by the plaza had 9166 in sight, one call each, 18.6 ms a frame on the
   CPU: 50 fps, now about 600 on the RX 5700). Plants (not solid) cast no shadow
-  any more. Each open portal in sight still costs about 1.1 ms (`snapshot`):
-  four of them, about 160 fps.
+  any more.
+- An opening's view costs about 0.45 ms of CPU however small it is (the walk
+  0.11, models 0.15, bodies 0.07). From the plaza's worst corner, 9 views
+  (gates, and openings seen through openings at 84 m, 42 x 32 px): 169 fps,
+  210 after 2026-11-29 (water box per camera, models placed once per chunk and
+  cut per cell by the view, one setup per view). Next: a lesser view for small
+  or deep openings, a narrower walk.
 - A window once open streams until closed after 30 s unwanted; 70 MB of VRAM a
   window. Gates are 1 x 2: a kart does not fit.
 - A far portal between servers is a mouth: 24 a room, not virtual.

@@ -6966,26 +6966,25 @@ void wire_model_draw(Scene &s, int world)
         [&s, world](const std::vector<WorldRenderer::ModelCell> &cells, const Mat4 &projection,
                     const Mat4 &view) {
             Session &w = s.at(world);
-            // The still ones -- no skin, no clip, not dressed -- gathered by
-            // model and drawn a batch at a time (ModelRenderer::draw_cells).
-            static std::vector<const WorldRenderer::ModelCell *> still;
+            // By model, so each model is looked up once and its still cells --
+            // no skin, no clip, not dressed -- go to one batch
+            // (ModelRenderer::draw_cells).
+            static std::vector<const WorldRenderer::ModelCell *> order;
             static std::vector<ModelRenderer::Cell>              batch;
-            still.clear();
+            order.clear();
+            for (const WorldRenderer::ModelCell &c : cells) order.push_back(&c);
+            std::sort(order.begin(), order.end(), [](const auto *a, const auto *b) { return a->model < b->model; });
+            ModelRenderer::begin_cells(projection, view);
 
-            for (const WorldRenderer::ModelCell &c : cells) {
-                ModelStore::Entry *e = w.models.entry(c.model);
-                if (e == nullptr) continue;
-                const SkinnedModel &m = e->model;
-
-                // Dressed by the world's code (core.cell_look): a parked kart as
-                // its last driver had it, painted and wearing their parts.
-                if (m.skinned()) {
-                    if (const auto look = w.cell_looks.find(Cell{c.x, c.y, c.z}); look != w.cell_looks.end()) {
-                        draw_dressed(w.models, *e, look->second.tint, look->second.pieces, projection, view,
-                                     c.place, c.light);
-                        continue;
-                    }
+            for (size_t i = 0; i < order.size();) {
+                size_t j = i;
+                while (j < order.size() && order[j]->model == order[i]->model) ++j;
+                ModelStore::Entry *e = w.models.entry(order[i]->model);
+                if (e == nullptr) {
+                    i = j;
+                    continue;
                 }
+                const SkinnedModel &m = e->model;
 
                 // Two clips a block's model may have, by name, and nothing else:
                 //   "open"  held at how far open the cell is -- a chest's lid, which
@@ -6993,39 +6992,60 @@ void wire_model_draw(Scene &s, int world)
                 //   "loop"  played round and round on the clock -- a furnace's fire.
                 // Neither, and it is its bind pose: a block does not walk.
                 const int opens = m.clip("open"), loops = m.clip("loop");
-                if (opens < 0 && loops < 0) {
-                    if (!m.skinned()) still.push_back(&c);
-                    else e->renderer.draw(projection, view, c.place, m.bind_pose, gfx_texture{0}, c.light);
+                if (!m.skinned() && opens < 0 && loops < 0) {
+                    batch.clear();
+                    for (size_t k = i; k < j; ++k) batch.push_back({order[k]->place, order[k]->light, order[k]->casts});
+                    e->renderer.draw_cells(batch.data(), batch.size());
+                    i = j;
                     continue;
                 }
 
-                ClipAt layers[2];
-                int    n = 0;
-                if (loops >= 0 && m.clips[(size_t)loops].duration > 0.0f) {
-                    const double now = std::chrono::duration<double>(
-                                           std::chrono::steady_clock::now().time_since_epoch())
-                                           .count();
-                    layers[n++] = {loops, (float)std::fmod(now, (double)m.clips[(size_t)loops].duration),
-                                   1.0f};
+                // A pose made for one cell serves the next at the same opening:
+                // a room of shut chests is posed once, not once a chest.
+                float posed_at = -1.0f;
+                for (; i < j; ++i) {
+                    const WorldRenderer::ModelCell &c = *order[i];
+                    // Dressed by the world's code (core.cell_look): a parked kart as
+                    // its last driver had it, painted and wearing their parts.
+                    if (m.skinned()) {
+                        if (const auto look = w.cell_looks.find(Cell{c.x, c.y, c.z}); look != w.cell_looks.end()) {
+                            draw_dressed(w.models, *e, look->second.tint, look->second.pieces, projection, view,
+                                         c.place, c.light);
+                            continue;
+                        }
+                    }
+                    if (opens < 0 && loops < 0) {
+                        e->renderer.draw(projection, view, c.place, m.bind_pose, gfx_texture{0}, c.light);
+                        continue;
+                    }
+
+                    static std::vector<float> bones;
+                    float open = 0.0f;
+                    if (opens >= 0) {
+                        // How far open the cell is, as wire_lid_query answers the boxes.
+                        const auto it = s.open_angle.find(Cell{c.x, c.y, c.z});
+                        open = it == s.open_angle.end() ? 0.0f : it->second;
+                    }
+                    if (loops < 0 && open == posed_at) {
+                        e->renderer.draw(projection, view, c.place, bones, gfx_texture{0}, c.light);
+                        continue;
+                    }
+
+                    ClipAt layers[2];
+                    int    n = 0;
+                    if (loops >= 0 && m.clips[(size_t)loops].duration > 0.0f) {
+                        const double now = std::chrono::duration<double>(
+                                               std::chrono::steady_clock::now().time_since_epoch())
+                                               .count();
+                        layers[n++] = {loops, (float)std::fmod(now, (double)m.clips[(size_t)loops].duration),
+                                       1.0f};
+                    }
+                    if (opens >= 0) layers[n++] = {opens, open * m.clips[(size_t)opens].duration, 1.0f};
+
+                    pose(m, layers, n, nullptr, nullptr, bones);
+                    posed_at = loops < 0 ? open : -1.0f;
+                    e->renderer.draw(projection, view, c.place, bones, gfx_texture{0}, c.light);
                 }
-                if (opens >= 0) layers[n++] = {opens, c.open * m.clips[(size_t)opens].duration, 1.0f};
-
-                // ponytail: posed per cell per frame; fine for the handful of
-                // chests and furnaces in sight, cache by (model, open) if a
-                // world ever has hundreds.
-                static std::vector<float> bones;
-                pose(m, layers, n, nullptr, nullptr, bones);
-                e->renderer.draw(projection, view, c.place, bones, gfx_texture{0}, c.light);
-            }
-
-            std::sort(still.begin(), still.end(), [](const auto *a, const auto *b) { return a->model < b->model; });
-            for (size_t i = 0; i < still.size();) {
-                size_t j = i;
-                batch.clear();
-                for (; j < still.size() && still[j]->model == still[i]->model; ++j)
-                    batch.push_back({still[j]->place, still[j]->light, still[j]->casts});
-                w.models.entry(still[i]->model)->renderer.draw_cells(projection, view, batch.data(), batch.size());
-                i = j;
             }
         });
 }

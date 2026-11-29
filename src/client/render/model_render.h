@@ -102,7 +102,9 @@ public:
         float light;   // as draw()'s
         bool  casts;
     };
-    void draw_cells(const Mat4 &projection, const Mat4 &view, const Cell *cells, size_t count);
+    // Once a view, before its draw_cells: what every model's cells share.
+    static void begin_cells(const Mat4 &projection, const Mat4 &view);
+    void        draw_cells(const Cell *cells, size_t count);
 
     void draw_outline(const Mat4 &projection, const Mat4 &view, const Mat4 &model,
                       const std::vector<float> &bones, const float rgba[4], float px) const;
@@ -140,6 +142,10 @@ private:
     std::vector<Part> m_parts;
     int m_index_count = 0;
     int m_joint_count = 0;
+    // A sphere round the bind pose, in the model's own space: draw_cells skips
+    // a cell whose sphere is out of the view.
+    Vec3  m_centre{};
+    float m_radius = 0.0f;
 
     int m_loc_mvp = -1;
     int m_loc_bones = -1;
