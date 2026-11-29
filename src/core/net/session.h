@@ -252,6 +252,11 @@ struct Session {
     // one viewer, so there is no revision to compare -- there is only "it
     // changed and they have not been told".
     bool vitals_owed = true;
+    // Whether this room's world has said how much a full body holds
+    // (core.player_max_health) since they came into it. Its first word keeps
+    // the share they had -- they arrive with the plain maximum, their health
+    // carried over in proportion -- and every later one keeps the points.
+    bool max_health_set = false;
 
     // This session has the player's bag: read in when they became a body here,
     // and theirs until another room of this server takes it (take_carried in
@@ -1116,7 +1121,8 @@ public:
     uint16_t heal(PeerId peer, uint16_t amount);
 
     // A full body's points (core.player_max_health): what it has now is cut to
-    // it. False for a peer with no body.
+    // it -- or, the first time this room's world says it (max_health_set),
+    // brought to the same share of it. False for a peer with no body.
     bool set_max_health(PeerId peer, uint16_t max);
 
     // What a body has now, for a mod that wants to ask before it acts.

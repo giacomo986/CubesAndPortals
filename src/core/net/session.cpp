@@ -4416,7 +4416,14 @@ bool ServerSessions::set_max_health(PeerId peer, uint16_t max)
     if (!s || s->state != SessionState::Ready || s->scope != Scope::Enter || max == 0) return false;
 
     ecs::Health &h = s->vitals();
+    const bool first = !s->max_health_set;
+    s->max_health_set = true;
     if (h.max == max) return true;
+    // The first word since they came: the same share of the new maximum, so a
+    // character walks back into its world as hurt as it left (2026-11-29: it
+    // came back with the sandbox's twenty points of several hundred).
+    if (first && h.max > 0)
+        h.hp = (uint16_t)std::clamp<uint32_t>(((uint32_t)h.hp * max + h.max - 1) / h.max, h.hp > 0 ? 1u : 0u, max);
     h.max = max;
     h.hp  = std::min(h.hp, max);
     s->vitals_owed = true;

@@ -9042,7 +9042,18 @@ int serve_room(int argc, char **argv)
                 if (!decode_inventory(s.items, carried, sess->bag(), err))
                     std::printf("server: could not take '%s' bag from the other room: %s\n",
                                 sess->name.c_str(), err.c_str());
+                // The health, not the maximum: a full body's points are the
+                // world's that set them (core.player_max_health), so here it
+                // is the plain one, with the share they had -- 300 of a
+                // character's 340 is 18 of 20 (2026-11-29: the sandbox drew a
+                // bar of 340 points). The world here may set its own.
+                if (health.max != ecs::kFullHealth && health.max > 0) {
+                    const uint32_t hp = ((uint32_t)health.hp * ecs::kFullHealth + health.max - 1) / health.max;
+                    health.hp  = (uint16_t)std::clamp<uint32_t>(hp, health.hp > 0 ? 1u : 0u, ecs::kFullHealth);
+                    health.max = ecs::kFullHealth;
+                }
                 sess->avatar.set<ecs::Health>(health);
+                sess->max_health_set = false;
                 sess->vitals_owed = true;
                 if (!quiet)
                     std::printf("        '%s' brings what they carry from another room\n",

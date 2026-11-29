@@ -141,7 +141,7 @@ declare core: {
     item_alias: (old: string, name: string) -> boolean,
     -- Whether this player's health comes back on its own, as it does unless a mod says otherwise -- a hunger that has to be fed first. Returns 1, or 0 for nobody.
     player_regen: (player: number, on: boolean) -> boolean,
-    -- How much health a full body of this player has: a world whose characters grow sturdier as they rise. What they have now is kept, and cut to the new maximum if it is over it; a death brings them back with all of it. In memory only, for as long as they are in this world. Returns 1, or 0 for nobody or a number out of range.
+    -- How much health a full body of this player has: a world whose characters grow sturdier as they rise. What they have now is kept, and cut to the new maximum if it is over it; a death brings them back with all of it. In memory only, for as long as they are in this world: walking into another room of the server they have the engine's 20 again, with the same share of it, and the first call there after they arrive keeps that share (300 of 340 left, 18 of 20 in between, 306 back). Returns 1, or 0 for nobody or a number out of range.
     player_max_health: (player: number, max: number) -> boolean,
     -- The world's clock, 0 to 1: 0 midnight, 0.25 dawn, 0.5 noon, 0.75 dusk.
     time_of_day: () -> number,
