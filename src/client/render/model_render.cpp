@@ -385,7 +385,8 @@ struct InstShader {
                   inv_vp = gfx_uniform_location(shader, "uInvViewProj"),
                   shadow_vp = gfx_uniform_location(shader, "uShadowVP"), shadow = gfx_uniform_location(shader, "uShadow"),
                   shadow_on = gfx_uniform_location(shader, "uShadowOn"),
-                  shadow_texel = gfx_uniform_location(shader, "uShadowTexel");
+                  shadow_texel = gfx_uniform_location(shader, "uShadowTexel"),
+                  cut = gfx_uniform_location(shader, "uCut"), cut_eye = gfx_uniform_location(shader, "uCutEye");
     WaterUniforms water = [this] { WaterUniforms w; w.locate(shader); return w; }();
     Frustum       frustum{};   // begin_cells's view
 };
@@ -397,6 +398,14 @@ InstShader &inst_shader()
 }
 
 } // namespace
+
+void ModelRenderer::cut_uniforms(const Mat4 &view, float cut[4], float eye[3])
+{
+    for (int k = 0; k < 4; ++k) cut[k] = cut_now ? view_cut[k] : 0.0f;
+    // For V = R * T(-eye), the translation column is -R*eye, so eye = -R^T * t.
+    for (int k = 0; k < 3; ++k)
+        eye[k] = -(view.at(0, k) * view.at(0, 3) + view.at(1, k) * view.at(1, 3) + view.at(2, k) * view.at(2, 3));
+}
 
 void ModelRenderer::begin_cells(const Mat4 &projection, const Mat4 &view)
 {
@@ -418,6 +427,10 @@ void ModelRenderer::begin_cells(const Mat4 &projection, const Mat4 &view)
     gfx_uniform_set_int(sh.tex, 0);
     gfx_uniform_set_v3(sh.lamp, lamp_tint);
     sh.water.set(projection, view);
+    float cut[4], eye[3];
+    cut_uniforms(view, cut, eye);
+    gfx_uniform_set_v4(sh.cut, cut, 1);
+    gfx_uniform_set_v3(sh.cut_eye, eye);
     sh.frustum = frustum_from_view_projection(vp);
 }
 

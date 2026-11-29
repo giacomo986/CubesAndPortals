@@ -146,6 +146,8 @@ bool WorldRenderer::init(NodeRegistry &reg, const MediaSource &media)
     m_loc_classic_day  = gfx_uniform_location(m_shader, "uClassicDay");
     m_loc_foliage      = gfx_uniform_location(m_shader, "uFoliage");
     m_loc_night        = gfx_uniform_location(m_shader, "uNightSight");
+    m_loc_cut          = gfx_uniform_location(m_shader, "uCut");
+    m_loc_cut_eye      = gfx_uniform_location(m_shader, "uCutEye");
     m_water_u.locate(m_shader);
 
     m_shadow_shader = gfx_shader_create(shaders::kShadowVS, shaders::kShadowFS);
@@ -164,6 +166,10 @@ bool WorldRenderer::init(NodeRegistry &reg, const MediaSource &media)
         return false;
     }
     m_sky_water_u.locate(m_sky_shader);
+
+    m_cap_shader  = gfx_shader_create(shaders::kWaterSkyVS, shaders::kCutCapFS);
+    m_loc_cap_cut = gfx_uniform_location(m_cap_shader, "uCut");
+    m_loc_cap_eye = gfx_uniform_location(m_cap_shader, "uCutEye");
 
     m_cloud_shader = gfx_shader_create(shaders::kWaterSkyVS, shaders::kCloudFS);
     if (!m_cloud_shader.id) {
@@ -550,6 +556,8 @@ void WorldRenderer::shutdown()
     m_sky_vb     = gfx_buffer{0};
     m_sky_shader = gfx_shader{0};
     if (m_cloud_shader.id) gfx_shader_destroy(m_cloud_shader);
+    if (m_cap_shader.id) gfx_shader_destroy(m_cap_shader);
+    m_cap_shader = gfx_shader{0};
     m_cloud_shader = gfx_shader{0};
     set_water(false);   // no shader may read a texture that is gone
     for (WaterBox &w : m_water) {
@@ -1407,6 +1415,12 @@ void WorldRenderer::bind_world(const Mat4 &projection, const Mat4 &view)
     gfx_uniform_set_f(m_loc_classic_day, m_classic_day);
     gfx_uniform_set_v4(m_loc_foliage, m_foliage, 1);
     gfx_uniform_set_f(m_loc_night, m_night_sight);
+    {
+        float cut[4], eye[3];
+        ModelRenderer::cut_uniforms(view, cut, eye);
+        gfx_uniform_set_v4(m_loc_cut, cut, 1);
+        gfx_uniform_set_v3(m_loc_cut_eye, eye);
+    }
     // The hands' light on unit 3, or the box off.
     {
         const float box[4] = {(float)m_hand_o[0], (float)m_hand_o[1], (float)m_hand_o[2],
@@ -1875,6 +1889,25 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
     // they are opaque themselves, and a chest behind a window has to be drawn
     // before the window is blended over it.
     if (m_reg) draw_parts(*m_reg, projection, view);
+    // The cut's cap, where a block thinned by core.view_cut left nothing drawn:
+    // before the clouds and the sky, which would fill those pixels first.
+    if (ModelRenderer::cut_now && ModelRenderer::view_cut[3] > 0.0f && m_cap_shader.id && m_sky_mesh.id) {
+        float cut[4], ceye[3];
+        ModelRenderer::cut_uniforms(view, cut, ceye);
+        gfx_shader_bind(m_cap_shader);
+        gfx_projection_set(projection.m);
+        gfx_view_set(view.m);
+        gfx_uniform_set_v4(m_loc_cap_cut, cut, 1);
+        gfx_uniform_set_v3(m_loc_cap_eye, ceye);
+        gfx_state cap   = gfx_state_default();
+        cap.depth_write = false;
+        cap.cull        = GFX_CULL_NONE;
+        gfx_state_set(&cap);
+        gfx_draw(m_sky_mesh, 3, 0);
+        const gfx_state back = gfx_state_default();
+        gfx_state_set(&back);
+        bind_world(projection, view);   // the world's shader again, for what follows (draw_translucent)
+    }
     draw_clouds();
     fade_sky();
 }

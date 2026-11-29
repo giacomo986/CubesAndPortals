@@ -293,6 +293,8 @@ declare core: {
     cursor_creature: () -> number,
     -- Draws a rim of one colour round that creature's model, the same width wherever it stands: the one under the cursor, the one being fought. Lasts a fifth of a second, so a mod calls it every frame it wants it (core.hud.pass); a second call for the same creature replaces the first. For a world's code on a player's machine.
     outline: (id: number, r: number?, g: number?, b: number?, px: number?, a: number?) -> (),
+    -- Makes the blocks that stand between the camera and that point see-through, so a wall does not hide the player and what is round them: those inside the cone from the camera to a node over the point, nearer the camera than it and more than a node above its feet, are drawn as a sparse screen, thinnest on the line and whole at the edge. Bodies and creatures are never cut. Only the player's own view, not an opening's. Stays until changed: call it each frame with where the player is. Nothing else changes -- core.raycast still meets those blocks. For a world's code on a player's machine; per machine.
+    view_cut: (x: number?, y: number?, z: number?, radius: number?) -> (),
     -- Walks this machine's body that way, as if a key were held, and turns it to face where it goes, until said otherwise; dx and dz both 0 stops it and gives the body back to the keys. A click-to-move world calls it every frame towards where it was clicked. For a world's code on a player's machine.
     walk: (dx: number?, dz: number?, speed: number?) -> (),
     -- false hides the engine's hotbar, health and armour bars in THIS world, for a world that draws its own (core.hud.pass); the bag still opens. Per world. For a world's code on a player's machine.

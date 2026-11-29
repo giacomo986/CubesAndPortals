@@ -1312,6 +1312,18 @@ int l_outline(lua_State *L)
     return 0;
 }
 
+// core.view_cut(x: number?, y: number?, z: number?, radius: number?) -> ()
+int l_view_cut(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const float x = (float)luaL_optnumber(L, 1, 0);
+    const float y = (float)luaL_optnumber(L, 2, 0);
+    const float z = (float)luaL_optnumber(L, 3, 0);
+    const float radius = (float)luaL_optnumber(L, 4, 0);
+    if (vm && vm->host.view_cut) vm->host.view_cut(vm->host.ud, x, y, z, radius);
+    return 0;
+}
+
 // core.walk(dx: number?, dz: number?, speed: number?) -> ()
 int l_walk(lua_State *L)
 {
@@ -4062,6 +4074,8 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "cursor_creature");
     lua_pushcfunction(L, l_outline, "core.outline");
     lua_setfield(L, -2, "outline");
+    lua_pushcfunction(L, l_view_cut, "core.view_cut");
+    lua_setfield(L, -2, "view_cut");
     lua_pushcfunction(L, l_walk, "core.walk");
     lua_setfield(L, -2, "walk");
     lua_pushcfunction(L, l_engine_hud, "core.engine_hud");

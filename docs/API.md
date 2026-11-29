@@ -1602,6 +1602,21 @@ Draws a rim of one colour round that creature's model, the same width wherever i
 | `px` | number | `3` | How wide the rim is on the screen, in pixels (at most 12). |
 | `a` | number | `255` |  |
 
+## `core.view_cut`
+
+```luau
+core.view_cut(x: number?, y: number?, z: number?, radius: number?) -> ()
+```
+
+Makes the blocks that stand between the camera and that point see-through, so a wall does not hide the player and what is round them: those inside the cone from the camera to a node over the point, nearer the camera than it and more than a node above its feet, are drawn as a sparse screen, thinnest on the line and whole at the edge. Bodies and creatures are never cut. Only the player's own view, not an opening's. Stays until changed: call it each frame with where the player is. Nothing else changes -- core.raycast still meets those blocks. For a world's code on a player's machine; per machine.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `x` | number | `0` |  |
+| `y` | number | `0` | The point kept in sight: a body's feet. |
+| `z` | number | `0` |  |
+| `radius` | number | `0` | How far round the line from the camera to it the blocks thin out, in nodes at the point -- a cone from the camera, a circle round it on the screen -- at most 32; 0 turns it off. |
+
 ## `core.walk`
 
 ```luau

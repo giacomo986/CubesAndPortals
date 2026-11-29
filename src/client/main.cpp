@@ -5430,6 +5430,16 @@ double host_cursor_creature(void *ud)
     return (double)best;
 }
 
+void host_view_cut(void *, double x, double y, double z, double radius)
+{
+    const float r = std::isfinite(radius) ? (float)std::clamp(radius, 0.0, 32.0) : 0.0f;
+    const bool  ok = std::isfinite(x) && std::isfinite(y) && std::isfinite(z);
+    ModelRenderer::view_cut[0] = ok ? (float)x : 0.0f;
+    ModelRenderer::view_cut[1] = ok ? (float)y : 0.0f;
+    ModelRenderer::view_cut[2] = ok ? (float)z : 0.0f;
+    ModelRenderer::view_cut[3] = ok ? r : 0.0f;
+}
+
 void host_outline(void *ud, double id, int r, int g, int b, double px, int a)
 {
     (void)ud;
@@ -13491,6 +13501,7 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         // render/shaders.h).
         s.act().world_render.set_water(true, eye);
         ModelRenderer::begin_casters(eye);
+        ModelRenderer::cut_now = true;   // core.view_cut: this view, and not an opening's
         s.act().world_render.draw(projection, view);
     }
 
@@ -13502,6 +13513,7 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
     }
     // Glass and water over them: a body behind a crystal is seen through it.
     s.act().world_render.draw_translucent(projection, view);
+    ModelRenderer::cut_now = false;
     ModelRenderer::recording = false;
 
     if (s.model_ready) {
@@ -22571,6 +22583,7 @@ script_host make_client_host(Scene &scene)
     host.cursor_ray     = host_cursor_ray;
     host.cursor_creature = host_cursor_creature;
     host.outline        = host_outline;
+    host.view_cut       = host_view_cut;
     host.walk           = host_walk;
     host.mobs_near      = host_mobs_near;
     host.mob_ids        = host_mob_ids;

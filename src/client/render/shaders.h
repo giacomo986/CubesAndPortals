@@ -144,6 +144,36 @@ void main()
 // The line starts at the near plane, not at the eye. With the near plane
 // half in a waterfall, half the screen is in the water and the other half is
 // not, and the eye being wet does not make the dry half wet.
+// core.view_cut: what stands between the camera and the player, thinned to a
+// screen of pixels (a 4 x 4 ordered dither) -- sparse on the line from the eye
+// to the body, whole at the rim of a cone round that line -- so nothing is
+// sorted and nothing blends.
+// Only above the body's feet plus a node, so the floor it stands on stays.
+#define CNP_CUT_GLSL R"(
+uniform vec4 uCut;      // xyz the point kept in sight (feet), w the radius; 0 for none
+uniform vec3 uCutEye;   // the camera
+bool view_cut(vec3 w)
+{
+    if (uCut.w <= 0.0 || w.y < uCut.y + 1.0) return false;
+    vec3  d   = uCut.xyz + vec3(0.0, 1.0, 0.0) - uCutEye;
+    float len = length(d);
+    d /= len;
+    vec3  r     = w - uCutEye;
+    float along = dot(r, d);
+    if (along <= 0.0 || along > len - 0.6) return false;
+    // A cone from the eye, uCut.w wide at the body: a circle round it on the
+    // screen, not a tube that would thin whatever passes by the camera.
+    float rad = uCut.w * along / len;
+    float off = length(r - d * along);
+    if (off > rad) return false;
+    float keep = mix(0.2, 1.0, smoothstep(rad * 0.55, rad, off));
+    const float bayer[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0,
+                                      3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+    ivec2 q = ivec2(gl_FragCoord.xy) & 3;
+    return (bayer[q.y * 4 + q.x] + 0.5) / 16.0 > keep;
+}
+)"
+
 #define CNP_WATER_GLSL R"(
 uniform vec4      uWater;        // xyz the box's lowest corner, w 1 when any of it is water
 uniform vec4      uWaterLo;      // the cells of it that hold any water: from xyz,
@@ -371,7 +401,7 @@ uniform vec4      uHandBox;
 uniform sampler2D uHandCells;
 
 out vec4 fragColor;
-)" CNP_WATER_GLSL R"(
+)" CNP_WATER_GLSL CNP_CUT_GLSL R"(
 // The faces in the mesher's order, +X -X +Y -Y +Z -Z.
 const vec3 kNormal[6] = vec3[6](vec3(1, 0, 0), vec3(-1, 0, 0), vec3(0, 1, 0),
                                 vec3(0, -1, 0), vec3(0, 0, 1), vec3(0, 0, -1));
@@ -415,6 +445,7 @@ float hand_light(vec3 p)
 )" CNP_SUN_GLSL R"(
 void main()
 {
+    if (view_cut(vWorld)) discard;
     // Greedy meshing hands over UVs that run 0..w and 0..h, so the tile has to
     // repeat across the quad rather than stretch. fract() does the wrap; with
     // the texture array of M1 this becomes a layer index and the wrap is free.
@@ -515,6 +546,32 @@ void main()
 {
     vec3 vNear = vNearH.xyz / vNearH.w, vFar = vFarH.xyz / vFarH.w;
     fragColor = water_veil(water_between(vNear, vFar));
+}
+)";
+
+// The cut's cap (core.view_cut): a block thinned away leaves a hole where its
+// hidden faces were never meshed -- under a wall's top, round a hedge -- and
+// the clear colour showed through, sky blue in a dungeon. On kWaterSkyVS's
+// triangle, on the far plane, so only where nothing was drawn: dark inside the
+// cut's cone and below the horizon, the cut face of a wall.
+inline constexpr const char *kCutCapFS = R"(#version 330 core
+in vec4 vNearH;
+in vec4 vFarH;
+
+uniform vec4 uCut;
+uniform vec3 uCutEye;
+
+out vec4 fragColor;
+
+void main()
+{
+    vec3 ray = normalize(vFarH.xyz / vFarH.w - vNearH.xyz / vNearH.w);
+    if (uCut.w <= 0.0 || ray.y >= 0.0) discard;
+    vec3  d   = uCut.xyz + vec3(0.0, 1.0, 0.0) - uCutEye;
+    float len = length(d);
+    float c   = dot(ray, d / len);
+    if (c <= 0.0 || sqrt(max(0.0, 1.0 - c * c)) / c > uCut.w / len) discard;
+    fragColor = vec4(0.07, 0.06, 0.06, 1.0);
 }
 )";
 
@@ -1260,6 +1317,7 @@ uniform vec4 uInst[240];   // per cell: three rows of its place, then (light, 0,
 out vec2 vUV;
 out vec3 vNormal;   // already in the world: the place is turned in here
 out vec4 vClip;
+out vec3 vWorld;    // for core.view_cut
 flat out float vLight;
 
 void main()
@@ -1270,6 +1328,7 @@ void main()
     vNormal = vec3(dot(uInst[b].xyz, aNormal), dot(uInst[b + 1].xyz, aNormal), dot(uInst[b + 2].xyz, aNormal));
     vUV     = aUV;
     vLight  = uInst[b + 3].x;
+    vWorld  = w;
     gl_Position = uViewProj * vec4(w, 1.0);
     vClip       = gl_Position;
 }
@@ -1280,6 +1339,7 @@ inline constexpr const char *kModelInstFS = R"(#version 330 core
 in vec2 vUV;
 in vec3 vNormal;
 in vec4 vClip;
+in vec3 vWorld;
 flat in float vLight;
 
 uniform sampler2D uTexture;
@@ -1295,9 +1355,10 @@ uniform float           uShadowOn;
 uniform float           uShadowTexel;
 
 out vec4 fragColour;
-)" CNP_WATER_GLSL CNP_SUN_GLSL R"(
+)" CNP_WATER_GLSL CNP_SUN_GLSL CNP_CUT_GLSL R"(
 void main()
 {
+    if (view_cut(vWorld)) discard;
     vec3 n = normalize(vNormal);
     float ndl;
     if (uSunOn > 0.5) {

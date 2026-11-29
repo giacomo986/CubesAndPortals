@@ -48,6 +48,14 @@ public:
     static inline float lamp_tint[3] = {1.0f, 1.0f, 1.0f};
 
     static inline ModelSun sun;
+    // core.view_cut: the point kept in sight (feet) and the radius round the
+    // line to it, 0 for none; and whether the view being drawn is the one it
+    // is for -- the player's own, not an opening's. Read by the world's shader
+    // too (WorldRenderer::bind_world).
+    static inline float view_cut[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    static inline bool  cut_now     = false;
+    // The uniforms for it, from a view matrix: (x, y, z, r) and the eye.
+    static void cut_uniforms(const Mat4 &view, float cut[4], float eye[3]);
     // Drawing through a mirror (a thing in the left hand, made for the right):
     // the triangles wind the other way, so the other side is culled.
     static inline bool mirrored = false;

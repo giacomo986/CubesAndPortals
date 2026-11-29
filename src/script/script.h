@@ -307,6 +307,8 @@ typedef struct script_host {
     // A worker dressed (core.mob_wear), on a server.
     int (*mob_wear)(void *ud, int id, int slot, int model, int tint);
     void (*outline)(void *ud, double id, int r, int g, int b, double px, int a);
+    // The walls between the camera and a point made see-through (core.view_cut).
+    void (*view_cut)(void *ud, double x, double y, double z, double radius);
     void (*walk)(void *ud, double dx, double dz, double speed);
     void (*engine_hud)(void *ud, int on);
     int (*engine_hud_on)(void *ud);

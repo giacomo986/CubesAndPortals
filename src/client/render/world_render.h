@@ -581,6 +581,7 @@ private:
     bool        m_classic     = false;
     float       m_classic_day = 1.0f;
     int         m_loc_classic = -1, m_loc_classic_day = -1, m_loc_foliage = -1, m_loc_night = -1;
+    int         m_loc_cut = -1, m_loc_cut_eye = -1;   // core.view_cut
     float       m_night_sight = 0.0f;                         // set_night_sight
     float       m_foliage[4] = {1.0f, 1.0f, 1.0f, 0.0f};   // set_foliage
     SkyLight    m_sky_light{};
@@ -607,6 +608,8 @@ private:
     // The sky behind the water (shaders::kWaterSkyFS): one triangle over the
     // screen, drawn after the opaque pass whenever there is water in the box.
     gfx_shader    m_sky_shader{0};
+    gfx_shader    m_cap_shader{0};   // core.view_cut's cap (shaders::kCutCapFS), on the same triangle
+    int           m_loc_cap_cut = -1, m_loc_cap_eye = -1;
     gfx_buffer    m_sky_vb{0};
     gfx_mesh      m_sky_mesh{0};
     WaterUniforms m_water_u, m_sky_water_u, m_cloud_water_u;

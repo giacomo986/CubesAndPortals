@@ -30,6 +30,61 @@
 local GROUND = 20     -- the floor's top block is one below this
 local CHEST  = 1.0    -- where on a body a blow or a spell is aimed from and at
 
+-- The walls between the camera and the player are thinned to a screen
+-- (core.view_cut, set each frame by the client): inside the cone from the eye
+-- to a node over the feet, CUT_R wide there, nearer the eye, more than a node
+-- above the feet. A click goes through what is thinned there, on both sides, so a
+-- creature or the floor behind a high wall is what it lands on, not the wall's
+-- top. The engine's rule (CNP_CUT_GLSL), to four fifths of the radius: past
+-- that most of the wall is drawn and is a wall to click.
+local CUT_R = 6
+local function in_cut(x: number, y: number, z: number, eye: {number}, feet: {number}): boolean
+    if y < feet[2] + 1 then
+        return false
+    end
+    local dx, dy, dz = feet[1] - eye[1], feet[2] + 1 - eye[2], feet[3] - eye[3]
+    local len = math.sqrt(dx * dx + dy * dy + dz * dz)
+    dx, dy, dz = dx / len, dy / len, dz / len
+    local rx, ry, rz = x - eye[1], y - eye[2], z - eye[3]
+    local along = rx * dx + ry * dy + rz * dz
+    if along <= 0 or along > len - 0.6 then
+        return false
+    end
+    local ox, oy, oz = rx - dx * along, ry - dy * along, rz - dz * along
+    return ox * ox + oy * oy + oz * oz < (CUT_R * 0.8 * along / len) ^ 2   -- a cone from the eye
+end
+
+-- How far along a ray from the eye the first block not thinned away is, or nil
+-- within `max`: core.raycast, carried on out of each cell in_cut passes.
+local function ray_past_cut(o: {number}, d: {number}, feet: {number}?, max: number): number?
+    local t = 0
+    for _ = 1, 64 do
+        local cx, cy, cz, dist = core.raycast(o[1] + d[1] * t, o[2] + d[2] * t, o[3] + d[3] * t, d[1], d[2], d[3],
+                                              max - t)
+        if cx == nil or dist == nil then
+            return nil
+        end
+        local at = t + dist
+        if feet == nil or not in_cut(o[1] + d[1] * at, o[2] + d[2] * at, o[3] + d[3] * at, o, feet) then
+            return at
+        end
+        -- Out of that cell, along the ray, and on.
+        local exit = math.huge
+        for k, c in { cx, cy :: number, cz :: number } do
+            if d[k] > 1e-6 then
+                exit = math.min(exit, (c + 1 - o[k]) / d[k])
+            elseif d[k] < -1e-6 then
+                exit = math.min(exit, (c - o[k]) / d[k])
+            end
+        end
+        t = math.max(exit, at) + 0.001
+        if t >= max then
+            return nil
+        end
+    end
+    return nil
+end
+
 local side    = core.side()
 local serving = side ~= "client"
 local drawing = side ~= "server"
@@ -2097,8 +2152,9 @@ if serving then
         return best, best_at
     end
 
-    function SV.ground_on_ray(o: {number}, d: {number}): {number}?
-        local _, _, _, dist = core.raycast(o[1], o[2], o[3], d[1], d[2], d[3], 120)
+    -- `feet`: the player's, for the walls core.view_cut thins in front of them.
+    function SV.ground_on_ray(o: {number}, d: {number}, feet: {number}?): {number}?
+        local dist = ray_past_cut(o, d, feet, 120)
         if dist == nil then
             return nil
         end
@@ -2298,7 +2354,7 @@ if serving then
             return
         end
         local id, mob = SV.mob_on_ray(o, d, { px, py, pz }, false)
-        local at = if mob then { mob[1], mob[2] + CHEST, mob[3] } else SV.ground_on_ray(o, d)
+        local at = if mob then { mob[1], mob[2] + CHEST, mob[3] } else SV.ground_on_ray(o, d, { px, py, pz })
         local ok = false
         local key = c.key
         if key == "warrior" then
@@ -3288,7 +3344,7 @@ if serving then
             end
             s.goal = nil
             s.target = id
-            local at = mob or SV.ground_on_ray(o :: {number}, d :: {number})
+            local at = mob or SV.ground_on_ray(o :: {number}, d :: {number}, { px, py, pz })
             if id == nil and at then
                 local thing, tx, ty, tz = SV.thing_near(at)
                 if thing then
@@ -5300,6 +5356,13 @@ if drawing then
 
         -- The world's labels first, so a panel over them takes the click.
         local px, py, pz = core.player_pos(C.me)
+        -- The walls in front of the player thinned (CUT_R), not under the
+        -- hall's roof, where the eye is the body's own.
+        if px and not C.hall then
+            core.view_cut(px, py, pz, CUT_R)
+        else
+            core.view_cut(0, 0, 0, 0)
+        end
         if px then
             for id, g in C.ground do
                 if (g.x - px) ^ 2 + (g.z - pz) ^ 2 < 400 then
@@ -5552,7 +5615,8 @@ if drawing then
         if ox == nil then
             return
         end
-        local _, _, _, dist = core.raycast(ox, oy, oz, dx, dy, dz, 120)
+        local fx, fy, fz = core.player_pos(C.me)
+        local dist = ray_past_cut({ ox, oy, oz }, { dx, dy, dz }, if fx then { fx, fy, fz } else nil, 120)
         if dist ~= nil then
             local dest = { ox + dx * dist, oy + dy * dist, oz + dz * dist }
             C.dest = dest
