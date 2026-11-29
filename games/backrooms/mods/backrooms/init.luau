@@ -1411,6 +1411,10 @@ end)
 local HUM = 8
 local clock = 0.0
 local hum_at = 0.0
+-- The poolrooms' air (tools/make_pool_sounds.py): 8 s, faded 0.6 s at each
+-- end, played again 0.6 s before it ends so the fades cross.
+local POOL_AIR = 7.4
+local pool_at = 0.0
 local splashed: { [number]: number } = {}   -- not again before this clock
 
 -- Tubes that flicker: now and then a lit lamp of a room by somebody on Level
@@ -1477,6 +1481,15 @@ core.event.on("core:tick", function(ev)
             local x, y, z = core.player_pos(p)
             if x and y and z and level_at(y) == 1 and theme(1, x, z) == LEVELS[1] then
                 core.play_sound("backrooms:hum", x, LEVELS[1].F + LEVELS[1].h - 1, z)
+            end
+        end
+    end
+    if clock >= pool_at then
+        pool_at = clock + POOL_AIR
+        for _, p in core.players() do
+            local x, y, z = core.player_pos(p)
+            if x and y and z and level_at(y) == 2 and theme(2, x, z) == LEVELS[2] then
+                core.play_sound("backrooms:pool_air", x, y + 2, z)
             end
         end
     end

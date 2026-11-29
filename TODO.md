@@ -340,7 +340,11 @@ peak): the five guns, a dry click, the plasma's burst, a gate as each demon come
 pickups, the wave's horn and the clear, and every demon's say, hurt, death and shot or bite.
 A timed run recorded the horn, the gates and the pistol; never heard by a person.
 
-Missing: the assault's own sounds (it uses the front's), the poolrooms.
+The poolrooms have their air since 2026-11-29 (tools/make_pool_sounds.py: water lapping, far
+drips with a tiled echo, a pump's low breath; 8 s played every 7.4 s so the fades cross). A
+timed run there recorded it steady at about -16 dBFS RMS; never heard by a person.
+
+Missing: the assault's own sounds (it uses the front's).
 
 Measured 2026-11-20 (every .ogg/.wav decoded): hard clipping, to be judged by
 ear and maybe made quieter -- assets/sounds/portal.ogg (159 samples at full
