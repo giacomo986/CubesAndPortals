@@ -13,7 +13,7 @@ CLIENT_ARGS=()
 [ "${1:-}" = "--" ] && { shift; CLIENT_ARGS=("$@"); }
 
 cmake --build "$BUILD" -j --target cnp_server cnp_client | tail -1
-"$BUILD/src/server/cnp_server" --listen "$PORT" --ticks 0 --user-mods "$ROOT/games/vehiclelab/mods" \
+"$BUILD/src/server/cnp_server" --listen "$PORT" --ticks 0 --owner "${NAME:-${USER:-tester}}" --user-mods "$ROOT/games/vehiclelab/mods" \
     > /tmp/vehiclelab-server.log 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true' EXIT

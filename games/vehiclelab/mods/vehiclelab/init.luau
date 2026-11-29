@@ -126,7 +126,7 @@ local function put(p: number, which: string?)
     core.player_spawn(p, s[1], s[2], s[3])
 end
 
-core.command("vlab", "rail|boat|train|watch|carry -- go to a station of the vehicle lab")
+core.command("vlab", "rail|boat|train|watch|carry -- go to a station of the vehicle lab", "admin")
 core.event.on("core:command", function(ev)
     if ev.name == "vlab" and ev.args == "carry" then
         carrier = if carrier == ev.player then nil else ev.player

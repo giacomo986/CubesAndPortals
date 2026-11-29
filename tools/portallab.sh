@@ -15,7 +15,7 @@ CLIENT_ARGS=()
 [ "${1:-}" = "--" ] && { shift; CLIENT_ARGS=("$@"); }
 
 cmake --build "$BUILD" -j --target cnp_server cnp_client | tail -1
-"$BUILD/src/server/cnp_server" --listen "$PORT" --ticks 0 --mods "$ROOT/games/portallab/mods" \
+"$BUILD/src/server/cnp_server" --listen "$PORT" --ticks 0 --owner "${NAME:-${USER:-tester}}" --mods "$ROOT/games/portallab/mods" \
     --textures "$ROOT/games/portallab/textures" --fallback-textures "$ROOT/assets/textures" \
     > /tmp/portallab-server.log 2>&1 &
 SERVER=$!

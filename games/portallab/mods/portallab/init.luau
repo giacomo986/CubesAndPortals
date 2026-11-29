@@ -256,7 +256,7 @@ local function put(p: number, which: string)
     core.notice(p, s[7])
 end
 
-core.command("lab", "wall|glass|head|bounce|view|slide|chase|spin|spiny|spinz|tiny|g1|room|loop3|loop3x|loop5|booth|still|at <degrees>|scale <s> -- go to a station of the portal lab")
+core.command("lab", "wall|glass|head|bounce|view|slide|chase|spin|spiny|spinz|tiny|g1|room|loop3|loop3x|loop5|booth|still|at <degrees>|scale <s> -- go to a station of the portal lab", "admin")
 core.event.on("core:command", function(ev)
     local k = if ev.name == "lab" then tonumber(string.match(ev.args, "^scale ([%d%.]+)$")) else nil
     if k then

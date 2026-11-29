@@ -68,14 +68,14 @@ everything below it). `/perm` shows and changes which role a permission wants;
 | `/chamber <0..18>` | chambers | admin | To that test chamber, with the gun it needs (blue from 03, both from 04) |
 | `/defense [kit\|turrets\|wave N]` | tower defense | anybody (records), admin (the rest) | With no word, the records: the field's best wave and who held it, and the best wave of each player here. `kit` the building materials, `turrets` two of each turret and barricades, `wave N` clears the field and starts wave N |
 | `/inferno <hall\|brazier 1..4\|light>` | inferno | admin | To the heart's hall or a brazier; `light` lights all four and opens the gate |
-| `/lab <wall\|glass\|head\|bounce\|view\|slide\|chase\|spin\|spiny\|spinz\|tiny\|g1\|room\|loop3\|loop3x\|loop5\|booth>` `/lab still` `/lab at DEGREES` `/lab scale S` | portal lab | anybody | To that station of the portal checks, its test on screen; `still` stops the moving openings or starts them again, `at` stops the turning ones at that angle, `scale` makes your body that big |
+| `/lab <wall\|glass\|head\|bounce\|view\|slide\|chase\|spin\|spiny\|spinz\|tiny\|g1\|room\|loop3\|loop3x\|loop5\|booth>` `/lab still` `/lab at DEGREES` `/lab scale S` | portal lab | admin | To that station of the portal checks, its test on screen; `still` stops the moving openings or starts them again, `at` stops the turning ones at that angle, `scale` makes your body that big |
 | `/labphase <shield\|siege\|climb\|pit\|fire\|dark\|frost\|race>` | lab | admin | L'Ospite's fight from that phase, the room laid out for it (the climb's route, the lava, the lamps out, the kart for the race) and you in place; `pit` is the climb from the pit's parkour |
 | `/parkour <1..18\|tower 1..7\|summit>` | parkour | admin | To that pad (of the level you are on, in survival), a tower station or the summit, counted as reached |
 | `/plat <room\|1-1\|1-2\|1-3\|bonus\|boss\|big\|fire>` | platform game | admin | Out to the room, into a level, to 1-1's bonus pipe or 1-3's boss hall; `big` and `fire` give that power in a level |
 | `/shmup <wave N\|power\|drops>` | shooter | admin | `wave N` starts that wave now with 30 lives (or at the next take-off); `power` fills your fighter's power-ups; `drops` makes every kill drop one, or not |
 | `/skies <manta\|village\|updraft\|phase2\|phase3\|kit\|reset>` | cloud world | admin | To the Manta's island, the nearest village or updraft; the Manta's low phase or its fall started now; `kit` the gliders, crystals and weapons; `reset` the fight back to the start |
 | `/track <start\|ring\|grand\|inferno\|loops\|portal\|power KIND\|kart>` | track | admin | To that track's start line (in its room); `power KIND` (boost, boost3, banana, shell, homing, ink, star, bolt) into your kart; `kart` a kart in your bag |
-| `/vlab <rail\|boat\|train\|watch>` `/vlab carry` | vehicle lab | anybody | To that station of the vehicle checks; `carry` makes opening K go with you, or stay |
+| `/vlab <rail\|boat\|train\|watch>` `/vlab carry` | vehicle lab | admin | To that station of the vehicle checks; `carry` makes opening K go with you, or stay |
 
 ## For the staff
 

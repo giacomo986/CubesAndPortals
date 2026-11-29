@@ -68,14 +68,14 @@ tudo o que está abaixo). `/perm` mostra e muda qual cargo uma permissão pede;
 | `/chamber <0..18>` | câmaras de teste | admin | Para essa câmara, com a arma de que precisa (azul a partir da 03, as duas a partir da 04) |
 | `/defense [kit\|turrets\|wave N]` | tower defense | qualquer um (recordes), admin (o resto) | Sem palavra, os recordes: a melhor onda do campo e de quem era, e a melhor de cada jogador aqui. `kit` os materiais de construção, `turrets` duas de cada torre e barricadas, `wave N` limpa o campo e começa a onda N |
 | `/inferno <hall\|brazier 1..4\|light>` | inferno | admin | Para a sala do coração ou um braseiro; `light` acende os quatro e abre o portão |
-| `/lab <wall\|glass\|head\|bounce\|view\|slide\|chase\|spin\|spiny\|spinz\|tiny\|g1\|room\|loop3\|loop3x\|loop5\|booth>` `/lab still` `/lab at GRAUS` `/lab scale S` | laboratório dos portais | qualquer um | Para essa estação dos testes de portais, com o teste escrito na tela; `still` para as aberturas que se movem ou as faz voltar, `at` para as que giram nesse ângulo, `scale` deixa seu corpo desse tamanho |
+| `/lab <wall\|glass\|head\|bounce\|view\|slide\|chase\|spin\|spiny\|spinz\|tiny\|g1\|room\|loop3\|loop3x\|loop5\|booth>` `/lab still` `/lab at GRAUS` `/lab scale S` | laboratório dos portais | admin | Para essa estação dos testes de portais, com o teste escrito na tela; `still` para as aberturas que se movem ou as faz voltar, `at` para as que giram nesse ângulo, `scale` deixa seu corpo desse tamanho |
 | `/labphase <shield\|siege\|climb\|pit\|fire\|dark\|frost\|race>` | laboratório | admin | A luta com l'Ospite a partir dessa fase, a sala preparada (o percurso da subida, a lava, as lâmpadas apagadas, o kart para a corrida) e você no lugar; `pit` é a subida a partir do parkour do fosso |
 | `/parkour <1..18\|tower 1..7\|summit>` | parkour | admin | Para essa plataforma (do nível em que está, em sobrevivência), uma estação da torre ou o cume, contada como alcançada |
 | `/plat <room\|1-1\|1-2\|1-3\|bonus\|boss\|big\|fire>` | jogo de plataformas | admin | Para fora na sala, para dentro de um nível, ao cano bónus do 1-1 ou à sala do chefe do 1-3; `big` e `fire` dão esse poder num nível |
 | `/shmup <wave N\|power\|drops>` | jogo de tiro | admin | `wave N` começa já essa onda com 30 vidas (ou na próxima descolagem); `power` enche os potenciadores do caça; `drops` faz cada abate soltar um, ou não |
 | `/skies <manta\|village\|updraft\|phase2\|phase3\|kit\|reset>` | mundo das nuvens | admin | Para a ilha da Manta, a aldeia ou corrente mais próxima; a fase baixa da Manta ou a sua queda já; `kit` os planadores, cristais e armas; `reset` a luta do início |
 | `/track <start\|ring\|grand\|inferno\|loops\|portal\|power KIND\|kart>` | pista | admin | Para a linha de partida dessa pista (na sua sala); `power KIND` (boost, boost3, banana, shell, homing, ink, star, bolt) no seu kart; `kart` um kart no saco |
-| `/vlab <rail\|boat\|train\|watch>` `/vlab carry` | laboratório dos veículos | qualquer um | Para essa estação dos testes de veículos; `carry` faz a abertura K ir com você, ou ficar onde está |
+| `/vlab <rail\|boat\|train\|watch>` `/vlab carry` | laboratório dos veículos | admin | Para essa estação dos testes de veículos; `carry` faz a abertura K ir com você, ou ficar onde está |
 
 ## Para a equipe
 
