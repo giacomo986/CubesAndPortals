@@ -34,10 +34,6 @@ what is built, and three or four structural fixes that each close many entries.
 
 ## Waiting for a decision (Giacomo)
 
-- Arpg: Emberwing at level 11 is lost about as often as won without the Barrows'
-  gear. Needs real play before any number moves.
-- Front: PvP (two players against each other never played), and a limit on how
-  uneven the sides get now that players pick.
 - OPEN-35's rest, each a design choice: a seam when a stage changes between runs;
   `core.get_block` reading air on a column not in memory; 20 ms a tick on columns
   on a listening server; the welcome's hash covering the region only; a furnace's
