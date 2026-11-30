@@ -195,6 +195,10 @@ When a change touches one of them, check it the way the line says.
   follows the map, and the roll settles back level (`settle_roll`, eased, 0.25-0.6 s). The look
   is never turned on foot after a crossing; only the horizon is. Check: `/lab bounce`, the yaw
   stays what it was on every crossing.
+- **A kart put down moving has its wheels turning.** A crossing or a correction makes the
+  chassis again (`make_vehicle`, client and server alike); its wheels and engine start at the
+  chassis's speed. Standing still, they braked a kart at 23 m/s by 2 m/s and dipped its nose
+  (2026-11-30). Check: `physics_box_test`, "a kart put down at speed".
 - **A remote body glides from where it had got to.** `glide` (client `main.cpp`) starts each new
   stretch from the point the old one had reached, never from where the body was drawn last frame
   with the clock reset: with a message every frame (under ~20 fps) that restart left every other

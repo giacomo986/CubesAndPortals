@@ -16995,7 +16995,9 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         size_t      next    = 0;   // the next id to read, minus one
         int         from_wire = 0, from_disk = 0;
         std::string told;
-        bool        firsts = false;   // the player's own models read ahead of the rest
+        bool        firsts = false;   // the player's own models read ahead of the rest:
+        std::vector<size_t> first_ids;   // which, the bare species first
+        size_t      first_at = 0;     // how many of them are read
         int         ahead  = 0;       // read out of order because something in sight wanted them
         double      began  = -1.0;    // when the reading began, for the line at its end
         double      sights = -1.0;    // when the last of those was read
@@ -17542,20 +17544,30 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             s.at(world).models_arriving = mr.next < names.size();
             if (mr.began < 0.0) mr.began = plat_time();
             const double models_until = models_from + (here && mr.next < names.size() ? 0.012 : 0.003);
-            if (here && !mr.firsts) {
+            // Under the same time as the rest, and in a world seen through an
+            // opening too: read all at once on the way in, the track's 85
+            // robots, species and extras took 310 ms of the crossing's frame
+            // (2026-11-30). Seen through an opening first, they are in by the
+            // time anyone walks in; walked in blind, the bare species come
+            // first and the extras over the next frames.
+            if (!mr.firsts) {
                 mr.firsts = true;
                 const uint16_t pm = w->welcome().player_model;
                 if (pm >= 1 && pm <= names.size()) {
-                    std::vector<std::string> heads;
-                    for (const std::string &b : species_bases(names[pm - 1u])) heads.push_back(b);
+                    const std::vector<std::string> heads = species_bases(names[pm - 1u]);
                     for (size_t i = 0; i < names.size(); ++i)
                         for (const std::string &h : heads)
-                            if (names[i] == h || names[i].rfind(h + "_", 0) == 0) {
-                                read_one(w, store, mr, i);
+                            if (names[i] == h) mr.first_ids.push_back(i);
+                    for (size_t i = 0; i < names.size(); ++i)
+                        for (const std::string &h : heads)
+                            if (names[i].rfind(h + "_", 0) == 0) {
+                                mr.first_ids.push_back(i);
                                 break;
                             }
                 }
             }
+            while (mr.first_at < mr.first_ids.size() && plat_time() < models_until)
+                read_one(w, store, mr, mr.first_ids[mr.first_at++]);
             // What is in sight and waiting first (ModelStore::entry noted it):
             // a creature by the player, a rail at its feet, the thing in its
             // hand -- before the rest of the table in its order.

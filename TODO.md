@@ -138,6 +138,16 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   furnace:xp are taken up at core:world_ready where their mods are). Seen in
   Xephyr: both bars on the track; the table's recipe and the furnace hook still
   there in the sandbox and the Inferno. A crossing by hand not yet seen.
+  2026-11-30, Giacomo: the first crossing into another room stuttered, and a
+  kart stumbled coming out of the portal track's pair. Measured (CNP_HITCH_MS,
+  Xephyr): entering a room the client read the player's species and all their
+  extras in one frame, 310 ms (the track's 85 robots); now under the per-frame
+  time like every model, and already while the room is seen through the
+  opening. Sandbox -> track -> sandbox twice: no crossing frame over Xephyr's
+  usual 130-170 ms. Still on a first join: the sandbox's atlas, 160 ms. The
+  kart: a chassis made again at a crossing had its wheels standing, a brake of
+  2 m/s and the nose down for 0.13 s; now they turn at its speed
+  (physics_box_test). Neither seen by hand yet.
 - Several tracks of pieces with owners: the old single track moved over as
   nobody's (custom4). Putting lines down by hand, eight a player and "That line
   is X's" not tried.

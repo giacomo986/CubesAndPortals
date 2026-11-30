@@ -196,6 +196,10 @@ di tornare. Quando una modifica tocca una di queste, va verificata come dice la 
   l'inclinazione, e il rollio torna in piano (`settle_roll`, morbido, 0.25-0.6 s). A piedi lo
   sguardo non viene mai girato dopo un passaggio; solo l'orizzonte. Verifica: `/lab bounce`, la
   direzione resta quella di prima a ogni passaggio.
+- **Un kart rimesso giù in corsa ha le ruote che girano.** Un passaggio o una correzione rifà il
+  telaio (`make_vehicle`, uguale su client e server); ruote e motore partono alla velocità del
+  telaio. Ferme, frenavano di 2 m/s un kart a 23 m/s e gli abbassavano il muso (2026-11-30).
+  Verifica: `physics_box_test`, "a kart put down at speed".
 - **Un corpo remoto scivola da dove era arrivato.** `glide` (`main.cpp` del client) fa partire
   ogni nuovo tratto dal punto raggiunto dal precedente, mai da dove il corpo era disegnato al frame
   prima con l'orologio azzerato: con un messaggio a ogni frame (sotto i ~20 fps) quella ripartenza

@@ -623,6 +623,18 @@ std::shared_ptr<Vehicle> make_vehicle(const Player &player, const World &world,
             across = grip_across * suspension * (self->drifting && wheel >= 2 ? kDriftGrip : 1.0f);
         });
 
+    // Put down moving (a crossing, a correction), its wheels and engine already
+    // turning at the chassis's speed. Standing wheels under a chassis at 23 m/s
+    // gripped the road like a brake: 2 m/s gone and the nose dipped in the
+    // first 0.13 s -- "il kart si e' inciampato all'uscita del portale"
+    // (2026-11-30). Both the client and the server's copy put a kart down this
+    // way, from the same numbers.
+    const float along = jv(player.velocity).Dot(upright(player.yaw) * JPH::Vec3(0.0f, 0.0f, 1.0f));
+    for (JPH::Wheel *w : v->constraint->GetWheels()) w->SetAngularVelocity(along / kWheelRadius);
+    static_cast<JPH::WheeledVehicleController *>(v->constraint->GetController())
+        ->GetEngine()
+        .SetCurrentRPM(std::fabs(along) / kWheelRadius * ratio * 60.0f / (2.0f * 3.14159265f));
+
     v->lift     = rules.jump;
     v->replay   = record;
     v->may_miss = may_miss;

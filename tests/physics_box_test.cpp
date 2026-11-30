@@ -1114,6 +1114,37 @@ int main()
               "the server lets a balloon go to any height");
     }
 
+    // A kart put down afresh at speed -- a crossing, a correction -- drives on
+    // as one already rolling: standing wheels under it braked it 2 m/s and
+    // dipped its nose (2026-11-30, a kart out of the portal track's pair).
+    std::printf("\na kart put down at speed\n");
+    {
+        World flat;
+        for (int x = -8; x < 200; ++x)
+            for (int z = -8; z < 8; ++z) flat.set_block(x, 3, z, stone);
+        MovementRules rules;
+        rules.walk = 8.0f; rules.sprint = 24.0f; rules.jump = 8.0f; rules.gravity = -25.0f;
+        rules.accel = 12.0f; rules.brake = 30.0f; rules.turn = 2.6f; rules.drag = 0.6f;
+        rules.width = 1.4f; rules.length = 2.6f; rules.rise = 10.0f;
+        Player k;
+        k.pos = Vec3{0.0f, 4.0f, 0.5f};
+        k.yaw = 1.5708f;
+        PlayerInput in;
+        in.move_forward = 1.0f;
+        for (float t = 0.0f; t < 2.0f; t += 1.0f / 60.0f) player_update(k, flat, reg, rules, in, 1.0f / 60.0f, nullptr);
+        const float before = k.drive_speed;
+        k.vehicle.reset();
+        float slowest = before, lowest = 0.0f;
+        for (int i = 0; i < 30; ++i) {
+            player_update(k, flat, reg, rules, in, 1.0f / 60.0f, nullptr);
+            slowest = std::min(slowest, k.drive_speed);
+            lowest  = std::min(lowest, k.body_pitch);
+        }
+        std::printf("        at %.2f m/s, put down again: slowest %.2f, nose down at most %.4f rad\n",
+                    (double)before, (double)slowest, (double)-lowest);
+        check(slowest > before - 0.2f && lowest > -0.004f, "a kart put down at speed rolls on without a jolt");
+    }
+
     std::printf(g_failures == 0 ? "the box rules agree\n" : "THE BOX RULES DISAGREE\n");
     return g_failures == 0 ? 0 : 1;
 }
