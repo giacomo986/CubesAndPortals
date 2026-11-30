@@ -123,16 +123,14 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
 - Ghosts of your own, /ghost, /laps: a lap kept as ghost@racer (136 places,
   20.241 s); `/ghost mine` sends the player's own ghost and not the record's.
   The two commands were not typed by hand (no chat in a timed run).
-  2026-11-27, Giacomo saw no ghost with `/ghost mine`: on the Inferno track
-  (two rooms) neither his own ghost nor the record was ever kept -- the start
-  room lost the lap's first part when the kart drove out; and a lap begun by
-  taking the line onto another track mid-lap (grand) was dropped. Fixed;
-  scripted Inferno lap: own ghost and record kept in both rooms (86 + 127
-  places). The grand case by typecheck only. To see by hand again.
-  Then seen by hand: drawn backwards and empty. Fixed (half a turn, the robot
-  in it on drive_idle); seen right 2026-11-27, but flat. Now each place keeps
-  the chassis's pitch and roll (core.player_tilt); a ghost kept before stays
-  flat. Not yet seen.
+  Kept in both Inferno rooms, drawn the right way and tipping with the
+  chassis: seen by Giacomo 2026-11-30. The grand case (a lap begun by taking
+  the line mid-lap) by typecheck only.
+  2026-11-30, seen: in the Inferno's room the ghost had no driver (the robot
+  is "robot:robot" there, not "track_core:robot") and went slower than the
+  lap (the record ghost is paced to the engineer's 32 s: 19.9 / 32 = 0.62,
+  even with the key). Now the robot is found by either name, and the ghost is
+  the engineer only while the trial is still to win. Not yet seen.
 - Several tracks of pieces with owners: the old single track moved over as
   nobody's (custom4). Putting lines down by hand, eight a player and "That line
   is X's" not tried.
@@ -199,7 +197,6 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   --verify-shots writes the window (HUD on black), not the compared buffer.
   mods_play passes (it caught the thunder.ogg link that kept the cloud world's
   code from players).
-- The two new gates on the plaza (25.5 and 69.5 on the south edge): not seen.
 
 Played by hand 2026-11-27 (Giacomo): chambers 1-17 (both gels), lab, inferno,
 parkour shortcuts all work; the cursed ghost threw him off a cliff. Found:
@@ -227,18 +224,18 @@ parkour shortcuts all work; the cursed ghost threw him off a cliff. Found:
   defense, the turret icons and held models. The gel's blue patch there to aim
   at but not drawn, the cave's island only after walking off and back: a chunk
   sent again over one the client had kept its old mesh (install_chunk flagged
-  only the neighbours). Fixed, not yet seen. The fire wave rebuilt as a ball
+  only the neighbours). Fixed, seen 2026-11-30. The fire wave rebuilt as a ball
   landing short of the player, then a slow wall (4.5 m/s) to jump; drops at 0.2.
   Seen: the ball flew, the wall seemed to start at the guardian: landing
   short put it at its feet when fighting close. Now it lands where the player
   stood when thrown, the ball drawn twice as big. Not yet seen.
   Cooked fish was not in mods/hunger's FOOD (never edible): added, 5 and 6;
-  bites of 1-2: brown mushroom, honeycomb, sugar cane. Not eaten by hand yet.
+  bites of 1-2: brown mushroom, honeycomb, sugar cane. Eaten by hand 2026-11-30.
   The fire ball now seen landing where the player stood (2026-11-28).
   Backrooms pools: a ladder in the water left a column of air (a hole in the
   surface). backrooms:ladder_wet is a liquid with the ladder's model (the
   mesher draws both); old pools put right by an LBM. Seen in Xephyr from above:
-  the surface whole, the rails under it. Not yet climbed out of by hand.
+  the surface whole, the rails under it. Climbed out of by hand 2026-11-30.
 - Backrooms 2026-11-28: the endless suburb (level 4, ground 65, only in a world
   --world-top 96: track.sh and the client's rooms pass it; a world made 64
   high keeps its old layout, core.world_height). Seen in Xephyr from over a
@@ -252,7 +249,7 @@ parkour shortcuts all work; the cursed ghost threw him off a cliff. Found:
   last flight). Now clowns hunt only on the party's level and are gone off it
   (probe: 3 in the party, 0 four seconds after going up); the soil cut through,
   and an LBM opens stairwells made before (probe: 4 blocked steps a stairwell,
-  then 0 on the same world). Not yet climbed by hand.
+  then 0 on the same world). Climbed to the suburb by hand 2026-11-30.
 - Fixed the same day, not yet seen: gel drops at 0.4 of their speed; the
   inferno guardian's bar and fire wave (games/inferno/mods/inferno_boss,
   core.mob_life); turret icons and held models (tools/make_turret_icons.py);
@@ -294,8 +291,8 @@ The ending:
 Survival: the bounce pad; the Inferno's level; a site's own row of chambers,
 mirrored ones included (built and walked by script only).
 
-New in 0.21.0-alpha.1, tried by script only: chambers 16 and 17 with the mouse;
-a chip saved on the bench and put down; a card kept from a hand and given to
+New in 0.21.0-alpha.1, tried by script only (chambers 16 and 17 played by hand
+2026-11-30): a chip saved on the bench and put down; a card kept from a hand and given to
 the museum; two karts racing (bumps, a ghost); power-ups kept to the track
 they are used on (a lightning, ink, a shell from a kart on another track).
 The cursed ghost (mods/ghost): by script on flat ground (taken, walked into a

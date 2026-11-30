@@ -243,7 +243,9 @@ if serving then
 
     local KART_NODE  = core.node_id("track_core:kart")
     local KART_MODEL = core.model_id("track_core:kart")
+    -- The Inferno has the same robot as mods/robot's "robot:robot".
     local ROBOT_MODEL = core.model_id("track_core:robot")
+    if ROBOT_MODEL == 0 then ROBOT_MODEL = core.model_id("robot:robot") end
 
     -- Held and let go by the KART's numbers: a hold says how fast a body may
     -- go and not what it is, so a body that drives is still driving at zero.
@@ -2241,7 +2243,10 @@ if serving then
         end
         local ti = s.track :: number
         local name, pace, tint = g.name, 1, 0
-        if TRACKS[ti].key == "inferno" and pick == "record" then
+        -- The engineer only while the trial is still to win (engineer_lap's
+        -- test): with the key, the record at its own pace.
+        if TRACKS[ti].key == "inferno" and pick == "record"
+            and not (core.bag_count(p, "keys:pista") > 0 and beat[s.name] == nil) then
             name, pace = "engineer", g.lap / (beat[s.name] or ENGINEER)
         else
             tint = kart_look(kart_of(g.name))
@@ -3245,6 +3250,7 @@ if drawing then
             -- by pitch, the right side down by roll.
             core.render.model(kart, m.x, m.y, m.z, yaw, 1, m.pitch, -m.roll, 0, GHOST_ALPHA, ghost_tint)
             local robot = core.model_id("track_core:robot")
+            if robot == 0 then robot = core.model_id("robot:robot") end   -- the Inferno's
             if robot ~= 0 then
                 core.render.model(robot, m.x, m.y, m.z, yaw, 1, m.pitch, -m.roll, 0, GHOST_ALPHA, 0, "drive_idle",
                     ghost_t)
