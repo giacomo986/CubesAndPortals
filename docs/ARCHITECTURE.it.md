@@ -211,11 +211,12 @@ di tornare. Quando una modifica tocca una di queste, va verificata come dice la 
   rimessa più veloce del kart del server viene rifiutata. Il colpo di una creatura la mandava da
   sola, e un kart incastrato a un muro tra le creature veniva corretto a ogni colpo (2026-11-30).
   Verifica: ogni `net::Push{` in `src/server/main.cpp` ha un `launch` prima.
-- **Il kart di un bot si spinge, non si rimette giù, per staccarlo da un altro.** Il `"kart"` di
-  `core.craft` avvolge il kart di un giocatore (vehicle.cpp); `part()` in machine.cpp separa due
-  macchine che si toccano con `craft_push`. Fatto come una rimessa giù (vehicle reset), rimetteva
-  il kart dritto e due bot che si toccavano sulla parete del ring cadevano (2026-11-30); ora
-  `vehicle_push` aggiunge al telaio com'è. Verifica: `tools/track.sh --fresh --lap ring::bots`,
+- **Il kart di un bot si spinge, non si rimette giù, e lo separa la mod, non il motore.** Il
+  `"kart"` di `core.craft` avvolge il kart di un giocatore (vehicle.cpp). Rimesso giù per spingerlo
+  (vehicle reset), tornava dritto e cadeva dalla parete del ring; `vehicle_push` aggiunge al telaio
+  com'è. E la sagoma di machine.cpp, una scatola piana sul terreno, buttava i kart fuori dai loop:
+  il motore non separa una macchina kart né ne spinge fuori un giocatore, lo fa `bumps` di
+  track_game, lungo la strada quando un kart è inclinato (2026-11-30). Verifica: `tools/track.sh --fresh --lap ring::bots`,
   poche righe "put back" nel log del server.
 - **La tabella degli id dei blocchi di una mod si riempie di nuovo a `core:world_ready`.** Una
   mod che cerca i blocchi di un'altra per nome al caricamento (`core.node_id`) riceve 0 per uno

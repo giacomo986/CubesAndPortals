@@ -209,10 +209,12 @@ When a change touches one of them, check it the way the line says.
   than the server's own kart is refused. A creature's blow sent it alone, and a kart stuck at a
   wall among creatures was corrected at every blow (2026-11-30). Check: every `net::Push{` in
   `src/server/main.cpp` has a `launch` before it.
-- **A bot's kart is pushed, never put down, to part it from another.** `core.craft`'s `"kart"`
-  wraps a player's kart (vehicle.cpp); `part()` in machine.cpp separates two touching machines with
-  `craft_push`. Done as a put-down (vehicle reset), it stood the kart upright and two bots touching
-  on the ring's wall fell off it (2026-11-30); now `vehicle_push` adds to the chassis as it rides.
+- **A bot's kart is pushed, never put down, and parted by the mod, not the engine.** `core.craft`'s
+  `"kart"` wraps a player's kart (vehicle.cpp). Put down again to be pushed (vehicle reset), it
+  stood upright and fell off the ring's wall; `vehicle_push` adds to the chassis as it rides. And
+  machine.cpp's footprint, a box level on the ground, threw karts off loops: the engine neither
+  parts a kart machine nor pushes a player out of one, track_game's `bumps` does, along the road
+  when a kart is tipped (2026-11-30).
   Check: `tools/track.sh --fresh --lap ring::bots`, few "put back" lines in the server log.
 - **A mod's table of block ids is filled again at `core:world_ready`.** A mod that looks up
   another mod's blocks by name at load (`core.node_id`) gets 0 for one registered by a mod loaded

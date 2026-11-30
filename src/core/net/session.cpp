@@ -4935,7 +4935,9 @@ std::vector<EntityState> ServerSessions::entities_for(PeerId peer, float radius)
                 s.body_roll = r->roll;
             }
             // And a machine's hull, to stand on (100).
-            if (const ecs::Machine *m = e.try_get<ecs::Machine>(); m && m->sim) {
+            // Not a bot's kart: karts meet as the mod that races them says.
+            if (const ecs::Machine *m = e.try_get<ecs::Machine>();
+                m && m->sim && craft_spec(*m->sim).kind != CraftKind::Kart) {
                 const CraftSpec &spec = craft_spec(*m->sim);
                 s.hull_w    = spec.half_w;
                 s.hull_h    = spec.half_h;

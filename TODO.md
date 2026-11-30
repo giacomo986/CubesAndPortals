@@ -197,6 +197,14 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   Space at a line is claimed (no hop). Xephyr, 5 bots each: every bot
   finished on all six tracks; the ring still puts back ~5-8 a race.
   Found: track_game's road table was empty in the Inferno's room.
+  Then: loops and wall rides with a back 0.4 deep (piece_triangles); all kart
+  bumps in track_game (half the knock each, along the road when tipped over
+  0.3 pitch / 0.35 roll, a box test by the karts' size); the engine leaves
+  kart machines alone; a bumped bot holds its wheel 0.6-1 s; lanes 1.8 apart
+  on roads 14+ wide only; "PRESS SPACE" over a line with no lap; 25 m off the
+  line leaves the race / stops the lap. Xephyr, 5 bots: ring 6 put back,
+  loops 2-5, grand 2; every bot finished but one on loops in one run.
+  The loop's depth not checked by eye: Giacomo to look.
 - Food on the track (2026-11-30): a snack stand in the paddock (88 -30) hands
   out sandwiches (6 food, 7.2 saturation), and driving a kart no longer costs
   food -- every metre at a kart's speed was a sprint's, about 15 points a lap.

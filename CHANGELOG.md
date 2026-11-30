@@ -15,6 +15,12 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   in its own colours, take the item boxes and use what they get (and are hit by yours), keep to
   lanes of their own, and race on the Inferno track too, through both rooms; a players' race goes
   through the Inferno as well. Space at a start line is no longer a hop.
+- **Track**: karts that touch push each other apart by half of the knock each, a bot included,
+  and on a loop, a wall or a bank only along the road; a bot knocked off its line tries to get
+  back to it a moment later. Loops and wall rides have a back with some depth: karts going round
+  no longer show through them. Driving over a start line with no lap begun says to press Space;
+  driving right away from the track is going back to the pits: out of the race, or the lap on
+  your own stopped.
 - **Track**: a sixth timed track, the portal track: two lanes with a finger out of its south side
   (a hill, a hairpin, a jump back) and a portal across its left lane that skips it.
 - **Track**: the loops track can be lapped at last: its checkpoint over the tall loop to the left

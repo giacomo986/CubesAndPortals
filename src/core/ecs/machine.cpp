@@ -99,11 +99,17 @@ void part(Machine &a, Machine &b)
 
 } // namespace
 
+// A driver bot's kart (CraftKind::Kart) is parted from others, and players
+// pushed out of it, by the mod that races it (games/track's bumps): the
+// footprint here is a box level on the ground, and up a loop, the kart on its
+// side or upside down, it threw karts off the road.
+static bool a_kart(const Machine &m) { return m.sim && craft_spec(*m.sim).kind == CraftKind::Kart; }
+
 bool in_machine(flecs::world &w, Vec3 feet, float half_width, float height, Vec3 &out, Vec3 &machine_vel)
 {
     bool found = false;
     w.each([&](const Machine &m) {
-        if (found || !m.sim) return;
+        if (found || !m.sim || a_kart(m)) return;
         const Footprint f = footprint(m);
         // Feet in its top third of a node are on it, as on_machine has them.
         if (feet.y >= f.top - kRoof || feet.y + height <= f.bottom) return;
@@ -123,7 +129,7 @@ bool on_machine(flecs::world &w, Vec3 feet, float half_width)
 {
     bool found = false;
     w.each([&](const Machine &m) {
-        if (found || !m.sim) return;
+        if (found || !m.sim || a_kart(m)) return;
         const Footprint f = footprint(m);
         if (feet.y < f.top - kRoof || feet.y > f.top + 0.8f) return;
         const float lag = 0.5f + 0.33f * std::hypot(m.pose.velocity.x, m.pose.velocity.z);
@@ -151,7 +157,7 @@ void step_machines(flecs::world &w, const World &world, const NodeRegistry &reg,
 
     std::vector<Machine *> all;
     w.each([&](Machine &m) {
-        if (m.sim) all.push_back(&m);
+        if (m.sim && !a_kart(m)) all.push_back(&m);
     });
     for (size_t i = 0; i < all.size(); ++i)
         for (size_t k = i + 1; k < all.size(); ++k) part(*all[i], *all[k]);

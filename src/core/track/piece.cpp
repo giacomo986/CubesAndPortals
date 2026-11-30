@@ -544,6 +544,17 @@ void piece_triangles(const PieceShape &p, uint8_t facing, std::vector<PieceTri> 
     // Down to the origin's floor, or a road's depth under a low edge below it.
     const auto floor_of = [](Vec3 a) { return Vec3{a.x, std::min(0.0f, a.y - kPieceBase), a.z}; };
 
+    // A wall ride's and a loop's back, drawn and not driven on, kBackDepth
+    // under the road along its own up: seen from behind, a wall is still
+    // there. On the road itself it was a sheet with no depth, and the wheels
+    // and the bodywork of a kart going round showed through it from outside.
+    constexpr float kBackDepth = 0.4f;
+    const auto back = [&](int i, int j) {
+        Vec3        n = facing_at((float)i / (float)nu);
+        const float l = length(n);
+        if (l > 1e-4f) n = n * (1.0f / l);
+        return top(i, j) - n * kBackDepth;
+    };
     for (int i = 0; i < nu; ++i) {
         const Vec3 up = facing_at(((float)i + 0.5f) / (float)nu);
         for (int j = 0; j + 1 < nv; ++j) {
@@ -551,12 +562,17 @@ void piece_triangles(const PieceShape &p, uint8_t facing, std::vector<PieceTri> 
             const uint8_t role = curb ? kPieceCurb : kPieceRoad;
             quad(out, top(i, j), top(i + 1, j), top(i + 1, j + 1), top(i, j + 1), up, role,
                  (uint8_t)(i & 1));
-            // A wall ride's back, drawn and not driven on: seen from behind,
-            // a wall is still there.
             if (backed)
-                quad(out, top(i, j), top(i + 1, j), top(i + 1, j + 1), top(i, j + 1), up * -1.0f,
+                quad(out, back(i, j), back(i + 1, j), back(i + 1, j + 1), back(i, j + 1), up * -1.0f,
                      kPieceSide);
         }
+        // And its two edges, between the road and its back.
+        if (backed)
+            for (int j : {0, nv - 1}) {
+                const Vec3 a = top(i, j), b = top(i + 1, j);
+                const Vec3 in = top(i, nv - 1 - j);
+                quad(out, a, b, back(i + 1, j), back(i, j), a - in, kPieceSide);
+            }
         if (backed) continue;
         // The sides, down to the origin cell's floor: drawn, not driven on.
         for (int j : {0, nv - 1}) {
@@ -566,9 +582,14 @@ void piece_triangles(const PieceShape &p, uint8_t facing, std::vector<PieceTri> 
             quad(out, a, b, floor_of(b), floor_of(a), outward, kPieceSide);
         }
     }
-    // And the two ends.
+    // And the two ends: a backed road's between it and its back.
     for (int i : {0, nu}) {
-        if (backed) break;
+        if (backed) {
+            const Vec3 a = top(i, 0), n = top(i == 0 ? 1 : nu - 1, 0);
+            for (int j = 0; j + 1 < nv; ++j)
+                quad(out, top(i, j), top(i, j + 1), back(i, j + 1), back(i, j), a - n, kPieceSide);
+            continue;
+        }
         const Vec3 a = top(i, 0), n = top(i == 0 ? 1 : nu - 1, 0);
         const Vec3 outward{a.x - n.x, 0.0f, a.z - n.z};
         for (int j = 0; j + 1 < nv; ++j) {

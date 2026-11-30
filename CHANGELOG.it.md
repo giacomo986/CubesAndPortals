@@ -15,6 +15,12 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   con i suoi colori, prendono le scatole e usano quello che trovano (e vengono colpiti dai tuoi),
   tengono ognuno la sua corsia, e corrono anche sulla pista dell'Inferno, attraverso le due
   stanze; anche una gara tra giocatori passa dall'Inferno. Spazio sulla linea non fa più saltare.
+- **Pista**: due kart che si toccano si spingono via a metà del colpo ciascuno, bot compresi, e in
+  un loop, su una parete o in curva sopraelevata solo lungo la strada; un bot spinto fuori
+  traiettoria ci riprova poco dopo. Loop e pareti hanno un retro con spessore: i kart che girano
+  non si vedono più attraverso. Passando sulla linea di partenza senza un giro in corso compare
+  di premere Spazio; allontanarsi molto dalla pista è tornare ai box: fuori dalla gara, o il giro
+  in solitaria si ferma.
 - **Pista**: una sesta pista cronometrata, la pista del portale: due corsie con un ramo che esce
   dal lato sud (una collina, un tornante, un salto al ritorno) e un portale sulla corsia di
   sinistra che lo salta.

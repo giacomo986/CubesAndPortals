@@ -1910,3 +1910,6 @@ A race is on on this track: wait for it to end = C'è una gara in corso su quest
 {}   waiting = {}   in attesa
 Race on {}: = Gara sulla pista {}:
 -- {}  did not finish (lap {}) = -- {}  non è arrivato (giro {})
+Off the track: lap stopped = Fuori pista: giro interrotto
+Off the track: out of the race = Fuori pista: sei fuori dalla gara
+PRESS {key:space}: ON YOUR OWN OR A RACE = PREMI {key:space}: DA SOLO O IN GARA

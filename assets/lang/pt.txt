@@ -2041,3 +2041,6 @@ A race is on on this track: wait for it to end = Há uma corrida nesta pista: es
 {}   waiting = {}   esperando
 Race on {}: = Corrida na pista {}:
 -- {}  did not finish (lap {}) = -- {}  não terminou (volta {})
+Off the track: lap stopped = Fora da pista: volta interrompida
+Off the track: out of the race = Fora da pista: você saiu da corrida
+PRESS {key:space}: ON YOUR OWN OR A RACE = APERTE {key:space}: SOZINHO OU NUMA CORRIDA

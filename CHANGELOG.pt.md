@@ -15,6 +15,12 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   com suas cores, pegam as caixas e usam o que tiram (e são atingidos pelos seus), mantêm cada um
   sua faixa, e correm também na pista do Inferno, pelas duas salas; uma corrida entre jogadores
   também passa pelo Inferno. O Espaço na linha não é mais um pulo.
+- **Pista**: dois karts que se tocam se empurram com metade da batida cada um, bots incluídos, e
+  num loop, numa parede ou curva inclinada só ao longo da estrada; um bot tirado da trajetória
+  tenta voltar pouco depois. Loops e paredes têm um verso com espessura: os karts que dão a volta
+  não aparecem mais através deles. Passando na linha de largada sem volta em curso aparece para
+  apertar Espaço; afastar-se muito da pista é voltar aos boxes: fora da corrida, ou a volta
+  sozinho para.
 - **Pista**: uma sexta pista cronometrada, a pista do portal: duas faixas com um braço que sai do
   lado sul (uma colina, um grampo, um salto na volta) e um portal na faixa da esquerda que o pula.
 - **Pista**: a pista dos loops enfim pode ser completada: seu ponto de controle no loop alto à

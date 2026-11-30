@@ -2353,39 +2353,81 @@ if serving then
     local BUMP_MAX   = 12
     local BUMP_AGAIN = 0.4    -- seconds before the same two bump again
     local bumped: { [string]: number } = {}   -- "p q" -> when
+    -- Every kart that bumps here: the players driving, and (bot_karts, set
+    -- by the races below) the bots racing in this room.
+    type Kart = { key: string, name: string, p: number?, bot: any?, x: number, y: number, z: number,
+                  vx: number, vy: number, vz: number, fx: number, fy: number, fz: number, tilted: boolean }
+    local bot_karts: () -> { Kart } = function() return {} end
+    local bot_bumped: (any, number, number, number) -> () = function(_, _, _, _) end
+
+    -- Two karts that touch push each other apart, each by half of how hard
+    -- they met (at least BUMP_MIN between them): a player who runs into a bot
+    -- moves it as much as it moves them. Up a loop, on a wall or a bank --
+    -- either kart tipped -- along the road only, never sideways: a push
+    -- across it threw karts off the loops when they bunched there, and off
+    -- the ring's banks.
     local function bumps(_dt: number)
-        local on = drivers()
-        for p, s in on do
-            for q, o in on do
-                if q <= p then
-                    continue
+        local all: { Kart } = {}
+        for p, s in drivers() do
+            local x, y, z = core.player_pos(p)
+            local lx, ly, lz = core.player_look(p)
+            local pitch, roll = core.player_tilt(p)
+            if x ~= nil and lx ~= nil then
+                table.insert(all, { key = `p{p}`, name = s.name, p = p, x = x, y = y, z = z,
+                                    vx = s.vx, vy = 0, vz = s.vz, fx = lx, fy = ly or 0, fz = lz,
+                                    tilted = pitch ~= nil and (math.abs(pitch) > 0.3 or math.abs(roll :: number) > 0.35) })
+            end
+        end
+        for _, k in bot_karts() do table.insert(all, k) end
+        for i = 1, #all do
+            for j = i + 1, #all do
+                local a, b = all[i], all[j]
+                local key = `{a.key} {b.key}`
+                if bumped[key] ~= nil and clock - bumped[key] < BUMP_AGAIN then continue end
+                local dx, dy, dz = b.x - a.x, b.y - a.y, b.z - a.z
+                local tilted = a.tilted or b.tilted
+                if not tilted and math.abs(dy) > 1.2 then continue end
+                local d = math.sqrt(dx * dx + dz * dz + (if tilted then dy * dy else 0))
+                if d >= BUMP_REACH + 0.6 then continue end
+                local nx, ny, nz
+                if tilted then
+                    if d >= BUMP_REACH then continue end
+                    -- Along the road: the way the kart behind points.
+                    local f = math.sqrt(a.fx * a.fx + a.fy * a.fy + a.fz * a.fz)
+                    nx, ny, nz = a.fx / f, a.fy / f, a.fz / f
+                    if dx * nx + dy * ny + dz * nz < 0 then nx, ny, nz = -nx, -ny, -nz end
+                else
+                    -- As two karts touch: in a's frame, side by side closer
+                    -- than a kart's width, nose to tail closer than its
+                    -- length; pushed along the way they overlap least.
+                    local fl = math.max(math.sqrt(a.fx * a.fx + a.fz * a.fz), 1e-3)
+                    local fx, fz = a.fx / fl, a.fz / fl
+                    local along, side = dx * fx + dz * fz, -dx * fz + dz * fx
+                    local over_side, over_long = KART.width - math.abs(side), KART.length - math.abs(along)
+                    if over_side <= 0 or over_long <= 0 then continue end
+                    if over_side < over_long then
+                        local sg = if side >= 0 then 1 else -1
+                        nx, ny, nz = -fz * sg, 0, fx * sg
+                    else
+                        local sg = if along >= 0 then 1 else -1
+                        nx, ny, nz = fx * sg, 0, fz * sg
+                    end
                 end
-                local key = `{p} {q}`
-                if bumped[key] ~= nil and clock - bumped[key] < BUMP_AGAIN then
-                    continue
+                local closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny + (a.vz - b.vz) * nz
+                local half = math.clamp(BUMP_MIN + 0.5 * math.max(0, closing), BUMP_MIN, BUMP_MAX) / 2
+                for k, who in { a, b } do
+                    local sgn = if k == 1 then -1 else 1
+                    local vx, vy, vz = nx * half * sgn, ny * half * sgn, nz * half * sgn
+                    if who.p ~= nil then
+                        core.player_launch(who.p, vx, vy, vz, 0.5, true)
+                    else
+                        bot_bumped(who.bot, vx, vy, vz)
+                    end
                 end
-                local px, py, pz = core.player_pos(p)
-                local qx, qy, qz = core.player_pos(q)
-                if px == nil or qx == nil or math.abs(py - qy) > 1.2 then
-                    continue
-                end
-                local dx, dz = qx - px, qz - pz
-                local d = math.sqrt(dx * dx + dz * dz)
-                if d >= BUMP_REACH then
-                    continue
-                end
-                if d < 0.01 then
-                    dx, dz, d = 1, 0, 1
-                end
-                local nx, nz = dx / d, dz / d   -- from p towards q
-                local closing = (s.vx - o.vx) * nx + (s.vz - o.vz) * nz
-                local push = math.clamp(BUMP_MIN + 0.6 * math.max(0, closing), BUMP_MIN, BUMP_MAX)
-                core.player_launch(p, -nx * push, 0, -nz * push, 0.5, true)
-                core.player_launch(q, nx * push, 0, nz * push, 0.5, true)
                 bumped[key] = clock
-                core.play_sound(SND .. "bump", (px + qx) / 2, py + 0.5, (pz + qz) / 2)
-                core.log(string.format("track_game: %s and %s bump, %.1f apart, %.1f m/s each",
-                                       s.name, o.name, d, push))
+                core.play_sound(SND .. "bump", (a.x + b.x) / 2, a.y + 0.5, (a.z + b.z) / 2)
+                core.log(string.format("track_game: %s and %s bump, %.1f apart, %.1f m/s each%s", a.name, b.name, d,
+                                       half, if tilted then ", along the road" else ""))
             end
         end
     end
@@ -2421,7 +2463,11 @@ if serving then
                  item: string?, uses: number, use_at: number, spin: number, star: number, place: number,
                  -- how fast it goes flat out and its paint, kept for the other
                  -- room; on the Inferno track, and gone into the Inferno
-                 top: number, paint: number, inferno: boolean?, away: boolean? }
+                 top: number, paint: number, inferno: boolean?, away: boolean?,
+                 -- bumped: the wheel held as it was until then, its line tried again after
+                 bumped_until: number?,
+                 -- its track's road two lanes wide (14 or more across its start line)
+                 wide: boolean? }
     type Member = { ready: boolean }
     type Race = { ti: number, mode: string, state: string, members: { [number]: Member }, bots: { Bot },
                   go: number, order: { { name: string, t: number } }, ended: number?, sent: number,
@@ -2675,6 +2721,8 @@ if serving then
                 local b = make_bot(w.bot, w.path, x, y, z, math.atan2(lx, -lz), top, paint, 0)
                 if b ~= nil then
                     b.inferno = TRACKS[r.ti].key == "inferno"
+                    local g1 = TRACKS[r.ti].gates[1]
+                    b.wide = g1.to - g1.from + 1 >= 14
                     table.insert(r.bots, b)
                     core.shared_storage_set(bot_key(r.ti, w.bot), "")   -- nothing left from a race before
                 end
@@ -2808,10 +2856,13 @@ if serving then
             fwd = if math.abs(pose.roll) < 0.6 or pose.speed < 17 then 1 elseif pose.speed > 18.5 then -1 else 0
         else
             -- Its own lane, a little to one side of the line on the road
-            -- (b.n: -1.2 to 1.2 m), so five bots are not one queue on it;
-            -- none at a loop's way in, which wants the middle. At 2 m one
-            -- landed off the ring's jump by the bank's low edge.
-            local lane = if to_loop or prev[3] == 1 then 0 else ((b.n - 1) % 5 - 2) * 0.6
+            -- (b.n: three lanes 1.8 m apart, more than a kart's 1.7), so five
+            -- bots are not one queue on it and two side by side do not touch
+            -- (0.6 apart they bumped all the time); two in a lane follow.
+            -- None at a loop's way in, which wants the middle, nor on a road
+            -- one lane wide (the loop, the ring, the Inferno's: 7-8 across):
+            -- 1.8 to the side there put them by the ring's banks and walls.
+            local lane = if to_loop or prev[3] == 1 or not b.wide then 0 else ((b.n - 1) % 3 - 1) * 1.8
             local ll = math.max(math.sqrt(lx * lx + lz * lz), 1e-3)
             gx += -lz / ll * lane
             gz += lx / ll * lane
@@ -2837,7 +2888,9 @@ if serving then
                 for _, o in others do
                     local ox, oz = o[1] - x, o[2] - z
                     local ahead, side = ox * fx + oz * fz, ox * fz * -1 + oz * fx
-                    if ahead > 0 and ahead < 7 and math.abs(side) < 1.8 then
+                    -- Further back into a loop: two in one at once knock each
+                    -- other off it.
+                    if ahead > 0 and ahead < (if to_loop then 14 else 7) and math.abs(side) < 1.8 then
                         want = math.min(want, math.max(o[3] - 0.5, 4))
                         wheel = math.clamp(wheel + (if side > 0 then -0.25 else 0.25), -1, 1)
                     end
@@ -2945,6 +2998,31 @@ if serving then
         return false
     end
 
+    bot_karts = function(): { Kart }
+        local out: { Kart } = {}
+        for _, r in races do
+            if r.state ~= "run" and r.state ~= "count" then continue end
+            for _, b in r.bots do
+                if b.away then continue end
+                local pose = core.craft.pose(b.id)
+                if pose ~= nil then
+                    local sy, cy, sp, cp = math.sin(pose.yaw), math.cos(pose.yaw), math.sin(pose.pitch), math.cos(pose.pitch)
+                    table.insert(out, { key = `b{b.id}`, name = b.name, bot = b, x = pose.x, y = pose.y, z = pose.z,
+                                        vx = pose.vx, vy = pose.vy, vz = pose.vz, fx = sy * cp, fy = sp, fz = -cy * cp,
+                                        tilted = math.abs(pose.pitch) > 0.3 or math.abs(pose.roll) > 0.35 })
+                end
+            end
+        end
+        return out
+    end
+
+    -- A bot bumped: pushed, and its wheel left alone for a moment -- it does
+    -- not snap back onto its line, it tries again shortly after.
+    bot_bumped = function(b: any, vx: number, vy: number, vz: number)
+        core.craft.push(b.id, vx, vy, vz)
+        b.bumped_until = clock + 0.6 + 0.4 * math.random()
+    end
+
     -- A bot's power-up, used as a player's is (use_item): from where it is,
     -- the way it faces, on its race's track.
     local function bot_use(b: Bot, r: Race, pose: any)
@@ -3032,9 +3110,50 @@ if serving then
         end
     end
 
+    -- Driven right away from the track -- OFF_TRACK metres from its line, out
+    -- along the paddock's ways (ground a lap may cross, so not put back on
+    -- the road) -- is going back to the pits: out of the race, or the lap on
+    -- one's own stopped. A track with no line (a player's) has nothing to say.
+    local OFF_TRACK = 25
+    local lines: { [number]: { { number } } } = {}
+    local function from_line(ti: number, x: number, z: number): number?
+        local pts = lines[ti]
+        if pts == nil then
+            pts = line_of(ti)
+            lines[ti] = pts
+        end
+        if #pts < 2 then return nil end
+        local best = math.huge
+        for i = 1, #pts do
+            local a, b = pts[i], pts[i % #pts + 1]
+            local ax, az = b[1] - a[1], b[2] - a[2]
+            local l2 = math.max(ax * ax + az * az, 1e-3)
+            local t = math.clamp(((x - a[1]) * ax + (z - a[2]) * az) / l2, 0, 1)
+            best = math.min(best, (x - a[1] - ax * t) ^ 2 + (z - a[2] - az * t) ^ 2)
+        end
+        return math.sqrt(best)
+    end
+    local function to_the_pits(dt: number)
+        for p, s in players do
+            local ti = s.race or (if s.lapping or s.armed then s.track else nil)
+            if ti == nil or not s.driving or s.held > 0 then continue end
+            local r = if s.race ~= nil then races[s.race] else nil
+            if r ~= nil and r.state == "lobby" then continue end   -- waiting at the line, not racing
+            local d = from_line(ti, s.x, s.z)
+            if d ~= nil and d > OFF_TRACK then
+                if r ~= nil then r.members[p] = nil end
+                s.race, s.armed, s.lapping = nil, false, false
+                tell(p, "lapstop")
+                core.notice(p, if r ~= nil then "Off the track: out of the race" else "Off the track: lap stopped")
+                core.log(string.format("track_game: %s left %s, %.0f m off its line", s.name, track_name(ti), d))
+            end
+        end
+    end
+
     -- The race each tick: the lobby's members, the count, the bots driving
     -- and lapping, the places, and the end.
     local function race_step(dt: number)
+        to_the_pits(dt)
         for ti, r in races do
             for q in r.members do
                 local s = players[q]
@@ -3137,6 +3256,9 @@ if serving then
                 local f, w, boost = bot_keys(b, pose, dt, others)
                 b.speed = pose.speed
                 b.star = math.max(0, b.star - dt)
+                if b.bumped_until ~= nil and clock < b.bumped_until then
+                    w = 0   -- knocked: carried on as it goes, its line tried again in a moment
+                end
                 if b.spin > 0 then
                     b.spin = math.max(0, b.spin - dt)
                     f, w, boost = 0, 0, 0
@@ -3735,6 +3857,7 @@ if serving then
                         if f ~= nil and not s.lapping then
                             s.track, s.next, s.alt, s.laps, s.armed = i, 1, nil, 0, false
                             tell_track(p, i, s.name)
+                            if s.race == nil then tell(p, "hint") end
                         end
                     end
                 end
@@ -3766,6 +3889,8 @@ if serving then
                                                    if TRACKS[ti].key == "" then "" else ` ({TRACKS[ti].key})`))
                         elseif s.armed then
                             tell(p, "go")
+                        elseif s.race == nil then
+                            tell(p, "hint")   -- over its line with no lap begun: Space
                         end
                         if s.lapping or s.armed then
                             s.lapping = true
@@ -4098,6 +4223,10 @@ if drawing then
             place, of = tonumber(w[2]) or 0, tonumber(w[3]) or 0
         elseif w[1] == "racelap" then
             race_lap, race_laps = tonumber(w[2]) or 0, tonumber(w[3]) or 0
+        elseif w[1] == "hint" then
+            flash, flash_left = "PRESS {key:space}: ON YOUR OWN OR A RACE", 2.5
+        elseif w[1] == "lapstop" then
+            running, race_lap, race_laps, place, of = false, 0, 0, 0, 0
         elseif w[1] == "ghost" then
             ghost = {}
             ghost_name = if w[2] == "off" then "" else w[2]
@@ -4269,7 +4398,7 @@ if drawing then
             if picking == "" then
                 core.hud.text(0.5, 0.22, "RIGHT CLICK A KART TO GET IN", 0.04, 1, 255, 255, 255, 255)
             end
-        else
+        elseif race_laps == 0 then   -- in a race, before its line: nothing to press
             core.hud.text(0.5, 0.22, "AT A START LINE PRESS {key:space}", 0.04, 1, 255, 255, 255, 255)
             core.hud.text(0.5, 0.27, "{key:ctrl}  DRIFT    {key:f}  GET OUT", 0.018, 1, 180, 180, 180, 255)
         end

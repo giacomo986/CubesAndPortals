@@ -212,11 +212,12 @@ Quando uma mudança mexe numa delas, confira do jeito que a linha diz.
   colocação mais rápida que o kart do próprio servidor é recusada. O golpe de uma criatura o
   mandava sozinho, e um kart preso a uma parede entre criaturas era corrigido a cada golpe
   (2026-11-30). Verificação: todo `net::Push{` em `src/server/main.cpp` tem um `launch` antes.
-- **O kart de um bot é empurrado, nunca recolocado, para separá-lo de outro.** O `"kart"` de
-  `core.craft` envolve o kart de um jogador (vehicle.cpp); `part()` em machine.cpp separa duas
-  máquinas que se tocam com `craft_push`. Feito como recolocação (vehicle reset), punha o kart em
-  pé e dois bots se tocando na parede do ring caíam (2026-11-30); agora `vehicle_push` soma ao
-  chassi como ele está. Verificação: `tools/track.sh --fresh --lap ring::bots`, poucas linhas
+- **O kart de um bot é empurrado, nunca recolocado, e quem o separa é o mod, não o motor.** O
+  `"kart"` de `core.craft` envolve o kart de um jogador (vehicle.cpp). Recolocado para ser
+  empurrado (vehicle reset), ficava em pé e caía da parede do ring; `vehicle_push` soma ao chassi
+  como ele está. E a pegada de machine.cpp, uma caixa plana no chão, jogava karts para fora dos
+  loops: o motor não separa uma máquina kart nem empurra um jogador para fora dela, o `bumps` do
+  track_game faz, ao longo da estrada quando um kart está inclinado (2026-11-30). Verificação: `tools/track.sh --fresh --lap ring::bots`, poucas linhas
   "put back" no log do servidor.
 - **A tabela de ids de blocos de um mod é preenchida de novo em `core:world_ready`.** Um mod que
   procura os blocos de outro pelo nome no carregamento (`core.node_id`) recebe 0 para um registrado
