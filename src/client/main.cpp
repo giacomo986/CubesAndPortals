@@ -1372,6 +1372,10 @@ struct Scene {
     // A 1..9 pressed this frame that a world's code claimed (a machine's seat
     // in the front): it does not also change the hand.
     bool digit_claimed = false;
+    // Space claimed by a mod (core:input "key_space" cancelled) until it is let
+    // go: no jump for that press -- a kart at a track's start line opens a menu
+    // with it, and hopped as well.
+    bool space_claimed = false;
 
     // A left press a world's code claimed with core:input. Held until the
     // button comes up, so a claimed click does not turn into a dig on the
@@ -6717,8 +6721,10 @@ bool claim_buttons(Scene &s, bool playing)
     for (const auto &k : kHeard) {
         const bool down = plat_key_down(k.key);
         const bool was  = s.keys_down[k.key];
-        if (down && !was && emit_input(s, k.name) && k.key >= PLAT_KEY_1 && k.key <= PLAT_KEY_9)
-            s.digit_claimed = true;
+        const bool claimed = down && !was && emit_input(s, k.name);
+        if (claimed && k.key >= PLAT_KEY_1 && k.key <= PLAT_KEY_9) s.digit_claimed = true;
+        if (claimed && k.key == PLAT_KEY_SPACE) s.space_claimed = true;
+        if (!down && k.key == PLAT_KEY_SPACE) s.space_claimed = false;
         if (!down && was) emit_input(s, (std::string(k.name) + "_up").c_str());
         s.keys_down[k.key] = down;
     }
@@ -8316,7 +8322,13 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
         // is left -- not one round each of its pieces.
         if (const Outline *o = b.slain > 0.0f ? nullptr : outline_of(b.id))
             e->renderer.draw_outline(projection, view, place, posed, o->rgba, o->px);
-        e->renderer.draw(projection, view, place, posed, gfx_texture{0}, light, b.alpha, livery_tag(b.livery), b.slain,
+        // Wearing itself is its paint, as a player's kart is (above): a bot's
+        // kart, a thing dressed by core.ecs.wear (protocol 132).
+        uint32_t tag = livery_tag(b.livery);
+        for (int k = 0; k < 10; ++k)
+            if (b.dress[k] == b.model && b.dress[k] != 0 && b.dress_tint[k] != 0)
+                tag = (uint32_t)b.dress_tint[k] << kTagIdBits;
+        e->renderer.draw(projection, view, place, posed, gfx_texture{0}, light, b.alpha, tag, b.slain,
                          b.slain > 0.0f);
         if (!b.arms_only) {   // nothing worn shows from inside the head
             draw_extras(w.models, *e, posed, b.livery, false, projection, view, place);
@@ -11672,7 +11684,7 @@ void window_bodies(Session &sh, const net::ClientSession &w)
             }
             for (int k = 0; k < 2; ++k) b.arm[k] = p.arm[k] != 0 ? w.items().get(p.arm[k]).name : std::string();
         }
-        if (p.kind == net::EntityKind::Player || p.kind == net::EntityKind::Mob) {
+        if (p.kind == net::EntityKind::Player || p.kind == net::EntityKind::Mob || p.kind == net::EntityKind::Thing) {
             std::copy(std::begin(p.dress), std::end(p.dress), std::begin(b.dress));
             std::copy(std::begin(p.dress_tint), std::end(p.dress_tint), std::begin(b.dress_tint));
         }
@@ -17858,7 +17870,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                               (plat_key_down(PLAT_KEY_S) ? 1.0f : 0.0f);
             in.move_right   = (plat_key_down(PLAT_KEY_D) ? 1.0f : 0.0f) -
                               (plat_key_down(PLAT_KEY_A) ? 1.0f : 0.0f);
-            in.jump       = plat_key_down(PLAT_KEY_SPACE);
+            in.jump       = plat_key_down(PLAT_KEY_SPACE) && !s.space_claimed;
             in.sprint     = plat_key_down(PLAT_KEY_SHIFT);
             in.descend    = plat_key_down(PLAT_KEY_CTRL);
             // Not in a cart: there F gets out (mods/carts), it does not fly.
@@ -18804,9 +18816,10 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             body.model = p.kind == net::EntityKind::Player ? species_model(s.act().models, p.model, p.livery)
                                                            : p.model;
             if (!body.dropped) body.yaw = p.yaw;
-            // A worker a mod dressed (core.mob_wear, 131): its pieces, drawn
-            // on its skeleton as a person's are.
-            if (p.kind == net::EntityKind::Mob) {
+            // A worker a mod dressed (core.mob_wear, 131), or a thing
+            // (core.ecs.wear, 132): its pieces, drawn on its skeleton as a
+            // person's are.
+            if (p.kind == net::EntityKind::Mob || p.kind == net::EntityKind::Thing) {
                 std::copy(std::begin(p.dress), std::end(p.dress), std::begin(body.dress));
                 std::copy(std::begin(p.dress_tint), std::end(p.dress_tint), std::begin(body.dress_tint));
             }
@@ -22190,7 +22203,7 @@ int run_interactive(Scene &s, double seconds)
                               (plat_key_down(PLAT_KEY_S) ? 1.0f : 0.0f);
             in.move_right   = (plat_key_down(PLAT_KEY_D) ? 1.0f : 0.0f) -
                               (plat_key_down(PLAT_KEY_A) ? 1.0f : 0.0f);
-            in.jump       = plat_key_down(PLAT_KEY_SPACE);
+            in.jump       = plat_key_down(PLAT_KEY_SPACE) && !s.space_claimed;
             in.sprint     = plat_key_down(PLAT_KEY_SHIFT);
             in.descend    = plat_key_down(PLAT_KEY_CTRL);
             // Not in a cart: there F gets out (mods/carts), it does not fly.

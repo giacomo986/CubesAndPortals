@@ -217,6 +217,12 @@ di tornare. Quando una modifica tocca una di queste, va verificata come dice la 
   il kart dritto e due bot che si toccavano sulla parete del ring cadevano (2026-11-30); ora
   `vehicle_push` aggiunge al telaio com'è. Verifica: `tools/track.sh --fresh --lap ring::bots`,
   poche righe "put back" nel log del server.
+- **La tabella degli id dei blocchi di una mod si riempie di nuovo a `core:world_ready`.** Una
+  mod che cerca i blocchi di un'altra per nome al caricamento (`core.node_id`) riceve 0 per uno
+  registrato da una mod caricata dopo. La tabella delle strade di track_game era vuota nella
+  stanza dell'Inferno (inferno_track si carica dopo): ogni kart lì era fuori strada, un bot veniva
+  rimesso giù di continuo e il rimesso-in-strada di un giocatore non trovava mai la strada
+  (2026-11-30). Verifica: una gara con i bot sulla pista dell'Inferno, nessun "no road near".
 - **Un corpo remoto scivola da dove era arrivato.** `glide` (`main.cpp` del client) fa partire
   ogni nuovo tratto dal punto raggiunto dal precedente, mai da dove il corpo era disegnato al frame
   prima con l'orologio azzerato: con un messaggio a ogni frame (sotto i ~20 fps) quella ripartenza

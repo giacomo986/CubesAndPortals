@@ -214,6 +214,11 @@ When a change touches one of them, check it the way the line says.
   `craft_push`. Done as a put-down (vehicle reset), it stood the kart upright and two bots touching
   on the ring's wall fell off it (2026-11-30); now `vehicle_push` adds to the chassis as it rides.
   Check: `tools/track.sh --fresh --lap ring::bots`, few "put back" lines in the server log.
+- **A mod's table of block ids is filled again at `core:world_ready`.** A mod that looks up
+  another mod's blocks by name at load (`core.node_id`) gets 0 for one registered by a mod loaded
+  after it. track_game's road table was empty in the Inferno's room (inferno_track loads later):
+  every kart there was off the road, a bot was put back over and over and a player's put-back
+  never found a road (2026-11-30). Check: a bot race on the Inferno track, no "no road near".
 - **A remote body glides from where it had got to.** `glide` (client `main.cpp`) starts each new
   stretch from the point the old one had reached, never from where the body was drawn last frame
   with the clock reset: with a message every frame (under ~20 fps) that restart left every other

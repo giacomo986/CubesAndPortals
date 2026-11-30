@@ -681,6 +681,9 @@ typedef struct script_host {
     int    (*ecs_model)(void *ud, double id, int model);
     int    (*ecs_health)(void *ud, double id, int set);
     int    (*ecs_clip)(void *ud, double id, const char *name);
+    // A visible thing dressed in slot 1..10 as core.mob_wear dresses a worker
+    // (core.ecs.wear): a model and its tint, 0 takes it off.
+    int    (*ecs_wear)(void *ud, double id, int slot, int model, int tint);
     int    (*ecs_box)(void *ud, double id, double half, double height);
 
     // core.craft: a mod's thing made a machine (core/ecs/machine.h), on a server.

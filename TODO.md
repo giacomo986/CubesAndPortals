@@ -187,8 +187,16 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   driver's logic in Luau along each `line`). Bots on all five one-room tracks
   finish (Xephyr: loop ~56 s, ring ~44, grand ~88, loops ~77, portal ~57);
   the ring's wall still puts back a few when they bunch. Players' race checked
-  with two clients (61.4 / 62.6 s). The Inferno track: solo only (bots cannot
-  cross rooms, a players' race across rooms not built). Not seen by hand yet.
+  with two clients (61.4 / 62.6 s). Not seen by hand yet.
+  Then (same day): bots on the Inferno track too, across the rooms by the
+  shared store ("track_bot:<track>:<n>", relay_step in the Inferno's room);
+  a players' race keeps a member who drove into the other room (carry's 8th
+  field, `away`). Bots in their own paint (core.ecs.wear, protocol 132: a
+  Thing dressed), take boxes and use what they roll, are hit by shells,
+  bananas and the lightning, keep lanes (+-1.2 m) and slow behind a kart.
+  Space at a line is claimed (no hop). Xephyr, 5 bots each: every bot
+  finished on all six tracks; the ring still puts back ~5-8 a race.
+  Found: track_game's road table was empty in the Inferno's room.
 - Food on the track (2026-11-30): a snack stand in the paddock (88 -30) hands
   out sandwiches (6 food, 7.2 saturation), and driving a kart no longer costs
   food -- every metre at a kart's speed was a sprint's, about 15 points a lap.

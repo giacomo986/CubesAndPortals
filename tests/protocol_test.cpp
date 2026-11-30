@@ -1083,6 +1083,23 @@ int main()
         ByteReader kf(kfar);
         check(!Entities::decode(kf, kout), "and so is a kart fifty nodes off its own feet");
 
+        // A thing dressed (protocol 132, core.ecs.wear): a bot's kart in its
+        // paint, as a worker is dressed (131).
+        {
+            Entities paint;
+            paint.players = {{4, 1.0f, 2.0f, 3.0f, 0.0f, 0.0f}};
+            paint.players[0].kind          = EntityKind::Thing;
+            paint.players[0].model         = 7;
+            paint.players[0].dress[5]      = 7;
+            paint.players[0].dress_tint[5] = 0x1234;
+            const auto paint_buf = paint.encode();
+            Entities   paint_out;
+            ByteReader paint_reader(paint_buf);
+            check(Entities::decode(paint_reader, paint_out) && paint_out.players[0].kind == EntityKind::Thing &&
+                      paint_out.players[0].dress[5] == 7 && paint_out.players[0].dress_tint[5] == 0x1234,
+                  "a thing dressed in its paint arrives so (132)");
+        }
+
         // A player drawn as a block (116, core.body_block): after the pieces a
         // mod dressed them in, and never air.
         Entities prop;

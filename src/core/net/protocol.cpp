@@ -1563,8 +1563,8 @@ std::vector<uint8_t> Entities::encode() const
         const bool clip    = (e.kind == EntityKind::Mob || e.kind == EntityKind::Thing) && !e.clip.empty();
         const bool posed   = e.kind == EntityKind::Player && !e.clip.empty();   // 92
         const bool livery  = e.kind == EntityKind::Player && e.livery != 0;      // 93
-        int        mob_pieces = 0;                                                // a worker dressed (131)
-        if (e.kind == EntityKind::Mob)
+        int        mob_pieces = 0;   // a worker dressed (131), or a thing (132)
+        if (e.kind == EntityKind::Mob || e.kind == EntityKind::Thing)
             for (const uint16_t m : e.dress) mob_pieces += m != 0;
         w.u8((e.working || (e.kind == EntityKind::Drop && e.shown) ? 1 : 0) | (e.crouching || clip ? 2 : 0) | (e.burning || posed ? 4 : 0) |
              (dressed ? 8 : 0) | (chassis ? 16 : 0) |
@@ -1714,7 +1714,9 @@ bool Entities::decode(ByteReader &r, Entities &out)
             e.scale = r.f32();
             if (!r.ok() || !(e.scale >= kMinBodyScale && e.scale <= kMaxBodyScale)) return false;
         }
-        if ((flags & 128) && e.kind == EntityKind::Mob) {   // a worker dressed (131): never an empty list
+        // A worker dressed (131), or a thing (132, a bot's kart in its paint):
+        // never an empty list.
+        if ((flags & 128) && (e.kind == EntityKind::Mob || e.kind == EntityKind::Thing)) {
             const uint8_t pieces = r.u8();
             if (!r.ok() || pieces == 0 || pieces > 10) return false;
             for (uint8_t piece = 0; piece < pieces; ++piece) {
@@ -1725,8 +1727,9 @@ bool Entities::decode(ByteReader &r, Entities &out)
                 if (!r.ok() || e.dress[k] == 0) return false;
             }
         }
-        // Only a person holds (76), and a creature is dressed (131).
-        if ((flags & 128) && e.kind != EntityKind::Player && e.kind != EntityKind::Mob) return false;
+        // Only a person holds (76), and a creature (131) or a thing (132) is dressed.
+        if ((flags & 128) && e.kind != EntityKind::Player && e.kind != EntityKind::Mob && e.kind != EntityKind::Thing)
+            return false;
         // Only a person lies (75), and only a creature is held (91).
         if ((flags & 64) && e.kind != EntityKind::Player && e.kind != EntityKind::Mob) return false;
         e.lying = (flags & 64) != 0 && e.kind == EntityKind::Player;

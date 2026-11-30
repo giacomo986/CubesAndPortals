@@ -695,6 +695,20 @@ int l_craft_seat(lua_State *L)
     return 1;
 }
 
+// core.ecs.wear(id, slot, model, tint) -- a visible thing dressed, as a worker
+// is by core.mob_wear: its own model worn is its paint (a bot's kart).
+int l_ecs_wear(lua_State *L)
+{
+    VmState     *vm = host_of(L);
+    const double id = luaL_checknumber(L, 1);
+    const int    ok = (vm && vm->host.ecs_wear)
+                          ? vm->host.ecs_wear(vm->host.ud, id, (int)luaL_checkinteger(L, 2),
+                                              (int)luaL_optinteger(L, 3, 0), (int)luaL_optinteger(L, 4, 0))
+                          : 0;
+    lua_pushboolean(L, ok);
+    return 1;
+}
+
 // core.ecs.clip(id, name) -- a clip of a visible entity's model, by name; "" for
 // the one its motion picks again.
 int l_ecs_clip(lua_State *L)
@@ -1137,6 +1151,8 @@ void register_api(lua_State *L)
     lua_setfield(L, -2, "health");
     lua_pushcfunction(L, l_ecs_clip, "core.ecs.clip");
     lua_setfield(L, -2, "clip");
+    lua_pushcfunction(L, l_ecs_wear, "core.ecs.wear");
+    lua_setfield(L, -2, "wear");
     lua_pushcfunction(L, l_ecs_box, "core.ecs.box");
     lua_setfield(L, -2, "box");
     lua_pushcfunction(L, l_ecs_count, "core.ecs.count");

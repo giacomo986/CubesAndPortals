@@ -3938,6 +3938,20 @@ flecs::entity craft_thing(ServerState *s, double id)
     return e.is_valid() && e.has<cnp::ecs::Thing>() ? e : flecs::entity();
 }
 
+int host_ecs_wear(void *ud, double id, int slot, int model, int tint)
+{
+    ServerState  *s = static_cast<ServerState *>(ud);
+    flecs::entity e = craft_thing(s, id);
+    if (!e.is_valid() || slot < 1 || slot > cnp::ecs::kDressSlots || model < 0 ||
+        (size_t)model > s->models.size() || tint < 0 || tint > 0x7FFF)
+        return 0;
+    cnp::ecs::Dressed d = e.has<cnp::ecs::Dressed>() ? e.get<cnp::ecs::Dressed>() : cnp::ecs::Dressed{};
+    d.model[slot - 1] = (uint16_t)model;
+    d.tint[slot - 1]  = model != 0 ? (uint16_t)tint : 0;
+    e.set<cnp::ecs::Dressed>(d);
+    return 1;
+}
+
 int host_craft_make(void *ud, double id, const char *kind, double mass, double half_w, double half_h,
                     double half_l, double accel, double top, double turn)
 {
@@ -7859,6 +7873,7 @@ int serve_room(int argc, char **argv)
         host.craft_pose     = host_craft_pose;
         host.craft_push     = host_craft_push;
         host.craft_place    = host_craft_place;
+        host.ecs_wear       = host_ecs_wear;
         host.craft_mount    = host_craft_mount;
         host.craft_aim      = host_craft_aim;
         host.craft_seat     = host_craft_seat;

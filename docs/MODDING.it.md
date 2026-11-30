@@ -721,6 +721,7 @@ core.ecs.set(id, campo, valore) -> bool          -- "x"/"y"/"z" o un campo del m
 core.ecs.get(id, campo) -> numero | nil
 core.ecs.kill(id) -> bool
 core.ecs.clip(id, nome) -> bool                  -- una clip del suo modello; "" la ridà al movimento
+core.ecs.wear(id, slot, modello, tinta) -> bool  -- vestita come core.mob_wear veste un lavoratore; il suo stesso modello indossato è la vernice (protocollo 132)
 core.ecs.box(id, mezza, alta) -> bool            -- quanto è grande per un colpo
 core.ecs.count(componente) -> quante
 

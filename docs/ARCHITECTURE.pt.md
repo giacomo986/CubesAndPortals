@@ -218,6 +218,12 @@ Quando uma mudança mexe numa delas, confira do jeito que a linha diz.
   pé e dois bots se tocando na parede do ring caíam (2026-11-30); agora `vehicle_push` soma ao
   chassi como ele está. Verificação: `tools/track.sh --fresh --lap ring::bots`, poucas linhas
   "put back" no log do servidor.
+- **A tabela de ids de blocos de um mod é preenchida de novo em `core:world_ready`.** Um mod que
+  procura os blocos de outro pelo nome no carregamento (`core.node_id`) recebe 0 para um registrado
+  por um mod carregado depois. A tabela de estradas do track_game estava vazia na sala do Inferno
+  (inferno_track carrega depois): todo kart lá estava fora da estrada, um bot era recolocado sem
+  parar e a recolocação de um jogador nunca achava a estrada (2026-11-30). Verificação: uma
+  corrida com bots na pista do Inferno, nenhum "no road near".
 - **Um corpo remoto desliza de onde tinha chegado.** `glide` (`main.cpp` do cliente) começa cada
   trecho novo do ponto a que o anterior tinha chegado, nunca de onde o corpo foi desenhado no frame
   anterior com o relógio zerado: com uma mensagem a cada frame (abaixo de ~20 fps), esse recomeço

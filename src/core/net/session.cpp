@@ -4922,6 +4922,13 @@ std::vector<EntityState> ServerSessions::entities_for(PeerId peer, float radius)
             // draw it as whichever it guesses.
             s.kind = EntityKind::Thing;
             if (const ecs::Act *act = e.try_get<ecs::Act>()) s.clip = act->clip;   // core.ecs.clip (88)
+            // Dressed (core.ecs.wear, 132), to a peer that reads it: a 131
+            // parser refuses a thing's dress list, and the whole frame with it.
+            if (const ecs::Dressed *dressed = e.try_get<ecs::Dressed>(); dressed && me->protocol >= 132)
+                for (int k = 0; k < ecs::kDressSlots; ++k) {
+                    s.dress[k]      = dressed->model[k];
+                    s.dress_tint[k] = dressed->tint[k];
+                }
             // A machine, or what rides one, rolled (98): its pitch is the look's.
             if (const ecs::Roll *r = e.try_get<ecs::Roll>()) {
                 s.chassis   = true;

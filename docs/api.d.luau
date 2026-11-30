@@ -756,6 +756,7 @@ declare core: {
         model: (id: number, model: number) -> boolean,
         health: (id: number, hp: number?) -> number?,
         clip: (id: number, name: string?) -> boolean,
+        wear: (id: number, slot: number, model: number?, tint: number?) -> boolean,
         box: (id: number, half: number, height: number) -> boolean,
         count: (component: string) -> number,
     },
