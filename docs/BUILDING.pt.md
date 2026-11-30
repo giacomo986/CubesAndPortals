@@ -57,7 +57,7 @@ Opções do CMake:
 |---|---|
 | `-DCMAKE_BUILD_TYPE=Release` | otimizado e sem símbolos de depuração (o padrão é `RelWithDebInfo`) |
 | `-DCNP_PORTABLE=ON` | o runtime C++ dentro dos executáveis: uma compilação que roda em outra máquina Linux |
-| `-DCNP_WERROR=ON` | os warnings do nosso código viram erros |
+| `-DCNP_WERROR=ON` | os warnings do nosso código viram erros: ligado por padrão num checkout git (não cruzado), desligado numa árvore de um pacote de fontes |
 
 Uma compilação que para em `api_generated.inc` quer dizer que `src/script/api.luau` mudou: o
 gerador (`build/tools/cnp_api_gen`) reescreve `src/script/api_generated.inc`, `docs/API.md` e
@@ -74,8 +74,15 @@ O nosso código -- não `third_party/` -- compila com `-Wall -Wextra -Wpedantic`
 (`cnp_warnings` em `CMakeLists.txt`), cada um ligado só depois que a árvore inteira não acusava
 nada com ele. Os poucos deixados desligados estão listados lá com o que acusavam. raylib, flecs,
 sqlite e cgltf são incluídos como headers do sistema, então o que esses warnings dizem dos headers
-deles não é problema nosso. Uma mudança deve compilar com `-DCNP_WERROR=ON`; a compilação para
-Windows (Clang, via zig) tem a mesma lista sem os que só existem no GCC.
+deles não é problema nosso. Uma mudança tem de compilar com `-DCNP_WERROR=ON`, que é como o CI
+compila; a compilação para Windows (Clang, via zig) tem a mesma lista sem os que só existem no GCC.
+
+Num checkout git `CNP_WERROR` fica ligado por padrão, então um warning para a compilação local
+exatamente onde o CI pararia. Estava desligado até 2026-11-30: um warning (`-Wmissing-declarations`
+em `lang.cpp`) passou despercebido nas compilações locais e o CI falhou em cinco pushes antes que
+alguém olhasse. Uma pasta de compilação configurada antes guarda `OFF` no seu cache:
+`cmake -DCNP_WERROR=ON <pasta>` uma vez. A compilação Debug (`_GLIBCXX_ASSERTIONS`) pode ver o que
+a RelWithDebInfo não vê: compile as duas.
 
 Uma compilação `Debug` também define `_GLIBCXX_ASSERTIONS`: um índice além do fim de um
 `std::vector`, `front()` de um vazio ou um iterador inválido param o programa naquela linha, onde

@@ -11,7 +11,18 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
 endif()
 
-option(CNP_WERROR "Treat our own warnings as errors" OFF)
+# On by default in a git checkout, the tree being worked on: the CI builds with
+# it, and a build here without it printed the warning CI then failed on, for
+# five pushes nobody saw it (lang.cpp, -Wmissing-declarations, 2026-11-29).
+# Off for a tree from a source package and for a cross build, whose compiler
+# may say what ours never did. An existing build dir keeps what its cache says:
+# cmake -DCNP_WERROR=ON there once.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git" AND NOT CMAKE_CROSSCOMPILING)
+    set(CNP_WERROR_DEFAULT ON)
+else()
+    set(CNP_WERROR_DEFAULT OFF)
+endif()
+option(CNP_WERROR "Treat our own warnings as errors" ${CNP_WERROR_DEFAULT})
 
 # A build meant to run on a machine that is not this one (DESIGN.md M10). The
 # C++ runtime goes INTO the binaries, because libstdc++ is the one library a

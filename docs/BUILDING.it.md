@@ -56,7 +56,7 @@ Opzioni di CMake:
 |---|---|
 | `-DCMAKE_BUILD_TYPE=Release` | ottimizzato e senza simboli di debug (il default è `RelWithDebInfo`) |
 | `-DCNP_PORTABLE=ON` | il runtime C++ dentro gli eseguibili: un build che gira su un'altra macchina Linux |
-| `-DCNP_WERROR=ON` | i warning del nostro codice diventano errori |
+| `-DCNP_WERROR=ON` | i warning del nostro codice diventano errori: acceso di default in un checkout git (non cross), spento in un albero da un pacchetto di sorgenti |
 
 Un build che si ferma su `api_generated.inc` vuol dire che `src/script/api.luau` è cambiato:
 il generatore (`build/tools/cnp_api_gen`) riscrive `src/script/api_generated.inc`, `docs/API.md`
@@ -73,8 +73,15 @@ Il nostro codice -- non `third_party/` -- si compila con `-Wall -Wextra -Wpedant
 di altri (`cnp_warnings` in `CMakeLists.txt`), ognuno acceso solo dopo che su tutto l'albero non
 segnalava niente. I pochi lasciati spenti sono elencati lì con quello che segnalavano. raylib,
 flecs, sqlite e cgltf sono inclusi come header di sistema, così quello che questi warning dicono
-dei loro header non è affar nostro. Una modifica dovrebbe compilare con `-DCNP_WERROR=ON`; il build
-Windows (Clang, tramite zig) ha la stessa lista senza quelli che esistono solo in GCC.
+dei loro header non è affar nostro. Una modifica deve compilare con `-DCNP_WERROR=ON`, che è come compila
+il CI; il build Windows (Clang, tramite zig) ha la stessa lista senza quelli che esistono solo in GCC.
+
+In un checkout git `CNP_WERROR` è acceso di default, così un warning ferma il build locale proprio
+dove lo fermerebbe il CI. Era spento fino al 2026-11-30: un warning (`-Wmissing-declarations` in
+`lang.cpp`) è passato inosservato nei build locali e il CI è fallito per cinque push prima che
+qualcuno guardasse. Una cartella di build configurata prima tiene `OFF` nella sua cache:
+`cmake -DCNP_WERROR=ON <cartella>` una volta. Il build Debug (`_GLIBCXX_ASSERTIONS`) può vedere
+quello che RelWithDebInfo non vede: compila entrambi.
 
 Un build `Debug` definisce anche `_GLIBCXX_ASSERTIONS`: un indice oltre la fine di un
 `std::vector`, `front()` di uno vuoto o un iteratore sbagliato fermano il programma su quella riga,

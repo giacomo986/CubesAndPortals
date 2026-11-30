@@ -172,6 +172,11 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   parked 70 s in the Inferno among creatures, no correction. The scripted
   driver backs off a wall it is stuck against. Giacomo's loops laps checked:
   23.6 and 20.4 s, the track's ghost now.
+- CI red for five pushes (2026-11-29/30): lang.cpp's with_keys/tr_text had no
+  declaration (-Wmissing-declarations), a warning locally and an error in CI's
+  CNP_WERROR=ON. Fixed (static), and CNP_WERROR is now on by default in a git
+  checkout (CMakeLists.txt), build/ and build-release/ switched on; the Debug
+  build then stopped on a GCC 13 false alarm in png.cpp, rewritten.
 - Food on the track (2026-11-30): a snack stand in the paddock (88 -30) hands
   out sandwiches (6 food, 7.2 saturation), and driving a kart no longer costs
   food -- every metre at a kart's speed was a sprint's, about 15 points a lap.

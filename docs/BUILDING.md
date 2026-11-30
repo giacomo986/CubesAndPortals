@@ -56,7 +56,7 @@ CMake options:
 |---|---|
 | `-DCMAKE_BUILD_TYPE=Release` | optimised and without debug symbols (the default is `RelWithDebInfo`) |
 | `-DCNP_PORTABLE=ON` | the C++ runtime inside the executables: a build that runs on another Linux machine |
-| `-DCNP_WERROR=ON` | warnings in our own code become errors |
+| `-DCNP_WERROR=ON` | warnings in our own code become errors: on by default in a git checkout (not cross), off in a tree from a source package |
 
 A build that stops on `api_generated.inc` means `src/script/api.luau` changed: the generator
 (`build/tools/cnp_api_gen`) rewrites `src/script/api_generated.inc`, `docs/API.md` and
@@ -73,8 +73,14 @@ Our own code -- not `third_party/` -- builds with `-Wall -Wextra -Wpedantic` and
 more (`cnp_warnings` in `CMakeLists.txt`), each turned on only once the whole tree said nothing
 under it. The few left off are listed there with what they reported. raylib, flecs, sqlite and
 cgltf are included as system headers, so what these warnings say about their headers is not ours.
-A change should build with `-DCNP_WERROR=ON`; the Windows build (Clang, through zig) gets the same
-list without the GCC-only ones.
+A change has to build with `-DCNP_WERROR=ON`, which is what CI builds with; the Windows build
+(Clang, through zig) gets the same list without the GCC-only ones.
+
+In a git checkout `CNP_WERROR` is on by default, so a warning stops the local build exactly where
+CI would. It was off until 2026-11-30: a warning (`-Wmissing-declarations` in `lang.cpp`) scrolled
+past in the local builds and CI failed on five pushes before anybody looked. A build directory
+configured before then keeps `OFF` in its cache: `cmake -DCNP_WERROR=ON <dir>` once. The Debug
+build (`_GLIBCXX_ASSERTIONS`) can see what RelWithDebInfo does not: build both.
 
 A `Debug` build also defines `_GLIBCXX_ASSERTIONS`: an index past the end of a `std::vector`,
 `front()` of an empty one or a bad iterator stops the program at that line, where any other build

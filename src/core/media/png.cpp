@@ -92,13 +92,13 @@ std::vector<uint8_t> png_encode_rgba(const uint8_t *pixels, int width, int heigh
 
     // Every row prefixed with filter type 0. Filters exist to make the deflate
     // that follows compress better, and nothing here compresses.
-    std::vector<uint8_t> raw;
-    raw.reserve((size_t)height * ((size_t)width * 4 + 1));
-    for (int y = 0; y < height; ++y) {
-        raw.push_back(0);
-        const uint8_t *row = pixels + (size_t)y * (size_t)width * 4;
-        raw.insert(raw.end(), row, row + (size_t)width * 4);
-    }
+    // Sized once and copied into: an insert per row read to GCC 13 with
+    // _GLIBCXX_ASSERTIONS (the Debug build) as a write into a region of size 0
+    // (-Wstringop-overflow, a false alarm that -Werror made a stop).
+    const size_t         stride = (size_t)width * 4;
+    std::vector<uint8_t> raw((size_t)height * (stride + 1), 0);
+    for (int y = 0; y < height; ++y)
+        std::memcpy(raw.data() + (size_t)y * (stride + 1) + 1, pixels + (size_t)y * stride, stride);
 
     std::vector<uint8_t> out = {0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
 
