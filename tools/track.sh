@@ -10,6 +10,10 @@
 #                                 # tu proprietario (--owner): il catalogo creativo (C)
 #   tools/track.sh --survival     # niente piazza, spawn sulla terra, portali sparsi (worlds/track-survival/)
 #   tools/track.sh -- --shot 20   # quello dopo -- va al client
+#   tools/track.sh --fresh --lap grand:2 -- --play-seconds 120
+#                                 # il pilota scriptato: dal kart della piazzola alla pista
+#                                 # (loop ring grand inferno loops portal) e N giri (3) della
+#                                 # sua `line` in games/track/mods/track_game
 #
 # Le mod in ~/.cubes-and-portals/mods vanno al sandbox e alle sale tascabili,
 # come per un mondo avviato dal menù; quelle con `rooms = all` nel mod.conf (le
@@ -43,16 +47,45 @@ FRESH=0
 OWNER=()
 SURVIVAL=()
 CLIENT_ARGS=()
+LAP=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --fresh) FRESH=1 ;;
+        --lap) LAP="$2"; shift ;;
         --survival) SURVIVAL=(--survival); HERE="${CNP_TRACK_DIR:-$ROOT/worlds/track-survival}" ;;
         --)      shift; CLIENT_ARGS=("$@"); break ;;
-        -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-        *) echo "track.sh: non conosco '$1' (--fresh, --survival, -- ARGOMENTI DEL CLIENT)"; exit 2 ;;
+        -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "track.sh: non conosco '$1' (--fresh, --survival, --lap PISTA[:GIRI], -- ARGOMENTI DEL CLIENT)"; exit 2 ;;
     esac
     shift
 done
+
+# --lap: nel kart della piazzola (110 -14), la strada fino alla pista, poi la
+# sua linea N volte. La linea è quella di track_game (anche dei bot, un giorno);
+# qui solo come ci si arriva.
+if [ -n "$LAP" ]; then
+    TRACK="${LAP%%:*}"
+    LAPS=3
+    LAPS_MORE=0
+    [ "$TRACK" != "$LAP" ] && LAPS="${LAP#*:}"
+    case "$TRACK" in
+        # Il loop si raggiunge oltre il suo traguardo: un giro in più, non cronometrato.
+        loop)    KEY="";        WAY="106,-6;96,0;96,14;98,20"; LAPS_MORE=1 ;;
+        ring)    KEY="ring";    WAY="118,-30;120,-44;120,-56;118,-60" ;;
+        grand)   KEY="grand";   WAY="120,-4;148,4;148,22;152,30" ;;
+        inferno) KEY="inferno"; WAY="106,-6;96,-4.5;80,-4.5" ;;
+        loops)   KEY="loops";   WAY="106,-6;96,-4.5;80,-4.5;14,-4.5;12,4;12,30;6,36;0,38" ;;
+        portal)  KEY="portal";  WAY="100,-30;84,-40;36,-40;36,-52;28,-62;16,-64" ;;
+        *) echo "track.sh: --lap $TRACK? (loop ring grand inferno loops portal)"; exit 2 ;;
+    esac
+    LINE="$(grep -A1 "key = \"$KEY\"," "$ROOT/games/track/mods/track_game/init.luau" \
+            | sed -n 's/.*line = "\([^"]*\)".*/\1/p' | head -1)"
+    [ -n "$LINE" ] || { echo "track.sh: nessuna line per $TRACK in track_game"; exit 1; }
+    PATH_PTS="$WAY"
+    for _ in $(seq $((LAPS + LAPS_MORE))); do PATH_PTS="$PATH_PTS;$LINE"; done
+    PATH_PTS="$PATH_PTS;${LINE%%;*}"   # e oltre il traguardo, che chiude l'ultimo giro
+    CLIENT_ARGS=(--use-at 110,20,-14 --walk-path "$PATH_PTS" ${CLIENT_ARGS[@]+"${CLIENT_ARGS[@]}"})
+fi
 
 # Release: in Debug una colonna ci mette ~30 ms a illuminarsi, e il kart corre di più.
 if [ ! -f "$BUILD/build.ninja" ]; then

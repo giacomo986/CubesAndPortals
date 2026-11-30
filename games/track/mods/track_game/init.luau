@@ -32,23 +32,35 @@ local GROUND = 20
 -- track_core puts them), and the Inferno track. A player
 -- laps whichever track's start line they crossed last, and each track keeps its
 -- own best laps and board -- the loop's under the keys it always had.
+--
+-- `line`: a way round as "x,z;x,z;...", from just past the start line to just
+-- before it -- the road's middle at each corner, and the middle of each bend
+-- (track_core's turtle, the pieces' tracks), and on a loop the furthest its
+-- way up goes (a quarter of its line, src/core/track/piece.cpp), then where it
+-- comes down beside it. What the scripted driver laps
+-- (tools/track.sh --lap) and what a driver bot would follow. The portal
+-- track's keeps left into the portal over its finger; the far side's points
+-- are there for a driver that misses it.
 type Gate = { axis: string, at: number, dir: number, from: number, to: number, inferno: boolean?, y: number? }
-type Track = { key: string, gates: { Gate }, paint: boolean?, custom: boolean?, level: number?, length: number?,
+type Track = { key: string, line: string?, gates: { Gate }, paint: boolean?, custom: boolean?, level: number?, length: number?,
                sx: number?, sz: number?, owner: string? }
 local TRACKS: { Track } = {
-    { key = "", gates = {
+    { key = "",
+      line = "104,20;108,24;108,104;104,108;24,108;20,104;20,24", gates = {
         { axis = "x", at = 40, dir = 1,  from = 17,  to = 23 },    -- south straight, running +x
         { axis = "z", at = 64, dir = 1,  from = 105, to = 111 },   -- east, +z
         { axis = "x", at = 64, dir = -1, from = 105, to = 111 },   -- north, -x
         { axis = "z", at = 64, dir = -1, from = 17,  to = 23 },    -- west, -z
     } },
-    { key = "ring", gates = {
+    { key = "ring",
+      line = "112,-60;103.5,-63.5;100,-72;100,-112;103.5,-120.5;112,-124;152,-124;160.5,-120.5;164,-112;164,-72;160.5,-63.5;152,-60;120,-60", gates = {
         { axis = "x", at = 113, dir = -1, from = -64, to = -57 },  -- north side, over its flat squares
         { axis = "z", at = -73, dir = -1, from = 96, to = 103 },   -- west, before the wall ride
         { axis = "x", at = 140, dir = 1,  from = -128, to = -121 }, -- south, after the jump
         { axis = "z", at = -92, dir = 1,  from = 160, to = 167 },  -- east, the banked side
     } },
-    { key = "grand", gates = {
+    { key = "grand",
+      line = "168,32;240,32;251.3,36.7;256,48;256,72;260.7,83.3;272,88;288,88;299.3,92.7;304,104;304,136;299.3,147.3;288,152;192,152;180.7,147.3;176,136;176,96;171.3,84.7;160,80;144,80;132.7,75.3;128,64;128,48;132.7,36.7;144,32", gates = {
         { axis = "x", at = 160, dir = 1,  from = 24,  to = 39 },   -- the start straight
         { axis = "x", at = 280, dir = 1,  from = 80,  to = 95 },   -- after the first S
         { axis = "x", at = 240, dir = -1, from = 144, to = 159 },  -- after the jump
@@ -59,7 +71,8 @@ local TRACKS: { Track } = {
     -- there, and one back in the world. `paint`: its road has every line
     -- painted on it, the start and the marks. `inferno`: a gate in that room,
     -- which this mod times when it runs there.
-    { key = "inferno", paint = true, gates = {
+    { key = "inferno",
+      line = "40,-4.5;-213.5,-4.5;-213.5,-52.5;-178.5,-52.5;-178.5,-28.5;66.5,-28.5;66.5,-4.5;55,-4.5", paint = true, gates = {
         { axis = "x", at = 55, dir = -1, from = -8, to = -1 },     -- west, towards frame A
         { axis = "z", at = -30, dir = -1, from = -217, to = -210, inferno = true }, -- south
         { axis = "z", at = -40, dir = 1,  from = -182, to = -175, inferno = true }, -- north to C
@@ -71,7 +84,8 @@ local TRACKS: { Track } = {
     -- and the tall loops, crossed the way only a kart
     -- upside down over one goes: at the bottom of a loop its way back down is
     -- beside its way up, and a kart that went across there missed the loop.
-    { key = "loops", gates = {
+    { key = "loops",
+      line = "0,56;0,68;-16,72;-16,80;-20.7,91.3;-32,96;-48,92;-56,92;-74,92;-80,100;-88,100;-96.5,96.5;-100,88;-100,70;-92,64;-92,53;-100,48;-100,37;-92,32;-88.5,23.5;-80,20;-48,20;-32,16;-16,16;-4.7,20.7;0,32", gates = {
         { axis = "z", at = 40, dir = 1,  from = -8,   to = 7 },    -- the start straight, +z
         { axis = "z", at = 64, dir = -1, from = -24,  to = 7 },    -- over the wide loop
         { axis = "x", at = -76, dir = 1, from = 88,   to = 103 },  -- over the tall loop to the left
@@ -80,7 +94,8 @@ local TRACKS: { Track } = {
     -- South west of the paddock (track_core), two lanes round a rectangle
     -- with a finger out of its south side; a portal over the finger's left
     -- lane (PORTAL_TRACK, below) skips it. No line is in the finger.
-    { key = "portal", gates = {
+    { key = "portal",
+      line = "0,-64;-40,-64;-51.3,-68.7;-56,-80;-56,-112;-51.3,-123.3;-40,-128;-24,-128;-12.7,-132.7;-12.5,-144;-12.5,-160;-8,-176;-8,-216;-3.3,-227.3;8,-232;19.3,-227.3;24,-216;24,-152;24,-136;28.7,-124.7;40,-120;48,-120;59.3,-115.3;64,-104;64,-80;59.3,-68.7;48,-64;24,-64", gates = {
         { axis = "x", at = 8,   dir = -1, from = -72,  to = -57 },  -- the north straight, -x
         { axis = "z", at = -100, dir = -1, from = -64, to = -49 },  -- west, -z
         { axis = "x", at = -32, dir = 1,  from = -136, to = -121 }, -- south, before the finger

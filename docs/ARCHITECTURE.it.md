@@ -200,6 +200,12 @@ di tornare. Quando una modifica tocca una di queste, va verificata come dice la 
   telaio (`make_vehicle`, uguale su client e server); ruote e motore partono alla velocità del
   telaio. Ferme, frenavano di 2 m/s un kart a 23 m/s e gli abbassavano il muso (2026-11-30).
   Verifica: `physics_box_test`, "a kart put down at speed".
+- **Un corpo veloce chiede di passare con il punto in cui il passo ha attraversato.** Il passaggio da
+  una bocca manda una posa che il mondo di là controlla contro la profondità dell'apertura
+  (`in_portal_bounds`, 1 nodo per una cornice). Un kart a 25 m/s e 13 fps finisce il passo 1,9 m
+  oltre il piano e la cornice A lo rifiutava; il client riporta la posa indietro lungo il passo,
+  dentro l'apertura (2026-11-30). Verifica: `tools/track.sh --fresh --lap inferno:2`, nessuna
+  riga "refused us".
 - **Un corpo remoto scivola da dove era arrivato.** `glide` (`main.cpp` del client) fa partire
   ogni nuovo tratto dal punto raggiunto dal precedente, mai da dove il corpo era disegnato al frame
   prima con l'orologio azzerato: con un messaggio a ogni frame (sotto i ~20 fps) quella ripartenza

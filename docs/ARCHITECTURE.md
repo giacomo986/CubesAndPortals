@@ -199,6 +199,11 @@ When a change touches one of them, check it the way the line says.
   chassis again (`make_vehicle`, client and server alike); its wheels and engine start at the
   chassis's speed. Standing still, they braked a kart at 23 m/s by 2 m/s and dipped its nose
   (2026-11-30). Check: `physics_box_test`, "a kart put down at speed".
+- **A fast body asks to cross with where its step went through.** A mouth's crossing sends a
+  pose the far world checks against the opening's depth (`in_portal_bounds`, 1 node for a frame).
+  A kart at 25 m/s and 13 fps ends its step 1.9 m past the plane and was refused at frame A;
+  the client walks the pose back along the step into the opening (2026-11-30). Check:
+  `tools/track.sh --fresh --lap inferno:2`, no "refused us" line.
 - **A remote body glides from where it had got to.** `glide` (client `main.cpp`) starts each new
   stretch from the point the old one had reached, never from where the body was drawn last frame
   with the clock reset: with a message every frame (under ~20 fps) that restart left every other

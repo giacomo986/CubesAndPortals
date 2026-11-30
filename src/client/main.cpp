@@ -14816,6 +14816,32 @@ std::vector<int> g_walk_mouths{0};
 // press forward as the walk into a mouth, towards one point after another.
 std::vector<Vec3> g_walk_path;
 
+// Where a walk goes on after a jump -- a portal that put the body somewhere
+// else on the path, as the portal track's pair skips its finger: the point
+// that ends the nearest leg from `from` on that runs the way the body faces.
+// The first of equal ones, so a path of three laps goes on in this lap and
+// not the last. Without it the walk turned back for the point it was carried
+// past. `from` itself when no leg ahead runs that way.
+size_t walk_resume(const std::vector<Vec3> &path, size_t from, Vec3 pos, float yaw)
+{
+    const Vec3 ahead{std::sin(yaw), 0.0f, -std::cos(yaw)};
+    size_t     best   = from;
+    float      best_d = 1e30f;
+    for (size_t i = std::max<size_t>(from, 1); i < path.size(); ++i) {
+        const Vec3  a = path[i - 1], ab = path[i] - path[i - 1];
+        const float len2 = length_sq(ab);
+        if (len2 < 1e-3f || dot(ab, ahead) <= 0.0f) continue;
+        const float t = std::clamp(dot(Vec3{pos.x - a.x, 0.0f, pos.z - a.z}, ab) / len2, 0.0f, 1.0f);
+        const Vec3  q = a + ab * t;
+        const float d = length(Vec3{pos.x - q.x, 0.0f, pos.z - q.z});
+        if (d < best_d - 0.5f) {
+            best_d = d;
+            best   = i;
+        }
+    }
+    return best;
+}
+
 // --use-at "x,y,z": before --walk-path, walk up to that block and right click
 // it once, as a player gets into a parked kart. Then wait a moment for what the
 // click changes -- a body that drives from now on -- before the first point.
@@ -16714,7 +16740,11 @@ struct ScreenTargets {
 // the server does not check, and a run is only worth what a player could do.
 bool g_walk_boost = false;   // --walk-boost: the scripted driver uses the nitro on straights
 
-void drive_towards(const Player &player, const MovementRules &rules, Vec3 target, PlayerInput &in)
+// `turn_after`: how far the way turns at the point, in radians, when it goes
+// on from there -- the throttle slows for that bend and not to stop at every
+// point, which had the kart at 8 m/s at the foot of a loop; negative stops there.
+void drive_towards(const Player &player, const MovementRules &rules, Vec3 target, PlayerInput &in,
+                   float turn_after = -1.0f)
 {
     const float dx   = target.x - player.pos.x;
     const float dz   = target.z - player.pos.z;
@@ -16751,7 +16781,10 @@ void drive_towards(const Player &player, const MovementRules &rules, Vec3 target
     // wheel of a body standing still would ask for no speed at all.
     const float rate  = drive_turn_rate(rules, std::max(std::fabs(player.drive_speed), 4.0f));
     const float bend  = std::fabs(err) > 0.2f ? rate * 4.0f / std::fabs(err) : rules.sprint;
-    const float want  = std::min({rules.sprint, bend, 2.0f + dist * 1.5f});
+    const float at    = turn_after < 0.0f   ? 2.0f
+                        : turn_after > 0.2f ? std::max(rate * 4.0f / turn_after, 4.0f)
+                                            : rules.sprint;
+    const float want  = std::min({rules.sprint, bend, at + dist * 1.5f});
     in.move_forward   = player.drive_speed < want          ? 1.0f
                         : player.drive_speed > want + 1.5f ? -1.0f
                                                            : 0.0f;
@@ -17053,6 +17086,8 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
     int    left_conn        = net::ClientSessionSet::kNoSession;   // the world last left
     double arrived_when     = -1.0;   // when the last crossing came out, for --cross-back
     size_t walk_point       = 0;      // the next of --walk-path's points
+    Vec3   walk_last{};               // where the walk stood last frame, for a jump
+    bool   walk_last_set    = false;
     double use_sent         = -1.0;   // when --use-at's click went, -1 before
 
     // And the other answer to it. `denial_delay` is what the gate reads: a
@@ -17963,6 +17998,17 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         const bool clicked = click_done;
 
         if (walk_free && used && clicked && walk_point < g_walk_path.size()) {
+            // Moved further in a frame than any kart drives: a portal.
+            if (walk_last_set &&
+                length(Vec3{player.pos.x - walk_last.x, 0.0f, player.pos.z - walk_last.z}) > 6.0f) {
+                const size_t was = walk_point;
+                walk_point       = walk_resume(g_walk_path, walk_point, player.pos, player.yaw);
+                std::printf("jumped to %.2f %.2f %.2f: on to point %zu of %zu (was %zu), %.1f s in\n",
+                            (double)player.pos.x, (double)player.pos.y, (double)player.pos.z,
+                            walk_point + 1, g_walk_path.size(), was + 1, now - started);
+            }
+            walk_last     = player.pos;
+            walk_last_set = true;
             const Vec3 &to = g_walk_path[walk_point];
             const Vec3  gap{to.x - player.pos.x, 0.0f, to.z - player.pos.z};
             // Wider for a body driving fast: one that misses a point by two
@@ -17983,8 +18029,24 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                                 (double)player.pos.z);
             } else {
                 player.pitch = 0.0f;
-                if (s.act().movement.drives()) {
-                    drive_towards(player, s.act().movement, player.pos + gap, in);
+                // Up a loop, over its top and down: straight on, foot down.
+                // Its yaw flips upside down, and a wheel turned towards the
+                // point beside the loop took it off the road.
+                const bool looping = s.act().movement.drives() && player.vehicle &&
+                                     (std::fabs(player.body_pitch) > 0.3f ||
+                                      std::cos(player.body_pitch) * std::cos(player.body_roll) < 0.3f);
+                if (looping) {
+                    in.move_forward = 1.0f;
+                    in.move_right   = 0.0f;
+                } else if (s.act().movement.drives()) {
+                    float turn = -1.0f;
+                    if (walk_point + 1 < g_walk_path.size()) {
+                        const Vec3 a = to - (walk_point > 0 ? g_walk_path[walk_point - 1] : player.pos);
+                        const Vec3 b = g_walk_path[walk_point + 1] - to;
+                        turn = std::fabs(std::remainder(std::atan2(b.x, -b.z) - std::atan2(a.x, -a.z),
+                                                        6.2831853f));
+                    }
+                    drive_towards(player, s.act().movement, player.pos + gap, in, turn);
                 } else {
                     player.yaw      = std::atan2(gap.x, -gap.z);
                     in.move_forward = 1.0f;
@@ -19602,9 +19664,18 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                     shown_taken           = true;
                     crossing_mouth        = m;
 
+                    // Where the step went through the opening, if its end is
+                    // already past the depth the far world takes a pose at
+                    // (in_portal_bounds): a kart at 25 m/s and 13 fps goes 1.9
+                    // m a frame, and frame A refused it (2026-11-30).
+                    Vec3 at = player.pos;
+                    for (int i = 1; i <= 16 && !in_portal_bounds(near, at); ++i)
+                        at = player.pos + (trigger_from - player.pos) * ((float)i / 16.0f);
+                    if (!in_portal_bounds(near, at)) at = player.pos;
+
                     ++crossings_attempted;
-                    far->send_enter(out_of, desc_from_portal(near), player.pos.x, player.pos.y,
-                                    player.pos.z, f.x, f.y, f.z, player.velocity.x,
+                    far->send_enter(out_of, desc_from_portal(near), at.x, at.y,
+                                    at.z, f.x, f.y, f.z, player.velocity.x,
                                     player.velocity.y, player.velocity.z,
                                     mo.have_ticket ? &mo.held_ticket : nullptr);
                     crossing_pending = true;

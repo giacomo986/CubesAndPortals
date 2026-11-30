@@ -148,6 +148,16 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   kart: a chassis made again at a crossing had its wheels standing, a brake of
   2 m/s and the nose down for 0.13 s; now they turn at its speed
   (physics_box_test). Neither seen by hand yet.
+- Scripted laps of every track (2026-11-30): each track's `line` in
+  track_game (also what a driver bot would follow), `tools/track.sh --lap
+  NAME[:LAPS]`. After a jump (a portal) the driver goes on from the nearest
+  leg ahead, not back to the point it was carried past. It now slows for the
+  bend after a point instead of to a stop, and a fast crossing sends the pose
+  where the step went through the opening (frame A refused a kart at 25 m/s).
+  Xephyr laps: loop 19.1, ring 14.2, grand 27.5, inferno 26.2, portal 20.2 s
+  (through the portal). Open: the loops track -- the driver goes round its
+  course but falls off the loops, so no lap is timed; one ring lap fell off at
+  the wall ride's corner and was put back.
 - Several tracks of pieces with owners: the old single track moved over as
   nobody's (custom4). Putting lines down by hand, eight a player and "That line
   is X's" not tried.
