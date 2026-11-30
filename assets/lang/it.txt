@@ -1890,3 +1890,6 @@ Guardian of the Heart = Guardiano del Cuore
 Ladder wet = Scaletta nell'acqua
 No suburb in a world 64 high: it wants --world-top 96. = Niente quartiere in un mondo alto 64: serve --world-top 96.
 The endless suburb = Il quartiere infinito
+Sandwich = Panino
+Snack stand = Chiosco dei panini
+A sandwich, for the hunger bar = Un panino, per la fame

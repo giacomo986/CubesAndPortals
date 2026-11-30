@@ -17131,6 +17131,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
     size_t walk_point       = 0;      // the next of --walk-path's points
     Vec3   walk_last{};               // where the walk stood last frame, for a jump
     bool   loop_top_seen    = false;  // the loop being driven is past its top
+    double walk_backing     = -1.0;   // a stuck kart backs off a wall until then
     float  walk_flat_y      = 0.0f;   // the feet's height when last level, for a wall ride
     bool   walk_last_set    = false;
     double use_sent         = -1.0;   // when --use-at's click went, -1 before
@@ -18151,6 +18152,20 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 // bay counted as stuck and hopped on the spot for the rest of the
                 // run -- 21.1 high over air at the end of two runs of 100 s.
                 if (walk_stuck && !s.act().movement.drives()) in.jump = true;
+                // A kart that has not moved for half a second with its throttle
+                // down is nose to a wall: back off it for a second, the wheel
+                // the other way round. Pressing on, one stood against the
+                // Inferno's wall until a creature killed its driver.
+                if (walk_stuck && s.act().movement.drives() && s.act().movement.sprint > 0.0f && !looping &&
+                    now >= walk_backing)
+                    walk_backing = now + 1.0;
+                if (now < walk_backing && s.act().movement.drives()) {
+                    const float err = std::remainder(std::atan2(gap.x, -gap.z) - player.yaw, 6.2831853f);
+                    in.move_forward = -1.0f;
+                    in.move_right   = -std::clamp(err * 2.5f, -1.0f, 1.0f);
+                    in.sprint       = false;
+                    walk_stuck      = false;
+                }
             }
         }
 

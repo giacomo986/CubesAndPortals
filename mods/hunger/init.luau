@@ -3,7 +3,8 @@
 --
 -- Every player has twenty points of food, ten drumsticks over the health bar,
 -- and a hidden saturation, at most the food. Doing things is exhaustion:
--- walking 0.01 a metre, sprinting (faster than a walk) 0.1, a jump 0.05, a
+-- walking 0.01 a metre, sprinting (faster than a walk) 0.1, a jump 0.05 (none
+-- of it at the wheel of a kart), a
 -- block broken 0.005, a blow landed 0.1, a point of health coming back 6. Four
 -- of exhaustion take a point of saturation, or of food when there is none left.
 -- Eating puts both back (bread 5 food and 6 saturation, cooked meat 8 and 12.8,
@@ -33,6 +34,8 @@ local FOOD: { [string]: { number } } = {
     -- And a bite of what is found lying about: little food, less saturation.
     ["plants:brown_mushroom"] = { 1, 0.6 }, ["bees:honeycomb"] = { 2, 0.4 },
     ["cane:sugar_cane"] = { 1, 0.2 },
+    -- The track world's, from the paddock's snack stand (games/track, track_core).
+    ["track_core:sandwich"] = { 6, 7.2 },
 }
 -- What is left in the hand once it is eaten: the flask a bottle of honey was in.
 local LEFT: { [string]: string } = { ["bees:honey_bottle"] = "alchemy:flask" }
@@ -139,12 +142,15 @@ if serving then
                 local dx, dz = x - (b.x :: number), z - (b.z :: number)
                 local metres = math.sqrt(dx * dx + dz * dz)
                 -- A step of more than a few metres is being put somewhere, not walking.
-                if metres < 3 then
+                -- Nor is driving (core.player_tilt answers for a kart): at a
+                -- kart's speed every metre was a sprint's, 15 points of food
+                -- a lap of the loops track (Giacomo starved, 2026-11-30).
+                if metres < 3 and core.player_tilt(p) == nil then
                     b.metres += metres
                 end
                 -- A jump: the feet going up after they were not.
                 local dy = y - (b.y :: number)
-                if dy > 0.05 and not b.rising and dy < 1 then
+                if dy > 0.05 and not b.rising and dy < 1 and core.player_tilt(p) == nil then
                     tire(p, JUMP)
                 end
                 b.rising = dy > 0

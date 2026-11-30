@@ -9958,6 +9958,12 @@ int serve_room(int argc, char **argv)
                                         if (struck.size() < 256) struck.push_back({peer, amount});
                                         sessions.hurt((net::PeerId)peer, blow_by_difficulty(s.difficulty, amount),
                                                       mob_now, blow_by_difficulty(s.difficulty, bare));
+                                        // Allowed as every other push is: a kart's client puts
+                                        // its chassis down at the knock's speed, and without it
+                                        // each blow on a kart stuck at a wall was refused and
+                                        // corrected ("a kart put down at 4.0 m/s when it was
+                                        // going 0.0", 2026-11-30).
+                                        sessions.launch((net::PeerId)peer, push, mob_now, 0.5);
                                         transport.send((net::PeerId)peer, net::Channel::Event,
                                                        net::Push{push.x, push.y, push.z}.encode(),
                                                        true);

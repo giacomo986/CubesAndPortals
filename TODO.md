@@ -165,8 +165,17 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   where no kart crosses it upside down -- no lap of that track was ever timed;
   now at -68. Braking is v^2 = at^2 + 2*12*d (it hit the Inferno's square
   corner at 20 m/s). Loops track 3 of 3 runs timed, 26-28 s; ring 3 of 3
-  clean, 13.3-13.6 s. Seen once, not fixed: a kart stuck nose to a wall is
-  corrected each second ("a kart put down at 4.0 m/s when it was going 0.0").
+  clean, 13.3-13.6 s.
+- A kart stuck at a wall corrected each second (2026-11-30): a creature's
+  blow sent its knock without allowing it (sessions.launch, as every other
+  push does), so each blow's put at 4 m/s was refused. Now allowed: a kart
+  parked 70 s in the Inferno among creatures, no correction. The scripted
+  driver backs off a wall it is stuck against. Giacomo's loops laps checked:
+  23.6 and 20.4 s, the track's ghost now.
+- Food on the track (2026-11-30): a snack stand in the paddock (88 -30) hands
+  out sandwiches (6 food, 7.2 saturation), and driving a kart no longer costs
+  food -- every metre at a kart's speed was a sprint's, about 15 points a lap.
+  Not seen by hand yet.
 - Several tracks of pieces with owners: the old single track moved over as
   nobody's (custom4). Putting lines down by hand, eight a player and "That line
   is X's" not tried.

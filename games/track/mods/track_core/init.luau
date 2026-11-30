@@ -419,6 +419,26 @@ core.register_item("track_core:editor", 1)
 -- across the road; the same tool on one takes the pair away.
 core.register_item("track_core:portal_tool", 1)
 
+-- Food (mods/hunger, linked here with its bar): a sandwich, and a snack stand
+-- in the paddock by the way in that hands one to whoever right clicks it.
+-- Hunger went on here and nothing here could be eaten (Giacomo, 2026-11-30).
+core.register_item("track_core:sandwich", 16)
+local STAND = core.register_node("track_core:snack_stand", 210, 150, 70)
+local STAND_X, STAND_Z = 88, -30   -- clear of the karts' row and every way out
+core.event.on("core:used", function(ev)
+    if ev.id ~= STAND then
+        return
+    end
+    ev.cancel = true
+    core.give_item(ev.player, "track_core:sandwich", 1)
+    core.notice(ev.player, "A sandwich, for the hunger bar")
+end)
+core.event.on("core:world_ready", function()
+    if core.get_block(STAND_X, GROUND, STAND_Z) ~= STAND then
+        core.set_block(STAND_X, GROUND, STAND_Z, STAND)
+    end
+end)
+
 core.command("pieces", "-- a stack of every track piece, the track editor (B with it in hand picks the next piece from afar), and the start line, checkpoint, off-road, item box and portal tools")
 core.event.on("core:command", function(ev)
     if ev.name ~= "pieces" then

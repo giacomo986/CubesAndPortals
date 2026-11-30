@@ -2021,3 +2021,6 @@ Guardian of the Heart = Guardião do Coração
 Ladder wet = Escada na água
 No suburb in a world 64 high: it wants --world-top 96. = Sem subúrbio num mundo de altura 64: precisa de --world-top 96.
 The endless suburb = O subúrbio sem fim
+Sandwich = Sanduíche
+Snack stand = Quiosque de lanches
+A sandwich, for the hunger bar = Um sanduíche, para a fome

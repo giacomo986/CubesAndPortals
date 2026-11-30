@@ -150,6 +150,25 @@ def blot(size, seed):
     return out
 
 
+def sandwich():
+    im, d = canvas()
+    d.polygon([(8, 40), (32, 20), (56, 40), (32, 54)], fill=(232, 190, 120, 255), outline=OUTLINE, width=2)
+    d.polygon([(8, 34), (32, 14), (56, 34), (32, 48)], fill=(90, 180, 70, 255), outline=OUTLINE, width=2)
+    d.polygon([(8, 30), (32, 12), (56, 30), (32, 44)], fill=(210, 70, 60, 255))
+    d.polygon([(8, 26), (32, 6), (56, 26), (32, 40)], fill=(240, 205, 140, 255), outline=OUTLINE, width=2)
+    save(im, "sandwich")
+
+
+def snack_stand():
+    # A block's face: a striped awning over a counter.
+    im, d = canvas()
+    d.rectangle([0, 0, N, N], fill=(150, 100, 60, 255))
+    for k in range(8):
+        d.rectangle([k * 8, 0, k * 8 + 7, 22], fill=(230, 60, 50, 255) if k % 2 == 0 else (245, 240, 230, 255))
+    d.rectangle([4, 30, N - 5, 40], fill=(240, 205, 140, 255), outline=OUTLINE, width=2)
+    save(im, "snack_stand")
+
+
 if __name__ == "__main__":
     boost()
     banana()
@@ -163,6 +182,8 @@ if __name__ == "__main__":
     offroad()
     box_tool()
     editor()
+    sandwich()
+    snack_stand()
     save(blot(N, 3), "item_ink")
     save(blot(N, 7), "ink_blot")
     print("track icons written to", os.path.normpath(OUT))
