@@ -146,7 +146,7 @@ std::string (*g_key_namer)(const std::string &) = nullptr;
 void set_key_namer(std::string (*namer)(const std::string &slot)) { g_key_namer = namer; }
 
 // Every {key:NAME} in it, the key in that slot.
-const char *with_keys(const char *text)
+static const char *with_keys(const char *text)
 {
     if (text == nullptr || std::strstr(text, "{key:") == nullptr) return text;
     // ponytail: eight strings round, good until the eighth call after; a
@@ -168,7 +168,7 @@ const char *with_keys(const char *text)
     return out.c_str();
 }
 
-const char *tr_text(const char *text)
+static const char *tr_text(const char *text)
 {
     if (text == nullptr || text[0] == '\0' || (g_exact.empty() && g_patterns.empty())) return text;
     const std::string key(text);
