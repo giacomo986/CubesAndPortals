@@ -132,6 +132,12 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   the engineer only while the trial is still to win.
   The engineer's time is 24 s since (Giacomo's choice; site trials 30.4 to
   22.8 s). Not yet seen.
+  2026-11-30, Giacomo: the hunger and experience bars popped up crossing from
+  the track into the Inferno. The track world now loads mods/hunger and
+  mods/enchant too (both depend on nothing now: enchant's table recipe and
+  furnace:xp are taken up at core:world_ready where their mods are). Seen in
+  Xephyr: both bars on the track; the table's recipe and the furnace hook still
+  there in the sandbox and the Inferno. A crossing by hand not yet seen.
 - Several tracks of pieces with owners: the old single track moved over as
   nobody's (custom4). Putting lines down by hand, eight a player and "That line
   is X's" not tried.

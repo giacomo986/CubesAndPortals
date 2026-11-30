@@ -47,10 +47,20 @@ if serving then
     core.net.open()
 
     local TABLE = core.register_node("enchant:table", 60, 30, 50, true, 7, "", 1, 5.0, "stone")
-    core.recipe_shaped("enchant:table", 1,
-        "-                      cane:book              -",
-        "ore:diamond            infernoportal:obsidian  ore:diamond",
-        "infernoportal:obsidian  infernoportal:obsidian  infernoportal:obsidian")
+    -- The table is made where its parts are (the sandbox, the Inferno); the
+    -- track world loads this mod for the bar alone, without them. Once
+    -- every mod has loaded, as this one depends on none of them.
+    core.event.on("core:world_ready", function()
+        for _, part in { "cane:book", "ore:diamond", "infernoportal:obsidian" } do
+            if core.item_id(part) == 0 and core.node_id(part) == 0 then
+                return
+            end
+        end
+        core.recipe_shaped("enchant:table", 1,
+            "-                      cane:book              -",
+            "ore:diamond            infernoportal:obsidian  ore:diamond",
+            "infernoportal:obsidian  infernoportal:obsidian  infernoportal:obsidian")
+    end)
 
     -- Enchanted tools were items of their own until a stack could carry an
     -- enchantment; a bag saved then gets the plain tool back.
@@ -293,8 +303,12 @@ if serving then
 
     -- Smelting's experience, which mods/furnace keeps in the furnace until
     -- somebody opens it (The classic block game gives it on taking the result out).
-    core.event.on("furnace:xp", function(ev)
-        gain(ev.player, ev.points)
+    -- Heard once every mod has loaded (this one may load before
+    -- mods/furnace); pcall: a world without it has no such event.
+    core.event.on("core:world_ready", function()
+        pcall(core.event.on, "furnace:xp", function(ev)
+            gain(ev.player, ev.points)
+        end)
     end)
 end
 
