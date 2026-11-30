@@ -96,12 +96,12 @@ local TRACKS: { Track } = {
 -- track in a row, each faster than the engineer's. A lap over it starts the
 -- count again. ponytail: a time, not a ghost kart to race; a ghost wants the
 -- engineer's lap recorded and replayed in both rooms.
-local ENGINEER = 32.0   -- scripted laps of it run 30-32 s (2026-10-09)
+local ENGINEER = 24.0   -- Giacomo's own lap 19.9 s; 32 (the scripted driver's pace) was too easy (2026-11-30)
 -- By name: a player's state here is made again each time a lap brings them
 -- back from the Inferno.
 local under: { [string]: number } = {}
 -- Come by a survival site (mods/keys' keys:level), the time to beat is that
--- site's: 1.3 - 0.035 d of the engineer's (d 1 41 s, d 4 37 s, d 10 30 s).
+-- site's: 1.3 - 0.035 d of the engineer's (d 1 30.4 s, d 4 27.8 s, d 10 22.8 s).
 local beat: { [string]: number } = {}
 if core.side() ~= "client" then
     core.event.on("keys:level", function(ev)

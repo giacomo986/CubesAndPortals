@@ -39,7 +39,6 @@ what is built, and three or four structural fixes that each close many entries.
   on a listening server; the welcome's hash covering the region only; a furnace's
   clock starting again past a restart.
 - Distribution: macOS, real Windows, signing, app id, OPEN-39, OPEN-52 (below).
-- Track key: 32.0 s is the scripted driver's pace, possibly too hard by hand.
 - Lab: 1000 points, 36 a shotgun shot, orbs of 3 are guesses.
 
 ## Test rig (closes many entries below)
@@ -128,9 +127,11 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   the line mid-lap) by typecheck only.
   2026-11-30, seen: in the Inferno's room the ghost had no driver (the robot
   is "robot:robot" there, not "track_core:robot") and went slower than the
-  lap (the record ghost is paced to the engineer's 32 s: 19.9 / 32 = 0.62,
+  lap (the record ghost was paced to the engineer's 32 s: 19.9 / 32 = 0.62,
   even with the key). Now the robot is found by either name, and the ghost is
-  the engineer only while the trial is still to win. Not yet seen.
+  the engineer only while the trial is still to win.
+  The engineer's time is 24 s since (Giacomo's choice; site trials 30.4 to
+  22.8 s). Not yet seen.
 - Several tracks of pieces with owners: the old single track moved over as
   nobody's (custom4). Putting lines down by hand, eight a player and "That line
   is X's" not tried.
