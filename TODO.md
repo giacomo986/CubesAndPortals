@@ -155,9 +155,18 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   bend after a point instead of to a stop, and a fast crossing sends the pose
   where the step went through the opening (frame A refused a kart at 25 m/s).
   Xephyr laps: loop 19.1, ring 14.2, grand 27.5, inferno 26.2, portal 20.2 s
-  (through the portal). Open: the loops track -- the driver goes round its
-  course but falls off the loops, so no lap is timed; one ring lap fell off at
-  the wall ride's corner and was put back.
+  (through the portal).
+- Loops and wall rides for the scripted driver (2026-11-30): a loop's top is
+  "x,z!" in a line. Round it the wheel follows the lane the loop goes over
+  (read off the chassis's nose, how far round it is, steered by the chassis's
+  own right), the nitro into it; on a wall ride it holds the leg at the height
+  the road had. No slow-loop help in the physics: the driver does them at a
+  player's speed. Bug found: the loops track's tall-left line stood at x -76,
+  where no kart crosses it upside down -- no lap of that track was ever timed;
+  now at -68. Braking is v^2 = at^2 + 2*12*d (it hit the Inferno's square
+  corner at 20 m/s). Loops track 3 of 3 runs timed, 26-28 s; ring 3 of 3
+  clean, 13.3-13.6 s. Seen once, not fixed: a kart stuck nose to a wall is
+  corrected each second ("a kart put down at 4.0 m/s when it was going 0.0").
 - Several tracks of pieces with owners: the old single track moved over as
   nobody's (custom4). Putting lines down by hand, eight a player and "That line
   is X's" not tried.

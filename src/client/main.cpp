@@ -14815,6 +14815,9 @@ std::vector<int> g_walk_mouths{0};
 // the hands otherwise. What a lap of a track is to a run: the same turn and
 // press forward as the walk into a mouth, towards one point after another.
 std::vector<Vec3> g_walk_path;
+// And which of them is a loop's way up ("x,z!"): driven at with the throttle
+// down and the wheel straight, never braked for the turn to where it comes down.
+std::vector<bool> g_walk_loop;
 
 // Where a walk goes on after a jump -- a portal that put the body somewhere
 // else on the path, as the portal track's pair skips its finger: the point
@@ -16740,6 +16743,43 @@ struct ScreenTargets {
 // the server does not check, and a run is only worth what a player could do.
 bool g_walk_boost = false;   // --walk-boost: the scripted driver uses the nitro on straights
 
+// The wheel round a loop (a path's "x,z!" point `top`, `in` before it and
+// `out`, where it comes down, after). A loop of pieces goes over a lane as it
+// goes round (src/core/track/piece.cpp, loop_shift): held straight, a kart
+// stayed over the lane it went up and fell off the side on the way down. How
+// far round it is, read off the chassis's nose against the loop's way (0 at
+// its foot, pi upside down at the top), says how far over the road has gone
+// by then: the lane's offset eased from a fifth to four fifths of the line,
+// after the loop's own ease. The wheel then steers by the chassis's own right,
+// which upside down is the world's left.
+float loop_wheel(Vec3 in, Vec3 top, Vec3 out, Vec3 pos, Vec3 vel, Vec3 fwd, Vec3 right, bool &top_seen)
+{
+    Vec3 f{top.x - in.x, 0.0f, top.z - in.z};
+    f = f * (1.0f / std::max(length(f), 1e-3f));
+    const Vec3  io{out.x - in.x, 0.0f, out.z - in.z};
+    Vec3        side = io - f * dot(io, f);
+    const float wide = length(side);
+    if (wide < 1e-3f) return 0.0f;
+    side = side * (1.0f / wide);
+
+    float a = std::atan2(fwd.y, dot(Vec3{fwd.x, 0.0f, fwd.z}, f));
+    if (a < 0.0f) a += 6.2831853f;
+    if (a > 0.75f * 3.14159265f && a < 1.25f * 3.14159265f) top_seen = true;
+    if (!top_seen && a > 1.5f * 3.14159265f) a = 0.0f;              // nose a little down at its foot
+    if (top_seen && a < 0.5f * 3.14159265f) a = 6.2831853f;         // down and level again
+    // Where the road will be a little further round (kLead rad of the nose):
+    // aimed at where it is, the kart lagged behind it and rolled off its edge.
+    constexpr float kLead = 0.8f;
+    const float ahead = std::min(a + kLead, 6.2831853f);
+    const float sl    = std::acos(std::clamp(1.0f - ahead / 3.14159265f, -1.0f, 1.0f)) / 3.14159265f;
+    const float u     = std::clamp((sl - 0.2f) / 0.6f, 0.0f, 1.0f);
+    const float want  = wide * (0.5f - 0.5f * std::cos(u * 3.14159265f));
+    const float now   = dot(Vec3{pos.x - in.x, 0.0f, pos.z - in.z}, side);
+    const float drift = dot(Vec3{vel.x, 0.0f, vel.z}, side);
+    const float push  = 0.4f * (want - now) - 0.1f * drift;   // m and m/s along `side`
+    return std::clamp(push * dot(side, right), -1.0f, 1.0f);
+}
+
 // `turn_after`: how far the way turns at the point, in radians, when it goes
 // on from there -- the throttle slows for that bend and not to stop at every
 // point, which had the kart at 8 m/s at the foot of a loop; negative stops there.
@@ -16782,9 +16822,12 @@ void drive_towards(const Player &player, const MovementRules &rules, Vec3 target
     const float rate  = drive_turn_rate(rules, std::max(std::fabs(player.drive_speed), 4.0f));
     const float bend  = std::fabs(err) > 0.2f ? rate * 4.0f / std::fabs(err) : rules.sprint;
     const float at    = turn_after < 0.0f   ? 2.0f
-                        : turn_after > 0.2f ? std::max(rate * 4.0f / turn_after, 4.0f)
+                        : turn_after > 0.2f ? std::max(rate * 3.0f / turn_after, 4.0f)
                                             : rules.sprint;
-    const float want  = std::min({rules.sprint, bend, at + dist * 1.5f});
+    // As braking goes, v^2 = at^2 + 2 a d, with a kart's brake taken at 12
+    // m/s^2 of its 30: a line of 1.5 m/s a node came into the Inferno's square
+    // corner at 20 m/s and stopped against its wall.
+    const float want  = std::min({rules.sprint, bend, std::sqrt(at * at + 24.0f * dist)});
     in.move_forward   = player.drive_speed < want          ? 1.0f
                         : player.drive_speed > want + 1.5f ? -1.0f
                                                            : 0.0f;
@@ -17087,6 +17130,8 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
     double arrived_when     = -1.0;   // when the last crossing came out, for --cross-back
     size_t walk_point       = 0;      // the next of --walk-path's points
     Vec3   walk_last{};               // where the walk stood last frame, for a jump
+    bool   loop_top_seen    = false;  // the loop being driven is past its top
+    float  walk_flat_y      = 0.0f;   // the feet's height when last level, for a wall ride
     bool   walk_last_set    = false;
     double use_sent         = -1.0;   // when --use-at's click went, -1 before
 
@@ -17997,6 +18042,11 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         }
         const bool clicked = click_done;
 
+        // A kart at the end of its path stops there: let go at 14 m/s it ran on
+        // past the ring's corner and off the road, a lap after the last one.
+        if (walk_free && !g_walk_path.empty() && walk_point >= g_walk_path.size() &&
+            s.act().movement.drives() && player.drive_speed > 0.5f)
+            in.move_forward = -1.0f;
         if (walk_free && used && clicked && walk_point < g_walk_path.size()) {
             // Moved further in a frame than any kart drives: a portal.
             if (walk_last_set &&
@@ -18017,7 +18067,13 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             // three nodes counted a body still inside the bay as out on the
             // road, and it turned into the bay's wall.
             const bool fast = s.act().movement.drives() && player.drive_speed > 8.0f;
-            if (length(gap) < (fast ? 3.0f : 1.5f)) {
+            // Or gone past it along the way to it, not far to one side: a kart
+            // that came out of a loop two nodes wide of its point turned back
+            // for it (a lap of the loops track).
+            const Vec3 leg  = to - (walk_point > 0 ? g_walk_path[walk_point - 1] : to);
+            const bool past = fast && length_sq(leg) > 1.0f && length(gap) < 8.0f &&
+                              dot(Vec3{-gap.x, 0.0f, -gap.z}, leg) > 0.0f;
+            if (length(gap) < (fast ? 3.0f : 1.5f) || past) {
                 // Every point said, with where and when: a walk that stops
                 // somewhere says where, instead of ending the run in silence.
                 std::printf("walked to point %zu of %zu at %.2f %.2f %.2f, %.1f s in\n",
@@ -18035,18 +18091,50 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 const bool looping = s.act().movement.drives() && player.vehicle &&
                                      (std::fabs(player.body_pitch) > 0.3f ||
                                       std::cos(player.body_pitch) * std::cos(player.body_roll) < 0.3f);
-                if (looping) {
+                const bool to_loop = g_walk_loop[walk_point];
+                if (!looping) walk_flat_y = player.pos.y;
+                // A loop's point, its way in before it and where it comes
+                // down after: the one being driven at, or the one just passed.
+                const size_t lp = to_loop ? walk_point
+                                  : walk_point > 0 && g_walk_loop[walk_point - 1] ? walk_point - 1
+                                                                                 : g_walk_path.size();
+                if (to_loop && !looping) loop_top_seen = false;
+                Vec3 cf, cr;
+                if (looping && lp > 0 && lp + 1 < g_walk_path.size() && vehicle_axes(player, cf, cr)) {
+                    in.move_forward = 1.0f;
+                    in.move_right   = loop_wheel(g_walk_path[lp - 1], g_walk_path[lp], g_walk_path[lp + 1],
+                                                 player.pos, player.velocity, cf, cr, loop_top_seen);
+                } else if (looping && walk_point > 0 && vehicle_axes(player, cf, cr)) {
+                    // A wall ride, or a kicker: along the leg, at the height
+                    // the road had where it was level. Held straight, a kart
+                    // on the ring's wall climbed it nose up (y 26 on a road
+                    // whose top edge is 24) and fell off where it rolled back.
+                    const Vec3  a   = g_walk_path[walk_point - 1];
+                    const Vec3  ab{to.x - a.x, 0.0f, to.z - a.z};
+                    const float t   = std::clamp(dot(Vec3{player.pos.x - a.x, 0.0f, player.pos.z - a.z}, ab) /
+                                                     std::max(length_sq(ab), 1e-3f), 0.0f, 1.0f);
+                    const Vec3  on{a.x + ab.x * t, walk_flat_y, a.z + ab.z * t};
+                    const float push = 0.4f * dot(on - player.pos, cr) - 0.1f * dot(player.velocity, cr);
+                    in.move_forward = 1.0f;
+                    in.move_right   = std::clamp(push, -1.0f, 1.0f);
+                } else if (looping) {
                     in.move_forward = 1.0f;
                     in.move_right   = 0.0f;
                 } else if (s.act().movement.drives()) {
                     float turn = -1.0f;
-                    if (walk_point + 1 < g_walk_path.size()) {
+                    if (to_loop) {
+                        turn = 0.0f;
+                    } else if (walk_point + 1 < g_walk_path.size()) {
                         const Vec3 a = to - (walk_point > 0 ? g_walk_path[walk_point - 1] : player.pos);
                         const Vec3 b = g_walk_path[walk_point + 1] - to;
                         turn = std::fabs(std::remainder(std::atan2(b.x, -b.z) - std::atan2(a.x, -a.z),
                                                         6.2831853f));
                     }
                     drive_towards(player, s.act().movement, player.pos + gap, in, turn);
+                    // And the nitro into it: a small loop holds a kart from 16
+                    // m/s (vehicle.cpp, kWallFast), and one that came out of the
+                    // loop before at 15 fell off on the way down.
+                    if (to_loop) in.sprint = true;
                 } else {
                     player.yaw      = std::atan2(gap.x, -gap.z);
                     in.move_forward = 1.0f;
@@ -23198,12 +23286,15 @@ int client_main(int argc, char **argv)
         }
         if (std::strcmp(argv[i], "--walk-path") == 0 && i + 1 < argc) {
             g_walk_path.clear();
+            g_walk_loop.clear();
             for (const char *p = argv[++i]; *p != '\0';) {
                 float x = 0.0f, z = 0.0f;
                 int   used = 0;
                 if (std::sscanf(p, "%f,%f%n", &x, &z, &used) != 2) break;
                 g_walk_path.push_back(Vec3{x, 0.0f, z});
                 p += used;
+                g_walk_loop.push_back(*p == '!');
+                if (*p == '!') ++p;
                 if (*p == ';') ++p;
             }
         }

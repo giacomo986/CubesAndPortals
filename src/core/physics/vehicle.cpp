@@ -1029,6 +1029,15 @@ bool vehicle_feet(const Player &player, Vec3 &was, Vec3 &now)
     return true;
 }
 
+bool vehicle_axes(const Player &player, Vec3 &forward, Vec3 &right)
+{
+    if (!player.vehicle) return false;
+    const JPH::Quat q = player.vehicle->physics.GetBodyInterface().GetRotation(player.vehicle->chassis);
+    forward = cv(q * JPH::Vec3::sAxisZ());
+    right   = cv(q * -JPH::Vec3::sAxisX());
+    return true;
+}
+
 void vehicle_update(Player &player, const World &world, const NodeRegistry &reg,
                     const MovementRules &rules, const PlayerInput &input, float dt,
                     std::vector<DriveEvent> *log)

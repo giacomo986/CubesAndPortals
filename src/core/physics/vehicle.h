@@ -85,6 +85,11 @@ void vehicle_step(Player &player, const World &world, const NodeRegistry &reg,
 // point between them. False when there is no chassis.
 bool vehicle_feet(const Player &player, Vec3 &was, Vec3 &now);
 
+// The chassis's own forward and right, as the last fixed step left them: all
+// the way round a loop, where yaw and pitch alone flip over the top. False
+// when there is no chassis.
+bool vehicle_axes(const Player &player, Vec3 &forward, Vec3 &right);
+
 // What a chassis is seen doing, for drawing it: the nitro burning, and its
 // tyres sliding sideways faster than kSlideSeen m/s (a drift: they leave
 // marks). Off the last fixed step; nothing for a body with no chassis. The

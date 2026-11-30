@@ -85,10 +85,13 @@ local TRACKS: { Track } = {
     -- upside down over one goes: at the bottom of a loop its way back down is
     -- beside its way up, and a kart that went across there missed the loop.
     { key = "loops",
-      line = "0,56;0,68;-16,72;-16,80;-20.7,91.3;-32,96;-48,92;-56,92;-74,92;-80,100;-88,100;-96.5,96.5;-100,88;-100,70;-92,64;-92,53;-100,48;-100,37;-92,32;-88.5,23.5;-80,20;-48,20;-32,16;-16,16;-4.7,20.7;0,32", gates = {
+      line = "0,56;0,68!;-16,72;-16,80;-20.7,91.3;-32,96;-48,92;-56,92;-74,92!;-80,100;-88,100;-96.5,96.5;-100,88;-100,70!;-92,64;-92,53!;-100,48;-100,37!;-92,32;-88.5,23.5;-80,20;-48,20;-32,16;-16,16;-4.7,20.7;0,32", gates = {
         { axis = "z", at = 40, dir = 1,  from = -8,   to = 7 },    -- the start straight, +z
         { axis = "z", at = 64, dir = -1, from = -24,  to = 7 },    -- over the wide loop
-        { axis = "x", at = -76, dir = 1, from = 88,   to = 103 },  -- over the tall loop to the left
+        -- over the tall loop to the left: its top, where the kart goes back +x
+        -- upside down, is 12 into it (x -68); at -76 no kart ever crossed it
+        -- that way and no lap of this track was ever timed (2026-11-30)
+        { axis = "x", at = -68, dir = 1, from = 88,   to = 103 },
         { axis = "z", at = 76, dir = 1,  from = -104, to = -89 },  -- over the tall loop to the right
     } },
     -- South west of the paddock (track_core), two lanes round a rectangle

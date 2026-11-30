@@ -74,7 +74,7 @@ if [ -n "$LAP" ]; then
         ring)    KEY="ring";    WAY="118,-30;120,-44;120,-56;118,-60" ;;
         grand)   KEY="grand";   WAY="120,-4;148,4;148,22;152,30" ;;
         inferno) KEY="inferno"; WAY="106,-6;96,-4.5;80,-4.5" ;;
-        loops)   KEY="loops";   WAY="106,-6;96,-4.5;80,-4.5;14,-4.5;12,4;12,30;6,36;0,38" ;;
+        loops)   KEY="loops";   WAY="106,-6;96,-4.5;80,-4.5;14,-4.5;12,4;12,28;10,35.5;3,36;0,42" ;;
         portal)  KEY="portal";  WAY="100,-30;84,-40;36,-40;36,-52;28,-62;16,-64" ;;
         *) echo "track.sh: --lap $TRACK? (loop ring grand inferno loops portal)"; exit 2 ;;
     esac
