@@ -229,7 +229,9 @@ or any world started from the title menu):
   wide-to-narrow adapters), and an editor to build new tracks: it offers the pieces that fit the
   open end, undoes, and closes the circuit by itself. Item boxes along the road (boost, bananas,
   green and red shells, star, lightning, ink), drifting with tyre marks, flames from the
-  exhausts, and a garage (`/garage`) to choose colours and 14 parts of your kart.
+  exhausts, and a garage (`/garage`) to choose colours and 14 parts of your kart. Hunger and
+  experience carry over from the other worlds; driving costs no food, and a snack stand in the
+  paddock hands out sandwiches.
 - **The Inferno** (`games/inferno`): scoria caves, flowing lava, fortresses, brutes, wraiths and
   cinders. You can also get there through an obsidian portal you build yourself.
 - **The base** (`games/yafps`): a modern arena shooter with five weapons and waves of demons.
@@ -775,7 +777,7 @@ server running across restarts and crashes, with a log a day.
 | | |
 |---|---|
 | `tools/play.sh` (`local`, `--fresh`) | Builds in Release, starts server and client with every mod and a world saved in `worlds/play/` |
-| `tools/track.sh` (`--fresh`) | A server with the sandbox and every world as rooms, as the title menu starts it but with every world unlocked (a copy of `mods/keys` with `ALL_OPEN`; worlds and logs in `worlds/track/`); `--fresh` also makes you its owner, so the creative catalogue (C) is open |
+| `tools/track.sh` (`--fresh`) | A server with the sandbox and every world as rooms, as the title menu starts it but with every world unlocked (a copy of `mods/keys` with `ALL_OPEN`; worlds and logs in `worlds/track/`); `--fresh` also makes you its owner, so the creative catalogue (C) is open; `--lap NAME[:LAPS]` (`loop`, `ring`, `grand`, `inferno`, `loops`, `portal`) gets into a kart in the paddock and drives laps of that track by itself, along the track's `line` in `track_game` |
 | `tools/arpg.sh`, `tools/fps.sh`, `tools/chambers.sh`, `tools/platformer.sh`, `tools/shmup.sh` (`--fresh`) | The sandbox and one world, for working on that world |
 | `tools/portallab.sh` | A scene for checking portals by eye (games/portallab): glass seen through openings, a ceiling one to jump into, two floors to bounce between, openings that slide, chase and turn on every axis; `/lab wall`, `glass`, `head`, `bounce`, `view`, `slide`, `chase`, `spin`, `spiny`, `spinz`, `still`, `at <degrees>`; a door-sized opening onto one an eighth high that shrinks you to 1/16, `/lab tiny`, `g1`, `scale <s>`; demo rooms after Portal Explorer (optozorax), `/lab room` (a room that leads into itself), `loop3`, `loop3x` and `loop5` (three or five rooms round a corner), `booth` (bigger inside); `-- --recursion 4` to see deeper |
 | `tools/windowlab.sh` | Bodies seen through a window onto another world (games/windowlab): two rooms, six creatures marching past the far mouth. |

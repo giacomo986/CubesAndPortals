@@ -206,6 +206,11 @@ di tornare. Quando una modifica tocca una di queste, va verificata come dice la 
   oltre il piano e la cornice A lo rifiutava; il client riporta la posa indietro lungo il passo,
   dentro l'apertura (2026-11-30). Verifica: `tools/track.sh --fresh --lap inferno:2`, nessuna
   riga "refused us".
+- **Ogni spinta che il server manda va prima ammessa.** Un colpo (`net::Push`) va con
+  `sessions.launch`: il client di un kart rimette giù il telaio alla velocità del colpo, e una
+  rimessa più veloce del kart del server viene rifiutata. Il colpo di una creatura la mandava da
+  sola, e un kart incastrato a un muro tra le creature veniva corretto a ogni colpo (2026-11-30).
+  Verifica: ogni `net::Push{` in `src/server/main.cpp` ha un `launch` prima.
 - **Un corpo remoto scivola da dove era arrivato.** `glide` (`main.cpp` del client) fa partire
   ogni nuovo tratto dal punto raggiunto dal precedente, mai da dove il corpo era disegnato al frame
   prima con l'orologio azzerato: con un messaggio a ogni frame (sotto i ~20 fps) quella ripartenza

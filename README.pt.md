@@ -232,7 +232,8 @@ mundo atrás dele (`mods/gates`), levam a sete mundos, todos salas do mesmo serv
   construir pistas novas: ele oferece as peças que encaixam na ponta aberta, desfaz e fecha o
   circuito sozinho. Caixas de item na estrada (turbo, bananas, cascos verdes e vermelhos,
   estrela, raio, tinta), derrapagem com marcas de pneu, chamas dos escapamentos e uma garagem
-  (`/garage`) para escolher as cores e 14 peças do seu kart.
+  (`/garage`) para escolher as cores e 14 peças do seu kart. Fome e experiência vêm dos
+  outros mundos; dirigir não gasta comida, e um quiosque no paddock dá sanduíches.
 - **O Inferno** (`games/inferno`): cavernas de escória, lava correndo, fortalezas, brutamontes,
   espectros e brasas. Dá para chegar lá também por um portal de obsidiana que você mesmo constrói.
 - **A base** (`games/yafps`): um shooter de arena moderno com cinco armas e ondas de demônios.
@@ -816,7 +817,7 @@ servidor rodando através de reinícios e travamentos, com um log por dia.
 | | |
 |---|---|
 | `tools/play.sh` (`local`, `--fresh`) | Compila em Release, inicia servidor e cliente com todos os mods e um mundo salvo em `worlds/play/` |
-| `tools/track.sh` (`--fresh`) | Um servidor com o sandbox e todos os mundos como salas, como o menu de título o inicia mas com todos os mundos liberados (uma cópia de `mods/keys` com `ALL_OPEN`; mundos e logs em `worlds/track/`); `--fresh` também torna você dono, então o catálogo criativo (C) fica aberto |
+| `tools/track.sh` (`--fresh`) | Um servidor com o sandbox e todos os mundos como salas, como o menu de título o inicia mas com todos os mundos liberados (uma cópia de `mods/keys` com `ALL_OPEN`; mundos e logs em `worlds/track/`); `--fresh` também torna você dono, então o catálogo criativo (C) fica aberto; `--lap NOME[:VOLTAS]` (`loop`, `ring`, `grand`, `inferno`, `loops`, `portal`) entra num kart no paddock e faz sozinho as voltas dessa pista, pela `line` da pista em `track_game` |
 | `tools/arpg.sh`, `tools/fps.sh`, `tools/chambers.sh`, `tools/platformer.sh`, `tools/shmup.sh` (`--fresh`) | O sandbox e um mundo, para trabalhar nesse mundo |
 | `tools/portallab.sh` | Uma cena para conferir portais a olho (games/portallab): vidro visto pelas aberturas, uma no teto para pular dentro, dois pisos para quicar entre eles, aberturas que deslizam, perseguem e giram em todos os eixos; `/lab wall`, `glass`, `head`, `bounce`, `view`, `slide`, `chase`, `spin`, `spiny`, `spinz`, `still`, `at <graus>`; uma abertura do tamanho de uma porta para uma com um oitavo da altura que encolhe você para 1/16, `/lab tiny`, `g1`, `scale <s>`; salas de demonstração inspiradas no Portal Explorer (optozorax), `/lab room` (uma sala que leva a si mesma), `loop3`, `loop3x` e `loop5` (três ou cinco salas em volta de um canto), `booth` (maior por dentro); `-- --recursion 4` para ver mais fundo |
 | `tools/windowlab.sh` | Corpos vistos por uma janela para outro mundo (games/windowlab): duas salas, seis criaturas marchando diante da boca distante. |

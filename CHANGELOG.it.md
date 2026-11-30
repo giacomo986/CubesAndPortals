@@ -5,6 +5,52 @@
 Una voce per ogni alpha consegnata, la più recente in cima. Come si numerano e come si fa
 un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
+## Prossima alpha (non ancora taggata)
+
+- **Pista**: una sesta pista cronometrata, la pista del portale: due corsie con un ramo che esce
+  dal lato sud (una collina, un tornante, un salto al ritorno) e un portale sulla corsia di
+  sinistra che lo salta.
+- **Pista**: la pista dei loop finalmente si può girare: il suo traguardo intermedio sul loop alto
+  a sinistra stava dove nessun kart lo attraversa a testa in giù.
+- **Pista**: nell'Inferno il kart fantasma ha il suo pilota, e vinta la chiave corre col ritmo del
+  record. Il giro dell'ingegnere per la chiave è di 24 s (era 32).
+- **Pista**: ci sono anche le barre della fame e dell'esperienza, come nell'Inferno in cui la pista
+  passa, e guidare un kart non costa cibo. Un chiosco nella piazzola dà panini.
+- **Pista**: il rumore del motore sale e scende con la velocità senza scalini.
+- **Corretto**: il primo passaggio in un altro mondo scattava per circa un terzo di secondo.
+- **Corretto**: un kart che usciva da un portale inciampava: le ruote ripartivano ferme e lo
+  frenavano.
+- **Corretto**: su una macchina lenta un kart che passava a tutta velocità veniva rifiutato alla
+  cornice dell'Inferno.
+- **Corretto**: un kart incastrato contro un muro tra i mostri veniva tirato indietro a ogni colpo.
+- **Camere**: la camera di prova 18, con l'imbuto e il pannello inclinato. Nell'imbuto ti muovi
+  con i tasti del cammino e torni al centro quando ti fermi; Ctrl ti fa uscire. La camera 18 può
+  capitare in un sito della sopravvivenza.
+- **Lande**: l'aiutante ha un nome antico e guarisce abbastanza in fretta da vederlo; il balzo del
+  guerriero è un salto vero con le sue mosse, e il colpo arriva dove atterra; quello che lasciano
+  le creature cade dove si può raccogliere; i muri tra la telecamera e te si diradano.
+- **Isole del cielo**: le aste della Manta sono difese da raffiche; l'aliante della tempesta ha la
+  sua ala; gli alianti curvano largo e si inclinano in curva.
+- **La base** ha i suoni: armi, cancelli, oggetti, ondate, le voci dei demoni. **Backrooms**: le
+  piscine hanno il loro suono d'acqua.
+- **Sandbox**: metà degli alberi sul terreno generato da ora in poi.
+- **Più veloce**: le piante si disegnano molte alla volta (un bosco vicino alla piazza da 50 a
+  circa 600 fps), e le viste dalle aperture della piazza costano meno (da 169 a 230 fps
+  nell'angolo peggiore).
+- **Corretto**: la vita massima di un mondo (le lande) non ti segue più negli altri mondi.
+- **Passaporto**: la posta per un server amico aspetta finché quel server dice di averla.
+- **Add-on**: hanno un repository loro (CubesAndPortals-addons), portano le loro immagini e i loro
+  pezzi di kart, e le skin dei giocatori si vedono in ogni mondo e attraverso una bocca. Il
+  launcher ha una pagina Percorsi per altre cartelle di mod, può collegare una cartella invece di
+  copiarla, e di due copie di una mod ne carica una e dice quale.
+- **Tasti**: ogni testo che nomina un tasto mostra quello impostato in Opzioni > Controlli.
+- **Staff**: `/lab` e `/vlab` sono comandi da admin; tutti i comandi sono in
+  [docs/COMMANDS.it.md](docs/COMMANDS.it.md).
+- **Mod**: `core.view_cut`, `core.sound_loop_gain`, `{key:NOME}` in qualsiasi testo,
+  `track_game:kart_part`, le immagini di una mod accanto al suo `init.luau`
+  ([docs/API.md](docs/API.md), [docs/MODDING.it.md](docs/MODDING.it.md)).
+- **Strumenti**: `tools/track.sh --lap NOME[:GIRI]` fa da solo i giri di una pista.
+
 ## 0.21.0-alpha.4 — 2026-11-28
 
 - **Backrooms**: il quartiere infinito, un quarto livello sopra le piscine: strade e case tutte

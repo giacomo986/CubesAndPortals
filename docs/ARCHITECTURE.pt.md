@@ -197,6 +197,21 @@ Quando uma mudança mexe numa delas, confira do jeito que a linha diz.
   segue o mapa, e a rolagem volta a ficar nivelada (`settle_roll`, suave, 0.25-0.6 s). O olhar
   nunca é girado a pé depois de uma travessia; só o horizonte. Conferir: `/lab bounce`, o yaw fica
   o mesmo em toda travessia.
+- **Um kart posto no chão em movimento tem as rodas girando.** Uma travessia ou uma correção refaz
+  o chassi (`make_vehicle`, igual no cliente e no servidor); rodas e motor começam na velocidade do
+  chassi. Paradas, freavam em 2 m/s um kart a 23 m/s e baixavam o nariz dele (2026-11-30).
+  Verificação: `physics_box_test`, "a kart put down at speed".
+- **Um corpo rápido pede para atravessar com o ponto em que o passo cruzou.** A travessia por uma
+  boca manda uma pose que o mundo do outro lado confere contra a profundidade da abertura
+  (`in_portal_bounds`, 1 nó para uma moldura). Um kart a 25 m/s e 13 fps termina o passo 1,9 m além
+  do plano e era recusado na moldura A; o cliente leva a pose de volta ao longo do passo, para
+  dentro da abertura (2026-11-30). Verificação: `tools/track.sh --fresh --lap inferno:2`, nenhuma
+  linha "refused us".
+- **Todo empurrão que o servidor manda é permitido antes.** Um golpe (`net::Push`) vai com
+  `sessions.launch`: o cliente de um kart põe o chassi no chão na velocidade do golpe, e uma
+  colocação mais rápida que o kart do próprio servidor é recusada. O golpe de uma criatura o
+  mandava sozinho, e um kart preso a uma parede entre criaturas era corrigido a cada golpe
+  (2026-11-30). Verificação: todo `net::Push{` em `src/server/main.cpp` tem um `launch` antes.
 - **Um corpo remoto desliza de onde tinha chegado.** `glide` (`main.cpp` do cliente) começa cada
   trecho novo do ponto a que o anterior tinha chegado, nunca de onde o corpo foi desenhado no frame
   anterior com o relógio zerado: com uma mensagem a cada frame (abaixo de ~20 fps), esse recomeço

@@ -204,6 +204,11 @@ When a change touches one of them, check it the way the line says.
   A kart at 25 m/s and 13 fps ends its step 1.9 m past the plane and was refused at frame A;
   the client walks the pose back along the step into the opening (2026-11-30). Check:
   `tools/track.sh --fresh --lap inferno:2`, no "refused us" line.
+- **Every push the server sends is allowed first.** A knock (`net::Push`) goes with
+  `sessions.launch`: a kart's client puts its chassis down at the knock's speed, and a put faster
+  than the server's own kart is refused. A creature's blow sent it alone, and a kart stuck at a
+  wall among creatures was corrected at every blow (2026-11-30). Check: every `net::Push{` in
+  `src/server/main.cpp` has a `launch` before it.
 - **A remote body glides from where it had got to.** `glide` (client `main.cpp`) starts each new
   stretch from the point the old one had reached, never from where the body was drawn last frame
   with the clock reset: with a message every frame (under ~20 fps) that restart left every other

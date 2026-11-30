@@ -5,6 +5,50 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
+## Próxima alfa (ainda sem tag)
+
+- **Pista**: uma sexta pista cronometrada, a pista do portal: duas faixas com um braço que sai do
+  lado sul (uma colina, um grampo, um salto na volta) e um portal na faixa da esquerda que o pula.
+- **Pista**: a pista dos loops enfim pode ser completada: seu ponto de controle no loop alto à
+  esquerda ficava onde nenhum kart o cruza de cabeça para baixo.
+- **Pista**: no Inferno o kart fantasma tem seu piloto, e depois de ganha a chave corre no ritmo do
+  recorde. A volta do engenheiro para a chave é de 24 s (era 32).
+- **Pista**: as barras de fome e de experiência também estão lá, como no Inferno por onde a pista
+  passa, e dirigir um kart não gasta comida. Um quiosque no paddock dá sanduíches.
+- **Pista**: o som do motor sobe e desce com a velocidade, sem degraus.
+- **Corrigido**: a primeira travessia para outro mundo travava por cerca de um terço de segundo.
+- **Corrigido**: um kart saindo de um portal tropeçava: as rodas recomeçavam paradas e o freavam.
+- **Corrigido**: numa máquina lenta um kart que cruzava a toda velocidade era recusado na moldura
+  do Inferno.
+- **Corrigido**: um kart preso contra uma parede entre criaturas era puxado de volta a cada golpe.
+- **Câmaras**: a câmara de teste 18, com o funil e o painel inclinado. No funil você se move com as
+  teclas de andar e volta ao centro quando para; Ctrl o solta. A câmara 18 pode aparecer num sítio
+  da sobrevivência.
+- **Ermos**: o ajudante tem um nome antigo e se cura rápido o bastante para se ver; o salto do
+  guerreiro é um pulo de verdade com seus movimentos, e o golpe cai onde ele aterrissa; o que as
+  criaturas deixam cai onde pode ser apanhado; as paredes entre a câmera e você ficam ralas.
+- **Ilhas do céu**: as hastes da Manta são guardadas por rajadas; o planador da tempestade tem sua
+  asa; os planadores fazem curvas largas e se inclinam nelas.
+- **A base** tem sons: armas, portões, itens, ondas, as vozes dos demônios. **Backrooms**: as
+  piscinas têm seu som de água.
+- **Sandbox**: metade das árvores no terreno gerado de agora em diante.
+- **Mais rápido**: as plantas são desenhadas muitas de uma vez (um bosque perto da praça de 50 a
+  cerca de 600 fps), e as vistas pelas aberturas da praça custam menos (de 169 a 230 fps no pior
+  canto).
+- **Corrigido**: a vida máxima de um mundo (os ermos) não segue mais você para outros mundos.
+- **Passaporte**: o correio para um servidor amigo espera até esse servidor dizer que o recebeu.
+- **Add-ons**: têm um repositório próprio (CubesAndPortals-addons), trazem suas imagens e peças de
+  kart, e as skins dos jogadores aparecem em todo mundo e através de uma boca. O launcher tem uma
+  página Caminhos para mais pastas de mods, pode ligar uma pasta em vez de copiá-la, e de duas
+  cópias de um mod carrega uma e diz qual.
+- **Teclas**: todo texto que cita uma tecla mostra a definida em Opções > Controles.
+- **Staff**: `/lab` e `/vlab` são comandos de admin; todos os comandos estão em
+  [docs/COMMANDS.pt.md](docs/COMMANDS.pt.md).
+- **Mods**: `core.view_cut`, `core.sound_loop_gain`, `{key:NOME}` em qualquer texto,
+  `track_game:kart_part`, as imagens de um mod ao lado do seu `init.luau`
+  ([docs/API.md](docs/API.md), [docs/MODDING.pt.md](docs/MODDING.pt.md)).
+- **Ferramentas**: `tools/track.sh --lap NOME[:VOLTAS]` faz sozinho as voltas de uma pista.
+
 ## 0.21.0-alpha.4 — 2026-11-28
 
 - **Backrooms**: o subúrbio sem fim, um quarto nível sobre as piscinas: ruas e casas todas iguais,

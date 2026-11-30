@@ -5,6 +5,48 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
+## Next alpha (not yet tagged)
+
+- **Track**: a sixth timed track, the portal track: two lanes with a finger out of its south side
+  (a hill, a hairpin, a jump back) and a portal across its left lane that skips it.
+- **Track**: the loops track can be lapped at last: its checkpoint over the tall loop to the left
+  stood where no kart crosses it upside down.
+- **Track**: in the Inferno the ghost kart has its driver, and once the key is won it runs the
+  record's own pace. The engineer's lap for the key is 24 s (it was 32).
+- **Track**: the hunger and experience bars are there too, as in the Inferno the track crosses
+  into, and driving a kart costs no food. A snack stand in the paddock hands out sandwiches.
+- **Track**: the engine's sound rises and falls smoothly with the speed.
+- **Fixed**: the first crossing into another world stuttered for about a third of a second.
+- **Fixed**: a kart coming out of a portal stumbled: its wheels started still and braked it.
+- **Fixed**: on a slow machine a kart crossing at full speed was refused at the Inferno's frame.
+- **Fixed**: a kart stuck against a wall among creatures was pulled back at every blow.
+- **Chambers**: test chamber 18, with the funnel and the angled panel. In a funnel you move with
+  the walking keys and drift back to the middle when you stop; Ctrl lets go of it. Chamber 18 can
+  turn up in a survival site.
+- **Wastes**: the helper has an old name and heals fast enough to see; the warrior's leap is a
+  real jump with its own moves, and the blow lands where it comes down; what creatures drop lands
+  where it can be picked up; walls between the camera and you are thinned.
+- **Sky islands**: the Manta's rods are guarded by squalls; the storm glider has its own wing;
+  gliders turn in wide curves and bank into them.
+- **The base** has sounds: guns, gates, pickups, waves, the demons' voices. **Backrooms**: the
+  poolrooms have their own sound of water.
+- **Sandbox**: half as many trees on ground made from now on.
+- **Faster**: plants are drawn many at a time (a forest by the plaza from 50 to about 600 fps),
+  and the views through the plaza's openings cost less (169 to 230 fps at its worst corner).
+- **Fixed**: a world's health maximum (the wastes') no longer follows you into other worlds.
+- **Passport**: post to a friend server waits until that server says it has it.
+- **Add-ons**: they have a repository of their own (CubesAndPortals-addons), bring their own
+  pictures and kart parts, and players' skins show in every world and through a mouth. The
+  launcher has a Paths page for more folders of mods, can link a folder instead of copying it,
+  and of two copies of one mod loads one and says which.
+- **Keys**: every text that names a key shows the one you set in Options > Controls.
+- **Staff**: `/lab` and `/vlab` are admin commands; every command is in
+  [docs/COMMANDS.md](docs/COMMANDS.md).
+- **Modding**: `core.view_cut`, `core.sound_loop_gain`, `{key:NAME}` in any text,
+  `track_game:kart_part`, a mod's pictures beside its `init.luau`
+  ([docs/API.md](docs/API.md), [docs/MODDING.md](docs/MODDING.md)).
+- **Tools**: `tools/track.sh --lap NAME[:LAPS]` drives laps of a track by itself.
+
 ## 0.21.0-alpha.4 — 2026-11-28
 
 - **Backrooms**: the endless suburb, a fourth level over the poolrooms: streets and houses all
