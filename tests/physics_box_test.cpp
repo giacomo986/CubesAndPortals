@@ -27,6 +27,7 @@
 #include "core/net/protocol.h"
 #include "core/physics/movement.h"
 #include "core/physics/player.h"
+#include "core/physics/craft.h"
 #include "core/physics/vehicle.h"
 #include "core/registry/core_nodes.h"
 #include "core/track/piece.h"
@@ -1143,6 +1144,39 @@ int main()
         std::printf("        at %.2f m/s, put down again: slowest %.2f, nose down at most %.4f rad\n",
                     (double)before, (double)slowest, (double)-lowest);
         check(slowest > before - 0.2f && lowest > -0.004f, "a kart put down at speed rolls on without a jolt");
+    }
+
+    // A driver bot's kart (core.craft "kart") is a player's kart: the same
+    // keys for the same time come to the same speed.
+    std::printf("\na driver bot's kart drives as a player's\n");
+    {
+        World flat;
+        for (int x = -8; x < 200; ++x)
+            for (int z = -8; z < 8; ++z) flat.set_block(x, 3, z, stone);
+        MovementRules rules;
+        rules.walk = 6.0f; rules.sprint = 24.0f; rules.jump = 8.0f; rules.gravity = -25.0f;
+        rules.accel = 12.0f; rules.brake = 30.0f; rules.turn = 2.6f; rules.drag = 0.6f;
+        rules.width = 1.7f; rules.length = 2.4f;
+        Player k;
+        k.pos = Vec3{0.0f, 4.0f, 0.5f};
+        k.yaw = 1.5708f;
+        PlayerInput in;
+        in.move_forward = 1.0f;
+        for (int i = 0; i < 120; ++i) player_update(k, flat, reg, rules, in, 1.0f / 60.0f, nullptr);
+
+        CraftSpec spec;
+        spec.kind   = CraftKind::Kart;
+        spec.half_w = 0.85f; spec.half_h = 0.5f; spec.half_l = 1.2f;
+        spec.accel  = 12.0f; spec.top = 24.0f; spec.turn = 2.6f; spec.gravity = -25.0f;
+        auto       bot = craft_make(spec, Vec3{0.0f, 4.0f, 0.5f}, 1.5708f, flat, reg);
+        CraftKeys  keys;
+        keys.forward = 1.0f;
+        for (int i = 0; i < 120; ++i) craft_step(*bot, flat, reg, keys, 1.0f / 60.0f);
+        const CraftPose p = craft_pose(*bot);
+        std::printf("        2 s of throttle: the player's kart %.2f m/s at x %.2f, the bot's %.2f m/s at x %.2f\n",
+                    (double)k.drive_speed, (double)k.pos.x, (double)p.speed, (double)p.base.x);
+        check(p.speed > 15.0f && std::fabs(p.speed - k.drive_speed) < 0.5f && std::fabs(p.base.x - k.pos.x) < 1.0f,
+              "a bot's kart goes as fast and as far as a player's");
     }
 
     std::printf(g_failures == 0 ? "the box rules agree\n" : "THE BOX RULES DISAGREE\n");

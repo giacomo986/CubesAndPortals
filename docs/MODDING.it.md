@@ -2236,6 +2236,10 @@ core.craft.make(id, "tracked", 3000, 1.6, 0.6, 3.2, 4, 9, 0.9)
   `"rotor"` (spinto lungo il suo su, inclinato verso dove deve andare) o `"wing"`
   (spinto lungo il muso, sostenuto da quanto va veloce: sotto il 45% di `top`
   stalla). Le misure sono lo scafo in nodi. Rifatto, ricomincia da fermo.
+  `"kart"` è il kart di un giocatore senza nessuno dentro (core/physics/vehicle.cpp, lo stesso
+  telaio, loop e pareti): un bot pilota corre su quello su cui corrono i giocatori; `mass` non
+  conta, `half_w` e `half_l` sono metà della larghezza e della lunghezza, `forward` e `right` gas
+  e volante e `up` sopra 0,5 il nitro (le gare di games/track).
 * **`core.craft.keys(id, forward, right, up, yaw)`**: quello che chiede chi
   guida, da -1 a 1, tenuto finché non si dice altro. Ruote e cingoli: gas e
   sterzo. Rotore: `forward` e `right` lo inclinano, `up` è il collettivo (0 sta
@@ -2248,6 +2252,8 @@ core.craft.make(id, "tracked", 3000, 1.6, 0.6, 3.2, 4, 9, 0.9)
   forte preso da quando lo si è chiesto l'ultima volta, in m/s (uno schianto),
   e chiederlo lo azzera.
 * **`core.craft.push(id, vx, vy, vz)`**: aggiunto alla sua velocità: un'esplosione.
+* **`core.craft.place(id, x, y, z, yaw, speed)`**: rimesso giù con la base in x, y, z, dritto, rivolto
+  a `yaw` e lanciato a `speed` m/s lungo il muso (0 se non detto): di nuovo in strada, fuori da un portale.
 * **`core.craft.mount(id, on, x, y, z)`**: un'altra entità visibile portata su
   `on` a x, y, z nel suo riferimento (x a destra, y su, z avanti): una torretta
   su uno scafo, una canna sulla torretta. `on` 0 la lascia. Rimessa a posto

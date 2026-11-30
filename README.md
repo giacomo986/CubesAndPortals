@@ -224,7 +224,9 @@ behind it (`mods/gates`), lead to seven worlds, all rooms of the same server (`t
 or any world started from the title menu):
 
 - **The track** (`games/track`): rigid-body karts (Jolt) with suspension and nitro, driven by the
-  server from the player's keys. Six timed tracks with leaderboards, one through the real
+  server from the player's keys. At a start line Space opens a menu: laps on your own, a three-lap
+  race against driver bots, or one with the other players waiting there, from a random grid after a
+  countdown. Six timed tracks with leaderboards, one through the real
   Inferno, one with five loops and one with a portal for a shortcut. Track pieces like the stunt racers' (low, high and wide loops,
   wide-to-narrow adapters), and an editor to build new tracks: it offers the pieces that fit the
   open end, undoes, and closes the circuit by itself. Item boxes along the road (boost, bananas,
@@ -777,7 +779,7 @@ server running across restarts and crashes, with a log a day.
 | | |
 |---|---|
 | `tools/play.sh` (`local`, `--fresh`) | Builds in Release, starts server and client with every mod and a world saved in `worlds/play/` |
-| `tools/track.sh` (`--fresh`) | A server with the sandbox and every world as rooms, as the title menu starts it but with every world unlocked (a copy of `mods/keys` with `ALL_OPEN`; worlds and logs in `worlds/track/`); `--fresh` also makes you its owner, so the creative catalogue (C) is open; `--lap NAME[:LAPS]` (`loop`, `ring`, `grand`, `inferno`, `loops`, `portal`) gets into a kart in the paddock and drives laps of that track by itself, along the track's `line` in `track_game` |
+| `tools/track.sh` (`--fresh`) | A server with the sandbox and every world as rooms, as the title menu starts it but with every world unlocked (a copy of `mods/keys` with `ALL_OPEN`; worlds and logs in `worlds/track/`); `--fresh` also makes you its owner, so the creative catalogue (C) is open; `--lap NAME[:LAPS]` (`loop`, `ring`, `grand`, `inferno`, `loops`, `portal`) gets into a kart in the paddock and drives laps of that track by itself, along the track's `line` in `track_game`: to the start line, Space, "lap on your own" on its menu; `:bots` after the laps races the bots |
 | `tools/arpg.sh`, `tools/fps.sh`, `tools/chambers.sh`, `tools/platformer.sh`, `tools/shmup.sh` (`--fresh`) | The sandbox and one world, for working on that world |
 | `tools/portallab.sh` | A scene for checking portals by eye (games/portallab): glass seen through openings, a ceiling one to jump into, two floors to bounce between, openings that slide, chase and turn on every axis; `/lab wall`, `glass`, `head`, `bounce`, `view`, `slide`, `chase`, `spin`, `spiny`, `spinz`, `still`, `at <degrees>`; a door-sized opening onto one an eighth high that shrinks you to 1/16, `/lab tiny`, `g1`, `scale <s>`; demo rooms after Portal Explorer (optozorax), `/lab room` (a room that leads into itself), `loop3`, `loop3x` and `loop5` (three or five rooms round a corner), `booth` (bigger inside); `-- --recursion 4` to see deeper |
 | `tools/windowlab.sh` | Bodies seen through a window onto another world (games/windowlab): two rooms, six creatures marching past the far mouth. |

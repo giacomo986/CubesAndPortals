@@ -361,6 +361,7 @@ local function gen_dluau(): string
     w("        keys: (id: number, forward: number?, right: number?, up: number?, yaw: number?) -> boolean,")
     w("        pose: (id: number) -> CraftPose?,")
     w("        push: (id: number, vx: number, vy: number, vz: number) -> boolean,")
+    w("        place: (id: number, x: number, y: number, z: number, yaw: number, speed: number?) -> boolean,")
     w("        mount: (id: number, on: number, x: number?, y: number?, z: number?) -> boolean,")
     w("        aim: (id: number, yaw: number, pitch: number?) -> boolean,")
     w("        seat: (player: number, id: number, x: number?, y: number?, z: number?) -> boolean,")

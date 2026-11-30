@@ -3949,13 +3949,14 @@ int host_craft_make(void *ud, double id, const char *kind, double mass, double h
     else if (k == "tracked") spec.kind = cnp::CraftKind::Tracked;
     else if (k == "rotor") spec.kind = cnp::CraftKind::Rotor;
     else if (k == "wing") spec.kind = cnp::CraftKind::Wing;
+    else if (k == "kart") spec.kind = cnp::CraftKind::Kart;
     else e = flecs::entity();
     for (const double v : {mass, half_w, half_h, half_l, accel, top, turn})
         if (!std::isfinite(v) || v <= 0.0) e = flecs::entity();
     if (!e.is_valid()) {
         const std::string name = asking_mod();
         std::printf("[mod] %s: craft.make: refused -- not a visible thing of this mod's, or kind '%s' "
-                    "is none of wheeled, tracked, rotor, wing, or a number not above 0\n",
+                    "is none of wheeled, tracked, rotor, wing, kart, or a number not above 0\n",
                     name.empty() ? "?" : name.c_str(), k.c_str());
         return 0;
     }
@@ -4011,6 +4012,21 @@ int host_craft_push(void *ud, double id, double vx, double vy, double vz)
     cnp::ecs::Machine *m = e.is_valid() ? e.try_get_mut<cnp::ecs::Machine>() : nullptr;
     if (!m || !m->sim) return 0;
     cnp::craft_push(*m->sim, Vec3{(float)vx, (float)vy, (float)vz});
+    return 1;
+}
+
+int host_craft_place(void *ud, double id, double x, double y, double z, double yaw, double speed)
+{
+    flecs::entity e = craft_thing(static_cast<ServerState *>(ud), id);
+    cnp::ecs::Machine *m = e.is_valid() ? e.try_get_mut<cnp::ecs::Machine>() : nullptr;
+    if (!m || !m->sim) return 0;
+    for (const double v : {x, y, z, yaw, speed})
+        if (!std::isfinite(v)) return 0;
+    cnp::CraftPose p;
+    p.base     = Vec3{(float)x, (float)y, (float)z};
+    p.yaw      = (float)yaw;
+    p.velocity = Vec3{std::sin((float)yaw), 0.0f, -std::cos((float)yaw)} * (float)speed;
+    cnp::craft_place(*m->sim, p);
     return 1;
 }
 
@@ -7842,6 +7858,7 @@ int serve_room(int argc, char **argv)
         host.craft_keys     = host_craft_keys;
         host.craft_pose     = host_craft_pose;
         host.craft_push     = host_craft_push;
+        host.craft_place    = host_craft_place;
         host.craft_mount    = host_craft_mount;
         host.craft_aim      = host_craft_aim;
         host.craft_seat     = host_craft_seat;

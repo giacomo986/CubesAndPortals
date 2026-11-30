@@ -7,6 +7,11 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
 ## Prossima alpha (non ancora taggata)
 
+- **Pista**: il giro non parte più passando sotto la linea di partenza. Sulla linea, Spazio apre un
+  menu: giri in solitaria (messo sulla linea, un conto alla rovescia da tre), una gara di tre giri
+  contro cinque bot piloti, o una gara con i giocatori in attesa su quella linea quando sono tutti
+  pronti. Tutti su una griglia a caso, posizione e giro sullo schermo e l'ordine d'arrivo alla
+  fine. I bot guidano kart con la fisica dei giocatori, loop, pareti e portale compresi.
 - **Pista**: una sesta pista cronometrata, la pista del portale: due corsie con un ramo che esce
   dal lato sud (una collina, un tornante, un salto al ritorno) e un portale sulla corsia di
   sinistra che lo salta.
@@ -47,10 +52,12 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **Tasti**: ogni testo che nomina un tasto mostra quello impostato in Opzioni > Controlli.
 - **Staff**: `/lab` e `/vlab` sono comandi da admin; tutti i comandi sono in
   [docs/COMMANDS.it.md](docs/COMMANDS.it.md).
-- **Mod**: `core.view_cut`, `core.sound_loop_gain`, `core.sound_loop_pitch` (protocollo 132), `{key:NOME}` in qualsiasi testo,
+- **Mod**: `core.view_cut`, `core.sound_loop_gain`, `core.sound_loop_pitch` (protocollo 132), il `"kart"`
+  di `core.craft.make` e `core.craft.place`, `{key:NOME}` in qualsiasi testo,
   `track_game:kart_part`, le immagini di una mod accanto al suo `init.luau`
   ([docs/API.md](docs/API.md), [docs/MODDING.it.md](docs/MODDING.it.md)).
-- **Strumenti**: `tools/track.sh --lap NOME[:GIRI]` fa da solo i giri di una pista.
+- **Strumenti**: `tools/track.sh --lap NOME[:GIRI[:bots]]` fa da solo i giri di una pista, o una
+  gara contro i bot.
 
 ## 0.21.0-alpha.4 — 2026-11-28
 

@@ -1980,7 +1980,10 @@ core.craft.make(id, "tracked", 3000, 1.6, 0.6, 3.2, 4, 9, 0.9)
   `"wheeled"` (four-wheel drive, the front two steer), `"tracked"` (two tracks, turns by slowing one,
   from still on the spot), `"rotor"` (pushed along its up, tilted towards where it must go) or
   `"wing"` (pushed along the nose, held up by how fast it goes: under 45% of `top` it stalls). The
-  sizes are the hull in nodes. Made again, it starts from still.
+  sizes are the hull in nodes. Made again, it starts from still. `"kart"` is a player's kart with
+  nobody in it (core/physics/vehicle.cpp, the same chassis, loops and wall rides): a driver bot races
+  on what players race on; `mass` is not used, `half_w` and `half_l` are half its width and length,
+  `forward` and `right` its throttle and wheel and `up` over 0.5 its nitro (games/track's races).
 * **`core.craft.keys(id, forward, right, up, yaw)`**: what the driver asks, -1 to 1, held until told
   otherwise. Wheels and tracks: throttle and steering. Rotor: `forward` and `right` tilt it, `up` is
   the collective (0 hovers), `yaw` turns it. Wing: `up` moves the throttle (and it stays where it was
@@ -1990,6 +1993,8 @@ core.craft.make(id, "tracked", 3000, 1.6, 0.6, 3.2, 4, 9, 0.9)
   `speed` is along the nose, `impact` the hardest blow taken since it was last asked, in m/s (a
   crash), and asking zeroes it.
 * **`core.craft.push(id, vx, vy, vz)`**: added to its velocity: an explosion.
+* **`core.craft.place(id, x, y, z, yaw, speed)`**: put down with its base at x, y, z, upright, facing
+  `yaw` and going `speed` m/s along its nose (0 if not said): back on the road, out of a portal.
 * **`core.craft.mount(id, on, x, y, z)`**: another visible entity carried on `on` at x, y, z in its
   frame (x right, y up, z forward): a turret on a hull, a barrel on the turret. `on` 0 releases it.
   Put back in place every tick after the vehicles, carrier before carried.

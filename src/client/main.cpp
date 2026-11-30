@@ -14830,6 +14830,16 @@ std::vector<Vec3> g_walk_path;
 // And which of them is a loop's way up ("x,z!"): driven at with the throttle
 // down and the wheel straight, never braked for the turn to where it comes down.
 std::vector<bool> g_walk_loop;
+// And "@T" in the list: no place, a wait -- stand (brake) until T seconds into
+// the run, then on to the next point. "@" alone waits for a start: until the
+// body has been held (no speed, a countdown) and let go again -- clients lined
+// up for a race at its start line go when it does, whatever their clocks.
+std::vector<double> g_walk_wait;
+constexpr double    kWaitForStart = 1e9;
+// And "#action" (a core:input action, #key_space) or "%id" (a click on the
+// button `id` of the panel a mod has up, waited for up to 3 s): done where the
+// walk has got to, then on. Space at a start line, then "solo" on its menu.
+std::vector<std::string> g_walk_act;
 
 // Where a walk goes on after a jump -- a portal that put the body somewhere
 // else on the path, as the portal track's pair skips its finger: the point
@@ -14913,6 +14923,32 @@ double g_shot_at = -1.0;
 // what R does on the track (back to the last line crossed) has no other way to
 // be driven by a script. Networked loop only.
 double g_press_r_at = -1.0;
+
+// --press-at "t,action;t,action": any core:input action at those seconds into
+// a run (key_space at a track's start line), as --press-r-at presses R.
+// --button-at "t,id;...": a click on the button `id` of the panel a mod has
+// up at that moment, sent as a click on it is (net::UiClick) -- a menu driven
+// by a script. Networked loop only, both.
+struct ScriptPress {
+    double      at = 0.0;
+    std::string what;
+};
+std::vector<ScriptPress> g_presses, g_buttons;
+std::vector<ScriptPress> script_presses(const char *list)
+{
+    std::vector<ScriptPress> out;
+    std::string              all(list);
+    size_t                   from = 0;
+    while (from < all.size()) {
+        size_t end = all.find(';', from);
+        if (end == std::string::npos) end = all.size();
+        const std::string one   = all.substr(from, end - from);
+        const size_t      comma = one.find(',');
+        if (comma != std::string::npos) out.push_back({atof(one.substr(0, comma).c_str()), one.substr(comma + 1)});
+        from = end + 1;
+    }
+    return out;
+}
 
 
 
@@ -17144,6 +17180,8 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
     Vec3   walk_last{};               // where the walk stood last frame, for a jump
     bool   loop_top_seen    = false;  // the loop being driven is past its top
     double walk_backing     = -1.0;   // a stuck kart backs off a wall until then
+    bool   walk_held_seen   = false;  // held while waiting for a start ("@")
+    double walk_act_since   = -1.0;   // since when a "%button" has waited for its panel
     float  walk_flat_y      = 0.0f;   // the feet's height when last level, for a wall ride
     bool   walk_last_set    = false;
     double use_sent         = -1.0;   // when --use-at's click went, -1 before
@@ -17338,6 +17376,8 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
     const double shot_due   = g_shot_at >= 0.0 ? plat_time() + g_shot_at : -1.0;
     bool         shot_taken = false;
     double       press_r_due = g_press_r_at >= 0.0 ? plat_time() + g_press_r_at : -1.0;
+    const double script_t0   = plat_time();   // --press-at and --button-at count from here
+    size_t       press_next = 0, button_next = 0;
     // --click-at and --left-at: whether the script holds the left button, told
     // to the platform at the top of the next frame; when --click-at's aim was
     // first right, its press went down, and whether it is done.
@@ -18072,6 +18112,44 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             }
             walk_last     = player.pos;
             walk_last_set = true;
+            // A key or a button: done here, and on. A button waits for its
+            // panel, up to 3 s.
+            while (walk_point < g_walk_path.size() && !g_walk_act[walk_point].empty()) {
+                const std::string &act = g_walk_act[walk_point];
+                if (act[0] == '#') {
+                    std::printf("input %s at %.2f %.2f %.2f, %.1f s in\n", act.c_str() + 1, (double)player.pos.x,
+                                (double)player.pos.y, (double)player.pos.z, now - started);
+                    emit_input(s, act.c_str() + 1);
+                } else {
+                    const ui::Panel *up = s.act().panels.topmost_for(ui::kLocalPlayer);
+                    if (walk_act_since < 0.0) walk_act_since = now;
+                    if (up == nullptr && now - walk_act_since < 3.0) break;
+                    std::printf("button %s on %s, %.1f s in\n", act.c_str() + 1, up ? up->name.c_str() : "no panel",
+                                now - started);
+                    if (up) conn->send_ui_click(up->name, act.substr(1));
+                    walk_act_since = -1.0;
+                }
+                ++walk_point;
+            }
+            // A wait: braked where it stands until its time, or its start.
+            if (walk_point < g_walk_path.size() && g_walk_wait[walk_point] >= 0.0 &&
+                s.act().movement.sprint <= 0.0f)
+                walk_held_seen = true;
+            while (walk_point < g_walk_path.size() && g_walk_wait[walk_point] >= 0.0 &&
+                   (now - started >= g_walk_wait[walk_point] ||
+                    (g_walk_wait[walk_point] == kWaitForStart && walk_held_seen &&
+                     s.act().movement.sprint > 0.0f))) {
+                walk_held_seen = false;
+                std::printf("waited until %.1f s, at %.2f %.2f %.2f\n", g_walk_wait[walk_point],
+                            (double)player.pos.x, (double)player.pos.y, (double)player.pos.z);
+                ++walk_point;
+            }
+            if (walk_point >= g_walk_path.size()) {
+                // nothing more to walk
+            } else if (g_walk_wait[walk_point] >= 0.0 || !g_walk_act[walk_point].empty()) {
+                in.move_forward = s.act().movement.drives() && player.drive_speed > 0.5f ? -1.0f : 0.0f;
+                walk_last = player.pos;
+            } else {
             const Vec3 &to = g_walk_path[walk_point];
             const Vec3  gap{to.x - player.pos.x, 0.0f, to.z - player.pos.z};
             // Wider for a body driving fast: one that misses a point by two
@@ -18179,6 +18257,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                     walk_stuck      = false;
                 }
             }
+            }   // not a wait
         }
 
         // And the long walk. A slow turn with forward held, which is a circle:
@@ -19055,6 +19134,12 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         // Not with the pause menu up: it is drawn over the panel, and a click
         // on Resume must not also land on whatever button is underneath.
         const ui::Panel *mod_panel = s.act().panels.topmost_for(ui::kLocalPlayer);
+        while (button_next < g_buttons.size() && plat_time() >= script_t0 + g_buttons[button_next].at) {
+            const ScriptPress &b = g_buttons[button_next++];
+            std::printf("button %s on %s, %.1f s into the run\n", b.what.c_str(),
+                        mod_panel ? mod_panel->name.c_str() : "no panel", b.at);
+            if (mod_panel) conn->send_ui_click(mod_panel->name, b.what);
+        }
         if (mod_panel && !s.pause.up) {
 
             if (plat_mouse_pressed(PLAT_MOUSE_LEFT)) {
@@ -19227,6 +19312,12 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             std::printf("pressed R, %.1f s into the run\n", g_press_r_at);
             emit_input(s, "key_r");
             press_r_due = -1.0;
+        }
+        while (press_next < g_presses.size() && plat_time() >= script_t0 + g_presses[press_next].at) {
+            std::printf("input %s, %.1f s into the run\n", g_presses[press_next].what.c_str(),
+                        g_presses[press_next].at);
+            emit_input(s, g_presses[press_next].what.c_str());
+            ++press_next;
         }
         const bool left_down     = plat_mouse_down(PLAT_MOUSE_LEFT) && !s.left_claimed;
 
@@ -23315,13 +23406,40 @@ int client_main(int argc, char **argv)
         if (std::strcmp(argv[i], "--walk-path") == 0 && i + 1 < argc) {
             g_walk_path.clear();
             g_walk_loop.clear();
+            g_walk_wait.clear();
+            g_walk_act.clear();
             for (const char *p = argv[++i]; *p != '\0';) {
                 float x = 0.0f, z = 0.0f;
                 int   used = 0;
+                if (*p == '#' || *p == '%') {
+                    const char *end = std::strchr(p, ';');
+                    const std::string act(p, end ? (size_t)(end - p) : std::strlen(p));
+                    g_walk_path.push_back(g_walk_path.empty() ? Vec3{} : g_walk_path.back());
+                    g_walk_loop.push_back(false);
+                    g_walk_wait.push_back(-1.0);
+                    g_walk_act.push_back(act);
+                    p += act.size();
+                    if (*p == ';') ++p;
+                    continue;
+                }
+                if (*p == '@') {
+                    double until = kWaitForStart;
+                    if (std::sscanf(p + 1, "%lf%n", &until, &used) != 1) used = 0;
+                    const Vec3 last = g_walk_path.empty() ? Vec3{} : g_walk_path.back();
+                    g_walk_path.push_back(last);
+                    g_walk_loop.push_back(false);
+                    g_walk_wait.push_back(until);
+                    g_walk_act.emplace_back();
+                    p += 1 + used;
+                    if (*p == ';') ++p;
+                    continue;
+                }
                 if (std::sscanf(p, "%f,%f%n", &x, &z, &used) != 2) break;
                 g_walk_path.push_back(Vec3{x, 0.0f, z});
                 p += used;
                 g_walk_loop.push_back(*p == '!');
+                g_walk_wait.push_back(-1.0);
+                g_walk_act.emplace_back();
                 if (*p == '!') ++p;
                 if (*p == ';') ++p;
             }
@@ -23342,6 +23460,8 @@ int client_main(int argc, char **argv)
         if (std::strcmp(argv[i], "--addon-species") == 0 && i + 1 < argc) g_addon_species = argv[++i];
         if (std::strcmp(argv[i], "--press-r-at") == 0 && i + 1 < argc)
             g_press_r_at = atof(argv[++i]);
+        if (std::strcmp(argv[i], "--press-at") == 0 && i + 1 < argc) g_presses = script_presses(argv[++i]);
+        if (std::strcmp(argv[i], "--button-at") == 0 && i + 1 < argc) g_buttons = script_presses(argv[++i]);
         if (std::strcmp(argv[i], "--textures") == 0 && i + 1 < argc)
             g_pack_dirs.push_back(argv[++i]);
         if (std::strcmp(argv[i], "--no-textures") == 0) textures_off = true;

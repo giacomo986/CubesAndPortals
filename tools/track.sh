@@ -11,9 +11,10 @@
 #   tools/track.sh --survival     # niente piazza, spawn sulla terra, portali sparsi (worlds/track-survival/)
 #   tools/track.sh -- --shot 20   # quello dopo -- va al client
 #   tools/track.sh --fresh --lap grand:2 -- --play-seconds 120
-#                                 # il pilota scriptato: dal kart della piazzola alla pista
-#                                 # (loop ring grand inferno loops portal) e N giri (3) della
-#                                 # sua `line` in games/track/mods/track_game
+#                                 # il pilota scriptato: dal kart della piazzola alla linea
+#                                 # della pista (loop ring grand inferno loops portal), Space,
+#                                 # "solo", e N giri (3) della sua `line` in track_game;
+#                                 # --lap grand::bots la gara di 3 giri contro i bot
 #
 # Le mod in ~/.cubes-and-portals/mods vanno al sandbox e alle sale tascabili,
 # come per un mondo avviato dal menù; quelle con `rooms = all` nel mod.conf (le
@@ -55,34 +56,34 @@ while [ $# -gt 0 ]; do
         --survival) SURVIVAL=(--survival); HERE="${CNP_TRACK_DIR:-$ROOT/worlds/track-survival}" ;;
         --)      shift; CLIENT_ARGS=("$@"); break ;;
         -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-        *) echo "track.sh: non conosco '$1' (--fresh, --survival, --lap PISTA[:GIRI], -- ARGOMENTI DEL CLIENT)"; exit 2 ;;
+        *) echo "track.sh: non conosco '$1' (--fresh, --survival, --lap PISTA[:GIRI[:bots]], -- ARGOMENTI DEL CLIENT)"; exit 2 ;;
     esac
     shift
 done
 
-# --lap: nel kart della piazzola (110 -14), la strada fino alla pista, poi la
-# sua linea N volte. La linea è quella di track_game (anche dei bot, un giorno);
-# qui solo come ci si arriva.
+# --lap: nel kart della piazzola (110 -14), la strada fino alla linea di
+# partenza della pista, Space e "solo" nel menù che apre (o "bots": la gara a
+# tre giri contro i bot), il via, poi la sua linea N volte. La linea è quella di
+# track_game, la stessa che seguono i bot; qui solo come ci si arriva.
 if [ -n "$LAP" ]; then
-    TRACK="${LAP%%:*}"
-    LAPS=3
-    LAPS_MORE=0
-    [ "$TRACK" != "$LAP" ] && LAPS="${LAP#*:}"
+    IFS=: read -r TRACK LAPS MODE <<< "$LAP"
+    LAPS="${LAPS:-3}"
+    MODE="${MODE:-solo}"
+    [ "$MODE" = bots ] && LAPS=3
     case "$TRACK" in
-        # Il loop si raggiunge oltre il suo traguardo: un giro in più, non cronometrato.
-        loop)    KEY="";        WAY="106,-6;96,0;96,14;98,20"; LAPS_MORE=1 ;;
+        loop)    KEY="";        WAY="106,-6;96,0;96,14;98,20;60,20;36,20" ;;
         ring)    KEY="ring";    WAY="118,-30;120,-44;120,-56;118,-60" ;;
-        grand)   KEY="grand";   WAY="120,-4;148,4;148,22;152,30" ;;
-        inferno) KEY="inferno"; WAY="106,-6;96,-4.5;80,-4.5" ;;
-        loops)   KEY="loops";   WAY="106,-6;96,-4.5;80,-4.5;14,-4.5;12,4;12,28;10,35.5;3,36;0,42" ;;
+        grand)   KEY="grand";   WAY="120,-4;148,4;148,22;155,31" ;;
+        inferno) KEY="inferno"; WAY="106,-6;96,-4.5;80,-4.5;62,-4.5" ;;
+        loops)   KEY="loops";   WAY="106,-6;96,-4.5;80,-4.5;14,-4.5;12,4;12,28;10,35.5;3,36;0,38" ;;
         portal)  KEY="portal";  WAY="100,-30;84,-40;36,-40;36,-52;28,-62;16,-64" ;;
         *) echo "track.sh: --lap $TRACK? (loop ring grand inferno loops portal)"; exit 2 ;;
     esac
     LINE="$(grep -A1 "key = \"$KEY\"," "$ROOT/games/track/mods/track_game/init.luau" \
             | sed -n 's/.*line = "\([^"]*\)".*/\1/p' | head -1)"
     [ -n "$LINE" ] || { echo "track.sh: nessuna line per $TRACK in track_game"; exit 1; }
-    PATH_PTS="$WAY"
-    for _ in $(seq $((LAPS + LAPS_MORE))); do PATH_PTS="$PATH_PTS;$LINE"; done
+    PATH_PTS="$WAY;#key_space;%$MODE;@"
+    for _ in $(seq "$LAPS"); do PATH_PTS="$PATH_PTS;$LINE"; done
     PATH_PTS="$PATH_PTS;${LINE%%;*}"   # e oltre il traguardo, che chiude l'ultimo giro
     CLIENT_ARGS=(--use-at 110,20,-14 --walk-path "$PATH_PTS" ${CLIENT_ARGS[@]+"${CLIENT_ARGS[@]}"})
 fi

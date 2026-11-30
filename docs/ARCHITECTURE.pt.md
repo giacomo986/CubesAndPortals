@@ -212,6 +212,12 @@ Quando uma mudança mexe numa delas, confira do jeito que a linha diz.
   colocação mais rápida que o kart do próprio servidor é recusada. O golpe de uma criatura o
   mandava sozinho, e um kart preso a uma parede entre criaturas era corrigido a cada golpe
   (2026-11-30). Verificação: todo `net::Push{` em `src/server/main.cpp` tem um `launch` antes.
+- **O kart de um bot é empurrado, nunca recolocado, para separá-lo de outro.** O `"kart"` de
+  `core.craft` envolve o kart de um jogador (vehicle.cpp); `part()` em machine.cpp separa duas
+  máquinas que se tocam com `craft_push`. Feito como recolocação (vehicle reset), punha o kart em
+  pé e dois bots se tocando na parede do ring caíam (2026-11-30); agora `vehicle_push` soma ao
+  chassi como ele está. Verificação: `tools/track.sh --fresh --lap ring::bots`, poucas linhas
+  "put back" no log do servidor.
 - **Um corpo remoto desliza de onde tinha chegado.** `glide` (`main.cpp` do cliente) começa cada
   trecho novo do ponto a que o anterior tinha chegado, nunca de onde o corpo foi desenhado no frame
   anterior com o relógio zerado: com uma mensagem a cada frame (abaixo de ~20 fps), esse recomeço

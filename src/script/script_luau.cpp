@@ -640,6 +640,21 @@ int l_craft_push(lua_State *L)
     return 1;
 }
 
+// core.craft.place(id, x, y, z, yaw, speed) -- put down there, upright, facing
+// yaw and going `speed` along its nose: back on the road, out of a portal.
+int l_craft_place(lua_State *L)
+{
+    VmState     *vm = host_of(L);
+    const double id = luaL_checknumber(L, 1);
+    const int ok = (vm && vm->host.craft_place)
+                       ? vm->host.craft_place(vm->host.ud, id, luaL_checknumber(L, 2), luaL_checknumber(L, 3),
+                                              luaL_checknumber(L, 4), luaL_checknumber(L, 5),
+                                              luaL_optnumber(L, 6, 0.0))
+                       : 0;
+    lua_pushboolean(L, ok);
+    return 1;
+}
+
 // core.craft.mount(id, on, x, y, z) -- a thing carried on another; on 0 lets go.
 int l_craft_mount(lua_State *L)
 {
@@ -1138,6 +1153,8 @@ void register_api(lua_State *L)
     lua_setfield(L, -2, "pose");
     lua_pushcfunction(L, l_craft_push, "core.craft.push");
     lua_setfield(L, -2, "push");
+    lua_pushcfunction(L, l_craft_place, "core.craft.place");
+    lua_setfield(L, -2, "place");
     lua_pushcfunction(L, l_craft_mount, "core.craft.mount");
     lua_setfield(L, -2, "mount");
     lua_pushcfunction(L, l_craft_aim, "core.craft.aim");

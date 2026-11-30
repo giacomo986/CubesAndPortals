@@ -7,6 +7,11 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
 ## Próxima alfa (ainda sem tag)
 
+- **Pista**: a volta não começa mais passando pela linha de largada. Na linha, o Espaço abre um
+  menu: voltas sozinho (posto na linha, uma contagem de três), uma corrida de três voltas contra
+  cinco bots pilotos, ou uma corrida com os jogadores esperando naquela linha quando todos
+  estiverem prontos. Todos num grid aleatório, posição e volta na tela e a ordem de chegada no fim.
+  Os bots dirigem karts com a física dos jogadores, loops, paredes e o portal incluídos.
 - **Pista**: uma sexta pista cronometrada, a pista do portal: duas faixas com um braço que sai do
   lado sul (uma colina, um grampo, um salto na volta) e um portal na faixa da esquerda que o pula.
 - **Pista**: a pista dos loops enfim pode ser completada: seu ponto de controle no loop alto à
@@ -45,10 +50,12 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - **Teclas**: todo texto que cita uma tecla mostra a definida em Opções > Controles.
 - **Staff**: `/lab` e `/vlab` são comandos de admin; todos os comandos estão em
   [docs/COMMANDS.pt.md](docs/COMMANDS.pt.md).
-- **Mods**: `core.view_cut`, `core.sound_loop_gain`, `core.sound_loop_pitch` (protocolo 132), `{key:NOME}` em qualquer texto,
+- **Mods**: `core.view_cut`, `core.sound_loop_gain`, `core.sound_loop_pitch` (protocolo 132), o `"kart"`
+  de `core.craft.make` e `core.craft.place`, `{key:NOME}` em qualquer texto,
   `track_game:kart_part`, as imagens de um mod ao lado do seu `init.luau`
   ([docs/API.md](docs/API.md), [docs/MODDING.pt.md](docs/MODDING.pt.md)).
-- **Ferramentas**: `tools/track.sh --lap NOME[:VOLTAS]` faz sozinho as voltas de uma pista.
+- **Ferramentas**: `tools/track.sh --lap NOME[:VOLTAS[:bots]]` faz sozinho as voltas de uma pista,
+  ou uma corrida contra os bots.
 
 ## 0.21.0-alpha.4 — 2026-11-28
 

@@ -765,6 +765,7 @@ declare core: {
         keys: (id: number, forward: number?, right: number?, up: number?, yaw: number?) -> boolean,
         pose: (id: number) -> CraftPose?,
         push: (id: number, vx: number, vy: number, vz: number) -> boolean,
+        place: (id: number, x: number, y: number, z: number, yaw: number, speed: number?) -> boolean,
         mount: (id: number, on: number, x: number?, y: number?, z: number?) -> boolean,
         aim: (id: number, yaw: number, pitch: number?) -> boolean,
         seat: (player: number, id: number, x: number?, y: number?, z: number?) -> boolean,

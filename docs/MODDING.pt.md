@@ -2015,7 +2015,11 @@ core.craft.make(id, "tracked", 3000, 1.6, 0.6, 3.2, 4, 9, 0.9)
   `"wheeled"` (tração nas quatro rodas, as duas da frente viram), `"tracked"` (duas esteiras, vira
   freando uma, parado gira no lugar), `"rotor"` (empurrado ao longo do seu alto, inclinado para onde
   precisa ir) ou `"wing"` (empurrado ao longo do nariz, sustentado pela velocidade: abaixo de 45% de
-  `top` ele estola). As medidas são o casco em nós. Feito de novo, recomeça parado.
+  `top` ele estola). As medidas são o casco em nós. Feito de novo, recomeça parado. `"kart"` é o
+  kart de um jogador sem ninguém dentro (core/physics/vehicle.cpp, o mesmo chassi, loops e paredes):
+  um bot piloto corre no que os jogadores correm; `mass` não conta, `half_w` e `half_l` são metade
+  da largura e do comprimento, `forward` e `right` acelerador e volante e `up` acima de 0,5 o nitro
+  (as corridas de games/track).
 * **`core.craft.keys(id, forward, right, up, yaw)`**: o que o motorista pede, de -1 a 1, mantido até
   que se diga outra coisa. Rodas e esteiras: acelerador e direção. Rotor: `forward` e `right` o
   inclinam, `up` é o coletivo (0 paira), `yaw` o gira. Asa: `up` mexe no acelerador (que fica onde
@@ -2025,6 +2029,8 @@ core.craft.make(id, "tracked", 3000, 1.6, 0.6, 3.2, 4, 9, 0.9)
   throttle`. `speed` é ao longo do nariz, `impact` o golpe mais forte sofrido desde a última vez que
   se perguntou, em m/s (uma batida), e perguntar o zera.
 * **`core.craft.push(id, vx, vy, vz)`**: somado à sua velocidade: uma explosão.
+* **`core.craft.place(id, x, y, z, yaw, speed)`**: posto no chão com a base em x, y, z, em pé, virado
+  para `yaw` e indo a `speed` m/s ao longo do nariz (0 se não dito): de volta à estrada, fora de um portal.
 * **`core.craft.mount(id, on, x, y, z)`**: outra entidade visível carregada em `on` em x, y, z no
   referencial dela (x à direita, y para cima, z para a frente): uma torre num casco, um cano na torre.
   `on` 0 a solta. Recolocada no lugar a cada tick depois dos veículos, quem carrega antes de quem é

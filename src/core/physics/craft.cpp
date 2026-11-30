@@ -1,5 +1,7 @@
 #include "core/physics/craft.h"
 
+#include "core/physics/movement.h"
+#include "core/physics/player.h"
 #include "core/physics/vehicle.h"
 #include "core/registry/node_shape.h"
 #include "core/voxel/chunk.h"
@@ -98,6 +100,10 @@ struct Craft {
     const World *ground_world = nullptr;
     Vec3         ground_centre;
     float        since_ground = 0.0f;
+
+    // A Kart's body, driven as a player's is (vehicle_update), and its rules.
+    std::unique_ptr<Player> kart;
+    MovementRules           kart_rules;
 
     float accumulator = 0.0f;
     float ride        = 0.0f;   // the base under the hull's middle, along its up
@@ -412,6 +418,8 @@ void step_once(Craft &c, const World &world, const NodeRegistry &reg, const Craf
     attitude(c, yaw, pitch, roll);
 
     switch (s.kind) {
+    case CraftKind::Kart:   // driven in craft_step, by vehicle_update, never here
+        break;
     case CraftKind::Wheeled:
     case CraftKind::Tracked:
         drive_ground(c, keys, along);
@@ -506,6 +514,28 @@ std::shared_ptr<Craft> craft_make(const CraftSpec &spec, Vec3 base, float yaw, c
     jolt_init();
     auto c  = std::make_shared<Craft>();
     c->spec = spec;
+    if (spec.kind == CraftKind::Kart) {
+        // ponytail: brake, drag, reverse and hop are games/track's KART's
+        // (track_game), the one kart there is; a spec field each when another
+        // world drives karts of its own.
+        MovementRules &r = c->kart_rules;
+        r.accel   = std::clamp(spec.accel, 0.5f, 60.0f);
+        r.sprint  = std::clamp(spec.top, 1.0f, 80.0f);
+        r.turn    = std::clamp(spec.turn, 0.1f, 10.0f);
+        r.brake   = 30.0f;
+        r.drag    = 0.6f;
+        r.walk    = 6.0f;
+        r.jump    = 8.0f;
+        r.fly     = 0.0f;
+        r.gravity = spec.gravity;
+        r.width   = std::clamp(spec.half_w * 2.0f, 0.4f, 6.0f);
+        r.length  = std::clamp(spec.half_l * 2.0f, 0.4f, 10.0f);
+        c->kart      = std::make_unique<Player>();
+        c->kart->pos = base;
+        c->kart->yaw = yaw;
+        vehicle_update(*c->kart, world, reg, r, PlayerInput{}, 0.0f, nullptr);
+        return c;
+    }
     c->spec.half_w = std::clamp(spec.half_w, 0.2f, 6.0f);
     c->spec.half_h = std::clamp(spec.half_h, 0.2f, 4.0f);
     c->spec.half_l = std::clamp(spec.half_l, 0.2f, 10.0f);
@@ -554,6 +584,14 @@ void craft_step(Craft &c, const World &world, const NodeRegistry &reg, const Cra
     CraftKeys k = keys;
     for (float *f : {&k.forward, &k.right, &k.up, &k.yaw})
         *f = std::isfinite(*f) ? std::clamp(*f, -1.0f, 1.0f) : 0.0f;
+    if (c.kart) {
+        PlayerInput in;
+        in.move_forward = k.forward;
+        in.move_right   = k.right;
+        in.sprint       = k.up > 0.5f;
+        vehicle_update(*c.kart, world, reg, c.kart_rules, in, std::max(dt, 0.0f), nullptr);
+        return;
+    }
     c.accumulator += std::max(dt, 0.0f);
     for (int n = 0; c.accumulator >= kStep && n < kMaxCraftSteps; ++n) {
         c.accumulator -= kStep;
@@ -564,6 +602,18 @@ void craft_step(Craft &c, const World &world, const NodeRegistry &reg, const Cra
 
 CraftPose craft_pose(Craft &c)
 {
+    if (c.kart) {
+        const Player &k = *c.kart;
+        CraftPose     p;
+        p.base     = k.vehicle ? k.body_base : k.pos;
+        p.yaw      = k.yaw;
+        p.pitch    = k.body_pitch;
+        p.roll     = k.body_roll;
+        p.velocity = k.velocity;
+        p.speed    = k.drive_speed;
+        p.grounded = k.on_ground;
+        return p;
+    }
     const JPH::BodyInterface &bodies = c.physics.GetBodyInterface();
     const JPH::Quat           q      = bodies.GetRotation(c.hull);
     const JPH::RVec3          at     = bodies.GetPosition(c.hull);
@@ -585,6 +635,12 @@ void craft_push(Craft &c, Vec3 dv)
 {
     for (const float f : {dv.x, dv.y, dv.z})
         if (!std::isfinite(f)) return;
+    if (c.kart) {
+        // To the chassis as it rides: put down again, it stood upright, and
+        // two bots touching on the ring's wall fell off it (machine.cpp part).
+        if (!vehicle_push(*c.kart, dv)) c.kart->velocity = c.kart->velocity + dv;
+        return;
+    }
     JPH::BodyInterface &bodies = c.physics.GetBodyInterface();
     bodies.SetLinearVelocity(c.hull, bodies.GetLinearVelocity(c.hull) + jv(dv));
 }
@@ -594,6 +650,15 @@ void craft_place(Craft &c, const CraftPose &p)
     for (const float f : {p.base.x, p.base.y, p.base.z, p.yaw, p.pitch, p.roll, p.velocity.x, p.velocity.y,
                           p.velocity.z})
         if (!std::isfinite(f)) return;
+    if (c.kart) {
+        // Upright where it is said, a kart being put down: pitch and roll are
+        // the road's to give it.
+        c.kart->pos      = p.base;
+        c.kart->yaw      = p.yaw;
+        c.kart->velocity = p.velocity;
+        c.kart->vehicle.reset();
+        return;
+    }
     // attitude()'s yaw, pitch nose up and roll right side down, as Jolt turns.
     const JPH::Quat q = upright(p.yaw) * JPH::Quat::sRotation(JPH::Vec3::sAxisX(), -p.pitch) *
                         JPH::Quat::sRotation(JPH::Vec3::sAxisZ(), p.roll);

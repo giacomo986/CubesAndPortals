@@ -209,6 +209,11 @@ When a change touches one of them, check it the way the line says.
   than the server's own kart is refused. A creature's blow sent it alone, and a kart stuck at a
   wall among creatures was corrected at every blow (2026-11-30). Check: every `net::Push{` in
   `src/server/main.cpp` has a `launch` before it.
+- **A bot's kart is pushed, never put down, to part it from another.** `core.craft`'s `"kart"`
+  wraps a player's kart (vehicle.cpp); `part()` in machine.cpp separates two touching machines with
+  `craft_push`. Done as a put-down (vehicle reset), it stood the kart upright and two bots touching
+  on the ring's wall fell off it (2026-11-30); now `vehicle_push` adds to the chassis as it rides.
+  Check: `tools/track.sh --fresh --lap ring::bots`, few "put back" lines in the server log.
 - **A remote body glides from where it had got to.** `glide` (client `main.cpp`) starts each new
   stretch from the point the old one had reached, never from where the body was drawn last frame
   with the clock reset: with a message every frame (under ~20 fps) that restart left every other

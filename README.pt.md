@@ -226,7 +226,9 @@ mundo atrás dele (`mods/gates`), levam a sete mundos, todos salas do mesmo serv
 (`tools/track.sh`, ou qualquer mundo iniciado pelo menu de título):
 
 - **A pista** (`games/track`): karts de corpo rígido (Jolt) com suspensão e nitro, pilotados pelo
-  servidor a partir das teclas do jogador. Seis pistas cronometradas com placares, uma pelo
+  servidor a partir das teclas do jogador. Na linha de largada o Espaço abre um menu: voltas
+  sozinho, uma corrida de três voltas contra bots pilotos, ou com os outros jogadores esperando ali,
+  de um grid aleatório depois de uma contagem regressiva. Seis pistas cronometradas com placares, uma pelo
   Inferno de verdade, uma com cinco loops e uma com um portal de atalho. Peças de pista como as dos jogos de corrida
   acrobática (loops baixos, altos e largos, adaptadores de largo para estreito), e um editor para
   construir pistas novas: ele oferece as peças que encaixam na ponta aberta, desfaz e fecha o
@@ -817,7 +819,7 @@ servidor rodando através de reinícios e travamentos, com um log por dia.
 | | |
 |---|---|
 | `tools/play.sh` (`local`, `--fresh`) | Compila em Release, inicia servidor e cliente com todos os mods e um mundo salvo em `worlds/play/` |
-| `tools/track.sh` (`--fresh`) | Um servidor com o sandbox e todos os mundos como salas, como o menu de título o inicia mas com todos os mundos liberados (uma cópia de `mods/keys` com `ALL_OPEN`; mundos e logs em `worlds/track/`); `--fresh` também torna você dono, então o catálogo criativo (C) fica aberto; `--lap NOME[:VOLTAS]` (`loop`, `ring`, `grand`, `inferno`, `loops`, `portal`) entra num kart no paddock e faz sozinho as voltas dessa pista, pela `line` da pista em `track_game` |
+| `tools/track.sh` (`--fresh`) | Um servidor com o sandbox e todos os mundos como salas, como o menu de título o inicia mas com todos os mundos liberados (uma cópia de `mods/keys` com `ALL_OPEN`; mundos e logs em `worlds/track/`); `--fresh` também torna você dono, então o catálogo criativo (C) fica aberto; `--lap NOME[:VOLTAS]` (`loop`, `ring`, `grand`, `inferno`, `loops`, `portal`) entra num kart no paddock e faz sozinho as voltas dessa pista, pela `line` da pista em `track_game`: até a linha, Espaço, "volta sozinho" no menu; `:bots` depois das voltas faz a corrida contra os bots |
 | `tools/arpg.sh`, `tools/fps.sh`, `tools/chambers.sh`, `tools/platformer.sh`, `tools/shmup.sh` (`--fresh`) | O sandbox e um mundo, para trabalhar nesse mundo |
 | `tools/portallab.sh` | Uma cena para conferir portais a olho (games/portallab): vidro visto pelas aberturas, uma no teto para pular dentro, dois pisos para quicar entre eles, aberturas que deslizam, perseguem e giram em todos os eixos; `/lab wall`, `glass`, `head`, `bounce`, `view`, `slide`, `chase`, `spin`, `spiny`, `spinz`, `still`, `at <graus>`; uma abertura do tamanho de uma porta para uma com um oitavo da altura que encolhe você para 1/16, `/lab tiny`, `g1`, `scale <s>`; salas de demonstração inspiradas no Portal Explorer (optozorax), `/lab room` (uma sala que leva a si mesma), `loop3`, `loop3x` e `loop5` (três ou cinco salas em volta de um canto), `booth` (maior por dentro); `-- --recursion 4` para ver mais fundo |
 | `tools/windowlab.sh` | Corpos vistos por uma janela para outro mundo (games/windowlab): duas salas, seis criaturas marchando diante da boca distante. |

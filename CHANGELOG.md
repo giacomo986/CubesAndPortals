@@ -7,6 +7,11 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
 ## Next alpha (not yet tagged)
 
+- **Track**: a lap no longer starts by driving over a start line. At the line, Space opens a menu:
+  laps on your own (put on the line, a count of three), a three-lap race against five driver bots,
+  or a race with the players waiting at that line once all of them are ready. Everybody goes on a
+  random grid, places and laps are on the screen and the order of the finish is said at the end.
+  The bots drive karts with a player's physics, loops, wall rides and the portal included.
 - **Track**: a sixth timed track, the portal track: two lanes with a finger out of its south side
   (a hill, a hairpin, a jump back) and a portal across its left lane that skips it.
 - **Track**: the loops track can be lapped at last: its checkpoint over the tall loop to the left
@@ -43,10 +48,12 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **Keys**: every text that names a key shows the one you set in Options > Controls.
 - **Staff**: `/lab` and `/vlab` are admin commands; every command is in
   [docs/COMMANDS.md](docs/COMMANDS.md).
-- **Modding**: `core.view_cut`, `core.sound_loop_gain`, `core.sound_loop_pitch` (protocol 132), `{key:NAME}` in any text,
+- **Modding**: `core.view_cut`, `core.sound_loop_gain`, `core.sound_loop_pitch` (protocol 132), `core.craft.make`'s
+  `"kart"` and `core.craft.place`, `{key:NAME}` in any text,
   `track_game:kart_part`, a mod's pictures beside its `init.luau`
   ([docs/API.md](docs/API.md), [docs/MODDING.md](docs/MODDING.md)).
-- **Tools**: `tools/track.sh --lap NAME[:LAPS]` drives laps of a track by itself.
+- **Tools**: `tools/track.sh --lap NAME[:LAPS[:bots]]` drives laps of a track by itself, or a race
+  against the bots.
 
 ## 0.21.0-alpha.4 — 2026-11-28
 

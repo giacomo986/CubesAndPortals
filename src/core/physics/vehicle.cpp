@@ -1029,6 +1029,14 @@ bool vehicle_feet(const Player &player, Vec3 &was, Vec3 &now)
     return true;
 }
 
+bool vehicle_push(Player &player, Vec3 dv)
+{
+    if (!player.vehicle) return false;
+    JPH::BodyInterface &bodies = player.vehicle->physics.GetBodyInterface();
+    bodies.SetLinearVelocity(player.vehicle->chassis, bodies.GetLinearVelocity(player.vehicle->chassis) + jv(dv));
+    return true;
+}
+
 bool vehicle_axes(const Player &player, Vec3 &forward, Vec3 &right)
 {
     if (!player.vehicle) return false;

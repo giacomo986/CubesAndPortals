@@ -177,6 +177,18 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   CNP_WERROR=ON. Fixed (static), and CNP_WERROR is now on by default in a git
   checkout (CMakeLists.txt), build/ and build-release/ switched on; the Debug
   build then stopped on a GCC 13 false alarm in png.cpp, rewritten.
+- Kart sounds (2026-11-30): core.sound_loop_pitch (protocol 132); the engine
+  at one gain, pitch 1..2.6 with speed; start.ogg on getting in (held 1.4 s);
+  skid.ogg while sliding over 2 m/s. Recorded on a ring lap: engine -26..-27
+  dBFS throughout, 60 -> ~150 Hz. Not heard by Giacomo yet.
+- Races (2026-11-30): Space at a start line opens solo / bots / players. Solo:
+  on the line, count 3, laps as before. Races: 3 laps from a random grid of 6
+  (5 bots, core.craft "kart" = a player's kart, driven by the scripted
+  driver's logic in Luau along each `line`). Bots on all five one-room tracks
+  finish (Xephyr: loop ~56 s, ring ~44, grand ~88, loops ~77, portal ~57);
+  the ring's wall still puts back a few when they bunch. Players' race checked
+  with two clients (61.4 / 62.6 s). The Inferno track: solo only (bots cannot
+  cross rooms, a players' race across rooms not built). Not seen by hand yet.
 - Food on the track (2026-11-30): a snack stand in the paddock (88 -30) hands
   out sandwiches (6 food, 7.2 saturation), and driving a kart no longer costs
   food -- every metre at a kart's speed was a sprint's, about 15 points a lap.

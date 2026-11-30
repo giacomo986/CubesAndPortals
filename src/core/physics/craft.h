@@ -26,6 +26,11 @@ enum class CraftKind : uint8_t {
     Tracked,   // two tracks, steered by running one slower than the other
     Rotor,     // lifted along its own up, tipped the way it should go
     Wing,      // pushed along its nose and lifted by how fast it goes
+    // A player's kart (vehicle.h) with nobody in it: the same chassis, wheels,
+    // loops and wall rides, driven by a mod's keys -- a driver bot races on
+    // what a player races on. forward and right are the throttle and the
+    // wheel, up over 0.5 the nitro.
+    Kart,
 };
 
 struct CraftSpec {

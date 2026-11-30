@@ -85,6 +85,11 @@ void vehicle_step(Player &player, const World &world, const NodeRegistry &reg,
 // point between them. False when there is no chassis.
 bool vehicle_feet(const Player &player, Vec3 &was, Vec3 &now);
 
+// Adds to the chassis's velocity as it is, tipped as it is: a bump from another
+// kart. Putting it down again instead stood it upright, off a wall it rode.
+// False when there is no chassis.
+bool vehicle_push(Player &player, Vec3 dv);
+
 // The chassis's own forward and right, as the last fixed step left them: all
 // the way round a loop, where yaw and pitch alone flip over the top. False
 // when there is no chassis.

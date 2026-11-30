@@ -690,6 +690,8 @@ typedef struct script_host {
     // x y z yaw pitch roll vx vy vz speed grounded impact throttle: 13 numbers.
     int (*craft_pose)(void *ud, double id, double *out);
     int (*craft_push)(void *ud, double id, double vx, double vy, double vz);
+    // Put down at x y z (its base) facing yaw, going `speed` along its nose.
+    int (*craft_place)(void *ud, double id, double x, double y, double z, double yaw, double speed);
     int (*craft_mount)(void *ud, double id, double on, double x, double y, double z);
     int (*craft_aim)(void *ud, double id, double yaw, double pitch);
     int (*craft_seat)(void *ud, int player, double id, double x, double y, double z);
