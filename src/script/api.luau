@@ -3922,6 +3922,20 @@ local api: { Fn } = {
            .. "ten times a second. Returns 1, or 0 for an id not going round or a gain out of 0..1.",
     },
     {
+        name = "sound_loop_pitch",
+        host = "sound_loop_pitch",
+        ret  = "flag",
+        args = {
+            { name = "id", type = "int", doc = "From core.sound_loop." },
+            { name = "pitch", type = "float", doc = "How fast it plays, 0.25 to 4: 1 as recorded, 2 an octave up." },
+        },
+        doc = "Changes how high a loop sounds while it goes round, as an engine that climbs with "
+           .. "its kart's speed and stays as loud (protocol 132; a client on 131 hears it as "
+           .. "recorded). Several loops of one name are one voice: it plays at the nearest one's "
+           .. "pitch. Said every tick it is fine. Returns 1, or 0 for an id not going round or a "
+           .. "pitch out of 0.25..4.",
+    },
+    {
         name = "sound_loop_stop",
         host = "sound_loop_stop",
         ret  = "flag",

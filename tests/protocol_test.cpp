@@ -2068,6 +2068,24 @@ int main()
         check(refused(SoundLoop{1, "a:b", 0, 0, 0, 24, 1.5f}) && refused(SoundLoop{1, "a:b", 0, 0, 0, 24, -0.1f}),
               "a gain out of 0..1 is refused");
 
+        // Protocol 132: each loop's pitch, flagged in the count; a 131 peer
+        // gets the list without it and the same loops at 1.
+        {
+            SoundLoops p;
+            p.loops.push_back(SoundLoop{4, "kart:engine", 0, 0, 0, 24, 0.4f, 1.75f});
+            const auto with = p.encode(true), without = p.encode(false);
+            SoundLoops o;
+            ByteReader rw(with), rn(without);
+            check(SoundLoops::decode(rw, o) && o.loops.size() == 1 && o.loops[0].pitch == 1.75f &&
+                      o.loops[0].gain == 0.4f,
+                  "a loop's pitch comes back as it went (132)");
+            check(SoundLoops::decode(rn, o) && o.loops.size() == 1 && o.loops[0].pitch == 1.0f &&
+                      without.size() + 4 == with.size() && (without[1] & SoundLoops::kPitched) == 0,
+                  "and without it, for a 131 peer, the loop plays as recorded");
+            check(refused(SoundLoop{1, "a:b", 0, 0, 0, 24, 1, 0.1f}) && refused(SoundLoop{1, "a:b", 0, 0, 0, 24, 1, 5.0f}),
+                  "a pitch out of 0.25..4 is refused");
+        }
+
         bool truncated_ok = true;
         for (size_t n = 0; n < buf.size(); ++n) {
             std::vector<uint8_t> cut(buf.begin(), buf.begin() + (long)n);

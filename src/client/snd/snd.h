@@ -47,8 +47,9 @@ void snd_play(snd_sound s, float gain, float pan);
 
 // A sound held going round and round while `on` is said every frame, and
 // stopped the first frame it is not. The clip has to loop cleanly by itself.
-// One voice a handle: a sound both looped and played is two handles.
-void snd_loop(snd_sound s, float gain, float pan, bool on);
+// One voice a handle: a sound both looped and played is two handles. `pitch`
+// is how fast it plays, 1 as recorded: higher and shorter both.
+void snd_loop(snd_sound s, float gain, float pan, bool on, float pitch = 1.0f);
 
 // The whole game's volume, 0..1 (the options' "Volume"). Kept when said before
 // the device is open, and applied when it is.

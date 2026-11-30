@@ -45,7 +45,7 @@ inline constexpr uint32_t kMagic = 0x31504E43u;
 // Bumped when the wire format changes in a way an older parser gets wrong.
 // kMinProtocol is how far back we still speak: a range, not a number, because
 // "versioned" means nothing if the only accepted version is today's.
-inline constexpr uint16_t kProtocol    = 131; // 131 a creature dressed (core.mob_wear, EntityState::dress for a Mob); 130 a container's tabs (core.container_tabs); 129 ChatWords, what Tab finishes in the chat; 128 a block's light_tint is white unless it gives light or colours it (stained glass); 127 a room of several entered with a ticket signed for it; 126 world code may be api 2 (yes/no calls answer true/false); 125 kSpawnOpening, arriving at a room's spawn; 124 a person's left hand (EntityState::off_item); 123 kMaxNodeShapes 2048; 122 Slain, a block's selection boxes and the colour of its light; 121 Welcome::world_depth; 120 windows: Portal::view
+inline constexpr uint16_t kProtocol    = 132; // 132 a sound loop's pitch (core.sound_loop_pitch); 131 a creature dressed (core.mob_wear, EntityState::dress for a Mob); 130 a container's tabs (core.container_tabs); 129 ChatWords, what Tab finishes in the chat; 128 a block's light_tint is white unless it gives light or colours it (stained glass); 127 a room of several entered with a ticket signed for it; 126 world code may be api 2 (yes/no calls answer true/false); 125 kSpawnOpening, arriving at a room's spawn; 124 a person's left hand (EntityState::off_item); 123 kMaxNodeShapes 2048; 122 Slain, a block's selection boxes and the colour of its light; 121 Welcome::world_depth; 120 windows: Portal::view
 //
 // And 24 is also as far back as this build speaks, which is the honest answer
 // rather than a range this code cannot keep. 22 grew every body on the Entity
@@ -2188,7 +2188,12 @@ struct SoundLoop {
     float       x = 0.0f, y = 0.0f, z = 0.0f;
     float       range = 24.0f;   // nodes, kMinRange..kMaxRange
     float       gain  = 1.0f;    // 0..1
+    // How fast it plays, 1 as recorded (protocol 132, core.sound_loop_pitch):
+    // an engine that climbs with its speed and stays as loud.
+    float       pitch = 1.0f;    // kMinPitch..kMaxPitch
 
+    static constexpr float kMinPitch = 0.25f;
+    static constexpr float kMaxPitch = 4.0f;
     static constexpr float kMinRange = 1.0f;
     static constexpr float kMaxRange = 256.0f;
 };
@@ -2198,8 +2203,12 @@ struct SoundLoops {
     std::vector<SoundLoop> loops;
 
     static constexpr size_t kMax = 64;   // per world; a 65th is refused to the mod
+    // Protocol 132: bit 128 of the count says each loop has its pitch after
+    // its gain. Never set for a peer that agreed on 131 or less, whose parser
+    // would take the bit for 128 loops and drop the list.
+    static constexpr uint8_t kPitched = 128;
 
-    std::vector<uint8_t> encode() const;
+    std::vector<uint8_t> encode(bool pitched = true) const;
     static bool decode(ByteReader &r, SoundLoops &out);
 };
 

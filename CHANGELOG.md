@@ -15,7 +15,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   record's own pace. The engineer's lap for the key is 24 s (it was 32).
 - **Track**: the hunger and experience bars are there too, as in the Inferno the track crosses
   into, and driving a kart costs no food. A snack stand in the paddock hands out sandwiches.
-- **Track**: the engine's sound rises and falls smoothly with the speed.
+- **Track**: the kart's engine starts with its own sound when you get in, and climbs in pitch as
+  you speed up instead of getting louder; tyres squeal when the kart slides.
 - **Fixed**: the first crossing into another world stuttered for about a third of a second.
 - **Fixed**: a kart coming out of a portal stumbled: its wheels started still and braked it.
 - **Fixed**: on a slow machine a kart crossing at full speed was refused at the Inferno's frame.
@@ -42,7 +43,7 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **Keys**: every text that names a key shows the one you set in Options > Controls.
 - **Staff**: `/lab` and `/vlab` are admin commands; every command is in
   [docs/COMMANDS.md](docs/COMMANDS.md).
-- **Modding**: `core.view_cut`, `core.sound_loop_gain`, `{key:NAME}` in any text,
+- **Modding**: `core.view_cut`, `core.sound_loop_gain`, `core.sound_loop_pitch` (protocol 132), `{key:NAME}` in any text,
   `track_game:kart_part`, a mod's pictures beside its `init.luau`
   ([docs/API.md](docs/API.md), [docs/MODDING.md](docs/MODDING.md)).
 - **Tools**: `tools/track.sh --lap NAME[:LAPS]` drives laps of a track by itself.

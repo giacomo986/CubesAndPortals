@@ -2836,6 +2836,17 @@ int host_sound_loop_gain(void *ud, int id, double gain)
     return 1;
 }
 
+int host_sound_loop_pitch(void *ud, int id, double pitch)
+{
+    Scene     *s  = static_cast<Scene *>(ud);
+    const auto it = s->own_loops.find((uint32_t)id);
+    if (id <= 0 || it == s->own_loops.end() ||
+        !(pitch >= net::SoundLoop::kMinPitch && pitch <= net::SoundLoop::kMaxPitch))
+        return 0;
+    it->second.pitch = (float)pitch;
+    return 1;
+}
+
 int host_sound_loop_stop(void *ud, int id)
 {
     Scene *s = static_cast<Scene *>(ud);
@@ -4783,6 +4794,7 @@ void sound_loops(Scene &s, const std::vector<LoopsFrom> &from)
     struct Loudest {
         Heard              heard;
         const MediaSource *media = nullptr;
+        float              pitch = 1.0f;   // the nearest loop's (core.sound_loop_pitch)
     };
     std::unordered_map<std::string, Loudest> loudest;
     const auto add = [&](const net::SoundLoop &l, int world, const MediaSource *media) {
@@ -4792,7 +4804,7 @@ void sound_loops(Scene &s, const std::vector<LoopsFrom> &from)
         e.gain  = l.gain;
         const Heard h    = hear_in(s, world, e);
         Loudest    &best = loudest[l.name];
-        if (best.media == nullptr || h.gain > best.heard.gain) best = Loudest{h, media};
+        if (best.media == nullptr || h.gain > best.heard.gain) best = Loudest{h, media, l.pitch};
     };
     for (const LoopsFrom &f : from)
         if (f.loops != nullptr && f.world >= 0)
@@ -4813,7 +4825,7 @@ void sound_loops(Scene &s, const std::vector<LoopsFrom> &from)
     for (const auto &[name, l] : loudest) {
         const snd_sound voice = s.sounds.named(name, *l.media, true);
         s.loops_on[name]      = voice;
-        snd_loop(voice, l.heard.gain, l.heard.pan, l.heard.gain > 0.0f);
+        snd_loop(voice, l.heard.gain, l.heard.pan, l.heard.gain > 0.0f, l.pitch);
     }
 }
 
@@ -22913,6 +22925,7 @@ script_host make_client_host(Scene &scene)
     host.sound_loop      = host_sound_loop;
     host.sound_loop_move = host_sound_loop_move;
     host.sound_loop_gain = host_sound_loop_gain;
+    host.sound_loop_pitch = host_sound_loop_pitch;
     host.sound_loop_stop = host_sound_loop_stop;
     host.raycast       = host_raycast;
     host.movement      = host_movement;

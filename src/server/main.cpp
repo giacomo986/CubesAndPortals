@@ -3046,6 +3046,21 @@ int host_sound_loop_gain(void *ud, int id, double gain)
     return 1;
 }
 
+// How fast it plays (core.sound_loop_pitch): an engine that climbs with its
+// speed and stays as loud.
+int host_sound_loop_pitch(void *ud, int id, double pitch)
+{
+    ServerState *s  = static_cast<ServerState *>(ud);
+    const auto   it = s->sound_loops.find((uint32_t)id);
+    if (id <= 0 || it == s->sound_loops.end() ||
+        !(pitch >= net::SoundLoop::kMinPitch && pitch <= net::SoundLoop::kMaxPitch))
+        return 0;
+    if (it->second.pitch == (float)pitch) return 1;
+    it->second.pitch = (float)pitch;
+    ++s->sound_loops_version;
+    return 1;
+}
+
 // And stopping one (core.sound_loop_stop).
 int host_sound_loop_stop(void *ud, int id)
 {
@@ -7699,6 +7714,7 @@ int serve_room(int argc, char **argv)
         host.sound_loop      = host_sound_loop;
         host.sound_loop_move = host_sound_loop_move;
         host.sound_loop_gain = host_sound_loop_gain;
+        host.sound_loop_pitch = host_sound_loop_pitch;
         host.sound_loop_stop = host_sound_loop_stop;
         host.raycast       = host_raycast;
         host.get_portal    = host_get_portal;
@@ -10731,19 +10747,23 @@ int serve_room(int argc, char **argv)
                 // list -- a player who just came in as much as one who heard
                 // the last stop.
                 if (const double now = seconds_since(t_start); now - s.sound_loops_sent_at >= 0.1) {
-                    std::vector<uint8_t> msg;
+                    // Two forms: with each loop's pitch for a peer on 132,
+                    // without for one on 129-131 (SoundLoops::kPitched).
+                    std::vector<uint8_t> msg[2];
                     for (const net::PeerId peer : sessions.ready_peers()) {
                         uint32_t &heard = s.sound_loops_sent[peer];
                         if (heard == s.sound_loops_version) continue;
-                        if (msg.empty()) {
+                        const net::Session *who     = sessions.find(peer);
+                        const bool          pitched = who && who->protocol >= 132;
+                        if (msg[pitched].empty()) {
                             net::SoundLoops all;
                             for (const auto &[id, l] : s.sound_loops) all.loops.push_back(l);
-                            msg = all.encode();
+                            msg[pitched] = all.encode(pitched);
                         }
-                        transport.send(peer, net::Channel::Event, msg, true);
+                        transport.send(peer, net::Channel::Event, msg[pitched], true);
                         heard = s.sound_loops_version;
                     }
-                    if (!msg.empty()) s.sound_loops_sent_at = now;
+                    if (!msg[0].empty() || !msg[1].empty()) s.sound_loops_sent_at = now;
                 }
                 for (auto it = s.sound_loops_sent.begin(); it != s.sound_loops_sent.end();)
                     it = sessions.find(it->first) ? std::next(it) : s.sound_loops_sent.erase(it);

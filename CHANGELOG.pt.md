@@ -15,7 +15,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   recorde. A volta do engenheiro para a chave é de 24 s (era 32).
 - **Pista**: as barras de fome e de experiência também estão lá, como no Inferno por onde a pista
   passa, e dirigir um kart não gasta comida. Um quiosque no paddock dá sanduíches.
-- **Pista**: o som do motor sobe e desce com a velocidade, sem degraus.
+- **Pista**: o motor do kart liga com seu próprio som quando você entra, e fica mais agudo ao
+  acelerar em vez de mais alto; os pneus cantam quando o kart derrapa.
 - **Corrigido**: a primeira travessia para outro mundo travava por cerca de um terço de segundo.
 - **Corrigido**: um kart saindo de um portal tropeçava: as rodas recomeçavam paradas e o freavam.
 - **Corrigido**: numa máquina lenta um kart que cruzava a toda velocidade era recusado na moldura
@@ -44,7 +45,7 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - **Teclas**: todo texto que cita uma tecla mostra a definida em Opções > Controles.
 - **Staff**: `/lab` e `/vlab` são comandos de admin; todos os comandos estão em
   [docs/COMMANDS.pt.md](docs/COMMANDS.pt.md).
-- **Mods**: `core.view_cut`, `core.sound_loop_gain`, `{key:NOME}` em qualquer texto,
+- **Mods**: `core.view_cut`, `core.sound_loop_gain`, `core.sound_loop_pitch` (protocolo 132), `{key:NOME}` em qualquer texto,
   `track_game:kart_part`, as imagens de um mod ao lado do seu `init.luau`
   ([docs/API.md](docs/API.md), [docs/MODDING.pt.md](docs/MODDING.pt.md)).
 - **Ferramentas**: `tools/track.sh --lap NOME[:VOLTAS]` faz sozinho as voltas de uma pista.

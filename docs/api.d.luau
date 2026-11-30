@@ -621,6 +621,8 @@ declare core: {
     sound_loop_move: (id: number, x: number, y: number, z: number) -> boolean,
     -- Changes how loud a loop is while it goes round, as an engine louder the faster its kart goes: no new start, no step. Said every tick it is fine; players hear it ten times a second. Returns 1, or 0 for an id not going round or a gain out of 0..1.
     sound_loop_gain: (id: number, gain: number) -> boolean,
+    -- Changes how high a loop sounds while it goes round, as an engine that climbs with its kart's speed and stays as loud (protocol 132; a client on 131 hears it as recorded). Several loops of one name are one voice: it plays at the nearest one's pitch. Said every tick it is fine. Returns 1, or 0 for an id not going round or a pitch out of 0.25..4.
+    sound_loop_pitch: (id: number, pitch: number) -> boolean,
     -- Stops a loop for everybody. Returns 1, or 0 for an id not going round.
     sound_loop_stop: (id: number) -> boolean,
     -- The first solid block a ray from x, y, z along dx, dy, dz runs into within `max`: its cell and how far along the ray. Returns NOTHING when it meets none.

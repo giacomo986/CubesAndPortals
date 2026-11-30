@@ -3330,6 +3330,18 @@ int l_sound_loop_gain(lua_State *L)
     return 1;
 }
 
+// core.sound_loop_pitch(id: number, pitch: number) -> boolean
+int l_sound_loop_pitch(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int id = (int)luaL_checkinteger(L, 1);
+    const float pitch = (float)luaL_checknumber(L, 2);
+    const int result = (vm && vm->host.sound_loop_pitch) ? vm->host.sound_loop_pitch(vm->host.ud, id, pitch) : (int)0;
+    if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
+    else lua_pushinteger(L, result);
+    return 1;
+}
+
 // core.sound_loop_stop(id: number) -> boolean
 int l_sound_loop_stop(lua_State *L)
 {
@@ -4396,6 +4408,8 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "sound_loop_move");
     lua_pushcfunction(L, l_sound_loop_gain, "core.sound_loop_gain");
     lua_setfield(L, -2, "sound_loop_gain");
+    lua_pushcfunction(L, l_sound_loop_pitch, "core.sound_loop_pitch");
+    lua_setfield(L, -2, "sound_loop_pitch");
     lua_pushcfunction(L, l_sound_loop_stop, "core.sound_loop_stop");
     lua_setfield(L, -2, "sound_loop_stop");
     lua_pushcfunction(L, l_raycast, "core.raycast");

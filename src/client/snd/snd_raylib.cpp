@@ -204,7 +204,7 @@ void snd_play(snd_sound s, float gain, float pan)
     PlaySound(it->second.sound);
 }
 
-void snd_loop(snd_sound s, float gain, float pan, bool on)
+void snd_loop(snd_sound s, float gain, float pan, bool on, float pitch)
 {
     if (!g_ready) return;
     const auto it = g_sounds.find(s.id);
@@ -229,6 +229,7 @@ void snd_loop(snd_sound s, float gain, float pan, bool on)
     }
     SetMusicVolume(l.music, gain > 1.0f ? 1.0f : gain);
     SetMusicPan(l.music, pan < -1.0f ? -1.0f : (pan > 1.0f ? 1.0f : pan));
+    SetMusicPitch(l.music, pitch < 0.25f ? 0.25f : (pitch > 4.0f ? 4.0f : pitch));
     if (!IsMusicStreamPlaying(l.music)) PlayMusicStream(l.music);
     UpdateMusicStream(l.music);
 }

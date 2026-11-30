@@ -3923,6 +3923,21 @@ Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 | `id` | number | — | From core.sound_loop. |
 | `gain` | number | — | 0 to 1, as core.sound_loop's. |
 
+## `core.sound_loop_pitch`
+
+```luau
+core.sound_loop_pitch(id: number, pitch: number) -> boolean
+```
+
+Changes how high a loop sounds while it goes round, as an engine that climbs with its kart's speed and stays as loud (protocol 132; a client on 131 hears it as recorded). Several loops of one name are one voice: it plays at the nearest one's pitch. Said every tick it is fine. Returns 1, or 0 for an id not going round or a pitch out of 0.25..4.
+
+Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `id` | number | — | From core.sound_loop. |
+| `pitch` | number | — | How fast it plays, 0.25 to 4: 1 as recorded, 2 an octave up. |
+
 ## `core.sound_loop_stop`
 
 ```luau

@@ -16,7 +16,8 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   record. Il giro dell'ingegnere per la chiave è di 24 s (era 32).
 - **Pista**: ci sono anche le barre della fame e dell'esperienza, come nell'Inferno in cui la pista
   passa, e guidare un kart non costa cibo. Un chiosco nella piazzola dà panini.
-- **Pista**: il rumore del motore sale e scende con la velocità senza scalini.
+- **Pista**: il motore del kart si accende con il suo rumore quando sali, e accelerando diventa
+  più acuto invece che più forte; le gomme stridono quando il kart sgomma.
 - **Corretto**: il primo passaggio in un altro mondo scattava per circa un terzo di secondo.
 - **Corretto**: un kart che usciva da un portale inciampava: le ruote ripartivano ferme e lo
   frenavano.
@@ -46,7 +47,7 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **Tasti**: ogni testo che nomina un tasto mostra quello impostato in Opzioni > Controlli.
 - **Staff**: `/lab` e `/vlab` sono comandi da admin; tutti i comandi sono in
   [docs/COMMANDS.it.md](docs/COMMANDS.it.md).
-- **Mod**: `core.view_cut`, `core.sound_loop_gain`, `{key:NOME}` in qualsiasi testo,
+- **Mod**: `core.view_cut`, `core.sound_loop_gain`, `core.sound_loop_pitch` (protocollo 132), `{key:NOME}` in qualsiasi testo,
   `track_game:kart_part`, le immagini di una mod accanto al suo `init.luau`
   ([docs/API.md](docs/API.md), [docs/MODDING.it.md](docs/MODDING.it.md)).
 - **Strumenti**: `tools/track.sh --lap NOME[:GIRI]` fa da solo i giri di una pista.

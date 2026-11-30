@@ -2026,12 +2026,12 @@ bool Sound::decode(ByteReader &r, Sound &out)
     return true;
 }
 
-std::vector<uint8_t> SoundLoops::encode() const
+std::vector<uint8_t> SoundLoops::encode(bool pitched) const
 {
     ByteWriter w;
     w.u8((uint8_t)MsgType::SoundLoops);
     const size_t n = loops.size() < kMax ? loops.size() : kMax;
-    w.u8((uint8_t)n);
+    w.u8((uint8_t)(n | (pitched ? kPitched : 0)));
     for (size_t i = 0; i < n; ++i) {
         const SoundLoop &l = loops[i];
         w.u32(l.id);
@@ -2041,6 +2041,7 @@ std::vector<uint8_t> SoundLoops::encode() const
         w.f32(l.z);
         w.f32(l.range);
         w.f32(l.gain);
+        if (pitched) w.f32(l.pitch);
     }
     return w.data();
 }
@@ -2049,7 +2050,9 @@ bool SoundLoops::decode(ByteReader &r, SoundLoops &out)
 {
     out = SoundLoops{};
     if (r.u8() != (uint8_t)MsgType::SoundLoops) return false;
-    const uint8_t n = r.u8();
+    const uint8_t head    = r.u8();
+    const bool    pitched = (head & kPitched) != 0;
+    const uint8_t n       = head & (uint8_t)~kPitched;
     if (n > kMax) return false;
     out.loops.reserve(n);
     for (uint8_t i = 0; i < n; ++i) {
@@ -2061,6 +2064,8 @@ bool SoundLoops::decode(ByteReader &r, SoundLoops &out)
         l.z     = r.f32();
         l.range = r.f32();
         l.gain  = r.f32();
+        if (pitched) l.pitch = r.f32();
+        if (!(l.pitch >= SoundLoop::kMinPitch && l.pitch <= SoundLoop::kMaxPitch)) return false;
         if (l.id == 0 || !sound_name_ok(l.name)) return false;
         for (const float v : {l.x, l.y, l.z})
             if (!std::isfinite(v) || std::fabs(v) > 1e7f) return false;

@@ -274,6 +274,10 @@ if serving then
     -- all refuses every claim (8 corrections in the first second, reported by
     -- the log). It is also what the ceiling a kart bounces off is measured by:
     -- a kart jumps on the spot while it is held, as it does on the road.
+    -- The engine starting when a player gets in (mount): how long they are
+    -- held for its sound, and when each one's engine loop may begin.
+    local ENGINE_START = 1.4
+    local engine_from: { [number]: number } = {}
     local function hold(p: number)
         core.body_movement(p, 0, 0, 0, KART.jump, KART.gravity, KART.rise)
     end
@@ -533,7 +537,9 @@ if serving then
                    laps: number, place: number, of: number,
                    -- how fast it was seen going, for a bump; when it was last recorded
                    -- for a ghost, and which ghost its machine has
-                   vx: number, vz: number, rec_at: number, ghost_sent: string? }
+                   vx: number, vz: number, rec_at: number, ghost_sent: string?,
+                   -- held only while the engine starts (mount): no count on the HUD
+                   quiet: boolean? }
     local function dress_kart(p: number, s: Racer)
         local tint, parts = kart_look(kart_of(s.name))
         local worn = {}
@@ -700,12 +706,15 @@ if serving then
         core.body_model(p, KART_MODEL)
         core.player_place(p, x + CORNER[f][1], y, z + CORNER[f][2], NOSE[f][1], 0, NOSE[f][2])
         hold(p)
-        s.driving, s.held = true, COUNTDOWN
+        -- Held while the engine starts (tools/make_kart_sounds.py's start,
+        -- 1.6 s): a lap is begun at the start line, not here.
+        s.driving, s.held, s.quiet = true, ENGINE_START, true
         s.next, s.lapping, s.off, s.skip, s.laps = 1, false, 0, 0, 0
         s.speeds = `{KART.walk} {KART.sprint} {KART.accel}`   -- what release puts back at zero
         tell(p, "kart 1")
         dress_kart(p, s)
-        tell(p, `count {COUNTDOWN}`)
+        core.play_sound(SND .. "start", x, y + 0.5, z)
+        engine_from[p] = clock + ENGINE_START - 0.2
     end
 
     -- Parks a kart two nodes to one side of a body: the side it is looking
@@ -2478,17 +2487,23 @@ if serving then
     end, nil)
 
     -- The engines (core.sound_loop): one going round each kart driven, moved
-    -- with it every tick (tools/make_loop_sounds.py) and louder the faster it
-    -- goes (core.sound_loop_gain), from ENGINE_IDLE standing to ENGINE_TOP at
-    -- ENGINE_FAST m/s. Stopped when the driver gets out or goes.
-    local ENGINE_IDLE, ENGINE_TOP, ENGINE_FAST = 0.22, 0.55, 18
-    type Engine = { id: number, x: number, z: number, speed: number }
+    -- with it every tick (tools/make_loop_sounds.py), as loud standing as flat
+    -- out (ENGINE_GAIN) and higher the faster it goes (core.sound_loop_pitch):
+    -- from 1 at a stand to ENGINE_HIGH at the kart's top speed. Begun once
+    -- the start's sound has caught (engine_from), stopped when the driver gets
+    -- out or goes.
+    -- And the tyres (tools/make_kart_sounds.py's skid): a loop for each kart
+    -- sliding sideways faster than SKID_FROM m/s, louder the more it slides.
+    local ENGINE_GAIN, ENGINE_HIGH = 0.3, 2.6
+    local SKID_FROM, SKID_FULL, SKID_GAIN = 2.0, 6.0, 0.5
+    type Engine = { id: number, x: number, z: number, speed: number, skid: number, skid_held: number }
     local engines: { [number]: Engine } = {}
     local function engines_step(dt: number)
         for p, e in engines do
             local s = players[p]
             if s == nil or not s.driving then
                 core.sound_loop_stop(e.id)
+                if e.skid ~= 0 then core.sound_loop_stop(e.skid) end
                 engines[p] = nil
             end
         end
@@ -2497,17 +2512,50 @@ if serving then
             if s.driving and x and y and z then
                 local e = engines[p]
                 if e == nil then
-                    local id = core.sound_loop(SND .. "engine", x, y + 0.5, z, 28, ENGINE_IDLE)
-                    if id ~= 0 then engines[p] = { id = id, x = x, z = z, speed = 0 } end
+                    if clock >= (engine_from[p] or 0) then
+                        engine_from[p] = nil
+                        local id = core.sound_loop(SND .. "engine", x, y + 0.5, z, 28, ENGINE_GAIN)
+                        if id ~= 0 then engines[p] = { id = id, x = x, z = z, speed = 0, skid = 0, skid_held = 0 } end
+                    end
                 else
                     -- How fast over the ground, eased: a crossing that puts
                     -- the kart somewhere else is not a burst of speed.
-                    local got = if dt > 0 then math.sqrt((x - e.x) ^ 2 + (z - e.z) ^ 2) / dt else 0
-                    e.speed += (math.min(got, 40) - e.speed) * math.min(1, dt * 4)
+                    local vx = if dt > 0 then (x - e.x) / dt else 0
+                    local vz = if dt > 0 then (z - e.z) / dt else 0
+                    local got = math.sqrt(vx * vx + vz * vz)
+                    if got > 40 then vx, vz, got = 0, 0, e.speed end
+                    e.speed += (got - e.speed) * math.min(1, dt * 4)
                     e.x, e.z = x, z
                     core.sound_loop_move(e.id, x, y + 0.5, z)
-                    local k = math.min(1, e.speed / ENGINE_FAST)
-                    core.sound_loop_gain(e.id, math.floor((ENGINE_IDLE + (ENGINE_TOP - ENGINE_IDLE) * k) * 100) / 100)
+                    local k = math.min(1, e.speed / KART.sprint)
+                    core.sound_loop_pitch(e.id, math.floor((1 + (ENGINE_HIGH - 1) * k) * 100) / 100)
+
+                    -- Sideways: the speed across the way the kart points.
+                    local lx, _, lz = core.player_look(p)
+                    local side = 0
+                    if lx and lz then
+                        local n = math.sqrt(lx * lx + lz * lz)
+                        if n > 0.01 then side = math.abs(vx * lz / n - vz * lx / n) end
+                    end
+                    if side > SKID_FROM and e.speed > 5 then
+                        e.skid_held = 0.15   -- a moment over, so a slide is one sound
+                        local g = SKID_GAIN * math.min(1, (side - SKID_FROM) / (SKID_FULL - SKID_FROM) + 0.3)
+                        g = math.floor(g * 100) / 100
+                        if e.skid == 0 then
+                            e.skid = core.sound_loop(SND .. "skid", x, y + 0.3, z, 24, g)
+                        else
+                            core.sound_loop_move(e.skid, x, y + 0.3, z)
+                            core.sound_loop_gain(e.skid, g)
+                        end
+                    elseif e.skid ~= 0 then
+                        e.skid_held -= dt
+                        if e.skid_held <= 0 then
+                            core.sound_loop_stop(e.skid)
+                            e.skid = 0
+                        else
+                            core.sound_loop_move(e.skid, x, y + 0.3, z)
+                        end
+                    end
                 end
             end
         end
@@ -2602,8 +2650,9 @@ if serving then
                 s.held -= dt
                 if s.held <= 0 then
                     release(p)
-                    tell(p, "count 0")
-                elseif math.ceil(s.held) < was then
+                    if not s.quiet then tell(p, "count 0") end
+                    s.quiet = nil
+                elseif math.ceil(s.held) < was and not s.quiet then
                     tell(p, `count {math.ceil(s.held)}`)
                 end
                 s.x, s.y, s.z = x, y, z
