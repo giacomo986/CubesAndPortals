@@ -45,7 +45,9 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **Pista**: nell'Inferno il kart fantasma ha il suo pilota, e vinta la chiave corre col ritmo del
   record. Il giro dell'ingegnere per la chiave è di 24 s (era 32).
 - **Pista**: ci sono anche le barre della fame e dell'esperienza, come nell'Inferno in cui la pista
-  passa, e guidare un kart non costa cibo. Un chiosco nella piazzola dà panini.
+  passa, e guidare un kart non costa cibo. Un fast food nella piazzola, con il drive-through:
+  a piedi il bancone dà hamburger, panini, patatine e bibite; in kart si ordina al cartellone
+  del menù e si ritira allo sportello.
 - **Pista**: il motore del kart si accende con il suo rumore quando sali, e accelerando diventa
   più acuto invece che più forte; le gomme stridono quando il kart sgomma.
 - **Corretto**: il primo passaggio in un altro mondo scattava per circa un terzo di secondo.

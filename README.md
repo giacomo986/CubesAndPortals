@@ -234,8 +234,8 @@ or any world started from the title menu):
   green and red shells, the winged blue shell for the leader, star, lightning with the static it
   leaves, ink, and the bullet that flies you along the track), drifting with tyre marks, flames from the
   exhausts, and a garage (`/garage`) to choose colours and 14 parts of your kart. Hunger and
-  experience carry over from the other worlds; driving costs no food, and a snack stand in the
-  paddock hands out sandwiches.
+  experience carry over from the other worlds; driving costs no food, and a fast food in the
+  paddock serves burgers, sandwiches, fries and sodas, at its counter or through its drive-through.
 - **The Inferno** (`games/inferno`): scoria caves, flowing lava, fortresses, brutes, wraiths and
   cinders. You can also get there through an obsidian portal you build yourself.
 - **The base** (`games/yafps`): a modern arena shooter with five weapons and waves of demons.

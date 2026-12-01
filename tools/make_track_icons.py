@@ -1,7 +1,8 @@
 # The track's power-up icons and the ink blot, drawn with PIL into
 # games/track/textures (track_core registers them as items, so the server
 # serves them and track_game's HUD draws them with core.hud.image), and the
-# icons of the timing tools, the item box tool and the track editor.
+# icons of the timing tools, the item box tool and the track editor; and the
+# paddock's fast food: its food and the faces of its blocks.
 #
 #   python3 tools/make_track_icons.py
 import math
@@ -195,6 +196,154 @@ def snack_stand():
     save(im, "snack_stand")
 
 
+def burger(d, cx, cy, w):
+    # Bun, lettuce, cheese, patty, bun: w wide around (cx, cy).
+    h = w * 0.62
+    x0, x1 = cx - w / 2, cx + w / 2
+    y0 = cy - h / 2
+    d.chord([x0, y0, x1, y0 + h * 0.9], 180, 360, fill=(226, 150, 60, 255), outline=OUTLINE, width=2)
+    d.rectangle([x0, y0 + h * 0.45, x1, y0 + h * 0.58], fill=(90, 180, 70, 255))
+    d.polygon([(x0 + 2, y0 + h * 0.55), (x1 - 2, y0 + h * 0.55), (cx, y0 + h * 0.78)], fill=(250, 200, 40, 255))
+    d.rectangle([x0 + 1, y0 + h * 0.6, x1 - 1, y0 + h * 0.8], fill=(110, 60, 36, 255), outline=OUTLINE, width=2)
+    d.rounded_rectangle([x0, y0 + h * 0.8, x1, y0 + h], radius=4, fill=(226, 150, 60, 255), outline=OUTLINE, width=2)
+    for k in range(4):
+        sx = x0 + w * (0.25 + 0.17 * k)
+        d.ellipse([sx, y0 + h * 0.15, sx + 3, y0 + h * 0.15 + 2], fill=(250, 240, 210, 255))
+
+
+def burger_icon():
+    im, d = canvas()
+    burger(d, 32, 34, 54)
+    save(im, "burger")
+
+
+def fries(d, cx, cy, w):
+    # A red box of fries.
+    h = w * 1.1
+    for k in range(7):
+        x = cx - w * 0.36 + k * w * 0.12
+        top = cy - h / 2 + (k % 3) * 3
+        d.rectangle([x, top, x + w * 0.09, cy], fill=(250, 210, 70, 255), outline=(190, 140, 30, 255))
+    d.polygon([(cx - w / 2, cy - h * 0.05), (cx + w / 2, cy - h * 0.05), (cx + w * 0.38, cy + h / 2),
+               (cx - w * 0.38, cy + h / 2)], fill=(215, 40, 36, 255), outline=OUTLINE, width=2)
+    d.ellipse([cx - 5, cy + h * 0.08, cx + 5, cy + h * 0.25], fill=(250, 196, 30, 255))
+
+
+def fries_icon():
+    im, d = canvas()
+    fries(d, 32, 30, 40)
+    save(im, "fries")
+
+
+def soda(d, cx, cy, w):
+    # A paper cup with a lid and a straw.
+    h = w * 1.4
+    d.line([(cx + 2, cy - h / 2 - 8), (cx + 8, cy - h / 2 - 16)], fill=(240, 240, 240, 255), width=4)
+    d.polygon([(cx - w / 2, cy - h / 2 + 6), (cx + w / 2, cy - h / 2 + 6), (cx + w * 0.38, cy + h / 2),
+               (cx - w * 0.38, cy + h / 2)], fill=(245, 240, 232, 255), outline=OUTLINE, width=2)
+    d.rectangle([cx - w * 0.44, cy - h * 0.05, cx + w * 0.44, cy + h * 0.15], fill=(215, 40, 36, 255))
+    d.rounded_rectangle([cx - w / 2 - 2, cy - h / 2, cx + w / 2 + 2, cy - h / 2 + 7], radius=3,
+                        fill=(200, 200, 205, 255), outline=OUTLINE, width=2)
+
+
+def soda_icon():
+    im, d = canvas()
+    soda(d, 32, 36, 30)
+    save(im, "soda")
+
+
+def face(rgb):
+    im = Image.new("RGBA", (N, N), rgb + (255,))
+    return im, ImageDraw.Draw(im)
+
+
+def fast_food_blocks():
+    # The sign on the roof: a burger on yellow, a red rim.
+    im, d = face((250, 196, 30))
+    d.rectangle([0, 0, N - 1, N - 1], outline=(200, 40, 36, 255), width=4)
+    burger(d, 32, 32, 46)
+    save(im, "ff_logo")
+    # The menu board: four pictures on black, a price line under each.
+    im, d = face((28, 28, 32))
+    d.rectangle([0, 0, N - 1, N - 1], outline=(200, 40, 36, 255), width=3)
+    burger(d, 17, 15, 20)
+    fries(d, 47, 15, 14)
+    soda(d, 17, 43, 11)
+    d.polygon([(38, 46), (47, 39), (56, 46), (47, 51)], fill=(240, 205, 140, 255))
+    for y in (27, 55):
+        for x in (8, 38):
+            d.rectangle([x, y, x + 18, y + 2], fill=(250, 196, 30, 255))
+    save(im, "ff_menu")
+    # DRIVE THRU across three blocks of the arch, white on red.
+    wide = Image.new("RGBA", (3 * N, N), (200, 40, 36, 255))
+    wd = ImageDraw.Draw(wide)
+    wd.rectangle([0, 0, 3 * N - 1, N - 1], outline=(250, 196, 30, 255), width=4)
+    letters = "DRIVE THRU"
+    glyph = {
+        "D": ["110", "101", "101", "101", "110"], "R": ["110", "101", "110", "101", "101"],
+        "I": ["111", "010", "010", "010", "111"], "V": ["101", "101", "101", "101", "010"],
+        "E": ["111", "100", "110", "100", "111"], "T": ["111", "010", "010", "010", "010"],
+        "H": ["101", "101", "111", "101", "101"], "U": ["101", "101", "101", "101", "111"],
+        " ": ["000"] * 5,
+    }
+    px = 4
+    x = (3 * N - len(letters) * 4 * px) // 2
+    for ch in letters:
+        for r, row in enumerate(glyph[ch]):
+            for c, on in enumerate(row):
+                if on == "1":
+                    wd.rectangle([x + c * px, 22 + r * px, x + c * px + px - 1, 22 + r * px + px - 1],
+                                 fill=(250, 248, 240, 255))
+        x += 4 * px
+    for k in range(3):
+        save(wide.crop((k * N, 0, (k + 1) * N, N)), f"ff_drive{k + 1}")
+    # The floor: black and white checks.
+    im, d = face((235, 232, 226))
+    for i in range(4):
+        for j in range(4):
+            if (i + j) % 2 == 0:
+                d.rectangle([i * 16, j * 16, i * 16 + 15, j * 16 + 15], fill=(40, 40, 44, 255))
+    save(im, "ff_tile")
+    # The lane: asphalt with a yellow dash, and its red and white kerb.
+    im, d = face((60, 62, 68))
+    rnd = random.Random(7)
+    for _ in range(140):
+        x, y = rnd.randrange(N), rnd.randrange(N)
+        g = rnd.randrange(50, 90)
+        d.point((x, y), fill=(g, g, g + 4, 255))
+    d.rectangle([28, 8, 35, 28], fill=(250, 196, 30, 255))
+    d.rectangle([28, 40, 35, 60], fill=(250, 196, 30, 255))
+    save(im, "ff_lane")
+    im, d = face((240, 236, 228))
+    for k in range(4):
+        if k % 2 == 0:
+            d.rectangle([k * 16, 0, k * 16 + 15, N - 1], fill=(215, 45, 40, 255))
+    save(im, "ff_kerb")
+    # The kitchen: a grill, a fryer, a drinks fountain.
+    im, d = face((60, 60, 64))
+    for y in range(6, N, 10):
+        d.rectangle([4, y, N - 5, y + 3], fill=(30, 30, 32, 255))
+    d.rectangle([12, 14, 30, 20], fill=(110, 60, 36, 255))
+    d.rectangle([36, 34, 54, 40], fill=(110, 60, 36, 255))
+    save(im, "ff_grill")
+    im, d = face((190, 195, 200))
+    d.rectangle([6, 8, N - 7, 30], fill=(200, 160, 50, 255), outline=(90, 90, 96, 255), width=3)
+    d.rectangle([14, 36, 50, 56], outline=(90, 90, 96, 255), width=3)
+    save(im, "ff_fryer")
+    im, d = face((60, 120, 200))
+    d.rectangle([4, 4, N - 5, 24], fill=(215, 40, 36, 255))
+    for x in (14, 30, 46):
+        d.rectangle([x - 3, 28, x + 3, 38], fill=(200, 200, 205, 255))
+    d.rectangle([4, 50, N - 5, 58], fill=(40, 40, 44, 255))
+    save(im, "ff_fountain")
+    # Glass: a pale pane in a white frame.
+    im = Image.new("RGBA", (N, N), (170, 210, 230, 90))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, N - 1, N - 1], outline=(240, 240, 240, 255), width=4)
+    d.line([(14, 50), (30, 14)], fill=(255, 255, 255, 150), width=3)
+    save(im, "ff_glass")
+
+
 if __name__ == "__main__":
     boost()
     banana()
@@ -212,6 +361,10 @@ if __name__ == "__main__":
     editor()
     sandwich()
     snack_stand()
+    burger_icon()
+    fries_icon()
+    soda_icon()
+    fast_food_blocks()
     save(blot(N, 3), "item_ink")
     save(blot(N, 7), "ink_blot")
     print("track icons written to", os.path.normpath(OUT))

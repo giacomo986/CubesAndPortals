@@ -237,7 +237,8 @@ mundo atrás dele (`mods/gates`), levam a sete mundos, todos salas do mesmo serv
   estrela, raio com a eletricidade estática
   que deixa, tinta e a bala que te leva pela pista), derrapagem com marcas de pneu, chamas dos escapamentos e uma garagem
   (`/garage`) para escolher as cores e 14 peças do seu kart. Fome e experiência vêm dos
-  outros mundos; dirigir não gasta comida, e um quiosque no paddock dá sanduíches.
+  outros mundos; dirigir não gasta comida, e um fast food no paddock serve hambúrgueres, sanduíches, batatas fritas e
+  refrigerantes, no balcão ou no drive-thru.
 - **O Inferno** (`games/inferno`): cavernas de escória, lava correndo, fortalezas, brutamontes,
   espectros e brasas. Dá para chegar lá também por um portal de obsidiana que você mesmo constrói.
 - **A base** (`games/yafps`): um shooter de arena moderno com cinco armas e ondas de demônios.

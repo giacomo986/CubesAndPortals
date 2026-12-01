@@ -45,7 +45,9 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - **Pista**: no Inferno o kart fantasma tem seu piloto, e depois de ganha a chave corre no ritmo do
   recorde. A volta do engenheiro para a chave é de 24 s (era 32).
 - **Pista**: as barras de fome e de experiência também estão lá, como no Inferno por onde a pista
-  passa, e dirigir um kart não gasta comida. Um quiosque no paddock dá sanduíches.
+  passa, e dirigir um kart não gasta comida. Um fast food no paddock, com drive-thru: a pé
+  o balcão dá hambúrgueres, sanduíches, batatas fritas e refrigerantes; de kart, pede-se no painel
+  do cardápio e retira-se na janela.
 - **Pista**: o motor do kart liga com seu próprio som quando você entra, e fica mais agudo ao
   acelerar em vez de mais alto; os pneus cantam quando o kart derrapa.
 - **Corrigido**: a primeira travessia para outro mundo travava por cerca de um terço de segundo.

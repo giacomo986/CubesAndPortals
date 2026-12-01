@@ -34,8 +34,9 @@ local FOOD: { [string]: { number } } = {
     -- And a bite of what is found lying about: little food, less saturation.
     ["plants:brown_mushroom"] = { 1, 0.6 }, ["bees:honeycomb"] = { 2, 0.4 },
     ["cane:sugar_cane"] = { 1, 0.2 },
-    -- The track world's, from the paddock's snack stand (games/track, track_core).
-    ["track_core:sandwich"] = { 6, 7.2 },
+    -- The track world's, from the paddock's fast food (games/track, track_core).
+    ["track_core:sandwich"] = { 6, 7.2 }, ["track_core:burger"] = { 8, 9.6 },
+    ["track_core:fries"] = { 3, 2.4 }, ["track_core:soda"] = { 2, 1.2 },
 }
 -- What is left in the hand once it is eaten: the flask a bottle of honey was in.
 local LEFT: { [string]: string } = { ["bees:honey_bottle"] = "alchemy:flask" }

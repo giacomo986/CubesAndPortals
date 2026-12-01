@@ -46,7 +46,9 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **Track**: in the Inferno the ghost kart has its driver, and once the key is won it runs the
   record's own pace. The engineer's lap for the key is 24 s (it was 32).
 - **Track**: the hunger and experience bars are there too, as in the Inferno the track crosses
-  into, and driving a kart costs no food. A snack stand in the paddock hands out sandwiches.
+  into, and driving a kart costs no food. A fast food in the paddock, with a drive-through:
+  on foot the counter hands out burgers, sandwiches, fries and sodas; in a kart, order at the
+  menu board and collect at the window.
 - **Track**: the kart's engine starts with its own sound when you get in, and climbs in pitch as
   you speed up instead of getting louder; tyres squeal when the kart slides.
 - **Fixed**: the first crossing into another world stuttered for about a third of a second.

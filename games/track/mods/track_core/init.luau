@@ -430,23 +430,230 @@ core.register_item("track_core:editor", 1)
 -- across the road; the same tool on one takes the pair away.
 core.register_item("track_core:portal_tool", 1)
 
--- Food (mods/hunger, linked here with its bar): a sandwich, and a snack stand
--- in the paddock by the way in that hands one to whoever right clicks it.
--- Hunger went on here and nothing here could be eaten (Giacomo, 2026-11-30).
+-- Food (mods/hunger, linked here with its bar): a fast food in the paddock by
+-- the way in, with a drive-through. Hunger went on here and nothing here could
+-- be eaten (Giacomo, 2026-11-30); a stand handed out sandwiches, and then it
+-- was to be a fast food with a drive-through (2026-12-01).
+--
+-- On foot, a right click on the counter (the snack stand blocks) opens the
+-- menu and hands over what is clicked. In a kart, the lane east of it: at the
+-- menu board the menu opens and what is clicked is ordered, and at the window
+-- under the canopy the order is handed over (track_game, which knows who is
+-- driving and how fast, says where a driver stopped: "track_core:drive").
 core.register_item("track_core:sandwich", 16)
+core.register_item("track_core:burger", 16)
+core.register_item("track_core:fries", 16)
+core.register_item("track_core:soda", 16)
 local STAND = core.register_node("track_core:snack_stand", 210, 150, 70)
-local STAND_X, STAND_Z = 88, -30   -- clear of the karts' row and every way out
+local FF = {
+    RED    = core.register_node("track_core:ff_red", 200, 40, 36),
+    WHITE  = core.register_node("track_core:ff_white", 240, 236, 228),
+    YELLOW = core.register_node("track_core:ff_yellow", 250, 196, 30),
+    TILE   = core.register_node("track_core:ff_tile", 230, 226, 220),
+    GLASS  = core.register_node("track_core:ff_glass", 170, 210, 230),
+    LOGO   = core.register_node("track_core:ff_logo", 250, 196, 30, true, 10),
+    MENU   = core.register_node("track_core:ff_menu", 30, 30, 34, true, 8),
+    DRIVE  = { core.register_node("track_core:ff_drive1", 200, 40, 36, true, 8),
+               core.register_node("track_core:ff_drive2", 200, 40, 36, true, 8),
+               core.register_node("track_core:ff_drive3", 200, 40, 36, true, 8) },
+    LANE   = core.register_node("track_core:ff_lane", 60, 62, 68),
+    KERB   = core.register_node("track_core:ff_kerb", 220, 60, 50),
+    GRILL  = core.register_node("track_core:ff_grill", 60, 60, 64),
+    FRYER  = core.register_node("track_core:ff_fryer", 190, 195, 200),
+    FOUNTAIN = core.register_node("track_core:ff_fountain", 60, 120, 200),
+    TABLE  = core.register_node("track_core:ff_table", 200, 40, 36),
+    -- The building, x 81..88 by z -24..-16, its door south towards the way
+    -- in (opening 0 lets a player out at 92.5 -34.5); the lane x 90..92 from
+    -- z -31 north to -12, east of it, under an arch at its mouth; the board
+    -- at z -27, the window in the east wall at z -20 under a canopy.
+    X0 = 81, X1 = 88, Z0 = -24, Z1 = -16,
+    LANE_X0 = 90, LANE_X1 = 92, LANE_Z0 = -31, LANE_Z1 = -12,
+    -- the counter's row, the window's z, the board's z
+    COUNTER_Z = -20, BOARD_Z = -27,
+    -- what is on the menu: item, its name on the menu
+    ITEMS = { { "track_core:burger", "burger" }, { "track_core:sandwich", "sandwich" },
+              { "track_core:fries", "fries" }, { "track_core:soda", "soda" } },
+    -- a driver's order, by player: items, from the board to the window
+    orders = {} :: { [number]: { string } },
+}
+core.node_glass(FF.GLASS, 0.35, true)
+
+core.event.on("core:world_ready", function()
+    -- The old stand, before there was a fast food.
+    if core.get_block(88, GROUND, -30) == STAND then core.set_block(88, GROUND, -30, 0) end
+    if core.storage_get("fastfood") == "1" then return end
+    core.storage_set("fastfood", "1")
+    local G = GROUND
+    -- Clear, and the ground: tiles in the building, the lane and its kerbs.
+    for x = FF.X0 - 1, 94 do
+        for z = FF.LANE_Z0 - 1, FF.LANE_Z1 do
+            for y = G, G + 12 do core.set_block(x, y, z, 0) end
+            local inside = x >= FF.X0 and x <= FF.X1 and z >= FF.Z0 and z <= FF.Z1
+            local lane = x >= FF.LANE_X0 and x <= FF.LANE_X1 and z >= FF.LANE_Z0
+            local kerb = (x == FF.LANE_X0 - 1 or x == FF.LANE_X1 + 1) and z >= FF.LANE_Z0
+            core.set_block(x, G - 1, z, if inside then FF.TILE elseif lane then FF.LANE elseif kerb then FF.KERB else PADDOCK)
+        end
+    end
+    -- The walls: a red foot and top, white between, windows south and the
+    -- door; the window onto the lane in the east wall.
+    for x = FF.X0, FF.X1 do
+        for z = FF.Z0, FF.Z1 do
+            if x == FF.X0 or x == FF.X1 or z == FF.Z0 or z == FF.Z1 then
+                for y = G, G + 3 do
+                    local b = if y == G or y == G + 3 then FF.RED else FF.WHITE
+                    local south = z == FF.Z0
+                    if south and (x == 84 or x == 85) and y <= G + 1 then b = 0 end            -- the door
+                    if south and (x == 82 or x == 83 or x == 86 or x == 87) and (y == G + 1 or y == G + 2) then b = FF.GLASS end
+                    if x == FF.X1 and z == FF.COUNTER_Z and y == G + 1 then b = 0 end          -- the window
+                    if x == FF.X1 and (z == FF.COUNTER_Z - 1 or z == FF.COUNTER_Z + 1) and y == G + 1 then b = FF.GLASS end
+                    if x == FF.X0 and (z == -22 or z == -18) and (y == G + 1 or y == G + 2) then b = FF.GLASS end
+                    core.set_block(x, y, z, b)
+                end
+            end
+        end
+    end
+    -- The roof, a yellow edge round a red top, lights in it over the room and
+    -- the kitchen; the sign on it over the door.
+    for x = FF.X0 - 1, FF.X1 + 1 do
+        for z = FF.Z0 - 1, FF.Z1 + 1 do
+            local edge = x == FF.X0 - 1 or x == FF.X1 + 1 or z == FF.Z0 - 1 or z == FF.Z1 + 1
+            core.set_block(x, G + 4, z, if edge then FF.YELLOW else FF.RED)
+        end
+    end
+    for _, c in { { 83, -22 }, { 86, -22 }, { 84, -18 } } do core.set_block(c[1], G + 4, c[2], LIGHT) end
+    for x = 83, 86 do
+        core.set_block(x, G + 5, FF.Z0, FF.RED)
+        core.set_block(x, G + 8, FF.Z0, FF.RED)
+    end
+    for y = G + 6, G + 7 do
+        core.set_block(83, y, FF.Z0, FF.RED)
+        core.set_block(84, y, FF.Z0, FF.LOGO)
+        core.set_block(85, y, FF.Z0, FF.LOGO)
+        core.set_block(86, y, FF.Z0, FF.RED)
+    end
+    -- Inside: the counter across the room up to the window, the kitchen
+    -- behind it, two tables in front.
+    for x = FF.X0 + 1, FF.X1 - 1 do core.set_block(x, G, FF.COUNTER_Z, STAND) end
+    core.set_block(82, G, -17, FF.GRILL)
+    core.set_block(83, G, -17, FF.GRILL)
+    core.set_block(85, G, -17, FF.FRYER)
+    core.set_block(87, G, -17, FF.FOUNTAIN)
+    core.set_block(82, G, -22, FF.TABLE)
+    core.set_block(87, G, -22, FF.TABLE)
+    -- The canopy over the window, on two posts across the lane.
+    for x = FF.X1 + 1, FF.LANE_X1 + 1 do
+        for z = FF.COUNTER_Z - 2, FF.COUNTER_Z + 2 do
+            core.set_block(x, G + 4, z, if z == FF.COUNTER_Z - 2 or z == FF.COUNTER_Z + 2 or x == FF.LANE_X1 + 1 then FF.YELLOW else FF.RED)
+        end
+    end
+    for _, z in { FF.COUNTER_Z - 2, FF.COUNTER_Z + 2 } do
+        for y = G, G + 3 do core.set_block(FF.LANE_X1 + 1, y, z, FF.WHITE) end
+    end
+    -- The arch at the lane's mouth, DRIVE THRU on it.
+    for _, x in { FF.LANE_X0 - 1, FF.LANE_X1 + 1 } do
+        for y = G, G + 4 do core.set_block(x, y, FF.LANE_Z0, FF.WHITE) end
+    end
+    -- (seen from the south, coming in, x runs right to left)
+    for x = FF.LANE_X0, FF.LANE_X1 do
+        core.set_block(x, G + 4, FF.LANE_Z0, FF.DRIVE[FF.LANE_X1 - x + 1])
+        core.set_block(x, G + 5, FF.LANE_Z0, FF.YELLOW)
+    end
+    core.set_block(FF.LANE_X0 - 1, G + 5, FF.LANE_Z0, FF.YELLOW)
+    core.set_block(FF.LANE_X1 + 1, G + 5, FF.LANE_Z0, FF.YELLOW)
+    -- The menu board beside the lane, at a driver's eye.
+    core.set_block(FF.LANE_X1 + 2, G, FF.BOARD_Z, FF.RED)
+    core.set_block(FF.LANE_X1 + 2, G, FF.BOARD_Z + 1, FF.RED)
+    for y = G + 1, G + 2 do
+        core.set_block(FF.LANE_X1 + 2, y, FF.BOARD_Z, FF.MENU)
+        core.set_block(FF.LANE_X1 + 2, y, FF.BOARD_Z + 1, FF.MENU)
+    end
+end)
+
+-- The menu: one panel a player, the counter's (what is clicked is handed
+-- over) or the board's (what is clicked goes on the order).
+local function food_panel(p: number): string
+    return `track_core:food{p}`
+end
+local function show_food(p: number, board: boolean)
+    local panel = food_panel(p)
+    if not core.ui_define(panel, 8.4, 4.6) then return end
+    core.ui_box(panel, 0.2, 0.2, 8.0, 0.7, 200, 40, 36)
+    core.ui_label(panel, 0.4, 0.33, if board then "DRIVE THRU -- what will it be?" else "Welcome! What will it be?")
+    core.ui_button(panel, "close", 6.2, 0.25, 1.9, 0.6, if board then "done" else "close")
+    for k, it in FF.ITEMS do
+        local x = 0.4 + (k - 1) * 2.0
+        core.ui_item(panel, it[1], x, 1.2, 1.6, 1.6, it[1])
+        core.ui_label(panel, x + 0.1, 2.9, it[2])
+    end
+    local order = FF.orders[p]
+    if board then
+        local names = {}
+        for _, item in order or {} do
+            for _, it in FF.ITEMS do
+                if it[1] == item then table.insert(names, it[2]) end
+            end
+        end
+        core.ui_label(panel, 0.4, 3.7, if #names == 0 then "Click to order, then drive on to the window"
+                                       else `Your order: {table.concat(names, ", ")}`)
+    else
+        core.ui_label(panel, 0.4, 3.7, "Click what you want: it is on the house")
+    end
+    core.ui_show(panel, true, p)
+end
+local food_board: { [number]: boolean } = {}   -- whose menu is the board's
+
 core.event.on("core:used", function(ev)
     if ev.id ~= STAND then
         return
     end
     ev.cancel = true
-    core.give_item(ev.player, "track_core:sandwich", 1)
-    core.notice(ev.player, "A sandwich, for the hunger bar")
+    food_board[ev.player] = false
+    show_food(ev.player, false)
 end)
-core.event.on("core:world_ready", function()
-    if core.get_block(STAND_X, GROUND, STAND_Z) ~= STAND then
-        core.set_block(STAND_X, GROUND, STAND_Z, STAND)
+
+-- Where a driver stopped (track_game): "board", "window", or "away" from both.
+core.event.define("track_core:drive", { fields = { player = "number", at = "string" }, cancellable = false })
+core.event.on("track_core:drive", function(ev)
+    local p = ev.player :: number
+    if ev.at == "board" then
+        food_board[p] = true
+        show_food(p, true)
+    elseif ev.at == "window" then
+        local order = FF.orders[p]
+        if order == nil or #order == 0 then
+            core.notice(p, "Order at the menu board first")
+            return
+        end
+        for _, item in order do core.give_item(p, item, 1) end
+        FF.orders[p] = nil
+        core.notice(p, "Here you go -- enjoy, and come again!")
+    elseif food_board[p] then
+        food_board[p] = nil
+        core.ui_show(food_panel(p), false, p)
+    end
+end)
+
+core.event.on("core:ui_click", function(ev)
+    local p = ev.player
+    if ev.panel ~= food_panel(p) then return end
+    if ev.id == "close" or ev.id == "core:esc" then
+        core.ui_show(ev.panel, false, p)
+        if food_board[p] and FF.orders[p] ~= nil then core.notice(p, "Drive on to the window") end
+        food_board[p] = nil
+        return
+    end
+    for _, it in FF.ITEMS do
+        if it[1] == ev.id then
+            if food_board[p] then
+                local order = FF.orders[p] or {}
+                if #order < 6 then table.insert(order, it[1]) end
+                FF.orders[p] = order
+                show_food(p, true)
+            else
+                core.give_item(p, it[1], 1)
+                core.notice(p, `A {it[2]}, for the hunger bar`)
+            end
+        end
     end
 end)
 

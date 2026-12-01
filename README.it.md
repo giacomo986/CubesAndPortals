@@ -236,7 +236,8 @@ mondo che c'è dietro (`mods/gates`), portano a sette mondi, tutti stanze dello 
   stella, fulmine con l'elettricità statica che
   lascia, inchiostro e il proiettile che ti porta lungo la pista), derapata con le sgommate, fiamme dagli scarichi e un garage
   (`/garage`) per scegliere colori e 14 pezzi del proprio kart. Fame ed esperienza arrivano
-  dagli altri mondi; guidare non costa cibo, e un chiosco nella piazzola dà panini.
+  dagli altri mondi; guidare non costa cibo, e un fast food nella piazzola serve hamburger, panini, patatine e bibite, al
+  bancone o al drive-through.
 - **L'Inferno** (`games/inferno`): caverne di scoria, lava che scorre, fortezze, brute, wraith e
   cinder. Ci si arriva anche da un portale di ossidiana costruito a mano.
 - **La base** (`games/yafps`): un arena shooter moderno con cinque armi e ondate di demoni.

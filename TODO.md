@@ -237,6 +237,20 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   ceremony forced by a test hook (a frog in its colours with the cup, a
   kart's wing): the scripted driver got lost in the race. A custom track
   gets a podium too, if there is room.
+- The paddock's fast food (2026-12-01, Giacomo: the snack stand to be "un
+  vero e proprio fast food con il drive through"): track_core builds it once
+  (store "fastfood"), x 81..88 by z -24..-16 west of the way in, the old stand
+  at 88 -30 taken away; the counter (snack_stand blocks) opens a menu --
+  burger, sandwich, fries, soda (mods/hunger: 8/9.6, 6/7.2, 3/2.4, 2/1.2) --
+  that hands over what is clicked. The lane x 90..92 east of it, from an arch
+  (DRIVE THRU, three blocks, read from the south) at z -31: track_game says
+  where a driver not in a race stopped ("track_core:drive": board z -30..-23.5,
+  window -22.5..-17.5, under 2.5 m/s; "away" only once out of x 87..96 z
+  -34..-14, a braked kart rolls back), the board's menu builds an order (6 at
+  most), the window hands it over. Textures and icons in
+  tools/make_track_icons.py. Seen in Xephyr: a scripted kart ordered burger,
+  fries and soda at the board and was handed them at the window. Not tried by
+  hand; whatever a player had built in x 80..94 z -32..-12 is cleared by it.
 - Three track bugs from play (2026-12-01, Giacomo):
   * Portal track, the kart sometimes starting again from standstill after the
     portal: the client carries the body on to where the opening's image had

@@ -578,7 +578,9 @@ if serving then
                    -- and a choice, not driving over it
                    race: number?, armed: boolean?,
                    -- flown along the track by itself (the bullet) for so long
-                   bullet: number? }
+                   bullet: number?,
+                   -- stopped at the fast food's menu board or window (drive_thru)
+                   food: string? }
     local function dress_kart(p: number, s: Racer)
         local tint, parts = kart_look(kart_of(s.name))
         -- As a bullet (the power-up): the bullet, and none of the kart's parts.
@@ -3732,6 +3734,27 @@ if serving then
     local function race_step(dt: number)
         to_the_pits(dt)
         Pod.step()
+        -- The fast food's drive-through (track_core), in the lane x 90..92: a
+        -- kart stopped by the menu board orders, at the window under the
+        -- canopy collects. Said once when it stops there, and "away" when it
+        -- leaves; track_core does the rest.
+        for p, s in players do
+            local at: string? = nil
+            if s.driving and s.race == nil and s.x >= 89.6 and s.x <= 93.4 then
+                if s.z >= -30 and s.z <= -23.5 then at = "board"
+                elseif s.z >= -22.5 and s.z <= -17.5 then at = "window" end
+            end
+            -- gone only once well clear of the lane: a kart braked to a stop
+            -- rolls back a little
+            local near = s.driving and s.x >= 87 and s.x <= 96 and s.z >= -34 and s.z <= -14
+            if not near and s.food ~= nil then
+                core.event.emit("track_core:drive", { player = p, at = "away" })
+                s.food = nil
+            elseif at ~= nil and at ~= s.food and math.sqrt(s.vx * s.vx + s.vz * s.vz) < 2.5 then
+                core.event.emit("track_core:drive", { player = p, at = at })
+                s.food = at
+            end
+        end
         for ti, r in races do
             for q in r.members do
                 local s = players[q]
