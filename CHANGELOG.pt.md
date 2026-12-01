@@ -33,8 +33,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   primeiros sobem nele, cada um com o seu kart estacionado na frente, o vencedor erguendo uma taça
   de ouro sobre a cabeça e os outros acenando, e a câmera o mostra por alguns segundos.
   Cada um como é, a sua espécie nas suas cores, o seu kart com as peças da garagem.
-- **Pista**: numa corrida, um kart que chega por trás aparece como uma barra vermelha sobre as barras do
-  seu kart, do lado dele, maior e mais vermelha quanto mais perto.
+- **Pista**: numa corrida, um minimapa à direita da tela: o circuito e onde estão todos -- você em
+  branco, os bots em laranja, os outros jogadores em azul.
 - **Pista**: a pista dos loops enfim pode ser completada: seu ponto de controle no loop alto à
   esquerda ficava onde nenhum kart o cruza de cabeça para baixo.
 - **Pista**: no Inferno o kart fantasma tem seu piloto, e depois de ganha a chave corre no ritmo do

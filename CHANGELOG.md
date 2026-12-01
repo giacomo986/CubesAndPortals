@@ -33,8 +33,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   it, each with their own kart parked in front, the winner lifting a gold cup over their head and
   the others waving, and the camera turns to it for a few seconds.
   Each stands as they are, their species in their colours, their kart with its garage parts.
-- **Track**: in a race, a kart closing in from behind shows as a red bar over your kart's bars, on
-  its side, bigger and redder the nearer it is.
+- **Track**: a minimap in a race, on the right of the screen: the track and where everybody is --
+  you white, the bots orange, other players blue.
 - **Track**: the loops track can be lapped at last: its checkpoint over the tall loop to the left
   stood where no kart crosses it upside down.
 - **Track**: in the Inferno the ghost kart has its driver, and once the key is won it runs the
