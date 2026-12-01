@@ -2044,3 +2044,6 @@ Race on {}: = Corrida na pista {}:
 Off the track: lap stopped = Fora da pista: volta interrompida
 Off the track: out of the race = Fora da pista: você saiu da corrida
 PRESS {key:space}: ON YOUR OWN OR A RACE = APERTE {key:space}: SOZINHO OU NUMA CORRIDA
+BLUE SHELL = CASCO AZUL
+BULLET = BALA
+the blue shell = o casco azul

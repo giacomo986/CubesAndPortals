@@ -231,8 +231,9 @@ mondo che c'è dietro (`mods/gates`), portano a sette mondi, tutti stanze dello 
   l'Inferno vero, una con cinque giri della morte e una con un portale per scorciatoia. Pezzi di pista come nei giochi di corse
   acrobatiche (giri della morte bassi, alti e larghi, adattatori da larga a stretta) e un editor
   per costruire piste nuove: propone i pezzi che si attaccano al capo aperto, annulla e chiude il
-  circuito da solo. Scatole di power-up lungo la strada (turbo, banane, gusci verdi e rossi,
-  stella, fulmine, inchiostro), derapata con le sgommate, fiamme dagli scarichi e un garage
+  circuito da solo. Scatole di power-up lungo la strada (turbo, banane, gusci verdi e rossi, il guscio blu alato per chi è in testa,
+  stella, fulmine con l'elettricità statica che
+  lascia, inchiostro e il proiettile che ti porta lungo la pista), derapata con le sgommate, fiamme dagli scarichi e un garage
   (`/garage`) per scegliere colori e 14 pezzi del proprio kart. Fame ed esperienza arrivano
   dagli altri mondi; guidare non costa cibo, e un chiosco nella piazzola dà panini.
 - **L'Inferno** (`games/inferno`): caverne di scoria, lava che scorre, fortezze, brute, wraith e

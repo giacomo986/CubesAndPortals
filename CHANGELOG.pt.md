@@ -21,6 +21,11 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   não aparecem mais através deles. Passando na linha de largada sem volta em curso aparece para
   apertar Espaço; afastar-se muito da pista é voltar aos boxes: fora da corrida, ou a volta
   sozinho para.
+- **Pista**: dois power-ups novos -- o casco azul com asas voa sobre a pista até quem lidera e
+  explode nele e em quem está perto, e a bala te leva sozinha pela pista por alguns segundos,
+  atravessando tudo. O raio cai do céu e deixa eletricidade estática nos karts que deixou lentos.
+  Uma corrida termina quando você a termina, os bots ainda correndo atrás de você; os bots
+  largam para a frente (recuavam do grid) e fazem um loop mesmo devagar.
 - **Pista**: uma sexta pista cronometrada, a pista do portal: duas faixas com um braço que sai do
   lado sul (uma colina, um grampo, um salto na volta) e um portal na faixa da esquerda que o pula.
 - **Pista**: a pista dos loops enfim pode ser completada: seu ponto de controle no loop alto à

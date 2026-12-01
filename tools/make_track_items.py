@@ -10,6 +10,7 @@
 #   banana         a peel lying on its side
 #   shell_green    flies straight and bounces off the walls
 #   shell_red      steers for the nearest kart ahead
+#   shell_blue     winged: flies over the track for the leader and bursts on it
 import math
 import os
 import sys
@@ -47,6 +48,7 @@ def mats():
         ("peel_tip", (0.30, 0.20, 0.08), {}),
         ("shell_green", (0.10, 0.70, 0.18), {}),
         ("shell_red", (0.85, 0.08, 0.06), {}),
+        ("shell_blue", (0.08, 0.30, 0.95), {}),
         ("shell_rim", (0.96, 0.94, 0.86), {}),
     ]:
         d.M[name] = d.material(name, rgb, **kw)
@@ -118,6 +120,17 @@ def shell(colour):
     return make
 
 
+def winged(colour):
+    # The shell, and two white wings out of its sides, swept back.
+    base = shell(colour)
+
+    def make(p):
+        base(p)
+        for side in (-1, 1):
+            p.limb(None, "shell_rim", (side * 0.2, -0.02, 0.27), (side * 0.6, -0.14, 0.38), 0.24, 0.025)
+    return make
+
+
 if __name__ == "__main__":
     bpy.ops.wm.read_homefile(use_empty=True)
     d.OUT = OUT
@@ -125,6 +138,7 @@ if __name__ == "__main__":
     mats()
     for i, (name, make) in enumerate([("item_box", item_box), ("banana", banana),
                                        ("shell_green", shell("shell_green")),
-                                       ("shell_red", shell("shell_red"))]):
+                                       ("shell_red", shell("shell_red")),
+                                       ("shell_blue", winged("shell_blue"))]):
         d.rigid(name, make, 2.0 * i)
     print("track items written to", os.path.normpath(OUT))

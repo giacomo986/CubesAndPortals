@@ -134,6 +134,20 @@ def bump(rng):
     return out
 
 
+def blast(rng):
+    # The blue shell bursting: a crack, a low boom, and noise thinning out.
+    out, ph, lp = [], 0.0, 0.0
+    length = 1.2
+    for i in range(n(length)):
+        t = i / RATE
+        ph += (70 * math.exp(-t * 3) + 30) / RATE
+        boom = math.sin(2 * math.pi * ph) * math.exp(-t * 4)
+        lp += (rng.uniform(-1, 1) - lp) * (0.5 * math.exp(-t * 3) + 0.05)
+        crack = rng.uniform(-1, 1) * math.exp(-t * 30)
+        out.append((boom * 0.9 + lp * 0.8 * math.exp(-t * 2.5) + crack * 0.6) * env(t, length, 0.002, 0.5))
+    return out
+
+
 def beam(rng):
     out, ph = [], 0.0
     length = 0.6
@@ -158,6 +172,7 @@ if __name__ == "__main__":
         "bolt": bolt(random.Random(7)),
         "ink": ink(random.Random(8)),
         "bump": bump(random.Random(10)),
+        "blast": blast(random.Random(11)),
     }.items():
         write(samples, os.path.join(TRACK, name + ".ogg"))
     write(beam(random.Random(9)), os.path.join(BACKROOMS, "beam.ogg"))

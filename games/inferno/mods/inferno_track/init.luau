@@ -39,13 +39,13 @@ for _, part in { "wheel_slick", "wheel_offroad", "wheel_retro", "wheel_dragon",
 end
 -- And the power-ups' (track_game): the box, what is dropped and thrown, linked
 -- from track_core, under its names; their sounds beside them (inferno_track:box...).
-for _, m in { "item_box", "banana", "shell_green", "shell_red" } do
+for _, m in { "item_box", "banana", "shell_green", "shell_red", "shell_blue" } do
     core.register_model("track_core:" .. m, m .. ".gltf")
 end
 -- And their icons, as track_core has them: items nobody is given, so the
 -- pictures reach a player's machine for the HUD (games/inferno/textures links).
 for _, i in { "item_boost", "item_banana", "item_shell", "item_homing", "item_star", "item_bolt",
-              "item_ink", "ink_blot" } do
+              "item_ink", "item_blue", "item_bullet", "ink_blot" } do
     core.register_item("track_core:" .. i, 1)
 end
 

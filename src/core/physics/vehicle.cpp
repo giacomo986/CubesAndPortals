@@ -232,6 +232,7 @@ struct Vehicle {
     Vec3  wrote_feet;        // what the last update handed the player
     float wrote_yaw = 0.0f;
     float stood     = 0.0f;  // the feet the last time a wheel touched, as the server's ground_y
+    bool  any_speed = false; // Player::wall_at_any_speed, when it was made
 
     // What the road under the wheels lets the chassis do: tip as far from
     // upright as the road is, and leave it as fast upwards as it was climbing.
@@ -518,6 +519,7 @@ std::shared_ptr<Vehicle> make_vehicle(const Player &player, const World &world,
     jolt_once();
 
     auto v   = std::make_shared<Vehicle>();
+    v->any_speed = player.wall_at_any_speed;
     v->rules = rules;
 
     const LayerTables &layers = layer_tables();
@@ -856,7 +858,10 @@ void step(Vehicle &v, const World &world, const NodeRegistry &reg, const Movemen
         if (got > 0 && most > kWallFrom && facing.Length() > 0.0f) {
             const float speed = std::sqrt(vel.GetX() * vel.GetX() + vel.GetY() * vel.GetY() +
                                           vel.GetZ() * vel.GetZ());
-            const float held  = std::clamp((speed - kWallSlow) / (kWallFast - kWallSlow), 0.0f, 1.0f) *
+            // A bot's kart is held from a crawl (Player::wall_at_any_speed).
+            const float slow  = v.any_speed ? 0.0f : kWallSlow;
+            const float fast  = v.any_speed ? 3.0f : kWallFast;
+            const float held  = std::clamp((speed - slow) / (fast - slow), 0.0f, 1.0f) *
                                 std::clamp((most - kWallFrom) / (kMaxWheelSlope - kWallFrom), 0.0f, 1.0f);
             const JPH::Vec3 n     = facing.Normalized();
             const JPH::Vec3 g     = JPH::Vec3(0.0f, rules.gravity, 0.0f);

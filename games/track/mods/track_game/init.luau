@@ -575,7 +575,9 @@ if serving then
                    -- the race it is in or waiting for (races, by track), and
                    -- whether its next start line begins a lap: Space at a line
                    -- and a choice, not driving over it
-                   race: number?, armed: boolean? }
+                   race: number?, armed: boolean?,
+                   -- flown along the track by itself (the bullet) for so long
+                   bullet: number? }
     local function dress_kart(p: number, s: Racer)
         local tint, parts = kart_look(kart_of(s.name))
         local worn = {}
@@ -1373,7 +1375,7 @@ if serving then
     -- (linked from track_core) and its side of the Inferno track has its rows.
     local BOX_MODEL = core.model_id("track_core:item_box")
     local MODELS: { [string]: number } = { banana = core.model_id("track_core:banana"), shell = core.model_id("track_core:shell_green"),
-                     homing = core.model_id("track_core:shell_red") }
+                     homing = core.model_id("track_core:shell_red"), blue = core.model_id("track_core:shell_blue") }
     local ITEMS_HERE = BOX_MODEL ~= 0
     local BOX, THING = "track_game:box", "track_game:thing"
     core.ecs.component(BOX, { "row" })
@@ -1390,7 +1392,10 @@ if serving then
     --                                  alone first last
     local ROLL: { { any } } = { { "boost",  20, 20, 10 }, { "boost3", 9,  2, 18 }, { "banana", 20, 35,  4 },
                                 { "shell",  18, 28,  6 }, { "homing", 12, 5, 18 }, { "ink",    10,  6, 12 },
-                                { "star",    6,  0, 16 }, { "bolt",    5, 0, 12 } }
+                                { "star",    6,  0, 16 }, { "bolt",    5, 0, 12 },
+                                -- the blue shell, for the leader, rare and from behind;
+                                -- the bullet, flown along the track by itself, for the last
+                                { "blue",    0,  0, 6 }, { "bullet",  0, 0, 10 } }
     local USES: { [string]: number } = { boost3 = 3 }
     local HOLD = 2   -- power-ups a kart carries: the first is used, the second waits
 
@@ -1413,13 +1418,18 @@ if serving then
     local INK        = 4       -- seconds of ink on the others' screens
     local SHELL      = 30      -- m/s: faster than a kart flat out
     local SHELL_LIFE = 6
+    local BLUE_SPEED = 34     -- m/s, the blue shell over the track for the leader
+    local BLUE_LIFE  = 25
+    local BLAST      = 4.5    -- nodes round where it bursts that it hits
+    local BULLET     = 3.5    -- seconds flown along the track as a bullet
+    local BULLET_SPEED = 33
     local HIT        = 1.3     -- how near a kart's middle a banana or shell hits
     local BANANAS    = 24      -- the most on the road at once; the oldest goes
 
     type Box = { x: number, z: number, gy: number?, y: (number | false)?, id: number?, back: number, placed: boolean? }
     -- `track`: the owner's track when it was used; it touches only karts on that one.
     type Thing = { kind: string, vx: number, vz: number, t: number, owner: number, bounces: number, target: number?,
-                   track: number? }
+                   track: number?, bot: any? }
     local boxes: { Box } = {}   -- { x, z, gy, y, id, back } a box; y nil until its road is found, false for none
     local things: { [number]: Thing } = {}   -- entity id -> { kind, vx, vz, t, owner, target, bounces }
     local peels: { number } = {}   -- the bananas' ids, oldest first
@@ -1428,8 +1438,53 @@ if serving then
     local bot_hit: (number, number, number, number?, number, number) -> boolean = function(_, _, _, _, _, _)
         return false
     end
+    -- Where a blue shell's target is now: a player by id or a bot's kart
+    -- (races set it for bots). And the leader it flies for on track `ti`.
+    local leader_of: (number?, string) -> (number?, any?) = function(_, _) return nil, nil end
+    local bot_place: (any) -> (number?, number?, number?) = function(_) return nil, nil, nil end
+    -- A blue shell bursting at x y z on `track`: everybody near is hit (races
+    -- add the bots), and everybody here sees it.
+    local blast_bots: (number?, number, number, number) -> () = function(_, _, _, _) end
+    -- Along a track's line from x z, `dist` metres on: where and which way
+    -- (races, which keep the lines), or nil where the line is a loop's.
+    local rail: (number, number, number, number) -> (number?, number?, number?, number?) = function(_, _, _, _)
+        return nil, nil, nil, nil
+    end
+
     -- And a player's lightning, on the bots of the race they are in.
     local bot_bolt: (number?, string) -> () = function(_, _) end
+
+    -- Karts the lightning struck, for everybody's machine to draw (zaps_step):
+    -- "p<id>" a player, "b<id>" a bot's kart by its entity, and when. A bolt
+    -- out of the sky at first, then static crackling round it while it is slow.
+    local zapped: { [string]: number } = {}
+    local zaps_every, zaps_were = 0, false
+    local function zaps_step(dt: number)
+        zaps_every -= dt
+        if zaps_every > 0 then return end
+        zaps_every = 0.1
+        local parts = {}
+        for key, since in zapped do
+            local age = clock - since
+            if age > SLOW then
+                zapped[key] = nil
+                continue
+            end
+            local id = tonumber(string.sub(key, 2)) :: number
+            local x, y, z
+            if string.sub(key, 1, 1) == "p" then
+                x, y, z = core.player_pos(id)
+            else
+                local pose = core.craft.pose(id)
+                if pose ~= nil then x, y, z = pose.x, pose.y, pose.z end
+            end
+            if x ~= nil then table.insert(parts, string.format("%.2f %.2f %.2f %.2f", x, y, z, age)) end
+        end
+        if #parts == 0 and not zaps_were then return end
+        zaps_were = #parts > 0
+        local text = "zaps " .. table.concat(parts, ";")
+        for _, q in core.players() do tell(q, text) end
+    end
 
     -- How high the road is at (x, z), within three of `gy`: its top, or nil
     -- where there is something else there, or nothing yet.
@@ -1723,7 +1778,7 @@ if serving then
     end
 
     local function hit(p: number, s: Racer, why: string)
-        if s.star > 0 or s.spin > 0 or not s.driving or s.held > 0 then
+        if s.star > 0 or (s.bullet or 0) > 0 or s.spin > 0 or not s.driving or s.held > 0 then
             return
         end
         local lx, _, lz = core.player_look(p)
@@ -1852,6 +1907,7 @@ if serving then
                         if o.star <= 0 then
                             hit(q, o, `{s.name}'s lightning`)
                             o.slow = SLOW
+                            zapped[`p{q}`] = clock
                             tell(q, `fx slow {SLOW}`)
                         end
                     else
@@ -1864,6 +1920,18 @@ if serving then
             if item == "bolt" then
                 core.play_sound(SND .. "bolt", x, y + 2, z)
                 bot_bolt(s.race, `{s.name}'s lightning`)
+            end
+        elseif item == "bullet" then
+            s.bullet = BULLET
+            tell(p, `fx bullet {BULLET}`)
+            core.play_sound(SND .. "boost", x, y + 1, z)
+        elseif item == "blue" then
+            core.play_sound(SND .. "throw", x, y + 1, z)
+            local id = spawn_thing("blue", x, y + 2, z, p)
+            if id then
+                local t = things[id] :: Thing
+                local tp, tb = leader_of(s.track, s.name)
+                t.target, t.bot = tp, tb
             end
         elseif item == "banana" then
             core.play_sound(SND .. "throw", x, y + 1, z)
@@ -1911,6 +1979,15 @@ if serving then
         end
         local f = (place - 1) / (of - 1)   -- 0 the leader, 1 the last
         return r[3] + (r[4] - r[3]) * f
+    end
+
+    -- A bullet only where a track has a line to fly along, all in this room
+    -- (not the Inferno's, half in the other): elsewhere a triple boost.
+    local function fit_item(what: string, ti: number?): string
+        if what ~= "bullet" then return what end
+        local tr = if ti ~= nil then TRACKS[ti] else nil
+        if tr == nil or tr.line == nil or tr.key == "inferno" then return "boost3" end
+        return what
     end
 
     local function roll(place: number, of: number): string
@@ -1973,6 +2050,33 @@ if serving then
             end
             speeds(p, s)
 
+            -- A bullet: flown along the track's line by itself, past
+            -- everything in its way, until its time is out or the line comes
+            -- to a loop (rail says nil), put back on the road at its speed.
+            if (s.bullet or 0) > 0 and s.track ~= nil then
+                s.bullet = (s.bullet :: number) - dt
+                local nx, ny, nz, yaw = rail(s.track, x, z, BULLET_SPEED * dt)
+                if nx == nil or (s.bullet :: number) <= 0 then
+                    -- Out of it at its speed, the way it was flying.
+                    core.log(string.format("track_game: %s's bullet over at %.1f %.1f (%s)", s.name, x, z,
+                                           if nx == nil then "a loop or no line" else "its time"))
+                    s.bullet = 0
+                    tell(p, "fx bullet 0")
+                    local lx, _, lz = core.player_look(p)
+                    if lx ~= nil then
+                        -- 16 m/s an axis at most (core.player_launch).
+                        local k = 16 / math.max(math.abs(lx :: number), math.abs(lz :: number), 1e-3)
+                        core.player_launch(p, (lx :: number) * k, 0, (lz :: number) * k, 0.5)
+                    end
+                else
+                    -- A step of a metre or two a tick: the lines it flies over
+                    -- are crossed as when driven (no skip).
+                    local gy = ground(nx, y + 2, nz :: number) or y
+                    core.player_place(p, nx, gy, nz :: number, math.sin(yaw :: number), 0, -math.cos(yaw :: number))
+                    s.vx, s.vz = math.sin(yaw :: number) * BULLET_SPEED, -math.cos(yaw :: number) * BULLET_SPEED
+                end
+            end
+
             -- Through a box: a power-up, if the kart has none.
             for _, b in boxes do
                 if b.id and b.back <= 0 and (b.x - x) ^ 2 + (b.z - z) ^ 2 < BOX_REACH ^ 2
@@ -1980,7 +2084,7 @@ if serving then
                     b.back = BOX_BACK
                     core.ecs.set(b.id, "y", b.y :: number - 40)   -- out of sight at once; hidden would take seconds
                     if #s.items < HOLD then
-                        local what = roll(s.place, s.of)
+                        local what = fit_item(roll(s.place, s.of), s.track)
                         core.log(`track_game: {s.name} took a box at {s.place} of {s.of}: {what}`)
                         -- Ready once the roulette has turned on the player's screen.
                         table.insert(s.items, { what = what, uses = USES[what] or 1, ready = clock + 1 })
@@ -2012,6 +2116,45 @@ if serving then
                 continue
             end
             t.t += dt
+            if t.kind == "blue" then
+                -- Over the track for its target, high enough to clear the
+                -- walls, whatever is in its way; down onto it, and burst.
+                local tx, ty, tz
+                if t.bot ~= nil then
+                    tx, ty, tz = bot_place(t.bot)
+                elseif t.target ~= nil then
+                    tx, ty, tz = core.player_pos(t.target)
+                end
+                if tx == nil or t.t > BLUE_LIFE then
+                    remove(id)
+                    continue
+                end
+                local dx, dz = tx - x, (tz :: number) - z
+                local d = math.sqrt(dx * dx + dz * dz)
+                local step = BLUE_SPEED * dt
+                local want_y = (ty :: number) + (if d < 6 then 0.5 else 4)
+                if d <= math.max(step, 1.2) then
+                    -- Burst: everybody near it hit, and a flash for all to see.
+                    for q, o in on do
+                        local qx, qy, qz = core.player_pos(q)
+                        if qx ~= nil and (qx - tx) ^ 2 + (qz - (tz :: number)) ^ 2 < BLAST * BLAST and math.abs(qy - (ty :: number)) < 3 then
+                            hit(q, o, "the blue shell")
+                        end
+                    end
+                    blast_bots(t.track, tx, ty :: number, tz :: number)
+                    core.play_sound(SND .. "blast", tx, (ty :: number) + 1, tz :: number)
+                    for _, q in core.players() do tell(q, string.format("boom %.2f %.2f %.2f", tx, ty, tz)) end
+                    remove(id)
+                    continue
+                end
+                x, z = x + dx / d * step, z + dz / d * step
+                y += math.clamp(want_y - y, -12 * dt, 12 * dt)
+                core.ecs.set(id, "x", x)
+                core.ecs.set(id, "y", y)
+                core.ecs.set(id, "z", z)
+                core.ecs.set(id, "yaw", math.atan2(dx, -dz))
+                continue
+            end
             if t.kind ~= "banana" then
                 if t.t > SHELL_LIFE then
                     remove(id)
@@ -2349,7 +2492,7 @@ if serving then
     -- their speed (core.player_launch's `add`). Once in a while for a pair,
     -- the push being a round trip away.
     local BUMP_REACH = 1.9    -- metres between their middles
-    local BUMP_MIN   = 3      -- m/s each, at the least
+    local BUMP_MIN   = 2      -- m/s between the two, at the least (a 3 knocked six karts off the ring's first corner)
     local BUMP_MAX   = 12
     local BUMP_AGAIN = 0.4    -- seconds before the same two bump again
     local bumped: { [string]: number } = {}   -- "p q" -> when
@@ -2461,6 +2604,7 @@ if serving then
                  -- power-ups: the one it carries, its uses and when it goes;
                  -- spinning from a hit, a star's time, and its place
                  item: string?, uses: number, use_at: number, spin: number, star: number, place: number,
+                 slow: number?, bullet: number?,
                  -- how fast it goes flat out and its paint, kept for the other
                  -- room; on the Inferno track, and gone into the Inferno
                  top: number, paint: number, inferno: boolean?, away: boolean?,
@@ -2471,7 +2615,6 @@ if serving then
     type Member = { ready: boolean }
     type Race = { ti: number, mode: string, state: string, members: { [number]: Member }, bots: { Bot },
                   go: number, order: { { name: string, t: number } }, ended: number?, sent: number,
-                  players_done: number?,
                   -- members gone into the other room, by name, and since when
                   away: { [string]: number } }
     local races: { [number]: Race } = {}
@@ -2501,6 +2644,7 @@ if serving then
         return if k == "" then "loop" else k
     end
 
+    local lines: { [number]: { { number } } } = {}   -- line_of's, by track, kept (from_line, rail)
     local function line_of(ti: number): { { number } }
         local out = {}
         local line = TRACKS[ti].line
@@ -2890,7 +3034,9 @@ if serving then
                     local ahead, side = ox * fx + oz * fz, ox * fz * -1 + oz * fx
                     -- Further back into a loop: two in one at once knock each
                     -- other off it.
-                    if ahead > 0 and ahead < (if to_loop then 14 else 7) and math.abs(side) < 1.8 then
+                    -- Not one all but stopped: the bots behind queued up after
+                    -- one that stalled, a train stood at a loop's foot.
+                    if ahead > 0 and ahead < (if to_loop then 14 else 7) and math.abs(side) < 1.8 and o[3] > 3 then
                         want = math.min(want, math.max(o[3] - 0.5, 4))
                         wheel = math.clamp(wheel + (if side > 0 then -0.25 else 0.25), -1, 1)
                     end
@@ -2967,7 +3113,7 @@ if serving then
     -- A bot hit (a shell, a banana, the lightning): round on the spot for
     -- SPIN, most of its speed gone, as a player's kart is (hit).
     local function bot_spin(b: Bot, why: string)
-        if b.star > 0 or b.spin > 0 or b.done then return end
+        if b.star > 0 or (b.bullet or 0) > 0 or b.spin > 0 or b.done then return end
         b.spin = SPIN
         local pose = core.craft.pose(b.id)
         if pose ~= nil then
@@ -2977,10 +3123,18 @@ if serving then
         core.log(`track_game: {b.name} hit by {why}`)
     end
 
+    -- Struck by the lightning: spun, and slow for SLOW with static on it.
+    local function bot_zap(b: Bot, why: string)
+        if b.star > 0 or b.done then return end
+        b.slow = SLOW
+        zapped[`b{b.id}`] = clock
+        bot_spin(b, why)
+    end
+
     bot_bolt = function(ti: number?, why: string)
         local r = if ti ~= nil then races[ti] else nil
         if r == nil then return end
-        for _, b in r.bots do bot_spin(b, why) end
+        for _, b in r.bots do bot_zap(b, why) end
     end
 
     bot_hit = function(x: number, y: number, z: number, track: number?, owner: number, age: number): boolean
@@ -3014,6 +3168,91 @@ if serving then
             end
         end
         return out
+    end
+
+    -- The leader a blue shell flies for on track ti: in a race, whoever is
+    -- first (a player or a bot); else the first of the players lapping it.
+    -- Not its thrower: one in the lead throws it at the second.
+    leader_of = function(ti: number?, thrower: string): (number?, any?)
+        if ti == nil then return nil, nil end
+        local r = races[ti]
+        local function pick(place: number): (number?, any?)
+            if r ~= nil and r.state == "run" then
+                for q in r.members do
+                    local qs = players[q]
+                    if qs ~= nil and qs.race == ti and qs.place == place and qs.name ~= thrower then return q, nil end
+                end
+                for _, b in r.bots do
+                    if not b.away and b.done == nil and b.place == place and b.name ~= thrower then return nil, b end
+                end
+            else
+                for q, qs in players do
+                    if qs.driving and qs.track == ti and qs.lapping and qs.place == place and qs.name ~= thrower then
+                        return q, nil
+                    end
+                end
+            end
+            return nil, nil
+        end
+        local p1, b1 = pick(1)
+        if p1 == nil and b1 == nil then return pick(2) end
+        return p1, b1
+    end
+
+    bot_place = function(b: any): (number?, number?, number?)
+        if b.away or b.done ~= nil then return nil, nil, nil end
+        local pose = core.craft.pose(b.id)
+        if pose == nil then return nil, nil, nil end
+        return pose.x, pose.y, pose.z
+    end
+
+    blast_bots = function(ti: number?, x: number, y: number, z: number)
+        local r = if ti ~= nil then races[ti] else nil
+        if r == nil then return end
+        for _, b in r.bots do
+            if not b.away and (b.x - x) ^ 2 + (b.z - z) ^ 2 < BLAST * BLAST then bot_spin(b, "the blue shell") end
+        end
+    end
+
+    -- Along track ti's line from (x, z), `dist` metres on: from the nearest
+    -- point on it, leg after leg. Nil where a leg is a loop's (a bullet
+    -- flies no loop: it is let go before one) or the track has no line.
+    rail = function(ti: number, x: number, z: number, dist: number): (number?, number?, number?, number?)
+        local pts = lines[ti]
+        if pts == nil then
+            pts = line_of(ti)
+            lines[ti] = pts
+        end
+        local n = #pts
+        if n < 2 then return nil, nil, nil, nil end
+        local best, bi, bt = math.huge, 1, 0
+        for i = 1, n do
+            local a, b = pts[i], pts[i % n + 1]
+            local ax, az = b[1] - a[1], b[2] - a[2]
+            local l2 = math.max(ax * ax + az * az, 1e-3)
+            local t = math.clamp(((x - a[1]) * ax + (z - a[2]) * az) / l2, 0, 1)
+            local d = (x - a[1] - ax * t) ^ 2 + (z - a[2] - az * t) ^ 2
+            if d < best then best, bi, bt = d, i, t end
+        end
+        local i, t, left = bi, bt, dist
+        for _ = 1, n do
+            local a, b = pts[i], pts[i % n + 1]
+            if a[3] == 1 or b[3] == 1 then return nil, nil, nil, nil end
+            local ax, az = b[1] - a[1], b[2] - a[2]
+            local len = math.max(math.sqrt(ax * ax + az * az), 1e-3)
+            local can = (1 - t) * len
+            if left <= can then
+                local u = t + left / len
+                -- Pulled to the line a little each step from where it was.
+                local px, pz = a[1] + ax * u, a[2] + az * u
+                local w = math.min(1, 0.25 + dist / 20)
+                return x + (px - x) * w + ax / len * left * (1 - w), 0, z + (pz - z) * w + az / len * left * (1 - w),
+                       math.atan2(ax, -az)
+            end
+            left -= can
+            i, t = i % n + 1, 0
+        end
+        return nil, nil, nil, nil
     end
 
     -- A bot bumped: pushed, and its wheel left alone for a moment -- it does
@@ -3050,6 +3289,7 @@ if serving then
                         if o.star <= 0 then
                             hit(q, o, `{b.name}'s lightning`)
                             o.slow = SLOW
+                            zapped[`p{q}`] = clock
                             tell(q, `fx slow {SLOW}`)
                         end
                     else
@@ -3059,9 +3299,21 @@ if serving then
             end
             if item == "bolt" then
                 for _, o in r.bots do
-                    if o ~= b then bot_spin(o, `{b.name}'s lightning`) end
+                    if o ~= b then bot_zap(o, `{b.name}'s lightning`) end
                 end
                 core.play_sound(SND .. "bolt", x, y + 2, z)
+            end
+        elseif item == "bullet" then
+            b.bullet = BULLET
+            core.play_sound(SND .. "boost", x, y + 1, z)
+        elseif item == "blue" then
+            core.play_sound(SND .. "throw", x, y + 1, z)
+            local id = thing("blue", x, z)
+            if id then
+                core.ecs.set(id, "y", y + 2)
+                local t = things[id] :: Thing
+                local tp, tb = leader_of(r.ti, b.name)
+                t.target, t.bot = tp, tb
             end
         elseif item == "banana" then
             core.play_sound(SND .. "throw", x, y + 1, z)
@@ -3089,12 +3341,12 @@ if serving then
                 end
             end
         end
-        core.log(`track_game: {b.name} used {item}`)
+        core.log(string.format("track_game: %s used %s at %.1f %.1f", b.name, item, x, z))
     end
 
     -- Through a box: a power-up for a bot that has none, used one to four
     -- seconds later.
-    local function bot_boxes(b: Bot, pose: any, of: number)
+    local function bot_boxes(b: Bot, pose: any, of: number, ti: number)
         if not ITEMS_HERE then return end
         for _, bx in boxes do
             if bx.id and bx.back <= 0 and (bx.x - pose.x) ^ 2 + (bx.z - pose.z) ^ 2 < BOX_REACH ^ 2
@@ -3103,7 +3355,7 @@ if serving then
                 core.ecs.set(bx.id, "y", bx.y :: number - 40)
                 core.play_sound(SND .. "box", pose.x, pose.y + 1, pose.z)
                 if b.item == nil then
-                    local what = roll(b.place, of)
+                    local what = fit_item(roll(b.place, of), ti)
                     b.item, b.uses, b.use_at = what, USES[what] or 1, clock + 1 + 3 * math.random()
                 end
             end
@@ -3115,7 +3367,6 @@ if serving then
     -- the road) -- is going back to the pits: out of the race, or the lap on
     -- one's own stopped. A track with no line (a player's) has nothing to say.
     local OFF_TRACK = 25
-    local lines: { [number]: { { number } } } = {}
     local function from_line(ti: number, x: number, z: number): number?
         local pts = lines[ti]
         if pts == nil then
@@ -3180,6 +3431,11 @@ if serving then
             end
             if r.state == "count" and clock >= r.go then
                 r.state = "run"
+                -- Its stuck check from the go: held still for the count, a
+                -- bot counted itself stuck at once and backed off the grid.
+                for _, b in r.bots do
+                    b.checked, b.was_x, b.was_z, b.since_point = clock, b.x, b.z, clock
+                end
             end
 
             -- The bots: driving once the count is out, crossing the lines.
@@ -3256,6 +3512,10 @@ if serving then
                 local f, w, boost = bot_keys(b, pose, dt, others)
                 b.speed = pose.speed
                 b.star = math.max(0, b.star - dt)
+                if b.slow ~= nil and b.slow > 0 then
+                    b.slow -= dt
+                    f = math.min(f, 0.55)   -- struck: slow, as a player is (SLOW)
+                end
                 if b.bumped_until ~= nil and clock < b.bumped_until then
                     w = 0   -- knocked: carried on as it goes, its line tried again in a moment
                 end
@@ -3263,11 +3523,25 @@ if serving then
                     b.spin = math.max(0, b.spin - dt)
                     f, w, boost = 0, 0, 0
                 end
-                bot_boxes(b, pose, 1 + #r.bots)
+                bot_boxes(b, pose, 1 + #r.bots, ti)
                 if b.item ~= nil and clock >= b.use_at and b.spin <= 0 then
                     bot_use(b, r, pose)
                     b.uses -= 1
                     if b.uses > 0 then b.use_at = clock + 0.6 else b.item = nil end
+                end
+                -- A bullet: flown along the line as a player's is, let go at
+                -- its speed when it is out or a loop comes.
+                if b.bullet ~= nil and b.bullet > 0 then
+                    b.bullet -= dt
+                    local nx, _, nz, yaw = rail(ti, pose.x, pose.z, BULLET_SPEED * dt)
+                    if nx == nil or b.bullet <= 0 then
+                        b.bullet = 0
+                    else
+                        core.craft.place(b.id, nx, ground(nx, pose.y + 2, nz :: number) or pose.y, nz :: number,
+                                         yaw :: number, BULLET_SPEED)
+                        b.x, b.z, b.since_point = nx, nz :: number, clock
+                        f, w, boost = 1, 0, 0
+                    end
                 end
                 core.craft.keys(b.id, f, w, boost, 0)
                 local g = gates[b.next]
@@ -3327,15 +3601,17 @@ if serving then
                     if e.b ~= nil then (e.b :: Bot).place = k end
                     if e.p ~= nil then
                         local s = players[e.p] :: Racer
+                        s.place, s.of = done + k, done + #list
                         tell(e.p, `pos {done + k} {done + #list}`)
                         tell(e.p, `racelap {math.min(s.laps + 1, RACE_LAPS)} {RACE_LAPS}`)
                     end
                 end
             end
 
-            -- The end: every player through, and the bots still racing given
-            -- 20 s more to come in; then the order to everybody in it, and
-            -- the bots gone a few seconds later.
+            -- The end: when every player is through -- the race is theirs to
+            -- finish. The bots still out come after them in the order they
+            -- were running in; the order to everybody in it, and the bots
+            -- gone a few seconds later.
             local racing = false
             for q in r.members do
                 local s = players[q]
@@ -3344,20 +3620,24 @@ if serving then
             for name, since in r.away do
                 if clock - since > 180 then r.away[name] = nil else racing = true end
             end
-            if not racing and r.state == "run" and r.players_done == nil then r.players_done = clock end
-            local bots_out = false
-            for _, b in r.bots do
-                if b.done == nil then bots_out = true end
-            end
-            if not racing and r.state == "run" and r.ended == nil
-                and (not bots_out or clock - (r.players_done :: number) > 20) then
+            if not racing and r.state == "run" and r.ended == nil then
                 r.ended = clock
                 local lines = { `Race on {track_name(ti)}:` }
                 for k, row in r.order do
                     table.insert(lines, string.format("%s %s  %.2f s", ordinal(k), row.name, row.t))
                 end
+                local out: { Bot } = {}
                 for _, b in r.bots do
-                    if b.done == nil then table.insert(lines, `-- {b.name}  did not finish (lap {b.laps + 1})`) end
+                    if b.done == nil then table.insert(out, b) end
+                end
+                local function run(b: Bot): number
+                    local passed = if not b.lapping then 0 elseif b.next == 1 then #gates else b.next - 1
+                    return b.laps * #gates + passed
+                end
+                table.sort(out, function(a: Bot, c: Bot): boolean return run(a) > run(c) end)
+                for k, b in out do
+                    table.insert(lines, `{ordinal(#r.order + k)} {b.name}  (lap {math.min(b.laps + 1, RACE_LAPS)})`)
+                    b.done = clock   -- placed, not "did not finish"
                 end
                 for q in r.members do
                     for _, l in lines do core.chat(q, l) end
@@ -4014,6 +4294,7 @@ if serving then
         end
         if INFERNO then relay_step(dt) else race_step(dt) end
         engines_step(dt)
+        zaps_step(dt)
         items_step(dt)
         bumps(dt)
         ghosts_step(dt)
@@ -4072,19 +4353,27 @@ if drawing then
     -- this screen ("fx"), counted down here.
     type Slot = { what: string, uses: number, rolling: number }
     local slots: { Slot } = {}       -- { what, uses, rolling }, the one used next first
-    local fx: { [string]: number } = { boost = 0, star = 0, spin = 0, slow = 0, ink = 0, bolt = 0 }
+    local fx: { [string]: number } = { boost = 0, star = 0, spin = 0, slow = 0, ink = 0, bolt = 0, bullet = 0 }
+    local booms: { { number } } = {}   -- the blue shell's bursts: x y z and how long ago
+    local own_was, own_dir = { 0, 0 }, { 0, -1 }   -- this kart's last place and way, for its bullet's flames
     local blots: { { x: number, y: number, s: number } } = {}       -- the ink: { x, y, s } on the screen
     local back_held = false
     local NAMES: { [string]: string } = { boost = "BOOST", boost3 = "TRIPLE BOOST", banana = "BANANA", shell = "SHELL",
-                    homing = "HOMING SHELL", ink = "INK", star = "STAR", bolt = "LIGHTNING" }
+                    homing = "HOMING SHELL", ink = "INK", star = "STAR", bolt = "LIGHTNING", blue = "BLUE SHELL",
+                    bullet = "BULLET" }
     local COLOURS: { [string]: { number } } = { boost = { 255, 120, 60 }, boost3 = { 255, 120, 60 }, banana = { 250, 215, 50 },
                       shell = { 60, 200, 80 }, homing = { 230, 50, 40 }, ink = { 120, 110, 200 },
-                      star = { 255, 230, 80 }, bolt = { 120, 200, 255 } }
-    local ORDER = { "boost", "banana", "shell", "homing", "ink", "star", "bolt", "boost3" }
+                      star = { 255, 230, 80 }, bolt = { 120, 200, 255 }, blue = { 60, 120, 255 },
+                      bullet = { 200, 200, 210 } }
+    local ORDER = { "boost", "banana", "shell", "homing", "ink", "star", "bolt", "boost3", "blue", "bullet" }
 
     -- The place in the race (the server's "pos"), 0 for none, of how many.
     local place, of = 0, 0
     local race_lap, race_laps = 0, 0   -- in a race (races): its lap and how many, 0 0 for none
+    -- The karts the lightning struck (the server's zaps): where, how long ago.
+    local zaps: { { number } } = {}
+    local zaps_at = 0
+    local ZAP_FOR = 4   -- the server's SLOW: how long the static stays
     -- The ghost of the track being lapped (the server's "ghost" and "gh"):
     -- its places, { t, x, y, z, yaw } by the time into its lap, how much
     -- faster than they were driven it plays them, its colours, and how far
@@ -4223,6 +4512,14 @@ if drawing then
             place, of = tonumber(w[2]) or 0, tonumber(w[3]) or 0
         elseif w[1] == "racelap" then
             race_lap, race_laps = tonumber(w[2]) or 0, tonumber(w[3]) or 0
+        elseif w[1] == "boom" then
+            table.insert(booms, { tonumber(w[2]) or 0, tonumber(w[3]) or 0, tonumber(w[4]) or 0, 0 })
+        elseif w[1] == "zaps" then
+            zaps, zaps_at = {}, 0
+            for part in string.gmatch(string.sub(text, 6), "[^;]+") do
+                local v = string.split(part, " ")
+                table.insert(zaps, { tonumber(v[1]) or 0, tonumber(v[2]) or 0, tonumber(v[3]) or 0, tonumber(v[4]) or 0 })
+            end
         elseif w[1] == "hint" then
             flash, flash_left = "PRESS {key:space}: ON YOUR OWN OR A RACE", 2.5
         elseif w[1] == "lapstop" then
@@ -4528,7 +4825,74 @@ if drawing then
         end
     end)
 
+    -- The lightning: a bolt out of the sky onto each kart it struck, then the
+    -- static left on it while it is slow -- sparks, and little arcs jumping
+    -- about the bodywork (the engine's "bolt" and "sparks" effects).
+    core.render.pass("track_game:zaps", 110, function()
+        -- This machine's own kart where it is drawn, not where the server last
+        -- had it: the static hung a little beside a kart going fast.
+        local ox, oy, oz = core.player_pos(1)
+        for i, z in zaps do
+            local x, y, zz = z[1], z[2], z[3]
+            if ox ~= nil and (x - ox) ^ 2 + (zz - oz) ^ 2 < 16 then x, y, zz = ox, oy, oz end
+            local age = z[4] + zaps_at
+            if age < 0.45 then
+                core.render.fx("bolt", x, y + 45, zz, 0.7, 200, 215, 255, 255, age / 0.45, x, y + 0.6, zz)
+                core.render.fx("glow", x, y + 0.8, zz, 2.5, 190, 210, 255, 220, age / 0.45)
+            else
+                local fade = 1 - 0.5 * math.clamp((age - 0.45) / (ZAP_FOR - 0.45), 0, 1)
+                local pulse = 0.5 + 0.5 * math.sin(age * 23 + i)
+                core.render.fx("glow", x, y + 0.7, zz, 1.1 + 0.3 * pulse, 120, 160, 255, math.floor(150 * fade), 0.5)
+                core.render.fx("sparks", x, y + 0.7, zz, 1.3, 170, 200, 255, math.floor(255 * fade), (zaps_at * 3 + i * 0.37) % 1)
+                -- Four arcs a frame over the bodywork, jumping to a new place
+                -- eight times a second.
+                local k = math.floor((age + i) * 8)
+                for a = 1, 4 do
+                    local r1, r2 = (k * 7 + a * 13) % 17 / 17, (k * 11 + a * 5) % 13 / 13
+                    local ax, az = math.cos(r1 * 6.283) * 1.0, math.sin(r1 * 6.283) * 1.0
+                    local bx, bz = math.cos(r2 * 6.283) * 0.8, math.sin(r2 * 6.283) * 0.8
+                    core.render.fx("bolt", x + ax, y + 0.2 + r2 * 0.6, zz + az, 0.14, 190, 215, 255, math.floor(255 * fade),
+                                   (age * 8) % 1, x + bx, y + 1.0 + r1 * 0.6, zz + bz)
+                end
+            end
+        end
+    end)
+
+    -- The blue shell bursting: a shock wave over the road and a flash; and a
+    -- bullet's flames, out of the back of this machine's own kart.
+    core.render.pass("track_game:blasts", 111, function()
+        for _, b in booms do
+            local u = b[4] / 0.8
+            core.render.fx("ring", b[1], b[2] + 0.1, b[3], 1 + 4.5 * u, 90, 150, 255, 255, u)
+            core.render.fx("glow", b[1], b[2] + 1, b[3], 4 * (1 - u) + 0.5, 140, 190, 255, math.floor(255 * (1 - u)), u)
+        end
+        local x, y, z = core.player_pos(1)
+        -- Which way it goes, from where it was drawn last: the look on this
+        -- machine is the camera's.
+        if x ~= nil then
+            local mx, mz = x - own_was[1], z - own_was[2]
+            if mx * mx + mz * mz > 0.01 then own_dir[1], own_dir[2] = mx, mz end
+            own_was[1], own_was[2] = x, z
+        end
+        if fx.bullet > 0 and driving then
+            local lx, lz = own_dir[1], own_dir[2]
+            if x ~= nil then
+                local n = math.max(math.sqrt(lx * lx + lz * lz), 1e-3)
+                local fx2, fz2 = lx / n, lz / n
+                core.render.fx("jet", x - fx2 * 1.2, y + 0.6, z - fz2 * 1.2, 0.6, 255, 170, 60, 255, (zaps_at * 4) % 1,
+                               x - fx2 * 4.5, y + 0.6, z - fz2 * 4.5)
+                core.render.fx("streak", x - fx2 * 6, y + 1.0, z - fz2 * 6, 0.5, 230, 230, 255, 160, (zaps_at * 2) % 1,
+                               x, y + 1.0, z)
+            end
+        end
+    end)
+
     function client_step(dt: number)
+        zaps_at += dt
+        for i = #booms, 1, -1 do
+            booms[i][4] += dt
+            if booms[i][4] > 0.8 then table.remove(booms, i) end
+        end
         if running then
             time += dt
             ghost_t += dt * ghost_pace

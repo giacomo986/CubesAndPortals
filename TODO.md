@@ -205,6 +205,17 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   line leaves the race / stops the lap. Xephyr, 5 bots: ring 6 put back,
   loops 2-5, grand 2; every bot finished but one on loops in one run.
   The loop's depth not checked by eye: Giacomo to look.
+- Track, 2026-12-01: a race ends when the players finish (bots still out
+  placed by their run); bots set off forwards (their stuck check counted the
+  held count: they backed off the grid); a bot's kart held to a loop or wall
+  at any speed (Player::wall_at_any_speed, never a player's) and bots ignore
+  a stalled kart ahead (no train at a loop). Blue shell (shell_blue, winged,
+  flies at 34 m/s for the leader, bursts 4.5 round, blast.ogg), bullet (3.5 s
+  on the track's line at 33 m/s, let go before a loop, not on the Inferno
+  track or a player's own); the lightning's bolt from the sky and its static
+  (zaps, render.fx bolt/sparks/glow). Xephyr, 5 bots: every bot placed on all
+  six tracks; the ring still puts back ~10 a race, most at its first corner
+  in the crush after the start. Not seen by hand.
 - Food on the track (2026-11-30): a snack stand in the paddock (88 -30) hands
   out sandwiches (6 food, 7.2 saturation), and driving a kart no longer costs
   food -- every metre at a kart's speed was a sprint's, about 15 points a lap.

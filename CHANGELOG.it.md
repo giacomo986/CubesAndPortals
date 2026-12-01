@@ -21,6 +21,11 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   non si vedono più attraverso. Passando sulla linea di partenza senza un giro in corso compare
   di premere Spazio; allontanarsi molto dalla pista è tornare ai box: fuori dalla gara, o il giro
   in solitaria si ferma.
+- **Pista**: due power-up nuovi -- il guscio blu alato vola sopra la pista verso chi è in testa ed
+  esplode su di lui e su chi gli è vicino, e il proiettile ti porta da solo lungo la pista per
+  qualche secondo, attraverso tutto. Il fulmine cade dal cielo e lascia elettricità statica sui
+  kart che ha rallentato. Una gara finisce quando la finisci tu, i bot ancora in corsa dietro di
+  te; i bot partono in avanti (indietreggiavano dalla griglia) e fanno un loop anche piano.
 - **Pista**: una sesta pista cronometrata, la pista del portale: due corsie con un ramo che esce
   dal lato sud (una collina, un tornante, un salto al ritorno) e un portale sulla corsia di
   sinistra che lo salta.

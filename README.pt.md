@@ -232,8 +232,9 @@ mundo atrás dele (`mods/gates`), levam a sete mundos, todos salas do mesmo serv
   Inferno de verdade, uma com cinco loops e uma com um portal de atalho. Peças de pista como as dos jogos de corrida
   acrobática (loops baixos, altos e largos, adaptadores de largo para estreito), e um editor para
   construir pistas novas: ele oferece as peças que encaixam na ponta aberta, desfaz e fecha o
-  circuito sozinho. Caixas de item na estrada (turbo, bananas, cascos verdes e vermelhos,
-  estrela, raio, tinta), derrapagem com marcas de pneu, chamas dos escapamentos e uma garagem
+  circuito sozinho. Caixas de item na estrada (turbo, bananas, cascos verdes e vermelhos, o casco azul com asas para quem lidera,
+  estrela, raio com a eletricidade estática
+  que deixa, tinta e a bala que te leva pela pista), derrapagem com marcas de pneu, chamas dos escapamentos e uma garagem
   (`/garage`) para escolher as cores e 14 peças do seu kart. Fome e experiência vêm dos
   outros mundos; dirigir não gasta comida, e um quiosque no paddock dá sanduíches.
 - **O Inferno** (`games/inferno`): cavernas de escória, lava correndo, fortalezas, brutamontes,

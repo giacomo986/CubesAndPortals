@@ -230,7 +230,8 @@ or any world started from the title menu):
   Inferno, one with five loops and one with a portal for a shortcut. Track pieces like the stunt racers' (low, high and wide loops,
   wide-to-narrow adapters), and an editor to build new tracks: it offers the pieces that fit the
   open end, undoes, and closes the circuit by itself. Item boxes along the road (boost, bananas,
-  green and red shells, star, lightning, ink), drifting with tyre marks, flames from the
+  green and red shells, the winged blue shell for the leader, star, lightning with the static it
+  leaves, ink, and the bullet that flies you along the track), drifting with tyre marks, flames from the
   exhausts, and a garage (`/garage`) to choose colours and 14 parts of your kart. Hunger and
   experience carry over from the other worlds; driving costs no food, and a snack stand in the
   paddock hands out sandwiches.

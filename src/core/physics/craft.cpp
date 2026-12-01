@@ -533,6 +533,7 @@ std::shared_ptr<Craft> craft_make(const CraftSpec &spec, Vec3 base, float yaw, c
         c->kart      = std::make_unique<Player>();
         c->kart->pos = base;
         c->kart->yaw = yaw;
+        c->kart->wall_at_any_speed = true;   // a bot goes round a loop slow too
         vehicle_update(*c->kart, world, reg, r, PlayerInput{}, 0.0f, nullptr);
         return c;
     }

@@ -83,6 +83,11 @@ struct Player {
     // side down, in radians, for drawing it. Shared because a Player is copied,
     // and a copy that took the chassis with it would leave the original none.
     std::shared_ptr<Vehicle> vehicle;
+    // Held to a loop or a wall ride at any speed, not from kWallSlow up: a
+    // driver bot's kart (core.craft "kart"), which slowed in a loop and fell
+    // off it, and the ones behind queued up after it. Never a player's: not
+    // sent, and a server replaying a player's kart has it false.
+    bool  wall_at_any_speed = false;
     float body_pitch = 0.0f;
     float body_roll  = 0.0f;
 

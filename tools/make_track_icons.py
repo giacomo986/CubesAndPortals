@@ -54,6 +54,32 @@ def shell(name, rgb):
     save(im, name)
 
 
+def blue_shell():
+    # The shell, blue, with a white wing out of each side.
+    im, d = canvas()
+    for side in (-1, 1):
+        x0 = 32 + side * 14
+        d.polygon([(x0, 30), (32 + side * 31, 14), (32 + side * 29, 24), (x0, 40)],
+                  fill=(250, 250, 250, 255), outline=OUTLINE)
+    d.ellipse((10, 42, 54, 56), fill=(245, 240, 220, 255), outline=OUTLINE, width=2)
+    d.pieslice((12, 16, 52, 72), 180, 360, fill=(30, 90, 240, 255), outline=OUTLINE, width=2)
+    for x, y in [(32, 24), (22, 33), (42, 33)]:
+        d.ellipse((x - 4, y - 3, x + 4, y + 3), fill=(245, 240, 220, 255))
+    save(im, "item_blue")
+
+
+def bullet():
+    # A black bullet nose first, white eyes, flames out of its back.
+    im, d = canvas()
+    d.polygon([(4, 24), (16, 32), (4, 40)], fill=(255, 150, 40, 255), outline=OUTLINE)
+    d.rectangle((14, 20, 40, 44), fill=(40, 40, 46, 255), outline=OUTLINE, width=2)
+    d.pieslice((26, 20, 58, 44), 270, 90, fill=(40, 40, 46, 255), outline=OUTLINE, width=2)
+    d.rectangle((14, 20, 18, 44), fill=(200, 200, 205, 255))
+    d.ellipse((38, 25, 46, 33), fill=(250, 250, 250, 255))
+    d.ellipse((41, 27, 45, 31), fill=OUTLINE)
+    save(im, "item_bullet")
+
+
 def star():
     im, d = canvas()
     pts = []
@@ -176,6 +202,8 @@ if __name__ == "__main__":
     shell("item_homing", (225, 50, 40))
     star()
     bolt()
+    blue_shell()
+    bullet()
     k, w = (20, 20, 24), (245, 245, 245)
     flag("start_line", [[k, w, k, w], [w, k, w, k], [k, w, k, w]])
     flag("checkpoint", [[(250, 210, 40)], [(60, 130, 240)]])

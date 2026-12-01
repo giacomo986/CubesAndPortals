@@ -66,14 +66,14 @@ for _, extra in {"cap", "tophat", "headphones", "scarf", "bowtie", "medal",
 end
 -- The power-ups on the road (track_game; tools/make_track_items.py): the box a
 -- kart drives through for one, and what is dropped and thrown.
-for _, m in {"item_box", "banana", "shell_green", "shell_red"} do
+for _, m in {"item_box", "banana", "shell_green", "shell_red", "shell_blue"} do
     core.register_model("track_core:" .. m, m .. ".gltf")
 end
 -- And their icons, and the ink's blot, as items nobody is given: a picture
 -- reaches a player's machine as a block's or an item's (tools/make_track_icons.py),
 -- and the HUD draws these by file name.
 for _, i in {"item_boost", "item_banana", "item_shell", "item_homing", "item_star", "item_bolt",
-             "item_ink", "ink_blot"} do
+             "item_ink", "item_blue", "item_bullet", "ink_blot"} do
     core.register_item("track_core:" .. i, 1)
 end
 core.eye_height(1.5)   -- the robot's visor, as in mods/robot
