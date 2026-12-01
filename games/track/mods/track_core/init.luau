@@ -479,11 +479,12 @@ local FF = {
 core.node_glass(FF.GLASS, 0.35, true)
 
 core.event.on("core:world_ready", function()
-    -- The old stand, before there was a fast food.
-    if core.get_block(88, GROUND, -30) == STAND then core.set_block(88, GROUND, -30, 0) end
     if core.storage_get("fastfood") == "1" then return end
     core.storage_set("fastfood", "1")
     local G = GROUND
+    -- The old stand, before there was a fast food (written whether or not
+    -- its cell is loaded: the write waits for it).
+    core.set_block(88, G, -30, 0)
     -- Clear, and the ground: tiles in the building, the lane and its kerbs.
     for x = FF.X0 - 1, 94 do
         for z = FF.LANE_Z0 - 1, FF.LANE_Z1 do
@@ -602,7 +603,8 @@ local function show_food(p: number, board: boolean)
 end
 local food_board: { [number]: boolean } = {}   -- whose menu is the board's
 
-core.event.on("core:used", function(ev)
+-- Before mods/hunger (-5): food in hand, the counter still opens the menu.
+core.event.on("core:used", -10, function(ev)
     if ev.id ~= STAND then
         return
     end
@@ -739,8 +741,16 @@ local RING: { { any } } = {
 }
 
 core.event.on("core:world_ready", function()
+    -- Once, by the store: its corner read here may not be loaded yet, and read
+    -- as air the ring was cleared and laid again at every start -- with the
+    -- podium by its start line, inside its squares (2026-12-01). A world laid
+    -- before the store knew it says so by its corner when that is loaded.
     local fx, fz = square(8, 2)
-    if core.get_block(fx, GROUND, fz) == PIECE.tilt then
+    if core.storage_get("ring") == "1" then
+        return
+    end
+    core.storage_set("ring", "1")
+    if core.loaded(fx, GROUND, fz) and core.get_block(fx, GROUND, fz) == PIECE.tilt then
         return
     end
 
@@ -1032,8 +1042,14 @@ core.event.on("track_core:level", function(ev)
 end)
 
 core.event.on("core:world_ready", function()
-    if core.get_block(GRAND_X * 8, GROUND, GRAND_Z * 8) ~= PIECE.wide_straight3 then
-        lay(GRAND, GRAND_X, GRAND_Z, 1, "grand circuit")
+    -- Once, by the store, as the ring (its first piece read here may not be
+    -- loaded yet: laid again at every start).
+    if core.storage_get("grand") ~= "1" then
+        core.storage_set("grand", "1")
+        local gx, gz = GRAND_X * 8, GRAND_Z * 8
+        if not (core.loaded(gx, GROUND, gz) and core.get_block(gx, GROUND, gz) == PIECE.wide_straight3) then
+            lay(GRAND, GRAND_X, GRAND_Z, 1, "grand circuit")
+        end
     end
     -- The loops track, once, by the store (its corner read here may not be
     -- loaded yet, as the paddock's).

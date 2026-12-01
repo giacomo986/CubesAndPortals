@@ -1304,7 +1304,10 @@ if serving then
 
     -- A right click on a parked kart, which is how you get in. Claimed, or the
     -- same click would also build whatever is in hand on top of it.
-    core.event.on("core:used", function(ev)
+    -- Before mods/hunger (-5), which takes a right click with food in hand
+    -- as eating it: with the fast food's burger in hand a kart could not be
+    -- got into (2026-12-01).
+    core.event.on("core:used", -10, function(ev)
         local s = players[ev.player]
         if ev.id ~= KART_NODE or KART_NODE == 0 or s == nil or s.driving then
             return
@@ -4762,7 +4765,9 @@ if drawing then
     local podium_on = false   -- the camera on the podium: the board out of its way
     -- The minimap in a race (the server's "mm"): the track's line as points
     -- every 2 m and its bounds, by track; who is where; how long that holds.
-    local mm = { ti = 0, dots = {} :: { { number } }, left = 0,
+    -- (And when this player got into a kart: the start line's hint is shown
+    -- for a while after, and then only near a start line.)
+    local mm = { ti = 0, dots = {} :: { { number } }, left = 0, got_in = -100,
                  shapes = {} :: { [number]: { pts: { number }, x0: number, z0: number, span: number, w: number, h: number } } }
     -- The karts the lightning struck (the server's zaps): where, how long ago.
     local zaps: { { number } } = {}
@@ -4840,6 +4845,7 @@ if drawing then
             local now = w[2] == "1"
             if now == driving then return end
             driving = now
+            if driving then mm.got_in = clock end
             core.view(if driving then 5 else 0)
             -- What this machine draws its own body as: the server dresses
             -- everybody else, and its welcome carries one model, the robot.
@@ -5120,8 +5126,25 @@ if drawing then
                 core.hud.text(0.5, 0.22, "RIGHT CLICK A KART TO GET IN", 0.04, 1, 255, 255, 255, 255)
             end
         elseif race_laps == 0 and finished_left <= 0 then   -- in a race before its line, or just in: nothing to press
-            core.hud.text(0.5, 0.22, "AT A START LINE PRESS {key:space}", 0.04, 1, 255, 255, 255, 255)
-            core.hud.text(0.5, 0.27, "{key:ctrl}  DRIFT    {key:f}  GET OUT", 0.018, 1, 180, 180, 180, 255)
+            -- Said for 8 s after getting in, then only within 30 of a
+            -- start line: everywhere, it was over the paddock and the fast
+            -- food's lane for good (2026-12-01).
+            local near = clock - mm.got_in < 8
+            local px, _, pz = core.player_pos(1)
+            if not near and px ~= nil and pz ~= nil then
+                for _, tr in TRACKS do
+                    local g = tr.gates[1]
+                    if g ~= nil then
+                        local mid = (g.from + g.to) / 2
+                        local gx, gz = if g.axis == "x" then g.at else mid, if g.axis == "x" then mid else g.at
+                        if (px - gx) ^ 2 + (pz - gz) ^ 2 < 900 then near = true break end
+                    end
+                end
+            end
+            if near then
+                core.hud.text(0.5, 0.22, "AT A START LINE PRESS {key:space}", 0.04, 1, 255, 255, 255, 255)
+                core.hud.text(0.5, 0.27, "{key:ctrl}  DRIFT    {key:f}  GET OUT", 0.018, 1, 180, 180, 180, 255)
+            end
         end
         if last >= 0 then
             core.hud.text(0.97, 0.22, `LAST {clock_text(last)}`, 0.03, 2, 220, 220, 220, 255)

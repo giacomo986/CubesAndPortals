@@ -237,6 +237,20 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   ceremony forced by a test hook (a frog in its colours with the cup, a
   kart's wing): the scripted driver got lost in the race. A custom track
   gets a podium too, if there is room.
+- Built once by the store, the ring and the grand circuit too (2026-12-01):
+  both were laid again at every start their check cell was not loaded yet,
+  the ring cleared of everything in its squares (its podium with it). A world
+  whose corner is loaded and laid just takes the key; otherwise laid one last
+  time. Two starts on one copy of Giacomo's world: the ring's podium rebuilt
+  on the first, left alone on the second.
+- "AT A START LINE PRESS SPACE" (2026-12-01): for 8 s after getting in, then
+  only within 30 of a known start line (TRACKS' first gates: custom and level
+  tracks are the server's only, and their lines say "hint" when crossed). It
+  was over the whole paddock and the drive-through's lane.
+- Food in hand and a right click on the kart or the fast food's counter
+  (2026-12-01): mods/hunger took it as eating (core:used at -5), and with the
+  drive-through's burger in hand the kart could not be got into. Both
+  handlers at -10 now. Doors and the like still eat; not looked at.
 - The paddock's fast food (2026-12-01, Giacomo: the snack stand to be "un
   vero e proprio fast food con il drive through"): track_core builds it once
   (store "fastfood"), x 81..88 by z -24..-16 west of the way in, the old stand
