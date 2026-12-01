@@ -39,6 +39,9 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   encosta ou debaixo de um loop muda de lugar, e ao lado de uma largada numa trincheira (a do
   Inferno) escava-se um nicho na rocha para ele. O do anel não perde mais os degraus quando o
   servidor reinicia. Sair do kart durante a cerimônia devolve a sua visão.
+- **Pista**: "numa linha de largada aperte Espaço" aparece por alguns segundos depois de entrar no
+  kart e depois só perto de uma linha, não mais no paddock inteiro. Entra-se no kart, e usa-se o
+  balcão do fast food, mesmo com comida na mão: o clique era tomado por comer.
 - **Pista**: um kart que passa pelo portal não volta mais às vezes a partir parado do outro lado.
 - **Pista**: a pista dos loops enfim pode ser completada: seu ponto de controle no loop alto à
   esquerda ficava onde nenhum kart o cruza de cabeça para baixo.

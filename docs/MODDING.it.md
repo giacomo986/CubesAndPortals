@@ -1239,6 +1239,22 @@ vicino. Il paddock e gli accessi alle piste sono terra battuta
 (`track_core:paddock`), consentita in giro come la strada. Linee e aree stanno
 nel salvataggio del mod (`core.storage_set`).
 
+Nel paddock c'è un fast food (`track_core`): a piedi il bancone apre un menù (`core.ui_item` per ogni
+cibo), in kart c'è il drive-through. Chi guida e quanto veloce lo sa solo `track_game`, che emette
+`track_core:drive` (`player`, `at` -- `board`, `window` o `away`) quando un kart fuori gara si ferma
+al cartellone del menù o allo sportello, e quando si è allontanato bene dalla corsia; `track_core`
+apre il menù dell'ordine al cartellone e lo consegna allo sportello. Due lezioni:
+
+- **Un clic destro con del cibo in mano è mangiare**: `mods/hunger` lo prende a priorità -5 e lo
+  annulla. Un blocco che risponde al clic qualunque cosa si abbia in mano (il kart, il bancone)
+  ascolta a priorità più bassa, -10, e annulla prima; altrimenti con un hamburger in mano sul kart
+  non si sale.
+- **Costruire a `core:world_ready`: una volta, col salvataggio**, non leggendo una cella. La cella
+  può non essere ancora caricata e leggersi aria, e la costruzione rifarsi a ogni avvio sopra quello
+  che c'è (il ring veniva ripulito a ogni avvio, con il suo podio). `core.storage_get("ring") == "1"`
+  dice che è fatto; le scritture in colonne non ancora caricate le aspettano. Un blocco rinominato
+  dopo tiene le celle costruite con `core.node_alias` (i `ff_*` del fast food).
+
 ### Un blocco disegnato come modello
 
 `core.node_model(id, modello)` fa disegnare il blocco come un **glTF** invece che

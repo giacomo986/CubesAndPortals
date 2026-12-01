@@ -39,6 +39,9 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   behind a hillside or under a loop moves, and by a start line in a cutting (the Inferno track's)
   a bay is dug for it out of the rock. The ring's no longer loses its steps when the server
   restarts. Getting out of the kart during the ceremony gives you your own view back.
+- **Track**: "at a start line press Space" shows for a few seconds after getting into a kart and
+  then only near a start line, not all over the paddock. A kart can be got into, and the fast
+  food's counter used, with food in hand: the click was taken for eating.
 - **Track**: a kart through the portal no longer sometimes starts again from standstill on the
   other side.
 - **Track**: the loops track can be lapped at last: its checkpoint over the tall loop to the left

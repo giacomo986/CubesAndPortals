@@ -39,6 +39,9 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   un pendio o sotto un loop si sposta, e accanto a una partenza in trincea (quella dell'Inferno)
   gli si scava una nicchia nella roccia. Quello del ring non perde più i gradini quando il server
   riparte. Scendere dal kart durante la premiazione ti ridà la tua visuale.
+- **Pista**: "a una linea di partenza premi Spazio" compare per qualche secondo dopo essere saliti
+  sul kart e poi solo vicino a una linea, non più in tutto il paddock. Sul kart si sale, e il
+  bancone del fast food si usa, anche con del cibo in mano: il clic veniva preso per mangiare.
 - **Pista**: un kart che passa dal portale non riparte più a volte da fermo dall'altra parte.
 - **Pista**: la pista dei loop finalmente si può girare: il suo traguardo intermedio sul loop alto
   a sinistra stava dove nessun kart lo attraversa a testa in giù.

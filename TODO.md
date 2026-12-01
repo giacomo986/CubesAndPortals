@@ -265,6 +265,10 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   tools/make_track_icons.py. Seen in Xephyr: a scripted kart ordered burger,
   fries and soda at the board and was handed them at the window. Not tried by
   hand; whatever a player had built in x 80..94 z -32..-12 is cleared by it.
+  Its blocks were ff_* for a day (CI's lang_check: "Ff red" in the bag, the
+  menu untranslated); named red_panel, menu_board, grill... since, the old
+  names aliased -- a copy of Giacomo's world, built with them, loads with no
+  unknown block. Tried by hand by Giacomo (the evening of 2026-12-01).
 - Three track bugs from play (2026-12-01, Giacomo):
   * Portal track, the kart sometimes starting again from standstill after the
     portal: the client carries the body on to where the opening's image had

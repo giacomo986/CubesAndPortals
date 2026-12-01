@@ -1135,6 +1135,21 @@ half a second, it is put back on the nearest road or flat piece. The paddock and
 are packed dirt (`track_core:paddock`), allowed in a lap like the road. Lines and areas are in the
 mod's save (`core.storage_set`).
 
+In the paddock is a fast food (`track_core`): on foot its counter opens a menu (`core.ui_item` for each
+food), in a kart there is a drive-through. Who is driving and how fast only `track_game` knows, so it
+emits `track_core:drive` (`player`, `at` -- `board`, `window` or `away`) when a kart not in a race
+stops by the menu board or at the window, and once it is well clear of the lane; `track_core` opens
+the order's menu at the board and hands it over at the window. Two lessons from it:
+
+- **A right click with food in hand is eating**: `mods/hunger` takes it at priority -5 and cancels
+  it. A block that answers a click whatever is in hand (the kart, the counter) listens at a lower
+  priority, -10, and cancels first; otherwise with a burger in hand the kart cannot be got into.
+- **Building at `core:world_ready`: once, by the store**, not by reading a cell. The cell may not be
+  loaded yet and reads as air, and the build runs again at every start, over whatever is there
+  (the ring was cleared at each start, its podium with it). `core.storage_get("ring") == "1"` says it
+  is done; the writes to columns not loaded yet wait for them. A block renamed afterwards keeps the
+  built cells with `core.node_alias` (the fast food's `ff_*`).
+
 ### A block drawn as a model
 
 `core.node_model(id, model)` has the block drawn as a **glTF** instead of a cube or boxes: it is the
