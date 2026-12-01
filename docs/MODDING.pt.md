@@ -2086,7 +2086,10 @@ Na máquina de um jogador, o código de um mundo:
   nada, ou dá um erro dizendo por quê;
 * **não tem nenhuma capacidade**, nem `os`: um mod que declara uma não é carregado, e o log a nomeia;
 * **não aumenta a sua própria** cota de memória ou orçamento de interrupção acima dos padrões;
-* **morre com a sessão**: atravessar um portal é entrar em outro mundo, com o seu próprio código.
+* **morre com a sessão**: atravessar um portal é entrar em outro mundo, com o seu próprio código;
+* **conhece o seu jogador como 1** (`core.players()[1]`): `core.player_pos(1)` é onde ele está, e o
+  `player` de `core:input` é 1. 0 não é nenhum jogador (`core.player_pos(0)` não devolve nada),
+  exceto em `core.body_model(0, ...)`, que indica o corpo desta máquina.
 
 **O jogador pode recusá-lo**: `--world-code refuse` para todos os mundos, ou a chave de assinatura de
 um mundo, em hexadecimal, uma por linha em `world_code_refused.txt` no cache de mídia. Um mundo
@@ -2445,7 +2448,11 @@ Duas passadas, código de saída 1 se qualquer uma achar algo:
    repositório inteiro de uma vez. O `luau-analyze` do Luau não aceita receber um arquivo de
    definições, então o script compila a sua própria cópia a partir de `third_party/luau` em
    `build-typecheck/` com uma opção `--definitions` a mais (alguns minutos na primeira vez, depois só
-   o que mudou).
+   o que mudou). O novo resolvedor do Luau, o seu padrão: o antigo acha uns 800 erros em código
+   escrito para o novo. Se é o próprio verificador que reclama -- uma opção que não aceita mais, o
+   seu uso impresso -- o script diz isso e sai com 2: de 2026-11-22 a 2026-11-30 uma atualização do
+   Luau o fazia recusar `--definitions`, e o script imprimia "0 type errors" sem ter verificado nada
+   (uma global não declarada passou no track_game).
 2. **A compilação em `-O2`**, o nível do motor. O verificador não conta registradores: um chunk
    principal com mais de 200 locais passa limpo na verificação de tipos e depois não carrega.
 

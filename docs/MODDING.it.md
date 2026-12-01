@@ -2317,7 +2317,10 @@ Sulla macchina di un giocatore il codice di un mondo:
 * **non alza la propria quota** di memoria o il budget di interruzione sopra i
   default;
 * **muore con la sessione**: attraversare un portale è entrare in un altro mondo,
-  con il codice suo.
+  con il codice suo;
+* **conosce il suo giocatore come 1** (`core.players()[1]`): `core.player_pos(1)` è dove sta, e il
+  `player` di `core:input` è 1. 0 non è nessun giocatore (`core.player_pos(0)` non dà niente),
+  tranne in `core.body_model(0, ...)`, dove indica il corpo di questa macchina.
 
 **Il giocatore può rifiutarlo**: `--world-code refuse` per tutti i mondi, o la
 chiave di firma di un mondo, in esadecimale, una per riga in
@@ -2711,7 +2714,11 @@ Due passate, stato d'uscita 1 se una delle due trova qualcosa:
    tutto il repository insieme. Il `luau-analyze` di Luau non sa ricevere un file di definizioni,
    quindi lo script ne compila una copia sua da `third_party/luau` in `build-typecheck/` con
    un'opzione `--definitions` in più (qualche minuto la prima volta, poi solo quello che è
-   cambiato).
+   cambiato). Il nuovo risolutore di Luau, il suo predefinito: il vecchio trova circa 800 errori in
+   codice scritto per il nuovo. Se è il checker stesso a lamentarsi -- un'opzione che non accetta
+   più, il suo modo d'uso stampato -- lo script lo dice ed esce con 2: dal 2026-11-22 al 2026-11-30
+   un aggiornamento di Luau gli faceva rifiutare `--definitions`, e lo script stampava "0 type
+   errors" senza aver controllato niente (una globale non dichiarata è passata in track_game).
 2. **La compilazione a `-O2`**, il livello del motore. Il checker non conta i registri: un chunk
    principale oltre i 200 local passa il controllo dei tipi e poi non si carica.
 

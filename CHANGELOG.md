@@ -66,6 +66,9 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   `"kart"`, `core.craft.place` and `core.ecs.wear`, `{key:NAME}` in any text,
   `track_game:kart_part`, a mod's pictures beside its `init.luau`
   ([docs/API.md](docs/API.md), [docs/MODDING.md](docs/MODDING.md)).
+- **Tools**: `tools/typecheck.sh` checks again: since a Luau update it had been checking nothing
+  and saying "0 type errors"; it now stops when the checker itself fails, and the 27 errors it
+  found are fixed.
 - **Tools**: `tools/track.sh --lap NAME[:LAPS[:bots]]` drives laps of a track by itself, or a race
   against the bots.
 

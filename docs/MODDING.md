@@ -2049,7 +2049,10 @@ On a player's machine a world's code:
   there and does nothing, or gives an error saying why;
 * **has no capability**, not even `os`: a mod declaring one is not loaded, and the log names it;
 * **does not raise its own** memory quota or interrupt budget above the defaults;
-* **dies with the session**: crossing a portal is entering another world, with its own code.
+* **dies with the session**: crossing a portal is entering another world, with its own code;
+* **knows its own player as 1** (`core.players()[1]`): `core.player_pos(1)` is where it stands,
+  and `core:input`'s `player` is 1. 0 is no player there (`core.player_pos(0)` gives nothing),
+  except for `core.body_model(0, ...)`, which names this machine's own body.
 
 **The player can refuse it**: `--world-code refuse` for every world, or a world's signing key, in
 hex, one per line in `world_code_refused.txt` in the media cache. A refused world is played all the
@@ -2396,7 +2399,11 @@ Two passes, exit status 1 if either finds something:
 1. **Types**, against `docs/api.d.luau` -- what an editor's language server shows, for the whole
    repository at once. Luau's `luau-analyze` cannot be handed a definitions file, so the script
    builds its own copy from `third_party/luau` in `build-typecheck/` with a `--definitions` flag
-   added (a few minutes the first time, then only what changed).
+   added (a few minutes the first time, then only what changed). Luau's new solver, its default:
+   the old one finds some 800 errors in code written for the new. If the checker itself complains
+   -- an option it no longer takes, its usage printed -- the script says so and exits 2: from
+   2026-11-22 to 2026-11-30 a Luau update had it refuse `--definitions`, and the script printed
+   "0 type errors" having checked nothing (an undeclared global went by in track_game).
 2. **Compilation at `-O2`**, the engine's level. The checker does not count registers: a main
    chunk past 200 locals type-checks clean and then does not load.
 

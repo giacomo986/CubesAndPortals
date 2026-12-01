@@ -221,6 +221,16 @@ When a change touches one of them, check it the way the line says.
   after it. track_game's road table was empty in the Inferno's room (inferno_track loads later):
   every kart there was off the road, a bot was put back over and over and a player's put-back
   never found a road (2026-11-30). Check: a bot race on the Inferno track, no "no road near".
+- **A checker that says nothing has to have run.** `tools/typecheck.sh` counted the lines with
+  "TypeError" in them; after a Luau update the checker refused the `--definitions` option, printed
+  its usage, and the script said "0 type errors" for eight days (2026-11-22..30) while an
+  undeclared global went into track_game. Now the checker's own complaint stops it (exit 2), and
+  the 27 errors it then found are fixed. Check: `tools/typecheck.sh` on a file with
+  `local x = NOT_A_THING` names "Unknown global".
+- **A kart held to a loop at any speed is a bot's, never a player's.** `Player::wall_at_any_speed`
+  (vehicle.cpp, the wall-ride hold from a crawl) is set by `core.craft`'s `"kart"` only; it is not
+  sent, and the server replaying a player's kart has it false. Set on a player it would be a kart
+  the server corrects all the way round every loop.
 - **A remote body glides from where it had got to.** `glide` (client `main.cpp`) starts each new
   stretch from the point the old one had reached, never from where the body was drawn last frame
   with the clock reset: with a message every frame (under ~20 fps) that restart left every other

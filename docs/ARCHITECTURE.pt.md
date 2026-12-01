@@ -225,6 +225,16 @@ Quando uma mudança mexe numa delas, confira do jeito que a linha diz.
   (inferno_track carrega depois): todo kart lá estava fora da estrada, um bot era recolocado sem
   parar e a recolocação de um jogador nunca achava a estrada (2026-11-30). Verificação: uma
   corrida com bots na pista do Inferno, nenhum "no road near".
+- **Um verificador que não diz nada tem de ter rodado.** `tools/typecheck.sh` contava as linhas
+  com "TypeError"; depois de uma atualização do Luau o verificador recusava a opção `--definitions`,
+  imprimia o seu uso, e o script disse "0 type errors" por oito dias (2026-11-22..30) enquanto uma
+  global não declarada entrava no track_game. Agora a reclamação do próprio verificador o para
+  (saída 2), e os 27 erros que ele achou depois estão corrigidos. Verificação: `tools/typecheck.sh`
+  num arquivo com `local x = NOT_A_THING` cita "Unknown global".
+- **Um kart preso a um loop a qualquer velocidade é de um bot, nunca de um jogador.**
+  `Player::wall_at_any_speed` (vehicle.cpp, a aderência na parede mesmo devagar) só é ligada pelo
+  `"kart"` de `core.craft`; não é enviada, e o servidor que refaz o kart de um jogador a tem falsa.
+  Num jogador seria um kart corrigido pelo servidor durante todo loop.
 - **Um corpo remoto desliza de onde tinha chegado.** `glide` (`main.cpp` do cliente) começa cada
   trecho novo do ponto a que o anterior tinha chegado, nunca de onde o corpo foi desenhado no frame
   anterior com o relógio zerado: com uma mensagem a cada frame (abaixo de ~20 fps), esse recomeço

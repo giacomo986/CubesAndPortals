@@ -306,8 +306,10 @@ if serving then
     -- Heard once every mod has loaded (this one may load before
     -- mods/furnace); pcall: a world without it has no such event.
     core.event.on("core:world_ready", function()
-        pcall(core.event.on, "furnace:xp", function(ev)
-            gain(ev.player, ev.points)
+        pcall(function()
+            core.event.on("furnace:xp", function(ev)
+                gain(ev.player, ev.points)
+            end)
         end)
     end)
 end

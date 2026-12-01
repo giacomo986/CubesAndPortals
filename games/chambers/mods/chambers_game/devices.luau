@@ -573,7 +573,7 @@ function M.server(tell: (number, string) -> (), cubes: { [number]: boolean })
                 else
                     fx, fy, fz = fx - ox * FUNNEL_PULL, fy - oy * FUNNEL_PULL, fz - oz * FUNNEL_PULL
                 end
-                core.player_launch(p, fx, fy + GRAVITY * dt * 0.5, fz, 0.6)
+                core.player_launch(p, fx :: number, (fy :: number) + GRAVITY * dt * 0.5, fz :: number, 0.6)
                 b.funnel = true
             elseif b.funnel then
                 b.funnel = false

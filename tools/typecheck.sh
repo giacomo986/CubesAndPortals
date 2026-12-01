@@ -86,7 +86,21 @@ hook = '''    for (int i = 1; i < argc; ++i)
             }
         }
 '''
-open(dst, "w").write(s.replace(anchor, hook + anchor))
+s = s.replace(anchor, hook + anchor)
+# And let the option through the options' loop, which since the Luau of
+# 2026-11-20 stops on one it does not know: the checker printed its usage,
+# no "TypeError" line, and this said "0 type errors" for eight days.
+reject = '''        else
+        {
+            fprintf(stderr, "Error: Unrecognized option '%s'.\\n\\n", argv[i]);'''
+if s.count(reject) != 1:
+    sys.exit("tools/typecheck.sh: Analyze.cpp's options loop has changed shape; --definitions needs a new anchor")
+s = s.replace(reject, '''        else if (strncmp(argv[i], "--definitions=", 14) == 0)
+        {
+            // read after the frontend is made (the hook above)
+        }
+''' + reject)
+open(dst, "w").write(s)
 EOF
 fi
 FU="$OUT/FileUtils.cpp"
@@ -127,7 +141,15 @@ fi
 LEFTOVER='^\./tests/mods/parts/|^\./tools/api_gen/'
 # The checker names a file both as given and by its absolute path when another
 # file requires it: one form, then each error once.
-errors=$("$ANALYZE" --definitions=docs/api.d.luau --formatter=gnu "${FILES[@]}" 2>&1 \
+raw=$("$ANALYZE" --definitions=docs/api.d.luau --formatter=gnu "${FILES[@]}" 2>&1 || true)
+# The checker's own complaint -- an option it does not take, a usage line --
+# is no file of ours: said and failed, never counted as no errors.
+if printf '%s\n' "$raw" | grep -qE '^Error: |^Usage: '; then
+    printf '%s\n' "$raw" | head -5
+    echo "typecheck: the checker did not run (above)" >&2
+    exit 2
+fi
+errors=$(printf '%s\n' "$raw" \
     | grep -E 'TypeError|SyntaxError|does not load|^  line ' \
     | sed "s|^$ROOT/|./|; s|^\([a-z]\)|./\1|" | sort -u || true)
 if [ "${ALL:-0}" != 1 ]; then

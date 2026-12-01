@@ -1245,7 +1245,7 @@ local function partner(s: Site, epoch: number): Site?
             end
         end
     end
-    table.sort(list, function(a, b) return a.k < b.k end)
+    table.sort(list, function(a: { k: number, s: Site }, b: { k: number, s: Site }): boolean return a.k < b.k end)
     for i, e in list do
         if e.s.cx == s.cx and e.s.cz == s.cz then
             local j = if i % 2 == 1 then i + 1 else i - 1

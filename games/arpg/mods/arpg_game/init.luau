@@ -3883,10 +3883,10 @@ if serving then
     -- where the Grey Waste has eight), comes back -- the packs that had it,
     -- done, far from every player, so nothing appears in sight.
     function SV.quest_foes()
-        local where = {}
+        local where: { { number } } = {}
         for q in SV.players do
             local x, _, z = core.player_pos(q)
-            if x then table.insert(where, { x, z }) end
+            if x then table.insert(where, { x :: number, z :: number }) end
         end
         for p, s in SV.players do
             for _, g in D.GIVERS do

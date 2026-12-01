@@ -1474,7 +1474,7 @@ if serving then
                 continue
             end
             local id = tonumber(string.sub(key, 2)) :: number
-            local x, y, z
+            local x: number?, y: number, z: number = nil, 0, 0
             if string.sub(key, 1, 1) == "p" then
                 x, y, z = core.player_pos(id)
             else
@@ -1658,7 +1658,7 @@ if serving then
     end
     local portals_waiting = false
     core.event.on("core:world_ready", function()
-        local mouths = {}
+        local mouths: { Mouth } = {}
         for _, line in string.split(core.storage_get("portals"), ";") do
             local w = string.split(line, " ")
             if #w == 6 then
@@ -2126,7 +2126,7 @@ if serving then
             if t.kind == "blue" then
                 -- Over the track for its target, high enough to clear the
                 -- walls, whatever is in its way; down onto it, and burst.
-                local tx, ty, tz
+                local tx: number?, ty: number, tz: number = nil, 0, 0
                 if t.bot ~= nil then
                     tx, ty, tz = bot_place(t.bot)
                 elseif t.target ~= nil then
@@ -2150,7 +2150,7 @@ if serving then
                     end
                     blast_bots(t.track, tx, ty :: number, tz :: number)
                     core.play_sound(SND .. "blast", tx, (ty :: number) + 1, tz :: number)
-                    for _, q in core.players() do tell(q, string.format("boom %.2f %.2f %.2f", tx, ty, tz)) end
+                    for _, q in core.players() do tell(q, string.format("boom %.2f %.2f %.2f", tx, ty :: number, tz :: number)) end
                     remove(id)
                     continue
                 end
@@ -2325,7 +2325,7 @@ if serving then
         own[`{ti} {name}`] = { name = name, lap = lap, samples = samples }
         core.log(string.format("track_game: %s's own ghost on %s, %.3f s, %d places here", name,
                                if TRACKS[ti].key == "" then "the loop" else TRACKS[ti].key, lap, #samples))
-        local names = {}
+        local names: { string } = {}
         for _, n in string.split(core.storage_get(stored(ti, "ghosts")), " ") do
             if n ~= "" and n ~= name then table.insert(names, n) end
         end
@@ -2360,7 +2360,7 @@ if serving then
         local r = rec[s.name]
         -- Another track, or time gone back: another lap.
         if r == nil or r.track ~= s.track or t < r.last then
-            r = { track = s.track :: number, last = t, samples = {} }
+            r = { track = s.track :: number, last = t, samples = {} } :: Rec
             rec[s.name] = r
         end
         r.last = t
@@ -3776,7 +3776,7 @@ if serving then
         elseif id == "wait" and (r == nil or r.state == "lobby") then
             if r == nil then
                 r = { ti = ti, mode = "players", state = "lobby", members = {}, bots = {}, go = 0, order = {}, sent = 0,
-                      away = {} }
+                      away = {} } :: Race
                 races[ti] = r
             end
             (r :: Race).members[p] = { ready = false }
@@ -4210,6 +4210,7 @@ if serving then
                         local off, kept = a.started - s.started, {}
                         for _, smp in r.samples do
                             local t0, rest = string.match(smp, "^(%S+)(.*)$")
+                            rest = rest or ""
                             local t = tonumber(t0) or -1
                             if t >= off then
                                 table.insert(kept, string.format("%.2f", t - off) .. rest)

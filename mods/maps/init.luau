@@ -531,8 +531,9 @@ if drawing then
     -- The rare ores (a deep minimap): found a slice of the box round the
     -- player at a time, kept while the box holds them.
     local RARE: { [number]: { number } } = {}
-    for name, rgb in { ["ore:diamond_ore"] = { 120, 230, 240 }, ["ore:ruby_ore"] = { 230, 60, 120 },
-                       ["ore:gold"] = { 240, 200, 60 } } do
+    local RARE_NAMES: { [string]: { number } } = { ["ore:diamond_ore"] = { 120, 230, 240 },
+                                                   ["ore:ruby_ore"] = { 230, 60, 120 }, ["ore:gold"] = { 240, 200, 60 } }
+    for name, rgb in RARE_NAMES do
         local id = core.node_id(name)
         if id ~= 0 then RARE[id] = rgb end
     end

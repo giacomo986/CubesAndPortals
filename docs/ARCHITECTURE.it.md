@@ -224,6 +224,17 @@ di tornare. Quando una modifica tocca una di queste, va verificata come dice la 
   stanza dell'Inferno (inferno_track si carica dopo): ogni kart lì era fuori strada, un bot veniva
   rimesso giù di continuo e il rimesso-in-strada di un giocatore non trovava mai la strada
   (2026-11-30). Verifica: una gara con i bot sulla pista dell'Inferno, nessun "no road near".
+- **Un controllo che non dice niente deve essere stato eseguito.** `tools/typecheck.sh` contava le
+  righe con "TypeError"; dopo un aggiornamento di Luau il checker rifiutava l'opzione
+  `--definitions`, stampava il suo modo d'uso, e lo script ha detto "0 type errors" per otto
+  giorni (2026-11-22..30) mentre una globale non dichiarata entrava in track_game. Ora la
+  lamentela del checker stesso lo ferma (uscita 2), e i 27 errori che ha poi trovato sono
+  corretti. Verifica: `tools/typecheck.sh` su un file con `local x = NOT_A_THING` nomina "Unknown
+  global".
+- **Un kart tenuto su un loop a qualsiasi velocità è di un bot, mai di un giocatore.**
+  `Player::wall_at_any_speed` (vehicle.cpp, la presa sulle pareti anche a passo d'uomo) la imposta
+  solo il `"kart"` di `core.craft`; non viene mandata, e il server che rifà il kart di un giocatore
+  la ha falsa. Su un giocatore sarebbe un kart corretto dal server per tutto ogni loop.
 - **Un corpo remoto scivola da dove era arrivato.** `glide` (`main.cpp` del client) fa partire
   ogni nuovo tratto dal punto raggiunto dal precedente, mai da dove il corpo era disegnato al frame
   prima con l'orologio azzerato: con un messaggio a ogni frame (sotto i ~20 fps) quella ripartenza

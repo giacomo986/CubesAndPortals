@@ -529,7 +529,7 @@ if serving then
             if w.wait > 0 then continue end
             w.wait = 6 + math.random() * 8
             if math.random() < 0.12 then
-                local others = {}
+                local others: { Island } = {}
                 for _, isl in L.islands_near(w.home.x, w.home.z, 75) do
                     if isl ~= w.home and not isl.rod and isl ~= CENTRE then table.insert(others, isl) end
                 end

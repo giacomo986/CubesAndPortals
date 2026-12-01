@@ -70,6 +70,9 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   di `core.craft.make`, `core.craft.place` e `core.ecs.wear`, `{key:NOME}` in qualsiasi testo,
   `track_game:kart_part`, le immagini di una mod accanto al suo `init.luau`
   ([docs/API.md](docs/API.md), [docs/MODDING.it.md](docs/MODDING.it.md)).
+- **Strumenti**: `tools/typecheck.sh` controlla di nuovo: da un aggiornamento di Luau non
+  controllava niente e diceva "0 type errors"; ora si ferma se è il checker stesso a fallire, e i
+  27 errori che ha trovato sono corretti.
 - **Strumenti**: `tools/track.sh --lap NOME[:GIRI[:bots]]` fa da solo i giri di una pista, o una
   gara contro i bot.
 

@@ -311,7 +311,7 @@ local hp_scale = 1.0
 
 local function key(x: number, y: number, z: number): string return `{x},{y},{z}` end
 local function f1(v: number): string return string.format("%.1f", v) end
-local function tell_turret(p: number, t: { kind: { name: string }, lvl: number, x: number, y: number, z: number })
+local function tell_turret(p: number, t: Turret)
     tell(p, `T {key(t.x, t.y, t.z)} {t.kind.name} {t.lvl}`)
 end
 
@@ -696,16 +696,17 @@ end
 
 local function show_records(p: number)
     local name = `defense_game:records{p}`
-    local rows = {}
+    type Row = { name: string, best: number }
+    local rows: { Row } = {}
     for _, q in core.players() do
-        table.insert(rows, { core.player_name(q), best_of(core.player_name(q)) })
+        table.insert(rows, { name = core.player_name(q), best = best_of(core.player_name(q)) })
     end
-    table.sort(rows, function(a, b) return a[2] > b[2] end)
+    table.sort(rows, function(a: Row, b: Row): boolean return a.best > b.best end)
     core.ui_define(name, 13, 3.6 + #rows * 0.8)
     local field, who = string.match(core.storage_get("best"), "^(%d+);(.*)$")
     core.ui_label(name, 0.4, 0.3, if field then `The field's record: wave {field} ({who})` else "No record yet.")
     for i, r in rows do
-        core.ui_label(name, 0.6, 0.5 + i * 0.8, `{r[1]}: best wave {r[2]}`)
+        core.ui_label(name, 0.6, 0.5 + i * 0.8, `{r.name}: best wave {r.best}`)
     end
     core.ui_button(name, "close", 0.4, 1.6 + #rows * 0.8, 12.2, 1.1, "Close")
     core.ui_show(name, true, p)
@@ -792,7 +793,7 @@ core.event.on("core:placed", function(ev)
     placed[key(x, y + 1, z)] = { x, y + 1, z }
     local k = KIND_OF[ev.id]
     if k then
-        local t = { kind = k, lvl = 1, x = x, y = y, z = z, wait = 0 }
+        local t: Turret = { kind = k, lvl = 1, x = x, y = y, z = z, wait = 0 }
         turrets[key(x, y, z)] = t
         tell_turret(0, t)
     end
@@ -867,10 +868,11 @@ core.event.on("core:command", function(ev)
         return
     end
     if verb == "kit" then
-        for _, item in { { "timber:planks", 32 }, { "rocks:cobblestone", 32 }, { "furnace:iron_ingot", 32 },
-                         { "furnace:gold_ingot", 16 }, { "ore:ruby", 16 }, { "ore:diamond", 8 },
-                         { "rocks:ice", 32 }, { "inferno:cinder_rod", 16 }, { "defense_game:barricade", 24 } } do
-            give(ev.player, item[1], item[2])
+        local kit: { { any } } = { { "timber:planks", 32 }, { "rocks:cobblestone", 32 }, { "furnace:iron_ingot", 32 },
+                                   { "furnace:gold_ingot", 16 }, { "ore:ruby", 16 }, { "ore:diamond", 8 },
+                                   { "rocks:ice", 32 }, { "inferno:cinder_rod", 16 }, { "defense_game:barricade", 24 } }
+        for _, item in kit do
+            give(ev.player, item[1] :: string, item[2] :: number)
         end
         core.notice(ev.player, "Defense materials given.")
     elseif verb == "turrets" then

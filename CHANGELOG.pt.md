@@ -68,6 +68,9 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   de `core.craft.make`, `core.craft.place` e `core.ecs.wear`, `{key:NOME}` em qualquer texto,
   `track_game:kart_part`, as imagens de um mod ao lado do seu `init.luau`
   ([docs/API.md](docs/API.md), [docs/MODDING.pt.md](docs/MODDING.pt.md)).
+- **Ferramentas**: `tools/typecheck.sh` verifica de novo: desde uma atualização do Luau não
+  verificava nada e dizia "0 type errors"; agora para se o próprio verificador falha, e os 27
+  erros que achou estão corrigidos.
 - **Ferramentas**: `tools/track.sh --lap NOME[:VOLTAS[:bots]]` faz sozinho as voltas de uma pista,
   ou uma corrida contra os bots.
 

@@ -216,6 +216,13 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   (zaps, render.fx bolt/sparks/glow). Xephyr, 5 bots: every bot placed on all
   six tracks; the ring still puts back ~10 a race, most at its first corner
   in the crush after the start. Not seen by hand.
+- The bullet's model (tools/make_track_items.py, 2026-12-01): a black bullet
+  with eyes and fins; a kart (player or bot) is drawn as it while it flies.
+- tools/typecheck.sh had been checking nothing since the Luau update of
+  2026-11-22 (the checker refused --definitions; "0 type errors" every run).
+  Fixed, fails on the checker's own error now; 27 errors it then found fixed
+  (track_game, arpg, backrooms, chambers, defense, front, skies, enchant,
+  maps, villagers -- annotations, no behaviour changed; ctest 19/19).
 - Food on the track (2026-11-30): a snack stand in the paddock (88 -30) hands
   out sandwiches (6 food, 7.2 saturation), and driving a kart no longer costs
   food -- every metre at a kart's speed was a sprint's, about 15 points a lap.

@@ -652,7 +652,7 @@ local function road_of(o: Order): { { number } }
         return {}
     end
     -- Back from the street to the door, without the street's own cell.
-    local path = {}
+    local path: { { number } } = {}
     local k = from[goal]
     while k ~= nil and k ~= "" do
         local x, z = string.match(k, "^(-?%d+),(-?%d+)$")

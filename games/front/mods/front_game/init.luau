@@ -1161,11 +1161,13 @@ if drawing then
 
     function client_step(dt: number)
         drive_here()
-        for _, list in { tracers, booms } do
-            for i = #list, 1, -1 do
-                list[i].left -= dt
-                if list[i].left <= 0 then table.remove(list, i) end
-            end
+        for i = #tracers, 1, -1 do
+            tracers[i].left -= dt
+            if tracers[i].left <= 0 then table.remove(tracers, i) end
+        end
+        for i = #booms, 1, -1 do
+            booms[i].left -= dt
+            if booms[i].left <= 0 then table.remove(booms, i) end
         end
         for i = #feed, 1, -1 do
             feed[i].left -= dt
