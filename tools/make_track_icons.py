@@ -262,7 +262,7 @@ def fast_food_blocks():
     im, d = face((250, 196, 30))
     d.rectangle([0, 0, N - 1, N - 1], outline=(200, 40, 36, 255), width=4)
     burger(d, 32, 32, 46)
-    save(im, "ff_logo")
+    save(im, "burger_sign")
     # The menu board: four pictures on black, a price line under each.
     im, d = face((28, 28, 32))
     d.rectangle([0, 0, N - 1, N - 1], outline=(200, 40, 36, 255), width=3)
@@ -273,7 +273,7 @@ def fast_food_blocks():
     for y in (27, 55):
         for x in (8, 38):
             d.rectangle([x, y, x + 18, y + 2], fill=(250, 196, 30, 255))
-    save(im, "ff_menu")
+    save(im, "menu_board")
     # DRIVE THRU across three blocks of the arch, white on red.
     wide = Image.new("RGBA", (3 * N, N), (200, 40, 36, 255))
     wd = ImageDraw.Draw(wide)
@@ -296,14 +296,14 @@ def fast_food_blocks():
                                  fill=(250, 248, 240, 255))
         x += 4 * px
     for k in range(3):
-        save(wide.crop((k * N, 0, (k + 1) * N, N)), f"ff_drive{k + 1}")
+        save(wide.crop((k * N, 0, (k + 1) * N, N)), ("drive_thru_left", "drive_thru_middle", "drive_thru_right")[k])
     # The floor: black and white checks.
     im, d = face((235, 232, 226))
     for i in range(4):
         for j in range(4):
             if (i + j) % 2 == 0:
                 d.rectangle([i * 16, j * 16, i * 16 + 15, j * 16 + 15], fill=(40, 40, 44, 255))
-    save(im, "ff_tile")
+    save(im, "checkered_floor")
     # The lane: asphalt with a yellow dash, and its red and white kerb.
     im, d = face((60, 62, 68))
     rnd = random.Random(7)
@@ -313,35 +313,35 @@ def fast_food_blocks():
         d.point((x, y), fill=(g, g, g + 4, 255))
     d.rectangle([28, 8, 35, 28], fill=(250, 196, 30, 255))
     d.rectangle([28, 40, 35, 60], fill=(250, 196, 30, 255))
-    save(im, "ff_lane")
+    save(im, "drive_thru_lane")
     im, d = face((240, 236, 228))
     for k in range(4):
         if k % 2 == 0:
             d.rectangle([k * 16, 0, k * 16 + 15, N - 1], fill=(215, 45, 40, 255))
-    save(im, "ff_kerb")
+    save(im, "kerb")
     # The kitchen: a grill, a fryer, a drinks fountain.
     im, d = face((60, 60, 64))
     for y in range(6, N, 10):
         d.rectangle([4, y, N - 5, y + 3], fill=(30, 30, 32, 255))
     d.rectangle([12, 14, 30, 20], fill=(110, 60, 36, 255))
     d.rectangle([36, 34, 54, 40], fill=(110, 60, 36, 255))
-    save(im, "ff_grill")
+    save(im, "grill")
     im, d = face((190, 195, 200))
     d.rectangle([6, 8, N - 7, 30], fill=(200, 160, 50, 255), outline=(90, 90, 96, 255), width=3)
     d.rectangle([14, 36, 50, 56], outline=(90, 90, 96, 255), width=3)
-    save(im, "ff_fryer")
+    save(im, "fryer")
     im, d = face((60, 120, 200))
     d.rectangle([4, 4, N - 5, 24], fill=(215, 40, 36, 255))
     for x in (14, 30, 46):
         d.rectangle([x - 3, 28, x + 3, 38], fill=(200, 200, 205, 255))
     d.rectangle([4, 50, N - 5, 58], fill=(40, 40, 44, 255))
-    save(im, "ff_fountain")
+    save(im, "drinks_fountain")
     # Glass: a pale pane in a white frame.
     im = Image.new("RGBA", (N, N), (170, 210, 230, 90))
     d = ImageDraw.Draw(im)
     d.rectangle([0, 0, N - 1, N - 1], outline=(240, 240, 240, 255), width=4)
     d.line([(14, 50), (30, 14)], fill=(255, 255, 255, 150), width=3)
-    save(im, "ff_glass")
+    save(im, "shop_window")
 
 
 if __name__ == "__main__":

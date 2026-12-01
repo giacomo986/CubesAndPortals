@@ -446,22 +446,22 @@ core.register_item("track_core:fries", 16)
 core.register_item("track_core:soda", 16)
 local STAND = core.register_node("track_core:snack_stand", 210, 150, 70)
 local FF = {
-    RED    = core.register_node("track_core:ff_red", 200, 40, 36),
-    WHITE  = core.register_node("track_core:ff_white", 240, 236, 228),
-    YELLOW = core.register_node("track_core:ff_yellow", 250, 196, 30),
-    TILE   = core.register_node("track_core:ff_tile", 230, 226, 220),
-    GLASS  = core.register_node("track_core:ff_glass", 170, 210, 230),
-    LOGO   = core.register_node("track_core:ff_logo", 250, 196, 30, true, 10),
-    MENU   = core.register_node("track_core:ff_menu", 30, 30, 34, true, 8),
-    DRIVE  = { core.register_node("track_core:ff_drive1", 200, 40, 36, true, 8),
-               core.register_node("track_core:ff_drive2", 200, 40, 36, true, 8),
-               core.register_node("track_core:ff_drive3", 200, 40, 36, true, 8) },
-    LANE   = core.register_node("track_core:ff_lane", 60, 62, 68),
-    KERB   = core.register_node("track_core:ff_kerb", 220, 60, 50),
-    GRILL  = core.register_node("track_core:ff_grill", 60, 60, 64),
-    FRYER  = core.register_node("track_core:ff_fryer", 190, 195, 200),
-    FOUNTAIN = core.register_node("track_core:ff_fountain", 60, 120, 200),
-    TABLE  = core.register_node("track_core:ff_table", 200, 40, 36),
+    RED    = core.register_node("track_core:red_panel", 200, 40, 36),
+    WHITE  = core.register_node("track_core:white_panel", 240, 236, 228),
+    YELLOW = core.register_node("track_core:yellow_panel", 250, 196, 30),
+    TILE   = core.register_node("track_core:checkered_floor", 230, 226, 220),
+    GLASS  = core.register_node("track_core:shop_window", 170, 210, 230),
+    LOGO   = core.register_node("track_core:burger_sign", 250, 196, 30, true, 10),
+    MENU   = core.register_node("track_core:menu_board", 30, 30, 34, true, 8),
+    DRIVE  = { core.register_node("track_core:drive_thru_left", 200, 40, 36, true, 8),
+               core.register_node("track_core:drive_thru_middle", 200, 40, 36, true, 8),
+               core.register_node("track_core:drive_thru_right", 200, 40, 36, true, 8) },
+    LANE   = core.register_node("track_core:drive_thru_lane", 60, 62, 68),
+    KERB   = core.register_node("track_core:kerb", 220, 60, 50),
+    GRILL  = core.register_node("track_core:grill", 60, 60, 64),
+    FRYER  = core.register_node("track_core:fryer", 190, 195, 200),
+    FOUNTAIN = core.register_node("track_core:drinks_fountain", 60, 120, 200),
+    TABLE  = core.register_node("track_core:diner_table", 200, 40, 36),
     -- The building, x 81..88 by z -24..-16, its door south towards the way
     -- in (opening 0 lets a player out at 92.5 -34.5); the lane x 90..92 from
     -- z -31 north to -12, east of it, under an arch at its mouth; the board
@@ -471,12 +471,30 @@ local FF = {
     -- the counter's row, the window's z, the board's z
     COUNTER_Z = -20, BOARD_Z = -27,
     -- what is on the menu: item, its name on the menu
-    ITEMS = { { "track_core:burger", "burger" }, { "track_core:sandwich", "sandwich" },
-              { "track_core:fries", "fries" }, { "track_core:soda", "soda" } },
+    -- (their names as the bag says them, which the languages have)
+    ITEMS = { { "track_core:burger", "Burger" }, { "track_core:sandwich", "Sandwich" },
+              { "track_core:fries", "Fries" }, { "track_core:soda", "Soda" } },
     -- a driver's order, by player: items, from the board to the window
     orders = {} :: { [number]: { string } },
 }
 core.node_glass(FF.GLASS, 0.35, true)
+-- Named ff_* for a day (2026-12-01): a world built then keeps its fast food.
+core.node_alias("track_core:ff_red", "track_core:red_panel")
+core.node_alias("track_core:ff_white", "track_core:white_panel")
+core.node_alias("track_core:ff_yellow", "track_core:yellow_panel")
+core.node_alias("track_core:ff_tile", "track_core:checkered_floor")
+core.node_alias("track_core:ff_glass", "track_core:shop_window")
+core.node_alias("track_core:ff_logo", "track_core:burger_sign")
+core.node_alias("track_core:ff_menu", "track_core:menu_board")
+core.node_alias("track_core:ff_drive1", "track_core:drive_thru_left")
+core.node_alias("track_core:ff_drive2", "track_core:drive_thru_middle")
+core.node_alias("track_core:ff_drive3", "track_core:drive_thru_right")
+core.node_alias("track_core:ff_lane", "track_core:drive_thru_lane")
+core.node_alias("track_core:ff_kerb", "track_core:kerb")
+core.node_alias("track_core:ff_grill", "track_core:grill")
+core.node_alias("track_core:ff_fryer", "track_core:fryer")
+core.node_alias("track_core:ff_fountain", "track_core:drinks_fountain")
+core.node_alias("track_core:ff_table", "track_core:diner_table")
 
 core.event.on("core:world_ready", function()
     if core.storage_get("fastfood") == "1" then return end
@@ -653,7 +671,7 @@ core.event.on("core:ui_click", function(ev)
                 show_food(p, true)
             else
                 core.give_item(p, it[1], 1)
-                core.notice(p, `A {it[2]}, for the hunger bar`)
+                core.notice(p, "Enjoy your meal!")
             end
         end
     end
