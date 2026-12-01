@@ -228,7 +228,8 @@ mundo atrás dele (`mods/gates`), levam a sete mundos, todos salas do mesmo serv
 - **A pista** (`games/track`): karts de corpo rígido (Jolt) com suspensão e nitro, pilotados pelo
   servidor a partir das teclas do jogador. Na linha de largada o Espaço abre um menu: voltas
   sozinho, uma corrida de três voltas contra bots pilotos, ou com os outros jogadores esperando ali,
-  de um grid aleatório depois de uma contagem regressiva. Seis pistas cronometradas com placares, uma pelo
+  de um grid aleatório depois de uma contagem regressiva, com um minimapa de onde estão todos; no fim
+  os três primeiros no pódio, o vencedor erguendo uma taça de ouro. Seis pistas cronometradas com placares, uma pelo
   Inferno de verdade, uma com cinco loops e uma com um portal de atalho. Peças de pista como as dos jogos de corrida
   acrobática (loops baixos, altos e largos, adaptadores de largo para estreito), e um editor para
   construir pistas novas: ele oferece as peças que encaixam na ponta aberta, desfaz e fecha o

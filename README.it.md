@@ -227,7 +227,8 @@ mondo che c'è dietro (`mods/gates`), portano a sette mondi, tutti stanze dello 
 - **La pista** (`games/track`): kart a corpo rigido (Jolt) con sospensioni e nitro, guidati dal
   server con i tasti del giocatore. Sulla linea di partenza Spazio apre un menu: giri in solitaria,
   una gara di tre giri contro dei bot piloti, o con gli altri giocatori in attesa lì, da una griglia
-  a caso dopo un conto alla rovescia. Sei piste a tempo con classifica, una che passa per
+  a caso dopo un conto alla rovescia, con una minimappa di dove sono tutti; alla fine i primi tre sul
+  podio, il vincitore che alza una coppa d'oro. Sei piste a tempo con classifica, una che passa per
   l'Inferno vero, una con cinque giri della morte e una con un portale per scorciatoia. Pezzi di pista come nei giochi di corse
   acrobatiche (giri della morte bassi, alti e larghi, adattatori da larga a stretta) e un editor
   per costruire piste nuove: propone i pezzi che si attaccano al capo aperto, annulla e chiude il

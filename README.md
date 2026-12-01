@@ -226,7 +226,8 @@ or any world started from the title menu):
 - **The track** (`games/track`): rigid-body karts (Jolt) with suspension and nitro, driven by the
   server from the player's keys. At a start line Space opens a menu: laps on your own, a three-lap
   race against driver bots, or one with the other players waiting there, from a random grid after a
-  countdown. Six timed tracks with leaderboards, one through the real
+  countdown, with a minimap of where everybody is; at the end the first three on the podium, the
+  winner lifting a gold cup. Six timed tracks with leaderboards, one through the real
   Inferno, one with five loops and one with a portal for a shortcut. Track pieces like the stunt racers' (low, high and wide loops,
   wide-to-narrow adapters), and an editor to build new tracks: it offers the pieces that fit the
   open end, undoes, and closes the circuit by itself. Item boxes along the road (boost, bananas,
