@@ -32,6 +32,7 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **Pista**: un podio accanto alla linea di partenza di ogni pista. A gara finita i primi tre ci
   salgono, ognuno con il proprio kart parcheggiato davanti, il vincitore alza una coppa d'oro sopra
   la testa e gli altri salutano, e la telecamera lo inquadra per qualche secondo.
+  Ognuno com'è, la sua specie nei suoi colori, il suo kart con i pezzi del garage.
 - **Pista**: la pista dei loop finalmente si può girare: il suo traguardo intermedio sul loop alto
   a sinistra stava dove nessun kart lo attraversa a testa in giù.
 - **Pista**: nell'Inferno il kart fantasma ha il suo pilota, e vinta la chiave corre col ritmo del

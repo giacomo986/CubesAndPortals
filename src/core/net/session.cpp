@@ -4922,6 +4922,8 @@ std::vector<EntityState> ServerSessions::entities_for(PeerId peer, float radius)
             // draw it as whichever it guesses.
             s.kind = EntityKind::Thing;
             if (const ecs::Act *act = e.try_get<ecs::Act>()) s.clip = act->clip;   // core.ecs.clip (88)
+            // A player's look (core.ecs.livery, 133), to a peer that reads it.
+            if (const ecs::Livery *l = e.try_get<ecs::Livery>(); l && me->protocol >= 133) s.livery = l->bits;
             // Dressed (core.ecs.wear, 132), to a peer that reads it: a 131
             // parser refuses a thing's dress list, and the whole frame with it.
             if (const ecs::Dressed *dressed = e.try_get<ecs::Dressed>(); dressed && me->protocol >= 132)

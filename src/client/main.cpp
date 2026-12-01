@@ -3344,6 +3344,21 @@ int host_ecs_clip(void *ud, double id, const char *name)
     return static_cast<Scene *>(ud)->lua_ecs.clip(id, name ? name : "") ? 1 : 0;
 }
 
+int host_ecs_wear(void *ud, double id, int slot, int model, int tint)
+{
+    if (model < 0 || model > 0xFFFF || tint < 0 || tint > 0x7FFF) return 0;
+    return static_cast<Scene *>(ud)->lua_ecs.wear(id, slot, (uint16_t)model, (uint16_t)tint) ? 1 : 0;
+}
+
+uint32_t own_livery(const Session &w);
+
+// A local world has one player, this machine's: its look, or none.
+int host_ecs_livery(void *ud, double id, int player)
+{
+    Scene *s = static_cast<Scene *>(ud);
+    return s->lua_ecs.livery(id, player == 0 ? 0u : own_livery(s->act())) ? 1 : 0;
+}
+
 int host_ecs_box(void *ud, double id, double half, double height)
 {
     return static_cast<Scene *>(ud)->lua_ecs.box(id, half, height) ? 1 : 0;
@@ -8116,6 +8131,8 @@ bool draw_drop(Scene &s, Session &w, const Body &b, const Mat4 &projection, cons
 // kart's four wheel_* by other wheels). The vehicle's own model worn as a
 // piece paints it: its tint is the vehicle's tint_1..3 (core.player_wear).
 // Answers the part, empty for a piece that is not the vehicle's.
+bool has_wheels(const SkinnedModel &m);
+
 std::string vehicle_part(const std::string &vehicle, const std::string &piece)
 {
     if (piece.size() <= vehicle.size() + 1 || piece.compare(0, vehicle.size(), vehicle) != 0 ||
@@ -8284,7 +8301,9 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
         }
     };
     ModelStore::Entry *r = b.rider != 0 ? w.models.entry(b.rider) : nullptr;
-    if (e->model.skinned() && r != nullptr) {
+    // A vehicle with nobody in it too: a kart parked (games/track's podium)
+    // wears its parts and its paint as a driven one does.
+    if (e->model.skinned() && (r != nullptr || has_wheels(e->model))) {
         // A vehicle: its own pieces on its own bones, the parts they replace
         // left out of it, and painted when it wears itself (vehicle_part).
         wheel_pose(e->model, b, posed);
@@ -18813,8 +18832,12 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             // What it looks like and which way it is facing, straight off the
             // wire. A drop never carries a model -- the decoder refuses one
             // that does -- so this is only ever a person or a creature.
-            body.model = p.kind == net::EntityKind::Player ? species_model(s.act().models, p.model, p.livery)
-                                                           : p.model;
+            // A thing given a player's look (core.ecs.livery, 133) is of their
+            // species and in their colours as they are.
+            body.model = p.kind == net::EntityKind::Player || (p.kind == net::EntityKind::Thing && p.livery != 0)
+                             ? species_model(s.act().models, p.model, p.livery)
+                             : p.model;
+            if (p.kind == net::EntityKind::Thing) body.livery = p.livery;
             if (!body.dropped) body.yaw = p.yaw;
             // A worker a mod dressed (core.mob_wear, 131), or a thing
             // (core.ecs.wear, 132): its pieces, drawn on its skeleton as a
@@ -22775,9 +22798,23 @@ int run_interactive(Scene &s, double seconds)
             b.pitch     = look.pitch;
             if (const ecs::Wears *wears = e.try_get<ecs::Wears>()) b.model = wears->model;
             const ecs::Act *act = e.try_get<ecs::Act>();   // core.ecs.clip
+            // Dressed (core.ecs.wear) and a player's look (core.ecs.livery) as
+            // the networked client has them off the wire.
+            if (const ecs::Dressed *d = e.try_get<ecs::Dressed>())
+                for (int k = 0; k < ecs::kDressSlots; ++k) {
+                    b.dress[k]      = d->model[k];
+                    b.dress_tint[k] = d->tint[k];
+                }
+            if (const ecs::Livery *l = e.try_get<ecs::Livery>()) {
+                b.livery = l->bits;
+                b.model  = species_model(s.act().models, b.model, b.livery);
+            }
+            b.hand_known = true;   // holding nothing
             if (b.model != 0)
                 animate_body(s.act(), e.id() | (1ull << 62), b, Vec3{p.x, p.y, p.z},   // not a creature's key
-                             s.act().declared_player_model, nullptr, act ? act->clip.c_str() : nullptr);
+                             // a local world runs no machines: on wheels is parked, nobody in it
+                             b.model, nullptr,
+                             act ? act->clip.c_str() : nullptr);
             s.act().bodies.push_back(b);
         });
 
@@ -22999,6 +23036,8 @@ script_host make_client_host(Scene &scene)
     host.ecs_visible   = host_ecs_visible;
     host.ecs_model     = host_ecs_model;
     host.ecs_clip      = host_ecs_clip;
+    host.ecs_wear      = host_ecs_wear;
+    host.ecs_livery    = host_ecs_livery;
     host.ecs_box       = host_ecs_box;
     host.ecs_health    = host_ecs_health;
     host.ecs_count     = host_ecs_count;

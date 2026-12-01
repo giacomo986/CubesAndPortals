@@ -3952,6 +3952,23 @@ int host_ecs_wear(void *ud, double id, int slot, int model, int tint)
     return 1;
 }
 
+int host_ecs_livery(void *ud, double id, int player)
+{
+    ServerState  *s = static_cast<ServerState *>(ud);
+    flecs::entity e = craft_thing(s, id);
+    if (!e.is_valid()) return 0;
+    if (player == 0) {
+        e.remove<cnp::ecs::Livery>();
+        return 1;
+    }
+    const net::Session *sess = s->sessions ? s->sessions->find((net::PeerId)player) : nullptr;
+    if (!sess || !sess->avatar.is_alive()) return 0;
+    const cnp::ecs::Livery *l = sess->avatar.try_get<cnp::ecs::Livery>();
+    if (l == nullptr) e.remove<cnp::ecs::Livery>();   // the robot in its own colours, as they are
+    else e.set<cnp::ecs::Livery>(*l);
+    return 1;
+}
+
 int host_craft_make(void *ud, double id, const char *kind, double mass, double half_w, double half_h,
                     double half_l, double accel, double top, double turn)
 {
@@ -7874,6 +7891,7 @@ int serve_room(int argc, char **argv)
         host.craft_push     = host_craft_push;
         host.craft_place    = host_craft_place;
         host.ecs_wear       = host_ecs_wear;
+        host.ecs_livery     = host_ecs_livery;
         host.craft_mount    = host_craft_mount;
         host.craft_aim      = host_craft_aim;
         host.craft_seat     = host_craft_seat;

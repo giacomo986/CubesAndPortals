@@ -1100,6 +1100,21 @@ int main()
                   "a thing dressed in its paint arrives so (132)");
         }
 
+        // A thing given a player's look (133, core.ecs.livery): a podium's
+        // figure of their species in their colours.
+        {
+            Entities look;
+            look.players = {{5, 1.0f, 2.0f, 3.0f, 0.0f, 0.0f}};
+            look.players[0].kind   = EntityKind::Thing;
+            look.players[0].model  = 7;
+            look.players[0].livery = 0x2345;
+            const auto look_buf = look.encode();
+            Entities   look_out;
+            ByteReader look_reader(look_buf);
+            check(Entities::decode(look_reader, look_out) && look_out.players[0].livery == 0x2345,
+                  "a thing in a player's look arrives so (133)");
+        }
+
         // A player drawn as a block (116, core.body_block): after the pieces a
         // mod dressed them in, and never air.
         Entities prop;

@@ -144,6 +144,11 @@ public:
     // (core.ecs.clip): an empty name gives it back to its motion. "death"
     // plays once and holds its last pose. Only on a visible one of ours.
     bool   clip(double id, const std::string &name);
+    // A visible thing dressed in slot 1..10 (core.ecs.wear) and given a
+    // player's look, 0 for none (core.ecs.livery): a local world's, as the
+    // server keeps them for its own.
+    bool   wear(double id, int slot, uint16_t model, uint16_t tint);
+    bool   livery(double id, uint32_t bits);
     // How big it is to a shot or a burst: half its width round its middle,
     // its height up from its feet (0.05..8, 0.05..16). Only on a visible one.
     bool   box(double id, double half, double height);

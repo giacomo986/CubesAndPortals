@@ -353,6 +353,7 @@ local function gen_dluau(): string
     w("        health: (id: number, hp: number?) -> number?,")
     w("        clip: (id: number, name: string?) -> boolean,")
     w("        wear: (id: number, slot: number, model: number?, tint: number?) -> boolean,")
+    w("        livery: (id: number, player: number) -> boolean,")
     w("        box: (id: number, half: number, height: number) -> boolean,")
     w("        count: (component: string) -> number,")
     w("    },")

@@ -2790,6 +2790,7 @@ if serving then
     -- karts on o 0..2, the steps on 3..4; step k on a 2k-2..2k-1.
     type Podium = { x: number, y: number, z: number, ax: number, az: number, ox: number, oz: number }
     -- One table: this chunk is at Luau's 200 locals.
+
     local Pod = {
         at = {} :: { [number]: Podium | false },
         checked = 0,
@@ -2931,6 +2932,10 @@ if serving then
                 core.ecs.visible(fig, true)
                 core.ecs.model(fig, ROBOT_MODEL)
                 core.ecs.set(fig, "yaw", yaw)
+                -- a player as they are: their species and colours
+                for p, pl in players do
+                    if pl.name == name then core.ecs.livery(fig, p) end
+                end
                 if place == 1 then
                     core.ecs.wear(fig, 7, Pod.TROPHY, 0)
                     core.ecs.clip(fig, "trophy")

@@ -670,6 +670,7 @@ core.ecs.get(id, field) -> number | nil
 core.ecs.kill(id) -> bool
 core.ecs.clip(id, name) -> bool                  -- a clip of its model; "" hands it back to movement
 core.ecs.wear(id, slot, model, tint) -> bool     -- dressed as core.mob_wear dresses a worker; its own model worn is its paint (protocol 132)
+core.ecs.livery(id, player) -> bool             -- a player's look: their species and colours; 0 takes it off (protocol 133)
 core.ecs.box(id, half, high) -> bool             -- how big it is for a blow
 core.ecs.count(component) -> how many
 

@@ -709,6 +709,19 @@ int l_ecs_wear(lua_State *L)
     return 1;
 }
 
+// core.ecs.livery(id, player) -- a visible thing given a player's look: their
+// species and colours (protocol 133); player 0 takes it off.
+int l_ecs_livery(lua_State *L)
+{
+    VmState     *vm = host_of(L);
+    const double id = luaL_checknumber(L, 1);
+    const int    ok = (vm && vm->host.ecs_livery)
+                          ? vm->host.ecs_livery(vm->host.ud, id, (int)luaL_checkinteger(L, 2))
+                          : 0;
+    lua_pushboolean(L, ok);
+    return 1;
+}
+
 // core.ecs.clip(id, name) -- a clip of a visible entity's model, by name; "" for
 // the one its motion picks again.
 int l_ecs_clip(lua_State *L)
@@ -1153,6 +1166,8 @@ void register_api(lua_State *L)
     lua_setfield(L, -2, "clip");
     lua_pushcfunction(L, l_ecs_wear, "core.ecs.wear");
     lua_setfield(L, -2, "wear");
+    lua_pushcfunction(L, l_ecs_livery, "core.ecs.livery");
+    lua_setfield(L, -2, "livery");
     lua_pushcfunction(L, l_ecs_box, "core.ecs.box");
     lua_setfield(L, -2, "box");
     lua_pushcfunction(L, l_ecs_count, "core.ecs.count");

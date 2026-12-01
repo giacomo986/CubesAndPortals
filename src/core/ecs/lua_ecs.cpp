@@ -318,6 +318,30 @@ bool LuaEcs::model(double id, uint16_t model)
     return true;
 }
 
+bool LuaEcs::wear(double id, int slot, uint16_t model, uint16_t tint)
+{
+    const ecs_entity_t e = entity_of(id);
+    if (!e || !m_world || slot < 1 || slot > kDressSlots || !ecs_is_alive(m_world->c_ptr(), e)) return false;
+    flecs::entity ent(m_world->c_ptr(), e);
+    if (!ent.has<Thing>()) return false;
+    Dressed d = ent.has<Dressed>() ? ent.get<Dressed>() : Dressed{};
+    d.model[slot - 1] = model;
+    d.tint[slot - 1]  = model != 0 ? tint : 0;
+    ent.set<Dressed>(d);
+    return true;
+}
+
+bool LuaEcs::livery(double id, uint32_t bits)
+{
+    const ecs_entity_t e = entity_of(id);
+    if (!e || !m_world || !ecs_is_alive(m_world->c_ptr(), e)) return false;
+    flecs::entity ent(m_world->c_ptr(), e);
+    if (!ent.has<Thing>()) return false;
+    if (bits == 0) ent.remove<Livery>();
+    else ent.set<Livery>({bits});
+    return true;
+}
+
 bool LuaEcs::clip(double id, const std::string &name)
 {
     const ecs_entity_t e = entity_of(id);

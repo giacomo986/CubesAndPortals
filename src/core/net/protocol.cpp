@@ -1562,7 +1562,8 @@ std::vector<uint8_t> Entities::encode() const
         const bool tinted  = e.kind == EntityKind::Player && e.item_tint != 0;
         const bool clip    = (e.kind == EntityKind::Mob || e.kind == EntityKind::Thing) && !e.clip.empty();
         const bool posed   = e.kind == EntityKind::Player && !e.clip.empty();   // 92
-        const bool livery  = e.kind == EntityKind::Player && e.livery != 0;      // 93
+        const bool livery  = (e.kind == EntityKind::Player || e.kind == EntityKind::Thing) &&
+                             e.livery != 0;   // 93, a thing's 133
         int        mob_pieces = 0;   // a worker dressed (131), or a thing (132)
         if (e.kind == EntityKind::Mob || e.kind == EntityKind::Thing)
             for (const uint16_t m : e.dress) mob_pieces += m != 0;
@@ -1734,10 +1735,12 @@ bool Entities::decode(ByteReader &r, Entities &out)
         if ((flags & 64) && e.kind != EntityKind::Player && e.kind != EntityKind::Mob) return false;
         e.lying = (flags & 64) != 0 && e.kind == EntityKind::Player;
         e.held  = (flags & 64) != 0 && e.kind == EntityKind::Mob;
-        // Only a drop falls (73), and on a person flag 32 is their livery (93).
-        if ((flags & 32) && e.kind != EntityKind::Drop && e.kind != EntityKind::Player && e.kind != EntityKind::Mob)
+        // Only a drop falls (73), and on a person flag 32 is their livery (93),
+        // on a thing the player's look it was given (133).
+        if ((flags & 32) && e.kind != EntityKind::Drop && e.kind != EntityKind::Player && e.kind != EntityKind::Mob &&
+            e.kind != EntityKind::Thing)
             return false;
-        const bool livery = (flags & 32) != 0 && e.kind == EntityKind::Player;
+        const bool livery = (flags & 32) != 0 && (e.kind == EntityKind::Player || e.kind == EntityKind::Thing);
         e.falling = (flags & 32) != 0 && e.kind == EntityKind::Drop;
         if ((flags & 8) && e.kind != EntityKind::Player) return false;   // only a person wears (58)
         if (flags & 8)

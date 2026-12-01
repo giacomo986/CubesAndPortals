@@ -32,6 +32,7 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **Track**: a podium by every track's start line. When a race is over the first three stand on
   it, each with their own kart parked in front, the winner lifting a gold cup over their head and
   the others waving, and the camera turns to it for a few seconds.
+  Each stands as they are, their species in their colours, their kart with its garage parts.
 - **Track**: the loops track can be lapped at last: its checkpoint over the tall loop to the left
   stood where no kart crosses it upside down.
 - **Track**: in the Inferno the ghost kart has its driver, and once the key is won it runs the
