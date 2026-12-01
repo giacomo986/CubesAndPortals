@@ -18898,7 +18898,9 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             const char *work = nullptr;
             // A creature's hand is always known (81): empty, every tool_* bone
             // of its model is hidden, and holding a tool shows only that one.
-            if (p.kind == net::EntityKind::Mob) {
+            // A mod's thing holds nothing either: a robot stood on a podium
+            // (games/track) showed the hammer its model carries on a tool bone.
+            if (p.kind == net::EntityKind::Mob || p.kind == net::EntityKind::Thing) {
                 const ItemDef &held = conn->items().get((ItemId)p.item);
                 body.hand_known = true;
                 body.hand       = p.item != 0 ? held.name : std::string();
@@ -18918,7 +18920,10 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             if (p.kind != net::EntityKind::Drop && p.model != 0)
                 animate_body(s.act(), p.id, body,
                              Vec3{p.x, body.center.y - body.half.y, p.z},
-                             species_model(s.act().models, conn->welcome().player_model, p.livery),
+                             // a thing on wheels that is no machine is parked: nobody sat in it
+                             p.kind == net::EntityKind::Thing && !p.chassis
+                                 ? (uint16_t)p.model
+                                 : species_model(s.act().models, conn->welcome().player_model, p.livery),
                              nullptr, work, p.crouching,
                              p.kind == net::EntityKind::Player && p.lying,
                              p.kind == net::EntityKind::Player && p.flying);

@@ -221,6 +221,20 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   and chat lines said so and the lap clock ran on): "finish" stops the clock
   and shows FINISH, place and time; "results" puts the race's board in the
   middle of the screen for 10 s. Seen in Xephyr. Not seen by hand yet.
+- The podium (2026-12-01): track_game builds one by each start line once it
+  is in memory (stored as "podium[:key]"; a hillside's own stone cut back,
+  never road or paddock): all six tracks got one on a fresh world. At a
+  race's end the first three stand on it as robots (bots' and players'
+  karts in their paint in front), the winner plays "trophy" wearing
+  track_core:winner_cup (tools/make_robot_trophy.py, bound to hand_R; a
+  piece named "robot_*" is taken for a vehicle part and not drawn), the
+  others "podium_wave" (tools/make_podium_clips.py); members' camera on it
+  until the race is cleared, 10 s. Client: a thing holds no tool, and a
+  wheeled thing that is no machine has nobody sat in it. Seen in Xephyr
+  (ceremony forced by a test hook: the scripted driver got lost in the
+  race). Limits: figures are robots whatever the player's species, kart
+  parts not drawn on a parked kart, a local (one-process) world draws no
+  thing's dress; a custom track gets a podium too, if there is room.
 - The bullet's model (tools/make_track_items.py, 2026-12-01): a black bullet
   with eyes and fins; a kart (player or bot) is drawn as it while it flies.
 - tools/typecheck.sh had been checking nothing since the Luau update of

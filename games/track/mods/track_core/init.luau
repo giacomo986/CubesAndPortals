@@ -17,6 +17,12 @@ core.register_node("track_core:mark", 240, 200, 40)
 -- The paddock and the ways from it to each track: packed ground and not road,
 -- but somewhere a kart may drive on a lap as on a track (track_game).
 local PADDOCK = core.register_node("track_core:paddock", 128, 110, 82)
+-- The podium by each start line (track_game builds it): white steps, the
+-- winner's topped with gold, the second's silver, the third's bronze.
+core.register_node("track_core:podium", 240, 240, 236)
+core.register_node("track_core:podium_gold", 245, 190, 40)
+core.register_node("track_core:podium_silver", 200, 205, 212)
+core.register_node("track_core:podium_bronze", 190, 115, 55)
 
 -- You arrive here ON FOOT: a walk, a sprint and a jump, and flying only with
 -- the jetpack on the back (mods/jetpack lets a body fly or not by that). The
@@ -64,6 +70,11 @@ for _, extra in {"cap", "tophat", "headphones", "scarf", "bowtie", "medal",
                   "frog_cap", "frog_tophat", "frog_headphones", "frog_scarf", "frog_bowtie", "frog_medal"} do
     core.register_model("track_core:robot_" .. extra, "robot_" .. extra .. ".gltf")
 end
+-- The gold cup a podium's winner holds up (track_game; tools/make_robot_trophy.py),
+-- made on the robot's rig. Not "track_core:robot_trophy": a client takes a
+-- piece named "<model>_<part>" for a part of that model as a vehicle and
+-- leaves it out of what is worn.
+core.register_model("track_core:winner_cup", "robot_trophy.gltf")
 -- The power-ups on the road (track_game; tools/make_track_items.py): the box a
 -- kart drives through for one, and what is dropped and thrown.
 for _, m in {"item_box", "banana", "shell_green", "shell_red", "shell_blue", "bullet"} do

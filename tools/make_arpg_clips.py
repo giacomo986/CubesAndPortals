@@ -24,6 +24,7 @@ from mathutils import Matrix, Vector
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.expanduser("~/kart_assets/arpg_clips_{}.gltf")
+BLEND = "arpg_clips.blend"   # the robot's, kept in assets/blender
 BODIES = ("robot", "robot_human", "robot_mole", "robot_frog")
 FPS = 24
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
@@ -167,7 +168,7 @@ def main(body):
                               export_yup=True, export_skins=True, export_materials="NONE")
     only_turns(out)
     if body == "robot":
-        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "blender", "arpg_clips.blend"))
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "blender", BLEND))
 
 
 def only_turns(path):
@@ -200,5 +201,6 @@ def only_turns(path):
         json.dump(g, f)
 
 
-for b in BODIES:
-    main(b)
+if __name__ == "__main__":
+    for b in BODIES:
+        main(b)

@@ -29,6 +29,9 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   largam para a frente (recuavam do grid) e fazem um loop mesmo devagar.
 - **Pista**: uma sexta pista cronometrada, a pista do portal: duas faixas com um braço que sai do
   lado sul (uma colina, um grampo, um salto na volta) e um portal na faixa da esquerda que o pula.
+- **Pista**: um pódio ao lado da linha de largada de cada pista. Terminada a corrida os três
+  primeiros sobem nele, cada um com o seu kart estacionado na frente, o vencedor erguendo uma taça
+  de ouro sobre a cabeça e os outros acenando, e a câmera o mostra por alguns segundos.
 - **Pista**: a pista dos loops enfim pode ser completada: seu ponto de controle no loop alto à
   esquerda ficava onde nenhum kart o cruza de cabeça para baixo.
 - **Pista**: no Inferno o kart fantasma tem seu piloto, e depois de ganha a chave corre no ritmo do

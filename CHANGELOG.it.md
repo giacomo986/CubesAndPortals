@@ -29,6 +29,9 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **Pista**: una sesta pista cronometrata, la pista del portale: due corsie con un ramo che esce
   dal lato sud (una collina, un tornante, un salto al ritorno) e un portale sulla corsia di
   sinistra che lo salta.
+- **Pista**: un podio accanto alla linea di partenza di ogni pista. A gara finita i primi tre ci
+  salgono, ognuno con il proprio kart parcheggiato davanti, il vincitore alza una coppa d'oro sopra
+  la testa e gli altri salutano, e la telecamera lo inquadra per qualche secondo.
 - **Pista**: la pista dei loop finalmente si può girare: il suo traguardo intermedio sul loop alto
   a sinistra stava dove nessun kart lo attraversa a testa in giù.
 - **Pista**: nell'Inferno il kart fantasma ha il suo pilota, e vinta la chiave corre col ritmo del

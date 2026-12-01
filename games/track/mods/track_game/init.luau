@@ -2623,7 +2623,9 @@ if serving then
     type Race = { ti: number, mode: string, state: string, members: { [number]: Member }, bots: { Bot },
                   go: number, order: { { name: string, t: number } }, ended: number?, sent: number,
                   -- members gone into the other room, by name, and since when
-                  away: { [string]: number } }
+                  away: { [string]: number },
+                  -- the podium's figures and karts once it is over (Pod.show)
+                  podium: { number }? }
     local races: { [number]: Race } = {}
     local BOT_NAMES = { "Ada", "Brugo", "Cleo", "Dario", "Elsa", "Fosco", "Gilda", "Ivo" }
 
@@ -2775,6 +2777,189 @@ if serving then
         core.log(`track_game: {b.name} drove into the {if how == "in" then "Inferno" else "track"}`)
     end
 
+
+    -- The podium beside each track's start line: three steps, the winner's
+    -- the highest in the middle, the second's on one side and the third's on
+    -- the other, with room in front of them, between them and the road, for
+    -- three karts parked. Built once a track's start line is in memory
+    -- (Pod.step): on the first side of the road and as near the line as a
+    -- free patch is -- ground that is not road or paddock, nothing on it 5
+    -- high, so it stands on no way anybody drives -- and kept in the store,
+    -- `stored(ti, "podium")`, as "x y z ax az ox oz" or "none".
+    -- Its cells, `a` 0..5 along the road and `o` 0..4 away from it: the
+    -- karts on o 0..2, the steps on 3..4; step k on a 2k-2..2k-1.
+    type Podium = { x: number, y: number, z: number, ax: number, az: number, ox: number, oz: number }
+    -- One table: this chunk is at Luau's 200 locals.
+    local Pod = {
+        at = {} :: { [number]: Podium | false },
+        checked = 0,
+        TROPHY = core.model_id("track_core:winner_cup"),
+        BASE = core.node_id("track_core:podium"),
+        -- the steps from a to the other end: second, first, third
+        TOP = { core.node_id("track_core:podium_silver"), core.node_id("track_core:podium_gold"),
+                core.node_id("track_core:podium_bronze") },
+        HIGH = { 2, 3, 1 },
+        STEP_OF_PLACE = { 2, 1, 3 },
+        ROAD = core.node_id("track_core:road"),
+        PADDOCK = core.node_id("track_core:paddock"),
+    }
+    core.ecs.component("track_game:podium", { "track_podium" })
+
+    function Pod.cell(q: Podium, a: number, o: number): (number, number)
+        return q.x + a * q.ax + o * q.ox, q.z + a * q.az + o * q.oz
+    end
+    -- The middle of the cells a..a+1 by o..o+n-1.
+    function Pod.mid(q: Podium, a: number, o: number, n: number): (number, number)
+        local x0, z0 = Pod.cell(q, a, o)
+        local x1, z1 = Pod.cell(q, a + 1, o + n - 1)
+        return (x0 + x1) / 2 + 0.5, (z0 + z1) / 2 + 0.5
+    end
+
+    -- "ok", "no", or "wait" for a footprint not all in memory. `dig`: the
+    -- ground's own stone and earth on it may go (a hillside), no other block.
+    function Pod.fits(q: Podium, dig: boolean): string
+        for a = 0, 5 do
+            for o = 0, 4 do
+                local x, z = Pod.cell(q, a, o)
+                if not core.loaded(x, q.y, z) then return "wait" end
+                local under = core.get_block(x, q.y - 1, z)
+                if under == 0 or under == Pod.ROAD or under == Pod.PADDOCK then return "no" end
+                for y = q.y, q.y + 4 do
+                    local id = core.get_block(x, y, z)
+                    if id ~= 0 and not (dig and string.sub(core.node_name(id), 1, 5) == "core:") then return "no" end
+                end
+            end
+        end
+        return "ok"
+    end
+
+    function Pod.find(ti: number): (Podium?, boolean)
+        local g = TRACKS[ti].gates[1]
+        local y = g.y or GROUND
+        for _, dig in { false, true } do
+            for d = 2, 8 do
+                for _, shift in { 2, -8, 8, -14 } do
+                    for _, side in { 1, -1 } do
+                        local edge = if side == 1 then g.to else g.from
+                        local along, out = g.at + shift * g.dir, edge + side * d
+                        local q: Podium = if g.axis == "x"
+                            then { x = along, y = y, z = out, ax = g.dir, az = 0, ox = 0, oz = side }
+                            else { x = out, y = y, z = along, ax = 0, az = g.dir, ox = side, oz = 0 }
+                        local fit = Pod.fits(q, dig)
+                        if fit == "wait" then return nil, false end
+                        if fit == "ok" then return q, true end
+                    end
+                end
+            end
+        end
+        return nil, true
+    end
+
+    function Pod.build(q: Podium)
+        -- a hillside cut back first, up to where the cut is out of the picture
+        for a = 0, 5 do
+            for o = 0, 4 do
+                local x, z = Pod.cell(q, a, o)
+                for y = q.y, q.y + 8 do
+                    if string.sub(core.node_name(core.get_block(x, y, z)), 1, 5) == "core:" then
+                        core.set_block(x, y, z, 0)
+                    end
+                end
+            end
+        end
+        for a = 0, 5 do
+            local k = a // 2 + 1
+            for o = 3, 4 do
+                local x, z = Pod.cell(q, a, o)
+                for h = 1, Pod.HIGH[k] do
+                    core.set_block(x, q.y + h - 1, z, if h == Pod.HIGH[k] then Pod.TOP[k] else Pod.BASE)
+                end
+            end
+        end
+    end
+
+    function Pod.step()
+        if clock - Pod.checked < 2 then return end
+        Pod.checked = clock
+        for ti, tr in TRACKS do
+            if Pod.at[ti] ~= nil or not here(tr.gates[1]) then continue end
+            local kept = core.storage_get(stored(ti, "podium"))
+            if kept == "none" then Pod.at[ti] = false continue end
+            local w = string.split(kept, " ")
+            if #w == 7 then
+                Pod.at[ti] = { x = tonumber(w[1]) :: number, y = tonumber(w[2]) :: number, z = tonumber(w[3]) :: number,
+                              ax = tonumber(w[4]) :: number, az = tonumber(w[5]) :: number,
+                              ox = tonumber(w[6]) :: number, oz = tonumber(w[7]) :: number }
+                continue
+            end
+            local q, sure = Pod.find(ti)
+            if not sure then continue end
+            if q == nil then
+                core.storage_set(stored(ti, "podium"), "none")
+                Pod.at[ti] = false
+                core.log(`track_game: no room for a podium by {track_name(ti)}'s start line`)
+                continue
+            end
+            Pod.build(q)
+            Pod.at[ti] = q
+            core.storage_set(stored(ti, "podium"), `{q.x} {q.y} {q.z} {q.ax} {q.az} {q.ox} {q.oz}`)
+            core.log(`track_game: a podium by {track_name(ti)}'s start line at {q.x} {q.y} {q.z}`)
+        end
+    end
+
+    -- The race over: the first three on the podium, each on their step
+    -- facing the road with their own kart parked in front, the winner holding
+    -- up the gold cup and the others waving; and everybody in the race
+    -- looking at it from the road ("podium x y z yaw").
+    function Pod.show(r: Race, names: { string })
+        local q = Pod.at[r.ti]
+        if not q then return end
+        local ids = {}
+        local yaw = math.atan2(-q.ox, q.oz)   -- facing the road
+        for place = 1, math.min(3, #names) do
+            local name = names[place]
+            local k = Pod.STEP_OF_PLACE[place]
+            local tint, parts = 0, { 0, 0, 0, 0, 0 }
+            local bot = nil
+            for _, b in r.bots do
+                if b.name == name then bot = b end
+            end
+            if bot ~= nil then tint = bot.paint else tint, parts = kart_look(kart_of(name)) end
+            local x, z = Pod.mid(q, 2 * k - 2, 3, 2)
+            local fig = core.ecs.spawn("track_game:podium", x, q.y + Pod.HIGH[k], z)
+            if fig ~= nil then
+                core.ecs.visible(fig, true)
+                core.ecs.model(fig, ROBOT_MODEL)
+                core.ecs.set(fig, "yaw", yaw)
+                if place == 1 then
+                    core.ecs.wear(fig, 7, Pod.TROPHY, 0)
+                    core.ecs.clip(fig, "trophy")
+                else
+                    core.ecs.clip(fig, "podium_wave")
+                end
+                table.insert(ids, fig)
+            end
+            local kx, kz = Pod.mid(q, 2 * k - 2, 0, 3)
+            local kart = core.ecs.spawn("track_game:podium", kx, q.y, kz)
+            if kart ~= nil then
+                core.ecs.visible(kart, true)
+                core.ecs.model(kart, KART_MODEL)
+                core.ecs.set(kart, "yaw", yaw)
+                for i, m in parts do
+                    if m ~= 0 then core.ecs.wear(kart, i, m, tint) end
+                end
+                if tint ~= 0 then core.ecs.wear(kart, 6, KART_MODEL, tint) end
+                table.insert(ids, kart)
+            end
+        end
+        r.podium = ids
+        local cx, cz = Pod.mid(q, 2, 1, 4)
+        local look = math.deg(math.atan2(q.ox, -q.oz))   -- from the road towards it
+        for m in r.members do
+            tell(m, string.format("podium %.2f %.2f %.2f %.1f", cx, q.y + 2.5, cz, look))
+        end
+    end
+
     local function end_race(r: Race)
         for _, b in r.bots do
             if b.done == nil and r.state == "run" then
@@ -2794,7 +2979,9 @@ if serving then
             end
             tell(q, "racelap 0 0")
             tell(q, "pos 0 0")
+            if r.podium ~= nil then tell(q, "podium off") end
         end
+        for _, id in r.podium or {} do core.ecs.kill(id) end
         races[r.ti] = nil
     end
 
@@ -3417,6 +3604,7 @@ if serving then
     -- and lapping, the places, and the end.
     local function race_step(dt: number)
         to_the_pits(dt)
+        Pod.step()
         for ti, r in races do
             for q in r.members do
                 local s = players[q]
@@ -3666,8 +3854,13 @@ if serving then
                     tell(q, "pos 0 0")
                     tell(q, "results " .. table.concat(rows, ";"))
                 end
+                local names = {}
+                for _, row in r.order do table.insert(names, row.name) end
+                for _, b in out do table.insert(names, b.name) end
+                Pod.show(r, names)
             end
-            if r.ended ~= nil and clock - r.ended > 5 then
+            -- A while longer with the podium to look at.
+            if r.ended ~= nil and clock - r.ended > (if r.podium ~= nil then 10 else 5) then
                 end_race(r)
             end
         end
@@ -4399,6 +4592,7 @@ if drawing then
     local finished_place, finished_time, finished_left = 0, 0, 0
     local results: { { string } } = {}
     local results_left = 0
+    local podium_on = false   -- the camera on the podium: the board out of its way
     -- The karts the lightning struck (the server's zaps): where, how long ago.
     local zaps: { { number } } = {}
     local zaps_at = 0
@@ -4560,6 +4754,16 @@ if drawing then
             results, results_left = {}, 10
             for part in string.gmatch(string.sub(text, 9), "[^;]+") do
                 table.insert(results, string.split(part, " "))
+            end
+        elseif w[1] == "podium" then
+            -- "podium x y z yaw": the camera on the podium from the road, a
+            -- little above it; "podium off" back to the eye.
+            podium_on = w[2] ~= "off"
+            if not podium_on then
+                core.fixed_view(0, 0, 0, 0, 0, 50, 0, 0.8)
+            else
+                core.fixed_view(tonumber(w[2]) or 0, tonumber(w[3]) or 0, tonumber(w[4]) or 0,
+                    12, tonumber(w[5]) or 0, 38, 0, 1.2)
             end
         elseif w[1] == "hint" then
             flash, flash_left = "PRESS {key:space}: ON YOUR OWN OR A RACE", 2.5
@@ -4768,14 +4972,15 @@ if drawing then
         -- The race's board, once everybody is in.
         if results_left > 0 and #results > 0 then
             local a = math.floor(255 * math.min(1, results_left))
-            local top = 0.42
-            core.hud.rect(0.5, top + 0.02 + 0.022 * #results, 0.42, 0.09 + 0.045 * #results, 10, 10, 20,
+            local top = if podium_on then 0.5 else 0.42
+            local cx = if podium_on then 0.83 else 0.5
+            core.hud.rect(cx, top + 0.02 + 0.022 * #results, if podium_on then 0.3 else 0.42, 0.09 + 0.045 * #results, 10, 10, 20,
                           math.floor(170 * math.min(1, results_left)))
-            core.hud.text(0.5, top - 0.005, "RESULTS", 0.035, 1, 255, 210, 80, a)
+            core.hud.text(cx, top - 0.005, "RESULTS", 0.035, 1, 255, 210, 80, a)
             for i, row in results do
                 local t = row[3] or ""
                 local shown = if string.sub(t, 1, 1) == "-" then `LAP {string.sub(t, 2)}` else clock_text(tonumber(t) or 0)
-                core.hud.text(0.5, top + 0.045 * i + 0.01, `{row[1]}.  {row[2]}   {shown}`, 0.028, 1, 235, 235, 235, a)
+                core.hud.text(cx, top + 0.045 * i + 0.01, `{row[1]}.  {row[2]}   {shown}`, 0.028, 1, 235, 235, 235, a)
             end
         end
 
