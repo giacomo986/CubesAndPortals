@@ -2816,9 +2816,97 @@ if serving then
         return (x0 + x1) / 2 + 0.5, (z0 + z1) / 2 + 0.5
     end
 
-    -- "ok", "no", or "wait" for a footprint not all in memory. `dig`: the
-    -- ground's own stone and earth on it may go (a hillside), no other block.
-    function Pod.fits(q: Podium, dig: boolean): string
+    -- Where the camera looks at the podium from (Pod.show's "podium", the
+    -- client's core.fixed_view): 12 back towards the road and 38 degrees up
+    -- from the middle of the steps, 2.5 over the ground.
+    function Pod.eye(q: Podium): (number, number, number, number, number, number)
+        local cx, cz = Pod.mid(q, 2, 1, 4)
+        local ty = q.y + 2.5
+        local back, up = 12 * math.cos(math.rad(38)), 12 * math.sin(math.rad(38))
+        return cx - q.ox * back, ty + up, cz - q.oz * back, cx, ty, cz
+    end
+
+    -- Whether that camera sees the three on their steps: "wait" for a cell
+    -- not in memory, "no" for anything solid in the way, within a node of the
+    -- camera or over the steps up to 64 (under a loop or a bridge they stood
+    -- in the dark: the loops track), "ok". A podium behind a hillside was reported
+    -- from play (2026-12-01): its footprint was free, the view of it was not.
+    -- Cutting the sight line through left the camera in a slot of stone.
+    -- `bay`: the podium `bay` from the road, and the ground's own (core:)
+    -- between it and the road, over it and either side of it may go
+    -- (Pod.build) -- a start line in a cutting, as the Inferno track's is.
+    function Pod.sight(q: Podium, bay: number?): string
+        local function blocks(x: number, y: number, z: number): boolean
+            local id = core.get_block(x, y, z)
+            if id == 0 or not core.node_solid(id) then return false end
+            if bay == nil or string.sub(core.node_name(id), 1, 5) ~= "core:" then return true end
+            local a = (x - q.x) * q.ax + (z - q.z) * q.az
+            local o = (x - q.x) * q.ox + (z - q.z) * q.oz
+            return not (a >= -1 and a <= 6 and o > -bay and o <= 4 and y >= q.y and y <= q.y + 24)
+        end
+        local ex, ey, ez = Pod.eye(q)
+        for dx = -1, 1 do
+            for dy = -1, 1 do
+                for dz = -1, 1 do
+                    local x, y, z = math.floor(ex) + dx, math.floor(ey) + dy, math.floor(ez) + dz
+                    if not core.loaded(x, y, z) then return "wait" end
+                    if blocks(x, y, z) then return "no" end
+                end
+            end
+        end
+        for a = 0, 5 do
+            for o = 0, 4 do
+                local x, z = Pod.cell(q, a, o)
+                for y = q.y + 3, q.y + 64 do
+                    -- high up, a chunk never sent is sky
+                    if not core.loaded(x, y, z) then
+                        if y <= q.y + 16 then return "wait" end
+                        break
+                    end
+                    if blocks(x, y, z) then return "no" end
+                end
+            end
+        end
+        local seen: { [string]: boolean } = {}
+        for k = 1, 3 do
+            local tx, tz = Pod.mid(q, 2 * k - 2, 3, 2)
+            local ty = q.y + Pod.HIGH[k] + 1.2
+            local n = math.ceil(math.sqrt((tx - ex) ^ 2 + (ty - ey) ^ 2 + (tz - ez) ^ 2) / 0.2)
+            for i = 0, n do
+                local f = i / n
+                local x = math.floor(ex + (tx - ex) * f)
+                local y = math.floor(ey + (ty - ey) * f)
+                local z = math.floor(ez + (tz - ez) * f)
+                local a = (x - q.x) * q.ax + (z - q.z) * q.az
+                local o = (x - q.x) * q.ox + (z - q.z) * q.oz
+                local key = `{x} {y} {z}`
+                if (a >= 0 and a <= 5 and o >= 0 and o <= 4) or seen[key] then continue end
+                seen[key] = true
+                if not core.loaded(x, y, z) then return "wait" end
+                if blocks(x, y, z) then return "no" end
+            end
+        end
+        return "ok"
+    end
+
+    -- A podium kept from before the sight was looked at, in the way of no
+    -- one's view now: its steps taken away, for another place.
+    function Pod.remove(q: Podium)
+        for a = 0, 5 do
+            for o = 3, 4 do
+                local x, z = Pod.cell(q, a, o)
+                for h = 0, 2 do
+                    local id = core.get_block(x, q.y + h, z)
+                    if id == Pod.BASE or table.find(Pod.TOP, id) ~= nil then core.set_block(x, q.y + h, z, 0) end
+                end
+            end
+        end
+    end
+
+    -- "ok", "no", or "wait" for a footprint not all in memory. `bay`: the
+    -- ground's own stone and earth may go (a hillside, Pod.sight), no other
+    -- block.
+    function Pod.fits(q: Podium, bay: number?): string
         for a = 0, 5 do
             for o = 0, 4 do
                 local x, z = Pod.cell(q, a, o)
@@ -2827,14 +2915,17 @@ if serving then
                 if under == 0 or under == Pod.ROAD or under == Pod.PADDOCK then return "no" end
                 for y = q.y, q.y + 4 do
                     local id = core.get_block(x, y, z)
-                    if id ~= 0 and not (dig and string.sub(core.node_name(id), 1, 5) == "core:") then return "no" end
+                    if id ~= 0 and not (bay ~= nil and string.sub(core.node_name(id), 1, 5) == "core:") then return "no" end
                 end
             end
         end
-        return "ok"
+        -- and seen from the road, from where the camera will be
+        return Pod.sight(q, bay)
     end
 
-    function Pod.find(ti: number): (Podium?, boolean)
+    -- Where, whether that is sure yet, and how far from the road a bay is
+    -- to be cut for it (none when there is nothing to cut).
+    function Pod.find(ti: number): (Podium?, boolean, number?)
         local g = TRACKS[ti].gates[1]
         local y = g.y or GROUND
         for _, dig in { false, true } do
@@ -2846,22 +2937,25 @@ if serving then
                         local q: Podium = if g.axis == "x"
                             then { x = along, y = y, z = out, ax = g.dir, az = 0, ox = 0, oz = side }
                             else { x = out, y = y, z = along, ax = 0, az = g.dir, ox = side, oz = 0 }
-                        local fit = Pod.fits(q, dig)
-                        if fit == "wait" then return nil, false end
-                        if fit == "ok" then return q, true end
+                        local bay = if dig then d else nil
+                        local fit = Pod.fits(q, bay)
+                        if fit == "wait" then return nil, false, nil end
+                        if fit == "ok" then return q, true, bay end
                     end
                 end
             end
         end
-        return nil, true
+        return nil, true, nil
     end
 
-    function Pod.build(q: Podium)
-        -- a hillside cut back first, up to where the cut is out of the picture
-        for a = 0, 5 do
-            for o = 0, 4 do
+    function Pod.build(q: Podium, bay: number?)
+        -- a hillside cut back first: the footprint, and with a bay the ground
+        -- between it and the road and either side, open to the sky
+        local b = bay or 0
+        for a = if bay then -1 else 0, if bay then 6 else 5 do
+            for o = 1 - b, 4 do
                 local x, z = Pod.cell(q, a, o)
-                for y = q.y, q.y + 8 do
+                for y = q.y, q.y + (if bay then 24 else 8) do
                     if string.sub(core.node_name(core.get_block(x, y, z)), 1, 5) == "core:" then
                         core.set_block(x, y, z, 0)
                     end
@@ -2888,12 +2982,32 @@ if serving then
             if kept == "none" then Pod.at[ti] = false continue end
             local w = string.split(kept, " ")
             if #w == 7 then
-                Pod.at[ti] = { x = tonumber(w[1]) :: number, y = tonumber(w[2]) :: number, z = tonumber(w[3]) :: number,
-                              ax = tonumber(w[4]) :: number, az = tonumber(w[5]) :: number,
-                              ox = tonumber(w[6]) :: number, oz = tonumber(w[7]) :: number }
-                continue
+                local kq: Podium = { x = tonumber(w[1]) :: number, y = tonumber(w[2]) :: number, z = tonumber(w[3]) :: number,
+                                     ax = tonumber(w[4]) :: number, az = tonumber(w[5]) :: number,
+                                     ox = tonumber(w[6]) :: number, oz = tonumber(w[7]) :: number }
+                -- built before the view of it was looked at: out of sight,
+                -- it moves
+                local view = Pod.sight(kq)
+                if view == "wait" then continue end
+                if view == "ok" then
+                    -- its steps put back if they are gone: the store is
+                    -- written at once, the blocks with their chunk, and a
+                    -- server stopped in between kept the one and not the
+                    -- other (the ring's figures stood on air, 2026-12-01)
+                    local gx, gz = Pod.cell(kq, 2, 3)
+                    if not core.loaded(gx, kq.y + 2, gz) then continue end
+                    if core.get_block(gx, kq.y + 2, gz) ~= Pod.TOP[2] then
+                        Pod.build(kq)
+                        core.log(`track_game: {track_name(ti)}'s podium built again, its steps were gone`)
+                    end
+                    Pod.at[ti] = kq
+                    continue
+                end
+                Pod.remove(kq)
+                core.storage_set(stored(ti, "podium"), "")
+                core.log(`track_game: {track_name(ti)}'s podium at {kq.x} {kq.y} {kq.z} out of sight from the road: moved`)
             end
-            local q, sure = Pod.find(ti)
+            local q, sure, bay = Pod.find(ti)
             if not sure then continue end
             if q == nil then
                 core.storage_set(stored(ti, "podium"), "none")
@@ -2901,7 +3015,7 @@ if serving then
                 core.log(`track_game: no room for a podium by {track_name(ti)}'s start line`)
                 continue
             end
-            Pod.build(q)
+            Pod.build(q, bay)
             Pod.at[ti] = q
             core.storage_set(stored(ti, "podium"), `{q.x} {q.y} {q.z} {q.ax} {q.az} {q.ox} {q.oz}`)
             core.log(`track_game: a podium by {track_name(ti)}'s start line at {q.x} {q.y} {q.z}`)
@@ -2963,6 +3077,14 @@ if serving then
         for m in r.members do
             tell(m, string.format("podium %.2f %.2f %.2f %.1f", cx, q.y + 2.5, cz, look))
         end
+    end
+
+    -- A member out of a race (out of the kart, off the track, into another
+    -- lobby): with the podium up, their camera back to their eye too.
+    function Pod.leave(r: Race, p: number)
+        if r.members[p] == nil then return end
+        r.members[p] = nil
+        if r.podium ~= nil then tell(p, "podium off") end
     end
 
     local function end_race(r: Race)
@@ -3596,7 +3718,7 @@ if serving then
             if r ~= nil and r.state == "lobby" then continue end   -- waiting at the line, not racing
             local d = from_line(ti, s.x, s.z)
             if d ~= nil and d > OFF_TRACK then
-                if r ~= nil then r.members[p] = nil end
+                if r ~= nil then Pod.leave(r, p) end
                 s.race, s.armed, s.lapping = nil, false, false
                 tell(p, "lapstop")
                 core.notice(p, if r ~= nil then "Off the track: out of the race" else "Off the track: lap stopped")
@@ -3614,7 +3736,7 @@ if serving then
             for q in r.members do
                 local s = players[q]
                 if s == nil or not s.driving then
-                    r.members[q] = nil
+                    Pod.leave(r, q)
                     if s ~= nil then s.race, s.armed = nil, false end
                 end
             end
@@ -3978,7 +4100,7 @@ if serving then
         local r = races[ti]
         -- Waiting in another track's lobby: out of it first.
         if s.race ~= nil and s.race ~= ti and races[s.race] ~= nil then
-            races[s.race].members[p] = nil
+            Pod.leave(races[s.race], p)
             s.race = nil
         end
         if id == "solo" then

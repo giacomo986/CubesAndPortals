@@ -564,6 +564,12 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
                     c.x = d.body.pos.x; c.y = d.body.pos.y; c.z = d.body.pos.z;
                     c.vx = d.body.velocity.x; c.vy = d.body.velocity.y; c.vz = d.body.velocity.z;
                     c.yaw = d.body.yaw;
+                } else if (d.pending) {
+                    // Put somewhere by the server (a crossing): there, at the
+                    // speed and heading it was put there with.
+                    c.x = d.pending_pos.x; c.y = d.pending_pos.y; c.z = d.pending_pos.z;
+                    c.vx = d.pending_vel.x; c.vy = d.pending_vel.y; c.vz = d.pending_vel.z;
+                    c.yaw = d.pending_yaw_known ? d.pending_yaw : std::atan2(move.look_x, -move.look_z);
                 } else {
                     c.x = s.authority().x; c.y = s.authority().y; c.z = s.authority().z;
                     c.yaw = std::atan2(move.look_x, -move.look_z);
@@ -3187,6 +3193,13 @@ constexpr float kDriveClaimSlop = 0.35f;
 constexpr float kPutSlop  = 0.5f;
 constexpr float kPutReach = 2.0f;
 
+// How far ahead of where the server put it out of an opening a kart may be put
+// down: the client carries the body on to where the opening's image had the
+// eye (ahead_of_crossing), up to 0.75 of a node. At 0.5 a kart carried 0.57
+// on was refused, and with no chassis copy yet corrected stopped -- "dopo il
+// teletrasporto il kart riparte da fermo" (2026-12-01).
+constexpr float kPutAhead = 0.8f;
+
 // How much a put nobody asked for may move a body, in nodes, and how fast
 // that fills: the client holding a kart over ground it has not been sent puts
 // its chassis down afresh every frame, by as little as a frame moves it.
@@ -3230,7 +3243,8 @@ bool ServerSessions::put_fits(Session &s, const DriveEvent &e, double now, std::
         const bool slower = length(e.vel) <= length(d.pending_vel) + 1e-3f;
         const bool facing = !d.pending_yaw_known || turn_between(e.yaw, d.pending_yaw) <= 1e-3f;
         if (here && slower && facing) return true;
-        ref = d.pending_pos;
+        ref   = d.pending_pos;
+        reach = kPutAhead;
         if (length(e.vel) > length(d.pending_vel) + kPutSlop) {
             why = "a kart put down faster than the server put it there";
             return false;

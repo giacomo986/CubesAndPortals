@@ -35,6 +35,11 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   Ognuno com'è, la sua specie nei suoi colori, il suo kart con i pezzi del garage.
 - **Pista**: in gara una minimappa a destra dello schermo: il circuito e dove sono tutti -- tu in
   bianco, i bot in arancione, gli altri giocatori in blu.
+- **Pista**: il podio sta dove la telecamera dalla strada lo vede, all'aperto: uno costruito dietro
+  un pendio o sotto un loop si sposta, e accanto a una partenza in trincea (quella dell'Inferno)
+  gli si scava una nicchia nella roccia. Quello del ring non perde più i gradini quando il server
+  riparte. Scendere dal kart durante la premiazione ti ridà la tua visuale.
+- **Pista**: un kart che passa dal portale non riparte più a volte da fermo dall'altra parte.
 - **Pista**: la pista dei loop finalmente si può girare: il suo traguardo intermedio sul loop alto
   a sinistra stava dove nessun kart lo attraversa a testa in giù.
 - **Pista**: nell'Inferno il kart fantasma ha il suo pilota, e vinta la chiave corre col ritmo del

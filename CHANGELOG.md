@@ -35,6 +35,12 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   Each stands as they are, their species in their colours, their kart with its garage parts.
 - **Track**: a minimap in a race, on the right of the screen: the track and where everybody is --
   you white, the bots orange, other players blue.
+- **Track**: the podium stands where the camera on the road sees it, in the open: one built
+  behind a hillside or under a loop moves, and by a start line in a cutting (the Inferno track's)
+  a bay is dug for it out of the rock. The ring's no longer loses its steps when the server
+  restarts. Getting out of the kart during the ceremony gives you your own view back.
+- **Track**: a kart through the portal no longer sometimes starts again from standstill on the
+  other side.
 - **Track**: the loops track can be lapped at last: its checkpoint over the tall loop to the left
   stood where no kart crosses it upside down.
 - **Track**: in the Inferno the ghost kart has its driver, and once the key is won it runs the

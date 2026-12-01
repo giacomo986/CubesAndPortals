@@ -237,6 +237,33 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   ceremony forced by a test hook (a frog in its colours with the cup, a
   kart's wing): the scripted driver got lost in the race. A custom track
   gets a podium too, if there is room.
+- Three track bugs from play (2026-12-01, Giacomo):
+  * Portal track, the kart sometimes starting again from standstill after the
+    portal: the client carries the body on to where the opening's image had
+    the eye (ahead_of_crossing, up to 0.75), the server took a kart's put
+    only within 0.5 of where it put it (put_fits), and refused with no
+    chassis copy yet it corrected to that spot stopped. His log had it twice,
+    0.57 and 0.56 ahead. Now 0.8 (kPutAhead), and a refused put after a
+    placement corrects to the placement at its speed. Read from his log; not
+    reproduced by a scripted crossing.
+  * Podium out of sight: Pod.sight -- the camera's cell and those round it
+    free, nothing solid over the steps up to 64, nothing on the line from the
+    camera to each figure. Pod.find wants it; a kept podium that fails is
+    taken away and found again; with `bay` (the dig pass) the ground's own
+    between the podium and the road and either side goes, up to 24, open to
+    the sky. A slot cut along the sight line only was tried first: the
+    camera looked down a tunnel. On a copy of his world: portal (behind the
+    hill, now in a bay), inferno (a cutting: no place free at all, now a
+    bay), loops (under the loops, dark: moved to 9 20 42), loop, grand,
+    ring all seen in Xephyr with the race ended at the first finisher by a
+    hook not committed.
+  * The ring's podium had no steps: track_core paves the ring again at
+    every start when its check cell is not in memory yet, and the podium is
+    inside the ring's squares. A kept podium without its gold step is built
+    again (each start, for the ring). The paving itself is unchanged.
+  * Camera stuck on the podium after getting out: "podium off" went only to
+    the members at end_race; Pod.leave sends it to whoever leaves during
+    the ceremony. Not tried by hand.
 - Race minimap (2026-12-01, Giacomo: 4th on grand without seeing who
   passed -- his third lap 50 s against 23, two lightnings, ink, off the
   road; a "kart behind" bar was tried and dropped for this): with the

@@ -35,6 +35,11 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   Cada um como é, a sua espécie nas suas cores, o seu kart com as peças da garagem.
 - **Pista**: numa corrida, um minimapa à direita da tela: o circuito e onde estão todos -- você em
   branco, os bots em laranja, os outros jogadores em azul.
+- **Pista**: o pódio fica onde a câmera na estrada o vê, ao ar livre: um construído atrás de uma
+  encosta ou debaixo de um loop muda de lugar, e ao lado de uma largada numa trincheira (a do
+  Inferno) escava-se um nicho na rocha para ele. O do anel não perde mais os degraus quando o
+  servidor reinicia. Sair do kart durante a cerimônia devolve a sua visão.
+- **Pista**: um kart que passa pelo portal não volta mais às vezes a partir parado do outro lado.
 - **Pista**: a pista dos loops enfim pode ser completada: seu ponto de controle no loop alto à
   esquerda ficava onde nenhum kart o cruza de cabeça para baixo.
 - **Pista**: no Inferno o kart fantasma tem seu piloto, e depois de ganha a chave corre no ritmo do
