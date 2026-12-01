@@ -568,6 +568,8 @@ if serving then
                    -- the race order (race_order): laps done since getting in, the place
                    -- in it and how many are in it, 0 0 for none
                    laps: number, place: number, of: number,
+                   -- the last "behind ..." told them (race_step)
+                   behind: string?,
                    -- how fast it was seen going, for a bump; when it was last recorded
                    -- for a ghost, and which ghost its machine has
                    vx: number, vz: number, rec_at: number, ghost_sent: string?,
@@ -3814,6 +3816,38 @@ if serving then
                         tell(e.p, `racelap {math.min(s.laps + 1, RACE_LAPS)} {RACE_LAPS}`)
                     end
                 end
+                -- Whoever is closing in from behind, nearest first: a
+                -- driver looks ahead and was overtaken without seeing it
+                -- (2026-12-01). "behind <side> <distance>", side the metres
+                -- to their right; "behind off" when nobody is.
+                for _, e in list do
+                    if e.p == nil then continue end
+                    local s = players[e.p] :: Racer
+                    local lx0, _, lz0 = core.player_look(e.p)
+                    local lx, lz = lx0 or 0, lz0 or 0
+                    local ll = math.sqrt(lx * lx + lz * lz)
+                    if ll < 0.01 then continue end
+                    lx, lz = lx / ll, lz / ll
+                    local near, side = 14.0, 0.0
+                    for _, o in list do
+                        if o == e then continue end
+                        local ox, oz
+                        if o.b ~= nil then
+                            ox, oz = (o.b :: Bot).x, (o.b :: Bot).z
+                        else
+                            local os = players[o.p :: number] :: Racer
+                            ox, oz = os.x, os.z
+                        end
+                        local dx, dz = ox - s.x, oz - s.z
+                        local d = math.sqrt(dx * dx + dz * dz)
+                        if dx * lx + dz * lz < 0.5 and d < near and o.ahead < e.ahead then
+                            near, side = d, dx * -lz + dz * lx
+                        end
+                    end
+                    local said = if near < 14 then string.format("behind %.1f %.1f", side, near) else "behind off"
+                    if said ~= "behind off" or s.behind ~= said then tell(e.p, said) end
+                    s.behind = said
+                end
             end
 
             -- The end: when every player is through -- the race is theirs to
@@ -4598,6 +4632,9 @@ if drawing then
     local results: { { string } } = {}
     local results_left = 0
     local podium_on = false   -- the camera on the podium: the board out of its way
+    -- A kart closing in from behind (the server's "behind"): metres to the
+    -- right, how far, and how long it holds without being said again.
+    local behind = { side = 0, dist = 0, left = 0 }
     -- The karts the lightning struck (the server's zaps): where, how long ago.
     local zaps: { { number } } = {}
     local zaps_at = 0
@@ -4759,6 +4796,12 @@ if drawing then
             results, results_left = {}, 10
             for part in string.gmatch(string.sub(text, 9), "[^;]+") do
                 table.insert(results, string.split(part, " "))
+            end
+        elseif w[1] == "behind" then
+            if w[2] == "off" then
+                behind.left = 0
+            else
+                behind.side, behind.dist, behind.left = tonumber(w[2]) or 0, tonumber(w[3]) or 14, 0.6
             end
         elseif w[1] == "podium" then
             -- "podium x y z yaw": the camera on the podium from the road, a
@@ -4974,6 +5017,17 @@ if drawing then
             core.hud.text(0.5, 0.2, "FINISH", 0.09, 1, 255, 255, 255, a)
             core.hud.text(0.5, 0.31, `{k}{th}   {clock_text(finished_time)}`, 0.05, 1, 255, 210, 80, a)
         end
+        -- Somebody behind: a red bar over the kart's bars, on their
+        -- side, bigger and redder the nearer, pulsing.
+        if behind.left > 0 and race_laps > 0 then
+            local close = 1 - math.clamp(behind.dist / 14, 0, 1)
+            local x = 0.5 + math.clamp(behind.side / 4, -1, 1) * 0.22
+            local pulse = 0.65 + 0.35 * math.sin(clock * 12)
+            local wdt = 0.08 + 0.1 * close
+            core.hud.rect(x, 0.74, wdt + 0.012, 0.034, 20, 10, 10, math.floor(170 * pulse))
+            core.hud.rect(x, 0.74, wdt, 0.022, 255, math.floor(160 - 130 * close), 30, math.floor(255 * pulse))
+        end
+
         -- The race's board, once everybody is in.
         if results_left > 0 and #results > 0 then
             local a = math.floor(255 * math.min(1, results_left))
@@ -5171,6 +5225,7 @@ if drawing then
         end
         finished_left = math.max(0, finished_left - dt)
         results_left = math.max(0, results_left - dt)
+        behind.left = math.max(0, behind.left - dt)
         if flash_left > 0 then
             flash_left -= dt
         end

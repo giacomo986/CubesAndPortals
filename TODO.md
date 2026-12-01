@@ -237,6 +237,12 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   ceremony forced by a test hook (a frog in its colours with the cup, a
   kart's wing): the scripted driver got lost in the race. A custom track
   gets a podium too, if there is room.
+- Karts behind (2026-12-01, Giacomo: 4th on grand without seeing who passed;
+  his third lap was 50 s against 23 -- two lightnings, ink, off the road --
+  and Elsa, Dario and Ada went by then, from behind). race_step tells each
+  member the nearest kart behind in the order within 14 m ("behind side
+  dist", 4 a second), the HUD a pulsing red bar on that side over the
+  kart's bars. Seen in Xephyr at the start of a grand race with bots.
 - The bullet's model (tools/make_track_items.py, 2026-12-01): a black bullet
   with eyes and fins; a kart (player or bot) is drawn as it while it flies.
 - tools/typecheck.sh had been checking nothing since the Luau update of
