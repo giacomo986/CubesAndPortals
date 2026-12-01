@@ -2047,3 +2047,7 @@ PRESS {key:space}: ON YOUR OWN OR A RACE = APERTE {key:space}: SOZINHO OU NUMA C
 BLUE SHELL = CASCO AZUL
 BULLET = BALA
 the blue shell = o casco azul
+FINISH = CHEGADA
+RESULTS = CLASSIFICAÇÃO
+LAP {} = VOLTA {}
+{}.  {}   {} = {}.  {}   {}

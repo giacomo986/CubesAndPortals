@@ -216,6 +216,11 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   (zaps, render.fx bolt/sparks/glow). Xephyr, 5 bots: every bot placed on all
   six tracks; the ring still puts back ~10 a race, most at its first corner
   in the crush after the start. Not seen by hand.
+- A race's finish on the screen (2026-12-01, Giacomo: "after 3 laps I do not
+  see the race end" -- the server had him 1st at 71.7 s, but only a notice
+  and chat lines said so and the lap clock ran on): "finish" stops the clock
+  and shows FINISH, place and time; "results" puts the race's board in the
+  middle of the screen for 10 s. Seen in Xephyr. Not seen by hand yet.
 - The bullet's model (tools/make_track_items.py, 2026-12-01): a black bullet
   with eyes and fins; a kart (player or bot) is drawn as it while it flies.
 - tools/typecheck.sh had been checking nothing since the Luau update of

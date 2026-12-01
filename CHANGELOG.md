@@ -24,7 +24,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **Track**: two new power-ups -- the winged blue shell flies over the track for whoever leads and
   bursts on them and those near, and the bullet turns your kart into a bullet that flies along the
   track by itself for a few seconds, through everything. The lightning strikes out of the sky and leaves static crackling
-  on the karts it slowed. A race ends when you finish it, the bots still racing placed after you;
+  on the karts it slowed. A race ends when you finish it -- FINISH, your place and time on the screen, the clock stopped,
+  then the race's board -- the bots still racing placed after you;
   bots set off forwards (they backed off the grid), and go round a loop however slow they are.
 - **Track**: a sixth timed track, the portal track: two lanes with a finger out of its south side
   (a hill, a hairpin, a jump back) and a portal across its left lane that skips it.

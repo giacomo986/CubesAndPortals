@@ -3080,6 +3080,8 @@ if serving then
         for q in r.members do
             if q == p then
                 core.notice(q, string.format("You finished %s: %.2f s", ordinal(k), t))
+                -- On their screen: the clock stopped, the place and the time big.
+                tell(q, string.format("finish %d %.3f", k, t))
             else
                 core.chat(q, string.format("%s finished %s: %.2f s", name, ordinal(k), t))
             end
@@ -3652,9 +3654,17 @@ if serving then
                     table.insert(lines, `{ordinal(#r.order + k)} {b.name}  (lap {math.min(b.laps + 1, RACE_LAPS)})`)
                     b.done = clock   -- placed, not "did not finish"
                 end
+                -- And the board on everybody's screen: "results" and a place,
+                -- a name and a time (or the lap a bot was on) for each.
+                local rows = {}
+                for k, row in r.order do table.insert(rows, string.format("%d %s %.2f", k, row.name, row.t)) end
+                for k, b in out do
+                    table.insert(rows, string.format("%d %s -%d", #r.order + k, b.name, math.min(b.laps + 1, RACE_LAPS)))
+                end
                 for q in r.members do
                     for _, l in lines do core.chat(q, l) end
                     tell(q, "pos 0 0")
+                    tell(q, "results " .. table.concat(rows, ";"))
                 end
             end
             if r.ended ~= nil and clock - r.ended > 5 then
@@ -4384,6 +4394,11 @@ if drawing then
     -- The place in the race (the server's "pos"), 0 for none, of how many.
     local place, of = 0, 0
     local race_lap, race_laps = 0, 0   -- in a race (races): its lap and how many, 0 0 for none
+    -- Finished a race: its place and time, shown big for a while; and the
+    -- race's board once it is over (the server's "finish" and "results").
+    local finished_place, finished_time, finished_left = 0, 0, 0
+    local results: { { string } } = {}
+    local results_left = 0
     -- The karts the lightning struck (the server's zaps): where, how long ago.
     local zaps: { { number } } = {}
     local zaps_at = 0
@@ -4537,6 +4552,14 @@ if drawing then
             for part in string.gmatch(string.sub(text, 6), "[^;]+") do
                 local v = string.split(part, " ")
                 table.insert(zaps, { tonumber(v[1]) or 0, tonumber(v[2]) or 0, tonumber(v[3]) or 0, tonumber(v[4]) or 0 })
+            end
+        elseif w[1] == "finish" then
+            finished_place, finished_time, finished_left = tonumber(w[2]) or 0, tonumber(w[3]) or 0, 6
+            running, race_lap, race_laps = false, 0, 0
+        elseif w[1] == "results" then
+            results, results_left = {}, 10
+            for part in string.gmatch(string.sub(text, 9), "[^;]+") do
+                table.insert(results, string.split(part, " "))
             end
         elseif w[1] == "hint" then
             flash, flash_left = "PRESS {key:space}: ON YOUR OWN OR A RACE", 2.5
@@ -4713,7 +4736,7 @@ if drawing then
             if picking == "" then
                 core.hud.text(0.5, 0.22, "RIGHT CLICK A KART TO GET IN", 0.04, 1, 255, 255, 255, 255)
             end
-        elseif race_laps == 0 then   -- in a race, before its line: nothing to press
+        elseif race_laps == 0 and finished_left <= 0 then   -- in a race before its line, or just in: nothing to press
             core.hud.text(0.5, 0.22, "AT A START LINE PRESS {key:space}", 0.04, 1, 255, 255, 255, 255)
             core.hud.text(0.5, 0.27, "{key:ctrl}  DRIFT    {key:f}  GET OUT", 0.018, 1, 180, 180, 180, 255)
         end
@@ -4730,9 +4753,30 @@ if drawing then
                               235, 235, 235, 255)
             end
         end
-        if flash_left > 0 then
+        if flash_left > 0 and finished_left <= 0 then
             core.hud.text(0.5, 0.4, flash, 0.045, 1, 255, 210, 80,
                           math.floor(255 * math.min(1, flash_left * 2)))
+        end
+        -- Over the line for the last time: FINISH, the place and the time.
+        if finished_left > 0 then
+            local a = math.floor(255 * math.min(1, finished_left))
+            local k = finished_place
+            local th = if k == 1 then "ST" elseif k == 2 then "ND" elseif k == 3 then "RD" else "TH"
+            core.hud.text(0.5, 0.2, "FINISH", 0.09, 1, 255, 255, 255, a)
+            core.hud.text(0.5, 0.31, `{k}{th}   {clock_text(finished_time)}`, 0.05, 1, 255, 210, 80, a)
+        end
+        -- The race's board, once everybody is in.
+        if results_left > 0 and #results > 0 then
+            local a = math.floor(255 * math.min(1, results_left))
+            local top = 0.42
+            core.hud.rect(0.5, top + 0.02 + 0.022 * #results, 0.42, 0.09 + 0.045 * #results, 10, 10, 20,
+                          math.floor(170 * math.min(1, results_left)))
+            core.hud.text(0.5, top - 0.005, "RESULTS", 0.035, 1, 255, 210, 80, a)
+            for i, row in results do
+                local t = row[3] or ""
+                local shown = if string.sub(t, 1, 1) == "-" then `LAP {string.sub(t, 2)}` else clock_text(tonumber(t) or 0)
+                core.hud.text(0.5, top + 0.045 * i + 0.01, `{row[1]}.  {row[2]}   {shown}`, 0.028, 1, 235, 235, 235, a)
+            end
         end
 
         -- The power-ups: two slots on the left, the one used next below and
@@ -4915,6 +4959,8 @@ if drawing then
             time += dt
             ghost_t += dt * ghost_pace
         end
+        finished_left = math.max(0, finished_left - dt)
+        results_left = math.max(0, results_left - dt)
         if flash_left > 0 then
             flash_left -= dt
         end

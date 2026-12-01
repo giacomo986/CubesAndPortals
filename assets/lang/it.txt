@@ -1916,3 +1916,7 @@ PRESS {key:space}: ON YOUR OWN OR A RACE = PREMI {key:space}: DA SOLO O IN GARA
 BLUE SHELL = GUSCIO BLU
 BULLET = PROIETTILE
 the blue shell = il guscio blu
+FINISH = TRAGUARDO
+RESULTS = CLASSIFICA
+LAP {} = GIRO {}
+{}.  {}   {} = {}.  {}   {}
