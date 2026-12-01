@@ -281,6 +281,7 @@ if serving then
 
     local KART_NODE  = core.node_id("track_core:kart")
     local KART_MODEL = core.model_id("track_core:kart")
+    local BULLET_MODEL = core.model_id("track_core:bullet")   -- a kart as a bullet (the power-up)
     -- The Inferno has the same robot as mods/robot's "robot:robot".
     local ROBOT_MODEL = core.model_id("track_core:robot")
     if ROBOT_MODEL == 0 then ROBOT_MODEL = core.model_id("robot:robot") end
@@ -580,11 +581,13 @@ if serving then
                    bullet: number? }
     local function dress_kart(p: number, s: Racer)
         local tint, parts = kart_look(kart_of(s.name))
+        -- As a bullet (the power-up): the bullet, and none of the kart's parts.
+        local kart = s.driving and (s.bullet or 0) <= 0
         local worn = {}
         for i, m in parts do
-            worn[i] = if s.driving then m else 0
+            worn[i] = if kart then m else 0
         end
-        worn[6] = if s.driving and tint ~= 0 then KART_MODEL else 0
+        worn[6] = if kart and tint ~= 0 then KART_MODEL else 0
         for i, m in worn do
             core.player_wear(p, i, m, if m ~= 0 then tint else 0)
         end
@@ -806,7 +809,7 @@ if serving then
         core.body_drive(p, 0, 0, 0, 0, FOOT.width, 0)
         core.body_movement(p, FOOT.walk, FOOT.sprint, FOOT.fly, FOOT.jump, FOOT.gravity)
         core.body_model(p, ROBOT_MODEL)
-        s.driving, s.lapping, s.held, s.armed = false, false, 0, false
+        s.driving, s.lapping, s.held, s.armed, s.bullet = false, false, 0, false, 0
         s.items, s.boost, s.star, s.spin, s.slow = {}, 0, 0, 0, 0
         tell(p, "items")
         tell(p, "fx clear")
@@ -1924,6 +1927,8 @@ if serving then
         elseif item == "bullet" then
             s.bullet = BULLET
             tell(p, `fx bullet {BULLET}`)
+            core.body_model(p, BULLET_MODEL)
+            dress_kart(p, s)
             core.play_sound(SND .. "boost", x, y + 1, z)
         elseif item == "blue" then
             core.play_sound(SND .. "throw", x, y + 1, z)
@@ -2062,6 +2067,8 @@ if serving then
                                            if nx == nil then "a loop or no line" else "its time"))
                     s.bullet = 0
                     tell(p, "fx bullet 0")
+                    core.body_model(p, KART_MODEL)
+                    dress_kart(p, s)
                     local lx, _, lz = core.player_look(p)
                     if lx ~= nil then
                         -- 16 m/s an axis at most (core.player_launch).
@@ -3306,6 +3313,9 @@ if serving then
         elseif item == "bullet" then
             b.bullet = BULLET
             core.play_sound(SND .. "boost", x, y + 1, z)
+            core.ecs.model(b.id, BULLET_MODEL)
+            core.ecs.wear(b.id, 6, 0, 0)
+            if b.driver then core.ecs.visible(b.driver, false) end
         elseif item == "blue" then
             core.play_sound(SND .. "throw", x, y + 1, z)
             local id = thing("blue", x, z)
@@ -3536,6 +3546,9 @@ if serving then
                     local nx, _, nz, yaw = rail(ti, pose.x, pose.z, BULLET_SPEED * dt)
                     if nx == nil or b.bullet <= 0 then
                         b.bullet = 0
+                        core.ecs.model(b.id, KART_MODEL)
+                        core.ecs.wear(b.id, 6, KART_MODEL, b.paint)
+                        if b.driver then core.ecs.visible(b.driver, true) end
                     else
                         core.craft.place(b.id, nx, ground(nx, pose.y + 2, nz :: number) or pose.y, nz :: number,
                                          yaw :: number, BULLET_SPEED)
@@ -4500,6 +4513,10 @@ if drawing then
                 flash, flash_left = `{if w[2] == "boltgo" then "LIGHTNING" else "INK"} FROM {w[3] or ""}`, 1.5
             elseif fx[w[2]] ~= nil then
                 fx[w[2]] = t
+                if w[2] == "bullet" then
+                    -- This machine draws its own body: a bullet, or the kart again.
+                    core.body_model(0, core.model_id(if t > 0 then "track_core:bullet" else "track_core:kart"))
+                end
                 if w[2] == "spin" then
                     flash, flash_left = "SPIN!", 1.0
                 elseif w[2] == "boost" then

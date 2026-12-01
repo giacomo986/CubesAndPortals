@@ -22,8 +22,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   apertar Espaço; afastar-se muito da pista é voltar aos boxes: fora da corrida, ou a volta
   sozinho para.
 - **Pista**: dois power-ups novos -- o casco azul com asas voa sobre a pista até quem lidera e
-  explode nele e em quem está perto, e a bala te leva sozinha pela pista por alguns segundos,
-  atravessando tudo. O raio cai do céu e deixa eletricidade estática nos karts que deixou lentos.
+  explode nele e em quem está perto, e a bala transforma o kart numa bala que voa sozinha pela pista
+  por alguns segundos, atravessando tudo. O raio cai do céu e deixa eletricidade estática nos karts que deixou lentos.
   Uma corrida termina quando você a termina, os bots ainda correndo atrás de você; os bots
   largam para a frente (recuavam do grid) e fazem um loop mesmo devagar.
 - **Pista**: uma sexta pista cronometrada, a pista do portal: duas faixas com um braço que sai do
