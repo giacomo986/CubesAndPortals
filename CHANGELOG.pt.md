@@ -5,6 +5,12 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
+## Próxima alfa (ainda sem tag)
+
+- **Ferramentas**: `tools/film.sh`, um mundo para gravar vídeo: hora e tempo parados, sem fome, `/mark`
+  e `/shot` guardam os lugares da câmera entre as salas; [docs/VIDEO.it.md](docs/VIDEO.it.md) o roteiro
+  de um vídeo do jogo.
+
 ## 0.21.0-alpha.5 — 2026-12-02
 
 - **As estantes de troféus** são fabricadas (três tábuas debaixo de um lingote de ouro) e postas

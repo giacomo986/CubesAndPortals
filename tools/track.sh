@@ -194,6 +194,12 @@ if [ -d "$HOME/.cubes-and-portals/mods" ]; then
     USER_MODS=(--user-mods "$HOME/.cubes-and-portals/mods")
     echo "== mod del giocatore da $HOME/.cubes-and-portals/mods: $(ls "$HOME/.cubes-and-portals/mods" | tr '\n' ' ')"
 fi
+# Altre mod al sandbox, come quelle del giocatore: tools/film.sh ci mette
+# tools/film_mods (la mod film, `rooms = all`, in ogni stanza).
+if [ -n "${CNP_EXTRA_USER_MODS:-}" ]; then
+    USER_MODS+=(--user-mods "$CNP_EXTRA_USER_MODS")
+    echo "== mod in più da $CNP_EXTRA_USER_MODS: $(ls "$CNP_EXTRA_USER_MODS" | tr '\n' ' ')"
+fi
 
 if ss -uln 2>/dev/null | grep -q ":$PORT "; then
     echo "track.sh: la porta UDP $PORT è già in uso; PORT=25311 tools/track.sh"

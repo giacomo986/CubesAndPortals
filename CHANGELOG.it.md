@@ -5,6 +5,12 @@
 Una voce per ogni alpha consegnata, la più recente in cima. Come si numerano e come si fa
 un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
+## Prossima alpha (non ancora taggata)
+
+- **Strumenti**: `tools/film.sh`, un mondo per girare video: ora e meteo fermi, niente fame, `/mark` e
+  `/shot` tengono i posti della telecamera fra le stanze; [docs/VIDEO.it.md](docs/VIDEO.it.md) la scaletta
+  di un video del gioco.
+
 ## 0.21.0-alpha.5 — 2026-12-02
 
 - **Gli scaffali dei trofei** si fabbricano (tre assi sotto un lingotto d'oro) e si mettono dove

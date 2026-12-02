@@ -5,6 +5,12 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
+## Next alpha (not yet tagged)
+
+- **Tools**: `tools/film.sh`, a world to shoot video in: the clock and the weather stand still, no
+  hunger, `/mark` and `/shot` keep camera places across rooms; [docs/VIDEO.it.md](docs/VIDEO.it.md) the
+  outline of a video of the game.
+
 ## 0.21.0-alpha.5 — 2026-12-02
 
 - **Trophy shelves** are made (three planks under a gold ingot) and put down wherever you like; a
