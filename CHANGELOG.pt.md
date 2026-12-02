@@ -5,11 +5,18 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
-## Próxima alfa (ainda sem tag)
+## 0.21.0-alpha.6 — 2026-12-02
+
+Os pacotes da 0.21.0-alpha.5 nunca foram publicados: a build para macOS falhava. Esta alfa traz tudo
+dela, e mais:
+
+- **Corrigido**: o pacote para macOS volta a ser construído (um aviso nos cabeçalhos do Luau o parava).
 
 - **Ferramentas**: `tools/film.sh`, um mundo para gravar vídeo: hora e tempo parados, sem fome, `/mark`
   e `/shot` guardam os lugares da câmera entre as salas; [docs/VIDEO.it.md](docs/VIDEO.it.md) o roteiro
-  de um vídeo do jogo.
+  de um vídeo do jogo. `/look` e `/lookat` apontam a vista com exatidão, `tools/film.sh --server`
+  mantém o servidor ligado entre um cliente e outro, e `--played` do cliente faz uma corrida por script
+  parecer jogada, para gravá-la.
 
 ## 0.21.0-alpha.5 — 2026-12-02
 

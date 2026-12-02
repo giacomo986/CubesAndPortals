@@ -5,11 +5,18 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
-## Next alpha (not yet tagged)
+## 0.21.0-alpha.6 — 2026-12-02
+
+The packages of 0.21.0-alpha.5 were never published: its macOS build failed. This alpha has all of
+it, and:
+
+- **Fixed**: the macOS package builds again (a warning in Luau's headers stopped it).
 
 - **Tools**: `tools/film.sh`, a world to shoot video in: the clock and the weather stand still, no
   hunger, `/mark` and `/shot` keep camera places across rooms; [docs/VIDEO.it.md](docs/VIDEO.it.md) the
-  outline of a video of the game.
+  outline of a video of the game. `/look` and `/lookat` aim the view exactly, `tools/film.sh --server`
+  keeps the server up between clients, and the client's `--played` makes a scripted run look and sound
+  as one played, to film it.
 
 ## 0.21.0-alpha.5 — 2026-12-02
 
