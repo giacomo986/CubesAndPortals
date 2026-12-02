@@ -13,6 +13,9 @@
 #   tools/film.sh --fresh          # butta via il mondo delle riprese e i segni
 #   NAME=Giacomo tools/film.sh     # il nome che si vede sopra il personaggio
 #   tools/film.sh -- --ui-size 3   # quello dopo -- va al client
+#   tools/film.sh --server         # solo il server; i client a parte, uno per ripresa:
+#     build-release/src/client/cnp_client --connect 127.0.0.1 --port 25321 --name NOME \
+#         --player-key worlds/film/player.key [--use-at ... --walk-path ...]
 #
 # La scaletta del video, con i comandi per arrivare a ogni ripresa:
 # docs/VIDEO.it.md.
@@ -22,12 +25,14 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export CNP_TRACK_DIR="${CNP_TRACK_DIR:-$ROOT/worlds/film}"
 export CNP_EXTRA_USER_MODS="$ROOT/tools/film_mods"
 export PORT="${PORT:-25321}"
+export CNP_ALWAYS_OWNER=1
 
 ARGS=()
 FRESH=0
 for a in "$@"; do
     [ "$a" = "--fresh" ] && FRESH=1
-    [ "$a" = "-h" ] || [ "$a" = "--help" ] && { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
+    [ "$a" = "--server" ] && { export CNP_NO_CLIENT=1; continue; }
+    [ "$a" = "-h" ] || [ "$a" = "--help" ] && { sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
     ARGS+=("$a")
 done
 # La prima volta: --fresh, che ti fa proprietario (creativo, /time, /go, /tp).

@@ -760,6 +760,7 @@ dois, e o que faltar nele também aparece na lista. Rode depois de mudar o texto
 | `--log-view` | Registrar a vista em volta de cada travessia |
 | `--bench` `--dual-bench` `--soak S` | Medições: FPS e custo dos scripts, custo do segundo mundo, voo automático |
 | `--verify` | O teste de continuidade dos portais (rodado pelo `ctest`) |
+| `--played` | Uma execução cronometrada que se vê e se ouve como uma jogada: a janela, o modo de exibição e o som das opções, não uma janela fixa e muda -- uma corrida por script para gravar (`tools/film.sh`) |
 | `--play-seconds S` `--watchdog S` | Sair depois de S segundos; despejar a pilha se um frame não chegar em S segundos |
 | `--shot S` | Uma captura em `bench/play.png` depois de S segundos de uma execução cronometrada |
 | `--fly-down N` `--walked-down` | Numa execução cronometrada: subir N blocos voando e descer, informando quanto custa pousar |

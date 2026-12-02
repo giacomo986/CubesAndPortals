@@ -21,6 +21,20 @@ te come proprietario. C'è anche la mod `film` (`tools/film_mods/film`), che è 
 - `/mark NOME` tiene il posto e lo sguardo di dove sei, con la stanza; `/shot NOME` o `/shot N` ti
   riporta lì da qualunque stanza. `/shot` li elenca, `/shot next` va al successivo e `/unmark NOME`
   ne cancella uno. Per ogni ripresa qui sotto c'è un nome di segno da usare.
+- `/look GRADI [PITCH]` (0 nord, 90 est) e `/lookat X Y Z` girano la vista con esattezza, dove il
+  mouse non ci arriva.
+
+`tools/film.sh --server` avvia solo il server, che resta acceso: i client si aprono e chiudono uno
+per ripresa. Con `--played` un client a script (`--play-seconds`, `--walk-path`, `--use-at`) si vede
+e si sente come una partita, quindi si può filmare: è così che è stata girata la gara contro i bot.
+
+Cose scoperte girando il primo montaggio (2026-12-02):
+
+- `/go STANZA` funziona solo dalla stanza in cui il client è entrato. Da un'altra stanza dice "Could not
+  go": per cambiare mondo si chiude il client e lo si riapre, così si riparte dal sandbox.
+- L'Inferno e l'arena sono molto bui: per filmarli serve la luminosità al 30-40% (Opzioni > Video).
+- Un kart del paddock usato resta dove lo si lascia. Gli slot vuoti (x 110, 116... a z -14) si
+  riempiono solo quando il server riparte.
 
 Per riprendere:
 

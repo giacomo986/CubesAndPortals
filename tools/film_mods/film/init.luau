@@ -76,13 +76,39 @@ local function find(marks: { Mark }, name: string): (Mark?, number)
     return nil, 0
 end
 
+-- Turns a player where they stand: a camera aimed exactly, which a mouse is not.
+local function face(p: number, lx: number, ly: number, lz: number): boolean
+    local x, y, z = core.player_pos(p)
+    local n = math.sqrt(lx * lx + ly * ly + lz * lz)
+    if x == nil or n < 1e-6 then
+        return false
+    end
+    core.player_place(p, x, y, z, lx / n, ly / n, lz / n)
+    return true
+end
+
+core.command("look", "DEGREES [PITCH] -- face that way: 0 north (-Z), 90 east (+X); pitch up from level", "admin")
+core.command("lookat", "X Y Z -- face that point", "admin")
 core.command("mark", "NAME -- keep where you stand and look as a shot (/shot NAME)", "admin")
 core.command("unmark", "NAME -- forget a shot", "admin")
 core.command("shot", "[NAME|next] -- the shots kept, or go to one from any room", "admin")
 core.event.on("core:command", function(ev)
     local p = ev.player
     local word = string.match(ev.args, "^%s*(%S*)") or ""
-    if ev.name == "mark" then
+    if ev.name == "look" then
+        local yaw, pitch = string.match(ev.args, "^%s*(%-?[%d%.]+)%s*(%-?[%d%.]*)")
+        local a, b = math.rad(tonumber(yaw) or 0), math.rad(tonumber(pitch) or 0)
+        if yaw == nil or not face(p, math.sin(a) * math.cos(b), math.sin(b), -math.cos(a) * math.cos(b)) then
+            core.chat(p, "Usage: /look DEGREES [PITCH] (0 north, 90 east)")
+        end
+    elseif ev.name == "lookat" then
+        local tx, ty, tz = string.match(ev.args, "^%s*(%-?[%d%.]+)%s+(%-?[%d%.]+)%s+(%-?[%d%.]+)")
+        local x, y, z = core.player_pos(p)
+        if tx == nil or x == nil
+            or not face(p, (tonumber(tx) or 0) - x, (tonumber(ty) or 0) - (y + 1.62), (tonumber(tz) or 0) - z) then
+            core.chat(p, "Usage: /lookat X Y Z")
+        end
+    elseif ev.name == "mark" then
         local x, y, z = core.player_pos(p)
         local lx, ly, lz = core.player_look(p)
         if word == "" or not string.match(word, "^[%w_%-]+$") then

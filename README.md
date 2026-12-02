@@ -721,6 +721,7 @@ either of them; run it after changing a mod's text.
 | `--log-view` | Trace the view around every crossing |
 | `--bench` `--dual-bench` `--soak S` | Measurements: FPS and scripting cost, cost of the second world, automatic flight |
 | `--verify` | The portal continuity test (run by `ctest`) |
+| `--played` | A timed run that looks and sounds as one played: the options' window, display mode and sound, not a fixed silent window -- a scripted run to film (`tools/film.sh`) |
 | `--play-seconds S` `--watchdog S` | Exit after S seconds; dump the stack if a frame does not arrive within S seconds |
 | `--shot S` | A screenshot in `bench/play.png` after S seconds of a timed run |
 | `--fly-down N` `--walked-down` | In a timed run: fly up N blocks and come back down, reporting what landing costs |

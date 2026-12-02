@@ -111,6 +111,9 @@ if [ "$FRESH" = 1 ]; then
     echo "== $NAME proprietario: catalogo creativo con C"
 fi
 
+# tools/film.sh: proprietario anche nelle volte dopo la prima (/look, /mark, /go).
+[ -n "${CNP_ALWAYS_OWNER:-}" ] && OWNER=(--owner "$NAME")
+
 # L'assalto: con --fresh anche tools/assault_test, 100000 crediti per provare
 # il negozio; i suoi mod accanto, in collegamenti simbolici.
 ASSAULT_MODS="$ROOT/games/assault/mods"
@@ -318,6 +321,14 @@ cat <<INFO
   Log: $HERE/server.log
 
 INFO
+
+# CNP_NO_CLIENT=1: il server solo, finché non lo fermi (Ctrl+C); i client a
+# parte, uno dopo l'altro (tools/film.sh --server, per girare a riprese).
+if [ -n "${CNP_NO_CLIENT:-}" ]; then
+    echo "== solo il server, sulla porta $PORT; Ctrl+C lo ferma"
+    wait "$SERVER"
+    exit 0
+fi
 
 echo "== entro come $NAME"
 # What the client says goes to the terminal and to client.log beside the

@@ -742,6 +742,7 @@ manca dell'uno o dell'altro; va lanciato dopo aver cambiato i testi di un mod.
 | `--log-view` | Traccia della vista attorno a ogni attraversamento |
 | `--bench` `--dual-bench` `--soak S` | Misure: FPS e costo dello scripting, costo del secondo mondo, volo automatico |
 | `--verify` | Il test di continuità del portale (lo lancia `ctest`) |
+| `--played` | Un'esecuzione a tempo che si vede e si sente come una giocata: finestra, modo di visualizzazione e suono delle opzioni, non una finestra fissa e muta -- una corsa a script da filmare (`tools/film.sh`) |
 | `--play-seconds S` `--watchdog S` | Esce dopo S secondi; scrive lo stack se un frame non arriva entro S secondi |
 | `--shot S` | Uno screenshot in `bench/play.png` dopo S secondi di una corsa a tempo |
 | `--fly-down N` `--walked-down` | In una corsa a tempo: sale N blocchi in volo e riscende, dicendo cosa costa l'atterraggio |

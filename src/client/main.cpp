@@ -14912,6 +14912,10 @@ bool g_use_at = false;
 // before the options' volume) -- for tools/audio_check.py. Run it under
 // tools/null_sink.sh and the speakers hear nothing.
 std::string g_record_audio;
+// --played: a timed run that looks and sounds as one played -- the options'
+// window and display mode, which F11 changes, and the sound -- instead of a
+// fixed window measured in silence: a scripted run filmed (tools/film.sh).
+bool g_played = false;
 // --keep-portals: a timed run leaves the world's openings where they are, and
 // does not shoot its own pair at its feet (a scene built round its openings,
 // games/vehiclelab).
@@ -16969,7 +16973,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                       (float)g_world_extent * 0.5f};
 
     bool   show_debug  = true;
-    if (seconds <= 0.0) load_options(show_debug);
+    if (seconds <= 0.0 || g_played) load_options(show_debug);   // --played: the options too
     s.play_arms = true;
     LookSettle look_settle;
 
@@ -21804,7 +21808,7 @@ int run_interactive(Scene &s, double seconds)
     }
 
     bool  show_debug  = true;
-    if (seconds <= 0.0) load_options(show_debug);
+    if (seconds <= 0.0 || g_played) load_options(show_debug);   // --played: the options too
     s.play_arms = true;
     LookSettle look_settle;
     float watch_timer = 0.0f;
@@ -23432,6 +23436,10 @@ int client_main(int argc, char **argv)
             g_keep_portals = true;
             continue;
         }
+        if (std::strcmp(argv[i], "--played") == 0) {
+            g_played = true;
+            continue;
+        }
         if (std::strcmp(argv[i], "--record-audio") == 0 && i + 1 < argc) g_record_audio = argv[++i];
         if (std::strcmp(argv[i], "--click-at") == 0 && i + 1 < argc) {
             float     hold = 0.1f;
@@ -23639,7 +23647,7 @@ int client_main(int argc, char **argv)
     // makes them cheaper. So a run that is measuring anything asks for the shape
     // it intends to measure and is not allowed to be dragged into another one.
     const bool window_is_measured =
-        bench || dual_bench || verify || soak > 0.0 || play_seconds > 0.0;
+        bench || dual_bench || verify || soak > 0.0 || (play_seconds > 0.0 && !g_played);
 
     gfx_desc desc{};
     desc.width     = kWindowWidth;
