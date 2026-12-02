@@ -345,10 +345,11 @@ di notte. Ognuno porta a un posto suo, proprio sopra o sotto: un'**isola nel cie
 terreno è basso, una **grotta di cristalli** in fondo al mondo dove non lo è. Chi ci arriva per
 primo vince il trofeo, un diamante e cinque rubini. Il loro portale riporta indietro.
 
-Le coppe stanno su una **bacheca nella tua stanza personale** (`/myroom`): due file di
-piedistalli accanto allo spawn, una coppa del colore del suo mondo su ognuno vinto; un clic
-destro dice quale è. Un admin può mandare un giocatore a un portale nascosto o nella sua stanza
-per vederla (`/trophies go`, `/trophies home`).
+Le coppe stanno sugli **scaffali dei trofei** che fabbrichi (tre assi sotto un lingotto d'oro)
+e metti dove vuoi, nella tua stanza personale o altrove: un clic destro su uno tuo sceglie quale
+dei tuoi trofei mostra, e la sua coppa, del colore del suo mondo, ci sta sopra; su quello di un
+altro dice quale è. Rompere uno scaffale si porta via la sua coppa. Un admin può mandare un
+giocatore a un portale nascosto o nella sua stanza (`/trophies go`, `/trophies home`).
 
 ### Survival: i mondi sparsi sulla terra
 

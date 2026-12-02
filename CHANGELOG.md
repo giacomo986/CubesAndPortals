@@ -7,6 +7,9 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
 ## Next alpha (not yet tagged)
 
+- **Trophy shelves** are made (three planks under a gold ingot) and put down wherever you like; a
+  right click picks which of your trophies each one shows. Your room no longer lays two rows of
+  unbreakable pedestals by itself: those already there are shelves now, broken like wood.
 - **Your own room** starts as an open wooden platform of 16 by 16 floating in the void, the door
   back out on it, for you to build on and widen; no more a whole world like the sandbox. A room
   made before stays as it was.

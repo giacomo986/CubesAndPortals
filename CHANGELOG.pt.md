@@ -7,6 +7,10 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
 ## Próxima alfa (ainda sem tag)
 
+- **As estantes de troféus** são fabricadas (três tábuas debaixo de um lingote de ouro) e postas
+  onde você quiser; um clique direito escolhe qual dos seus troféus cada uma mostra. A sala não
+  põe mais sozinha duas filas de pedestais inquebráveis: os que já estavam lá agora são estantes,
+  quebradas como madeira.
 - **A sua sala** começa como uma plataforma de madeira de 16 por 16, aberta e suspensa no vazio,
   com a porta de saída em cima, para você construir e aumentar; não é mais um mundo inteiro como o
   sandbox. Uma sala criada antes continua como era.

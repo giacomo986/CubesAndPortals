@@ -7,6 +7,9 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
 ## Prossima alpha (non ancora taggata)
 
+- **Gli scaffali dei trofei** si fabbricano (tre assi sotto un lingotto d'oro) e si mettono dove
+  vuoi; un clic destro sceglie quale dei tuoi trofei mostra ognuno. La stanza non posa più da sola
+  due file di piedistalli indistruttibili: quelli già posati ora sono scaffali, si rompono come legno.
 - **La stanza personale** parte come una piattaforma di legno 16x16 aperta, sospesa nel vuoto,
   con la porta per uscire: sta a te costruirci sopra e allargarla; non è più un mondo intero come
   il sandbox. Una stanza creata prima resta com'era.

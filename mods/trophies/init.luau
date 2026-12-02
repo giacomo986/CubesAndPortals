@@ -1,5 +1,5 @@
 --!strict
--- trophies: a shelf of trophies in a player's own room, for going places --
+-- trophies: trophies for going places, and a shelf to show them on --
 -- every world behind a gate, and five portals hidden out on the land.
 --
 -- WHAT WINS ONE, kept once for the whole server (core.shared_storage "t:KEY",
@@ -27,14 +27,12 @@
 -- Whoever stands there first wins its trophy and a diamond and some rubies.
 -- The page says which way from the spawn each one is, and how far.
 --
--- THE SHELF, in a player's own room (home-KEY, mods/home): two rows of
--- pedestals four and six steps east of the spawn (or west, or further off,
--- wherever the room is clear), a cup on each won -- in the colour of its
--- world -- and a right click on either says which it is. Built only into air:
--- what the owner put there stays.
+-- THE SHELF: a block made of three planks and a gold ingot and put down
+-- wherever its owner likes; a right click picks which of their trophies it
+-- shows, and that one's cup -- in the colour of its world -- stands on it.
 --
--- ponytail: one shelf, where the room puts it; one hidden portal of a kind
--- per world, near the spawn. Scattered over a survival world's cells later.
+-- ponytail: one hidden portal of a kind per world, near the spawn. Scattered
+-- over a survival world's cells later.
 
 if core.side() == "client" then
     return
@@ -54,7 +52,7 @@ local IS_LAND = ROOM == "sandbox"
 
 type Trophy = { id: string, title: string, hint: string, rgb: { number }, row: number }
 
--- Row 1 the worlds, row 2 the rest; the order is the shelf's, south to north.
+-- The worlds, then the rest, in the order the shelf's menu lists them.
 local TROPHIES: { Trophy } = {
     { id = "w.pista", title = "The Race Track", hint = "Through its gate on the plaza, and back.", rgb = { 230, 60, 50 }, row = 1 },
     { id = "w.inferno", title = "The Inferno", hint = "Through its gate on the plaza, and back.", rgb = { 250, 120, 20 }, row = 1 },
@@ -89,10 +87,12 @@ local KEYS = { "pista", "inferno", "arena", "arpg", "chambers", "backrooms", "pa
 local HIDDEN = { "well", "summit", "lake", "hill", "circle" }
 local EXPLORER_AT = 8
 
--- The cups and their pedestals: a cup is a small glowing block that nobody
--- digs, in its trophy's colour.
-local PEDESTAL = core.register_node("trophies:pedestal", 205, 185, 140, true, 0, "", 99, 1000.0, "stone")
-local EMPTY    = core.register_node("trophies:pedestal_empty", 90, 80, 70, true, 0, "", 99, 1000.0, "stone")
+-- The cups and the shelf they stand on: a cup is a small glowing block that
+-- nobody digs, in its trophy's colour; the shelf is wood, broken like wood.
+-- The two rows of pedestals a room used to lay by itself are shelves now.
+local SHELF = core.register_node("trophies:trophy_shelf", 150, 105, 60, true, 0, "", 0, 2.0, "wood")
+core.node_alias("trophies:pedestal", "trophies:trophy_shelf")
+core.node_alias("trophies:pedestal_empty", "trophies:trophy_shelf")
 local CUP: { [string]: number } = {}
 local CUP_OF: { [number]: string } = {}
 for _, t in TROPHIES do
@@ -923,128 +923,128 @@ if IS_LAND then
 end
 
 -- ================================================================ the shelf
+--
+-- A block made and put down wherever its owner likes, as many as they like: a
+-- right click shows which of their trophies it may hold, and the cup of the
+-- one picked stands on it (Giacomo, 2026-12-02: the two rows laid in a room by
+-- themselves, unbreakable, took half of a 16 by 16 platform). Whose it is is
+-- the cell's ("owner", the key t:KEY is kept by); a shelf with none -- one of
+-- the old rows, made a shelf by the alias above -- is the room's owner's in a
+-- room of theirs, and whoever clicks it elsewhere. What it shows is the cup on
+-- it, nothing written down: breaking the shelf takes the cup with it.
 
-if IS_HOME then
-    local OWNER = string.sub(ROOM, 6)
-    local FLOOR = core.node_id("home:floor")
+local OWNER_OF_ROOM = if IS_HOME then string.sub(ROOM, 6) else ""
 
-    -- Where each trophy's pedestal stands (plan, below).
-    local spots: { [string]: { number } } = {}
-    local by_cell: { [string]: string } = {}
-    local base_known = false
-
-    local function free(x: number, y: number, z: number): boolean
-        local b = core.get_block(x, y, z)
-        return b == 0 or b == PEDESTAL or b == EMPTY or CUP_OF[b] ~= nil
-    end
-
-    -- Where the two rows go: four and six east of the spawn if nothing of the
-    -- room's is there, else the first of these places that is clear -- west,
-    -- further south, further out. Chosen once, when the cells are in memory,
-    -- and kept ("board": row 1's x, row 2's x, the first z, the floor's y).
-    local PLACES = { { 4, 6, -6 }, { -4, -6, -6 }, { 4, 6, 8 }, { -4, -6, 8 }, { 10, 12, -6 }, { -10, -12, -6 } }
-
-    local function lay(x1: number, x2: number, z1: number, y0: number)
-        local n = { 0, 0 }
-        for _, t in TROPHIES do
-            local x = if t.row == 1 then x1 else x2
-            local z = z1 + n[t.row]
-            n[t.row] += 1
-            spots[t.id] = { x, y0, z }
-            by_cell[`{x} {z}`] = t.id
-        end
-    end
-
-    local function plan(): boolean
-        local kx1, kx2, kz, ky = string.match(core.storage_get("board"), "^(-?%d+) (-?%d+) (-?%d+) (-?%d+)$")
-        if kx1 then
-            lay(tonumber(kx1) :: number, tonumber(kx2) :: number, tonumber(kz) :: number, tonumber(ky) :: number)
-            return true
-        end
-        local sx, sy, sz = core.world_spawn()
-        if sx == nil then
-            return false
-        end
-        local x0, y0, z0 = math.floor(sx), math.floor(sy), math.floor(sz)
-        local function clear(o: { number }): boolean
-            for _, x in { x0 + o[1], x0 + o[2] } do
-                for z = z0 + o[3], z0 + o[3] + 11 do
-                    if not core.loaded(x, y0, z) then return false end
-                    if not free(x, y0, z) or not free(x, y0 + 1, z) then return false end
-                end
-            end
-            return true
-        end
-        for _, o in PLACES do
-            if not core.loaded(x0 + o[1], y0, z0 + o[3]) or not core.loaded(x0 + o[2], y0, z0 + o[3] + 11) then
-                return false   -- not in memory yet: ask again later rather than settle on a worse place
-            end
-        end
-        local pick = PLACES[1]
-        for _, o in PLACES do
-            if clear(o) then
-                pick = o
-                break
-            end
-        end
-        core.storage_set("board", `{x0 + pick[1]} {x0 + pick[2]} {z0 + pick[3]} {y0}`)
-        core.log(`home: the trophy shelf of {ROOM} at x {x0 + pick[1]} and {x0 + pick[2]}, z {z0 + pick[3]}`)
-        lay(x0 + pick[1], x0 + pick[2], z0 + pick[3], y0)
-        return true
-    end
-
-    local shown = "?"
-    local function show()
-        local text = core.shared_storage_get("t:" .. OWNER)
-        if text == shown then
-            return
-        end
-        for _, c in spots do
-            if not core.loaded(c[1], c[2], c[3]) then return end
-        end
-        shown = text
-        local r = won_of(OWNER)
-        for _, t in TROPHIES do
-            local c = spots[t.id]
-            local x, y, z = c[1], c[2], c[3]
-            if free(x, y, z) and free(x, y + 1, z) then
-                if core.get_block(x, y - 1, z) == 0 and FLOOR ~= 0 then
-                    core.set_block(x, y - 1, z, FLOOR)
-                end
-                core.set_block(x, y, z, if r[t.id] then PEDESTAL else EMPTY)
-                core.set_block(x, y + 1, z, if r[t.id] then CUP[t.id] else 0)
-            end
-        end
-    end
-
-    local since = 0.0
-    core.event.on("core:tick", function(ev)
-        since += ev.dt
-        if since < 2.0 or not READY then return end
-        since = 0.0
-        if not base_known then
-            base_known = plan()
-            if not base_known then return end
-        end
-        if #core.players() > 0 then
-            show()
-        end
-    end)
-
-    core.event.on("core:used", function(ev)
-        local b = ev.id :: number
-        if b ~= PEDESTAL and b ~= EMPTY and CUP_OF[b] == nil then
-            return
-        end
-        local which = by_cell[`{ev.x} {ev.z}`]
-        if which == nil then
-            return
-        end
-        local t = BY_ID[which]
-        if won_of(OWNER)[which] then
-            core.chat(ev.player, `Trophy: {t.title} -- won.`)
-        else
-            core.chat(ev.player, `Trophy: {t.title} -- not yet. {t.hint}`)
-        end
-    end)
+local function owner_at(x: number, y: number, z: number, player: number): string
+    local o = core.meta_get(x, y, z, "owner")
+    if o ~= "" then return o end
+    if OWNER_OF_ROOM ~= "" then return OWNER_OF_ROOM end
+    return key_of(player)
 end
+
+core.event.on("core:world_ready", function()
+    if core.item_id("timber:planks") == 0 and core.node_id("timber:planks") == 0 then
+        return
+    end
+    if core.item_id("furnace:gold_ingot") == 0 then
+        return
+    end
+    core.recipe_shaped("trophies:trophy_shelf", 1,
+        "-              furnace:gold_ingot  -",
+        "timber:planks  timber:planks       timber:planks")
+end)
+
+core.event.on("core:placed", function(ev)
+    if ev.id == SHELF then
+        core.meta_set(ev.x, ev.y, ev.z, "owner", key_of(ev.player))
+    end
+end)
+
+-- The cup goes with the shelf it stood on.
+core.event.on("core:broken", function(ev)
+    if ev.id == SHELF and CUP_OF[core.get_block(ev.x, ev.y + 1, ev.z)] ~= nil then
+        core.set_block(ev.x, ev.y + 1, ev.z, 0)
+    end
+end)
+
+-- Which shelf each player's menu is about.
+local choosing: { [number]: { number } } = {}
+
+local function panel_of(p: number): string
+    return `trophies:shelf{p}`
+end
+
+local function menu(p: number, x: number, y: number, z: number)
+    local owner = owner_at(x, y, z, p)
+    local r = won_of(owner)
+    local won: { Trophy } = {}
+    for _, t in TROPHIES do
+        if r[t.id] then table.insert(won, t) end
+    end
+    local rows = math.max(1, math.ceil(#won / 2))
+    local name = panel_of(p)
+    core.ui_define(name, 15.0, 3.4 + rows * 1.0)
+    core.ui_label(name, 0.4, 0.3, "Which trophy this shelf shows")
+    if #won == 0 then
+        core.ui_label(name, 0.4, 1.2, "No trophy won yet: /page trophies")
+    end
+    for i, t in won do
+        local col, row = (i - 1) % 2, (i - 1) // 2
+        -- t.title: the titles of the table above, each in it.txt as it is.
+        core.ui_button(name, t.id, 0.4 + col * 7.2, 1.2 + row * 1.0, 7.0, 0.85, t.title)
+    end
+    core.ui_button(name, "none", 0.4, 1.4 + rows * 1.0, 7.0, 0.85, "none")
+    core.ui_button(name, "close", 7.6, 1.4 + rows * 1.0, 7.0, 0.85, "close")
+    choosing[p] = { x, y, z }
+    core.ui_show(name, true, p)
+end
+
+core.event.on("core:used", function(ev)
+    local b = ev.id :: number
+    local x, y, z = ev.x, ev.y, ev.z
+    if CUP_OF[b] ~= nil and core.get_block(x, y - 1, z) == SHELF then
+        y -= 1
+    elseif b ~= SHELF then
+        return
+    end
+    ev.cancel = true
+    local owner = owner_at(x, y, z, ev.player)
+    if owner == key_of(ev.player) then
+        menu(ev.player, x, y, z)
+        return
+    end
+    local shown = CUP_OF[core.get_block(x, y + 1, z)]
+    if shown ~= nil then
+        core.chat(ev.player, `Trophy: {BY_ID[shown].title} -- won.`)
+    else
+        core.chat(ev.player, "An empty trophy shelf.")
+    end
+end)
+
+core.event.on("core:ui_click", function(ev)
+    local p = ev.player
+    if ev.panel ~= panel_of(p) then
+        return
+    end
+    core.ui_show(ev.panel, false, p)
+    local at = choosing[p]
+    choosing[p] = nil
+    if at == nil or ev.id == "close" or ev.id == "core:esc" then
+        return
+    end
+    local x, y, z = at[1], at[2], at[3]
+    if core.get_block(x, y, z) ~= SHELF or owner_at(x, y, z, p) ~= key_of(p) then
+        return
+    end
+    local above = core.get_block(x, y + 1, z)
+    if above ~= 0 and CUP_OF[above] == nil then
+        core.notice(p, "Clear the block on the shelf first.")
+        return
+    end
+    local id = ev.id :: string
+    if id == "none" then
+        core.set_block(x, y + 1, z, 0)
+    elseif CUP[id] ~= nil and won_of(key_of(p))[id] then
+        core.set_block(x, y + 1, z, CUP[id])
+    end
+end)

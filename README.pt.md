@@ -348,10 +348,11 @@ noite. Cada um leva a um lugar seu, logo acima ou abaixo: uma **ilha no céu** o
 baixo, uma **caverna de cristais** no fundo do mundo onde não é. Quem chega primeiro ganha o
 troféu, um diamante e cinco rubis. O portal de lá leva de volta.
 
-As taças ficam numa **estante no seu quarto** (`/myroom`): duas filas de pedestais ao lado do
-spawn, uma taça na cor do seu mundo em cada um ganho; um clique direito diz qual é. Um admin
-pode mandar um jogador a um portal escondido ou ao quarto dele para ver (`/trophies go`,
-`/trophies home`).
+As taças ficam em **estantes de troféus** que você fabrica (três tábuas debaixo de um lingote de
+ouro) e põe onde quiser, no seu quarto ou em outro lugar: um clique direito numa sua escolhe qual
+dos seus troféus ela mostra, e a taça dele, na cor do seu mundo, fica em cima; na de outro diz
+qual é. Quebrar uma estante leva a taça junto. Um admin pode mandar um jogador a um portal
+escondido ou ao quarto dele (`/trophies go`, `/trophies home`).
 
 ### Sobrevivência: os mundos espalhados pela terra
 

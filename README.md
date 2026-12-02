@@ -340,10 +340,11 @@ leads to a place of its own straight over or under it -- an **island in the sky*
 ground is low, a **cave of crystals** at the bottom of the world where it is not -- and whoever
 gets there first wins its trophy, a diamond and five rubies. Their portal leads back.
 
-The cups stand on a **shelf in your own room** (`/myroom`): two rows of pedestals beside the
-spawn, a cup in its world's colour on each one won; a right click on one says which it is. An
-admin can send a player to a hidden portal or into their room to see it (`/trophies go`,
-`/trophies home`).
+The cups stand on **trophy shelves** you make (three planks under a gold ingot) and put down
+wherever you like, in your own room or anywhere else: a right click on yours picks which of your
+trophies it shows, and that one's cup, in its world's colour, stands on it; on somebody else's it
+says which it is. Breaking a shelf takes its cup with it. An admin can send a player to a hidden
+portal or into their room (`/trophies go`, `/trophies home`).
 
 ### Survival: the worlds scattered over the land
 
