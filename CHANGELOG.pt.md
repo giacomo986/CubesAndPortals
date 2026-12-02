@@ -5,7 +5,7 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
-## Próxima alfa (ainda sem tag)
+## 0.21.0-alpha.5 — 2026-12-02
 
 - **As estantes de troféus** são fabricadas (três tábuas debaixo de um lingote de ouro) e postas
   onde você quiser; um clique direito escolhe qual dos seus troféus cada uma mostra. A sala não
@@ -92,6 +92,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   de `core.craft.make`, `core.craft.place` e `core.ecs.wear`, `{key:NOME}` em qualquer texto,
   `track_game:kart_part`, as imagens de um mod ao lado do seu `init.luau`
   ([docs/API.md](docs/API.md), [docs/MODDING.pt.md](docs/MODDING.pt.md)).
+- **Modding**: o que um mod guardou com `core.storage_set` já pode ser lido enquanto ele carrega, e uma
+  chave escrita nesse momento é salva (antes o arquivo só era lido depois dos mods).
 - **Ferramentas**: `tools/typecheck.sh` verifica de novo: desde uma atualização do Luau não
   verificava nada e dizia "0 type errors"; agora para se o próprio verificador falha, e os 27
   erros que achou estão corrigidos.

@@ -5,7 +5,7 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
-## Next alpha (not yet tagged)
+## 0.21.0-alpha.5 — 2026-12-02
 
 - **Trophy shelves** are made (three planks under a gold ingot) and put down wherever you like; a
   right click picks which of your trophies each one shows. Your room no longer lays two rows of
@@ -86,6 +86,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **Keys**: every text that names a key shows the one you set in Options > Controls.
 - **Staff**: `/lab` and `/vlab` are admin commands; every command is in
   [docs/COMMANDS.md](docs/COMMANDS.md).
+- **Modding**: what a mod kept with `core.storage_set` can be read while it loads, and a key written then
+  is saved (before, the store was read only after the mods).
 - **Modding**: `core.view_cut`, `core.sound_loop_gain`, `core.sound_loop_pitch` (protocol 132), `core.craft.make`'s
   `"kart"`, `core.craft.place` and `core.ecs.wear`, `{key:NAME}` in any text,
   `track_game:kart_part`, a mod's pictures beside its `init.luau`

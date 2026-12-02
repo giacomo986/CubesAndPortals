@@ -5,7 +5,7 @@
 Una voce per ogni alpha consegnata, la più recente in cima. Come si numerano e come si fa
 un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
-## Prossima alpha (non ancora taggata)
+## 0.21.0-alpha.5 — 2026-12-02
 
 - **Gli scaffali dei trofei** si fabbricano (tre assi sotto un lingotto d'oro) e si mettono dove
   vuoi; un clic destro sceglie quale dei tuoi trofei mostra ognuno. La stanza non posa più da sola
@@ -92,6 +92,8 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   di `core.craft.make`, `core.craft.place` e `core.ecs.wear`, `{key:NOME}` in qualsiasi testo,
   `track_game:kart_part`, le immagini di una mod accanto al suo `init.luau`
   ([docs/API.md](docs/API.md), [docs/MODDING.it.md](docs/MODDING.it.md)).
+- **Modding**: quello che una mod ha conservato con `core.storage_set` si legge già mentre si carica, e una
+  chiave scritta in quel momento viene salvata (prima l'archivio si leggeva solo dopo le mod).
 - **Strumenti**: `tools/typecheck.sh` controlla di nuovo: da un aggiornamento di Luau non
   controllava niente e diceva "0 type errors"; ora si ferma se è il checker stesso a fallire, e i
   27 errori che ha trovato sono corretti.
