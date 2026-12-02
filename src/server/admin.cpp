@@ -499,11 +499,14 @@ void cmd_unban(const Who &c, const Args &a, const Hooks &h, std::vector<std::str
     if (Row r; find("ban", target, r) && r.by.rfind("friend:", 0) == 0)
         put("fedskip", target, r.label, r.by, c.name, 0);
     // A name banned before it had an owner is under its name: both go.
-    bool gone = drop("ban", target) | drop("ban", "name:" + a.name);
+    // Both dropped, whatever the first found: not ||, and not | on bools,
+    // which Apple's clang refuses (-Wbitwise-instead-of-logical).
+    bool gone = drop("ban", target);
+    if (drop("ban", "name:" + a.name)) gone = true;
     // And the address a ban by name took with it (ban, above).
     for (const Row &r : all("ban"))
         if (r.target.rfind("ip:", 0) == 0 && r.label.rfind(a.name + " (", 0) == 0)
-            gone = drop("ban", r.target) | gone;
+            if (drop("ban", r.target)) gone = true;
     if (!gone) {
         out.push_back(a.name + " is not banned.");
         return;

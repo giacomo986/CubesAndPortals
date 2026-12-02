@@ -19,8 +19,11 @@ OUT="${2:-$BUILD/dist}"
 
 # OpenGL 3.3 core is what macOS still has (deprecated, not removed); 11.0 is
 # the first release that runs on Apple silicon.
+# CNP_WERROR off: a package is not where warnings are judged (the check
+# workflow does, with gcc), and Apple's clang says things gcc never did --
+# 0.21.0-alpha.5's package failed on two of them one after the other.
 [ -f "$BUILD/build.ninja" ] ||
-    cmake -G Ninja -S "$ROOT" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release \
+    cmake -G Ninja -S "$ROOT" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release -DCNP_WERROR=OFF \
           -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 > /dev/null
 cmake --build "$BUILD" --target cnp_launcher cnp_client cnp_server cnp_modpack
 
