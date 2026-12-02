@@ -142,7 +142,10 @@ target_compile_options(cnp_flecs PRIVATE -w)   # not our code; not our warnings
 set(LUAU_BUILD_CLI OFF CACHE BOOL "" FORCE)
 set(LUAU_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(LUAU_BUILD_WEB OFF CACHE BOOL "" FORCE)
-add_subdirectory(third_party/luau EXCLUDE_FROM_ALL)
+# SYSTEM, as raylib: lualib.h's luaL_error is `, ##__VA_ARGS__`, which Apple's
+# clang calls a GNU extension, and with CNP_WERROR on in a checkout the macOS
+# package failed on it in cnp_api_gen (0.21.0-alpha.5's first run).
+add_subdirectory(third_party/luau EXCLUDE_FROM_ALL SYSTEM)
 
 # Jolt Physics 5.7.0, for the bodies that are vehicles (core/physics/vehicle.h):
 # wheels, suspension and tyres that grip and slide, which the player's own box
