@@ -546,6 +546,11 @@ que estava para ser carregado sobre ele. `core:world_ready` é o motor dizendo: 
 vai ser. É emitido uma vez só, e também num servidor sem arquivo de mundo -- um mod que espera por
 ele não pode esperar para sempre.
 
+O que um mod guardou com `core.storage_set` é a exceção: é lido do arquivo *antes* de os mods
+carregarem, então um mod o encontra enquanto carrega -- `mods/home` decide ali se o terreno de uma
+sala é do motor (`core.mapgen_core`, só durante o carregamento) -- e o que ele escreve nesse momento
+é salvo.
+
 `core:net_message` é o que chegou **no canal de um mod** -- veja `core.net` abaixo. O campo `mod` é
 o canal lido de volta como nome. O evento chega **só aos handlers do mod daquele canal** (desde
 2026-09-25): uma mensagem enviada por `hunger` não é ouvida por `enchant`. Antes chegava a todos, e

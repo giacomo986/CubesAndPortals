@@ -167,6 +167,11 @@ public:
     // changed since the last save (ModStore::take_touched).
     bool    save_mod_store(const std::vector<ModStore::Row> &changed, std::string &err);
     int64_t load_mod_store(ModStore &store, std::string &err) const;
+    // The same, from a file not opened yet: read-only, before the mods load,
+    // so a mod finds what it kept while it loads (mods/home decides there
+    // whether the engine makes ground). A file that is not there, or holds no
+    // mod_store yet, gives 0 and no error. What it read is not a change.
+    static int64_t peek_mod_store(const std::string &path, ModStore &store, std::string &err);
 
     // Who a name belongs to on this world: the identity that first joined
     // under it. False when nobody has it yet, which is when claim_name gives

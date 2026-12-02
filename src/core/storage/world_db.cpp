@@ -1370,17 +1370,14 @@ bool WorldDb::save_mod_store(const std::vector<ModStore::Row> &changed, std::str
     return exec("RELEASE save", err);
 }
 
-int64_t WorldDb::load_mod_store(ModStore &store, std::string &err) const
+// The rows of a mod_store into a store, through set(), so a file obeys the
+// limits a mod does; what the file holds is not a change to write back.
+static int64_t read_mod_store(sqlite3 *db, ModStore &store, std::string &err)
 {
-    if (!m_db) {
-        err = "no world file open";
-        return 0;
-    }
-
     sqlite3_stmt *stmt = nullptr;
-    if (sqlite3_prepare_v2(m_db, "SELECT mod, key, value FROM mod_store", -1, &stmt, nullptr) !=
+    if (sqlite3_prepare_v2(db, "SELECT mod, key, value FROM mod_store", -1, &stmt, nullptr) !=
         SQLITE_OK) {
-        err = sqlite_error(m_db, "prepare mod_store select");
+        err = sqlite_error(db, "prepare mod_store select");
         return 0;
     }
 
@@ -1400,6 +1397,33 @@ int64_t WorldDb::load_mod_store(ModStore &store, std::string &err) const
     if (took != rows)
         err = "mod_store: " + std::to_string(rows - took) + " key(s) of " +
               std::to_string(rows) + " refused: " + why;
+    return took;
+}
+
+int64_t WorldDb::load_mod_store(ModStore &store, std::string &err) const
+{
+    if (!m_db) {
+        err = "no world file open";
+        return 0;
+    }
+    return read_mod_store(m_db, store, err);
+}
+
+int64_t WorldDb::peek_mod_store(const std::string &path, ModStore &store, std::string &err)
+{
+    sqlite3 *db = nullptr;
+    if (sqlite3_open_v2(path.c_str(), &db, SQLITE_OPEN_READONLY, nullptr) != SQLITE_OK) {
+        sqlite3_close(db);   // not there yet: a world made now
+        return 0;
+    }
+    sqlite3_stmt *has = nullptr;
+    bool          table = false;
+    if (sqlite3_prepare_v2(db, "SELECT 1 FROM sqlite_master WHERE type='table' AND name='mod_store'",
+                           -1, &has, nullptr) == SQLITE_OK)
+        table = sqlite3_step(has) == SQLITE_ROW;
+    sqlite3_finalize(has);
+    const int64_t took = table ? read_mod_store(db, store, err) : 0;
+    sqlite3_close(db);
     return took;
 }
 

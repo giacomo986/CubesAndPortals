@@ -7260,6 +7260,7 @@ int serve_room(int argc, char **argv)
     bool     quiet  = false;
     int      port   = 0;   // 0 means the offline run: generate, tick, print a hash
     const char *world_file = nullptr;   // and no file means the world is not kept
+    bool        store_peeked = false;   // its mod_store read before the mods loaded
     int         world_depth = 0, world_top = kWorldHeight;   // for a world not yet made
 
     // How often a running server writes what changed, in seconds. 0 means only
@@ -8201,6 +8202,19 @@ int serve_room(int argc, char **argv)
         // A mod builds its scene while it loads -- mods/palette writes twenty
         // cells, and somebody's structure mod would write ten thousand -- so
         // this is the other place the light is owed once rather than per cell.
+        // What the mods kept, read before they load: a mod that decides while it
+        // loads -- mods/home turning the engine's ground off in a room made as
+        // a platform, and not in one made before -- has to know what it kept
+        // by then. The file proper opens after (below), once the blocks are
+        // registered; it does not read this again, or a key a mod wrote while
+        // loading would count as the file's and never be saved.
+        if (world_file != nullptr) {
+            std::string store_err;
+            store_peeked = true;
+            const int64_t kept = WorldDb::peek_mod_store(world_file, s.mod_store, store_err);
+            if (!store_err.empty()) std::printf("server: %s\n", store_err.c_str());
+            if (kept > 0 && !quiet) std::printf("        %lld key(s) kept by mods\n", (long long)kept);
+        }
         int running = 0;
         {
             LightRun lights(s);
@@ -8393,11 +8407,14 @@ int serve_room(int argc, char **argv)
             std::printf("        %lld thing(s) remembered by %zu cell(s)\n",
                         (long long)remembered, s.node_meta.cells());
 
-        // And what the mods kept, for the same event to find.
-        std::string   store_err;
-        const int64_t kept = db.load_mod_store(s.mod_store, store_err);
-        if (!store_err.empty()) std::printf("server: %s\n", store_err.c_str());
-        if (kept > 0 && !quiet) std::printf("        %lld key(s) kept by mods\n", (long long)kept);
+        // And what the mods kept, for the same event to find -- read already
+        // before the mods loaded, when there were mods to load.
+        if (!store_peeked) {
+            std::string   store_err;
+            const int64_t kept = db.load_mod_store(s.mod_store, store_err);
+            if (!store_err.empty()) std::printf("server: %s\n", store_err.c_str());
+            if (kept > 0 && !quiet) std::printf("        %lld key(s) kept by mods\n", (long long)kept);
+        }
 
         const WorldDbStats st = db.stats();
         std::printf("server: world file %s, %lld chunks stored (%lld loaded), %lld players, "

@@ -546,6 +546,10 @@ about to be loaded on top of it. `core:world_ready` is the engine saying: now th
 will be. It is emitted once only, and also on a server with no world file -- a mod waiting for it
 must not wait for ever.
 
+What a mod kept with `core.storage_set` is the exception: it is read from the file *before* the
+mods load, so a mod finds it while it loads -- `mods/home` decides there whether a room's ground is
+the engine's (`core.mapgen_core`, only while loading) -- and what it writes then is saved.
+
 `core:net_message` is what arrived **on a mod's channel** -- see `core.net` below. The `mod` field
 is the channel read back as a name. The event reaches **only the handlers of that channel's mod**
 (since 2026-09-25): a message sent by `hunger` is not heard by `enchant`. Before, it reached

@@ -711,7 +711,7 @@ declare core: {
     is_muted: (player: number) -> boolean,
     -- What this mod keeps across a restart: a string under a name, the mod's own -- another mod cannot read or write it. Saved in the world file with the chunks, only the keys that changed; a server with no world file, and the single-process client, keep it until they stop.
     --
-    -- The file is read after the mods load, so a mod reads what it kept from core:world_ready on, not while it loads. Returns 0 when refused -- a key or value too long, or more than 4 MiB of keys and values -- and says which in the log; and in a world's code on a player's machine, which keeps nothing.
+    -- What was kept is read before the mods load, so a mod finds it while it loads -- enough to decide something only a loading mod can (core.mapgen_core) -- and what it writes then is kept too. Returns 0 when refused -- a key or value too long, or more than 4 MiB of keys and values -- and says which in the log; and in a world's code on a player's machine, which keeps nothing.
     storage_set: (key: string, value: string) -> boolean,
     -- What this mod kept under that name, or an empty string if nothing.
     storage_get: (key: string) -> string,
