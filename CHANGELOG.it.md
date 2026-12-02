@@ -7,6 +7,9 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
 ## Prossima alpha (non ancora taggata)
 
+- **La stanza personale** parte come una piattaforma di legno 16x16 aperta, sospesa nel vuoto,
+  con la porta per uscire: sta a te costruirci sopra e allargarla; non è più un mondo intero come
+  il sandbox. Una stanza creata prima resta com'era.
 - **Pista**: il giro non parte più passando sotto la linea di partenza. Sulla linea, Spazio apre un
   menu: giri in solitaria (messo sulla linea, un conto alla rovescia da tre), una gara di tre giri
   contro cinque bot piloti, o una gara con i giocatori in attesa su quella linea quando sono tutti

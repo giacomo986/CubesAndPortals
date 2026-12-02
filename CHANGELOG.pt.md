@@ -7,6 +7,9 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
 ## Próxima alfa (ainda sem tag)
 
+- **A sua sala** começa como uma plataforma de madeira de 16 por 16, aberta e suspensa no vazio,
+  com a porta de saída em cima, para você construir e aumentar; não é mais um mundo inteiro como o
+  sandbox. Uma sala criada antes continua como era.
 - **Pista**: a volta não começa mais passando pela linha de largada. Na linha, o Espaço abre um
   menu: voltas sozinho (posto na linha, uma contagem de três), uma corrida de três voltas contra
   cinco bots pilotos, ou uma corrida com os jogadores esperando naquela linha quando todos

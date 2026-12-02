@@ -439,8 +439,12 @@ a player who built a standing frame one wide and two tall finds "my room" in its
 frame then leads to the door of a room that is theirs alone, called `home-` and the start of
 their key. It needs no permission; saying it of another frame moves the way in there. The game
 writes this template itself for a world started from its menu (`rooms.conf` in the world's
-folder, a world as the sandbox is, with the same mods), and `tools/track.sh` does the same. A
-server without the template gives no such rooms, and the button says so.
+folder, with the sandbox's mods and `no-plaza`), and `tools/track.sh` does the same, adding
+`no-plaza` to a rooms file of before. A room starts as a platform of 16 by 16 in the void
+(`mods/home` turns the ground off: `core.mapgen_core(false)`, `core.mapgen_only("home")`), and
+with no plaza the other mods put none of their tables and boxes round it. A room made before
+keeps its world: the mod's store says which. A server without the template gives no such rooms,
+and the button says so.
 
 **Who may come in** is the owner's, from any room, with `/myroom`: a **blacklist** (everybody
 but the names on it, the default, empty) or a **whitelist** (only the names on it), and whether

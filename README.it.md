@@ -273,11 +273,12 @@ rompi la cornice e la porta si ripiega, e rimessa giù si riapre sulla stessa sa
 villaggio vende una capanna tascabile già fatta; quattro porte tascabili possono essere in uso insieme.
 
 **Una stanza tutta tua** (`mods/home`). Costruisci una cornice di portale in piedi attorno a un
-vano largo uno e alto due, cliccala col destro e scegli "my room": la cornice porta a un mondo
-intero soltanto tuo, creato la prima volta che ti avvicini e tenuto in un file suo accanto a
-quello del sandbox. Si addormenta un minuto dopo che sei uscito e si risveglia quando torni alla
-cornice. Scegli "my room" su un'altra cornice e l'ingresso si sposta lì; la porta all'interno sta
-vicino allo spawn e riporta fuori.
+vano largo uno e alto due, cliccala col destro e scegli "my room": la cornice porta a una stanza
+soltanto tua, creata la prima volta che ti avvicini e tenuta in un file suo accanto a quello del
+sandbox. Parte come una piattaforma di legno 16x16 aperta, sospesa nel vuoto, con sopra la porta
+per uscire: cosa metterci e quanto allargarla lo decidi tu. Si addormenta un minuto dopo che sei
+uscito e si risveglia quando torni alla cornice. Scegli "my room" su un'altra cornice e l'ingresso
+si sposta lì. Una stanza creata prima era un mondo intero come il sandbox, e resta così.
 
 **Le sette chiavi** (`mods/keys`, la fine del gioco). L'ingegnere che ha costruito i portali ha
 chiuso l'Ospite nel laboratorio e ha diviso la serratura in sette chiavi, una in ogni mondo,

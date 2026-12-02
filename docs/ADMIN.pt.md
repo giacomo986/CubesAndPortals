@@ -445,9 +445,12 @@ dele não aparecem na lista das molduras das outras salas.
 quem construiu uma moldura em pé, de um de largura e dois de altura, encontra "minha sala" no menu
 dela, e a moldura passa a levar à porta de uma sala só dele, chamada `home-` mais o começo da sua
 chave. Não precisa de permissão; dizer isso de outra moldura muda a entrada para lá. O jogo escreve
-esse modelo sozinho para um mundo iniciado pelo menu (`rooms.conf` na pasta do mundo: um mundo como
-o sandbox, com os mesmos mods), e o `tools/track.sh` faz o mesmo. Um servidor sem o modelo não dá
-essas salas, e o botão diz isso.
+esse modelo sozinho para um mundo iniciado pelo menu (`rooms.conf` na pasta do mundo: os mods do
+sandbox e `no-plaza`), e o `tools/track.sh` faz o mesmo, acrescentando `no-plaza` a um arquivo de
+salas de antes. Uma sala começa como uma plataforma de 16 por 16 no vazio (`mods/home` desliga o
+terreno: `core.mapgen_core(false)`, `core.mapgen_only("home")`), e sem praça os outros mods não
+põem em volta dela as suas mesas e baús. Uma sala criada antes mantém o seu mundo: o armazenamento
+do mod diz qual. Um servidor sem o modelo não dá essas salas, e o botão diz isso.
 
 **Quem pode entrar** decide o dono, de qualquer sala, com `/myroom`: uma **blacklist** (todos
 menos os nomes da lista; é o padrão, vazia) ou uma **whitelist** (só os nomes da lista), e se os

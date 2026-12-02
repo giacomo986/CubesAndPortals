@@ -7,6 +7,9 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
 ## Next alpha (not yet tagged)
 
+- **Your own room** starts as an open wooden platform of 16 by 16 floating in the void, the door
+  back out on it, for you to build on and widen; no more a whole world like the sandbox. A room
+  made before stays as it was.
 - **Track**: a lap no longer starts by driving over a start line. At the line, Space opens a menu:
   laps on your own (put on the line, a count of three), a three-lap race against five driver bots,
   or a race with the players waiting at that line once all of them are ready. Everybody goes on a

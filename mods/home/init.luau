@@ -2,7 +2,8 @@
 -- home: a player's own room -- its door, who may come in, and the way out.
 --
 -- A server whose rooms file has the template [room home-*] gives every player
--- a room of their own, a whole world: "home-" and the start of their key. It
+-- a room of their own: "home-" and the start of their key, a platform of 16 by
+-- 16 in the void to build on (a room made before 2026-12-01 a whole world). It
 -- is made the first time a frame of theirs is told to lead to it (mods/portal,
 -- "my room" in the frame's menu) and somebody comes near that frame, and it
 -- saves and stops a minute after nobody is in it or near a way into it.
@@ -198,6 +199,35 @@ end
 
 local FRAME = core.register_node("home:frame", 150, 112, 64, true, 3, "", 0, 1.5, "wood")
 local FLOOR = core.register_node("home:floor", 176, 136, 84, true, 0, "", 0, 2.0, "wood")
+
+-- A room starts as a platform of 16 by 16 in the void, open to the sky, the
+-- spawn in its middle and the door on it: what goes on it, and how far it
+-- grows, is the player's (Giacomo, 2026-12-01). The engine's ground and every
+-- other mod's stages are off (core.mapgen_core, core.mapgen_only), so the rest
+-- of the world is air. Only for a room made from now on: one made before was a
+-- whole world like the sandbox, built on and kept, and turning its ground off
+-- would leave what was saved standing in the void with the rest gone -- the
+-- store says which ("void", set the first time a room loads with no door yet).
+local VOID = core.storage_get("void") == "1"
+    or (core.storage_get("door") == "" and core.storage_get("built") ~= "1")
+if VOID then
+    core.storage_set("void", "1")
+    core.mapgen_core(false)
+    core.mapgen_only("home")
+    local HALF = 8
+    core.register_mapgen("home:platform", function(ctx)
+        local sx, sy, sz = core.world_spawn()
+        if sx == nil then
+            sx, sy, sz = 64, 20, 64   -- where the engine puts a room's spawn (before its opening 0)
+        end
+        local cx, cz, y = math.floor(sx :: number), math.floor(sz :: number), math.floor(sy :: number) - 1
+        for x = math.max(ctx.min_x, cx - HALF), math.min(ctx.max_x, cx + HALF - 1) do
+            for z = math.max(ctx.min_z, cz - HALF), math.min(ctx.max_z, cz + HALF - 1) do
+                core.set_block(x, y, z, FLOOR)
+            end
+        end
+    end)
+end
 
 -- The hole's lowest cell, once the world says where it starts.
 local hx: number?, hy: number?, hz: number? = nil, nil, nil

@@ -271,10 +271,12 @@ door folds up, to open on the same hall wherever you put it down again. A villag
 pocket hut ready-made; four pocket doors can be in use at once.
 
 **A room of your own** (`mods/home`). Build a standing portal frame round a hole one wide and two
-tall, right click it and pick "my room": the frame leads to a whole world that is yours alone,
-made the first time you come near and kept in a file of its own beside the sandbox's. It sleeps a
-minute after you leave it and wakes when you come back to the frame. Say "my room" of another
-frame and the way in moves there; the door inside stands by the spawn and leads back out.
+tall, right click it and pick "my room": the frame leads to a room that is yours alone, made the
+first time you come near and kept in a file of its own beside the sandbox's. It starts as an open
+wooden platform of 16 by 16 floating in the void, the door back out on it: what goes on it, and
+how far it grows, is up to you. It sleeps a minute after you leave it and wakes when you come back
+to the frame. Say "my room" of another frame and the way in moves there. A room made before this
+was a whole world like the sandbox, and stays so.
 
 **The seven keys** (`mods/keys`, the game's ending). The engineer who built the portals locked
 the Host in the laboratory and split the lock into seven keys, one in each world, behind a

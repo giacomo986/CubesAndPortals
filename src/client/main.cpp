@@ -12034,6 +12034,11 @@ void write_home_template(const std::string &path, const std::string &dir, bool s
     // no plaza -- the mods would set their tables and boxes on its floor.
     std::vector<std::string> workshop = body;
     workshop.push_back("no-plaza");
+    // And a player's room no plaza either: it starts as a platform in the void
+    // (mods/home), and the mods' tables, boxes and gardens would hang in the
+    // air round it. A room made before keeps its ground and its plaza in its
+    // file; the spawn is the same without one (in front of its opening 0).
+    body.push_back("no-plaza");
     // And the blocks of the worlds zones are built for (games/workshop: their
     // block mods, which leave their worlds' rules out there, and pictures).
     if (std::error_code ec; std::filesystem::is_directory(games + "/workshop/mods", ec)) {

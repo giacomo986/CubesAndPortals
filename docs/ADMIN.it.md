@@ -445,8 +445,12 @@ modello; le stanze nate da un modello non compaiono nell'elenco delle cornici de
 menù, e la cornice porta alla porta di una stanza soltanto sua, chiamata `home-` più l'inizio
 della sua chiave. Non serve nessun permesso; dirlo di un'altra cornice sposta lì l'ingresso. Il
 gioco scrive da sé questo modello per un mondo avviato dal menù (`rooms.conf` nella cartella del
-mondo: un mondo come il sandbox, con le stesse mod), e `tools/track.sh` fa lo stesso. Un server
-senza il modello non dà stanze personali, e il pulsante lo dice.
+mondo: le mod del sandbox e `no-plaza`), e `tools/track.sh` fa lo stesso, aggiungendo `no-plaza`
+a un file delle stanze di prima. Una stanza parte come una piattaforma 16x16 nel vuoto (`mods/home`
+spegne il terreno: `core.mapgen_core(false)`, `core.mapgen_only("home")`), e senza piazza le altre
+mod non ci mettono attorno i loro tavoli e bauli. Una stanza creata prima tiene il suo mondo: lo
+dice lo storage della mod. Un server senza il modello non dà stanze personali, e il pulsante lo
+dice.
 
 **Chi può entrare** lo decide il padrone, da qualsiasi stanza, con `/myroom`: una **blacklist**
 (tutti tranne i nomi della lista, quella di partenza, vuota) o una **whitelist** (solo i nomi

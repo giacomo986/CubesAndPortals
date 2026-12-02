@@ -275,11 +275,12 @@ coloque de novo. O prefeito de uma vila vende uma cabana de bolso pronta; quatro
 podem estar em uso ao mesmo tempo.
 
 **Uma sala só sua** (`mods/home`). Construa uma moldura de portal em pé em volta de um buraco de
-um de largura e dois de altura, clique direito nela e escolha "minha sala": a moldura leva a um
-mundo inteiro só seu, criado na primeira vez que você chega perto e guardado num arquivo próprio
-ao lado do do sandbox. Ele dorme um minuto depois que você sai e acorda quando você volta à
-moldura. Diga "minha sala" de outra moldura e a entrada muda para lá; a porta lá dentro fica perto
-do spawn e leva de volta para fora.
+um de largura e dois de altura, clique direito nela e escolha "minha sala": a moldura leva a uma
+sala só sua, criada na primeira vez que você chega perto e guardada num arquivo próprio ao lado do
+do sandbox. Ela começa como uma plataforma de madeira de 16 por 16, aberta e suspensa no vazio,
+com a porta de saída em cima: o que pôr nela e quanto aumentá-la é com você. Ela dorme um minuto
+depois que você sai e acorda quando você volta à moldura. Diga "minha sala" de outra moldura e a
+entrada muda para lá. Uma sala criada antes era um mundo inteiro como o sandbox, e continua assim.
 
 **As sete chaves** (`mods/keys`, o final do jogo). O engenheiro que construiu os portais trancou o
 Hóspede no laboratório e dividiu a fechadura em sete chaves, uma em cada mundo, atrás de uma

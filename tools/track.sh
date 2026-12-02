@@ -136,6 +136,11 @@ grep -q '^local ALL_OPEN = true' "$SANDBOX_MODS/keys/init.luau" \
     || { echo "track.sh: ALL_OPEN non trovato in mods/keys/init.luau"; exit 1; }
 echo "== tutti i mondi sbloccati"
 
+# Un rooms.conf di prima che la stanza personale fosse una piattaforma nel
+# vuoto: il modello home-* prende no-plaza.
+if [ -f "$HERE/rooms.conf" ] && ! awk '/^\[room home-\*\]$/{h=1;next} /^\[room /{h=0} h&&/^no-plaza$/{f=1} END{exit !f}' "$HERE/rooms.conf"; then
+    sed -i '/^\[room home-\*\]$/a no-plaza' "$HERE/rooms.conf"
+fi
 # Le stanze avviate a server acceso (--rooms-file): il modello home-*, da cui
 # nasce la stanza personale di ogni giocatore la prima volta che una sua
 # cornice ci porta ("my room" nel menu della cornice, mods/portal e mods/home).
@@ -146,6 +151,9 @@ if [ ! -f "$HERE/rooms.conf" ]; then
         echo "# Stanze avviate quando qualcosa ci porta (--rooms-file)."
         echo "[room home-*]"
         echo "world-file $HERE/{name}.world"
+        # Una piattaforma nel vuoto (mods/home): niente piazza, o le mod ci
+        # appendono attorno i loro tavoli e bauli.
+        echo "no-plaza"
         echo "mods $SANDBOX_MODS"
         [ ${#SURVIVAL[@]} -gt 0 ] && echo "survival"
         [ -d "$HOME/.cubes-and-portals/mods" ] && echo "user-mods $HOME/.cubes-and-portals/mods"

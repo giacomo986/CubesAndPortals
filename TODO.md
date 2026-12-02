@@ -237,6 +237,20 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   ceremony forced by a test hook (a frog in its colours with the cup, a
   kart's wing): the scripted driver got lost in the race. A custom track
   gets a podium too, if there is room.
+- A player's own room as a platform (2026-12-01, Giacomo: "credevo solo una
+  stanza sospesa nel vuoto"; then "la stanza personale parte come una
+  piattaforma 16x16 aperta. sta al player costruire"): mods/home, in a room
+  made from now on (no "door" in its store yet: "void" set), turns the ground
+  off (core.mapgen_core(false), core.mapgen_only("home")) and lays a 16x16 of
+  home:floor one under the spawn. The template home-* gets no-plaza (the
+  client writes it at every start; tools/track.sh adds it to a rooms.conf of
+  before): with a plaza the sandbox's mods set a creative box, a garden's
+  glass and woods round it in the air. A room made before keeps its world
+  and plaza from its file; the spawn is the same without one. Seen in Xephyr
+  on a copy, entered by a hook not committed (core.room_send from the
+  sandbox): the platform, the door, the trophy shelf, nothing else within
+  40. Falling off is the void's; the sandbox's first goal ("break a log")
+  has no tree there. Parked (IDEE.it.md): a parallel sandbox made on demand.
 - Built once by the store, the ring and the grand circuit too (2026-12-01):
   both were laid again at every start their check cell was not loaded yet,
   the ring cleared of everything in its squares (its podium with it). A world

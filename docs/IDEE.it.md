@@ -16,6 +16,13 @@ strada del cielo).
 Scartate: mondo vulcanico (c'è già l'Inferno),
 mondo sottomarino.
 
+## Stanza personale
+
+- **Un sandbox parallelo al bisogno** (messo da parte il 2026-12-01): la stanza personale era
+  un mondo intero come il sandbox, con terreno e mod; ora parte come una piattaforma 16x16 nel
+  vuoto. L'idea di dare a chi lo vuole un sandbox tutto suo, creato quando lo chiede (un
+  comando, un pulsante della cornice), resta qui.
+
 ## Kart
 
 - **Mondi-pista a sé stanti**: una stanza per pista, da costruire e condividere.
