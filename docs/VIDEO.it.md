@@ -47,6 +47,83 @@ Per riprendere:
 | Opzioni > Video | 1920x1080, distanza visiva al massimo, ombre accese, FOV fisso per tutto il video |
 | Opzioni > Mouse | sensibilità bassa: le panoramiche lente si girano col mouse, quindi è meglio abbassarla |
 
+## Registrare a mano
+
+Le riprese a script del primo montaggio (vedi sotto) mostrano i mondi ma non il gioco: i colpi vanno
+a vuoto, nessun portale sul pannello, nel parkour solo un muro. Il gameplay vero si gira giocando,
+con `tools/video/rec.sh`:
+
+```sh
+tools/video/rec.sh         # avvia; di nuovo per fermare
+tools/video/rec.sh stop    # ferma, se sta registrando
+```
+
+- **Il tasto.** Su questo PC è legato a **Pausa** (Cinnamon, Impostazioni > Tastiera > Scorciatoie
+  personalizzate, "Registra Cubes and Portals"), e funziona anche col gioco in primo piano: il gioco
+  non usa Pausa. Si sente un clic all'avvio e un suono alla fine, che nel video non finiscono.
+- **Il video.** Lo schermo su cui c'è la finestra "Cubes and Portals" (con due monitor, quello giusto;
+  senza la finestra, il primario), a 60 fps, senza il puntatore. x264 ultrafast a CRF 16: file
+  grandi, qualità quasi senza perdita, poco carico sulla CPU.
+- **L'audio.** Solo il gioco: lo script crea un'uscita finta `cnp_rec`, ci sposta i flussi di
+  `cnp_client`, la rimanda alle casse (la senti come sempre) e registra quella. YouTube, le notifiche
+  e i suoni dello script restano fuori. Alla fine il gioco torna sull'uscita predefinita. Il gioco deve
+  essere già aperto quando premi: un client avviato dopo suona solo sulle casse, e la clip è muta.
+- **I file.** In `~/Video/CubesAndPortals-video/manual/`, col nome dell'ora
+  (`clip-20261203-101500.mkv`): non serve dare nomi, i pezzi si scelgono dopo. La cartella si
+  cambia con `CNP_VIDEO_DIR`. Se qualcosa va storto, l'errore di ffmpeg è in
+  `$XDG_RUNTIME_DIR/cnp-rec/ffmpeg.log`.
+- **Serve** X11 (x11grab non funziona su Wayland), `pactl` (PulseAudio o PipeWire), `xdotool` e
+  `ffmpeg`.
+
+Come girare:
+
+- il gioco da `tools/film.sh`, così hai l'ora ferma, tutto sbloccato e `/shot` per tornare ai segni;
+- premi prima dell'azione e lascia andare: le clip lunghe vanno bene, si taglia al montaggio;
+- gioca davvero. Servono soprattutto i mondi che a script non vengono: colpi a segno e demoni che
+  cadono nell'arena, un portale sparato su un pannello e attraversato nelle camere di prova, corse sui
+  muri e rampino nel parkour, ondate abbattute nello sparatutto da sala;
+- per l'arena e l'Inferno la luminosità al 30-40%.
+
+Le clip scelte si montano con `tools/video/edit.py`, come le riprese a script (sotto).
+
+## Il primo montaggio: come è fatto
+
+Girato il 2026-12-02 sulla 0.21.0-alpha.5, 2:45, in `~/Video/CubesAndPortals-video/`:
+
+| Cartella o file | Cosa c'è |
+|---|---|
+| `raw/NN_nome.mkv` | le riprese: client vero sulla GPU, pilotato con xdotool o a script (`--played`), registrato con ffmpeg (x11grab + l'uscita audio di tutto il PC) |
+| `voice/v_NN.wav` | la voce fuori campo, una per segmento |
+| `seg/NN.mp4` | i segmenti montati, uno per voce di `SEGS` |
+| `CubesAndPortals-overview.mp4` | il video intero |
+| `manual/` | le clip girate a mano con `rec.sh` |
+
+Gli script stanno in `tools/video/`:
+
+- **`script.tsv`** il testo della voce, una riga per segmento: `ID<TAB>testo`, in inglese.
+- **`voice.py`** fa le voci con Piper (in `~/.local/share/piper`, voce `en_US-ryan-high`, rallentata
+  a 1.2), poi abbassa il tono del 10%, dà corpo ai bassi e normalizza a -18 LUFS. Stampa la durata di
+  ogni voce: il suo segmento deve durare almeno quella più mezzo secondo.
+- **`edit.py`** monta: in `SEGS` ogni segmento è (clip in `raw/`, inizio, durata, voce, titolo).
+  `None` al posto della clip dà il titolo su fondo nero, `"END"` la chiusura con titolo e versione
+  (la versione è scritta nello script: va aggiornata). I titoli dei mondi entrano in basso a
+  sinistra; dissolvenze di 0.4 s; l'audio del gioco al 30% sotto la voce. Poi unisce i segmenti.
+
+Per sostituire una ripresa debole: metti la clip buona in `raw/` (per esempio
+`raw/03_arena_mano.mkv`), cambia clip, inizio e durata della sua riga in `SEGS` e rilancia
+`python3 tools/video/edit.py`. L'inizio giusto si trova con `ffplay CLIP`, che stampa il tempo nel terminale (frecce: ±10 s). Se la clip è
+girata a mano, ha solo l'audio del gioco: niente da togliere.
+
+Cosa è venuto e cosa no nel primo montaggio:
+
+- bene: la gara contro i bot (conto alla rovescia, bonus, inchiostro, fulmine, minimappa, arrivo,
+  podio), il gioco a piattaforme, le rovine con la scelta della classe, le isole nel cielo con
+  l'uomo-gufo, il tower defense, il volo sulla piazza;
+- debole, da rigirare a mano: l'arena (buia, colpi a vuoto), le camere di prova (nessun portale su un
+  pannello), il parkour (quasi solo un muro), lo sparatutto da sala (5 secondi);
+- l'audio del gioco è stato preso dall'uscita di tutto il PC: se suonava qualcos'altro, è nel video.
+  `rec.sh` non ha questo problema.
+
 ## Da decidere prima di girare
 
 1. **Durata.** Il gioco ha 15 mondi: a 30 secondi l'uno sono già 7-8 minuti. Ci sono due strade:
@@ -56,7 +133,7 @@ Per riprendere:
    sottotitoli vanno in inglese, italiano e portoghese, come README e CHANGELOG: dai commenti su YouTube
    arriva almeno un giocatore brasiliano.
 3. **Musica.** Va scelta con una licenza che YouTube non contesti. Il gioco ha già i suoi suoni,
-   che conviene registrare a parte con OBS su una traccia audio separata.
+   che `tools/video/rec.sh` registra da soli, senza il resto del PC.
 4. **Multigiocatore.** Per mostrare altri giocatori (una gara fra persone, l'assalto in
    cooperativa, la federazione) serve un secondo client con un'altra persona. Senza, ci sono i bot
    della pista e quelli del fronte.
@@ -164,7 +241,7 @@ Dove scaricarlo (GitHub, releases, 0.21.0-alpha.5), che è un'alpha, come dare u
 - **Mezzi pesanti del fronte**: uno da 2500 di massa a terra si muove a fatica. Meglio riprendere
   l'aereo o l'elicottero.
 - **Riprese a basso FPS**: per i video serve la build Release (`tools/film.sh` la usa già) e il
-  limite degli FPS a 60 in Opzioni > Video, così OBS registra senza scatti.
+  limite degli FPS a 60 in Opzioni > Video, così la registrazione a 60 fps non scatta.
 
 ## Dopo
 
