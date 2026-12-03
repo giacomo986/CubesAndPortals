@@ -7246,6 +7246,23 @@ static bool starting_hot()
     return g_router.rooms.size() > 1 && g_room >= 0 && (size_t)g_room < kRoomSlots && g_hot.hot[g_room];
 }
 
+// A turn for the rooms already up, from a room starting while the server runs,
+// between two steps of its start: it is not published yet (its RoomShared
+// pointers are set once it is up), so between two steps it is as settled as
+// between two ticks. Each step has to be short and not only each phase: the
+// rooms take turns in order, so with the platformer, the shooter, the defense
+// and the skies starting at once a room already up waited for one step of
+// EACH of them -- 70 to 95 ms apiece, the generation, the last mod and its
+// light, the region's light in one go -- and its players' ticks ran 280 ms
+// late for as long as the four took (2026-12-03).
+static void give_a_turn()
+{
+    if (!starting_hot()) return;
+    let_go_of_rooms();
+    std::this_thread::yield();
+    take_rooms();
+}
+
 int serve_room(int argc, char **argv)
 {
 
@@ -7589,6 +7606,7 @@ int serve_room(int argc, char **argv)
     each_startup([&](ColumnPos c) {
         mapgen.generate_column(s.world, s.registry, seed, c, s.height);
         s.keeper.mark_generated(c, 0);
+        give_a_turn();
     });
     const double gen_seconds = seconds_since(t_gen);
 
@@ -7963,12 +7981,7 @@ int serve_room(int argc, char **argv)
         // settled as between two ticks, and it is not published yet (its
         // RoomShared pointers are set once it is up), so the others see a room
         // that is not there, which they already know how to read.
-        s.mods.set_between_mods([] {
-            if (!starting_hot()) return;
-            let_go_of_rooms();
-            std::this_thread::yield();
-            take_rooms();
-        });
+        s.mods.set_between_mods([] { give_a_turn(); });
         s.mods.set_disabled([&s](const std::string &mod, const std::string &why) {
             if (!s.sessions) return;
             const std::string line = "[mod] " + mod + " switched off: " + why;
@@ -8224,6 +8237,7 @@ int serve_room(int argc, char **argv)
             s.mods.set_added(added_mods);
             running = s.mods.load_dir(dirs);
         }
+        give_a_turn();   // the last mod, and the light of what they all wrote
 
         // core.mapgen_only: the stages of the mods loaded here for what they
         // hold, not for the ground they would make.
@@ -8250,9 +8264,29 @@ int serve_room(int argc, char **argv)
         // Recipes naming something nothing registered. Said once, here, because
         // the alternative is a recipe that quietly never works and a mod author
         // reading their own arithmetic looking for a bug that is not there.
-        for (const Recipe *r : s.recipes.unresolved(s.items))
-            std::printf("server: %s's recipe for '%s' names something no mod registered\n",
-                        r->owner.empty() ? "the engine" : r->owner.c_str(), r->result.c_str());
+        // Except a recipe whose every missing name belongs to a mod this world
+        // does not load at all: a mod shared between games names another
+        // mod's items (furnace's torch of charcoal, animals' cake and trough),
+        // and in a game without torches, farm or cane that recipe is out by
+        // design, not a slip -- the tower defense and the skies said so three
+        // times a start (2026-12-03). A name of a loaded mod that it never
+        // registered is still a slip, and still said.
+        std::unordered_set<std::string> loaded{"core"};
+        for (const Mod &m : s.mods.mods())
+            if (m.running) loaded.insert(m.manifest.name);
+        for (const Recipe *r : s.recipes.unresolved(s.items)) {
+            bool slip = false;
+            const auto check = [&](const std::string &name) {
+                if (name.empty() || name == kCraftHole || s.items.find(name) != kNoItem) return;
+                const size_t colon = name.find(':');
+                slip = slip || colon == std::string::npos || loaded.count(name.substr(0, colon)) > 0;
+            };
+            check(r->result);
+            for (const std::string &name : r->pattern) check(name);
+            if (slip)
+                std::printf("server: %s's recipe for '%s' names something no mod registered\n",
+                            r->owner.empty() ? "the engine" : r->owner.c_str(), r->result.c_str());
+        }
 
         // A world whose mods make all of it: the engine's ground made before
         // they loaded goes, and nothing of the engine's is made from here on.
@@ -8262,6 +8296,7 @@ int serve_room(int argc, char **argv)
                     for (int z = c.z * kChunkSize; z < (c.z + 1) * kChunkSize; ++z)
                         for (int x = c.x * kChunkSize; x < (c.x + 1) * kChunkSize; ++x)
                             s.world.set_block(x, y, z, kAir);
+                give_a_turn();   // 36 columns of it were 70 ms in one go
             });
             mapgen.clear_stages();
             if (!quiet) std::printf("        no engine terrain: the mods make this world\n");
@@ -8297,11 +8332,7 @@ int serve_room(int argc, char **argv)
             // in one hold stopped every room already up for those two seconds.
             each_startup([&](ColumnPos c) {
                 failed += run_mod_stages(s, c);
-                if (starting_hot()) {
-                    let_go_of_rooms();
-                    std::this_thread::yield();
-                    take_rooms();
-                }
+                give_a_turn();
             });
 
             if (!quiet)
@@ -8385,7 +8416,10 @@ int serve_room(int argc, char **argv)
         s.keeper.set_db(&db);
         std::string load_err;
         int64_t     n = 0;
-        each_startup([&](ColumnPos c) { n += (int64_t)s.keeper.lay_stored(c, load_err); });
+        each_startup([&](ColumnPos c) {
+            n += (int64_t)s.keeper.lay_stored(c, load_err);
+            give_a_turn();
+        });
         if (!load_err.empty()) std::printf("server: %s\n", load_err.c_str());
 
         // The chests, after the item table is final. A stored stack names an
@@ -8433,7 +8467,10 @@ int serve_room(int argc, char **argv)
     {
         const auto t_light = std::chrono::steady_clock::now();
         for (int cz = 0; cz < region; ++cz)
-            for (int cx = 0; cx < region; ++cx) s.keeper.make_lit(ColumnPos{cx, cz}, 0);
+            for (int cx = 0; cx < region; ++cx) {
+                s.keeper.make_lit(ColumnPos{cx, cz}, 0);
+                give_a_turn();
+            }
         s.keeper.apply_ready_writes();
         if (!quiet)
             std::printf("        lit %d column(s) in %.2f s\n", region * region,

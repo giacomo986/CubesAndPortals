@@ -409,7 +409,13 @@ inline constexpr uint16_t kProtocol    = 133; // 133 a thing's livery (core.ecs.
 // round an edit would turn the lamplight through every window, every leaf and
 // every lake the colour of the block. 129 adds ChatWords (message 54), which a
 // 128 peer would not know, and nothing between them was ever released.
-inline constexpr uint16_t kMinProtocol = 129;
+// 133: alpha.5 changed how a kart and a glider move -- a kart put down at speed
+// keeps its wheels' spin and its engine, a glider turns no tighter than its
+// wings let it -- in the copy the server judges a driver's claims by, and an
+// alpha.4 client (131) still moves the old way: across a portal at 20 m/s it
+// lost 2 m/s the server's copy did not, and was refused and pulled back. 132
+// was never released; alpha.5 and alpha.6 are both 133.
+inline constexpr uint16_t kMinProtocol = 133;
 
 // What a player picked to look like (protocol 93): the three colours of their
 // model's tint_1..3 materials -- primary, secondary, accent -- five bits each,

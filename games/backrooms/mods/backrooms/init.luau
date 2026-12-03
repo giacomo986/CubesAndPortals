@@ -135,14 +135,17 @@ local PATH      = node("path", { 170, 162, 150 })
 local STREET_LAMP     = node("street_lamp", { 255, 176, 90 }, 14)
 local STREET_LAMP_OFF = node("street_lamp_off", { 90, 80, 70 })
 local HOUSE_LAMP      = node("house_lamp", { 255, 214, 150 }, 10)
-local function thin(name: string, rgb: { number }, boxes: { { number } }): number
-    local id = core.register_node(`backrooms:{name}`, rgb[1], rgb[2], rgb[3], true, 0, "", 0, 0, "wood")
+local function thin(name: string, rgb: { number }, boxes: { { number } }, turn: string?): number
+    local id = core.register_node(`backrooms:{name}`, rgb[1], rgb[2], rgb[3], true, 0, turn or "", 0, 0, "wood")
     for _, b in boxes do
         core.node_box(id, b[1], b[2], b[3], b[4], b[5], b[6])
     end
     return id
 end
-local FENCE     = thin("fence", { 236, 236, 230 }, { { 0.42, 0, 0, 0.58, 0.9, 1 }, { 0, 0.55, 0.45, 1, 0.7, 0.55 } })
+-- Upright: the sides of a lot turn it a quarter (make_suburb). With no turn
+-- kind every such set_facing was refused, every fence stood along z, and the
+-- server said so some 7500 times a start (2026-12-03).
+local FENCE     = thin("fence", { 236, 236, 230 }, { { 0.42, 0, 0, 0.58, 0.9, 1 }, { 0, 0.55, 0.45, 1, 0.7, 0.55 } }, "upright")
 local LAMP_POST = thin("lamp_post", { 60, 62, 66 }, { { 0.4, 0, 0.4, 0.6, 1, 0.6 } })
 local MAILBOX   = thin("mailbox", { 70, 70, 80 }, { { 0.45, 0, 0.45, 0.55, 0.8, 0.55 }, { 0.3, 0.8, 0.25, 0.7, 1, 0.75 } })
 
@@ -786,7 +789,9 @@ local function make_suburb(ctx: any, here: Site?)
                 if f == 0 and b == 8 then
                     core.set_block(x, F, z, MAILBOX)
                 elseif f >= 1 and (f == 12 or b == 0 or b == 12) then
-                    turned(x, F, z, FENCE, if f == 12 then 1 else 0)
+                    -- f runs along x: the back (f 12) is a line along z, the
+                    -- fence as drawn; the sides along x, a quarter turn.
+                    turned(x, F, z, FENCE, if f == 12 then 0 else 1)
                 end
                 local in_house = f >= 3 and f <= 9 and b >= 3 and b <= 9
                 if in_house then

@@ -54,6 +54,11 @@ public:
     // too (WorldRenderer::bind_world).
     static inline float view_cut[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     static inline bool  cut_now     = false;
+    // The world (its Session) whose code asked for the cut: only its own view
+    // is cut. Nothing else ever cleared it, and the arpg's cone went on
+    // thinning the walls of whatever world came after it, through an opening
+    // or on another server.
+    static inline const void *cut_owner = nullptr;
     // The uniforms for it, from a view matrix: (x, y, z, r) and the eye.
     static void cut_uniforms(const Mat4 &view, float cut[4], float eye[3]);
     // Drawing through a mirror (a thing in the left hand, made for the right):

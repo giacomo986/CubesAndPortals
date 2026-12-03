@@ -25,6 +25,12 @@ struct ModEntry {
     std::string error;           // why the manifest could not be read
     bool        off      = false;   // in this view's off list
     bool        off_all  = false;   // a world's view: off everywhere already
+    // Which mods folder the server is given it from, as its mod host ranks
+    // them (mod_copy_wins): the game's 0, yours 1, each Paths folder its own
+    // from 2 in the Paths page's order, a world's after them. `where` alone
+    // made every Paths folder 2, and of two equal copies in two of them the
+    // launcher could name as loading the one the server leaves out.
+    int         rank     = 0;
 };
 
 // The game's mods for a build whose cnp_client is at `client`.

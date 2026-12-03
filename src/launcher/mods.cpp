@@ -108,10 +108,22 @@ std::vector<ModEntry> list_mods(const std::string &game_dir, const std::string &
 {
     std::vector<ModEntry> out;
     // The player's first, the game's (sixty and more) after them.
-    if (!world.empty()) add_dir(out, world_dir(world) + "/mods", Where::World);
-    add_dir(out, user_mods_dir(), Where::Everywhere);
-    for (const std::string &d : read_mod_paths()) add_dir(out, d, Where::Path);
-    add_dir(out, game_dir, Where::Game);
+    // Ranked as world_mod_flags hands them to the server: the folders that
+    // are there, in that order.
+    std::error_code ec;
+    int             rank = 2;
+    std::vector<std::pair<std::string, int>> paths;
+    for (const std::string &d : read_mod_paths())
+        if (fs::is_directory(d, ec)) paths.push_back({d, rank++});
+    const auto add = [&](const std::string &dir, Where where, int r) {
+        const size_t from = out.size();
+        add_dir(out, dir, where);
+        for (size_t i = from; i < out.size(); ++i) out[i].rank = r;
+    };
+    if (!world.empty()) add(world_dir(world) + "/mods", Where::World, rank);
+    add(user_mods_dir(), Where::Everywhere, 1);
+    for (const auto &[d, r] : paths) add(d, Where::Path, r);
+    add(game_dir, Where::Game, 0);
 
     const std::vector<std::string> everywhere = read_mods_off(user_mods_conf());
     const std::vector<std::string> here       = read_mods_off(off_file(world));
@@ -160,10 +172,10 @@ Copies copies_of(const ModEntry &e, const std::vector<ModEntry> &all)
         const bool same = fs::weakly_canonical(o.path, ec).string() == mine;
         // A link and what it leads to: the server keeps the first it lists, the
         // lower rank; here, the same.
-        const bool beats = same ? (o.where < e.where || (o.where == e.where && o.path < e.path))
-                                : mod_copy_wins(o.manifest, (int)o.where, e.manifest, (int)e.where);
+        const bool beats = same ? (o.rank < e.rank || (o.rank == e.rank && o.path < e.path))
+                                : mod_copy_wins(o.manifest, o.rank, e.manifest, e.rank);
         if (beats && (out.winner == nullptr ||
-                      mod_copy_wins(o.manifest, (int)o.where, out.winner->manifest, (int)out.winner->where))) {
+                      mod_copy_wins(o.manifest, o.rank, out.winner->manifest, out.winner->rank))) {
             out.loads       = false;
             out.winner      = &o;
             out.same_folder = same;
@@ -175,8 +187,18 @@ Copies copies_of(const ModEntry &e, const std::vector<ModEntry> &all)
 const ModEntry *replaceable_copy(const ModEntry &mod, const std::string &world, const std::vector<ModEntry> &all)
 {
     const Where here = world.empty() ? Where::Everywhere : Where::World;
-    for (const ModEntry &o : all)
-        if (o.where == here && o.error.empty() && o.manifest.name == mod.manifest.name) return &o;
+    // Never the folder being installed: a mod dragged in out of the mods
+    // folder itself was "here already" as itself, and Replace deleted it
+    // before copying it from where it no longer was. install_mod says "this
+    // very folder" for that one.
+    std::error_code   ec;
+    const std::string real = fs::weakly_canonical(mod.path, ec).string();
+    for (const ModEntry &o : all) {
+        if (o.where != here || !o.error.empty() || o.manifest.name != mod.manifest.name) continue;
+        std::error_code ec2;
+        if (fs::weakly_canonical(o.path, ec2).string() == real) continue;
+        return &o;
+    }
     return nullptr;
 }
 

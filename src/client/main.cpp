@@ -5489,8 +5489,9 @@ double host_cursor_creature(void *ud)
     return (double)best;
 }
 
-void host_view_cut(void *, double x, double y, double z, double radius)
+void host_view_cut(void *ud, double x, double y, double z, double radius)
 {
+    ModelRenderer::cut_owner = &static_cast<Scene *>(ud)->act();
     const float r = std::isfinite(radius) ? (float)std::clamp(radius, 0.0, 32.0) : 0.0f;
     const bool  ok = std::isfinite(x) && std::isfinite(y) && std::isfinite(z);
     ModelRenderer::view_cut[0] = ok ? (float)x : 0.0f;
@@ -6710,6 +6711,9 @@ bool emit_input(Scene &s, const char *action)
 bool claim_buttons(Scene &s, bool playing)
 {
     if (!plat_mouse_down(PLAT_MOUSE_LEFT)) s.left_claimed = false;
+    // As the left button: a Space let go while a mod's menu had the cursor is
+    // let go, and the next press after the menu jumps.
+    if (!plat_key_down(PLAT_KEY_SPACE)) s.space_claimed = false;
     if (!playing) return false;
 
     if (plat_mouse_pressed(PLAT_MOUSE_LEFT) && emit_input(s, "mouse_left")) s.left_claimed = true;
@@ -13606,7 +13610,9 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         // render/shaders.h).
         s.act().world_render.set_water(true, eye);
         ModelRenderer::begin_casters(eye);
-        ModelRenderer::cut_now = true;   // core.view_cut: this view, and not an opening's
+        // core.view_cut: this view, and not an opening's -- and only in the
+        // world whose code asked for it.
+        ModelRenderer::cut_now = ModelRenderer::cut_owner == &s.act();
         s.act().world_render.draw(projection, view);
     }
 
@@ -17123,6 +17129,9 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
     // models and 17-19 ms of atlas in one frame, each time the player walked
     // back into the sandbox (RX 5700, Release).
     int         world_code_conn      = -1;    // the world whose code this session runs (OPEN-49)
+    // A cut asked for by the last server's world is not this one's.
+    ModelRenderer::view_cut[3] = 0.0f;
+    ModelRenderer::cut_owner   = nullptr;
     double      world_code_stepped   = 0.0;
     int         media_atlas_rebuilds = 0;
 
