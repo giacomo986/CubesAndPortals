@@ -5324,6 +5324,9 @@ constexpr uint64_t kColumnIdleTicks   = 600;
 constexpr uint64_t kColumnUnloadEvery = 20;
 
 // A mod's stages, over one column. Returns how many failed.
+bool rooms_share_the_lock();   // below the rooms
+void give_the_rooms_a_turn();
+
 size_t run_mod_stages(ServerState &s, ColumnPos column)
 {
     if (s.mapgen_stages.empty() || !s.mapgen_ctx) return 0;
@@ -5367,6 +5370,12 @@ size_t run_mod_stages(ServerState &s, ColumnPos column)
             ++failed;
             s.mods.disable_vm(st.vm, "mapgen stage '" + st.name + "': " + stage_err);
         }
+        // And a turn for the other rooms between two stages, for the reason
+        // advance_columns gives them one between two steps: a step is all of
+        // a column's stages, and the sandbox's seventeen were up to 90 ms of
+        // one hold. Between two stages no mod's code is running, and the
+        // column is this room's alone until it is lit.
+        if (rooms_share_the_lock()) give_the_rooms_a_turn();
     }
     s.generating = false;
     return failed;
@@ -5426,6 +5435,28 @@ void advance_columns(ServerState &s, const std::vector<ColumnPos> &centres,
     const std::vector<ColumnPos> written = s.keeper.pending_columns();
     want.insert(want.end(), written.begin(), written.end());
     want.insert(want.end(), anchors.begin(), anchors.end());
+    // With other rooms on the server, a step at a time and a turn for them
+    // between two: the budget is checked between steps, and one step of the
+    // sandbox's -- seventeen mods' stages, a village or a city among them --
+    // is 30 to 100 ms. Every room waited for it: for the seconds the player's
+    // own ground was being made (a join, a walk to the gates) every room's
+    // ticks ran up to 150 ms late and a second behind, 540 ms on the 2
+    // December game; split, the other rooms keep within 100 ms (2026-12-03,
+    // the client on the GPU). The budget counts the turns too, or the
+    // sandbox's own ticks waited a round of the others' between every two
+    // steps; they are still late while its ground is made, as late as before.
+    if (std::isfinite(budget_ms) && rooms_share_the_lock()) {
+        const auto t0 = std::chrono::steady_clock::now();
+        for (;;) {
+            const WorldColumns::Advance a = s.keeper.advance(want, 0.0, s.column_clock);
+            if (!a.behind || a.filled + a.lit == 0) break;
+            give_the_rooms_a_turn();
+            if (std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() >=
+                budget_ms)
+                break;
+        }
+        return;
+    }
     s.keeper.advance(want, budget_ms, s.column_clock);
 }
 
@@ -6730,6 +6761,20 @@ void take_rooms()
 {
     g_router.big.lock();
     g_held_since = std::chrono::steady_clock::now();
+}
+
+// Whether this room shares the rooms' lock with others, and a turn for them
+// between two steps of its own (advance_columns).
+bool rooms_share_the_lock()
+{
+    return g_router.rooms.size() > 1;
+}
+
+void give_the_rooms_a_turn()
+{
+    let_go_of_rooms();
+    std::this_thread::yield();
+    take_rooms();
 }
 
 // The transport as one room sees it: the Router's, with the room's own events.

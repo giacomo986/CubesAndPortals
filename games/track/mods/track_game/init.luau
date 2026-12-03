@@ -2604,6 +2604,11 @@ if serving then
     -- follow it) all in this room: the Inferno track's other half is the
     -- Inferno's room, which a bot cannot drive into. One race a track.
     local RACE_LAPS = 3
+    -- How long the others have once somebody has finished: then the race is
+    -- over, and whoever is still driving is placed by how far they got. With
+    -- none, one racer left parked on the track held it for ever, and nobody
+    -- could start another there.
+    local RACE_AFTER_FIRST = 60
     local RACE_BOTS = 5            -- a grid of six with the player
     local BOT = "track_game:bot"
     core.ecs.component(BOT, { "track_bot" })   -- a field name no other component has
@@ -2630,7 +2635,9 @@ if serving then
                   -- members gone into the other room, by name, and since when
                   away: { [string]: number },
                   -- the podium's figures and karts once it is over (Pod.show)
-                  podium: { number }? }
+                  podium: { number }?,
+                  -- players still driving when RACE_AFTER_FIRST ran out
+                  late: { { name: string, run: number, lap: number } }? }
     local races: { [number]: Race } = {}
     local BOT_NAMES = { "Ada", "Brugo", "Cleo", "Dario", "Elsa", "Fosco", "Gilda", "Ivo" }
 
@@ -2982,7 +2989,10 @@ if serving then
         if clock - Pod.checked < 2 then return end
         Pod.checked = clock
         for ti, tr in TRACKS do
-            if Pod.at[ti] ~= nil or not here(tr.gates[1]) then continue end
+            -- A start line taken away leaves its track with no gates: nothing
+            -- to put a podium by, and here(nil) threw every 2 s from then on.
+            local g = tr.gates[1]
+            if Pod.at[ti] ~= nil or g == nil or not here(g) then continue end
             local kept = core.storage_get(stored(ti, "podium"))
             if kept == "none" then Pod.at[ti] = false continue end
             local w = string.split(kept, " ")
@@ -3395,6 +3405,14 @@ if serving then
         local t = clock - r.go
         table.insert(r.order, { name = name, t = t })
         local k = #r.order
+        if k == 1 then
+            for q in r.members do
+                local qs = players[q]
+                if q ~= p and qs ~= nil and qs.race == r.ti then
+                    core.notice(q, `{RACE_AFTER_FIRST} s left to finish`)
+                end
+            end
+        end
         core.log(string.format("track_game: %s finished %s on %s, %.3f s", name, ordinal(k), track_name(r.ti), t))
         for q in r.members do
             if q == p then
@@ -3822,8 +3840,11 @@ if serving then
                     local k = math.clamp(math.abs(pose.speed) / KART.sprint, 0, 1)
                     core.sound_loop_pitch(b.engine, math.floor((1 + 1.6 * k) * 100) / 100)
                 end
-                if r.state ~= "run" or b.done then
-                    core.craft.keys(b.id, if b.done then 0 else 0, 0, 0, 0)
+                -- A bot that has finished drives on, slower and with no items,
+                -- until the players are through: stopped past the line, it was
+                -- a wall across the road for whoever was on their last lap.
+                if r.state ~= "run" or r.ended ~= nil then
+                    core.craft.keys(b.id, 0, 0, 0, 0)
                     b.x, b.z = pose.x, pose.z
                     continue
                 end
@@ -3876,8 +3897,12 @@ if serving then
                     b.spin = math.max(0, b.spin - dt)
                     f, w, boost = 0, 0, 0
                 end
-                bot_boxes(b, pose, 1 + #r.bots, ti)
-                if b.item ~= nil and clock >= b.use_at and b.spin <= 0 then
+                if b.done then
+                    f, boost = math.min(f, 0.6), 0
+                else
+                    bot_boxes(b, pose, 1 + #r.bots, ti)
+                end
+                if b.item ~= nil and b.done == nil and clock >= b.use_at and b.spin <= 0 then
                     bot_use(b, r, pose)
                     b.uses -= 1
                     if b.uses > 0 then b.use_at = clock + 0.6 else b.item = nil end
@@ -3904,7 +3929,7 @@ if serving then
                 local moved = math.abs(pose.x - px) + math.abs(pose.z - pz)
                 if g ~= nil and moved < 20 and crossed(g, px, pz, pose.x, pose.z) ~= nil then
                     if b.next == 1 then
-                        if b.lapping then
+                        if b.lapping and b.done == nil then
                             b.laps += 1
                             if b.laps >= RACE_LAPS then
                                 b.done = clock
@@ -3985,6 +4010,24 @@ if serving then
             -- finish. The bots still out come after them in the order they
             -- were running in; the order to everybody in it, and the bots
             -- gone a few seconds later.
+            local first = r.order[1]
+            if r.state == "run" and r.ended == nil and first ~= nil and clock - r.go - first.t > RACE_AFTER_FIRST then
+                -- Time: whoever is still driving is out, by how far they got.
+                local late = {}
+                for q in r.members do
+                    local s = players[q]
+                    if s ~= nil and s.race == ti then
+                        local passed = if not s.lapping then 0 elseif s.next == 1 then #gates else s.next - 1
+                        table.insert(late, { name = s.name, run = s.laps * #gates + passed,
+                                             lap = math.min(s.laps + 1, RACE_LAPS) })
+                        s.race, s.armed, s.lapping = nil, false, false
+                        tell(q, "racelap 0 0")
+                        core.notice(q, "Time is up")
+                    end
+                end
+                r.late = late
+                r.away = {}   -- in the other room: out with the rest
+            end
             local racing = false
             for q in r.members do
                 local s = players[q]
@@ -3999,25 +4042,28 @@ if serving then
                 for k, row in r.order do
                     table.insert(lines, string.format("%s %s  %.2f s", ordinal(k), row.name, row.t))
                 end
-                local out: { Bot } = {}
+                -- Still out: the bots, and the players the time ran out on.
+                type Out = { name: string, run: number, lap: number }
+                local out: { Out } = {}
                 for _, b in r.bots do
-                    if b.done == nil then table.insert(out, b) end
+                    if b.done == nil then
+                        local passed = if not b.lapping then 0 elseif b.next == 1 then #gates else b.next - 1
+                        table.insert(out, { name = b.name, run = b.laps * #gates + passed,
+                                            lap = math.min(b.laps + 1, RACE_LAPS) })
+                        b.done = clock   -- placed, not "did not finish"
+                    end
                 end
-                local function run(b: Bot): number
-                    local passed = if not b.lapping then 0 elseif b.next == 1 then #gates else b.next - 1
-                    return b.laps * #gates + passed
-                end
-                table.sort(out, function(a: Bot, c: Bot): boolean return run(a) > run(c) end)
-                for k, b in out do
-                    table.insert(lines, `{ordinal(#r.order + k)} {b.name}  (lap {math.min(b.laps + 1, RACE_LAPS)})`)
-                    b.done = clock   -- placed, not "did not finish"
+                for _, l in r.late or {} do table.insert(out, l) end
+                table.sort(out, function(a: Out, c: Out): boolean return a.run > c.run end)
+                for k, o in out do
+                    table.insert(lines, `{ordinal(#r.order + k)} {o.name}  (lap {o.lap})`)
                 end
                 -- And the board on everybody's screen: "results" and a place,
                 -- a name and a time (or the lap a bot was on) for each.
                 local rows = {}
                 for k, row in r.order do table.insert(rows, string.format("%d %s %.2f", k, row.name, row.t)) end
-                for k, b in out do
-                    table.insert(rows, string.format("%d %s -%d", #r.order + k, b.name, math.min(b.laps + 1, RACE_LAPS)))
+                for k, o in out do
+                    table.insert(rows, string.format("%d %s -%d", #r.order + k, o.name, o.lap))
                 end
                 for q in r.members do
                     for _, l in lines do core.chat(q, l) end
@@ -4026,7 +4072,7 @@ if serving then
                 end
                 local names = {}
                 for _, row in r.order do table.insert(names, row.name) end
-                for _, b in out do table.insert(names, b.name) end
+                for _, o in out do table.insert(names, o.name) end
                 Pod.show(r, names)
             end
             -- A while longer with the podium to look at.
@@ -4130,7 +4176,12 @@ if serving then
             s.race = nil
         end
         if id == "solo" then
-            if r ~= nil and r.members[p] ~= nil and r.state == "lobby" then r.members[p] = nil end
+            -- Out of the race's members: waiting in its lobby, or through
+            -- with it and lapping on their own now -- whose camera the podium
+            -- took mid-lap when the last racer came in.
+            if r ~= nil and r.members[p] ~= nil and (r.state == "lobby" or s.race ~= ti) then
+                r.members[p] = nil
+            end
             close_menu(p)
             solo(p, s, ti)
         elseif id == "bots" and (r == nil or r.state == "lobby") and TRACKS[ti].line ~= nil
@@ -5054,7 +5105,9 @@ if drawing then
             -- The server knows every start line, a player's own tracks too;
             -- this machine the game's, which it takes the key from.
             local x, _, z = core.player_pos(ev.player :: number)
-            if x ~= nil and start_line_at(x, z :: number) ~= nil then ev.cancel = true end
+            -- Not in a race (race_laps, from the server's racelap): there it
+            -- is a hop, as the server reads it, and taken here it never was.
+            if x ~= nil and race_laps == 0 and start_line_at(x, z :: number) ~= nil then ev.cancel = true end
             if serving then
                 at_line(ev.player :: number)
             else
