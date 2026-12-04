@@ -71,5 +71,20 @@ codesign --force --deep --sign - "$APP"
 
 DMG="$OUT/$NAME.dmg"
 rm -f "$DMG"
-hdiutil create -volname "Cubes and Portals" -srcfolder "$APP" -ov -format UDZO "$DMG" > /dev/null
+# hdiutil on GitHub's macOS runners now and then answers "create failed -
+# Resource busy" (a disk image service still holding the last one): the
+# alpha.7 release run failed on it with everything built. Five tries, a
+# pause between.
+for try in 1 2 3 4 5; do
+    if hdiutil create -volname "Cubes and Portals" -srcfolder "$APP" -ov -format UDZO "$DMG" > /dev/null; then
+        break
+    fi
+    if [ "$try" = 5 ]; then
+        echo "hdiutil create failed five times" >&2
+        exit 1
+    fi
+    echo "hdiutil create failed, trying again ($try)" >&2
+    rm -f "$DMG"
+    sleep $((try * 10))
+done
 echo "$DMG ($(du -h "$DMG" | cut -f1))"
