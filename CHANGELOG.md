@@ -5,6 +5,33 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
+## 0.21.0-alpha.7 — 2026-12-04
+
+From a player's comment on YouTube, and fixes before the video:
+
+- **Fire**: the lighter (the flint and steel, one item: iron and flint, or coal; 64 uses) lights a
+  fire on the face of a block. Fire burns wood, leaves, wool and plants, climbs trees and burns
+  houses down, goes out by water or with nothing left to burn, and sets players, animals and
+  zombies alight. It spreads at most twelve steps from where it was lit, so a forest does not burn
+  away; `/rule fire_spread off` keeps it where it was lit. A **bucket of lava** is filled and poured
+  like a bucket of water.
+- **Mirrors** (a pane of glass and an iron ingot, two of them): hung on a wall they show the room
+  and you in it, in first person too; mirrors side by side are one glass.
+- **Cinnabar torch**: a real red torch, standing, on a wall and in the hand. A torch on a block of
+  cinnabar dust no longer blinks on and off.
+- **Chat**: typing `/` lists the commands that match with what they do; `/help WORD` finds one.
+- **Options**: the music has its own volume, beside the game's.
+- **Track**: a race ends a minute after the first finisher; bots that have finished drive on
+  slowly instead of stopping across the road; whoever laps on their own after a race gets no
+  podium; Space near the line hops again during a race.
+- **Fixed**: buried in sand you could not always dig out and the view shook; typing letters with
+  accents in chat; the scaffold could not be broken; a cart stopped on rails climbing more than
+  four blocks; snow and rain rose with you when you jumped; the server lagged while new ground was
+  made for a player.
+- **Removed**: Ctrl and a click no longer move a portal's end.
+
+The server speaks protocol 134; alpha.6 clients still join, without the commands' help.
+
 ## 0.21.0-alpha.6 — 2026-12-02
 
 The packages of 0.21.0-alpha.5 were never published: its macOS build failed. This alpha has all of

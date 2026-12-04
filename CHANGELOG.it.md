@@ -5,6 +5,34 @@
 Una voce per ogni alpha consegnata, la più recente in cima. Come si numerano e come si fa
 un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
+## 0.21.0-alpha.7 — 2026-12-04
+
+Da un commento di un giocatore su YouTube, e correzioni prima del video:
+
+- **Fuoco**: l'acciarino (un solo oggetto con l'accendino: ferro e selce, o carbone; 64 usi) accende
+  il fuoco sulla faccia di un blocco. Il fuoco brucia legno, foglie, lana e piante, sale sugli alberi
+  e brucia le case, si spegne con l'acqua o quando non ha più niente da bruciare, e incendia
+  giocatori, animali e zombie. Si allarga al massimo dodici passi da dove è stato acceso, così una
+  foresta non brucia tutta; `/rule fire_spread off` lo tiene dove è stato acceso. Il **secchio di
+  lava** si riempie e si versa come quello d'acqua.
+- **Specchi** (un vetro e un lingotto di ferro, ne fanno due): appesi a un muro mostrano la stanza e
+  te, anche in prima persona; specchi affiancati sono un vetro solo.
+- **Torcia di cinabro**: una vera torcia rossa, in piedi, a muro e in mano. Una torcia sopra la
+  polvere di cinabro non si accende e spegne più di continuo.
+- **Chat**: scrivendo `/` compaiono i comandi che corrispondono, con cosa fanno; `/help PAROLA` ne
+  cerca uno.
+- **Opzioni**: la musica ha un volume suo, accanto a quello del gioco.
+- **Pista**: una gara finisce un minuto dopo il primo arrivato; i bot arrivati proseguono piano
+  invece di fermarsi di traverso; chi gira da solo dopo una gara non ha il podio; vicino alla linea
+  Spazio torna a saltare durante la gara.
+- **Corretti**: sepolti dalla sabbia non sempre si riusciva a scavare fuori e la vista tremava; le
+  lettere accentate in chat; l'impalcatura non si rompeva; il carrello si fermava sui binari che
+  salgono più di quattro blocchi; neve e pioggia salivano con te quando saltavi; il server rallentava
+  mentre generava terreno nuovo per un giocatore.
+- **Tolto**: Ctrl e un clic non spostano più l'estremità di un portale.
+
+Il server parla il protocollo 134; i client dell'alpha.6 entrano ancora, senza l'aiuto dei comandi.
+
 ## 0.21.0-alpha.6 — 2026-12-02
 
 I pacchetti della 0.21.0-alpha.5 non sono mai stati pubblicati: la build per macOS non riusciva.

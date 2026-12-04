@@ -5,6 +5,34 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
+## 0.21.0-alpha.7 — 2026-12-04
+
+De um comentário de um jogador no YouTube, e correções antes do vídeo:
+
+- **Fogo**: o isqueiro (a pederneira e aço, um item só: ferro e pederneira, ou carvão; 64 usos)
+  acende fogo na face de um bloco. O fogo queima madeira, folhas, lã e plantas, sobe nas árvores e
+  queima casas, apaga com água ou quando não tem mais o que queimar, e incendeia jogadores, animais
+  e zumbis. Ele se espalha no máximo doze passos de onde foi aceso, então uma floresta não queima
+  inteira; `/rule fire_spread off` o mantém onde foi aceso. O **balde de lava** se enche e se
+  derrama como o de água.
+- **Espelhos** (um vidro e um lingote de ferro, fazem dois): pendurados numa parede mostram o quarto
+  e você nele, em primeira pessoa também; espelhos lado a lado são um vidro só.
+- **Tocha de cinábrio**: uma tocha vermelha de verdade, em pé, na parede e na mão. Uma tocha sobre
+  pó de cinábrio não pisca mais.
+- **Chat**: ao digitar `/` aparecem os comandos que combinam, com o que fazem; `/help PALAVRA` acha
+  um.
+- **Opções**: a música tem um volume próprio, ao lado do volume do jogo.
+- **Pista**: uma corrida termina um minuto depois do primeiro a chegar; os bots que chegaram seguem
+  devagar em vez de parar atravessados; quem dá voltas sozinho depois de uma corrida não ganha
+  pódio; perto da linha, Espaço volta a pular durante a corrida.
+- **Corrigido**: enterrado na areia nem sempre dava para cavar e sair, e a vista tremia; letras com
+  acento no chat; o andaime não quebrava; o carrinho parava nos trilhos que sobem mais de quatro
+  blocos; neve e chuva subiam com você ao pular; o servidor travava enquanto gerava terreno novo
+  para um jogador.
+- **Removido**: Ctrl e um clique não movem mais a ponta de um portal.
+
+O servidor fala o protocolo 134; clientes da alpha.6 ainda entram, sem a ajuda dos comandos.
+
 ## 0.21.0-alpha.6 — 2026-12-02
 
 Os pacotes da 0.21.0-alpha.5 nunca foram publicados: a build para macOS falhava. Esta alfa traz tudo
