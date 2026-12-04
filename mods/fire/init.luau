@@ -4,10 +4,16 @@
 --
 -- FIRE is a block that is walked through and gives light. It stands on a
 -- floor or beside something that burns, and goes out a few seconds after it
--- has nothing left to burn, at once in water's reach. Once a second each fire:
+-- has nothing left to burn, at once in water's reach. It rests on a face: on
+-- the floor (fire:fire) or up a wall (fire:fire_wall, wallmounted, its front
+-- out of the wall), the face it was lit on or, caught by itself, its floor
+-- and else what burns beside it; and its flames leap and sway (the models'
+-- clip "flicker"). Once a second each fire:
 --   * eats a block that burns beside it now and then -- wood, leaves, wool,
 --     plants, what is made of them -- and that block is fire then, so a tree
---     burns down from where it was lit and a house with it;
+--     burns down from where it was lit and a house with it. Slowly, and never
+--     twice alike: a fire first burns for a while of its own (RIPE) and then
+--     eats a plank in under a minute or so, a leaf in twenty seconds;
 --   * catches an air cell near it beside something that burns: how it runs
 --     along a wall, up a trunk and across a forest floor.
 -- The world's rule fire_spread (mods/rules, /rule fire_spread off) keeps it to
@@ -38,6 +44,13 @@ core.node_model(FIRE, core.register_model("fire:fire", "fire.gltf"))
 -- A low box to aim at: a punch puts it out, as it does there.
 core.node_box(FIRE, 0, 0, 0, 1, 0.25, 1)
 core.node_drop(FIRE, 0)
+-- Up a wall: the model and its box against the cell's -Z face, which the
+-- wallmounted byte turns to the wall (the front, +Z, points out of it).
+local FIRE_WALL = core.register_node("fire:fire_wall", 255, 150, 40, false, 14, "wallmounted", 0, 0.0, "")
+core.node_model(FIRE_WALL, core.register_model("fire:fire_wall", "fire_wall.gltf"))
+core.node_box(FIRE_WALL, 0, 0, 0, 1, 1, 0.25)
+core.node_drop(FIRE_WALL, 0)
+local FIRES: { [number]: boolean } = { [FIRE] = true, [FIRE_WALL] = true }
 
 -- The flint and steel is mods/infernoportal's lighter: one item, which
 -- lights a frame of obsidian, TNT, and fire. It was two for a day (2026-12):
@@ -67,7 +80,7 @@ local NEVER = { ["plants:cactus"] = true, ["plants:lily_pad"] = true }
 -- How often in a second fire beside one eats it: leaves and plants go fast.
 local burns_cache: { [number]: number } = {}
 local function burns(id: number): number
-    if id == 0 or id == FIRE then
+    if id == 0 or FIRES[id] then
         return 0
     end
     local c = burns_cache[id]
@@ -166,28 +179,98 @@ end
 -- line. A fire the server has forgotten (a restart) is the last generation.
 local age: { [string]: number } = {}
 local gen: { [string]: number } = {}
+local ripe: { [string]: number } = {}
 local burning_cells = 0
 local MAX_FIRES = 600   -- past this many a fire eats and catches nothing new
 local MAX_GEN = 12
+-- Seconds a fire burns before it eats anything, drawn for each: so a row of
+-- planks lit together does not go all at once (asked from play, 2026-12).
+local RIPE_MIN, RIPE_MAX = 6, 20
+-- How much of burns() a second, once ripe: a plank (0.2) at 0.02 a second
+-- is fifty seconds on average beside one fire, and some last two minutes; a
+-- leaf (0.5) twenty seconds.
+local EAT = 0.1
 
-local function light(x: number, y: number, z: number, g: number)
-    core.set_block(x, y, z, FIRE)
+-- The wallmounted byte of a fire whose wall is that way: its front points the
+-- other way (+X -X +Y -Y +Z -Z, as the torches' are).
+local FRONT_AWAY: { [string]: number } = { ["1,0,0"] = 1, ["-1,0,0"] = 0, ["0,0,1"] = 5, ["0,0,-1"] = 4 }
+local WALL_OF = { [0] = { -1, 0, 0 }, { 1, 0, 0 }, { 0, -1, 0 }, { 0, 1, 0 }, { 0, 0, -1 }, { 0, 0, 1 } }
+local AROUND = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 } }
+
+-- What a fire in that cell rests on: the face it was lit on, when that was a
+-- wall; else its floor; else a wall beside that burns, then any wall; and
+-- with none of those, the floor's flames anyway (a fire under a burning
+-- ceiling). Returns the block and its byte.
+local function rest_of(x: number, y: number, z: number, wall: { number }?): (number, number)
+    if wall and wall[2] == 0 and core.node_solid(core.get_block(x + wall[1], y, z + wall[3])) then
+        return FIRE_WALL, FRONT_AWAY[`{wall[1]},0,{wall[3]}`]
+    end
+    local floor = core.get_block(x, y - 1, z)
+    if core.node_solid(floor) or LAVAS[floor] then
+        return FIRE, 0
+    end
+    local solid: { number }? = nil
+    for _, d in AROUND do
+        local id = core.get_block(x + d[1], y, z + d[3])
+        if burns(id) > 0 then
+            return FIRE_WALL, FRONT_AWAY[`{d[1]},0,{d[3]}`]
+        elseif solid == nil and core.node_solid(id) then
+            solid = d
+        end
+    end
+    if solid then
+        return FIRE_WALL, FRONT_AWAY[`{solid[1]},0,{solid[3]}`]
+    end
+    return FIRE, 0
+end
+
+local function light(x: number, y: number, z: number, g: number, wall: { number }?)
+    local id, byte = rest_of(x, y, z, wall)
+    core.set_block(x, y, z, id)
+    if id == FIRE_WALL then
+        core.set_facing(x, y, z, byte)
+    end
     age[`{x},{y},{z}`] = 0
     gen[`{x},{y},{z}`] = g
+    ripe[`{x},{y},{z}`] = math.random(RIPE_MIN, RIPE_MAX)
 end
 
 local function out(x: number, y: number, z: number)
     core.set_block(x, y, z, 0)
     age[`{x},{y},{z}`] = nil
     gen[`{x},{y},{z}`] = nil
+    ripe[`{x},{y},{z}`] = nil
 end
 
-core.register_abm("fire:burn", { "fire:fire" }, 1.0, 1, function(cell)
+-- A fire on a wall that has burnt away rests on what is left: its floor, or
+-- another wall. One on a floor stays where it is.
+local function settle(x: number, y: number, z: number)
+    local id = core.get_block(x, y, z)
+    if id ~= FIRE_WALL then
+        return
+    end
+    local w = WALL_OF[core.get_facing(x, y, z) % 6]
+    if core.node_solid(core.get_block(x + w[1], y + w[2], z + w[3])) then
+        return
+    end
+    local nid, byte = rest_of(x, y, z, nil)
+    core.set_block(x, y, z, nid)
+    if nid == FIRE_WALL then
+        core.set_facing(x, y, z, byte)
+    end
+end
+
+core.register_abm("fire:burn", { "fire:fire", "fire:fire_wall" }, 1.0, 1, function(cell)
     local x, y, z = cell.x, cell.y, cell.z
     local key = `{x},{y},{z}`
     local a = (age[key] or 0) + 1
     age[key] = a
     burning_cells += 1
+    local r = ripe[key]
+    if r == nil then
+        r = math.random(RIPE_MIN, RIPE_MAX)
+        ripe[key] = r
+    end
 
     local floor = core.get_block(x, y - 1, z)
     local fuel = fuel_beside(x, y, z)
@@ -197,15 +280,16 @@ core.register_abm("fire:burn", { "fire:fire" }, 1.0, 1, function(cell)
     end
     -- Nothing to burn: out within a few seconds. Something: out in the end
     -- anyway, when what it stands by has not caught yet.
-    if (not fuel and a > 2 and math.random() < 0.4) or (a > 40 and math.random() < 0.1) then
+    if (not fuel and a > 2 and math.random() < 0.4) or (a > 120 and math.random() < 0.05) then
         out(x, y, z)
         return
     end
+    settle(x, y, z)
     local g = gen[key] or MAX_GEN
     if not spreads() or burning_cells > MAX_FIRES or g >= MAX_GEN then
         -- The last of its line: it burns what it stands by away (below, the
         -- block goes and the fire with it), catching nothing.
-        if fuel and a > 6 and math.random() < 0.15 then
+        if fuel and a > r and math.random() < 0.03 then
             for _, d in SIDES do
                 local bx, by, bz = x + d[1], y + d[2], z + d[3]
                 if burns(core.get_block(bx, by, bz)) > 0 then
@@ -216,12 +300,15 @@ core.register_abm("fire:burn", { "fire:fire" }, 1.0, 1, function(cell)
         end
         return
     end
-    -- What it stands by burns away into it.
-    for _, d in SIDES do
-        local bx, by, bz = x + d[1], y + d[2], z + d[3]
-        local chance = burns(core.get_block(bx, by, bz))
-        if chance > 0 and math.random() < chance * 0.5 then
-            light(bx, by, bz, g + 1)
+    -- What it stands by burns away into it, once it has burnt a while.
+    if a > r then
+        for _, d in SIDES do
+            local bx, by, bz = x + d[1], y + d[2], z + d[3]
+            local chance = burns(core.get_block(bx, by, bz))
+            if chance > 0 and math.random() < chance * EAT then
+                core.set_block(bx, by, bz, 0)
+                light(bx, by, bz, g + 1)
+            end
         end
     end
     -- And it catches near it: up more than down, as flames go.
@@ -260,6 +347,7 @@ local function flame_on(x: number, y: number, z: number): number?
     if e then
         core.ecs.visible(e, true)
         core.ecs.model(e, BODY_FLAME)
+        core.ecs.clip(e, "flicker")   -- its flames leap as a fire's do
     end
     return e
 end
@@ -285,7 +373,7 @@ local function put_out(list: { [number]: { left: number, flame: number? } }, id:
 end
 
 local function hot(id: number): boolean
-    return id == FIRE or LAVAS[id] == true
+    return FIRES[id] == true or LAVAS[id] == true
 end
 
 local clock, looked, struck = 0.0, 0.0, 0.0
@@ -340,7 +428,7 @@ core.event.on("core:tick", function(ev)
                     end
                 end
                 -- The crackle, at the nearest fire.
-                local near = if not listen then nil else core.find_nodes(fx - NEAR, fy - NEAR, fz - NEAR, fx + NEAR, fy + NEAR, fz + NEAR, "fire:fire")
+                local near = if not listen then nil else core.find_nodes(fx - NEAR, fy - NEAR, fz - NEAR, fx + NEAR, fy + NEAR, fz + NEAR, "fire:fire*")
                 if near == nil then
                     continue
                 end
@@ -462,7 +550,7 @@ core.event.on("core:used", 50, function(ev)
     core.play_sound("fire:ignite", air[1] + 0.5, air[2] + 0.5, air[3] + 0.5)
     core.wear_held(ev.player, 1)
     if can_burn_in(air[1], air[2], air[3]) and may_put(ev.player, air[1], air[2], air[3], FIRE) then
-        light(air[1], air[2], air[3], 0)
+        light(air[1], air[2], air[3], 0, { hit[1] - air[1], hit[2] - air[2], hit[3] - air[3] })
         core.log(`fire: player {ev.player} lit a fire at {air[1]} {air[2]} {air[3]}`)
     end
 end)

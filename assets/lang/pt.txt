@@ -946,6 +946,7 @@ Extractor = Extrator
 Faint glass = Vidro tênue
 Feather = Pena
 Fire = Fogo
+Fire wall = Fogo na parede
 Flags = Bandeiras
 Flask = Frasco
 Flask water = Frasco de água

@@ -7154,9 +7154,14 @@ void wire_model_draw(Scene &s, int world)
                 // Two clips a block's model may have, by name, and nothing else:
                 //   "open"  held at how far open the cell is -- a chest's lid, which
                 //           the world says is open or shut and advance_lids swings;
-                //   "loop"  played round and round on the clock -- a furnace's fire.
+                //   "loop"  played round and round on the clock -- a furnace's fire,
+                //           every cell in step, so a conveyor's ribs run on;
+                //   "flicker" the same, each cell at its own point of it, from
+                //           where it is -- a fire, whose cells would otherwise
+                //           all leap together.
                 // Neither, and it is its bind pose: a block does not walk.
-                const int opens = m.clip("open"), loops = m.clip("loop");
+                const int  opens = m.clip("open"), flicker = m.clip("flicker");
+                const int  loops = flicker >= 0 ? flicker : m.clip("loop");
                 if (!m.skinned() && opens < 0 && loops < 0) {
                     batch.clear();
                     for (size_t k = i; k < j; ++k) batch.push_back({order[k]->place, order[k]->light, order[k]->casts});
@@ -7202,8 +7207,18 @@ void wire_model_draw(Scene &s, int world)
                         const double now = std::chrono::duration<double>(
                                                std::chrono::steady_clock::now().time_since_epoch())
                                                .count();
-                        layers[n++] = {loops, (float)std::fmod(now, (double)m.clips[(size_t)loops].duration),
-                                       1.0f};
+                        const double dur = (double)m.clips[(size_t)loops].duration;
+                        double       at  = now;
+                        if (flicker >= 0) {
+                            // A cell's own offset, the same every frame: a hash of where it is.
+                            uint32_t h = (uint32_t)c.x * 73856093u ^ (uint32_t)c.y * 19349663u ^
+                                         (uint32_t)c.z * 83492791u;
+                            h ^= h >> 13;
+                            h *= 0x5bd1e995u;
+                            h ^= h >> 15;
+                            at += (double)(h & 0xFFFF) / 65536.0 * dur;
+                        }
+                        layers[n++] = {loops, (float)std::fmod(at, dur), 1.0f};
                     }
                     if (opens >= 0) layers[n++] = {opens, open * m.clips[(size_t)opens].duration, 1.0f};
 

@@ -945,6 +945,7 @@ Extractor = Estrattore
 Faint glass = Vetro tenue
 Feather = Piuma
 Fire = Fuoco
+Fire wall = Fuoco a parete
 Flags = Bandiere
 Flask = Fiasca
 Flask water = Fiasca d'acqua
