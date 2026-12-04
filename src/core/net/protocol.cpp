@@ -1944,16 +1944,38 @@ bool Slain::decode(ByteReader &r, Slain &out)
     return r.done();
 }
 
-std::vector<uint8_t> ChatWords::encode() const
+std::vector<uint8_t> ChatWords::encode(bool helps) const
 {
     ByteWriter w;
     w.u8((uint8_t)MsgType::ChatWords);
+    std::vector<size_t> kept;   // the commands that fit, for their help
     for (const std::vector<std::string> *list : {&commands, &names}) {
         std::vector<const std::string *> fit;
-        for (const std::string &word : *list)
-            if (fit.size() < kMax && !word.empty() && word.size() <= kMaxWord) fit.push_back(&word);
+        for (size_t i = 0; i < list->size(); ++i) {
+            const std::string &word = (*list)[i];
+            if (fit.size() < kMax && !word.empty() && word.size() <= kMaxWord) {
+                fit.push_back(&word);
+                if (list == &commands) kept.push_back(i);
+            }
+        }
         w.u16((uint16_t)fit.size());
         for (const std::string *word : fit) w.str(*word);
+    }
+    if (helps) {
+        // One for each command written, empty where none was given; cut
+        // short at a character, not inside one.
+        w.u16((uint16_t)kept.size());
+        for (const size_t i : kept) {
+            std::string h = i < help.size() ? help[i] : "";
+            for (char &c : h)
+                if ((uint8_t)c < 32 || c == 127) c = ' ';
+            if (h.size() > kMaxHelp) {
+                size_t cut = kMaxHelp;
+                while (cut > 0 && ((uint8_t)h[cut] & 0xC0) == 0x80) --cut;
+                h.resize(cut);
+            }
+            w.str(h);
+        }
     }
     return w.data();
 }
@@ -1972,6 +1994,18 @@ bool ChatWords::decode(ByteReader &r, ChatWords &out)
             for (const char c : word)
                 if ((uint8_t)c < 32 || c == 127) return false;
             list->push_back(std::move(word));
+        }
+    }
+    // From 134 a line of help for each command; a 133 server sends none.
+    if (!r.done()) {
+        const size_t n = r.u16();
+        if (n != out.commands.size()) return false;
+        for (size_t i = 0; i < n; ++i) {
+            std::string h;
+            if (!r.str(h, kMaxHelp)) return false;
+            for (const char c : h)
+                if ((uint8_t)c < 32 || c == 127) return false;
+            out.help.push_back(std::move(h));
         }
     }
     return r.done();
@@ -2397,8 +2431,12 @@ bool Edit::decode(ByteReader &r, Edit &out)
     // is one of six, and an index no world reaches is refused before `x + nx`
     // is computed, because that overflows on INT32_MIN and the bounds check
     // downstream would never run.
+    // Except a break with no face at all: a client up to 0.21.0-alpha.6 sends
+    // one for the block its eye is inside (core/voxel/raycast.h), and a break
+    // reads no face -- refused, a player buried by sand could not dig out.
     const int sum = std::abs((int)out.nx) + std::abs((int)out.ny) + std::abs((int)out.nz);
-    if (sum != 1) return false;
+    if (sum != 1 && !(sum == 0 && out.breaking)) return false;
+    if (sum == 0) out.ny = 1;
 
     const int32_t kFar = 1 << 24;
     if (out.x < -kFar || out.x > kFar) return false;

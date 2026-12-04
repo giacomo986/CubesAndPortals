@@ -25,12 +25,18 @@ public:
     void draw(gfx_texture tex, Vec3 center, Vec3 right, Vec3 up, float time, bool plain, const Mat4 &projection,
               const Mat4 &view);
 
+    // A mirror (core.render.mirror): `tex` is the reflected eye's picture as
+    // big as the screen and flipped left to right (render_mirrors in
+    // client/main.cpp), read at each fragment's place on the screen; with
+    // none (0), plain silver.
+    void draw_mirror(gfx_texture tex, Vec3 center, Vec3 right, Vec3 up, const Mat4 &projection, const Mat4 &view);
+
 private:
     gfx_shader m_shader{};
     gfx_buffer m_vb{};
     gfx_mesh   m_mesh{};
     int m_loc_center = -1, m_loc_right = -1, m_loc_up = -1, m_loc_tex = -1, m_loc_has = -1, m_loc_time = -1,
-        m_loc_plain = -1;
+        m_loc_plain = -1, m_loc_mirror = -1, m_loc_screen = -1;
 };
 
 } // namespace cnp

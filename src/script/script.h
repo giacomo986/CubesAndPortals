@@ -761,6 +761,10 @@ typedef struct script_host {
     int (*render_camera_drop)(void *ud, int id);
     int (*render_screen)(void *ud, int id, double x, double y, double z, double yaw, double w, double h,
                          int plain);
+    // A mirror (core.render.mirror), inside a pass: an upright rectangle about
+    // (x, y, z), `w` by `h`, facing along `yaw` as a screen does, showing what
+    // is in front of it as the eye would see it there.
+    int (*render_mirror)(void *ud, double x, double y, double z, double yaw, double w, double h);
     // Text in the world (core.render.text), inside a pass: its lines centred
     // on (x, y, z), upright, facing along `yaw` as a screen does, `size` a
     // line's height, made smaller to fit `max_w` by `max_h` when those are

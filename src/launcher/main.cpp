@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <clocale>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -399,6 +400,12 @@ ui::Panel launcher_panel(Page page, const std::vector<Build> &builds, size_t cho
 
 int main(int argc, char **argv)
 {
+    // The characters typed (core/ui text lines, the chat): GLFW opens X11's
+    // input method only under the user's locale, and without one a dead key
+    // made nothing and a key of its own (Ç on a Brazilian keyboard) as little
+    // -- only English came through, a player wrote from Brazil. LC_CTYPE alone:
+    // the numbers this program prints and reads stay in the C locale.
+    std::setlocale(LC_CTYPE, "");
     // Without a window, for a script and for checking: the same calls the
     // screens make.
     bool        headless = false;

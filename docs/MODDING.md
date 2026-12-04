@@ -688,6 +688,7 @@ core.render.fx(kind, x, y, z, size?, r?, g?, b?, a?, t?, x2?, y2?, z2?)   -- a l
 core.render.camera(id, x, y, z, yaw?, pitch?, fov?, still?)   -- a camera's picture, drawn now and then (still: once)
 core.render.camera_drop(id)                      -- and forgotten
 core.render.screen(id, x, y, z, yaw?, w?, h?, plain?)   -- a camera's picture on a rectangle, only inside a pass
+core.render.mirror(x, y, z, yaw?, w?, h?)                -- a mirror, only inside a pass
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- words in the world, only inside a pass
 core.render.camera_read(id)                      -- its last picture, 64 x 64 in base64 ("" for none yet)
 core.render.photo(id, data)                      -- a camera made of such a picture, never drawn
@@ -922,6 +923,13 @@ of it has been shown in the last second, two pictures a frame at most and each a
 frame: a screen's picture is a little behind, and sixty-four cameras a world, still ones included, is the most. A mod's ids are
 its own. Client only, like every `core.render`; what a camera sees is not known to the server
 (`mods/cameras` works out its own seeing with rays).
+
+**Mirrors.** Inside a pass, `core.render.mirror(x, y, z, yaw, w, h)` hangs a mirror: an upright
+rectangle `w` by `h` about `x, y, z`, facing along `yaw` as a screen does, that shows what is in front of
+it as the eye would see it there -- the room, the creatures, the player before it, in first person too.
+The engine draws the two nearest in front of the eye each frame, from the eye reflected in their plane,
+64 nodes deep; a mirror seen from behind, past those two, or inside another mirror's picture is plain
+silver. What a mirror shows is a frame behind the pass that called it. `mods/mirrors` is the example.
 
 **Words in the world.** Inside a pass, `core.render.text(text, x, y, z, yaw, size, r, g, b, a, max_w,
 max_h)` writes `text` in the game's font on an upright plane, its lines (split at `\n`) each centred and

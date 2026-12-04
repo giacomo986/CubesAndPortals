@@ -880,6 +880,21 @@ int l_render_screen(lua_State *L)
     return 1;
 }
 
+// core.render.mirror(x, y, z, yaw?, w?, h?)
+int l_render_mirror(lua_State *L)
+{
+    VmState     *vm  = host_of(L);
+    const double x   = luaL_checknumber(L, 1);
+    const double y   = luaL_checknumber(L, 2);
+    const double z   = luaL_checknumber(L, 3);
+    const double yaw = luaL_optnumber(L, 4, 0.0);
+    const double w   = luaL_optnumber(L, 5, 1.0);
+    const double h   = luaL_optnumber(L, 6, 1.0);
+    const int ok = (vm && vm->host.render_mirror) ? vm->host.render_mirror(vm->host.ud, x, y, z, yaw, w, h) : 0;
+    lua_pushboolean(L, ok);
+    return 1;
+}
+
 // core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)
 int l_render_text(lua_State *L)
 {
@@ -1218,6 +1233,8 @@ void register_api(lua_State *L)
     lua_setfield(L, -2, "camera_drop");
     lua_pushcfunction(L, l_render_screen, "core.render.screen");
     lua_setfield(L, -2, "screen");
+    lua_pushcfunction(L, l_render_mirror, "core.render.mirror");
+    lua_setfield(L, -2, "mirror");
     lua_pushcfunction(L, l_render_text, "core.render.text");
     lua_setfield(L, -2, "text");
     lua_pushcfunction(L, l_render_camera_read, "core.render.camera_read");

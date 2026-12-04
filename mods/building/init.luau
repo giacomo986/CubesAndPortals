@@ -85,6 +85,10 @@ if serving then
     -- hand does not reach, and takes it down after (mods/helpers).
     local SCAFFOLD = node("building:scaffold", { 170, 120, 70 }, false, "", 0.4, "wood")
     core.node_climbable(SCAFFOLD)
+    -- Something for the crosshair to find: not solid, with no box and only a
+    -- model, the ray went through it, and one put down could never be broken
+    -- again -- from a player's comment.
+    core.node_selection_box(SCAFFOLD, 0, 0, 0, 1, 1, 1)
     core.node_model(SCAFFOLD, core.register_model("building:scaffold", "scaffold.gltf"))
     core.register_model("building:scaffold_held", "scaffold_held.gltf")
     core.recipe_shaped("building:scaffold", 6,

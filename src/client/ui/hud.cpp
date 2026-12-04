@@ -4,6 +4,7 @@
 #include "core/track/piece.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 
@@ -463,6 +464,67 @@ void draw_chat(const Chat &c, double now, int screen_w, int screen_h, bool caret
                    (float)screen_w - x * 2.0f, ink);
     }
     y -= row * 1.5f;
+
+    // A /command being typed: the ones it starts, each with what it does --
+    // over the line, in place of what was said, and the one Tab put in the
+    // line lit. Past its name (a space typed), that one's own line: what to
+    // give it. Nobody has to know the names to find them.
+    if (c.open && !c.commands.empty() && c.line.text.size() >= 1 && c.line.text[0] == '/') {
+        const std::string &t     = c.line.text;
+        const size_t       space = t.find(' ');
+        const bool         named = space != std::string::npos;
+        const std::string  stem  = t.substr(1, (named ? space : t.size()) - 1);
+        const auto low = [](std::string w) {
+            for (char &ch : w) ch = (char)std::tolower((unsigned char)ch);
+            return w;
+        };
+        const std::string lstem = low(stem);
+        std::vector<size_t> hit;
+        for (size_t i = 0; i < c.commands.size(); ++i) {
+            const std::string lc = low(c.commands[i]);
+            if (named ? lc == lstem : lc.rfind(lstem, 0) == 0) {
+                bool again = false;
+                for (const size_t h : hit) again = again || low(c.commands[h]) == lc;
+                if (!again) hit.push_back(i);
+            }
+        }
+        std::sort(hit.begin(), hit.end(), [&](size_t a, size_t b) { return low(c.commands[a]) < low(c.commands[b]); });
+        if (!hit.empty()) {
+            constexpr size_t kHints = 8;
+            const float wide = width;   // the chat's own, clear of the hotbar
+            const float bg[4]    = {0.0f, 0.0f, 0.0f, 0.70f};
+            const float lit[4]   = {0.25f, 0.22f, 0.08f, 0.85f};
+            const float name[4]  = {1.0f, 0.86f, 0.35f, 1.0f};
+            const float what[4]  = {0.80f, 0.80f, 0.80f, 1.0f};
+            const float more[4]  = {0.65f, 0.65f, 0.65f, 1.0f};
+            const size_t shown = std::min(hit.size(), kHints);
+            if (hit.size() > shown) {
+                char buf[64];
+                std::snprintf(buf, sizeof buf, "... %zu more: type on, or Tab through them", hit.size() - shown);
+                gfx_2d_rect(x - pad, y - pad * 0.5f, wide + pad * 2.0f, row, bg);
+                gfx_2d_text(buf, x, y, size, more);
+                y -= row;
+            }
+            // Nearest the line the first, as Tab takes them.
+            for (size_t k = shown; k-- > 0;) {
+                const size_t       i  = hit[k];
+                const std::string  nm = "/" + c.commands[i];
+                const bool         on = low(c.commands[i]) == lstem;
+                gfx_2d_rect(x - pad, y - pad * 0.5f, wide + pad * 2.0f, row, on ? lit : bg);
+                gfx_2d_text(nm.c_str(), x, y, size, name);
+                std::string h = i < c.help.size() ? c.help[i] : "";
+                const float at = x + gfx_2d_text_width(nm.c_str(), size) + size * 0.6f;
+                // Cut to the row, at a character.
+                while (!h.empty() && at + gfx_2d_text_width(h.c_str(), size) > x + wide) {
+                    while (!h.empty() && ((unsigned char)h.back() & 0xC0) == 0x80) h.pop_back();
+                    if (!h.empty()) h.pop_back();
+                }
+                if (!h.empty()) gfx_2d_text(h.c_str(), at, y, size, what);
+                y -= row;
+            }
+            return;
+        }
+    }
 
     // Wrapped at spaces into rows no wider than `width`, newest at the bottom.
     int rows_left = c.open ? kChatShown * 2 : kChatShown;

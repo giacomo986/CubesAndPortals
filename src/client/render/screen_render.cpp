@@ -40,12 +40,25 @@ uniform sampler2D uTex;
 uniform int   uHas;
 uniform int   uPlain;
 uniform float uTime;
+uniform int   uMirror;
+uniform vec2  uScreen;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
 void main()
 {
     vec3 col;
+    if (uMirror != 0) {
+        // Where this fragment is on the screen, the picture turned left to
+        // right: see ScreenRenderer::draw_mirror.
+        vec2 at = gl_FragCoord.xy / uScreen;
+        col = uHas != 0 ? texture(uTex, vec2(1.0 - at.x, at.y)).rgb * vec3(0.93, 0.95, 0.97)
+                        : mix(vec3(0.55, 0.58, 0.62), vec3(0.80, 0.83, 0.86), vUV.y);
+        vec2  e     = min(vUV, 1.0 - vUV);
+        float frame = smoothstep(0.0, 0.015, min(e.x, e.y));
+        fragColor   = vec4(mix(vec3(0.25, 0.22, 0.2), col, frame), 1.0);
+        return;
+    }
     if (uHas != 0) {
         // A render target is upright as GL keeps it: its first row at the bottom.
         col = texture(uTex, vUV).rgb;
@@ -77,6 +90,8 @@ bool ScreenRenderer::init()
     m_loc_has    = gfx_uniform_location(m_shader, "uHas");
     m_loc_time   = gfx_uniform_location(m_shader, "uTime");
     m_loc_plain  = gfx_uniform_location(m_shader, "uPlain");
+    m_loc_mirror = gfx_uniform_location(m_shader, "uMirror");
+    m_loc_screen = gfx_uniform_location(m_shader, "uScreen");
 
     m_vb = gfx_buffer_create(kQuad, (int)sizeof(kQuad), false, false);
     gfx_vertexlayout layout{};
@@ -110,6 +125,36 @@ void ScreenRenderer::draw(gfx_texture tex, Vec3 center, Vec3 right, Vec3 up, flo
     gfx_uniform_set_f(m_loc_time, time);
     gfx_uniform_set_int(m_loc_has, tex.id != 0 ? 1 : 0);
     gfx_uniform_set_int(m_loc_plain, plain ? 1 : 0);
+    gfx_uniform_set_int(m_loc_mirror, 0);
+    gfx_texture_bind(tex, 0);
+    gfx_uniform_set_int(m_loc_tex, 0);
+
+    gfx_state state = gfx_state_default();
+    state.cull      = GFX_CULL_NONE;
+    gfx_state_set(&state);
+    gfx_draw(m_mesh, 6, 0);
+    gfx_texture_bind(gfx_texture{0}, 0);
+}
+
+void ScreenRenderer::draw_mirror(gfx_texture tex, Vec3 center, Vec3 right, Vec3 up, const Mat4 &projection,
+                                 const Mat4 &view)
+{
+    if (m_mesh.id == 0) return;
+    gfx_shader_bind(m_shader);
+    gfx_projection_set(projection.m);
+    gfx_view_set(view.m);
+    gfx_model_set(Mat4{}.m);
+    const float c[3] = {center.x, center.y, center.z}, r[3] = {right.x, right.y, right.z},
+                u[3] = {up.x, up.y, up.z};
+    // The screen's size, as a portal's opening reads its picture.
+    const float screen[2] = {(float)gfx_screen_width(), (float)gfx_screen_height()};
+    gfx_uniform_set_v3(m_loc_center, c);
+    gfx_uniform_set_v3(m_loc_right, r);
+    gfx_uniform_set_v3(m_loc_up, u);
+    gfx_uniform_set_int(m_loc_has, tex.id != 0 ? 1 : 0);
+    gfx_uniform_set_int(m_loc_plain, 0);
+    gfx_uniform_set_int(m_loc_mirror, 1);
+    gfx_uniform_set_v2(m_loc_screen, screen);
     gfx_texture_bind(tex, 0);
     gfx_uniform_set_int(m_loc_tex, 0);
 

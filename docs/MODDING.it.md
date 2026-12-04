@@ -741,6 +741,7 @@ core.render.fx(tipo, x, y, z, misura?, r?, g?, b?, a?, t?, x2?, y2?, z2?)   -- u
 core.render.camera(id, x, y, z, yaw?, pitch?, fov?, still?)   -- l'immagine di una telecamera, disegnata ogni tanto (still: una volta)
 core.render.camera_drop(id)                      -- e dimenticata
 core.render.screen(id, x, y, z, yaw?, w?, h?, plain?)   -- l'immagine di una telecamera su un rettangolo, solo dentro un pass
+core.render.mirror(x, y, z, yaw?, w?, h?)                -- uno specchio, solo dentro un pass
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- scritte nel mondo, solo dentro un pass
 core.render.camera_read(id)                      -- la sua ultima immagine, 64 x 64 in base64 ("" se non ancora)
 core.render.photo(id, dati)                      -- una telecamera fatta di quell'immagine, mai disegnata
@@ -1007,6 +1008,12 @@ due immagini per fotogramma e ognuna al più ogni quarto fotogramma: l'immagine 
 indietro, e sessantaquattro telecamere per mondo, ferme comprese, sono il massimo. Gli id di un mod sono suoi. Solo sul client,
 come ogni `core.render`; cosa vede una telecamera il server non lo sa (`mods/cameras` calcola da sé cosa
 vede, con dei raggi).
+
+**Specchi.** Dentro un pass, `core.render.mirror(x, y, z, yaw, w, h)` appende uno specchio: un rettangolo
+in piedi `w` per `h` attorno a `x, y, z`, rivolto lungo `yaw` come uno schermo, che mostra ciò che ha davanti
+come lo vedrebbe l'occhio da lì -- la stanza, le creature, il giocatore davanti, anche in prima persona.
+Il motore disegna i due più vicini davanti all'occhio a ogni fotogramma, profondi 64 nodi; uno specchio
+visto da dietro, oltre quei due, o dentro l'immagine di un altro specchio è argento liscio. `mods/mirrors` è l'esempio.
 
 **Scritte nel mondo.** Dentro una passata, `core.render.text(text, x, y, z, yaw, size, r, g, b, a, max_w,
 max_h)` scrive `text` con il font del gioco su un piano verticale: le righe (separate da `\n`) ognuna

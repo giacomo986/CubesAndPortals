@@ -386,6 +386,7 @@ local function gen_dluau(): string
     w("        camera_drop: (id: number) -> boolean,")
     w("        screen: (id: number, x: number, y: number, z: number, yaw: number?, w: number?,")
     w("                 h: number?, plain: boolean?) -> boolean,")
+    w("        mirror: (x: number, y: number, z: number, yaw: number?, w: number?, h: number?) -> boolean,")
     w("        text: (text: string, x: number, y: number, z: number, yaw: number?, size: number?,")
     w("               r: number?, g: number?, b: number?, a: number?, max_w: number?, max_h: number?) -> boolean,")
     w("        camera_read: (id: number) -> string,")

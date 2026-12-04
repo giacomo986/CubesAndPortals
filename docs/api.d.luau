@@ -790,6 +790,7 @@ declare core: {
         camera_drop: (id: number) -> boolean,
         screen: (id: number, x: number, y: number, z: number, yaw: number?, w: number?,
                  h: number?, plain: boolean?) -> boolean,
+        mirror: (x: number, y: number, z: number, yaw: number?, w: number?, h: number?) -> boolean,
         text: (text: string, x: number, y: number, z: number, yaw: number?, size: number?,
                r: number?, g: number?, b: number?, a: number?, max_w: number?, max_h: number?) -> boolean,
         camera_read: (id: number) -> string,

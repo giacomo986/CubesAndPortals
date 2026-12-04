@@ -6397,11 +6397,24 @@ void tell_chat_words(ServerState &s, double now)
         net::ChatWords   w;
         w.names    = names;
         w.commands = {"help", "list", "page"};
-        if (admin::may(caller, "pages")) w.commands.push_back("admin");
-        for (const std::string &c : admin::command_names(caller)) w.commands.push_back(c);
+        w.help     = {"[WORD] -- these commands, or the ones with WORD in them", "-- who is in this world",
+                      "[NAME] -- the pages: the server's, the mods'"};
+        if (admin::may(caller, "pages")) {
+            w.commands.push_back("admin");
+            w.help.push_back("-- the administration page");
+        }
+        // admin::help's lines are "/name what": the name off the front.
+        for (const std::string &l : admin::help(caller)) {
+            const size_t sp = l.find(' ');
+            w.commands.push_back(l.substr(1, sp == std::string::npos ? std::string::npos : sp - 1));
+            w.help.push_back(sp == std::string::npos ? "" : l.substr(sp + 1));
+        }
         for (const auto &[name, c] : s.commands)
-            if (c.perm.empty() || admin::may(caller, c.perm)) w.commands.push_back(name);
-        std::vector<uint8_t> msg = w.encode();
+            if (c.perm.empty() || admin::may(caller, c.perm)) {
+                w.commands.push_back(name);
+                w.help.push_back(c.help);
+            }
+        std::vector<uint8_t> msg = w.encode(me->protocol >= 134);
         std::vector<uint8_t> &told = s.words_told[p];
         if (msg == told) continue;
         g_router.transport.send(p, net::Channel::Event, msg, true);
@@ -6567,10 +6580,11 @@ void run_chat_line(ServerState &s, net::PeerId peer, const std::string &line)
         if (want.empty()) want = "pages";
         if (!open_page(s, peer, want)) say_to(s, peer, "No page '" + want + "' for you -- /page lists them");
     } else if (name == "help") {
-        for (const std::string &l : net::chat_help(s.commands)) say_to(s, peer, l);
-        say_to(s, peer, "/page [NAME] -- the pages: the server's, the mods'");
-        if (admin::may(caller, "pages")) say_to(s, peer, "/admin -- the administration page");
-        for (const std::string &l : admin::help(caller)) say_to(s, peer, l);
+        std::vector<std::string> lines = net::chat_help(s.commands);
+        lines.push_back("/page [NAME] -- the pages: the server's, the mods'");
+        if (admin::may(caller, "pages")) lines.push_back("/admin -- the administration page");
+        for (const std::string &l : admin::help(caller)) lines.push_back(l);
+        for (const std::string &l : net::chat_help_with(std::move(lines), args)) say_to(s, peer, l);
     } else if (name == "list") {
         std::string names;
         int         n = 0;

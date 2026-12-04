@@ -205,6 +205,11 @@ inline constexpr float kRailBrake = 20.0f;   // m/s^2
 inline constexpr float kRailSlope = 8.0f;    // m/s^2 a node of rise
 inline constexpr float kRailTop   = 12.0f;   // m/s
 inline constexpr float kRailPush  = 2.0f;    // m/s
+// Never slower than this up a slope, as on a roller coaster's chain: from a
+// rail's 6 m/s a cart slowed by kRailSlope stopped dead four nodes up and
+// stayed there, so no line climbed higher (reported from play: "tracks one
+// above another glitch and stop").
+inline constexpr float kRailClimb = 3.0f;    // m/s
 
 // Astride a mount (MovementRules::mount): steered, not strafed -- it goes where
 // the rider looks, A and D turn it (and the view with it) -- gathering and

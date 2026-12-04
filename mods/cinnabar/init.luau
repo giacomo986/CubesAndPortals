@@ -112,6 +112,37 @@ local TORCH_OFF = node("cinnabar:torch_off", 110, 30, 25, false, 0, "")
 core.node_box(TORCH, 0.4375, 0, 0.4375, 0.5625, 0.625, 0.5625)
 core.node_box(TORCH_OFF, 0.4375, 0, 0.4375, 0.5625, 0.625, 0.5625)
 core.node_drop(TORCH_OFF, TORCH)
+-- mods/torches' torch in red (tools/make_cinnabar_torch_models.py): a red
+-- flame lit, an ember out; and one for the hand, which drew it as a cube.
+core.node_model(TORCH, core.register_model("cinnabar:torch", "torch.gltf"))
+core.node_model(TORCH_OFF, core.register_model("cinnabar:torch_off", "torch_off.gltf"))
+core.register_model("cinnabar:torch_held", "torch_held.gltf")
+-- On a wall, as mods/torches' is: leaning out of the cell's -Z face, turned to
+-- the face it was put on (a wallmounted byte, the way its front points). It
+-- goes off when the wall it hangs on is powered.
+local TORCH_WALL     = node("cinnabar:torch_wall", 220, 40, 30, false, 7, "wallmounted")
+local TORCH_WALL_OFF = node("cinnabar:torch_wall_off", 110, 30, 25, false, 0, "wallmounted")
+core.node_box(TORCH_WALL, 0.4375, 0.18, 0, 0.5625, 0.62, 0.34)
+core.node_box(TORCH_WALL_OFF, 0.4375, 0.18, 0, 0.5625, 0.62, 0.34)
+core.node_drop(TORCH_WALL, TORCH)
+core.node_drop(TORCH_WALL_OFF, TORCH)
+core.node_model(TORCH_WALL, core.register_model("cinnabar:torch_wall", "torch_wall.gltf"))
+core.node_model(TORCH_WALL_OFF, core.register_model("cinnabar:torch_wall_off", "torch_wall_off.gltf"))
+-- Every torch, lit or out, and what each is lit and out.
+local TORCHES: { [number]: { on: number, off: number } } = {
+    [TORCH] = { on = TORCH, off = TORCH_OFF }, [TORCH_OFF] = { on = TORCH, off = TORCH_OFF },
+    [TORCH_WALL] = { on = TORCH_WALL, off = TORCH_WALL_OFF }, [TORCH_WALL_OFF] = { on = TORCH_WALL, off = TORCH_WALL_OFF },
+}
+-- The way from a wall torch to the wall it hangs on, by its byte (+X -X +Y -Y +Z -Z front).
+local TORCH_AWAY = { [0] = { -1, 0, 0 }, { 1, 0, 0 }, { 0, -1, 0 }, { 0, 1, 0 }, { 0, 0, -1 }, { 0, 0, 1 } }
+local function torch_holder(x: number, y: number, z: number): (number, number, number)
+    local id = core.get_block(x, y, z)
+    if id == TORCH_WALL or id == TORCH_WALL_OFF then
+        local d = TORCH_AWAY[core.get_facing(x, y, z) % 6]
+        return x + d[1], y + d[2], z + d[3]
+    end
+    return x, y - 1, z
+end
 
 -- Slabs with a pin at the output end, turned with the cell: the front (the
 -- side that faced whoever put it down) is the input.
@@ -330,6 +361,7 @@ end
 local PART = {
     [DUST_OFF] = true, [DUST_ON] = true, [LEVER] = true, [LEVER_ON] = true,
     [BUTTON] = true, [BUTTON_ON] = true, [TORCH] = true, [TORCH_OFF] = true,
+    [TORCH_WALL] = true, [TORCH_WALL_OFF] = true,
     [REPEATER] = true, [REPEATER_ON] = true, [COMPARATOR] = true, [COMPARATOR_ON] = true,
     [LAMP] = true, [LAMP_ON] = true, [PISTON] = true, [PISTON_ON] = true, [STICKY] = true,
     [STICKY_ON] = true, [HEAD] = true, [STICKY_HEAD] = true, [OBSERVER] = true,
@@ -414,8 +446,8 @@ end)
 core.event.define("cinnabar:put", { fields = { x = "number", y = "number", z = "number" }, cancellable = false })
 
 local function dust_joins(id: number, x: number, y: number, z: number, dx: number, dz: number): boolean
-    if OTHER_SOURCES[id] or DUST[id] or id == LEVER or id == LEVER_ON or id == BUTTON or id == BUTTON_ON or id == TORCH
-        or id == TORCH_OFF or id == BLOCK or id == MORE.PLATE or id == MORE.PLATE_ON or PISTONS[id] then
+    if OTHER_SOURCES[id] or DUST[id] or id == LEVER or id == LEVER_ON or id == BUTTON or id == BUTTON_ON or TORCHES[id]
+        or id == BLOCK or id == MORE.PLATE or id == MORE.PLATE_ON or PISTONS[id] then
         return true
     end
     if id == REPEATER or id == REPEATER_ON or id == COMPARATOR or id == COMPARATOR_ON then
@@ -557,7 +589,7 @@ local function solve(cx: number, cy: number, cz: number): { Cell }
     end
     local sources = found(cx, cy, cz, source_names)
     local spikes = found(cx, cy, cz, { "cinnabar:spikes", "cinnabar:spikes_on" })
-    local torches = found(cx, cy, cz, { "cinnabar:torch", "cinnabar:torch_off" })
+    local torches = found(cx, cy, cz, { "cinnabar:torch", "cinnabar:torch_off", "cinnabar:torch_wall", "cinnabar:torch_wall_off" })
     local repeaters = found(cx, cy, cz, { "cinnabar:repeater", "cinnabar:repeater_on" })
     local comparators = found(cx, cy, cz, { "cinnabar:comparator", "cinnabar:comparator_on" })
     local piston_names = {}
@@ -593,10 +625,19 @@ local function solve(cx: number, cy: number, cz: number): { Cell }
             strongly(s.x, s.y - 1, s.z)
         end
     end
+    -- A lit torch powers what is round it but not the block that holds it up:
+    -- that one turns it off, and dust under a torch it fed blinked it on and
+    -- off for ever (reported from play, 2026-12).
+    local holds: { [string]: string } = {}   -- a lit torch's cell, the cell that holds it
     for _, t in torches do
-        if core.get_block(t.x, t.y, t.z) == TORCH then
+        local id = core.get_block(t.x, t.y, t.z)
+        if id == TORCH or id == TORCH_WALL then
             src[k(t.x, t.y, t.z)] = 15
-            strongly(t.x, t.y + 1, t.z)
+            local hx, hy, hz = torch_holder(t.x, t.y, t.z)
+            holds[k(t.x, t.y, t.z)] = k(hx, hy, hz)
+            if not (hx == t.x and hy == t.y + 1 and hz == t.z) then
+                strongly(t.x, t.y + 1, t.z)
+            end
         end
     end
     local function gives(c: Cell, level: number)
@@ -651,8 +692,11 @@ local function solve(cx: number, cy: number, cz: number): { Cell }
         end
     end
     each(src, function(x, y, z, level)
+        local holder = holds[k(x, y, z)]
         for _, d in ALL6 do
-            feed(x + d[1], y + d[2], z + d[3], level)
+            if k(x + d[1], y + d[2], z + d[3]) ~= holder then
+                feed(x + d[1], y + d[2], z + d[3], level)
+            end
         end
     end)
     each(strong, function(x, y, z, _)
@@ -788,8 +832,13 @@ local function solve(cx: number, cy: number, cz: number): { Cell }
         end
     end
     for _, t in torches do
-        local off = strength(t.x, t.y - 1, t.z) > 0 or (burnt[k(t.x, t.y, t.z)] or 0) > clock
-        want(t, core.get_block(t.x, t.y, t.z), if off then TORCH_OFF else TORCH, 0, TICK)
+        local id = core.get_block(t.x, t.y, t.z)
+        local kind = TORCHES[id]
+        if kind then
+            local hx, hy, hz = torch_holder(t.x, t.y, t.z)
+            local off = strength(hx, hy, hz) > 0 or (burnt[k(t.x, t.y, t.z)] or 0) > clock
+            want(t, id, if off then kind.off else kind.on, 0, TICK)
+        end
     end
     for _, r in repeaters do
         local fx, fz = front_of(r.x, r.y, r.z)
@@ -1029,7 +1078,8 @@ local function apply(c: Change)
     local id = core.get_block(c.x, c.y, c.z)
     local at = k(c.x, c.y, c.z)
     local facing = core.get_facing(c.x, c.y, c.z)
-    if id == TORCH or id == TORCH_OFF then
+    if TORCHES[id] then
+        local kind = TORCHES[id]
         -- Burning out: more than eight changes in three seconds.
         local kept = {}
         for _, t in toggles[at] or {} do
@@ -1039,14 +1089,20 @@ local function apply(c: Change)
         end
         table.insert(kept, clock)
         toggles[at] = kept
-        if #kept > 8 and c.want == TORCH then
+        if #kept > 8 and c.want == kind.on then
             burnt[at] = clock + 5
             toggles[at] = {}
-            put(c.x, c.y, c.z, TORCH_OFF)
-            queue[at] = { x = c.x, y = c.y, z = c.z, want = TORCH, level = 0, at = clock + 5.05 }
+            put(c.x, c.y, c.z, kind.off)
+            core.set_facing(c.x, c.y, c.z, facing)
+            queue[at] = { x = c.x, y = c.y, z = c.z, want = kind.on, level = 0, at = clock + 5.05 }
+            return
+        end
+        -- A torch broken or turned into the other kind meanwhile keeps its own.
+        if c.want ~= kind.on and c.want ~= kind.off then
             return
         end
         put(c.x, c.y, c.z, c.want)
+        core.set_facing(c.x, c.y, c.z, facing)
     elseif id == REPEATER or id == REPEATER_ON or id == COMPARATOR or id == COMPARATOR_ON then
         -- Its settings stay with the cell; the level is what the comparator gives.
         put(c.x, c.y, c.z, c.want)
@@ -1194,7 +1250,43 @@ core.register_lbm("cinnabar:observers", { "cinnabar:observer", "cinnabar:observe
     watch_for(cell.x, cell.y, cell.z, true)
 end)
 
+-- A torch put against the side of a block leans out of that wall, as
+-- mods/torches' does: the first solid block along the placer's look, from the
+-- eye, is the one it was put against.
+local TORCH_FACE_OUT = { ["1,0,0"] = 1, ["-1,0,0"] = 0, ["0,0,1"] = 5, ["0,0,-1"] = 4 }
+local function torch_against(player: number, x: number, y: number, z: number): (number?, number?, number?)
+    local px, py, pz = core.player_pos(player)
+    local lx, ly, lz = core.player_look(player)
+    if px ~= nil and lx ~= nil then
+        local hx, hy, hz = core.raycast(px, py + 1.62, pz, lx, ly, lz, 8)
+        if hx ~= nil then
+            local dx, dy, dz = hx - x, hy - y, hz - z
+            if math.abs(dx) + math.abs(dy) + math.abs(dz) == 1 then
+                return dx, dy, dz
+            end
+        end
+    end
+    if core.node_solid(core.get_block(x, y - 1, z)) then return 0, -1, 0 end
+    for _, d in SIDES do
+        if core.node_solid(core.get_block(x + d[1], y, z + d[3])) then return d[1], 0, d[3] end
+    end
+    return nil, nil, nil
+end
+
 core.event.on("core:placed", function(ev)
+    if ev.id == TORCH then
+        local dx, dy, dz = torch_against(ev.player, ev.x, ev.y, ev.z)
+        local face = if dx ~= nil and dy == 0 then TORCH_FACE_OUT[`{dx},{dy},{dz}`] else nil
+        if face ~= nil then
+            put(ev.x, ev.y, ev.z, TORCH_WALL)
+            core.set_facing(ev.x, ev.y, ev.z, face)
+        elseif not core.node_solid(core.get_block(ev.x, ev.y - 1, ev.z)) then
+            -- Nothing to stand on (dust, a rail, air): it falls off as its item.
+            put(ev.x, ev.y, ev.z, 0)
+            core.drop_item(ev.x, ev.y, ev.z, core.item_id("cinnabar:torch"), 1)
+            return
+        end
+    end
     if ev.id == OBSERVER then
         watch_for(ev.x, ev.y, ev.z, true)
     end
@@ -1250,6 +1342,16 @@ core.event.on("core:broken", function(ev)
         put(ev.x, ev.y + 1, ev.z, 0)
         local what = if DUST[above] then "ore:cinnabar" else "cinnabar:torch"
         core.drop_item(ev.x, ev.y + 1, ev.z, core.item_id(what), 1)
+    end
+    -- A wall torch hanging on it, too.
+    for face = 0, 5 do
+        local d = TORCH_AWAY[face]
+        local tx, ty, tz = ev.x - d[1], ev.y - d[2], ev.z - d[3]
+        local id = core.get_block(tx, ty, tz)
+        if (id == TORCH_WALL or id == TORCH_WALL_OFF) and core.get_facing(tx, ty, tz) == face then
+            put(tx, ty, tz, 0)
+            core.drop_item(tx, ty, tz, core.item_id("cinnabar:torch"), 1)
+        end
     end
     -- A piston, its rod and its head go together, as one piston: any of them
     -- broken drops the piston (node_drop) and takes the rest with it -- along

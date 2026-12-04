@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 
 namespace cnp {
 namespace net {
@@ -1294,6 +1295,13 @@ bool ClientSession::send_edit(int x, int y, int z, int nx, int ny, int nz, bool 
                               int slot, int turn, bool place_only)
 {
     if (m_state != ClientState::Playing) return false;
+
+    // A ray that starts inside a block hits it with no face (core/voxel/
+    // raycast.h): sent as it was, the Edit did not parse on the server, and a
+    // player buried by falling sand could break nothing to get out -- from a
+    // player's comment. Up stands in: a break reads no face, and a placement
+    // against the block one is inside has nowhere to go anyway.
+    if (std::abs(nx) + std::abs(ny) + std::abs(nz) != 1) nx = 0, ny = 1, nz = 0;
 
     Edit e;
     e.x = x; e.y = y; e.z = z;

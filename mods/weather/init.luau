@@ -445,7 +445,11 @@ if drawing then
         for i = 1, count do
             local x = px + (hash(i, 1) * span - px) % span - R
             local z = pz + (hash(i, 2) * span - pz) % span - R
-            local y = py + TOP - (clock * speed * (0.85 + hash(i, 3) * 0.3) + hash(i, 4) * FALL) % FALL
+            -- Where it is in the world, wrapped into the column over the
+            -- player as x and z are: by the player's height, a jump lifted
+            -- every flake with them (reported from play, 2026-12).
+            local top = py + TOP
+            local y = top - (top + clock * speed * (0.85 + hash(i, 3) * 0.3) + hash(i, 4) * FALL) % FALL
             if snow then
                 x += math.sin(clock * 1.3 + i) * 0.3
                 z += math.cos(clock * 1.1 + i * 0.7) * 0.3

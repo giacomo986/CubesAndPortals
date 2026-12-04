@@ -2155,13 +2155,40 @@ int main()
         ByteReader rc(ctlbuf);
         check(!ChatWords::decode(rc, out), "a word with a control character in it is refused");
 
+        // As a 133 peer sends them: the names and nothing after.
+        const auto old_buf = in.encode(false);
         bool truncated_ok = true;
-        for (size_t n = 0; n < buf.size(); ++n) {
-            std::vector<uint8_t> cut(buf.begin(), buf.begin() + (long)n);
+        for (size_t n = 0; n < old_buf.size(); ++n) {
+            std::vector<uint8_t> cut(old_buf.begin(), old_buf.begin() + (long)n);
             ByteReader           rt(cut);
             if (ChatWords::decode(rt, out)) truncated_ok = false;
         }
         check(truncated_ok, "every truncation of the words is refused");
+        ByteReader rold(old_buf);
+        check(ChatWords::decode(rold, out) && out.commands == in.commands && out.help.empty(),
+              "words from a 133 server come with no help, and are taken");
+
+        // 134: what each command does, in their order.
+        ChatWords hw = in;
+        hw.help = {"-- this list", "", std::string(ChatWords::kMaxHelp + 40, 'x')};
+        const auto hbuf = hw.encode();
+        ByteReader rh(hbuf);
+        check(ChatWords::decode(rh, out) && out.help.size() == 3 && out.help[0] == "-- this list" &&
+                  out.help[1].empty() && out.help[2].size() == ChatWords::kMaxHelp,
+              "each command's help comes back in its order, a long one cut to kMaxHelp");
+        bool help_cut_ok = true;
+        for (size_t n = old_buf.size() + 1; n < hbuf.size(); ++n) {
+            std::vector<uint8_t> cut(hbuf.begin(), hbuf.begin() + (long)n);
+            ByteReader           rt(cut);
+            if (ChatWords::decode(rt, out)) help_cut_ok = false;
+        }
+        check(help_cut_ok, "every truncation inside the help is refused");
+        ChatWords short_help = in;
+        short_help.help = {"-- one"};
+        const auto sbuf = short_help.encode();
+        ByteReader rs(sbuf);
+        check(ChatWords::decode(rs, out) && out.help.size() == 3 && out.help[1].empty(),
+              "a command nobody gave help for is sent an empty line");
     }
 
     std::printf("\nrandom input\n");

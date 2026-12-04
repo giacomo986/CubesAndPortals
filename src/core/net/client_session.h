@@ -541,6 +541,8 @@ public:
     // (net::ChatWords): empty lists until it has.
     const std::vector<std::string> &chat_commands() const { return m_chat_words.commands; }
     const std::vector<std::string> &chat_names() const { return m_chat_words.names; }
+    // What each of chat_commands() does, in its order; empty from a 133 server.
+    const std::vector<std::string> &chat_help() const { return m_chat_words.help; }
 
     // A button on the panel that is up, or Enter in one of its fields. The
     // panel's name and the element's id, both as the mod wrote them -- never a

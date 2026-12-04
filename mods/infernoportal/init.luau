@@ -28,7 +28,7 @@ core.recipe_shaped("infernoportal:obsidian", 2,
 
 -- Iron struck with coal: the spark.
 local LIGHTER = "infernoportal:lighter"
-core.register_item(LIGHTER, 1, "", 0, 1.0, "")
+core.register_item(LIGHTER, 1, "", 0, 1.0, "", 0, "", 0, 64)   -- 64 uses, as the flint and steel (mods/fire lights fire with it)
 core.recipe_shapeless(LIGHTER, 1, "furnace:iron_ingot ore:coal")
 
 -- Which of the world's openings leads to the other world: here the second,

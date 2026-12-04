@@ -639,6 +639,20 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
                     c.yaw   = std::atan2(move.look_x, -move.look_z);
                 }
                 c.epoch = placed(s, Vec3{c.x, c.y, c.z}, Vec3{}, c.yaw, drives);
+                // Put somewhere else than where it last was -- out of a block
+                // that came down on it (check_move's nearest free place): from
+                // there the next claim is judged. Judged from inside the sand
+                // still, the step from the free place was "through something
+                // solid", put back in, out again, every claim: a body and its
+                // selection shaking in a pile of sand that fell on it.
+                if (s.authority().valid &&
+                    (v.x != s.authority().x || v.y != s.authority().y || v.z != s.authority().z)) {
+                    s.authority().x      = v.x;
+                    s.authority().y      = v.y;
+                    s.authority().z      = v.z;
+                    s.authority().when   = now;
+                    s.authority().placed = true;
+                }
 
                 SessionAction refused;
                 refused.reply         = c.encode();

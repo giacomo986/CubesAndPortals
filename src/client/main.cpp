@@ -88,6 +88,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <clocale>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -522,6 +523,10 @@ std::string default_media_dir()
 // -- it belongs to the world (core.view), and a crossing back into a world that
 // said nothing is the eye again. A line a later build does not know is skipped.
 float g_volume = 1.0f;   // the whole game's, 0..1 (snd_set_volume)
+// The tunes (mods/music's loops, named music:*): off here and the rest of the
+// sounds stay. A player's own choice, not the world's: the tune of a friend
+// standing near is a loop like any other, so it is left out where it is heard.
+float g_music = 1.0f;   // the music's own volume, 0..1, on top of g_volume (the options' Music)
 int   g_shadow_size = 2048;   // the sun's shadow map, texels a side; 0 is no shadows
 bool  g_classic_light = false;   // the light as it was before the rework (WorldRenderer::set_classic)
 int   g_display       = 0;       // 0 window, 1 borderless, 2 full screen; F11 or the video options
@@ -619,6 +624,7 @@ void load_options(bool &debug)
         }
         else if (key == "look_scale") g_look_scale = std::clamp(value, 0.2f, 3.0f);
         else if (key == "volume") g_volume = std::clamp(value, 0.0f, 1.0f);
+        else if (key == "music") g_music = std::clamp(value, 0.0f, 1.0f);   // 0 or 1 before it was a volume
         else if (key == "debug") debug = value != 0.0f;
         else if (key == "classic_light") g_classic_light = value != 0.0f;
         else if (key == "fullscreen") g_display = value != 0.0f ? 1 : 0;   // what 0.15 wrote
@@ -654,7 +660,7 @@ void save_options(bool debug)
     std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);
     if (g_display == 0 && !g_window_measured) plat_window_size(&g_win_w, &g_win_h);
     std::ofstream out(path);
-    out << "win_w " << g_win_w << "\nwin_h " << g_win_h << "\nlook_scale " << g_look_scale << "\nvolume " << g_volume << "\ndebug " << (debug ? 1 : 0)
+    out << "win_w " << g_win_w << "\nwin_h " << g_win_h << "\nlook_scale " << g_look_scale << "\nvolume " << g_volume << "\nmusic " << g_music << "\ndebug " << (debug ? 1 : 0)
         << "\nshadows " << g_shadow_size << "\nclassic_light " << (g_classic_light ? 1 : 0)
         << "\ndisplay " << g_display << "\nres_w " << g_res_w << "\nres_h " << g_res_h
         << "\nvsync " << (g_vsync ? 1 : 0) << "\nfps_limit " << g_fps_limit
@@ -1700,6 +1706,25 @@ struct Scene {
     const CameraFeed       *feeding    = nullptr;   // being drawn now: a screen of it shows snow
     ScreenRenderer          screen_render;
     int                     screen_ready = 0;
+    // Mirrors (core.render.mirror): the ones the mods' passes drew last frame,
+    // and this frame's as they come. Before the main pass the nearest in front
+    // of the eye are drawn from the eye seen in them (render_mirrors), each
+    // into a target of its own, and the next frame's pass shows that.
+    struct Mirror {
+        Vec3  c{}, n{}, up{};
+        float hw = 0.0f, hh = 0.0f;
+    };
+    static constexpr int kMirrorsShown = 2;
+    std::vector<Mirror>  mirrors, mirrors_next;
+    gfx_rt               mirror_rt[kMirrorsShown]{};
+    int                  mirror_rt_w = 0, mirror_rt_h = 0;
+    Mirror               mirror_drawn[kMirrorsShown]{};
+    int                  mirror_drawn_count = 0;
+    bool                 mirroring = false;   // inside a mirror's picture: mirrors in it are plain
+    Mirror               mirror_now{};        // and that mirror, which is not in its own picture
+    // The player's own body as a camera that sees it would draw it, kept in
+    // first person too: a mirror shows whoever stands before it.
+    std::optional<Body>  own_seen;
     // Being hurt, on the edge of the screen (render/hurt_render.h): each
     // recent hurt, when it came and from which way in the world (a unit
     // vector on the ground, or none), and how hard; the last knock that came
@@ -2368,6 +2393,44 @@ int host_render_screen(void *ud, int id, double x, double y, double z, double ya
     const Vec3 up{0.0f, (float)h * 0.5f, 0.0f};
     s->screen_render.draw(tex, Vec3{(float)x, (float)y, (float)z}, right, up, (float)std::fmod(plat_time(), 3600.0),
                           plain != 0, s->pass_projection, s->pass_view);
+    return 1;
+}
+
+// core.render.mirror: an upright rectangle that shows what is in front of it
+// as seen from the eye, turned about (render_mirrors drew it, the frame
+// before). Plain silver where it has no picture yet, seen from behind, or in
+// another mirror's picture.
+int host_render_mirror(void *ud, double x, double y, double z, double yaw, double w, double h)
+{
+    Scene *s = static_cast<Scene *>(ud);
+    if (!s->in_pass) {
+        std::printf("[mod] render.mirror: only a render pass may draw\n");
+        return 0;
+    }
+    for (const double v : {x, y, z, yaw, w, h})
+        if (!std::isfinite(v)) return 0;
+    if (!(w > 0.0 && w <= 16.0 && h > 0.0 && h <= 16.0)) return 0;
+    if (s->screen_ready == 0) s->screen_ready = s->screen_render.init() ? 1 : -1;
+    if (s->screen_ready < 0) return 0;
+    Scene::Mirror m;
+    m.c  = Vec3{(float)x, (float)y, (float)z};
+    m.n  = Vec3{-(float)std::sin(yaw), 0.0f, (float)std::cos(yaw)};   // facing along yaw, as a screen
+    m.up = Vec3{0.0f, 1.0f, 0.0f};
+    m.hw = (float)w * 0.5f;
+    m.hh = (float)h * 0.5f;
+    gfx_texture tex{0};
+    // Not in its own picture: drawn on its own plane, it covered it.
+    if (s->mirroring && length(s->mirror_now.c - m.c) < 1e-3f && dot(s->mirror_now.n, m.n) > 0.999f) return 1;
+    if (!s->mirroring) {
+        if (s->mirrors_next.size() < 16) s->mirrors_next.push_back(m);
+        for (int k = 0; k < s->mirror_drawn_count; ++k) {
+            const Scene::Mirror &d = s->mirror_drawn[k];
+            if (length(d.c - m.c) < 1e-3f && dot(d.n, m.n) > 0.999f && s->mirror_rt[k].id)
+                tex = gfx_rt_texture(s->mirror_rt[k]);
+        }
+    }
+    const Vec3 right{(float)std::cos(yaw) * m.hw, 0.0f, (float)std::sin(yaw) * m.hw};
+    s->screen_render.draw_mirror(tex, m.c, right, Vec3{0.0f, m.hh, 0.0f}, s->pass_projection, s->pass_view);
     return 1;
 }
 
@@ -4817,10 +4880,13 @@ void sound_loops(Scene &s, const std::vector<LoopsFrom> &from)
     };
     std::unordered_map<std::string, Loudest> loudest;
     const auto add = [&](const net::SoundLoop &l, int world, const MediaSource *media) {
+        // The options' Music volume, over the whole game's.
+        const bool music = l.name.rfind("music:", 0) == 0;
+        if (music && g_music <= 0.0f) return;
         Emitter e;
         e.pos   = Vec3{l.x, l.y, l.z};
         e.range = l.range;
-        e.gain  = l.gain;
+        e.gain  = music ? l.gain * g_music : l.gain;
         const Heard h    = hear_in(s, world, e);
         Loudest    &best = loudest[l.name];
         if (best.media == nullptr || h.gain > best.heard.gain) best = Loudest{h, media, l.pitch};
@@ -6336,9 +6402,12 @@ void type_line(ui::TextEdit &line, size_t cap)
 // Tab finishes the word at the caret: a /command's name from `commands`, any
 // other word from `names` (the players here).
 bool chat_frame(Scene &s, LookSettle &settle, bool &esc, std::string &out,
-                const std::vector<std::string> &commands, const std::vector<std::string> &names)
+                const std::vector<std::string> &commands, const std::vector<std::string> &names,
+                const std::vector<std::string> &help)
 {
     ui::Chat  &c    = s.chat;
+    if (c.open && c.commands != commands) c.commands = commands;
+    if (c.open && c.help != help) c.help = help;
     const auto shut = [&](bool regrab) {
         c.open = false;
         c.line.set("");
@@ -6517,6 +6586,15 @@ std::vector<std::string> local_chat_commands(const Scene &s)
     return out;
 }
 
+// And what each does, in local_chat_commands' order.
+std::vector<std::string> local_chat_help(const Scene &s)
+{
+    std::vector<std::string> out = {"[WORD] -- these commands, or the ones with WORD in them",
+                                    "-- who is in this world", "[NAME] -- the pages: this world's, the mods'"};
+    for (const auto &[name, c] : s.chat_commands) out.push_back(c.help);
+    return out;
+}
+
 // A line the single-process player said: this process is its own server, so
 // it answers /help, /list, /page and a mod's command the way cnp_server does.
 void local_chat(Scene &s, const std::string &line)
@@ -6526,8 +6604,9 @@ void local_chat(Scene &s, const std::string &line)
     if (!net::chat_split(line, name, args)) {
         s.chat.add("<" + g_self_name + "> " + line, now);
     } else if (name == "help") {
-        for (const std::string &l : net::chat_help(s.chat_commands)) s.chat.add(l, now);
-        s.chat.add("/page [NAME] -- the pages: this world's, the mods'", now);
+        std::vector<std::string> lines = net::chat_help(s.chat_commands);
+        lines.push_back("/page [NAME] -- the pages: this world's, the mods'");
+        for (const std::string &l : net::chat_help_with(std::move(lines), args)) s.chat.add(l, now);
     } else if (name == "list") {
         s.chat.add("1 in this world: " + g_self_name, now);
     } else if (name == "page") {
@@ -8762,6 +8841,82 @@ void render_feeds(Scene &s)
         f.drawn_at = s.feed_frame;
     }
     wr.set_view_range(w.view_range);
+}
+
+// The mirrors the mods drew last frame (core.render.mirror), the nearest
+// in front of the eye, each into its own target: the world from the eye
+// reflected in its plane, cut at the glass by a clip plane (not an
+// oblique near plane: nothing to go wrong edge on). The camera is the reflected one
+// put together right-handed again -- its right is the reflected right
+// turned round -- so its picture is the reflection flipped left to right,
+// and the mirror reads it at 1 - x (ScreenRenderer::draw_mirror): the
+// triangles keep their winding and nothing needs culling the other way.
+void render_mirrors(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, float aspect, float z_far)
+{
+    s.mirrors.swap(s.mirrors_next);
+    s.mirrors_next.clear();
+    s.mirror_drawn_count = 0;
+    if (s.mirrors.empty()) return;
+    std::vector<std::pair<float, const Scene::Mirror *>> near;
+    for (const Scene::Mirror &m : s.mirrors) {
+        const Vec3  to   = m.c - eye;
+        const float d    = length(to);
+        const float span = std::max(m.hw, m.hh);
+        // In front of it, near enough, and not wholly behind the eye.
+        if (dot(eye - m.c, m.n) <= 0.02f || d > 48.0f) continue;
+        if (dot(to, forward) < -span) continue;
+        near.push_back({d, &m});
+    }
+    if (near.empty()) return;
+    std::sort(near.begin(), near.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+    const int w = portal_rt_dim(render_width()), h = portal_rt_dim(render_height());
+    if (w != s.mirror_rt_w || h != s.mirror_rt_h) {
+        for (gfx_rt &rt : s.mirror_rt)
+            if (rt.id) gfx_rt_destroy(rt), rt = gfx_rt{};
+        s.mirror_rt_w = w;
+        s.mirror_rt_h = h;
+    }
+    diag::ProfScope _("mirrors");
+    Session       &ws = s.act();
+    WorldRenderer &wr = ws.world_render;
+    const auto reflect_point = [](Vec3 p, const Scene::Mirror &m) { return p - m.n * (2.0f * dot(p - m.c, m.n)); };
+    const auto reflect_dir   = [](Vec3 v, const Scene::Mirror &m) { return v - m.n * (2.0f * dot(v, m.n)); };
+    wr.set_view_range(std::min(ws.view_range, 64.0f));
+    for (size_t i = 0; i < near.size() && (int)i < Scene::kMirrorsShown; ++i) {
+        const Scene::Mirror &m = *near[i].second;
+        gfx_rt &rt = s.mirror_rt[i];
+        if (rt.id == 0) rt = gfx_rt_create(w, h, true);
+        if (rt.id == 0) continue;
+        const Vec3 cam = reflect_point(eye, m);
+        const Mat4 view = mat4_look_to(cam, normalize(reflect_dir(forward, m)), normalize(reflect_dir(up, m)));
+        const Mat4 projection = mat4_perspective(g_fov_y, aspect, g_z_near, z_far);
+        gfx_rt_begin(rt);
+        gfx_viewport(0, 0, w, h);
+        gfx_clear(ws.sky[0], ws.sky[1], ws.sky[2], ws.sky[3], true);
+        gfx_state state = gfx_state_default();
+        gfx_state_set(&state);
+        // Cut at the glass: the wall it hangs on and whatever is behind it
+        // stand between the reflected eye and the picture.
+        const float plane[4] = {m.n.x, m.n.y, m.n.z, -dot(m.n, m.c)};
+        gfx_clip_planes_set(plane, 1);
+        wr.set_water(true, cam, 1);
+        wr.draw(projection, view);
+        // Whoever stands before it, in first person too.
+        const bool own = s.own_seen.has_value() && ws.view_distance <= 0.0f;
+        if (own) ws.bodies.push_back(*s.own_seen);
+        draw_bodies(s, ws, projection, view);
+        if (own) ws.bodies.pop_back();
+        wr.draw_translucent(projection, view);
+        wr.set_water(false);
+        s.mirroring  = true;
+        s.mirror_now = m;
+        draw_mod_passes(s, s.active, projection, view);
+        s.mirroring = false;
+        gfx_clip_planes_set(nullptr, 0);
+        gfx_rt_end();
+        s.mirror_drawn[s.mirror_drawn_count++] = m;
+    }
+    wr.set_view_range(ws.view_range);
 }
 
 // The portal renderer calls this to put the bodies inside a portal's image.
@@ -11157,6 +11312,7 @@ void add_own_body(Scene &s, const Player &player, uint16_t model)
         b.dress_in_view = posed_in;
         s.seat_eye      = seat_eye(s.act(), b, player.eye());
     }
+    s.own_seen = b;
     if (s.act().view_distance <= 0.0f && !s.driving_view && !s.seat_view) return;
     // Looking at a point (core.fixed_view) the camera can pass through the
     // head on its way: the body is left out of this machine's picture.
@@ -11333,10 +11489,12 @@ ui::Panel options_panel(bool debug, const Session *world)
 
     char vol[32];
     std::snprintf(vol, sizeof(vol), "Volume %d%%", (int)std::lround(g_volume * 100.0f));
+    char mus[32];
+    std::snprintf(mus, sizeof(mus), "Music %d%%", (int)std::lround(g_music * 100.0f));
 
     ui::Panel p;
     p.w = 9.0f;
-    p.h = world ? 9.2f : 7.9f;
+    p.h = world ? 10.5f : 9.2f;
     panel_label(p, "Options", 0.5f, 0.0f);
     // Back up here, beside the title, so the panel is no taller than before
     // the updates had a button and stays clear of the game's name.
@@ -11347,7 +11505,10 @@ ui::Panel options_panel(bool debug, const Session *world)
     panel_label(p, vol, 0.5f, 2.5f);
     panel_button(p, "quieter", "-", 5.8f, 2.5f, 1.2f);
     panel_button(p, "louder", "+", 7.3f, 2.5f, 1.2f);
-    float y = 3.8f;
+    panel_label(p, mus, 0.5f, 3.8f);
+    panel_button(p, "music_quieter", "-", 5.8f, 3.8f, 1.2f);
+    panel_button(p, "music_louder", "+", 7.3f, 3.8f, 1.2f);
+    float y = 5.1f;
     if (world) {
         panel_button(p, "third", world->view_distance > 0.0f ? "Third person: on" : "Third person: off",
                      0.5f, y, 8.0f);
@@ -11747,6 +11908,8 @@ bool options_click(const std::string &id, bool &debug)
         snd_set_volume(g_volume);
     }
     else if (id == "debug") debug = !debug;
+    else if (id == "music_quieter" || id == "music_louder")
+        g_music = std::clamp(std::round(g_music * 10.0f + (id == "music_louder" ? 1.0f : -1.0f)) / 10.0f, 0.0f, 1.0f);
     else if (id == "lighting") g_classic_light = !g_classic_light;
     else if (id == "video") g_video_page = true;
     else if (id == "back" && g_video_page) g_video_page = false;
@@ -13568,6 +13731,7 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
     // The cameras' pictures (core.render.camera), into their own targets
     // before the main pass, as the openings' are.
     render_feeds(s);
+    render_mirrors(s, eye, forward, up, aspect, kZFar);
 
     // The sun's shadow map around the eye, after the openings, which drew
     // their own into the same target.
@@ -17863,7 +18027,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             s.chat.add(line, s.notice_clock);
             std::printf("chat: %s\n", line.c_str());
         }
-        if (std::string said; chat_frame(s, look_settle, esc, said, conn->chat_commands(), conn->chat_names()))
+        if (std::string said; chat_frame(s, look_settle, esc, said, conn->chat_commands(), conn->chat_names(), conn->chat_help()))
             conn->send_chat(said);
         if (esc && s.hotbar.open) {
             esc            = false;
@@ -19380,7 +19544,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         }
         const bool left_down     = plat_mouse_down(PLAT_MOUSE_LEFT) && !s.left_claimed;
 
-        if (!dig_frame(left_down, s.target.hit, playing_input, plat_key_down(PLAT_KEY_CTRL)))
+        if (!dig_frame(left_down, s.target.hit, playing_input, false))
             dig_idle(s.dig, &s.dig_progress);
 
         if (playing_input) {
@@ -19396,7 +19560,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             // clock (ServerSessions::plan_edit), so a client that hurried this
             // would send its second Edit early and simply be told nothing.
             bool left = plat_mouse_pressed(PLAT_MOUSE_LEFT) && !s.left_claimed;
-            if (left_down && s.target.hit && !plat_key_down(PLAT_KEY_CTRL)) {
+            if (left_down && s.target.hit) {
                 const BlockId under =
                     s.act().world.get_block(s.target.x, s.target.y, s.target.z);
 
@@ -19464,19 +19628,19 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             const bool body_first = aimed_at_body != 0 && !body_in_door &&
                                     (!s.target.hit || aimed_at <= s.target.distance);
 
-            if (left && body_first && !plat_key_down(PLAT_KEY_CTRL)) {
+            // Ctrl + a button no longer moves an opening's end: that was a
+            // tool for building the engine, not part of the game (2026-12).
+            // The scripted runs below still place them.
+            if (left && body_first) {
                 if (conn->send_hit(aimed_at_body, held_slot)) ++hits_sent;
-            } else if (right && body_first && !plat_key_down(PLAT_KEY_CTRL)) {
+            } else if (right && body_first) {
                 conn->send_hit(aimed_at_body, held_slot, true);
             } else if ((left || right) && s.target.hit) {
-                if (plat_key_down(PLAT_KEY_CTRL))
-                    conn->send_place_portal(left ? 0 : 1, s.target.x, s.target.y, s.target.z,
-                                            s.target.nx, s.target.ny, s.target.nz);
-                else if (conn->send_edit(s.target.x, s.target.y, s.target.z, s.target.nx,
+                if (conn->send_edit(s.target.x, s.target.y, s.target.z, s.target.nx,
                                          s.target.ny, s.target.nz, left, held_slot, s.piece_turn,
                                          plat_key_down(PLAT_KEY_SHIFT)))
                     ++edits_sent;
-            } else if (right && !plat_key_down(PLAT_KEY_CTRL)) {
+            } else if (right) {
                 // Nothing solid within reach, but maybe water: a bucket held over
                 // a lake whose bed is further than a hand. Sent as a use of the
                 // water cell; the server builds nothing against it.
@@ -20737,7 +20901,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         const Vec3 cam = camera_eye(s, player);
         render_frame(s, cam, camera_forward(s, player, cam), camera_up(s, player), show_debug,
                      lang::tr("{key:w} {key:a} {key:s} {key:d} move  {key:f} fly  LMB break  RMB place  1-9 slot  {key:e} bag  "
-                     "{key:ctrl}+LMB/RMB portal end  {key:esc} pause  {key:f3} hud  {key:f6} profiler  {key:v} view  {key:z}/{key:x} turn piece"));
+                     "{key:esc} pause  {key:f3} hud  {key:f6} profiler  {key:v} view  {key:z}/{key:x} turn piece"));
 
         if (shot_due > 0.0 && !shot_taken && plat_time() >= shot_due) {
             shot_taken = true;
@@ -22167,7 +22331,7 @@ int run_interactive(Scene &s, double seconds)
             esc = false;
             stop_typing(s);
         }
-        if (std::string said; chat_frame(s, look_settle, esc, said, local_chat_commands(s), {g_self_name}))
+        if (std::string said; chat_frame(s, look_settle, esc, said, local_chat_commands(s), {g_self_name}, local_chat_help(s)))
             local_chat(s, said);
         if (esc && s.hotbar.open) {
             esc = false;
@@ -23066,6 +23230,7 @@ script_host make_client_host(Scene &scene)
     host.render_fx     = host_render_fx;
     host.render_camera      = host_render_camera;
     host.render_camera_drop = host_render_camera_drop;
+    host.render_mirror      = host_render_mirror;
     host.render_screen      = host_render_screen;
     host.render_text        = host_render_text;
     host.render_camera_read = host_render_camera_read;
@@ -24718,6 +24883,12 @@ int client_main(int argc, char **argv)
 // in place would keep it, once main() stops being one long function.
 int main(int argc, char **argv)
 {
+    // The characters typed (core/ui text lines, the chat): GLFW opens X11's
+    // input method only under the user's locale, and without one a dead key
+    // made nothing and a key of its own (Ç on a Brazilian keyboard) as little
+    // -- only English came through, a player wrote from Brazil. LC_CTYPE alone:
+    // the numbers this program prints and reads stay in the C locale.
+    std::setlocale(LC_CTYPE, "");
     const int rc = client_main(argc, argv);
     if (!g_to_title) return rc;
 

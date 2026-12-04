@@ -323,7 +323,7 @@ void player_update(Player &player, const World &world, const NodeRegistry &reg,
             const float want  = std::max(c.speed, input.move_forward > 0.5f ? kRailPush : 0.0f);
             const float speed = c.rail ? std::clamp(now + std::clamp(want - now, -kRailBrake * dt, kRailAccel * dt) -
                                                         c.rise * kRailSlope * dt,
-                                                    0.0f, kRailTop)
+                                                    c.rise > 0.0f && c.speed > 0.0f ? kRailClimb : 0.0f, kRailTop)
                                        : std::clamp(now + kChuteAccel * dt, kChuteStart, c.speed);
             const float heading = std::atan2(c.tx, -c.tz);   // Player::forward's yaw
             Vec3 p = player.pos, last{};

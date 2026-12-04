@@ -128,6 +128,11 @@ struct Chat {
     TabCycle                 tab;     // what Tab last finished in it
     std::vector<std::string> sent;
     int                      back = -1;   // index into `sent` while walking it, else -1
+    // The commands Tab finishes and what each does (help, in their order,
+    // shorter or empty where nobody said): while the line's first word is a
+    // /command being typed, the ones it starts are listed over the line.
+    std::vector<std::string> commands;
+    std::vector<std::string> help;
 
     void add(const std::string &text, double now);
 };
