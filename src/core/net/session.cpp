@@ -3050,6 +3050,9 @@ MovementRules widest(const MovementRules &a, const MovementRules &b)
 
     // And parkour if either has it, which allows more than not.
     w.parkour = a.parkour || b.parkour;
+
+    // And a cart's rails, got into or out of halfway up a slope.
+    w.cart = a.cart || b.cart;
     return w;
 }
 
@@ -3162,6 +3165,7 @@ MovementLimits ServerSessions::limits_of(const Session &s, double now) const
     limits.max_vertical   = speeds.max_vertical;
     limits.half_width     = speeds.half_width;   // and the body's size and height
     limits.solid_half     = speeds.solid_half;
+    limits.cart           = speeds.cart;
     limits.arrival_half   = speeds.arrival_half;
     limits.rise           = speeds.rise;
     limits.height         = speeds.height;

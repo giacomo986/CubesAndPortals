@@ -1179,6 +1179,88 @@ int main()
               "a bot's kart goes as fast and as far as a player's");
     }
 
+    // A cart over a block's rise, as the server judges it: the rider's box goes
+    // into the block ahead of a slope's top, and was put back there for ever.
+    std::printf("\na cart climbs and comes down a block without a correction\n");
+    {
+        NodeDef def;
+        def.solid = false;
+        def.name  = "test:rail";
+        const BlockId rail = reg.register_node(def);
+        def.name  = "test:rail_up";
+        const BlockId up = reg.register_node(def);
+        def.name  = "test:rail_down";
+        const BlockId down = reg.register_node(def);
+        reg.set_conveyor(rail, 6.0f, 1.0f / 16, 0.0f, true);
+        reg.set_conveyor(up, 6.0f, 1.0f / 16, 1.0f, true);
+        reg.set_conveyor(down, 6.0f, 1.0f + 1.0f / 16, -1.0f, true);
+
+        // Along +x: level, up two blocks, level, down two, level.
+        World      line;
+        const auto lay = [&](int x, int y, BlockId id) {
+            for (int z = -2; z <= 2; ++z)
+                for (int k = 0; k < y; ++k) line.set_block(x, k, z, stone);
+            line.set_block(x, y, 0, id);
+            line.set_facing(x, y, 0, 3);
+        };
+        for (int x = -2; x < 40; ++x) {
+            if (x == 10 || x == 11) lay(x, 4 + x - 10, up);
+            else if (x > 11 && x < 20) lay(x, 6, rail);
+            else if (x == 20 || x == 21) lay(x, 5 - (x - 20), down);
+            else lay(x, 4, rail);
+        }
+
+        MovementRules rules;
+        rules.cart = true;
+        for (const int every : {3, 12}) {   // a claim every 50 ms, and on a slow link
+            int refused = 0;
+            for (int phase = 0; phase < 24; ++phase) {
+                Player p;
+                p.pos = Vec3{2.5f + 0.05f * (float)phase, 4.0625f, 0.5f};
+                p.yaw = 1.5708f;
+                MovementState last;
+                for (int i = 0; i < 900 && p.pos.x < 36.0f; ++i) {
+                    player_update(p, line, reg, rules, PlayerInput{}, 1.0f / 60.0f, nullptr);
+                    if (i % every != 0) continue;
+                    const double          now = i / 60.0;
+                    const MovementVerdict v = check_move(last, p.pos.x, p.pos.y, p.pos.z, now, line, reg,
+                                                         limits_for(rules));
+                    if (!v.accepted) {
+                        if (refused++ == 0) std::printf("        %s\n", v.reason.c_str());
+                        p.pos      = Vec3{v.x, v.y, v.z};
+                        p.velocity = Vec3{};
+                    }
+                    last.valid = true;
+                    last.x = v.x, last.y = v.y, last.z = v.z, last.when = now;
+                    last.budget_h = v.budget_h, last.budget_v = v.budget_v, last.ground_y = v.ground_y;
+                }
+                if (p.pos.x < 36.0f) ++refused;
+            }
+            std::printf("        a claim every %d ms: %d refused\n", every * 1000 / 60, refused);
+            check(refused == 0, "the server lets the cart over the hill");
+        }
+
+        // A spiral of slopes that turn, a block up a cell: each is come into by
+        // a side, from the top of the one below it.
+        World spiral;
+        static constexpr int kRound[4][3] = {{0, 0, 3}, {1, 0, 2}, {1, 1, 1}, {0, 1, 0}};   // x, z, facing
+        for (int i = 0; i < 12; ++i) {
+            const int *c = kRound[i % 4];
+            spiral.set_block(c[0], 4 + i, c[1], up);
+            spiral.set_facing(c[0], 4 + i, c[1], (uint8_t)c[2]);
+        }
+        Player p;
+        p.pos = Vec3{0.2f, 4.3f, 0.5f};
+        p.yaw = 1.5708f;
+        float top = 0.0f;
+        for (int i = 0; i < 600; ++i) {
+            player_update(p, spiral, reg, rules, PlayerInput{}, 1.0f / 60.0f, nullptr);
+            top = std::max(top, p.pos.y);
+        }
+        std::printf("        up a spiral of 12 turning slopes to y %.2f\n", (double)top);
+        check(top > 15.9f, "a cart climbs a spiral");
+    }
+
     std::printf(g_failures == 0 ? "the box rules agree\n" : "THE BOX RULES DISAGREE\n");
     return g_failures == 0 ? 0 : 1;
 }

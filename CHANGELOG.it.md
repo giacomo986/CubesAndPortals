@@ -5,6 +5,21 @@
 Una voce per ogni alpha consegnata, la più recente in cima. Come si numerano e come si fa
 un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
+## 0.21.0-alpha.8 — 2026-12-04
+
+Dalla segnalazione di un giocatore su Discord:
+
+- **Corretto**: un carrello che saliva o scendeva di un blocco sui binari si fermava lì con la
+  visuale bloccata; il server continuava a riportarlo indietro.
+- **I binari** curvano mentre salgono: una curva proprio ai piedi o in cima a una salita non fa più
+  deragliare il carrello, e le ferrovie a chiocciola funzionano. Si posano come sempre, la forma la
+  prendono da soli. Una curva già posata la prende quando si posa o si rompe un binario accanto.
+- **Il fuoco** resta sulla faccia su cui è stato acceso, guizza e brucia più piano: un'asse dura
+  circa due minuti.
+
+Il server parla il protocollo 134, come quello di alpha.7; per le curve servono questa versione sia
+del gioco sia del server.
+
 ## 0.21.0-alpha.7 — 2026-12-04
 
 Da un commento di un giocatore su YouTube, e correzioni prima del video:

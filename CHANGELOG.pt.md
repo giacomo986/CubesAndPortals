@@ -5,6 +5,22 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
+## 0.21.0-alpha.8 — 2026-12-04
+
+Do relato de um jogador no Discord:
+
+- **Corrigido**: um carrinho que subia ou descia um bloco nos trilhos parava ali com a visão
+  travada; o servidor o colocava de volta sem parar.
+- **Os trilhos** fazem curva enquanto sobem: uma curva logo no pé ou no topo de uma rampa não
+  descarrila mais o carrinho, e ferrovias em espiral funcionam. Coloque os trilhos como sempre, eles
+  tomam a forma sozinhos. Uma curva já colocada a toma quando um trilho ao lado é colocado ou
+  quebrado.
+- **O fogo** fica na face em que foi aceso, tremula e queima mais devagar: uma tábua dura cerca de
+  dois minutos.
+
+O servidor fala o protocolo 134, como o da alpha.7; para as curvas, tanto o jogo quanto o servidor
+precisam desta versão.
+
 ## 0.21.0-alpha.7 — 2026-12-04
 
 De um comentário de um jogador no YouTube, e correções antes do vídeo:

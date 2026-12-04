@@ -31,6 +31,8 @@ if serving then
     for name, top in ({ ["building:rail"] = 1 / 16, ["building:powered_rail"] = 1 / 16,
                        ["building:powered_rail_on"] = 1 / 16, ["building:switch"] = 1 / 16,
                        ["building:switch_on"] = 1 / 16, ["building:rail_right"] = 1 / 16, ["building:rail_left"] = 1 / 16,
+                       ["building:rail_up_right"] = 0.5 + 1 / 16, ["building:rail_up_left"] = 0.5 + 1 / 16,
+                       ["building:rail_down_right"] = 0.5 + 1 / 16, ["building:rail_down_left"] = 0.5 + 1 / 16,
                        ["building:rail_up"] = 0.5 + 1 / 16, ["building:rail_down"] = 0.5 + 1 / 16 } :: { [string]: number }) do
         RAIL[core.node_id(name)] = top
     end

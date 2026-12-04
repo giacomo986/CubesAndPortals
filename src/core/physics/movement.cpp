@@ -118,6 +118,33 @@ MovementVerdict check_move(const MovementState &last, float x, float y, float z,
     return check_move(last, x, y, z, now, world, registry, limits, nullptr, 0);
 }
 
+namespace {
+
+// Whether a cart at `from` gets within `slack` of `to` along the rails, as
+// player_update rides them: never from one line to another through a wall.
+bool rails_reach(const World &world, const NodeRegistry &registry, Vec3 from, Vec3 to, float slack)
+{
+    constexpr float kStep = 0.1f;
+    const Vec3      d     = to - from;
+    for (const float way : {1.0f, -1.0f}) {
+        Vec3  p  = from;
+        float hx = d.x * way, hz = d.z * way;
+        // A bend is longer than the line across it, by no more than a half.
+        for (float left = 1.5f * std::hypot(d.x, d.z) + 1.0f; left > 0.0f; left -= kStep) {
+            const Chute c = chute_at(world, registry, p.x, p.y, p.z, true, hx, hz);
+            if (!c.on || !c.rail) break;
+            p  = Vec3{c.mx + c.tx * kStep, c.surface, c.mz + c.tz * kStep};
+            hx = c.tx;
+            hz = c.tz;
+            if (std::fabs(p.x - to.x) <= slack && std::fabs(p.y - to.y) <= slack && std::fabs(p.z - to.z) <= slack)
+                return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
 MovementVerdict check_move(const MovementState &last, float x, float y, float z, double now,
                            const World &world, const NodeRegistry &registry,
                            const MovementLimits &limits, const SolidExemption *exempt,
@@ -125,10 +152,15 @@ MovementVerdict check_move(const MovementState &last, float x, float y, float z,
 {
     MovementVerdict v;
 
+    // A cart near the top of a slope has its rider's box in the block the rail
+    // climbs onto: refused as "inside a solid block", it was put back down the
+    // slope at every claim and never got over (reported from play, twice).
+    const bool on_rail = limits.cart && chute_at(world, registry, x, y, z, true).rail;
+
     // Inside a wall is refused whatever the speed was. Checked first because it
     // is the one that does not depend on history: a player who was never placed
     // still cannot be told they are inside stone.
-    if (limits.refuse_inside_solid &&
+    if (limits.refuse_inside_solid && !on_rail &&
         inside_solid(world, registry, x, y, z, exempt, exempt_count, limits.solid_half,
                      limits.height)) {
         v.accepted = false;
@@ -383,6 +415,8 @@ MovementVerdict check_move(const MovementState &last, float x, float y, float z,
                 const Vec3 u = walk(from, Vec3{0.0f, d.y, 0.0f});
                 reached = arrives(walk(u, Vec3{to.x - u.x, 0.0f, to.z - u.z}));
             }
+            if (!reached && limits.cart)
+                reached = rails_reach(world, registry, from, to, kMaxStep + kPathSlack);
 
             if (!reached) {
                 v.accepted = false;
@@ -556,6 +590,7 @@ MovementLimits limits_for(const MovementRules &rules)
     // And what "inside a solid block" is measured with: the same box on foot,
     // a point for a body that drives. See MovementLimits::solid_half.
     limits.solid_half = rules.drives() ? kBoxSkin : limits.half_width;
+    limits.cart       = rules.cart;
     limits.step       = (rules.mount && !rules.drives() ? kMountStep : kStepHeight) * rules.scale;
     limits.height     = kPlayerHeight * rules.scale;
     limits.arrival_half =

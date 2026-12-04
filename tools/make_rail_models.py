@@ -167,20 +167,40 @@ def slope(up):
     return path
 
 
-def corner(mirror):
+def corner(mirror, rise=0):
     # Two arcs about glTF (1, 0), from the side x = 1 to the side z = 0: the
-    # run comes in by z... the centreline is radius 0.5.
+    # run comes in by z... the centreline is radius 0.5. With `rise` 1 it climbs
+    # a whole cell on the way round, with -1 it comes down one.
     def path(s):
         th = s * math.pi / 2
         x, z = 1 - 0.5 * math.sin(th), 0.5 * math.cos(th)
         dx, dz = -math.cos(th), -math.sin(th)
         if mirror:
             x, dx = 1 - x, -dx
-        c = Vector((x, -z, 0.0))
+        c = Vector((x, -z, s if rise > 0 else 1 - s if rise < 0 else 0.0))
         along = Vector((dx, -dz, 0.0))
         across = Vector((-along.y, along.x, 0.0)) if not mirror else Vector((along.y, -along.x, 0.0))
-        return c, along, across
+        return c, along + Vector((0, 0, rise / (math.pi / 4))), across
     return path
+
+
+def corner_bank(m, mirror, rise):
+    # The embankment under a curved slope: an arc as wide as the straight one's.
+    path, n, rings = corner(mirror, rise), 12, []
+    s = m.slot("bank")
+    for i in range(n + 1):
+        c, _, across = path(i / n)
+        ring = [c - across * 0.44, c + across * 0.44]
+        ring += [Vector((p.x, p.y, 0.0)) for p in reversed(ring)]
+        rings.append([m.bm.verts.new(p) for p in ring])
+    for r0, r1 in zip(rings, rings[1:]):
+        for i in range(4):
+            j = (i + 1) % 4
+            m.bm.faces.new((r0[i], r0[j], r1[j], r1[i])).material_index = s
+    for ring in (rings[0], rings[-1]):
+        if ring[0].co.z > 0.5:     # the high end; the low one has no height
+            m.bm.faces.new(ring).material_index = s
+    bmesh.ops.remove_doubles(m.bm, verts=[v for r in rings for v in r], dist=1e-5)
 
 
 def bank(m, up):
@@ -223,6 +243,12 @@ def build():
         bank(m, up)
         track(m, slope(up), ties=6)
         out[name] = m.finish()
+    for way, rise in (("up", 1), ("down", -1)):
+        for side, mirror in (("right", False), ("left", True)):
+            m = Model(f"rail_{way}_{side}")
+            corner_bank(m, mirror, rise)
+            track(m, corner(mirror, rise), ties=6, tie_len=0.8)
+            out[m.name] = m.finish()
     for name, thrown in (("switch", False), ("switch_on", True)):
         m = Model(name)
         track(m, straight)

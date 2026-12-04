@@ -450,6 +450,10 @@ struct MovementLimits {
     // wall it is cutting the corner through.
     float solid_half = kPlayerHalfWidth;
 
+    // In a cart (MovementRules::cart): on a rail the body goes where the rail
+    // does, through what its box meets, as the client rides it.
+    bool cart = false;
+
     // How long a teleport is allowed to look like cheating.
     //
     // DESIGN.md 3.4: the swap packet carries a grace token that suppresses the

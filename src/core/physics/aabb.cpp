@@ -238,12 +238,14 @@ Chute chute_at(const World &world, const NodeRegistry &reg, float x, float y, fl
                                         along(bkx, cy + 1, bkz, kRun[f][0], kRun[f][1])));
         // A side that runs into it first -- a switch beside the line it left
         // turns onto the rail that brought the cart, not the one it would have
-        // gone on to -- then, for a rail, one along that side's axis either way.
-        for (int pass = 0; pass < (d.rail ? 2 : 1) && !behind && ix == ox && iz == oz; ++pass)
+        // gone on to -- then, for a rail, one along that side's axis either way,
+        // and last one a cell down, a slope that comes up to it there.
+        for (int pass = 0; pass < (d.rail ? 3 : 1) && !behind && ix == ox && iz == oz; ++pass)
             for (int s : {1, -1}) {
                 const int px = s * kRun[f][1], pz = -s * kRun[f][0];   // a side
                 const bool in = pass == 0 ? runs(bx + px, cy + 1, bz + pz, -px, -pz) ||
                                                 (d.rail && runs(bx + px, cy, bz + pz, -px, -pz))
+                                : pass == 2 ? along(bx + px, cy - 1, bz + pz, px, pz)
                                           : along(bx + px, cy, bz + pz, px, pz) || along(bx + px, cy + 1, bz + pz, px, pz);
                 if (in) {
                     ix = (float)-px;

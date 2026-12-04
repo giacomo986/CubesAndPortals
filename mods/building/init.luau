@@ -976,6 +976,23 @@ if serving then
     core.node_conveyor(CORNER_L, 6, 1 / 16, 0, true)
     core.node_conveyor(RAIL_UP, 6, 1 / 16, 1, true)
     core.node_conveyor(RAIL_DOWN, 6, 1 + 1 / 16, -1, true)
+    -- A slope that turns, its foot or its top on a curve of the line: it rises
+    -- (or falls) round the same arc as a level corner.
+    local SLOPED = {}
+    for _, way in { "up", "down" } do
+        for _, side in { "right", "left" } do
+            local name = `rail_{way}_{side}`
+            local id = node(`building:{name}`, { 150, 130, 110 }, false, "upright", 0.7, "stone")
+            for _, q in { { 0.5, 0.5, 0.2 }, { 0, 0.5, 0.5 }, { 0.5, 0, 0.5 }, { 0, 0, 0.8 } } do
+                local x = if side == "right" then q[1] else 0.5 - q[1]
+                core.node_box(id, x, 0, q[2], x + 0.5, if way == "up" then q[3] else 1 - q[3], q[2] + 0.5)
+            end
+            core.node_conveyor(id, 6, if way == "up" then 1 / 16 else 1 + 1 / 16, if way == "up" then 1 else -1, true)
+            core.node_model(id, core.register_model(`building:{name}`, `{name}.gltf`))
+            core.node_drop(id, RAIL)
+            SLOPED[`{way}_{side}`] = id
+        end
+    end
     core.node_drop(PRAIL_ON, PRAIL)
     -- Drawn as models (tools/make_rail_models.py, assets/blender/rails.blend):
     -- sleepers, steel rails, the curves and the embankments; the boxes above
@@ -997,7 +1014,9 @@ if serving then
     -- block higher (up) or the one behind is (down) and none is on its own
     -- level there; else straight on where one lies behind along its run,
     -- else turned towards a side one -- one running into it first, then one
-    -- lying along that side's axis either way. Every rail, whatever its
+    -- lying along that side's axis either way, then one a block down that
+    -- climbs to it. Turned and with one end a block up, it is a slope that
+    -- turns. Every rail, whatever its
     -- kind, joins the line; only plain ones and slopes change shape. So a line
     -- laid up or down a step of the ground climbs it by itself; a slope broken
     -- gives a plain rail back.
@@ -1006,11 +1025,32 @@ if serving then
     core.node_drop(RAIL_DOWN, RAIL)
     local ANY = { [RAIL] = true, [CORNER_R] = true, [CORNER_L] = true, [PRAIL] = true, [PRAIL_ON] = true,
                   [SWITCH] = true, [SWITCH_ON] = true, [RAIL_UP] = true, [RAIL_DOWN] = true }
+    for _, id in SLOPED do
+        RAIL_PLAIN[id] = true
+        ANY[id] = true
+    end
     local function run_at(x: number, y: number, z: number): { number }?
         if not ANY[core.get_block(x, y, z)] then
             return nil
         end
         return RUN[core.get_facing(x, y, z) % 4 + 1]
+    end
+    -- The side a rail that runs `o` is come into by, as chute_at finds it: whether
+    -- that turns right, and how much higher the rail there is.
+    local function side_in(x: number, y: number, z: number, o: { number }): (boolean?, number)
+        for pass, levels in { { 0, 1 }, { 0, 1 }, { -1 } } do
+            for _, s in { 1, -1 } do
+                local px, pz = s * o[2], -s * o[1]
+                for _, dy in levels do
+                    local r = run_at(x + px, y + dy, z + pz)
+                    if r and (if pass == 1 then r[1] == -px and r[2] == -pz else r[1] * px + r[2] * pz ~= 0) then
+                        -- In heading -p: a right turn if its right, (p.z, -p.x), is the way out.
+                        return pz == o[1] and -px == o[2], dy
+                    end
+                end
+            end
+        end
+        return nil, 0
     end
     local function shape(x: number, y: number, z: number)
         if not RAIL_PLAIN[core.get_block(x, y, z)] then
@@ -1022,35 +1062,26 @@ if serving then
             return run_at(sx, y + 1, sz) ~= nil and run_at(sx, y, sz) == nil
         end
         local up, down = step(x + o[1], z + o[2]), step(x - o[1], z - o[2])
-        if up ~= down then
-            core.set_block(x, y, z, if up then RAIL_UP else RAIL_DOWN)
-            core.set_facing(x, y, z, f)
-            return
-        end
+        local behind = false
         for dy = -1, 1 do
             local r = run_at(x - o[1], y + dy, z - o[2])
-            if r and r[1] * o[1] + r[2] * o[2] ~= 0 then
-                core.set_block(x, y, z, RAIL)
-                core.set_facing(x, y, z, f)
-                return
+            behind = behind or (r ~= nil and r[1] * o[1] + r[2] * o[2] ~= 0)
+        end
+        local id = if up == down then RAIL elseif up then RAIL_UP else RAIL_DOWN
+        if not behind and (up or not down) then
+            local right, dy = side_in(x, y, z, o)
+            local side = if right then "right" else "left"
+            if right == nil or (up and dy == 1) then
+                -- straight, or with both ends a block up: no rail is that
+            elseif up then
+                id = SLOPED[`up_{side}`]
+            elseif dy == 1 then
+                id = SLOPED[`down_{side}`]
+            else
+                id = if right then CORNER_R else CORNER_L
             end
         end
-        for pass = 1, 2 do
-            for _, s in { 1, -1 } do
-                local px, pz = s * o[2], -s * o[1]
-                for dy = 0, 1 do
-                    local r = run_at(x + px, y + dy, z + pz)
-                    if r and (if pass == 1 then r[1] == -px and r[2] == -pz else r[1] * px + r[2] * pz ~= 0) then
-                        -- In heading -p: a right turn if its right, (p.z, -p.x), is the way out.
-                        local right = pz == o[1] and -px == o[2]
-                        core.set_block(x, y, z, if right then CORNER_R else CORNER_L)
-                        core.set_facing(x, y, z, f)
-                        return
-                    end
-                end
-            end
-        end
-        core.set_block(x, y, z, RAIL)
+        core.set_block(x, y, z, id)
         core.set_facing(x, y, z, f)
     end
     local function reshape(x: number, y: number, z: number)

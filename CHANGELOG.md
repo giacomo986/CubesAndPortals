@@ -5,6 +5,21 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
+## 0.21.0-alpha.8 — 2026-12-04
+
+From a player's report on Discord:
+
+- **Fixed**: a cart going up or down a block on rails stopped there with the view stuck; the
+  server kept putting it back.
+- **Rails** turn while they climb: a curve right at the foot or the top of a slope no longer throws
+  the cart off, and spiral railways work. Lay rails as usual, they take the shape by themselves. A
+  curve already laid takes it when a rail beside it is laid or broken.
+- **Fire** rests on the face it was lit on, flickers, and burns slower: a plank lasts about two
+  minutes.
+
+The server speaks protocol 134, as alpha.7's; for the curves both the game and the server want this
+version.
+
 ## 0.21.0-alpha.7 — 2026-12-04
 
 From a player's comment on YouTube, and fixes before the video:
