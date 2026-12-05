@@ -2,9 +2,9 @@
 
 *[Read in English](README.md) · [Leia em português](README.pt.md)*
 
-[![Un video del gioco](https://img.youtube.com/vi/WdtsBnpiZpA/hqdefault.jpg)](https://www.youtube.com/watch?v=WdtsBnpiZpA)
+[![Un video del gioco](https://img.youtube.com/vi/mxA13AFd6OE/hqdefault.jpg)](https://www.youtube.com/watch?v=mxA13AFd6OE)
 
-**[Un video del gioco](https://www.youtube.com/watch?v=WdtsBnpiZpA)**
+**[Un video del gioco](https://www.youtube.com/watch?v=mxA13AFd6OE)** · [il primo](https://www.youtube.com/watch?v=WdtsBnpiZpA)
 
 **Indice**
 
