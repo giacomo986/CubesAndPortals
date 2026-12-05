@@ -372,8 +372,30 @@ local function seat_yaw(facing: number, n: number, q: number): number
 end
 
 local function word(s: string): string
-    local w = string.gsub(s, "[%s_|]", "_")
+    local w = string.gsub(s, "[%s_|~]", "_")
     return if w == "" then "-" else w
+end
+
+-- One message carries 512 bytes at most (net::kMaxWireModText), and a full
+-- table says more: a long text goes in pieces, each but the last begun with
+-- "~" (nothing sent begins so: names lose their "~" in word()).
+local PIECE = 500
+local function send(player: number, text: string)
+    while #text > PIECE do
+        core.net.send(player, "~" .. string.sub(text, 1, PIECE - 1))
+        text = string.sub(text, PIECE)
+    end
+    core.net.send(player, text)
+end
+local pieces: { [number]: string } = {}
+local function joined(from: number, text: string): string?
+    if string.sub(text, 1, 1) == "~" then
+        pieces[from] = (pieces[from] or "") .. string.sub(text, 2)
+        return nil
+    end
+    local whole = (pieces[from] or "") .. text
+    pieces[from] = nil
+    return whole
 end
 
 local heard: (string) -> () = function(_) end
@@ -485,7 +507,7 @@ if serving then
         if drawing then
             heard(text)
         else
-            core.net.send(player, text)
+            send(player, text)
         end
     end
 
@@ -627,7 +649,7 @@ if serving then
             end
         else
             for _, p in core.players() do
-                core.net.send(p, line_for(key, T, p))
+                send(p, line_for(key, T, p))
             end
         end
     end
@@ -1341,7 +1363,10 @@ if serving then
 
     if not drawing then
         core.event.on("core:net_message", function(ev)
-            from_client(ev.player :: number, ev.text :: string)
+            local text = joined(ev.player :: number, ev.text :: string)
+            if text then
+                from_client(ev.player :: number, text)
+            end
         end)
     end
 
@@ -1414,7 +1439,7 @@ if drawing then
                 from_client(me, text)
             end
         else
-            core.net.send(0, text)
+            send(0, text)
         end
     end
 
@@ -1642,7 +1667,10 @@ if drawing then
 
     if not serving then
         core.event.on("core:net_message", function(ev)
-            heard(ev.text :: string)
+            local text = joined(0, ev.text :: string)
+            if text then
+                heard(text)
+            end
         end)
     end
 
