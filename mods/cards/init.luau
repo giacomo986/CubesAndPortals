@@ -1445,6 +1445,70 @@ if serving then
                       { "scopa", 2, "Scopa for two" }, { "scopa", 4, "Scopa for 4, in pairs" },
                       { "tresette", 2, "Tresette for two" }, { "tresette", 4, "Tresette for 4, in pairs" } }
 
+    -- Each game's rules, as the menu's buttons show them (each line a text of
+    -- assets/lang/it.txt and pt.txt).
+    local RULES: { [string]: { string } } = {
+        briscola = {
+            "Briscola: how to play",
+            "Three cards each. The card turned up under the stock is the trump suit.",
+            "For three players a two is taken out of the deck; for four, partners face each other.",
+            "No need to follow suit: the highest trump takes the trick,",
+            "otherwise the highest card of the suit led.",
+            "Order: ace, three, king, knight, jack, seven, six ... two.",
+            "Whoever takes leads the next trick and draws first.",
+            "Points: ace 11, three 10, king 4, knight 3, jack 2: 120 in all.",
+            "Over 60 wins; for three players, the most points.",
+            "Click a card of your hand to play it.",
+        },
+        cinquiglio = {
+            "Cinquiglio: how to play",
+            "Briscola for five: eight cards each and no stock.",
+            "First an auction: each in turn bids a card lower than the last",
+            "(ace, three, king, knight, jack, seven ... four), then the two",
+            "with more points than 61; or passes, for good.",
+            "Whoever bids last names the suit of that card: it is the trump,",
+            "and whoever holds the card is their partner, unknown until it is played.",
+            "Together they must make 61, or the points bid.",
+            "Caller 2, partner 1, each of the others 1: won or paid.",
+            "Holding the card yourself is playing alone, for 4.",
+            "Tricks as in briscola. Click a card of your hand to play it.",
+        },
+        scopa = {
+            "Scopa: how to play",
+            "Three cards each and four on the table; three more when the hands are empty.",
+            "A card takes the card of its value on the table, or if there is none,",
+            "cards that add up to it (a panel asks which, when there is more than one way).",
+            "Taking all the table is a scopa. The last to take gets what is left.",
+            "A point each for the most cards, the most coins, the seven of coins,",
+            "the primiera (the best four, one of each suit) and every scopa.",
+            "First to 11 wins. In four, partners face each other.",
+            "Click a card of your hand to play it.",
+        },
+        tresette = {
+            "Tresette: how to play",
+            "Ten cards each; for two, the rest is a stock drawn after every trick.",
+            "Follow suit if you can: the highest of the suit led takes the trick.",
+            "Order: three, two, ace, king, knight, jack, seven ... four.",
+            "Aces a point; threes, twos and figures a third; the last trick a point.",
+            "In the hand as dealt: ace, two and three of a suit 3,",
+            "three of the aces, twos or threes 3, all four 4.",
+            "First to 21 wins. In four, partners face each other.",
+            "Click a card of your hand to play it.",
+        },
+    }
+
+    -- A page of rules: one line a label, Back to the menu and Close.
+    local function rules_panel(name: string, lines: { string }, p: number)
+        core.ui_define(name, 20, 0.9 + #lines * 0.7 + 1.3)
+        for i, l in lines do
+            core.ui_label(name, 0.5, 0.4 + (i - 1) * 0.7, l)
+        end
+        local y = 0.6 + #lines * 0.7
+        core.ui_button(name, "back", 0.5, y, 9.3, 0.9, "Back")
+        core.ui_button(name, "close", 10.2, y, 9.3, 0.9, "Close")
+        core.ui_show(name, true, p)
+    end
+
     local function show_menu(p: number, key: string, T: Table, confirm: boolean?)
         menu_of[p] = key
         local rows = {}
@@ -1466,6 +1530,9 @@ if serving then
         for i = 1, #CHOICES, 2 do
             table.insert(rows, { { `g{i}`, CHOICES[i][3] }, { `g{i + 1}`, CHOICES[i + 1][3] } })
         end
+        table.insert(rows, { "label", "How to play:" })
+        table.insert(rows, { { "r_briscola", "Briscola" }, { "r_cinquiglio", "Cinquiglio" } })
+        table.insert(rows, { { "r_scopa", "Scopa" }, { "r_tresette", "Tresette" } })
         table.insert(rows, { { "up", "Get up" }, { "close", "Close" } })
         panel(`cards:m{p}`, rows, p)
     end
@@ -1527,7 +1594,14 @@ if serving then
         end
         local id = ev.id
         local g = tonumber(string.match(id, "^g(%d)$") or "")
-        if id == "up" then
+        local rules = RULES[string.match(id, "^r_(%a+)$") or ""]
+        if rules then
+            rules_panel(ev.panel, rules, p)
+            return
+        elseif id == "back" then
+            show_menu(p, key, T)
+            return
+        elseif id == "up" then
             stand(T, p)
             tell(p, "out")
         elseif seat_of(T, p) < 0 then

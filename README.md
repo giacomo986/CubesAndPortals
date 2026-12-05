@@ -563,7 +563,9 @@ friend server, given to them the next time they are in. A friend that is down ge
 **Games on the plaza.** Chess (`mods/chess`) with every classic rule, a clock and nine variants
 (960, king of the hill, three-check, racing kings, losers, atomic, crazyhouse, horde). Cards
 (`mods/cards`) with the forty-card Neapolitan deck: briscola, cinquiglio, scopa and tresette, for
-two to five players, with the table playing the empty seats.
+two to five players, with the table playing the empty seats. Scala quaranta (`mods/scala`) on its
+own two-by-two table, with two French decks and four jokers: melds worth 40 to open, out at 101,
+for two to four players, bots in the empty seats.
 
 **Characters and gear.** Choose robot, human, mole man or frog man (or an add-on's, like the lizard man in
 [`lizard`](https://github.com/giacomo986/CubesAndPortals-addons/tree/main/lizard)), a style, three colours and

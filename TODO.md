@@ -77,6 +77,29 @@ what is built, and three or four structural fixes that each close many entries.
 
 ## To play by hand (built, checked by script only)
 
+2026-12-05, asked by Giacomo:
+- Scala quaranta (`mods/scala`): its own 2x2 table (craftable, and one laid
+  on the sandbox plaza at spawn +4 +8), two French decks and four jokers,
+  2-4 players, bots in the empty seats. 60 bot-only matches headless: 108
+  cards always accounted for, every meld valid, no hand stuck. Seen in
+  Xephyr seated with three bots (fan, stock, discards, melds, seat labels).
+  Not played by hand: picking cards, laying melds, attaching, undo, the
+  view from above (V), the menu. Rule added for a real deadlock (two players
+  each holding only a joker, the table all full sets): at the third time
+  the stock runs out the hand ends, closed by nobody, everybody pays.
+  Faces in the held fan look greyer than those on the felt.
+  Dragging a card in the hand moves it (client only, the order kept across
+  draws; what comes in goes to the right; a new deal or an opening taken
+  back is sorted again): seen in Xephyr in the view in hand, not from above.
+  Cards have round corners (tools/make_card_models.py, both decks); the
+  joker wears the game's cube (tools/dist/icon.png) under its hat. "How to
+  play" in both menus (scala; cards: one page per game), seen in Xephyr for
+  scala only, in English: the Italian lines are longer, not looked at.
+- The chess table on the plaza had been at spawn +3 +3, inside mods/pipes'
+  demo (x 65.., z 45..67), which cleared it on the second tick of every new
+  world: moved to +3 +4. Worlds that already laid it (storage "plaza" 1)
+  are not touched.
+
 2026-11-28, asked by Giacomo:
 - The portal track (track_core PORTAL_LAP, track_game key "portal",
   `/track portal`): two lanes south west of the paddock (x -64..71, z

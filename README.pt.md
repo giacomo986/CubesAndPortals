@@ -594,7 +594,10 @@ uma encomenda volta para você).
 **Jogos na praça.** Xadrez (`mods/chess`) com todas as regras clássicas, um relógio e nove
 variantes (960, rei da colina, três xeques, corrida de reis, perde-ganha, atômico, crazyhouse,
 horda). Cartas (`mods/cards`) com o baralho napolitano de quarenta cartas: briscola, cinquiglio,
-scopa e tresette, de dois a cinco jogadores, com a mesa jogando nos lugares vazios.
+scopa e tresette, de dois a cinco jogadores, com a mesa jogando nos lugares vazios. Scala
+quaranta (`mods/scala`) numa mesa própria, duas células por duas, com dois baralhos franceses e
+quatro coringas: combinações de 40 para abrir, fora aos 101, de dois a quatro jogadores, bots nos
+lugares vazios.
 
 **Personagens e equipamento.** Escolha robô, humano, homem-toupeira ou homem-sapo (ou um de um
 add-on, como o homem-lagarto em [`lizard`](https://github.com/giacomo986/CubesAndPortals-addons/tree/main/lizard)), um estilo, três cores e dois acessórios, todos

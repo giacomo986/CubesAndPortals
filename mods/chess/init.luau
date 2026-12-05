@@ -1204,7 +1204,9 @@ if serving then
     end)
 
     -- A table on the spawn's square, once a world: three nodes on from where
-    -- players arrive each way (+X, +Z), white's side towards them. Moved round
+    -- players arrive along +X and four along +Z, white's side towards them --
+    -- at +3 +3 it stood inside mods/pipes' demo, which clears z 45..67 and
+    -- took it away on the second tick. Moved round
     -- the spawn if that cell is taken; left out if no cell near is free.
     local ready, laid = false, true
     core.event.on("core:world_ready", function()
@@ -1218,7 +1220,7 @@ if serving then
         if not ready or laid or sx == nil then
             return
         end
-        local x0, y, z0 = math.floor(sx) + 3, math.floor(sy), math.floor(sz) + 3
+        local x0, y, z0 = math.floor(sx) + 3, math.floor(sy), math.floor(sz) + 4
         if not core.loaded(x0, y, z0) then
             return   -- the spawn's columns are not there yet
         end

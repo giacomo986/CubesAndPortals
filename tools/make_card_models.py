@@ -5,7 +5,7 @@
 #                   corner, as a node's model.
 #   card<n>.gltf    the forty cards face up: the face (c<n>.png, from
 #                   tools/make_cards.py) on top and the back under it, CW wide
-#                   and CH long, the face's head towards glTF -Z, feet at 0
+#                   and CH long, round at the corners (CR), the face's head towards glTF -Z, feet at 0
 #                   about their middle.
 #   dim<n>.gltf     the same with the face darkened (d<n>.png): a card that
 #                   may not be played now.
@@ -82,27 +82,45 @@ def export(obj, path):
                               export_texture_dir="")
 
 
+CR, CSEG = 0.009, 5   # the corners' radius and the steps round each one
+
+
+def outline():
+    """The card's edge, anticlockwise from above: a rectangle with round corners."""
+    x, y = CW / 2 - CR, CH / 2 - CR
+    pts = []
+    for cx, cy, a0 in ((x, -y, -90), (x, y, 0), (-x, y, 90), (-x, -y, 180)):
+        for k in range(CSEG + 1):
+            a = math.radians(a0 + 90 * k / CSEG)
+            pts.append((cx + CR * math.cos(a), cy + CR * math.sin(a)))
+    return pts
+
+
 def card(name, top_png, back_png="back.png"):
-    """A thin box: top_png on the top face, the back under it, white edges."""
+    """A thin card with round corners: top_png on top, the back under it, white edges."""
     me = bpy.data.meshes.new(name)
     bm = bmesh.new()
     uv = bm.loops.layers.uv.new("UVMap")
-    x, y = CW / 2, CH / 2
-    lo = [bm.verts.new(v) for v in ((-x, -y, 0), (x, -y, 0), (x, y, 0), (-x, y, 0))]
-    hi = [bm.verts.new(v) for v in ((-x, -y, CT), (x, -y, CT), (x, y, CT), (-x, y, CT))]
+    pts = outline()
+    lo = [bm.verts.new((px, py, 0)) for px, py in pts]
+    hi = [bm.verts.new((px, py, CT)) for px, py in pts]
     top = bm.faces.new(hi)
     top.material_index = 0
-    for loop, t in zip(top.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
-        loop[uv].uv = t
+    for loop in top.loops:
+        v = loop.vert.co
+        loop[uv].uv = (0.5 + v.x / CW, 0.5 + v.y / CH)
     bottom = bm.faces.new(list(reversed(lo)))
     bottom.material_index = 1
     # seen from below the back is mirrored left to right, as a real one is
-    for loop, t in zip(bottom.loops, ((1, 1), (0, 1), (0, 0), (1, 0))):
-        loop[uv].uv = t
-    for i in range(4):
-        j = (i + 1) % 4
+    for loop in bottom.loops:
+        v = loop.vert.co
+        loop[uv].uv = (0.5 - v.x / CW, 0.5 + v.y / CH)
+    n = len(pts)
+    for i in range(n):
+        j = (i + 1) % n
         side = bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
         side.material_index = 2
+    bmesh.ops.triangulate(bm, faces=[top, bottom])
     bm.to_mesh(me)
     bm.free()
     o = bpy.data.objects.new(name, me)
