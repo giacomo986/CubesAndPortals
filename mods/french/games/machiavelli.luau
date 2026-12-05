@@ -112,6 +112,13 @@ local function find_melds(hand: { number }): { { number } }
                             L.remove(left, c)
                         end
                         table.insert(out, run)
+                        -- the cards used are gone, the ace from both its places
+                        for k = p, math.min(q, p + 12) do
+                            at[k] = nil
+                        end
+                        if at[1] == nil or at[14] == nil then
+                            at[1], at[14] = nil, nil
+                        end
                     end
                 end
                 p = q + 1
@@ -314,6 +321,47 @@ function S.bot(T: any, q: number)
                     L.remove(h, c)
                     played, again = true, true
                     break
+                end
+            end
+        end
+    end
+    -- borrowing: a card the table can spare (its meld stays whole without it,
+    -- taken off an end of a run or out of a set of four) to finish a pair of the hand
+    local function spare(): { { number } }
+        local out = {}
+        for gi, gr in groups do
+            if #gr >= 4 then
+                local m = arrange(gr)
+                local ends = if m and L.rank(m[1]) == L.rank(m[2]) then m else { (m or gr)[1], (m or gr)[#gr] }
+                for _, x in ends do
+                    local rest = table.clone(gr)
+                    L.remove(rest, x)
+                    if arrange(rest) then
+                        table.insert(out, { gi, x })
+                    end
+                end
+            end
+        end
+        return out
+    end
+    local borrowed = true
+    local tries = 0
+    while borrowed and #h >= 2 and tries < 10 do
+        borrowed = false
+        tries += 1
+        local free = spare()
+        for a = 1, #h do
+            for b = a + 1, #h do
+                for _, f in free do
+                    if not borrowed and arrange({ h[a], h[b], f[2] }) then
+                        local x, y = h[a], h[b]
+                        L.remove(groups[f[1]], f[2])
+                        groups[f[1]] = arrange(groups[f[1]]) or groups[f[1]]
+                        table.insert(groups, arrange({ x, y, f[2] }) :: { number })
+                        L.remove(h, x)
+                        L.remove(h, y)
+                        played, borrowed = true, true
+                    end
                 end
             end
         end
@@ -537,7 +585,7 @@ function K.hud(D: any, v: any): (string, string?)
         return (v.wins or {})[q] or 0
     end))
     if D.s.phase == "hand" or D.s.phase == "match" then
-        local lines = { `{D.who(v.winner or 0)} wins the hand` }
+        local lines = { if v.winner == D.seat then "You win the hand" else `{D.who(v.winner or 0)} wins the hand` }
         if D.s.phase == "match" then
             table.insert(lines, `Match over, winner: {D.who(v.winner or 0)}`)
         end
@@ -563,4 +611,5 @@ function K.hud(D: any, v: any): (string, string?)
     return if laid > 0 then `{laid} card(s) laid: Done, or go on` else "Your turn: lay cards on the table, or draw", nil
 end
 
+G.find_melds = find_melds
 return G

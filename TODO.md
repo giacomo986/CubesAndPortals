@@ -102,16 +102,23 @@ what is built, and three or four structural fixes that each close many entries.
   (cards always accounted for, every meld valid, chips conserved in
   hold'em; the hold'em evaluator checked on 12 hands). Seen and clicked in
   Xephyr: hearts (pass, play), klondike (turn, move, from above), hold'em
-  (call, flop), burraco (draw, set, discard), machiavelli (lay a run, Done,
-  take a card off the table, Undo), blackjack (a whole hand: bet, stand,
-  the dealer's draw, the results), canasta (first screen only). Not played
-  by hand: a whole hand of the others, canasta's taking the pile, a
-  showdown, the pozzetto, the menu's rules pages.
-  Bots are simple (burraco/canasta lay everything, hold'em by hand class).
-  One machiavelli 4-player bot match ran on without end before the bot was
-  made to draw when its move was refused; the refusal was not seen again
-  in 27 matches. Card names, seat names and every text of the games are
-  in it.txt/pt.txt (whole-text patterns: see the block at the end).
+  (whole hands to the showdown, both won and lost), burraco (draw, set,
+  discard; the pozzetto taken by laying out), machiavelli (lay a run, Done,
+  take a card off the table, Undo), blackjack (a whole hand), canasta
+  (taking the pile to open with two melds), the menu's game page and rules.
+  Not played by hand: a whole hand of burraco, canasta or machiavelli.
+  Bots (2026-12-05, second pass): hold'em plays by equity (100 random deals
+  a decision; checked: AA 86% heads-up, 72o 35%, AA 57% against four);
+  burraco keeps wild cards for a burraco and does not discard what the
+  others can add to their melds; canasta opens with wild cards and by
+  taking the pile (a third of its hands had ended with nobody open: now
+  6-8 hands a match, all gone out), does not discard ranks the others
+  have laid down; machiavelli borrows a spare card off the table to finish
+  a pair. The machiavelli bot's refused moves were two runs sharing one
+  ace (A-2-3 and Q-K-A from the same card); burraco's bot had the same
+  slip (the server refused it there too). Fixed in both.
+  Card names, seat names and every text of the games are in it.txt/pt.txt
+  (whole-text patterns: see the block at the end).
 - The chess table on the plaza had been at spawn +3 +3, inside mods/pipes'
   demo (x 65.., z 45..67), which cleared it on the second tick of every new
   world: moved to +3 +4. Worlds that already laid it (storage "plaza" 1)

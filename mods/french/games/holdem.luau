@@ -25,7 +25,7 @@ local G: any = {
         "three of a kind, two pairs, a pair, the highest card. The ace is high, or low in A-2-3-4-5.",
         "A raise is at least the last raise, or the big blind. All in, you can win only what you matched.",
         "After thirty hands, or when one player has every chip, the most chips wins.",
-        "Click the buttons under the table.",
+        "Click the buttons on the right of the screen.",
     },
     server = {},
     client = {},
@@ -425,57 +425,99 @@ function S.auto(T: any): boolean
     return true
 end
 
--- How good two cards are before the flop, 0..1.
-local function preflop(c: { number }): number
-    local a, b = hi(c[1]), hi(c[2])
-    if a < b then
-        a, b = b, a
+-- How often these two cards win against `opps` hands at random, with the
+-- board as it is and the rest of it dealt at random (ties shared): `sims` deals.
+local function equity(hole: { number }, board: { number }, opps: number, sims: number): number
+    local known = {}
+    for _, c in hole do
+        known[c] = true
     end
-    local v = (a + b) / 28
-    if a == b then
-        v = 0.5 + a / 28
+    for _, c in board do
+        known[c] = true
     end
-    if L.suit(c[1]) == L.suit(c[2]) then
-        v += 0.06
+    local rest = {}
+    for c = 1, 52 do
+        if not known[c] then
+            table.insert(rest, c)
+        end
     end
-    if a - b == 1 then
-        v += 0.04
+    local need = 2 * opps + (5 - #board)
+    local won = 0
+    for _ = 1, sims do
+        for i = 1, need do   -- a partial shuffle: the first `need` at random
+            local j = math.random(i, #rest)
+            rest[i], rest[j] = rest[j], rest[i]
+        end
+        local full = table.clone(board)
+        for i = 2 * opps + 1, need do
+            table.insert(full, rest[i])
+        end
+        local mine = table.clone(full)
+        table.insert(mine, hole[1])
+        table.insert(mine, hole[2])
+        local me = best(mine)
+        local beaten, ties = false, 0
+        for o = 0, opps - 1 do
+            local theirs = table.clone(full)
+            table.insert(theirs, rest[2 * o + 1])
+            table.insert(theirs, rest[2 * o + 2])
+            local v = best(theirs)
+            if v > me then
+                beaten = true
+                break
+            elseif v == me then
+                ties += 1
+            end
+        end
+        if not beaten then
+            won += 1 / (ties + 1)
+        end
     end
-    return math.min(v, 1)
+    return won / sims
 end
+G.equity = equity
 
+-- The table plays by its chances: what share of the pot its cards are worth
+-- against the hands still in (a hundred deals at random), against what a
+-- call costs, with now and then a bet on nothing.
 function S.bot(T: any, q: number)
     local g = T.g
     local owe = g.high - g.bet[q]
-    local strength: number
-    if #g.board == 0 then
-        strength = preflop(g.cards[q])
-    else
-        local all = table.clone(g.board)
-        table.insert(all, g.cards[q][1])
-        table.insert(all, g.cards[q][2])
-        local _, cat = best(all)
-        local _, board_cat = best(g.board)
-        strength = (cat - 1) / 5 + (if cat > board_cat then 0.15 else -0.1)
-    end
-    strength += (math.random() - 0.5) * 0.15
+    local opps = 0
     local pot = 0
     for p = 0, T.n - 1 do
+        if p ~= q and in_hand(g, p) then
+            opps += 1
+        end
         pot += g.contrib[p]
     end
-    local odds = owe / math.max(pot + owe, 1)
-    if strength > 0.85 and g.chips[q] > owe then
-        local to = math.min(g.high + math.max(g.min_raise, pot // 2), g.bet[q] + g.chips[q])
-        if to - g.high >= g.min_raise then
-            act(T, q, "raise", to)
-        else
+    local eq = equity(g.cards[q], g.board, math.max(opps, 1), 100)
+    local fair = 1 / (math.max(opps, 1) + 1)   -- a share as good as anybody's
+    local most = g.bet[q] + g.chips[q]
+    local function raise(frac: number)
+        local to = math.min(g.high + math.max(g.min_raise, math.floor(pot * frac)), most)
+        if to >= most then
             act(T, q, "allin")
+        elseif to - g.high >= g.min_raise then
+            act(T, q, "raise", to)
+        elseif owe > 0 then
+            act(T, q, "call")
+        else
+            act(T, q, "check")
         end
-    elseif strength > 0.65 and owe < g.chips[q] // 4 and math.random() < 0.4 and g.high + g.min_raise <= g.bet[q] + g.chips[q] then
-        act(T, q, "raise", g.high + g.min_raise)
+    end
+    local odds = owe / math.max(pot + owe, 1)
+    if eq > fair + 0.35 and g.chips[q] > owe then
+        raise(1.0)
+    elseif eq > fair + 0.15 and g.chips[q] > owe and math.random() < 0.6 then
+        raise(0.5)
     elseif owe == 0 then
-        act(T, q, "check")
-    elseif strength > odds + 0.2 or owe <= BIG and strength > 0.3 then
+        if math.random() < 0.06 and g.chips[q] > BIG * 4 then
+            raise(0.5)   -- a bluff
+        else
+            act(T, q, "check")
+        end
+    elseif eq > odds + 0.03 then
         act(T, q, "call")
     else
         act(T, q, "fold")
@@ -632,7 +674,11 @@ function K.hud(D: any, v: any): (string, string?)
         local lines = {}
         for q, w in v.result or {} do
             local kind = (v.show or {})[q]
-            table.insert(lines, if kind then `{D.who(q)} wins {w} with {CATEGORY[kind]}` else `{D.who(q)} wins {w}`)
+            if q == D.seat then
+                table.insert(lines, if kind then `You win {w} with {CATEGORY[kind]}` else `You win {w}`)
+            else
+                table.insert(lines, if kind then `{D.who(q)} wins {w} with {CATEGORY[kind]}` else `{D.who(q)} wins {w}`)
+            end
         end
         if D.s.phase == "match" then
             local top, tq = -1, 0

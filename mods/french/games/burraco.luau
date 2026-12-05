@@ -152,7 +152,7 @@ end
 G.arrange = arrange
 
 -- The melds a hand holds, found greedily: runs, sets, then a wild to finish a pair.
-local function find_melds(hand: { number }): { { number } }
+local function find_melds(hand: { number }, wilds_ok: boolean?): { { number } }
     local left = table.clone(hand)
     local out = {}
     local function take(cards: { number }): boolean
@@ -188,7 +188,15 @@ local function find_melds(hand: { number }): { { number } }
                             table.insert(run, at[k])
                         end
                     end
-                    take(run)
+                    if take(run) then
+                        -- the cards used are gone, the ace from both its places
+                        for k = p, q do
+                            at[k] = nil
+                        end
+                        if at[1] == nil or at[14] == nil then
+                            at[1], at[14] = nil, nil
+                        end
+                    end
                 end
                 p = q + 1
             else
@@ -211,7 +219,7 @@ local function find_melds(hand: { number }): { { number } }
     end
     local wilds = {}
     for _, c in left do
-        if wildish(c) then
+        if wildish(c) and wilds_ok ~= false then
             table.insert(wilds, c)
         end
     end
@@ -555,7 +563,8 @@ function S.bot(T: any, q: number)
     while again and T.phase == "play" and g.step == "meld" and rounds < 30 do
         again = false
         rounds += 1
-        for _, m in find_melds(g.hands[q]) do
+        -- wild cards kept for a burraco, but for a short hand
+        for _, m in find_melds(g.hands[q], #g.hands[q] <= 6) do
             if (#g.hands[q] > #m or can_empty(g, T, q)) and meld(T, q, m) == nil then
                 again = true
                 break
@@ -564,7 +573,8 @@ function S.bot(T: any, q: number)
         if not again then
             for _, c in table.clone(g.hands[q]) do
                 for i in g.melds[t] do
-                    if (#g.hands[q] > 1 or can_empty(g, T, q)) and attach(T, q, i, { c }) == nil then
+                    local wild_ok = not wildish(c) or #g.melds[t][i] >= 6 or #g.hands[q] <= 4
+                    if wild_ok and (#g.hands[q] > 1 or can_empty(g, T, q)) and attach(T, q, i, { c }) == nil then
                         again = true
                         break
                     end
@@ -591,6 +601,18 @@ function S.bot(T: any, q: number)
                     k += 8
                 elseif L.suit(d) == L.suit(c) and math.abs(L.rank(d) - L.rank(c)) <= 2 then
                     k += 6
+                end
+            end
+        end
+        -- a card the others could put on their melds is a gift
+        for o, ms in g.melds do
+            if o ~= t then
+                for _, m in ms do
+                    local all = table.clone(m)
+                    table.insert(all, c)
+                    if arrange(all) then
+                        k += 20
+                    end
                 end
             end
         end
@@ -794,4 +816,5 @@ function K.hud(D: any, v: any): (string, string?)
     return `{#list} cards: not a meld yet, but they may go on a meld of yours`, nil
 end
 
+G.find_melds = find_melds
 return G

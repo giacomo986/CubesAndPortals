@@ -26,7 +26,7 @@ local G: any = {
         "The dealer draws to 17 and stands on any 17.",
         "Ace and a ten-card first is blackjack: paid 3 to 2. A win is paid 1 to 1, a tie is a push.",
         "No splitting, no insurance. After fifteen hands, the most chips wins.",
-        "Click the buttons under the table.",
+        "Click the buttons on the right of the screen.",
     },
     server = {},
     client = {},

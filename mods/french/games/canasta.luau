@@ -527,7 +527,7 @@ local function plan(h: { number }, open: boolean): { { number } }
     for _, gr in by do
         if #gr >= 3 then
             table.insert(out, table.clone(gr))
-        elseif #gr == 2 and open and #wilds > 0 then
+        elseif #gr == 2 and open and (#wilds >= 2 or #h <= 6) and #wilds > 0 then
             local gg = table.clone(gr)
             table.insert(gg, table.remove(wilds) :: number)
             table.insert(out, gg)
@@ -555,15 +555,29 @@ function S.bot(T: any, q: number)
                     table.insert(same, c)
                 end
             end
-            if #same >= 2 and take(T, q, { same[1], same[2] }) == nil then
-                return
+            if #same >= 2 then
+                -- the top with a pair of it, and (to open) every other meld the hand holds
+                local with = { same[1], same[2] }
+                if not g.opened[t] then
+                    for _, m in plan(h, true) do
+                        if valid(m, true) ~= L.rank(top) then
+                            for _, c in m do
+                                table.insert(with, c)
+                            end
+                        end
+                    end
+                end
+                if take(T, q, with) == nil or take(T, q, { same[1], same[2] }) == nil then
+                    return
+                end
             end
         end
         draw(T, q)
         return
     end
     -- the opening all at once, or meld by meld once open
-    local ms = plan(h, g.opened[t])
+    -- to open, every meld it can make, wild cards and all
+    local ms = plan(h, true)
     if not g.opened[t] then
         if #ms > 0 then
             local all = {}
@@ -610,6 +624,12 @@ function S.bot(T: any, q: number)
         for _, d in h do
             if d ~= c and not wild(d) and L.rank(d) == L.rank(c) then
                 k += 10
+            end
+        end
+        -- a rank the others have laid down lets them take the discards onto it
+        for _, m in g.melds[1 - t] do
+            if valid(m, true) == L.rank(c) then
+                k += 25
             end
         end
         return k - points(c) / 10
@@ -728,7 +748,7 @@ function K.draw(D: any, v: any)
         for i, m in ms do
             local sl = SLOT[(i - 1) % #SLOT + 1]
             for j, c in m do
-                D.lie(c, ya, sl[1], sl[2] - 0.05 + (j - 1) * 0.02, j, if t == (v.side or -1) then `meld{i}` else nil)
+                D.lie(c, ya, sl[1] + (j - 1) * 0.006, sl[2] - 0.06 + (j - 1) * 0.03, j, if t == (v.side or -1) then `meld{i}` else nil)
             end
         end
         for j, c in (v.reds or {})[t] or {} do
