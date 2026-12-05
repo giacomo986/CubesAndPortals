@@ -95,6 +95,23 @@ what is built, and three or four structural fixes that each close many entries.
   joker wears the game's cube (tools/dist/icon.png) under its hat. "How to
   play" in both menus (scala; cards: one page per game), seen in Xephyr for
   scala only, in English: the Italian lines are longer, not looked at.
+- 2026-12-05: the French card table (`mods/french`): a framework (seats,
+  menu, store, lines in 500-byte pieces, camera, hands, flights, buttons)
+  and seven games, one module each: burraco, canasta, machiavelli, Texas
+  hold'em, blackjack, hearts, klondike. Bot-only matches headless for all
+  (cards always accounted for, every meld valid, chips conserved in
+  hold'em; the hold'em evaluator checked on 12 hands). Seen and clicked in
+  Xephyr: hearts (pass, play), klondike (turn, move, from above), hold'em
+  (call, flop), burraco (draw, set, discard), machiavelli (lay a run, Done,
+  take a card off the table, Undo), blackjack (a whole hand: bet, stand,
+  the dealer's draw, the results), canasta (first screen only). Not played
+  by hand: a whole hand of the others, canasta's taking the pile, a
+  showdown, the pozzetto, the menu's rules pages.
+  Bots are simple (burraco/canasta lay everything, hold'em by hand class).
+  One machiavelli 4-player bot match ran on without end before the bot was
+  made to draw when its move was refused; the refusal was not seen again
+  in 27 matches. Card names, seat names and every text of the games are
+  in it.txt/pt.txt (whole-text patterns: see the block at the end).
 - The chess table on the plaza had been at spawn +3 +3, inside mods/pipes'
   demo (x 65.., z 45..67), which cleared it on the second tick of every new
   world: moved to +3 +4. Worlds that already laid it (storage "plaza" 1)

@@ -581,7 +581,10 @@ varianti (960, re della collina, tre scacchi, corsa dei re, vinciperdi, atomica,
 orda). Carte (`mods/cards`) col mazzo napoletano da quaranta: briscola, cinquiglio, scopa e
 tresette, da due a cinque giocatori, con il tavolo che gioca i posti vuoti. Scala quaranta
 (`mods/scala`) su un tavolo suo, due celle per due, con due mazzi francesi e quattro jolly:
-combinazioni da 40 per aprire, fuori a 101, da due a quattro giocatori, bot nei posti vuoti.
+combinazioni da 40 per aprire, fuori a 101, da due a quattro giocatori, bot nei posti vuoti. Un
+tavolo da carte francesi (`mods/french`, panno blu) con sette giochi e bot nei posti vuoti:
+burraco, canasta, machiavelli (le combinazioni in tavola si smontano e si rimontano), Texas
+hold'em con i piatti laterali, blackjack contro il banco, cuori e il solitario.
 
 **Personaggi ed equipaggiamento.** Si sceglie robot, umano, uomo talpa o uomo rana (o quella di un add-on, come l'uomo lucertola
 in [`lizard`](https://github.com/giacomo986/CubesAndPortals-addons/tree/main/lizard)), uno stile,

@@ -9,6 +9,7 @@
 #   card<n>.gltf   the 53 faces (f<n>.png, tools/make_scala_cards.py) face up,
 #                  the back under them: tools/make_card_models.py's card.
 #   back.gltf      a card face down.
+#   mods/french/table.gltf  the same table in blue felt, unmarked (mods/french).
 #
 #   flatpak run org.blender.Blender --background --python "$PWD/tools/make_scala_models.py"
 import os
@@ -25,9 +26,9 @@ CW, CH = cm.CW, cm.CH
 STOCK_U = 0.11   # the stock at -STOCK_U, the discards at +STOCK_U, across the table's frame
 
 
-def table():
+def table(felt_rgb=(0.05, 0.27, 0.13), marks=True):
     walnut = cm.flat("SC Walnut", (0.22, 0.12, 0.06), 0.45)
-    felt = cm.flat("SC Felt", (0.05, 0.27, 0.13), 0.95)
+    felt = cm.flat(f"SC Felt {felt_rgb}", felt_rgb, 0.95)
     gold = cm.flat("SC Gold", (0.75, 0.58, 0.20), 0.4)
     mark = cm.flat("SC Mark", (0.08, 0.34, 0.17), 0.95)
     parts = []
@@ -55,7 +56,7 @@ def table():
                    ((e, -1 + e), (e + w, 1 - e)), ((2 - e - w, -1 + e), (2 - e, 1 - e))):
         parts.append(cm.box((lo[0], lo[1], TOP - 0.001), (hi[0], hi[1], y0), gold))
     # where the stock and the discards lie: a shade lighter, under a card's size
-    for u in (-STOCK_U, STOCK_U):
+    for u in ((-STOCK_U, STOCK_U) if marks else ()):
         parts.append(cm.box((1 + u - CW / 2 - 0.012, -CH / 2 - 0.012, TOP - 0.001),
                             (1 + u + CW / 2 + 0.012, CH / 2 + 0.012, y0), mark))
     bpy.ops.object.select_all(action="DESELECT")
@@ -71,6 +72,9 @@ def table():
 def make():
     cm.clear()
     cm.export(table(), os.path.join(cm.MOD, "table.gltf"))
+    # mods/french's: the same table in blue felt, nothing marked on it
+    cm.clear()
+    cm.export(table((0.05, 0.13, 0.30), marks=False), os.path.join(cm.ROOT, "mods", "french", "table.gltf"))
     for n in range(1, 54):
         cm.clear()
         cm.export(cm.card(f"card{n}", f"f{n}.png", "back.png"), os.path.join(cm.MOD, f"card{n}.gltf"))
