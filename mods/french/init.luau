@@ -949,7 +949,8 @@ if drawing then
             s.rest[c] = to
         end
         if lift then
-            core.render.model(model(name), to[1], to[2] + 0.08, to[3], to[4], 1.8, math.rad(40), 0)
+            -- tilted up toward whoever is looking, whichever way the card lies
+            core.render.model(model(name), to[1], to[2] + 0.08, to[3], yaw_of(s, view_seat(s)), 1.8, math.rad(40), 0)
         else
             if mark then   -- picked: up off the felt and a little larger
                 core.render.model(model(name), to[1], to[2] + 0.015, to[3], to[4], 1.12, to[5], to[6])

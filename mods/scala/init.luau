@@ -435,6 +435,7 @@ if serving then
         stock: { number },
         pile: { number },          -- the discards, the top last
         melds: { { number } },
+        owners: { number },        -- who laid each meld down, by its index: it lies on that side
         opened: { [number]: boolean },
         freshn: number,            -- the last melds, laid this turn by somebody not yet open
         freshpts: number,
@@ -461,7 +462,7 @@ if serving then
 
     local function fresh(facing: number): Table
         return { facing = facing, n = 4, humans = {}, phase = "idle", hands = per(4, {}), stock = {}, pile = {},
-                 melds = {}, opened = {}, freshn = 0, freshpts = 0, took = 0, score = per(4, 0), out = {},
+                 melds = {}, owners = {}, opened = {}, freshn = 0, freshpts = 0, took = 0, score = per(4, 0), out = {},
                  turn = 0, dealer = 0, sum = {}, closer = -1, shuffles = 0, timer = 0 }
     end
 
@@ -618,6 +619,15 @@ if serving then
 
     -- ------------------------------------------------------------ telling
 
+    -- Who laid each meld, "-" for one laid before this was kept (a table from an older save).
+    local function owners_of(T: Table): string
+        local out = {}
+        for i = 1, #T.melds do
+            table.insert(out, if T.owners and T.owners[i] then tostring(T.owners[i]) else "-1")
+        end
+        return if #out == 0 then "-" else table.concat(out, ",")
+    end
+
     local function line_for(key: string, T: Table, p: number): string
         local me = seat_of(T, p)
         local counts, names, score = {}, {}, {}
@@ -637,7 +647,7 @@ if serving then
         return `s {key} {T.facing} {T.n} {T.phase} {T.turn} {T.dealer} {me} `
             .. `{if me >= 0 then csv(T.hands[me]) else "-"} {csv(counts)} {if #melds == 0 then "-" else table.concat(melds, ",")} `
             .. `{#T.stock} {T.pile[#T.pile] or 0} {#T.pile} {opened} {T.freshn} {T.freshpts} {T.took} `
-            .. `{csv(score)} {out} {table.concat(names, "|")} {csv(T.sum)} {T.closer}`
+            .. `{csv(score)} {out} {table.concat(names, "|")} {csv(T.sum)} {T.closer} {owners_of(T)}`
     end
 
     local function everybody(key: string, T: Table)
@@ -673,7 +683,7 @@ if serving then
             deck[i] = i
         end
         shuffle(deck)
-        T.hands, T.melds, T.opened, T.sum, T.closer = per(T.n, {}), {}, {}, {}, -1
+        T.hands, T.melds, T.owners, T.opened, T.sum, T.closer = per(T.n, {}), {}, {}, {}, {}, -1
         T.freshn, T.freshpts, T.took, T.shuffles = 0, 0, 0, 0
         local s = nxt(T, T.dealer)
         for _ = 1, 13 * still_in(T) do
@@ -782,6 +792,8 @@ if serving then
             table.insert(m, c)
         end
         table.insert(T.melds, m)
+        T.owners = T.owners or {}
+        T.owners[#T.melds] = s
         if not T.opened[s] then
             T.freshn += 1
             T.freshpts += pts
@@ -826,6 +838,9 @@ if serving then
         end
         if not T.opened[s] then
             for _ = 1, T.freshn do
+                if T.owners then
+                    T.owners[#T.melds] = nil
+                end
                 local m = table.remove(T.melds)
                 if m then
                     for k = 2, #m do
@@ -1306,7 +1321,7 @@ if serving then
         elseif id == "undo" then
             undo(T, s)
         elseif id == "quit" then
-            T.phase, T.melds, T.pile, T.stock, T.hands = "idle", {}, {}, {}, per(T.n, {})
+            T.phase, T.melds, T.owners, T.pile, T.stock, T.hands = "idle", {}, {}, {}, {}, per(T.n, {})
         elseif g and g >= 2 and g <= 4 then
             start(key, T, g)
         else
@@ -1414,7 +1429,7 @@ if drawing then
         n: number, phase: string, turn: number, dealer: number, me: number,
         hand: { number }, counts: { number }, melds: { { number } }, stock: number, top: number, piles: number,
         opened: number, freshn: number, freshpts: number, took: number, score: { number }, out: number,
-        names: { string }, sum: { number }, closer: number,
+        names: { string }, sum: { number }, closer: number, owners: { number },
         fly: { [number]: Flight },
     }
     type Flight = { from: { number }, t0: number, flip: boolean? }
@@ -1628,7 +1643,7 @@ if drawing then
                 top = tonumber(w[13]) or 0, piles = tonumber(w[14]) or 0, opened = tonumber(w[15]) or 0,
                 freshn = tonumber(w[16]) or 0, freshpts = tonumber(w[17]) or 0, took = tonumber(w[18]) or 0,
                 score = uncsv(w[19]), out = tonumber(w[20]) or 0, names = names, sum = uncsv(w[22]),
-                closer = tonumber(w[23]) or -1, fly = if was then was.fly else {},
+                closer = tonumber(w[23]) or -1, owners = uncsv(w[24]), fly = if was then was.fly else {},
             }
             if was then
                 launch(was, s)
@@ -1733,8 +1748,8 @@ if drawing then
         if what then
             table.insert(hits, { x = x, z = z, a = a, w = CW, h = CH, what = what .. ":" .. c })
             local l = lifted
-            if l and l.what == what .. ":" .. c and c > 0 then
-                core.render.model(model(name), x, y + 0.08, z, a, 1.8, math.rad(40), 0)
+            if l and l.what == what .. ":" .. c and c > 0 then   -- tilted up toward whoever is looking
+                core.render.model(model(name), x, y + 0.08, z, yaw_of(s, view_seat(s)), 1.8, math.rad(40), 0)
                 return
             end
         end
@@ -1753,6 +1768,29 @@ if drawing then
         local again = (i - 1) // #SLOTS
         return sl[1] + again * 0.05, sl[2] + again * 0.04
     end
+
+    -- Where meld i lies: on the side of whoever laid it down, in that seat's
+    -- frame, the first of theirs nearest them; a meld of nobody's (an older
+    -- save) in the shared slots, in the viewer's frame.
+    local OWN2 = { { 0, 0.4 }, { -0.42, 0.4 }, { 0.42, 0.4 }, { 0, 0.58 }, { -0.42, 0.58 }, { 0.42, 0.58 },
+                   { 0, 0.22 }, { -0.42, 0.22 }, { 0.42, 0.22 } }
+    local OWN = { { -0.2, 0.4 }, { 0.2, 0.4 }, { -0.2, 0.58 }, { 0.2, 0.58 }, { 0, 0.22 } }
+    local function meld_place(s: Seen, i: number, va: number): (number, number, number)
+        local o = s.owners[i]
+        if o == nil or o < 0 or o >= s.n then
+            local u, v = slot(i)
+            return va, u, v
+        end
+        local k = 0
+        for j = 1, i do
+            k += if s.owners[j] == o then 1 else 0
+        end
+        local list = if s.n == 2 then OWN2 else OWN
+        local sl = list[(k - 1) % #list + 1]
+        local again = (k - 1) // #list
+        return yaw_of(s, o), sl[1] + again * 0.05, sl[2] - again * 0.04
+    end
+
 
     -- A hand held up and fanned about its grip g (tools: mods/cards).
     local function fanned(k: number, i: number, g: { number }, r: { number }, w: { number }, n: { number },
@@ -2063,17 +2101,17 @@ if drawing then
             end
             -- the melds, read from here; the ones of an opening not made yet framed
             for i, m in s.melds do
-                local u0, v0 = slot(i)
+                local ma, u0, v0 = meld_place(s, i, va)
                 local k = #m - 1
                 local step = math.min(0.032, 0.28 / math.max(k - 1, 1))
                 for j = 2, #m do
                     local u = u0 + (j - 2 - (k - 1) / 2) * step
-                    lie(s, m[j], va, u, v0, j, `meld{i}`)
+                    lie(s, m[j], ma, u, v0, j, `meld{i}`)
                 end
                 if i > #s.melds - s.freshn then
-                    local x, y, z = world_at(s, va, u0, v0)
+                    local x, y, z = world_at(s, ma, u0, v0)
                     local wide = CW + (k - 1) * step + 0.02
-                    local across = (va % math.pi) > math.pi / 4 and (va % math.pi) < 3 * math.pi / 4
+                    local across = (ma % math.pi) > math.pi / 4 and (ma % math.pi) < 3 * math.pi / 4
                     core.render.box(x, y + 0.0003, z, if across then CH + 0.02 else wide, 0.0006,
                                     if across then wide else CH + 0.02, 240, 200, 60, 255)
                 end
