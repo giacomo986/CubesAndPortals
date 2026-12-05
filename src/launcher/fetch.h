@@ -64,6 +64,12 @@ std::string backup_world(const std::string &name, const std::string &tag);
 // than what the file said.
 void opened_with(const std::string &name, const std::string &version);
 
+// The add-ons repository (skins, species, examples: kAddonsRepo) fetched as it
+// is now into <data>/addons, the old copy replaced, and that folder added to
+// the Paths page's, so its mods load everywhere. Empty on success.
+extern std::string g_addons_archive;
+std::string get_addons();
+
 // Takes <data>/versions/<version> away. Empty on success.
 std::string remove(const std::string &version);
 

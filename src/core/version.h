@@ -25,6 +25,7 @@ inline constexpr const char *kEngineVersion = "0.21.0-alpha.8";
 // whether there is a newer one (core/update_check.h) and opens the first to
 // download it. A fork changes these two lines.
 inline constexpr const char *kReleasesPage = "https://github.com/giacomo986/CubesAndPortals/releases";
+inline constexpr const char *kAddonsRepo   = "https://github.com/giacomo986/CubesAndPortals-addons";
 inline constexpr const char *kReleasesApi  = "https://api.github.com/repos/giacomo986/CubesAndPortals/releases?per_page=1";
 
 // The public half of the key every release's manifest is signed with

@@ -196,6 +196,8 @@ Ao contribuir você concorda que sua contribuição é distribuída sob a licen�
 Skins, espécies para o jogador e outros mods feitos fora do jogo ficam num repositório próprio,
 **[CubesAndPortals-addons](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/README.pt.md)**, com exemplos prontos para copiar: uma espécie, um mundo,
 blocos, uma criatura, um item, um minijogo, um pacote de texturas, uma peça de kart, um som e uma sala.
+O launcher baixa todos: **Mods > Baixar os add-ons** pega o repositório e o carrega
+em todos os mundos (de novo para os mais novos).
 
 **[O guia de add-ons](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/GUIDE.pt.md)** explica o que é preciso (o jogo, um editor para Luau,
 Blender, um editor de imagens), o que é um add-on (`mod.conf`, nomes, eventos, dados salvos), os

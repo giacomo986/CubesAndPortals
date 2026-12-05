@@ -1,5 +1,7 @@
 #include "launcher/fetch.h"
 
+#include "launcher/mods.h"
+
 #include "core/paths.h"
 #include "core/release.h"
 #include "core/update_check.h"
@@ -24,6 +26,7 @@ namespace fs = std::filesystem;
 
 std::string g_download_base = std::string(kReleasesPage) + "/download";
 std::string g_releases_api  = "https://api.github.com/repos/giacomo986/CubesAndPortals/releases?per_page=30";
+std::string g_addons_archive = std::string(kAddonsRepo) + "/archive/refs/heads/main.tar.gz";
 
 namespace {
 
@@ -229,6 +232,35 @@ void opened_with(const std::string &name, const std::string &version)
     std::getline(in, was);
     in.close();
     if (was.empty() || update::compare(version, was) > 0) std::ofstream(p) << version << "\n";
+}
+
+std::string get_addons()
+{
+    // Not signed as a release is: each mod still shows what it asks for
+    // (capabilities) on the Mods page before it is played.
+    std::error_code ec;
+    const fs::path  data  = user_data_dir();
+    const fs::path  stage = data / ".fetch-addons";
+    const fs::path  final = data / "addons";
+    fs::remove_all(stage, ec);
+    fs::create_directories(stage, ec);
+    struct Clean {
+        fs::path p;
+        ~Clean() { std::error_code e; fs::remove_all(p, e); }
+    } clean{stage};
+    const fs::path archive = stage / "addons.tar.gz";
+    if (!fetch_to(g_addons_archive, archive.string())) return "the download of the add-ons failed";
+    if (!run("tar -xzf " + in_quotes(archive.string()) + " -C " + in_quotes(stage.string()) + " 2>" + kNull))
+        return "could not unpack the add-ons";
+    fs::path top;
+    for (const fs::directory_entry &e : fs::directory_iterator(stage, ec))
+        if (e.is_directory(ec)) top = e.path();
+    if (top.empty()) return "the add-ons archive holds no folder";
+    fs::remove_all(final, ec);
+    fs::rename(top, final, ec);
+    if (ec) return "cannot move them into " + final.string();
+    const std::string err = add_mod_path(final.string());
+    return err == "that folder is here already" ? "" : err;
 }
 
 std::string remove(const std::string &version)

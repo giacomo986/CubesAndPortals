@@ -199,7 +199,12 @@ float mods_panel(ui::Panel &p, Page page, const ModsView &v, float y)
         }
         y += 0.1f;
         panel_label(p, "Drop a mod folder or a .cnpmod on this window to add it", 0.5f, y);
-        y += kLine + 0.2f;
+        y += kLine + 0.1f;
+        // The add-ons repository (skins, species, examples): fetched whole,
+        // its folder added to the Paths page's. Again: the newest replaces it.
+        panel_button(p, "addons", "Get the add-ons (skins, species, examples)", 0.5f, y, kWide - 4.2f);
+        panel_button(p, "addons_page", "Page", kWide - 3.5f, y, 3.0f);
+        y += kRow + 0.1f;
         if (v.first > 0) panel_button(p, "mods_prev", "<", 0.5f, y, 1.2f);
         panel_button(p, "back", "Back", 2.0f, y, kWide - 4.0f);
         if (v.first + kModsShown < v.mods.size()) panel_button(p, "mods_next", ">", kWide - 1.7f, y, 1.2f);
@@ -538,8 +543,9 @@ int main(int argc, char **argv)
 
         std::vector<std::string>              remote;
         std::future<std::vector<std::string>> asking;
-        std::future<std::string>              installing;
+        std::future<std::string>              installing, getting_addons;
         std::string                           installing_v, confirm;
+        bool                                  getting_addons_done = false;
         launcher::Progress                    progress;
 
         while (!plat_should_close() && start == nullptr) {
@@ -561,6 +567,11 @@ int main(int argc, char **argv)
                     error = std::string(lang::tr("downloading")) + " " + installing_v +
                             (all > 0 && !ec ? "  " + std::to_string(have * 100 / all) + "%" : "");
                 }
+            }
+            if (getting_addons.valid() && getting_addons.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+                const std::string err = getting_addons.get();
+                error = err.empty() ? std::string(lang::tr("add-ons ready, in every world")) : err;
+                getting_addons_done = true;
             }
             // Following a server: its version if it is here, else fetched first.
             if (!follow_server.empty() && !installing.valid()) {
@@ -634,7 +645,7 @@ int main(int argc, char **argv)
             if (!id.empty() && id.rfind("remove:", 0) != 0 && id.rfind("world:", 0) != 0 && id != "mod_remove" &&
                 id.rfind("unpath:", 0) != 0) {
                 confirm.clear();
-                if (!installing.valid()) error.clear();
+                if (!installing.valid() && !getting_addons.valid()) error.clear();
             }
             if (id == "quit") break;
             if (id == "builds") page = Page::Builds;
@@ -685,6 +696,15 @@ int main(int argc, char **argv)
                 mods.confirm.clear();
                 reload_mods();
                 page = Page::Mods;
+            }
+            if (id == "addons" && !getting_addons.valid()) {
+                getting_addons = std::async(std::launch::async, launcher::get_addons);
+                error          = lang::tr("downloading the add-ons");
+            }
+            if (id == "addons_page") gfx_open_url(kAddonsRepo);
+            if (getting_addons_done) {
+                getting_addons_done = false;
+                if (page == Page::Mods) reload_mods();
             }
             if (id == "scope") {
                 mods.scope = (mods.scope + 1) % (mods.worlds.size() + 1);
