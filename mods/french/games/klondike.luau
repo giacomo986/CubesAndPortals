@@ -364,6 +364,28 @@ end
 local COL_U = { -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6 }
 local ROW_V = 0.1
 
+-- Where the card a pick names lies (frame u, v), as K.draw puts it.
+local function pick_pos(v: any, w: string): (number, number)
+    if w == "w" then
+        local n = #(v.waste or {})
+        return -0.43 + math.max(n - 1 - math.max(n - 3, 0), 0) * 0.035, ROW_V
+    end
+    local fs = string.match(w, "^f(%d)$")
+    if fs then
+        return 0.18 + (tonumber(fs) or 0) * 0.14, ROW_V
+    end
+    local col, k = string.match(w, "^t(%d)%.(%d+)$")
+    local i, kk = tonumber(col or "") or 1, tonumber(k or "") or 1
+    local vv = 0.3
+    for j, c in (v.cols or {})[i] or {} do
+        if j >= kk then
+            break
+        end
+        vv += if c > 0 then 0.04 else 0.02
+    end
+    return COL_U[i], vv
+end
+
 function K.draw(D: any, v: any)
     local a = D.view_yaw
     local dr = dropped
@@ -411,10 +433,15 @@ function K.draw(D: any, v: any)
         local g = grab_at
         if cu and cv then
             if g == nil then
-                grab_at = { cu, cv }
+                -- held where it was taken: the card keeps its place under the cursor
+                local pu, pv = pick_pos(v, chosen :: string)
+                g = { cu, cv, pu - cu, pv - cv }
+                grab_at = g
             elseif math.abs(cu - g[1]) + math.abs(cv - g[2]) > 0.03 then
                 drag_moved = true
             end
+            local gg = g :: { number }
+            cu, cv = cu + gg[3], cv + gg[4]
         end
     end
     local dragging = drag_moved and cu ~= nil and cv ~= nil
@@ -513,7 +540,7 @@ end
 -- The button up: a pick dragged away is dropped where the cursor is (a move
 -- there, or back where it was); a pick not dragged waits for a second click.
 function K.release(D: any, v: any, what: string): string?
-    local was_grabbed, moved = grabbed, drag_moved
+    local was_grabbed, moved, g = grabbed, drag_moved, grab_at
     grabbed, grab_at, drag_moved = false, nil, false
     if not (was_grabbed and moved) or chosen == nil then
         return nil
@@ -526,8 +553,8 @@ function K.release(D: any, v: any, what: string): string?
         return nil
     end
     local cu, cv = D.cursor(D.view_yaw)
-    if cu and cv then
-        dropped = { from = from, u = cu, v = cv, view = v, t = D.clock }
+    if cu and cv and g then
+        dropped = { from = from, u = cu + g[3], v = cv + g[4], view = v, t = D.clock }
     end
     return K.click(D, v, what)
 end

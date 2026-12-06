@@ -153,6 +153,8 @@ what is built, and three or four structural fixes that each close many entries.
   may return the wait). Runs already moved together; seen again in
   Xephyr on a set-up deal: Q-J onto a king, K-Q-J into an empty column,
   then the finish by itself to "you have won".
+  Then: a dragged card keeps the place under the cursor it was taken by
+  (no jump to its middle); seen in Xephyr, a run taken by its top edge.
 - The chess table on the plaza had been at spawn +3 +3, inside mods/pipes'
   demo (x 65.., z 45..67), which cleared it on the second tick of every new
   world: moved to +3 +4. Worlds that already laid it (storage "plaza" 1)
