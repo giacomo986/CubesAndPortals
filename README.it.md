@@ -584,7 +584,12 @@ tresette, da due a cinque giocatori, con il tavolo che gioca i posti vuoti. Scal
 combinazioni da 40 per aprire, fuori a 101, da due a quattro giocatori, bot nei posti vuoti. Un
 tavolo da carte francesi (`mods/french`, panno blu) con sette giochi e bot nei posti vuoti:
 burraco, canasta, machiavelli (le combinazioni in tavola si smontano e si rimontano), Texas
-hold'em con i piatti laterali, blackjack contro il banco, cuori e il solitario.
+hold'em con i piatti laterali, blackjack contro il banco, cuori e il solitario. Il menu di ogni
+gioco ha le sue regole. Ai tavoli da carte le carte si trascinano (anche per riordinare la mano), la
+rotellina fa lo zoom sul panno sotto il cursore e il tasto centrale tenuto premuto ci si sporge sopra.
+Nel solitario una carta lasciata vicino a un posto dove può andare ci va, una lasciata nel posto
+sbagliato trema e torna indietro, il doppio clic la manda sulla base, e quando tutte le carte sono
+scoperte le altre salgono da sole.
 
 **Personaggi ed equipaggiamento.** Si sceglie robot, umano, uomo talpa o uomo rana (o quella di un add-on, come l'uomo lucertola
 in [`lizard`](https://github.com/giacomo986/CubesAndPortals-addons/tree/main/lizard)), uno stile,
