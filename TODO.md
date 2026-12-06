@@ -119,6 +119,15 @@ what is built, and three or four structural fixes that each close many entries.
   slip (the server refused it there too). Fixed in both.
   Card names, seat names and every text of the games are in it.txt/pt.txt
   (whole-text patterns: see the block at the end).
+  2026-12-06: drag and drop. A card held down in the hand follows the
+  cursor along it, the others making room (scala and the French table; a
+  click without moving still picks it). Klondike: press on a card, drag,
+  let go where it goes (the cards ride under the cursor, the card under it
+  is not enlarged meanwhile); click and click still works. Klondike's view
+  from above is nearer (a game may ask for its own camera: client.above).
+  Seen in Xephyr: a hearts hand reordered by dragging, klondike 4 onto 5
+  and an ace onto its foundation by dragging. Scala's hand drag is the
+  same code, not looked at.
 - The chess table on the plaza had been at spawn +3 +3, inside mods/pipes'
   demo (x 65.., z 45..67), which cleared it on the second tick of every new
   world: moved to +3 +4. Worlds that already laid it (storage "plaza" 1)

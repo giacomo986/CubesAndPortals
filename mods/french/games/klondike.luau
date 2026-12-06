@@ -19,7 +19,7 @@ local G: any = {
         "Move a face-up card with all the cards on it; a hidden card turns when uncovered.",
         "Only a king, or a run from a king, goes into an empty column.",
         "Click the stock to turn one card (or three); empty, it takes the turned cards back.",
-        "Click a card to pick it, then where it goes. To the foundations: every card that can go.",
+        "Drag a card where it goes, or click it and then the place. To the foundations: every card that can go.",
         "All 52 on the foundations and you have won.",
     },
     server = {},
@@ -303,7 +303,11 @@ end
 
 local K = G.client
 K.from_above = true
+K.above = { 1.1, 0.24, 72 }   -- nearer than the table's view from above, over the layout
 local chosen: string? = nil   -- the card picked to move, as move's `from`
+local grabbed = false          -- picked by the press still held: dragged if the cursor moves
+local grab_at: { number }? = nil
+local drag_moved = false
 
 function K.hand(_v: any): { number }?
     return nil
@@ -329,8 +333,10 @@ function K.draw(D: any, v: any)
     local w = v.waste or {}
     for i, c in w do
         local last = i == #w
-        D.lie(c, a, -0.43 + (i - 1) * 0.035, ROW_V, i, if last then "w" else nil,
-              last and chosen == "w")
+        if not (last and chosen == "w" and drag_moved and D.held) then
+            D.lie(c, a, -0.43 + (i - 1) * 0.035, ROW_V, i, if last then "w" else nil,
+                  last and chosen == "w")
+        end
     end
     -- the foundations
     for s = 0, 3 do
@@ -340,11 +346,27 @@ function K.draw(D: any, v: any)
             if r > 1 then
                 D.lie(s * 13 + r - 1, a, u, ROW_V, 0)
             end
-            D.lie(s * 13 + r, a, u, ROW_V, 2, `f{s}`, chosen == `f{s}`)
+            if not (chosen == `f{s}` and drag_moved and D.held) then
+                D.lie(s * 13 + r, a, u, ROW_V, 2, `f{s}`, chosen == `f{s}`)
+            end
         else
             D.place(a, u, ROW_V, `f{s}`)
         end
     end
+    -- a pick being dragged: its cards under the cursor, not in their place
+    local cu, cv = nil, nil
+    if chosen and grabbed and D.held then
+        cu, cv = D.cursor(a)
+        local g = grab_at
+        if cu and cv then
+            if g == nil then
+                grab_at = { cu, cv }
+            elseif math.abs(cu - g[1]) + math.abs(cv - g[2]) > 0.03 then
+                drag_moved = true
+            end
+        end
+    end
+    local dragging = drag_moved and cu ~= nil and cv ~= nil
     -- the columns
     local sel_col, sel_k = 0, 0
     if chosen then
@@ -359,8 +381,25 @@ function K.draw(D: any, v: any)
         end
         for k, c in col do
             local sel = i == sel_col and k >= sel_k
-            D.lie(c, a, COL_U[i], vv, k, if c > 0 then `t{i}.{k}` else nil, sel)
+            if sel and dragging then
+                D.lie(c, a, cu :: number, (cv :: number) + (k - sel_k) * 0.04, 30 + k)
+            else
+                D.lie(c, a, COL_U[i], vv, k, if c > 0 then `t{i}.{k}` else nil, sel)
+            end
             vv += if c > 0 then 0.04 else 0.02
+        end
+    end
+    -- the turned card or a foundation's, dragged
+    if dragging and (chosen == "w" or string.match(chosen or "", "^f%d$")) then
+        local c = 0
+        if chosen == "w" then
+            c = w[#w] or 0
+        else
+            local fs = tonumber(string.sub(chosen :: string, 2)) or 0
+            c = fs * 13 + ((v.found or {})[fs] or 0)
+        end
+        if c > 0 then
+            D.lie(c, a, cu :: number, cv :: number, 40)
         end
     end
 end
@@ -375,7 +414,7 @@ function K.click(_D: any, _v: any, what: string): string?
     local fs = string.match(w, "^f(%d)$")
     if chosen == nil then
         if w == "w" or fs or (col and k ~= "0") then
-            chosen = w
+            chosen, grabbed, grab_at, drag_moved = w, true, nil, false
         end
         return nil
     end
@@ -390,6 +429,23 @@ function K.click(_D: any, _v: any, what: string): string?
         return `move {from} f`
     end
     return nil
+end
+
+-- The button up: a pick dragged away is dropped where the cursor is (a move
+-- there, or back where it was); a pick not dragged waits for a second click.
+function K.release(D: any, v: any, what: string): string?
+    local was_grabbed, moved = grabbed, drag_moved
+    grabbed, grab_at, drag_moved = false, nil, false
+    if not (was_grabbed and moved) or chosen == nil then
+        return nil
+    end
+    local from = chosen :: string
+    local w = string.match(what, "^([^:]+)") or what
+    if w == from or w == "" or w == "felt" or w == "stock" then
+        chosen = nil
+        return nil
+    end
+    return K.click(D, v, what)
 end
 
 function K.button(_D: any, _v: any, id: string): string?
@@ -407,10 +463,12 @@ function K.hud(D: any, v: any): (string, string?)
     end
     D.button("home", "To the foundations")
     D.button("resign", "Give up")
-    if chosen then
+    if chosen and grabbed and drag_moved and D.held then
+        return "Let go where it goes", nil
+    elseif chosen then
         return "Now click where it goes", "click it again: put it back"
     end
-    return "Click a card to pick it, the stock to turn", nil
+    return "Drag a card where it goes, or click it and then the place", nil
 end
 
 return G

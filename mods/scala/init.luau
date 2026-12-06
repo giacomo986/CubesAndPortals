@@ -1855,8 +1855,12 @@ if drawing then
     end
 
     local hover_i: number? = nil   -- the card of this hand under the cursor, by index
+    local dragged = false          -- the card pressed in the hand has been moved since
 
     local function fan_lift(i: number, c: number): number
+        if dragged and c == pressed then
+            return 0.06
+        end
         return (if picked[c] then 0.035 else 0) + (if i == hover_i then 0.02 else 0)
     end
 
@@ -1981,8 +1985,9 @@ if drawing then
             ask(`menu {sitting}`)
         elseif a == "mouse_left_up" then
             local c = pressed
-            pressed = nil
-            if c == nil or seat < 0 then
+            local was_dragged = dragged
+            pressed, dragged = nil, false
+            if c == nil or seat < 0 or was_dragged then   -- dragged: already where it was let go
                 return
             end
             local from, to = table.find(s.hand, c), hand_under(s)
@@ -2057,6 +2062,17 @@ if drawing then
             local va = yaw_of(s, view_seat(s))
             if here then
                 hover_i = if moving(s) then nil else hand_under(s)
+                -- a card held down follows the cursor along the hand, the others making room
+                local c = pressed
+                local h = hover_i
+                if c ~= nil and h ~= nil and s.hand[h] ~= c then
+                    local from = table.find(s.hand, c)
+                    if from then
+                        table.remove(s.hand, from)
+                        table.insert(s.hand, h, c)
+                        dragged = true
+                    end
+                end
             end
             -- the hands
             for q = 0, s.n - 1 do
@@ -2071,6 +2087,7 @@ if drawing then
                     for i, c in s.hand do
                         local u = hand_u(#s.hand, i, 0.9)
                         local v = HAND_V - (if picked[c] then 0.05 else 0) - (if i == hover_i then 0.02 else 0)
+                            - (if dragged and c == pressed then 0.06 else 0)
                         lie(s, c, yaw_of(s, q), u, v, i)
                         local x, y, z = world_at(s, yaw_of(s, q), u, v)
                         last_at[c] = { x, y + 0.01, z, yaw_of(s, q), 0, 0 }

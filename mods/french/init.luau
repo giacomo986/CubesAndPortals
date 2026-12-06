@@ -26,7 +26,10 @@
 --     each seat holds (index seat + 1) or nil; draw(D, v) the felt;
 --     click(D, v, what) -> words to send or nil; button(D, v, id) -> words;
 --     hud(D, v) -> the line under the table and the hint, buttons put with
---     D.button; from_above = true to sit looking down on the table.
+--     D.button; from_above = true to sit looking down on the table, above =
+--     { distance, toward the viewer, pitch } for a nearer camera from above;
+--     release(D, v, what) -> words, when the button comes up after a click on
+--     the felt (D.held is true while it is down, D.cursor(a) where it points).
 -- The SERVER deals and decides everything and keeps every table across a
 -- restart; a player's machine is told the table and its own cards only.
 
@@ -752,8 +755,12 @@ if drawing then
             core.fixed_view(s.mx + SEAT_R * math.sin(a), s.y + EYE_H, s.mz + SEAT_R * math.cos(a),
                             0.05, yaw, EYE_PITCH, EYE_FOV, 1.2)
         else
-            local ax, az = -math.sin(math.rad(yaw)) * 0.2, math.cos(math.rad(yaw)) * 0.2
-            core.fixed_view(s.mx + ax, s.y + TOP, s.mz + az, 2.1, yaw, 64, 0, 1.2)
+            -- over the middle, a little toward the viewer; a game may ask for nearer, over its own spot
+            local G = BY_ID[s.game]
+            local near = if G then G.client.above else nil
+            local toward = if near then near[2] else 0.2
+            local ax, az = -math.sin(math.rad(yaw)) * toward, math.cos(math.rad(yaw)) * toward
+            core.fixed_view(s.mx + ax, s.y + TOP, s.mz + az, if near then near[1] else 2.1, yaw, if near then near[3] else 64, 0, 1.2)
         end
         core.engine_hud(false)
         core.player_clip(core.players()[1] or 0, if seat >= 0 then "cards" else "")
@@ -1039,8 +1046,13 @@ if drawing then
     end
 
     local hover_i: number? = nil
+    local dragged = false        -- the card pressed in the hand has been moved since
+    local felt_held = false      -- the left button went down on the felt and is still down
 
     local function fan_lift(i: number, c: number): number
+        if dragged and c == pressed then
+            return 0.06
+        end
         return (if picked[c] then 0.035 else 0) + (if i == hover_i then 0.02 else 0)
     end
 
@@ -1266,6 +1278,20 @@ if drawing then
             end
         end
         D.eye = eye_view(s)
+        D.held = felt_held
+        -- Where the cursor meets the felt, in the frame turned a, or nil.
+        function D.cursor(a: number): (number?, number?)
+            local ox, oy, oz, dx, dy, dz = core.cursor_ray()
+            if ox == nil or oy == nil or oz == nil or dx == nil or dy == nil or dz == nil or math.abs(dy) < 1e-4 then
+                return nil, nil
+            end
+            local t = (s.y + TOP - oy) / dy
+            if t <= 0 then
+                return nil, nil
+            end
+            local wx, wz = ox + dx * t - s.mx, oz + dz * t - s.mz
+            return wx * math.cos(a) - wz * math.sin(a), wx * math.sin(a) + wz * math.cos(a)
+        end
         return D
     end
 
@@ -1321,13 +1347,23 @@ if drawing then
             ev.cancel = true
             ask(`menu {sitting}`)
         elseif a == "mouse_left_up" then
+            local held_felt = felt_held
+            felt_held = false
+            if held_felt and G and G.client.release ~= nil and seat >= 0 then
+                local what = felt_under(s)
+                local words = (G.client.release :: any)(context(s), s.v, what or "")
+                if words then
+                    ask(`act {sitting} {words}`)
+                end
+            end
             local c = pressed
-            pressed = nil
+            local was_dragged = dragged
+            pressed, dragged = nil, false
             if c == nil or seat < 0 then
                 return
             end
             local from, to = table.find(s.hand, c), hand_under(s)
-            if from == nil or to == nil then
+            if from == nil or was_dragged then   -- dragged: already where it was let go
                 return
             end
             if to == from then
@@ -1340,7 +1376,7 @@ if drawing then
                 else
                     picked[c] = if picked[c] then nil else true
                 end
-            else
+            elseif to then
                 table.remove(s.hand, from)
                 table.insert(s.hand, to, c)
             end
@@ -1370,6 +1406,7 @@ if drawing then
             if what == nil then
                 return
             end
+            felt_held = true
             local words = G.client.click(context(s), s.v, what)
             if words then
                 ask(`act {sitting} {words}`)
@@ -1395,6 +1432,17 @@ if drawing then
             local here = key == sitting and seat >= 0
             if here then
                 hover_i = if moving(s) then nil else hand_under(s)
+                -- a card held down follows the cursor along the hand, the others making room
+                local c = pressed
+                local h = hover_i
+                if c ~= nil and h ~= nil and s.hand[h] ~= c then
+                    local from = table.find(s.hand, c)
+                    if from then
+                        table.remove(s.hand, from)
+                        table.insert(s.hand, h, c)
+                        dragged = true
+                    end
+                end
             end
             -- the hands: this one held up (or on the felt from above), the
             -- others held up by somebody or lying before an empty seat
@@ -1411,6 +1459,7 @@ if drawing then
                         for i, c in s.hand do
                             local u = hand_u(#s.hand, i, 0.9)
                             local v = HAND_V - (if picked[c] then 0.05 else 0) - (if i == hover_i then 0.02 else 0)
+                                - (if dragged and c == pressed then 0.06 else 0)
                             lie(s, c, yaw_of(s, q), u, v, i)
                         end
                     end
@@ -1426,7 +1475,8 @@ if drawing then
             s.fresh = false
             if here then
                 local what, hit = felt_under(s)
-                lifted = if what and what ~= "felt" and not moving(s) and hover_i == nil then hit else nil
+                -- (not while the button is held: a card being dragged goes over the others)
+                lifted = if what and what ~= "felt" and not moving(s) and hover_i == nil and not felt_held then hit else nil
             end
         end
     end)
