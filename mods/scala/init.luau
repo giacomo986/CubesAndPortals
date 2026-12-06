@@ -1508,11 +1508,40 @@ if drawing then
         return { s.mx + ax, s.y + TOP, s.mz + az }, 2.1, yaw, 64, 0
     end
 
-    -- Zoomed in with the wheel (as mods/french): the point looked at and from
-    -- how far, the angles staying the view's. Nil: the view as it is.
+    -- Zoomed in with the wheel: the point looked at and from how far, the
+    -- angles staying the view's. Nil: the view as it is.
     local zoom: { t: { number }, d: number }? = nil
     local ZOOM_STEP, ZOOM_MIN = 0.75, 0.2
+    -- Leaning over the table with the middle button held: how far right (u)
+    -- and forward (v), and where the cursor was when the button went down.
+    local lean = { u = 0.0, v = 0.0 }
+    local leaning: { x: number, y: number }? = nil
 
+    -- The camera where the view, the zoom and the lean put it, getting
+    -- there in `secs`.
+    local function aim(s: Seen, secs: number)
+        local bt, bd, yaw, pitch, fov = base_view(s)
+        local z = zoom
+        if z == nil and lean.u == 0 and lean.v == 0 then
+            if eye_view(s) then   -- at the eye, as it sat
+                local a = yaw_of(s, seat)
+                core.fixed_view(s.mx + SEAT_R * math.sin(a), s.y + EYE_H, s.mz + SEAT_R * math.cos(a),
+                                0.05, yaw, EYE_PITCH, EYE_FOV, secs)
+            else
+                core.fixed_view(bt[1], bt[2], bt[3], bd, yaw, pitch, fov, secs)
+            end
+            return
+        end
+        local t, d = if z then z.t else bt, if z then z.d else bd
+        -- leaning forward the head goes out over the felt and looks down on it
+        local a = math.rad(-yaw)
+        local rx, rz, fx, fz = math.cos(a), -math.sin(a), -math.sin(a), -math.cos(a)
+        core.fixed_view(t[1] + rx * lean.u + fx * lean.v, t[2], t[3] + rz * lean.u + fz * lean.v,
+                        d * (1 - 0.35 * math.max(lean.v, 0)), yaw, math.min(pitch + 45 * math.max(lean.v, 0), 86), fov, secs)
+    end
+
+    -- One notch of the wheel: nearer to (or farther from) the felt under the
+    -- cursor, which stays under it on the screen.
     local function zoom_by(s: Seen, inward: boolean)
         local ox, oy, oz, dx, dy, dz = core.cursor_ray()
         if ox == nil or dy >= -0.01 then
@@ -1520,7 +1549,7 @@ if drawing then
         end
         local k = (s.y + TOP - oy) / dy
         local p = { math.clamp(ox + dx * k, s.mx - 1, s.mx + 1), s.y + TOP, math.clamp(oz + dz * k, s.mz - 1, s.mz + 1) }
-        local bt, bd, yaw, pitch, fov = base_view(s)
+        local bt, bd = base_view(s)
         local z = zoom
         local t, d = if z then z.t else bt, if z then z.d else bd
         local r = if inward then ZOOM_STEP else 1 / ZOOM_STEP
@@ -1529,31 +1558,32 @@ if drawing then
         end
         if d * r >= bd * 0.999 then
             zoom = nil
-            if eye_view(s) then
-                local a = yaw_of(s, seat)
-                core.fixed_view(s.mx + SEAT_R * math.sin(a), s.y + EYE_H, s.mz + SEAT_R * math.cos(a),
-                                0.05, yaw, EYE_PITCH, EYE_FOV, 0.2)
-            else
-                core.fixed_view(bt[1], bt[2], bt[3], bd, yaw, pitch, fov, 0.2)
-            end
+        else
+            zoom = { t = { p[1] + (t[1] - p[1]) * r, p[2], p[3] + (t[3] - p[3]) * r }, d = d * r }
+        end
+        aim(s, 0.15)
+    end
+
+    -- The middle button held: the cursor's way from where it went down is
+    -- how far the head leans (up the screen: forward over the table).
+    local function lean_to(s: Seen)
+        local l = leaning
+        local mx, my = core.hud.mouse()
+        if l == nil or mx == nil or my == nil then
             return
         end
-        local nt = { p[1] + (t[1] - p[1]) * r, p[2], p[3] + (t[3] - p[3]) * r }
-        zoom = { t = nt, d = d * r }
-        core.fixed_view(nt[1], nt[2], nt[3], d * r, yaw, pitch, fov, 0.15)
+        local u = math.clamp((mx - l.x) * 1.4, -0.7, 0.7)
+        local v = math.clamp((l.y - my) * 1.6, -0.15, 0.9)
+        if math.abs(u - lean.u) + math.abs(v - lean.v) > 0.002 then
+            lean.u, lean.v = u, v
+            aim(s, 0.05)
+        end
     end
 
     local function place_camera(s: Seen)
-        zoom = nil
-        local yaw = -math.deg(yaw_of(s, view_seat(s)))
-        if eye_view(s) then
-            local a = yaw_of(s, seat)
-            core.fixed_view(s.mx + SEAT_R * math.sin(a), s.y + EYE_H, s.mz + SEAT_R * math.cos(a),
-                            0.05, yaw, EYE_PITCH, EYE_FOV, 1.2)
-        else
-            local ax, az = -math.sin(math.rad(yaw)) * 0.2, math.cos(math.rad(yaw)) * 0.2
-            core.fixed_view(s.mx + ax, s.y + TOP, s.mz + az, 2.1, yaw, 64, 0, 1.2)
-        end
+        zoom, leaning = nil, nil
+        lean.u, lean.v = 0, 0
+        aim(s, 1.2)
         core.engine_hud(false)
         core.player_clip(core.players()[1] or 0, if seat >= 0 then "cards" else "")
     end
@@ -2027,7 +2057,18 @@ if drawing then
             return
         end
         local a = ev.action
-        if a == "key_v" and seat >= 0 then
+        if a == "key_scala:lean" then
+            local mx, my = core.hud.mouse()
+            if mx and my then
+                leaning = { x = mx, y = my }
+            end
+        elseif a == "key_scala:lean_up" then
+            if leaning then   -- back in the chair
+                leaning = nil
+                lean.u, lean.v = 0, 0
+                aim(s, 0.3)
+            end
+        elseif a == "key_v" and seat >= 0 then
             above = not above
             place_camera(s)
         elseif a == "wheel_up" or a == "wheel_down" then
@@ -2096,10 +2137,16 @@ if drawing then
         end
     end)
 
+    -- The middle button leans over the table (movable in Options > Controls).
+    core.register_key("scala:lean", "MOUSE3", "Lean over the card table")
+
     core.render.pass("scala:table", 100, function()
         local me = core.players()[1]
         if me == nil then
             return
+        end
+        if leaning and sitting and seen[sitting] then
+            lean_to(seen[sitting])
         end
         local px, py, pz = core.player_pos(me)
         if px == nil then
@@ -2304,9 +2351,9 @@ if drawing then
         core.hud.rect(0.5, ly, 1.3, 0.065, 0, 0, 0, 150)
         core.hud.text(0.5, ly, line, 0.032)
         if eye_view(s) then
-            core.hud.text(0.74, 0.95, `{hint}   --   V: from above   --   wheel: zoom`, 0.022, 1, 230, 230, 230, 255)
+            core.hud.text(0.74, 0.95, `{hint}   --   V: from above   --   wheel: zoom, middle button: lean`, 0.022, 1, 230, 230, 230, 255)
         else
-            core.hud.text(0.5, 0.94, if seat >= 0 then `{hint}   --   V: in hand   --   wheel: zoom` else hint, 0.028, 1, 230, 230, 230, 255)
+            core.hud.text(0.5, 0.94, if seat >= 0 then `{hint}   --   V: in hand   --   wheel: zoom, middle button: lean` else hint, 0.028, 1, 230, 230, 230, 255)
         end
     end)
 end

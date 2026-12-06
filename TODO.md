@@ -142,6 +142,11 @@ what is built, and three or four structural fixes that each close many entries.
   the eye the hand is behind the camera: zoom out to play from it. Seen in
   Xephyr: hearts zoomed on the middle and on a neighbour's cards, back out;
   klondike from above.
+  Then: the middle button held leans over the table (its own key,
+  french:lean / scala:lean, movable in Controls): the cursor up the screen
+  takes the head forward over the felt looking down, sideways along it;
+  let go, back in the chair. Works on top of the zoom. Seen in Xephyr
+  (hearts: forward, sideways, back).
 - The chess table on the plaza had been at spawn +3 +3, inside mods/pipes'
   demo (x 65.., z 45..67), which cleared it on the second tick of every new
   world: moved to +3 +4. Worlds that already laid it (storage "plaza" 1)
