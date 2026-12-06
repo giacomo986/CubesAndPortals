@@ -1081,8 +1081,10 @@ if drawing then
         local x, y, z = world_at(s, a, u, v)
         y += 0.0004 + layer * 0.002
         local lift = false
-        if what then
-            local id = what .. ":" .. c
+        -- a card with nothing to click (hold'em's board, a trick) still rises
+        -- under the cursor to be read: a "look" hit, which clicks pass over
+        if what or c > 0 then
+            local id = (what or "look") .. ":" .. c
             table.insert(hits, { x = x, z = z, a = a, w = CW, h = CH, what = id })
             local l = lifted
             lift = l ~= nil and l.what == id and c > 0
@@ -1213,7 +1215,7 @@ if drawing then
         return nil
     end
 
-    local function felt_under(s: Seen): (string?, Hit?)
+    local function felt_under(s: Seen, looking: boolean?): (string?, Hit?)
         local ox, oy, oz, dx, dy, dz = core.cursor_ray()
         if ox == nil or oy == nil or oz == nil or dx == nil or dy == nil or dz == nil or math.abs(dy) < 1e-4 then
             return nil, nil
@@ -1226,6 +1228,9 @@ if drawing then
         local l = lifted
         for i = #hits, 1, -1 do
             local hit = hits[i]
+            if not looking and string.sub(hit.what, 1, 5) == "look:" then
+                continue
+            end
             local grow = if l and l.what == hit.what then 1.8 else 1
             local ex, ez = wx - hit.x, wz - hit.z
             local ca, sa = math.cos(hit.a), math.sin(hit.a)
@@ -1617,7 +1622,7 @@ if drawing then
             G.client.draw(context(s), s.v)
             s.fresh = false
             if here then
-                local what, hit = felt_under(s)
+                local what, hit = felt_under(s, true)
                 -- (not while the button is held: a card being dragged goes over the others)
                 lifted = if what and what ~= "felt" and not moving(s) and hover_i == nil and not felt_held and zoom == nil
                          and not G.client.flat then hit else nil

@@ -170,6 +170,10 @@ what is built, and three or four structural fixes that each close many entries.
   near. Let go where it may not go, it shakes side to side (0.45 s) and
   flies back, with nothing asked of the server. Both recorded in Xephyr
   (ffmpeg x11grab, frame by frame).
+  Cards with nothing to click (hold'em's board and showdown, blackjack,
+  the hearts trick) now rise under the cursor too, to be read (a "look"
+  hit that clicks pass over; Giacomo: hold'em's cards did not rise).
+  Seen in Xephyr on the flop.
 - The chess table on the plaza had been at spawn +3 +3, inside mods/pipes'
   demo (x 65.., z 45..67), which cleared it on the second tick of every new
   world: moved to +3 +4. Worlds that already laid it (storage "plaza" 1)
