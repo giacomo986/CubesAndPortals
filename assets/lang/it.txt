@@ -3,6 +3,22 @@
 # A string missing here is shown as it is (client/ui/lang.h).
 @name = Italiano
 
+# (before the general patterns below: the first that fits wins)
+# --- Card tables' options (mods/french, mods/scala: each label "{}: {}" with its value) ---
+Options (yours, at every table) = Opzioni (tue, a ogni tavolo)
+Card under the cursor rises, in the hand: {} = La carta sotto il cursore si alza, in mano: {}
+How much it rises in the hand: {} = Quanto si alza in mano: {}
+Card under the cursor rises, on the table: {} = La carta sotto il cursore si alza, sul tavolo: {}
+Name of the card under the cursor: {} = Nome della carta sotto il cursore: {}
+Cards flying: {} = Carte in volo: {}
+Drag cards in the hand: {} = Trascina le carte in mano: {}
+normal = normale
+fast = veloce
+slow = lento
+a little = poco
+a lot = molto
+A set of all four suits takes nothing more: at the end of the turn it goes to the discards. = Un tris dei quattro semi non prende altro: a fine turno va negli scarti.
+
 # --- Title screen ---
 Play = Gioca
 Multiplayer = Multigiocatore

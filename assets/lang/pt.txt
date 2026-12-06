@@ -4,6 +4,22 @@
 # English; the lines for the worlds written in Italian are at the end.
 @name = Português
 
+# (before the general patterns below: the first that fits wins)
+# --- Card tables' options (mods/french, mods/scala: each label "{}: {}" with its value) ---
+Options (yours, at every table) = Opções (suas, em todas as mesas)
+Card under the cursor rises, in the hand: {} = A carta sob o cursor sobe, na mão: {}
+How much it rises in the hand: {} = Quanto ela sobe na mão: {}
+Card under the cursor rises, on the table: {} = A carta sob o cursor sobe, na mesa: {}
+Name of the card under the cursor: {} = Nome da carta sob o cursor: {}
+Cards flying: {} = Cartas voando: {}
+Drag cards in the hand: {} = Arrastar as cartas na mão: {}
+normal = normal
+fast = rápido
+slow = lento
+a little = pouco
+a lot = muito
+A set of all four suits takes nothing more: at the end of the turn it goes to the discards. = Uma trinca dos quatro naipes não aceita mais nada: no fim da vez vai para o descarte.
+
 # --- Title screen ---
 Play = Jogar
 Multiplayer = Multijogador

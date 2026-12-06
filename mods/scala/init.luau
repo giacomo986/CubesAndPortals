@@ -49,6 +49,19 @@ local EYE_H = 1.5
 local STOCK_U = 0.11         -- the stock at -STOCK_U, the discards at +STOCK_U (tools/make_scala_models.py)
 local OPEN_AT, OUT_AT = 40, 101
 
+-- Each player's own ways at the table (menu > Options), kept by the server
+-- under their name and told to their machine as "opt" and one digit each, the
+-- value's place from 1. The first value is the default. As mods/french's.
+-- (lang: the labels and values are drawn as "{}: {}", each in it.txt/pt.txt)
+local OPTS: { { any } } = {
+    { "hand", "Card under the cursor rises, in the hand", { "on", "off" } },
+    { "rise", "How much it rises in the hand", { "a little", "a lot" } },
+    { "felt", "Card under the cursor rises, on the table", { "on", "off" } },
+    { "name", "Name of the card under the cursor", { "on", "off" } },
+    { "fly", "Cards flying", { "normal", "fast", "slow", "off" } },
+    { "drag", "Drag cards in the hand", { "on", "off" } },
+}
+
 -- ===================================================================== cards
 -- 1..104 the two decks, (deck * 52) + suit * 13 + rank, suits hearts,
 -- diamonds, clubs, spades, rank 1 the ace .. 13 the king; 105..108 jokers.
@@ -868,6 +881,29 @@ if serving then
         return nil
     end
 
+    -- A set of all four suits, no joker in it, takes nothing more: at the end
+    -- of the turn it goes to the discards (under the card discarded), and
+    -- comes round again when the stock is made of them. Not when it is laid:
+    -- an opening may still be taken back.
+    local function clear_full_sets(T: Table)
+        local melds, owners = {}, {}
+        for i, m in T.melds do
+            local full = m[1] == 0 and #m == 5
+            for k = 2, #m do
+                full = full and not joker(m[k])
+            end
+            if full then
+                for k = 2, #m do
+                    table.insert(T.pile, m[k])
+                end
+            else
+                table.insert(melds, m)
+                owners[#melds] = if T.owners then T.owners[i] else nil
+            end
+        end
+        T.melds, T.owners = melds, owners
+    end
+
     local function discard(T: Table, s: number, c: number): string?
         if T.phase ~= "meld" or T.turn ~= s then
             return "Draw first"
@@ -880,6 +916,7 @@ if serving then
             return why
         end
         drop(T, s, { c })
+        clear_full_sets(T)
         table.insert(T.pile, c)
         T.took, T.freshn, T.freshpts = 0, 0, 0
         if #T.hands[s] == 0 then
@@ -1253,6 +1290,7 @@ if serving then
         "ace 11, figures 10, joker 25, the others their number; 100 if not open.",
         "At 101 you are out: the last one in wins.",
         "If the stock runs out a third time, nobody closes and everybody pays.",
+        "A set of all four suits takes nothing more: at the end of the turn it goes to the discards.",
         "Click your cards to pick them: the felt lays them down, a meld adds them,",
         "the discards take one card. Drag a card to move it in your hand.",
     }
@@ -1273,7 +1311,8 @@ if serving then
         menu_of[p] = key
         local s = seat_of(T, p)
         if s < 0 then
-            panel(`scala:m{p}`, { { "label", "Watching the game" }, { "rules", "How to play" }, { "up", "Get up" }, { "close", "Close" } }, p)
+            panel(`scala:m{p}`, { { "label", "Watching the game" }, { "rules", "How to play" }, { "opts", "Options" }, { "up", "Get up" },
+                                  { "close", "Close" } }, p)
             return
         end
         local rows = {}
@@ -1288,8 +1327,30 @@ if serving then
         table.insert(rows, { "g3", "Scala quaranta for three" })
         table.insert(rows, { "g4", "Scala quaranta for four" })
         table.insert(rows, { "rules", "How to play" })
+        table.insert(rows, { "opts", "Options" })
         table.insert(rows, { "up", "Get up" })
         table.insert(rows, { "close", "Close" })
+        panel(`scala:m{p}`, rows, p)
+    end
+
+    local function opt_code(p: number): string
+        local code = core.storage_get("opt:" .. core.player_name(p))
+        local out = ""
+        for i, o in OPTS do
+            local k = tonumber(string.sub(code, i, i)) or 1
+            out ..= tostring(if k >= 1 and k <= #o[3] then k else 1)
+        end
+        return out
+    end
+
+    local function show_opts(p: number)
+        local code = opt_code(p)
+        local rows = { { "label", "Options (yours, at every table)" } }
+        for i, o in OPTS do
+            local k = tonumber(string.sub(code, i, i)) or 1
+            table.insert(rows, { `o_{i}`, `{o[2]}: {o[3][k]}` })
+        end
+        table.insert(rows, { "back", "Back" })
         panel(`scala:m{p}`, rows, p)
     end
 
@@ -1313,6 +1374,21 @@ if serving then
         elseif id == "back" then
             show_menu(p, key, T)
             return
+        elseif id == "opts" then
+            show_opts(p)
+            return
+        elseif string.match(id, "^o_%d+$") then
+            local i = tonumber(string.sub(id, 3)) or 0
+            local o = OPTS[i]
+            if o then
+                local code = opt_code(p)
+                local k = (tonumber(string.sub(code, i, i)) or 1) % #o[3] + 1
+                code = string.sub(code, 1, i - 1) .. tostring(k) .. string.sub(code, i + 1)
+                core.storage_set("opt:" .. core.player_name(p), code)
+                tell(p, `opt {code}`)
+            end
+            show_opts(p)
+            return
         elseif id == "up" then
             stand(T, p)
             tell(p, "out")
@@ -1333,6 +1409,7 @@ if serving then
     from_client = function(p: number, text: string)
         local w = string.split(text, " ")
         if w[1] == "hi" then
+            tell(p, `opt {opt_code(p)}`)
             for key, T in tables do
                 tell(p, line_for(key, T, p))
             end
@@ -1437,6 +1514,19 @@ if drawing then
     type Hit = { x: number, z: number, a: number, w: number, h: number, what: string }
 
     local FLY_TIME = 0.35
+    -- this player's options (OPTS), by id: the value's place from 1
+    local opt: { [string]: number } = {}
+    local function opt_on(id: string): boolean
+        return (opt[id] or 1) == 1
+    end
+    -- how long a card flies: normal, fast, slow, or 0 (no flights)
+    local function fly_time(): number
+        return FLY_TIME * ({ 1, 0.5, 2, 0 })[opt.fly or 1]
+    end
+    -- what a card in the hand rises under the cursor
+    local function hover_rise(): number
+        return if not opt_on("hand") then 0 elseif opt_on("rise") then 0.02 else 0.05
+    end
     local clock = 0
     local seen: { [string]: Seen } = {}
     local sitting: string? = nil
@@ -1639,7 +1729,7 @@ if drawing then
             end
         end
         for c, f in s.fly do
-            if clock - f.t0 > FLY_TIME then
+            if clock - f.t0 > fly_time() then
                 s.fly[c] = nil
             end
         end
@@ -1757,6 +1847,10 @@ if drawing then
             place_camera(s)
         elseif w[1] == "out" then
             get_up()
+        elseif w[1] == "opt" then
+            for i, o in OPTS do
+                opt[o[1]] = tonumber(string.sub(w[2] or "", i, i)) or 1
+            end
         end
     end
 
@@ -1796,7 +1890,7 @@ if drawing then
     end
 
     local function flying(name: string, f: Flight, to: { number }): boolean
-        local t = (clock - f.t0) / FLY_TIME
+        local t = if fly_time() > 0 then (clock - f.t0) / fly_time() else 1
         if t >= 1 then
             return false
         end
@@ -1941,7 +2035,7 @@ if drawing then
         if dragged and c == pressed then
             return 0.06
         end
-        return (if picked[c] then 0.035 else 0) + (if i == hover_i then 0.02 else 0)
+        return (if picked[c] then 0.035 else 0) + (if i == hover_i then hover_rise() else 0)
     end
 
     -- The card of this hand under the cursor, its index.
@@ -2027,7 +2121,7 @@ if drawing then
 
     local function moving(s: Seen): boolean
         for _, f in s.fly do
-            if clock - f.t0 < FLY_TIME + 0.1 then
+            if clock - f.t0 < fly_time() + 0.1 and fly_time() > 0 then
                 return true
             end
         end
@@ -2164,7 +2258,7 @@ if drawing then
                 -- a card held down follows the cursor along the hand, the others making room
                 local c = pressed
                 local h = hover_i
-                if c ~= nil and h ~= nil and s.hand[h] ~= c then
+                if c ~= nil and h ~= nil and s.hand[h] ~= c and opt_on("drag") then
                     local from = table.find(s.hand, c)
                     if from then
                         table.remove(s.hand, from)
@@ -2185,7 +2279,7 @@ if drawing then
                 elseif here and q == seat then
                     for i, c in s.hand do
                         local u = hand_u(#s.hand, i, 0.9)
-                        local v = HAND_V - (if picked[c] then 0.05 else 0) - (if i == hover_i then 0.02 else 0)
+                        local v = HAND_V - (if picked[c] then 0.05 else 0) - (if i == hover_i then hover_rise() else 0)
                             - (if dragged and c == pressed then 0.06 else 0)
                         lie(s, c, yaw_of(s, q), u, v, i)
                         local x, y, z = world_at(s, yaw_of(s, q), u, v)
@@ -2234,7 +2328,7 @@ if drawing then
             end
             if here then
                 local what, hit = felt_under(s)
-                lifted = if what and what ~= "felt" and not moving(s) and hover_i == nil and zoom == nil then hit else nil
+                lifted = if what and what ~= "felt" and not moving(s) and hover_i == nil and zoom == nil and opt_on("felt") then hit else nil
             end
         end
     end)
@@ -2333,7 +2427,9 @@ if drawing then
         -- the card under the cursor, by name
         local hv = if seat >= 0 then hover_i else nil
         local named: string? = nil
-        if hv and s.hand[hv] then
+        if not opt_on("name") then
+            named = nil
+        elseif hv and s.hand[hv] then
             named = name_of(s.hand[hv])
         else
             local l = lifted

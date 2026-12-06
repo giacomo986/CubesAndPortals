@@ -61,6 +61,19 @@ local GRIP_FWD, GRIP_UP = 0.35, 1.07
 local GRIP_EYE = { 0.0, -0.22, -0.36 }
 local EYE_H = 1.5
 
+-- Each player's own ways at the table (menu > Options), kept by the server
+-- under their name and told to their machine as "opt" and one digit each, the
+-- value's place from 1. The first value is the default.
+-- (lang: the labels and values are drawn as "{}: {}", each in it.txt/pt.txt)
+local OPTS: { { any } } = {
+    { "hand", "Card under the cursor rises, in the hand", { "on", "off" } },
+    { "rise", "How much it rises in the hand", { "a little", "a lot" } },
+    { "felt", "Card under the cursor rises, on the table", { "on", "off" } },
+    { "name", "Name of the card under the cursor", { "on", "off" } },
+    { "fly", "Cards flying", { "normal", "fast", "slow", "off" } },
+    { "drag", "Drag cards in the hand", { "on", "off" } },
+}
+
 local function key_of(x: number, y: number, z: number): string
     return `{x},{y},{z}`
 end
@@ -518,8 +531,30 @@ if serving then
                 table.insert(rows, { `game_{a.id}`, a.title })
             end
         end
+        table.insert(rows, { "opts", "Options" })
         table.insert(rows, { { "up", "Get up" }, { "close", "Close" } })
         panel(name, rows, p)
+    end
+
+    local function opt_code(p: number): string
+        local code = core.storage_get("opt:" .. core.player_name(p))
+        local out = ""
+        for i, o in OPTS do
+            local k = tonumber(string.sub(code, i, i)) or 1
+            out ..= tostring(if k >= 1 and k <= #o[3] then k else 1)
+        end
+        return out
+    end
+
+    local function show_opts(p: number)
+        local code = opt_code(p)
+        local rows = { { "label", "Options (yours, at every table)" } }
+        for i, o in OPTS do
+            local k = tonumber(string.sub(code, i, i)) or 1
+            table.insert(rows, { `o_{i}`, `{o[2]}: {o[3][k]}` })
+        end
+        table.insert(rows, { "back", "Back" })
+        panel(`french:m{p}`, rows, p)
     end
 
     local function show_game(p: number, T: any, G: any)
@@ -559,6 +594,21 @@ if serving then
         elseif id == "back" then
             show_menu(p, key, T)
             return
+        elseif id == "opts" then
+            show_opts(p)
+            return
+        elseif string.match(id, "^o_%d+$") then
+            local i = tonumber(string.sub(id, 3)) or 0
+            local o = OPTS[i]
+            if o then
+                local code = opt_code(p)
+                local k = (tonumber(string.sub(code, i, i)) or 1) % #o[3] + 1
+                code = string.sub(code, 1, i - 1) .. tostring(k) .. string.sub(code, i + 1)
+                core.storage_set("opt:" .. core.player_name(p), code)
+                tell(p, `opt {code}`)
+            end
+            show_opts(p)
+            return
         elseif id == "up" then
             stand(T, p)
             tell(p, "out")
@@ -579,6 +629,7 @@ if serving then
     from_client = function(p: number, text: string)
         local w = string.split(text, " ")
         if w[1] == "hi" then
+            tell(p, `opt {opt_code(p)}`)
             for key, T in tables do
                 tell(p, line_for(key, T, p))
             end
@@ -698,6 +749,19 @@ if drawing then
     type Button = { id: string, label: string, x: number, y: number, w: number, h: number }
 
     local FLY_TIME = 0.35
+    -- this player's options (OPTS), by id: the value's place from 1
+    local opt: { [string]: number } = {}
+    local function opt_on(id: string): boolean
+        return (opt[id] or 1) == 1
+    end
+    -- how long a card flies: normal, fast, slow, or 0 (no flights)
+    local function fly_time(): number
+        return FLY_TIME * ({ 1, 0.5, 2, 0 })[opt.fly or 1]
+    end
+    -- what a card in the hand rises under the cursor
+    local function hover_rise(): number
+        return if not opt_on("hand") then 0 elseif opt_on("rise") then 0.02 else 0.05
+    end
     local clock = 0
     local seen: { [string]: Seen } = {}
     local sitting: string? = nil
@@ -970,6 +1034,10 @@ if drawing then
             place_camera(s)
         elseif w[1] == "out" then
             get_up()
+        elseif w[1] == "opt" then
+            for i, o in OPTS do
+                opt[o[1]] = tonumber(string.sub(w[2] or "", i, i)) or 1
+            end
         end
     end
 
@@ -1027,12 +1095,15 @@ if drawing then
                     s.fly[c] = { from = r, t0 = clock, flip = false }
                 end
             end
+            if fly_time() == 0 then
+                s.fly[c] = nil
+            end
             local f = s.fly[c]
             local r = s.rest[c]
             -- a place the card left long ago (not drawn for a while: an old
             -- deal, back in the stock) is not where it comes from now
             local stale = r ~= nil and clock - (s.rest_t[c] or 0) > 0.5
-            if f == nil and s.fresh then
+            if f == nil and s.fresh and fly_time() > 0 then
                 local far = r ~= nil and (math.abs(r[1] - to[1]) + math.abs(r[3] - to[3]) + math.abs(r[2] - to[2])) > 0.15
                 -- (a hand closing up after a card left it is not a flight)
                 if far and not stale then
@@ -1045,7 +1116,7 @@ if drawing then
                 end
             end
             if f then
-                local t = (clock - f.t0) / FLY_TIME
+                local t = (clock - f.t0) / fly_time()
                 if t < 1 then
                     local e, o = math.max(t, 0) ^ 2 * (3 - 2 * math.max(t, 0)), f.from
                     local function ang(i: number): number
@@ -1162,7 +1233,7 @@ if drawing then
         if dragged and c == pressed then
             return 0.06
         end
-        return (if picked[c] then 0.035 else 0) + (if i == hover_i then 0.02 else 0)
+        return (if picked[c] then 0.035 else 0) + (if i == hover_i then hover_rise() else 0)
     end
 
     local function hand_under(s: Seen): number?
@@ -1249,7 +1320,7 @@ if drawing then
 
     local function moving(s: Seen): boolean
         for _, f in s.fly do
-            if clock - f.t0 < FLY_TIME + 0.1 then
+            if clock - f.t0 < fly_time() + 0.1 then
                 return true
             end
         end
@@ -1583,7 +1654,7 @@ if drawing then
                 -- a card held down follows the cursor along the hand, the others making room
                 local c = pressed
                 local h = hover_i
-                if c ~= nil and h ~= nil and s.hand[h] ~= c then
+                if c ~= nil and h ~= nil and s.hand[h] ~= c and opt_on("drag") then
                     local from = table.find(s.hand, c)
                     if from then
                         table.remove(s.hand, from)
@@ -1606,7 +1677,7 @@ if drawing then
                     else
                         for i, c in s.hand do
                             local u = hand_u(#s.hand, i, 0.9)
-                            local v = HAND_V - (if picked[c] then 0.05 else 0) - (if i == hover_i then 0.02 else 0)
+                            local v = HAND_V - (if picked[c] then 0.05 else 0) - (if i == hover_i then hover_rise() else 0)
                                 - (if dragged and c == pressed then 0.06 else 0)
                             lie(s, c, yaw_of(s, q), u, v, i)
                         end
@@ -1625,7 +1696,7 @@ if drawing then
                 local what, hit = felt_under(s, true)
                 -- (not while the button is held: a card being dragged goes over the others)
                 lifted = if what and what ~= "felt" and not moving(s) and hover_i == nil and not felt_held and zoom == nil
-                         and not G.client.flat then hit else nil
+                         and not G.client.flat and opt_on("felt") then hit else nil
             end
         end
     end)
@@ -1657,7 +1728,9 @@ if drawing then
         hud_buttons(ev)
         -- the card under the cursor, by name
         local named: string? = nil
-        if seat >= 0 and hover_i and s.hand[hover_i] then
+        if not opt_on("name") then
+            named = nil
+        elseif seat >= 0 and hover_i and s.hand[hover_i] then
             named = L.name_of(s.hand[hover_i])
         else
             local l = lifted

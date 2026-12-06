@@ -597,14 +597,15 @@ horda). Cartas (`mods/cards`) com o baralho napolitano de quarenta cartas: brisc
 scopa e tresette, de dois a cinco jogadores, com a mesa jogando nos lugares vazios. Scala
 quaranta (`mods/scala`) numa mesa própria, duas células por duas, com dois baralhos franceses e
 quatro coringas: combinações de 40 para abrir, fora aos 101, de dois a quatro jogadores, bots nos
-lugares vazios. Uma mesa de cartas francesas (`mods/french`, feltro azul) com sete jogos e bots
+lugares vazios; uma trinca dos quatro naipes vai para o descarte no fim da vez. Uma mesa de cartas francesas (`mods/french`, feltro azul) com sete jogos e bots
 nos lugares vazios: burraco, canastra, machiavelli (os jogos da mesa se desmontam e se montam de
 novo), Texas hold'em com potes paralelos, blackjack contra a banca, copas e paciência. O menu de
 cada jogo tem as suas regras. Nas mesas de cartas as cartas se arrastam (também para reordenar a
 mão), a roda dá zoom no feltro sob o cursor e o botão do meio segurado inclina sobre ele. Na
 paciência uma carta solta perto de um lugar onde pode ir vai para lá, uma solta no lugar errado
 treme e volta, o clique duplo a manda para a fundação, e quando todas as cartas estão viradas para
-cima as outras sobem sozinhas.
+cima as outras sobem sozinhas. As Opções de cada um, no menu da mesa, ligam e desligam a carta que
+sobe sob o cursor (e quanto), o seu nome, a velocidade dos voos e o arrasto.
 
 **Personagens e equipamento.** Escolha robô, humano, homem-toupeira ou homem-sapo (ou um de um
 add-on, como o homem-lagarto em [`lizard`](https://github.com/giacomo986/CubesAndPortals-addons/tree/main/lizard)), um estilo, três cores e dois acessórios, todos

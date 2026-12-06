@@ -565,14 +565,16 @@ friend server, given to them the next time they are in. A friend that is down ge
 (`mods/cards`) with the forty-card Neapolitan deck: briscola, cinquiglio, scopa and tresette, for
 two to five players, with the table playing the empty seats. Scala quaranta (`mods/scala`) on its
 own two-by-two table, with two French decks and four jokers: melds worth 40 to open, out at 101,
-for two to four players, bots in the empty seats. A French card table (`mods/french`, blue felt)
+for two to four players, bots in the empty seats; a set of all four suits goes to the discards at
+the end of the turn. A French card table (`mods/french`, blue felt)
 with seven games and bots in the empty seats: burraco, canasta, machiavelli (take the melds on the
 table apart and put them together again), Texas hold'em with side pots, blackjack against the
 table, hearts, and klondike for one. Each game's menu has its rules. At the card tables cards are
 dragged (the hand reordered too), the wheel zooms in on the felt under the cursor and the middle
 button held leans over it. In klondike a card let go near a place it may go goes there, one let go
 in the wrong place shakes and goes back, a double click sends a card up, and once every card is
-face up the rest go up by themselves.
+face up the rest go up by themselves. Each player's Options in the table's menu turn on and off
+the card rising under the cursor (and by how much), its name, the flights' speed and dragging.
 
 **Characters and gear.** Choose robot, human, mole man or frog man (or an add-on's, like the lizard man in
 [`lizard`](https://github.com/giacomo986/CubesAndPortals-addons/tree/main/lizard)), a style, three colours and

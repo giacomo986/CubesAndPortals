@@ -174,6 +174,16 @@ what is built, and three or four structural fixes that each close many entries.
   the hearts trick) now rise under the cursor too, to be read (a "look"
   hit that clicks pass over; Giacomo: hold'em's cards did not rise).
   Seen in Xephyr on the flop.
+  2026-12-06, Giacomo: Options in both tables' menus, each player's (kept
+  by the server under their name, "opt" to their machine): card rising in
+  the hand on/off and a little/a lot (0.02/0.05), rising on the felt,
+  the name under the cursor, flights normal/fast/slow/off, dragging in the
+  hand. Seen in Xephyr at the French table (panel in Italian, name off,
+  rise a lot); scala's the same code, not looked at.
+  Scala: a set of all four suits without a joker goes to the discards at
+  the end of the turn (at the discard, so an opening can still be taken
+  back), under the card discarded. 40 bot-only matches headless: 232 sets
+  cleared, 108 cards always accounted for, none left on the table.
 - The chess table on the plaza had been at spawn +3 +3, inside mods/pipes'
   demo (x 65.., z 45..67), which cleared it on the second tick of every new
   world: moved to +3 +4. Worlds that already laid it (storage "plaza" 1)
