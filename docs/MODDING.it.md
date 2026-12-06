@@ -2473,7 +2473,8 @@ Comandi, su G all'inizio e spostabile lì come quelli del gioco, e le sue pressi
 `games/platformer` ci lancia le palle di fuoco). Il tasto può essere anche un pulsante del mouse:
 `"MOUSE3"` quello centrale, `"MOUSE4"` e `"MOUSE5"` quelli laterali. Si chiama dalla metà del
 giocatore di un mod `both`; sul server non fa niente. Con una chest aperta sopra la borsa arrivano anche `wheel_up` e
-`wheel_down`, la rotella (`mods/creative` scorre le righe). Un tasto tenuto è quello premuto e non ancora lasciato. Un
+`wheel_down`, la rotella (`mods/creative` scorre le righe), e arrivano invece di girare la barra mentre la telecamera
+è su un punto (core.fixed_view: `mods/french` fa lo zoom sul tavolo). Un tasto tenuto è quello premuto e non ancora lasciato. Un
 handler che mette `ev.cancel = true` su una **pressione** del mouse l'ha
 **reclamata**: il motore non scava, non colpisce, non piazza e non usa con quella
 pressione, finché il tasto non torna su. I tasti si sentono e basta: il motore

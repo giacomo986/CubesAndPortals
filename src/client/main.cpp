@@ -19740,7 +19740,12 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         // a hand already knows. Only with the bag closed: while a panel is up
         // the wheel belongs to the panel, and one that quietly moved the hand
         // behind it would be a player putting down a block they did not choose.
-        if (seconds <= 0.0 && !s.hotbar.open && !panel_up) {
+        // Looking at a point (core.fixed_view) the hand is not what the player
+        // is busy with: the wheel is the world code's (a table zooms in).
+        if (seconds <= 0.0 && !s.hotbar.open && !panel_up && s.act().iso_fixed && iso_engaged(s.act())) {
+            const float notches = plat_mouse_wheel();
+            if (notches != 0.0f) emit_input(s, notches > 0.0f ? "wheel_up" : "wheel_down");
+        } else if (seconds <= 0.0 && !s.hotbar.open && !panel_up) {
             const float notches = plat_mouse_wheel();
             if (notches != 0.0f)
                 held_slot = ui::hotbar_scroll(held_slot, notches, Inventory::kHotbar);
@@ -22313,7 +22318,10 @@ int run_interactive(Scene &s, double seconds)
 
         // The wheel walks the bar, the same rule as the networked loop and the
         // same function: see ui::hotbar_scroll.
-        if (!s.hotbar.open) {
+        if (!s.hotbar.open && s.act().iso_fixed && iso_engaged(s.act())) {
+            const float notches = plat_mouse_wheel();
+            if (notches != 0.0f) emit_input(s, notches > 0.0f ? "wheel_up" : "wheel_down");
+        } else if (!s.hotbar.open) {
             const float notches = plat_mouse_wheel();
             if (notches != 0.0f)
                 bag.select(ui::hotbar_scroll(bag.selected(), notches, Inventory::kHotbar));

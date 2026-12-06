@@ -1494,7 +1494,57 @@ if drawing then
         return eye, { ca, 0, -sa }, { -sa * sp, cp, -ca * sp }, f
     end
 
+    -- The camera as the view puts it, as a point on the felt looked at from a
+    -- distance (the eye's: where its look meets the felt), and its angles.
+    local function base_view(s: Seen): ({ number }, number, number, number, number)
+        local yaw = -math.deg(yaw_of(s, view_seat(s)))
+        if eye_view(s) then
+            local eye, _, _, f = eye_frame(s)
+            local cy = eye[2] - f[2] * 0.05
+            local t = (cy - (s.y + TOP)) / -f[2]
+            return { eye[1] + f[1] * (t - 0.05), s.y + TOP, eye[3] + f[3] * (t - 0.05) }, t, yaw, EYE_PITCH, EYE_FOV
+        end
+        local ax, az = -math.sin(math.rad(yaw)) * 0.2, math.cos(math.rad(yaw)) * 0.2
+        return { s.mx + ax, s.y + TOP, s.mz + az }, 2.1, yaw, 64, 0
+    end
+
+    -- Zoomed in with the wheel (as mods/french): the point looked at and from
+    -- how far, the angles staying the view's. Nil: the view as it is.
+    local zoom: { t: { number }, d: number }? = nil
+    local ZOOM_STEP, ZOOM_MIN = 0.75, 0.2
+
+    local function zoom_by(s: Seen, inward: boolean)
+        local ox, oy, oz, dx, dy, dz = core.cursor_ray()
+        if ox == nil or dy >= -0.01 then
+            return
+        end
+        local k = (s.y + TOP - oy) / dy
+        local p = { math.clamp(ox + dx * k, s.mx - 1, s.mx + 1), s.y + TOP, math.clamp(oz + dz * k, s.mz - 1, s.mz + 1) }
+        local bt, bd, yaw, pitch, fov = base_view(s)
+        local z = zoom
+        local t, d = if z then z.t else bt, if z then z.d else bd
+        local r = if inward then ZOOM_STEP else 1 / ZOOM_STEP
+        if d * r < bd * ZOOM_MIN then
+            return
+        end
+        if d * r >= bd * 0.999 then
+            zoom = nil
+            if eye_view(s) then
+                local a = yaw_of(s, seat)
+                core.fixed_view(s.mx + SEAT_R * math.sin(a), s.y + EYE_H, s.mz + SEAT_R * math.cos(a),
+                                0.05, yaw, EYE_PITCH, EYE_FOV, 0.2)
+            else
+                core.fixed_view(bt[1], bt[2], bt[3], bd, yaw, pitch, fov, 0.2)
+            end
+            return
+        end
+        local nt = { p[1] + (t[1] - p[1]) * r, p[2], p[3] + (t[3] - p[3]) * r }
+        zoom = { t = nt, d = d * r }
+        core.fixed_view(nt[1], nt[2], nt[3], d * r, yaw, pitch, fov, 0.15)
+    end
+
     local function place_camera(s: Seen)
+        zoom = nil
         local yaw = -math.deg(yaw_of(s, view_seat(s)))
         if eye_view(s) then
             local a = yaw_of(s, seat)
@@ -1980,6 +2030,8 @@ if drawing then
         if a == "key_v" and seat >= 0 then
             above = not above
             place_camera(s)
+        elseif a == "wheel_up" or a == "wheel_down" then
+            zoom_by(s, a == "wheel_up")
         elseif a == "mouse_right" then
             ev.cancel = true
             ask(`menu {sitting}`)
@@ -2135,7 +2187,7 @@ if drawing then
             end
             if here then
                 local what, hit = felt_under(s)
-                lifted = if what and what ~= "felt" and not moving(s) and hover_i == nil then hit else nil
+                lifted = if what and what ~= "felt" and not moving(s) and hover_i == nil and zoom == nil then hit else nil
             end
         end
     end)
@@ -2252,9 +2304,9 @@ if drawing then
         core.hud.rect(0.5, ly, 1.3, 0.065, 0, 0, 0, 150)
         core.hud.text(0.5, ly, line, 0.032)
         if eye_view(s) then
-            core.hud.text(0.74, 0.95, `{hint}   --   V: from above`, 0.022, 1, 230, 230, 230, 255)
+            core.hud.text(0.74, 0.95, `{hint}   --   V: from above   --   wheel: zoom`, 0.022, 1, 230, 230, 230, 255)
         else
-            core.hud.text(0.5, 0.94, if seat >= 0 then `{hint}   --   V: in hand` else hint, 0.028, 1, 230, 230, 230, 255)
+            core.hud.text(0.5, 0.94, if seat >= 0 then `{hint}   --   V: in hand   --   wheel: zoom` else hint, 0.028, 1, 230, 230, 230, 255)
         end
     end)
 end

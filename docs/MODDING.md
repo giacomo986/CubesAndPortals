@@ -2184,7 +2184,8 @@ starting on G and movable there like the game's, and its presses arrive as `key_
 `key_mymod:dash_up` (`mods/torches` shows its dark spots on its own key, `games/platformer` throws
 with one). The key may be a mouse button too: `"MOUSE3"` the middle, `"MOUSE4"` and `"MOUSE5"` the
 side ones. Call it on the player's side of a `both` mod; on a server it does nothing. With a chest open over the bag `wheel_up` and `wheel_down` arrive too, the wheel
-(`mods/creative` scrolls the rows). A held key is one pressed and not yet released. A handler setting
+(`mods/creative` scrolls the rows), and so they do instead of turning the bar while the camera is on a point
+(core.fixed_view: `mods/french` zooms in on the table). A held key is one pressed and not yet released. A handler setting
 `ev.cancel = true` on a mouse **press** has **claimed** it: the engine does not dig, strike, place or
 use with that press, until the button comes back up. Keys are only heard: the engine walks, flies and
 opens the bag with its own anyway (`mods/creative` opens its list with C). The exception is `key_1` …

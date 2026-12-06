@@ -2225,7 +2225,8 @@ mudável ali como as do jogo, e os seus apertos chegam como `key_mymod:dash` e `
 (`mods/torches` mostra os seus pontos escuros com uma tecla própria, `games/platformer` lança com
 uma). A tecla também pode ser um botão do mouse: `"MOUSE3"` o do meio, `"MOUSE4"` e `"MOUSE5"` os
 laterais. Chame do lado do jogador de um mod `both`; num servidor ela não faz nada. Com um baú aberto
-sobre a bolsa chegam também `wheel_up` e `wheel_down`, a rodinha (`mods/creative` rola as linhas). Uma
+sobre a bolsa chegam também `wheel_up` e `wheel_down`, a rodinha (`mods/creative` rola as linhas), e chegam em vez de girar a barra enquanto a câmera
+está num ponto (core.fixed_view: `mods/french` dá zoom na mesa). Uma
 tecla segurada é uma apertada e ainda não solta. Um handler que põe `ev.cancel = true` num **aperto**
 do mouse o **tomou para si**: o motor não cava, não golpeia, não coloca e não usa com aquele aperto,
 até o botão voltar. As teclas só são ouvidas: o motor anda, voa e abre a bolsa com as suas mesmo assim

@@ -134,6 +134,14 @@ what is built, and three or four structural fixes that each close many entries.
   place, not drawn for over half a second (an old deal, back in the stock),
   is no longer where it flies from. Seen in Xephyr: double click on an ace,
   a turn off the stock frame by frame, 5 of clubs dropped onto the 6.
+  Then: the wheel zooms in on the felt under the cursor (French table and
+  scala, eye view and from above, down to a fifth of the distance; the
+  wheel back out ends at the view as it was, V or a new game resets it).
+  The engine now hands the wheel to the world's code (wheel_up/down)
+  while core.fixed_view is on, instead of turning the bar. Zoomed in at
+  the eye the hand is behind the camera: zoom out to play from it. Seen in
+  Xephyr: hearts zoomed on the middle and on a neighbour's cards, back out;
+  klondike from above.
 - The chess table on the plaza had been at spawn +3 +3, inside mods/pipes'
   demo (x 65.., z 45..67), which cleared it on the second tick of every new
   world: moved to +3 +4. Worlds that already laid it (storage "plaza" 1)
