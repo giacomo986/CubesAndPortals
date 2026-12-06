@@ -536,6 +536,7 @@ int   g_res_w = 0, g_res_h = 0;  // the game's resolution, the window's size apa
 bool  g_vsync         = false;
 int   g_fps_limit     = 0;       // 0 is none
 float g_brightness    = 0.0f;    // 0..1: nothing drawn darker (the night sight's floor)
+bool  g_outline       = true;    // the outline round the block aimed at (Video: "Block outline")
 bool  g_video_page    = false;   // the options panel is on its video page
 bool  g_controls_page = false;   // ... or on its keys
 int   g_controls_from = 0;       // the first of the keys shown there
@@ -557,7 +558,7 @@ const Control kControls[] = {
     {PLAT_KEY_4, "Hotbar 4"}, {PLAT_KEY_5, "Hotbar 5"}, {PLAT_KEY_6, "Hotbar 6"},
     {PLAT_KEY_7, "Hotbar 7"}, {PLAT_KEY_8, "Hotbar 8"}, {PLAT_KEY_9, "Hotbar 9"},
     {PLAT_KEY_F2, "Occlusion culling"}, {PLAT_KEY_F5, "Reload mods / portal view"},
-    {PLAT_KEY_F6, "Profiler"}, {PLAT_KEY_F7, "Next texture pack"},
+    {PLAT_KEY_F6, "Profiler"}, {PLAT_KEY_F7, "Next texture pack"}, {PLAT_KEY_F9, "Block outline"},
 };
 constexpr int kControlCount = (int)(sizeof(kControls) / sizeof(kControls[0]));
 constexpr int kControlsPerColumn = 8;
@@ -636,6 +637,7 @@ void load_options(bool &debug)
         else if (key == "vsync") g_vsync = value != 0.0f;
         else if (key == "fps_limit") g_fps_limit = std::max(0, (int)value);
         else if (key == "brightness") g_brightness = std::clamp(value, 0.0f, 1.0f);
+        else if (key == "outline") g_outline = value != 0.0f;
         else if (key == "view_limit") WorldRenderer::view_limit = std::clamp(value, 64.0f, 512.0f);
         else if (key == "plain_storm") WorldRenderer::plain_storm = value != 0.0f;
         else if (key == "fov") g_fov_y = g_fov_base = std::clamp(value, 60.0f, 110.0f) * kPi / 180.0f;
@@ -664,7 +666,7 @@ void save_options(bool debug)
         << "\nshadows " << g_shadow_size << "\nclassic_light " << (g_classic_light ? 1 : 0)
         << "\ndisplay " << g_display << "\nres_w " << g_res_w << "\nres_h " << g_res_h
         << "\nvsync " << (g_vsync ? 1 : 0) << "\nfps_limit " << g_fps_limit
-        << "\nbrightness " << g_brightness << "\nview_limit " << WorldRenderer::view_limit
+        << "\nbrightness " << g_brightness << "\noutline " << (g_outline ? 1 : 0) << "\nview_limit " << WorldRenderer::view_limit
         << "\nplain_storm " << (WorldRenderer::plain_storm ? 1 : 0)
         << "\nfov " << std::lround(g_fov_base * 180.0f / kPi)
         << "\nportal_detail " << g_portal_scale << "\nupdate_check " << (g_update_check ? 1 : 0)
@@ -11412,6 +11414,7 @@ ui::Panel video_panel()
     panel_button(p, "brighter", "+", 7.3f, y, 1.2f);
     y += 1.2f;
     panel_button(p, "ui_size", kUiSizes[g_ui_size], 0.5f, y, 3.9f);
+    panel_button(p, "outline", g_outline ? "Block outline: on" : "Block outline: off", 4.6f, y, 3.9f);
     return p;
 }
 
@@ -11926,6 +11929,7 @@ bool options_click(const std::string &id, bool &debug)
     else if (id == "music_quieter" || id == "music_louder")
         g_music = std::clamp(std::round(g_music * 10.0f + (id == "music_louder" ? 1.0f : -1.0f)) / 10.0f, 0.0f, 1.0f);
     else if (id == "lighting") g_classic_light = !g_classic_light;
+    else if (id == "outline") g_outline = !g_outline;
     else if (id == "video") g_video_page = true;
     else if (id == "back" && g_video_page) g_video_page = false;
     else if (id == "controls") g_controls_page = true, g_controls_from = 0, g_capture = -1;
@@ -13925,7 +13929,9 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         }
     }
 
-    if (s.target.hit) {
+    // Not at all with the outline off in the options: it is in the way of a
+    // view, a screenshot, a mod's picture (a piece in the hand still shows).
+    if (s.target.hit && g_outline) {
         const BlockId  id     = (BlockId)s.act().world.get_block(s.target.x, s.target.y,
                                                                  s.target.z);
         const NodeDef &def    = s.act().registry.get(id);
@@ -18070,6 +18076,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             diag::prof_enable(!diag::prof_enabled());
         if (plat_key_pressed(PLAT_KEY_F2)) g_occlusion = !g_occlusion;
         if (plat_key_pressed(PLAT_KEY_F1)) s.hide_hud = !s.hide_hud;
+        if (plat_key_pressed(PLAT_KEY_F9)) g_outline = !g_outline, save_options(show_debug);
         if (plat_key_pressed(PLAT_KEY_F5))
             s.blit_link = (s.blit_link + 1) % 3;
         if (plat_key_pressed(PLAT_KEY_V) && !iso_engaged(s.act()))
@@ -22379,6 +22386,7 @@ int run_interactive(Scene &s, double seconds)
             diag::prof_enable(!diag::prof_enabled());
         if (plat_key_pressed(PLAT_KEY_F2)) g_occlusion = !g_occlusion;
         if (plat_key_pressed(PLAT_KEY_F1)) s.hide_hud = !s.hide_hud;
+        if (plat_key_pressed(PLAT_KEY_F9)) g_outline = !g_outline, save_options(show_debug);
 
         // The next texture pack. Local worlds only: a world somebody else is
         // serving is drawn from what THAT server sent, and dressing it in a

@@ -87,9 +87,12 @@ def skid(rng, length=2.0):
 
 
 if __name__ == "__main__":
-    for name, samples in (("start", start(random.Random(61))), ("skid", skid(random.Random(67)))):
+    # The start's peak at 0.24 (0.85 before, 2026-12-06): with the recorded
+    # engine (tools/make_kart_engine.py) it was 17 dB over the tick-over that
+    # follows it; now a few dB over, so the catch is heard and does not bang.
+    for name, samples, level in (("start", start(random.Random(61)), 0.24), ("skid", skid(random.Random(67)), 0.85)):
         first = os.path.join(ROOT, "games", "track", "mods", "track_core", name + ".ogg")
-        write(samples, first)
+        write(samples, first, level=level)
         copy = os.path.join(ROOT, "games", "inferno", "mods", "inferno_track", name + ".ogg")
         if os.path.lexists(copy):
             os.unlink(copy)

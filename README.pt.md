@@ -708,6 +708,7 @@ tools/arpg.sh --fresh
 | V, F11, ESC, F1 | terceira pessoa, tela cheia, menu de pausa, esconder mãos e hotbar |
 | F3, F4, F8 | informações, limites dos territórios, células onde monstros podem nascer |
 | F5, F6, F7, F2 | recarregar mods, profiler, próximo pacote de texturas, occlusion culling desligado |
+| F9 | o contorno do bloco mirado, ligado e desligado (também Opções > Vídeo) |
 
 Toda tecla da tabela, menos o ESC, pode ser trocada em **Opções > Controles**: clique numa tecla e
 aperte a nova (ESC deixa como estava, Backspace deixa a ação sem tecla). O botão do meio e os

@@ -53,6 +53,7 @@ int default_key(plat_key k)
         case PLAT_KEY_UP:        return KEY_UP;
         case PLAT_KEY_DOWN:      return KEY_DOWN;
         case PLAT_KEY_H:         return KEY_H;
+        case PLAT_KEY_F9:        return KEY_F9;
         default:             return KEY_NULL;
     }
 }

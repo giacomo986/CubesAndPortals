@@ -675,6 +675,7 @@ tools/arpg.sh --fresh
 | V, F11, ESC, F1 | third person, full screen, pause menu, hide hands and hotbar |
 | F3, F4, F8 | info, territory borders, cells where monsters can spawn |
 | F5, F6, F7, F2 | reload mods, profiler, next texture pack, occlusion culling off |
+| F9 | the outline round the block aimed at, on and off (also Options > Video) |
 
 Every key in the table but ESC can be moved in **Options > Controls**: click a key, press the new
 one (ESC leaves it, Backspace leaves the action without one); the middle and side mouse buttons do

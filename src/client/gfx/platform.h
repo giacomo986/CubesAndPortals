@@ -33,6 +33,7 @@ typedef enum plat_key {
     PLAT_KEY_I, PLAT_KEY_K,       // heard by mods only (games/arpg's panels)
     PLAT_KEY_F11,                 // full screen
     PLAT_KEY_H,                   // the two hands' things swapped
+    PLAT_KEY_F9,                  // the outline round the block aimed at, on and off
 
     PLAT_KEY_COUNT
 } plat_key;

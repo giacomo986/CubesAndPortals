@@ -312,6 +312,12 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   than the synthetic one as Giacomo asked. Licence: ElevenLabs free plan,
   not for commercial use (games/track/CREDITS.md): a paid plan before any
   commercial release.
+  Then "alza leggermente": MOTOR.GAIN 0.75, ring lap -29..-31 dBFS; start.ogg
+  peak 0.85 to 0.24 (tools/make_kart_sounds.py), from -16 to about -27 rms,
+  so it no longer bangs 17 dB over the engine.
+- Block outline (2026-12-06): Options > Video "Block outline: on/off" and F9
+  hide the aimed block's outline (saved as `outline`); the ghost of a piece in
+  hand still shows. F9 checked in Xephyr (options file 0, then 1).
 - Races (2026-11-30): Space at a start line opens solo / bots / players. Solo:
   on the line, count 3, laps as before. Races: 3 laps from a random grid of 6
   (5 bots, core.craft "kart" = a player's kart, driven by the scripted

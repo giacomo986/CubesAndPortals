@@ -161,7 +161,7 @@ local MOTOR = {
     NAMES = { "engine_idle", "engine_drive" },
     IDLE_TO = 0.25,
     DRIVE_PITCH = { 0.8, 1.6 },
-    GAIN = 0.6,   -- a player's engine, as loud standing as flat out (a bot's too)
+    GAIN = 0.75,  -- a player's engine, as loud standing as flat out (a bot's too)
 }
 function MOTOR.start(x: number, y: number, z: number, gain: number): Motor
     local m: Motor = { ids = {}, gains = {}, gain = gain }
