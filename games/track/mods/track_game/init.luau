@@ -2991,8 +2991,12 @@ if serving then
                 local under = core.get_block(x, q.y - 1, z)
                 if under == 0 or under == Pod.ROAD or under == Pod.PADDOCK then return "no" end
                 for y = q.y, q.y + 4 do
+                    -- its own steps are no obstacle: a podium built and not
+                    -- kept in the store (a server stopped before it saved
+                    -- it) found its own place taken, and none (2026-12-06)
                     local id = core.get_block(x, y, z)
-                    if id ~= 0 and not (bay ~= nil and string.sub(core.node_name(id), 1, 5) == "core:") then return "no" end
+                    if id ~= 0 and id ~= Pod.BASE and table.find(Pod.TOP, id) == nil
+                        and not (bay ~= nil and string.sub(core.node_name(id), 1, 5) == "core:") then return "no" end
                 end
             end
         end
@@ -3210,6 +3214,7 @@ if serving then
         end
         for _, id in r.podium or {} do core.ecs.kill(id) end
         races[r.ti] = nil
+        core.log(`track_game: the race on {track_name(r.ti)} is over`)
         if TRACKS[r.ti].key == "inferno" then
             core.shared_storage_set(Sync.key("out", r.ti), "")
             core.shared_storage_set(Sync.key("res", r.ti), "")
@@ -3236,9 +3241,13 @@ if serving then
     -- kart's carry says so): racing on, or the podium if it is up.
     local function race_back(p: number, s: Racer, ti: number): ()
         local r = races[ti]
-        if r == nil or r.mode == "relay" then return end
+        if r == nil or r.mode == "relay" then
+            if not INFERNO then core.log(`track_game: {s.name} back, {track_name(ti)}'s race is over`) end
+            return
+        end
         local gone = r.gone or {}
         if r.away[s.name] == nil and gone[s.name] == nil then return end
+        core.log(`track_game: {s.name} back in {track_name(ti)}'s race{if r.podium then ", to the podium" else ""}`)
         r.away[s.name], gone[s.name] = nil, nil
         r.members[p] = { ready = true }
         if r.board ~= nil then tell(p, "results " .. (r.board :: string)) end
@@ -3250,6 +3259,13 @@ if serving then
     -- it, and its engine going round. At x y z facing yaw, going `speed`.
     local function make_bot(n: number, path: { { number } }, x: number, y: number, z: number, yaw: number,
                             top: number, paint: number, speed: number): Bot?
+        -- Looked up again if it was not there when this file loaded: in the
+        -- Inferno's room the kart is inferno_track's, and the bots there
+        -- drove sitting on nothing (2026-12-06).
+        if KART_MODEL == 0 then
+            KART_MODEL = core.model_id("track_core:kart")
+            core.log(`track_game: the kart's model found late ({KART_MODEL})`)
+        end
         local id = core.ecs.spawn(BOT, x, y, z)
         if id == nil then return nil end
         core.ecs.visible(id, true)
@@ -3938,7 +3954,9 @@ if serving then
         for ti, r in races do
             for q in r.members do
                 local s = players[q]
-                if s == nil or not s.driving then
+                -- On foot is out, but not once it is over: one sent back
+                -- from the Inferno for the podium arrives on foot.
+                if s == nil or (not s.driving and r.ended == nil) then
                     Pod.leave(r, q)
                     if s ~= nil then s.race, s.armed = nil, false end
                 end
@@ -4102,6 +4120,17 @@ if serving then
                         core.notice(q, "Time is up")
                     end
                 end
+                -- and in the other room, by how far round it last said (Sync)
+                local peer: { [string]: { string } } = if sync then Sync.read("in", ti) else {}
+                for name in r.away do
+                    local e = peer[name]
+                    if e ~= nil then
+                        local laps, nxt = tonumber(e[5]) or 0, tonumber(e[6]) or 1
+                        local passed = if e[7] ~= "1" then 0 elseif nxt == 1 then #gates else nxt - 1
+                        table.insert(late, { name = name, run = laps * #gates + passed,
+                                             lap = math.min(laps + 1, RACE_LAPS) })
+                    end
+                end
                 r.late = late
                 -- in the other room: out with the rest, the podium kept for them
                 local gone = r.gone or {}
@@ -4181,7 +4210,29 @@ if serving then
                zapped = zapped, tell = tell, hit = hit, bot_zap = bot_zap, spawn_thing = spawn_thing,
                INK = INK, SLOW = SLOW, GROUND = GROUND, RACE_LAPS = RACE_LAPS,
                FRAME_INFERNO = FRAME_INFERNO, FRAME_TRACK = FRAME_TRACK,
-               now = function(): number return clock end }
+               now = function(): number return clock end,
+               -- The Inferno's: a racer there sent to the track's room for
+               -- the podium (Sync.relay), out of the kart -- which stays
+               -- nowhere, the paddock has its own -- and "podium <track>"
+               -- carried, which arriving there reads.
+               to_podium = function(p: number, s: Racer, ti: number)
+                   if s.driving then
+                       core.body_drive(p, 0, 0, 0, 0, FOOT.width, 0)
+                       core.body_movement(p, FOOT.walk, FOOT.sprint, FOOT.fly, FOOT.jump, FOOT.gravity)
+                       core.body_model(p, ROBOT_MODEL)
+                       s.driving, s.lapping, s.held, s.armed, s.bullet = false, false, 0, false, 0
+                       s.items, s.boost, s.star, s.spin, s.slow = {}, 0, 0, 0, 0
+                       tell(p, "items")
+                       tell(p, "fx clear")
+                       tell(p, "kart 0")
+                       dress_kart(p, s)
+                   end
+                   core.player_carry(p, `podium {ti}`)
+                   local room = core.portal_room(1)   -- C: onto the track's D
+                   if room == "" or not core.room_send(p, room) then
+                       core.log(`track_game: {s.name} not sent to the podium ({room})`)
+                   end
+               end }
     if not INFERNO then Sync.forget() end
 
     -- The Inferno's room: the bots of a race on the Inferno track while they
@@ -4652,6 +4703,16 @@ if serving then
                         if not INFERNO then tell_track(p, 1, name) end
                         core.log(`track_game: {name} drives in, on no lap`)
                     end
+                elseif c[1] == "podium" then
+                    -- Sent from the Inferno for the prize-giving (Sync.relay):
+                    -- on foot, the camera on the podium.
+                    core.player_carry(p, "")
+                    tell(p, "kart 0")
+                    local racer = players[p] :: Racer
+                    racer.fin = ti
+                    if TRACKS[ti] ~= nil then tell_track(p, ti, name) end   -- its HUD, the board in it
+                    race_back(p, racer, ti)
+                    core.log(`track_game: {name} back for the podium of {track_name(ti)}`)
                 else
                     -- On foot, and this machine's copy of the mod may still
                     -- think it drives: it last heard "kart 1" here before the
@@ -5314,7 +5375,7 @@ if drawing then
             core.hud.text(0.5, 0.28, `CHECKPOINT {passed} / {total}`, 0.03, 1, 220, 220, 220, 255)
             core.hud.text(0.5, 0.32, "{key:ctrl}  DRIFT    {key:r}  BACK TO THE LAST CHECKPOINT    {key:f}  GET OUT", 0.018, 1, 180, 180, 180, 255)
         elseif not driving then
-            if picking == "" then
+            if picking == "" and not podium_on then
                 core.hud.text(0.5, 0.22, "RIGHT CLICK A KART TO GET IN", 0.04, 1, 255, 255, 255, 255)
             end
         elseif race_laps == 0 and finished_left <= 0 then   -- in a race before its line, or just in: nothing to press

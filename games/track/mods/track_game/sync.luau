@@ -299,9 +299,13 @@ function Sync.relay(ti: number, r: any, dt: number)
                 Sync.told[s.name] = id
                 c.tell(q, `results {rows}`)
                 c.tell(q, "racelap 0 0")
-                core.notice(q, "The race is over: the podium waits for you at the finish")
                 if s.race == ti then s.race, s.armed, s.lapping = nil, false, false end
                 s.fin = ti
+                -- The prize-giving is at the finish: back there for it, on
+                -- foot (init.luau's to_podium), its camera on the podium as
+                -- they arrive (race_back).
+                core.notice(q, "The race is over: to the podium")
+                c.to_podium(q, s, ti)
             end
         end
     end

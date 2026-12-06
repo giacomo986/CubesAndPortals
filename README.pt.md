@@ -233,7 +233,7 @@ mundo atrás dele (`mods/gates`), levam a sete mundos, todos salas do mesmo serv
   de um grid aleatório depois de uma contagem regressiva, com um minimapa de onde estão todos; no fim
   os três primeiros no pódio, o vencedor erguendo uma taça de ouro. Seis pistas cronometradas com placares, uma pelo
   Inferno de verdade (a corrida continua nos dois mundos: posições, minimapa, power-ups e bots passam com você,
-  e o pódio na chegada espera quem ainda está no Inferno), uma com cinco loops e uma com um portal de atalho. Peças de pista como as dos jogos de corrida
+  e quem ainda está no Inferno no fim é trazido de volta ao pódio da chegada), uma com cinco loops e uma com um portal de atalho. Peças de pista como as dos jogos de corrida
   acrobática (loops baixos, altos e largos, adaptadores de largo para estreito), e um editor para
   construir pistas novas: ele oferece as peças que encaixam na ponta aberta, desfaz e fecha o
   circuito sozinho. Caixas de item na estrada (turbo, bananas, cascos verdes e vermelhos, o casco azul com asas para quem lidera,

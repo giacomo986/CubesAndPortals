@@ -347,8 +347,16 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   held while it shows; who was in the Inferno when it ended gets board and
   podium on coming back (`gone`, carry's 9th field `fin`, two minutes; the
   track waits that long). Xephyr, inferno::bots twice: HUD and minimap in
-  the Inferno, podium, bots' items at x -165. Not checked: a players' race
-  ending with one in the Inferno, a blue shell crossing.
+  the Inferno, podium, bots' items at x -165.
+  Giacomo's next race confirmed the minimap, places, board and checkpoint;
+  still wrong: bots in the Inferno drove on no kart (track_game loads there
+  before inferno_track registers the model: looked up again in make_bot),
+  and no podium (its own steps made Pod.fits refuse its place once the store
+  lost it). Now a racer still in the Inferno when it ends is sent back on
+  foot (core.room_send, carry "podium <ti>"): board and podium camera on
+  arrival; an on-foot member is not dropped once it is over; those in the
+  Inferno at time-up are on the board. Checked in Xephyr with a forced end
+  (bots one lap, time-up while away). Not checked: a blue shell crossing.
   Then: loops and wall rides with a back 0.4 deep (piece_triangles); all kart
   bumps in track_game (half the knock each, along the road when tipped over
   0.3 pitch / 0.35 roll, a box test by the karts' size); the engine leaves
