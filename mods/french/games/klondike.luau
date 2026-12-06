@@ -350,7 +350,8 @@ local grab_at: { number }? = nil
 local drag_moved = false
 -- a pick let go on a place: kept where it was let go until the answer comes,
 -- so it flies on from there
-local dropped: { from: string, u: number, v: number, view: any, t: number }? = nil
+local dropped: { from: string, u: number, v: number, view: any, t: number, shake: boolean }? = nil
+local SHAKE = 0.45  -- a pick let go where it may not go shakes this long, then goes back
 local last_click: { what: string, t: number }? = nil
 
 function K.hand(_v: any): { number }?
@@ -390,7 +391,7 @@ end
 function K.draw(D: any, v: any)
     local a = D.view_yaw
     local dr = dropped
-    if dr and (dr.view ~= v or D.clock - dr.t > 0.6) then
+    if dr and (if dr.shake then D.clock - dr.t > SHAKE else (dr.view ~= v or D.clock - dr.t > 0.6)) then
         dr, dropped = nil, nil
     end
     -- the stock and the turned cards
@@ -449,6 +450,10 @@ function K.draw(D: any, v: any)
     local moving = chosen
     if dr then   -- let go: still where it was let go
         dragging, moving, cu, cv = true, dr.from, dr.u, dr.v
+        if dr.shake then   -- a no: side to side, dying away
+            local e = D.clock - dr.t
+            cu = (cu :: number) + math.sin(e * math.pi * 2 * 7) * 0.03 * (1 - e / SHAKE)
+        end
     end
     -- the columns
     local sel_col, sel_k = 0, 0
@@ -604,17 +609,18 @@ function K.release(D: any, v: any, what: string): string?
         local words = drop_near(v, from, pu, pv)
         if words then
             chosen = nil
-            dropped = { from = from, u = pu, v = pv, view = v, t = D.clock }
+            dropped = { from = from, u = pu, v = pv, view = v, t = D.clock, shake = false }
             return words
         end
+        -- nowhere it may go near: a shake where it was let go, and back
+        -- (let go on its own place it just goes back)
+        local w = string.match(what, "^([^:]+)") or what
+        if w ~= from then
+            dropped = { from = from, u = pu, v = pv, view = v, t = D.clock, shake = true }
+        end
     end
-    -- nowhere it may go near: on a place, the table says why not; else back
-    local w = string.match(what, "^([^:]+)") or what
-    if w == from or w == "" or w == "felt" or w == "stock" then
-        chosen = nil
-        return nil
-    end
-    return K.click(D, v, what)
+    chosen = nil
+    return nil
 end
 
 function K.button(_D: any, _v: any, id: string): string?

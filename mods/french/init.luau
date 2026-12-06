@@ -691,7 +691,7 @@ if drawing then
         key: string, x: number, y: number, z: number, mx: number, mz: number, facing: number,
         n: number, game: string, phase: string, me: number, names: { string }, v: any,
         hand: { number }, counts: { number },
-        fly: { [number]: Flight }, rest: { [number]: { number } }, rest_t: { [number]: number }, fresh: boolean, src: { number }?,
+        fly: { [number]: Flight }, rest: { [number]: { number } }, rest_t: { [number]: number }, loose: { [number]: boolean }, fresh: boolean, src: { number }?,
     }
     type Flight = { from: { number }, t0: number, flip: boolean }
     type Hit = { x: number, z: number, a: number, w: number, h: number, what: string }
@@ -930,7 +930,7 @@ if drawing then
                 names = nm, v = v, hand = arranged(G, was, table.clone(hand)),
                 counts = if G and phase ~= "idle" then (G.client.counts(v) or {}) else {},
                 fly = if was then was.fly else {}, rest = if was then was.rest else {},
-                rest_t = if was then was.rest_t else {},
+                rest_t = if was then was.rest_t else {}, loose = if was then was.loose else {},
                 fresh = was ~= nil, src = nil,
             }
             if was and was.v and was.v.turn and was.v.turn >= 0 then
@@ -1017,6 +1017,15 @@ if drawing then
             if carried then
                 s.fly[c] = nil
                 s.rest[c] = to
+                s.loose[c] = true
+            elseif s.loose[c] then
+                -- let go: it flies to its place however near (none of the
+                -- hand's rule against short hops), or it would jump there
+                s.loose[c] = nil
+                local r = s.rest[c]
+                if r and math.abs(r[1] - to[1]) + math.abs(r[2] - to[2]) + math.abs(r[3] - to[3]) > 0.002 then
+                    s.fly[c] = { from = r, t0 = clock, flip = false }
+                end
             end
             local f = s.fly[c]
             local r = s.rest[c]

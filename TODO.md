@@ -164,6 +164,12 @@ what is built, and three or four structural fixes that each close many entries.
   or its foundation, from the card's middle; nowhere near, the old rule.
   Seen in Xephyr: Q let go under a king, off the card, went on it. The
   foundation side not seen.
+  A card let go now always flies to its place: a flight wanted more than
+  0.15 of way (the hand's rule against short hops), so a drop near its
+  place jumped there; a carried card is marked loose and flies however
+  near. Let go where it may not go, it shakes side to side (0.45 s) and
+  flies back, with nothing asked of the server. Both recorded in Xephyr
+  (ffmpeg x11grab, frame by frame).
 - The chess table on the plaza had been at spawn +3 +3, inside mods/pipes'
   demo (x 65.., z 45..67), which cleared it on the second tick of every new
   world: moved to +3 +4. Worlds that already laid it (storage "plaza" 1)
