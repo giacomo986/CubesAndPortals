@@ -538,6 +538,56 @@ function K.click(D: any, v: any, what: string): string?
     return nil
 end
 
+-- The cards a pick names: the first and how many.
+local function pick_cards(v: any, w: string): (number, number)
+    if w == "w" then
+        local wl = v.waste or {}
+        return wl[#wl] or 0, 1
+    end
+    local fs = string.match(w, "^f(%d)$")
+    if fs then
+        local n = tonumber(fs) or 0
+        return n * 13 + ((v.found or {})[n] or 0), 1
+    end
+    local col, k = string.match(w, "^t(%d)%.(%d+)$")
+    local cl = (v.cols or {})[tonumber(col or "") or 0] or {}
+    local kk = tonumber(k or "") or 1
+    return cl[kk] or 0, #cl - kk + 1
+end
+
+-- A drop near a place the pick may go counts as on it: the nearest such
+-- column (anywhere along it) or foundation within reach of the card's middle
+-- at (pu, pv). The move's words, or nil for none near.
+local function drop_near(v: any, from: string, pu: number, pv: number): string?
+    local c, n = pick_cards(v, from)
+    if c <= 0 then
+        return nil
+    end
+    local best, near = nil, math.huge
+    local src = tonumber(string.match(from, "^t(%d)%.") or "") or 0
+    for j = 1, 7 do
+        local cl = (v.cols or {})[j] or {}
+        local t = cl[#cl] or 0
+        local fits = if #cl == 0 then L.rank(c) == 13 else (t > 0 and L.red(t) ~= L.red(c) and L.rank(t) == L.rank(c) + 1)
+        if j ~= src and fits then
+            local _, top_v = pick_pos(v, `t{j}.{#cl}`)
+            local du = math.abs(pu - COL_U[j])
+            local dv = math.max(0.3 - pv, pv - (top_v + 0.04), 0)
+            if du < 0.13 and dv < 0.2 and du + dv < near then
+                best, near = `move {from} t{j}`, du + dv
+            end
+        end
+    end
+    local su = L.suit(c)
+    if n == 1 and not string.match(from, "^f") and ((v.found or {})[su] or 0) == L.rank(c) - 1 then
+        local du, dv = math.abs(pu - (0.18 + su * 0.14)), math.abs(pv - ROW_V)
+        if du < 0.1 and dv < 0.15 and du + dv < near then
+            best = `move {from} f`
+        end
+    end
+    return best
+end
+
 -- The button up: a pick dragged away is dropped where the cursor is (a move
 -- there, or back where it was); a pick not dragged waits for a second click.
 function K.release(D: any, v: any, what: string): string?
@@ -548,14 +598,21 @@ function K.release(D: any, v: any, what: string): string?
     end
     last_click = nil
     local from = chosen :: string
+    local cu, cv = D.cursor(D.view_yaw, CARRY)
+    if cu and cv and g then
+        local pu, pv = cu + g[3], cv + g[4]
+        local words = drop_near(v, from, pu, pv)
+        if words then
+            chosen = nil
+            dropped = { from = from, u = pu, v = pv, view = v, t = D.clock }
+            return words
+        end
+    end
+    -- nowhere it may go near: on a place, the table says why not; else back
     local w = string.match(what, "^([^:]+)") or what
     if w == from or w == "" or w == "felt" or w == "stock" then
         chosen = nil
         return nil
-    end
-    local cu, cv = D.cursor(D.view_yaw, CARRY)
-    if cu and cv and g then
-        dropped = { from = from, u = cu + g[3], v = cv + g[4], view = v, t = D.clock }
     end
     return K.click(D, v, what)
 end

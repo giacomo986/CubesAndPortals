@@ -159,6 +159,11 @@ what is built, and three or four structural fixes that each close many entries.
   felt: the card drifted ahead of it. D.cursor(a, layer) now reads it at
   the card's height; seen in Xephyr, the same spot of the card under the
   cursor at both ends of the table.
+  A drop near a place the pick may go counts as on it: the nearest column
+  that takes it, anywhere along it or up to 0.2 below (a card and a bit),
+  or its foundation, from the card's middle; nowhere near, the old rule.
+  Seen in Xephyr: Q let go under a king, off the card, went on it. The
+  foundation side not seen.
 - The chess table on the plaza had been at spawn +3 +3, inside mods/pipes'
   demo (x 65.., z 45..67), which cleared it on the second tick of every new
   world: moved to +3 +4. Worlds that already laid it (storage "plaza" 1)
