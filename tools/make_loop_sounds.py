@@ -14,17 +14,15 @@ kind of land. All of them go round, so every one is made to have no seam:
 Pure Python to a .wav, then ffmpeg to a mono .ogg at 44.1 kHz like the others.
 Seeded, so running it again writes the same files.
 
-    tools/make_loop_sounds.py   # mods/rocks/lava.ogg, track_core/engine.ogg,
+    tools/make_loop_sounds.py   # mods/rocks/lava.ogg, mods/rewards/engine.ogg,
                                 # mods/balloon/burner.ogg, mods/music/*.ogg
 
-The engine is one sound in three mods: games/track's track_core, Inferno's
-inferno_track and mods/rewards each get their own copy, as a sound a mod
-offers is a file in it (a link out of the mod is refused, only .luau may be).
+The engine here is mods/rewards' kart's. The track's karts have a two-stroke
+of five loops of their own (tools/make_kart_engine.py).
 """
 import math
 import os
 import random
-import shutil
 import struct
 import subprocess
 import tempfile
@@ -293,14 +291,7 @@ def write(samples, path, level=0.85, quality="4"):
 
 if __name__ == "__main__":
     write(lava(random.Random(23)), os.path.join(ROOT, "mods", "rocks", "lava.ogg"))
-    first = os.path.join(ROOT, "games", "track", "mods", "track_core", "engine.ogg")
-    write(engine(random.Random(31)), first)
-    for other in (("games", "inferno", "mods", "inferno_track"), ("mods", "rewards")):
-        copy = os.path.join(ROOT, *other, "engine.ogg")
-        if os.path.lexists(copy):
-            os.unlink(copy)
-        shutil.copyfile(first, copy)
-        print("wrote", os.path.relpath(copy, ROOT))
+    write(engine(random.Random(31)), os.path.join(ROOT, "mods", "rewards", "engine.ogg"))
     write(burner(random.Random(41)), os.path.join(ROOT, "mods", "balloon", "burner.ogg"))
     for biome, samples in music(random.Random(53)).items():
         write(samples, os.path.join(ROOT, "mods", "music", biome + ".ogg"), level=0.7, quality="3")

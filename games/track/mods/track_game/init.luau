@@ -149,6 +149,61 @@ end
 local INFERNO = core.node_id("track_core:road") == 0
 -- The power-ups' sounds: track_core's, or inferno_track's copies in the Inferno's room.
 local SND = if INFERNO then "inferno_track:" else "track_core:"
+
+-- A kart's engine: a two-stroke recorded at five revs (tools/make_kart_engine.py,
+-- engine1..5), all five going round where the kart is. The revs follow the
+-- speed (MOTOR.revs); the two loops either side of them are heard, faded one
+-- into the other by equal power, each pitched to the revs -- at most about
+-- 1.25 either way, so its pipe's ring and hiss stay where they were made.
+-- The others are silent and not moved.
+type Motor = { ids: { number }, gains: { number }, gain: number }
+local MOTOR = {
+    RPM = { 3000, 5000, 7500, 10500, 14000 },
+    GAIN = 0.5,   -- a player's engine, as loud standing as flat out (a bot's too)
+}
+function MOTOR.start(x: number, y: number, z: number, gain: number): Motor
+    local m: Motor = { ids = {}, gains = {}, gain = gain }
+    for i = 1, #MOTOR.RPM do
+        m.ids[i] = core.sound_loop(SND .. `engine{i}`, x, y + 0.5, z, 28, if i == 1 then gain else 0)
+        m.gains[i] = if i == 1 then 1 else 0
+    end
+    return m
+end
+-- The revs at a fraction k of the top speed: tick-over at a stand, the top flat out.
+function MOTOR.revs(k: number): number
+    local r = MOTOR.RPM
+    return r[1] + (r[#r] - r[1]) * math.clamp(k, 0, 1) ^ 0.8
+end
+function MOTOR.set(m: Motor, x: number, y: number, z: number, k: number)
+    local r, rpm = MOTOR.RPM, MOTOR.revs(k)
+    local want = table.create(#r, 0)
+    if rpm >= r[#r] then
+        want[#r] = 1
+    else
+        for i = 1, #r - 1 do
+            if rpm < r[i + 1] then
+                local t = math.max(0, (rpm - r[i]) / (r[i + 1] - r[i]))
+                want[i], want[i + 1] = math.cos(t * math.pi / 2), math.sin(t * math.pi / 2)
+                break
+            end
+        end
+    end
+    for i, id in m.ids do
+        if id ~= 0 and (want[i] > 0 or m.gains[i] > 0) then
+            core.sound_loop_gain(id, math.floor(want[i] * m.gain * 100) / 100)
+            if want[i] > 0 then
+                core.sound_loop_move(id, x, y + 0.5, z)
+                core.sound_loop_pitch(id, math.floor(math.clamp(rpm / r[i], 0.5, 2) * 100) / 100)
+            end
+        end
+        m.gains[i] = want[i]
+    end
+end
+function MOTOR.stop(m: Motor)
+    for _, id in m.ids do
+        if id ~= 0 then core.sound_loop_stop(id) end
+    end
+end
 local function here(g: Gate): boolean
     return (g.inferno == true) == INFERNO
 end
@@ -171,7 +226,6 @@ local function start_line_at(x: number, z: number): number?
     return nil
 end
 
-local GATES = TRACKS[1].gates
 
 -- How long a player is held after getting in, before they may drive, in
 -- seconds.
@@ -246,7 +300,7 @@ if serving then
             core.log("track_game: track_core is not loaded, so there is no road to paint")
             return
         end
-        for i, g in GATES do
+        for i, g in TRACKS[1].gates do   -- (not a local: the chunk is at 200 registers)
             for w = g.from - 1, g.to + 1 do
                 local x = if g.axis == "x" then g.at else w
                 local z = if g.axis == "x" then w else g.at
@@ -2617,7 +2671,7 @@ if serving then
                  next: number, laps: number, lapping: boolean, x: number, z: number, was_x: number,
                  was_z: number, checked: number, stuck: boolean, backing: number, flat_y: number,
                  top_seen: boolean, done: number?, off: number, since_point: number,
-                 put_at: number, back: number, engine: number, speed: number,
+                 put_at: number, back: number, engine: Motor?, speed: number,
                  -- power-ups: the one it carries, its uses and when it goes;
                  -- spinning from a hit, a star's time, and its place
                  item: string?, uses: number, use_at: number, spin: number, star: number, place: number,
@@ -2775,7 +2829,8 @@ if serving then
     end
 
     local function remove_bot(b: Bot)
-        if b.engine ~= 0 then core.sound_loop_stop(b.engine) end
+        local m = b.engine
+        if m then MOTOR.stop(m) end
         if b.driver then core.ecs.kill(b.driver) end
         core.ecs.kill(b.id)
     end
@@ -2785,7 +2840,7 @@ if serving then
     local function bot_send(b: Bot, ti: number, how: string, pose: any)
         core.shared_storage_set(bot_key(ti, b.n), `{how} {bot_state(b, pose)}`)
         remove_bot(b)
-        b.away, b.engine, b.driver = true, 0, nil
+        b.away, b.engine, b.driver = true, nil, nil
         core.log(`track_game: {b.name} drove into the {if how == "in" then "Inferno" else "track"}`)
     end
 
@@ -3168,7 +3223,7 @@ if serving then
                  backing = 0, flat_y = y, top_seen = false, off = 0,
                  since_point = clock, put_at = -100, back = 0, speed = speed,
                  uses = 0, use_at = 0, spin = 0, star = 0, place = 1, top = top, paint = paint,
-                 engine = core.sound_loop(SND .. "engine", x, y + 0.5, z, 28, 0.3) }
+                 engine = MOTOR.start(x, y, z, MOTOR.GAIN) }
     end
 
     -- Everybody on the grid, in a random order, and the count.
@@ -3835,10 +3890,9 @@ if serving then
                 end
                 local pose = core.craft.pose(b.id)
                 if pose == nil then continue end
-                if b.engine ~= 0 then
-                    core.sound_loop_move(b.engine, pose.x, pose.y + 0.5, pose.z)
-                    local k = math.clamp(math.abs(pose.speed) / KART.sprint, 0, 1)
-                    core.sound_loop_pitch(b.engine, math.floor((1 + 1.6 * k) * 100) / 100)
+                local bm = b.engine
+                if bm then
+                    MOTOR.set(bm, pose.x, pose.y, pose.z, math.abs(pose.speed) / KART.sprint)
                 end
                 -- A bot that has finished drives on, slower and with no items,
                 -- until the players are through: stopped past the line, it was
@@ -4121,9 +4175,9 @@ if serving then
                     relayed[key] = nil
                     continue
                 end
-                if b.engine ~= 0 then
-                    core.sound_loop_move(b.engine, pose.x, pose.y + 0.5, pose.z)
-                    core.sound_loop_pitch(b.engine, math.floor((1 + 1.6 * math.clamp(math.abs(pose.speed) / KART.sprint, 0, 1)) * 100) / 100)
+                local bm = b.engine
+                if bm then
+                    MOTOR.set(bm, pose.x, pose.y, pose.z, math.abs(pose.speed) / KART.sprint)
                 end
                 local px, pz = b.x, b.z
                 if bot_recover(b, pose, dt) then continue end
@@ -4369,23 +4423,21 @@ if serving then
         tell(ev.player, `pick {ev.text}`)
     end, nil)
 
-    -- The engines (core.sound_loop): one going round each kart driven, moved
-    -- with it every tick (tools/make_loop_sounds.py), as loud standing as flat
-    -- out (ENGINE_GAIN) and higher the faster it goes (core.sound_loop_pitch):
-    -- from 1 at a stand to ENGINE_HIGH at the kart's top speed. Begun once
+    -- The engines (MOTOR): one going round each kart driven, moved with it
+    -- every tick, as loud standing as flat out (MOTOR.GAIN), its revs up
+    -- with the speed. Begun once
     -- the start's sound has caught (engine_from), stopped when the driver gets
     -- out or goes.
     -- And the tyres (tools/make_kart_sounds.py's skid): a loop for each kart
     -- sliding sideways faster than SKID_FROM m/s, louder the more it slides.
-    local ENGINE_GAIN, ENGINE_HIGH = 0.3, 2.6
     local SKID_FROM, SKID_FULL, SKID_GAIN = 2.0, 6.0, 0.5
-    type Engine = { id: number, x: number, z: number, speed: number, skid: number, skid_held: number }
+    type Engine = { motor: Motor, x: number, z: number, speed: number, skid: number, skid_held: number }
     local engines: { [number]: Engine } = {}
     local function engines_step(dt: number)
         for p, e in engines do
             local s = players[p]
             if s == nil or not s.driving then
-                core.sound_loop_stop(e.id)
+                MOTOR.stop(e.motor)
                 if e.skid ~= 0 then core.sound_loop_stop(e.skid) end
                 engines[p] = nil
             end
@@ -4397,8 +4449,7 @@ if serving then
                 if e == nil then
                     if clock >= (engine_from[p] or 0) then
                         engine_from[p] = nil
-                        local id = core.sound_loop(SND .. "engine", x, y + 0.5, z, 28, ENGINE_GAIN)
-                        if id ~= 0 then engines[p] = { id = id, x = x, z = z, speed = 0, skid = 0, skid_held = 0 } end
+                        engines[p] = { motor = MOTOR.start(x, y, z, MOTOR.GAIN), x = x, z = z, speed = 0, skid = 0, skid_held = 0 }
                     end
                 else
                     -- How fast over the ground, eased: a crossing that puts
@@ -4409,9 +4460,7 @@ if serving then
                     if got > 40 then vx, vz, got = 0, 0, e.speed end
                     e.speed += (got - e.speed) * math.min(1, dt * 4)
                     e.x, e.z = x, z
-                    core.sound_loop_move(e.id, x, y + 0.5, z)
-                    local k = math.min(1, e.speed / KART.sprint)
-                    core.sound_loop_pitch(e.id, math.floor((1 + (ENGINE_HIGH - 1) * k) * 100) / 100)
+                    MOTOR.set(e.motor, x, y, z, e.speed / KART.sprint)
 
                     -- Sideways: the speed across the way the kart points.
                     local lx, _, lz = core.player_look(p)

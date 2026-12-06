@@ -293,6 +293,15 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   at one gain, pitch 1..2.6 with speed; start.ogg on getting in (held 1.4 s);
   skid.ogg while sliding over 2 m/s. Recorded on a ring lap: engine -26..-27
   dBFS throughout, 60 -> ~150 Hz. Not heard by Giacomo yet.
+  2026-12-06, Giacomo: "troppo artificiale, soprattutto ad alti giri". Now a
+  two-stroke of five loops (tools/make_kart_engine.py, engine1..5 at 3000,
+  5000, 7500, 10500, 14000 rpm): a pulse a turn with jitter and missed
+  firings at tick-over, rung through fixed resonances (140, 330, 780, 1900
+  Hz) with a rasp; track_game's MOTOR plays the two either side of the revs
+  by equal power, each pitched at most ~1.25. Players' and bots' karts.
+  Ring lap recorded: -27..-29 dBFS (MOTOR.GAIN 0.5). Previews in
+  ~/dev/CubesAndPortals-extra/sound (the old and the new on the same rev).
+  Not heard by Giacomo yet. mods/rewards' kart keeps the old engine.ogg.
 - Races (2026-11-30): Space at a start line opens solo / bots / players. Solo:
   on the line, count 3, laps as before. Races: 3 laps from a random grid of 6
   (5 bots, core.craft "kart" = a player's kart, driven by the scripted

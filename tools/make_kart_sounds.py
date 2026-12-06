@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The kart's own sounds besides its engine (tools/make_loop_sounds.py), synthesised.
+"""The kart's own sounds besides its engine (tools/make_kart_engine.py), synthesised.
 
 - start.ogg: getting in -- the starter whirring and chugging the engine round,
   then a few firings that catch, rev and settle to the engine loop's tick-over.
