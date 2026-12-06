@@ -30,6 +30,7 @@
 --     { distance, toward the viewer, pitch } for a nearer camera from above;
 --     release(D, v, what) -> words, when the button comes up after a click on
 --     the felt (D.held is true while it is down, D.cursor(a) where it points).
+--     flat = true: no card under the cursor lifted to the eye;
 -- The SERVER deals and decides everything and keeps every table across a
 -- restart; a player's machine is told the table and its own cards only.
 
@@ -646,11 +647,17 @@ if serving then
                 end
             end
             local auto = G.server.auto
+            local wait = BOT_WAIT
             if not moved and auto ~= nil then
-                moved = (auto :: any)(T)
+                local r = (auto :: any)(T)
+                if type(r) == "number" then   -- a move, and how soon the next
+                    moved, wait = true, r
+                else
+                    moved = r == true
+                end
             end
             if moved then
-                T.timer = BOT_WAIT
+                T.timer = wait
                 everybody(key, T)
             end
         end
@@ -1600,7 +1607,8 @@ if drawing then
             if here then
                 local what, hit = felt_under(s)
                 -- (not while the button is held: a card being dragged goes over the others)
-                lifted = if what and what ~= "felt" and not moving(s) and hover_i == nil and not felt_held and zoom == nil then hit else nil
+                lifted = if what and what ~= "felt" and not moving(s) and hover_i == nil and not felt_held and zoom == nil
+                         and not G.client.flat then hit else nil
             end
         end
     end)

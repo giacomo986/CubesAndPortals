@@ -2399,7 +2399,7 @@ Move a face-up card with all the cards on it; a hidden card turns when uncovered
 Only a king, or a run from a king, goes into an empty column. = Numa coluna vazia só entra um rei, ou uma sequência a partir de um rei.
 Click the stock to turn one card (or three); empty, it takes the turned cards back. = Clique no monte para virar uma carta (ou três); vazio, ele recolhe as cartas viradas.
 Click a card to pick it, then where it goes. To the foundations: every card that can go. = Clique numa carta para escolhê-la, depois onde ela vai. Para as fundações: toda carta que puder ir.
-All 52 on the foundations and you have won. = Todas as 52 nas fundações e você ganhou.
+All 52 on the foundations and you have won. With every card face up (and the stock empty, three at a time) they go up by themselves. = Todas as 52 nas fundações e você ganhou. Com todas as cartas viradas para cima (e o monte vazio, de três em três) elas sobem sozinhas.
 Nothing left to turn = Não há mais nada para virar
 Nothing turned = Nenhuma carta virada
 That card is not free = Essa carta não está livre

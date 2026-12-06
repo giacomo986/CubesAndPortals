@@ -20,7 +20,7 @@ local G: any = {
         "Only a king, or a run from a king, goes into an empty column.",
         "Click the stock to turn one card (or three); empty, it takes the turned cards back.",
         "Drag a card where it goes, or click it and then the place. A double click sends a card up to its foundation. To the foundations: every card that can go.",
-        "All 52 on the foundations and you have won.",
+        "All 52 on the foundations and you have won. With every card face up (and the stock empty, three at a time) they go up by themselves.",
     },
     server = {},
     client = {},
@@ -269,6 +269,45 @@ function S.bot(T: any, _q: number)
     draw(g)
 end
 
+-- Every card face up and none to dig out of the stock: the game is won, and
+-- the cards go up by themselves, the lowest first, one at a time.
+function S.auto(T: any): any
+    local g = T.g
+    if T.phase ~= "play" or (g.three and #g.stock + #g.waste > 0) then
+        return false
+    end
+    for i = 1, 7 do
+        if #g.cols[i] > 0 and g.up[i] > 1 then
+            return false
+        end
+    end
+    local from: string? = nil
+    local low = 99
+    if #g.waste > 0 and fits_found(g, top(g.waste)) then
+        from = "w"
+        low = L.rank(top(g.waste))
+    end
+    for i = 1, 7 do
+        local c = g.cols[i]
+        if #c > 0 and fits_found(g, top(c)) and L.rank(top(c)) < low then
+            from = `t{i}.{#c}`
+            low = L.rank(top(c))
+        end
+    end
+    if from then
+        g.adraw = 0
+        move(T, from :: string, "f")
+        return 0.2
+    end
+    -- the one wanted is in the stock (one at a time: turning finds it)
+    g.adraw = (g.adraw or 0) + 1
+    if g.adraw > #g.stock + #g.waste + 1 then
+        return false
+    end
+    draw(g)
+    return 0.12
+end
+
 function S.check(T: any): string?
     local g = T.g
     local n = #g.stock + #g.waste
@@ -303,6 +342,7 @@ end
 
 local K = G.client
 K.from_above = true
+K.flat = true                 -- no card lifted to the eye under the cursor: all are in sight
 K.above = { 1.1, 0.24, 72 }   -- nearer than the table's view from above, over the layout
 local chosen: string? = nil   -- the card picked to move, as move's `from`
 local grabbed = false          -- picked by the press still held: dragged if the cursor moves

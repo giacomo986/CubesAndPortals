@@ -2268,7 +2268,7 @@ Move a face-up card with all the cards on it; a hidden card turns when uncovered
 Only a king, or a run from a king, goes into an empty column. = In una colonna vuota va solo un re, o una sequenza da un re.
 Click the stock to turn one card (or three); empty, it takes the turned cards back. = Clicca il tallone per girare una carta (o tre); vuoto, riprende le carte girate.
 Click a card to pick it, then where it goes. To the foundations: every card that can go. = Clicca una carta per sceglierla, poi dove va. Alle basi: ogni carta che ci può andare.
-All 52 on the foundations and you have won. = Tutte le 52 sulle basi e hai vinto.
+All 52 on the foundations and you have won. With every card face up (and the stock empty, three at a time) they go up by themselves. = Tutte le 52 sulle basi e hai vinto. Con tutte le carte scoperte (e il tallone vuoto, a tre a tre) salgono da sole.
 Nothing left to turn = Non c'è più niente da girare
 Nothing turned = Nessuna carta girata
 That card is not free = Quella carta non è libera

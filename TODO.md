@@ -147,6 +147,12 @@ what is built, and three or four structural fixes that each close many entries.
   takes the head forward over the felt looking down, sideways along it;
   let go, back in the chair. Works on top of the zoom. Seen in Xephyr
   (hearts: forward, sideways, back).
+  Then klondike: no card lifted to the eye under the cursor (client.flat);
+  with every card face up (and the stock empty, three at a time) the
+  cards go up by themselves, the lowest first, one every 0.2 s (S.auto
+  may return the wait). Runs already moved together; seen again in
+  Xephyr on a set-up deal: Q-J onto a king, K-Q-J into an empty column,
+  then the finish by itself to "you have won".
 - The chess table on the plaza had been at spawn +3 +3, inside mods/pipes'
   demo (x 65.., z 45..67), which cleared it on the second tick of every new
   world: moved to +3 +4. Worlds that already laid it (storage "plaza" 1)
