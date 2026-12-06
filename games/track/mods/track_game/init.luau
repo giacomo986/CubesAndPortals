@@ -150,50 +150,40 @@ local INFERNO = core.node_id("track_core:road") == 0
 -- The power-ups' sounds: track_core's, or inferno_track's copies in the Inferno's room.
 local SND = if INFERNO then "inferno_track:" else "track_core:"
 
--- A kart's engine: a two-stroke recorded at five revs (tools/make_kart_engine.py,
--- engine1..5), all five going round where the kart is. The revs follow the
--- speed (MOTOR.revs); the two loops either side of them are heard, faded one
--- into the other by equal power, each pitched to the revs -- at most about
--- 1.25 either way, so its pipe's ring and hiss stay where they were made.
--- The others are silent and not moved.
+-- A kart's engine: two loops of a two-stroke (tools/make_kart_engine.py), both
+-- going round where the kart is. Standing it ticks over (engine_idle); moving
+-- off, that fades into engine_drive by equal power over the first IDLE_TO of
+-- the top speed, and engine_drive climbs in pitch with the speed, DRIVE_PITCH
+-- from a stand to flat out -- only so far, so it still sounds like the
+-- recording. A loop not heard is not moved.
 type Motor = { ids: { number }, gains: { number }, gain: number }
 local MOTOR = {
-    RPM = { 3000, 5000, 7500, 10500, 14000 },
-    GAIN = 0.5,   -- a player's engine, as loud standing as flat out (a bot's too)
+    NAMES = { "engine_idle", "engine_drive" },
+    IDLE_TO = 0.25,
+    DRIVE_PITCH = { 0.8, 1.6 },
+    GAIN = 0.6,   -- a player's engine, as loud standing as flat out (a bot's too)
 }
 function MOTOR.start(x: number, y: number, z: number, gain: number): Motor
     local m: Motor = { ids = {}, gains = {}, gain = gain }
-    for i = 1, #MOTOR.RPM do
-        m.ids[i] = core.sound_loop(SND .. `engine{i}`, x, y + 0.5, z, 28, if i == 1 then gain else 0)
+    for i, name in MOTOR.NAMES do
+        m.ids[i] = core.sound_loop(SND .. name, x, y + 0.5, z, 28, if i == 1 then gain else 0)
         m.gains[i] = if i == 1 then 1 else 0
     end
     return m
 end
--- The revs at a fraction k of the top speed: tick-over at a stand, the top flat out.
-function MOTOR.revs(k: number): number
-    local r = MOTOR.RPM
-    return r[1] + (r[#r] - r[1]) * math.clamp(k, 0, 1) ^ 0.8
-end
+-- At a fraction k of the top speed.
 function MOTOR.set(m: Motor, x: number, y: number, z: number, k: number)
-    local r, rpm = MOTOR.RPM, MOTOR.revs(k)
-    local want = table.create(#r, 0)
-    if rpm >= r[#r] then
-        want[#r] = 1
-    else
-        for i = 1, #r - 1 do
-            if rpm < r[i + 1] then
-                local t = math.max(0, (rpm - r[i]) / (r[i + 1] - r[i]))
-                want[i], want[i + 1] = math.cos(t * math.pi / 2), math.sin(t * math.pi / 2)
-                break
-            end
-        end
-    end
+    k = math.clamp(k, 0, 1)
+    local t = math.min(1, k / MOTOR.IDLE_TO)
+    local want = { math.cos(t * math.pi / 2), math.sin(t * math.pi / 2) }
+    local lo, hi = MOTOR.DRIVE_PITCH[1], MOTOR.DRIVE_PITCH[2]
+    local pitch = { 1 + 0.15 * t, lo + (hi - lo) * k }
     for i, id in m.ids do
-        if id ~= 0 and (want[i] > 0 or m.gains[i] > 0) then
+        if id ~= 0 and (want[i] > 0.01 or m.gains[i] > 0.01) then
             core.sound_loop_gain(id, math.floor(want[i] * m.gain * 100) / 100)
-            if want[i] > 0 then
+            if want[i] > 0.01 then
                 core.sound_loop_move(id, x, y + 0.5, z)
-                core.sound_loop_pitch(id, math.floor(math.clamp(rpm / r[i], 0.5, 2) * 100) / 100)
+                core.sound_loop_pitch(id, math.floor(pitch[i] * 100) / 100)
             end
         end
         m.gains[i] = want[i]

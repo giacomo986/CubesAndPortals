@@ -1,177 +1,65 @@
 #!/usr/bin/env python3
-"""The kart's engine: a small two-stroke, synthesised at five speeds.
+"""The kart's engine: two loops cut from generated recordings of a two-stroke.
 
-A two-stroke fires once a turn, so its note is the revs over 60: 50 a second
-at a 3000 tick-over, 233 at 14000. One loop pitched from idle to the top
-sounds like a recording played fast -- its pipe's ring and its hiss go up with
-it, where a real engine's stay put. So there are five loops, each made at its
-own revs (RPMS), and track_game plays them together, each pitched only a
-little (at most about 1.25 either way) and faded into its neighbours with the
-revs (engine1 .. engine5, core.sound_loop_gain / sound_loop_pitch).
+The sources are ElevenLabs sound effects (eleven_text_to_sound_v3, 2026-12-06,
+free plan: not for commercial use, see TODO.md), kept outside the repository
+in ~/dev/CubesAndPortals-extra/sound/elevenlabs:
 
-Each loop: a sharp pressure pulse a firing, none quite like the last (a
-little earlier or later, stronger or weaker; at tick-over now and then one
-missing, the two-stroke's burble), rung through fixed resonances -- the
-expansion chamber's boom, the silencer's honk, the metal's ring-ding -- with
-a rasp of noise after each firing; the higher the revs, the more of the
-upper ones (the pipe "on the pipe"). Each tone and firing lands in a ring
-(tools/make_loop_sounds.py), a whole number of firings in the loop, and the
-filters go round it twice, so there is no seam.
+- minimo_2.mp3, "Two-stroke racing go-kart engine idling, uneven burbling
+  tick-over, close-mic, seamless loop": engine_idle.ogg, 0.5 .. 5.0 s.
+- medio_3.mp3, "Two-stroke racing go-kart engine at steady medium revs, buzzy
+  ring-ding exhaust, close-mic, seamless loop": engine_drive.ogg, 1.0 .. 7.0 s.
 
-    tools/make_kart_engine.py            # engine1..5.ogg to track_core and inferno_track
-    tools/make_kart_engine.py --preview FILE.wav
-                                         # a rev from idle to the top and back, mixed as
-                                         # track_game mixes them, to hear before the game
+Each piece is made to go round by fading its last FADE seconds into its start
+(equal power), and both are brought to one loudness (LEVEL dBFS rms), so
+track_game's MOTOR sets how loud they play. A pure-Python synthesis came
+before (git log of this file); Giacomo found it "troppo sintetico".
+
+    tools/make_kart_engine.py [SOURCE_DIR]
 """
 import math
 import os
-import random
 import shutil
 import struct
+import subprocess
 import sys
-import wave
 
-from make_loop_sounds import RATE, ROOT, TAU, ring_add, whole, write
+from make_loop_sounds import RATE, ROOT, write
 
-RPMS = (3000, 5000, 7500, 10500, 14000)
-LENGTH = 2.0
-
-
-def resonate(ring, freq, q, gain):
-    """`ring` through a two-pole band pass at freq (round the ring twice, so
-    its start is settled), scaled by gain."""
-    w = TAU * freq / RATE
-    alpha = math.sin(w) / (2 * q)
-    b0, a1, a2 = alpha / (1 + alpha), -2 * math.cos(w) / (1 + alpha), (1 - alpha) / (1 + alpha)
-    n = len(ring)
-    out = [0.0] * n
-    x1 = x2 = y1 = y2 = 0.0
-    for _ in range(2):
-        for i in range(n):
-            x = ring[i]
-            y = b0 * (x - x2) - a1 * y1 - a2 * y2
-            x2, x1, y2, y1 = x1, x, y1, y
-            out[i] = y * gain
-    return out
+SOURCE = os.path.expanduser("~/dev/CubesAndPortals-extra/sound/elevenlabs")
+PIECES = (("engine_idle", "minimo_2.mp3", 0.5, 5.0), ("engine_drive", "medio_3.mp3", 1.0, 7.0))
+FADE = 0.5
+LEVEL = -20.0
 
 
-def loop(rpm, rng):
-    n = int(LENGTH * RATE)
-    fire = whole(rpm / 60.0, LENGTH)
-    count = round(fire * LENGTH)
-    period = RATE / fire
-    hi = (rpm - RPMS[0]) / (RPMS[-1] - RPMS[0])    # 0 at tick-over, 1 at the top
-    pulse = [0.0] * n
-    rasp = [0.0] * n
-    rough = 0.35 - 0.25 * hi                       # firing to firing, rougher slow
-    for j in range(count):
-        if hi < 0.2 and rng.random() < 0.07:       # a missed firing at tick-over
-            continue
-        start = int(j * period + rng.gauss(0, 0.025 * period))
-        amp = max(0.2, rng.gauss(1.0, rough))
-        # the pressure pulse: up in a few samples, down over a fifth of a turn
-        rise, fall = 4, max(8, int(0.2 * period))
-        shape = [i / rise for i in range(rise)] + [math.exp(-3.0 * i / fall) for i in range(int(fall * 2.5))]
-        ring_add(pulse, start, [v * amp for v in shape])
-        # the rasp: a breath of noise after it
-        tau = 0.35 * period
-        ring_add(rasp, start, [rng.uniform(-1, 1) * amp * math.exp(-i / tau) for i in range(int(tau * 4))])
-    # no DC: the pulses' mean taken off
-    mean = sum(pulse) / n
-    pulse = [v - mean for v in pulse]
-    # the resonances, fixed whatever the revs; the upper ones come in as they rise
-    body = [0.0] * n
-    for freq, q, g in ((140.0, 1.2, 1.0), (330.0, 2.5, 0.55 + 0.6 * hi),
-                       (780.0, 3.5, 0.25 + 0.55 * hi), (1900.0, 5.0, 0.08 + 0.25 * hi)):
-        for i, v in enumerate(resonate(pulse, freq, q, g)):
-            body[i] += v
-    for freq, q, g in ((1200.0, 0.9, 0.10 + 0.12 * hi), (3200.0, 1.5, 0.05 + 0.10 * hi)):
-        for i, v in enumerate(resonate(rasp, freq, q, g)):
-            body[i] += v
-    # a little of the bare pulse for the bite; then a soft clip, as a pipe saturates
-    out = [math.tanh(1.6 * (b + 0.05 * p)) for b, p in zip(body, pulse)]
-    # the clip is lopsided: its offset and the rumble under the firing taken
-    # off (a high pass at 35 Hz, round the ring twice)
-    mean = sum(out) / n
-    hp = prev = 0.0
-    c = math.exp(-TAU * 35.0 / RATE)
-    for _ in range(2):
-        for i in range(n):
-            x = out[i] - mean
-            hp = c * (hp + x - prev)
-            prev = x
-            out[i] = hp
-    peak = max(abs(v) for v in out) or 1.0
-    return [v / peak for v in out]
+def load(path):
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", path, "-f", "s16le", "-ac", "1",
+                          "-ar", str(RATE), "-"], capture_output=True, check=True).stdout
+    return [v / 32768.0 for v in struct.unpack("<%dh" % (len(raw) // 2), raw)]
 
 
-# ------------------------------------------------- the mix, as track_game does
-
-def revs(k):
-    """The revs at a fraction k of the kart's top speed (track_game: rpm)."""
-    return RPMS[0] + (RPMS[-1] - RPMS[0]) * min(1.0, max(0.0, k)) ** 0.8
-
-
-def mix(rpm):
-    """For each loop: its gain and its pitch at these revs (track_game: mix)."""
-    gains = [0.0] * len(RPMS)
-    if rpm <= RPMS[0]:
-        gains[0] = 1.0
-    elif rpm >= RPMS[-1]:
-        gains[-1] = 1.0
-    else:
-        i = max(j for j, r in enumerate(RPMS) if r <= rpm)
-        t = (rpm - RPMS[i]) / (RPMS[i + 1] - RPMS[i])
-        gains[i], gains[i + 1] = math.cos(t * math.pi / 2), math.sin(t * math.pi / 2)   # equal power
-    return [(g, rpm / r) for g, r in zip(gains, RPMS)]
-
-
-def preview(loops, path):
-    """Idle 1 s, up to the top in 4 s, held 1.5 s, let off down in 2.5 s, idle 1 s."""
-    def k_at(t):
-        if t < 1.0:
-            return 0.0
-        if t < 5.0:
-            return (t - 1.0) / 4.0
-        if t < 6.5:
-            return 1.0
-        if t < 9.0:
-            return 1.0 - (t - 6.5) / 2.5
-        return 0.0
-    total = 10.0
-    pos = [0.0] * len(loops)
-    out = []
-    for s in range(int(total * RATE)):
-        v = 0.0
-        for i, (g, p) in enumerate(mix(revs(k_at(s / RATE)))):
-            ring = loops[i]
-            n = len(ring)
-            a = pos[i]
-            i0 = int(a)
-            fr = a - i0
-            if g > 0:
-                v += g * (ring[i0 % n] * (1 - fr) + ring[(i0 + 1) % n] * fr)
-            pos[i] = (a + p) % n
-        out.append(v)
-    peak = max(abs(v) for v in out) or 1.0
-    with wave.open(path, "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(RATE)
-        w.writeframes(b"".join(struct.pack("<h", int(v / peak * 0.8 * 32767)) for v in out))
-    print("wrote", path)
+def piece(samples, start, end):
+    """samples[start .. end] (seconds) going round: the FADE after `end` laid over the start."""
+    a, b, f = int(start * RATE), int(end * RATE), int(FADE * RATE)
+    body, tail = samples[a:b], samples[b:b + f]
+    for i in range(min(f, len(tail))):
+        t = i / f
+        body[i] = body[i] * math.sin(t * math.pi / 2) + tail[i] * math.cos(t * math.pi / 2)
+    rms = math.sqrt(sum(v * v for v in body) / len(body)) or 1.0
+    gain = 10 ** (LEVEL / 20) / rms
+    peak = max(abs(v) for v in body) * gain
+    if peak > 0.98:
+        gain *= 0.98 / peak
+    return [v * gain for v in body]
 
 
 if __name__ == "__main__":
-    loops = [loop(r, random.Random(70 + i)) for i, r in enumerate(RPMS)]
-    if len(sys.argv) == 3 and sys.argv[1] == "--preview":
-        preview(loops, sys.argv[2])
-        sys.exit(0)
-    for i, samples in enumerate(loops):
-        name = f"engine{i + 1}.ogg"
-        first = os.path.join(ROOT, "games", "track", "mods", "track_core", name)
-        write(samples, first)
-        copy = os.path.join(ROOT, "games", "inferno", "mods", "inferno_track", name)
+    src = sys.argv[1] if len(sys.argv) > 1 else SOURCE
+    for name, file, start, end in PIECES:
+        first = os.path.join(ROOT, "games", "track", "mods", "track_core", name + ".ogg")
+        loop = piece(load(os.path.join(src, file)), start, end)
+        write(loop, first, level=max(abs(v) for v in loop))   # as it is: LEVEL already set it
+        copy = os.path.join(ROOT, "games", "inferno", "mods", "inferno_track", name + ".ogg")
         if os.path.lexists(copy):
             os.unlink(copy)
         shutil.copyfile(first, copy)

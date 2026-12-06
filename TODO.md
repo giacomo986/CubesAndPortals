@@ -302,6 +302,16 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   Ring lap recorded: -27..-29 dBFS (MOTOR.GAIN 0.5). Previews in
   ~/dev/CubesAndPortals-extra/sound (the old and the new on the same rev).
   Not heard by Giacomo yet. mods/rewards' kart keeps the old engine.ogg.
+  Then: "è migliore ma si sente che è troppo sintetico". Generated instead:
+  ElevenLabs sound effects (12 takes, idle/medium/high; liked best) and
+  Stable Audio Open (local sfx-gen, CPU, ~6 min a clip; liked less), in
+  ~/dev/CubesAndPortals-extra/sound/. The takes do not differ reliably in
+  revs, so two loops (tools/make_kart_engine.py): engine_idle from minimo_2,
+  engine_drive from medio_3, faded over the first quarter of the speed,
+  drive pitched 0.8..1.6. Ring lap: -32..-33 dBFS (MOTOR.GAIN 0.6), lower
+  than the synthetic one as Giacomo asked. Licence: ElevenLabs free plan,
+  not for commercial use (games/track/CREDITS.md): a paid plan before any
+  commercial release.
 - Races (2026-11-30): Space at a start line opens solo / bots / players. Solo:
   on the line, count 3, laps as before. Races: 3 laps from a random grid of 6
   (5 bots, core.craft "kart" = a player's kart, driven by the scripted
