@@ -1392,12 +1392,15 @@ if drawing then
         D.eye = eye_view(s)
         D.held = felt_held
         -- Where the cursor meets the felt, in the frame turned a, or nil.
-        function D.cursor(a: number): (number?, number?)
+        -- Where the cursor points in the frame turned a: on the felt, or at the
+        -- height of a card lying at `layer` (one dragged there stays under it).
+        function D.cursor(a: number, layer: number?): (number?, number?)
             local ox, oy, oz, dx, dy, dz = core.cursor_ray()
             if ox == nil or oy == nil or oz == nil or dx == nil or dy == nil or dz == nil or math.abs(dy) < 1e-4 then
                 return nil, nil
             end
-            local t = (s.y + TOP - oy) / dy
+            local h = if layer then 0.0004 + layer * 0.002 else 0
+            local t = (s.y + TOP + h - oy) / dy
             if t <= 0 then
                 return nil, nil
             end

@@ -361,6 +361,7 @@ function K.counts(_v: any): { number }?
     return nil
 end
 
+local CARRY = 24   -- the layer a dragged card rides at, over any column's
 local COL_U = { -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6 }
 local ROW_V = 0.1
 
@@ -429,7 +430,7 @@ function K.draw(D: any, v: any)
     -- a pick being dragged: its cards under the cursor, not in their place
     local cu, cv = nil, nil
     if chosen and grabbed and D.held then
-        cu, cv = D.cursor(a)
+        cu, cv = D.cursor(a, CARRY)
         local g = grab_at
         if cu and cv then
             if g == nil then
@@ -464,7 +465,7 @@ function K.draw(D: any, v: any)
         for k, c in col do
             local sel = i == sel_col and k >= sel_k
             if sel and dragging then
-                D.carry(c, a, cu :: number, (cv :: number) + (k - sel_k) * 0.04, 30 + k)
+                D.carry(c, a, cu :: number, (cv :: number) + (k - sel_k) * 0.04, CARRY + k - sel_k)
             else
                 D.lie(c, a, COL_U[i], vv, k, if c > 0 then `t{i}.{k}` else nil, sel)
             end
@@ -481,7 +482,7 @@ function K.draw(D: any, v: any)
             c = fs * 13 + ((v.found or {})[fs] or 0)
         end
         if c > 0 then
-            D.carry(c, a, cu :: number, cv :: number, 40)
+            D.carry(c, a, cu :: number, cv :: number, CARRY)
         end
     end
 end
@@ -552,7 +553,7 @@ function K.release(D: any, v: any, what: string): string?
         chosen = nil
         return nil
     end
-    local cu, cv = D.cursor(D.view_yaw)
+    local cu, cv = D.cursor(D.view_yaw, CARRY)
     if cu and cv and g then
         dropped = { from = from, u = cu + g[3], v = cv + g[4], view = v, t = D.clock }
     end
