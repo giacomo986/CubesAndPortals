@@ -231,7 +231,8 @@ mondo che c'è dietro (`mods/gates`), portano a sette mondi, tutti stanze dello 
   una gara di tre giri contro dei bot piloti, o con gli altri giocatori in attesa lì, da una griglia
   a caso dopo un conto alla rovescia, con una minimappa di dove sono tutti; alla fine i primi tre sul
   podio, il vincitore che alza una coppa d'oro. Sei piste a tempo con classifica, una che passa per
-  l'Inferno vero, una con cinque giri della morte e una con un portale per scorciatoia. Pezzi di pista come nei giochi di corse
+  l'Inferno vero (la gara prosegue in entrambi i mondi: posizioni, minimappa, potenziamenti e bot passano con te,
+  e il podio al traguardo aspetta chi è ancora nell'Inferno), una con cinque giri della morte e una con un portale per scorciatoia. Pezzi di pista come nei giochi di corse
   acrobatiche (giri della morte bassi, alti e larghi, adattatori da larga a stretta) e un editor
   per costruire piste nuove: propone i pezzi che si attaccano al capo aperto, annulla e chiude il
   circuito da solo. Scatole di power-up lungo la strada (turbo, banane, gusci verdi e rossi, il guscio blu alato per chi è in testa,

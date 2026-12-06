@@ -2117,6 +2117,7 @@ RESULTS = CLASSIFICAÇÃO
 LAP {} = VOLTA {}
 {}.  {}   {} = {}.  {}   {}
 Time is up = Acabou o tempo
+The race is over: the podium waits for you at the finish = A corrida acabou: o pódio espera por você na chegada
 {} s left to finish = {} s para terminar
 
 # --- Scala quaranta (mods/scala) ---

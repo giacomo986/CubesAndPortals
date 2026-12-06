@@ -1986,6 +1986,7 @@ RESULTS = CLASSIFICA
 LAP {} = GIRO {}
 {}.  {}   {} = {}.  {}   {}
 Time is up = Tempo scaduto
+The race is over: the podium waits for you at the finish = La gara è finita: il podio ti aspetta al traguardo
 {} s left to finish = {} s per arrivare
 
 # --- Scala quaranta (mods/scala) ---

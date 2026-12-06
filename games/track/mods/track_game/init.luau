@@ -624,7 +624,10 @@ if serving then
                    -- flown along the track by itself (the bullet) for so long
                    bullet: number?,
                    -- stopped at the fast food's menu board or window (drive_thru)
-                   food: string? }
+                   food: string?,
+                   -- the race (by track) it finished, until that race is over: its
+                   -- board and podium are theirs in either room (Sync)
+                   fin: number? }
     local function dress_kart(p: number, s: Racer)
         local tint, parts = kart_look(kart_of(s.name))
         -- As a bullet (the power-up): the bullet, and none of the kart's parts.
@@ -1506,6 +1509,9 @@ if serving then
     -- And a player's lightning, on the bots of the race they are in.
     local bot_bolt: (number?, string) -> () = function(_, _) end
 
+    -- A race on the Inferno track in its two rooms (sync.luau).
+    local Sync = require("@self/sync")
+
     -- Karts the lightning struck, for everybody's machine to draw (zaps_step):
     -- "p<id>" a player, "b<id>" a bot's kart by its entity, and when. A bolt
     -- out of the sky at first, then static crackling round it while it is slow.
@@ -1582,7 +1588,10 @@ if serving then
                     continue
                 end
                 local wide = g.to - g.from + 1
-                local n = math.clamp(wide // 3, 2, 5)
+                -- three on a road 8 wide: with two, at 2 and 6 across, a bot
+                -- on the middle line (the Inferno track's) went between them
+                -- and never had a power-up there (2026-12-06)
+                local n = math.clamp((wide + 1) // 3, 2, 5)
                 local a = g.at + 0.5 + g.dir * 10
                 for k = 0, n - 1 do
                     local w = g.from + wide * (k + 0.5) / n
@@ -1952,6 +1961,7 @@ if serving then
             core.play_sound(SND .. "star", x, y + 1, z)
         elseif item == "bolt" or item == "ink" then
             tell(p, `fx {item}go {s.name}`)
+            Sync.emit(s.race, item, s.name)
             for q, o in players do
                 if q ~= p and o.driving and same_track(s.track, o) then
                     tell(q, `fx {item}go {s.name}`)
@@ -1981,7 +1991,10 @@ if serving then
             core.play_sound(SND .. "boost", x, y + 1, z)
         elseif item == "blue" then
             core.play_sound(SND .. "throw", x, y + 1, z)
-            local id = spawn_thing("blue", x, y + 2, z, p)
+            -- The leader in the other room: it goes over, out of the mouth there.
+            local far = Sync.far_leader(s.race, s.name)
+            local id = if far == nil then spawn_thing("blue", x, y + 2, z, p) else nil
+            if far ~= nil then Sync.emit(s.race, "blue", s.name, far) end
             if id then
                 local t = things[id] :: Thing
                 local tp, tb = leader_of(s.track, s.name)
@@ -2681,7 +2694,12 @@ if serving then
                   -- the podium's figures and karts once it is over (Pod.show)
                   podium: { number }?,
                   -- players still driving when RACE_AFTER_FIRST ran out
-                  late: { { name: string, run: number, lap: number } }? }
+                  late: { { name: string, run: number, lap: number } }?,
+                  -- in the other room when it ended, by name and since when: the
+                  -- podium waits for them (race_back); until when it is watched
+                  gone: { [string]: number }?, view_until: number?,
+                  -- the board once over ("results" rows), for those coming back
+                  board: string? }
     local races: { [number]: Race } = {}
     local BOT_NAMES = { "Ada", "Brugo", "Cleo", "Dario", "Elsa", "Fosco", "Gilda", "Ivo" }
 
@@ -2698,9 +2716,11 @@ if serving then
     -- A bot's state for the other room: how it goes, where across, its laps
     -- and lines, its point on the line, its paint and top speed, its name.
     local function bot_state(b: Bot, pose: any): string
-        return string.format("%.2f %.2f %.2f %d %d %d %d %d %.3f %s", math.max(pose.speed, 0), pose.y, pose.z,
-                             b.laps, b.next, if b.lapping then 1 else 0, b.point, b.paint, b.top, b.name)
+        return string.format("%.2f %.2f %.2f %d %d %d %d %d %.3f %s %s %d", math.max(pose.speed, 0), pose.y, pose.z,
+                             b.laps, b.next, if b.lapping then 1 else 0, b.point, b.paint, b.top, b.name,
+                             b.item or "-", b.uses)
     end
+    -- (And its power-up, its last two words: Sync.bot_item.)
 
 
     -- A track's `line` as points, each { x, z, loop } (1 for a loop's top).
@@ -2799,7 +2819,7 @@ if serving then
         hold(p)
         s.held, s.quiet = COUNTDOWN, nil
         s.track, s.next, s.lapping, s.laps, s.alt, s.skip = ti, 1, false, 0, nil, 3
-        s.armed = true
+        s.armed, s.fin = true, nil
         tell_track(p, ti, s.name)
         tell(p, `count {COUNTDOWN}`)
     end
@@ -3038,8 +3058,10 @@ if serving then
             -- to put a podium by, and here(nil) threw every 2 s from then on.
             local g = tr.gates[1]
             if Pod.at[ti] ~= nil or g == nil or not here(g) then continue end
+            -- "none" looked for again once a server start: the Inferno
+            -- track's was kept from before a bay could be cut (Pod.build), and
+            -- it never had a podium (2026-12-06).
             local kept = core.storage_get(stored(ti, "podium"))
-            if kept == "none" then Pod.at[ti] = false continue end
             local w = string.split(kept, " ")
             if #w == 7 then
                 local kq: Podium = { x = tonumber(w[1]) :: number, y = tonumber(w[2]) :: number, z = tonumber(w[3]) :: number,
@@ -3070,9 +3092,11 @@ if serving then
             local q, sure, bay = Pod.find(ti)
             if not sure then continue end
             if q == nil then
-                core.storage_set(stored(ti, "podium"), "none")
+                if kept ~= "none" then
+                    core.storage_set(stored(ti, "podium"), "none")
+                    core.log(`track_game: no room for a podium by {track_name(ti)}'s start line`)
+                end
                 Pod.at[ti] = false
-                core.log(`track_game: no room for a podium by {track_name(ti)}'s start line`)
                 continue
             end
             Pod.build(q, bay)
@@ -3132,11 +3156,26 @@ if serving then
             end
         end
         r.podium = ids
+        for m in r.members do Pod.view(r, m) end
+    end
+
+    -- A member's camera on the podium for Pod.FOR seconds, their kart held
+    -- meanwhile: driving on blind under it, a racer who had just finished
+    -- the Inferno track was in the Inferno before it was over. Who was in
+    -- the other room when the race ended gets it on coming back (race_back).
+    Pod.FOR = 10
+    function Pod.view(r: Race, p: number): ()
+        local q = Pod.at[r.ti]
+        local s = players[p]
+        if not q or s == nil then return end
         local cx, cz = Pod.mid(q, 2, 1, 4)
         local look = math.deg(math.atan2(q.ox, -q.oz))   -- from the road towards it
-        for m in r.members do
-            tell(m, string.format("podium %.2f %.2f %.2f %.1f", cx, q.y + 2.5, cz, look))
+        tell(p, string.format("podium %.2f %.2f %.2f %.1f", cx, q.y + 2.5, cz, look))
+        if s.driving then
+            hold(p)
+            s.held, s.quiet = Pod.FOR, true
         end
+        r.view_until = math.max(r.view_until or 0, clock + Pod.FOR)
     end
 
     -- A member out of a race (out of the kart, off the track, into another
@@ -3164,27 +3203,46 @@ if serving then
             if s ~= nil and s.race == r.ti then
                 s.race, s.armed, s.lapping = nil, false, false
             end
+            if s ~= nil then s.fin = nil end
             tell(q, "racelap 0 0")
             tell(q, "pos 0 0")
             if r.podium ~= nil then tell(q, "podium off") end
         end
         for _, id in r.podium or {} do core.ecs.kill(id) end
         races[r.ti] = nil
+        if TRACKS[r.ti].key == "inferno" then
+            core.shared_storage_set(Sync.key("out", r.ti), "")
+            core.shared_storage_set(Sync.key("res", r.ti), "")
+            Sync.places[r.ti] = nil
+        end
     end
 
     -- A member driven into the other room (the Inferno track): out of the
     -- members for now, in `away` by name until back (race_back) or 3 minutes.
-    local function race_away(s: Racer)
-        local r = races[s.race :: number]
-        if r ~= nil then r.away[s.name] = clock end
+    -- One who had finished it: in `gone`, the podium kept for them.
+    local function race_away(s: Racer): ()
+        local r = races[(s.race or s.fin) :: number]
+        if r == nil or r.mode == "relay" then return end
+        if s.race ~= nil and r.ended == nil then
+            r.away[s.name] = clock
+        else
+            local gone = r.gone or {}
+            gone[s.name] = clock
+            r.gone = gone
+        end
     end
 
-    -- A driver back in this room still in a race (its kart's carry says so).
-    local function race_back(p: number, s: Racer)
-        local r = races[s.race :: number]
-        if r == nil or r.away[s.name] == nil then return end
-        r.away[s.name] = nil
+    -- A driver back in this room still in race `ti`, or through with it (its
+    -- kart's carry says so): racing on, or the podium if it is up.
+    local function race_back(p: number, s: Racer, ti: number): ()
+        local r = races[ti]
+        if r == nil or r.mode == "relay" then return end
+        local gone = r.gone or {}
+        if r.away[s.name] == nil and gone[s.name] == nil then return end
+        r.away[s.name], gone[s.name] = nil, nil
         r.members[p] = { ready = true }
+        if r.board ~= nil then tell(p, "results " .. (r.board :: string)) end
+        if r.podium ~= nil then Pod.view(r, p) end
     end
 
     -- A bot's kart and its driver: a player's kart nobody is in (core.craft
@@ -3288,7 +3346,7 @@ if serving then
     local function bot_keys(b: Bot, pose: any, dt: number, others: { { number } }): (number, number, number)
         local path = b.path
         local n = #path
-        local x, y, z = pose.x, pose.y, pose.z
+        local x: number, y: number, z: number = pose.x, pose.y, pose.z
         -- Carried somewhere (a portal): on from the nearest leg ahead.
         if (x - b.x) ^ 2 + (z - b.z) ^ 2 > 36 then
             local fx, fz = math.sin(pose.yaw), -math.cos(pose.yaw)
@@ -3336,7 +3394,7 @@ if serving then
         local lp = if to_loop then b.point elseif prev[3] == 1 then (b.point - 2) % n + 1 else nil
         if to_loop and not looping then b.top_seen = false end
 
-        local fwd, wheel, boost = 0, 0, 0
+        local fwd: number, wheel: number, boost: number = 0, 0, 0
         if looping and lp ~= nil then
             -- Round a loop: where the road has got to across, by how far
             -- round the nose is, a little ahead of it.
@@ -3448,6 +3506,8 @@ if serving then
 
     local function finish(r: Race, name: string, p: number?)
         local t = clock - r.go
+        local ps = if p ~= nil then players[p] else nil
+        if ps ~= nil then ps.fin = r.ti end
         table.insert(r.order, { name = name, t = t })
         local k = #r.order
         if k == 1 then
@@ -3525,7 +3585,9 @@ if serving then
     bot_bolt = function(ti: number?, why: string)
         local r = if ti ~= nil then races[ti] else nil
         if r == nil then return end
-        for _, b in r.bots do bot_zap(b, why) end
+        for _, b in r.bots do
+            if not b.away then bot_zap(b, why) end   -- one in the other room: Sync's there
+        end
     end
 
     bot_hit = function(x: number, y: number, z: number, track: number?, owner: number, age: number): boolean
@@ -3672,6 +3734,7 @@ if serving then
             core.craft.push(b.id, fx * 4, 0, fz * 4)
             core.play_sound(SND .. "star", x, y + 1, z)
         elseif item == "bolt" or item == "ink" then
+            Sync.emit(r.ti, item, b.name)
             for q in r.members do
                 local o = players[q]
                 if o ~= nil and o.driving and o.race == r.ti then
@@ -3690,7 +3753,7 @@ if serving then
             end
             if item == "bolt" then
                 for _, o in r.bots do
-                    if o ~= b then bot_zap(o, `{b.name}'s lightning`) end
+                    if o ~= b and not o.away then bot_zap(o, `{b.name}'s lightning`) end
                 end
                 core.play_sound(SND .. "bolt", x, y + 2, z)
             end
@@ -3702,7 +3765,9 @@ if serving then
             if b.driver then core.ecs.visible(b.driver, false) end
         elseif item == "blue" then
             core.play_sound(SND .. "throw", x, y + 1, z)
-            local id = thing("blue", x, z)
+            local far = Sync.far_leader(r.ti, b.name)
+            local id = if far == nil then thing("blue", x, z) else nil
+            if far ~= nil then Sync.emit(r.ti, "blue", b.name, far) end
             if id then
                 core.ecs.set(id, "y", y + 2)
                 local t = things[id] :: Thing
@@ -3754,6 +3819,55 @@ if serving then
                 end
             end
         end
+    end
+
+    -- A bot's wheel and throttle as its line wants them (bot_keys), then
+    -- what is done to it: slow from the lightning, knocked, spinning, through
+    -- with the race; its boxes and power-ups, a bullet's flight. In either
+    -- room: a race's bots, and the Inferno's half of one (relay_step).
+    function Sync.drive(b: Bot, r: Race, pose: any, dt: number, f: number, w: number, boost: number,
+                        of: number): (number, number, number)
+        b.speed = pose.speed
+        b.star = math.max(0, b.star - dt)
+        if b.slow ~= nil and b.slow > 0 then
+            b.slow -= dt
+            f = math.min(f, 0.55)   -- struck: slow, as a player is (SLOW)
+        end
+        if b.bumped_until ~= nil and clock < b.bumped_until then
+            w = 0   -- knocked: carried on as it goes, its line tried again in a moment
+        end
+        if b.spin > 0 then
+            b.spin = math.max(0, b.spin - dt)
+            f, w, boost = 0, 0, 0
+        end
+        if b.done then
+            f, boost = math.min(f, 0.6), 0
+        else
+            bot_boxes(b, pose, of, r.ti)
+        end
+        if b.item ~= nil and b.done == nil and clock >= b.use_at and b.spin <= 0 then
+            bot_use(b, r, pose)
+            b.uses -= 1
+            if b.uses > 0 then b.use_at = clock + 0.6 else b.item = nil end
+        end
+        -- A bullet: flown along the line as a player's is, let go at
+        -- its speed when it is out or a loop comes.
+        if b.bullet ~= nil and b.bullet > 0 then
+            b.bullet -= dt
+            local nx, _, nz, yaw = (rail :: any)(r.ti, pose.x, pose.z, BULLET_SPEED * dt)   -- (the solver saw two of it)
+            if nx == nil or b.bullet <= 0 then
+                b.bullet = 0
+                core.ecs.model(b.id, KART_MODEL)
+                core.ecs.wear(b.id, 6, KART_MODEL, b.paint)
+                if b.driver then core.ecs.visible(b.driver, true) end
+            else
+                core.craft.place(b.id, nx, ground(nx, pose.y + 2, nz :: number) or pose.y, nz :: number,
+                                 yaw :: number, BULLET_SPEED)
+                b.x, b.z, b.since_point = nx, nz :: number, clock
+                f, w, boost = 1, 0, 0
+            end
+        end
+        return f, w, boost
     end
 
     -- Driven right away from the track -- OFF_TRACK metres from its line, out
@@ -3829,10 +3943,12 @@ if serving then
                     if s ~= nil then s.race, s.armed = nil, false end
                 end
             end
-            if next(r.members) == nil and next(r.away) == nil then
+            if next(r.members) == nil and next(r.away) == nil and next(r.gone or {}) == nil then
                 end_race(r)
                 continue
             end
+            local sync = TRACKS[ti].key == "inferno"
+            if sync then Sync.take(ti) end
             if r.state == "lobby" then
                 local n, ready = 0, 0
                 for _, m in r.members do
@@ -3872,6 +3988,8 @@ if serving then
                             b.lapping, b.point = w[6] == "1", tonumber(w[7]) or b.point
                             b.x, b.z, b.was_x, b.was_z = FRAME_TRACK + 1.5, z, FRAME_TRACK + 1.5, z
                             b.since_point, b.off, b.away = clock, 0, false
+                            b.item = nil
+                            Sync.bot_item(b, w)
                             core.log(`track_game: {b.name} back from the Inferno`)
                         end
                         core.shared_storage_set(bot_key(ti, b.n), "")
@@ -3928,46 +4046,7 @@ if serving then
                     end
                 end
                 local f, w, boost = bot_keys(b, pose, dt, others)
-                b.speed = pose.speed
-                b.star = math.max(0, b.star - dt)
-                if b.slow ~= nil and b.slow > 0 then
-                    b.slow -= dt
-                    f = math.min(f, 0.55)   -- struck: slow, as a player is (SLOW)
-                end
-                if b.bumped_until ~= nil and clock < b.bumped_until then
-                    w = 0   -- knocked: carried on as it goes, its line tried again in a moment
-                end
-                if b.spin > 0 then
-                    b.spin = math.max(0, b.spin - dt)
-                    f, w, boost = 0, 0, 0
-                end
-                if b.done then
-                    f, boost = math.min(f, 0.6), 0
-                else
-                    bot_boxes(b, pose, 1 + #r.bots, ti)
-                end
-                if b.item ~= nil and b.done == nil and clock >= b.use_at and b.spin <= 0 then
-                    bot_use(b, r, pose)
-                    b.uses -= 1
-                    if b.uses > 0 then b.use_at = clock + 0.6 else b.item = nil end
-                end
-                -- A bullet: flown along the line as a player's is, let go at
-                -- its speed when it is out or a loop comes.
-                if b.bullet ~= nil and b.bullet > 0 then
-                    b.bullet -= dt
-                    local nx, _, nz, yaw = rail(ti, pose.x, pose.z, BULLET_SPEED * dt)
-                    if nx == nil or b.bullet <= 0 then
-                        b.bullet = 0
-                        core.ecs.model(b.id, KART_MODEL)
-                        core.ecs.wear(b.id, 6, KART_MODEL, b.paint)
-                        if b.driver then core.ecs.visible(b.driver, true) end
-                    else
-                        core.craft.place(b.id, nx, ground(nx, pose.y + 2, nz :: number) or pose.y, nz :: number,
-                                         yaw :: number, BULLET_SPEED)
-                        b.x, b.z, b.since_point = nx, nz :: number, clock
-                        f, w, boost = 1, 0, 0
-                    end
-                end
+                f, w, boost = Sync.drive(b, r, pose, dt, f, w, boost, 1 + #r.bots)
                 core.craft.keys(b.id, f, w, boost, 0)
                 local g = gates[b.next]
                 local moved = math.abs(pose.x - px) + math.abs(pose.z - pz)
@@ -4001,53 +4080,7 @@ if serving then
             r.sent -= dt
             if r.sent <= 0 then
                 r.sent = 0.25
-                type Entry = { p: number?, ahead: number, b: Bot? }
-                local list: { Entry } = {}
-                local function ahead(laps: number, nxt: number, lapping: boolean, x: number, z: number): number
-                    local passed = if not lapping then 0 elseif nxt == 1 then #gates else nxt - 1
-                    local g = gates[nxt]
-                    local left = if g ~= nil then math.abs((if g.axis == "x" then x else z) - (g.at + 0.5)) else 0
-                    return (laps * #gates + passed) * 100000 - left
-                end
-                for q in r.members do
-                    local s = players[q]
-                    if s ~= nil and s.race == ti then
-                        table.insert(list, { p = q, ahead = ahead(s.laps, s.next, s.lapping, s.x, s.z) })
-                    end
-                end
-                for _, b in r.bots do
-                    if not b.done then
-                        table.insert(list, { ahead = ahead(b.laps, b.next, b.lapping, b.x, b.z), b = b })
-                    end
-                end
-                table.sort(list, function(a: Entry, c: Entry): boolean return a.ahead > c.ahead end)
-                local done = #r.order
-                for k, e in list do
-                    if e.b ~= nil then (e.b :: Bot).place = k end
-                    if e.p ~= nil then
-                        local s = players[e.p] :: Racer
-                        s.place, s.of = done + k, done + #list
-                        tell(e.p, `pos {done + k} {done + #list}`)
-                        tell(e.p, `racelap {math.min(s.laps + 1, RACE_LAPS)} {RACE_LAPS}`)
-                    end
-                end
-                -- Where everybody is, for the minimap: "mm <track> x,z,k;..."
-                -- with k 0 for the one told, 1 a bot, 2 another player.
-                for _, e in list do
-                    if e.p == nil then continue end
-                    local dots = {}
-                    for _, o in list do
-                        local ox, oz, k
-                        if o.b ~= nil then
-                            ox, oz, k = (o.b :: Bot).x, (o.b :: Bot).z, 1
-                        else
-                            local os = players[o.p :: number] :: Racer
-                            ox, oz, k = os.x, os.z, if o.p == e.p then 0 else 2
-                        end
-                        table.insert(dots, string.format("%.1f,%.1f,%d", ox, oz, k))
-                    end
-                    tell(e.p, `mm {ti} {table.concat(dots, ";")}`)
-                end
+                Sync.order(r, ti, gates)
             end
 
             -- The end: when every player is through -- the race is theirs to
@@ -4070,7 +4103,10 @@ if serving then
                     end
                 end
                 r.late = late
-                r.away = {}   -- in the other room: out with the rest
+                -- in the other room: out with the rest, the podium kept for them
+                local gone = r.gone or {}
+                for name in r.away do gone[name] = clock end
+                r.gone, r.away = gone, {}
             end
             local racing = false
             for q in r.members do
@@ -4114,24 +4150,47 @@ if serving then
                     tell(q, "pos 0 0")
                     tell(q, "results " .. table.concat(rows, ";"))
                 end
+                r.board = table.concat(rows, ";")
+                -- and to whoever is in the Inferno's half (Sync)
+                if sync then
+                    core.shared_storage_set(Sync.key("res", ti),
+                                            string.format("%d%d|%s", ti, math.floor(clock * 1000), table.concat(rows, ";")))
+                end
                 local names = {}
                 for _, row in r.order do table.insert(names, row.name) end
                 for _, o in out do table.insert(names, o.name) end
                 Pod.show(r, names)
             end
-            -- A while longer with the podium to look at.
-            if r.ended ~= nil and clock - r.ended > (if r.podium ~= nil then 10 else 5) then
-                end_race(r)
+            -- A while longer with the podium to look at, and for whoever
+            -- was in the other room when it ended to come back to it (two
+            -- minutes at most).
+            if r.ended ~= nil and clock - r.ended > (if r.podium ~= nil then Pod.FOR else 5)
+                and clock >= (r.view_until or 0) then
+                local waiting = false
+                local gone = r.gone or {}
+                for name, since in gone do
+                    if r.podium ~= nil and clock - since < 120 then waiting = true else gone[name] = nil end
+                end
+                if not waiting then end_race(r) end
             end
         end
     end
+
+    -- What sync.luau needs of this file, all there by now.
+    Sync.c = { TRACKS = TRACKS, INFERNO = INFERNO, players = players, races = races, things = things,
+               zapped = zapped, tell = tell, hit = hit, bot_zap = bot_zap, spawn_thing = spawn_thing,
+               INK = INK, SLOW = SLOW, GROUND = GROUND, RACE_LAPS = RACE_LAPS,
+               FRAME_INFERNO = FRAME_INFERNO, FRAME_TRACK = FRAME_TRACK,
+               now = function(): number return clock end }
+    if not INFERNO then Sync.forget() end
 
     -- The Inferno's room: the bots of a race on the Inferno track while they
     -- drive its half -- in out of B as the track's room sent them ("in ..."),
     -- round its caverns on the track's line, over its lines, and back out of C
     -- to the track's room ("back ..."). "end": the race is over, gone.
-    local relayed: { [string]: Bot } = {}
+    -- (In Sync, by key: this chunk is at Luau's 200 locals.)
     local function relay_step(dt: number)
+        local relayed: { [string]: Bot } = Sync.relayed
         for ti, tr in TRACKS do
             if tr.key ~= "inferno" then continue end
             local gates = tr.gates
@@ -4149,6 +4208,7 @@ if serving then
                         nb.laps, nb.next = tonumber(w[4]) or 0, tonumber(w[5]) or 2
                         nb.lapping, nb.point = w[6] == "1", tonumber(w[7]) or 2
                         nb.name = w[10] or nb.name
+                        Sync.bot_item(nb, w)
                         relayed[key] = nb
                         core.log(`track_game: {nb.name} drives the Inferno's half`)
                     end
@@ -4158,6 +4218,26 @@ if serving then
                     relayed[key] = nil
                     core.shared_storage_set(key, "")
                 end
+            end
+            -- The race here (Sync): the bots driving this half and the racers
+            -- in it now, so a shell, a bump, a box or the lightning finds them
+            -- as in the track's room.
+            local bots, members = {}, {}
+            for _, b in relayed do table.insert(bots, b) end
+            for q, qs in players do
+                if qs.race == ti and qs.driving then members[q] = { ready = true } end
+            end
+            local r = races[ti]
+            if #bots == 0 and next(members) == nil then
+                races[ti], r = nil, nil
+            else
+                if r == nil then
+                    r = { ti = ti, mode = "relay", state = "run", members = {}, bots = {}, go = 0, order = {},
+                          sent = 0, away = {} } :: Race
+                    races[ti] = r
+                end
+                local rr = r :: Race
+                rr.members, rr.bots = members, bots
             end
             for key, b in relayed do
                 local pose = core.craft.pose(b.id)
@@ -4179,13 +4259,24 @@ if serving then
                     core.log(`track_game: {b.name} drove out of the Inferno`)
                     continue
                 end
-                local f, w, boost = bot_keys(b, pose, dt, {})
+                local others: { { number } } = {}
+                for _, o in bots do
+                    if o ~= b then table.insert(others, { o.x, o.z, o.speed }) end
+                end
+                for q in members do
+                    local qs = players[q] :: Racer
+                    table.insert(others, { qs.x, qs.z, math.sqrt(qs.vx * qs.vx + qs.vz * qs.vz) })
+                end
+                local f, w, boost = bot_keys(b, pose, dt, others)
+                if r ~= nil then f, w, boost = Sync.drive(b, r, pose, dt, f, w, boost, 1 + RACE_BOTS) end
                 core.craft.keys(b.id, f, w, boost, 0)
                 local g = gates[b.next]
                 if g ~= nil and here(g) and crossed(g, px, pz, pose.x, pose.z) ~= nil then
                     b.next = b.next % #gates + 1
                 end
             end
+            Sync.take(ti)
+            Sync.relay(ti, r, dt)
         end
     end
 
@@ -4525,7 +4616,13 @@ if serving then
                     local rid = tonumber(c[8]) or 0
                     if rid > 0 then
                         racer.race, racer.armed = rid, true
-                        race_back(p, racer)
+                        race_back(p, racer, rid)
+                    end
+                    -- Or through with one still on: its board and podium.
+                    local fin = tonumber(c[9]) or 0
+                    if fin > 0 then
+                        racer.fin = fin
+                        race_back(p, racer, fin)
                     end
                     tell(p, "kart 1")
                     garage[racer.name] = nil   -- it may have changed in the room they came from
@@ -4653,7 +4750,10 @@ if serving then
                             s.started = t
                             rec[s.name] = nil   -- a new lap is recorded from here
                         end
-                    else
+                    elseif s.lapping then
+                        -- Only on a lap: through with a race, s.next still
+                        -- pointed at its first checkpoint, and the Inferno's
+                        -- timed a lap nobody was driving (2026-12-06).
                         tell(p, string.format("cp %d %d %.3f", s.next - 1, #gates - 1,
                                               t - s.started))
                     end
@@ -4736,10 +4836,10 @@ if serving then
                 -- and what it holds (what:uses,...), or an item was lost crossing
                 local held = {}
                 for _, it in d.items do table.insert(held, `{it.what}:{it.uses}`) end
-                core.player_carry(p, string.format("kart %d %d %d %.3f %s %d %d", d.track or 0, d.next,
+                core.player_carry(p, string.format("kart %d %d %d %.3f %s %d %d %d", d.track or 0, d.next,
                                                    if d.lapping then 1 else 0, clock - d.started,
                                                    if #held > 0 then table.concat(held, ",") else "-", d.laps,
-                                                   d.race or 0))
+                                                   d.race or 0, d.fin or 0))
             elseif d ~= nil and core.player_carried(p) ~= "" and string.sub(core.player_carried(p), 1, 5) == "kart " then
                 -- On foot the line goes along too now: not a lap any more.
                 core.player_carry(p, "")
@@ -4758,7 +4858,7 @@ if serving then
                                            s.name, s.x, s.z))
                 elseif s.driving then
                     core.log(`track_game: {s.name} drove into another room, and the kart went too`)
-                    if s.race ~= nil then race_away(s) end
+                    if s.race ~= nil or s.fin ~= nil then race_away(s) end
                     -- Its part of this lap, kept in case the lap is a record.
                     local r = rec[s.name]
                     if r ~= nil and TRACKS[r.track] ~= nil then

@@ -334,6 +334,21 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   Space at a line is claimed (no hop). Xephyr, 5 bots each: every bot
   finished on all six tracks; the ring still puts back ~5-8 a race.
   Found: track_game's road table was empty in the Inferno's room.
+  Then (2026-12-06, from Giacomo's race): the Inferno's half had no places,
+  minimap or board, the track's minimap had nobody in the Inferno, no podium
+  (its "none" was kept from before bays), and a checkpoint timed after the
+  race. Now track_game/sync.luau (init.luau was at the type checker's limit):
+  race_in / race_out / race_res / race_fx<t|i> in the shared store, 4 Hz;
+  the Inferno runs a "relay" race (its bots and racers), so shells, bumps,
+  boxes and the lightning work on that side; lightning and ink reach the
+  other room, a blue shell for a leader over there comes out of the mouth
+  (B or D); a bot keeps its power-up crossing; rows of 3 boxes on 8-wide
+  roads (2 sat either side of a bot's line). Podium at the finish only, karts
+  held while it shows; who was in the Inferno when it ended gets board and
+  podium on coming back (`gone`, carry's 9th field `fin`, two minutes; the
+  track waits that long). Xephyr, inferno::bots twice: HUD and minimap in
+  the Inferno, podium, bots' items at x -165. Not checked: a players' race
+  ending with one in the Inferno, a blue shell crossing.
   Then: loops and wall rides with a back 0.4 deep (piece_triangles); all kart
   bumps in track_game (half the knock each, along the road when tipped over
   0.3 pitch / 0.35 roll, a box test by the karts' size); the engine leaves
