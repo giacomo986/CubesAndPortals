@@ -2369,6 +2369,6 @@ ten of spades = dieci di picche
 jack of spades = fante di picche
 queen of spades = donna di picche
 king of spades = re di picche
-Drag a card where it goes, or click it and then the place. To the foundations: every card that can go. = Trascina una carta dove va, o cliccala e poi clicca il posto. Alle basi: ogni carta che ci può andare.
+Drag a card where it goes, or click it and then the place. A double click sends a card up to its foundation. To the foundations: every card that can go. = Trascina una carta dove va, o cliccala e poi clicca il posto. Un doppio clic manda una carta sulla sua base. Alle basi: ogni carta che ci può andare.
 Drag a card where it goes, or click it and then the place = Trascina una carta dove va, o cliccala e poi clicca il posto
 Let go where it goes = Rilascia dove va

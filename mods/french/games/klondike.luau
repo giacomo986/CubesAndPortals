@@ -19,7 +19,7 @@ local G: any = {
         "Move a face-up card with all the cards on it; a hidden card turns when uncovered.",
         "Only a king, or a run from a king, goes into an empty column.",
         "Click the stock to turn one card (or three); empty, it takes the turned cards back.",
-        "Drag a card where it goes, or click it and then the place. To the foundations: every card that can go.",
+        "Drag a card where it goes, or click it and then the place. A double click sends a card up to its foundation. To the foundations: every card that can go.",
         "All 52 on the foundations and you have won.",
     },
     server = {},
@@ -292,7 +292,7 @@ function S.view(T: any, _me: number): any
         cols[i] = c
     end
     local waste = {}
-    for k = math.max(1, #g.waste - 2), #g.waste do
+    for k = math.max(1, #g.waste - 3), #g.waste do
         table.insert(waste, g.waste[k])
     end
     return { cols = cols, stock = #g.stock, waste = waste, found = g.found, moves = g.moves, result = g.result,
@@ -308,6 +308,10 @@ local chosen: string? = nil   -- the card picked to move, as move's `from`
 local grabbed = false          -- picked by the press still held: dragged if the cursor moves
 local grab_at: { number }? = nil
 local drag_moved = false
+-- a pick let go on a place: kept where it was let go until the answer comes,
+-- so it flies on from there
+local dropped: { from: string, u: number, v: number, view: any, t: number }? = nil
+local last_click: { what: string, t: number }? = nil
 
 function K.hand(_v: any): { number }?
     return nil
@@ -322,6 +326,10 @@ local ROW_V = 0.1
 
 function K.draw(D: any, v: any)
     local a = D.view_yaw
+    local dr = dropped
+    if dr and (dr.view ~= v or D.clock - dr.t > 0.6) then
+        dr, dropped = nil, nil
+    end
     -- the stock and the turned cards
     if (v.stock or 0) > 0 then
         for l = 0, math.min(math.ceil(v.stock / 8), 4) - 1 do
@@ -331,13 +339,16 @@ function K.draw(D: any, v: any)
         D.place(a, -0.6, ROW_V, "stock")
     end
     local w = v.waste or {}
+    local hidden = math.max(#w - 3, 0)   -- the one under the three in sight
+    D.source(a, -0.6, ROW_V)   -- turned cards come off the stock; the rest just appear
     for i, c in w do
         local last = i == #w
-        if not (last and chosen == "w" and drag_moved and D.held) then
-            D.lie(c, a, -0.43 + (i - 1) * 0.035, ROW_V, i, if last then "w" else nil,
+        if not (last and ((chosen == "w" and drag_moved and D.held) or (dr and dr.from == "w"))) then
+            D.lie(c, a, -0.43 + math.max(i - 1 - hidden, 0) * 0.035, ROW_V, i, if last then "w" else nil,
                   last and chosen == "w")
         end
     end
+    D.source()
     -- the foundations
     for s = 0, 3 do
         local u = 0.18 + s * 0.14
@@ -346,7 +357,7 @@ function K.draw(D: any, v: any)
             if r > 1 then
                 D.lie(s * 13 + r - 1, a, u, ROW_V, 0)
             end
-            if not (chosen == `f{s}` and drag_moved and D.held) then
+            if not ((chosen == `f{s}` and drag_moved and D.held) or (dr and dr.from == `f{s}`)) then
                 D.lie(s * 13 + r, a, u, ROW_V, 2, `f{s}`, chosen == `f{s}`)
             end
         else
@@ -367,10 +378,14 @@ function K.draw(D: any, v: any)
         end
     end
     local dragging = drag_moved and cu ~= nil and cv ~= nil
+    local moving = chosen
+    if dr then   -- let go: still where it was let go
+        dragging, moving, cu, cv = true, dr.from, dr.u, dr.v
+    end
     -- the columns
     local sel_col, sel_k = 0, 0
-    if chosen then
-        local c, k = string.match(chosen, "^t(%d)%.(%d+)$")
+    if moving then
+        local c, k = string.match(moving, "^t(%d)%.(%d+)$")
         sel_col, sel_k = tonumber(c or "") or 0, tonumber(k or "") or 0
     end
     for i = 1, 7 do
@@ -382,7 +397,7 @@ function K.draw(D: any, v: any)
         for k, c in col do
             local sel = i == sel_col and k >= sel_k
             if sel and dragging then
-                D.lie(c, a, cu :: number, (cv :: number) + (k - sel_k) * 0.04, 30 + k)
+                D.carry(c, a, cu :: number, (cv :: number) + (k - sel_k) * 0.04, 30 + k)
             else
                 D.lie(c, a, COL_U[i], vv, k, if c > 0 then `t{i}.{k}` else nil, sel)
             end
@@ -390,25 +405,49 @@ function K.draw(D: any, v: any)
         end
     end
     -- the turned card or a foundation's, dragged
-    if dragging and (chosen == "w" or string.match(chosen or "", "^f%d$")) then
+    if dragging and (moving == "w" or string.match(moving or "", "^f%d$")) then
         local c = 0
-        if chosen == "w" then
+        if moving == "w" then
             c = w[#w] or 0
         else
-            local fs = tonumber(string.sub(chosen :: string, 2)) or 0
+            local fs = tonumber(string.sub(moving :: string, 2)) or 0
             c = fs * 13 + ((v.found or {})[fs] or 0)
         end
         if c > 0 then
-            D.lie(c, a, cu :: number, cv :: number, 40)
+            D.carry(c, a, cu :: number, cv :: number, 40)
         end
     end
 end
 
-function K.click(_D: any, _v: any, what: string): string?
+-- The card a pick names, when it is the top of its pile.
+local function top_card(v: any, w: string): number
+    if w == "w" then
+        local wl = v.waste or {}
+        return wl[#wl] or 0
+    end
+    local col, k = string.match(w, "^t(%d)%.(%d+)$")
+    local cl = (v.cols or {})[tonumber(col or "") or 0]
+    if cl and tonumber(k or "") == #cl then
+        return cl[#cl] or 0
+    end
+    return 0
+end
+
+function K.click(D: any, v: any, what: string): string?
     local w = string.match(what, "^([^:]+)") or what
     if w == "stock" then
         chosen = nil
         return "draw"
+    end
+    -- a double click on a card that can go up sends it to its foundation
+    local lc = last_click
+    last_click = { what = w, t = D.clock }
+    if lc and lc.what == w and D.clock - lc.t < 0.4 then
+        local c = top_card(v, w)
+        if c > 0 and ((v.found or {})[(c - 1) // 13] or 0) == (c - 1) % 13 then
+            chosen, grabbed, last_click = nil, false, nil
+            return `move {w} f`
+        end
     end
     local col, k = string.match(w, "^t(%d)%.(%d+)$")
     local fs = string.match(w, "^f(%d)$")
@@ -439,11 +478,16 @@ function K.release(D: any, v: any, what: string): string?
     if not (was_grabbed and moved) or chosen == nil then
         return nil
     end
+    last_click = nil
     local from = chosen :: string
     local w = string.match(what, "^([^:]+)") or what
     if w == from or w == "" or w == "felt" or w == "stock" then
         chosen = nil
         return nil
+    end
+    local cu, cv = D.cursor(D.view_yaw)
+    if cu and cv then
+        dropped = { from = from, u = cu, v = cv, view = v, t = D.clock }
     end
     return K.click(D, v, what)
 end

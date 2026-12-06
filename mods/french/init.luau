@@ -684,7 +684,7 @@ if drawing then
         key: string, x: number, y: number, z: number, mx: number, mz: number, facing: number,
         n: number, game: string, phase: string, me: number, names: { string }, v: any,
         hand: { number }, counts: { number },
-        fly: { [number]: Flight }, rest: { [number]: { number } }, fresh: boolean, src: { number }?,
+        fly: { [number]: Flight }, rest: { [number]: { number } }, rest_t: { [number]: number }, fresh: boolean, src: { number }?,
     }
     type Flight = { from: { number }, t0: number, flip: boolean }
     type Hit = { x: number, z: number, a: number, w: number, h: number, what: string }
@@ -844,6 +844,7 @@ if drawing then
                 names = nm, v = v, hand = arranged(G, was, table.clone(hand)),
                 counts = if G and phase ~= "idle" then (G.client.counts(v) or {}) else {},
                 fly = if was then was.fly else {}, rest = if was then was.rest else {},
+                rest_t = if was then was.rest_t else {},
                 fresh = was ~= nil, src = nil,
             }
             if was and was.v and was.v.turn and was.v.turn >= 0 then
@@ -923,16 +924,25 @@ if drawing then
 
     -- A card drawn at pose `to`: flying there when it was elsewhere before
     -- this state, or comes from a hand.
-    local function place(s: Seen, c: number, to: { number }, mark: boolean?, lift: boolean?)
+    -- A card carried (dragged) is drawn where it is, never flying there.
+    local function place(s: Seen, c: number, to: { number }, mark: boolean?, lift: boolean?, carried: boolean?)
         local name = card_name(c)
         if c > 0 then
+            if carried then
+                s.fly[c] = nil
+                s.rest[c] = to
+            end
             local f = s.fly[c]
             local r = s.rest[c]
+            -- a place the card left long ago (not drawn for a while: an old
+            -- deal, back in the stock) is not where it comes from now
+            local stale = r ~= nil and clock - (s.rest_t[c] or 0) > 0.5
             if f == nil and s.fresh then
+                local far = r ~= nil and (math.abs(r[1] - to[1]) + math.abs(r[3] - to[3]) + math.abs(r[2] - to[2])) > 0.15
                 -- (a hand closing up after a card left it is not a flight)
-                if r and (math.abs(r[1] - to[1]) + math.abs(r[3] - to[3]) + math.abs(r[2] - to[2])) > 0.15 then
-                    f = { from = r, t0 = clock, flip = false }
-                elseif r == nil and s.src then
+                if far and not stale then
+                    f = { from = r :: { number }, t0 = clock, flip = false }
+                elseif (r == nil or (stale and far)) and s.src then
                     f = { from = s.src :: { number }, t0 = clock, flip = true }
                 end
                 if f then
@@ -954,6 +964,7 @@ if drawing then
                 s.fly[c] = nil
             end
             s.rest[c] = to
+            s.rest_t[c] = clock
         end
         if lift then
             -- tilted up toward whoever is looking, whichever way the card lies
@@ -970,7 +981,8 @@ if drawing then
     local lifted: Hit? = nil
 
     -- A card lying in the frame turned a, at (u, v); what a click on it means.
-    local function lie(s: Seen, c: number, a: number, u: number, v: number, layer: number, what: string?, mark: boolean?)
+    local function lie(s: Seen, c: number, a: number, u: number, v: number, layer: number, what: string?, mark: boolean?,
+                       carried: boolean?)
         local x, y, z = world_at(s, a, u, v)
         y += 0.0004 + layer * 0.002
         local lift = false
@@ -980,7 +992,7 @@ if drawing then
             local l = lifted
             lift = l ~= nil and l.what == id and c > 0
         end
-        place(s, c, { x, y, z, a, 0, 0 }, mark, lift)
+        place(s, c, { x, y, z, a, 0, 0 }, mark, lift, carried)
     end
 
     -- A spot to click with nothing on it (an empty pile).
@@ -1177,6 +1189,20 @@ if drawing then
         end
         function D.lie(c: number, a: number, u: number, v: number, layer: number, what: string?, mark: boolean?)
             lie(s, c, a, u, v, layer, what, mark)
+        end
+        -- A card under the cursor (dragged, or just let go): no flight to it.
+        function D.carry(c: number, a: number, u: number, v: number, layer: number)
+            lie(s, c, a, u, v, layer, nil, nil, true)
+        end
+        -- Where the cards drawn next come from when new, instead of the hand
+        -- of whoever moved (a stock); no a: they come from nowhere, appear.
+        function D.source(a: number?, u: number?, v: number?)
+            if a and u and v then
+                local x, y, z = world_at(s, a, u, v)
+                s.src = { x, y + 0.01, z, a, 0, 0 }
+            else
+                s.src = nil
+            end
         end
         function D.spot(a: number, u: number, v: number, what: string, w: number?, h: number?)
             spot(s, a, u, v, what, w, h)

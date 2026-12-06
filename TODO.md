@@ -128,6 +128,12 @@ what is built, and three or four structural fixes that each close many entries.
   Seen in Xephyr: a hearts hand reordered by dragging, klondike 4 onto 5
   and an ace onto its foundation by dragging. Scala's hand drag is the
   same code, not looked at.
+  Then: a card let go on its place flies on from there (D.carry, kept
+  under the cursor until the answer); a double click sends a card up to its
+  foundation; turned cards fly off the stock (D.source) and a card's old
+  place, not drawn for over half a second (an old deal, back in the stock),
+  is no longer where it flies from. Seen in Xephyr: double click on an ace,
+  a turn off the stock frame by frame, 5 of clubs dropped onto the 6.
 - The chess table on the plaza had been at spawn +3 +3, inside mods/pipes'
   demo (x 65.., z 45..67), which cleared it on the second tick of every new
   world: moved to +3 +4. Worlds that already laid it (storage "plaza" 1)

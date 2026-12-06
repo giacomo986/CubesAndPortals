@@ -2500,6 +2500,6 @@ ten of spades = dez de espadas
 jack of spades = valete de espadas
 queen of spades = dama de espadas
 king of spades = rei de espadas
-Drag a card where it goes, or click it and then the place. To the foundations: every card that can go. = Arraste uma carta para onde ela vai, ou clique nela e depois no lugar. Para as fundações: toda carta que puder ir.
+Drag a card where it goes, or click it and then the place. A double click sends a card up to its foundation. To the foundations: every card that can go. = Arraste uma carta para onde ela vai, ou clique nela e depois no lugar. Um clique duplo manda uma carta para a sua fundação. Para as fundações: toda carta que puder ir.
 Drag a card where it goes, or click it and then the place = Arraste uma carta para onde ela vai, ou clique nela e depois no lugar
 Let go where it goes = Solte onde ela vai
