@@ -357,6 +357,9 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   arrival; an on-foot member is not dropped once it is over; those in the
   Inferno at time-up are on the board. Checked in Xephyr with a forced end
   (bots one lap, time-up while away). Not checked: a blue shell crossing.
+  Then the winner, driving back into the Inferno before the race closed, was
+  sent back to the portal on foot: the board still out there counted as not
+  yet told (Sync.arrive marks it seen on arrival). Typechecked, not replayed.
   Then: loops and wall rides with a back 0.4 deep (piece_triangles); all kart
   bumps in track_game (half the knock each, along the road when tipped over
   0.3 pitch / 0.35 roll, a box test by the karts' size); the engine leaves

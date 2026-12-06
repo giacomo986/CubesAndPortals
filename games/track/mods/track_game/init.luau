@@ -4673,6 +4673,7 @@ if serving then
                     local fin = tonumber(c[9]) or 0
                     if fin > 0 then
                         racer.fin = fin
+                        if INFERNO then Sync.arrive(name, fin) end
                         race_back(p, racer, fin)
                     end
                     tell(p, "kart 1")

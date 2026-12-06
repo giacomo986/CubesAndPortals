@@ -311,6 +311,14 @@ function Sync.relay(ti: number, r: any, dt: number)
     end
 end
 
+-- Driven in with the board already out: a finisher who left the podium for
+-- this room before the race closed saw it at the finish, and is not sent
+-- back for it (2026-12-06, the winner walked out of the portal on foot).
+function Sync.arrive(name: string, ti: number)
+    local id = string.match(core.shared_storage_get(Sync.key("res", ti)), "^(%d+)|")
+    if id ~= nil then Sync.told[name] = id end
+end
+
 -- A bot driven into the other room takes its power-up with it: the last
 -- two words of init.luau's bot_state, "<item> <uses>" or "- 0".
 function Sync.bot_item(b: any, w: { string })
