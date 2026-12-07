@@ -408,7 +408,7 @@ function battle.server(setup: Setup): Game
                 for y = -R, R do
                     if x * x + y * y + z * z <= r * r then
                         local id = core.get_block(bx + x, by + y, bz + z)
-                        if id ~= 0 and not TOUGH[id] then
+                        if id ~= nil and id ~= 0 and not TOUGH[id] then   -- nil: not in memory, left
                             core.set_block(bx + x, by + y, bz + z, 0)
                             local key = (bx + x) * 4096 + (bz + z)
                             tops[key] = math.max(tops[key] or -1e9, by + y)
@@ -423,7 +423,7 @@ function battle.server(setup: Setup): Game
             local z = key - x * 4096
             for y = top + 1, top + 8 do
                 local id = core.get_block(x, y, z)
-                if id == 0 or TOUGH[id] or fell >= 48 then break end
+                if id == nil or id == 0 or TOUGH[id] or fell >= 48 then break end
                 core.fall(x, y, z)
                 fell += 1
             end
@@ -1749,7 +1749,7 @@ function battle.server(setup: Setup): Game
             local high = 0
             while high < 4 do
                 local block = core.get_block(bx, by_ + high, bz)
-                if block == 0 or TOUGH[block] then break end
+                if block == nil or block == 0 or TOUGH[block] then break end
                 high += 1
             end
             local from, to = if high == 2 then 1 else 0, if high == 2 then 1 else 2
@@ -1760,7 +1760,8 @@ function battle.server(setup: Setup): Game
                 end
                 for up = to + 1, to + 3 do
                     local over = core.get_block(bx, by_ + up, bz)
-                    if over == 0 or TOUGH[over] then break end
+                    if over == nil or over == 0 or TOUGH[over] then break end
+
                     core.fall(bx, by_ + up, bz)
                 end
             end

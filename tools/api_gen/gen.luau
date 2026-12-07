@@ -57,6 +57,8 @@ end
 
 local lua_type_of = {
     int = "number",
+    -- An int, or nil where the host answered a negative one: not known.
+    ["int?"] = "number?",
     float = "number",
     string = "string",
     bool = "boolean",
@@ -80,6 +82,7 @@ local opt_of = {
 
 local c_type_of = {
     int = "int",
+    ["int?"] = "int",
     float = "float",
     string = "const char *",
     bool = "int",
@@ -234,6 +237,8 @@ local function gen_cpp(): string
             w(`    {decl} = (vm && vm->host.{fn.host}) ? {call} : {zero};`)
             if fn.ret == "int" then
                 w("    lua_pushinteger(L, result);")
+            elseif fn.ret == "int?" then
+                w("    if (result < 0) lua_pushnil(L); else lua_pushinteger(L, result);")
             elseif fn.ret == "float" then
                 w("    lua_pushnumber(L, result);")
             elseif fn.ret == "string" then

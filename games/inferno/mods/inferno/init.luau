@@ -459,13 +459,13 @@ end)
 local SIDES = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 
 local function lava_at(x: number, y: number, z: number): number
-    return LAVA_LEVEL[core.get_block(x, y, z)] or 0
+    return LAVA_LEVEL[core.get_block(x, y, z) or 0] or 0
 end
 
 local function lava_spreads(x: number, y: number, z: number, level: number): boolean
     if level <= 1 then return false end
     local below = if y > 0 then core.get_block(x, y - 1, z) else -1
-    return below ~= 0 and (level == LAVA_SOURCE or LAVA_LEVEL[below] == nil)
+    return below ~= 0 and (level == LAVA_SOURCE or LAVA_LEVEL[below or 0] == nil)
 end
 
 local function step_lava(x: number, y: number, z: number)
@@ -476,14 +476,14 @@ local function step_lava(x: number, y: number, z: number)
         core.set_block(x, y - 1, z, LAVA_FLOW[LAVA_SOURCE - 1])
         return
     end
-    if (LAVA_LEVEL[below] or LAVA_SOURCE) < LAVA_SOURCE - 1 then
+    if (LAVA_LEVEL[below or 0] or LAVA_SOURCE) < LAVA_SOURCE - 1 then   -- nil: not in memory, left
         core.set_block(x, y - 1, z, LAVA_FLOW[LAVA_SOURCE - 1])
     end
     if not lava_spreads(x, y, z, level) then return end
     for _, side in SIDES do
         local nx, nz = x + side[1], z + side[2]
         local there = core.get_block(nx, y, nz)
-        if there == 0 or (LAVA_LEVEL[there] or LAVA_SOURCE) < level - 1 then
+        if there == 0 or (LAVA_LEVEL[there or 0] or LAVA_SOURCE) < level - 1 then
             core.set_block(nx, y, nz, LAVA_FLOW[level - 1])
         end
     end
@@ -529,7 +529,7 @@ end)
 -- A fireball's fire: "x,y,z" -> when it goes out. In the cell in front of the
 -- face it struck, if that is air; eight seconds on what burns, three on rock.
 local fires: { [string]: number } = {}
-local function burns(id: number): boolean
+local function burns(id: number?): boolean
     local n = core.node_name(id)
     for _, w in { "plank", "log", "wood", "leaves", "fungus", "wool", "hay", "book", "stick" } do
         if string.find(n, w, 1, true) then return true end
@@ -656,7 +656,8 @@ local function damage(g: Gate): number
     each_cell(g, function(x, y, z, want)
         local id = core.get_block(x, y, z)
         if id == BEDROCK then cost = math.huge
-        elseif LAVA_LEVEL[id] then cost += 3
+        elseif LAVA_LEVEL[id or 0] then cost += 3
+
         elseif want == "floor" then
             if id == 0 then cost += 0.25 end
         elseif id ~= 0 and id ~= OBSIDIAN then cost += 1 end

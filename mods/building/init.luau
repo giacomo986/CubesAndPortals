@@ -205,7 +205,7 @@ if serving then
     end end end end
     local function powered(x: number, y: number, z: number): boolean
         for _, d in { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } } do
-            if ON[core.get_block(x + d[1], y + d[2], z + d[3])] then
+            if ON[core.get_block(x + d[1], y + d[2], z + d[3]) or 0] then
                 return true
             end
         end
@@ -591,13 +591,13 @@ if serving then
 
     -- A fence, pane or bars cell takes the variant its neighbours call for.
     local function rejoin(x: number, y: number, z: number)
-        local me = JOINED[core.get_block(x, y, z)]
+        local me = JOINED[core.get_block(x, y, z) or 0]
         if me == nil then
             return
         end
         local mask = 0
         for _, s in SIDES do
-            local n = core.get_block(x + s[1], y, z + s[2])
+            local n = core.get_block(x + s[1], y, z + s[2]) or 0
             local them = JOINED[n]
             if (them ~= nil and them.base == me.base) or (them == nil and joins_to(n)) then
                 mask += s[3]
@@ -786,7 +786,9 @@ if serving then
             look_round()
         end
         for k, s in signs do
-            if not SIGNS[core.get_block(s[1], s[2], s[3])] then signs[k] = nil end
+            -- A sign whose column is not in memory (nil) is kept for when it is back.
+            local b = core.get_block(s[1], s[2], s[3])
+            if b ~= nil and not SIGNS[b] then signs[k] = nil end
         end
         local here: { [number]: boolean } = {}
         for _, p in core.players() do
@@ -803,7 +805,7 @@ if serving then
                 for k, s in signs do
                     if sent >= A_TURN then break end
                     if (s[1] - px) ^ 2 + (s[2] - py) ^ 2 + (s[3] - pz) ^ 2 < NEAR * NEAR then
-                        local id = core.get_block(s[1], s[2], s[3])
+                        local id = core.get_block(s[1], s[2], s[3]) or 0
                         local what = `S {k},{SIGN_KIND[id]},{core.get_facing(s[1], s[2], s[3])},{SIGN_WOOD[id]}\31`
                             .. core.meta_get(s[1], s[2], s[3], "text")
                         if mine[k] ~= what then
@@ -1030,7 +1032,7 @@ if serving then
         ANY[id] = true
     end
     local function run_at(x: number, y: number, z: number): { number }?
-        if not ANY[core.get_block(x, y, z)] then
+        if not ANY[core.get_block(x, y, z) or 0] then
             return nil
         end
         return RUN[core.get_facing(x, y, z) % 4 + 1]
@@ -1053,7 +1055,7 @@ if serving then
         return nil, 0
     end
     local function shape(x: number, y: number, z: number)
-        if not RAIL_PLAIN[core.get_block(x, y, z)] then
+        if not RAIL_PLAIN[core.get_block(x, y, z) or 0] then
             return
         end
         local f = core.get_facing(x, y, z)
@@ -1121,7 +1123,8 @@ if serving then
         for i = #laid, 1, -1 do
             local r = laid[i]
             r[4] += 1
-            if ANY[core.get_block(r[1], r[2], r[3])] then
+            if ANY[core.get_block(r[1], r[2], r[3]) or 0] then
+
                 reshape(r[1], r[2], r[3])
                 table.remove(laid, i)
             elseif r[4] > 200 then

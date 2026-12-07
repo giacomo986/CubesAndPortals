@@ -962,7 +962,7 @@ end)
 
 -- The cup goes with the shelf it stood on.
 core.event.on("core:broken", function(ev)
-    if ev.id == SHELF and CUP_OF[core.get_block(ev.x, ev.y + 1, ev.z)] ~= nil then
+    if ev.id == SHELF and CUP_OF[core.get_block(ev.x, ev.y + 1, ev.z) or 0] ~= nil then
         core.set_block(ev.x, ev.y + 1, ev.z, 0)
     end
 end)
@@ -1013,7 +1013,7 @@ core.event.on("core:used", function(ev)
         menu(ev.player, x, y, z)
         return
     end
-    local shown = CUP_OF[core.get_block(x, y + 1, z)]
+    local shown = CUP_OF[core.get_block(x, y + 1, z) or 0]
     if shown ~= nil then
         core.chat(ev.player, `Trophy: {BY_ID[shown].title} -- won.`)
     else
@@ -1036,8 +1036,9 @@ core.event.on("core:ui_click", function(ev)
     if core.get_block(x, y, z) ~= SHELF or owner_at(x, y, z, p) ~= key_of(p) then
         return
     end
-    local above = core.get_block(x, y + 1, z)
+    local above = core.get_block(x, y + 1, z) or 0
     if above ~= 0 and CUP_OF[above] == nil then
+
         core.notice(p, "Clear the block on the shelf first.")
         return
     end

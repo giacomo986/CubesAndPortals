@@ -145,7 +145,9 @@ local function set_of(names: { string }): { [number]: boolean }
     return s
 end
 local IS: { [string]: { [number]: boolean } } = {}
-local function is(kind: string, names: { string }, id: number): boolean
+-- Nil (core.get_block on a column not in memory) is none of them.
+local function is(kind: string, names: { string }, id: number?): boolean
+    if id == nil then return false end
     local s = IS[kind]
     if s == nil then
         s = set_of(names)
@@ -154,8 +156,10 @@ local function is(kind: string, names: { string }, id: number): boolean
     return s[id] == true
 end
 
--- What a tunnel may go through: the ground as the world made it.
-local function diggable(id: number): boolean
+-- What a tunnel may go through: the ground as the world made it. Not what is
+-- not known (nil).
+local function diggable(id: number?): boolean
+    if id == nil then return false end
     return id == AIR or is("soil", SOIL, id) or is("stone", STONE, id) or is("ores", ORES, id)
         or not core.node_solid(id) and core.node_name(id):sub(1, 7) == "plants:"
 end
@@ -300,7 +304,7 @@ end
 -- A cell broken as a hand would break it: what it gives goes in the robot.
 local function dig(r: R, x: number, y: number, z: number)
     local was = core.get_block(x, y, z)
-    if was == AIR then
+    if was == nil or was == AIR then
         return
     end
     core.set_block(x, y, z, AIR)
@@ -689,9 +693,10 @@ end
 -- The ground as the world made it, with no water or lava beside it to let in.
 local function quarriable(x: number, y: number, z: number): boolean
     local id = core.get_block(x, y, z)
-    if id == AIR or not diggable(id) then
+    if id == nil or id == AIR or not diggable(id) then
         return false
     end
+
     for _, d in { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } } do
         local n = core.node_name(core.get_block(x + d[1], y + d[2], z + d[3]))
         if n:sub(1, 6) == "lakes:" or n == "rocks:lava" then

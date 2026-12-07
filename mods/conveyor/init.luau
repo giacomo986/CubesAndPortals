@@ -86,13 +86,13 @@ for id in IS do CARRIES[id] = true end
 local RUN = { { 0, -1 }, { -1, 0 }, { 0, 1 }, { 1, 0 } }
 
 local function run_of(x: number, y: number, z: number): (number?, number?)
-    if not CARRIES[core.get_block(x, y, z)] then return nil, nil end
+    if not CARRIES[core.get_block(x, y, z) or 0] then return nil, nil end
     local r = RUN[core.get_facing(x, y, z) % 4 + 1]
     return r[1], r[2]
 end
 
 local function belt(x: number, y: number, z: number): boolean
-    return CARRIES[core.get_block(x, y, z)] == true
+    return CARRIES[core.get_block(x, y, z) or 0] == true
 end
 
 -- Whether the belt at that cell runs (dx, dz).
@@ -124,7 +124,7 @@ local function shape_of(x: number, y: number, z: number): string
 end
 
 local function refresh(x: number, y: number, z: number)
-    if not IS[core.get_block(x, y, z)] then return end
+    if not IS[core.get_block(x, y, z) or 0] then return end
     local want = ID[shape_of(x, y, z)]
     if core.get_block(x, y, z) == want then return end
     local facing = core.get_facing(x, y, z)
@@ -190,7 +190,8 @@ core.register_abm("conveyor:sort", "conveyor:sorter", 0.25, 1, function(cell)
         for n = 1, 3 do
             local i = (last + n - 1) % 3 + 1
             local o = outs[i]
-            if core.container_item(x, y, z, i) == 0 and IS[core.get_block(x + o[1], y, z + o[2])] and free(o) then
+            if core.container_item(x, y, z, i) == 0 and IS[core.get_block(x + o[1], y, z + o[2]) or 0] and free(o) then
+
                 way = i
                 turn[key] = i
                 break

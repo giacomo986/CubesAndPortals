@@ -136,7 +136,8 @@ if serving then
             local x, y, z = core.player_pos(p)
             if x == nil then continue end
             local fx, fy, fz = math.floor(x), math.floor(y), math.floor(z)
-            if RAIL[core.get_block(fx, fy, fz)] or RAIL[core.get_block(fx, fy - 1, fz)] then
+            if RAIL[core.get_block(fx, fy, fz) or 0] or RAIL[core.get_block(fx, fy - 1, fz) or 0] then
+
                 riding[p] = 0
                 roll(p, x, y, z)
             elseif n + 1 >= DERAILED then

@@ -117,7 +117,8 @@ local function dig_cell(v: V, x: number, y: number, z: number)
         return
     end
     local was = core.get_block(x, y, z)
-    if was ~= AIR and core.node_solid(was) then
+    if was ~= nil and was ~= AIR and core.node_solid(was) then
+
         core.set_block(x, y, z, AIR)
         local item = core.node_yield(was)
         if mat_of(item) == (v.task or GATHERS[v.kind]) or (v.kind == "miner" and item:sub(1, 4) == "ore:") then

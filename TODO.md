@@ -33,13 +33,9 @@ what is built, and three or four structural fixes that each close many entries.
 
 ## Waiting for a decision (Giacomo)
 
-- OPEN-35's rest: Giacomo chose (2026-12-07) `core.get_block` answering nil on a
-  column not in memory. Measured: 507 calls in mods and games, 280 type errors
-  with `number?`; each site needs its own answer (skip, solid, wait). Not started,
-  to confirm. The seam when a stage changes, 20 ms a tick on columns on a
-  listening server and the welcome's hash covering the region only stay limits.
-- Distribution: macOS, real Windows, signing, OPEN-39, OPEN-52 (below): waiting
-  for a certificate or a machine (2026-12-07).
+- Distribution: real Windows, Windows signing, OPEN-39, OPEN-52 (below): waiting
+  for a certificate or a machine (2026-12-07). macOS stays unsigned for good: no
+  Apple developer account will be made (Giacomo, 2026-12-07).
 - Lab: 1000 points, 36 a shotgun shot, orbs of 3 are guesses.
 
 ## Test rig (closes many entries below)
@@ -1085,6 +1081,13 @@ Mods:
 
 ## Limits, kept until somebody reports them
 
+- OPEN-35 (2026-12-07): a stage changed between runs leaves a seam with the old
+  columns; a listening server spends ~20 ms a tick on columns; the welcome's
+  hash covers the generated region only. `core.get_block` answers nil on a
+  column not in memory since 2026-12-07 (all mods gone through; node_solid(nil)
+  true); a stray write far above the world would make the sky over other
+  columns read nil (the layer range only grows).
+
 - Species bodies are near the 1 MB a server serves (.bin 937 / 959 / 978 KB for human, mole,
   frog; the clips alone are 646 KB). Every new robot clip eats that margin: the export asserts.
 
@@ -1397,7 +1400,7 @@ Large, each wants questions first:
   clicks untried, no stack dump or watchdog. Back-to-title keeps the identity
   (a CRT pipe through `_execv`) and curl/tar run with no console window
   (`run_shell`, CREATE_NO_WINDOW): both seen under wine only, 2026-12-07.
-- Unsigned everywhere. App id `io.github.giacomo986.CubesAndPortals` since
+- Unsigned everywhere; macOS for good (no Apple developer account). App id `io.github.giacomo986.CubesAndPortals` since
   2026-12-07 (was a placeholder under giacomoperin).
 - Not seen: the publish job signing a real tag; the launcher's install from
   real GitHub and its install-first and refusal paths; the flatpak installed.

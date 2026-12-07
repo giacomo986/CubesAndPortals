@@ -332,7 +332,8 @@ local function new_sim(real: boolean): Sim
 end
 
 local REAL = new_sim(true)
-REAL.get = function(x: number, y: number, z: number): number return core.get_block(x, y, z) end
+-- A cell not in memory reads as air to a net: it ends there.
+REAL.get = function(x: number, y: number, z: number): number return core.get_block(x, y, z) or 0 end
 REAL.set = function(x: number, y: number, z: number, id: number) core.set_block(x, y, z, id) end
 REAL.facing = function(x: number, y: number, z: number): number return core.get_facing(x, y, z) end
 REAL.set_facing = function(x: number, y: number, z: number, f: number) core.set_facing(x, y, z, f) end
@@ -987,7 +988,7 @@ local function save_design(x1: number, y1: number, z1: number, x2: number, y2: n
     for y = y1, y2 do
         for z = z1, z2 do
             for x = x1, x2 do
-                local id = core.get_block(x, y, z)
+                local id = core.get_block(x, y, z) or 0
                 local name = core.node_name(id)
                 if CHIP[id] or id == BENCH then
                     left_out += 1
@@ -1162,7 +1163,10 @@ core.event.on("core:tick", function(ev)
     clock += ev.dt
     step(REAL)
     for at, c in chips do
-        if not CHIP[core.get_block(c.x, c.y, c.z)] then
+        local b = core.get_block(c.x, c.y, c.z)
+        if b == nil then
+            continue   -- its column is not in memory: kept, and not run
+        elseif not CHIP[b] then
             chips[at] = nil
             continue
         end
@@ -1403,7 +1407,8 @@ core.event.on("core:broken", function(ev)
     -- A wire that lay on this block falls off it.
     for _, d in ALL6 do
         local x, y, z = ev.x + d[1], ev.y + d[2], ev.z + d[3]
-        local w = WIRE[core.get_block(x, y, z)]
+        local w = WIRE[core.get_block(x, y, z) or 0]
+
         if w and not w.riser then
             local u = UP[axis_at(REAL, x, y, z) + 1]
             if x - u[1] == ev.x and y - u[2] == ev.y and z - u[3] == ev.z then

@@ -180,12 +180,12 @@ core.ecs.component("pipes:stack", { "t" })
 -- ---------------------------------------------------------------- cells
 type Cell = { number }   -- x, y, z
 local function key(c: Cell): string return `{c[1]},{c[2]},{c[3]}` end
-local function kind_at(c: Cell): Kind? return KIND_OF[core.get_block(c[1], c[2], c[3])] end
+local function kind_at(c: Cell): Kind? return KIND_OF[core.get_block(c[1], c[2], c[3]) or 0] end
 local function near(c: Cell, d: number): Cell
     local o = DIRS[d]
     return { c[1] + o[1], c[2] + o[2], c[3] + o[3] }
 end
-local function machine_at(c: Cell): string? return MACHINE[core.get_block(c[1], c[2], c[3])] end
+local function machine_at(c: Cell): string? return MACHINE[core.get_block(c[1], c[2], c[3]) or 0] end
 -- A container an interface or a request pipe can be joined to: not a pipe's
 -- squares, and not a machine's, which are the machine's own business.
 local function has_container(c: Cell): boolean
@@ -307,7 +307,7 @@ local function valve_open(c: Cell): boolean
     local p = power_ids()
     for d = 1, 6 do
         local n = near(c, d)
-        if p[core.get_block(n[1], n[2], n[3])] then return true end
+        if p[core.get_block(n[1], n[2], n[3]) or 0] then return true end
     end
     return false
 end
@@ -1330,8 +1330,9 @@ local function show_working(m: Machine, on: boolean)
     local c = m.cell
     local ids = MACHINE_IDS[m.kind]
     local want = if on then ids.on else ids.off
-    local now = core.get_block(c[1], c[2], c[3])
+    local now = core.get_block(c[1], c[2], c[3]) or 0
     if now ~= want and MACHINE[now] then
+
         local facing = core.get_facing(c[1], c[2], c[3])
         core.set_block(c[1], c[2], c[3], want)
         core.set_facing(c[1], c[2], c[3], facing)

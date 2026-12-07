@@ -2050,7 +2050,7 @@ int host_get_facing(void *ud, int x, int y, int z)
 
 int host_get_block(void *ud, int x, int y, int z)
 {
-    return (int)static_cast<Scene *>(ud)->act().world.get_block(x, y, z);
+    return static_cast<Scene *>(ud)->act().world.read_block(x, y, z);
 }
 
 // Portal 0 is A, portal 1 is B. Each appears FOUR times, not twice, and every
@@ -3892,6 +3892,7 @@ int host_node_drop_item(void *ud, int id_in, const char *item)
 
 int host_node_solid(void *ud, int id)
 {
+    if (id < 0) return 1;   // not known (core.get_block's nil): solid
     return id > 0 && static_cast<Scene *>(ud)->act().registry.is_solid((BlockId)id) ? 1 : 0;
 }
 

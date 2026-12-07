@@ -409,7 +409,7 @@ if serving then
         for by = math.floor(y - 0.01), math.floor(y) - KART.rise - 2, -1 do
             local id = core.get_block(bx, by, bz)
             if id ~= 0 then
-                if ROAD[id] == true then
+                if ROAD[id or 0] == true then
                     return true
                 end
                 break
@@ -425,7 +425,7 @@ if serving then
         for dx = -2, 2 do
             for dz = -2, 2 do
                 for by = math.floor(y), math.floor(y) - KART.rise - 2, -1 do
-                    if PIECE[core.get_block(bx + dx, by, bz + dz)] then
+                    if PIECE[core.get_block(bx + dx, by, bz + dz) or 0] then
                         return true
                     end
                 end
@@ -460,7 +460,7 @@ if serving then
             for dz = -1, 1 do
                 local x, z = cx + dx, cz + dz
                 local at = core.get_block(x, gy, z)
-                loop = loop and LOOP_ROAD[core.get_block(x, gy - 1, z)] == true and at == 0
+                loop = loop and LOOP_ROAD[core.get_block(x, gy - 1, z) or 0] == true and at == 0
                 local full = if at == FILL then core.get_facing(x, gy, z) else 0
                 flat = flat and full >= 1 and full <= 9 and core.get_block(x, gy + 1, z) == 0
                 if not loop and not flat then
@@ -1120,7 +1120,7 @@ if serving then
     local function road_at(x: number, y: number, z: number, strict: boolean?): boolean
         for by = y + 4, y - 4, -1 do
             local b = core.get_block(x, by, z)
-            if ROAD[b] == true and not (strict and b == PADDOCK) then
+            if ROAD[b or 0] == true and not (strict and b == PADDOCK) then
                 return true
             end
         end
@@ -1551,11 +1551,11 @@ if serving then
         for by = gy + 3, gy - 3, -1 do
             local b = core.get_block(x, by, z)
             if b ~= 0 then
-                if ROAD[b] ~= true then
+                if ROAD[b or 0] ~= true then
                     return nil
                 end
                 return if b == FILL_ID then by + core.get_facing(x, by, z) / 10
-                       elseif PIECE[b] then by + 0.3 else by + 1
+                       elseif PIECE[b or 0] then by + 0.3 else by + 1
             end
         end
         return nil
@@ -1568,7 +1568,7 @@ if serving then
             local b = core.get_block(bx, by, bz)
             if b ~= 0 then
                 return if b == FILL_ID then by + core.get_facing(bx, by, bz) / 10
-                       elseif PIECE[b] then by + 0.3 else by + 1
+                       elseif PIECE[b or 0] then by + 0.3 else by + 1
             end
         end
         return nil
@@ -2974,7 +2974,7 @@ if serving then
                 local x, z = Pod.cell(q, a, o)
                 for h = 0, 2 do
                     local id = core.get_block(x, q.y + h, z)
-                    if id == Pod.BASE or table.find(Pod.TOP, id) ~= nil then core.set_block(x, q.y + h, z, 0) end
+                    if id == Pod.BASE or table.find(Pod.TOP, id or 0) ~= nil then core.set_block(x, q.y + h, z, 0) end
                 end
             end
         end
@@ -2995,7 +2995,8 @@ if serving then
                     -- kept in the store (a server stopped before it saved
                     -- it) found its own place taken, and none (2026-12-06)
                     local id = core.get_block(x, y, z)
-                    if id ~= 0 and id ~= Pod.BASE and table.find(Pod.TOP, id) == nil
+                    if id ~= 0 and id ~= Pod.BASE and table.find(Pod.TOP, id or 0) == nil
+
                         and not (bay ~= nil and string.sub(core.node_name(id), 1, 5) == "core:") then return "no" end
                 end
             end

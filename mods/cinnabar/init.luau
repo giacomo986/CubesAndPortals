@@ -463,7 +463,7 @@ end
 
 -- Dust at (x, y, z) put into the shape its neighbours call for, kept off or on.
 local function reshape(x: number, y: number, z: number)
-    local is = DUST[core.get_block(x, y, z)]
+    local is = DUST[core.get_block(x, y, z) or 0]
     if not is then
         return
     end
@@ -471,10 +471,10 @@ local function reshape(x: number, y: number, z: number)
     for i, d in SIDES do
         local sx, sz = x + d[1], z + d[3]
         local s = 0
-        if DUST[core.get_block(sx, y + 1, sz)] then
+        if DUST[core.get_block(sx, y + 1, sz) or 0] then
             s = 2
-        elseif dust_joins(core.get_block(sx, y, sz), sx, y, sz, -d[1], -d[3])
-            or DUST[core.get_block(sx, y - 1, sz)] then
+        elseif dust_joins(core.get_block(sx, y, sz) or 0, sx, y, sz, -d[1], -d[3])
+            or DUST[core.get_block(sx, y - 1, sz) or 0] then
             s = 1
         end
         sides[i] = s
@@ -499,6 +499,7 @@ end
 
 local function put(x: number, y: number, z: number, id: number)
     local was = core.get_block(x, y, z)
+    if was == nil then return end   -- a column not in memory: nothing written there
     if was ~= id then
         core.set_block(x, y, z, id)
         -- Dust only going on or off changes nobody's shape.
@@ -613,14 +614,14 @@ local function solve(cx: number, cy: number, cz: number): { Cell }
     local weak: { [string]: boolean } = {}
     local fed: { [string]: number } = {}       -- a cell a repeater or comparator gives into
     local function strongly(x: number, y: number, z: number)
-        if conducts(core.get_block(x, y, z)) then
+        if conducts(core.get_block(x, y, z) or 0) then
             strong[k(x, y, z)] = true
         end
     end
 
     for _, s in sources do
         src[k(s.x, s.y, s.z)] = 15
-        local here = core.get_block(s.x, s.y, s.z)
+        local here = core.get_block(s.x, s.y, s.z) or 0
         if here ~= BLOCK and not OTHER_GENTLE[here] then
             strongly(s.x, s.y - 1, s.z)
         end
@@ -675,7 +676,7 @@ local function solve(cx: number, cy: number, cz: number): { Cell }
     local power: { [string]: number } = {}
     local work: { { number } } = {}
     local function feed(x: number, y: number, z: number, p: number)
-        if p <= 0 or not DUST[core.get_block(x, y, z)] then
+        if p <= 0 or not DUST[core.get_block(x, y, z) or 0] then
             return
         end
         local at = k(x, y, z)
@@ -719,7 +720,7 @@ local function solve(cx: number, cy: number, cz: number): { Cell }
     end
     each(power, function(x, y, z, _)
         for _, d in { { 0, -1, 0 }, { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 } } do
-            if conducts(core.get_block(x + d[1], y + d[2], z + d[3])) then
+            if conducts(core.get_block(x + d[1], y + d[2], z + d[3]) or 0) then
                 weak[k(x + d[1], y + d[2], z + d[3])] = true
             end
         end
@@ -743,8 +744,11 @@ local function solve(cx: number, cy: number, cz: number): { Cell }
         end
     end
     for _, c in dust do
-        local pair = DUSTS[DUST[core.get_block(c.x, c.y, c.z)].shape]
-        set(c, if power[k(c.x, c.y, c.z)] then pair.on else pair.off)
+        local here = DUST[core.get_block(c.x, c.y, c.z) or 0]
+        if here then
+            local pair = DUSTS[here.shape]
+            set(c, if power[k(c.x, c.y, c.z)] then pair.on else pair.off)
+        end
     end
     for _, c in lamps do
         local lit = (fed[k(c.x, c.y, c.z)] or 0) > 0
@@ -832,7 +836,7 @@ local function solve(cx: number, cy: number, cz: number): { Cell }
         end
     end
     for _, t in torches do
-        local id = core.get_block(t.x, t.y, t.z)
+        local id = core.get_block(t.x, t.y, t.z) or 0
         local kind = TORCHES[id]
         if kind then
             local hx, hy, hz = torch_holder(t.x, t.y, t.z)
@@ -843,8 +847,10 @@ local function solve(cx: number, cy: number, cz: number): { Cell }
     for _, r in repeaters do
         local fx, fz = front_of(r.x, r.y, r.z)
         local on = strength(r.x + fx, r.y, r.z + fz) > 0
-        want(r, core.get_block(r.x, r.y, r.z), if on then REPEATER_ON else REPEATER, 0,
-             TICK * delay_of(r.x, r.y, r.z))
+        local now = core.get_block(r.x, r.y, r.z)
+        if now then
+            want(r, now, if on then REPEATER_ON else REPEATER, 0, TICK * delay_of(r.x, r.y, r.z))
+        end
     end
     for _, c in comparators do
         local fx, fz = front_of(c.x, c.y, c.z)
@@ -862,7 +868,9 @@ local function solve(cx: number, cy: number, cz: number): { Cell }
         local level = if core.meta_get(c.x, c.y, c.z, "mode") == "subtract"
             then math.max(0, rear - side) else (if rear >= side then rear else 0)
         local now = core.get_block(c.x, c.y, c.z)
-        if level == 0 and now == COMPARATOR then
+        if now == nil then
+            continue
+        elseif level == 0 and now == COMPARATOR then
             queue[k(c.x, c.y, c.z)] = nil
         else
             want(c, now, if level > 0 then COMPARATOR_ON else COMPARATOR, level, TICK)
@@ -880,8 +888,10 @@ local function solve(cx: number, cy: number, cz: number): { Cell }
             end
         end
         local id = core.get_block(p.x, p.y, p.z)
-        local kind = KIND_OF[id]
-        want(p, id, if on then kind.on else kind.off, 0, TICK)
+        local kind = if id then KIND_OF[id] else nil
+        if id and kind then
+            want(p, id, if on then kind.on else kind.off, 0, TICK)
+        end
     end
     return edge
 end
@@ -946,6 +956,7 @@ end
 
 local function move_block(fx: number, fy: number, fz: number, tx: number, ty: number, tz: number)
     local id = core.get_block(fx, fy, fz)
+    if id == nil then return end
     local facing = core.get_facing(fx, fy, fz)
     local observer = id == OBSERVER or id == OBSERVER_ON
     if observer then
@@ -1010,7 +1021,9 @@ local function extend(p: Cell, kind: PistonKind): boolean
         i += 1
         local x, y, z = at(i)
         local id = core.get_block(x, y, z)
-        if id == 0 or crushable(id) then
+        if id == nil then
+            return false   -- what is in front is not in memory: not pushed into
+        elseif id == 0 or crushable(id) then
             gaps += 1
             if id ~= 0 then table.insert(crushed, i) end
         elseif not movable(x, y, z, id) or #blocks >= MAX_PUSH then
@@ -1021,7 +1034,7 @@ local function extend(p: Cell, kind: PistonKind): boolean
     end
     for _, c in crushed do
         local x, y, z = at(c)
-        local id = core.get_block(x, y, z)
+        local id = core.get_block(x, y, z) or 0
         put(x, y, z, 0)
         drop_as_item(x, y, z, id)
     end
@@ -1066,7 +1079,7 @@ local function retract(p: Cell, kind: PistonKind)
         local r = kind.reach + 1
         local x, y, z = p.x + dx * r, p.y + dy * r, p.z + dz * r
         local id = core.get_block(x, y, z)
-        if movable(x, y, z, id) and core.node_solid(id) and not PISTONS[id]
+        if id and movable(x, y, z, id) and core.node_solid(id) and not PISTONS[id]
             and core.get_block(p.x + dx, p.y + dy, p.z + dz) == 0 then
             move_block(x, y, z, p.x + dx, p.y + dy, p.z + dz)
         end
@@ -1076,6 +1089,7 @@ end
 -- ------------------------------------------------------------------ the queue, run
 local function apply(c: Change)
     local id = core.get_block(c.x, c.y, c.z)
+    if id == nil then return end   -- its column went: the change goes with it
     local at = k(c.x, c.y, c.z)
     local facing = core.get_facing(c.x, c.y, c.z)
     if TORCHES[id] then
@@ -1337,8 +1351,9 @@ end)
 core.event.on("core:broken", function(ev)
     changed(ev.x :: number, ev.y :: number, ev.z :: number)
     -- Dust or a torch on a block that goes goes with it.
-    local above = core.get_block(ev.x, ev.y + 1, ev.z)
+    local above = core.get_block(ev.x, ev.y + 1, ev.z) or 0
     if DUST[above] or above == TORCH or above == TORCH_OFF then
+
         put(ev.x, ev.y + 1, ev.z, 0)
         local what = if DUST[above] then "ore:cinnabar" else "cinnabar:torch"
         core.drop_item(ev.x, ev.y + 1, ev.z, core.item_id(what), 1)

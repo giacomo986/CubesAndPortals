@@ -98,6 +98,16 @@ BlockId World::get_block(int x, int y, int z) const
     return c->get(lx, ly, lz);
 }
 
+int World::read_block(int x, int y, int z) const
+{
+    const ChunkPos p = chunk_of(x, y, z);
+    const Chunk   *c = find_chunk(p);
+    if (!c) return (m_chunks.empty() || p.y < m_lowest_layer || p.y > m_highest_layer) ? 0 : -1;
+    int lx, ly, lz;
+    local_of(x, y, z, lx, ly, lz);
+    return (int)c->get(lx, ly, lz);
+}
+
 void World::set_block(int x, int y, int z, BlockId id)
 {
     Chunk &c = ensure_chunk(chunk_of(x, y, z));

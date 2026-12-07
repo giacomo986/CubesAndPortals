@@ -288,6 +288,11 @@ public:
     static void     local_of(int x, int y, int z, int &lx, int &ly, int &lz);
 
     BlockId get_block(int x, int y, int z) const;
+    // The same, or -1 where the answer is not known: no chunk there although
+    // the layer is one the world has chunks in -- the column is not in memory
+    // (not made yet, or let go). Above and below every layer it is air (0).
+    // What core.get_block answers a mod, as nil for -1.
+    int     read_block(int x, int y, int z) const;
     void    set_block(int x, int y, int z, BlockId id);
     bool    is_solid(int x, int y, int z) const { return get_block(x, y, z) != kAir; }
 

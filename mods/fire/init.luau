@@ -79,8 +79,8 @@ local BURNS = {
 local NEVER = { ["plants:cactus"] = true, ["plants:lily_pad"] = true }
 -- How often in a second fire beside one eats it: leaves and plants go fast.
 local burns_cache: { [number]: number } = {}
-local function burns(id: number): number
-    if id == 0 or FIRES[id] then
+local function burns(id: number?): number
+    if id == nil or id == 0 or FIRES[id] then   -- nil: a column not in memory
         return 0
     end
     local c = burns_cache[id]
@@ -138,7 +138,7 @@ end
 
 local function wet_beside(x: number, y: number, z: number): boolean
     for _, d in SIDES do
-        if WET[core.get_block(x + d[1], y + d[2], z + d[3])] then
+        if WET[core.get_block(x + d[1], y + d[2], z + d[3]) or 0] then
             return true
         end
     end
@@ -206,7 +206,7 @@ local function rest_of(x: number, y: number, z: number, wall: { number }?): (num
         return FIRE_WALL, FRONT_AWAY[`{wall[1]},0,{wall[3]}`]
     end
     local floor = core.get_block(x, y - 1, z)
-    if core.node_solid(floor) or LAVAS[floor] then
+    if core.node_solid(floor) or LAVAS[floor or 0] then
         return FIRE, 0
     end
     local solid: { number }? = nil
@@ -274,7 +274,7 @@ core.register_abm("fire:burn", { "fire:fire", "fire:fire_wall" }, 1.0, 1, functi
 
     local floor = core.get_block(x, y - 1, z)
     local fuel = fuel_beside(x, y, z)
-    if wet_beside(x, y, z) or (not fuel and not core.node_solid(floor) and not LAVAS[floor]) then
+    if wet_beside(x, y, z) or (not fuel and not core.node_solid(floor) and not LAVAS[floor or 0]) then
         out(x, y, z)
         return
     end
@@ -372,8 +372,8 @@ local function put_out(list: { [number]: { left: number, flame: number? } }, id:
     end
 end
 
-local function hot(id: number): boolean
-    return FIRES[id] == true or LAVAS[id] == true
+local function hot(id: number?): boolean
+    return id ~= nil and (FIRES[id] == true or LAVAS[id] == true)
 end
 
 local clock, looked, struck = 0.0, 0.0, 0.0
@@ -409,7 +409,7 @@ core.event.on("core:tick", function(ev)
             local x, y, z = core.player_pos(p)
             if x and y and z then
                 local fx, fy, fz = math.floor(x), math.floor(y), math.floor(z)
-                local feet, head = core.get_block(fx, fy, fz), core.get_block(fx, fy + 1, fz)
+                local feet, head = core.get_block(fx, fy, fz) or 0, core.get_block(fx, fy + 1, fz) or 0
                 if WET[feet] or WET[head] then
                     put_out(player_burn, p)
                 elseif hot(feet) or hot(head) then
@@ -419,7 +419,7 @@ core.event.on("core:tick", function(ev)
                     local mx, my, mz = core.mob_pos(id)
                     if mx then
                         local mfx, mfy, mfz = math.floor(mx), math.floor(my), math.floor(mz)
-                        local mf, mh = core.get_block(mfx, mfy, mfz), core.get_block(mfx, mfy + 1, mfz)
+                        local mf, mh = core.get_block(mfx, mfy, mfz) or 0, core.get_block(mfx, mfy + 1, mfz) or 0
                         if WET[mf] or WET[mh] then
                             put_out(mob_burn, id)
                         elseif hot(mf) or hot(mh) then
@@ -579,15 +579,16 @@ core.event.on("core:used", -20, function(ev)
     end
     local hit, air = look_cells(ev.player)
     if ev.held == EMPTY then
-        if hit == nil or not LAVAS[core.get_block(hit[1], hit[2], hit[3])] then
+        if hit == nil or not LAVAS[core.get_block(hit[1], hit[2], hit[3]) or 0] then
             return   -- mods/lakes's: water, or nothing
         end
         ev.cancel = true
         if not may_put(ev.player, hit[1], hit[2], hit[3], 0) or core.take_item(ev.player, EMPTY, 1) == 0 then
             return
         end
-        local was = core.get_block(hit[1], hit[2], hit[3])
+        local was = core.get_block(hit[1], hit[2], hit[3]) or 0
         core.set_block(hit[1], hit[2], hit[3], 0)
+
         if core.give_item(ev.player, LAVA_BUCKET, 1) == 0 then
             core.set_block(hit[1], hit[2], hit[3], was)
             core.give_item(ev.player, EMPTY, 1)

@@ -64,7 +64,7 @@ local SIDES = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 
 -- The level of whatever is in a cell, or 0 for anything that is not water.
 local function level_at(x: number, y: number, z: number): number
-    return LEVEL[core.get_block(x, y, z)] or 0
+    return LEVEL[core.get_block(x, y, z) or 0] or 0
 end
 
 -- Whether the water in a cell goes sideways at all: not the thinnest, not over
@@ -76,7 +76,7 @@ local function spreads(x: number, y: number, z: number, level: number): boolean
         return false
     end
     local below = if y > 0 then core.get_block(x, y - 1, z) else -1
-    return below ~= 0 and (level == SOURCE_LEVEL or LEVEL[below] == nil)
+    return below ~= 0 and (level == SOURCE_LEVEL or LEVEL[below or 0] == nil)
 end
 
 -- One step of the water in a cell: down if it can, sideways if it cannot.
@@ -113,7 +113,7 @@ local function step_water(x: number, y: number, z: number)
     -- Falling onto a weaker flow is falling all the same: it arrives at level 6
     -- and the flow under it spreads from there, instead of the fall stopping on
     -- a thin stream and the stream staying thin.
-    if (LEVEL[below] or SOURCE_LEVEL) < SOURCE_LEVEL - 1 then
+    if (LEVEL[below or 0] or SOURCE_LEVEL) < SOURCE_LEVEL - 1 then   -- nil: not in memory, left
         core.set_block(x, y - 1, z, FLOW[SOURCE_LEVEL - 1])
     end
 
@@ -134,7 +134,7 @@ local function step_water(x: number, y: number, z: number)
     for _, side in SIDES do
         local nx, nz = x + side[1], z + side[2]
         local there = core.get_block(nx, y, nz)
-        if there == 0 or (LEVEL[there] or SOURCE_LEVEL) < level - 1 then
+        if there == 0 or (LEVEL[there or 0] or SOURCE_LEVEL) < level - 1 then
             core.set_block(nx, y, nz, FLOW[level - 1])
         end
     end
@@ -271,8 +271,9 @@ local function pointing_at(player: number): ({ number }?, { number }?)
             elseif id == WATER then
                 source = { cx, cy, cz }
                 break                      -- a source stops the look
-            elseif LEVEL[id] == nil then
-                break                      -- anything solid stops it
+            elseif id == nil or LEVEL[id] == nil then
+                break                      -- anything solid stops it, and what is not known
+
             end
         end
     end

@@ -192,7 +192,7 @@ function AID.known()
 end
 function AID.at(x: number, y: number, z: number): boolean
     AID.known()
-    return AID.is[core.get_block(x, y, z)] == true
+    return AID.is[core.get_block(x, y, z) or 0] == true
 end
 -- core.find_nodes over a box of any size, in tiles of 64 by 64: one search
 -- looks at a million cells at most, and the box round a village of some size
@@ -212,7 +212,8 @@ end
 function AID.open(x: number, y: number, z: number)
     AID.known()
     for cy = y - 1, y + 1 do
-        local to = AID.opened[core.get_block(x, cy, z)]
+        local to = AID.opened[core.get_block(x, cy, z) or 0]
+
         if to ~= nil and to ~= 0 then
             local f = core.get_facing(x, cy, z)
             core.set_block(x, cy, z, to)

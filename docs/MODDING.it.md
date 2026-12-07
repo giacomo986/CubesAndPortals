@@ -643,13 +643,13 @@ Server (luau-lsp) a `docs/api.d.luau` -- aprite la cartella e l'editor mostra qu
 
 ```lua
 core.set_block(x, y, z, id)
-core.get_block(x, y, z) -> id
+core.get_block(x, y, z) -> id | nil  -- nil: la sua colonna non è in memoria
 core.register_node(nome, r?, g?, b?, solido?, luce?, girevole?, livello?, durezza?) -> id
 core.node_id(nome) -> id            -- 0 se non esiste
 core.node_name(id) -> nome
 core.set_facing(x, y, z, giro)      -- 0 .. core.node_turns(id) - 1
 core.node_turns(id) -> n            -- 1, 4, 6 o 24: quanti giri ha quel blocco
-core.loaded(x, y, z) -> bool       -- 0: colonna non in memoria, get_block legge aria
+core.loaded(x, y, z) -> bool       -- 0: colonna non in memoria, get_block risponde nil
 core.light(x, y, z) -> 0..15        -- luce ora: dei blocchi, o del cielo per l'ora
 core.get_facing(x, y, z) -> giro
 core.set_portal(indice, x, y, z)    -- sul server: le aperture del mondo, solo mentre i mod caricano
@@ -1759,7 +1759,8 @@ uno. Uno stage cambiato fra due avvii cambia solo le colonne che nessuno ha
 ancora visitato, e il confine con quelle vecchie si vede. Un mod che scrive con
 `core.set_block` in una colonna non ancora pronta non perde la scrittura: aspetta
 che la colonna sia generata e illuminata, e poi va. `core.get_block` in una
-colonna che non c'è risponde aria. TODO.md OPEN-35 e OPEN-38 hanno i numeri.
+colonna che non c'è risponde nil (non aria: non si sa), e `core.node_solid(nil)` è vero,
+`core.node_name(nil)` "". TODO.md OPEN-35 e OPEN-38 hanno i numeri.
 
 ### Come si muove un corpo: `core.movement`
 
@@ -2622,7 +2623,7 @@ da solo se `host` se ne va. Solo sul server (protocollo 63).
 **Girare, e sapere cosa c'è.** `core.node_turns(id)` dice quanti valori prende
 `core.set_facing` per quel blocco: 1 senza fronte, 4 dritto, 6 a muro, 24 un
 tronco; `mods/screwdriver` li scorre uno a clic. `core.loaded(x, y, z)` è 0 per una
-cella la cui colonna non è in memoria, che `core.get_block` legge come aria.
+cella la cui colonna non è in memoria, per cui `core.get_block` risponde nil.
 
 **Incantesimi.** Una pila tiene fino a quattro incantesimi in un byte, due bit di
 livello per tipo: 1 Efficienza (scava 1 + 0,5 per livello più in fretta), 2

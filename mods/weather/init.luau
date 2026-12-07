@@ -139,8 +139,11 @@ if serving then
     local function ground(x: number, y: number, z: number, up: number, down: number): (number?, number)
         for gy = y + up, y - down, -1 do
             local id = core.get_block(x, gy, z)
-            if id ~= 0 then
+            if id == nil then
+                return nil, 0   -- not in memory: no ground known
+            elseif id ~= 0 then
                 return gy, id
+
             end
         end
         return nil, 0

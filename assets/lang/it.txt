@@ -1368,6 +1368,7 @@ a zone is at most {} by {} and {} high = una zona è al massimo {} per {} e alta
 a doorway is a full rectangle of doorway blocks = un varco è un rettangolo pieno di blocchi varco
 a doorway block stands in a corner of the box: which side is it in? = un blocco varco sta in un angolo del volume: in quale lato è?
 a doorway block stands inside the box: doorways are in its sides = un blocco varco sta dentro il volume: i varchi stanno nei lati
+part of the box is not in memory: go nearer to it = una parte del volume non è in memoria: avvicinati
 Right click: choose the game = Clic destro: scegli il gioco
 The table is free = Il tavolo è libero
 Briscola, cinquiglio, scopa or tresette   --   right click: menu, get up = Briscola, cinquiglio, scopa o tresette   --   clic destro: menu, alzati

@@ -47,8 +47,8 @@ declare core: {
     set_facing: (x: number, y: number, z: number, facing: number) -> (),
     -- How far one cell is turned, 0 to core.node_turns(its block) - 1. Zero outside the world, the same answer as for a cell nobody has turned.
     get_facing: (x: number, y: number, z: number) -> number,
-    -- Reads one block. Anything outside the world reads as air (0).
-    get_block: (x: number, y: number, z: number) -> number,
+    -- Reads one block: its id, air 0. Nil where the column is not in memory (not made yet, or let go): not air, not known. Above and below every layer the world has, air.
+    get_block: (x: number, y: number, z: number) -> number?,
     -- Moves a portal to a new centre. Every copy of that opening follows -- both ends of the renderer's pair AND the one the body walks through. Miss any of them and the portal is drawn in one place and teleports from another. On a server it places the world's two openings (--portals), and only while the mods load: the pair goes to every client, and one moved afterwards would be the same lie. Later calls are ignored, and said once.
     set_portal: (index: number, x: number, y: number, z: number) -> (),
     -- Where a portal is now, one axis at a time. Use it to move a portal RELATIVE to where it already is: a mod that writes absolute coordinates instead is hardcoding the scene it was written against.
@@ -117,13 +117,13 @@ declare core: {
     node_drop_item: (id: number, item: string) -> boolean,
     -- Asks to hear when anything writes that cell: a mod (water running into it, wheat growing in it), a player placing or breaking, the engine (a door a creature opens). Heard as core:watched {x, y, z}, once per cell per tick, at the start of the next core:tick. Watches are this process's and not saved: ask again when the chunk loads (an LBM). Returns 1.
     watch_cell: (x: number, y: number, z: number, on: boolean?) -> boolean,
-    -- 1 if that block stops bodies and light (register_node's solid), 0 if not or no block.
-    node_solid: (id: number) -> boolean,
+    -- 1 if that block stops bodies and light (register_node's solid), 0 if not or no block. Nil (a column not in memory) is solid: nothing falls, walks or is put into what is not known.
+    node_solid: (id: number?) -> boolean,
     -- 1 if that block is a liquid (core.node_liquid), 0 if not or no block: a cell the dark's creatures do not come out in.
     is_liquid: (id: number) -> boolean,
     -- A seat: puts `player` on `host`'s body and keeps them there, turning with it -- one player on another's shoulders. While seated their keys move nothing; they look about, dig, build and use as ever. 0 for the host lets them off where they are, walking. Let off by itself when the host leaves or gets a seat of their own. Returns 1, or 0 refused: no such player, one on themselves, a host who is seated, a seat too far out. On a server; a world with one player has nobody to carry.
     ride: (player: number, host: number, x: number?, y: number?, z: number?) -> boolean,
-    -- 1 if the blocks of that cell are in memory, 0 if not: its column has not been made or read yet, or was let go. core.get_block reads such a cell as air, and this is how a mod tells that air from a real one.
+    -- 1 if the blocks of that cell are in memory, 0 if not: its column has not been made or read yet, or was let go. core.get_block answers nil for such a cell.
     loaded: (x: number, y: number, z: number) -> boolean,
     -- Keeps the columns over that square in memory for thirty seconds, made or read back if they are not, with nobody near: ask again to keep them longer. What a robot working far from every player stands on and walks to. All the mods of a server together keep at most 256 columns: past that a column already kept is kept on and a new one is not. Returns how many columns it keeps; 0 where nothing is let go (the single-process client), or where every column asked for is new and the 256 are taken.
     keep_loaded: (x: number, z: number, r: number?) -> number,
@@ -171,8 +171,8 @@ declare core: {
     --
     -- A body WALKS onto one up to 0.55 of a node high, which is what makes a stair a stair; higher than that has to be jumped, and a whole node always does.
     node_box: (id: number, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, part: string?) -> number,
-    -- The name a block id was registered under. Empty for an id nobody registered. Useful in a log line: an id is meaningless to the person reading it.
-    node_name: (id: number) -> string,
+    -- The name a block id was registered under. Empty for an id nobody registered, and for nil (core.get_block where it does not know). Useful in a log line: an id is meaningless to the person reading it.
+    node_name: (id: number?) -> string,
     -- The item breaking a block of this id gives, by name, as a player breaking it gets it (core.node_drop, core.node_drop_item): diamond ore gives a diamond. Empty for air and for a block that gives nothing.
     node_yield: (id: number) -> string,
     -- Looks up a block registered by somebody else. Returns 0 if there is no such block, so a mod that needs another mod's blocks should declare `depends` in its manifest.

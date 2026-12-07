@@ -190,7 +190,8 @@ core.event.on("core:pre_break", function(ev)
     end
 
     local ox, oz = other(ev.x, ev.y, ev.z, ev.id)
-    if ox ~= nil and oz ~= nil and is_chest(core.get_block(ox, ev.y, oz)) then
+    if ox ~= nil and oz ~= nil and is_chest(core.get_block(ox, ev.y, oz) or 0) then
+
         put(ox, ev.y, oz, CHEST, core.get_facing(ox, ev.y, oz))
     end
     core.log(`chest: broken at {ev.x} {ev.y} {ev.z}, {fell} stack(s) on the ground`)

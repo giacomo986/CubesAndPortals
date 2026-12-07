@@ -40,7 +40,7 @@ int l_get_facing(lua_State *L)
     return 1;
 }
 
-// core.get_block(x: number, y: number, z: number) -> number
+// core.get_block(x: number, y: number, z: number) -> number?
 int l_get_block(lua_State *L)
 {
     VmState *vm = host_of(L);
@@ -48,7 +48,7 @@ int l_get_block(lua_State *L)
     const int y = (int)luaL_checkinteger(L, 2);
     const int z = (int)luaL_checkinteger(L, 3);
     const int result = (vm && vm->host.get_block) ? vm->host.get_block(vm->host.ud, x, y, z) : (int)0;
-    lua_pushinteger(L, result);
+    if (result < 0) lua_pushnil(L); else lua_pushinteger(L, result);
     return 1;
 }
 
@@ -464,11 +464,11 @@ int l_watch_cell(lua_State *L)
     return 1;
 }
 
-// core.node_solid(id: number) -> boolean
+// core.node_solid(id: number?) -> boolean
 int l_node_solid(lua_State *L)
 {
     VmState *vm = host_of(L);
-    const int id = (int)luaL_checkinteger(L, 1);
+    const int id = (int)luaL_optinteger(L, 1, -1);
     const int result = (vm && vm->host.node_solid) ? vm->host.node_solid(vm->host.ud, id) : (int)0;
     if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
     else lua_pushinteger(L, result);
@@ -780,11 +780,11 @@ int l_node_box(lua_State *L)
     return 1;
 }
 
-// core.node_name(id: number) -> string
+// core.node_name(id: number?) -> string
 int l_node_name(lua_State *L)
 {
     VmState *vm = host_of(L);
-    const int id = (int)luaL_checkinteger(L, 1);
+    const int id = (int)luaL_optinteger(L, 1, -1);
     const char *result = (vm && vm->host.node_name) ? vm->host.node_name(vm->host.ud, id) : nullptr;
     lua_pushstring(L, result ? result : "");
     return 1;

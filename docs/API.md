@@ -60,10 +60,10 @@ How far one cell is turned, 0 to core.node_turns(its block) - 1. Zero outside th
 ## `core.get_block`
 
 ```luau
-core.get_block(x: number, y: number, z: number) -> number
+core.get_block(x: number, y: number, z: number) -> number?
 ```
 
-Reads one block. Anything outside the world reads as air (0).
+Reads one block: its id, air 0. Nil where the column is not in memory (not made yet, or let go): not air, not known. Above and below every layer the world has, air.
 
 | argument | type | default | notes |
 |---|---|---|---|
@@ -570,16 +570,16 @@ Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 ## `core.node_solid`
 
 ```luau
-core.node_solid(id: number) -> boolean
+core.node_solid(id: number?) -> boolean
 ```
 
-1 if that block stops bodies and light (register_node's solid), 0 if not or no block.
+1 if that block stops bodies and light (register_node's solid), 0 if not or no block. Nil (a column not in memory) is solid: nothing falls, walks or is put into what is not known.
 
 Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 
 | argument | type | default | notes |
 |---|---|---|---|
-| `id` | number | — | A block id. |
+| `id` | number | `-1` | A block id, or nil: what core.get_block answers where it does not know. |
 
 ## `core.is_liquid`
 
@@ -619,7 +619,7 @@ Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 core.loaded(x: number, y: number, z: number) -> boolean
 ```
 
-1 if the blocks of that cell are in memory, 0 if not: its column has not been made or read yet, or was let go. core.get_block reads such a cell as air, and this is how a mod tells that air from a real one.
+1 if the blocks of that cell are in memory, 0 if not: its column has not been made or read yet, or was let go. core.get_block answers nil for such a cell.
 
 Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 
@@ -944,14 +944,14 @@ A NAMED box is a piece that MOVES: it swings up about its own back-bottom edge w
 ## `core.node_name`
 
 ```luau
-core.node_name(id: number) -> string
+core.node_name(id: number?) -> string
 ```
 
-The name a block id was registered under. Empty for an id nobody registered. Useful in a log line: an id is meaningless to the person reading it.
+The name a block id was registered under. Empty for an id nobody registered, and for nil (core.get_block where it does not know). Useful in a log line: an id is meaningless to the person reading it.
 
 | argument | type | default | notes |
 |---|---|---|---|
-| `id` | number | — |  |
+| `id` | number | `-1` |  |
 
 ## `core.node_yield`
 

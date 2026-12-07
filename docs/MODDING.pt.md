@@ -591,13 +591,13 @@ definições.
 
 ```lua
 core.set_block(x, y, z, id)
-core.get_block(x, y, z) -> id
+core.get_block(x, y, z) -> id | nil  -- nil: a coluna dele não está na memória
 core.register_node(name, r?, g?, b?, solid?, light?, turn?, level?, hardness?) -> id
 core.node_id(name) -> id            -- 0 se não existe
 core.node_name(id) -> name
 core.set_facing(x, y, z, turn)      -- 0 .. core.node_turns(id) - 1
 core.node_turns(id) -> n            -- 1, 4, 6 ou 24: quantos giros esse bloco tem
-core.loaded(x, y, z) -> bool       -- 0: coluna fora da memória, get_block lê ar
+core.loaded(x, y, z) -> bool       -- 0: coluna fora da memória, get_block responde nil
 core.light(x, y, z) -> 0..15        -- a luz agora: a dos blocos, ou a do céu para a hora
 core.get_facing(x, y, z) -> turn
 core.set_portal(index, x, y, z)     -- no servidor: as aberturas do mundo, só enquanto os mods carregam
@@ -1605,7 +1605,8 @@ Uma coluna já gerada e depois deixada (ninguém passa por ali faz um tempo) nã
 volta do arquivo do mundo, ou da memória se o servidor não tem arquivo. Uma etapa mudada entre dois
 inícios muda só as colunas que ninguém visitou ainda, e a fronteira com as velhas aparece. Um mod que
 escreve com `core.set_block` numa coluna que ainda não está pronta não perde a escrita: ela espera a
-coluna ser gerada e iluminada, e aí vai. `core.get_block` numa coluna que não existe responde ar.
+coluna ser gerada e iluminada, e aí vai. `core.get_block` numa coluna que não existe responde nil (não ar: não se sabe), e
+`core.node_solid(nil)` é verdadeiro, `core.node_name(nil)` "".
 TODO.md OPEN-35 e OPEN-38 têm os números.
 
 ### Como um corpo se move: `core.movement`
@@ -2359,8 +2360,8 @@ sozinho se `host` for embora. Só no servidor (protocolo 63).
 
 **Girar, e saber o que há ali.** `core.node_turns(id)` diz quantos valores `core.set_facing` aceita
 para aquele bloco: 1 sem frente, 4 em pé, 6 na parede, 24 um tronco; `mods/screwdriver` os percorre
-um por clique. `core.loaded(x, y, z)` é 0 para uma célula cuja coluna não está na memória, que
-`core.get_block` lê como ar.
+um por clique. `core.loaded(x, y, z)` é 0 para uma célula cuja coluna não está na memória, para a qual
+`core.get_block` responde nil.
 
 **Encantamentos.** Uma pilha guarda até quatro encantamentos num byte, dois bits de nível por tipo: 1
 Efficiency (cava 1 + 0,5 por nível mais rápido), 2 Sharpness (um ponto a mais por nível), 3 Unbreaking

@@ -590,13 +590,13 @@ file.
 
 ```lua
 core.set_block(x, y, z, id)
-core.get_block(x, y, z) -> id
+core.get_block(x, y, z) -> id | nil  -- nil: its column is not in memory
 core.register_node(name, r?, g?, b?, solid?, light?, turn?, level?, hardness?) -> id
 core.node_id(name) -> id            -- 0 if it does not exist
 core.node_name(id) -> name
 core.set_facing(x, y, z, turn)      -- 0 .. core.node_turns(id) - 1
 core.node_turns(id) -> n            -- 1, 4, 6 or 24: how many turns that block has
-core.loaded(x, y, z) -> bool       -- 0: column not in memory, get_block reads air
+core.loaded(x, y, z) -> bool       -- 0: column not in memory, get_block answers nil
 core.light(x, y, z) -> 0..15        -- light now: the blocks', or the sky's for the hour
 core.get_facing(x, y, z) -> turn
 core.set_portal(index, x, y, z)     -- on the server: the world's openings, only while mods load
@@ -1589,7 +1589,7 @@ comes back from the world file, or from memory if the server has none. A stage c
 starts changes only the columns nobody has visited yet, and the border with the old ones shows. A mod
 writing with `core.set_block` into a column not ready yet does not lose the write: it waits for the
 column to be generated and lit, and then goes. `core.get_block` in a column that is not there answers
-air. TODO.md OPEN-35 and OPEN-38 have the numbers.
+nil (not air: not known), and `core.node_solid(nil)` is true, `core.node_name(nil)` "". TODO.md OPEN-35 and OPEN-38 have the numbers.
 
 ### How a body moves: `core.movement`
 
@@ -2316,7 +2316,7 @@ by themselves if `host` leaves. Server only (protocol 63).
 **Turning, and knowing what is there.** `core.node_turns(id)` says how many values `core.set_facing`
 takes for that block: 1 without a front, 4 upright, 6 wall-mounted, 24 a log; `mods/screwdriver`
 cycles them one per click. `core.loaded(x, y, z)` is 0 for a cell whose column is not in memory,
-which `core.get_block` reads as air.
+for which `core.get_block` answers nil.
 
 **Enchantments.** A stack holds up to four enchantments in a byte, two bits of level per kind: 1
 Efficiency (digs 1 + 0.5 per level faster), 2 Sharpness (one more point per level), 3 Unbreaking

@@ -123,8 +123,9 @@ local function water_looked_at(player: number): (number?, number?, number?)
     local t = 0.0
     while t <= REACH do
         local x, y, z = math.floor(px + lx * t), math.floor(py + 1.62 + ly * t), math.floor(pz + lz * t)
-        local id = core.get_block(x, y, z)
+        local id = core.get_block(x, y, z) or 0
         if wet[id] then
+
             return x, y, z
         elseif id ~= 0 then
             return nil, nil, nil

@@ -171,7 +171,9 @@ if serving then
         end
         for y = top, math.max(h, w) - 12, -1 do
             local b = core.get_block(x, y, z)
-            if b ~= 0 then
+            if b == nil then
+                return nil
+            elseif b ~= 0 then
                 if string.find(core.node_name(b), "water", 1, true) then
                     local deep = 0
                     while deep < 8 and string.find(core.node_name(core.get_block(x, y - deep - 1, z)), "water", 1, true) do
@@ -547,7 +549,8 @@ if drawing then
         end
         for z = pz - ORE_R, pz + ORE_R do
             for y = py - ORE_DOWN, py + ORE_UP do
-                local rgb = RARE[core.get_block(x, y, z)]
+                local rgb = RARE[core.get_block(x, y, z) or 0]
+
                 if rgb then
                     ores[pk(x, z)] = { x, z, rgb[1], rgb[2], rgb[3], y }
                     break

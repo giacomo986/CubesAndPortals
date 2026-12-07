@@ -86,7 +86,8 @@ local function set_of(names: { string }): { [number]: boolean }
     return out
 end
 local SETS: { [string]: { [number]: boolean } } = {}
-local function is_in(kind: string, names: { string }, block: number): boolean
+local function is_in(kind: string, names: { string }, block: number?): boolean
+    if block == nil then return false end   -- a column not in memory
     SETS[kind] = SETS[kind] or set_of(names)
     return SETS[kind][block] == true
 end
@@ -150,7 +151,10 @@ end
 local function ground_at(x: number, y: number, z: number): (number?, number)
     for gy = y + 12, y - 16, -1 do
         local b = core.get_block(x, gy, z)
-        if core.node_solid(b) and not is_in("logs", LOG_NAMES, b) and not is_in("leaves", LEAF_NAMES, b) then
+        if b == nil then
+            return nil, AIR   -- not in memory: no ground known
+        elseif core.node_solid(b) and not is_in("logs", LOG_NAMES, b) and not is_in("leaves", LEAF_NAMES, b) then
+
             return gy, b
         elseif core.node_name(b):sub(1, 6) == "lakes:" then
             return nil, b

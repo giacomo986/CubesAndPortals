@@ -76,7 +76,7 @@ end)
 -- (tools/make_hatch_sounds.py).
 local function toggle(x: number, y: number, z: number)
     for cy = y, y + 1 do
-        local id = core.get_block(x, cy, z)
+        local id = core.get_block(x, cy, z) or 0
         if TOGGLED[id] ~= nil then
             put(x, cy, z, TOGGLED[id], core.get_facing(x, cy, z))
         end
@@ -151,7 +151,7 @@ local function powered(x: number, y: number, z: number): boolean
     local on = ON :: { [number]: boolean }
     for _, d in { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } } do
         local nx, ny, nz = x + d[1], y + d[2], z + d[3]
-        local id = core.get_block(nx, ny, nz)
+        local id = core.get_block(nx, ny, nz) or 0
         if on[id] then
             return true
         end
@@ -184,7 +184,8 @@ core.event.on("core:pre_break", function(ev)
         return
     end
     local other = if IS_TOP[ev.id] then ev.y - 1 else ev.y + 1
-    if TOGGLED[core.get_block(ev.x, other, ev.z)] ~= nil then
+    if TOGGLED[core.get_block(ev.x, other, ev.z) or 0] ~= nil then
+
         core.set_block(ev.x, other, ev.z, 0)
     end
 end)

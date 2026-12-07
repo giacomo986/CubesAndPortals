@@ -229,7 +229,7 @@ if serving then
     end
 
     core.register_lbm("cameras:found", { "cameras:camera", "cameras:camera_on", "cameras:screen" }, function(cell)
-        local id = core.get_block(cell.x, cell.y, cell.z)
+        local id = cell.id
         local c = { x = cell.x, y = cell.y, z = cell.z }
         if is_cam(id) then cams[key(cell.x, cell.y, cell.z)] = c else screens[key(cell.x, cell.y, cell.z)] = c end
     end)
@@ -366,7 +366,10 @@ if serving then
         -- Each camera near somebody: does it see anyone?
         for k, c in cams do
             local id = core.get_block(c.x, c.y, c.z)
-            if not is_cam(id) then
+            if id == nil then
+                continue   -- its column is not in memory: kept for when it is back
+            elseif not is_cam(id) then
+
                 cams[k] = nil
             elseif near_player(c.x, c.y, c.z, 64) then
                 local f = core.get_facing(c.x, c.y, c.z)

@@ -394,7 +394,8 @@ local function clear_road(x0: number, z0: number, x1: number, z1: number): boole
     for k = 0, math.ceil(d / 0.25) do
         local u = if d > 0 then math.min(1, k * 0.25 / d) else 1
         local x, z = math.floor(x0 + (x1 - x0) * u), math.floor(z0 + (z1 - z0) * u)
-        if BLOCKS_ANT[core.get_block(x, GY + 1, z)] or core.get_block(x, GY, z) == WATER or (x == 115 and z == 43) then
+        if BLOCKS_ANT[core.get_block(x, GY + 1, z) or 0] or
+ core.get_block(x, GY, z) == WATER or (x == 115 and z == 43) then
             return false
         end
     end

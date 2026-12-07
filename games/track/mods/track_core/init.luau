@@ -1493,8 +1493,9 @@ local function ground_of(st: Turtle, rows: { number }, y: number): { number }
             for z = q[2] * 8, q[2] * 8 + 7 do
                 for yy = y - 2, y + 21 do
                     local b = core.get_block(x, yy, z)
-                    if b ~= 0 then
+                    if b ~= nil and b ~= 0 then   -- nil: not in memory, nothing to keep
                         table.insert(kept, x)
+
                         table.insert(kept, yy)
                         table.insert(kept, z)
                         table.insert(kept, b)

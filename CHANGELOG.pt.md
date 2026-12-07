@@ -14,6 +14,10 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - **Flatpak**: o app id agora é `io.github.giacomo986.CubesAndPortals`. Um Flatpak instalado antes
   precisa ser reinstalado; os mundos dele ficam em `~/.var/app/io.github.giacomoperin.CubesAndPortals`
   e podem ser copiados.
+- **Para quem faz mods**: `core.get_block` responde nil onde a coluna não está na memória, em vez de
+  ar; `core.node_solid(nil)` é verdadeiro e `core.node_name(nil)` é vazio. Todas as mods incluídas
+  foram revistas: o que não se conhece não é cavado, queimado, empurrado, alagado nem esquecido
+  (placas, câmeras e chips numa coluna distante ficam).
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

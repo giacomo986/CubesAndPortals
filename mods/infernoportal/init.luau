@@ -42,7 +42,7 @@ local SCALE = 8   -- nodes here for one in the Inferno
 local ARRIVAL = { 32, 30, 32 }
 -- The Inferno's own obsidian, dug there, makes a frame as well as this --
 -- asked for when needed: that mod loads after this one.
-local function is_obsidian(id: number): boolean
+local function is_obsidian(id: number?): boolean
     return id == OBSIDIAN or (id ~= 0 and id == core.node_id("inferno:obsidian"))
 end
 

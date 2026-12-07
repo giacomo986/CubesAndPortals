@@ -74,13 +74,14 @@ local api: { Fn } = {
     {
         name = "get_block",
         host = "get_block",
-        ret  = "int",
+        ret  = "int?",
         args = {
             { name = "x", type = "int" },
             { name = "y", type = "int" },
             { name = "z", type = "int" },
         },
-        doc = "Reads one block. Anything outside the world reads as air (0).",
+        doc = "Reads one block: its id, air 0. Nil where the column is not in memory (not made yet, or let go): "
+           .. "not air, not known. Above and below every layer the world has, air.",
     },
     {
         name = "set_portal",
@@ -622,9 +623,10 @@ local api: { Fn } = {
         host = "node_solid",
         ret  = "flag",
         args = {
-            { name = "id", type = "int", doc = "A block id." },
+            { name = "id", type = "int", default = -1, doc = "A block id, or nil: what core.get_block answers where it does not know." },
         },
-        doc = "1 if that block stops bodies and light (register_node's solid), 0 if not or no block.",
+        doc = "1 if that block stops bodies and light (register_node's solid), 0 if not or no block. "
+           .. "Nil (a column not in memory) is solid: nothing falls, walks or is put into what is not known.",
     },
     {
         name = "is_liquid",
@@ -663,8 +665,7 @@ local api: { Fn } = {
             { name = "x", type = "int" }, { name = "y", type = "int" }, { name = "z", type = "int" },
         },
         doc = "1 if the blocks of that cell are in memory, 0 if not: its column has not been "
-           .. "made or read yet, or was let go. core.get_block reads such a cell as air, and "
-           .. "this is how a mod tells that air from a real one.",
+           .. "made or read yet, or was let go. core.get_block answers nil for such a cell.",
     },
     {
         name = "keep_loaded",
@@ -1005,9 +1006,10 @@ local api: { Fn } = {
         host = "node_name",
         ret  = "string",
         args = {
-            { name = "id", type = "int" },
+            { name = "id", type = "int", default = -1 },
         },
-        doc = "The name a block id was registered under. Empty for an id nobody registered. "
+        doc = "The name a block id was registered under. Empty for an id nobody registered, and for nil "
+           .. "(core.get_block where it does not know). "
            .. "Useful in a log line: an id is meaningless to the person reading it.",
     },
     {

@@ -123,7 +123,8 @@ core.node_box(SAPLING, 0.25, 0, 0.25, 0.75, 0.8, 0.75)
 local GROWS_ON = { [core.node_id("core:grass")] = true, [core.node_id("core:dirt")] = true }
 
 core.event.on("core:pre_place", function(ev)
-    if ev.id == SAPLING and not GROWS_ON[core.get_block(ev.x, ev.y - 1, ev.z)] then
+    if ev.id == SAPLING and not GROWS_ON[core.get_block(ev.x, ev.y - 1, ev.z) or 0] then
+
         ev.cancel = true
         core.notice(ev.player, "A sapling grows on grass or dirt")
     end

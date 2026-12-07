@@ -370,7 +370,10 @@ local function capture(x1: number, y1: number, z1: number, x2: number, y2: numbe
             for lx = 0, w - 1 do
                 local b = core.get_block(x1 + lx, y1 + ly, z1 + lz)
                 local key = ""
-                if b == DOORWAY then
+                if b == nil then
+                    return nil, "part of the box is not in memory: go nearer to it"
+                elseif b == DOORWAY then
+
                     local on_x, on_z = lx == 0 or lx == w - 1, lz == 0 or lz == d - 1
                     if on_x == on_z then
                         return nil, if on_x then "a doorway block stands in a corner of the box: which side is it in?"

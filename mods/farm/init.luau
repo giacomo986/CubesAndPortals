@@ -185,7 +185,7 @@ bear = function(x: number, y: number, z: number, stem: Stem): boolean
         local fx, fz = x + s[1], z + s[2]
         local here = core.get_block(fx, y, fz)
         if here == stem.fruit then return false end
-        if here == 0 and BEARS[core.get_block(fx, y - 1, fz)] then table.insert(free, { fx, fz }) end
+        if here == 0 and BEARS[core.get_block(fx, y - 1, fz) or 0] then table.insert(free, { fx, fz }) end
     end
     if #free == 0 then return false end
     local at = free[math.random(#free)]
@@ -200,7 +200,7 @@ for _, kind in { "melon", "pumpkin" } do
 end
 core.register_abm("farm:grow", CROPS,
     30.0, 3, function(cell)
-        local id = core.get_block(cell.x, cell.y, cell.z)
+        local id = cell.id
         if core.get_block(cell.x, cell.y - 1, cell.z) ~= SOIL then
             core.set_block(cell.x, cell.y, cell.z, 0)
             core.drop_item(cell.x, cell.y, cell.z, core.item_id(DROPS[id] or "animals:seeds"), 1)
@@ -229,7 +229,7 @@ core.register_abm("farm:grow", CROPS,
 
 -- Soil back to dirt, taking what grows on it along as what it would drop.
 local function undo_soil(x: number, y: number, z: number)
-    local above = core.get_block(x, y + 1, z)
+    local above = core.get_block(x, y + 1, z) or 0
     if DROPS[above] then
         core.set_block(x, y + 1, z, 0)
         core.drop_item(x, y + 1, z, core.item_id(DROPS[above]), 1)
@@ -273,8 +273,9 @@ end)
 -- dug from under a crop takes the crop with it, as what it would have dropped.
 core.event.on("core:broken", function(ev)
     if ev.id == SOIL then
-        local above = core.get_block(ev.x, ev.y + 1, ev.z)
+        local above = core.get_block(ev.x, ev.y + 1, ev.z) or 0
         if DROPS[above] then
+
             core.set_block(ev.x, ev.y + 1, ev.z, 0)
             core.drop_item(ev.x, ev.y + 1, ev.z, core.item_id(DROPS[above]), 1)
         end

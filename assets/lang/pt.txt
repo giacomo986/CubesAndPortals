@@ -1354,6 +1354,7 @@ a zone is at most {} by {} and {} high = uma zona tem no máximo {} por {} e {} 
 a doorway is a full rectangle of doorway blocks = uma passagem é um retângulo completo de blocos de passagem
 a doorway block stands in a corner of the box: which side is it in? = um bloco de passagem está num canto da caixa: em qual lado ele fica?
 a doorway block stands inside the box: doorways are in its sides = um bloco de passagem está dentro da caixa: as passagens ficam nos lados
+part of the box is not in memory: go nearer to it = uma parte da caixa não está na memória: chegue mais perto
 Right click: choose the game = Clique direito: escolher o jogo
 The table is free = A mesa está livre
 Briscola, cinquiglio, scopa or tresette   --   right click: menu, get up = Briscola, cinquiglio, scopa ou tresette   --   clique direito: menu, levantar

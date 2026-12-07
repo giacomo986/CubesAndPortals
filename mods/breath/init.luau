@@ -73,7 +73,8 @@ if serving then
                     lungs[p] = l
                 end
                 l.gills = math.max(0, l.gills - ev.dt)
-                local under = water()[core.get_block(math.floor(x), math.floor(y + EYE), math.floor(z))] == true
+                local under = water()[core.get_block(math.floor(x), math.floor(y + EYE), math.floor(z)) or 0] == true
+
                 if under and l.gills <= 0 then
                     l.air = math.max(0, l.air - LOSE * ev.dt)
                 else

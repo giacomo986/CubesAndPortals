@@ -133,7 +133,7 @@ core.register_abm("bees:work", { "bees:nest", "bees:hive", "bees:nest_full", "be
         if season == "winter" then
             return
         end
-        local id = core.get_block(x, y, z)
+        local id = cell.id
         local flowers = flowers_near(x, y, z)
         if flowers == 0 then
             return
@@ -281,7 +281,7 @@ local function look()
                 px, py, pz = math.floor(px), math.floor(py), math.floor(pz)
                 local f = core.find_nodes(px - SEEN, py - 10, pz - SEEN, px + SEEN, py + 10, pz + SEEN, "bees:*")
                 for i = 1, #f, 3 do
-                    local id = core.get_block(f[i], f[i + 1], f[i + 2])
+                    local id = core.get_block(f[i], f[i + 1], f[i + 2]) or 0
                     if EMPTY_OF[id] or common.colony(f[i], f[i + 1], f[i + 2], id) then
                         want[`{f[i]},{f[i + 1]},{f[i + 2]}`] = { f[i], f[i + 1], f[i + 2] }
                     end
@@ -296,7 +296,7 @@ local function look()
     end
     for key, c in want do
         if swarms[key] == nil and has_flowers(key, c[1], c[2], c[3]) then
-            local id = core.get_block(c[1], c[2], c[3])
+            local id = core.get_block(c[1], c[2], c[3]) or 0
             take_off(key, c[1], c[2], c[3], if IS_FULL[id] or common.full(id) then 4 else 3)
         end
     end
@@ -365,7 +365,8 @@ core.register_mapgen("bees:nests", function(ctx)
     for z = ctx.min_z, ctx.max_z do
         for x = ctx.min_x, ctx.max_x do
             local top = core.terrain_height(x, z)
-            if FLOWER[core.get_block(x, top, z)] and hash(x, z, ctx.seed + 0xB335) % 60 == 0 then
+            if FLOWER[core.get_block(x, top, z) or 0] and hash(x, z, ctx.seed + 0xB335) % 60 == 0 then
+
                 core.set_block(x, top, z, NEST)
             end
         end

@@ -73,7 +73,8 @@ core.event.on("core:broken", function(ev)
         core.give_item(ev.player, "plants:melon_slice", math.random(3, 7))
     end
     local y = ev.y + 1
-    while STANDS[core.get_block(ev.x, y, ev.z)] do
+    while STANDS[core.get_block(ev.x, y, ev.z) or 0] do
+
         local id = core.get_block(ev.x, y, ev.z)
         core.set_block(ev.x, y, ev.z, 0)
         local item = if id == DEAD then "timber:stick" else core.node_name(id)

@@ -2207,7 +2207,8 @@ local function fell(ctx, x: number, z: number)
     end
     local g = core.terrain_height(x, z)
     for y = g, g + 16 do
-        if TREE[core.get_block(x, y, z)] then
+        if TREE[core.get_block(x, y, z) or 0] then
+
             core.set_block(x, y, z, 0)
         end
     end

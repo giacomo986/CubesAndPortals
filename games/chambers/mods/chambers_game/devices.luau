@@ -72,11 +72,12 @@ function M.server(tell: (number, string) -> (), cubes: { [number]: boolean })
 
     -- What a beam, a stream or a shot goes through as if it were air: the
     -- light of a bridge, gel lying on a floor, anything not solid.
-    local function clear(b: number): boolean
+    -- Not what is not known (nil): node_solid answers solid for it.
+    local function clear(b: number?): boolean
         return b == 0 or b == BRIDGE or not core.node_solid(b)
     end
     D.clear = clear
-    function D.gel(b: number): boolean
+    function D.gel(b: number?): boolean
         return b == GEL_BOUNCE or b == GEL_SPEED
     end
     -- And a cell known to be so: one not in memory reads as air and is not.
@@ -493,7 +494,8 @@ function M.server(tell: (number, string) -> (), cubes: { [number]: boolean })
         local cy = math.floor(y + 0.05)
         for _, o in { { 0, 0 }, { 0.3, 0.3 }, { -0.3, 0.3 }, { 0.3, -0.3 }, { -0.3, -0.3 } } do
             local b = core.get_block(math.floor(x + o[1]), cy, math.floor(z + o[2]))
-            if b == GEL_BOUNCE or b == GEL_SPEED then return b end
+            if b ~= nil and (b == GEL_BOUNCE or b == GEL_SPEED) then return b end
+
         end
         return 0
     end
