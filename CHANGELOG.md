@@ -34,6 +34,9 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   same picture as onto one nearby. Walking, creatures, karts, machines, crates, an opening seen
   in an opening and what mods place are exact there too: every position is a double, on both
   sides and on the wire (protocol 135: older clients and servers cannot connect).
+  At a hundred million nodes the world no longer flickers away when turning (the sky showed
+  behind it), the clouds stay soft, `/tp` takes coordinates that far exactly, and blocks can be
+  dug and placed up to a billion nodes out (they stopped at 16.7 million).
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

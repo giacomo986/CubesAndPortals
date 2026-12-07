@@ -1343,11 +1343,11 @@ void cmd_backup(const Who &c, const Args &, const Hooks &, std::vector<std::stri
     out.push_back("Backing up the worlds; the log says when it is done.");
 }
 
-bool parse_num(const std::string &s, float &out)
+bool parse_num(const std::string &s, double &out)
 {
     if (s.empty()) return false;
     char       *end = nullptr;
-    const float v   = std::strtof(s.c_str(), &end);
+    const double v  = std::strtod(s.c_str(), &end);   // a place: a float is a whole node off at 10 million
     if (end == s.c_str() || *end != '\0' || !std::isfinite(v)) return false;
     out = v;
     return true;
@@ -1392,7 +1392,7 @@ void cmd_tp(const Who &c, const Args &a, const Hooks &h, std::vector<std::string
         err = h.tp(peer, a.words[0], false, 0, 0, 0, false);
         if (err.empty()) log(c, "tp", a.words[0], "");
     } else if (a.words.size() == 2) {
-        float x = 0, z = 0;
+        double x = 0, z = 0;
         if (!parse_num(a.words[0], x) || !parse_num(a.words[1], z)) {
             out.push_back("/tp <X Y Z|X Z|NAME>");
             return;
@@ -1400,7 +1400,7 @@ void cmd_tp(const Who &c, const Args &a, const Hooks &h, std::vector<std::string
         err = h.tp(peer, "", true, x, 0, z, false);
         if (err.empty()) log(c, "tp", "", a.words[0] + " " + a.words[1]);
     } else {
-        float x = 0, y = 0, z = 0;
+        double x = 0, y = 0, z = 0;
         if (!parse_num(a.words[0], x) || !parse_num(a.words[1], y) || !parse_num(a.words[2], z)) {
             out.push_back("/tp <X Y Z|X Z|NAME>");
             return;

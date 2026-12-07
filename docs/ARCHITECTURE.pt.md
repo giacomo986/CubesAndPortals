@@ -194,6 +194,17 @@ Quando uma mudança mexe numa delas, confira do jeito que a linha diz.
   definido com `gfx_model_set` a partir de uma matriz construída, traz de volta o dezesseis avos de
   bloco. Verificação: `-Wfloat-conversion` num arquivo mudado, e uma caminhada e uma travessia de
   portal em `/tp 1000000.5 50 1000002.5` (2026-12-07).
+- **Um frustum é cortado em volta de um ponto perto do olho.** Os planos tirados de uma
+  view-projection em float, longe do centro, perdem tudo por cancelamento (a normal do plano
+  próximo é a diferença de dois números perto de 1): a 8,7e7 cada chunk era descartado num frame e
+  desenhado no seguinte, e via-se o céu. `view_proj(projection, view)` (`core/math/frustum.h`) faz
+  o produto em volta do olho arredondado a um bloco, a partir da translação exata da vista;
+  `frustum_from`, `ViewProj::apply` e os testes tiram essa origem em double. Todo frustum,
+  retângulo de abertura e pontuação de portais passa por ali, nunca por
+  `mat4_multiply(projection, view)`. O ruído das nuvens é periódico (56320 blocos, grades
+  enroladas no shader, deriva e redemoinhos enrolados na CPU em double), assim a sua entrada fica
+  pequena. Verificação: `/tp 12346500.5 60 -87653500.5`, virar-se: chunks desenhados nunca 0,
+  nuvens suaves (2026-12-07).
 - **O rlgl solta o nosso shader pelas nossas costas.** `rlSetBlendMode`, ao mudar de modo, primeiro
   desenha o batch do próprio raylib, e se esse batch tem alguma coisa (texto de depuração, 2D) ele
   termina com `glUseProgram(0)`: o próximo desenho sai sem programa e não vai parar em lugar

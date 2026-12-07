@@ -36,6 +36,9 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   un'apertura vista in un'apertura e quello che piazzano i mod sono esatti lì: ogni posizione è un
   double, da entrambe le parti e in rete (protocollo 135: client e server più vecchi non si
   collegano).
+  A cento milioni di nodi il mondo non sparisce più a tratti girando la visuale (dietro si vedeva
+  il cielo), le nuvole restano morbide, `/tp` prende coordinate così lontane esatte, e i blocchi si
+  scavano e piazzano fino a un miliardo di nodi (si fermavano a 16,7 milioni).
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

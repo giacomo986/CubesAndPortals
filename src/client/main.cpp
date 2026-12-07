@@ -13586,7 +13586,7 @@ void make_more_rt(Scene &s)
     s.portal_render.init_recursion(2 + Scene::kMoreShown, g_recursion_depth, rw, rh);
 }
 
-int shown_links(Scene &s, Vec3 eye, const Mat4 &view_projection, PortalLink *out)
+int shown_links(Scene &s, Vec3 eye, const ViewProj &view_projection, PortalLink *out)
 {
     Session &w = s.act();
     if (w.more_links.empty()) {
@@ -13662,7 +13662,7 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         // shows what is inside it instead of a hole. At recursion depth zero
         // this does exactly what two render_target calls did.
         PortalLink links[2 + Scene::kMoreShown];
-        const int  count = shown_links(s, eye, mat4_multiply(projection, view), links);
+        const int  count = shown_links(s, eye, view_proj(projection, view), links);
 
         // Which world goes inside the opening, and which sky it clears to. When
         // the pair leads elsewhere these are the OTHER session's -- the whole of
@@ -13712,10 +13712,10 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
     if (!s.act().local_links.empty()) {
         diag::ProfScope _("portals");
         make_more_rt(s);
-        const Mat4 vp = mat4_multiply(projection, view);
+        const ViewProj vp = view_proj(projection, view);
         const std::vector<PortalLink> &all = s.act().local_links;
         const float whole_lo[2] = {-1.0f, -1.0f}, whole_hi[2] = {1.0f, 1.0f};
-        auto area = [](const PortalSurface &o, const Mat4 &m, const float clo[2], const float chi[2]) {
+        auto area = [](const PortalSurface &o, const ViewProj &m, const float clo[2], const float chi[2]) {
             if (!PortalRenderer::opening_in_view(o, m)) return 0.0f;
             float lo[2], hi[2];
             if (!PortalRenderer::opening_ndc(o, m, lo, hi)) return 4.0f;   // at the eye: all of it
@@ -13735,7 +13735,7 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
                 phi[0] = phi[1] = 1.0f;
             }
             const VirtualCamera vc = portal_virtual_camera(l.src, l.dst, eye, forward, up);
-            const Mat4 vp2 = mat4_multiply(projection, mat4_look_to(vc.pos, vc.forward, vc.up));
+            const ViewProj vp2 = view_proj(projection, mat4_look_to(vc.pos, vc.forward, vc.up));
             for (size_t j = 0; j < all.size(); ++j) {
                 const PortalSurface &o = all[j].src;
                 if (j == i || dot(vc.pos - o.center, o.normal) < 0.0f ||
@@ -13987,7 +13987,7 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         diag::ProfScope _("openings");
         if (!s.act().more_links.empty()) {
             PortalLink links[2 + Scene::kMoreShown];
-            const int  count = shown_links(s, eye, mat4_multiply(projection, view), links);
+            const int  count = shown_links(s, eye, view_proj(projection, view), links);
             for (int k = 0; k < count; ++k)
                 s.portal_render.draw_opening(links[k], eye, projection, view);
         } else {

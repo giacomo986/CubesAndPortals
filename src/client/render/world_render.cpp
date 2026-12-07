@@ -189,6 +189,7 @@ bool WorldRenderer::init(NodeRegistry &reg, const MediaSource &media)
     m_loc_cloud_layer    = gfx_uniform_location(m_cloud_shader, "uLayer");
     m_loc_cloud_eclipse  = gfx_uniform_location(m_cloud_shader, "uEclipse");
     m_loc_cloud_origin   = gfx_uniform_location(m_cloud_shader, "uOrigin");
+    m_loc_cloud_drift_xz = gfx_uniform_location(m_cloud_shader, "uDrift");
     m_loc_cloud_part     = gfx_uniform_location(m_cloud_shader, "uPart");
     m_cloud_water_u.locate(m_cloud_shader);
 
@@ -1530,14 +1531,28 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
         const float storm[4] = {m_cloud_storm[0], m_cloud_storm[1], m_cloud_storm[2],
                                 m_cloud_storm[3] > 0.5f && plain_storm ? 0.75f : m_cloud_storm[3]};
         gfx_uniform_set_v4(m_loc_cloud_storm, storm, 1);
-        gfx_uniform_set_v4(m_loc_cloud_funnel, m_cloud_funnel, 4);
+        // The pattern repeats every kCloudPeriod (kCloudFS): the origin, the
+        // wind's carry and a world's funnels go to it wrapped, in small numbers.
+        constexpr double kCloudPeriod = 56320.0;
+        const auto wrap = [](double v) { return v - kCloudPeriod * std::floor(v / kCloudPeriod); };
+        double o[3];
+        gfx_origin(o);
+        const double shift[2] = {o[0] - wrap(o[0]), o[2] - wrap(o[2])};
+        float funnel[16];
+        for (int k = 0; k < 4; ++k) {
+            funnel[k * 4 + 0] = (float)((double)m_cloud_funnel[k * 4 + 0] - shift[0]);
+            funnel[k * 4 + 1] = m_cloud_funnel[k * 4 + 1];
+            funnel[k * 4 + 2] = (float)((double)m_cloud_funnel[k * 4 + 2] - shift[1]);
+            funnel[k * 4 + 3] = m_cloud_funnel[k * 4 + 3];
+        }
+        gfx_uniform_set_v4(m_loc_cloud_funnel, funnel, 4);
+        const float drift[2] = {(float)wrap(m_cloud_drift), (float)wrap(m_cloud_drift * 0.35)};
+        gfx_uniform_set_v2(m_loc_cloud_drift_xz, drift);
         gfx_uniform_set_f(m_loc_cloud_range, std::min(m_view_range, 1e6f));
         gfx_uniform_set_f(m_loc_cloud_overcast, m_cloud_overcast);
         gfx_uniform_set_f(m_loc_cloud_eclipse, m_cloud_eclipse);
         {
-            double o[3];
-            gfx_origin(o);
-            const float of[3] = {(float)o[0], (float)o[1], (float)o[2]};
+            const float of[3] = {(float)(o[0] - shift[0]), (float)o[1], (float)(o[2] - shift[1])};
             gfx_uniform_set_v3(m_loc_cloud_origin, of);
         }
 
@@ -1577,7 +1592,7 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
     };
     bind_world(projection, view);
 
-    const Frustum frustum = frustum_from_view_projection(mat4_multiply(projection, view));
+    const Frustum frustum = frustum_from(view_proj(projection, view));
 
     // Where the camera is, read back out of the view matrix rather than taken
     // as an argument.

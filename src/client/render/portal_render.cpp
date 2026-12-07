@@ -432,17 +432,17 @@ gfx_rt PortalRenderer::rt_at(const PortalLink *links, int index, int depth) cons
     return m_pool[(size_t)((depth - 1) * m_link_count + index)];
 }
 
-bool PortalRenderer::opening_in_view(const PortalSurface &s, const Mat4 &view_projection)
+bool PortalRenderer::opening_in_view(const PortalSurface &s, const ViewProj &view_projection)
 {
     const Vec3 r = s.right(), u = s.up, n = s.normal;
     const Vec3 half{std::fabs(r.x) * s.half_w + std::fabs(u.x) * s.half_h + std::fabs(n.x),
                     std::fabs(r.y) * s.half_w + std::fabs(u.y) * s.half_h + std::fabs(n.y),
                     std::fabs(r.z) * s.half_w + std::fabs(u.z) * s.half_h + std::fabs(n.z)};
-    return frustum_from_view_projection(view_projection)
+    return frustum_from(view_projection)
         .intersects_aabb(s.center - half, s.center + half);
 }
 
-bool PortalRenderer::opening_ndc(const PortalSurface &s, const Mat4 &view_projection, float lo[2],
+bool PortalRenderer::opening_ndc(const PortalSurface &s, const ViewProj &view_projection, float lo[2],
                                  float hi[2])
 {
     const Vec3 r = s.right(), u = s.up, n = s.normal;
@@ -455,7 +455,7 @@ bool PortalRenderer::opening_ndc(const PortalSurface &s, const Mat4 &view_projec
         const Vec3 p{s.center.x + ((c & 1) ? half.x : -half.x),
                      s.center.y + ((c & 2) ? half.y : -half.y),
                      s.center.z + ((c & 4) ? half.z : -half.z)};
-        const Vec4 q = mat4_transform_vec4(view_projection, Vec4{(float)p.x, (float)p.y, (float)p.z, 1.0f});
+        const Vec4 q = view_projection.apply(p);
         if (q.w < 1e-3f) return false;
         const float ndc[2] = {q.x / q.w, q.y / q.w};
         for (int a = 0; a < 2; ++a) {
@@ -470,7 +470,7 @@ bool PortalRenderer::opening_ndc(const PortalSurface &s, const Mat4 &view_projec
 // included, as opening_in_view) projected with the camera that looks at it,
 // two pixels wider. False when a corner is at or behind the eye, where the
 // box's projection says nothing and the whole target is drawn.
-static bool opening_rect(const PortalSurface &s, const Mat4 &view_projection, int w, int h,
+static bool opening_rect(const PortalSurface &s, const ViewProj &view_projection, int w, int h,
                          int &x0, int &y0, int &x1, int &y1)
 {
     float lo[2], hi[2];
@@ -500,7 +500,7 @@ bool PortalRenderer::render_into(WorldRenderer &world_render, const PortalLink *
     // the camera is behind: the pass above does not draw it (see the loop at
     // the end of this function). With a pair facing each other that is most
     // of what the recursion used to render for nobody.
-    const Mat4 seen_from = mat4_multiply(mat4_perspective(fov_y, aspect, z_near, z_far),
+    const ViewProj seen_from = view_proj(mat4_perspective(fov_y, aspect, z_near, z_far),
                                          mat4_look_to(pos, forward, up));
     const bool behind    = dot(pos - link.src.center, link.src.normal) < 0.0f;
     if ((portal_tuning().is_one_way() && behind) || (depth > 0 && behind) ||

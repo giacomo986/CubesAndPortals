@@ -597,7 +597,7 @@ private:
     int         m_loc_shadow_tiles = -1, m_loc_shadow_tex = -1;
     int         m_loc_cloud_sun = -1, m_loc_cloud_sun_on = -1, m_loc_cloud_moon = -1, m_loc_cloud_storm = -1;
     int         m_loc_cloud_funnel = -1, m_loc_cloud_range = -1, m_loc_cloud_overcast = -1, m_loc_cloud_part = -1,
-                m_loc_cloud_eclipse = -1, m_loc_cloud_origin = -1;
+                m_loc_cloud_eclipse = -1, m_loc_cloud_origin = -1, m_loc_cloud_drift_xz = -1;
     int         m_loc_sun_dir = -1, m_loc_sun_color = -1, m_loc_ambient = -1;
     int         m_loc_hand_box = -1, m_loc_hand_cells = -1;
     gfx_texture m_hand_tex{};

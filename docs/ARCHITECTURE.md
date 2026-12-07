@@ -192,6 +192,16 @@ When a change touches one of them, check it the way the line says.
   `RelView::place` use it. A new float holding a place, or a model set with `gfx_model_set` from a
   built matrix, brings back the 16th of a node. Check: `-Wfloat-conversion` over a changed file,
   and a walk and a portal crossing at `/tp 1000000.5 50 1000002.5` (2026-12-07).
+- **A frustum is cut round a point near the eye.** Planes pulled out of a float view-projection
+  far out lose everything to cancellation (the near plane's normal is a difference of two numbers
+  near 1): at 8.7e7 every chunk was culled one frame and drawn the next, the sky showing through.
+  `view_proj(projection, view)` (`core/math/frustum.h`) builds the product round the eye rounded
+  to a node, from the view's exact translation; `frustum_from`, `ViewProj::apply` and the tests
+  take points less that origin in doubles. Every frustum, opening rectangle and portal score goes
+  through it, never through `mat4_multiply(projection, view)`. The clouds' noise is periodic
+  (56320 nodes, lattices wrapped in the shader, drift and whirls wrapped on the CPU in doubles),
+  so its input stays small. Check: `/tp 12346500.5 60 -87653500.5`, turn round: chunks drawn
+  never 0, clouds soft (2026-12-07).
 - **rlgl unbinds our shader behind our back.** `rlSetBlendMode` on a change of mode first draws
   raylib's own batch, and if that batch holds anything (debug text, 2D) it ends with
   `glUseProgram(0)`: the next draw goes out with no program and lands nowhere. `gfx_state_set`

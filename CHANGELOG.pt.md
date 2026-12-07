@@ -35,6 +35,9 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   abertura vista numa abertura e o que os mods colocam também são exatos lá: toda posição é um
   double, dos dois lados e na rede (protocolo 135: clientes e servidores mais velhos não se
   conectam).
+  A cem milhões de blocos o mundo não some mais aos pedaços ao virar a câmera (atrás via-se o
+  céu), as nuvens ficam suaves, o `/tp` aceita coordenadas tão longe exatas, e os blocos podem ser
+  cavados e colocados até um bilhão de blocos (paravam em 16,7 milhões).
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

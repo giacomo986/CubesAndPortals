@@ -193,6 +193,17 @@ di tornare. Quando una modifica tocca una di queste, va verificata come dice la 
   modello impostato con `gfx_model_set` da una matrice costruita, riporta il sedicesimo di nodo.
   Verifica: `-Wfloat-conversion` su un file cambiato, e una camminata e un passaggio di portale a
   `/tp 1000000.5 50 1000002.5` (2026-12-07).
+- **Un frustum si taglia attorno a un punto vicino all'occhio.** I piani estratti da una
+  view-projection in float, lontano dal centro, perdono tutto per cancellazione (la normale del
+  piano vicino è la differenza di due numeri vicini a 1): a 8,7e7 ogni chunk era scartato un frame
+  e disegnato il successivo, e si vedeva il cielo. `view_proj(projection, view)`
+  (`core/math/frustum.h`) fa il prodotto attorno all'occhio arrotondato a un nodo, dalla
+  traslazione esatta della vista; `frustum_from`, `ViewProj::apply` e i test tolgono quell'origine
+  in double. Ogni frustum, rettangolo di apertura e punteggio dei portali passa da lì, mai da
+  `mat4_multiply(projection, view)`. Il rumore delle nuvole è periodico (56320 nodi, reticoli
+  avvolti nello shader, deriva e vortici avvolti sulla CPU in double), così il suo ingresso resta
+  piccolo. Verifica: `/tp 12346500.5 60 -87653500.5`, girarsi: chunk disegnati mai 0, nuvole
+  morbide (2026-12-07).
 - **rlgl ci stacca lo shader alle spalle.** `rlSetBlendMode`, quando cambia modalità, prima
   disegna il batch di raylib, e se quel batch contiene qualcosa (testo di debug, 2D) finisce con
   `glUseProgram(0)`: il disegno successivo parte senza programma e non finisce da nessuna parte.

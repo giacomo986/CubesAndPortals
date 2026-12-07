@@ -2999,7 +2999,7 @@ int host_sound_loop(void *ud, const char *name, double x, double y, double z, do
     const char *why = nullptr;
     if (!net::sound_name_ok(l.name)) why = "is not \"mod:thing\"";
     else if (!std::isfinite(l.x) || !std::isfinite(l.y) || !std::isfinite(l.z) ||
-             std::fabs(l.x) > 1e7f || std::fabs(l.y) > 1e7f || std::fabs(l.z) > 1e7f)
+             std::fabs(l.x) > 1e9 || std::fabs(l.y) > 1e9 || std::fabs(l.z) > 1e9)
         why = "is not at a place";
     else if (!(l.range >= net::SoundLoop::kMinRange && l.range <= net::SoundLoop::kMaxRange))
         why = "has a range out of 1..256";
@@ -3025,7 +3025,7 @@ int host_sound_loop_move(void *ud, int id, double x, double y, double z)
     ServerState *s  = static_cast<ServerState *>(ud);
     const auto   it = s->sound_loops.find((uint32_t)id);
     if (id <= 0 || it == s->sound_loops.end() || !std::isfinite(x) || !std::isfinite(y) ||
-        !std::isfinite(z) || std::fabs(x) > 1e7 || std::fabs(y) > 1e7 || std::fabs(z) > 1e7)
+        !std::isfinite(z) || std::fabs(x) > 1e9 || std::fabs(y) > 1e9 || std::fabs(z) > 1e9)
         return 0;
     net::SoundLoop &l = it->second;
     if (l.x == (float)x && l.y == (float)y && l.z == (float)z) return 1;

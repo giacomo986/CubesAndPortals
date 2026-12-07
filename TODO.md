@@ -1090,6 +1090,12 @@ Mods:
   a point of the plane (PortalCut::here_at/there_at). Float by design: the GPU,
   and Jolt's shapes, built relative to their body. The kart-loop check runs at 5 m/s: from 6.5 to 7 m/s the slow kart's roll is
   chaotic (17 to 158 degrees in floats, 153 at 7 in doubles).
+  At 8.7e7 (2026-12-07): frusta built round the eye (ViewProj), 74 to 119 chunks
+  drawn while turning, never 0 (was 0 / 153); clouds periodic; dig and place
+  accepted (block caps 2^30, wire caps 1e9). Still limited: a path search's key
+  packs 21 bits an axis, right only while a search stays within a million
+  nodes of itself. After a death the respawn was seen at y 20 inside the
+  ground far out (0.5 20 0.5 was the spawn used): not looked into.
 
 - OPEN-35 (2026-12-07): a stage changed between runs leaves a seam with the old
   columns; a listening server spends ~20 ms a tick on columns; the welcome's

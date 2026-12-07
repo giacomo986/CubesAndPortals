@@ -102,11 +102,11 @@ public:
     // `view_projection`. Conservative, like the chunk culling: an opening out of
     // sight has nothing to show, and its target pass is a whole world drawn for
     // no pixel -- with more than a pair, most of the frame.
-    static bool opening_in_view(const PortalSurface &s, const Mat4 &view_projection);
+    static bool opening_in_view(const PortalSurface &s, const ViewProj &view_projection);
 
     // The box opening_in_view tests, projected: its bounds in normalised device
     // coordinates. False when a corner is at or behind the eye.
-    static bool opening_ndc(const PortalSurface &s, const Mat4 &view_projection, float lo[2],
+    static bool opening_ndc(const PortalSurface &s, const ViewProj &view_projection, float lo[2],
                             float hi[2]);
 
     // Renders every link's target, deepest first. Deepest first is the whole

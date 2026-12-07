@@ -445,7 +445,7 @@ void ModelRenderer::begin_cells(const Mat4 &projection, const Mat4 &view)
     cut_uniforms(view, cut, eye);
     gfx_uniform_set_v4(sh.cut, cut, 1);
     gfx_uniform_set_v3(sh.cut_eye, eye);
-    sh.frustum = frustum_from_view_projection(mat4_multiply(projection, view));
+    sh.frustum = frustum_from(view_proj(projection, view));
 }
 
 void ModelRenderer::draw_cells(const Cell *cells, size_t count)

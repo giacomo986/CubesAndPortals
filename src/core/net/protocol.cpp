@@ -962,7 +962,7 @@ bool PlacePortal::decode(ByteReader &r, PlacePortal &out)
     // bounds anyway; this refuses the arithmetic before it is done, because
     // `x + nx` on INT32_MIN is undefined behaviour and the bounds check would
     // never run.
-    const int32_t kFar = 1 << 24;
+    const int32_t kFar = 1 << 30;   // a billion nodes: x + nx stays an int
     if (out.x < -kFar || out.x > kFar) return false;
     if (out.y < -kFar || out.y > kFar) return false;
     if (out.z < -kFar || out.z > kFar) return false;
@@ -2062,7 +2062,7 @@ bool Sound::decode(ByteReader &r, Sound &out)
     out.z    = r.f64();
     if (!r.done() || !sound_name_ok(out.name)) return false;
     for (const double v : {out.x, out.y, out.z})
-        if (!std::isfinite(v) || std::fabs(v) > 1e7f) return false;
+        if (!std::isfinite(v) || std::fabs(v) > 1e9) return false;
     return true;
 }
 
@@ -2108,7 +2108,7 @@ bool SoundLoops::decode(ByteReader &r, SoundLoops &out)
         if (!(l.pitch >= SoundLoop::kMinPitch && l.pitch <= SoundLoop::kMaxPitch)) return false;
         if (l.id == 0 || !sound_name_ok(l.name)) return false;
         for (const double v : {l.x, l.y, l.z})
-            if (!std::isfinite(v) || std::fabs(v) > 1e7f) return false;
+            if (!std::isfinite(v) || std::fabs(v) > 1e9) return false;
         if (!(l.range >= SoundLoop::kMinRange && l.range <= SoundLoop::kMaxRange)) return false;
         if (!(l.gain >= 0.0f && l.gain <= 1.0f)) return false;
         out.loops.push_back(std::move(l));
@@ -2140,7 +2140,7 @@ bool Lie::decode(ByteReader &r, Lie &out)
     if (!r.done() || on > 1) return false;
     out.on = on == 1;
     for (const double v : {out.x, out.y, out.z})
-        if (!std::isfinite(v) || std::fabs(v) > 1e7f) return false;
+        if (!std::isfinite(v) || std::fabs(v) > 1e9) return false;
     return std::isfinite(out.head) && std::fabs(out.head) <= 7.0f;
 }
 
@@ -2171,7 +2171,7 @@ bool Ride::decode(ByteReader &r, Ride &out)
     out.seat_z = r.f32();
     if (!r.done()) return false;
     for (const double v : {out.x, out.y, out.z})
-        if (!std::isfinite(v) || std::fabs(v) > 1e7f) return false;
+        if (!std::isfinite(v) || std::fabs(v) > 1e9) return false;
     for (const float v : {out.seat_x, out.seat_y, out.seat_z})
         if (!std::isfinite(v) || std::fabs(v) > Ride::kMax) return false;
     return true;
@@ -2438,7 +2438,7 @@ bool Edit::decode(ByteReader &r, Edit &out)
     if (sum != 1 && !(sum == 0 && out.breaking)) return false;
     if (sum == 0) out.ny = 1;
 
-    const int32_t kFar = 1 << 24;
+    const int32_t kFar = 1 << 30;
     if (out.x < -kFar || out.x > kFar) return false;
     if (out.y < -kFar || out.y > kFar) return false;
     if (out.z < -kFar || out.z > kFar) return false;

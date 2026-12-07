@@ -611,7 +611,8 @@ uniform float uEclipse;    // core.sky_eclipse: 0..1, the sun's disc black in a 
 uniform int   uPart;       // 1 the layer, 2 the funnels, 3 both: each pass its own depth;
                            // 4 more: a sea of cloud (core.cloud_sea), drawn without the sun
 uniform vec2  uLayer;      // the layer's bottom and top: 96..112, or the sea's
-uniform vec3  uOrigin;     // the pass's render origin (gfx.h): the clouds are worked in the world
+uniform vec3  uOrigin;     // the pass's render origin (gfx.h), x and z wrapped by kCloudPeriod
+uniform vec2  uDrift;      // the wind's carry for the pattern, wrapped by kCloudPeriod
 
 out vec4 fragColor;
 )" CNP_WATER_GLSL R"(
@@ -626,13 +627,19 @@ float hash(ivec2 p)
     return float(h) * (1.0 / 4294967295.0);
 }
 
-float noise(vec2 p)
+// The sky repeats every kCloudPeriod nodes (world_render.cpp), so it is worked
+// in small numbers: far out a float steps by 8 nodes, and the clouds were
+// squares (2026-12-07, at z -87654322). A multiple of the 80-node cell and of
+// a whirl's 220; each octave's lattice wraps at its own size.
+ivec2 wrap(ivec2 i, int n) { return ((i % n) + n) % n; }
+
+float noise(vec2 p, int n)
 {
     ivec2 i = ivec2(floor(p));
     vec2  f = fract(p);
     vec2  u = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + ivec2(1, 0)), u.x),
-               mix(hash(i + ivec2(0, 1)), hash(i + ivec2(1, 1)), u.x), u.y);
+    return mix(mix(hash(wrap(i, n)), hash(wrap(i + ivec2(1, 0), n)), u.x),
+               mix(hash(wrap(i + ivec2(0, 1), n)), hash(wrap(i + ivec2(1, 1), n)), u.x), u.y);
 }
 
 // Under a storm, whirls: some cells of a 220-node grid hold one, its middle
@@ -643,26 +650,30 @@ float noise(vec2 p)
 // under it, a funnel that comes down towards the ground and draws back up.
 const float kCell = 220.0;
 const float kTip  = 44.0;    // the lowest a funnel's point comes down to
+const int   kWhirls = 256;   // kCloudPeriod / kCell
 
 bool whirl_at(ivec2 c, out vec2 mid, out float reach, out float way)
 {
     mid = vec2(0.0); reach = 1.0; way = 1.0;
-    if (hash(c + ivec2(91, 7)) < 0.45) return false;
-    mid   = (vec2(c) + vec2(hash(c), hash(c + ivec2(13, 57)))) * kCell;
-    reach = 70.0 + 60.0 * hash(c + ivec2(5, 31));
-    way   = hash(c + ivec2(77, 3)) < 0.5 ? -1.0 : 1.0;
+    ivec2 w = wrap(c, kWhirls);
+    if (hash(w + ivec2(91, 7)) < 0.45) return false;
+    mid   = (vec2(c) + vec2(hash(w), hash(w + ivec2(13, 57)))) * kCell;
+    reach = 70.0 + 60.0 * hash(w + ivec2(5, 31));
+    way   = hash(w + ivec2(77, 3)) < 0.5 ? -1.0 : 1.0;
     return true;
 }
 
-bool twister(ivec2 c) { return hash(c + ivec2(41, 29)) < 0.4; }
+bool twister(ivec2 c) { return hash(wrap(c, kWhirls) + ivec2(41, 29)) < 0.4; }
 
 float fbm(vec2 xz)
 {
-    vec2  p = (xz + vec2(uCloudDrift, uCloudDrift * 0.35)) / 80.0;
+    vec2  p = (xz + uDrift) / 80.0;
     float s = 0.0, a = 0.5;
+    int   n = 704;   // kCloudPeriod / 80
     for (int k = 0; k < 4; ++k) {
-        s += a * noise(p);
-        p  = p * 2.07 + vec2(13.7, 7.1);
+        s += a * noise(p, n);
+        p  = p * 2.0 + vec2(13.7, 7.1);
+        n *= 2;
         a *= 0.5;
     }
     return s;
@@ -737,7 +748,7 @@ float funnel(vec3 p, ivec2 c)
     whirl_at(c, mid, reach, way);
     // Coming down and drawing back up, every minute and a half or so.
     float tip = mix(kTip, kBase - 14.0,
-                    0.5 + 0.5 * sin(uCloudDrift * 0.06 + 6.28 * hash(c + ivec2(17, 61))));
+                    0.5 + 0.5 * sin(uCloudDrift * 0.06 + 6.28 * hash(wrap(c, kWhirls) + ivec2(17, 61))));
     if (p.y < tip) return 0.0;
     float u = (p.y - tip) / (kBase - tip);
     // Its axis swaying, the more the lower down.
