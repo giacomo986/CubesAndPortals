@@ -460,6 +460,12 @@ inline constexpr int kMaxMouths = 28;
 // another room's spawn (core.room_send: out of a player's own room whose way
 // in was broken). Protocol 125.
 inline constexpr uint32_t kSpawnOpening = 0xFFFFFFFFu;
+
+// A travel the player asked for (/tp, core.room_send): the countdown before
+// they go, in seconds, while what they go to is sent -- at least the first,
+// longer while it is still coming, never more than the second.
+inline constexpr double kTravelLeast = 3.0;
+inline constexpr double kTravelMost  = 12.0;
 static_assert(kMaxMouths <= kMaxOpenings && kMaxOpenings <= 64, "Portals::present is 64 bits");
 
 enum class Channel : uint8_t {

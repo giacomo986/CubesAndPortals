@@ -98,8 +98,8 @@ everything below it). `/perm` shows and changes which role a permission wants;
 | `/trophies` | anybody | How many trophies you have won; `/page trophies` lists them, with hints and which way the hidden portals are (`mods/trophies`) |
 | `/trophies sites` `/trophies go ID [place] [NAME]` `/trophies home [NAME]` | admin | Where the five hidden portals are and whether each is built; you or NAME in front of one (`well`, `summit`, `lake`, `hill`, `circle`) or, with `place`, into the place it leads to; NAME (or you) into their own room (`mods/trophies`) |
 | `/village siege\|feast\|caravan\|incoming` | admin | Starts a village event now in the village you stand in: a siege warned of now and coming at nightfall, the harvest feast, a caravan to the nearest other village, or one coming from an unvisited village along the paths (`mods/villagers`) |
-| `/go [ROOM]` | go (admin) | With no word, the rooms of this server and whether each is up or started on demand; with one, you to that room's spawn (a room on demand is started). Then `/tp` for a place in it |
-| `/tp X Y Z` `/tp X Z` `/tp NAME` | tp (admin) | You to that place in the room you are in; with X Z only, onto the ground there (the highest floor with two free nodes above, or your height on a column not loaded); with a name, to that player, or to the spawn of the room they are in |
+| `/go [ROOM]` | go (admin) | With no word, the rooms of this server and whether each is up or started on demand; with one, you to that room's spawn (a room on demand is started), after a countdown of at least 3 s while it is sent to you. Then `/tp` for a place in it |
+| `/tp X Y Z` `/tp X Z` `/tp NAME` | tp (admin) | You to that place in the room you are in; with X Z only, onto the ground there (the highest floor with two free nodes above). The place is sent to you first: you go after a countdown of at least 3 s, longer while it is still coming, 12 s at most, and play on meanwhile; with a name, to that player, or to the spawn of the room they are in |
 | `/cursedghost` | admin | A cursed ghost four nodes in front of you, to test its hold (`mods/ghost`) |
 
 ### Players

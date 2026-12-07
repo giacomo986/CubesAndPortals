@@ -1336,6 +1336,13 @@ struct Scene {
     // the point, what stops half a session being promoted.
     std::vector<std::unique_ptr<Session>> sessions;
     int                                   active = 0;
+    // A world being arrived in after a countdown (core.room_send): meshed
+    // with the ones on screen while the player waits, so it is drawn when
+    // they get there. -1 when there is none.
+    int                                   arriving = -1;
+    // The first entry into a world: the title stays up, saying so, until what
+    // is round the spawn has arrived and been drawn (run_network decides).
+    bool                                  entering = false;
 
     // Where a stack a mod drops lands, and the clock it ages against.
     //
@@ -14433,6 +14440,21 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
             draw_profiler_overlay(s.net_status.empty() ? 168 : 194);
     }
 
+    // Entering a world: the title over all of it until the world round the
+    // spawn is there -- outside the game, the one place a wait is shown.
+    if (s.entering) {
+        gfx_2d_begin(gfx_screen_width(), gfx_screen_height());
+        draw_title_backdrop();
+        draw_title_name();
+        ui::Panel p;
+        p.w = 7.0f;
+        p.h = 1.4f;
+        panel_label(p, "Entering ...", 0.5f, 0.2f);
+        const ui::PanelPlacement at = ui::place_panel(p, gfx_screen_width(), gfx_screen_height());
+        ui::draw_mod_panel(p, at, -1, gfx_screen_width(), gfx_screen_height());
+        gfx_2d_end();
+    }
+
     {
         // Everything the platform hands to the driver, including the swap when
         // presenting is on. Its own row because it is the one section here that
@@ -14989,6 +15011,11 @@ void sync_sessions(Scene &s)
     // not a slower game.
     s.act().world_render.sync(s.act().world, s.act().registry, 4, kMeshBudgetMs);
     double left = kMeshBudgetMs - s.act().world_render.last_sync_ms();
+    if (s.arriving >= 0 && s.arriving < s.count() && s.arriving != s.active) {
+        Session &next = s.at(s.arriving);
+        next.world_render.sync(next.world, next.registry, 4, left > 0.5 ? left : 0.5);
+        left -= next.world_render.last_sync_ms();
+    }
     if (s.act().links_elsewhere() && !s.act().many_mouths()) {
         Session &shown = s.linked();
         shown.world_render.sync(shown.world, shown.registry, kPassiveMeshBudget,
@@ -17488,6 +17515,9 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
     bool   fallback_pending    = false;
     bool   fallback_asked      = false;
     double fallback_started    = 0.0;
+    int    fallback_seen       = 0;      // its chunks, last we looked (a countdown's wait)
+    double fallback_seen_at    = 0.0;
+    int    fallback_said       = -1;     // the count last shown
     int    fallback_chunks     = -1;
     double fallback_seconds    = -1.0;
     uint32_t        fallback_portal = 0;
@@ -17640,7 +17670,23 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
     ScreenTargets screen_targets;
     screen_targets.start();
 
+    // The first entry (a timed run is measured from its first frame, and is
+    // not held): the title until the chunks have stopped coming for half a
+    // second and the renderer has caught up with them, twenty seconds at most.
+    s.entering = seconds <= 0.0;
+    int    enter_seen = 0;
+    double enter_seen_at = plat_time();
+
     while (!plat_should_close()) {
+        if (s.entering) {
+            const double t = plat_time();
+            if (conn->chunks_received() != enter_seen) enter_seen = conn->chunks_received(), enter_seen_at = t;
+            if ((enter_seen > 0 && t - enter_seen_at > 0.5 && !s.act().world_render.catching_up()) ||
+                t - started > 20.0) {
+                s.entering = false;
+                std::printf("entered after %.1f s with %d chunks\n", t - started, enter_seen);
+            }
+        }
         // Every frame, so a press is one frame's edge and a release another's.
         plat_script_mouse(PLAT_MOUSE_LEFT, script_left);
         plat_script_cursor(script_point ? script_fx * (float)gfx_screen_width() : -1.0f,
@@ -19313,6 +19359,9 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             // opening when the way back to it opens again.
             // A world behind two mouths here -- its gate and its way out on
             // the plaza -- is streamed round the far end of the nearer one.
+            // The world being arrived in at its spawn: the server streams it
+            // round the spawn, and a claim from here would move that.
+            if (id == fallback_conn && fallback_pending && fallback_portal == net::kSpawnOpening) continue;
             const int shown_world = world_of(id);
             Vec3      at = (id != self_conn && shown_world >= 0) ? s.at(shown_world).portal_a.center
                                                                  : player.pos;
@@ -20230,6 +20279,8 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                         fallback_pending = true;
                         fallback_asked   = false;   // a second redirect asks again
                         fallback_started = now;
+                        fallback_seen    = 0;
+                        fallback_said    = -1;
                         ++redirects_taken;
                         std::printf("redirected to %s opening %u: %s%s\n",
                                     fallback_spec.c_str(), rd.portal_id, rd.reason.c_str(),
@@ -20244,7 +20295,41 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         // into the opening.
         if (fallback_pending && !fallback_asked) {
             net::ClientSession *fb = net_sessions.get(fallback_conn);
-            if (fb && fb->playing()) {
+            // Sent to a room's spawn (core.room_send, /go): what is there
+            // arrives first, and the player goes after a countdown -- at least
+            // kTravelLeast seconds, longer while the world is still coming (its
+            // chunks still arriving half a second ago), at most kTravelMost.
+            // They play on meanwhile. Without a ticket nothing is streamed to
+            // a window there, and they go at once, as before.
+            bool wait = false;
+            if (fb && fb->playing() && fallback_portal == net::kSpawnOpening && fallback_has_ticket) {
+                if (!conn_meshed[(size_t)fallback_conn]) {
+                    conn_meshed[(size_t)fallback_conn] =
+                        s.at(fallback_world).world_render.init(s.at(fallback_world).registry, world_media(fb)) ? 1 : 0;
+                    if (conn_meshed[(size_t)fallback_conn]) wire_model_draw(s, fallback_world);
+                    conn_media_version[(size_t)fallback_conn] = fb->media_version();
+                }
+                s.arriving = fallback_world;
+                if (fb->chunks_received() != fallback_seen) {
+                    fallback_seen    = fb->chunks_received();
+                    fallback_seen_at = now;
+                }
+                const double waited = now - fallback_started;
+                const int    count  = (int)std::ceil(net::kTravelLeast - waited);
+                const bool   coming = fallback_seen == 0 || now - fallback_seen_at < 0.5 ||
+                                    s.at(fallback_world).world_render.catching_up();
+                if (count > 0) {
+                    if (count != fallback_said) s.notice.say("Travelling in " + std::to_string(count) + " ...", now);
+                    fallback_said = count;
+                    wait = true;
+                } else if (coming && waited < net::kTravelMost) {
+                    if (fallback_said != 0) s.notice.say("Travelling ...", now);
+                    fallback_said = 0;
+                    wait = true;
+                }
+            }
+            if (wait) {
+            } else if (fb && fb->playing()) {
                 fallback_asked = fb->send_enter(fallback_portal, fallback_from, fallback_pos.x,
                                                 fallback_pos.y, fallback_pos.z, fallback_look.x,
                                                 fallback_look.y, fallback_look.z,
@@ -20320,6 +20405,8 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                             no.detail.c_str());
             }
         }
+
+        if (!fallback_pending) s.arriving = -1;
 
         // And the answer to that, which is the arrival.
         if (crossing_pending) {

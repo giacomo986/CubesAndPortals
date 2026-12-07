@@ -21,6 +21,10 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **First run**: the debug lines (F3) start hidden for somebody playing for the first time.
 - **Assault**: sounds of its own -- a stronghold taken, the pylons and the shield, Basoalth's orbs,
   his rising, steps and roar, the hall coming in, the way home, the shop and the ziplines.
+- **No loading in the game**: entering a world, the title stays up ("Entering ...") until the
+  ground round the spawn has arrived and been drawn. `/tp`, `/go` and being sent to another room
+  load the destination first and go after a countdown (3, 2, 1, longer while it is still coming, 12 s
+  at most), playing on meanwhile. Where you come back after dying is always loaded.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

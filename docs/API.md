@@ -447,7 +447,7 @@ Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 core.room_send(player: number, room: string?) -> boolean
 ```
 
-Sends a player to another room of this server, at its spawn: the way out of a room whose way in is gone, or the way into one with none (a workshop). A room the rooms file names that is down, or one its template makes, is started for it, the player waiting for it as at a portal. The player arrives as through a portal, on a ticket this room signs. Returns 1, or 0 for no such player, a player only looking in, or no such room.
+Sends a player to another room of this server, at its spawn: the way out of a room whose way in is gone, or the way into one with none (a workshop). A room the rooms file names that is down, or one its template makes, is started for it, the player waiting for it as at a portal. The player arrives as through a portal, on a ticket this room signs, after a countdown of at least 3 s on their screen while what is round that spawn is sent to them (longer while it is still coming, 12 s at most); they play on here meanwhile. Returns 1, or 0 for no such player, a player only looking in, or no such room.
 
 Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 

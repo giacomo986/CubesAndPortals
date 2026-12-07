@@ -1408,7 +1408,7 @@ void cmd_tp(const Who &c, const Args &a, const Hooks &h, std::vector<std::string
         err = h.tp(peer, "", true, x, y, z, true);
         if (err.empty()) log(c, "tp", "", a.words[0] + " " + a.words[1] + " " + a.words[2]);
     }
-    out.push_back(err.empty() ? "Teleported." : err);
+    out.push_back(err.empty() ? "On the way." : err);
 }
 
 // Federation, below the sockets.

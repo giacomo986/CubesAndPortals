@@ -897,10 +897,13 @@ Seen by players first:
   bed, bread, rod, map, boat, cart); the next goal shows on the left and the
   welcome notice says how to hide it. Fixed: the F3 debug lines (FPS, eye,
   chunks, in English) were on for somebody with no options yet; now off until
-  the options say. Open: for the first ~3-4 s after arriving the world is drawn
-  half-made (holes, floating pieces, black patches), whole by 8 s; the body is
-  already held until its ground is in, the picture is not -- a short curtain
-  until the cells round the eye are meshed would hide it. Not done: walking the
+  the options say. The first ~3-4 s after arriving drawn half-made: fixed
+  2026-12-07 without an in-game curtain (Giacomo: none in the game) -- the
+  title stays ("Entering ...") until the chunks stop coming for 0.5 s and are
+  meshed (5.1 s, 172 chunks on a fresh sandbox); /tp, /go and core.room_send
+  load the destination first and go after a countdown (3 s, at most 12; /tp
+  ready in 3.0 s twice, /go 5.9 s with 164 chunks in hand); the respawn point
+  is a standing interest window. Not done: walking the
   goals by hand (a log, the grid, a gate).
 - Assault with Marco, 2026-11-25: after a death in the escape the tunnel was
   drawn with holes of lava that the bot drivers drove over (the server had

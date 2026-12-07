@@ -21,6 +21,11 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **Primo avvio**: le righe di debug (F3) partono nascoste per chi gioca la prima volta.
 - **Assalto**: suoni suoi -- una roccaforte presa, i piloni e lo scudo, le sfere di Basoalth, la sua
   crescita, i passi e il ruggito, il crollo della sala, la via di casa, il negozio e le teleferiche.
+- **Niente caricamenti nel gioco**: entrando in un mondo il titolo resta ("Ingresso ...") finché il
+  terreno attorno allo spawn non è arrivato e disegnato. `/tp`, `/go` e l'invio in un'altra stanza
+  caricano prima la destinazione e partono dopo un conto alla rovescia (3, 2, 1, di più finché sta
+  ancora arrivando, 12 s al massimo), e intanto si gioca. Il punto in cui si torna dopo la morte è
+  sempre caricato.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

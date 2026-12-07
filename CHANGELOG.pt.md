@@ -21,6 +21,10 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - **Primeira vez**: as linhas de depuração (F3) começam escondidas para quem joga pela primeira vez.
 - **Assalto**: sons próprios -- uma fortaleza tomada, os pilares e o escudo, as esferas de Basoalth,
   o seu crescimento, passos e rugido, o desabamento do salão, o caminho de casa, a loja e as tirolesas.
+- **Sem carregamentos no jogo**: ao entrar num mundo o título fica ("Entrando ...") até o terreno
+  em volta do spawn chegar e ser desenhado. `/tp`, `/go` e o envio para outra sala carregam primeiro
+  o destino e partem depois de uma contagem (3, 2, 1, mais enquanto ainda está chegando, 12 s no
+  máximo), e enquanto isso se joga. O ponto onde se volta depois de morrer está sempre carregado.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

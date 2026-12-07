@@ -396,6 +396,15 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
         s.scope    = hello.scope;
         if (hello.livery != 0) s.avatar.set<ecs::Livery>({hello.livery});   // 93
 
+        // A window sent to the spawn (core.room_send): nothing to look out of
+        // and nobody to say where it is, so it looks at the spawn -- what the
+        // player is about to arrive in is sent while they count down on the
+        // other side, and they arrive in a place already drawn.
+        if (s.scope == Scope::Observe && hello.has_ticket && hello.ticket.portal_id == kSpawnOpening) {
+            s.has_moved = true;
+            s.interest.set_position(m_spawn.x, m_spawn.y, m_spawn.z, 0.0f, 0.0f, -1.0f);
+        }
+
         // How this body moves: the world's numbers, which the welcome is about
         // to tell it, until a mod gives it its own (TODO.md OPEN-47).
         s.movement        = m_config.movement;
@@ -1961,7 +1970,40 @@ void ServerSessions::aim_windows(Session &s, Vec3 feet) const
                                : 0;
         windows.push_back(PlayerInterest::Window{far.x, far.y, far.z, d, radius});
     }
+    // A travel they asked for: where they are going, as near and as wide as
+    // where they stand, so it is sent before anything further off.
+    if (s.travel_on)
+        windows.push_back(PlayerInterest::Window{s.travel_at.x, s.travel_at.y, s.travel_at.z, 0.0f,
+                                                 s.interest.config().radius});
+    // And where they come back after dying, last of all: a death puts them
+    // there at once, and it is already sent and drawn.
+    if (s.scope == Scope::Enter) {
+        const Vec3 back = s.has_bed ? Vec3{s.bed[0], s.bed[1], s.bed[2]} : Vec3{m_spawn.x, m_spawn.y, m_spawn.z};
+        windows.push_back(PlayerInterest::Window{back.x, back.y, back.z, reach, 1});
+    }
     s.interest.set_windows(std::move(windows));
+}
+
+bool ServerSessions::travel(PeerId peer, Vec3 at, Vec3 look, bool ground)
+{
+    Session *s = find_mutable(peer);
+    if (!s || s->state != SessionState::Ready || s->scope != Scope::Enter) return false;
+    s->travel_on    = true;
+    s->travel_at    = at;
+    s->travel_look  = look;
+    s->travel_since = -1.0;
+    s->travel_said  = -1;
+    s->travel_ground = ground;
+    const MovementState &m = s->authority();
+    aim_windows(*s, Vec3{m.x, m.y, m.z});
+    return true;
+}
+
+void ServerSessions::travel_done(Session &s)
+{
+    s.travel_on = false;
+    const MovementState &m = s.authority();
+    aim_windows(s, Vec3{m.x, m.y, m.z});
 }
 
 void ServerSessions::openings_changed()

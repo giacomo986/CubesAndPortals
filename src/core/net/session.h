@@ -330,6 +330,16 @@ struct Session {
     bool  has_bed = false;
     bool  no_regen = false;   // core.player_regen(player, false)
 
+    // A travel the player asked for (/tp; ServerSessions::travel): where to,
+    // and since when -- negative until the tick that starts its clock. The far
+    // end is one of their interest windows until the server puts them there,
+    // so they arrive in a place already sent and drawn.
+    bool   travel_on    = false;
+    Vec3   travel_at, travel_look;
+    double travel_since = -1.0;
+    int    travel_said  = -1;   // the last count shown, so each is said once
+    bool   travel_ground = false;   // the height is found on the ground on arrival
+
     // core.player_factors: this body's walk and sprint, dig speed, blows taken
     // and regeneration against everybody else's. Walk is folded into
     // `movement`; dig travels in BodyMovement, its old value kept for the
@@ -1426,6 +1436,12 @@ public:
     // not-yet-ready peer gets an empty action and nothing moves.
     SessionAction teleport(PeerId peer, float x, float y, float z, double now,
                            const std::string &why, const Vec3 *look = nullptr);
+
+    // A travel asked for: `at` is loaded and sent first, as an interest
+    // window, and the server's loop puts them there after a countdown. False for nobody in the world.
+    bool travel(PeerId peer, Vec3 at, Vec3 look, bool ground = false);
+    // Done, or never started: the window goes.
+    void travel_done(Session &s);
 
     // A seat (core.ride): `peer` is carried on `host` at `seat` in its frame,
     // or, with host 0, gets off where it is. Returns the message for `peer`,

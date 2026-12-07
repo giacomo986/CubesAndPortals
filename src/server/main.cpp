@@ -5461,6 +5461,29 @@ void advance_columns(ServerState &s, const std::vector<ColumnPos> &centres,
     s.keeper.advance(want, budget_ms, s.column_clock);
 }
 
+// A travel's far end is ready when the columns two round it are made and lit
+// and this session has had every chunk of them near its height, a quarter of
+// a second ago at least (one sent this tick is still on its way). The rest of
+// the window keeps coming after, as it does round anybody walking.
+using net::kTravelLeast;
+using net::kTravelMost;
+bool travel_ready(const ServerState &s, const net::Session &ss, double now)
+{
+    const ChunkPos c = World::chunk_of((int)std::floor(ss.travel_at.x), (int)std::floor(ss.travel_at.y),
+                                       (int)std::floor(ss.travel_at.z));
+    for (int dx = -2; dx <= 2; ++dx)
+        for (int dz = -2; dz <= 2; ++dz) {
+            if (s.keeper.columns().state(ColumnPos{c.x + dx, c.z + dz}) != ColumnState::Lit) return false;
+            for (int dy = -2; dy <= 1; ++dy) {
+                const ChunkPos p{c.x + dx, c.y + dy, c.z + dz};
+                if (!s.world.find_chunk(p)) continue;
+                const double sent = ss.interest.sent_at(p);
+                if (sent < 0.0 || sent > now - 0.25) return false;
+            }
+        }
+    return true;
+}
+
 // Lets go of what nobody has been near: further from every session than the
 // radius a session forgets its chunks at, and two more, so no session can
 // still be holding one; and untouched for thirty seconds.
@@ -6214,20 +6237,10 @@ admin::Hooks admin_hooks()
         if (!me || me->scope != net::Scope::Enter) return "Not in this world.";
         if (has_pos) {
             if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return "Not a number.";
-            if (!has_y) {
-                const int bx = (int)std::floor(x), bz = (int)std::floor(z);
-                float     best_y = me->authority().valid ? me->authority().y : 32.0f;
-                for (int by = g_state->height - 3; by >= 1; --by) {
-                    if (g_state->registry.get(g_state->world.get_block(bx, by, bz)).solid &&
-                        !g_state->registry.get(g_state->world.get_block(bx, by + 1, bz)).solid &&
-                        !g_state->registry.get(g_state->world.get_block(bx, by + 2, bz)).solid) {
-                        best_y = (float)(by + 1);
-                        break;
-                    }
-                }
-                y = best_y;
-            }
-            g_state->mod_places.push_back(ServerState::ModPlace{peer, Vec3{x, y, z}, Vec3{0.0f, 0.0f, 0.0f}});
+            // Without a height: the ground there, found on arrival, when it
+            // has been made (the travels in the loop); until then where they stand.
+            if (!has_y) y = me->authority().valid ? me->authority().y : 32.0f;
+            g_state->sessions->travel(peer, Vec3{x, y, z}, Vec3{0.0f, 0.0f, 0.0f}, !has_y);
             return "";
         }
         const auto same_icase = [](const std::string &a, const std::string &b) {
@@ -6240,9 +6253,8 @@ admin::Hooks admin_hooks()
             const net::Session *o = g_state->sessions->find(p);
             if (o && o->scope == net::Scope::Enter && same_icase(o->name, target)) {
                 if (!o->authority().valid) return o->name + " has no place yet.";
-                g_state->mod_places.push_back(
-                    ServerState::ModPlace{peer, Vec3{o->authority().x, o->authority().y, o->authority().z},
-                                          Vec3{0.0f, 0.0f, 0.0f}});
+                g_state->sessions->travel(peer, Vec3{o->authority().x, o->authority().y, o->authority().z},
+                                          Vec3{0.0f, 0.0f, 0.0f});
                 return "";
             }
         }
@@ -10792,6 +10804,46 @@ int serve_room(int argc, char **argv)
                         transport.send(peer, net::Channel::Block, ra.reply, true);
                     for (const auto &m : ra.more) transport.send(peer, net::Channel::Block, m, true);
                     if (!ra.log.empty() && !quiet) std::printf("        %s\n", ra.log.c_str());
+                }
+
+                // The travels asked for (/tp): at least kTravelLeast seconds of
+                // countdown, and longer while what is round the far end is not
+                // made, lit and sent -- at most kTravelMost, then they go
+                // anyway. They play on meanwhile; nothing calls it off.
+                for (const net::PeerId peer : sessions.ready_peers()) {
+                    net::Session *ss = sessions.find_mutable(peer);
+                    if (!ss || !ss->travel_on) continue;
+                    const double now = seconds_since(t_start);
+                    if (ss->travel_since < 0.0) ss->travel_since = now;
+                    const double waited = now - ss->travel_since;
+                    const int    count  = (int)std::ceil(kTravelLeast - waited);
+                    if (count > 0) {
+                        if (count != ss->travel_said)
+                            s.mod_says.push_back(ServerState::ModSay{
+                                (int)peer, 0, "Travelling in " + std::to_string(count) + " ...", true});
+                        ss->travel_said = count;
+                        continue;
+                    }
+                    if (waited < kTravelMost && !travel_ready(s, *ss, now)) {
+                        if (ss->travel_said != 0)
+                            s.mod_says.push_back(ServerState::ModSay{(int)peer, 0, "Travelling ...", true});
+                        ss->travel_said = 0;
+                        continue;
+                    }
+                    if (ss->travel_ground) {
+                        const int bx = (int)std::floor(ss->travel_at.x), bz = (int)std::floor(ss->travel_at.z);
+                        const auto solid = [&](int y) { return s.registry.get(s.world.get_block(bx, y, bz)).solid; };
+                        for (int by = s.height - 3; by >= 1; --by)
+                            if (solid(by) && !solid(by + 1) && !solid(by + 2)) {
+                                ss->travel_at.y = (float)(by + 1);
+                                break;
+                            }
+                    }
+                    std::printf("        '%s' travelled to %.0f %.0f %.0f after %.1f s%s\n", ss->name.c_str(),
+                                (double)ss->travel_at.x, (double)ss->travel_at.y, (double)ss->travel_at.z,
+                                waited, waited >= kTravelMost ? ", not all of it there" : "");
+                    s.mod_places.push_back(ServerState::ModPlace{peer, ss->travel_at, ss->travel_look});
+                    sessions.travel_done(*ss);
                 }
 
                 // And the bodies a mod moved, now the block changes have gone
