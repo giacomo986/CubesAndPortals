@@ -885,6 +885,17 @@ Arcade shooter:
 ## Defects
 
 Seen by players first:
+- First hour, looked at 2026-12-07 (a fresh player on a fresh sandbox, the
+  release client in Xephyr, Italian from the environment): the 25 goals' hints
+  all match the real recipes (planks, sticks, table from planks via woods, pick,
+  bed, bread, rod, map, boat, cart); the next goal shows on the left and the
+  welcome notice says how to hide it. Fixed: the F3 debug lines (FPS, eye,
+  chunks, in English) were on for somebody with no options yet; now off until
+  the options say. Open: for the first ~3-4 s after arriving the world is drawn
+  half-made (holes, floating pieces, black patches), whole by 8 s; the body is
+  already held until its ground is in, the picture is not -- a short curtain
+  until the cells round the eye are meshed would hide it. Not done: walking the
+  goals by hand (a log, the grid, a gate).
 - Assault with Marco, 2026-11-25: after a death in the escape the tunnel was
   drawn with holes of lava that the bot drivers drove over (the server had
   laid it again). Cause: a mod's block change on Channel::Block overtook its

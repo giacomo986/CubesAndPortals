@@ -18,6 +18,7 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   ar; `core.node_solid(nil)` é verdadeiro e `core.node_name(nil)` é vazio. Todas as mods incluídas
   foram revistas: o que não se conhece não é cavado, queimado, empurrado, alagado nem esquecido
   (placas, câmeras e chips numa coluna distante ficam).
+- **Primeira vez**: as linhas de depuração (F3) começam escondidas para quem joga pela primeira vez.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

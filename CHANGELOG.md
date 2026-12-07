@@ -18,6 +18,7 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   `core.node_solid(nil)` is true and `core.node_name(nil)` is empty. Every mod that ships was
   gone through: what is not known is not dug, burnt, pushed, flooded or forgotten (signs, cameras
   and chips in a column away are kept).
+- **First run**: the debug lines (F3) start hidden for somebody playing for the first time.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

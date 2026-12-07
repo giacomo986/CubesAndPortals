@@ -18,6 +18,7 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   `core.node_solid(nil)` è vero e `core.node_name(nil)` è vuoto. Tutte le mod incluse sono state
   riviste: ciò che non si conosce non viene scavato, bruciato, spinto, allagato né dimenticato
   (cartelli, telecamere e chip in una colonna lontana restano).
+- **Primo avvio**: le righe di debug (F3) partono nascoste per chi gioca la prima volta.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

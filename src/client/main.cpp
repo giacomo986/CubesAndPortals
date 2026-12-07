@@ -604,6 +604,11 @@ std::string g_addon_species;
 void load_options(bool &debug)
 {
     std::ifstream in(options_path());
+    // Somebody playing for the first time has no options yet: the debug lines
+    // (F3) start hidden for them, as the game and not its workings is what
+    // they came for. Once saved, the options say.
+    if (!in.is_open()) debug = false;
+
     std::string   key, language = lang::from_environment();
     float         value = 0.0f;
     // The language is the one option that is a word, not a number.
