@@ -2232,8 +2232,8 @@ int l_mob_hurt(lua_State *L)
     VmState *vm = host_of(L);
     const int id = (int)luaL_checkinteger(L, 1);
     const int damage = (int)luaL_checkinteger(L, 2);
-    const float from_x = (float)luaL_checknumber(L, 3);
-    const float from_z = (float)luaL_checknumber(L, 4);
+    const double from_x = (double)luaL_checknumber(L, 3);
+    const double from_z = (double)luaL_checknumber(L, 4);
     const int result = (vm && vm->host.mob_hurt) ? vm->host.mob_hurt(vm->host.ud, id, damage, from_x, from_z) : (int)0;
     lua_pushinteger(L, result);
     return 1;

@@ -193,7 +193,7 @@ Belt belt_under(const World &world, const NodeRegistry &reg, double x, double y,
         if (d.conveyor <= 0.0f || d.rail) continue;
         const int   f  = world.get_facing(bx, cy, bz) & 3;
         const int   dx = kRun[f][0], dz = kRun[f][1];
-        const float fx = x - (float)bx, fz = z - (float)bz;
+        const float fx = x - (double)bx, fz = z - (double)bz;
         // How far along the run from the edge things come in at, 0 to 1.
         const float t = dx > 0 ? fx : dx < 0 ? 1.0f - fx : dz > 0 ? fz : 1.0f - fz;
         const float s = (float)cy + d.conveyor_height + d.conveyor_rise * t;
@@ -255,7 +255,7 @@ Chute chute_at(const World &world, const NodeRegistry &reg, double x, double y, 
                     break;
                 }
             }
-        const float cx = (float)bx + 0.5f, cz = (float)bz + 0.5f;
+        const double cx = (double)bx + 0.5, cz = (double)bz + 0.5;
         Chute c;
         float t;
         if (ix == ox && iz == oz) {
@@ -269,7 +269,7 @@ Chute chute_at(const World &world, const NodeRegistry &reg, double x, double y, 
             // A quarter circle of radius a half about the corner: from -out
             // at the way in round to +in at the way out, the way along it
             // turning from in to out.
-            const float kx = cx - ix * 0.5f + ox * 0.5f, kz = cz - iz * 0.5f + oz * 0.5f;
+            const double kx = cx - ix * 0.5f + ox * 0.5f, kz = cz - iz * 0.5f + oz * 0.5f;
             const float rx = x - kx, rz = z - kz;
             const float a  = std::atan2(rx * ix + rz * iz, -(rx * ox + rz * oz));
             t = std::clamp(a / 1.5707963f, 0.0f, 1.0f);
@@ -321,8 +321,8 @@ Ledge find_ledge(const World &world, const NodeRegistry &reg, Vec3 feet, float h
         const NodeDef &d = reg.get(world.get_block(cx, y, cz));
         if (node_has_shape(d)) {
             const int   a    = dx != 0 ? 0 : 2, s = dx != 0 ? 2 : 0;
-            const float fwd  = dx != 0 ? feet.x - (float)cx : feet.z - (float)cz;
-            const float side = dx != 0 ? feet.z - (float)cz : feet.x - (float)cx;
+            const float fwd  = dx != 0 ? feet.x - (double)cx : feet.z - (double)cz;
+            const float side = dx != 0 ? feet.z - (double)cz : feet.x - (double)cx;
             top = -1.0f;
             for (int i = 0; i < node_shape_count(d); ++i) {
                 const NodeBox nb = node_shape_box(d, world.get_facing(cx, y, cz), i, 0, 0, 0);
@@ -339,7 +339,7 @@ Ledge find_ledge(const World &world, const NodeRegistry &reg, Vec3 feet, float h
         if (reg.is_solid(world.get_block(bx, (int)std::floor(edge) + 1, bz))) continue;
         out.found = true;
         out.edge  = edge;
-        out.face  = dx > 0 ? (float)cx : dx < 0 ? (float)(cx + 1) : dz > 0 ? (float)cz : (float)(cz + 1);
+        out.face  = dx > 0 ? (double)cx : dx < 0 ? (double)(cx + 1) : dz > 0 ? (double)cz : (double)(cz + 1);
         return out;
     }
     return out;

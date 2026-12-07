@@ -192,6 +192,10 @@ When a change touches one of them, check it the way the line says.
   `RelView::place` use it. A new float holding a place, or a model set with `gfx_model_set` from a
   built matrix, brings back the 16th of a node. Check: `-Wfloat-conversion` over a changed file,
   and a walk and a portal crossing at `/tp 1000000.5 50 1000002.5` (2026-12-07).
+  The warning does not see two ways back in: an explicit `(float)` on a coordinate (a mod's x,
+  a block's `c.x + 0.5f`), and an int added to a float (`x + 0.5f`), both rounding to 8 nodes at
+  1e8; nor a key packing 21 bits of an absolute coordinate (use `Cell` + `CellHash`). Check also:
+  `grep -rnE "\(float\)\s*[a-z_.>-]*(x|z)\b" src` and `-Wconversion` for int to float.
 - **A frustum is cut round a point near the eye.** Planes pulled out of a float view-projection
   far out lose everything to cancellation (the near plane's normal is a difference of two numbers
   near 1): at 8.7e7 every chunk was culled one frame and drawn the next, the sky showing through.

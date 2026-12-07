@@ -146,7 +146,7 @@ void build_ground(Craft &c, const World &world, const NodeRegistry &reg, Vec3 ce
 
     const int cx = (int)std::floor(centre.x), cy = (int)std::floor(centre.y),
               cz = (int)std::floor(centre.z);
-    c.ground_centre = Vec3{(float)cx, (float)cy, (float)cz};
+    c.ground_centre = Vec3{(double)cx, (double)cy, (double)cz};
     const int reach = (int)std::ceil(std::max(c.spec.half_l, c.spec.half_w)) + 6;
     const int down  = 5;
     const int up    = (int)std::ceil(2.0f * c.spec.half_h) + 4;
@@ -224,10 +224,10 @@ void build_ground(Craft &c, const World &world, const NodeRegistry &reg, Vec3 ce
                         const float side0  = d[1] != 0 ? (d[1] > 0 ? 1.0f : 0.0f) : w;
                         const float toex   = d[0] != 0 ? (d[0] > 0 ? 0.0f : 1.0f) : w;
                         const float toez   = d[1] != 0 ? (d[1] > 0 ? 0.0f : 1.0f) : w;
-                        const float fx = x + along0 - cx, fz = z + side0 - cz;
+                        const float fx = (float)(x - cx) + along0, fz = (float)(z - cz) + side0;
                         pts.push_back(JPH::Vec3(fx, (float)(y - cy), fz));
                         pts.push_back(JPH::Vec3(fx, (float)(y + 1 - cy), fz));
-                        pts.push_back(JPH::Vec3(lx + toex - cx, (float)(y - cy), lz + toez - cz));
+                        pts.push_back(JPH::Vec3((float)(lx - cx) + toex, (float)(y - cy), (float)(lz - cz) + toez));
                     }
                     JPH::ConvexHullShapeSettings wedge(pts, 0.01f);
                     compound.AddShape(JPH::Vec3::sZero(), JPH::Quat::sIdentity(), wedge.Create().Get());

@@ -587,15 +587,15 @@ std::vector<PathCell> path_smooth(const World &world, const NodeRegistry &reg, P
     // exactly through; each must hold the feet on its floor at `level`, with
     // no door in the way -- a door is a corner, where a body stops to open
     // it, or to shut one behind it that somebody left open.
-    auto crossed = [&](float x0, float z0, float x1, float z1, int y, float level) {
+    auto crossed = [&](double x0, double z0, double x1, double z1, int y, float level) {
         int       x = (int)std::floor(x0), z = (int)std::floor(z0);
         const int ex = (int)std::floor(x1), ez = (int)std::floor(z1);
-        const float dx = x1 - x0, dz = z1 - z0;
+        const float dx = (float)(x1 - x0), dz = (float)(z1 - z0);
         const int   sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
         const float tdx = dx != 0 ? std::fabs(1.0f / dx) : 1e30f;
         const float tdz = dz != 0 ? std::fabs(1.0f / dz) : 1e30f;
-        float tx = dx != 0 ? (sx > 0 ? (float)(x + 1) - x0 : x0 - (float)x) * tdx : 1e30f;
-        float tz = dz != 0 ? (sz > 0 ? (float)(z + 1) - z0 : z0 - (float)z) * tdz : 1e30f;
+        float tx = dx != 0 ? (float)(sx > 0 ? (double)(x + 1) - x0 : x0 - (double)x) * tdx : 1e30f;
+        float tz = dz != 0 ? (float)(sz > 0 ? (double)(z + 1) - z0 : z0 - (double)z) * tdz : 1e30f;
         auto ok = [&](int cx, int cz) {
             float f = 0.0f;
             bool  ground = false;
@@ -637,9 +637,9 @@ std::vector<PathCell> path_smooth(const World &world, const NodeRegistry &reg, P
         float fa = 0.0f;
         bool  ground = false;
         if (!rd.feet(a.x, a.y, a.z, fa, &ground) || !ground) return false;
-        const float x0 = (float)a.x + 0.5f, z0 = (float)a.z + 0.5f;
-        const float x1 = (float)b.x + 0.5f, z1 = (float)b.z + 0.5f;
-        const float dx = x1 - x0, dz = z1 - z0, len = std::sqrt(dx * dx + dz * dz);
+        const double x0 = (double)a.x + 0.5, z0 = (double)a.z + 0.5;
+        const double x1 = (double)b.x + 0.5, z1 = (double)b.z + 0.5;
+        const float dx = (float)(x1 - x0), dz = (float)(z1 - z0), len = std::sqrt(dx * dx + dz * dz);
         if (len < 1e-3f) return true;
         const float px = -dz / len * 0.3f, pz = dx / len * 0.3f;   // half a body sideways
         return crossed(x0, z0, x1, z1, a.y, fa) &&

@@ -199,7 +199,7 @@ bool shoot_bodies(flecs::world &w, Vec3 from, Vec3 dir, float max, uint16_t dama
 // One creature by id (core.mob_hurt): a mod's own bullet, which chose its
 // target itself -- a team's shot that passes its friends. 2 when that killed
 // it, 1 when struck, 0 for one that is gone or already dead.
-int mob_hurt(flecs::world &w, uint32_t id, uint16_t damage, float from_x, float from_z);
+int mob_hurt(flecs::world &w, uint32_t id, uint16_t damage, double from_x, double from_z);
 
 // A living creature's health and its whole, set to hp (core.mob_health): one
 // kind made sturdier where a mod wants it. 1, or 0 for one gone or dead.

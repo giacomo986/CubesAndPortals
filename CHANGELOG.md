@@ -39,6 +39,11 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   dug and placed up to a billion nodes out (they stopped at 16.7 million).
 - **Spawn**: in a world with hills and no plaza the spawn was under ground, and a player who
   died came back inside a hill; it now stands on the surface above.
+- **Far out, the rest**: past a million nodes a block a mod placed while players were near reached
+  them at the wrong cell, and so did `core.watch_cell`; now right at any distance. At a hundred
+  million, where a player left off, their bed, a mod's `core.player_place`, drops, creatures a mod
+  spawns or moves, a ledge to hang from, a belt or rail, a seat on a moving machine, a blueprint's
+  ghost, 3D text, `core.view_cut` and storm funnels were up to 8 nodes off: they are exact.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

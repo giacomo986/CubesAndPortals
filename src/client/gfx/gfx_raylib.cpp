@@ -842,7 +842,7 @@ float gfx_3d_text_width(const char *text, float size, int *lines)
     return w;
 }
 
-float gfx_3d_text(const char *text, const float center[3], const float right[3], const float up[3], float size,
+float gfx_3d_text(const char *text, const double center_at[3], const float right[3], const float up[3], float size,
                   const float rgba[4], const float projection[16], const float view[16])
 {
     if (text == nullptr || *text == 0 || !(size > 0.0f)) return 0.0f;
@@ -861,10 +861,9 @@ float gfx_3d_text(const char *text, const float center[3], const float right[3],
     // Round the view's own origin (gfx.h): the corners from the centre moved
     // there, the view taking them from there.
     double o[3];
-    float  rel_view[16], rel_centre[3];
+    float  rel_view[16], center[3];
     gfx_view_split(view, rel_view, o);
-    for (int c = 0; c < 3; ++c) rel_centre[c] = (float)((double)center[c] - o[c]);
-    center = rel_centre;
+    for (int c = 0; c < 3; ++c) center[c] = (float)(center_at[c] - o[c]);
     rlSetMatrixProjection(to_raylib(projection));
     rlSetMatrixModelview(to_raylib(rel_view));
     rlEnableDepthTest();

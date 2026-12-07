@@ -355,7 +355,7 @@ struct Session {
     // Owned ground this player is one of the owners of (core.owned_member):
     // what they take there is not marked.
     std::vector<uint32_t> owner_of;
-    float bed[3]  = {0.0f, 0.0f, 0.0f};
+    double bed[3] = {0.0, 0.0, 0.0};
 
     // How many claims have been refused. Not used to punish anybody -- it is
     // for the log, because one refusal is a lag spike and four hundred is a

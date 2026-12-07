@@ -1048,9 +1048,9 @@ bool WorldDb::load_player(const uint8_t identity[net::kSignPublicBytes], StoredP
         std::memcpy(out.identity, identity, net::kSignPublicBytes);
         const unsigned char *name = sqlite3_column_text(stmt, 0);
         if (name) out.name = (const char *)name;
-        out.x         = (float)sqlite3_column_double(stmt, 1);
-        out.y         = (float)sqlite3_column_double(stmt, 2);
-        out.z         = (float)sqlite3_column_double(stmt, 3);
+        out.x         = sqlite3_column_double(stmt, 1);
+        out.y         = sqlite3_column_double(stmt, 2);
+        out.z         = sqlite3_column_double(stmt, 3);
         out.last_seen = sqlite3_column_int64(stmt, 4);
         out.look_x    = (float)sqlite3_column_double(stmt, 5);
         out.look_y    = (float)sqlite3_column_double(stmt, 6);

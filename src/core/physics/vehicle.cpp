@@ -382,7 +382,7 @@ void build_ground(Vehicle &v, const World &world, const NodeRegistry &reg, Vec3 
 
     const int cx = (int)std::floor(centre.x), cy = (int)std::floor(centre.y),
               cz = (int)std::floor(centre.z);
-    v.ground_centre = Vec3{(float)cx, (float)cy, (float)cz};
+    v.ground_centre = Vec3{(double)cx, (double)cy, (double)cz};
 
     // Which chunks are left out: on a client the ones it has not been sent,
     // which its world reads as air anyway; replaying one, the ones it said,
@@ -476,7 +476,7 @@ void build_ground(Vehicle &v, const World &world, const NodeRegistry &reg, Vec3 
                 int           nx, nz;
                 piece_size(def.piece, facing, nx, nz);
                 if (x + nx < cx - kReach || z + nz < cz - kReach) continue;
-                const Vec3 at{(float)(x - cx), (float)(y - cy), (float)(z - cz)};
+                const Vec3 at{(double)(x - cx), (double)(y - cy), (double)(z - cz)};
                 for (const PieceTri &t : piece_road(def.piece, facing)) {
                     JPH::Float3 c[3];
                     for (int i = 0; i < 3; ++i)

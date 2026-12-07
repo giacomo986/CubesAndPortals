@@ -2574,8 +2574,8 @@ bool ServerSessions::opening_from_face(const PlacePortal &req, Portal &out,
     // in front for a wall. A wall opening spans two cells, so its centre is on
     // the boundary between them -- one node above the bottom of the lower cell.
     out.center = horizontal
-                     ? Vec3{(float)req.x + 0.5f, (float)req.y + 0.5f, (float)req.z + 0.5f}
-                     : Vec3{(float)cx + 0.5f, (float)cy + 1.0f, (float)cz + 0.5f};
+                     ? Vec3{(double)req.x + 0.5f, (double)req.y + 0.5f, (double)req.z + 0.5f}
+                     : Vec3{(double)cx + 0.5f, (double)cy + 1.0f, (double)cz + 0.5f};
     return true;
 }
 
@@ -2787,7 +2787,7 @@ bool ServerSessions::place_portal(PeerId peer, const PlacePortal &req, std::stri
     // distance, and this is the whole of it: measured from the eye, because
     // that is what the ray the client cast came out of.
     const Vec3 eye{s->authority().x, s->authority().y + eye_of(*s), s->authority().z};
-    const Vec3 node{(float)req.x + 0.5f, (float)req.y + 0.5f, (float)req.z + 0.5f};
+    const Vec3 node{(double)req.x + 0.5f, (double)req.y + 0.5f, (double)req.z + 0.5f};
     const float reach = length(node - eye);
     if (reach > m_limits.place_reach) {
         char buf[96];
@@ -3024,9 +3024,9 @@ std::vector<std::pair<PeerId, SessionAction>> ServerSessions::step_riders(double
         // The seat in the host's frame: x to its right, z to its front.
         const float          c = std::cos(h->heading), sn = std::sin(h->heading);
         const MovementState &at = h->authority();
-        const float x = at.x + s.seat.x * c + s.seat.z * sn;
-        const float y = at.y + s.seat.y;
-        const float z = at.z + s.seat.x * sn - s.seat.z * c;
+        const double x = at.x + s.seat.x * c + s.seat.z * sn;
+        const double y = at.y + s.seat.y;
+        const double z = at.z + s.seat.x * sn - s.seat.z * c;
 
         // Where the seat is now, to the one sitting in it, on the entity
         // channel: the next tick's replaces a lost one.
@@ -3684,7 +3684,7 @@ bool ServerSessions::plan_edit(PeerId peer, const Edit &req, EditPlan &out, std:
     // Reach, from the position the SERVER accepted rather than the one the
     // client would like. Same rule and same number as placing an opening.
     const Vec3 eye{s->authority().x, s->authority().y + eye_of(*s), s->authority().z};
-    const Vec3 node{(float)req.x + 0.5f, (float)req.y + 0.5f, (float)req.z + 0.5f};
+    const Vec3 node{(double)req.x + 0.5f, (double)req.y + 0.5f, (double)req.z + 0.5f};
     const float reach = length(node - eye);
     if (reach > m_limits.place_reach) {
         char buf[96];
@@ -3885,8 +3885,8 @@ bool ServerSessions::plan_edit(PeerId peer, const Edit &req, EditPlan &out, std:
     // does not use one would still permute its side pictures, and a mod that
     // gave one four different sides would find them spinning under it.
     out.facing = node_placement_facing(m_registry->get(out.want).turn,
-                                       (float)out.x + 0.5f - s->authority().x,
-                                       (float)out.z + 0.5f - s->authority().z,
+                                       (double)out.x + 0.5f - s->authority().x,
+                                       (double)out.z + 0.5f - s->authority().z,
                                        req.nx, req.ny, req.nz);
     if (m_registry->get(out.want).piece.plan != 0) out.facing = (uint8_t)((out.facing + req.turn) & 3);
 
@@ -3904,8 +3904,8 @@ bool ServerSessions::plan_edit(PeerId peer, const Edit &req, EditPlan &out, std:
     // A track piece is every cell of it, and one turned (Edit::turn) may lie
     // back over whoever put it down.
     // Its cells, not its box: a turn's empty inner corner is nobody's.
-    std::vector<AABB> cells{AABB{Vec3{(float)out.x, (float)out.y, (float)out.z},
-                                 Vec3{(float)out.x + 1.0f, (float)out.y + 1.0f, (float)out.z + 1.0f}}};
+    std::vector<AABB> cells{AABB{Vec3{(double)out.x, (double)out.y, (double)out.z},
+                                 Vec3{(double)out.x + 1.0f, (double)out.y + 1.0f, (double)out.z + 1.0f}}};
     if (const PieceShape &p = m_registry->get(out.want).piece; p.plan != 0) {
         int ox, oz;
         piece_origin(p, out.facing, out.x, out.z, ox, oz);
@@ -3913,8 +3913,8 @@ bool ServerSessions::plan_edit(PeerId peer, const Edit &req, EditPlan &out, std:
         piece_cells(p, out.want, out.facing, ox, out.y, oz, pc);
         cells.clear();
         for (const PieceCell &c : pc)
-            cells.push_back(AABB{Vec3{(float)c.x, (float)c.y, (float)c.z},
-                                 Vec3{(float)c.x + 1.0f, (float)c.y + 1.0f, (float)c.z + 1.0f}});
+            cells.push_back(AABB{Vec3{(double)c.x, (double)c.y, (double)c.z},
+                                 Vec3{(double)c.x + 1.0f, (double)c.y + 1.0f, (double)c.z + 1.0f}});
     }
     for (const auto &kv : m_sessions) {
         const Session &other = kv.second;
@@ -3952,7 +3952,7 @@ void ServerSessions::edit_done(PeerId peer, const EditPlan &plan, double now)
         const uint32_t tag  = plan.own ? 0 : owned_tag_for(*s, plan.x, plan.y, plan.z);
         const uint16_t left = s->bag().add(*m_items, plan.drop, 1, -1, 0, 0, tag);
         if (left > 0)
-            ecs::spawn_drop(m_ecs, ItemStack{plan.drop, left, 0, 0, tag}, (float)plan.x + 0.5f,
+            ecs::spawn_drop(m_ecs, ItemStack{plan.drop, left, 0, 0, tag}, (double)plan.x + 0.5f,
                             (float)plan.y + 0.5f, (float)plan.z + 0.5f, now);
         return;
     }

@@ -2756,8 +2756,8 @@ local api: { Fn } = {
         args = {
             { name = "id", type = "int", doc = "From core.spawn_mob or core.mob_ids." },
             { name = "damage", type = "int", doc = "Points it takes off, 1 to 1000." },
-            { name = "from_x", type = "float", doc = "Where the blow came from, to knock it away." },
-            { name = "from_z", type = "float" },
+            { name = "from_x", type = "pos", doc = "Where the blow came from, to knock it away." },
+            { name = "from_z", type = "pos" },
         },
         doc = "One creature, by id, loses `damage` as core.shoot would take it off and is knocked "
            .. "back: a mod's own bullet that picked its target itself, such as a team's that "

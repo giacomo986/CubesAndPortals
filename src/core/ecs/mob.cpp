@@ -102,7 +102,7 @@ bool walk_the_way(const World &world, const NodeRegistry &reg, const MobKind &k,
     // at its floor -- which for a cell up a ladder means having climbed to it.
     while (b.next_cell < b.path.size()) {
         const PathCell &c = b.path[b.next_cell];
-        const float dx = (float)c.x + 0.5f - p.x, dz = (float)c.z + 0.5f - p.z;
+        const float dx = (double)c.x + 0.5f - p.x, dz = (double)c.z + 0.5f - p.z;
         if (dx * dx + dz * dz < 0.35f * 0.35f && p.y > (float)c.y - 0.3f && p.y < (float)c.y + 0.8f)
             ++b.next_cell;
         else
@@ -111,7 +111,7 @@ bool walk_the_way(const World &world, const NodeRegistry &reg, const MobKind &k,
     if (b.next_cell >= b.path.size()) return false;
 
     const PathCell &c = b.path[b.next_cell];
-    const float dx = (float)c.x + 0.5f - p.x, dz = (float)c.z + 0.5f - p.z;
+    const float dx = (double)c.x + 0.5f - p.x, dz = (double)c.z + 0.5f - p.z;
     const float d  = std::sqrt(dx * dx + dz * dz);
 
     // No nearer the cell it walks at for kStuck seconds -- a panel the way
@@ -1028,7 +1028,7 @@ bool shoot_bodies(flecs::world &w, Vec3 from, Vec3 dir, float max, uint16_t dama
     return true;
 }
 
-int mob_hurt(flecs::world &w, uint32_t id, uint16_t damage, float from_x, float from_z)
+int mob_hurt(flecs::world &w, uint32_t id, uint16_t damage, double from_x, double from_z)
 {
     flecs::entity e = w.get_alive(id);
     if (!e.is_valid() || !e.has<Mob>()) return 0;
@@ -1547,13 +1547,13 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
             // On its mod's errand, or standing where it was left.
             if (b.going) {
                 const PathCell &c = b.going_to;
-                const float dx = (float)c.x + 0.5f - p.x, dz = (float)c.z + 0.5f - p.z;
+                const float dx = (double)c.x + 0.5f - p.x, dz = (double)c.z + 0.5f - p.z;
                 const float flat = std::sqrt(dx * dx + dz * dz);
                 if (flat < 0.4f && std::fabs((float)c.y - p.y) < 1.0f) {
                     b.going = false;
                     b.path.clear();
                 } else {
-                    const Target there{0, 0, (float)c.x + 0.5f, (float)c.y, (float)c.z + 0.5f, {}, 1.0f};
+                    const Target there{0, 0, (double)c.x + 0.5f, (double)c.y, (double)c.z + 0.5f, {}, 1.0f};
                     const bool on_way = walk_the_way(world, reg, k, b, e.id(), p, there, now, way);
                     if (!b.way_reached && flat > 1.5f && flat < 48.0f) {
                         // No way there -- into a block, behind a wall, up
@@ -1636,8 +1636,8 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
                 b.has_shade = find_shade(world, reg, p, b.shade);
                 b.shade_at  = now + 2.0;
             }
-            const Target cool{0, 0, (float)b.shade.x + 0.5f, (float)b.shade.y,
-                              (float)b.shade.z + 0.5f, {}, 1.0f};
+            const Target cool{0, 0, (double)b.shade.x + 0.5f, (double)b.shade.y,
+                              (double)b.shade.z + 0.5f, {}, 1.0f};
             if (b.has_shade && walk_the_way(world, reg, k, b, e.id(), p, cool, now, way)) {
                 want_x   = way.x;
                 want_z   = way.z;
@@ -1699,7 +1699,7 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
                        std::abs(std::floor(y) - (float)d.y) <= 1.0f;
             };
             if (in(p.x, p.y, p.z)) b.door_passed = true;
-            const float dx = (float)d.x + 0.5f - p.x, dz = (float)d.z + 0.5f - p.z;
+            const float dx = (double)d.x + 0.5f - p.x, dz = (double)d.z + 0.5f - p.z;
             const float d2 = dx * dx + dz * dz;
             if ((b.door_passed && d2 > 4.0f) || d2 > 36.0f) {
                 bool someone = false;

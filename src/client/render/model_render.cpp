@@ -408,9 +408,9 @@ void ModelRenderer::cut_uniforms(const Mat4 &view, float cut[4], float eye[3])
 {
     // Both round the view's render origin (gfx.h), as the shaders' points are.
     const RelView rel(view);
-    for (int k = 0; k < 4; ++k) cut[k] = cut_now ? view_cut[k] : 0.0f;
+    for (int k = 0; k < 4; ++k) cut[k] = cut_now ? (float)view_cut[k] : 0.0f;
     if (cut_now)
-        for (int k = 0; k < 3; ++k) cut[k] = (float)((double)view_cut[k] - rel.o[k]);
+        for (int k = 0; k < 3; ++k) cut[k] = (float)(view_cut[k] - rel.o[k]);
     // For V = R * T(-eye), the translation column is -R*eye, so eye = -R^T * t.
     const Mat4 &v = rel.view;
     for (int k = 0; k < 3; ++k)

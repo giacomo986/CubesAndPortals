@@ -1078,7 +1078,7 @@ struct Session {
     // clouds too, whirling.
     bool  storm = false;
     float storm_rgb[3]{};
-    float funnel[16]{};   // core.storm_funnel: four of x, y, z, on
+    double funnel[16]{};   // core.storm_funnel: four of x, y, z, on
     float overcast = 0.0f;   // core.overcast: how grey the sky of the hour is, 0..1
     float flash    = 0.0f;   // core.sky_flash: a bolt's light this frame, 0..1
     float eclipse  = 0.0f;   // core.sky_eclipse: the moon over the sun, 0..1
@@ -1086,8 +1086,11 @@ struct Session {
     // core.ghost_cell: blocks drawn seen-through where they would go (a
     // blueprint laid out), and their triangles by block, made again when one
     // changes.
-    std::unordered_map<uint64_t, int> ghost;   // cell -> 0xRRGGBB
+    std::unordered_map<Cell, int, CellHash> ghost;   // cell -> 0xRRGGBB
+    // Their faces, round ghost_at (one of the cells): floats far out are a
+    // sixteenth of a node at a million.
     std::vector<std::pair<int, std::vector<float>>> ghost_tris;
+    Cell ghost_at{};
     bool ghost_dirty = false;
     // core.cell_look: a block's model dressed in this cell (a parked kart as
     // its last driver had it), as core.ui_model dresses one.
@@ -2249,7 +2252,7 @@ int host_render_box(void *ud, double x, double y, double z, double w, double h, 
     }
 
     Body box;
-    box.center = Vec3{(float)x, (float)y, (float)z};
+    box.center = Vec3{(double)x, (double)y, (double)z};
     box.half   = Vec3{(float)w * 0.5f, (float)h * 0.5f, (float)d * 0.5f};
     box.colour[0] = (float)std::clamp(r, 0, 255) / 255.0f;
     box.colour[1] = (float)std::clamp(g, 0, 255) / 255.0f;
@@ -2289,7 +2292,7 @@ int host_render_model(void *ud, int model, double x, double y, double z, double 
     }
     const Mat4 turn  = mat4_multiply(mat4_multiply(mat4_rotate_y((float)yaw), mat4_rotate_x((float)pitch)),
                                      mat4_rotate_z((float)roll));
-    const Mat4 place = mat4_multiply(mat4_multiply(mat4_translate(Vec3{(float)x, (float)y, (float)z}), turn),
+    const Mat4 place = mat4_multiply(mat4_multiply(mat4_translate(Vec3{(double)x, (double)y, (double)z}), turn),
                                      mat4_scale(Vec3{(float)scale, (float)scale, (float)scale}));
     // Seen through at under 1 (a kart's ghost), and never quite gone: a
     // model drawn at 0 is one a mod meant to stop drawing.
@@ -2356,7 +2359,7 @@ int host_render_camera(void *ud, int id, double x, double y, double z, double ya
         f->vm = vm;
         f->id = id;
     }
-    const Vec3  pos{(float)x, (float)y, (float)z};
+    const Vec3  pos{(double)x, (double)y, (double)z};
     const float p = (float)std::clamp(pitch, -1.5, 1.5), v = (float)std::clamp(fov, 20.0, 120.0);
     // A still one moved is a new picture.
     if (f->pos.x != pos.x || f->pos.y != pos.y || f->pos.z != pos.z || f->yaw != (float)yaw || f->pitch != p ||
@@ -2429,7 +2432,7 @@ int host_render_mirror(void *ud, double x, double y, double z, double yaw, doubl
     if (s->screen_ready == 0) s->screen_ready = s->screen_render.init() ? 1 : -1;
     if (s->screen_ready < 0) return 0;
     Scene::Mirror m;
-    m.c  = Vec3{(float)x, (float)y, (float)z};
+    m.c  = Vec3{(double)x, (double)y, (double)z};
     m.n  = Vec3{-(float)std::sin(yaw), 0.0f, (float)std::cos(yaw)};   // facing along yaw, as a screen
     m.up = Vec3{0.0f, 1.0f, 0.0f};
     m.hw = (float)w * 0.5f;
@@ -2480,7 +2483,7 @@ int host_render_text(void *ud, const char *text, double x, double y, double z, d
     if (max_w > 0.0 && w1 * f > (float)max_w) f = (float)max_w / w1;
     const float h1 = 1.25f * (float)(lines - 1) + 1.0f;
     if (max_h > 0.0 && h1 * f > (float)max_h) f = (float)max_h / h1;
-    const float center[3] = {(float)x, (float)y, (float)z};
+    const double center[3] = {x, y, z};
     const float right[3]  = {(float)std::cos(yaw), 0.0f, (float)std::sin(yaw)};
     const float up[3]     = {0.0f, 1.0f, 0.0f};
     const float rgba[4]   = {std::clamp(r, 0, 255) / 255.0f, std::clamp(g, 0, 255) / 255.0f,
@@ -2855,7 +2858,7 @@ int host_player_place(void *ud, int player, double x, double y, double z, double
     Scene *s = static_cast<Scene *>(ud);
     if (s->player == nullptr || (ui::PlayerId)player != ui::kLocalPlayer) return 0;
 
-    s->player->pos      = Vec3{(float)x, (float)y, (float)z};
+    s->player->pos      = Vec3{(double)x, (double)y, (double)z};
     s->player->velocity = Vec3{0.0f, 0.0f, 0.0f};
     if (std::fabs(lx) + std::fabs(lz) > 1e-6) {
         s->player->yaw   = std::atan2((float)lx, (float)-lz);
@@ -2874,7 +2877,7 @@ int host_play_sound(void *ud, const char *name, double x, double y, double z)
 {
     Scene *s = static_cast<Scene *>(ud);
     if (!name || !net::sound_name_ok(name)) return 0;
-    play_at(*s, s->sounds.named(name), Vec3{(float)x, (float)y, (float)z}, s->active);
+    play_at(*s, s->sounds.named(name), Vec3{(double)x, (double)y, (double)z}, s->active);
     return 1;
 }
 
@@ -2886,7 +2889,7 @@ int host_sound_loop(void *ud, const char *name, double x, double y, double z, do
     Scene *s = static_cast<Scene *>(ud);
     net::SoundLoop l;
     l.name  = name ? name : "";
-    l.x = (float)x; l.y = (float)y; l.z = (float)z;
+    l.x = (double)x; l.y = (double)y; l.z = (double)z;
     l.range = (float)range;
     l.gain  = (float)gain;
     if (!net::sound_name_ok(l.name) || !std::isfinite(l.x) || !std::isfinite(l.y) ||
@@ -2906,7 +2909,7 @@ int host_sound_loop_move(void *ud, int id, double x, double y, double z)
     const auto it = s->own_loops.find((uint32_t)id);
     if (id <= 0 || it == s->own_loops.end() || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z))
         return 0;
-    it->second.x = (float)x; it->second.y = (float)y; it->second.z = (float)z;
+    it->second.x = (double)x; it->second.y = (double)y; it->second.z = (double)z;
     return 1;
 }
 
@@ -2958,7 +2961,7 @@ int host_player_lie(void *ud, int player, int on, double x, double y, double z, 
     if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return 0;
     s->player->lying = on != 0;
     if (!s->player->lying) return 1;
-    s->player->pos      = Vec3{(float)x, (float)y, (float)z};
+    s->player->pos      = Vec3{(double)x, (double)y, (double)z};
     s->player->velocity = Vec3{0.0f, 0.0f, 0.0f};
     s->player->lie_at   = s->player->pos;
     s->player->lie_head = std::atan2((float)hx, (float)-hz);
@@ -2998,7 +3001,7 @@ int host_raycast(void *ud, double x, double y, double z, double dx, double dy, d
     if (length(dir) < 1e-6f || !hx || !hy || !hz || !distance) return 0;
 
     const RaycastHit hit = raycast(s->act().world, s->act().registry,
-                                   Vec3{(float)x, (float)y, (float)z}, normalize(dir),
+                                   Vec3{(double)x, (double)y, (double)z}, normalize(dir),
                                    (float)std::clamp(max, 0.0, 256.0));
     if (!hit.hit) return 0;
     *hx       = hit.x;
@@ -4019,7 +4022,7 @@ int host_player_spawn(void *ud, int player, double x, double y, double z, int on
     Scene *s = static_cast<Scene *>(ud);
     if ((ui::PlayerId)player != ui::kLocalPlayer) return 0;
     s->has_bed = on != 0;
-    s->bed     = Vec3{(float)x, (float)y, (float)z};
+    s->bed     = Vec3{(double)x, (double)y, (double)z};
     return 1;
 }
 
@@ -4436,14 +4439,14 @@ int replace_in_box(int x1, int y1, int z1, int x2, int y2, int z2, int from, int
     if (y1 > y2) std::swap(y1, y2);
     if (z1 > z2) std::swap(z1, z2);
     if ((long)(x2 - x1 + 1) * (y2 - y1 + 1) * (z2 - z1 + 1) > 262144) return 0;   // 64^3
-    const float cx = (x1 + x2) * 0.5f, cy = (y1 + y2) * 0.5f, cz = (z1 + z2) * 0.5f;
+    const double cx = ((double)x1 + x2) * 0.5, cy = ((double)y1 + y2) * 0.5, cz = ((double)z1 + z2) * 0.5;
     const float rx = (x2 - x1 + 1) * 0.5f, ry = (y2 - y1 + 1) * 0.5f, rz = (z2 - z1 + 1) * 0.5f;
     int n = 0;
     for (int y = y1; y <= y2; ++y)
         for (int z = z1; z <= z2; ++z)
             for (int x = x1; x <= x2; ++x) {
                 if (round) {
-                    const float dx = (x - cx) / rx, dy = (y - cy) / ry, dz = (z - cz) / rz;
+                    const float dx = (float)(x - cx) / rx, dy = (float)(y - cy) / ry, dz = (float)(z - cz) / rz;
                     if (dx * dx + dy * dy + dz * dz > 1.0f) continue;
                 }
                 if (get(x, y, z) != from) continue;
@@ -4721,7 +4724,7 @@ int host_drop_item(void *ud, int x, int y, int z, int item, int count)
     stack.item  = (ItemId)item;
     stack.count = (uint16_t)count;
 
-    cnp::ecs::spawn_drop(*s->drops, stack, (float)x + 0.5f, (float)y + 0.5f, (float)z + 0.5f,
+    cnp::ecs::spawn_drop(*s->drops, stack, (double)x + 0.5f, (double)y + 0.5f, (double)z + 0.5f,
                          s->drop_clock);
     return 1;
 }
@@ -5149,7 +5152,7 @@ int host_container_show(void *ud, int x, int y, int z, int slots, int player)
     if (!host_container_make(ud, x, y, z, slots)) return 0;
 
     if (!s->hotbar.chest_open)
-        play_at(*s, s->sounds.chest, Vec3{(float)x + 0.5f, (float)y + 0.5f, (float)z + 0.5f}, s->active);
+        play_at(*s, s->sounds.chest, Vec3{(double)x + 0.5f, (double)y + 0.5f, (double)z + 0.5f}, s->active);
     s->hotbar.chest_open = true;
     s->hotbar.chest_at   = ContainerAt{x, y, z};
 
@@ -5578,9 +5581,9 @@ void host_view_cut(void *ud, double x, double y, double z, double radius)
     ModelRenderer::cut_owner = &static_cast<Scene *>(ud)->act();
     const float r = std::isfinite(radius) ? (float)std::clamp(radius, 0.0, 32.0) : 0.0f;
     const bool  ok = std::isfinite(x) && std::isfinite(y) && std::isfinite(z);
-    ModelRenderer::view_cut[0] = ok ? (float)x : 0.0f;
-    ModelRenderer::view_cut[1] = ok ? (float)y : 0.0f;
-    ModelRenderer::view_cut[2] = ok ? (float)z : 0.0f;
+    ModelRenderer::view_cut[0] = ok ? x : 0.0;
+    ModelRenderer::view_cut[1] = ok ? y : 0.0;
+    ModelRenderer::view_cut[2] = ok ? z : 0.0;
     ModelRenderer::view_cut[3] = ok ? r : 0.0f;
 }
 
@@ -5680,11 +5683,11 @@ void host_world_storm(void *ud, int r, int g, int b)
 void host_storm_funnel(void *ud, int slot, double x, double y, double z, int on)
 {
     if (slot < 0 || slot > 3 || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return;
-    float *f = static_cast<Scene *>(ud)->act().funnel + slot * 4;
-    f[0] = (float)x;
-    f[1] = (float)y;
-    f[2] = (float)z;
-    f[3] = on ? 1.0f : 0.0f;
+    double *f = static_cast<Scene *>(ud)->act().funnel + slot * 4;
+    f[0] = x;
+    f[1] = y;
+    f[2] = z;
+    f[3] = on ? 1.0 : 0.0;
 }
 
 void host_sky_flash(void *ud, double amount)
@@ -5711,21 +5714,15 @@ void host_overcast(void *ud, double amount)
     static_cast<Scene *>(ud)->act().overcast = (float)std::clamp(amount, 0.0, 1.0);
 }
 
-uint64_t ghost_key(int x, int y, int z)
-{
-    return ((uint64_t)(uint32_t)(x + (1 << 20)) << 42) | ((uint64_t)(uint32_t)(y + (1 << 20)) << 21) |
-           (uint64_t)(uint32_t)(z + (1 << 20));
-}
-
 int host_ghost_cell(void *ud, int x, int y, int z, int colour)
 {
     Session &w = static_cast<Scene *>(ud)->act();
     if (colour < 0 || colour > 0xFFFFFF) return 0;
     if (colour == 0) {
-        w.ghost.erase(ghost_key(x, y, z));
+        w.ghost.erase(Cell{x, y, z});
     } else {
         if (w.ghost.size() >= 32768) return 0;
-        w.ghost[ghost_key(x, y, z)] = colour;
+        w.ghost[Cell{x, y, z}] = colour;
     }
     w.ghost_dirty = true;
     return 1;
@@ -5859,7 +5856,7 @@ int host_push_mobs(void *ud, int x, int y, int z, int dx, int dy, int dz)
 int host_mobs_near(void *ud, double x, double y, double z, double r, double *out, int max)
 {
     Scene *s = static_cast<Scene *>(ud);
-    return s->drops ? ecs::mobs_near(*s->drops, s->act().mob_kinds, (float)x, (float)y, (float)z,
+    return s->drops ? ecs::mobs_near(*s->drops, s->act().mob_kinds, (double)x, (double)y, (double)z,
                                      (float)r, out, max)
                     : 0;
 }
@@ -5867,7 +5864,7 @@ int host_mobs_near(void *ud, double x, double y, double z, double r, double *out
 int host_mob_ids(void *ud, double x, double y, double z, double r, int all, int *out, int max)
 {
     Scene *s = static_cast<Scene *>(ud);
-    return s->drops ? ecs::mob_ids(*s->drops, s->act().mob_kinds, (float)x, (float)y, (float)z,
+    return s->drops ? ecs::mob_ids(*s->drops, s->act().mob_kinds, (double)x, (double)y, (double)z,
                                    (float)r, all != 0, out, max)
                     : 0;
 }
@@ -5892,7 +5889,7 @@ int host_mob_pos(void *ud, int id, double *x, double *y, double *z)
 int host_slow_mobs(void *ud, double x, double y, double z, double r, double factor, double seconds)
 {
     Scene *s = static_cast<Scene *>(ud);
-    return s->drops ? ecs::slow_mobs(*s->drops, s->act().mob_kinds, (float)x, (float)y, (float)z,
+    return s->drops ? ecs::slow_mobs(*s->drops, s->act().mob_kinds, (double)x, (double)y, (double)z,
                                      (float)r, (float)factor, seconds, s->drop_clock)
                     : 0;
 }
@@ -5910,8 +5907,8 @@ void host_engine_hud(void *ud, int on)
 int host_monsters_near(void *ud, double x, double y, double z, double r)
 {
     Scene *s = static_cast<Scene *>(ud);
-    return s->drops ? ecs::monsters_near(*s->drops, s->act().mob_kinds, (float)x, (float)y,
-                                         (float)z, (float)r)
+    return s->drops ? ecs::monsters_near(*s->drops, s->act().mob_kinds, (double)x, (double)y,
+                                         (double)z, (double)r)
                     : 0;
 }
 
@@ -5965,8 +5962,8 @@ int host_spawn_mob(void *ud, const char *name, double x, double y, double z)
     const std::vector<ecs::MobKind> &kinds = s->act().mob_kinds;
     for (size_t i = 0; i < kinds.size(); ++i)
         if (kinds[i].name == name) {
-            const flecs::entity e = ecs::spawn_mob(*s->drops, kinds, (uint16_t)i, (float)x,
-                                                   (float)y, (float)z, s->drop_clock);
+            const flecs::entity e = ecs::spawn_mob(*s->drops, kinds, (uint16_t)i, (double)x,
+                                                   (double)y, (double)z, s->drop_clock);
             return e.is_valid() ? (int)(uint32_t)e.id() : 0;
         }
     return 0;
@@ -5995,7 +5992,7 @@ int host_mob_act(void *ud, int id, const char *clip, const char *item)
 int host_mob_place(void *ud, int id, double x, double y, double z)
 {
     Scene *s = static_cast<Scene *>(ud);
-    return s->drops ? ecs::mob_place(*s->drops, (uint32_t)id, (float)x, (float)y, (float)z) : 0;
+    return s->drops ? ecs::mob_place(*s->drops, (uint32_t)id, (double)x, (double)y, (double)z) : 0;
 }
 
 int host_mob_remove(void *ud, int id)
@@ -6044,7 +6041,7 @@ int host_mob_voice(void *ud, const char *name, const char *voice)
 int host_mob_face(void *ud, int id, double x, double z)
 {
     Scene *s = static_cast<Scene *>(ud);
-    return s->drops ? ecs::mob_face(*s->drops, (uint32_t)id, (float)x, (float)z) : 0;
+    return s->drops ? ecs::mob_face(*s->drops, (uint32_t)id, (double)x, (double)z) : 0;
 }
 
 const char *host_node_yield(void *ud, int id)
@@ -7022,7 +7019,7 @@ bool place_from_bag(Scene &s, Inventory &bag, int x, int y, int z, Vec3 placer,
     // and the shared rule is asked either way, so the two paths cannot drift.
     const NodeTurn turn = s.act().registry.get(want).turn;
     uint8_t        facing =
-        node_placement_facing(turn, (float)x + 0.5f - placer.x, (float)z + 0.5f - placer.z,
+        node_placement_facing(turn, (double)x + 0.5f - placer.x, (double)z + 0.5f - placer.z,
                               0, 1, 0);
     if (s.act().registry.get(want).piece.plan != 0) facing = (uint8_t)((facing + s.piece_turn) & 3);
 
@@ -8314,8 +8311,8 @@ void leave_marks(Session &w, const SkinnedModel &m, const Body &b, const Mat4 &p
             float road;
             if (piece_find(w.world, w.registry, hit.x, hit.y, hit.z, ox, oy, oz) &&
                 piece_surface(w.registry.get(w.world.get_block(ox, oy, oz)).piece,
-                              (uint8_t)(w.world.get_facing(ox, oy, oz) & 3), at.x - (float)ox,
-                              at.z - (float)oz, road))
+                              (uint8_t)(w.world.get_facing(ox, oy, oz) & 3), at.x - (double)ox,
+                              at.z - (double)oz, road))
                 at.y = (float)oy + road;
             now[got++] = at - down * kLift;
         }
@@ -13855,7 +13852,7 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         float lo, hi;
         piece_size(p, facing, nx, nz);
         piece_heights(p, facing, lo, hi);
-        s.selection.draw_box(Vec3{(float)ox, (float)oy + lo, (float)oz},
+        s.selection.draw_box(Vec3{(double)ox, (double)oy + lo, (double)oz},
                              Vec3{(float)nx, hi - lo, (float)nz}, colour, projection, view);
     };
     // A blueprint laid out (core.ghost_cell): each block's faces that no other
@@ -13866,9 +13863,9 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         std::unordered_map<int, size_t> group;
         w.ghost_tris.clear();
         static const int kFace[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
-        for (const auto &[key, id] : w.ghost) {
-            const int x = (int)((key >> 42) & 0x1FFFFF) - (1 << 20), y = (int)((key >> 21) & 0x1FFFFF) - (1 << 20),
-                      z = (int)(key & 0x1FFFFF) - (1 << 20);
+        if (!w.ghost.empty()) w.ghost_at = w.ghost.begin()->first;
+        for (const auto &[cell, id] : w.ghost) {
+            const int x = cell.x, y = cell.y, z = cell.z;
             auto g = group.find(id);
             if (g == group.end()) {
                 g = group.emplace(id, w.ghost_tris.size()).first;
@@ -13876,11 +13873,11 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
             }
             std::vector<float> &t = w.ghost_tris[g->second].second;
             for (const auto &f : kFace) {
-                if (w.ghost.count(ghost_key(x + f[0], y + f[1], z + f[2]))) continue;
+                if (w.ghost.count(Cell{x + f[0], y + f[1], z + f[2]})) continue;
                 // The face's four corners, on the side it faces.
                 const int a = f[0] != 0 ? 0 : f[1] != 0 ? 1 : 2;   // its axis
                 const int b = (a + 1) % 3, c = (a + 2) % 3;
-                float base[3] = {(float)x, (float)y, (float)z};
+                float base[3] = {(float)(x - w.ghost_at.x), (float)(y - w.ghost_at.y), (float)(z - w.ghost_at.z)};
                 base[a] += f[a] > 0 ? 1.0f : 0.0f;
                 float p[4][3];
                 for (int k = 0; k < 4; ++k) {
@@ -13894,7 +13891,9 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
     }
     for (const auto &[rgb, t] : s.act().ghost_tris) {
         const float colour[4] = {((rgb >> 16) & 255) / 255.0f, ((rgb >> 8) & 255) / 255.0f, (rgb & 255) / 255.0f, 0.4f};
-        s.selection.draw_tris(t.data(), (int)t.size() / 3, Vec3{0.0f, 0.0f, 0.0f}, colour, projection, view);
+        const Cell &o = s.act().ghost_at;
+        s.selection.draw_tris(t.data(), (int)t.size() / 3, Vec3{(double)o.x, (double)o.y, (double)o.z}, colour,
+                              projection, view);
     }
 
     if (s.target.hit && s.hand_block != kAir && s.act().registry.get(s.hand_block).piece.plan != 0) {
@@ -13903,8 +13902,8 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         const int         cx  = s.target.x + s.target.nx, cy = s.target.y + s.target.ny,
                           cz  = s.target.z + s.target.nz;
         const uint8_t     f   = (uint8_t)((node_placement_facing(NodeTurn::Upright,
-                                                                 (float)cx + 0.5f - eye.x,
-                                                                 (float)cz + 0.5f - eye.z, 0, 1, 0) +
+                                                                 (double)cx + 0.5f - eye.x,
+                                                                 (double)cz + 0.5f - eye.z, 0, 1, 0) +
                                            s.piece_turn) & 3);
         int ox, oz;
         piece_origin(p, f, cx, cz, ox, oz);
@@ -13914,8 +13913,8 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         // refused by the server (net::Edit::turn).
         // Its cells, as the server asks: a turn's empty inner corner is free.
         const bool over_me = std::any_of(cells.begin(), cells.end(), [&](const PieceCell &c) {
-            return eye.x > (float)c.x - 0.3f && eye.x < (float)c.x + 1.3f && eye.z > (float)c.z - 0.3f &&
-                   eye.z < (float)c.z + 1.3f && eye.y - 1.6f < (float)c.y + 1.0f && eye.y > (float)c.y;
+            return eye.x > (double)c.x - 0.3f && eye.x < (double)c.x + 1.3f && eye.z > (double)c.z - 0.3f &&
+                   eye.z < (double)c.z + 1.3f && eye.y - 1.6f < (double)c.y + 1.0f && eye.y > (double)c.y;
         });
         const bool room = !over_me && piece_has_room(s.act().world, s.act().registry, cells);
 
@@ -18292,7 +18291,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         // --use-at first: up to the block, and one right click on it from
         // beside it, on the face towards the eye -- the Edit a real click sends.
         if (walk_free && g_use_at && use_sent < 0.0) {
-            const Vec3 block{g_use_x + 0.5f, g_use_y + 0.5f, g_use_z + 0.5f};
+            const Vec3 block{g_use_x + 0.5, g_use_y + 0.5, g_use_z + 0.5};
             const Vec3 gap{block.x - player.pos.x, 0.0f, block.z - player.pos.z};
             if (length(gap) > 1.8f) {
                 player.pitch    = 0.0f;
@@ -18323,7 +18322,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         // aim to become the target, then the button held and let go.
         script_left = false;
         if (walk_free && used && !click_done) {
-            const Vec3 block{g_click_x + 0.5f, g_click_y + 0.5f, g_click_z + 0.5f};
+            const Vec3 block{g_click_x + 0.5, g_click_y + 0.5, g_click_z + 0.5};
             const Vec3 gap{block.x - player.pos.x, 0.0f, block.z - player.pos.z};
             if (click_aimed < 0.0 && length(gap) > 2.5f) {
                 player.pitch    = 0.0f;
@@ -18874,7 +18873,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 ++blocks_changed;
 
                 if (changed_world >= 0 && bc.why.empty()) {
-                    const Vec3 at{(float)bc.x + 0.5f, (float)bc.y + 0.5f, (float)bc.z + 0.5f};
+                    const Vec3 at{(double)bc.x + 0.5f, (double)bc.y + 0.5f, (double)bc.z + 0.5f};
                     play_at(s, (bc.id == kAir) ? s.sounds.broke.any() : s.sounds.placed.any(), at,
                             changed_world);
                 }
@@ -20083,8 +20082,8 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             // node NEXT to the opening.
             const int bx = (int)std::floor(player.pos.x);
             const int bz = (int)std::floor(player.pos.z);
-            player.pos.x = (float)bx + 0.5f;
-            player.pos.z = (float)bz + 0.5f;
+            player.pos.x = (double)bx + 0.5f;
+            player.pos.z = (double)bz + 0.5f;
 
             teleports_before_underfoot = conn->teleports();
             applied_at_underfoot       = applied;
@@ -20966,7 +20965,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 std::printf("a chest is open: %d slot(s) at %d %d %d\n", (int)cs->slots.size(),
                             cs->x, cs->y, cs->z);
                 play_at(s, s.sounds.chest,
-                        Vec3{(float)cs->x + 0.5f, (float)cs->y + 0.5f, (float)cs->z + 0.5f}, s.active);
+                        Vec3{(double)cs->x + 0.5f, (double)cs->y + 0.5f, (double)cs->z + 0.5f}, s.active);
             }
             s.hotbar.chest_open = true;
             s.hotbar.chest_roles       = cs->roles;
@@ -22853,8 +22852,8 @@ int run_interactive(Scene &s, double seconds)
                     std::string why;
                     if (break_into_bag(s, bag, s.target.x, s.target.y, s.target.z, &why))
                         play_at(s, s.sounds.broke.any(),
-                                Vec3{(float)s.target.x + 0.5f, (float)s.target.y + 0.5f,
-                                     (float)s.target.z + 0.5f},
+                                Vec3{(double)s.target.x + 0.5f, (double)s.target.y + 0.5f,
+                                     (double)s.target.z + 0.5f},
                                 s.active);
                     s.notice.say(why, demo_clock);
                 }
@@ -22881,9 +22880,9 @@ int run_interactive(Scene &s, double seconds)
 
                 const AABB box = body_box(player.pos, s.act().movement.width * 0.5f);
                 const bool inside_player =
-                    (float)px < box.max.x && (float)(px + 1) > box.min.x &&
+                    (double)px < box.max.x && (double)(px + 1) > box.min.x &&
                     (float)py < box.max.y && (float)(py + 1) > box.min.y &&
-                    (float)pz < box.max.z && (float)(pz + 1) > box.min.z;
+                    (double)pz < box.max.z && (double)(pz + 1) > box.min.z;
 
                 // A mod can refuse the placement, or change what gets placed.
                 // What gets placed at all is whatever is in the hand, and the
@@ -22893,7 +22892,7 @@ int run_interactive(Scene &s, double seconds)
                     std::string why;
                     if (place_from_bag(s, bag, px, py, pz, player.pos, &why))
                         play_at(s, s.sounds.placed.any(),
-                                Vec3{(float)px + 0.5f, (float)py + 0.5f, (float)pz + 0.5f},
+                                Vec3{(double)px + 0.5f, (double)py + 0.5f, (double)pz + 0.5f},
                                 s.active);
                     s.notice.say(why, demo_clock);
                 }
@@ -23017,8 +23016,8 @@ int run_interactive(Scene &s, double seconds)
                                   ItemStack stack;
                                   stack.item  = item;
                                   stack.count = 1;
-                                  ecs::spawn_drop(demo_ecs, stack, (float)x + 0.5f, (float)y + 1.2f,
-                                                  (float)z + 0.5f, demo_clock);
+                                  ecs::spawn_drop(demo_ecs, stack, (double)x + 0.5f, (double)y + 1.2f,
+                                                  (double)z + 0.5f, demo_clock);
                               }
                               script_field f[5] = {
                                   {"x", SCRIPT_V_NUMBER, (double)x, nullptr, 0},

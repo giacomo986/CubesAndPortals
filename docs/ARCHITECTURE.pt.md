@@ -194,6 +194,11 @@ Quando uma mudança mexe numa delas, confira do jeito que a linha diz.
   definido com `gfx_model_set` a partir de uma matriz construída, traz de volta o dezesseis avos de
   bloco. Verificação: `-Wfloat-conversion` num arquivo mudado, e uma caminhada e uma travessia de
   portal em `/tp 1000000.5 50 1000002.5` (2026-12-07).
+  O aviso não vê dois caminhos por onde volta: um `(float)` explícito numa coordenada (o x de um
+  mod, o `c.x + 0.5f` de um bloco) e um int somado a um float (`x + 0.5f`), que arredondam ambos a
+  8 blocos em 1e8; nem uma chave que empacota 21 bits de uma coordenada absoluta (usar `Cell` +
+  `CellHash`). Verificação também: `grep -rnE "\(float\)\s*[a-z_.>-]*(x|z)\b" src` e
+  `-Wconversion` para int em float.
 - **Um frustum é cortado em volta de um ponto perto do olho.** Os planos tirados de uma
   view-projection em float, longe do centro, perdem tudo por cancelamento (a normal do plano
   próximo é a diferença de dois números perto de 1): a 8,7e7 cada chunk era descartado num frame e

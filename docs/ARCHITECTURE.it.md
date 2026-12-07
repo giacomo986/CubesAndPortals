@@ -193,6 +193,11 @@ di tornare. Quando una modifica tocca una di queste, va verificata come dice la 
   modello impostato con `gfx_model_set` da una matrice costruita, riporta il sedicesimo di nodo.
   Verifica: `-Wfloat-conversion` su un file cambiato, e una camminata e un passaggio di portale a
   `/tp 1000000.5 50 1000002.5` (2026-12-07).
+  Il warning non vede due strade da cui torna: un `(float)` esplicito su una coordinata (la x di un
+  mod, il `c.x + 0.5f` di un blocco) e un int sommato a un float (`x + 0.5f`), che arrotondano
+  entrambi a 8 nodi a 1e8; né una chiave che impacca 21 bit di una coordinata assoluta (usare
+  `Cell` + `CellHash`). Verifica anche: `grep -rnE "\(float\)\s*[a-z_.>-]*(x|z)\b" src` e
+  `-Wconversion` per int verso float.
 - **Un frustum si taglia attorno a un punto vicino all'occhio.** I piani estratti da una
   view-projection in float, lontano dal centro, perdono tutto per cancellazione (la normale del
   piano vicino è la differenza di due numeri vicini a 1): a 8,7e7 ogni chunk era scartato un frame

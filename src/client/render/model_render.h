@@ -96,7 +96,7 @@ public:
     // line to it, 0 for none; and whether the view being drawn is the one it
     // is for -- the player's own, not an opening's. Read by the world's shader
     // too (WorldRenderer::bind_world).
-    static inline float view_cut[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    static inline double view_cut[4] = {0.0, 0.0, 0.0, 0.0};   // a place: double
     static inline bool  cut_now     = false;
     // The world (its Session) whose code asked for the cut: only its own view
     // is cut. Nothing else ever cleared it, and the arpg's cone went on

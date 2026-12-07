@@ -50,9 +50,9 @@ bool node_exempt(int bx, int by, int bz, const SolidExemption *exempt, size_t co
 {
     for (size_t i = 0; i < count; ++i) {
         const SolidExemption &e = exempt[i];
-        if ((float)bx       < e.min_x || (float)(bx + 1) > e.max_x) continue;
+        if ((double)bx       < e.min_x || (double)(bx + 1) > e.max_x) continue;
         if ((float)by       < e.min_y || (float)(by + 1) > e.max_y) continue;
-        if ((float)bz       < e.min_z || (float)(bz + 1) > e.max_z) continue;
+        if ((double)bz       < e.min_z || (double)(bz + 1) > e.max_z) continue;
         return true;
     }
     return false;
@@ -184,7 +184,7 @@ MovementVerdict check_move(const MovementState &last, double x, double y, double
                 const float d = 0.05f * (float)ring;
                 for (int k = 0; k < 16 && !found; ++k) {
                     const float a = (float)k * 0.39269908f;   // a sixteenth of a turn
-                    const float cx = v.x + d * std::cos(a), cz = v.z + d * std::sin(a);
+                    const double cx = v.x + d * std::cos(a), cz = v.z + d * std::sin(a);
                     for (const float dy : {0.0f, d}) {
                         if (!inside_solid(world, registry, cx, v.y + dy, cz, exempt, exempt_count,
                                           limits.solid_half, limits.height)) {

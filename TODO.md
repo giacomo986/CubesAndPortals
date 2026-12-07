@@ -1098,6 +1098,16 @@ Mods:
   back at 0.5 20 0.5 inside a hill in a world with no plaza: a buried spawn
   now climbs its column to the surface (0.5 31 0.5 on seed 7). core:died's
   x y z were floats (8 nodes off at 8.7e7): doubles now.
+  Float audit (2026-12-07): -Wfloat-conversion and -Wconversion (int to
+  float) over every source, and a grep of explicit (float) casts on x/z.
+  Fixed: the server's 21-bit cell keys (mod_changed, owed, watch_cells) and
+  the client's ghost key, now Cell; StoredPlayer, bed, Death::at, Chute,
+  Ledge::face, view_cut, funnels, 3D text, ghost faces, seat, unstick ring,
+  belts, path corners, craft wedges, sphere fills, mob_hurt and ~130 casts of
+  mod or block coordinates. Seen at 1.2e7/-8.7e7: a mod's site appears where
+  it is placed, a saved place comes back exact (.25/.75). Float by design
+  still: offsets in a frame (seats, MobRide, node boxes), directions,
+  velocities, y.
 
 - OPEN-35 (2026-12-07): a stage changed between runs leaves a seam with the old
   columns; a listening server spends ~20 ms a tick on columns; the welcome's

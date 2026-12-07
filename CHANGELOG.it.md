@@ -41,6 +41,13 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   scavano e piazzano fino a un miliardo di nodi (si fermavano a 16,7 milioni).
 - **Spawn**: in un mondo con colline e senza piazza lo spawn era sotto terra, e chi moriva
   rinasceva dentro una collina; ora sta sulla superficie sopra.
+- **Lontano, il resto**: oltre un milione di nodi un blocco piazzato da un mod con dei giocatori
+  vicini arrivava loro nella cella sbagliata, e così `core.watch_cell`; ora è giusto a ogni
+  distanza. A cento milioni il punto dove un giocatore aveva lasciato, il suo letto,
+  `core.player_place` di un mod, gli oggetti a terra, le creature che un mod crea o sposta, una
+  sporgenza a cui appendersi, un nastro o un binario, un posto su una macchina in moto, il fantasma
+  di un progetto, il testo 3D, `core.view_cut` e le trombe d'aria sbagliavano fino a 8 nodi: ora
+  sono esatti.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

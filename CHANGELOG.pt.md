@@ -40,6 +40,12 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   cavados e colocados até um bilhão de blocos (paravam em 16,7 milhões).
 - **Spawn**: num mundo com colinas e sem praça o spawn ficava debaixo da terra, e quem morria
   voltava dentro de uma colina; agora fica na superfície acima.
+- **Longe, o resto**: além de um milhão de blocos um bloco colocado por um mod com jogadores
+  perto chegava a eles na célula errada, e o mesmo com `core.watch_cell`; agora está certo a
+  qualquer distância. A cem milhões o lugar onde um jogador tinha parado, a cama dele,
+  `core.player_place` de um mod, os itens no chão, as criaturas que um mod cria ou move, uma borda
+  para se pendurar, uma esteira ou um trilho, um assento numa máquina em movimento, o fantasma de
+  um projeto, o texto 3D, `core.view_cut` e os tornados erravam até 8 blocos: agora são exatos.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

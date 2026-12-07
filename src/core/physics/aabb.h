@@ -86,7 +86,7 @@ inline constexpr float kChuteSpeed = 3.0f;
 inline constexpr float kChuteReach = 0.35f;
 struct Chute {
     bool  on = false;
-    float mx = 0.0f, mz = 0.0f;   // the nearest point of the middle line
+    double mx = 0.0, mz = 0.0;    // the nearest point of the middle line (a place: double)
     float tx = 0.0f, tz = 0.0f;   // the way along it
     float surface = 0.0f, speed = 0.0f;
     float rise = 0.0f;            // over the cell, as NodeDef::conveyor_rise
@@ -102,7 +102,7 @@ Chute chute_at(const World &world, const NodeRegistry &reg, double x, double y, 
 struct Ledge {
     bool  found = false;
     float edge  = 0.0f;
-    float face  = 0.0f;
+    double face = 0.0;   // a place: double
 };
 Ledge find_ledge(const World &world, const NodeRegistry &reg, Vec3 feet, float half_width,
                  int dx, int dz, float lowest, float highest);

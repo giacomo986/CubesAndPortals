@@ -777,9 +777,9 @@ void WorldRenderer::sync(World &world, const NodeRegistry &reg, int max_uploads_
                 m_scratch_result.liquids.empty())
                 continue;
             ChunkMesh cm;
-            cm.origin = Vec3{(float)(p.x * kChunkSize),
+            cm.origin = Vec3{(double)(p.x * kChunkSize),
                              (float)(p.y * kChunkSize),
-                             (float)(p.z * kChunkSize)};
+                             (double)(p.z * kChunkSize)};
             it = m_meshes.emplace(p, cm).first;
         }
         {
@@ -1064,7 +1064,7 @@ void emit_liquid_cell(const LiquidCell &cell, const NodeDef &def, std::vector<Pa
 WorldRenderer::ChunkMesh::PlacedModel WorldRenderer::place_model(Vec3 origin, const PartCell &cell,
                                                                  const NodeDef &def)
 {
-    const float wx = origin.x + (float)cell.x, wy = origin.y + (float)cell.y, wz = origin.z + (float)cell.z;
+    const float wx = origin.x + (double)cell.x, wy = origin.y + (double)cell.y, wz = origin.z + (double)cell.z;
 
     // Turned about the middle of the cell, which is where a box is turned: a
     // model turned about a corner leaves its cell. The rotation is the integer
@@ -1122,8 +1122,8 @@ void WorldRenderer::draw_parts(const NodeRegistry &reg, const Mat4 &projection,
 
             if (def.piece.plan != 0) {
                 ++m_parts_drawn;
-                emit_piece(def, cm->origin.x + (float)cell.x, cm->origin.y + (float)cell.y,
-                           cm->origin.z + (float)cell.z, cell.facing, cell.light, m_part_vertices, cell.tint);
+                emit_piece(def, cm->origin.x + (double)cell.x, cm->origin.y + (double)cell.y,
+                           cm->origin.z + (double)cell.z, cell.facing, cell.light, m_part_vertices, cell.tint);
                 continue;
             }
 
@@ -1132,15 +1132,15 @@ void WorldRenderer::draw_parts(const NodeRegistry &reg, const Mat4 &projection,
             ++m_parts_drawn;
 
             const float open =
-                m_open_at ? m_open_at((int)(cm->origin.x + (float)cell.x),
+                m_open_at ? m_open_at((int)(cm->origin.x + (double)cell.x),
                                       (int)(cm->origin.y + (float)cell.y),
-                                      (int)(cm->origin.z + (float)cell.z))
+                                      (int)(cm->origin.z + (double)cell.z))
                           : 0.0f;
 
             std::vector<PartVertex> &into = reg.is_translucent(cell.block) ? m_part_see : m_part_vertices;
             for (const NodeDef::Box &box : def.parts)
-                emit_node_box(box, def, cm->origin.x + (float)cell.x,
-                              cm->origin.y + (float)cell.y, cm->origin.z + (float)cell.z,
+                emit_node_box(box, def, cm->origin.x + (double)cell.x,
+                              cm->origin.y + (double)cell.y, cm->origin.z + (double)cell.z,
                               cell.facing, cell.light, open, into, cell.tint);
         }
 
@@ -1540,10 +1540,10 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
         const double shift[2] = {o[0] - wrap(o[0]), o[2] - wrap(o[2])};
         float funnel[16];
         for (int k = 0; k < 4; ++k) {
-            funnel[k * 4 + 0] = (float)((double)m_cloud_funnel[k * 4 + 0] - shift[0]);
-            funnel[k * 4 + 1] = m_cloud_funnel[k * 4 + 1];
-            funnel[k * 4 + 2] = (float)((double)m_cloud_funnel[k * 4 + 2] - shift[1]);
-            funnel[k * 4 + 3] = m_cloud_funnel[k * 4 + 3];
+            funnel[k * 4 + 0] = (float)(m_cloud_funnel[k * 4 + 0] - shift[0]);
+            funnel[k * 4 + 1] = (float)m_cloud_funnel[k * 4 + 1];
+            funnel[k * 4 + 2] = (float)(m_cloud_funnel[k * 4 + 2] - shift[1]);
+            funnel[k * 4 + 3] = (float)m_cloud_funnel[k * 4 + 3];
         }
         gfx_uniform_set_v4(m_loc_cloud_funnel, funnel, 4);
         const float drift[2] = {(float)wrap(m_cloud_drift), (float)wrap(m_cloud_drift * 0.35)};
@@ -1677,8 +1677,8 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
         // however squarely it sits in the view. The frustum is asked once, by
         // the draw below, of each chunk the walk reached.
         const auto in_view = [&](ChunkPos p) {
-            const Vec3 min{(float)(p.x * kChunkSize), (float)(p.y * kChunkSize),
-                           (float)(p.z * kChunkSize)};
+            const Vec3 min{(double)(p.x * kChunkSize), (double)(p.y * kChunkSize),
+                           (double)(p.z * kChunkSize)};
             const Vec3 max{min.x + kChunkSize, min.y + kChunkSize, min.z + kChunkSize};
 
             const float dx = (eye.x < min.x) ? min.x - eye.x : (eye.x > max.x ? eye.x - max.x : 0.0f);

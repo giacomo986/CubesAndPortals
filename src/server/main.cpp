@@ -447,8 +447,8 @@ struct ServerState {
     // carrying what is actually there rather than three carrying a history.
     // Deduplicated for the same reason -- mods/beacons rewrites the same cell
     // every frame.
-    std::vector<uint64_t>        mod_changed;
-    std::unordered_set<uint64_t> mod_changed_seen;
+    std::vector<Cell>        mod_changed;
+    std::unordered_set<Cell, CellHash> mod_changed_seen;
 
     // And what each session has not been told yet. Per session, because whether
     // a change is worth sending is a question about ONE session: whether it
@@ -460,11 +460,11 @@ struct ServerState {
     // the failures were the far world never streaming and a player corrected
     // against a position claimed while it was still on its way.
     struct Owed {
-        std::vector<uint64_t>        order;
-        std::unordered_set<uint64_t> seen;
+        std::vector<Cell>        order;
+        std::unordered_set<Cell, CellHash> seen;
         double                       held_since = -1.0;   // held back behind a chunk in flight, since
 
-        void add(uint64_t key)
+        void add(Cell key)
         {
             if (seen.insert(key).second) order.push_back(key);
         }
@@ -497,28 +497,19 @@ struct ServerState {
 
     // Cells a mod asked to hear about (core.watch_cell), and the ones written
     // this tick, told as core:watched before the next core:tick.
-    std::unordered_set<uint64_t> watch_cells;
-    std::vector<uint64_t>        watch_hits;
-    std::unordered_set<uint64_t> watch_hit_seen;
+    std::unordered_set<Cell, CellHash> watch_cells;
+    std::vector<Cell>        watch_hits;
+    std::unordered_set<Cell, CellHash> watch_hit_seen;
 
-    // Packed so the set has something cheap to hash. The world is at most
-    // 2^21 on a side in each direction, which is four thousand times the
-    // largest one anybody has generated here.
-    static uint64_t packed(int x, int y, int z)
+    // A cell as a key. Three whole ints: packed into one 64-bit number with 21
+    // bits an axis it wrapped past a million nodes, and a mod's block out there
+    // was told to the players at another cell.
+    static Cell packed(int x, int y, int z) { return Cell{x, y, z}; }
+    static void    unpacked(const Cell &k, int &x, int &y, int &z)
     {
-        const uint64_t ux = (uint64_t)(uint32_t)x & 0x1FFFFFull;
-        const uint64_t uy = (uint64_t)(uint32_t)y & 0x1FFFFFull;
-        const uint64_t uz = (uint64_t)(uint32_t)z & 0x1FFFFFull;
-        return (ux << 42) | (uy << 21) | uz;
-    }
-    static void unpacked(uint64_t k, int &x, int &y, int &z)
-    {
-        const auto sign21 = [](uint64_t v) {
-            return (int)((v & 0x100000ull) ? (int64_t)v - 0x200000 : (int64_t)v);
-        };
-        x = sign21((k >> 42) & 0x1FFFFFull);
-        y = sign21((k >> 21) & 0x1FFFFFull);
-        z = sign21(k & 0x1FFFFFull);
+        x = k.x;
+        y = k.y;
+        z = k.z;
     }
 };
 
@@ -576,7 +567,7 @@ bool write_block(ServerState &s, int x, int y, int z, BlockId id, uint8_t facing
     // Watched (core.watch_cell): every write comes through here -- a mod's, a
     // player's edit, a door a creature opened -- so a watch sees them all.
     if (!s.watch_cells.empty()) {
-        const uint64_t w = ServerState::packed(x, y, z);
+        const Cell w = ServerState::packed(x, y, z);
         if (s.watch_cells.count(w) && s.watch_hit_seen.insert(w).second) s.watch_hits.push_back(w);
     }
 
@@ -668,7 +659,7 @@ void host_set_block(void *ud, int x, int y, int z, int id)
     // thousands that nobody is waiting for.
     if (!s->sessions) return;
 
-    const uint64_t key = ServerState::packed(x, y, z);
+    const Cell key = ServerState::packed(x, y, z);
     if (s->mod_changed_seen.insert(key).second) s->mod_changed.push_back(key);
 }
 
@@ -677,7 +668,7 @@ void host_set_block(void *ud, int x, int y, int z, int id)
 void write_told(ServerState &s, int x, int y, int z, BlockId id, uint8_t facing)
 {
     if (!write_block(s, x, y, z, id, facing) || !s.sessions) return;
-    const uint64_t key = ServerState::packed(x, y, z);
+    const Cell key = ServerState::packed(x, y, z);
     if (s.mod_changed_seen.insert(key).second) s.mod_changed.push_back(key);
 }
 
@@ -765,7 +756,7 @@ int host_take_piece(void *ud, int x, int y, int z)
 int host_watch_cell(void *ud, int x, int y, int z, int on)
 {
     ServerState *s = static_cast<ServerState *>(ud);
-    const uint64_t k = ServerState::packed(x, y, z);
+    const Cell k = ServerState::packed(x, y, z);
     if (on) s->watch_cells.insert(k);
     else s->watch_cells.erase(k);
     return 1;
@@ -809,7 +800,7 @@ void host_set_facing(void *ud, int x, int y, int z, int facing)
     if (!s->generating) s->keeper.wrote(x, z, s->column_clock);
     if (!s->sessions) return;
 
-    const uint64_t key = ServerState::packed(x, y, z);
+    const Cell key = ServerState::packed(x, y, z);
     if (s->mod_changed_seen.insert(key).second) s->mod_changed.push_back(key);
 }
 
@@ -1360,7 +1351,7 @@ int host_raycast(void *ud, double x, double y, double z, double dx, double dy, d
 
     // Capped, because this runs inside the tick and a mod's interrupt budget
     // counts VM safepoints, not the cells the engine walks on its behalf.
-    const RaycastHit hit = raycast(s->world, s->registry, Vec3{(float)x, (float)y, (float)z},
+    const RaycastHit hit = raycast(s->world, s->registry, Vec3{(double)x, (double)y, (double)z},
                                    normalize(dir), (float)std::clamp(max, 0.0, 256.0));
     if (!hit.hit) return 0;
     *hx       = hit.x;
@@ -2417,9 +2408,9 @@ int host_player_spawn(void *ud, int player, double x, double y, double z, int on
     net::Session *sess = s->sessions->find_mutable((net::PeerId)player);
     if (sess == nullptr || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return 0;
     sess->has_bed = on != 0;
-    sess->bed[0]  = (float)x;
-    sess->bed[1]  = (float)y;
-    sess->bed[2]  = (float)z;
+    sess->bed[0]  = x;
+    sess->bed[1]  = y;
+    sess->bed[2]  = z;
     return 1;
 }
 
@@ -2677,7 +2668,7 @@ int host_ride(void *ud, int player, int host, double x, double y, double z)
     ServerState *s = static_cast<ServerState *>(ud);
     if (!s->sessions) return 0;
     net::SessionAction a = s->sessions->ride((net::PeerId)player, (net::PeerId)std::max(host, 0),
-                                             Vec3{(float)x, (float)y, (float)z},
+                                             Vec3{(double)x, (double)y, (double)z},
                                              s->now);
     if (a.reply.empty()) {
         const std::string name = asking_mod();
@@ -2831,14 +2822,14 @@ int host_mob_leave(void *ud, const char *name, double x, double y, double z)
         if (k.name != (name ? name : "")) continue;
         int n = 0;
         if (k.drop != kNoItem) {
-            cnp::ecs::spawn_drop(s->sessions->ecs(), ItemStack{k.drop, k.drop_count, 0, 0, {}}, (float)x,
+            cnp::ecs::spawn_drop(s->sessions->ecs(), ItemStack{k.drop, k.drop_count, 0, 0, {}}, (double)x,
                                  (float)y, (float)z, s->now);
             n += k.drop_count;
         }
         if (k.extra != kNoItem && k.extra_max > 0) {
             const uint16_t c = (uint16_t)(std::rand() % (k.extra_max + 1));
             if (c > 0)
-                cnp::ecs::spawn_drop(s->sessions->ecs(), ItemStack{k.extra, c, 0, 0, {}}, (float)x, (float)y,
+                cnp::ecs::spawn_drop(s->sessions->ecs(), ItemStack{k.extra, c, 0, 0, {}}, (double)x, (double)y,
                                      (float)z, s->now);
             n += c;
         }
@@ -2882,7 +2873,7 @@ int host_player_place(void *ud, int player, double x, double y, double z, double
 
     ServerState::ModPlace p;
     p.player = (net::PeerId)player;
-    p.at     = Vec3{(float)x, (float)y, (float)z};
+    p.at     = Vec3{(double)x, (double)y, (double)z};
     p.look   = Vec3{(float)lx, (float)ly, (float)lz};
     if (length(p.look) > 1e-6f) p.look = normalize(p.look);
     s->mod_places.push_back(p);
@@ -2974,7 +2965,7 @@ int host_play_sound(void *ud, const char *name, double x, double y, double z)
     ServerState *s = static_cast<ServerState *>(ud);
     net::Sound   snd;
     snd.name = name ? name : "";
-    snd.x = (float)x; snd.y = (float)y; snd.z = (float)z;
+    snd.x = (double)x; snd.y = (double)y; snd.z = (double)z;
     if (!net::sound_name_ok(snd.name) || !std::isfinite(snd.x) || !std::isfinite(snd.y) ||
         !std::isfinite(snd.z)) {
         const std::string mod = asking_mod();
@@ -2993,7 +2984,7 @@ int host_sound_loop(void *ud, const char *name, double x, double y, double z, do
     ServerState  *s = static_cast<ServerState *>(ud);
     net::SoundLoop l;
     l.name  = name ? name : "";
-    l.x = (float)x; l.y = (float)y; l.z = (float)z;
+    l.x = (double)x; l.y = (double)y; l.z = (double)z;
     l.range = (float)range;
     l.gain  = (float)gain;
     const char *why = nullptr;
@@ -3028,8 +3019,8 @@ int host_sound_loop_move(void *ud, int id, double x, double y, double z)
         !std::isfinite(z) || std::fabs(x) > 1e9 || std::fabs(y) > 1e9 || std::fabs(z) > 1e9)
         return 0;
     net::SoundLoop &l = it->second;
-    if (l.x == (float)x && l.y == (float)y && l.z == (float)z) return 1;
-    l.x = (float)x; l.y = (float)y; l.z = (float)z;
+    if (l.x == (double)x && l.y == (double)y && l.z == (double)z) return 1;
+    l.x = (double)x; l.y = (double)y; l.z = (double)z;
     ++s->sound_loops_version;
     return 1;
 }
@@ -3809,14 +3800,14 @@ int replace_in_box(int x1, int y1, int z1, int x2, int y2, int z2, int from, int
     if (y1 > y2) std::swap(y1, y2);
     if (z1 > z2) std::swap(z1, z2);
     if ((long)(x2 - x1 + 1) * (y2 - y1 + 1) * (z2 - z1 + 1) > 262144) return 0;   // 64^3
-    const float cx = (x1 + x2) * 0.5f, cy = (y1 + y2) * 0.5f, cz = (z1 + z2) * 0.5f;
+    const double cx = ((double)x1 + x2) * 0.5, cy = ((double)y1 + y2) * 0.5, cz = ((double)z1 + z2) * 0.5;
     const float rx = (x2 - x1 + 1) * 0.5f, ry = (y2 - y1 + 1) * 0.5f, rz = (z2 - z1 + 1) * 0.5f;
     int n = 0;
     for (int y = y1; y <= y2; ++y)
         for (int z = z1; z <= z2; ++z)
             for (int x = x1; x <= x2; ++x) {
                 if (round) {
-                    const float dx = (x - cx) / rx, dy = (y - cy) / ry, dz = (z - cz) / rz;
+                    const float dx = (float)(x - cx) / rx, dy = (float)(y - cy) / ry, dz = (float)(z - cz) / rz;
                     if (dx * dx + dy * dy + dz * dz > 1.0f) continue;
                 }
                 if (get(x, y, z) != from) continue;
@@ -4055,7 +4046,7 @@ int host_craft_place(void *ud, double id, double x, double y, double z, double y
     for (const double v : {x, y, z, yaw, speed})
         if (!std::isfinite(v)) return 0;
     cnp::CraftPose p;
-    p.base     = Vec3{(float)x, (float)y, (float)z};
+    p.base     = Vec3{(double)x, (double)y, (double)z};
     p.yaw      = (float)yaw;
     p.velocity = Vec3{std::sin((float)yaw), 0.0f, -std::cos((float)yaw)} * (float)speed;
     cnp::craft_place(*m->sim, p);
@@ -4078,7 +4069,7 @@ int host_craft_mount(void *ud, double id, double on, double x, double y, double 
     cnp::ecs::Mounted m;
     if (const cnp::ecs::Mounted *was = e.try_get<cnp::ecs::Mounted>()) m = *was;
     m.on = carrier.id();
-    m.at = Vec3{(float)x, (float)y, (float)z};
+    m.at = Vec3{(double)x, (double)y, (double)z};
     e.set<cnp::ecs::Mounted>(m);
     if (!e.has<cnp::ecs::Look>()) e.set<cnp::ecs::Look>({});
     return 1;
@@ -4457,7 +4448,7 @@ int host_drop_item(void *ud, int x, int y, int z, int item, int count)
     stack.item  = (ItemId)item;
     stack.count = (uint16_t)count;
 
-    cnp::ecs::spawn_drop(s->sessions->ecs(), stack, (float)x + 0.5f, (float)y + 0.5f,
+    cnp::ecs::spawn_drop(s->sessions->ecs(), stack, (double)x + 0.5f, (double)y + 0.5f,
                          (float)z + 0.5f, s->now);
     return 1;
 }
@@ -4478,7 +4469,7 @@ int host_container_spill(void *ud, int x, int y, int z, int from)
         ItemStack out = bag->take_from(i);
         if (out.empty() || s->sessions == nullptr) continue;
         if ((out.tag & kTagIdMask) == 0) out.tag |= owner;
-        cnp::ecs::spawn_drop(s->sessions->ecs(), out, (float)x + 0.5f, (float)y + 0.5f,
+        cnp::ecs::spawn_drop(s->sessions->ecs(), out, (double)x + 0.5f, (double)y + 0.5f,
                              (float)z + 0.5f, s->now);
         ++fell;
     }
@@ -4909,24 +4900,24 @@ int host_push_mobs(void *ud, int x, int y, int z, int dx, int dy, int dz)
 int host_monsters_near(void *ud, double x, double y, double z, double r)
 {
     ServerState *s = static_cast<ServerState *>(ud);
-    return s->sessions ? cnp::ecs::monsters_near(s->sessions->ecs(), s->mob_kinds, (float)x,
-                                                 (float)y, (float)z, (float)r)
+    return s->sessions ? cnp::ecs::monsters_near(s->sessions->ecs(), s->mob_kinds, (double)x,
+                                                 (double)y, (double)z, (double)r)
                        : 0;
 }
 
 int host_mobs_near(void *ud, double x, double y, double z, double r, double *out, int max)
 {
     ServerState *s = static_cast<ServerState *>(ud);
-    return s->sessions ? cnp::ecs::mobs_near(s->sessions->ecs(), s->mob_kinds, (float)x, (float)y,
-                                             (float)z, (float)r, out, max)
+    return s->sessions ? cnp::ecs::mobs_near(s->sessions->ecs(), s->mob_kinds, (double)x, (double)y,
+                                             (double)z, (double)r, out, max)
                        : 0;
 }
 
 int host_mob_ids(void *ud, double x, double y, double z, double r, int all, int *out, int max)
 {
     ServerState *s = static_cast<ServerState *>(ud);
-    return s->sessions ? cnp::ecs::mob_ids(s->sessions->ecs(), s->mob_kinds, (float)x, (float)y,
-                                           (float)z, (float)r, all != 0, out, max)
+    return s->sessions ? cnp::ecs::mob_ids(s->sessions->ecs(), s->mob_kinds, (double)x, (double)y,
+                                           (double)z, (double)r, all != 0, out, max)
                        : 0;
 }
 
@@ -4946,7 +4937,7 @@ int host_mob_blow_every(void *ud, int id, double factor)
 int host_slow_mobs(void *ud, double x, double y, double z, double r, double factor, double seconds)
 {
     ServerState *s = static_cast<ServerState *>(ud);
-    return s->sessions ? cnp::ecs::slow_mobs(s->sessions->ecs(), s->mob_kinds, (float)x, (float)y,
+    return s->sessions ? cnp::ecs::slow_mobs(s->sessions->ecs(), s->mob_kinds, (double)x, (double)y,
                                              (float)z, (float)r, (float)factor, seconds, s->now)
                        : 0;
 }
@@ -4988,7 +4979,7 @@ int host_shoot(void *ud, double x, double y, double z, double dx, double dy, dou
     ServerState *s = static_cast<ServerState *>(ud);
     const Vec3   dir{(float)dx, (float)dy, (float)dz};
     if (!s->sessions || length(dir) < 1e-6f) return 0;
-    const Vec3   from{(float)x, (float)y, (float)z};
+    const Vec3   from{(double)x, (double)y, (double)z};
     const Vec3   d   = normalize(dir);
     float        far = (float)std::clamp(max, 0.0, 256.0);
     const RaycastHit wall = raycast(s->world, s->registry, from, d, far);
@@ -5032,7 +5023,7 @@ int host_blast(void *ud, double x, double y, double z, double r, int damage)
 {
     ServerState *s = static_cast<ServerState *>(ud);
     return s->sessions ? cnp::ecs::blast_bodies(s->sessions->ecs(),
-                                                Vec3{(float)x, (float)y, (float)z},
+                                                Vec3{(double)x, (double)y, (double)z},
                                                 (float)std::clamp(r, 0.0, 32.0),
                                                 (uint16_t)std::clamp(damage, 1, 1000))
                        : 0;
@@ -5084,7 +5075,7 @@ int host_mob_act(void *ud, int id, const char *clip, const char *item)
 int host_mob_place(void *ud, int id, double x, double y, double z)
 {
     ServerState *s = static_cast<ServerState *>(ud);
-    return s->sessions ? cnp::ecs::mob_place(s->sessions->ecs(), (uint32_t)id, (float)x, (float)y, (float)z) : 0;
+    return s->sessions ? cnp::ecs::mob_place(s->sessions->ecs(), (uint32_t)id, (double)x, (double)y, (double)z) : 0;
 }
 
 int host_mob_ride(void *ud, int id, double thing, double x, double y, double z)
@@ -5119,8 +5110,8 @@ int host_mob_hurt(void *ud, int id, int damage, double from_x, double from_z)
 {
     ServerState *s = static_cast<ServerState *>(ud);
     return s->sessions ? cnp::ecs::mob_hurt(s->sessions->ecs(), (uint32_t)id,
-                                            (uint16_t)std::clamp(damage, 1, 1000), (float)from_x,
-                                            (float)from_z)
+                                            (uint16_t)std::clamp(damage, 1, 1000), from_x,
+                                            from_z)
                        : 0;
 }
 
@@ -5202,7 +5193,7 @@ int host_mob_wear(void *ud, int id, int slot, int model, int tint)
 int host_mob_face(void *ud, int id, double x, double z)
 {
     ServerState *s = static_cast<ServerState *>(ud);
-    return s->sessions ? cnp::ecs::mob_face(s->sessions->ecs(), (uint32_t)id, (float)x, (float)z) : 0;
+    return s->sessions ? cnp::ecs::mob_face(s->sessions->ecs(), (uint32_t)id, (double)x, (double)z) : 0;
 }
 
 const char *host_node_yield(void *ud, int id)
@@ -8612,10 +8603,10 @@ int serve_room(int argc, char **argv)
 
         // What watched cells were written since the last tick; a handler that
         // writes one again is heard next tick, not in this loop.
-        std::vector<uint64_t> hits;
+        std::vector<Cell> hits;
         hits.swap(s.watch_hits);
         s.watch_hit_seen.clear();
-        for (const uint64_t k : hits) {
+        for (const Cell k : hits) {
             int wx = 0, wy = 0, wz = 0;
             ServerState::unpacked(k, wx, wy, wz);
             script_field wf[3] = {{"x", SCRIPT_V_NUMBER, (double)wx, nullptr, 0},
@@ -10302,8 +10293,8 @@ int serve_room(int argc, char **argv)
                         ItemStack stack;
                         stack.item  = item;
                         stack.count = 1;
-                        cnp::ecs::spawn_drop(sessions.ecs(), stack, (float)x + 0.5f, (float)y + 1.2f,
-                                             (float)z + 0.5f, seconds_since(t_start));
+                        cnp::ecs::spawn_drop(sessions.ecs(), stack, (double)x + 0.5f, (double)y + 1.2f,
+                                             (double)z + 0.5f, seconds_since(t_start));
                     }
                     script_field f[5] = {
                         {"x", SCRIPT_V_NUMBER, (double)x, nullptr, 0},
@@ -10551,7 +10542,7 @@ int serve_room(int argc, char **argv)
                     if (sess == nullptr) continue;
 
                     ServerState::Owed &owed = s.owed[(uint32_t)peer];
-                    for (uint64_t key : s.mod_changed) {
+                    for (Cell key : s.mod_changed) {
                         int cx, cy, cz;
                         ServerState::unpacked(key, cx, cy, cz);
                         if (already_has(sessions, peer, cx, cy, cz)) owed.add(key);
@@ -10575,7 +10566,7 @@ int serve_room(int argc, char **argv)
                     if (owed.order.size() > kMaxOwedCells) {
                         std::vector<net::CellPos> stale;
                         stale.reserve(owed.order.size());
-                        for (uint64_t key : owed.order) {
+                        for (Cell key : owed.order) {
                             int cx, cy, cz;
                             ServerState::unpacked(key, cx, cy, cz);
                             stale.push_back(net::CellPos{cx, cy, cz});
@@ -10643,7 +10634,7 @@ int serve_room(int argc, char **argv)
                     // than routine: what stays in the queue is scattered cells.
                     std::vector<net::CellPos> cells;
                     cells.reserve(owed.order.size());
-                    for (uint64_t key : owed.order) {
+                    for (Cell key : owed.order) {
                         int cx, cy, cz;
                         ServerState::unpacked(key, cx, cy, cz);
                         cells.push_back(net::CellPos{cx, cy, cz});
@@ -10874,7 +10865,7 @@ int serve_room(int argc, char **argv)
                 for (const ServerState::ModPlace &p : s.mod_places) {
                     const auto owed = s.owed.find((uint32_t)p.player);
                     if (owed != s.owed.end()) {
-                        for (uint64_t key : owed->second.order) {
+                        for (Cell key : owed->second.order) {
                             int cx, cy, cz;
                             ServerState::unpacked(key, cx, cy, cz);
                             transport.send(p.player, net::Channel::Block,

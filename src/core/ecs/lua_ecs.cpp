@@ -192,9 +192,9 @@ double LuaEcs::spawn(const std::string &component_name, double x, double y, doub
     // entities near them with a Body", and a mod's thing is not one of those
     // until somebody asks for it to be -- which is a call this does not have.
     Position p{};
-    p.x     = (float)x;
+    p.x     = (double)x;
     p.y     = (float)y;
-    p.z     = (float)z;
+    p.z     = (double)z;
     p.valid = true;
 
     flecs::entity e = m_world->entity().set<Position>(p);

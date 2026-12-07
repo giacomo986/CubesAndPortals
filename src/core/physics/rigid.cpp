@@ -135,7 +135,7 @@ void build_ground(RigidSpace &sp, Box &bx, const World &world, const NodeRegistr
             }
     if (hash == bx.ground_hash && !bx.ground.IsInvalid()) return;
     bx.ground_hash   = hash;
-    bx.ground_centre = Vec3{(float)cx, (float)cy, (float)cz};
+    bx.ground_centre = Vec3{(double)cx, (double)cy, (double)cz};
 
     JPH::BodyInterface &bodies = sp.physics.GetBodyInterface();
     if (!bx.ground.IsInvalid()) {

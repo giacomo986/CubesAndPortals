@@ -121,7 +121,7 @@ Vec3 spawn_on_land(const MapgenContext &ctx)
             if (std::abs(mapgen_terrain_height(ctx, x + 3, z) - top) > 2 ||
                 std::abs(mapgen_terrain_height(ctx, x, z + 3) - top) > 2)
                 continue;
-            return Vec3{(float)x + 0.5f, (float)top, (float)z + 0.5f};
+            return Vec3{(double)x + 0.5f, (float)top, (double)z + 0.5f};
         }
     }
     std::printf("spawn: no dry level ground within 640 of the seed's point; spawning there anyway\n");

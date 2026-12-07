@@ -105,9 +105,9 @@ void show_drop(flecs::world &w, int x, int y, int z, ItemId item)
 flecs::entity spawn_falling(flecs::world &w, BlockId block, uint8_t facing, int x, int y, int z)
 {
     Position p;
-    p.x     = (float)x + 0.5f;
+    p.x     = (double)x + 0.5f;
     p.y     = (float)y + 0.5f;
-    p.z     = (float)z + 0.5f;
+    p.z     = (double)z + 0.5f;
     p.valid = true;
     return w.entity().set<Position>(p).set<Look>({}).set<Falling>({block, facing, 0.0f, p.y}).add<Body>();
 }
@@ -181,7 +181,7 @@ void step_drops(flecs::world &w, const World &world, const NodeRegistry &nodes, 
             // asked near the stack's top: up a ramp, the belt it climbs onto is
             // above the middle of a stack still on the slope.
             float       top  = 0.0f;
-            const float lx   = nx + b.dx * half, lz = nz + b.dz * half;
+            const double lx   = nx + b.dx * half, lz = nz + b.dz * half;
             const bool  away = (int)std::floor(lx) != b.x || (int)std::floor(lz) != b.z;
             if (away && solid_at(world, nodes, lx, p.y + half * 0.9f, lz, top)) return;
             p.x = nx;

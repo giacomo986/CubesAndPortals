@@ -236,7 +236,7 @@ float gfx_2d_text_width(const char *text, float size);
 // writing depth, so what stands in front hides it and it hides nothing; seen
 // only from its front -- the side `right` x `up` points to. `projection` and
 // `view` are the pass's. Returns the widest line's width, in world units.
-float gfx_3d_text(const char *text, const float center[3], const float right[3], const float up[3], float size,
+float gfx_3d_text(const char *text, const double center_at[3], const float right[3], const float up[3], float size,
                   const float rgba[4], const float projection[16], const float view[16]);
 // How wide that text would be at `size` (its widest line), and how many lines it has.
 float gfx_3d_text_width(const char *text, float size, int *lines);

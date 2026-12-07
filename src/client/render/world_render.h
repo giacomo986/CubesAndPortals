@@ -322,7 +322,7 @@ public:
 
     // A world's twisters (core.storm_funnel): four of x, ground y, z, and 1
     // when there is one, drawn by the cloud pass from the clouds to the ground.
-    void set_funnels(const float f[16])
+    void set_funnels(const double f[16])
     {
         for (int i = 0; i < 16; ++i) m_cloud_funnel[i] = f[i];
     }
@@ -622,7 +622,7 @@ private:
     float      m_cloud_drift     = 0.0f;
     float      m_cloud_sky[4]    = {0.0f, 0.0f, 0.0f, 1.0f};
     float      m_cloud_storm[4]  = {0.0f, 0.0f, 0.0f, 0.0f};   // rgb, and 1 when a storm
-    float      m_cloud_funnel[16] = {};                         // set_funnels
+    double     m_cloud_funnel[16] = {};                         // set_funnels
     float      m_cloud_overcast   = 0.0f;                       // set_overcast
     float      m_cloud_sea[2]     = {0.0f, 0.0f};               // set_cloud_sea
     int        m_loc_cloud_layer  = -1;

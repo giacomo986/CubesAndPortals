@@ -48,7 +48,7 @@ namespace cnp {
 struct StoredPlayer {
     uint8_t     identity[net::kSignPublicBytes]{};
     std::string name;            // the last label that key played under, for a human
-    float       x = 0.0f, y = 0.0f, z = 0.0f;
+    double      x = 0.0, y = 0.0, z = 0.0;
     int64_t     last_seen = 0;   // unix seconds, for a server listing its players
     // Where they were looking, a unit vector; all 0 for a row that kept none.
     float       look_x = 0.0f, look_y = 0.0f, look_z = 0.0f;
