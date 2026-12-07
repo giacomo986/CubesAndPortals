@@ -33,11 +33,13 @@ what is built, and three or four structural fixes that each close many entries.
 
 ## Waiting for a decision (Giacomo)
 
-- OPEN-35's rest, each a design choice: a seam when a stage changes between runs;
-  `core.get_block` reading air on a column not in memory; 20 ms a tick on columns
-  on a listening server; the welcome's hash covering the region only; a furnace's
-  clock starting again past a restart.
-- Distribution: macOS, real Windows, signing, app id, OPEN-39, OPEN-52 (below).
+- OPEN-35's rest: Giacomo chose (2026-12-07) `core.get_block` answering nil on a
+  column not in memory. Measured: 507 calls in mods and games, 280 type errors
+  with `number?`; each site needs its own answer (skip, solid, wait). Not started,
+  to confirm. The seam when a stage changes, 20 ms a tick on columns on a
+  listening server and the welcome's hash covering the region only stay limits.
+- Distribution: macOS, real Windows, signing, OPEN-39, OPEN-52 (below): waiting
+  for a certificate or a machine (2026-12-07).
 - Lab: 1000 points, 36 a shotgun shot, orbs of 3 are guesses.
 
 ## Test rig (closes many entries below)
@@ -1392,10 +1394,11 @@ Large, each wants questions first:
 
 - OPEN-40: macOS never run (script and CI job written; the client needs Apple's
   SDK; the launcher cannot install a .dmg). Windows only under wine: the menu's
-  clicks untried, no stack dump or watchdog, back-to-title asks the password
-  again, curl through `_popen` may flash a console.
-- Unsigned everywhere. App id `io.github.giacomoperin.CubesAndPortals` is a
-  placeholder.
+  clicks untried, no stack dump or watchdog. Back-to-title keeps the identity
+  (a CRT pipe through `_execv`) and curl/tar run with no console window
+  (`run_shell`, CREATE_NO_WINDOW): both seen under wine only, 2026-12-07.
+- Unsigned everywhere. App id `io.github.giacomo986.CubesAndPortals` since
+  2026-12-07 (was a placeholder under giacomoperin).
 - Not seen: the publish job signing a real tag; the launcher's install from
   real GitHub and its install-first and refusal paths; the flatpak installed.
 - OPEN-39: a `.cnpmod` is checked against its own hash only: no index, no

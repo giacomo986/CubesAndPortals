@@ -5,6 +5,16 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
+## Next alpha (not yet tagged)
+
+- **Furnace**: a smelt left going when the server stopped is made when it starts again; the
+  furnace's clock follows the real time.
+- **Windows**: going back to the title screen no longer asks for the password again; the launcher
+  and the update check no longer flash a console window when they download.
+- **Flatpak**: the app id is now `io.github.giacomo986.CubesAndPortals`. A Flatpak installed before
+  has to be installed again; its worlds stay in `~/.var/app/io.github.giacomoperin.CubesAndPortals`
+  and can be copied over.
+
 ## 0.21.0-alpha.9 — 2026-12-07
 
 - **Card tables**: scala quaranta on its own table, and a French table with burraco, canasta,

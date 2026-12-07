@@ -110,7 +110,7 @@ pelo `flatpak update`. Desligue a verificação em Opções, Atualizações, ou 
 `--no-update-check`.
 
 Mundos salvos e opções ficam em `~/.local/share/cubes-and-portals` e
-`~/.config/cubes-and-portals` no Linux, em `~/.var/app/io.github.giacomoperin.CubesAndPortals`
+`~/.config/cubes-and-portals` no Linux, em `~/.var/app/io.github.giacomo986.CubesAndPortals`
 com o Flatpak, e em `%APPDATA%\cubes-and-portals` no Windows.
 
 ## Compilar a partir do código

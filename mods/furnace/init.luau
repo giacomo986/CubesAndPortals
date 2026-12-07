@@ -281,8 +281,13 @@ end
 -- ore, room for what it makes and a whole smelt's heat -- fuel burned from the
 -- fuel row until there is -- and made at the end if the ore is still there.
 -- Burned is burned: heat not used is kept for the next one ("heat").
+-- The clock starts from the real time (os.time, the `os` capability), so a
+-- smelt left going when the server stopped is made when it is up again, as for
+-- a column that was out of memory: catching up stops when ore, fuel or room
+-- runs out, so an old furnace whose "cook" is on the former zero-based clock
+-- only makes what it holds.
 local COOK = 2.0
-local clock = 0.0
+local clock: number = os.time()
 core.event.on("core:tick", function(ev)
     clock += ev.dt
 end)
@@ -360,7 +365,7 @@ core.register_abm("furnace:burn", { "furnace:furnace", "furnace:lit" }, 0.25, 1,
     local x, y, z = cell.x, cell.y, cell.z
     sort_rows(x, y, z)
     local ends = tonumber(core.meta_get(x, y, z, "cook"))
-    -- A clock that started again (a restart): the smelt starts again too.
+    -- A clock that went back (the real time set back): the smelt starts again.
     if ends and ends > clock + COOK then
         ends = clock + COOK
         core.meta_set(x, y, z, "cook", tostring(ends))
@@ -380,7 +385,9 @@ core.register_abm("furnace:burn", { "furnace:furnace", "furnace:lit" }, 0.25, 1,
             what = tonumber(core.meta_get(x, y, z, "what")) or 0
             for _, s in smelt_ids do
                 if s[1] == what then
-                    if core.container_add(x, y, z, s[2], 1, "product") == 0 then
+                    if core.container_add(x, y, z, s[2], 1, "product") ~= 0 then
+                        due = math.huge   -- the product's stack is full: wait, do not spin
+                    else
                         core.container_take(x, y, z, s[1], 1, "raw")
                         core.meta_set(x, y, z, "heat", tostring((tonumber(core.meta_get(x, y, z, "heat")) or 1) - 1))
                         local kept = tonumber(core.meta_get(x, y, z, "xp")) or 0
@@ -389,6 +396,7 @@ core.register_abm("furnace:burn", { "furnace:furnace", "furnace:lit" }, 0.25, 1,
                     break
                 end
             end
+            if due == math.huge then break end
             stop(x, y, z)
             cooking = start(x, y, z)
             due += COOK

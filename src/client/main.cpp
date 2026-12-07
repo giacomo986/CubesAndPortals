@@ -113,6 +113,8 @@
 #include <thread>
 
 #ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
 #include <process.h>
 #else
 #include <unistd.h>
@@ -23467,36 +23469,48 @@ bool world_code_refused_for(const net::ClientSession &conn, std::string &why)
 // argument, where somebody else could read it.
 constexpr const char *kIdentityFdEnv = "CNP_IDENTITY_FD";
 
+// Windows' _execv is a new process, and the C runtime hands it the open
+// descriptors that may be inherited (a _pipe's are), under the same numbers.
 #ifdef _WIN32
-// ponytail: no inherited pipe on Windows yet, so back to the title screen asks
-// for the password again. Upgrade: an inheritable anonymous pipe handle.
-void pass_identity(const TitleMenu &) {}
-void take_identity(TitleMenu &) {}
+int  id_pipe(int fd[2]) { return ::_pipe(fd, 4096, _O_BINARY); }
+long id_write(int fd, const void *p, size_t n) { return ::_write(fd, p, (unsigned)n); }
+long id_read(int fd, void *p, size_t n) { return ::_read(fd, p, (unsigned)n); }
+int  id_close(int fd) { return ::_close(fd); }
+void id_setenv(const char *k, const char *v) { ::_putenv_s(k, v); }
+void id_unsetenv(const char *k) { ::_putenv_s(k, ""); }
 #else
+int  id_pipe(int fd[2]) { return ::pipe(fd); }
+long id_write(int fd, const void *p, size_t n) { return (long)::write(fd, p, n); }
+long id_read(int fd, void *p, size_t n) { return (long)::read(fd, p, n); }
+int  id_close(int fd) { return ::close(fd); }
+void id_setenv(const char *k, const char *v) { ::setenv(k, v, 1); }
+void id_unsetenv(const char *k) { ::unsetenv(k); }
+#endif
+
 void pass_identity(const TitleMenu &m)
 {
     int fd[2];
-    if (!m.has_identity || ::pipe(fd) != 0) return;
+    if (!m.has_identity || id_pipe(fd) != 0) return;
     const std::string out = m.identity_for + '\n' +
                             std::string((const char *)&m.identity, sizeof(m.identity)) + m.player;
-    if (::write(fd[1], out.data(), out.size()) == (ssize_t)out.size())
-        ::setenv(kIdentityFdEnv, std::to_string(fd[0]).c_str(), 1);
+    if (id_write(fd[1], out.data(), out.size()) == (long)out.size())
+        id_setenv(kIdentityFdEnv, std::to_string(fd[0]).c_str());
     else
-        ::close(fd[0]);
-    ::close(fd[1]);
+        id_close(fd[0]);
+    id_close(fd[1]);
 }
 
 void take_identity(TitleMenu &m)
 {
     const char *env = std::getenv(kIdentityFdEnv);
-    if (env == nullptr) return;
+    if (env == nullptr || *env == '\0') return;
     const int fd = std::atoi(env);
-    ::unsetenv(kIdentityFdEnv);
+    id_unsetenv(kIdentityFdEnv);
 
     std::string in;
     char        buf[256];
-    for (ssize_t n; (n = ::read(fd, buf, sizeof(buf))) > 0;) in.append(buf, (size_t)n);
-    ::close(fd);
+    for (long n; (n = id_read(fd, buf, sizeof(buf))) > 0;) in.append(buf, (size_t)n);
+    id_close(fd);
     const size_t at = in.find('\n') + 1;
     if (at == 0 || in.size() <= at + sizeof(m.identity)) return;
 
@@ -23505,7 +23519,6 @@ void take_identity(TitleMenu &m)
     m.player       = in.substr(at + sizeof(m.identity));
     m.has_identity = true;
 }
-#endif
 
 int client_main(int argc, char **argv)
 {

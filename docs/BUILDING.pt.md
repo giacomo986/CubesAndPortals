@@ -135,10 +135,10 @@ tools/dist/package-flatpak.sh build-dist      # .flatpak (precisa do runtime, ab
   flatpak-builder nem SDK. Para montá-lo você precisa do runtime:
   `flatpak install --user flathub org.freedesktop.Platform//25.08`. Quem recebe o arquivo o instala
   com `flatpak install --user <arquivo>.flatpak`, e o runtime vem do Flathub. A partir daí ele
-  inicia pelo menu do desktop ou com `flatpak run io.github.giacomoperin.CubesAndPortals` (aqui
+  inicia pelo menu do desktop ou com `flatpak run io.github.giacomo986.CubesAndPortals` (aqui
   também `game`, `server` e `modpack` como primeiro argumento). As versões que o launcher baixa
   também rodam lá dentro: o runtime tem o `curl` e o `tar` que ele usa. Mundos e opções ficam em
-  `~/.var/app/io.github.giacomoperin.CubesAndPortals/`.
+  `~/.var/app/io.github.giacomo986.CubesAndPortals/`.
 
 #### O repositório Flatpak (atualizações com `flatpak update`)
 

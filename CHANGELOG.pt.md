@@ -5,6 +5,16 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
+## Próxima alfa (ainda sem tag)
+
+- **Fornalha**: uma fundição deixada pela metade quando o servidor parou é concluída quando ele
+  volta; o relógio da fornalha segue o tempo real.
+- **Windows**: voltar à tela de título não pede mais a senha de novo; o launcher e a verificação de
+  atualizações não fazem mais piscar um console ao baixar.
+- **Flatpak**: o app id agora é `io.github.giacomo986.CubesAndPortals`. Um Flatpak instalado antes
+  precisa ser reinstalado; os mundos dele ficam em `~/.var/app/io.github.giacomoperin.CubesAndPortals`
+  e podem ser copiados.
+
 ## 0.21.0-alpha.9 — 2026-12-07
 
 - **Mesas de cartas**: scala quaranta numa mesa própria, e uma mesa francesa com buraco, canastra,

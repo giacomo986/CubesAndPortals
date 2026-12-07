@@ -15,7 +15,7 @@
 
 set -eu
 
-APP_ID="io.github.giacomoperin.CubesAndPortals"
+APP_ID="io.github.giacomo986.CubesAndPortals"
 RUNTIME_BRANCH="25.08"
 
 BUILD="$(cd "$1" && pwd)"

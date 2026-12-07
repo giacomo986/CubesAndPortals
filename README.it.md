@@ -111,7 +111,7 @@ pagina Releases; un Flatpak installato dal repository (sopra) lo aggiorna invece
 `--no-update-check`.
 
 Mondi salvati e opzioni stanno in `~/.local/share/cubes-and-portals` e
-`~/.config/cubes-and-portals` su Linux, in `~/.var/app/io.github.giacomoperin.CubesAndPortals`
+`~/.config/cubes-and-portals` su Linux, in `~/.var/app/io.github.giacomo986.CubesAndPortals`
 con il Flatpak, in `%APPDATA%\cubes-and-portals` su Windows.
 
 ## Compilare dal sorgente

@@ -108,7 +108,7 @@ Releases page; a Flatpak installed from the repository (above) is brought up to 
 `--no-update-check`.
 
 Saved worlds and options live in `~/.local/share/cubes-and-portals` and
-`~/.config/cubes-and-portals` on Linux, in `~/.var/app/io.github.giacomoperin.CubesAndPortals`
+`~/.config/cubes-and-portals` on Linux, in `~/.var/app/io.github.giacomo986.CubesAndPortals`
 with the Flatpak, and in `%APPDATA%\cubes-and-portals` on Windows.
 
 ## Building from source

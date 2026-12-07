@@ -5,6 +5,16 @@
 Una voce per ogni alpha consegnata, la più recente in cima. Come si numerano e come si fa
 un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
+## Prossima alpha (non ancora taggata)
+
+- **Fornace**: una fusione lasciata a metà quando il server si è fermato viene completata quando
+  riparte; l'orologio della fornace segue il tempo reale.
+- **Windows**: tornare alla schermata del titolo non chiede più di nuovo la password; il launcher e
+  il controllo aggiornamenti non fanno più lampeggiare una console quando scaricano.
+- **Flatpak**: l'app id ora è `io.github.giacomo986.CubesAndPortals`. Un Flatpak installato prima va
+  reinstallato; i suoi mondi restano in `~/.var/app/io.github.giacomoperin.CubesAndPortals` e si
+  possono copiare.
+
 ## 0.21.0-alpha.9 — 2026-12-07
 
 - **Tavoli da carte**: scala quaranta su un tavolo suo, e un tavolo francese con burraco, canasta,

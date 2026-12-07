@@ -1,6 +1,8 @@
 #include "core/os.h"
 
 #include <cerrno>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 
@@ -172,6 +174,45 @@ void ChildProcess::stop()
     id = -1;
 }
 
+int run_shell(const std::string &cmd, std::string *out)
+{
+    std::wstring line = L"cmd.exe /d /s /c \"" + wide(cmd) + L"\"";
+
+    SECURITY_ATTRIBUTES inherit{sizeof(inherit), nullptr, TRUE};
+    HANDLE read_end = nullptr, write_end = nullptr;
+    if (out && !CreatePipe(&read_end, &write_end, &inherit, 0)) return -1;
+    if (read_end) SetHandleInformation(read_end, HANDLE_FLAG_INHERIT, 0);
+
+    STARTUPINFOW si{};
+    si.cb = sizeof(si);
+    if (write_end) {
+        si.dwFlags    = STARTF_USESTDHANDLES;
+        si.hStdOutput = write_end;
+        si.hStdError  = GetStdHandle(STD_ERROR_HANDLE);
+        si.hStdInput  = GetStdHandle(STD_INPUT_HANDLE);
+    }
+    PROCESS_INFORMATION pi{};
+    const BOOL ok = CreateProcessW(nullptr, line.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW,
+                                   nullptr, nullptr, &si, &pi);
+    if (write_end) CloseHandle(write_end);
+    if (!ok) {
+        if (read_end) CloseHandle(read_end);
+        return -1;
+    }
+    if (read_end) {
+        char  buf[4096];
+        DWORD n = 0;
+        while (ReadFile(read_end, buf, sizeof(buf), &n, nullptr) && n > 0) out->append(buf, n);
+        CloseHandle(read_end);
+    }
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    DWORD code = 0;
+    const int rc = GetExitCodeProcess(pi.hProcess, &code) ? (int)code : -1;
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
+    return rc;
+}
+
 void install_stop_flag(volatile std::sig_atomic_t *flag)
 {
     g_flag = flag;
@@ -281,6 +322,20 @@ void ChildProcess::stop()
 // server sent SIGTERM when the client dies (PR_SET_PDEATHSIG), and the kernel
 // sends it again each time one of the client's threads exits -- the second one
 // killed the server before it saved.
+int run_shell(const std::string &cmd, std::string *out)
+{
+    if (out == nullptr) {
+        const int rc = std::system(cmd.c_str());
+        return rc == -1 ? -1 : (WIFEXITED(rc) ? WEXITSTATUS(rc) : -1);
+    }
+    FILE *pipe = popen(cmd.c_str(), "r");
+    if (pipe == nullptr) return -1;
+    char buf[4096];
+    for (size_t n; (n = std::fread(buf, 1, sizeof(buf), pipe)) > 0;) out->append(buf, n);
+    const int rc = pclose(pipe);
+    return rc == -1 ? -1 : (WIFEXITED(rc) ? WEXITSTATUS(rc) : -1);
+}
+
 void install_stop_flag(volatile std::sig_atomic_t *flag)
 {
     g_flag = flag;

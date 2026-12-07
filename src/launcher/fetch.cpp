@@ -2,6 +2,7 @@
 
 #include "launcher/mods.h"
 
+#include "core/os.h"
 #include "core/paths.h"
 #include "core/release.h"
 #include "core/update_check.h"
@@ -14,11 +15,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
-
-#ifdef _WIN32
-#define popen  _popen
-#define pclose _pclose
-#endif
 
 namespace cnp::launcher {
 
@@ -48,7 +44,7 @@ bool plain_version(const std::string &v)
 
 std::string in_quotes(const std::string &s) { return "\"" + s + "\""; }
 
-bool run(const std::string &cmd) { return std::system(cmd.c_str()) == 0; }
+bool run(const std::string &cmd) { return run_shell(cmd) == 0; }
 
 bool fetch_to(const std::string &url, const std::string &path)
 {
@@ -64,12 +60,8 @@ std::vector<std::string> remote_versions()
     const std::string cmd = "curl -fsSL --max-time 8 -H \"Accept: application/vnd.github+json\" " +
                             in_quotes(g_releases_api) + " 2>" + kNull;
     std::vector<std::string> out;
-    FILE *pipe = popen(cmd.c_str(), "r");
-    if (pipe == nullptr) return out;
     std::string json;
-    char        buf[4096];
-    for (size_t n; (n = std::fread(buf, 1, sizeof(buf), pipe)) > 0;) json.append(buf, n);
-    pclose(pipe);
+    if (run_shell(cmd, &json) != 0) return out;
 
     for (size_t at = json.find("\"tag_name\""); at != std::string::npos;
          at = json.find("\"tag_name\"", at + 1)) {

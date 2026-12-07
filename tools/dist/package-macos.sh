@@ -53,7 +53,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>               <string>Cubes and Portals</string>
-    <key>CFBundleIdentifier</key>         <string>io.github.giacomoperin.CubesAndPortals</string>
+    <key>CFBundleIdentifier</key>         <string>io.github.giacomo986.CubesAndPortals</string>
     <key>CFBundleVersion</key>            <string>$VERSION</string>
     <key>CFBundleShortVersionString</key> <string>$VERSION</string>
     <key>CFBundleExecutable</key>         <string>cnp_launcher</string>

@@ -42,6 +42,12 @@ void install_stop_flag(volatile std::sig_atomic_t *flag);
 // menu can say.
 std::string local_ipv4();
 
+// A shell line (cmd.exe on Windows, /bin/sh elsewhere), waited for; its
+// standard output into `out` when given. The exit code, -1 when it could not
+// start. On Windows no console window flashes up, as _popen and system() make
+// one for a program that has none (the client, the launcher).
+int run_shell(const std::string &cmd, std::string *out = nullptr);
+
 // `host` as a dotted IPv4 (ENet speaks IPv4), empty when it does not resolve.
 // Blocks for as long as the resolver takes.
 std::string resolve_ipv4(const std::string &host);

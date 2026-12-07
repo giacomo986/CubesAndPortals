@@ -10,7 +10,7 @@
 
 set -eu
 
-APP_ID="io.github.giacomoperin.CubesAndPortals"
+APP_ID="io.github.giacomo986.CubesAndPortals"
 BUILD="$(cd "$1" && pwd)"
 SITE="$2"
 BASE="${3:-https://giacomo986.github.io/CubesAndPortals}"

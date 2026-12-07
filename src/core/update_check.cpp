@@ -1,5 +1,6 @@
 #include "core/update_check.h"
 
+#include "core/os.h"
 #include "core/version.h"
 
 #include <cstdio>
@@ -8,10 +9,6 @@
 #include <thread>
 #include <vector>
 
-#ifdef _WIN32
-#define popen  _popen
-#define pclose _pclose
-#endif
 
 namespace cnp::update {
 
@@ -54,8 +51,7 @@ std::string first_tag(const std::string &json)
 
 void ask()
 {
-    // ponytail: curl through the shell, which Linux, macOS and Windows 10+
-    // all carry; on Windows it may flash a console. WinHTTP if that matters.
+    // curl through the shell, which Linux, macOS and Windows 10+ all carry.
     const std::string cmd = std::string("curl -fsSL --max-time 8 -H \"Accept: application/vnd.github+json\" \"") +
                             kReleasesApi + "\" 2>" +
 #ifdef _WIN32
@@ -63,12 +59,8 @@ void ask()
 #else
                             "/dev/null";
 #endif
-    FILE *pipe = popen(cmd.c_str(), "r");
-    if (pipe == nullptr) return;
     std::string json;
-    char        buf[4096];
-    for (size_t n; (n = std::fread(buf, 1, sizeof(buf), pipe)) > 0;) json.append(buf, n);
-    pclose(pipe);
+    if (run_shell(cmd, &json) != 0) return;
 
     const std::string tag = first_tag(json);
     if (tag.empty() || compare(tag, kEngineVersion) <= 0) return;
