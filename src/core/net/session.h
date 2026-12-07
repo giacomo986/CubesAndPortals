@@ -1110,6 +1110,10 @@ public:
     // gated the same way the constructor is.
     void set_spawn(float x, float y, float z);
 
+    // The world's top in blocks, given to every session's interest from now
+    // on (InterestConfig::top).
+    void set_top(int y) { m_top = y; }
+
     // And what it ended up being, read back rather than remembered by the
     // caller.
     //
@@ -1588,6 +1592,7 @@ private:
     void kill_body(Session &s, double now);
 
     SpawnPoint m_spawn;
+    int        m_top = 1 << 30;
 
     double m_time           = kNoon;   // a world that opens in the dark is a world nobody can see
     double m_day_length     = kDayLength;

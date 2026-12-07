@@ -24,7 +24,8 @@ void PlayerInterest::set_position(float x, float y, float z, float look_x, float
 
 ChunkPos PlayerInterest::centre() const
 {
-    return World::chunk_of((int)std::floor(m_x), (int)std::floor(m_y), (int)std::floor(m_z));
+    const int y = std::min((int)std::floor(m_y), m_config.top - 1);
+    return World::chunk_of((int)std::floor(m_x), y, (int)std::floor(m_z));
 }
 
 std::vector<ChunkPos> PlayerInterest::window_centres() const

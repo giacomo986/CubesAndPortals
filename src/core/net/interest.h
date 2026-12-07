@@ -41,6 +41,12 @@ struct InterestConfig {
     // ground wants what is below them, not another 128 blocks of sky.
     int vertical_radius = 2;
 
+    // The world's top, in blocks: nothing is made at or above it. A player
+    // above it streams as if standing on it, so the ground stays within
+    // vertical_radius (2026-12-07: a /tp to y 100 over a 64-high world sent
+    // only the air from y 32 up, and the player saw nothing but sky).
+    int top = 1 << 30;
+
     // The forget radius, as chunks beyond `radius`. Hysteresis: without it a
     // player pacing across a chunk boundary resends a chunk per step.
     int forget_margin = 2;

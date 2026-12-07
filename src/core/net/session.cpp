@@ -92,6 +92,7 @@ void ServerSessions::on_connect(PeerId peer, double now)
     s.id    = peer;
     s.state = SessionState::Pending;
     s.since = now;
+    s.interest.config().top = m_top;
 
     // The body, made with the session and not when the first claim arrives.
     // Two reasons: the accessors on Session then never have to ask whether it

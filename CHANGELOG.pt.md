@@ -27,6 +27,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   máximo), e enquanto isso se joga. O ponto onde se volta depois de morrer está sempre carregado.
 - **Céu**: longe do centro do mundo (alguns milhares de blocos) as nuvens não se quebram mais em
   quadrados.
+- **No alto**: acima do teto do mundo (um `/tp` a y 100, voando) o terreno embaixo continua
+  chegando e sendo desenhado; antes havia só céu.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

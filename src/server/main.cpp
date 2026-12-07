@@ -8947,6 +8947,7 @@ int serve_room(int argc, char **argv)
 
         RoomTransport       transport;
         net::ServerSessions sessions(config, net::SpawnPoint{spawn_at.x, spawn_at.y, spawn_at.z});
+        sessions.set_top(s.height);
 
         // A name belongs to the identity that first joined under it here, for
         // as long as this world file exists. Without a file there is nothing to
