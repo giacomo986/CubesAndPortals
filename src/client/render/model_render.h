@@ -24,6 +24,7 @@
 #include "core/math/mat4.h"
 #include "core/media/gltf.h"
 
+#include <cmath>
 #include <vector>
 
 namespace cnp {
@@ -49,16 +50,31 @@ struct ModelSun {
     }
 };
 
+// A camera's view from an eye in doubles: the view in the world, as every
+// caller wants it, and its exact twin round the render origin noted for the
+// GPU (gfx_view_note).
+inline Mat4 view_look_to(const double eye[3], Vec3 forward, Vec3 up)
+{
+    double o[3];
+    for (int k = 0; k < 3; ++k) o[k] = std::round(eye[k] / kRenderOriginStep) * kRenderOriginStep;
+    const Mat4 view = mat4_look_to(Vec3{(float)eye[0], (float)eye[1], (float)eye[2]}, forward, up);
+    const Mat4 rel  = mat4_look_to(Vec3{(float)(eye[0] - o[0]), (float)(eye[1] - o[1]), (float)(eye[2] - o[2])},
+                                   forward, up);
+    gfx_view_note(view.m, rel.m, o);
+    return view;
+}
+inline Mat4 view_look_to(Vec3 eye, Vec3 forward, Vec3 up)
+{
+    const double e[3] = {eye.x, eye.y, eye.z};
+    return view_look_to(e, forward, up);
+}
+
 // A view, its projection and a model matrix moved to the view's render origin
 // (gfx.h): what the model shaders, which fold their own matrices, take.
 struct RelView {
     double o[3];
     Mat4   view;   // takes points minus o
-    explicit RelView(const Mat4 &v)
-    {
-        gfx_origin_of(v.m, o);
-        gfx_rel_matrix_at(v.m, o, view.m);
-    }
+    explicit RelView(const Mat4 &v) { gfx_view_split(v.m, view.m, o); }
     Mat4 place(const Mat4 &model) const
     {
         Mat4 m;

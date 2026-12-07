@@ -46,7 +46,8 @@ struct PortalSurface {
 Mat4 portal_transform(const PortalSurface &src, const PortalSurface &dst);
 
 struct VirtualCamera {
-    Vec3 pos;
+    Vec3   pos;
+    double pos_d[3] = {0.0, 0.0, 0.0};   // the same, unrounded: far out a float is a 16th off
     Vec3 forward;               // normalized
     Vec3 up;                    // normalized
 };
@@ -79,8 +80,20 @@ bool portal_oblique_near(const Mat4 &proj, const Mat4 &view, const PortalSurface
 // frame leaks in around the edges of the image. These five planes are what stop
 // that.
 struct PortalClipPlanes {
-    Plane planes[5];
+    Plane planes[5];        // in the world
+    Plane local[5];         // the same round `anchor`: what the GPU takes (gfx_clip_planes_set_at)
+    Vec3  anchor{};
     int   count = 0;
+
+    void to_world()
+    {
+        for (int i = 0; i < count; ++i) {
+            const Plane &l = local[i];
+            planes[i] = Plane{l.x, l.y, l.z,
+                              (float)((double)l.w - ((double)l.x * anchor.x + (double)l.y * anchor.y +
+                                                     (double)l.z * anchor.z))};
+        }
+    }
 };
 
 // Returns false when no clipping should happen at all, which is the case when
@@ -88,6 +101,7 @@ struct PortalClipPlanes {
 // depth but laterally outside the opening still needs the planes, or the frame
 // leaks. Getting that condition too loose was a real bug.
 bool portal_clip_planes(const PortalSurface &dst, Vec3 vcam_pos, PortalClipPlanes *out);
+bool portal_clip_planes(const PortalSurface &dst, const double vcam_pos[3], PortalClipPlanes *out);
 
 // Transforms a plane by a matrix. Planes transform by the inverse transpose,
 // not by the matrix itself; this is the routine that carries a world-space clip

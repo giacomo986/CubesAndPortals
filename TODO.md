@@ -891,6 +891,9 @@ Arcade shooter:
 ## Defects
 
 Seen by players first:
+- Through a portal, a row of single pixels (sky or black) shows along a chunk
+  boundary on a flat floor, near the origin and far out alike (2026-12-07,
+  stone floor at y 49 seen through an opening at x 192 and at x 100000).
 - First hour, looked at 2026-12-07 (a fresh player on a fresh sandbox, the
   release client in Xephyr, Italian from the environment): the 25 goals' hints
   all match the real recipes (planks, sticks, table from planks via woods, pick,
@@ -1078,6 +1081,14 @@ Mods:
   (hp 70, blow 10, 4.4 speed, level 3) are guesses. Meshy: 253 credits used (599 to 346).
 
 ## Limits, kept until somebody reports them
+
+- Far out (2026-12-07): drawing is round a render origin near each eye
+  (gfx.h) and a portal's camera, clip planes and quads are worked from the
+  openings' centres in doubles, so a portal from near the spawn to a million
+  nodes out shows the same picture as one to x 192. Still floats: the bodies'
+  positions, client and server (a 16th of a node at a million: a slow walk
+  steps), a portal centre a mod puts 0.01 off a face (rounded onto it), and
+  the cameras of the second and deeper levels of an opening seen in an opening.
 
 - OPEN-35 (2026-12-07): a stage changed between runs leaves a seam with the old
   columns; a listening server spends ~20 ms a tick on columns; the welcome's

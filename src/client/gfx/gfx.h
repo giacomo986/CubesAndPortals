@@ -291,7 +291,13 @@ inline constexpr double kRenderOriginStep = 4096.0;
 void gfx_origin(double o[3]);
 // A view already made round an origin of the caller's: it takes points minus o.
 void gfx_view_set_rel(const float m[16], const double o[3]);
-void gfx_origin_of(const float view[16], double o[3]);         // what gfx_view_set picks for it
+void gfx_origin_of(const float view[16], double o[3]);         // the eye rounded, from the view alone
+// A view built from an eye in doubles (view_look_to) leaves its exact twin
+// here, round its origin: the view's translation in floats is itself a 16th
+// off far out, and a picture through an opening made from such a camera slid
+// against the world round it. Kept for the frame's views, newest first.
+void gfx_view_note(const float view[16], const float rel[16], const double o[3]);
+void gfx_view_split(const float view[16], float rel[16], double o[3]);   // noted, or worked out
 void gfx_rel_point(const float p[3], float out[3]);           // p - O
 void gfx_rel_matrix(const float m[16], float out[16]);        // m * T(O): takes world points
 void gfx_rel_matrix_at(const float m[16], const double o[3], float out[16]);
@@ -307,6 +313,9 @@ void gfx_rel_place_at(const float m[16], const double o[3], float out[16]);   //
 // the fragment shader (DESIGN.md 2.4, "strada B") is a shader #ifdef, not a
 // second code path here.
 void gfx_clip_planes_set(const float *planes_xyzw, int count);
+// The same, each plane given round `anchor` (its w is for points minus it):
+// far out, a plane's w in the world has lost the bits that place it.
+void gfx_clip_planes_set_at(const float *planes_xyzw, int count, const float anchor[3]);
 
 // ----------------------------------------------------------- render targets
 

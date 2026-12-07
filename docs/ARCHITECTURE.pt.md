@@ -179,6 +179,11 @@ Quando uma mudança mexe numa delas, confira do jeito que a linha diz.
   mundo calculado pelo renderer (um centro, um olho, uma caixa, uma matriz) é deslocado com
   `gfx_rel_point` / `RelView` depois de `gfx_view_set`. Verificação: `/tp 100000 1000000`, bordas
   dos blocos retas e sombras lisas (2026-12-07).
+  A vista de uma câmera é feita com `view_look_to` (olho em double): a sua cópia exata em volta da
+  origem é anotada e usada no lugar da translação em float. Câmera, planos de corte, plano oblíquo
+  e quadrados de um portal são calculados a partir dos centros das aberturas, exatos a qualquer
+  distância. Verificação: uma abertura perto do spawn para uma a um milhão mostra o que mostra uma
+  para x 192.
 - **O rlgl solta o nosso shader pelas nossas costas.** `rlSetBlendMode`, ao mudar de modo, primeiro
   desenha o batch do próprio raylib, e se esse batch tem alguma coisa (texto de depuração, 2D) ele
   termina com `glUseProgram(0)`: o próximo desenho sai sem programa e não vai parar em lugar

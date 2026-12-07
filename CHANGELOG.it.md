@@ -31,7 +31,8 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **In alto**: sopra il tetto del mondo (un `/tp` a y 100, in volo) il terreno sotto arriva e si
   vede ancora; prima c'era solo cielo.
 - **Lontano**: a un milione di nodi dal centro i bordi dei blocchi sono di nuovo dritti e le ombre
-  lisce; prima andavano a zigzag e a scalini.
+  lisce; prima andavano a zigzag e a scalini. Un'apertura vicino allo spawn su una così lontana
+  mostra la stessa immagine di una su una vicina.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

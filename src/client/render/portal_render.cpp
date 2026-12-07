@@ -1,4 +1,5 @@
 #include "client/render/portal_render.h"
+#include "client/render/model_render.h"
 
 #include "client/render/shaders.h"
 
@@ -12,6 +13,24 @@
 
 namespace cnp {
 namespace {
+
+// portal_oblique_near round the view's render origin (gfx.h), with the view
+// the GPU is given: the plane it puts in the projection is in eye space, and
+// worked from the view in the world it was as far off as that view's
+// translation, a 16th a million nodes out.
+bool oblique_near_rel(const Mat4 &projection, const Mat4 &view, const PortalSurface &dst,
+                      const VirtualCamera &vcam, Mat4 *out)
+{
+    Mat4   rel;
+    double o[3];
+    gfx_view_split(view.m, rel.m, o);
+    PortalSurface d = dst;
+    d.center = Vec3{(float)((double)dst.center.x - o[0]), (float)((double)dst.center.y - o[1]),
+                    (float)((double)dst.center.z - o[2])};
+    const Vec3 at{(float)(vcam.pos_d[0] - o[0]), (float)(vcam.pos_d[1] - o[1]), (float)(vcam.pos_d[2] - o[2])};
+    return portal_oblique_near(projection, rel, d, at, out);
+}
+
 
 // Five quads: the four sides of the hole from the viewer's face of the node as
 // far as the portal plane, plus the quad that carries the image. 30 vertices,
@@ -213,7 +232,7 @@ void PortalRenderer::render_target(WorldRenderer &world_render, const PortalLink
 
     // Built from the transformed direction, never from a look-at target: see
     // mat4_look_to on why a subtraction here loses the cross-world case.
-    const Mat4 view = mat4_look_to(vcam.pos, vcam.forward, vcam.up);
+    const Mat4 view = view_look_to(vcam.pos_d, vcam.forward, vcam.up);   // its twin noted (gfx.h)
 
     // A pair that scales down puts the camera that much nearer what it sees:
     // the near plane comes with it (Portal::scales).
@@ -225,11 +244,11 @@ void PortalRenderer::render_target(WorldRenderer &world_render, const PortalLink
     // This path renders one link and nothing else, so its diagnostics are
     // slot zero's.
     m_oblique_applied[0] = m_use_oblique &&
-                           portal_oblique_near(projection, view, link.dst, vcam.pos, &oblique);
+                           oblique_near_rel(projection, view, link.dst, vcam, &oblique);
     if (m_oblique_applied[0]) projection = oblique;
 
     PortalClipPlanes clip;
-    m_clip_applied[0] = m_use_clip && portal_clip_planes(link.dst, vcam.pos, &clip);
+    m_clip_applied[0] = m_use_clip && portal_clip_planes(link.dst, vcam.pos_d, &clip);
 
     // The sun's shadows around what this camera sees, not around the eye that
     // looks into the opening: the far end of a link can be anywhere.
@@ -242,7 +261,7 @@ void PortalRenderer::render_target(WorldRenderer &world_render, const PortalLink
     gfx_state_set(&state);
 
     if (m_clip_applied[0])
-        gfx_clip_planes_set(&clip.planes[0].x, clip.count);
+        gfx_clip_planes_set_at(&clip.local[0].x, clip.count, &clip.anchor.x);
     else
         gfx_clip_planes_set(nullptr, 0);
 
@@ -318,10 +337,14 @@ void PortalRenderer::draw_opening_from(const PortalLink &link, gfx_rt source, Ve
 
     PortalVertex verts[kPortalVertices];
     int          painted = 0;
-    const int    count   = build_opening(link.src, side_sign, verts, painted);
+    // Round the opening's centre, which is exact far out too; the model puts
+    // it there (a million nodes out the depths of its sides were rounded away).
+    PortalSurface at_zero = link.src;
+    at_zero.center        = Vec3{0.0f, 0.0f, 0.0f};
+    const int    count   = build_opening(at_zero, side_sign, verts, painted);
     gfx_buffer_update(m_vb, verts, count * (int)sizeof(PortalVertex), 0);
 
-    const Mat4 model = mat4_identity();
+    const Mat4 model = mat4_translate(link.src.center);
 
     gfx_shader_bind(m_shader);
     gfx_projection_set(projection.m);
@@ -498,11 +521,14 @@ bool PortalRenderer::render_into(WorldRenderer &world_render, const PortalLink *
     // derived from the level above and a hint applied again at every level
     // would put every one of them in the same place.
     Vec3 hint;
-    if (depth == 0 && cam_hint(index, &hint)) vcam.pos = hint;
+    if (depth == 0 && cam_hint(index, &hint)) {
+        vcam.pos   = hint;
+        vcam.pos_d[0] = hint.x, vcam.pos_d[1] = hint.y, vcam.pos_d[2] = hint.z;
+    }
 
     // Built from the transformed direction, never from a look-at target: see
     // mat4_look_to on why a subtraction here loses the cross-world case.
-    const Mat4 view = mat4_look_to(vcam.pos, vcam.forward, vcam.up);
+    const Mat4 view = view_look_to(vcam.pos_d, vcam.forward, vcam.up);   // its twin noted (gfx.h)
 
     // A pair that scales down puts the camera that much nearer what it sees:
     // the near plane comes with it (Portal::scales).
@@ -512,7 +538,7 @@ bool PortalRenderer::render_into(WorldRenderer &world_render, const PortalLink *
     Mat4 projection = mat4_perspective(fov_y, aspect, z_near * k_near, z_far);
     Mat4 oblique;
     const bool applied_oblique =
-        m_use_oblique && portal_oblique_near(projection, view, link.dst, vcam.pos, &oblique);
+        m_use_oblique && oblique_near_rel(projection, view, link.dst, vcam, &oblique);
     if (applied_oblique) projection = oblique;
 
     // Only the pixels the opening covers: the projection cut down to them and
@@ -545,7 +571,7 @@ bool PortalRenderer::render_into(WorldRenderer &world_render, const PortalLink *
     }
 
     PortalClipPlanes clip;
-    const bool applied_clip = m_use_clip && portal_clip_planes(link.dst, vcam.pos, &clip);
+    const bool applied_clip = m_use_clip && portal_clip_planes(link.dst, vcam.pos_d, &clip);
 
     // The diagnostics keep meaning depth zero. They answer M0's second exit
     // criterion, which is about the camera being inside a frame in the world --
@@ -590,7 +616,7 @@ bool PortalRenderer::render_into(WorldRenderer &world_render, const PortalLink *
     gfx_state_set(&state);
 
     if (applied_clip)
-        gfx_clip_planes_set(&clip.planes[0].x, clip.count);
+        gfx_clip_planes_set_at(&clip.local[0].x, clip.count, &clip.anchor.x);
     else
         gfx_clip_planes_set(nullptr, 0);
 
@@ -665,10 +691,14 @@ void PortalRenderer::draw_opening_terminal(const PortalLink &link, Vec3 cam_pos,
 
     PortalVertex verts[kPortalVertices];
     int          painted = 0;
-    const int    count   = build_opening(link.src, side_sign, verts, painted);
+    // Round the opening's centre, which is exact far out too; the model puts
+    // it there (a million nodes out the depths of its sides were rounded away).
+    PortalSurface at_zero = link.src;
+    at_zero.center        = Vec3{0.0f, 0.0f, 0.0f};
+    const int    count   = build_opening(at_zero, side_sign, verts, painted);
     gfx_buffer_update(m_vb, verts, count * (int)sizeof(PortalVertex), 0);
 
-    const Mat4 model = mat4_identity();
+    const Mat4 model = mat4_translate(link.src.center);
     gfx_shader_bind(m_shader);
     gfx_projection_set(projection.m);
     gfx_view_set(view.m);
@@ -700,14 +730,15 @@ void PortalRenderer::draw_closed(const PortalSurface &s, const float rgb[3], Vec
     // shows, so the doorway's sides are not drawn.
     const float side_sign = (dot(cam_pos - s.center, s.normal) >= 0.0f) ? 1.0f : -1.0f;
     const Vec3  r         = s.right();
-    const Vec3  m = s.center + s.normal * (side_sign * (entrance_depth(s, side_sign) - 2.0f * kEdgeInset));
+    // Round the centre, as build_opening's callers.
+    const Vec3  m = s.normal * (side_sign * (entrance_depth(s, side_sign) - 2.0f * kEdgeInset));
     PortalVertex verts[6];
     int          count = 0;
     push_quad(verts, count, m - r * s.half_w - s.up * s.half_h, m + r * s.half_w - s.up * s.half_h,
               m + r * s.half_w + s.up * s.half_h, m - r * s.half_w + s.up * s.half_h);
     gfx_buffer_update(m_vb, verts, count * (int)sizeof(PortalVertex), 0);
 
-    const Mat4 model = mat4_identity();
+    const Mat4 model = mat4_translate(s.center);
     gfx_shader_bind(m_shader);
     gfx_projection_set(projection.m);
     gfx_view_set(view.m);
@@ -722,8 +753,9 @@ void PortalRenderer::draw_closed(const PortalSurface &s, const float rgb[3], Vec
     static const auto t0 = std::chrono::steady_clock::now();
     const float t = std::chrono::duration<float>(std::chrono::steady_clock::now() - t0).count();
     const float colour[4] = {rgb[0], rgb[1], rgb[2], 1.0f};
-    float       centre[4] = {m.x, m.y, m.z, 0.0f};
+    float       centre[4] = {s.center.x, s.center.y, s.center.z, 0.0f};
     gfx_rel_point(centre, centre);   // vWorld is round the render origin (gfx.h)
+    centre[0] += m.x, centre[1] += m.y, centre[2] += m.z;
     const float right[4]  = {r.x, r.y, r.z, 0.0f};
     const float up[4]     = {s.up.x, s.up.y, s.up.z, 0.0f};
     const float half[2]   = {s.half_w, s.half_h};

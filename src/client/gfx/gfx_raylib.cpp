@@ -10,6 +10,7 @@
 #include "core/diag/stack_dump.h"
 
 #include <cmath>
+#include <cstring>
 #include <raylib.h>
 #include <rlgl.h>
 
@@ -100,7 +101,7 @@ struct State {
     double origin[3] = {0.0, 0.0, 0.0};   // gfx.h, render origin
     bool   view_rel  = false;             // the view already takes points minus origin
 
-    float clip_planes[kMaxClipPlanes * 4] = {};
+    double clip_planes[kMaxClipPlanes * 4] = {};   // in the world, d in doubles
     int   clip_count = 0;
 
     bool         present = true;
@@ -176,10 +177,9 @@ void flush_uniforms()
     else            gfx_rel_matrix_at(g.view, g.origin, view);
     gfx_rel_place_at(g.model, g.origin, model);
     for (int k = 0; k < g.clip_count; ++k) {
-        const float *p = g.clip_planes + 4 * k;
-        clip[4 * k] = p[0], clip[4 * k + 1] = p[1], clip[4 * k + 2] = p[2];
-        clip[4 * k + 3] = (float)((double)p[3] + (double)p[0] * g.origin[0] + (double)p[1] * g.origin[1] +
-                                  (double)p[2] * g.origin[2]);
+        const double *p = g.clip_planes + 4 * k;
+        clip[4 * k] = (float)p[0], clip[4 * k + 1] = (float)p[1], clip[4 * k + 2] = (float)p[2];
+        clip[4 * k + 3] = (float)(p[3] + p[0] * g.origin[0] + p[1] * g.origin[1] + p[2] * g.origin[2]);
     }
     if (e.loc_projection >= 0) rlSetUniformMatrix(e.loc_projection, to_raylib(g.projection));
     if (e.loc_view >= 0)       rlSetUniformMatrix(e.loc_view, to_raylib(view));
@@ -861,8 +861,7 @@ float gfx_3d_text(const char *text, const float center[3], const float right[3],
     // there, the view taking them from there.
     double o[3];
     float  rel_view[16], rel_centre[3];
-    gfx_origin_of(view, o);
-    gfx_rel_matrix_at(view, o, rel_view);
+    gfx_view_split(view, rel_view, o);
     for (int c = 0; c < 3; ++c) rel_centre[c] = (float)((double)center[c] - o[c]);
     center = rel_centre;
     rlSetMatrixProjection(to_raylib(projection));
@@ -979,9 +978,40 @@ void gfx_uniform_set_int(int loc, int v)
 void gfx_projection_set(const float m[16]) { for (int i = 0; i < 16; ++i) g.projection[i] = m[i]; }
 void gfx_view_set(const float m[16])
 {
-    for (int i = 0; i < 16; ++i) g.view[i] = m[i];
-    gfx_origin_of(m, g.origin);
-    g.view_rel = false;
+    gfx_view_split(m, g.view, g.origin);
+    g.view_rel = true;
+}
+
+namespace {
+struct NotedView {
+    float  view[16], rel[16];
+    double o[3];
+};
+NotedView g_noted[32];
+int       g_noted_next = 0, g_noted_count = 0;
+} // namespace
+
+void gfx_view_note(const float view[16], const float rel[16], const double o[3])
+{
+    NotedView &n = g_noted[g_noted_next];
+    std::copy(view, view + 16, n.view);
+    std::copy(rel, rel + 16, n.rel);
+    n.o[0] = o[0], n.o[1] = o[1], n.o[2] = o[2];
+    g_noted_next  = (g_noted_next + 1) % 32;
+    g_noted_count = std::min(g_noted_count + 1, 32);
+}
+
+void gfx_view_split(const float view[16], float rel[16], double o[3])
+{
+    for (int k = 1; k <= g_noted_count; ++k) {
+        const NotedView &n = g_noted[(g_noted_next - k + 32) % 32];
+        if (std::memcmp(n.view, view, sizeof n.view) != 0) continue;
+        std::copy(n.rel, n.rel + 16, rel);
+        o[0] = n.o[0], o[1] = n.o[1], o[2] = n.o[2];
+        return;
+    }
+    gfx_origin_of(view, o);
+    gfx_rel_matrix_at(view, o, rel);
 }
 
 void gfx_view_set_rel(const float m[16], const double o[3])
@@ -1034,10 +1064,21 @@ void gfx_model_set(const float m[16])      { for (int i = 0; i < 16; ++i) g.mode
 
 void gfx_clip_planes_set(const float *planes_xyzw, int count)
 {
+    const float zero[3] = {0.0f, 0.0f, 0.0f};
+    gfx_clip_planes_set_at(planes_xyzw, count, zero);
+}
+
+void gfx_clip_planes_set_at(const float *planes_xyzw, int count, const float anchor[3])
+{
     if (count > kMaxClipPlanes) count = kMaxClipPlanes;
     if (count < 0) count = 0;
 
-    for (int i = 0; i < count * 4; ++i) g.clip_planes[i] = planes_xyzw[i];
+    for (int i = 0; i < count; ++i) {
+        const float *p = planes_xyzw + 4 * i;
+        double      *q = g.clip_planes + 4 * i;
+        q[0] = p[0], q[1] = p[1], q[2] = p[2];
+        q[3] = (double)p[3] - ((double)p[0] * anchor[0] + (double)p[1] * anchor[1] + (double)p[2] * anchor[2]);
+    }
 
     // Enable exactly the distances in use and disable the rest every time.
     // Leaving a stale GL_CLIP_DISTANCE enabled clips the next pass against a

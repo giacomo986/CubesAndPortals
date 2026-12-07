@@ -179,6 +179,10 @@ When a change touches one of them, check it the way the line says.
   (a centre, an eye, a box, a matrix) is moved with `gfx_rel_point` / `RelView` after
   `gfx_view_set`. Check: `/tp 100000 1000000`, block edges straight and shadows smooth
   (2026-12-07).
+  A camera's view is made with `view_look_to` (eye in doubles): its exact twin round the origin
+  is noted and used in place of the float view's translation. A portal's camera, clip planes,
+  oblique plane and quads are worked from the openings' centres, exact at any distance. Check:
+  an opening near the spawn onto one a million out shows what one onto x 192 does.
 - **rlgl unbinds our shader behind our back.** `rlSetBlendMode` on a change of mode first draws
   raylib's own batch, and if that batch holds anything (debug text, 2D) it ends with
   `glUseProgram(0)`: the next draw goes out with no program and lands nowhere. `gfx_state_set`

@@ -30,7 +30,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - **No alto**: acima do teto do mundo (um `/tp` a y 100, voando) o terreno embaixo continua
   chegando e sendo desenhado; antes havia só céu.
 - **Longe**: a um milhão de blocos do centro as bordas dos blocos voltam a ser retas e as sombras
-  lisas; antes iam em zigue-zague e em degraus.
+  lisas; antes iam em zigue-zague e em degraus. Uma abertura perto do spawn para uma tão longe
+  mostra a mesma imagem que para uma próxima.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

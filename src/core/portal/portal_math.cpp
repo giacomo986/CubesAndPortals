@@ -94,7 +94,20 @@ VirtualCamera portal_virtual_camera(const PortalSurface &src, const PortalSurfac
 {
     const Mat4 t = portal_transform(src, dst);
     VirtualCamera v;
-    v.pos     = mat4_transform_point(t, cam_pos);
+    // The place in doubles, from the centres (exact) and offsets from them:
+    // through t's own translation, a million nodes out, the camera behind the
+    // far end was off by up to a 16th and the picture in the opening slid
+    // against the world round it.
+    PortalSurface s0 = src, d0 = dst;
+    s0.center = d0.center = Vec3{0.0f, 0.0f, 0.0f};
+    const Vec3 in  = portal_plane_in(s0);
+    const Vec3 out = portal_view_origin(d0);
+    const double l[3] = {(double)cam_pos.x - src.center.x - in.x, (double)cam_pos.y - src.center.y - in.y,
+                         (double)cam_pos.z - src.center.z - in.z};
+    const double c[3] = {(double)dst.center.x + out.x, (double)dst.center.y + out.y, (double)dst.center.z + out.z};
+    for (int r = 0; r < 3; ++r)
+        v.pos_d[r] = c[r] + t.at(r, 0) * l[0] + t.at(r, 1) * l[1] + t.at(r, 2) * l[2];
+    v.pos     = Vec3{(float)v.pos_d[0], (float)v.pos_d[1], (float)v.pos_d[2]};
     v.forward = normalize(mat4_transform_dir(t, cam_forward));
     v.up      = normalize(mat4_transform_dir(t, cam_up));
     return v;
@@ -105,7 +118,9 @@ bool portal_oblique_near(const Mat4 &proj, const Mat4 &view, const PortalSurface
 {
     // Guard 1: only clip when the virtual camera is genuinely behind the
     // destination. See the header for why the black-portal case lives here.
-    const float side = dot(vcam_pos - portal_clip_point(dst), dst.normal);
+    PortalSurface at_zero = dst;   // offsets from the centre, exact far out too
+    at_zero.center        = Vec3{0.0f, 0.0f, 0.0f};
+    const float side = dot((vcam_pos - dst.center) - portal_clip_point(at_zero), dst.normal);
     if (side >= -0.001f * kNodeSize) return false;
     // Guard 1b: nor when it is nearer the plane than its own near plane. All
     // that lies between is cut by that already, and an oblique plane closer
@@ -117,9 +132,16 @@ bool portal_oblique_near(const Mat4 &proj, const Mat4 &view, const PortalSurface
     const float near_plane = proj.at(2, 3) / (proj.at(2, 2) - 1.0f);
     if (std::isfinite(near_plane) && near_plane > 0.0f && -side < near_plane) return false;
 
-    const Vec3  clip_origin = portal_clip_point(dst) + dst.normal * kNearPlaneInset;
-    const Plane world_plane = plane_from_point_normal(clip_origin, dst.normal);
-    const Plane c = plane_normalize(plane_transform(view, world_plane));
+    // The plane's w in doubles: n . point and the view's own translation are
+    // both a million a million nodes out, and in floats their difference --
+    // where the near plane sits -- was left to the rounding.
+    const Vec3 local = portal_clip_point(at_zero) + dst.normal * kNearPlaneInset;   // from the centre
+    const Vec3 n     = dst.normal;
+    Plane      c     = plane_transform(view, Plane{n.x, n.y, n.z, 0.0f});
+    c.w = (float)(-((double)n.x * ((double)dst.center.x + local.x) + (double)n.y * ((double)dst.center.y + local.y) +
+                    (double)n.z * ((double)dst.center.z + local.z)) -
+                  ((double)c.x * view.at(0, 3) + (double)c.y * view.at(1, 3) + (double)c.z * view.at(2, 3)));
+    c = plane_normalize(c);
 
     // Guard 2a: grazing view. The destination normal points away from the
     // virtual camera and the camera looks down -z in eye space, so c.z is
@@ -154,14 +176,32 @@ bool portal_oblique_near(const Mat4 &proj, const Mat4 &view, const PortalSurface
 
 bool portal_clip_planes(const PortalSurface &dst, Vec3 vcam_pos, PortalClipPlanes *out)
 {
+    const double at[3] = {vcam_pos.x, vcam_pos.y, vcam_pos.z};
+    return portal_clip_planes(dst, at, out);
+}
+
+bool portal_clip_planes(const PortalSurface &dst, const double vcam_pos[3], PortalClipPlanes *out)
+{
     const Vec3  pr = dst.right();
     const Vec3  pu = dst.up;
-    const Vec3  pc = portal_plane_out(dst);
+    // Worked round the opening, not in the world: a million nodes out a float
+    // steps by a 16th, and the apex below, 0.05 behind the face, came out on
+    // either side of it. The planes go out round `out->anchor` too
+    // (gfx_clip_planes_set_at) and in the world (`planes`).
+    // The opening's centre is a whole or half node: exact in a float as far
+    // out as there is a world. Everything else is an offset from it.
+    PortalSurface at_zero = dst;
+    at_zero.center        = Vec3{0.0f, 0.0f, 0.0f};
+    const Vec3  anchor     = dst.center;
+    const Vec3  pc         = portal_plane_out(at_zero);
+    const Vec3  clip_point = portal_clip_point(at_zero);
+    out->anchor = anchor;
     const Vec3  bn = dst.normal;
     const float hw = dst.half_w;
     const float hh = dst.half_h;
 
-    const Vec3  delta     = vcam_pos - pc;
+    const Vec3  delta     = Vec3{(float)(vcam_pos[0] - anchor.x), (float)(vcam_pos[1] - anchor.y),
+                                 (float)(vcam_pos[2] - anchor.z)} - pc;
     const float apex_side = dot(delta, bn);
     const float lx        = dot(delta, pr);
     const float ly        = dot(delta, pu);
@@ -194,14 +234,15 @@ bool portal_clip_planes(const PortalSurface &dst, Vec3 vcam_pos, PortalClipPlane
     // half the destination's block stood in front of the clip plane -- which is
     // why these four were written in the first place.
     if (portal_tuning().sides_are_window()) {
-        out->planes[0] = plane_from_point_normal(portal_clip_point(dst), bn);
-        out->count     = 1;
+        out->local[0] = plane_from_point_normal(clip_point, bn);
+        out->count    = 1;
+        out->to_world();
         return true;
     }
 
     // Move the apex to a fixed standoff behind the face, keeping the camera's
     // lateral offset. See kApexStandoff.
-    const Vec3 apex = vcam_pos - bn * (apex_side + kApexStandoff);
+    const Vec3 apex = (delta + pc) - bn * (apex_side + kApexStandoff);
 
     // Plane through `apex` and the edge (edge_center, edge_dir), oriented so
     // that `interior` is on the keep side.
@@ -233,10 +274,10 @@ bool portal_clip_planes(const PortalSurface &dst, Vec3 vcam_pos, PortalClipPlane
         return Plane{n.x, n.y, n.z, -dot(n, apex)};
     };
 
-    out->planes[0] = make_plane(pc + pr * hw, pu, pc - pr * hw);   // right
-    out->planes[1] = make_plane(pc - pr * hw, pu, pc + pr * hw);   // left
-    out->planes[2] = make_plane(pc + pu * hh, pr, pc - pu * hh);   // top
-    out->planes[3] = make_plane(pc - pu * hh, pr, pc + pu * hh);   // bottom
+    out->local[0] = make_plane(pc + pr * hw, pu, pc - pr * hw);   // right
+    out->local[1] = make_plane(pc - pr * hw, pu, pc + pr * hw);   // left
+    out->local[2] = make_plane(pc + pu * hh, pr, pc - pu * hh);   // top
+    out->local[3] = make_plane(pc - pu * hh, pr, pc + pu * hh);   // bottom
 
     // Fifth plane: the depth clip that survives when the oblique near plane
     // switches itself off at grazing angles (guard 2a). Same plane as that one,
@@ -250,9 +291,10 @@ bool portal_clip_planes(const PortalSurface &dst, Vec3 vcam_pos, PortalClipPlane
     // through, which portal_clip puts at destination depth zero and up. A solid
     // exit node has to be excluded by not drawing that node, not by blanking
     // the half node around it.
-    out->planes[4] = plane_from_point_normal(portal_clip_point(dst), bn);
+    out->local[4] = plane_from_point_normal(clip_point, bn);
 
     out->count = 5;
+    out->to_world();
     return true;
 }
 

@@ -8855,7 +8855,7 @@ void render_feeds(Scene &s)
         const Vec3  side = normalize(cross(fwd, Vec3{0.0f, 1.0f, 0.0f}));
         const Vec3  up   = cross(side, fwd);
         const Mat4  projection = mat4_perspective(f.fov * 3.14159265f / 180.0f, 1.0f, kZNear, kFeedRange * 1.5f);
-        const Mat4  view       = mat4_look_to(f.pos, fwd, up);
+        const Mat4  view       = view_look_to(f.pos, fwd, up);
         s.feeding = &f;
         gfx_rt_begin(f.rt);
         gfx_clear(w.sky[0], w.sky[1], w.sky[2], w.sky[3], true);
@@ -8920,7 +8920,7 @@ void render_mirrors(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, float aspect, flo
         if (rt.id == 0) rt = gfx_rt_create(w, h, true);
         if (rt.id == 0) continue;
         const Vec3 cam = reflect_point(eye, m);
-        const Mat4 view = mat4_look_to(cam, normalize(reflect_dir(forward, m)), normalize(reflect_dir(up, m)));
+        const Mat4 view = view_look_to(cam, normalize(reflect_dir(forward, m)), normalize(reflect_dir(up, m)));
         const Mat4 projection = mat4_perspective(g_fov_y, aspect, g_z_near, z_far);
         gfx_rt_begin(rt);
         gfx_viewport(0, 0, w, h);
@@ -8929,8 +8929,8 @@ void render_mirrors(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, float aspect, flo
         gfx_state_set(&state);
         // Cut at the glass: the wall it hangs on and whatever is behind it
         // stand between the reflected eye and the picture.
-        const float plane[4] = {m.n.x, m.n.y, m.n.z, -dot(m.n, m.c)};
-        gfx_clip_planes_set(plane, 1);
+        const float plane[4] = {m.n.x, m.n.y, m.n.z, 0.0f};
+        gfx_clip_planes_set_at(plane, 1, &m.c.x);   // round the glass: far out w loses its bits
         wr.set_water(true, cam, 1);
         wr.draw(projection, view);
         // Whoever stands before it, in first person too.
@@ -13642,7 +13642,7 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
 
     const float aspect     = (float)render_width() / (float)render_height();
     const Mat4  projection = mat4_perspective(g_fov_y, aspect, g_z_near, kZFar);
-    const Mat4  view       = mat4_look_to(eye, forward, up);
+    const Mat4  view       = view_look_to(eye, forward, up);
 
     gfx_begin_frame();
     refresh_ui_size();
@@ -15281,7 +15281,7 @@ double compare_through_opening(Scene &s, const PortalLink &link, Vec3 eye, Vec3 
     const float aspect = (float)gfx_screen_width() / (float)gfx_screen_height();
 
     const Mat4 projection = mat4_perspective(g_fov_y, aspect, g_z_near, kZFar);
-    const Mat4 view       = mat4_look_to(eye, fwd, up);
+    const Mat4 view       = view_look_to(eye, fwd, up);
 
     // The opening is a hole through a wall a block thick, so what can actually
     // be seen through it is the intersection of its two mouths, not the
