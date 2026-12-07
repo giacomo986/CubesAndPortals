@@ -18816,9 +18816,12 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                             hold ? "held over" : "no longer held over", (double)player.pos.x,
                             (double)player.pos.y, (double)player.pos.z);
             held = hold;
+            // Held up and down only: sideways they can still walk or fly off
+            // to a column that has arrived (2026-12-07: a /tp onto a column
+            // not yet made left a player hanging and unable to move at all).
             if (hold) {
-                player.pos.y    = y_before;
-                player.velocity = Vec3{};
+                player.pos.y      = y_before;
+                player.velocity.y = 0.0f;
             }
         }
 

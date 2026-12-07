@@ -5467,6 +5467,7 @@ void advance_columns(ServerState &s, const std::vector<ColumnPos> &centres,
 // the window keeps coming after, as it does round anybody walking.
 using net::kTravelLeast;
 using net::kTravelMost;
+constexpr double kTravelGroundMost = 30.0;
 bool travel_ready(const ServerState &s, const net::Session &ss, double now)
 {
     const ChunkPos c = World::chunk_of((int)std::floor(ss.travel_at.x), (int)std::floor(ss.travel_at.y),
@@ -10824,7 +10825,20 @@ int serve_room(int argc, char **argv)
                         ss->travel_said = count;
                         continue;
                     }
-                    if (waited < kTravelMost && !travel_ready(s, *ss, now)) {
+                    // Onto the ground (/tp X Z): not before the column itself is
+                    // made, or there is no ground to find and they would hang in
+                    // the air where they started -- half a minute, then it is
+                    // called off rather than guessed.
+                    const ColumnPos dest = column_of_cell((int)std::floor(ss->travel_at.x), (int)std::floor(ss->travel_at.z));
+                    const bool no_ground = ss->travel_ground && s.keeper.columns().state(dest) != ColumnState::Lit;
+                    if (no_ground && waited >= kTravelGroundMost) {
+                        std::printf("        '%s' travel to %.0f %.0f called off: nothing made there after %.0f s\n",
+                                    ss->name.c_str(), (double)ss->travel_at.x, (double)ss->travel_at.z, waited);
+                        s.mod_says.push_back(ServerState::ModSay{(int)peer, 0, "Nothing made there yet: travel called off.", true});
+                        sessions.travel_done(*ss);
+                        continue;
+                    }
+                    if (no_ground || (waited < kTravelMost && !travel_ready(s, *ss, now))) {
                         if (ss->travel_said != 0)
                             s.mod_says.push_back(ServerState::ModSay{(int)peer, 0, "Travelling ...", true});
                         ss->travel_said = 0;
