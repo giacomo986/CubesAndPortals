@@ -15,7 +15,8 @@ namespace {
 // the one that keeps a body that is mostly through the hole looking right.
 constexpr float kLateralSlack = 0.5f;
 
-float plane_eval(const Plane &pl, Vec3 p) { return pl.x * p.x + pl.y * p.y + pl.z * p.z + pl.w; }
+// Round a point of the plane, so the big numbers cancel in doubles.
+double plane_eval(const Plane &pl, Vec3 at, Vec3 p) { return dot(Vec3{pl.x, pl.y, pl.z}, p - at); }
 
 } // namespace
 
@@ -81,6 +82,8 @@ PortalCut portal_cut(const PortalSurface &src, const PortalSurface &dst, const A
     out.cut             = true;
     out.keep_here       = portal_plane(src);
     out.keep_there      = portal_exit_plane(dst);
+    out.here_at         = portal_plane_in(src);
+    out.there_at        = portal_view_origin(dst);
     out.clone_transform = portal_transform(src, dst);
     return out;
 }
@@ -116,13 +119,13 @@ AABB portal_clone_bounds(const Mat4 &clone_transform, const AABB &box)
 bool cut_keeps_here(const PortalCut &cut, Vec3 p)
 {
     if (!cut.cut) return true;
-    return plane_eval(cut.keep_here, p) >= 0.0f;
+    return plane_eval(cut.keep_here, cut.here_at, p) >= 0.0;
 }
 
 bool cut_keeps_there(const PortalCut &cut, Vec3 p)
 {
     if (!cut.cut) return false;
-    return plane_eval(cut.keep_there, mat4_transform_point(cut.clone_transform, p)) >= 0.0f;
+    return plane_eval(cut.keep_there, cut.there_at, mat4_transform_point(cut.clone_transform, p)) >= 0.0;
 }
 
 } // namespace cnp

@@ -9,6 +9,7 @@
 // wrong when porting a left-handed derivation to a right-handed one.
 
 #include "core/math/mat4.h"
+#include "core/portal/portal_clip.h"
 #include "core/portal/portal_math.h"
 
 #include "core/portal/portal_tuning.h"
@@ -306,6 +307,27 @@ void test_clip_planes()
           "still clips at frame depth but outside the opening");
 }
 
+// A crate halfway through an opening a million nodes out is cut on the
+// opening's plane to the hair, not to the 16th a float plane's w keeps there.
+void test_cut_far_out()
+{
+    std::printf("portal cut far out\n");
+    PortalSurface src;
+    src.center = Vec3{1000000.5, 51.0, 999994.5};
+    src.normal = Vec3{0.0, 0.0, 1.0};
+    src.up     = Vec3{0.0, 1.0, 0.0};
+    PortalSurface dst = src;
+    dst.center = Vec3{0.5, 51.0, -5.5};
+    const double pz = portal_plane_in(src).z;   // where the doorway hands over
+    const AABB   box{Vec3{1000000.2, 50.6, pz - 0.3}, Vec3{1000000.8, 51.2, pz + 0.3}};
+    const PortalCut cut = portal_cut(src, dst, box);
+    check(cut.cut, "a crate across the plane is cut");
+    const double plane_z = cut.here_at.z;
+    check(cut_keeps_here(cut, Vec3{1000000.5, 51.0, plane_z + 0.01}) &&
+              !cut_keeps_here(cut, Vec3{1000000.5, 51.0, plane_z - 0.01}),
+          "a hundredth either side of the plane falls on its own side");
+}
+
 } // namespace
 
 int main()
@@ -315,6 +337,7 @@ int main()
     test_oblique_near();
     test_oblique_guards();
     test_clip_planes();
+    test_cut_far_out();
 
     std::printf("\n%s\n", g_failures == 0 ? "all portal math checks passed"
                                           : "PORTAL MATH CHECKS FAILED");

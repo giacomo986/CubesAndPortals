@@ -145,7 +145,8 @@ public:
     // The body clipped to keep the positive side of `plane`, with an optional
     // extra world-space transform applied first -- which is what turns the
     // original into the copy that comes out of the far side.
-    void draw_clipped(const Body &body, const Plane &plane, const Mat4 &transform,
+    // `at` is a point of the plane: the plane is drawn round it, exact far out.
+    void draw_clipped(const Body &body, const Plane &plane, Vec3 at, const Mat4 &transform,
                       const Mat4 &projection, const Mat4 &view);
 
     // How many boxes this renderer has drawn. For the gate that asks whether a
@@ -164,6 +165,7 @@ private:
     gfx_shader m_shader{0};
     gfx_buffer m_vb{0};
     gfx_mesh   m_mesh{0};
+    Vec3       m_plane_at{};   // the clip plane's point, for draw_impl
     int        m_vertex_count = 0;
     int        m_loc_color    = -1;
     WaterUniforms m_water;

@@ -97,9 +97,10 @@ void BodyRenderer::draw(const Body &body, const Mat4 &projection, const Mat4 &vi
     draw_impl(body, nullptr, mat4_identity(), projection, view);
 }
 
-void BodyRenderer::draw_clipped(const Body &body, const Plane &plane, const Mat4 &transform,
+void BodyRenderer::draw_clipped(const Body &body, const Plane &plane, Vec3 at, const Mat4 &transform,
                                 const Mat4 &projection, const Mat4 &view)
 {
+    m_plane_at = at;
     draw_impl(body, &plane, transform, projection, view);
 }
 
@@ -129,7 +130,11 @@ void BodyRenderer::draw_impl(const Body &body, const Plane *plane, const Mat4 &t
     state.cull      = GFX_CULL_NONE;
     gfx_state_set(&state);
 
-    if (plane) gfx_clip_planes_set(&plane->x, 1);
+    if (plane) {
+        const float  rel[4]    = {plane->x, plane->y, plane->z, 0.0f};
+        const double anchor[3] = {m_plane_at.x, m_plane_at.y, m_plane_at.z};
+        gfx_clip_planes_set_at(rel, 1, anchor);
+    }
     gfx_draw(m_mesh, m_vertex_count, 0);
     if (plane) gfx_clip_planes_set(nullptr, 0);
 

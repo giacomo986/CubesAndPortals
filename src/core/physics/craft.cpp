@@ -153,11 +153,11 @@ void build_ground(Craft &c, const World &world, const NodeRegistry &reg, Vec3 ce
 
     JPH::StaticCompoundShapeSettings compound;
     int                              boxes = 0;
-    const auto add = [&](float x0, float y0, float z0, float x1, float y1, float z1) {
-        const JPH::Vec3 half(0.5f * (x1 - x0), 0.5f * (y1 - y0), 0.5f * (z1 - z0));
+    const auto add = [&](double x0, double y0, double z0, double x1, double y1, double z1) {
+        const JPH::Vec3 half((float)(0.5 * (x1 - x0)), (float)(0.5 * (y1 - y0)), (float)(0.5 * (z1 - z0)));
         const float     thin = std::min({half.GetX(), half.GetY(), half.GetZ()});
         if (thin <= 0.0f) return;
-        const JPH::Vec3 mid(0.5f * (x0 + x1) - cx, 0.5f * (y0 + y1) - cy, 0.5f * (z0 + z1) - cz);
+        const JPH::Vec3 mid((float)(0.5 * (x0 + x1) - cx), (float)(0.5 * (y0 + y1) - cy), (float)(0.5 * (z0 + z1) - cz));
         compound.AddShape(mid, JPH::Quat::sIdentity(),
                           new JPH::BoxShape(half, std::min(JPH::cDefaultConvexRadius, thin)));
         ++boxes;
@@ -175,7 +175,7 @@ void build_ground(Craft &c, const World &world, const NodeRegistry &reg, Vec3 ce
                     continue;
                 }
                 if (run > 0) {
-                    add((float)(x - run), (float)y, (float)z, (float)x, (float)(y + 1), (float)(z + 1));
+                    add(x - run, y, z, x, y + 1, z + 1);
                     run = 0;
                 }
                 if (solid) {

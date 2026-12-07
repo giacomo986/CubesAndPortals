@@ -42,7 +42,7 @@ bool solid_at(const World &world, const NodeRegistry &nodes, double x, double y,
         const NodeBox nb = node_shape_box(def, facing, i, bx, by, bz);
         if (x >= nb.min[0] && x <= nb.max[0] && z >= nb.min[2] && z <= nb.max[2] &&
             y >= nb.min[1] && y < nb.max[1]) {
-            top = hit ? std::max(top, nb.max[1]) : nb.max[1];
+            top = hit ? std::max(top, (float)nb.max[1]) : (float)nb.max[1];
             hit = true;
         }
     }

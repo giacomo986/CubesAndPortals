@@ -65,12 +65,12 @@ Info classify(const NodeDef &d, uint8_t facing)
         const float x0 = (qi & 1) ? 0.5f : 0.0f, z0 = (qi & 2) ? 0.5f : 0.0f;
         float floor = 0.0f;
         for (const NodeBox &bx : boxes) {
-            const float ox = std::min(bx.max[0], x0 + 0.5f) - std::max(bx.min[0], x0);
-            const float oz = std::min(bx.max[2], z0 + 0.5f) - std::max(bx.min[2], z0);
+            const float ox = std::min((float)bx.max[0], x0 + 0.5f) - std::max((float)bx.min[0], x0);
+            const float oz = std::min((float)bx.max[2], z0 + 0.5f) - std::max((float)bx.min[2], z0);
             if (ox <= 0.0f || oz <= 0.0f || ox * oz < 0.125f) continue;
-            if (bx.min[1] <= floor + 0.05f) floor = std::max(floor, bx.max[1]);
-            else i.ceil = std::min(i.ceil, bx.min[1]);
-            i.u[qi] = std::max(i.u[qi], std::min(bx.max[1], 1.0f));
+            if ((float)bx.min[1] <= floor + 0.05f) floor = std::max(floor, (float)bx.max[1]);
+            else i.ceil = std::min(i.ceil, (float)bx.min[1]);
+            i.u[qi] = std::max(i.u[qi], std::min((float)bx.max[1], 1.0f));
         }
         i.q[qi] = std::min(floor, 1.0f);
         i.top   = std::max(i.top, i.q[qi]);

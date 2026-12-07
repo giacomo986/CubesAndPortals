@@ -57,6 +57,10 @@ struct PortalCut {
     // behaviour that comes for free -- what would cost effort is the wrong one.
     Plane keep_here;
     Plane keep_there;
+    // A point on each, exact: the planes' w is a float, a 16th off a million
+    // nodes out, so they are weighed and drawn round these (gfx_clip_planes_set_at).
+    Vec3 here_at;
+    Vec3 there_at;
 
     // World to world. Applied to the solid to get the copy.
     Mat4 clone_transform;

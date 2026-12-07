@@ -1085,10 +1085,10 @@ Mods:
 - Far out (2026-12-07): every place is a double (bodies, creatures, Jolt,
   the wire at protocol 135, a mod's coordinates), the GPU draws round a render
   origin and Mat4 carries its translation exact. Checked at 1000000: edges
-  sharp, walking and crossings both ways with 0 refusals. Still float: the
-  rotation of a crate's copy halfway through an opening (exact place, float
-  turn) and Jolt's shapes round their bodies -- both small numbers. The
-  kart-loop check runs at 5 m/s: from 6.5 to 7 m/s the slow kart's roll is
+  sharp, walking and crossings both ways with 0 refusals. A shaped block's
+  boxes (NodeBox) are doubles too, and a crate cut by an opening is cut round
+  a point of the plane (PortalCut::here_at/there_at). Float by design: the GPU,
+  and Jolt's shapes, built relative to their body. The kart-loop check runs at 5 m/s: from 6.5 to 7 m/s the slow kart's roll is
   chaotic (17 to 158 degrees in floats, 153 at 7 in doubles).
 
 - OPEN-35 (2026-12-07): a stage changed between runs leaves a seam with the old

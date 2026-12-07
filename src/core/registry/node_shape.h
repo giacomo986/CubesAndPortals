@@ -31,8 +31,8 @@ namespace cnp {
 // the registry, which the voxel core and the physics both sit on top of, and
 // the two of them would otherwise have to agree through a type neither owns.
 struct NodeBox {
-    float min[3] = {0.0f, 0.0f, 0.0f};
-    float max[3] = {1.0f, 1.0f, 1.0f};
+    double min[3] = {0.0, 0.0, 0.0};   // a place: exact a million nodes out
+    double max[3] = {1.0, 1.0, 1.0};
 };
 
 // How many boxes a block is. One for a cube, which is nearly every block.
@@ -58,7 +58,7 @@ inline NodeBox node_shape_box(const NodeDef &def, uint8_t facing, int i, int bx,
 {
     NodeBox out;
 
-    const float base[3] = {(float)bx, (float)by, (float)bz};
+    const double base[3] = {(double)bx, (double)by, (double)bz};
 
     // The cells of a track piece: a box from the floor up, as full as the byte
     // says, or as the road over the anchor's own column is (core/track/piece.h)
@@ -72,7 +72,7 @@ inline NodeBox node_shape_box(const NodeDef &def, uint8_t facing, int i, int bx,
             out.min[a] = base[a];
             out.max[a] = base[a] + 1.0f;
         }
-        out.max[1] = base[1] + (float)top / 32.0f;
+        out.max[1] = base[1] + (double)top / 32.0;
         return out;
     }
 
@@ -128,8 +128,8 @@ inline NodeBox node_extent(const NodeDef &def)
     }
     for (const NodeDef::Box &box : def.parts)
         for (int a = 0; a < 3; ++a) {
-            out.min[a] = std::min(out.min[a], std::min(box.min[a], box.max[a]));
-            out.max[a] = std::max(out.max[a], std::max(box.min[a], box.max[a]));
+            out.min[a] = std::min(out.min[a], (double)std::min(box.min[a], box.max[a]));
+            out.max[a] = std::max(out.max[a], (double)std::max(box.min[a], box.max[a]));
         }
     for (int a = 0; a < 3; ++a)
         if (out.max[a] <= out.min[a]) return NodeBox{};   // boxes of no size: the cell

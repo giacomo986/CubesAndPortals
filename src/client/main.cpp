@@ -8736,8 +8736,8 @@ void draw_bodies(Scene &s, Session &w, const Mat4 &projection, const Mat4 &view)
             continue;
         }
 
-        s.body_render.draw_clipped(b, cut.keep_here, mat4_identity(), projection, view);
-        s.body_render.draw_clipped(b, cut.keep_there, cut.clone_transform, projection, view);
+        s.body_render.draw_clipped(b, cut.keep_here, cut.here_at, mat4_identity(), projection, view);
+        s.body_render.draw_clipped(b, cut.keep_there, cut.there_at, cut.clone_transform, projection, view);
     }
 }
 

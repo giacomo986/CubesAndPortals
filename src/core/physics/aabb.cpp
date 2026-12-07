@@ -328,7 +328,7 @@ Ledge find_ledge(const World &world, const NodeRegistry &reg, Vec3 feet, float h
                 const NodeBox nb = node_shape_box(d, world.get_facing(cx, y, cz), i, 0, 0, 0);
                 if (nb.min[s] >= side + half_width || nb.max[s] <= side - half_width) continue;
                 if (dx + dz > 0 ? nb.min[a] >= fwd + reach : nb.max[a] <= fwd - reach) continue;
-                top = std::max(top, nb.max[1]);
+                top = std::max(top, (float)nb.max[1]);
             }
             if (top < 0.0f) continue;
         }
