@@ -38,6 +38,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   A cem milhões de blocos o mundo não some mais aos pedaços ao virar a câmera (atrás via-se o
   céu), as nuvens ficam suaves, o `/tp` aceita coordenadas tão longe exatas, e os blocos podem ser
   cavados e colocados até um bilhão de blocos (paravam em 16,7 milhões).
+- **Spawn**: num mundo com colinas e sem praça o spawn ficava debaixo da terra, e quem morria
+  voltava dentro de uma colina; agora fica na superfície acima.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

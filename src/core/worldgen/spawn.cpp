@@ -36,10 +36,20 @@ Vec3 free_beside(const World &world, const NodeRegistry &reg, Vec3 base, Vec3 si
         if (!inside_solid(world, reg, c.x, c.y, c.z)) return c;
     }
 
-    // Twelve nodes each way and every one of them occupied. The derived point
-    // is returned rather than a wrong one invented: standing in a block is
-    // visible and diggable, and a spawn silently moved somewhere else is not.
-    std::printf("spawn: nothing free within 12 nodes either side of the derived point\n");
+    // Twelve nodes each way and every one of them occupied: the point is
+    // under ground, as the plaza's height is in a world with hills and no
+    // plaza (seen 2026-12-07: a death put the player back at y 20 inside a
+    // hill). Up the same column to the first free place keeps x and z, so the
+    // spawn is still the derived one, only standing on what is there.
+    for (int up = 1; up <= 256; ++up)
+        if (!inside_solid(world, reg, base.x, base.y + up, base.z)) {
+            std::printf("spawn: the derived point was under ground; raised %d to the surface\n", up);
+            return Vec3{base.x, base.y + up, base.z};
+        }
+
+    // Still nothing: the derived point is returned rather than a wrong one
+    // invented; standing in a block is visible and diggable.
+    std::printf("spawn: nothing free within 12 nodes either side of the derived point, nor above it\n");
     return base;
 }
 

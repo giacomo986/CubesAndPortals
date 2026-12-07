@@ -39,6 +39,8 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   A cento milioni di nodi il mondo non sparisce più a tratti girando la visuale (dietro si vedeva
   il cielo), le nuvole restano morbide, `/tp` prende coordinate così lontane esatte, e i blocchi si
   scavano e piazzano fino a un miliardo di nodi (si fermavano a 16,7 milioni).
+- **Spawn**: in un mondo con colline e senza piazza lo spawn era sotto terra, e chi moriva
+  rinasceva dentro una collina; ora sta sulla superficie sopra.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

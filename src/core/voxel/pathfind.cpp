@@ -287,7 +287,10 @@ private:
 
 uint64_t key(int x, int y, int z)
 {
-    // 21 bits each, offset so a negative coordinate is a positive field.
+    // 21 bits each, so a cell's key repeats every 2^21 nodes along an axis. It
+    // names a cell only within one search, and a search steps to neighbours,
+    // max_nodes of them at most: its cells lie far closer together than that,
+    // at any distance from the middle.
     return ((uint64_t)(uint32_t)(x + (1 << 20)) & 0x1FFFFF) << 42 |
            ((uint64_t)(uint32_t)(y + (1 << 20)) & 0x1FFFFF) << 21 |
            ((uint64_t)(uint32_t)(z + (1 << 20)) & 0x1FFFFF);

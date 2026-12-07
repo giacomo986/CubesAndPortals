@@ -1209,7 +1209,7 @@ public:
     struct Death {
         PeerId   peer = 0;
         Teleport back;
-        float    at[3] = {0.0f, 0.0f, 0.0f};   // where it died
+        double   at[3] = {0.0, 0.0, 0.0};   // where it died
     };
     std::vector<Death> deaths_to_serve();
 

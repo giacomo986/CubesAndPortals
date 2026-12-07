@@ -37,6 +37,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   At a hundred million nodes the world no longer flickers away when turning (the sky showed
   behind it), the clouds stay soft, `/tp` takes coordinates that far exactly, and blocks can be
   dug and placed up to a billion nodes out (they stopped at 16.7 million).
+- **Spawn**: in a world with hills and no plaza the spawn was under ground, and a player who
+  died came back inside a hill; it now stands on the surface above.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 
