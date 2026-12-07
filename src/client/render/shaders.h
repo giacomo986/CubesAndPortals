@@ -517,6 +517,12 @@ uniform mat4 uView;
 // interpolated after it, the ends left the pixel's line and the clouds smeared.
 out vec4 vNearH;
 out vec4 vFarH;
+// The near end again, from the eye: turned by the view and not moved. The
+// clouds take the ray's way from this. Taken from vNearH it is the difference
+// of two numbers of thousands that a near plane a few hundredths away leaves
+// to the last bits, and a few thousand nodes out the sky fell into squares
+// each with its own ray (2026-12-07, after a /tp).
+out vec4 vNearD;
 out float gl_ClipDistance[5];
 
 void main()
@@ -530,7 +536,9 @@ void main()
     // a small body's near plane the far end's w is two numbers of 300 that
     // nearly cancel: the clouds shook by most of a node (at 1/16).
     mat4 back_p = inverse(uProjection), back_v = inverse(uView);
-    vNearH = back_v * (back_p * vec4(aPos.xy, -1.0, 1.0));
+    vec4 near_v = back_p * vec4(aPos.xy, -1.0, 1.0);
+    vNearH = back_v * near_v;
+    vNearD = vec4(mat3(back_v) * near_v.xyz, near_v.w);
     vFarH  = back_v * (back_p * vec4(aPos.xy,  1.0, 1.0));
     gl_Position = vec4(aPos.xy, 1.0, 1.0);   // on the far plane: LEQUAL passes the cleared
 }
@@ -585,6 +593,7 @@ void main()
 inline constexpr const char *kCloudFS = R"(#version 330 core
 in vec4 vNearH;
 in vec4 vFarH;
+in vec4 vNearD;
 
 uniform mat4  uProjection;
 uniform mat4  uView;
@@ -843,9 +852,9 @@ void main()
     // Along the eye's line and out to the haze, not to vFar: through a portal
     // the projection's near plane is oblique, which tilts its far plane down
     // onto the opening, and a line ended there never reached the layer.
-    vec3 vNear = vNearH.xyz / vNearH.w;
     vec3 eye   = inverse(uView)[3].xyz;
-    vec3 dir   = vNear - eye;
+    vec3 dir   = vNearD.xyz / vNearD.w;
+    vec3 vNear = eye + dir;
 
     kBase = uLayer.x;
     kTop  = uLayer.y;

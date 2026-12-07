@@ -26,6 +26,8 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   caricano prima la destinazione e partono dopo un conto alla rovescia (3, 2, 1, di più finché sta
   ancora arrivando, 12 s al massimo), e intanto si gioca. Il punto in cui si torna dopo la morte è
   sempre caricato.
+- **Cielo**: lontano dal centro del mondo (qualche migliaio di nodi) le nuvole non si spezzano più
+  in riquadri.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

@@ -25,6 +25,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   em volta do spawn chegar e ser desenhado. `/tp`, `/go` e o envio para outra sala carregam primeiro
   o destino e partem depois de uma contagem (3, 2, 1, mais enquanto ainda está chegando, 12 s no
   máximo), e enquanto isso se joga. O ponto onde se volta depois de morrer está sempre carregado.
+- **Céu**: longe do centro do mundo (alguns milhares de blocos) as nuvens não se quebram mais em
+  quadrados.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 
