@@ -64,8 +64,7 @@
 -- changes.
 --
 -- Nothing in transit is saved: a restart drops it (a minute's worth at most).
--- ponytail: no crafting/extension pipes, valve, latency pipe, router utility or
--- chip priority yet; add them when a network needs them.
+
 
 local MAX_NET = 65536      -- cells of one network in its graph; ponytail: bigger nets are cut there
 local STALE_AFTER = 30     -- seconds a graph is trusted: what watch_cell cannot see (a chunk loaded back) is caught up then

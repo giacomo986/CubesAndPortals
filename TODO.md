@@ -24,11 +24,12 @@ what is built, and three or four structural fixes that each close many entries.
 1. Packages: 0.21.0-alpha.9 is tagged (2026-12-07: card tables, the Inferno
    track in both rooms, the kart's engine, the block outline). The next one
    gets a new version, changelog entry and tag first.
-2. The test rig (section below): done 2026-11-20 for the five left-click cases;
-   the thirty "not heard" entries are still to go through one by one.
+2. The test rig (section below): done 2026-11-20 for the five left-click cases.
+   The sounds: heard by Giacomo, 2026-12-07.
 3. Models at join (first defect below): done 2026-11-20, looked at by eye.
 4. One shared library for the front and the assault (Structure). Done 2026-11-19.
-5. Giacomo plays and listens through the two lists; what he finds comes back here.
+5. Giacomo plays through "To play by hand"; what he finds comes back here. (He has
+   heard the sounds, 2026-12-07.)
 6. Then the additions, in the order he picks.
 
 ## Waiting for a decision (Giacomo)
@@ -66,8 +67,8 @@ what is built, and three or four structural fixes that each close many entries.
   where in the file the run starts; `tools/null_sink.sh` runs it on a sink
   nobody hears; `tools/audio_check.py` gives the level in time and fails on
   `--expect T0-T1` silent or `--silent T0-T1` loud, and lists `--seams`. Seen:
-  a dug block heard 0.4 s after the button went up, silence before. Still to
-  go through: the thirty "not heard" entries below, one by one. yafps' shot
+  a dug block heard 0.4 s after the button went up, silence before. The sounds
+  themselves Giacomo heard (2026-12-07). yafps' shot
   needs a gun in the hand first (the run holds none, so `fire` returns).
 - A 1920 x 1080 Xephyr screen for client checks: on a smaller one the HUD's top
   lines fall off (`Xephyr :5 -screen 1920x1080 -ac -br -noreset`).
@@ -681,31 +682,10 @@ Sandbox:
 
 ## To hear
 
-Every synthesised sound: rain loop and thunder, village bell and music, oars,
-cart wheels, waystone, relic grind, garden insects, crypt, arpg props, track
-power-ups, torch beam, turrets, the backrooms' radio, the front's guns and
-engines, the Inferno's ambience, the chess blast, creatures' attack and shoot;
-and since 2026-11-21 the lava's rumble, the kart's engine and bump, the
-balloon's burner and the music by land (tools/make_loop_sounds.py; recorded and
-measured, no seams, never heard by a person).
-
-Since 2026-11-29 the base (yafps) has its own (tools/make_fps_sounds.py, 32 files at -3 dBFS
-peak): the five guns, a dry click, the plasma's burst, a gate as each demon comes through,
-pickups, the wave's horn and the clear, and every demon's say, hurt, death and shot or bite.
-A timed run recorded the horn, the gates and the pistol; never heard by a person.
-
-The poolrooms have their air since 2026-11-29 (tools/make_pool_sounds.py: water lapping, far
-drips with a tiled echo, a pump's low breath; 8 s played every 7.4 s so the fades cross). A
-timed run there recorded it steady at about -16 dBFS RMS; never heard by a person.
-
-Missing: the assault's own sounds (it uses the front's).
-
-Measured 2026-11-20 (every .ogg/.wav decoded): hard clipping, to be judged by
-ear and maybe made quieter -- assets/sounds/portal.ogg (159 samples at full
-scale), backrooms' splash.ogg (148) and smiler_hurt.ogg (102); a dozen others
-touch full scale a few samples (breaks, places, chest, hurt, skeleton hurt).
-These are recorded files, not made by a script. The bees' sting peaks at
--0.2 dBFS in the mix.
+Heard by Giacomo, 2026-12-07: the synthesised and generated sounds (weather,
+villages, vehicles, worlds, yafps, poolrooms, the kart) and the recorded ones,
+clipping included. Left: the assault has no sounds of its own (it uses the
+front's).
 
 ## From a player's comment (TODO comments from youtube.md)
 
@@ -748,7 +728,6 @@ plaza through each gate and, for the platform game, back; a world started
 from the title menu (`--play-world`) writes both rooms and builds both gates.
 
 Both:
-- Not heard: Xephyr's client opens no audio device (see Test rig).
 - Not played by two; not played through by hand to the end. Neither gives a key.
 - Both rooms start as soon as anybody is on the plaza (every gate is within
   160 nodes of it) and so never stop while somebody is there. Two of the
@@ -819,7 +798,6 @@ scrolls with slack and smoothly):
   sprout or a buzzer landed on; the flower picked up from a block (only given
   by a test line); the half-way flags; 1-2's pole and the way back to the
   room; the bridge pipe open after 1-1; a big body in the shafts.
-- Not heard: none of the sounds (Xephyr's client opens no audio device).
 - 2026-11-13, from play: the pipes' models were half a cell off (a block's
   model is drawn from its cell's corner, not its middle): rebuilt. A body at
   half size hung from a ledge as a body at full size does, 1.85 under its edge
