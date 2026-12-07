@@ -29,25 +29,27 @@ out float gl_ClipDistance[5];
 
 void main()
 {
+    // Through uModel: the render origin (gfx.h) comes off there.
+    vec3 C = (uModel * vec4(uCenter, 1.0)).xyz, E = (uModel * vec4(uEnd, 1.0)).xyz;
     vec3 p;
     if (uKind == 2 || uKind == 3) {
         // On the ground, a little over it so the floor does not cut it.
-        p = uCenter + vec3(aCorner.x, 0.02, aCorner.y) * vec3(uSize, 1.0, uSize);
+        p = C + vec3(aCorner.x, 0.02, aCorner.y) * vec3(uSize, 1.0, uSize);
     } else if (uKind == 10) {
         // A curtain standing on the line from the centre to the end, size tall.
-        p = mix(uCenter, uEnd, aCorner.x * 0.5 + 0.5) + vec3(0.0, (aCorner.y * 0.5 + 0.5) * uSize, 0.0);
+        p = mix(C, E, aCorner.x * 0.5 + 0.5) + vec3(0.0, (aCorner.y * 0.5 + 0.5) * uSize, 0.0);
     } else if (uKind == 4 || uKind == 8 || uKind == 9) {
         // A ribbon from the centre to the end, turned to the eye about its length.
         vec3 eye  = (inverse(uView) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-        vec3 mid  = mix(uCenter, uEnd, aCorner.y * 0.5 + 0.5);
-        vec3 axis = uEnd - uCenter;
+        vec3 mid  = mix(C, E, aCorner.y * 0.5 + 0.5);
+        vec3 axis = E - C;
         vec3 side = normalize(cross(axis, eye - mid) + vec3(1e-5));
         p = mid + side * aCorner.x * uSize;
     } else {
         vec3 right = vec3(uView[0][0], uView[1][0], uView[2][0]);
         vec3 up    = vec3(uView[0][1], uView[1][1], uView[2][1]);
         // An aura is a body's shape: taller than it is wide.
-        p = uCenter + (right * aCorner.x * (uKind == 12 ? 0.6 : 1.0) + up * aCorner.y) * uSize;
+        p = C + (right * aCorner.x * (uKind == 12 ? 0.6 : 1.0) + up * aCorner.y) * uSize;
     }
     vUV = aCorner;
     for (int k = 0; k < 5; ++k)
@@ -216,10 +218,11 @@ out float gl_ClipDistance[5];
 
 void main()
 {
+    vec4 p = uModel * vec4(aCorner.xyz, 1.0);   // the render origin off (gfx.h)
     vFade = clamp(1.0 - (uTime - aCorner.w) / uLife, 0.0, 1.0);
     for (int k = 0; k < 5; ++k)
-        gl_ClipDistance[k] = (k < uClipCount) ? dot(vec4(aCorner.xyz, 1.0), uClipPlanes[k]) : 1.0;
-    gl_Position = uProjection * uView * vec4(aCorner.xyz, 1.0);
+        gl_ClipDistance[k] = (k < uClipCount) ? dot(p, uClipPlanes[k]) : 1.0;
+    gl_Position = uProjection * uView * p;
 }
 )";
 

@@ -24,7 +24,7 @@ out float gl_ClipDistance[5];
 
 void main()
 {
-    vec3 p = uCenter + uRight * aCorner.x + uUp * aCorner.y;
+    vec3 p = (uModel * vec4(uCenter, 1.0)).xyz + uRight * aCorner.x + uUp * aCorner.y;   // gfx.h origin
     vUV = aCorner * 0.5 + 0.5;
     for (int k = 0; k < 5; ++k)
         gl_ClipDistance[k] = (k < uClipCount) ? dot(vec4(p, 1.0), uClipPlanes[k]) : 1.0;

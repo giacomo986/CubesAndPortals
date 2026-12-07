@@ -170,6 +170,15 @@ goes on reading the levels and `daylight_at`.
 Each of these was a defect found in play, and each rule below is what keeps it from coming back.
 When a change touches one of them, check it the way the line says.
 
+- **The GPU sees the world round an origin near the eye.** Far out a float has few bits under the
+  point (a 16th of a node at a million), and a vertex taken through a view that subtracts a
+  million from it zigzagged; shadows came out in steps. `gfx_view_set` takes a render origin from
+  the view (the eye rounded to 4096, 0 near the middle) and uploads `uView * T(O)`,
+  `T(-O) * uModel` and the clip planes moved by it (`client/gfx/gfx.h`). So a shader takes a world
+  point to `uView` only through `uModel`, and a world-space uniform a renderer computes itself
+  (a centre, an eye, a box, a matrix) is moved with `gfx_rel_point` / `RelView` after
+  `gfx_view_set`. Check: `/tp 100000 1000000`, block edges straight and shadows smooth
+  (2026-12-07).
 - **rlgl unbinds our shader behind our back.** `rlSetBlendMode` on a change of mode first draws
   raylib's own batch, and if that batch holds anything (debug text, 2D) it ends with
   `glUseProgram(0)`: the next draw goes out with no program and lands nowhere. `gfx_state_set`

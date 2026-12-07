@@ -168,10 +168,15 @@ Mat4 mat4_look_to(Vec3 eye, Vec3 forward, Vec3 up)
     s = normalize(s);
     const Vec3 u = cross(s, f);
 
+    // The translation in doubles, rounded once: far out (a million nodes) a
+    // float dot product's own rounding moved the world as the eye turned.
+    const auto ddot = [&](Vec3 a) {
+        return (float)((double)a.x * eye.x + (double)a.y * eye.y + (double)a.z * eye.z);
+    };
     Mat4 r;
-    r.at(0, 0) = s.x;  r.at(0, 1) = s.y;  r.at(0, 2) = s.z;  r.at(0, 3) = -dot(s, eye);
-    r.at(1, 0) = u.x;  r.at(1, 1) = u.y;  r.at(1, 2) = u.z;  r.at(1, 3) = -dot(u, eye);
-    r.at(2, 0) = -f.x; r.at(2, 1) = -f.y; r.at(2, 2) = -f.z; r.at(2, 3) =  dot(f, eye);
+    r.at(0, 0) = s.x;  r.at(0, 1) = s.y;  r.at(0, 2) = s.z;  r.at(0, 3) = -ddot(s);
+    r.at(1, 0) = u.x;  r.at(1, 1) = u.y;  r.at(1, 2) = u.z;  r.at(1, 3) = -ddot(u);
+    r.at(2, 0) = -f.x; r.at(2, 1) = -f.y; r.at(2, 2) = -f.z; r.at(2, 3) =  ddot(f);
     r.at(3, 0) = 0.0f; r.at(3, 1) = 0.0f; r.at(3, 2) = 0.0f; r.at(3, 3) =  1.0f;
     return r;
 }

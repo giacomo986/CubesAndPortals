@@ -611,6 +611,7 @@ uniform float uEclipse;    // core.sky_eclipse: 0..1, the sun's disc black in a 
 uniform int   uPart;       // 1 the layer, 2 the funnels, 3 both: each pass its own depth;
                            // 4 more: a sea of cloud (core.cloud_sea), drawn without the sun
 uniform vec2  uLayer;      // the layer's bottom and top: 96..112, or the sea's
+uniform vec3  uOrigin;     // the pass's render origin (gfx.h): the clouds are worked in the world
 
 out vec4 fragColor;
 )" CNP_WATER_GLSL R"(
@@ -852,7 +853,7 @@ void main()
     // Along the eye's line and out to the haze, not to vFar: through a portal
     // the projection's near plane is oblique, which tilts its far plane down
     // onto the opening, and a line ended there never reached the layer.
-    vec3 eye   = inverse(uView)[3].xyz;
+    vec3 eye   = inverse(uView)[3].xyz + uOrigin;
     vec3 dir   = vNearD.xyz / vNearD.w;
     vec3 vNear = eye + dir;
 
@@ -939,9 +940,9 @@ void main()
     rgb   = mix(rgb, uSkyColor.rgb, 0.08 + 0.7 * haze);   // the sky's hour tints them
     alpha *= 1.0 - smoothstep(kFar * 0.7, kFar, dist);
     if (alpha < 0.02) { sky_only(); return; }   // no depth for what cannot be seen
-    rgb = water_shade(rgb, water_between(vNear, at));
+    rgb = water_shade(rgb, water_between(vNear - uOrigin, at - uOrigin));
 
-    vec4 clip    = uProjection * uView * vec4(at, 1.0);
+    vec4 clip    = uProjection * uView * vec4(at - uOrigin, 1.0);
     gl_FragDepth = min(clip.z / clip.w * 0.5 + 0.5, 0.99999);
     // A thin cloud in front of the sun lets it through.
     float a2     = alpha + disc.a * (1.0 - alpha);

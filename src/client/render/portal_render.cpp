@@ -722,7 +722,8 @@ void PortalRenderer::draw_closed(const PortalSurface &s, const float rgb[3], Vec
     static const auto t0 = std::chrono::steady_clock::now();
     const float t = std::chrono::duration<float>(std::chrono::steady_clock::now() - t0).count();
     const float colour[4] = {rgb[0], rgb[1], rgb[2], 1.0f};
-    const float centre[4] = {m.x, m.y, m.z, 0.0f};
+    float       centre[4] = {m.x, m.y, m.z, 0.0f};
+    gfx_rel_point(centre, centre);   // vWorld is round the render origin (gfx.h)
     const float right[4]  = {r.x, r.y, r.z, 0.0f};
     const float up[4]     = {s.up.x, s.up.y, s.up.z, 0.0f};
     const float half[2]   = {s.half_w, s.half_h};

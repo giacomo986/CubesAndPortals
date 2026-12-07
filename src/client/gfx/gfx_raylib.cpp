@@ -9,6 +9,7 @@
 
 #include "core/diag/stack_dump.h"
 
+#include <cmath>
 #include <raylib.h>
 #include <rlgl.h>
 
@@ -96,6 +97,9 @@ struct State {
     float view[16]       = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
     float model[16]      = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
 
+    double origin[3] = {0.0, 0.0, 0.0};   // gfx.h, render origin
+    bool   view_rel  = false;             // the view already takes points minus origin
+
     float clip_planes[kMaxClipPlanes * 4] = {};
     int   clip_count = 0;
 
@@ -167,12 +171,22 @@ void flush_uniforms()
     if (g.current_shader == 0) return;
     const ShaderEntry &e = shader_entry(g.current_shader);
 
+    float view[16], model[16], clip[kMaxClipPlanes * 4];
+    if (g.view_rel) std::copy(g.view, g.view + 16, view);
+    else            gfx_rel_matrix_at(g.view, g.origin, view);
+    gfx_rel_place_at(g.model, g.origin, model);
+    for (int k = 0; k < g.clip_count; ++k) {
+        const float *p = g.clip_planes + 4 * k;
+        clip[4 * k] = p[0], clip[4 * k + 1] = p[1], clip[4 * k + 2] = p[2];
+        clip[4 * k + 3] = (float)((double)p[3] + (double)p[0] * g.origin[0] + (double)p[1] * g.origin[1] +
+                                  (double)p[2] * g.origin[2]);
+    }
     if (e.loc_projection >= 0) rlSetUniformMatrix(e.loc_projection, to_raylib(g.projection));
-    if (e.loc_view >= 0)       rlSetUniformMatrix(e.loc_view, to_raylib(g.view));
-    if (e.loc_model >= 0)      rlSetUniformMatrix(e.loc_model, to_raylib(g.model));
+    if (e.loc_view >= 0)       rlSetUniformMatrix(e.loc_view, to_raylib(view));
+    if (e.loc_model >= 0)      rlSetUniformMatrix(e.loc_model, to_raylib(model));
 
     if (e.loc_clip >= 0 && g.clip_count > 0)
-        rlSetUniform(e.loc_clip, g.clip_planes, RL_SHADER_UNIFORM_VEC4, g.clip_count);
+        rlSetUniform(e.loc_clip, clip, RL_SHADER_UNIFORM_VEC4, g.clip_count);
     if (e.loc_clip_count >= 0)
         rlSetUniform(e.loc_clip_count, &g.clip_count, RL_SHADER_UNIFORM_INT, 1);
 }
@@ -843,8 +857,16 @@ float gfx_3d_text(const char *text, const float center[3], const float right[3],
     // the projection shares, and a second text in one pass came out nowhere.
     const Matrix was_projection = rlGetMatrixProjection();
     const Matrix was_view       = rlGetMatrixModelview();
+    // Round the view's own origin (gfx.h): the corners from the centre moved
+    // there, the view taking them from there.
+    double o[3];
+    float  rel_view[16], rel_centre[3];
+    gfx_origin_of(view, o);
+    gfx_rel_matrix_at(view, o, rel_view);
+    for (int c = 0; c < 3; ++c) rel_centre[c] = (float)((double)center[c] - o[c]);
+    center = rel_centre;
     rlSetMatrixProjection(to_raylib(projection));
-    rlSetMatrixModelview(to_raylib(view));
+    rlSetMatrixModelview(to_raylib(rel_view));
     rlEnableDepthTest();
     rlDisableDepthMask();
     rlEnableColorBlend();
@@ -955,7 +977,57 @@ void gfx_uniform_set_int(int loc, int v)
 // ----------------------------------------------------------------- matrices
 
 void gfx_projection_set(const float m[16]) { for (int i = 0; i < 16; ++i) g.projection[i] = m[i]; }
-void gfx_view_set(const float m[16])       { for (int i = 0; i < 16; ++i) g.view[i] = m[i]; }
+void gfx_view_set(const float m[16])
+{
+    for (int i = 0; i < 16; ++i) g.view[i] = m[i];
+    gfx_origin_of(m, g.origin);
+    g.view_rel = false;
+}
+
+void gfx_view_set_rel(const float m[16], const double o[3])
+{
+    for (int i = 0; i < 16; ++i) g.view[i] = m[i];
+    for (int c = 0; c < 3; ++c) g.origin[c] = o[c];
+    g.view_rel = true;
+}
+
+// ------------------------------------------------------------ render origin
+
+void gfx_origin(double o[3]) { o[0] = g.origin[0], o[1] = g.origin[1], o[2] = g.origin[2]; }
+
+void gfx_origin_of(const float v[16], double o[3])
+{
+    // The eye of V = R T(-eye) is -R^T t; m[row + 4*col]. A view that is not
+    // a camera (a sun's turn, the identity) has its eye at 0 or near it.
+    for (int c = 0; c < 3; ++c) {
+        double e = 0.0;
+        for (int r = 0; r < 3; ++r) e -= (double)v[r + 4 * c] * (double)v[r + 12];
+        o[c] = std::round(e / kRenderOriginStep) * kRenderOriginStep;
+    }
+}
+
+void gfx_rel_point(const float p[3], float out[3])
+{
+    for (int c = 0; c < 3; ++c) out[c] = (float)((double)p[c] - g.origin[c]);
+}
+
+void gfx_rel_matrix_at(const float m[16], const double o[3], float out[16])
+{
+    for (int i = 0; i < 12; ++i) out[i] = m[i];
+    for (int r = 0; r < 4; ++r)
+        out[r + 12] = (float)((double)m[r + 12] + (double)m[r] * o[0] + (double)m[r + 4] * o[1] +
+                              (double)m[r + 8] * o[2]);
+}
+
+void gfx_rel_matrix(const float m[16], float out[16]) { gfx_rel_matrix_at(m, g.origin, out); }
+
+void gfx_rel_place_at(const float m[16], const double o[3], float out[16])
+{
+    for (int c = 0; c < 4; ++c) {
+        for (int r = 0; r < 3; ++r) out[r + 4 * c] = (float)((double)m[r + 4 * c] - o[r] * (double)m[3 + 4 * c]);
+        out[3 + 4 * c] = m[3 + 4 * c];
+    }
+}
 void gfx_model_set(const float m[16])      { for (int i = 0; i < 16; ++i) g.model[i] = m[i]; }
 
 // -------------------------------------------------------------- clip planes

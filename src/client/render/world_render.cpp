@@ -188,6 +188,7 @@ bool WorldRenderer::init(NodeRegistry &reg, const MediaSource &media)
     m_loc_cloud_overcast = gfx_uniform_location(m_cloud_shader, "uOvercast");
     m_loc_cloud_layer    = gfx_uniform_location(m_cloud_shader, "uLayer");
     m_loc_cloud_eclipse  = gfx_uniform_location(m_cloud_shader, "uEclipse");
+    m_loc_cloud_origin   = gfx_uniform_location(m_cloud_shader, "uOrigin");
     m_loc_cloud_part     = gfx_uniform_location(m_cloud_shader, "uPart");
     m_cloud_water_u.locate(m_cloud_shader);
 
@@ -457,7 +458,14 @@ void WorldRenderer::draw_shadows(Vec3 eye, Vec3 forward, bool casters)
     const Vec3 to_sun{m_sky_light.dir[0], m_sky_light.dir[1], m_sky_light.dir[2]};
     Vec3       ahead{forward.x, 0.0f, forward.z};
     if (length_sq(ahead) > 1e-6f) ahead = normalize(ahead) * (kReach * 0.4f);
-    const Vec3 centre = eye + ahead;
+    // Round a render origin near the eye (gfx.h): the map's matrix takes
+    // points minus it, so neither it nor the texel snapping below works on
+    // numbers a million nodes out.
+    double o[3];
+    for (int k = 0; k < 3; ++k)
+        o[k] = std::round((double)(&eye.x)[k] / kRenderOriginStep) * kRenderOriginStep;
+    const Vec3 centre{(float)((double)eye.x - o[0]) + ahead.x, (float)((double)eye.y - o[1]) + ahead.y,
+                      (float)((double)eye.z - o[2]) + ahead.z};
 
     // A rotation only, about the world's origin, so the map's grid is fixed in
     // the world and a shadow's edge does not crawl as the eye moves: the
@@ -471,6 +479,7 @@ void WorldRenderer::draw_shadows(Vec3 eye, Vec3 forward, bool casters)
                                    -c.z - kAbove, -c.z + kReach + 32.0f);
     m_shadow_vp       = mat4_multiply(ortho, turn);
     m_shadow_texel    = texel;
+    for (int k = 0; k < 3; ++k) m_shadow_o[k] = o[k];
 
     gfx_rt_begin(m_shadow_rt);
     gfx_clip_planes_set(nullptr, 0);
@@ -481,7 +490,7 @@ void WorldRenderer::draw_shadows(Vec3 eye, Vec3 forward, bool casters)
 
     gfx_shader_bind(m_shadow_shader);
     gfx_projection_set(ortho.m);
-    gfx_view_set(turn.m);
+    gfx_view_set_rel(turn.m, o);
     gfx_texture_bind(m_texture, 0);
     gfx_uniform_set_int(m_loc_shadow_tex, 0);
     gfx_uniform_set_f(m_loc_shadow_tiles, (float)m_atlas_tiles);
@@ -492,7 +501,9 @@ void WorldRenderer::draw_shadows(Vec3 eye, Vec3 forward, bool casters)
     const float diag = half * 1.7321f;
     for (const auto &entry : m_meshes) {
         const ChunkMesh &cm = entry.second;
-        const Vec3 mid = mat4_transform_point(turn, cm.origin + Vec3{half, half, half});
+        const Vec3 rel{(float)((double)cm.origin.x - o[0]), (float)((double)cm.origin.y - o[1]),
+                       (float)((double)cm.origin.z - o[2])};
+        const Vec3 mid = mat4_transform_point(turn, rel + Vec3{half, half, half});
         if (std::fabs(mid.x - c.x) > kReach + diag || std::fabs(mid.y - c.y) > kReach + diag) continue;
         if (mid.z - c.z > kAbove + diag || c.z - mid.z > kReach + 32.0f + diag) continue;
 
@@ -501,7 +512,7 @@ void WorldRenderer::draw_shadows(Vec3 eye, Vec3 forward, bool casters)
         if (cm.alpha.vertex_count > 0 && cm.alpha.mesh.id) gfx_draw(cm.alpha.mesh, cm.alpha.vertex_count, 0);
     }
     // ponytail: the box bodies cast none, and the openings' maps have no models.
-    if (casters) ModelRenderer::draw_casters(m_shadow_vp);
+    if (casters) ModelRenderer::draw_casters(m_shadow_vp, o);
 
     gfx_rt_end();
     const gfx_state back = gfx_state_default();
@@ -1329,7 +1340,7 @@ void WaterUniforms::off() const
     gfx_uniform_set_v4(water, none, 1);
 }
 
-void WaterUniforms::set(const Mat4 &projection, const Mat4 &view) const
+void WaterUniforms::set(const Mat4 &projection, const Mat4 &view_abs) const
 {
     const WorldRenderer *world = g_water_world;
     if (!world || !world->m_water[world->m_water_slot].any) {
@@ -1338,7 +1349,11 @@ void WaterUniforms::set(const Mat4 &projection, const Mat4 &view) const
     }
     const WorldRenderer::WaterBox &w = world->m_water[world->m_water_slot];
 
-    const float box[4]  = {(float)w.box[0], (float)w.box[1], (float)w.box[2], 1.0f};
+    // Round the view's render origin (gfx.h), as the shaders' points are.
+    const RelView rel(view_abs);
+    const Mat4   &view = rel.view;
+    const float   box[4] = {(float)(w.box[0] - rel.o[0]), (float)(w.box[1] - rel.o[1]), (float)(w.box[2] - rel.o[2]),
+                            1.0f};
     const float from[4] = {(float)w.lo[0], (float)w.lo[1], (float)w.lo[2], 0.0f};
     const float to[4]   = {(float)w.hi[0], (float)w.hi[1], (float)w.hi[2], 0.0f};
     // Its colour dims with the day like everything under the sky.
@@ -1406,11 +1421,16 @@ void WorldRenderer::bind_world(const Mat4 &projection, const Mat4 &view)
     ModelRenderer::sun.shadows = shadows;
     std::memcpy(ModelRenderer::sun.dir, sl.dir, sizeof ModelRenderer::sun.dir);
     ModelRenderer::sun.shadow_vp = m_shadow_vp;
+    for (int k = 0; k < 3; ++k) ModelRenderer::sun.shadow_o[k] = m_shadow_o[k];
     ModelRenderer::sun.map       = gfx_rt_depth(shadows ? m_shadow_rt : m_shadow_none);
     ModelRenderer::sun.texel     = m_shadow_texel;
     gfx_uniform_set_f(m_loc_shadow_on, shadows ? 1.0f : 0.0f);
     gfx_uniform_set_f(m_loc_shadow_texel, m_shadow_texel);
-    gfx_uniform_set_mat4(m_loc_shadow_vp, m_shadow_vp.m);
+    {
+        double here[3];
+        gfx_origin(here);   // gfx_view_set's, above
+        gfx_uniform_set_mat4(m_loc_shadow_vp, ModelRenderer::sun.shadow_vp_at(here).m);
+    }
     gfx_uniform_set_f(m_loc_classic, m_classic ? 1.0f : 0.0f);
     gfx_uniform_set_f(m_loc_classic_day, m_classic_day);
     gfx_uniform_set_v4(m_loc_foliage, m_foliage, 1);
@@ -1423,7 +1443,9 @@ void WorldRenderer::bind_world(const Mat4 &projection, const Mat4 &view)
     }
     // The hands' light on unit 3, or the box off.
     {
-        const float box[4] = {(float)m_hand_o[0], (float)m_hand_o[1], (float)m_hand_o[2],
+        double o[3];
+        gfx_origin(o);   // vWorld is round it (gfx.h)
+        const float box[4] = {(float)(m_hand_o[0] - o[0]), (float)(m_hand_o[1] - o[1]), (float)(m_hand_o[2] - o[2]),
                               m_hand_on && m_hand_tex.id != 0 ? 1.0f : 0.0f};
         if (m_loc_hand_box >= 0) gfx_uniform_set_v4(m_loc_hand_box, box, 1);
         if (m_hand_tex.id != 0) {
@@ -1512,6 +1534,12 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
         gfx_uniform_set_f(m_loc_cloud_range, std::min(m_view_range, 1e6f));
         gfx_uniform_set_f(m_loc_cloud_overcast, m_cloud_overcast);
         gfx_uniform_set_f(m_loc_cloud_eclipse, m_cloud_eclipse);
+        {
+            double o[3];
+            gfx_origin(o);
+            const float of[3] = {(float)o[0], (float)o[1], (float)o[2]};
+            gfx_uniform_set_v3(m_loc_cloud_origin, of);
+        }
 
         gfx_state sky = gfx_state_default();
         sky.cull      = GFX_CULL_NONE;

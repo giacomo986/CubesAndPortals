@@ -270,6 +270,33 @@ void gfx_projection_set(const float m[16]);
 void gfx_view_set(const float m[16]);
 void gfx_model_set(const float m[16]);
 
+// ------------------------------------------------------------ render origin
+//
+// Far from the world's middle a float keeps few bits under the point: at a
+// million nodes a step is a 16th of a node, and a vertex taken through a view
+// that subtracts a million from it lands wherever the rounding leaves it --
+// block edges that zigzag, shadows in steps (2026-12-07, at z 1000000).
+//
+// So every pass draws round an origin near its own eye: gfx_view_set takes
+// the eye out of the view and rounds it to kRenderOriginStep, and what is
+// uploaded is uView * T(O), T(-O) * uModel and the clip planes moved by O --
+// the same products, with the big numbers gone before the GPU sees them.
+// Near the world's middle O is 0 and nothing changes.
+//
+// What it asks of a shader: a world point reaches uView only through uModel
+// (screen, fx, marks take their centres through it). A world-space uniform
+// the caller computes itself is moved with gfx_rel_point / gfx_rel_matrix,
+// after gfx_view_set.
+inline constexpr double kRenderOriginStep = 4096.0;
+void gfx_origin(double o[3]);
+// A view already made round an origin of the caller's: it takes points minus o.
+void gfx_view_set_rel(const float m[16], const double o[3]);
+void gfx_origin_of(const float view[16], double o[3]);         // what gfx_view_set picks for it
+void gfx_rel_point(const float p[3], float out[3]);           // p - O
+void gfx_rel_matrix(const float m[16], float out[16]);        // m * T(O): takes world points
+void gfx_rel_matrix_at(const float m[16], const double o[3], float out[16]);
+void gfx_rel_place_at(const float m[16], const double o[3], float out[16]);   // T(-o) * m
+
 // ------------------------------------------------------------- clip planes
 
 // Installs up to 5 world-space planes and enables GL_CLIP_DISTANCE0..n-1.

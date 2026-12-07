@@ -29,6 +29,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   into squares.
 - **High up**: above the top of the world (a `/tp` to y 100, flying) the ground below is still
   sent and drawn; it used to be only sky.
+- **Far out**: a million nodes from the middle, block edges are straight and shadows smooth again;
+  they zigzagged and came in steps.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

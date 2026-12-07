@@ -230,7 +230,8 @@ void ModelRenderer::draw_outline(const Mat4 &projection, const Mat4 &view, const
                      loc_push = gfx_uniform_location(shader, "uPush"),
                      loc_colour = gfx_uniform_location(shader, "uColour");
     gfx_shader_bind(shader);
-    gfx_uniform_set_mat4(loc_mvp, mat4_multiply(mat4_multiply(projection, view), model).m);
+    const RelView rel(view);
+    gfx_uniform_set_mat4(loc_mvp, mat4_multiply(mat4_multiply(projection, rel.view), rel.place(model)).m);
     set_bones(loc_bones, bones);
     const float push[2] = {2.0f * px / (float)std::max(1, gfx_screen_width()),
                            2.0f * px / (float)std::max(1, gfx_screen_height())};
@@ -259,7 +260,7 @@ void ModelRenderer::begin_casters(Vec3 eye)
     recording    = true;
 }
 
-void ModelRenderer::draw_casters(const Mat4 &vp)
+void ModelRenderer::draw_casters(const Mat4 &vp, const double o[3])
 {
     static gfx_shader shader = gfx_shader_create(shaders::kModelVS, shaders::kModelDepthFS);
     if (shader.id == 0 || caster_count == 0) return;
@@ -269,7 +270,9 @@ void ModelRenderer::draw_casters(const Mat4 &vp)
     gfx_uniform_set_int(loc_tex, 0);
     for (size_t i = 0; i < caster_count; ++i) {
         const Caster &c = casters[i];
-        gfx_uniform_set_mat4(loc_mvp, mat4_multiply(vp, c.place).m);
+        Mat4 place;
+        gfx_rel_place_at(c.place.m, o, place.m);
+        gfx_uniform_set_mat4(loc_mvp, mat4_multiply(vp, place).m);
         c.who->set_bones(loc_bones, c.bones);
         for (const Part &p : c.who->m_parts) {
             if (p.colour[3] < 1.0f) continue;   // a windscreen lets the sun through
@@ -289,7 +292,8 @@ void ModelRenderer::draw(const Mat4 &projection, const Mat4 &view, const Mat4 &m
 
     // Folded here rather than in the shader, which is what makes room for the
     // bones -- see shaders.h. Once per draw against once per vertex, too.
-    const Mat4 mvp = mat4_multiply(mat4_multiply(projection, view), model);
+    const RelView rel(view);
+    const Mat4    mvp = mat4_multiply(mat4_multiply(projection, rel.view), rel.place(model));
     if (m_loc_mvp >= 0) gfx_uniform_set_mat4(m_loc_mvp, mvp.m);
 
     set_bones(m_loc_bones, bones);
@@ -302,8 +306,8 @@ void ModelRenderer::draw(const Mat4 &projection, const Mat4 &view, const Mat4 &m
     if (sunlit) {
         gfx_uniform_set_v3(m_loc_sun_dir, sun.dir);
         gfx_uniform_set_mat4(m_loc_place, model.m);
-        gfx_uniform_set_mat4(m_loc_inv_vp, mat4_invert(mat4_multiply(projection, view)).m);
-        gfx_uniform_set_mat4(m_loc_shadow_vp, sun.shadow_vp.m);
+        gfx_uniform_set_mat4(m_loc_inv_vp, mat4_invert(mat4_multiply(projection, rel.view)).m);
+        gfx_uniform_set_mat4(m_loc_shadow_vp, sun.shadow_vp_at(rel.o).m);
         gfx_uniform_set_f(m_loc_shadow_on, sun.shadows ? 1.0f : 0.0f);
         gfx_uniform_set_f(m_loc_shadow_texel, sun.texel);
         gfx_texture_bind(sun.map, 3);
@@ -389,6 +393,7 @@ struct InstShader {
                   cut = gfx_uniform_location(shader, "uCut"), cut_eye = gfx_uniform_location(shader, "uCutEye");
     WaterUniforms water = [this] { WaterUniforms w; w.locate(shader); return w; }();
     Frustum       frustum{};   // begin_cells's view
+    double        origin[3] = {0.0, 0.0, 0.0};   // and its render origin
 };
 
 InstShader &inst_shader()
@@ -401,10 +406,15 @@ InstShader &inst_shader()
 
 void ModelRenderer::cut_uniforms(const Mat4 &view, float cut[4], float eye[3])
 {
+    // Both round the view's render origin (gfx.h), as the shaders' points are.
+    const RelView rel(view);
     for (int k = 0; k < 4; ++k) cut[k] = cut_now ? view_cut[k] : 0.0f;
+    if (cut_now)
+        for (int k = 0; k < 3; ++k) cut[k] = (float)((double)view_cut[k] - rel.o[k]);
     // For V = R * T(-eye), the translation column is -R*eye, so eye = -R^T * t.
+    const Mat4 &v = rel.view;
     for (int k = 0; k < 3; ++k)
-        eye[k] = -(view.at(0, k) * view.at(0, 3) + view.at(1, k) * view.at(1, 3) + view.at(2, k) * view.at(2, 3));
+        eye[k] = -(v.at(0, k) * v.at(0, 3) + v.at(1, k) * v.at(1, 3) + v.at(2, k) * v.at(2, 3));
 }
 
 void ModelRenderer::begin_cells(const Mat4 &projection, const Mat4 &view)
@@ -412,13 +422,17 @@ void ModelRenderer::begin_cells(const Mat4 &projection, const Mat4 &view)
     InstShader &sh = inst_shader();
     if (sh.shader.id == 0) return;
     gfx_shader_bind(sh.shader);
-    const Mat4 vp = mat4_multiply(projection, view);
+    // The instances' places round the view's render origin (gfx.h); the
+    // frustum stays in the world, where the cells are tested.
+    const RelView rel(view);
+    for (int k = 0; k < 3; ++k) sh.origin[k] = rel.o[k];
+    const Mat4 vp = mat4_multiply(projection, rel.view);
     gfx_uniform_set_mat4(sh.vp, vp.m);
     gfx_uniform_set_f(sh.sun_on, sun.on ? 1.0f : 0.0f);
     if (sun.on) {
         gfx_uniform_set_v3(sh.sun_dir, sun.dir);
         gfx_uniform_set_mat4(sh.inv_vp, mat4_invert(vp).m);
-        gfx_uniform_set_mat4(sh.shadow_vp, sun.shadow_vp.m);
+        gfx_uniform_set_mat4(sh.shadow_vp, sun.shadow_vp_at(rel.o).m);
         gfx_uniform_set_f(sh.shadow_on, sun.shadows ? 1.0f : 0.0f);
         gfx_uniform_set_f(sh.shadow_texel, sun.texel);
         gfx_texture_bind(sun.map, 3);
@@ -431,7 +445,7 @@ void ModelRenderer::begin_cells(const Mat4 &projection, const Mat4 &view)
     cut_uniforms(view, cut, eye);
     gfx_uniform_set_v4(sh.cut, cut, 1);
     gfx_uniform_set_v3(sh.cut_eye, eye);
-    sh.frustum = frustum_from_view_projection(vp);
+    sh.frustum = frustum_from_view_projection(mat4_multiply(projection, view));
 }
 
 void ModelRenderer::draw_cells(const Cell *cells, size_t count)
@@ -474,6 +488,8 @@ void ModelRenderer::draw_cells(const Cell *cells, size_t count)
             float      *o = &inst[i * 16];
             for (int r = 0; r < 3; ++r)
                 for (int k = 0; k < 4; ++k) o[r * 4 + k] = c.place.at(r, k);
+            for (int r = 0; r < 3; ++r)   // the place's translation, minus the origin, in doubles
+                o[r * 4 + 3] = (float)((double)c.place.at(r, 3) - sh.origin[r]);
             o[12] = std::max(c.light, night_sight * 0.55f);
         }
         gfx_uniform_set_v4(sh.inst, inst.data(), (int)n * 4);

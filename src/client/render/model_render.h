@@ -34,9 +34,37 @@ struct ModelSun {
     bool        on = false;
     bool        shadows = false;
     float       dir[3] = {0.0f, 1.0f, 0.0f};
-    Mat4        shadow_vp;
+    Mat4        shadow_vp;              // takes points minus shadow_o (gfx.h, render origin)
+    double      shadow_o[3] = {0.0, 0.0, 0.0};
     gfx_texture map{0};
     float       texel = 0.0f;
+
+    // The map's matrix for a pass drawn round origin o.
+    Mat4 shadow_vp_at(const double o[3]) const
+    {
+        const double d[3] = {o[0] - shadow_o[0], o[1] - shadow_o[1], o[2] - shadow_o[2]};
+        Mat4         m;
+        gfx_rel_matrix_at(shadow_vp.m, d, m.m);
+        return m;
+    }
+};
+
+// A view, its projection and a model matrix moved to the view's render origin
+// (gfx.h): what the model shaders, which fold their own matrices, take.
+struct RelView {
+    double o[3];
+    Mat4   view;   // takes points minus o
+    explicit RelView(const Mat4 &v)
+    {
+        gfx_origin_of(v.m, o);
+        gfx_rel_matrix_at(v.m, o, view.m);
+    }
+    Mat4 place(const Mat4 &model) const
+    {
+        Mat4 m;
+        gfx_rel_place_at(model.m, o, m.m);
+        return m;
+    }
 };
 
 class ModelRenderer {
@@ -73,7 +101,7 @@ public:
     static inline Vec3 caster_eye;
     static void begin_casters(Vec3 eye);
     // Into the bound shadow target: `vp` is the sun's camera.
-    static void draw_casters(const Mat4 &vp);
+    static void draw_casters(const Mat4 &vp, const double o[3]);   // vp takes points minus o
 
     bool init();
     void shutdown();

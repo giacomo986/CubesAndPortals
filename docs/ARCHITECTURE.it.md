@@ -169,6 +169,15 @@ a leggere i livelli e `daylight_at`.
 Ognuna di queste è stata un difetto trovato giocando, e la regola sotto è quello che le impedisce
 di tornare. Quando una modifica tocca una di queste, va verificata come dice la riga.
 
+- **La GPU vede il mondo attorno a un'origine vicina all'occhio.** Lontano dal centro un float ha
+  pochi bit dopo la virgola (un sedicesimo di nodo a un milione), e un vertice passato per una vista
+  che gli toglie un milione andava a zigzag; le ombre venivano a scalini. `gfx_view_set` ricava
+  dalla vista un'origine di rendering (l'occhio arrotondato a 4096, 0 vicino al centro) e carica
+  `uView * T(O)`, `T(-O) * uModel` e i piani di taglio spostati (`client/gfx/gfx.h`). Quindi uno
+  shader porta un punto del mondo a `uView` solo passando per `uModel`, e un uniform nello spazio
+  del mondo calcolato dal renderer (un centro, un occhio, una scatola, una matrice) si sposta con
+  `gfx_rel_point` / `RelView` dopo `gfx_view_set`. Verifica: `/tp 100000 1000000`, bordi dei
+  blocchi dritti e ombre lisce (2026-12-07).
 - **rlgl ci stacca lo shader alle spalle.** `rlSetBlendMode`, quando cambia modalità, prima
   disegna il batch di raylib, e se quel batch contiene qualcosa (testo di debug, 2D) finisce con
   `glUseProgram(0)`: il disegno successivo parte senza programma e non finisce da nessuna parte.
