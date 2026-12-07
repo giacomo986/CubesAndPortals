@@ -183,6 +183,15 @@ When a change touches one of them, check it the way the line says.
   is noted and used in place of the float view's translation. A portal's camera, clip planes,
   oblique plane and quads are worked from the openings' centres, exact at any distance. Check:
   an opening near the spawn onto one a million out shows what one onto x 192 does.
+- **A place is a double everywhere but on the GPU.** `Vec3` is double; so are bodies, creatures,
+  drops, the interest window, Jolt's bodies (`DOUBLE_PRECISION`, shapes float round their body),
+  every position on the wire (`f64`, protocol 135) and a coordinate a mod passes or gets (the
+  `pos` type of `script/api.luau`). `Mat4` stays float for the GPU and carries its translation
+  exact in `Mat4::t`, believed only while it still rounds to `m[12..14]`: `mat4_translate`,
+  `mat4_multiply`, `mat4_invert` and `mat4_look_to` keep it, `gfx_model_set_exact` and
+  `RelView::place` use it. A new float holding a place, or a model set with `gfx_model_set` from a
+  built matrix, brings back the 16th of a node. Check: `-Wfloat-conversion` over a changed file,
+  and a walk and a portal crossing at `/tp 1000000.5 50 1000002.5` (2026-12-07).
 - **rlgl unbinds our shader behind our back.** `rlSetBlendMode` on a change of mode first draws
   raylib's own batch, and if that batch holds anything (debug text, 2D) it ends with
   `glUseProgram(0)`: the next draw goes out with no program and lands nowhere. `gfx_state_set`

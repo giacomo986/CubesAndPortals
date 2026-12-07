@@ -296,9 +296,14 @@ void FxRenderer::draw(FxKind kind, Vec3 at, Vec3 to, float size, const float rgb
     gfx_shader_bind(m_shader);
     gfx_projection_set(projection.m);
     gfx_view_set(view.m);
-    gfx_model_set(Mat4{}.m);
+    // The ends round the render origin in doubles, and a model that puts the
+    // origin back, which gfx takes off again (gfx.h): exact far out.
+    double o[3];
+    gfx_origin(o);
+    gfx_model_set(mat4_translate(Vec3{o[0], o[1], o[2]}).m);
     gfx_uniform_set_int(m_loc_kind, (int)kind);
-    const float c[3] = {at.x, at.y, at.z}, e[3] = {to.x, to.y, to.z};
+    const float c[3] = {(float)(at.x - o[0]), (float)(at.y - o[1]), (float)(at.z - o[2])},
+                e[3] = {(float)(to.x - o[0]), (float)(to.y - o[1]), (float)(to.z - o[2])};
     gfx_uniform_set_v3(m_loc_center, c);
     gfx_uniform_set_v3(m_loc_end, e);
     gfx_uniform_set_f(m_loc_size, size);

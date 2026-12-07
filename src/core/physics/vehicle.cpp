@@ -155,6 +155,7 @@ constexpr JPH::ObjectLayer kMoving = 1;
 
 JPH::Vec3 jv(Vec3 v) { return JPH::Vec3(v.x, v.y, v.z); }
 Vec3      cv(JPH::Vec3Arg v) { return Vec3{v.GetX(), v.GetY(), v.GetZ()}; }
+Vec3      rv(JPH::RVec3Arg v) { return Vec3{v.GetX(), v.GetY(), v.GetZ()}; }   // a place, in doubles
 
 // This engine's yaw is 0 looking down -Z; Jolt's vehicle drives along its own
 // +Z. A turn of pi - yaw about up takes the one onto the other.
@@ -656,7 +657,7 @@ Pose pose_of(const Vehicle &v)
     const JPH::Vec3           left   = q * JPH::Vec3::sAxisX();
 
     Pose p;
-    p.centre = Vec3{(float)c.GetX(), (float)c.GetY(), (float)c.GetZ()};
+    p.centre = rv(c);
     p.base   = p.centre - cv(q * JPH::Vec3::sAxisY()) * kRideHeight;
     p.yaw    = std::atan2(fwd.GetX(), -fwd.GetZ());
     p.pitch  = std::asin(std::clamp(fwd.GetY(), -1.0f, 1.0f));
@@ -814,7 +815,7 @@ void step(Vehicle &v, const World &world, const NodeRegistry &reg, const Movemen
     // The blocks around it, again when it has left them behind or they may
     // have changed.
     v.since_ground += kStep;
-    const Vec3 at = cv(JPH::Vec3(bodies.GetPosition(v.chassis)));
+    const Vec3 at = rv(bodies.GetPosition(v.chassis));
     const Vec3 off{at.x - v.ground_centre.x, at.y - v.ground_centre.y, at.z - v.ground_centre.z};
     if (v.ground_world != &world || v.since_ground >= kRebuildEvery ||
         std::max({std::fabs(off.x), std::fabs(off.y), std::fabs(off.z)}) > kRebuildAfter)

@@ -269,6 +269,8 @@ void gfx_uniform_set_int(int loc, int v);
 void gfx_projection_set(const float m[16]);
 void gfx_view_set(const float m[16]);
 void gfx_model_set(const float m[16]);
+// The same with the translation exact (Mat4::t): believed while it rounds to m[12..14].
+void gfx_model_set_exact(const float m[16], const double t[3]);
 
 // ------------------------------------------------------------ render origin
 //
@@ -302,6 +304,7 @@ void gfx_rel_point(const float p[3], float out[3]);           // p - O
 void gfx_rel_matrix(const float m[16], float out[16]);        // m * T(O): takes world points
 void gfx_rel_matrix_at(const float m[16], const double o[3], float out[16]);
 void gfx_rel_place_at(const float m[16], const double o[3], float out[16]);   // T(-o) * m
+void gfx_rel_place_exact(const float m[16], const double t[3], const double o[3], float out[16]);
 
 // ------------------------------------------------------------- clip planes
 
@@ -315,7 +318,7 @@ void gfx_rel_place_at(const float m[16], const double o[3], float out[16]);   //
 void gfx_clip_planes_set(const float *planes_xyzw, int count);
 // The same, each plane given round `anchor` (its w is for points minus it):
 // far out, a plane's w in the world has lost the bits that place it.
-void gfx_clip_planes_set_at(const float *planes_xyzw, int count, const float anchor[3]);
+void gfx_clip_planes_set_at(const float *planes_xyzw, int count, const double anchor[3]);
 
 // ----------------------------------------------------------- render targets
 

@@ -36,6 +36,7 @@ constexpr JPH::ObjectLayer kMoving = 1;
 
 JPH::Vec3 jv(Vec3 v) { return JPH::Vec3(v.x, v.y, v.z); }
 Vec3      cv(JPH::Vec3Arg v) { return Vec3{v.GetX(), v.GetY(), v.GetZ()}; }
+Vec3      rv(JPH::RVec3Arg v) { return Vec3{v.GetX(), v.GetY(), v.GetZ()}; }   // a place, in doubles
 
 struct LayerTables {
     JPH::BroadPhaseLayerInterfaceTable bp_layers{2, 2};
@@ -111,8 +112,7 @@ namespace {
 
 Vec3 centre_of(const RigidSpace &sp, const Box &b)
 {
-    const JPH::RVec3 at = sp.physics.GetBodyInterface().GetPosition(b.body);
-    return Vec3{(float)at.GetX(), (float)at.GetY(), (float)at.GetZ()};
+    return rv(sp.physics.GetBodyInterface().GetPosition(b.body));
 }
 
 // Every solid block within reach of the box, as boxes: runs of whole cubes as
@@ -223,12 +223,12 @@ RigidId rigid_add(RigidSpace &sp, const RigidSpec &spec, const RigidState &state
     if (sp.boxes.size() * 2 + 2 > (size_t)kMaxBodies) return 0;
     Box b;
     b.spec      = spec;
-    b.spec.half = Vec3{std::clamp(spec.half.x, 0.05f, 2.0f), std::clamp(spec.half.y, 0.05f, 2.0f),
-                       std::clamp(spec.half.z, 0.05f, 2.0f)};
+    b.spec.half = Vec3{std::clamp(spec.half.x, 0.05, 2.0), std::clamp(spec.half.y, 0.05, 2.0),
+                       std::clamp(spec.half.z, 0.05, 2.0)};
     b.spec.mass = std::clamp(spec.mass, 0.1f, 5000.0f);
 
     const Vec3 &h     = b.spec.half;
-    const float round = std::min({0.03f, h.x * 0.5f, h.y * 0.5f, h.z * 0.5f});
+    const float round = (float)std::min({0.03, h.x * 0.5, h.y * 0.5, h.z * 0.5});
     JPH::BodyCreationSettings body(new JPH::BoxShape(JPH::Vec3(h.x, h.y, h.z), round),
                                    JPH::RVec3(state.centre.x, state.centre.y, state.centre.z), quat_of(state.axis),
                                    JPH::EMotionType::Dynamic, Layers::kMoving);
@@ -348,7 +348,7 @@ RigidSpec rigid_spec(const RigidSpace &sp, RigidId id)
 
 Vec3 rigid_extent(const RigidSpec &spec, const RigidState &s)
 {
-    const float h[3] = {spec.half.x, spec.half.y, spec.half.z};
+    const float h[3] = {(float)spec.half.x, (float)spec.half.y, (float)spec.half.z};
     Vec3        e{};
     for (int k = 0; k < 3; ++k) {
         e.x += std::fabs(s.axis[k].x) * h[k];
@@ -363,7 +363,7 @@ void rigid_angles(const Vec3 axis[3], float &yaw, float &pitch, float &roll)
     // R = Ry(a) Rx(b) Rz(c), its columns the axes: R[1][2] = -sin b,
     // R[0][2] = sin a cos b, R[2][2] = cos a cos b, R[1][0] = cos b sin c,
     // R[1][1] = cos b cos c. And a = -yaw, b = pitch, c = -roll.
-    const float sb = std::clamp(-axis[2].y, -1.0f, 1.0f);
+    const float sb = (float)std::clamp(-axis[2].y, -1.0, 1.0);
     const float b  = std::asin(sb);
     float       a, c;
     if (std::sqrt(std::max(0.0f, 1.0f - sb * sb)) > 1e-4f) {

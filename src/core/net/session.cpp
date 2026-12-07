@@ -24,10 +24,10 @@ namespace {
 // the snapshot sends: yaw 0 down -z (Player::forward), pitch up. It was the
 // look vector's x and y in those two fields, and a client drew x as an angle:
 // somebody else turned the right way only facing near -z (from LAN play).
-void set_look(ecs::Look &look, float x, float y, float z)
+void set_look(ecs::Look &look, double x, double y, double z)
 {
-    look.yaw   = std::atan2(x, -z);
-    look.pitch = std::asin(std::clamp(y, -1.0f, 1.0f));
+    look.yaw   = (float)std::atan2(x, -z);
+    look.pitch = (float)std::asin(std::clamp(y, -1.0, 1.0));
 }
 
 // How high a session's eye is over its feet: the world's, lowered while it
@@ -69,7 +69,7 @@ Vec3 exit_velocity(const Portal &from, const Portal &to, Vec3 in_vel, Vec3 out_v
     }
     if (to.horizontal() && to.normal().y > 0.5f && g > 0.0f) {
         const float rise = to.center.y + 0.5f * kNodeSize + 0.5f - out_y;
-        if (rise > 0.0f) out_vel.y = std::max(out_vel.y, std::sqrt(2.0f * g * rise));
+        if (rise > 0.0f) out_vel.y = std::max(out_vel.y, (double)std::sqrt(2.0f * g * rise));
     }
     return out_vel;
 }
@@ -2406,7 +2406,7 @@ int ServerSessions::cross_mobs(double now)
                        now_at.y >= top - 0.05f && now_at.y <= top + 0.3f && vel.y <= 0.5f;
                 if (into) {
                     now_at.y = o.center.y - 0.3f;
-                    vel.y    = std::min(vel.y, -3.0f);
+                    vel.y    = std::min(vel.y, -3.0);
                 }
             } else if (!o.horizontal()) {
                 // And against a wall's, across it and within its height,
@@ -2817,7 +2817,7 @@ bool ServerSessions::place_portal(PeerId peer, const PlacePortal &req, std::stri
     return true;
 }
 
-SessionAction ServerSessions::teleport(PeerId peer, float x, float y, float z, double now,
+SessionAction ServerSessions::teleport(PeerId peer, double x, double y, double z, double now,
                                        const std::string &why, const Vec3 *look)
 {
     SessionAction a;
@@ -2943,7 +2943,7 @@ SessionAction ServerSessions::lie(PeerId peer, bool on, Vec3 at, float head, dou
     Session *s = find_mutable(peer);
     if (!s || s->state != SessionState::Ready || s->scope != Scope::Enter || s->riding != 0)
         return SessionAction{};
-    for (const float v : {at.x, at.y, at.z, head})
+    for (const double v : {at.x, at.y, at.z, (double)head})
         if (!std::isfinite(v)) return SessionAction{};
 
     Lie l;
@@ -3284,7 +3284,7 @@ Vec3 nearest_on(Vec3 p, Vec3 a, Vec3 b)
 {
     const Vec3  ab = b - a;
     const float l2 = length_sq(ab);
-    const float t  = l2 > 1e-12f ? std::clamp(dot(p - a, ab) / l2, 0.0f, 1.0f) : 0.0f;
+    const float t  = l2 > 1e-12f ? (float)std::clamp(dot(p - a, ab) / l2, 0.0, 1.0) : 0.0f;
     return a + ab * t;
 }
 
@@ -4170,7 +4170,7 @@ void ServerSessions::erase_container(const ContainerAt &at)
 //
 // A member and not a free function because it needs the ECS to drop into, and
 // the ECS here is the one the bodies live in.
-void ServerSessions::set_spawn(float x, float y, float z)
+void ServerSessions::set_spawn(double x, double y, double z)
 {
     m_spawn.x = x;
     m_spawn.y = y;

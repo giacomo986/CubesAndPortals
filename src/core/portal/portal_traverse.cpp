@@ -171,7 +171,7 @@ Vec3 portal_carry_look(const Portal &src, const Portal &dst, Vec3 look)
     if (!src.horizontal() || !dst.horizontal()) return mapped;
     const float flat = std::sqrt(look.x * look.x + look.z * look.z);
     if (flat < 1e-4f) return mapped;
-    const float across = std::sqrt(std::max(0.0f, 1.0f - mapped.y * mapped.y));
+    const float across = std::sqrt(std::max(0.0, 1.0 - mapped.y * mapped.y));
     return Vec3{look.x / flat * across, mapped.y, look.z / flat * across};
 }
 
@@ -414,9 +414,9 @@ WallShift portal_wall_shift(const Portal &p, Vec3 feet, float half_width, float 
     // the sixteenth to 20.01 -- inside it for the server, put back for ever
     // (chamber 16, 2026-11-28).
     float bottom = 0.0f;
-    if (feet.y > p.center.y - p.half_h + margin) bottom = std::max(0.0f, lo - feet.y);
+    if (feet.y > p.center.y - p.half_h + margin) bottom = (float)std::max(0.0, lo - feet.y);
     if (bottom > 0.6f) return w;
-    const float top = std::max(0.0f, feet.y + height - hi);
+    const float top = (float)std::max(0.0, feet.y + height - hi);
     if (height - bottom - top < 0.6f) return w;
     w.on     = true;
     w.bottom = bottom;
@@ -449,7 +449,7 @@ float portal_floor_shift(const Portal &p, Vec3 feet, Vec3 velocity, float dt, fl
     // Where the feet will be next tick if they keep falling. Only the falling
     // half: a player jumping UP through a floor portal from below is not
     // stuck on anything and needs no override.
-    const float look_y = feet.y + std::min(0.0f, velocity.y) * dt;
+    const float look_y = feet.y + std::min(0.0, velocity.y) * dt;
 
     // The node's top face, plus a tenth so the box clears it rather than
     // resting exactly on it -- a box whose bottom is exactly on a face is
@@ -625,7 +625,7 @@ Traversal portal_traverse(const Portal &src, const Portal &dst, Vec3 feet, Vec3 
             off = off + u_d * (clampf(lu, -wu, wu) - lu);
         } else {
             // Feet no lower than the hole's bottom, head no higher than its top.
-            const float lo = std::min(-dst.half_h + eh * std::max(0.0f, u_d.y), dst.half_h);
+            const float lo = std::min(-dst.half_h + eh * (float)std::max(0.0, u_d.y), dst.half_h);
             const float hi = std::max(lo, dst.half_h - std::max(0.0f, 0.12f * eh));
             off = off + u_d * (clampf(lu, lo, hi) - lu);
         }
@@ -674,7 +674,7 @@ Traversal portal_traverse(const Portal &src, const Portal &dst, Vec3 feet, Vec3 
         // The eye no lower than its height above the bottom of the hole, when
         // the hole stands up.
         const float lu = dot(off, u_d);
-        const float lo = std::min(-dst.half_h + eye_height * std::max(0.0f, u_d.y), dst.half_h);
+        const float lo = std::min(-dst.half_h + eye_height * (float)std::max(0.0, u_d.y), dst.half_h);
         off            = off + u_d * (clampf(lu, lo, dst.half_h) - lu);
     }
 

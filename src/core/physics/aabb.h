@@ -67,7 +67,7 @@ struct Belt {
     int   x = 0, y = 0, z = 0;
     float dx = 0.0f, dz = 0.0f, speed = 0.0f, surface = 0.0f;
 };
-Belt belt_under(const World &world, const NodeRegistry &reg, float x, float y, float z);
+Belt belt_under(const World &world, const NodeRegistry &reg, double x, double y, double z);
 
 // A slide: a belt that runs downhill fast (conveyor at least kChuteSpeed, rise
 // under 0) is a chute a body rides, not a ramp it walks (player_update). Its
@@ -92,7 +92,7 @@ struct Chute {
     float rise = 0.0f;            // over the cell, as NodeDef::conveyor_rise
     bool  rail = false;
 };
-Chute chute_at(const World &world, const NodeRegistry &reg, float x, float y, float z, bool rails = false,
+Chute chute_at(const World &world, const NodeRegistry &reg, double x, double y, double z, bool rails = false,
                float hx = 0.0f, float hz = 0.0f);
 
 // A ledge a body can hang from: in the column next to it along (dx, dz), a

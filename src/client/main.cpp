@@ -956,7 +956,7 @@ struct Session {
     // along the screen's axes and it goes on facing up the screen, flying level
     // where the world flies.
     int   iso_keys  = 0;
-    float iso_plane = 0.0f;
+    double iso_plane = 0.0;
     // The camera from overhead held on iso_target while the body goes on
     // moving under it (core.top_view_at): a whole field on one screen. Not
     // iso_fixed, which stands the body still and leaves it out of the picture.
@@ -1435,7 +1435,7 @@ struct Scene {
     // single-process loop, which is the honest answer: a gate with no loop has
     // no player and no bag.
     Inventory    *bag   = nullptr;
-    float         player_x = 0.0f, player_y = 0.0f, player_z = 0.0f;
+    double        player_x = 0.0, player_y = 0.0, player_z = 0.0;
 
     // How much of the single-process player is left, the fall they are in the
     // middle of, and the clock they heal on. Pointers for the reason the bag is
@@ -3506,7 +3506,7 @@ int host_players(void *ud, int *out, int max)
     return 1;
 }
 
-int host_player_pos(void *ud, int player, float *x, float *y, float *z)
+int host_player_pos(void *ud, int player, double *x, double *y, double *z)
 {
     Scene *s = static_cast<Scene *>(ud);
     if (!x || !y || !z || s->player == nullptr) return 0;
@@ -3557,7 +3557,7 @@ const char *host_storage_get(void *ud, const char *key)
     return sess.storage_scratch.c_str();
 }
 
-void host_set_portal(void *ud, int index, float x, float y, float z)
+void host_set_portal(void *ud, int index, double x, double y, double z)
 {
     Scene *s = static_cast<Scene *>(ud);
     const Vec3 p{x, y, z};
@@ -3583,7 +3583,7 @@ void host_set_portal(void *ud, int index, float x, float y, float z)
 // coordinates belong to whichever scene the mod was written against. That is
 // exactly how the spike mod came to drag portal B across the world in every
 // scene but one.
-float host_get_portal(void *ud, int index, int axis)
+double host_get_portal(void *ud, int index, int axis)
 {
     const Scene *s = static_cast<const Scene *>(ud);
     const Vec3   p = (index == 0) ? s->act().portal_a.center : s->act().portal_b.center;
@@ -3594,7 +3594,7 @@ float host_get_portal(void *ud, int index, int axis)
 // the plaza pair every local run is built around -- so there is no free one to
 // give, and a reshape would move a scene the rest of this file places things by.
 // Said once; the mod says it to the player.
-int host_portal_open(void *, float, float, float, int, int, int, float, float, int)
+int host_portal_open(void *, double, double, double, int, int, int, float, float, int)
 {
     static bool told = false;
     if (!told) {
@@ -3605,7 +3605,7 @@ int host_portal_open(void *, float, float, float, int, int, int, float, float, i
     return -1;
 }
 
-int host_portal_close(void *, float, float, float) { return -1; }
+int host_portal_close(void *, double, double, double) { return -1; }
 
 void host_log(void *ud, const char *message)
 {
@@ -4872,7 +4872,7 @@ void sound_body(Scene &s, const Player &p, float dt)
     // The jetpack: a hum held low, a little louder as the body moves (full
     // at 14 m/s, a flight's speed), eased so a start or a stop is no jump.
     static float jet = 0.0f;
-    const float  want = 0.03f + 0.07f * std::min(length(p.velocity) / 14.0f, 1.0f);
+    const float  want = 0.03 + 0.07 * std::min(length(p.velocity) / 14.0, 1.0);
     jet += (want - jet) * std::min(dt * 4.0f, 1.0f);
     snd_loop(s.sounds.jetpack, jet, 0.0f, p.flying);
 }
@@ -5462,7 +5462,7 @@ void host_side_view(void *ud, double distance, double yaw, double fov, double se
     Scene      &s      = *static_cast<Scene *>(ud);
     Session    &w      = s.act();
     const bool  was    = w.iso_on && w.iso_keys == 1;
-    const float plane  = w.iso_plane;
+    const double plane = w.iso_plane;
     host_iso_view(ud, distance, std::isfinite(yaw) ? yaw : 0.0, 10.0, fov, seconds);
     if (!w.iso_on) return;
     w.iso_pitch = 0.0f;
@@ -5497,7 +5497,7 @@ bool iso_engaged(const Session &w);
 
 // Through the pixel under the cursor, from the camera the last frame was drawn
 // with: the same eye, look, up and field of view.
-int host_cursor_ray(void *ud, float *ox, float *oy, float *oz, float *dx, float *dy, float *dz)
+int host_cursor_ray(void *ud, double *ox, double *oy, double *oz, float *dx, float *dy, float *dz)
 {
     const Scene &s = *static_cast<Scene *>(ud);
     const int    w = gfx_screen_width(), h = gfx_screen_height();
@@ -5556,7 +5556,8 @@ AABB creature_box(const ModelStore &models, uint16_t model, Vec3 feet, float sca
 double host_cursor_creature(void *ud)
 {
     Scene &s = *static_cast<Scene *>(ud);
-    float  ox, oy, oz, dx, dy, dz;
+    double ox, oy, oz;
+    float  dx, dy, dz;
     if (s.conn == nullptr || !host_cursor_ray(ud, &ox, &oy, &oz, &dx, &dy, &dz)) return 0.0;
     uint32_t best   = 0;
     float    best_t = 120.0f;
@@ -5796,7 +5797,7 @@ void host_mapgen_core(void *ud, int on)
 }
 
 // The openings of a world this process runs are its scene's (core.portal_place).
-int host_portal_place(void *, int, float, float, float, int, int, float, float) { return 0; }
+int host_portal_place(void *, int, double, double, double, int, int, float, float) { return 0; }
 
 void host_mob_model(void *ud, int model)
 {
@@ -5855,7 +5856,7 @@ int host_push_mobs(void *ud, int x, int y, int z, int dx, int dy, int dz)
     return s->drops ? ecs::push_mobs(*s->drops, x, y, z, dx, dy, dz) : 0;
 }
 
-int host_mobs_near(void *ud, double x, double y, double z, double r, float *out, int max)
+int host_mobs_near(void *ud, double x, double y, double z, double r, double *out, int max)
 {
     Scene *s = static_cast<Scene *>(ud);
     return s->drops ? ecs::mobs_near(*s->drops, s->act().mob_kinds, (float)x, (float)y, (float)z,
@@ -5871,7 +5872,7 @@ int host_mob_ids(void *ud, double x, double y, double z, double r, int all, int 
                     : 0;
 }
 
-int host_mob_pos(void *ud, int id, float *x, float *y, float *z)
+int host_mob_pos(void *ud, int id, double *x, double *y, double *z)
 {
     Scene *s = static_cast<Scene *>(ud);
     if (s->drops && ecs::mob_pos(*s->drops, (uint32_t)id, x, y, z)) return 1;
@@ -8155,7 +8156,7 @@ bool draw_drop(Scene &s, Session &w, const Body &b, const Mat4 &projection, cons
     // A model drawn about the middle of what it occupies, its longest side kItem.
     const auto fitted = [&](Vec3 lo, Vec3 hi) {
         const Vec3  d    = hi - lo;
-        const float size = std::max(std::max(d.x, d.y), std::max(d.z, 1e-3f));
+        const float size = std::max(std::max(d.x, d.y), std::max(d.z, 1e-3));
         return mat4_multiply(at, mat4_multiply(mat4_scale(Vec3{kItem / size, kItem / size, kItem / size}),
                                                mat4_translate((lo + hi) * -0.5f)));
     };
@@ -8666,7 +8667,7 @@ void draw_kart_fx(Scene &s, Session &w, const Mat4 &projection, const Mat4 &view
             for (const Session::Mark &m : w.marks) {
                 const Vec3 c[4] = {m.a - m.side, m.a + m.side, m.b + m.side, m.b - m.side};
                 for (const int i : {0, 1, 2, 0, 2, 3})
-                    w.mark_corners.insert(w.mark_corners.end(), {c[i].x, c[i].y, c[i].z, m.born});
+                    w.mark_corners.insert(w.mark_corners.end(), {(float)c[i].x, (float)c[i].y, (float)c[i].z, m.born});
             }
         }
         s.fx_render.draw_marks(w.mark_corners, changed, now, kMarkLife, projection, view);
@@ -8929,7 +8930,7 @@ void render_mirrors(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, float aspect, flo
         gfx_state_set(&state);
         // Cut at the glass: the wall it hangs on and whatever is behind it
         // stand between the reflected eye and the picture.
-        const float plane[4] = {m.n.x, m.n.y, m.n.z, 0.0f};
+        const float plane[4] = {(float)m.n.x, (float)m.n.y, (float)m.n.z, 0.0f};
         gfx_clip_planes_set_at(plane, 1, &m.c.x);   // round the glass: far out w loses its bits
         wr.set_water(true, cam, 1);
         wr.draw(projection, view);
@@ -8990,7 +8991,7 @@ AABB creature_box(const ModelStore &models, uint16_t model, Vec3 feet, float sca
     }
     const Vec3 &lo = e->model.min, &hi = e->model.max;
     // The server's floor (size_mob_kind): an insect is as small as it is.
-    const float r = std::max({std::fabs(lo.x), std::fabs(hi.x), std::fabs(lo.z), std::fabs(hi.z), 0.005f}) * scale;
+    const float r = std::max({std::fabs(lo.x), std::fabs(hi.x), std::fabs(lo.z), std::fabs(hi.z), 0.005}) * scale;
     return AABB{Vec3{feet.x - r, feet.y, feet.z - r}, Vec3{feet.x + r, feet.y + hi.y * scale, feet.z + r}};
 }
 
@@ -9233,7 +9234,7 @@ constexpr float kViewSnapSeconds = 0.5f;
 
 float view_turn_degrees(Vec3 a, Vec3 b)
 {
-    const float c = std::clamp(dot(normalize(a), normalize(b)), -1.0f, 1.0f);
+    const float c = std::clamp(dot(normalize(a), normalize(b)), -1.0, 1.0);
     return std::acos(c) * 180.0f / 3.14159265f;
 }
 
@@ -10031,8 +10032,8 @@ void set_view_distance(Scene &s, float d)
         const Vec3 want = to * (1.0f / len);
         const float dyaw = std::atan2(want.x, -want.z) - std::atan2(f.x, -f.z);
         player.yaw   += std::remainder(dyaw, 6.2831853f);
-        player.pitch  = std::clamp(player.pitch + std::asin(std::clamp(want.y, -1.0f, 1.0f)) -
-                                       std::asin(std::clamp(f.y, -1.0f, 1.0f)),
+        player.pitch  = std::clamp((float)(player.pitch + std::asin(std::clamp(want.y, -1.0, 1.0)) -
+                                       std::asin(std::clamp(f.y, -1.0, 1.0))),
                                    -kMaxPitch, kMaxPitch);
     }
 }
@@ -10077,7 +10078,7 @@ void steer_input(Scene &s, Player &player, PlayerInput &in)
         }
         const float along = in.move_right;
         if (along != 0.0f) player.yaw = std::atan2(rx * along, -rz * along);
-        const float off  = player.pos.x * fx + player.pos.z * fz - v.iso_plane;
+        const float off  = (float)(player.pos.x * fx + player.pos.z * fz - v.iso_plane);
         const float back = std::fabs(off) > 0.02f ? std::clamp(-off * 4.0f, -1.0f, 1.0f) : 0.0f;
         const float gx = rx * along + fx * back, gz = rz * along + fz * back;
         const float bx = std::sin(player.yaw), bz = -std::cos(player.yaw);   // the body's front
@@ -10288,7 +10289,7 @@ bool steps_up(const Session &w, const Session::BodyMotion &m, const SkinnedModel
     const int   dz = dx == 0 ? (fz > 0 ? 1 : -1) : 0;
     // Over the feet: the ground it rose from is level with them.
     const Ledge l = find_ledge(w.world, w.registry, feet, 0.3f, dx, dz, 0.1f, 1.05f);
-    const float along = dx != 0 ? feet.x : feet.z;
+    const double along = dx != 0 ? feet.x : feet.z;
     const float gap   = dx + dz > 0 ? l.face - (along + 0.3f) : (along - 0.3f) - l.face;
     return l.found && gap < 0.3f;
 }
@@ -10799,7 +10800,7 @@ SkinnedModel held_piece_model(const NodeDef &def, int tiles, Vec3 centre, float 
             hi = Vec3{std::max(hi.x, v.x), std::max(hi.y, v.y), std::max(hi.z, v.z)};
         }
     const Vec3  mid = (lo + hi) * 0.5f;
-    const float k   = size / std::max({hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, 1e-3f});
+    const float k   = size / std::max({hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, 1e-3});
     const float per = 1.0f / (float)std::max(tiles, 1);
 
     SkinnedModel          m;
@@ -10809,7 +10810,7 @@ SkinnedModel held_piece_model(const NodeDef &def, int tiles, Vec3 centre, float 
                                                                                       : kFaceRight];
         const int which = t.role == kPieceSide ? 1 : t.role == kPieceCurb && t.stripe ? 2 : 0;
         Vec3      n     = cross(t.v[1] - t.v[0], t.v[2] - t.v[0]);
-        n               = n * (1.0f / std::max(length(n), 1e-6f));
+        n               = n * (1.0 / std::max(length(n), 1e-6));
         for (const Vec3 &v : t.v) {
             const Vec3 p = centre + (v - mid) * k;
             SkinVertex sv{};
@@ -11111,7 +11112,7 @@ void update_hand_light(Scene &s, const Player &player)
     const auto glow_of = [&](BlockId b) { return b != kAir && b < reg.size() ? (int)reg.light_source(b) : 0; };
     struct Source { int x, y, z, level; };
     std::vector<Source> src;
-    const auto cell = [](float v) { return (int)std::floor(v); };
+    const auto cell = [](double v) { return (int)std::floor(v); };
     if (const int own = std::max(glow_of(s.hand_block), glow_of(s.off_block)); own > 0) {
         const Vec3 at = player.eye() + player.forward() * 0.35f + Vec3{0.0f, -0.35f, 0.0f};
         src.push_back({cell(at.x), cell(at.y), cell(at.z), own});
@@ -13932,7 +13933,7 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
             for (auto &g : ghost) g.clear();
             for (const PieceTri &t : tris)
                 for (const Vec3 &v : t.v) ghost[t.role < 3 ? t.role : 2].insert(
-                    ghost[t.role < 3 ? t.role : 2].end(), {v.x, v.y, v.z});
+                    ghost[t.role < 3 ? t.role : 2].end(), {(float)v.x, (float)v.y, (float)v.z});
         }
         const float shade[3] = {1.0f, 0.8f, 0.6f};
         for (int r = 0; r < 3; ++r) {
@@ -14820,7 +14821,7 @@ ScreenRect project_opening(const PortalSurface &p, const Mat4 &projection, const
 
     float min_x = 1e30f, min_y = 1e30f, max_x = -1e30f, max_y = -1e30f;
     for (const Vec3 &corner : corners) {
-        const Vec4 clip = mat4_transform_vec4(vp, Vec4{corner.x, corner.y, corner.z, 1.0f});
+        const Vec4 clip = mat4_transform_vec4(vp, Vec4{(float)corner.x, (float)corner.y, (float)corner.z, 1.0f});
         if (clip.w <= 1e-6f) return ScreenRect{};   // behind the camera: give up
         const float nx = clip.x / clip.w;
         const float ny = clip.y / clip.w;
@@ -14906,7 +14907,7 @@ ScreenQuad project_quad(const PortalSurface &p, const Mat4 &projection, const Ma
 
     ScreenQuad q;
     for (int i = 0; i < 4; ++i) {
-        const Vec4 clip = mat4_transform_vec4(vp, Vec4{corners[i].x, corners[i].y, corners[i].z,
+        const Vec4 clip = mat4_transform_vec4(vp, Vec4{(float)corners[i].x, (float)corners[i].y, (float)corners[i].z,
                                                        1.0f});
         if (clip.w <= 1e-6f) return ScreenQuad{};
         q.x[i] = (clip.x / clip.w * 0.5f + 0.5f) * (float)sw;
@@ -15118,7 +15119,7 @@ size_t walk_resume(const std::vector<Vec3> &path, size_t from, Vec3 pos, float y
         const Vec3  a = path[i - 1], ab = path[i] - path[i - 1];
         const float len2 = length_sq(ab);
         if (len2 < 1e-3f || dot(ab, ahead) <= 0.0f) continue;
-        const float t = std::clamp(dot(Vec3{pos.x - a.x, 0.0f, pos.z - a.z}, ab) / len2, 0.0f, 1.0f);
+        const float t = std::clamp(dot(Vec3{pos.x - a.x, 0.0, pos.z - a.z}, ab) / len2, 0.0, 1.0);
         const Vec3  q = a + ab * t;
         const float d = length(Vec3{pos.x - q.x, 0.0f, pos.z - q.z});
         if (d < best_d - 0.5f) {
@@ -15477,7 +15478,7 @@ inline constexpr double kLocalColumnBudgetMs = 4.0;
 // (TODO.md OPEN-35, OPEN-38): the radius a server streams, a few milliseconds of
 // the frame and at least one step, and what was left behind let go of after
 // thirty seconds. Called once a frame by whatever moves the eye.
-void step_columns(Session &here, float x, float z)
+void step_columns(Session &here, double x, double z)
 {
     if (!here.keeper) return;
 
@@ -15715,7 +15716,7 @@ void ahead_of_crossing(Scene &s, Player &player, Vec3 eye_before, Vec3 look_befo
     player.pos = feet;
     const Vec3 look = portal_carry_look(src, dst, look_before);
     player.yaw      = std::atan2(look.x, -look.z);
-    player.pitch    = std::asin(std::clamp(look.y, -1.0f, 1.0f));
+    player.pitch    = std::asin(std::clamp(look.y, -1.0, 1.0));
 }
 
 void aim_after_crossing(Scene &s, const Player &player)
@@ -15774,7 +15775,7 @@ void settle_look(Scene &s, Player &player, float dt)
     }
 
     const Vec3  f     = player.forward();
-    const float angle = std::acos(std::clamp(dot(f, s.look_target), -1.0f, 1.0f));
+    const float angle = std::acos(std::clamp(dot(f, s.look_target), -1.0, 1.0));
     const float step  = 3.14159265f * dt;
     Vec3        d     = s.look_target;
     const Vec3  axis  = cross(f, s.look_target);
@@ -15787,7 +15788,7 @@ void settle_look(Scene &s, Player &player, float dt)
                     plat_time() - s.look_since);
     }
     player.yaw   = std::atan2(d.x, -d.z);
-    player.pitch = std::asin(std::clamp(d.y, -1.0f, 1.0f));
+    player.pitch = std::asin(std::clamp(d.y, -1.0, 1.0));
 }
 
 // ---------------------------------------------------- M5: two worlds, one process
@@ -17069,7 +17070,7 @@ bool g_walk_boost = false;   // --walk-boost: the scripted driver uses the nitro
 float loop_wheel(Vec3 in, Vec3 top, Vec3 out, Vec3 pos, Vec3 vel, Vec3 fwd, Vec3 right, bool &top_seen)
 {
     Vec3 f{top.x - in.x, 0.0f, top.z - in.z};
-    f = f * (1.0f / std::max(length(f), 1e-3f));
+    f = f * (1.0 / std::max(length(f), 1e-3));
     const Vec3  io{out.x - in.x, 0.0f, out.z - in.z};
     Vec3        side = io - f * dot(io, f);
     const float wide = length(side);
@@ -17091,7 +17092,7 @@ float loop_wheel(Vec3 in, Vec3 top, Vec3 out, Vec3 pos, Vec3 vel, Vec3 fwd, Vec3
     const float now   = dot(Vec3{pos.x - in.x, 0.0f, pos.z - in.z}, side);
     const float drift = dot(Vec3{vel.x, 0.0f, vel.z}, side);
     const float push  = 0.4f * (want - now) - 0.1f * drift;   // m and m/s along `side`
-    return std::clamp(push * dot(side, right), -1.0f, 1.0f);
+    return std::clamp(push * dot(side, right), -1.0, 1.0);
 }
 
 // `turn_after`: how far the way turns at the point, in radians, when it goes
@@ -18492,7 +18493,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                     const Vec3  a   = g_walk_path[walk_point - 1];
                     const Vec3  ab{to.x - a.x, 0.0f, to.z - a.z};
                     const float t   = std::clamp(dot(Vec3{player.pos.x - a.x, 0.0f, player.pos.z - a.z}, ab) /
-                                                     std::max(length_sq(ab), 1e-3f), 0.0f, 1.0f);
+                                                     std::max(length_sq(ab), 1e-3), 0.0, 1.0);
                     const Vec3  on{a.x + ab.x * t, walk_flat_y, a.z + ab.z * t};
                     const float push = 0.4f * dot(on - player.pos, cr) - 0.1f * dot(player.velocity, cr);
                     in.move_forward = 1.0f;
@@ -19149,10 +19150,10 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                     me && me->model.max.y > me->model.min.y) {
                     // The server's floor (size_mob_kind): an insect is aimed at as small as it is.
                     // As big as a scaling portal made it (118).
-                    const float h  = std::clamp(me->model.max.y, 0.01f, 8.0f) * p.scale;
+                    const float h  = std::clamp(me->model.max.y, 0.01, 8.0) * p.scale;
                     const float hw = std::clamp(std::max({std::fabs(me->model.min.x), std::fabs(me->model.max.x),
                                                           std::fabs(me->model.min.z), std::fabs(me->model.max.z)}),
-                                                0.005f, 3.0f) * p.scale;
+                                                0.005, 3.0) * p.scale;
                     body.center = Vec3{p.x, p.y + h * 0.5f, p.z};
                     body.half   = Vec3{hw, h * 0.5f, hw};
                 }
@@ -19291,7 +19292,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         // In a cart on a rail, the body everybody else sees faces the rail
         // (its yaw is the look's): the look's pitch, the rail's heading.
         if (player.riding && s.act().movement.cart) {
-            const float flat = std::sqrt(std::max(0.0f, 1.0f - fwd.y * fwd.y));
+            const float flat = std::sqrt(std::max(0.0, 1.0 - fwd.y * fwd.y));
             fwd = Vec3{std::sin(player.ride_yaw) * flat, fwd.y, -std::cos(player.ride_yaw) * flat};
         }
         // The rope first, so the claim after it is judged as a swing.
@@ -20936,7 +20937,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 if (push.set) player.velocity.x = 0.0f, player.velocity.z = 0.0f, player.velocity.y = 0.0f;
                 player.velocity.x += push.x;
                 player.velocity.z += push.z;
-                player.velocity.y = std::max(player.velocity.y, push.y);
+                player.velocity.y = std::max(player.velocity.y, (double)push.y);
                 if (push.y > 0.0f) player.on_ground = false;
             }
         }

@@ -7,7 +7,7 @@
 namespace cnp {
 namespace {
 
-int floor_i(float v) { return (int)std::floor(v); }
+int floor_i(double v) { return (int)std::floor(v); }
 
 } // namespace
 
@@ -38,10 +38,12 @@ bool ray_hits_box(const AABB &b, Vec3 origin, Vec3 dir, float max_distance, floa
     int enter_axis = -1;
     int enter_sign = 0;
 
-    const float o[3]  = {origin.x, origin.y, origin.z};
-    const float d[3]  = {dir.x, dir.y, dir.z};
-    const float lo[3] = {b.min.x, b.min.y, b.min.z};
-    const float hi[3] = {b.max.x, b.max.y, b.max.z};
+    // Doubles: the box's sides and the ray's start are where things are in the
+    // world, a million out as well as at home.
+    const double o[3]  = {origin.x, origin.y, origin.z};
+    const double d[3]  = {dir.x, dir.y, dir.z};
+    const double lo[3] = {b.min.x, b.min.y, b.min.z};
+    const double hi[3] = {b.max.x, b.max.y, b.max.z};
 
     for (int a = 0; a < 3; ++a) {
         // A ray with no component along this axis is divided through anyway,
@@ -179,7 +181,7 @@ bool box_on_climbable(const World &world, const NodeRegistry &reg, const AABB &b
     return false;
 }
 
-Belt belt_under(const World &world, const NodeRegistry &reg, float x, float y, float z)
+Belt belt_under(const World &world, const NodeRegistry &reg, double x, double y, double z)
 {
     // Facing 0..3 heads -z, -x, +z, +x: away from whoever put it down.
     static constexpr int kRun[4][2] = {{0, -1}, {-1, 0}, {0, 1}, {1, 0}};
@@ -201,7 +203,7 @@ Belt belt_under(const World &world, const NodeRegistry &reg, float x, float y, f
     return Belt{};
 }
 
-Chute chute_at(const World &world, const NodeRegistry &reg, float x, float y, float z, bool rails,
+Chute chute_at(const World &world, const NodeRegistry &reg, double x, double y, double z, bool rails,
                float hx, float hz)
 {
     static constexpr int kRun[4][2] = {{0, -1}, {-1, 0}, {0, 1}, {1, 0}};
@@ -351,7 +353,7 @@ bool body_at_ledge(const World &world, const NodeRegistry &reg, Vec3 feet, float
         const Ledge l = find_ledge(world, reg, feet, half_width, d[0], d[1], -0.1f, kHangDrop + 0.3f);
         if (!l.found) continue;
         // Against the wall: within a hand of its face.
-        const float along = d[0] != 0 ? feet.x : feet.z;
+        const double along = d[0] != 0 ? feet.x : feet.z;
         const float gap   = (d[0] + d[1] > 0) ? l.face - (along + half_width)
                                               : (along - half_width) - l.face;
         if (gap < 0.3f) {
@@ -396,7 +398,7 @@ MoveResult move_box(const World &world, const NodeRegistry &reg, Vec3 feet_pos, 
 
     // Y first, then X, then Z. Landing before the horizontal step means a
     // player walking off a ledge and back on does not clip the lip.
-    const float step[3] = {delta.y, delta.x, delta.z};
+    const double step[3] = {delta.y, delta.x, delta.z};
     const int   axis[3] = {1, 0, 2};
 
     for (int i = 0; i < 3; ++i) {

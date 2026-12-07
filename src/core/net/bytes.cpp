@@ -13,6 +13,13 @@ void ByteWriter::f32(float v)
     u32(bits);
 }
 
+void ByteWriter::f64(double v)
+{
+    uint64_t bits = 0;
+    std::memcpy(&bits, &v, sizeof(bits));
+    u64(bits);
+}
+
 void ByteWriter::str(const std::string &s)
 {
     const size_t n = s.size() > kMaxWireString ? kMaxWireString : s.size();
@@ -75,6 +82,14 @@ float ByteReader::f32()
 {
     const uint32_t bits = u32();
     float          v    = 0.0f;
+    std::memcpy(&v, &bits, sizeof(v));
+    return v;
+}
+
+double ByteReader::f64()
+{
+    const uint64_t bits = u64();
+    double         v    = 0.0;
     std::memcpy(&v, &bits, sizeof(v));
     return v;
 }

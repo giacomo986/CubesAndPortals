@@ -219,20 +219,20 @@ int push_mobs(flecs::world &w, int x, int y, int z, int dx, int dy, int dz);
 
 // How many creatures that fight -- not a pet's kind -- have their feet within r
 // of (x, y, z). What keeps a sleeper awake.
-int monsters_near(flecs::world &w, const std::vector<MobKind> &kinds, float x, float y, float z,
+int monsters_near(flecs::world &w, const std::vector<MobKind> &kinds, double x, double y, double z,
                   float r);
 // Where those creatures' feet are, the nearest first, as x y z triples into
 // `out` (room for `max` floats); returns how many floats it wrote.
-int mobs_near(flecs::world &w, const std::vector<MobKind> &kinds, float x, float y, float z,
-              float r, float *out, int max);
+int mobs_near(flecs::world &w, const std::vector<MobKind> &kinds, double x, double y, double z,
+              float r, double *out, int max);
 // The same creatures by id (the low 32 bits of the entity), nearest first;
 // returns how many. And where one of them is, false once it is gone.
-int  mob_ids(flecs::world &w, const std::vector<MobKind> &kinds, float x, float y, float z, float r, bool all,
+int  mob_ids(flecs::world &w, const std::vector<MobKind> &kinds, double x, double y, double z, float r, bool all,
              int *out, int max);
-bool mob_pos(flecs::world &w, uint32_t id, float *x, float *y, float *z);
+bool mob_pos(flecs::world &w, uint32_t id, double *x, double *y, double *z);
 // Those within r walk and strike at `factor` of their pace until now + seconds
 // (a frost spell). Returns how many.
-int slow_mobs(flecs::world &w, const std::vector<MobKind> &kinds, float x, float y, float z, float r,
+int slow_mobs(flecs::world &w, const std::vector<MobKind> &kinds, double x, double y, double z, float r,
               float factor, double seconds, double now);
 int mob_breed(std::vector<MobKind> &kinds, const char *name, const char *item, int baby_model,
               double grow, int hearts_model);
@@ -250,7 +250,7 @@ int mob_goto(flecs::world &w, const std::vector<MobKind> &kinds, uint32_t id, in
 int mob_going(flecs::world &w, uint32_t id);
 int mob_act(flecs::world &w, const std::vector<MobKind> &kinds, uint32_t id, const char *clip,
             ItemId held);
-int mob_face(flecs::world &w, uint32_t id, float x, float z);
+int mob_face(flecs::world &w, uint32_t id, double x, double z);
 // A worker dressed in a model of a mod's own in slot 1..kDressSlots, as a
 // player is by core.player_wear (core.mob_wear, protocol 131); model 0 takes
 // it off. 1 if it was.
@@ -273,7 +273,7 @@ int mob_shear_now(flecs::world &w, uint32_t id, double now, bool drop);
 int mob_become(flecs::world &w, const std::vector<MobKind> &kinds, uint32_t id, const std::string &kind);
 // Who a kind sounds like (core.mob_voice). 1 if it is a kind.
 int mob_voice(std::vector<MobKind> &kinds, const std::string &name, const std::string &voice);
-int mob_place(flecs::world &w, uint32_t id, float x, float y, float z);
+int mob_place(flecs::world &w, uint32_t id, double x, double y, double z);
 // One creature's time between blows or arrows, as a share of its kind's.
 int mob_blow_every(flecs::world &w, uint32_t id, float factor);
 // Sets a worker going at that speed, in m/s: a thrown thing. Spent on the
@@ -395,9 +395,9 @@ struct Disguised {
 // feet -- not the person's 0.6 x 1.8 box, which a seeker would hit as empty
 // air over a hider. The same box on the server (a blow's reach and wall, an
 // arrow) and on the client (what the crosshair finds).
-AABB disguised_box(const NodeRegistry &reg, uint16_t block, float x, float y, float z);
+AABB disguised_box(const NodeRegistry &reg, uint16_t block, double x, double y, double z);
 // A body's box if it is disguised, false otherwise.
-bool disguised_box(const NodeRegistry &reg, flecs::entity e, float x, float y, float z, AABB &out);
+bool disguised_box(const NodeRegistry &reg, flecs::entity e, double x, double y, double z, AABB &out);
 
 // How big a person is (core.body_scale), when not 1: drawn that big by
 // everybody else. Its movement's MovementRules::scale is the same number.
@@ -527,15 +527,15 @@ struct Brain {
     double   loose_at   = -1.0; // an arrow leaves the string then
     double   stuck_since = -1.0; // walking into something since then
     double   detour_until = 0.0; // going round it, sideways, until then
-    float    detour_x = 0.0f, detour_z = 0.0f;
+    double   detour_x = 0.0, detour_z = 0.0;
     float    kx = 0.0f, kz = 0.0f;  // knocked back by a blow: m/s, spent on the ground
     bool     climbing = false;      // up a wall (core.mob_climbs), pressed against it this way
-    float    climb_x = 0.0f, climb_z = 0.0f, climb_from = 0.0f;
+    double   climb_x = 0.0, climb_z = 0.0, climb_from = 0.0;
     double   climb_again = 0.0;     // having let go, not before this
     bool     pulling = false;       // up over a ledge it hung from: goes on with nobody to go for
     bool     hanging = false;       // from a ledge, its hands on it, facing climb_x, climb_z
     int      hang_ledge = 0;        // the block its hands are on
-    float    hang_y = 0.0f;         // where its feet are meanwhile
+    double   hang_y = 0.0;         // where its feet are meanwhile
     double   hang_until = 0.0;      // then it pulls itself up
     bool     lunging = false, lunge_hit = false;   // in the air, diving; and it has struck
     double   lunge_again = 0.0;     // not before this
@@ -546,7 +546,7 @@ struct Brain {
 
     // Struck or shorn: a wild pet runs from there until panic_until.
     bool     scared = false;
-    float    scared_x = 0.0f, scared_z = 0.0f;
+    double   scared_x = 0.0, scared_z = 0.0;
     double   panic_until = 0.0;
     double   lay_at      = 0.0;     // lays its item then (core.mob_lays); 0: not yet planned
     double   shorn_until = 0.0;     // shorn until then; 0: in its fleece
@@ -625,24 +625,24 @@ void loose_player_arrow(flecs::world &w, Vec3 from, Vec3 v, uint16_t damage, uin
 // A wild pet panics too (kPanic).
 inline constexpr float kKnock   = 4.0f;   // m/s along the ground
 inline constexpr float kKnockUp = 3.0f;   // m/s up: 3^2 / 50, a fifth of a node
-void knock_back(Brain &b, float from_x, float from_z, float x, float z);
+void knock_back(Brain &b, double from_x, double from_z, double x, double z);
 
 // A player a creature may go for: whose body, which connection, where.
 struct Target {
     uint64_t    entity = 0;
     uint32_t    peer   = 0;
-    float       x = 0.0f, y = 0.0f, z = 0.0f;   // feet
+    double      x = 0.0, y = 0.0, z = 0.0;   // feet
     std::string name;                          // whose pets follow them
     float       scale = 1.0f;                  // core.body_scale: their box is this much of a player's
 };
 
 // The box a creature occupies, origin at its feet like a player's.
-AABB mob_box(float x, float y, float z);
+AABB mob_box(double x, double y, double z);
 
 // One creature of that kind, standing at x y z (feet). `kinds` is the table
 // `kind` indexes.
 flecs::entity spawn_mob(flecs::world &w, const std::vector<MobKind> &kinds, uint16_t kind,
-                        float x, float y, float z, double now);
+                        double x, double y, double z, double now);
 
 // Where a creature's sounds go: a singleton on the world, set by whoever can
 // be heard -- the server sends them out, a local world plays them. `kind`

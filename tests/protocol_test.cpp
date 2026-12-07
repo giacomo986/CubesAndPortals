@@ -1075,7 +1075,7 @@ int main()
         check(Entities::decode(kr, kout) && kout.players[0].chassis &&
                   kout.players[0].body_roll == -0.4f && kout.players[0].base_dy == -0.3f,
               "a player's kart arrives as it sits");
-        kbuf[35] = (uint8_t)EntityKind::Mob;   // the kind byte, after the frame, the id and five floats
+        kbuf[47] = (uint8_t)EntityKind::Mob;   // the kind byte, after the frame, the id, three doubles and two floats
         ByteReader km(kbuf);
         check(!Entities::decode(km, kout), "and a creature that says it sits in one is refused");
         kart.players[0].base_dy = 50.0f;

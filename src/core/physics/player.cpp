@@ -139,7 +139,7 @@ void player_update(Player &player, const World &world, const NodeRegistry &reg,
     if (!pk && player.roped) {
         if (jump_pressed) {
             player.roped      = false;
-            player.velocity.y = std::max(player.velocity.y, 0.0f) + 3.0f;
+            player.velocity.y = std::max(player.velocity.y, 0.0) + 3.0;
         } else {
             if (input.descend) player.rope_len += kRopeReel * dt;
             if (input.sprint)  player.rope_len = std::max(kRopeShortest, player.rope_len - kRopeReel * dt);
@@ -392,7 +392,7 @@ void player_update(Player &player, const World &world, const NodeRegistry &reg,
             const float lift = kBoatHeave * std::sin(sw * 2.1f);
             player.body_roll  = kBoatRock * std::sin(sw * 1.3f) - kBoatLean * input.move_right * std::min(1.0f, std::fabs(along) / 4.0f);
             player.body_pitch = kBoatRock * 0.6f * std::sin(sw * 1.7f + 1.0f);
-            player.velocity.y = std::clamp(((float)(y + 1) - kBoatDraft + lift - player.pos.y) * 6.0f, -3.0f, 3.0f);
+            player.velocity.y = std::clamp(((double)(y + 1) - kBoatDraft + lift - player.pos.y) * 6.0, -3.0, 3.0);
             const MoveResult r = move_body(world, reg, player.pos, player.velocity * dt,
                                            player.cb_shift, kStepHeight * rules.scale, box_half(player, rules), box_height(player, rules));
             player.pos       = r.pos;
@@ -469,7 +469,7 @@ void player_update(Player &player, const World &world, const NodeRegistry &reg,
         const float to = pace + (spd - pace) * std::exp(-kGlideGrip * dt);
         player.velocity.x = dir.x * to;
         player.velocity.z = dir.z * to;
-        player.velocity.y = std::max(player.velocity.y + rules.gravity * dt, -sink);
+        player.velocity.y = std::max(player.velocity.y + rules.gravity * dt, (double)-sink);
         player.body_pitch = 0.25f * down;
         const MoveResult r = move_body(world, reg, player.pos, player.velocity * dt,
                                        player.cb_shift, kStepHeight * rules.scale, box_half(player, rules), box_height(player, rules));
@@ -527,7 +527,7 @@ void player_update(Player &player, const World &world, const NodeRegistry &reg,
         // Jump on a rope lets go of it, with a little lift.
         if (player.roped && jump_pressed) {
             player.roped      = false;
-            player.velocity.y = std::max(player.velocity.y, 0.0f) + 3.0f;
+            player.velocity.y = std::max(player.velocity.y, 0.0) + 3.0;
             kicked            = true;
         }
         // Let out with crouch, taken in with sprint.
@@ -635,9 +635,9 @@ void player_update(Player &player, const World &world, const NodeRegistry &reg,
         }
         if (on_wall) {
             // Level along the wall, at least kWallRunMin, pressed against it.
-            float &along = player.wall_dx != 0 ? player.velocity.z : player.velocity.x;
-            float &into  = player.wall_dx != 0 ? player.velocity.x : player.velocity.z;
-            along = (along < 0.0f ? -1.0f : 1.0f) * std::max(std::fabs(along), kWallRunMin);
+            double &along = player.wall_dx != 0 ? player.velocity.z : player.velocity.x;
+            double &into  = player.wall_dx != 0 ? player.velocity.x : player.velocity.z;
+            along = (along < 0.0f ? -1.0f : 1.0f) * std::max(std::fabs(along), (double)kWallRunMin);
             into  = (float)(player.wall_dx + player.wall_dz) * 0.5f;
             player.velocity.y = 0.0f;
         }
@@ -812,7 +812,7 @@ void player_update(Player &player, const World &world, const NodeRegistry &reg,
         const int  dx = std::fabs(f.x) >= std::fabs(f.z) ? (f.x > 0 ? 1 : -1) : 0;
         const int  dz = dx == 0 ? (f.z > 0 ? 1 : -1) : 0;
         const Ledge l = find_ledge(world, reg, player.pos, half, dx, dz, kStepHeight * sc + 0.01f, 1.01f * sc);
-        const float along = dx != 0 ? player.pos.x : player.pos.z;
+        const double along = dx != 0 ? player.pos.x : player.pos.z;
         const float gap   = dx + dz > 0 ? l.face - (along + half) : (along - half) - l.face;
         if (l.found && gap < 0.1f) {
             const float in = half + 0.1f;
@@ -844,7 +844,7 @@ void player_update(Player &player, const World &world, const NodeRegistry &reg,
         const int  dx = std::fabs(f.x) >= std::fabs(f.z) ? (f.x > 0 ? 1 : -1) : 0;
         const int  dz = dx == 0 ? (f.z > 0 ? 1 : -1) : 0;
         const Ledge l = find_ledge(world, reg, player.pos, half, dx, dz, 1.0f * sc, (kHangDrop + 0.25f) * sc);
-        const float along = dx != 0 ? player.pos.x : player.pos.z;
+        const double along = dx != 0 ? player.pos.x : player.pos.z;
         const float gap   = dx + dz > 0 ? l.face - (along + half) : (along - half) - l.face;
         if (l.found && (input.move_forward > 0.3f || gap < 0.1f)) {
             Vec3 at = player.pos;
@@ -881,7 +881,7 @@ bool rope_fire(Player &player, const World &world, const NodeRegistry &reg, Vec3
     if (!hit.hit) return false;
     player.roped    = true;
     player.rope_at  = from + look * hit.distance;
-    player.rope_len = std::max(kRopeShortest, length(player.hands() - player.rope_at));
+    player.rope_len = (float)std::max((double)kRopeShortest, length(player.hands() - player.rope_at));
     return true;
 }
 

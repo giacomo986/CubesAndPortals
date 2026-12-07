@@ -542,7 +542,7 @@ void piece_triangles(const PieceShape &p, uint8_t facing, std::vector<PieceTri> 
         return at(p, facing, u, v, height(p, u, v));
     };
     // Down to the origin's floor, or a road's depth under a low edge below it.
-    const auto floor_of = [](Vec3 a) { return Vec3{a.x, std::min(0.0f, a.y - kPieceBase), a.z}; };
+    const auto floor_of = [](Vec3 a) { return Vec3{a.x, std::min(0.0, a.y - kPieceBase), a.z}; };
 
     // A wall ride's and a loop's back, drawn and not driven on, kBackDepth
     // under the road along its own up: seen from behind, a wall is still
@@ -607,8 +607,8 @@ void piece_heights(const PieceShape &p, uint8_t facing, float &lo, float &hi)
     hi = 1.0f;
     for (const PieceTri &t : tris)
         for (const Vec3 &v : t.v) {
-            lo = std::min(lo, v.y);
-            hi = std::max(hi, v.y);
+            lo = std::min(lo, (float)v.y);
+            hi = std::max(hi, (float)v.y);
         }
 }
 

@@ -58,6 +58,7 @@ Mat4 portal_basis(const PortalSurface &p, bool going_in)
     m.at(1, 0) = r.y;        m.at(1, 1) = p.up.y; m.at(1, 2) = p.normal.y; m.at(1, 3) = o.y;
     m.at(2, 0) = r.z;        m.at(2, 1) = p.up.z; m.at(2, 2) = p.normal.z; m.at(2, 3) = o.z;
     m.at(3, 0) = 0.0f;       m.at(3, 1) = 0.0f;   m.at(3, 2) = 0.0f;       m.at(3, 3) = 1.0f;
+    m.t[0] = o.x, m.t[1] = o.y, m.t[2] = o.z;
     return m;
 }
 
@@ -107,7 +108,7 @@ VirtualCamera portal_virtual_camera(const PortalSurface &src, const PortalSurfac
     const double c[3] = {(double)dst.center.x + out.x, (double)dst.center.y + out.y, (double)dst.center.z + out.z};
     for (int r = 0; r < 3; ++r)
         v.pos_d[r] = c[r] + t.at(r, 0) * l[0] + t.at(r, 1) * l[1] + t.at(r, 2) * l[2];
-    v.pos     = Vec3{(float)v.pos_d[0], (float)v.pos_d[1], (float)v.pos_d[2]};
+    v.pos     = Vec3{v.pos_d[0], v.pos_d[1], v.pos_d[2]};
     v.forward = normalize(mat4_transform_dir(t, cam_forward));
     v.up      = normalize(mat4_transform_dir(t, cam_up));
     return v;
@@ -137,7 +138,7 @@ bool portal_oblique_near(const Mat4 &proj, const Mat4 &view, const PortalSurface
     // where the near plane sits -- was left to the rounding.
     const Vec3 local = portal_clip_point(at_zero) + dst.normal * kNearPlaneInset;   // from the centre
     const Vec3 n     = dst.normal;
-    Plane      c     = plane_transform(view, Plane{n.x, n.y, n.z, 0.0f});
+    Plane      c     = plane_transform(view, Plane{(float)n.x, (float)n.y, (float)n.z, 0.0f});
     c.w = (float)(-((double)n.x * ((double)dst.center.x + local.x) + (double)n.y * ((double)dst.center.y + local.y) +
                     (double)n.z * ((double)dst.center.z + local.z)) -
                   ((double)c.x * view.at(0, 3) + (double)c.y * view.at(1, 3) + (double)c.z * view.at(2, 3)));
@@ -269,9 +270,9 @@ bool portal_clip_planes(const PortalSurface &dst, const double vcam_pos[3], Port
             const float nlen = length(n);
             if (nlen < 1e-6f) return Plane{0.0f, 0.0f, 1.0f, 1e15f};
             n = n * (1.0f / nlen);
-            return Plane{n.x, n.y, n.z, -dot(n, edge_center)};
+            return Plane{(float)n.x, (float)n.y, (float)n.z, (float)-dot(n, edge_center)};
         }
-        return Plane{n.x, n.y, n.z, -dot(n, apex)};
+        return Plane{(float)n.x, (float)n.y, (float)n.z, (float)-dot(n, apex)};
     };
 
     out->local[0] = make_plane(pc + pr * hw, pu, pc - pr * hw);   // right

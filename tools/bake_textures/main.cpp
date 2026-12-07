@@ -49,7 +49,7 @@ int    host_get_block(void *ud, int x, int y, int z)
 {
     return (int)static_cast<BakeState *>(ud)->world.get_block(x, y, z);
 }
-void   host_set_portal(void *, int, float, float, float) {}
+void   host_set_portal(void *, int, double, double, double) {}
 void   host_log(void *, const char *) {}   // a bake is not a place for a mod's chatter
 
 int host_register_node(void *ud, const char *name, int r, int g, int b, int solid,

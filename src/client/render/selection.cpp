@@ -131,7 +131,7 @@ void SelectionRenderer::draw_box(Vec3 min, Vec3 size, const float colour[4],
     gfx_shader_bind(m_shader);
     gfx_projection_set(projection.m);
     gfx_view_set(view.m);
-    gfx_model_set(model.m);
+    gfx_model_set_exact(model.m, model.t);
 
     gfx_uniform_set_v4(m_loc_color, colour, 1);
 
@@ -172,7 +172,7 @@ void SelectionRenderer::draw_tris(const float *xyz, int count, Vec3 at, const fl
     gfx_projection_set(projection.m);
     gfx_view_set(view.m);
     const Mat4 model = mat4_translate(at);
-    gfx_model_set(model.m);
+    gfx_model_set_exact(model.m, model.t);
     gfx_uniform_set_v4(m_loc_color, colour, 1);
 
     gfx_state state   = gfx_state_default();

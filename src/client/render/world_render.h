@@ -373,7 +373,7 @@ public:
     void clear_hand_light() { m_hand_on = false; }
     bool hand_light_on() const { return m_hand_on; }
     // Its brightness at a point, 0..1, for what another shader draws there.
-    float hand_light_at(float x, float y, float z) const;
+    float hand_light_at(double x, double y, double z) const;
     float view_range() const { return m_view_range; }
 
     // Chunks dropped by the range on the last draw, as opposed to by the

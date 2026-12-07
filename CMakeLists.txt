@@ -161,6 +161,9 @@ add_subdirectory(third_party/luau EXCLUDE_FROM_ALL SYSTEM)
 # ours too. No debug renderer, profiler, object streams, compute backends or
 # install rules: nothing here draws Jolt, profiles it or saves it.
 set(CROSS_PLATFORM_DETERMINISTIC        ON  CACHE BOOL "" FORCE)
+# Bodies in doubles, like every other position here: a kart a million nodes
+# out would otherwise move by sixteenths. Shapes stay float, round their body.
+set(DOUBLE_PRECISION                    ON  CACHE BOOL "" FORCE)
 set(OVERRIDE_CXX_FLAGS                  OFF CACHE BOOL "" FORCE)
 set(INTERPROCEDURAL_OPTIMIZATION        OFF CACHE BOOL "" FORCE)
 set(FLOATING_POINT_EXCEPTIONS_ENABLED   OFF CACHE BOOL "" FORCE)

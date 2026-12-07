@@ -323,7 +323,7 @@ struct Session {
     // build a different one.
     bool death_owed = false;
     // And where it died, for core:died: kill_body moves the body at once.
-    float died_at[3] = {0.0f, 0.0f, 0.0f};
+    double died_at[3] = {0.0, 0.0, 0.0};
 
     // Where a mod said this body comes back after dying (core.player_spawn):
     // a bed. Instead of the world's spawn while set.
@@ -708,7 +708,7 @@ bool quick_target(Side from, bool container_open, Side &to);
 // afterwards was that the flag still existed -- the binary could no longer
 // produce the state and the type still could.
 struct SpawnPoint {
-    float x = 0.0f, y = 0.0f, z = 0.0f;
+    double x = 0.0, y = 0.0, z = 0.0;
 };
 
 struct SessionAction {
@@ -1108,7 +1108,7 @@ public:
     // before the table exists, and never moves. It is kept because a bed, a
     // place to restart or a mod saying "come back here" is the same call, and it is
     // gated the same way the constructor is.
-    void set_spawn(float x, float y, float z);
+    void set_spawn(double x, double y, double z);
 
     // The world's top in blocks, given to every session's interest from now
     // on (InterestConfig::top).
@@ -1438,7 +1438,7 @@ public:
     // who has just joined at the spawn is that, and sent as a Correct it read on
     // the client as a claim refused from somebody standing still. An unknown or
     // not-yet-ready peer gets an empty action and nothing moves.
-    SessionAction teleport(PeerId peer, float x, float y, float z, double now,
+    SessionAction teleport(PeerId peer, double x, double y, double z, double now,
                            const std::string &why, const Vec3 *look = nullptr);
 
     // A travel asked for: `at` is loaded and sent first, as an interest

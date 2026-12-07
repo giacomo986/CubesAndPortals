@@ -60,6 +60,9 @@ local lua_type_of = {
     -- An int, or nil where the host answered a negative one: not known.
     ["int?"] = "number?",
     float = "number",
+    -- A coordinate: a double in C++, so a place a million blocks out is not
+    -- rounded to a sixteenth on its way between a mod and the engine.
+    pos = "number",
     string = "string",
     bool = "boolean",
     -- A return only: a yes or no. The host answers 1 or 0 as ever; a mod
@@ -71,12 +74,14 @@ local lua_type_of = {
 local check_of = {
     int = "luaL_checkinteger",
     float = "luaL_checknumber",
+    pos = "luaL_checknumber",
     string = "luaL_checkstring",
 }
 
 local opt_of = {
     int = "luaL_optinteger",
     float = "luaL_optnumber",
+    pos = "luaL_optnumber",
     string = "luaL_optstring",
 }
 
@@ -84,6 +89,7 @@ local c_type_of = {
     int = "int",
     ["int?"] = "int",
     float = "float",
+    pos = "double",
     string = "const char *",
     bool = "int",
     flag = "int",
@@ -198,7 +204,7 @@ local function gen_cpp(): string
             w(`    const int count = written < 0 ? 0 : (written > {max} ? {max} : written);`)
             w("    lua_createtable(L, count, 0);")
             w("    for (int i = 0; i < count; ++i) {")
-            if element == "float" then
+            if element == "float" or element == "pos" then
                 w("        lua_pushnumber(L, buffer[i]);")
             else
                 w("        lua_pushinteger(L, buffer[i]);")
@@ -239,7 +245,7 @@ local function gen_cpp(): string
                 w("    lua_pushinteger(L, result);")
             elseif fn.ret == "int?" then
                 w("    if (result < 0) lua_pushnil(L); else lua_pushinteger(L, result);")
-            elseif fn.ret == "float" then
+            elseif fn.ret == "float" or fn.ret == "pos" then
                 w("    lua_pushnumber(L, result);")
             elseif fn.ret == "string" then
                 w("    lua_pushstring(L, result ? result : \"\");")

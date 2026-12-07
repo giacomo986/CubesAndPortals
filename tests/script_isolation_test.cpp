@@ -99,7 +99,7 @@ int h_event_emit(void *ud, const char *event, script_field *fields, int count,
     return 1;
 }
 
-void h_set_portal(void *ud, int index, float x, float y, float z) {}
+void h_set_portal(void *ud, int index, double x, double y, double z) {}
 
 void h_log(void *ud, const char *message)
 {

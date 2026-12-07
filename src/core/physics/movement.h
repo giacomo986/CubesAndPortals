@@ -534,7 +534,7 @@ std::string movement_rules_problem(const MovementRules &rules);
 MovementLimits limits_for(const MovementRules &rules);
 
 struct MovementState {
-    float  x = 0.0f, y = 0.0f, z = 0.0f;
+    double x = 0.0, y = 0.0, z = 0.0;   // doubles: far out a float is a 16th off
     double when = 0.0;   // when this was accepted, in server seconds
     bool   valid = false;
 
@@ -586,7 +586,7 @@ struct MovementState {
     // The height of the feet the last time an accepted claim stood on
     // something, or the server put the body somewhere. What
     // MovementLimits::rise is measured from.
-    float ground_y = 0.0f;
+    double ground_y = 0.0;
 };
 
 // Where a claim inside a solid node is NOT a cheat.
@@ -608,8 +608,8 @@ struct MovementState {
 // not a passable node: the test has to be all-or-nothing, or a box that clips
 // the corner of a wall would open that wall.
 struct SolidExemption {
-    float min_x = 0.0f, min_y = 0.0f, min_z = 0.0f;
-    float max_x = 0.0f, max_y = 0.0f, max_z = 0.0f;
+    double min_x = 0.0, min_y = 0.0, min_z = 0.0;
+    double max_x = 0.0, max_y = 0.0, max_z = 0.0;
 };
 
 // One node per opening, and a world has at most net::kMaxOpenings of them
@@ -621,7 +621,7 @@ struct MovementVerdict {
 
     // Where the player is now as far as the server is concerned. On a refusal
     // this is where they were, which is what gets sent back to them.
-    float x = 0.0f, y = 0.0f, z = 0.0f;
+    double x = 0.0, y = 0.0, z = 0.0;
 
     // What is left in this player's travel budget. The caller writes it back
     // into the MovementState it keeps -- on a refusal too, where nothing was
@@ -630,21 +630,21 @@ struct MovementVerdict {
     float budget_h = 0.0f, budget_v = 0.0f;
 
     // And where the body last stood, written back the same way.
-    float ground_y = 0.0f;
+    double ground_y = 0.0;
 
     std::string reason;   // empty when accepted
 };
 
 // Decides whether a claimed position is one the player could have reached.
 // `world` and `registry` are consulted only to ask whether a block is solid.
-MovementVerdict check_move(const MovementState &last, float x, float y, float z, double now,
+MovementVerdict check_move(const MovementState &last, double x, double y, double z, double now,
                            const World &world, const NodeRegistry &registry,
                            const MovementLimits &limits = {});
 
 // The same, with the nodes that hold floor portals up. Separate rather than a
 // defaulted parameter so that every caller which does NOT pass exemptions is
 // visibly a caller with no portals, rather than one that forgot.
-MovementVerdict check_move(const MovementState &last, float x, float y, float z, double now,
+MovementVerdict check_move(const MovementState &last, double x, double y, double z, double now,
                            const World &world, const NodeRegistry &registry,
                            const MovementLimits &limits, const SolidExemption *exempt,
                            size_t exempt_count);
@@ -652,11 +652,11 @@ MovementVerdict check_move(const MovementState &last, float x, float y, float z,
 // Whether a player standing with their feet at this position is inside
 // something solid. The player is two blocks tall, which is the same shape the
 // client's collision uses.
-bool inside_solid(const World &world, const NodeRegistry &registry, float x, float y, float z);
+bool inside_solid(const World &world, const NodeRegistry &registry, double x, double y, double z);
 
 // The same question, with a list of nodes that do not count (see SolidExemption),
 // for a body of this half width.
-bool inside_solid(const World &world, const NodeRegistry &registry, float x, float y, float z,
+bool inside_solid(const World &world, const NodeRegistry &registry, double x, double y, double z,
                   const SolidExemption *exempt, size_t exempt_count,
                   float half_width = kPlayerHalfWidth, float height = kPlayerHeight);
 

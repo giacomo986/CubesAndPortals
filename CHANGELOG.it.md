@@ -32,7 +32,10 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   vede ancora; prima c'era solo cielo.
 - **Lontano**: a un milione di nodi dal centro i bordi dei blocchi sono di nuovo dritti e le ombre
   lisce; prima andavano a zigzag e a scalini. Un'apertura vicino allo spawn su una così lontana
-  mostra la stessa immagine di una su una vicina.
+  mostra la stessa immagine di una su una vicina. Anche camminata, creature, kart, macchine, casse,
+  un'apertura vista in un'apertura e quello che piazzano i mod sono esatti lì: ogni posizione è un
+  double, da entrambe le parti e in rete (protocollo 135: client e server più vecchi non si
+  collegano).
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

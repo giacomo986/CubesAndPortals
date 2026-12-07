@@ -45,7 +45,7 @@ inline constexpr uint32_t kMagic = 0x31504E43u;
 // Bumped when the wire format changes in a way an older parser gets wrong.
 // kMinProtocol is how far back we still speak: a range, not a number, because
 // "versioned" means nothing if the only accepted version is today's.
-inline constexpr uint16_t kProtocol    = 134; // 134 ChatWords::help, what each command does; 133 a thing's livery (core.ecs.livery, EntityState::livery for a Thing); 132 a sound loop's pitch (core.sound_loop_pitch); 131 a creature dressed (core.mob_wear, EntityState::dress for a Mob); 130 a container's tabs (core.container_tabs); 129 ChatWords, what Tab finishes in the chat; 128 a block's light_tint is white unless it gives light or colours it (stained glass); 127 a room of several entered with a ticket signed for it; 126 world code may be api 2 (yes/no calls answer true/false); 125 kSpawnOpening, arriving at a room's spawn; 124 a person's left hand (EntityState::off_item); 123 kMaxNodeShapes 2048; 122 Slain, a block's selection boxes and the colour of its light; 121 Welcome::world_depth; 120 windows: Portal::view
+inline constexpr uint16_t kProtocol    = 135; // 135 positions on the wire are doubles (Move, Correct, Teleport, ChangeScope, PortalDesc centres, EntityState, Sound, SoundLoop, Lie, Ride, Rope, a drive event's pos), exact far from the origin; 134 ChatWords::help, what each command does; 133 a thing's livery (core.ecs.livery, EntityState::livery for a Thing); 132 a sound loop's pitch (core.sound_loop_pitch); 131 a creature dressed (core.mob_wear, EntityState::dress for a Mob); 130 a container's tabs (core.container_tabs); 129 ChatWords, what Tab finishes in the chat; 128 a block's light_tint is white unless it gives light or colours it (stained glass); 127 a room of several entered with a ticket signed for it; 126 world code may be api 2 (yes/no calls answer true/false); 125 kSpawnOpening, arriving at a room's spawn; 124 a person's left hand (EntityState::off_item); 123 kMaxNodeShapes 2048; 122 Slain, a block's selection boxes and the colour of its light; 121 Welcome::world_depth; 120 windows: Portal::view
 //
 // And 24 is also as far back as this build speaks, which is the honest answer
 // rather than a range this code cannot keep. 22 grew every body on the Entity
@@ -415,7 +415,9 @@ inline constexpr uint16_t kProtocol    = 134; // 134 ChatWords::help, what each 
 // alpha.4 client (131) still moves the old way: across a portal at 20 m/s it
 // lost 2 m/s the server's copy did not, and was refused and pulled back. 132
 // was never released; alpha.5 and alpha.6 are both 133.
-inline constexpr uint16_t kMinProtocol = 133;
+// 135: every position on the wire became a double (8 bytes, not 4), with no
+// switch on the version: a 133 or 134 peer reads the wrong bytes.
+inline constexpr uint16_t kMinProtocol = 135;
 
 // What a player picked to look like (protocol 93): the three colours of their
 // model's tint_1..3 materials -- primary, secondary, accent -- five bits each,
@@ -1309,7 +1311,7 @@ struct DriveRecord {
 // that arrives late rather than teleporting the interest centre backwards.
 struct Move {
     uint32_t seq = 0;
-    float    x = 0.0f, y = 0.0f, z = 0.0f;
+    double   x = 0.0, y = 0.0, z = 0.0;
     float    look_x = 0.0f, look_y = 0.0f, look_z = -1.0f;
 
     // What the sender believed this session was when it made the claim.
@@ -1373,7 +1375,7 @@ inline constexpr size_t kMaxDriveRecords = 64;
 struct Correct {
     uint32_t seq = 0;    // the claim being answered, so a client can match it
     uint32_t epoch = 0;  // which placement of this body this is (Move::epoch)
-    float    x = 0.0f, y = 0.0f, z = 0.0f;
+    double   x = 0.0, y = 0.0, z = 0.0;
 
     // For a body that drives (kCorrectDrive): the velocity and heading its
     // chassis is put down at afresh, as the server's own copy of it is. Without
@@ -1410,7 +1412,7 @@ struct Teleport {
     uint32_t seq = 0;    // the claim this answers, so a client can match it
     uint32_t epoch = 0;  // which placement of this body this is (Move::epoch)
 
-    float x = 0.0f, y = 0.0f, z = 0.0f;                // feet
+    double x = 0.0, y = 0.0, z = 0.0;                   // feet
     float look_x = 0.0f, look_y = 0.0f, look_z = -1.0f; // unit, transformed
     float vx = 0.0f, vy = 0.0f, vz = 0.0f;             // absolute, not a delta
     float roll = 0.0f;                                 // radians, animated out
@@ -1450,7 +1452,7 @@ struct PlacePortal {
 // every client that had already been shipped. Two types and one conversion is
 // the cost of being able to change either one on purpose.
 struct PortalDesc {
-    float   cx = 0.0f, cy = 0.0f, cz = 0.0f;   // the centre of the opening
+    double  cx = 0.0, cy = 0.0, cz = 0.0;      // the centre of the opening
     uint8_t axis        = 0;                   // PortalAxis
     int8_t  normal_sign = 1;                   // which side is the front
     uint8_t rot         = 0;                   // quarter turns of the in-plane basis
@@ -1629,7 +1631,7 @@ struct ChangeScope {
     PortalTicket ticket;
 
     PortalDesc from;                                    // the opening left behind
-    float      x = 0.0f, y = 0.0f, z = 0.0f;            // feet, in that world
+    double     x = 0.0, y = 0.0, z = 0.0;               // feet, in that world
     float      look_x = 0.0f, look_y = 0.0f, look_z = -1.0f;
     float      vx = 0.0f, vy = 0.0f, vz = 0.0f;
 
@@ -1794,7 +1796,7 @@ enum class EntityKind : uint8_t {
 
 struct EntityState {
     uint64_t   id   = 0;
-    float      x = 0.0f, y = 0.0f, z = 0.0f;
+    double     x = 0.0, y = 0.0, z = 0.0;
     float      yaw = 0.0f, pitch = 0.0f;
     EntityKind kind = EntityKind::Player;
 
@@ -2182,7 +2184,7 @@ struct Vitals {
 // (Player::yaw's). Off: standing up again wherever the body is.
 struct Sound {
     std::string name;   // "mymod:bell"; sound_name_ok
-    float x = 0.0f, y = 0.0f, z = 0.0f;
+    double x = 0.0, y = 0.0, z = 0.0;
 
     std::vector<uint8_t> encode() const;
     static bool decode(ByteReader &r, Sound &out);
@@ -2197,7 +2199,7 @@ bool sound_name_ok(const std::string &name);
 struct SoundLoop {
     uint32_t    id = 0;
     std::string name;            // sound_name_ok
-    float       x = 0.0f, y = 0.0f, z = 0.0f;
+    double      x = 0.0, y = 0.0, z = 0.0;
     float       range = 24.0f;   // nodes, kMinRange..kMaxRange
     float       gain  = 1.0f;    // 0..1
     // How fast it plays, 1 as recorded (protocol 132, core.sound_loop_pitch):
@@ -2226,7 +2228,7 @@ struct SoundLoops {
 
 struct Lie {
     bool  on = false;
-    float x = 0.0f, y = 0.0f, z = 0.0f;
+    double x = 0.0, y = 0.0, z = 0.0;
     float head = 0.0f;
 
     std::vector<uint8_t> encode() const;
@@ -2239,7 +2241,7 @@ inline constexpr float kLieLift = 0.22f;
 
 struct Ride {
     uint64_t host = 0;
-    float    x = 0.0f, y = 0.0f, z = 0.0f;
+    double   x = 0.0, y = 0.0, z = 0.0;
     // And the seat in the host's frame (x right, y up, z front; protocol 99):
     // a client puts the body on the host as it DRAWS it, so the two move as
     // one instead of the seat arriving a tick behind the machine.
@@ -2517,7 +2519,7 @@ inline constexpr size_t kMaxChatLine = 256;
 
 struct Rope {
     bool  on = false;
-    float x = 0.0f, y = 0.0f, z = 0.0f;   // where it holds, when on
+    double x = 0.0, y = 0.0, z = 0.0;   // where it holds, when on
 
     std::vector<uint8_t> encode() const;
     static bool decode(ByteReader &r, Rope &out);

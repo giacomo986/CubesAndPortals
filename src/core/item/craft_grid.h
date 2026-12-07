@@ -87,6 +87,6 @@ size_t craft_take_all(const ItemRegistry &items, const RecipeSet &recipes, Craft
 // that is another place the rule can be forgotten. It was forgotten twice
 // already -- the single-process loop closed a chest walked away from and left
 // the table open behind it.
-bool craft_out_of_reach(const CraftGrid &grid, float eye_x, float eye_y, float eye_z, float reach);
+bool craft_out_of_reach(const CraftGrid &grid, double eye_x, double eye_y, double eye_z, float reach);
 
 } // namespace cnp

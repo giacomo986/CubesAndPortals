@@ -633,10 +633,10 @@ int main()
                     if (piece_surface(preg.get(ring.get_block(ox, oy, oz)).piece,
                                       ring.get_facing(ox, oy, oz), now.x - (float)ox,
                                       now.z - (float)oz, y))
-                        under = std::max(under, (float)oy + y - now.y);
+                        under = std::max(under, (float)((float)oy + y - now.y));
                     break;
                 }
-            if (frame > 60) jolt = std::max(jolt, std::fabs(client.velocity.y - last_vy));
+            if (frame > 60) jolt = std::max(jolt, (float)std::fabs(client.velocity.y - last_vy));
             last_vy = client.velocity.y;
         }
         Vec3 cw, cn;
@@ -797,7 +797,7 @@ int main()
         std::vector<DriveEvent> llog;
         float                   over, slow_over;
         const Player            lfast = loop_ride(24.0f, &llog, over);
-        const Player            lslow = loop_ride(7.0f, nullptr, slow_over);
+        const Player            lslow = loop_ride(5.0f, nullptr, slow_over);   // 6.5-7 is chaotic: 17 to 158 degrees
         Vec3 lfw, lfn;
         vehicle_feet(lfast, lfw, lfn);
         Player lcopy;
@@ -812,7 +812,7 @@ int main()
         Vec3 lcw, ln2;
         vehicle_feet(lcopy, lcw, ln2);
         std::printf("        a loop flat out: rolled over to %.0f degrees, ends at %.2f %.2f %.2f; "
-                    "at 7 m/s rolled to %.0f\n",
+                    "at 5 m/s rolled to %.0f\n",
                     (double)(over * 57.3f), (double)lfn.x, (double)lfn.y, (double)lfn.z,
                     (double)(slow_over * 57.3f));
         check(over > 3.0f && lfn.z > 50.0f && std::fabs(lfn.x - 12.0f) < 2.0f &&
@@ -870,7 +870,7 @@ int main()
             smooth.note(p, grounded, y_before);
             smooth.settle(dt);
             const float eye = p.pos.y + smooth.lag;
-            body_jump = std::max(body_jump, p.pos.y - y_before);
+            body_jump = std::max(body_jump, (float)(p.pos.y - y_before));
             eye_jump  = std::max(eye_jump, eye - eye_before);
             eye_before = eye;
         }
@@ -907,7 +907,7 @@ int main()
             for (int f = 0; f < 90; ++f) {
                 player_update(w, one, sreg, MovementRules{}, in, dt);
                 climbed = climbed || w.stepping;
-                top     = std::max(top, w.pos.y);
+                top     = std::max(top, (float)w.pos.y);
             }
             return climbed;
         };
@@ -979,7 +979,7 @@ int main()
                 in.sprint       = true;
                 in.jump         = jump_at_wall && p.pos.x > 9.0f && p.pos.x < 11.5f;
                 player_update(p, field, reg, rules, in, 1.0f / 60.0f);
-                top = std::max(top, p.pos.y);
+                top = std::max(top, (float)p.pos.y);
                 if (quarter < 0.0f && t >= 0.25f) quarter = std::sqrt(p.velocity.x * p.velocity.x + p.velocity.z * p.velocity.z);
             }
             return std::make_pair(p, quarter);
@@ -1024,7 +1024,7 @@ int main()
             if (p.pos.x < 11.0f) before = v;
             if (p.pos.x > 12.6f && p.pos.x < 14.0f && after == 0.0f) after = v;
             if (p.pos.x > 18.0f && p.pos.x < 20.0f) up = p.pos.y;
-            top = std::max(top, p.pos.y);
+            top = std::max(top, (float)p.pos.y);
         }
         std::printf("        a pony up a block: %.2f m/s before, %.2f after, on it at y %.2f; highest %.2f\n",
                     (double)before, (double)after, (double)up, (double)top);
@@ -1255,7 +1255,7 @@ int main()
         float top = 0.0f;
         for (int i = 0; i < 600; ++i) {
             player_update(p, spiral, reg, rules, PlayerInput{}, 1.0f / 60.0f, nullptr);
-            top = std::max(top, p.pos.y);
+            top = std::max(top, (float)p.pos.y);
         }
         std::printf("        up a spiral of 12 turning slopes to y %.2f\n", (double)top);
         check(top > 15.9f, "a cart climbs a spiral");

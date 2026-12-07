@@ -592,7 +592,7 @@ std::vector<uint8_t> Move::encode() const
     ByteWriter w;
     w.u8((uint8_t)MsgType::Move);
     w.u32(seq);
-    w.f32(x); w.f32(y); w.f32(z);
+    w.f64(x); w.f64(y); w.f64(z);
     w.f32(look_x); w.f32(look_y); w.f32(look_z);
     w.u8(scope);
     w.u8(flags);
@@ -608,7 +608,7 @@ std::vector<uint8_t> Move::encode() const
                        (e.keys.boost ? 8 : 0) | (e.keys.drift ? 16 : 0)));
         w.u8(d.gen);
         if (e.put) {
-            w.f32(e.pos.x); w.f32(e.pos.y); w.f32(e.pos.z);
+            w.f64(e.pos.x); w.f64(e.pos.y); w.f64(e.pos.z);
             w.f32(e.vel.x); w.f32(e.vel.y); w.f32(e.vel.z);
             w.f32(e.yaw);
         } else {
@@ -628,9 +628,9 @@ bool Move::decode(ByteReader &r, Move &out)
     if (r.u8() != (uint8_t)MsgType::Move) return false;
 
     out.seq    = r.u32();
-    out.x      = r.f32();
-    out.y      = r.f32();
-    out.z      = r.f32();
+    out.x      = r.f64();
+    out.y      = r.f64();
+    out.z      = r.f64();
     out.look_x = r.f32();
     out.look_y = r.f32();
     out.look_z = r.f32();
@@ -661,10 +661,10 @@ bool Move::decode(ByteReader &r, Move &out)
         e.keys.drift  = (kind & 16) != 0;   // 105
         if (e.put && !e.built) return false;   // a put always builds the blocks around it
         if (e.put) {
-            e.pos.x = r.f32(); e.pos.y = r.f32(); e.pos.z = r.f32();
+            e.pos.x = r.f64(); e.pos.y = r.f64(); e.pos.z = r.f64();
             e.vel.x = r.f32(); e.vel.y = r.f32(); e.vel.z = r.f32();
             e.yaw   = r.f32();
-            for (const float v : {e.pos.x, e.pos.y, e.pos.z, e.vel.x, e.vel.y, e.vel.z, e.yaw})
+            for (const double v : {e.pos.x, e.pos.y, e.pos.z, e.vel.x, e.vel.y, e.vel.z, (double)e.yaw})
                 if (!sane(v)) return false;
         } else {
             const int8_t f = (int8_t)r.u8(), t = (int8_t)r.u8();
@@ -687,8 +687,8 @@ bool Move::decode(ByteReader &r, Move &out)
     // go at you, and they poison every comparison downstream: a chunk distance
     // of NaN sorts wherever the sort happens to put it and never leaves the
     // queue. Refused here so nothing further down has to think about it.
-    const float coords[6] = {out.x, out.y, out.z, out.look_x, out.look_y, out.look_z};
-    for (const float v : coords) {
+    const double coords[6] = {out.x, out.y, out.z, out.look_x, out.look_y, out.look_z};
+    for (const double v : coords) {
         if (!(v == v)) return false;                       // NaN
         if (v > 1e9f || v < -1e9f) return false;           // infinity, and absurd
     }
@@ -703,7 +703,7 @@ std::vector<uint8_t> Correct::encode() const
     w.u8((uint8_t)MsgType::Correct);
     w.u32(seq);
     w.u32(epoch);
-    w.f32(x); w.f32(y); w.f32(z);
+    w.f64(x); w.f64(y); w.f64(z);
     w.u8(flags);
     w.f32(vx); w.f32(vy); w.f32(vz);
     w.f32(yaw);
@@ -720,9 +720,9 @@ bool Correct::decode(ByteReader &r, Correct &out)
 
     out.seq   = r.u32();
     out.epoch = r.u32();
-    out.x     = r.f32();
-    out.y     = r.f32();
-    out.z     = r.f32();
+    out.x     = r.f64();
+    out.y     = r.f64();
+    out.z     = r.f64();
     out.flags = r.u8();
     out.vx    = r.f32();
     out.vy    = r.f32();
@@ -734,8 +734,8 @@ bool Correct::decode(ByteReader &r, Correct &out)
     if (out.flags & ~kCorrectDrive) return false;
     if (!(out.nitro >= -1.0f && out.nitro <= 1.0f)) return false;
 
-    const float coords[7] = {out.x, out.y, out.z, out.vx, out.vy, out.vz, out.yaw};
-    for (const float v : coords) {
+    const double coords[7] = {out.x, out.y, out.z, out.vx, out.vy, out.vz, out.yaw};
+    for (const double v : coords) {
         if (!(v == v)) return false;
         if (v > 1e9f || v < -1e9f) return false;
     }
@@ -750,7 +750,7 @@ std::vector<uint8_t> Teleport::encode() const
     w.u8((uint8_t)MsgType::Teleport);
     w.u32(seq);
     w.u32(epoch);
-    w.f32(x); w.f32(y); w.f32(z);
+    w.f64(x); w.f64(y); w.f64(z);
     w.f32(look_x); w.f32(look_y); w.f32(look_z);
     w.f32(vx); w.f32(vy); w.f32(vz);
     w.f32(roll);
@@ -766,9 +766,9 @@ bool Teleport::decode(ByteReader &r, Teleport &out)
 
     out.seq    = r.u32();
     out.epoch  = r.u32();
-    out.x      = r.f32();
-    out.y      = r.f32();
-    out.z      = r.f32();
+    out.x      = r.f64();
+    out.y      = r.f64();
+    out.z      = r.f64();
     out.look_x = r.f32();
     out.look_y = r.f32();
     out.look_z = r.f32();
@@ -781,9 +781,9 @@ bool Teleport::decode(ByteReader &r, Teleport &out)
 
     // Same refusal as every other float on the wire: a NaN or a number no world
     // is that big reaches the physics and stays there.
-    const float all[10] = {out.x, out.y, out.z, out.look_x, out.look_y, out.look_z,
+    const double all[10] = {out.x, out.y, out.z, out.look_x, out.look_y, out.look_z,
                            out.vx, out.vy, out.vz, out.roll};
-    for (const float v : all) {
+    for (const double v : all) {
         if (!(v == v)) return false;
         if (v > 1e9f || v < -1e9f) return false;
     }
@@ -807,8 +807,8 @@ bool Teleport::decode(ByteReader &r, Teleport &out)
 // things to forget to update.
 bool portal_desc_sane(const PortalDesc &d)
 {
-    const float all[5] = {d.cx, d.cy, d.cz, d.half_w, d.half_h};
-    for (const float v : all) {
+    const double all[5] = {d.cx, d.cy, d.cz, d.half_w, d.half_h};
+    for (const double v : all) {
         if (!(v == v)) return false;
         if (v > 1e9f || v < -1e9f) return false;
     }
@@ -827,7 +827,7 @@ namespace {
 
 void write_desc(ByteWriter &w, const PortalDesc &d)
 {
-    w.f32(d.cx); w.f32(d.cy); w.f32(d.cz);
+    w.f64(d.cx); w.f64(d.cy); w.f64(d.cz);
     w.u8(d.axis);
     w.u8((uint8_t)d.normal_sign);
     w.u8(d.rot);
@@ -837,9 +837,9 @@ void write_desc(ByteWriter &w, const PortalDesc &d)
 
 void read_desc(ByteReader &r, PortalDesc &d)
 {
-    d.cx          = r.f32();
-    d.cy          = r.f32();
-    d.cz          = r.f32();
+    d.cx          = r.f64();
+    d.cy          = r.f64();
+    d.cz          = r.f64();
     d.axis        = r.u8();
     d.normal_sign = (int8_t)r.u8();
     d.rot         = r.u8();
@@ -862,7 +862,7 @@ std::vector<uint8_t> ChangeScope::encode() const
         w.bytes(blob.data(), blob.size());
     }
     write_desc(w, from);
-    w.f32(x); w.f32(y); w.f32(z);
+    w.f64(x); w.f64(y); w.f64(z);
     w.f32(look_x); w.f32(look_y); w.f32(look_z);
     w.f32(vx); w.f32(vy); w.f32(vz);
     return w.data();
@@ -883,9 +883,9 @@ bool ChangeScope::decode(ByteReader &r, ChangeScope &out)
     if (out.has_ticket && !PortalTicket::decode(r, out.ticket)) return false;
 
     read_desc(r, out.from);
-    out.x      = r.f32();
-    out.y      = r.f32();
-    out.z      = r.f32();
+    out.x      = r.f64();
+    out.y      = r.f64();
+    out.z      = r.f64();
     out.look_x = r.f32();
     out.look_y = r.f32();
     out.look_z = r.f32();
@@ -905,9 +905,9 @@ bool ChangeScope::decode(ByteReader &r, ChangeScope &out)
     if (out.portal_id >= (uint32_t)kMaxOpenings) return false;
     if (!portal_desc_sane(out.from)) return false;
 
-    const float all[9] = {out.x, out.y, out.z, out.look_x, out.look_y, out.look_z,
+    const double all[9] = {out.x, out.y, out.z, out.look_x, out.look_y, out.look_z,
                           out.vx, out.vy, out.vz};
-    for (const float v : all) {
+    for (const double v : all) {
         if (!(v == v)) return false;
         if (v > 1e9f || v < -1e9f) return false;
     }
@@ -982,7 +982,7 @@ std::vector<uint8_t> Portals::encode() const
     for (int i = 0; i < kMaxOpenings; ++i) {
         if (!has(i)) continue;
         const PortalDesc &d = opening[i];
-        w.f32(d.cx); w.f32(d.cy); w.f32(d.cz);
+        w.f64(d.cx); w.f64(d.cy); w.f64(d.cz);
         w.u8(d.axis);
         w.u8((uint8_t)d.normal_sign);
         w.u8(d.rot);
@@ -1033,9 +1033,9 @@ bool Portals::decode(ByteReader &r, Portals &out)
     for (int i = 0; i < kMaxOpenings; ++i) {
         if (!out.has(i)) continue;
         PortalDesc &d = out.opening[i];
-        d.cx          = r.f32();
-        d.cy          = r.f32();
-        d.cz          = r.f32();
+        d.cx          = r.f64();
+        d.cy          = r.f64();
+        d.cz          = r.f64();
         d.axis        = r.u8();
         d.normal_sign = (int8_t)r.u8();
         d.rot         = r.u8();
@@ -1550,7 +1550,7 @@ std::vector<uint8_t> Entities::encode() const
     for (size_t i = 0; i < n; ++i) {
         const EntityState &e = players[i];
         w.u64(e.id);
-        w.f32(e.x); w.f32(e.y); w.f32(e.z);
+        w.f64(e.x); w.f64(e.y); w.f64(e.z);
         w.f32(e.yaw); w.f32(e.pitch);
         w.u8((uint8_t)e.kind);
         w.u16(e.item);
@@ -1648,9 +1648,9 @@ bool Entities::decode(ByteReader &r, Entities &out)
     for (size_t i = 0; i < n; ++i) {
         EntityState e;
         e.id    = r.u64();
-        e.x     = r.f32();
-        e.y     = r.f32();
-        e.z     = r.f32();
+        e.x     = r.f64();
+        e.y     = r.f64();
+        e.z     = r.f64();
         e.yaw   = r.f32();
         e.pitch = r.f32();
 
@@ -1812,8 +1812,8 @@ bool Entities::decode(ByteReader &r, Entities &out)
 
         // Same reason as a position claim: a NaN here ends up in a distance,
         // a sort, or an interpolation, and poisons all three.
-        const float coords[5] = {e.x, e.y, e.z, e.yaw, e.pitch};
-        for (const float v : coords) {
+        const double coords[5] = {e.x, e.y, e.z, e.yaw, e.pitch};
+        for (const double v : coords) {
             if (!(v == v)) return false;
             if (v > 1e9f || v < -1e9f) return false;
         }
@@ -1920,7 +1920,7 @@ bool Push::decode(ByteReader &r, Push &out)
     const uint8_t set = r.u8();
     if (!r.done() || set > 1) return false;
     out.set = set == 1;
-    for (const float v : {out.x, out.y, out.z})
+    for (const double v : {out.x, out.y, out.z})
         if (!std::isfinite(v) || std::fabs(v) > kMax) return false;
     return true;
 }
@@ -2046,9 +2046,9 @@ std::vector<uint8_t> Sound::encode() const
     ByteWriter w;
     w.u8((uint8_t)MsgType::Sound);
     w.str(name);
-    w.f32(x);
-    w.f32(y);
-    w.f32(z);
+    w.f64(x);
+    w.f64(y);
+    w.f64(z);
     return w.data();
 }
 
@@ -2057,11 +2057,11 @@ bool Sound::decode(ByteReader &r, Sound &out)
     out = Sound{};
     if (r.u8() != (uint8_t)MsgType::Sound) return false;
     if (!r.str(out.name, 64)) return false;
-    out.x    = r.f32();
-    out.y    = r.f32();
-    out.z    = r.f32();
+    out.x    = r.f64();
+    out.y    = r.f64();
+    out.z    = r.f64();
     if (!r.done() || !sound_name_ok(out.name)) return false;
-    for (const float v : {out.x, out.y, out.z})
+    for (const double v : {out.x, out.y, out.z})
         if (!std::isfinite(v) || std::fabs(v) > 1e7f) return false;
     return true;
 }
@@ -2076,9 +2076,9 @@ std::vector<uint8_t> SoundLoops::encode(bool pitched) const
         const SoundLoop &l = loops[i];
         w.u32(l.id);
         w.str(l.name);
-        w.f32(l.x);
-        w.f32(l.y);
-        w.f32(l.z);
+        w.f64(l.x);
+        w.f64(l.y);
+        w.f64(l.z);
         w.f32(l.range);
         w.f32(l.gain);
         if (pitched) w.f32(l.pitch);
@@ -2099,15 +2099,15 @@ bool SoundLoops::decode(ByteReader &r, SoundLoops &out)
         SoundLoop l;
         l.id = r.u32();
         if (!r.str(l.name, 64)) return false;
-        l.x     = r.f32();
-        l.y     = r.f32();
-        l.z     = r.f32();
+        l.x     = r.f64();
+        l.y     = r.f64();
+        l.z     = r.f64();
         l.range = r.f32();
         l.gain  = r.f32();
         if (pitched) l.pitch = r.f32();
         if (!(l.pitch >= SoundLoop::kMinPitch && l.pitch <= SoundLoop::kMaxPitch)) return false;
         if (l.id == 0 || !sound_name_ok(l.name)) return false;
-        for (const float v : {l.x, l.y, l.z})
+        for (const double v : {l.x, l.y, l.z})
             if (!std::isfinite(v) || std::fabs(v) > 1e7f) return false;
         if (!(l.range >= SoundLoop::kMinRange && l.range <= SoundLoop::kMaxRange)) return false;
         if (!(l.gain >= 0.0f && l.gain <= 1.0f)) return false;
@@ -2121,9 +2121,9 @@ std::vector<uint8_t> Lie::encode() const
     ByteWriter w;
     w.u8((uint8_t)MsgType::Lie);
     w.u8(on ? 1 : 0);
-    w.f32(x);
-    w.f32(y);
-    w.f32(z);
+    w.f64(x);
+    w.f64(y);
+    w.f64(z);
     w.f32(head);
     return w.data();
 }
@@ -2133,13 +2133,13 @@ bool Lie::decode(ByteReader &r, Lie &out)
     out = Lie{};
     if (r.u8() != (uint8_t)MsgType::Lie) return false;
     const uint8_t on = r.u8();
-    out.x    = r.f32();
-    out.y    = r.f32();
-    out.z    = r.f32();
+    out.x    = r.f64();
+    out.y    = r.f64();
+    out.z    = r.f64();
     out.head = r.f32();
     if (!r.done() || on > 1) return false;
     out.on = on == 1;
-    for (const float v : {out.x, out.y, out.z})
+    for (const double v : {out.x, out.y, out.z})
         if (!std::isfinite(v) || std::fabs(v) > 1e7f) return false;
     return std::isfinite(out.head) && std::fabs(out.head) <= 7.0f;
 }
@@ -2149,9 +2149,9 @@ std::vector<uint8_t> Ride::encode() const
     ByteWriter w;
     w.u8((uint8_t)MsgType::Ride);
     w.u64(host);
-    w.f32(x);
-    w.f32(y);
-    w.f32(z);
+    w.f64(x);
+    w.f64(y);
+    w.f64(z);
     w.f32(seat_x);
     w.f32(seat_y);
     w.f32(seat_z);
@@ -2163,14 +2163,14 @@ bool Ride::decode(ByteReader &r, Ride &out)
     out = Ride{};
     if (r.u8() != (uint8_t)MsgType::Ride) return false;
     out.host = r.u64();
-    out.x    = r.f32();
-    out.y    = r.f32();
-    out.z    = r.f32();
+    out.x    = r.f64();
+    out.y    = r.f64();
+    out.z    = r.f64();
     out.seat_x = r.f32();
     out.seat_y = r.f32();
     out.seat_z = r.f32();
     if (!r.done()) return false;
-    for (const float v : {out.x, out.y, out.z})
+    for (const double v : {out.x, out.y, out.z})
         if (!std::isfinite(v) || std::fabs(v) > 1e7f) return false;
     for (const float v : {out.seat_x, out.seat_y, out.seat_z})
         if (!std::isfinite(v) || std::fabs(v) > Ride::kMax) return false;
@@ -2751,9 +2751,9 @@ std::vector<uint8_t> Rope::encode() const
     w.u8((uint8_t)MsgType::Rope);
     w.u8(on ? 1 : 0);
     if (on) {
-        w.f32(x);
-        w.f32(y);
-        w.f32(z);
+        w.f64(x);
+        w.f64(y);
+        w.f64(z);
     }
     return w.data();
 }
@@ -2766,9 +2766,9 @@ bool Rope::decode(ByteReader &r, Rope &out)
     if (on > 1) return false;
     out.on = on == 1;
     if (out.on) {
-        out.x = r.f32();
-        out.y = r.f32();
-        out.z = r.f32();
+        out.x = r.f64();
+        out.y = r.f64();
+        out.z = r.f64();
         if (!std::isfinite(out.x) || !std::isfinite(out.y) || !std::isfinite(out.z)) return false;
     }
     return r.done();

@@ -58,7 +58,7 @@ PortalSurface make_dst()
 // Depth of a world point in normalised device coordinates.
 float ndc_z(const Mat4 &proj, const Mat4 &view, Vec3 p)
 {
-    const Vec4 eye  = mat4_transform_vec4(view, Vec4{p.x, p.y, p.z, 1.0f});
+    const Vec4 eye  = mat4_transform_vec4(view, Vec4{(float)p.x, (float)p.y, (float)p.z, 1.0f});
     const Vec4 clip = mat4_transform_vec4(proj, eye);
     return clip.z / clip.w;
 }

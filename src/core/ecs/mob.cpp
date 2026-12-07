@@ -179,7 +179,7 @@ float yaw_to(float dx, float dz) { return std::atan2(dx, -dz); }   // Player::fo
 struct Lover {
     flecs::entity_t id;
     uint16_t        kind;
-    float           x, y, z;
+    double          x, y, z;
 };
 
 // The nearest other one of that kind in love, within kLoveSeek of p, or null.
@@ -298,8 +298,8 @@ void loose_arrow(flecs::world &w, Vec3 from, Vec3 at, uint16_t damage, uint16_t 
     p.valid = true;
     flecs::entity e = w.entity()
                           .set<Position>(p)
-                          .set<Look>({yaw_to(v.x, v.z), std::atan2(v.y, flat > 1e-3f ? flat : 1e-3f)})
-                          .set<Arrow>({v.x, v.y, v.z, damage, -1.0, now, gravity, shooter, 0, 0.0f, bare})
+                          .set<Look>({yaw_to(v.x, v.z), (float)std::atan2(v.y, flat > 1e-3f ? flat : 1e-3f)})
+                          .set<Arrow>({(float)v.x, (float)v.y, (float)v.z, damage, -1.0, now, gravity, shooter, 0, 0.0f, bare})
                           .add<Thing>()
                           .add<Body>();
     if (model != 0) e.set<Wears>({model});
@@ -413,8 +413,8 @@ void loose_player_arrow(flecs::world &w, Vec3 from, Vec3 v, uint16_t damage, uin
     const float   flat = std::sqrt(v.x * v.x + v.z * v.z);
     flecs::entity e    = w.entity()
                           .set<Position>(p)
-                          .set<Look>({yaw_to(v.x, v.z), std::atan2(v.y, flat > 1e-3f ? flat : 1e-3f)})
-                          .set<Arrow>({v.x, v.y, v.z, damage, -1.0, now, kPlayerArrowGravity, shooter,
+                          .set<Look>({yaw_to(v.x, v.z), (float)std::atan2(v.y, flat > 1e-3f ? flat : 1e-3f)})
+                          .set<Arrow>({(float)v.x, (float)v.y, (float)v.z, damage, -1.0, now, kPlayerArrowGravity, shooter,
                                        item, kPlayerArrowDrag})
                           .add<Thing>()
                           .add<Body>();
@@ -571,7 +571,7 @@ int push_mobs(flecs::world &w, int x, int y, int z, int dx, int dy, int dz)
     return moved;
 }
 
-int monsters_near(flecs::world &w, const std::vector<MobKind> &kinds, float x, float y, float z,
+int monsters_near(flecs::world &w, const std::vector<MobKind> &kinds, double x, double y, double z,
                   float r)
 {
     int n = 0;
@@ -583,8 +583,8 @@ int monsters_near(flecs::world &w, const std::vector<MobKind> &kinds, float x, f
     return n;
 }
 
-int mobs_near(flecs::world &w, const std::vector<MobKind> &kinds, float x, float y, float z,
-              float r, float *out, int max)
+int mobs_near(flecs::world &w, const std::vector<MobKind> &kinds, double x, double y, double z,
+              float r, double *out, int max)
 {
     std::vector<std::pair<float, Position>> found;
     w.each([&](const Position &p, const Brain &b, Mob) {
@@ -604,7 +604,7 @@ int mobs_near(flecs::world &w, const std::vector<MobKind> &kinds, float x, float
     return n;
 }
 
-int mob_ids(flecs::world &w, const std::vector<MobKind> &kinds, float x, float y, float z, float r,
+int mob_ids(flecs::world &w, const std::vector<MobKind> &kinds, double x, double y, double z, float r,
             bool all, int *out, int max)
 {
     std::vector<std::pair<float, uint32_t>> found;
@@ -625,7 +625,7 @@ int mob_ids(flecs::world &w, const std::vector<MobKind> &kinds, float x, float y
 
 // ponytail: the index alone; a creature that died and whose index was given to
 // a new one answers for the new one. Ids last seconds in a mod, so it does not.
-bool mob_pos(flecs::world &w, uint32_t id, float *x, float *y, float *z)
+bool mob_pos(flecs::world &w, uint32_t id, double *x, double *y, double *z)
 {
     const flecs::entity e = w.get_alive(id);
     if (!e.is_valid() || !e.has<Mob>()) return false;
@@ -698,7 +698,7 @@ int mob_act(flecs::world &w, const std::vector<MobKind> &, uint32_t id, const ch
     return 1;
 }
 
-int mob_face(flecs::world &w, uint32_t id, float x, float z)
+int mob_face(flecs::world &w, uint32_t id, double x, double z)
 {
     flecs::entity e;
     if (worker(w, id, e) == nullptr) return 0;
@@ -721,7 +721,7 @@ int mob_wear(flecs::world &w, uint32_t id, int slot, uint16_t model, uint16_t ti
     return 1;
 }
 
-int mob_place(flecs::world &w, uint32_t id, float x, float y, float z)
+int mob_place(flecs::world &w, uint32_t id, double x, double y, double z)
 {
     flecs::entity e;
     Brain        *b = worker(w, id, e);
@@ -839,7 +839,7 @@ int mob_blow_every(flecs::world &w, uint32_t id, float factor)
     return 1;
 }
 
-int slow_mobs(flecs::world &w, const std::vector<MobKind> &kinds, float x, float y, float z, float r,
+int slow_mobs(flecs::world &w, const std::vector<MobKind> &kinds, double x, double y, double z, float r,
               float factor, double seconds, double now)
 {
     int n = 0;
@@ -973,7 +973,7 @@ void voice(flecs::world &w, uint16_t kind, const char *what, const Position &p)
         v->say(kind, what, Vec3{p.x, p.y + 1.0f, p.z});
 }
 
-bool struck(flecs::entity e, uint16_t damage, float from_x, float from_z, const Position &p)
+bool struck(flecs::entity e, uint16_t damage, double from_x, double from_z, const Position &p)
 {
     Health &h = e.get_mut<Health>();
     hurt(h, damage);
@@ -994,10 +994,10 @@ bool first_body(flecs::world &w, Vec3 from, Vec3 dir, float max, flecs::entity &
         // Slabs: where the ray is inside all three.
         float near = 0.0f, far = at;
         for (int a = 0; a < 3; ++a) {
-            const float o = a == 0 ? from.x : a == 1 ? from.y : from.z;
+            const double o = a == 0 ? from.x : a == 1 ? from.y : from.z;
             const float d = a == 0 ? dir.x : a == 1 ? dir.y : dir.z;
-            const float lo = a == 0 ? box.min.x : a == 1 ? box.min.y : box.min.z;
-            const float hi = a == 0 ? box.max.x : a == 1 ? box.max.y : box.max.z;
+            const double lo = a == 0 ? box.min.x : a == 1 ? box.min.y : box.min.z;
+            const double hi = a == 0 ? box.max.x : a == 1 ? box.max.y : box.max.z;
             if (std::fabs(d) < 1e-9f) {
                 if (o < lo || o > hi) return;
                 continue;
@@ -1079,7 +1079,7 @@ int blast_bodies(flecs::world &w, Vec3 centre, float r, uint16_t damage)
     return killed;
 }
 
-void knock_back(Brain &b, float from_x, float from_z, float x, float z)
+void knock_back(Brain &b, double from_x, double from_z, double x, double z)
 {
     const float dx = x - from_x, dz = z - from_z;
     const float d  = std::sqrt(dx * dx + dz * dz);
@@ -1101,23 +1101,23 @@ bool size_mob_kind(MobKind &k, const std::string &model_file)
     // Down to an insect's (mods/garden: an ant 2 cm high), as small as the
     // model is; the floor is only there so a body is never nothing.
     constexpr float kMinTall = 0.01f, kMinHalf = 0.005f;
-    k.height = std::clamp(m.max.y, kMinTall, kMobHeight);
-    k.half   = std::clamp(std::max(std::fabs(m.min.x), std::fabs(m.max.x)), kMinHalf, kMobHalfWidth);
-    k.spread = std::clamp(std::max(std::fabs(m.min.x), std::fabs(m.max.x)), kMinHalf, 1.0f);
-    k.hit_height = std::clamp(m.max.y, kMinTall, 8.0f);
-    k.hit_half   = std::clamp(std::max({std::fabs(m.min.x), std::fabs(m.max.x), std::fabs(m.min.z), std::fabs(m.max.z)}),
+    k.height = std::clamp((float)m.max.y, kMinTall, kMobHeight);
+    k.half   = std::clamp((float)std::max(std::fabs(m.min.x), std::fabs(m.max.x)), kMinHalf, kMobHalfWidth);
+    k.spread = std::clamp((float)std::max(std::fabs(m.min.x), std::fabs(m.max.x)), kMinHalf, 1.0f);
+    k.hit_height = std::clamp((float)m.max.y, kMinTall, 8.0f);
+    k.hit_half   = std::clamp((float)std::max({std::fabs(m.min.x), std::fabs(m.max.x), std::fabs(m.min.z), std::fabs(m.max.z)}),
                               kMinHalf, 3.0f);
     return m.clip("death") >= 0;
 }
 
-AABB disguised_box(const NodeRegistry &reg, uint16_t block, float x, float y, float z)
+AABB disguised_box(const NodeRegistry &reg, uint16_t block, double x, double y, double z)
 {
     const NodeBox c = block < reg.size() ? node_extent(reg.get(block)) : NodeBox{};
     return AABB{Vec3{x + c.min[0] - 0.5f, y + c.min[1], z + c.min[2] - 0.5f},
                 Vec3{x + c.max[0] - 0.5f, y + c.max[1], z + c.max[2] - 0.5f}};
 }
 
-bool disguised_box(const NodeRegistry &reg, flecs::entity e, float x, float y, float z, AABB &out)
+bool disguised_box(const NodeRegistry &reg, flecs::entity e, double x, double y, double z, AABB &out)
 {
     const Disguised *d = e.is_alive() ? e.try_get<Disguised>() : nullptr;
     if (d == nullptr || d->block == 0) return false;
@@ -1125,14 +1125,14 @@ bool disguised_box(const NodeRegistry &reg, flecs::entity e, float x, float y, f
     return true;
 }
 
-AABB mob_box(float x, float y, float z)
+AABB mob_box(double x, double y, double z)
 {
     return AABB{Vec3{x - kMobHalfWidth, y, z - kMobHalfWidth},
                 Vec3{x + kMobHalfWidth, y + kMobHeight, z + kMobHalfWidth}};
 }
 
 flecs::entity spawn_mob(flecs::world &w, const std::vector<MobKind> &kinds, uint16_t kind,
-                        float x, float y, float z, double now)
+                        double x, double y, double z, double now)
 {
     if (kind >= kinds.size()) return flecs::entity{};
     const MobKind &k = kinds[kind];
@@ -1280,8 +1280,8 @@ namespace {
 
 // A young one of that kind: half the size, in its own model, leaving nothing
 // when it dies and laying and shorn by nobody until it has grown up.
-void spawn_young(flecs::world &w, const std::vector<MobKind> &kinds, uint16_t kind, float x,
-                 float y, float z, double now, flecs::entity_t parent)
+void spawn_young(flecs::world &w, const std::vector<MobKind> &kinds, uint16_t kind, double x,
+                 double y, double z, double now, flecs::entity_t parent)
 {
     flecs::entity e = spawn_mob(w, kinds, kind, x, y, z, now);
     if (!e.is_alive()) return;
@@ -1323,13 +1323,13 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
     struct Blow {
         flecs::entity_t target;
         uint16_t        damage;
-        float           x, z;
+        double          x, z;
     };
     std::vector<Blow> blows;
     std::vector<Shot> shots;   // made after the walk, which must not create entities
     struct Laid {
         ItemId item;
-        float  x, y, z;
+        double x, y, z;
     };
     std::vector<Laid> laid;    // the same
 
@@ -1341,11 +1341,12 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
     // against the few round it and not against every creature in the world.
     struct Near {
         flecs::entity_t id;
-        float           x, y, z, spread, height;
+        double          x, y, z;
+        float           spread, height;
     };
     std::vector<Near> crowd;
     std::unordered_map<uint64_t, std::vector<uint32_t>> cells;
-    const auto cell_of = [](float v) { return (int32_t)std::floor(v / kCrowdCell); };
+    const auto cell_of = [](double v) { return (int32_t)std::floor(v / kCrowdCell); };
     const auto key     = [](int32_t cx, int32_t cz) { return (uint64_t)(uint32_t)cx << 32 | (uint32_t)cz; };
     w.each([&](flecs::entity e, const Position &p, const Brain &b) {
         if (now < b.love_until) lovers.push_back({e.id(), b.kind, p.x, p.y, p.z});
@@ -1355,7 +1356,7 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
     struct Birth {
         flecs::entity_t a, b;
         uint16_t        kind;
-        float           x, y, z;
+        double          x, y, z;
     };
     std::vector<Birth> births;
     std::vector<std::pair<flecs::entity_t, uint16_t>> new_hearts;   // made after the walk
@@ -1693,7 +1694,7 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
             b.door_at     = way.door_at;
         } else if (b.door_opened) {
             const PathCell &d  = b.door_at;
-            const auto     in = [&](float x, float y, float z) {
+            const auto     in = [&](double x, double y, double z) {
                 return (int)std::floor(x) == d.x && (int)std::floor(z) == d.z &&
                        std::abs(std::floor(y) - (float)d.y) <= 1.0f;
             };
@@ -1722,7 +1723,7 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
             // Flying: up or down towards its height over whoever it is after,
             // and holding where it is with nobody about.
             const float want_y = goal ? goal->y + k.hover : p.y;
-            b.vy = std::clamp((want_y - p.y) * 1.5f, -3.0f, 3.0f);
+            b.vy = (float)std::clamp((want_y - p.y) * 1.5, -3.0, 3.0);
         } else if (ladder) {
             b.vy = way.vertical > 0 ? kClimbUp : way.vertical < 0 ? -kClimbUp : -kClimbSlide;
         } else {
@@ -1855,7 +1856,7 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
                 sees(world, reg, eye, Vec3{goal->x, goal->y + 1.3f, goal->z})) {
                 constexpr float kDive = 9.0f;
                 const float t = flat / kDive;
-                b.vy   = std::clamp((goal->y - r.pos.y) / t - 0.5f * kGravity * t, 2.0f, 12.0f);
+                b.vy   = (float)std::clamp((goal->y - r.pos.y) / t - 0.5 * kGravity * t, 2.0, 12.0);
                 b.kx   = gx / flat * kDive;
                 b.kz   = gz / flat * kDive;
                 b.lunging     = true;

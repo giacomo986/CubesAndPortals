@@ -19,6 +19,12 @@ Mat4 mat4_multiply(const Mat4 &a, const Mat4 &b)
             r.at(row, col) = sum;
         }
     }
+    for (int row = 0; row < 3; ++row) {   // the translation again, in doubles
+        double sum = a.tx(row) * (double)b.at(3, 3);
+        for (int k = 0; k < 3; ++k) sum += (double)a.at(row, k) * b.tx(k);
+        r.t[row] = sum;
+        r.m[12 + row] = (float)sum;
+    }
     return r;
 }
 
@@ -75,15 +81,24 @@ Mat4 mat4_invert(const Mat4 &a)
     r.m[13] = ( a00 * b09 - a01 * b07 + a02 * b06) * inv;
     r.m[14] = (-a30 * b03 + a31 * b01 - a32 * b00) * inv;
     r.m[15] = ( a20 * b03 - a21 * b01 + a22 * b00) * inv;
+    if (a03 == 0.0f && a13 == 0.0f && a23 == 0.0f && a33 == 1.0f) {   // a place: its inverse's, exact
+        for (int row = 0; row < 3; ++row) {
+            double sum = 0.0;
+            for (int k = 0; k < 3; ++k) sum -= (double)r.at(row, k) * a.tx(k);
+            r.t[row] = sum;
+            r.m[12 + row] = (float)sum;
+        }
+    }
     return r;
 }
 
 Mat4 mat4_translate(Vec3 t)
 {
     Mat4 r;
-    r.at(0, 3) = t.x;
-    r.at(1, 3) = t.y;
-    r.at(2, 3) = t.z;
+    r.at(0, 3) = (float)t.x;
+    r.at(1, 3) = (float)t.y;
+    r.at(2, 3) = (float)t.z;
+    r.t[0] = t.x, r.t[1] = t.y, r.t[2] = t.z;
     return r;
 }
 
@@ -178,6 +193,9 @@ Mat4 mat4_look_to(Vec3 eye, Vec3 forward, Vec3 up)
     r.at(1, 0) = u.x;  r.at(1, 1) = u.y;  r.at(1, 2) = u.z;  r.at(1, 3) = -ddot(u);
     r.at(2, 0) = -f.x; r.at(2, 1) = -f.y; r.at(2, 2) = -f.z; r.at(2, 3) =  ddot(f);
     r.at(3, 0) = 0.0f; r.at(3, 1) = 0.0f; r.at(3, 2) = 0.0f; r.at(3, 3) =  1.0f;
+    r.t[0] = -((double)s.x * eye.x + (double)s.y * eye.y + (double)s.z * eye.z);
+    r.t[1] = -((double)u.x * eye.x + (double)u.y * eye.y + (double)u.z * eye.z);
+    r.t[2] = (double)f.x * eye.x + (double)f.y * eye.y + (double)f.z * eye.z;
     return r;
 }
 
@@ -191,17 +209,21 @@ Vec4 mat4_transform_vec4(const Mat4 &a, Vec4 v)
 
 Vec3 mat4_transform_point(const Mat4 &a, Vec3 v)
 {
-    const Vec4 r = mat4_transform_vec4(a, Vec4{v.x, v.y, v.z, 1.0f});
+    const Vec4 r = mat4_transform_vec4(a, Vec4{(float)v.x, (float)v.y, (float)v.z, 1.0f});
     if (std::fabs(r.w) > 1e-20f && std::fabs(r.w - 1.0f) > 1e-6f) {
         const float inv = 1.0f / r.w;
         return {r.x * inv, r.y * inv, r.z * inv};
     }
-    return {r.x, r.y, r.z};
+    // A place: in doubles, from the exact translation and the point unrounded.
+    double p[3];
+    for (int row = 0; row < 3; ++row)
+        p[row] = a.tx(row) + (double)a.at(row, 0) * v.x + (double)a.at(row, 1) * v.y + (double)a.at(row, 2) * v.z;
+    return {p[0], p[1], p[2]};
 }
 
 Vec3 mat4_transform_dir(const Mat4 &a, Vec3 v)
 {
-    const Vec4 r = mat4_transform_vec4(a, Vec4{v.x, v.y, v.z, 0.0f});
+    const Vec4 r = mat4_transform_vec4(a, Vec4{(float)v.x, (float)v.y, (float)v.z, 0.0f});
     return {r.x, r.y, r.z};
 }
 

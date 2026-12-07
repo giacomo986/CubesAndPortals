@@ -79,7 +79,7 @@ constexpr float kExitSeamInset = 0.001f * kNodeSize;
 
 void push_quad(PortalVertex *out, int &n, Vec3 a, Vec3 b, Vec3 c, Vec3 d)
 {
-    auto put = [&](Vec3 v) { out[n++] = PortalVertex{v.x, v.y, v.z}; };
+    auto put = [&](Vec3 v) { out[n++] = PortalVertex{(float)v.x, (float)v.y, (float)v.z}; };
     put(a); put(b); put(c);
     put(a); put(c); put(d);
 }
@@ -105,13 +105,13 @@ void push_ring(PortalVertex *out, int &n, Vec3 r, Vec3 u, Vec3 a, Vec3 b, float 
 // centre stood 0.1 out of the wall, through the rim drawn on its face.
 float entrance_depth(const PortalSurface &s, float side_sign)
 {
-    const float n[3] = {s.normal.x, s.normal.y, s.normal.z};
-    const float c[3] = {s.center.x, s.center.y, s.center.z};
+    const double n[3] = {s.normal.x, s.normal.y, s.normal.z};
+    const double c[3] = {s.center.x, s.center.y, s.center.z};
     int k = 0;
     for (int i = 1; i < 3; ++i)
         if (std::fabs(n[i]) > std::fabs(n[k])) k = i;
-    const float a    = c[k] / kNodeSize;
-    const float face = (n[k] * side_sign > 0.0f) ? std::ceil(a) - a : a - std::floor(a);
+    const double a    = c[k] / kNodeSize;
+    const float  face = (float)((n[k] * side_sign > 0.0) ? std::ceil(a) - a : a - std::floor(a));
     // A scaling opening smaller than a door has a tunnel that small too, as its
     // crossing has (slack_of in portal_traverse): half a node in front of one an
     // eighth high was a tube the shrunk eye stood inside after coming out.
@@ -140,8 +140,12 @@ int build_opening(const PortalSurface &s, float side_sign, PortalVertex *out, in
     // a detail. Quads BEYOND it write depth across the other place and hide
     // what is legitimately there -- the cut gate caught exactly that, losing
     // 1039 pixels of a crate's far half behind them.
-    const Vec3 wf  = s.center + n * (side_sign * entrance_depth(s, side_sign));
-    const Vec3 mid = portal_plane_in(s);
+    // Round the centre (the caller's model puts it there): exact far out too.
+    // The tunnel's depth still reads where the centre is in its node.
+    PortalSurface at_zero = s;
+    at_zero.center        = Vec3{0.0, 0.0, 0.0};
+    const Vec3 wf  = n * (side_sign * entrance_depth(s, side_sign));
+    const Vec3 mid = portal_plane_in(at_zero);
 
     // Where the side faces STOP: a thousandth of a node short of the plane, off
     // the node boundary. See kExitSeamInset.
@@ -293,7 +297,7 @@ void PortalRenderer::blit_rt(const PortalLink &link)
     gfx_shader_bind(m_shader);
     gfx_projection_set(id.m);
     gfx_view_set(id.m);
-    gfx_model_set(id.m);
+    gfx_model_set_exact(id.m, id.t);
     m_water.off();   // a picture laid on the screen, not a place in the world
 
     const float screen[2] = {(float)gfx_screen_width(), (float)gfx_screen_height()};
@@ -339,9 +343,7 @@ void PortalRenderer::draw_opening_from(const PortalLink &link, gfx_rt source, Ve
     int          painted = 0;
     // Round the opening's centre, which is exact far out too; the model puts
     // it there (a million nodes out the depths of its sides were rounded away).
-    PortalSurface at_zero = link.src;
-    at_zero.center        = Vec3{0.0f, 0.0f, 0.0f};
-    const int    count   = build_opening(at_zero, side_sign, verts, painted);
+    const int    count   = build_opening(link.src, side_sign, verts, painted);
     gfx_buffer_update(m_vb, verts, count * (int)sizeof(PortalVertex), 0);
 
     const Mat4 model = mat4_translate(link.src.center);
@@ -349,7 +351,7 @@ void PortalRenderer::draw_opening_from(const PortalLink &link, gfx_rt source, Ve
     gfx_shader_bind(m_shader);
     gfx_projection_set(projection.m);
     gfx_view_set(view.m);
-    gfx_model_set(model.m);
+    gfx_model_set_exact(model.m, model.t);
     m_water.set(projection, view);
 
     const float screen[2] = {(float)gfx_screen_width(), (float)gfx_screen_height()};
@@ -453,7 +455,7 @@ bool PortalRenderer::opening_ndc(const PortalSurface &s, const Mat4 &view_projec
         const Vec3 p{s.center.x + ((c & 1) ? half.x : -half.x),
                      s.center.y + ((c & 2) ? half.y : -half.y),
                      s.center.z + ((c & 4) ? half.z : -half.z)};
-        const Vec4 q = mat4_transform_vec4(view_projection, Vec4{p.x, p.y, p.z, 1.0f});
+        const Vec4 q = mat4_transform_vec4(view_projection, Vec4{(float)p.x, (float)p.y, (float)p.z, 1.0f});
         if (q.w < 1e-3f) return false;
         const float ndc[2] = {q.x / q.w, q.y / q.w};
         for (int a = 0; a < 2; ++a) {
@@ -693,16 +695,14 @@ void PortalRenderer::draw_opening_terminal(const PortalLink &link, Vec3 cam_pos,
     int          painted = 0;
     // Round the opening's centre, which is exact far out too; the model puts
     // it there (a million nodes out the depths of its sides were rounded away).
-    PortalSurface at_zero = link.src;
-    at_zero.center        = Vec3{0.0f, 0.0f, 0.0f};
-    const int    count   = build_opening(at_zero, side_sign, verts, painted);
+    const int    count   = build_opening(link.src, side_sign, verts, painted);
     gfx_buffer_update(m_vb, verts, count * (int)sizeof(PortalVertex), 0);
 
     const Mat4 model = mat4_translate(link.src.center);
     gfx_shader_bind(m_shader);
     gfx_projection_set(projection.m);
     gfx_view_set(view.m);
-    gfx_model_set(model.m);
+    gfx_model_set_exact(model.m, model.t);
     m_water.set(projection, view);
 
     gfx_state state = gfx_state_default();
@@ -742,7 +742,7 @@ void PortalRenderer::draw_closed(const PortalSurface &s, const float rgb[3], Vec
     gfx_shader_bind(m_shader);
     gfx_projection_set(projection.m);
     gfx_view_set(view.m);
-    gfx_model_set(model.m);
+    gfx_model_set_exact(model.m, model.t);
     m_water.set(projection, view);
 
     gfx_state state = gfx_state_default();
@@ -753,11 +753,12 @@ void PortalRenderer::draw_closed(const PortalSurface &s, const float rgb[3], Vec
     static const auto t0 = std::chrono::steady_clock::now();
     const float t = std::chrono::duration<float>(std::chrono::steady_clock::now() - t0).count();
     const float colour[4] = {rgb[0], rgb[1], rgb[2], 1.0f};
-    float       centre[4] = {s.center.x, s.center.y, s.center.z, 0.0f};
-    gfx_rel_point(centre, centre);   // vWorld is round the render origin (gfx.h)
-    centre[0] += m.x, centre[1] += m.y, centre[2] += m.z;
-    const float right[4]  = {r.x, r.y, r.z, 0.0f};
-    const float up[4]     = {s.up.x, s.up.y, s.up.z, 0.0f};
+    double o[3];
+    gfx_origin(o);   // vWorld is round the render origin (gfx.h)
+    const float centre[4] = {(float)(s.center.x - o[0] + m.x), (float)(s.center.y - o[1] + m.y),
+                             (float)(s.center.z - o[2] + m.z), 0.0f};
+    const float right[4]  = {(float)r.x, (float)r.y, (float)r.z, 0.0f};
+    const float up[4]     = {(float)s.up.x, (float)s.up.y, (float)s.up.z, 0.0f};
     const float half[2]   = {s.half_w, s.half_h};
     gfx_uniform_set_int(m_loc_tunnel, 2);
     gfx_uniform_set_v4(m_loc_closed_color, colour, 1);

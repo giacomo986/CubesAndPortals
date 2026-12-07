@@ -27,9 +27,14 @@ constexpr float kRiseSlack = 0.3f;
 // two paragraphs below for why they are what they are. It exists because a
 // block may be a SHAPE rather than a cell (registry/node_shape.h), and asking
 // "is this cell solid" about a slab answers for a block that is not there.
-AABB probe_box(float x, float y, float z, float half, float height)
+// An edge less than this into a node only touches it. In floats the
+// rounding gave that for free (45.3f - 0.3f is 45); in doubles 45.3 - 0.3f is
+// 44.99999998, and a body stepped off a block by 0.8 was inside it.
+constexpr double kTouch = 1e-6;
+
+AABB probe_box(double x, double y, double z, float half, float height)
 {
-    return AABB{Vec3{x - half, y + 0.05f, z - half},
+    return AABB{Vec3{x - half + kTouch, y + 0.05f, z - half + kTouch},
                 Vec3{x + half - kBoxSkin, y + height - 0.05f, z + half - kBoxSkin}};
 }
 
@@ -55,12 +60,12 @@ bool node_exempt(int bx, int by, int bz, const SolidExemption *exempt, size_t co
 
 } // namespace
 
-bool inside_solid(const World &world, const NodeRegistry &registry, float x, float y, float z)
+bool inside_solid(const World &world, const NodeRegistry &registry, double x, double y, double z)
 {
     return inside_solid(world, registry, x, y, z, nullptr, 0);
 }
 
-bool inside_solid(const World &world, const NodeRegistry &registry, float x, float y, float z,
+bool inside_solid(const World &world, const NodeRegistry &registry, double x, double y, double z,
                   const SolidExemption *exempt, size_t exempt_count, float half_width,
                   float height)
 {
@@ -77,9 +82,9 @@ bool inside_solid(const World &world, const NodeRegistry &registry, float x, flo
     // player walks through and comes out the far side of the same wall, having
     // been told nothing. Reported from play as "ogni tanto il teleport
     // fallisce"; the comment above this function had predicted the shape of it.
-    const int x0 = (int)std::floor(x - half_width);
+    const int x0 = (int)std::floor(x - half_width + kTouch);
     const int x1 = (int)std::floor(x + half_width - kBoxSkin);
-    const int z0 = (int)std::floor(z - half_width);
+    const int z0 = (int)std::floor(z - half_width + kTouch);
     const int z1 = (int)std::floor(z + half_width - kBoxSkin);
 
     // From the feet up, not including the very top of the head: standing with
@@ -111,7 +116,7 @@ bool inside_solid(const World &world, const NodeRegistry &registry, float x, flo
     return false;
 }
 
-MovementVerdict check_move(const MovementState &last, float x, float y, float z, double now,
+MovementVerdict check_move(const MovementState &last, double x, double y, double z, double now,
                            const World &world, const NodeRegistry &registry,
                            const MovementLimits &limits)
 {
@@ -145,7 +150,7 @@ bool rails_reach(const World &world, const NodeRegistry &registry, Vec3 from, Ve
 
 } // namespace
 
-MovementVerdict check_move(const MovementState &last, float x, float y, float z, double now,
+MovementVerdict check_move(const MovementState &last, double x, double y, double z, double now,
                            const World &world, const NodeRegistry &registry,
                            const MovementLimits &limits, const SolidExemption *exempt,
                            size_t exempt_count)

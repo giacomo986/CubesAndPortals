@@ -188,8 +188,8 @@ bool ModelRenderer::upload(const SkinnedModel &model, std::string &why)
 
     Vec3 lo{model.vertices[0].pos[0], model.vertices[0].pos[1], model.vertices[0].pos[2]}, hi = lo;
     for (const SkinVertex &v : model.vertices) {
-        lo = Vec3{std::min(lo.x, v.pos[0]), std::min(lo.y, v.pos[1]), std::min(lo.z, v.pos[2])};
-        hi = Vec3{std::max(hi.x, v.pos[0]), std::max(hi.y, v.pos[1]), std::max(hi.z, v.pos[2])};
+        lo = Vec3{std::min(lo.x, (double)v.pos[0]), std::min(lo.y, (double)v.pos[1]), std::min(lo.z, (double)v.pos[2])};
+        hi = Vec3{std::max(hi.x, (double)v.pos[0]), std::max(hi.y, (double)v.pos[1]), std::max(hi.z, (double)v.pos[2])};
     }
     m_centre = (lo + hi) * 0.5f;
     m_radius = length(hi - m_centre);
@@ -271,7 +271,7 @@ void ModelRenderer::draw_casters(const Mat4 &vp, const double o[3])
     for (size_t i = 0; i < caster_count; ++i) {
         const Caster &c = casters[i];
         Mat4 place;
-        gfx_rel_place_at(c.place.m, o, place.m);
+        gfx_rel_place_exact(c.place.m, c.place.t, o, place.m);
         gfx_uniform_set_mat4(loc_mvp, mat4_multiply(vp, place).m);
         c.who->set_bones(loc_bones, c.bones);
         for (const Part &p : c.who->m_parts) {
@@ -489,7 +489,7 @@ void ModelRenderer::draw_cells(const Cell *cells, size_t count)
             for (int r = 0; r < 3; ++r)
                 for (int k = 0; k < 4; ++k) o[r * 4 + k] = c.place.at(r, k);
             for (int r = 0; r < 3; ++r)   // the place's translation, minus the origin, in doubles
-                o[r * 4 + 3] = (float)((double)c.place.at(r, 3) - sh.origin[r]);
+                o[r * 4 + 3] = (float)(c.place.tx(r) - sh.origin[r]);
             o[12] = std::max(c.light, night_sight * 0.55f);
         }
         gfx_uniform_set_v4(sh.inst, inst.data(), (int)n * 4);

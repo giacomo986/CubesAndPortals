@@ -116,9 +116,13 @@ void ScreenRenderer::draw(gfx_texture tex, Vec3 center, Vec3 right, Vec3 up, flo
     gfx_shader_bind(m_shader);
     gfx_projection_set(projection.m);
     gfx_view_set(view.m);
-    gfx_model_set(Mat4{}.m);
-    const float c[3] = {center.x, center.y, center.z}, r[3] = {right.x, right.y, right.z},
-                u[3] = {up.x, up.y, up.z};
+    // The centre round the render origin in doubles, and a model that puts
+    // the origin back, which gfx then takes off again (gfx.h): exact far out.
+    double o[3];
+    gfx_origin(o);
+    gfx_model_set(mat4_translate(Vec3{o[0], o[1], o[2]}).m);
+    const float c[3] = {(float)(center.x - o[0]), (float)(center.y - o[1]), (float)(center.z - o[2])},
+                r[3] = {(float)right.x, (float)right.y, (float)right.z}, u[3] = {(float)up.x, (float)up.y, (float)up.z};
     gfx_uniform_set_v3(m_loc_center, c);
     gfx_uniform_set_v3(m_loc_right, r);
     gfx_uniform_set_v3(m_loc_up, u);
@@ -143,9 +147,13 @@ void ScreenRenderer::draw_mirror(gfx_texture tex, Vec3 center, Vec3 right, Vec3 
     gfx_shader_bind(m_shader);
     gfx_projection_set(projection.m);
     gfx_view_set(view.m);
-    gfx_model_set(Mat4{}.m);
-    const float c[3] = {center.x, center.y, center.z}, r[3] = {right.x, right.y, right.z},
-                u[3] = {up.x, up.y, up.z};
+    // The centre round the render origin in doubles, and a model that puts
+    // the origin back, which gfx then takes off again (gfx.h): exact far out.
+    double o[3];
+    gfx_origin(o);
+    gfx_model_set(mat4_translate(Vec3{o[0], o[1], o[2]}).m);
+    const float c[3] = {(float)(center.x - o[0]), (float)(center.y - o[1]), (float)(center.z - o[2])},
+                r[3] = {(float)right.x, (float)right.y, (float)right.z}, u[3] = {(float)up.x, (float)up.y, (float)up.z};
     // The screen's size, as a portal's opening reads its picture.
     const float screen[2] = {(float)gfx_screen_width(), (float)gfx_screen_height()};
     gfx_uniform_set_v3(m_loc_center, c);

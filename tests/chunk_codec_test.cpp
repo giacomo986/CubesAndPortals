@@ -965,9 +965,11 @@ int main()
             // down in one claim -- what four_clients' walker sends stepping off
             // a dirt column, and what every walk that drops before it moves
             // over refused: its box is still over the block when it tries.
+            // 45.31, not 45.3: in doubles 45.3f less a half of 0.3f is a hair
+            // into the block's column, which floats rounded away.
             world.set_block(44, (int)ground, 38, stone);
             const MovementVerdict off =
-                check_move(standing(44.5f, ground + 1.0f, 38.5f), 45.3f, ground, 38.5f, 0.2,
+                check_move(standing(44.5f, ground + 1.0f, 38.5f), 45.31f, ground, 38.5f, 0.2,
                            world, registry);
             std::printf("        off a block one high, 0.8 across and 1 down in one claim: %s%s%s\n",
                         off.accepted ? "accepted" : "refused (", off.reason.c_str(),

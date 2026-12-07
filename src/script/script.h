@@ -93,8 +93,8 @@ typedef struct script_host {
 
     // Moves a portal at runtime. M0 exercises this because "a mod that places
     // blocks and moves a portal" is what the spike is asked to demonstrate.
-    void (*set_portal)(void *ud, int index, float x, float y, float z);
-    float (*get_portal)(void *ud, int index, int axis);
+    void (*set_portal)(void *ud, int index, double x, double y, double z);
+    double (*get_portal)(void *ud, int index, int axis);
     // The room of this server an opening leads to, or "" (core.portal_room).
     const char *(*portal_room)(void *ud, int index);
     // This world's room on a server of several (core.room), or "".
@@ -102,19 +102,19 @@ typedef struct script_host {
 
     // Opens and closes one at runtime (core.portal_open, core.portal_close): a
     // frame of blocks a player built. Which opening, or -1.
-    int (*portal_open)(void *ud, float x, float y, float z, int axis, int sign, int rot,
+    int (*portal_open)(void *ud, double x, double y, double z, int axis, int sign, int rot,
                        float half_w, float half_h, int colour);
-    int (*portal_close)(void *ud, float x, float y, float z);
+    int (*portal_close)(void *ud, double x, double y, double z);
     int (*body_scale)(void *ud, int player, double scale);
     float (*body_size)(void *ud, int player);   // 0 for nobody
     int (*portal_scale)(void *ud, int id, bool on);
     int (*portal_window)(void *ud, int a, int b);
-    int (*portal_move)(void *ud, int id, float x, float y, float z, int axis, int sign, int rot,
+    int (*portal_move)(void *ud, int id, double x, double y, double z, int axis, int sign, int rot,
                        float nx, float ny, float nz, float ux, float uy, float uz);
     int (*portal_link)(void *ud, int a, int b);
     int (*portal_seal)(void *ud, int player, int index, bool sealed);
     // Portals to other servers (core.far_portal_*, src/server/far_portals.h).
-    int (*far_portal_set)(void *ud, const char *name, float x, float y, float z, int axis, int sign,
+    int (*far_portal_set)(void *ud, const char *name, double x, double y, double z, int axis, int sign,
                           float half_w, float half_h, const char *offered, const char *ignore);
     int (*far_portal_close)(void *ud, const char *name);
     const char *(*far_portal_link)(void *ud, const char *name, const char *fr, const char *room,
@@ -123,7 +123,7 @@ typedef struct script_host {
     const char *(*far_portals)(void *ud, const char *name);
     // Portals between the rooms of one server (core.room_portal_*,
     // src/server/room_portals.h), and a mouth of the world's own not in use.
-    int (*room_portal_set)(void *ud, const char *name, float x, float y, float z, int axis, int sign,
+    int (*room_portal_set)(void *ud, const char *name, double x, double y, double z, int axis, int sign,
                            float half_w, float half_h);
     int (*room_portal_close)(void *ud, const char *name);
     const char *(*room_portal_link)(void *ud, const char *name, const char *room, const char *far_name);
@@ -300,7 +300,7 @@ typedef struct script_host {
     // That one held on a point while the body moves under it (core.top_view_at).
     void (*top_view_at)(void *ud, double x, double y, double z, double distance, double yaw, double fov,
                         double seconds);
-    int (*cursor_ray)(void *ud, float *ox, float *oy, float *oz, float *dx, float *dy, float *dz);
+    int (*cursor_ray)(void *ud, double *ox, double *oy, double *oz, float *dx, float *dy, float *dz);
     // The creature under the cursor's ray (core.cursor_creature), 0 for none;
     // and a rim round one for a moment (core.outline).
     double (*cursor_creature)(void *ud);
@@ -338,7 +338,7 @@ typedef struct script_host {
     void (*mapgen_core)(void *ud, int on);
     // Only these mods' stages make the ground (core.mapgen_only), one per call.
     void (*mapgen_only)(void *ud, const char *mod);
-    int (*portal_place)(void *ud, int index, float x, float y, float z, int axis, int sign,
+    int (*portal_place)(void *ud, int index, double x, double y, double z, int axis, int sign,
                         float half_w, float half_h);
     // A kind of creature, and one of them put in the world (mobs.h).
     int (*register_mob)(void *ud, const char *name, int model, int health, double speed,
@@ -369,9 +369,9 @@ typedef struct script_host {
     int (*blast)(void *ud, double x, double y, double z, double r, int damage);
     int (*push_mobs)(void *ud, int x, int y, int z, int dx, int dy, int dz);
     int (*monsters_near)(void *ud, double x, double y, double z, double r);
-    int (*mobs_near)(void *ud, double x, double y, double z, double r, float *out, int max);
+    int (*mobs_near)(void *ud, double x, double y, double z, double r, double *out, int max);
     int (*mob_ids)(void *ud, double x, double y, double z, double r, int all, int *out, int max);
-    int (*mob_pos)(void *ud, int id, float *x, float *y, float *z);
+    int (*mob_pos)(void *ud, int id, double *x, double *y, double *z);
     int (*mob_goto)(void *ud, int id, int x, int y, int z);
     int (*mob_going)(void *ud, int id);
     int (*mob_act)(void *ud, int id, const char *clip, const char *item);
@@ -486,14 +486,14 @@ typedef struct script_host {
                      int *out, int max);
 
     int (*players)(void *ud, int *out, int max);
-    int (*player_pos)(void *ud, int player, float *x, float *y, float *z);
+    int (*player_pos)(void *ud, int player, double *x, double *y, double *z);
 
     // The name a player joined with, "" for nobody here. Owned by the host
     // until the next call, like meta_get's answer.
     const char *(*player_name)(void *ud, int player);
     // core.player_key: the fingerprint of the key a player proved, or "".
     const char *(*player_key)(void *ud, int player);
-    int (*world_spawn)(void *ud, float *x, float *y, float *z);
+    int (*world_spawn)(void *ud, double *x, double *y, double *z);
     // core.seed and core.plaza: the generator's, 0 when there is none.
     int (*world_seed)(void *ud);
     int (*world_height)(void *ud);

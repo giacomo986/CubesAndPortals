@@ -183,6 +183,16 @@ di tornare. Quando una modifica tocca una di queste, va verificata come dice la 
   piano obliquo e quadrati di un portale si calcolano dai centri delle aperture, esatti a ogni
   distanza. Verifica: un'apertura vicino allo spawn su una a un milione mostra quello che mostra una
   su x 192.
+- **Un posto è un double ovunque tranne che sulla GPU.** `Vec3` è double; lo sono i corpi, le
+  creature, gli oggetti a terra, la finestra d'interesse, i corpi di Jolt (`DOUBLE_PRECISION`, le
+  forme float attorno al loro corpo), ogni posizione in rete (`f64`, protocollo 135) e una
+  coordinata che un mod passa o riceve (il tipo `pos` di `script/api.luau`). `Mat4` resta float per
+  la GPU e porta la sua traslazione esatta in `Mat4::t`, creduta solo finché arrotonda ancora a
+  `m[12..14]`: `mat4_translate`, `mat4_multiply`, `mat4_invert` e `mat4_look_to` la tengono,
+  `gfx_model_set_exact` e `RelView::place` la usano. Un nuovo float che tiene un posto, o un
+  modello impostato con `gfx_model_set` da una matrice costruita, riporta il sedicesimo di nodo.
+  Verifica: `-Wfloat-conversion` su un file cambiato, e una camminata e un passaggio di portale a
+  `/tp 1000000.5 50 1000002.5` (2026-12-07).
 - **rlgl ci stacca lo shader alle spalle.** `rlSetBlendMode`, quando cambia modalità, prima
   disegna il batch di raylib, e se quel batch contiene qualcosa (testo di debug, 2D) finisce con
   `glUseProgram(0)`: il disegno successivo parte senza programma e non finisce da nessuna parte.

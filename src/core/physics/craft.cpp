@@ -59,6 +59,7 @@ constexpr JPH::ObjectLayer kMoving = 1;
 
 JPH::Vec3 jv(Vec3 v) { return JPH::Vec3(v.x, v.y, v.z); }
 Vec3      cv(JPH::Vec3Arg v) { return Vec3{v.GetX(), v.GetY(), v.GetZ()}; }
+Vec3      rv(JPH::RVec3Arg v) { return Vec3{v.GetX(), v.GetY(), v.GetZ()}; }   // a place, in doubles
 
 // Yaw 0 faces -z; Jolt's vehicle drives along its +z (vehicle.cpp).
 JPH::Quat upright(float yaw) { return JPH::Quat::sRotation(JPH::Vec3::sAxisY(), 3.14159265f - yaw); }
@@ -408,7 +409,7 @@ void step_once(Craft &c, const World &world, const NodeRegistry &reg, const Craf
     const float         g      = -s.gravity;
 
     c.since_ground += kStep;
-    const Vec3 at  = cv(JPH::Vec3(bodies.GetPosition(c.hull)));
+    const Vec3 at  = rv(bodies.GetPosition(c.hull));
     const Vec3 off = at - c.ground_centre;
     if (c.ground_world != &world || c.since_ground >= kRebuildEvery ||
         std::max({std::fabs(off.x), std::fabs(off.y), std::fabs(off.z)}) > kRebuildAfter)
@@ -622,7 +623,7 @@ CraftPose craft_pose(Craft &c)
 
     CraftPose p;
     attitude(c, p.yaw, p.pitch, p.roll);
-    p.base     = Vec3{(float)at.GetX(), (float)at.GetY(), (float)at.GetZ()} - cv(q * JPH::Vec3::sAxisY()) * c.ride;
+    p.base     = rv(at) - cv(q * JPH::Vec3::sAxisY()) * c.ride;
     p.velocity = cv(vel);
     p.speed    = vel.Dot(q * JPH::Vec3::sAxisZ());
     p.grounded = hull_down(c);
@@ -648,8 +649,8 @@ void craft_push(Craft &c, Vec3 dv)
 
 void craft_place(Craft &c, const CraftPose &p)
 {
-    for (const float f : {p.base.x, p.base.y, p.base.z, p.yaw, p.pitch, p.roll, p.velocity.x, p.velocity.y,
-                          p.velocity.z})
+    for (const double f : {p.base.x, p.base.y, p.base.z, (double)p.yaw, (double)p.pitch, (double)p.roll, p.velocity.x,
+                           p.velocity.y, p.velocity.z})
         if (!std::isfinite(f)) return;
     if (c.kart) {
         // Upright where it is said, a kart being put down: pitch and roll are

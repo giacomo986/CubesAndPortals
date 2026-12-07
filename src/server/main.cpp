@@ -1224,7 +1224,7 @@ const char *host_player_key(void *ud, int player)
     return s->name_scratch.c_str();
 }
 
-int host_world_spawn(void *ud, float *x, float *y, float *z)
+int host_world_spawn(void *ud, double *x, double *y, double *z)
 {
     ServerState *s = static_cast<ServerState *>(ud);
     if (!x || !y || !z) return 0;
@@ -1293,7 +1293,7 @@ bool host_player_crouching(void *ud, int player)
     return sess && sess->avatar.is_alive() && sess->avatar.has<cnp::ecs::Crouching>();
 }
 
-int host_player_pos(void *ud, int player, float *x, float *y, float *z)
+int host_player_pos(void *ud, int player, double *x, double *y, double *z)
 {
     ServerState *s = static_cast<ServerState *>(ud);
     if (!s->sessions || !x || !y || !z) return 0;
@@ -1391,7 +1391,7 @@ const char *host_meta_get(void *ud, int x, int y, int z, const char *key)
 // client in a Portals message -- an opening that moved afterwards would teleport
 // from one place and be drawn in another. Later calls are ignored, said once:
 // mods/spike moves its portal on every step, which is a client's scene.
-void host_set_portal(void *ud, int index, float x, float y, float z)
+void host_set_portal(void *ud, int index, double x, double y, double z)
 {
     ServerState *s = static_cast<ServerState *>(ud);
     if (index < 0 || index >= net::kMaxMouths) return;
@@ -1441,7 +1441,7 @@ int host_portal_park(void *ud, int index)
     return 1;
 }
 
-int host_portal_place(void *ud, int index, float x, float y, float z, int axis, int sign,
+int host_portal_place(void *ud, int index, double x, double y, double z, int axis, int sign,
                       float half_w, float half_h)
 {
     ServerState *s = static_cast<ServerState *>(ud);
@@ -1478,7 +1478,7 @@ int host_portal_place(void *ud, int index, float x, float y, float z, int axis, 
     return 1;
 }
 
-float host_get_portal(void *ud, int index, int axis)
+double host_get_portal(void *ud, int index, int axis)
 {
     const ServerState *s = static_cast<ServerState *>(ud);
     if (index < 0 || index >= net::kMaxMouths || axis < 0 || axis > 2) return 0.0f;
@@ -1491,7 +1491,7 @@ float host_get_portal(void *ud, int index, int axis)
 // which sends every client the new pair, so there is no copy left behind to lie.
 // The table is built when the socket opens, after core:world_ready: before it,
 // and on a server that never listens, there is nowhere to open anything.
-int host_portal_open(void *ud, float x, float y, float z, int axis, int sign, int rot,
+int host_portal_open(void *ud, double x, double y, double z, int axis, int sign, int rot,
                      float half_w, float half_h, int colour)
 {
     ServerState *s = static_cast<ServerState *>(ud);
@@ -1550,7 +1550,7 @@ int host_portal_open(void *ud, float x, float y, float z, int axis, int sign, in
     return id;
 }
 
-int host_portal_move(void *ud, int id, float x, float y, float z, int axis, int sign, int rot,
+int host_portal_move(void *ud, int id, double x, double y, double z, int axis, int sign, int rot,
                      float nx, float ny, float nz, float ux, float uy, float uz)
 {
     ServerState *s = static_cast<ServerState *>(ud);
@@ -1582,7 +1582,7 @@ int host_portal_scale(void *ud, int id, bool on)
     return 1;
 }
 
-int host_portal_close(void *ud, float x, float y, float z)
+int host_portal_close(void *ud, double x, double y, double z)
 {
     ServerState *s = static_cast<ServerState *>(ud);
     if (!s->sessions) return -1;
@@ -1621,7 +1621,7 @@ void schedule_portals(ServerState &s, double now)
     std::vector<float> near(v.size(), 1e30f);
     for (size_t i = 0; i < v.size(); ++i)
         if (v[i].alive)
-            for (const Vec3 &b : bodies) near[i] = std::min(near[i], length(v[i].p.center - b));
+            for (const Vec3 &b : bodies) near[i] = std::min(near[i], (float)length(v[i].p.center - b));
     std::vector<std::pair<float, int>> wanted;
     int held = 0;
     for (size_t i = 0; i < v.size(); ++i) {
@@ -1780,7 +1780,7 @@ void schedule_mouths(ServerState &s)
     }
     const std::vector<roomp::Item> items = roomp::items(room, [&](Vec3 c) {
         float d = 1e30f;
-        for (const Vec3 &b : bodies) d = std::min(d, length(c - b));
+        for (const Vec3 &b : bodies) d = std::min(d, (float)length(c - b));
         return d;
     });
     // A room a portal near a player leads to: kept up, or started.
@@ -1912,7 +1912,7 @@ void schedule_mouths(ServerState &s)
 }
 
 // Portals between rooms (core.room_portal_*).
-int host_room_portal_set(void *ud, const char *name, float x, float y, float z, int axis, int sign, float half_w,
+int host_room_portal_set(void *ud, const char *name, double x, double y, double z, int axis, int sign, float half_w,
                          float half_h)
 {
     ServerState *s = static_cast<ServerState *>(ud);
@@ -4914,7 +4914,7 @@ int host_monsters_near(void *ud, double x, double y, double z, double r)
                        : 0;
 }
 
-int host_mobs_near(void *ud, double x, double y, double z, double r, float *out, int max)
+int host_mobs_near(void *ud, double x, double y, double z, double r, double *out, int max)
 {
     ServerState *s = static_cast<ServerState *>(ud);
     return s->sessions ? cnp::ecs::mobs_near(s->sessions->ecs(), s->mob_kinds, (float)x, (float)y,
@@ -4930,7 +4930,7 @@ int host_mob_ids(void *ud, double x, double y, double z, double r, int all, int 
                        : 0;
 }
 
-int host_mob_pos(void *ud, int id, float *x, float *y, float *z)
+int host_mob_pos(void *ud, int id, double *x, double *y, double *z)
 {
     ServerState *s = static_cast<ServerState *>(ud);
     return s->sessions && cnp::ecs::mob_pos(s->sessions->ecs(), (uint32_t)id, x, y, z) ? 1 : 0;
@@ -6024,7 +6024,7 @@ const char *host_room(void *)
     return g_router.rooms[(size_t)g_room].name.c_str();
 }
 
-int host_far_portal_set(void *ud, const char *name, float x, float y, float z, int axis, int sign, float half_w,
+int host_far_portal_set(void *ud, const char *name, double x, double y, double z, int axis, int sign, float half_w,
                         float half_h, const char *offered, const char *ignore)
 {
     ServerState *s = static_cast<ServerState *>(ud);
@@ -6231,7 +6231,7 @@ admin::Hooks admin_hooks()
         if (!host_room_send(g_state, (int)peer, room.c_str())) return "Could not go to '" + room + "'.";
         return "";
     };
-    h.tp = [](net::PeerId peer, const std::string &target, bool has_pos, float x, float y, float z,
+    h.tp = [](net::PeerId peer, const std::string &target, bool has_pos, double x, double y, double z,
               bool has_y) -> std::string {
         if (!g_state || !g_state->sessions) return "Only from inside a world.";
         const net::Session *me = g_state->sessions->find(peer);
@@ -10159,7 +10159,7 @@ int serve_room(int argc, char **argv)
                                         // going 0.0", 2026-11-30).
                                         sessions.launch((net::PeerId)peer, push, mob_now, 0.5);
                                         transport.send((net::PeerId)peer, net::Channel::Event,
-                                                       net::Push{push.x, push.y, push.z}.encode(),
+                                                       net::Push{(float)push.x, (float)push.y, (float)push.z}.encode(),
                                                        true);
                                     },
                                     [&](int x, int y, int z) {
@@ -10175,11 +10175,11 @@ int serve_room(int argc, char **argv)
                                         [&](uint32_t peer, Vec3 push) {
                                             // Knocked by a box going at them: off their feet a little.
                                             const float k = net::Push::kMax;
-                                            const Vec3  v{std::clamp(push.x, -k, k), std::clamp(push.y, 0.0f, k),
-                                                          std::clamp(push.z, -k, k)};
+                                            const Vec3  v{std::clamp(push.x, (double)-k, (double)k), std::clamp(push.y, 0.0, (double)k),
+                                                          std::clamp(push.z, (double)-k, (double)k)};
                                             if (sessions.launch((net::PeerId)peer, v, mob_now, 0.5))
                                                 transport.send((net::PeerId)peer, net::Channel::Event,
-                                                               net::Push{v.x, v.y, v.z}.encode(), true);
+                                                               net::Push{(float)v.x, (float)v.y, (float)v.z}.encode(), true);
                                         });
                 sessions.ecs().remove<cnp::ecs::MobBurst>();
                 for (const auto &[peer, amount] : struck) {
@@ -10896,7 +10896,7 @@ int serve_room(int argc, char **argv)
                 for (const ServerState::ModLaunch &l : s.mod_launches) {
                     if (sessions.launch(l.player, l.vel, seconds_since(t_start), l.seconds))
                         transport.send(l.player, net::Channel::Event,
-                                       net::Push{l.vel.x, l.vel.y, l.vel.z, !l.add}.encode(), true);
+                                       net::Push{(float)l.vel.x, (float)l.vel.y, (float)l.vel.z, !l.add}.encode(), true);
                 }
                 s.mod_launches.clear();
 
@@ -10930,12 +10930,12 @@ int serve_room(int argc, char **argv)
                                               kPlayerHeight, out, machine_vel))
                         continue;
                     const float k = net::Push::kMax;
-                    Vec3 v = out * (3.0f + std::max(0.0f, machine_vel.x * out.x + machine_vel.z * out.z));
-                    v.x = std::clamp(v.x, -k, k);
-                    v.z = std::clamp(v.z, -k, k);
+                    Vec3 v = out * (3.0 + std::max(0.0, machine_vel.x * out.x + machine_vel.z * out.z));
+                    v.x = std::clamp(v.x, (double)-k, (double)k);
+                    v.z = std::clamp(v.z, (double)-k, (double)k);
                     v.y = 1.5f;
                     if (sessions.launch(peer, v, now, 0.5))
-                        transport.send(peer, net::Channel::Event, net::Push{v.x, v.y, v.z}.encode(), true);
+                        transport.send(peer, net::Channel::Event, net::Push{(float)v.x, (float)v.y, (float)v.z}.encode(), true);
                     s.shoved[peer] = now;
                 }
                 for (const auto &[peer, mask] : s.mod_seals) {

@@ -88,9 +88,9 @@ local api: { Fn } = {
         host = "set_portal",
         args = {
             { name = "index", type = "int", doc = "0 is portal A, 1 is portal B; 2 to 7 a third to eighth --portal-to." },
-            { name = "x", type = "float" },
-            { name = "y", type = "float" },
-            { name = "z", type = "float" },
+            { name = "x", type = "pos" },
+            { name = "y", type = "pos" },
+            { name = "z", type = "pos" },
         },
         doc = "Moves a portal to a new centre. Every copy of that opening follows -- "
            .. "both ends of the renderer's pair AND the one the body walks through. "
@@ -103,7 +103,7 @@ local api: { Fn } = {
     {
         name = "get_portal",
         host = "get_portal",
-        ret  = "float",
+        ret  = "pos",
         args = {
             { name = "index", type = "int", doc = "0 is portal A, 1 is portal B; 2 to 7 a third to eighth --portal-to." },
             { name = "axis", type = "int", doc = "0 is x, 1 is y, 2 is z." },
@@ -139,9 +139,9 @@ local api: { Fn } = {
         ret  = "flag",
         args = {
             { name = "index", type = "int", doc = "0 to 7: one of the world's openings that lead to other worlds (--portal-to); 2 to 7 only when they do." },
-            { name = "x", type = "float", doc = "The centre of the opening." },
-            { name = "y", type = "float" },
-            { name = "z", type = "float" },
+            { name = "x", type = "pos", doc = "The centre of the opening." },
+            { name = "y", type = "pos" },
+            { name = "z", type = "pos" },
             { name = "axis", type = "int", doc = "0 XY (it faces along z), 1 YZ (along x)." },
             { name = "sign", type = "int", doc = "1 or -1: which way its front faces." },
             { name = "half_w", type = "float", default = 0.5, doc = "Half its width, up to 16: 0.5 is one node wide." },
@@ -159,9 +159,9 @@ local api: { Fn } = {
         host = "portal_open",
         ret  = "int",
         args = {
-            { name = "x", type = "float", doc = "The centre of the opening." },
-            { name = "y", type = "float" },
-            { name = "z", type = "float" },
+            { name = "x", type = "pos", doc = "The centre of the opening." },
+            { name = "y", type = "pos" },
+            { name = "z", type = "pos" },
             { name = "axis", type = "int",
               doc = "The plane it lies in: 0 is XY (it faces along z), 1 is YZ (along x), 2 is XZ (a floor or a ceiling)." },
             { name = "sign", type = "int", doc = "1 or -1: which way along that axis its front faces." },
@@ -207,9 +207,9 @@ local api: { Fn } = {
         ret  = "flag",
         args = {
             { name = "id", type = "int", doc = "A portal, as portal_open returned it." },
-            { name = "x", type = "float", doc = "Its new centre." },
-            { name = "y", type = "float" },
-            { name = "z", type = "float" },
+            { name = "x", type = "pos", doc = "Its new centre." },
+            { name = "y", type = "pos" },
+            { name = "z", type = "pos" },
             { name = "axis", type = "int", default = -1, doc = "A new plane, or -1 to keep it." },
             { name = "sign", type = "int", default = 0, doc = "A new front, 1 or -1, or 0 to keep it." },
             { name = "rot", type = "int", default = -1, doc = "New quarter turns, or -1 to keep them." },
@@ -266,9 +266,9 @@ local api: { Fn } = {
         host = "portal_close",
         ret  = "int",
         args = {
-            { name = "x", type = "float", doc = "The centre portal_open was given." },
-            { name = "y", type = "float" },
-            { name = "z", type = "float" },
+            { name = "x", type = "pos", doc = "The centre portal_open was given." },
+            { name = "y", type = "pos" },
+            { name = "z", type = "pos" },
         },
         doc = "Closes the opening with that centre, on a server: nothing is drawn in it or "
            .. "crosses it, and the other end leads nowhere until something is opened again. "
@@ -297,9 +297,9 @@ local api: { Fn } = {
         ret  = "flag",
         args = {
             { name = "name", type = "string", doc = "What friends see it called: 1 to 96 printable characters, one per room." },
-            { name = "x", type = "float", doc = "The centre of the hole." },
-            { name = "y", type = "float" },
-            { name = "z", type = "float" },
+            { name = "x", type = "pos", doc = "The centre of the hole." },
+            { name = "y", type = "pos" },
+            { name = "z", type = "pos" },
             { name = "axis", type = "int", doc = "0 XY (it faces along z), 1 YZ (along x): it stands up." },
             { name = "sign", type = "int", doc = "1 or -1: which way its front faces." },
             { name = "half_w", type = "float", doc = "Half its width, up to 16." },
@@ -378,9 +378,9 @@ local api: { Fn } = {
         ret  = "flag",
         args = {
             { name = "name", type = "string", doc = "What it is called in this room: 1 to 96 printable characters." },
-            { name = "x", type = "float", doc = "The centre of the hole." },
-            { name = "y", type = "float" },
-            { name = "z", type = "float" },
+            { name = "x", type = "pos", doc = "The centre of the hole." },
+            { name = "y", type = "pos" },
+            { name = "z", type = "pos" },
             { name = "axis", type = "int", doc = "0 XY (it faces along z), 1 YZ (along x): it stands up." },
             { name = "sign", type = "int", doc = "1 or -1: which way its front faces." },
             { name = "half_w", type = "float", doc = "Half its width, up to 16." },
@@ -647,9 +647,9 @@ local api: { Fn } = {
         args = {
             { name = "player", type = "int", doc = "Who sits." },
             { name = "host", type = "int", doc = "Whose body they sit on, a player id; 0 gets off." },
-            { name = "x", type = "float", default = 0, doc = "The seat, to the host's right." },
-            { name = "y", type = "float", default = 0, doc = "Up from its feet." },
-            { name = "z", type = "float", default = 0, doc = "To its front. Each within 8 nodes." },
+            { name = "x", type = "pos", default = 0, doc = "The seat, to the host's right." },
+            { name = "y", type = "pos", default = 0, doc = "Up from its feet." },
+            { name = "z", type = "pos", default = 0, doc = "To its front. Each within 8 nodes." },
         },
         doc = "A seat: puts `player` on `host`'s body and keeps them there, turning with it -- "
            .. "one player on another's shoulders. While seated their "
@@ -805,9 +805,9 @@ local api: { Fn } = {
         ret  = "flag",
         args = {
             { name = "player", type = "int", doc = "The id every event carries in its `player` field." },
-            { name = "x", type = "float", doc = "Where their feet go when they die." },
-            { name = "y", type = "float" },
-            { name = "z", type = "float" },
+            { name = "x", type = "pos", doc = "Where their feet go when they die." },
+            { name = "y", type = "pos" },
+            { name = "z", type = "pos" },
             { name = "on", type = "bool", default = true,
               doc = "false forgets it: they come back at the world's spawn again." },
         },
@@ -972,12 +972,12 @@ local api: { Fn } = {
         ret  = "int",
         args = {
             { name = "id", type = "int", doc = "The block, by the id register_node returned." },
-            { name = "x0", type = "float", doc = "Corner of the box in node space: 0 is one wall of the cell, 1 the opposite one." },
-            { name = "y0", type = "float" },
-            { name = "z0", type = "float" },
-            { name = "x1", type = "float" },
-            { name = "y1", type = "float" },
-            { name = "z1", type = "float" },
+            { name = "x0", type = "pos", doc = "Corner of the box in node space: 0 is one wall of the cell, 1 the opposite one." },
+            { name = "y0", type = "pos" },
+            { name = "z0", type = "pos" },
+            { name = "x1", type = "pos" },
+            { name = "y1", type = "pos" },
+            { name = "z1", type = "pos" },
             { name = "part", type = "string", default = "",
               doc = "What this box IS, by a name the mod chooses -- \"lid\", \"door\". Empty "
                  .. "for a box that is simply part of the shape.\n\n"
@@ -1635,9 +1635,9 @@ local api: { Fn } = {
         name = "fixed_view",
         host = "fixed_view",
         args = {
-            { name = "x", type = "float", doc = "The point the camera looks at, in the world." },
-            { name = "y", type = "float" },
-            { name = "z", type = "float" },
+            { name = "x", type = "pos", doc = "The point the camera looks at, in the world." },
+            { name = "y", type = "pos" },
+            { name = "z", type = "pos" },
             { name = "distance", type = "float", default = 0.0,
               doc = "Nodes from the point to the camera; 0 goes back to the eye. At most 40." },
             { name = "yaw", type = "float", default = 0.0,
@@ -1734,9 +1734,9 @@ local api: { Fn } = {
         name = "top_view_at",
         host = "top_view_at",
         args = {
-            { name = "x", type = "float", doc = "The point the camera stays over, in the world." },
-            { name = "y", type = "float" },
-            { name = "z", type = "float" },
+            { name = "x", type = "pos", doc = "The point the camera stays over, in the world." },
+            { name = "y", type = "pos" },
+            { name = "z", type = "pos" },
             { name = "distance", type = "float", default = 0.0,
               doc = "Nodes from the point up to the camera; 0 goes back to the eye. At most 40." },
             { name = "yaw", type = "float", default = 0.0,
@@ -1755,7 +1755,7 @@ local api: { Fn } = {
     {
         name = "cursor_ray",
         host = "cursor_ray",
-        rets = { "float", "float", "float", "float", "float", "float" },
+        rets = { "pos", "pos", "pos", "float", "float", "float" },
         args = {},
         doc = "The ray under the mouse cursor -- through the middle of the screen, the crosshair, while the game holds the mouse: where it starts (the camera) and its direction, "
            .. "length 1. With core.raycast it finds the cell clicked. NOTHING when there is no "
@@ -1791,9 +1791,9 @@ local api: { Fn } = {
         name = "view_cut",
         host = "view_cut",
         args = {
-            { name = "x", type = "float", default = 0.0 },
-            { name = "y", type = "float", default = 0.0, doc = "The point kept in sight: a body's feet." },
-            { name = "z", type = "float", default = 0.0 },
+            { name = "x", type = "pos", default = 0.0 },
+            { name = "y", type = "pos", default = 0.0, doc = "The point kept in sight: a body's feet." },
+            { name = "z", type = "pos", default = 0.0 },
             { name = "radius", type = "float", default = 0.0,
               doc = "How far round the line from the camera to it the blocks thin out, in nodes at the "
                  .. "point -- a cone from the camera, a circle round it on the screen -- at most 32; 0 "
@@ -1919,9 +1919,9 @@ local api: { Fn } = {
         host = "storm_funnel",
         args = {
             { name = "slot", type = "int", doc = "0..3: which of the four" },
-            { name = "x", type = "float" },
-            { name = "y", type = "float", doc = "the ground under it: where its foot is" },
-            { name = "z", type = "float" },
+            { name = "x", type = "pos" },
+            { name = "y", type = "pos", doc = "the ground under it: where its foot is" },
+            { name = "z", type = "pos" },
             { name = "on", type = "bool", default = true },
         },
         doc = "Draws a twister in this world's sky: a funnel of the clouds' colour coming "
@@ -2214,12 +2214,12 @@ local api: { Fn } = {
         ret  = "int",
         args = {
             { name = "id", type = "int", doc = "A block from register_node." },
-            { name = "x0", type = "float", doc = "The box in the cell's own coordinates, 0 to 1 (a bit more to stick out)." },
-            { name = "y0", type = "float", doc = "" },
-            { name = "z0", type = "float", doc = "" },
-            { name = "x1", type = "float", doc = "" },
-            { name = "y1", type = "float", doc = "" },
-            { name = "z1", type = "float", doc = "" },
+            { name = "x0", type = "pos", doc = "The box in the cell's own coordinates, 0 to 1 (a bit more to stick out)." },
+            { name = "y0", type = "pos", doc = "" },
+            { name = "z0", type = "pos", doc = "" },
+            { name = "x1", type = "pos", doc = "" },
+            { name = "y1", type = "pos", doc = "" },
+            { name = "z1", type = "pos", doc = "" },
         },
         doc = "Adds a box to what the crosshair finds on this block and outlines, apart from the "
            .. "boxes bodies collide with (core.node_box): a thin lever easy to point at, a "
@@ -2280,7 +2280,7 @@ local api: { Fn } = {
         host = "shoot",
         rets = { "float", "bool" },
         args = {
-            { name = "x", type = "float" }, { name = "y", type = "float" }, { name = "z", type = "float" },
+            { name = "x", type = "pos" }, { name = "y", type = "pos" }, { name = "z", type = "pos" },
             { name = "dx", type = "float" }, { name = "dy", type = "float" },
             { name = "dz", type = "float", doc = "The direction; it need not be of length 1." },
             { name = "max", type = "float", doc = "How far, at most 256." },
@@ -2354,7 +2354,7 @@ local api: { Fn } = {
         host = "blast",
         ret  = "int",
         args = {
-            { name = "x", type = "float" }, { name = "y", type = "float" }, { name = "z", type = "float" },
+            { name = "x", type = "pos" }, { name = "y", type = "pos" }, { name = "z", type = "pos" },
             { name = "r", type = "float", doc = "How far it reaches, at most 32." },
             { name = "damage", type = "int", doc = "Points at the centre; half of it at the edge." },
         },
@@ -2378,7 +2378,7 @@ local api: { Fn } = {
         host = "monsters_near",
         ret  = "int",
         args = {
-            { name = "x", type = "float" }, { name = "y", type = "float" }, { name = "z", type = "float" },
+            { name = "x", type = "pos" }, { name = "y", type = "pos" }, { name = "z", type = "pos" },
             { name = "r", type = "float", doc = "How far, in nodes." },
         },
         doc = "How many creatures that fight -- any kind registered with a fight other than "
@@ -2388,10 +2388,10 @@ local api: { Fn } = {
     {
         name = "mobs_near",
         host = "mobs_near",
-        ret  = "float[]",
+        ret  = "pos[]",
         ret_max = 96,   -- 32 creatures, three numbers each
         args = {
-            { name = "x", type = "float" }, { name = "y", type = "float" }, { name = "z", type = "float" },
+            { name = "x", type = "pos" }, { name = "y", type = "pos" }, { name = "z", type = "pos" },
             { name = "r", type = "float", doc = "How far, in nodes." },
         },
         doc = "Where the creatures that fight (as core.monsters_near counts them) have their "
@@ -2404,7 +2404,7 @@ local api: { Fn } = {
         host = "mob_ids",
         ret  = "int[]",
         args = {
-            { name = "x", type = "float" }, { name = "y", type = "float" }, { name = "z", type = "float" },
+            { name = "x", type = "pos" }, { name = "y", type = "pos" }, { name = "z", type = "pos" },
             { name = "r", type = "float", doc = "How far, in nodes." },
             { name = "all", type = "bool", default = false,
               doc = "true: every creature, the animals and workers too (core.mob_kind tells them apart)." },
@@ -2416,7 +2416,7 @@ local api: { Fn } = {
     {
         name = "mob_pos",
         host = "mob_pos",
-        rets = { "float", "float", "float" },
+        rets = { "pos", "pos", "pos" },
         args = {
             { name = "id", type = "int", doc = "From core.mob_ids." },
         },
@@ -2467,9 +2467,9 @@ local api: { Fn } = {
         args = {
             { name = "id", type = "int", doc = "A worker, from core.spawn_mob." },
             { name = "thing", type = "float", doc = "A mod's thing (core.ecs.spawn): a machine, or a part mounted on one. 0 lets the worker go." },
-            { name = "x", type = "float", default = 0, doc = "To the thing's right." },
-            { name = "y", type = "float", default = 0, doc = "Up, where its feet go." },
-            { name = "z", type = "float", default = 0, doc = "Ahead of the thing." },
+            { name = "x", type = "pos", default = 0, doc = "To the thing's right." },
+            { name = "y", type = "pos", default = 0, doc = "Up, where its feet go." },
+            { name = "z", type = "pos", default = 0, doc = "Ahead of the thing." },
         },
         doc = "Carries a worker on a thing, at that place in the thing's frame, put there by the "
            .. "engine every tick right after the machines move (core.craft): a soldier seated in a "
@@ -2484,8 +2484,8 @@ local api: { Fn } = {
         ret  = "flag",
         args = {
             { name = "id", type = "int", doc = "A worker, from core.spawn_mob." },
-            { name = "x", type = "float" }, { name = "y", type = "float", doc = "Where its feet go." },
-            { name = "z", type = "float" },
+            { name = "x", type = "pos" }, { name = "y", type = "pos", doc = "Where its feet go." },
+            { name = "z", type = "pos" },
         },
         doc = "Puts a worker there at once, stopped and off any errand: what climbs a shaft "
            .. "a step at a time, or brings one back from where its mod lost it. Nothing is "
@@ -2627,7 +2627,7 @@ local api: { Fn } = {
         ret  = "int",
         args = {
             { name = "name", type = "string", doc = "A kind from register_mob." },
-            { name = "x", type = "float" }, { name = "y", type = "float" }, { name = "z", type = "float" },
+            { name = "x", type = "pos" }, { name = "y", type = "pos" }, { name = "z", type = "pos" },
         },
         doc = "Puts down at x, y, z what one creature of that kind leaves when it dies -- its drop "
            .. "and a roll of its core.mob_drop -- with no creature: how a peaceful world still gives "
@@ -2770,7 +2770,7 @@ local api: { Fn } = {
         ret  = "flag",
         args = {
             { name = "id", type = "int" },
-            { name = "x", type = "float" }, { name = "z", type = "float" },
+            { name = "x", type = "pos" }, { name = "z", type = "pos" },
         },
         doc = "Turns a worker to look at x, z: the water it fishes, the furnace it cooks at.",
     },
@@ -2805,7 +2805,7 @@ local api: { Fn } = {
         host = "slow_mobs",
         ret  = "int",
         args = {
-            { name = "x", type = "float" }, { name = "y", type = "float" }, { name = "z", type = "float" },
+            { name = "x", type = "pos" }, { name = "y", type = "pos" }, { name = "z", type = "pos" },
             { name = "r", type = "float", doc = "How far, in nodes." },
             { name = "factor", type = "float", doc = "Of their pace, 0.05 to 1: 0.4 is less than half." },
             { name = "seconds", type = "float", doc = "For how long, at most 60." },
@@ -2841,9 +2841,9 @@ local api: { Fn } = {
         ret  = "int",
         args = {
             { name = "name", type = "string", doc = "A kind from register_mob." },
-            { name = "x", type = "float" },
-            { name = "y", type = "float", doc = "Where the feet go." },
-            { name = "z", type = "float" },
+            { name = "x", type = "pos" },
+            { name = "y", type = "pos", doc = "Where the feet go." },
+            { name = "z", type = "pos" },
         },
         doc = "One creature of that kind, standing there. Returns its id -- the same number "
            .. "core.mob_ids and core.mob_pos use, and core:used_mob's target -- or 0 for a "
@@ -2866,8 +2866,8 @@ local api: { Fn } = {
         ret  = "flag",
         args = {
             { name = "panel", type = "string" },
-            { name = "x", type = "float", doc = "Cells from the panel's left edge." },
-            { name = "y", type = "float", doc = "Cells from its top edge." },
+            { name = "x", type = "pos", doc = "Cells from the panel's left edge." },
+            { name = "y", type = "pos", doc = "Cells from its top edge." },
             { name = "text", type = "string" },
         },
         doc = "Puts text on a panel. A label is not clickable: a caption that answered clicks would send this mod events for something it never made clickable.",
@@ -2881,8 +2881,8 @@ local api: { Fn } = {
             { name = "id", type = "string", doc = "What core:ui_click carries back. Empty: a picture only, "
                                                   .. "not clicked and with no tooltip -- a mark drawn over "
                                                   .. "another item, which keeps the pointer." },
-            { name = "x", type = "float" },
-            { name = "y", type = "float" },
+            { name = "x", type = "pos" },
+            { name = "y", type = "pos" },
             { name = "w", type = "float" },
             { name = "h", type = "float" },
             { name = "item", type = "string", doc = "The item whose picture it shows, by name." },
@@ -2897,8 +2897,8 @@ local api: { Fn } = {
         ret  = "flag",
         args = {
             { name = "panel", type = "string" },
-            { name = "x", type = "float" },
-            { name = "y", type = "float" },
+            { name = "x", type = "pos" },
+            { name = "y", type = "pos" },
             { name = "w", type = "float" },
             { name = "h", type = "float" },
             { name = "model", type = "int", doc = "A model from register_model (core.model_id)." },
@@ -2919,8 +2919,8 @@ local api: { Fn } = {
         args = {
             { name = "panel", type = "string" },
             { name = "id", type = "string", doc = "What core:ui_click carries back. A button without one is refused." },
-            { name = "x", type = "float" },
-            { name = "y", type = "float" },
+            { name = "x", type = "pos" },
+            { name = "y", type = "pos" },
             { name = "w", type = "float" },
             { name = "h", type = "float" },
             { name = "text", type = "string" },
@@ -2934,8 +2934,8 @@ local api: { Fn } = {
         args = {
             { name = "panel", type = "string" },
             { name = "id", type = "string", doc = "What core:ui_click carries back. A field without one is refused." },
-            { name = "x", type = "float" },
-            { name = "y", type = "float" },
+            { name = "x", type = "pos" },
+            { name = "y", type = "pos" },
             { name = "w", type = "float" },
             { name = "h", type = "float" },
             { name = "text", type = "string", doc = "What it holds before anybody types. At most 128 bytes." },
@@ -2948,8 +2948,8 @@ local api: { Fn } = {
         ret  = "flag",
         args = {
             { name = "panel", type = "string" },
-            { name = "x", type = "float" },
-            { name = "y", type = "float" },
+            { name = "x", type = "pos" },
+            { name = "y", type = "pos" },
             { name = "w", type = "float" },
             { name = "h", type = "float" },
             { name = "r", type = "int", default = 60 },
@@ -3220,9 +3220,9 @@ local api: { Fn } = {
             { name = "x", type = "int" },
             { name = "y", type = "int" },
             { name = "z", type = "int" },
-            { name = "tx", type = "float", doc = "Where it goes: a point, not a cell." },
-            { name = "ty", type = "float" },
-            { name = "tz", type = "float" },
+            { name = "tx", type = "pos", doc = "Where it goes: a point, not a cell." },
+            { name = "ty", type = "pos" },
+            { name = "tz", type = "pos" },
         },
         doc = "Moves the first stack lying in cell (x, y, z) -- the one core.drop_at names -- to "
            .. "a point, as it is (worn, enchanted), falling from there onto whatever is under it. "
@@ -3249,9 +3249,9 @@ local api: { Fn } = {
             { name = "x", type = "int" },
             { name = "y", type = "int" },
             { name = "z", type = "int" },
-            { name = "tx", type = "float", doc = "Where it goes: a point, not a cell." },
-            { name = "ty", type = "float" },
-            { name = "tz", type = "float" },
+            { name = "tx", type = "pos", doc = "Where it goes: a point, not a cell." },
+            { name = "ty", type = "pos" },
+            { name = "tz", type = "pos" },
             { name = "count", type = "int", default = 1 },
         },
         doc = "Takes up to `count` of the first stack in the container at that cell and lays it "
@@ -3587,7 +3587,7 @@ local api: { Fn } = {
     {
         name = "player_pos",
         host = "player_pos",
-        rets = { "float", "float", "float" },
+        rets = { "pos", "pos", "pos" },
         args = {
             { name = "player", type = "int", doc = "An id from core.players, or from an event." },
         },
@@ -3614,7 +3614,7 @@ local api: { Fn } = {
     {
         name = "world_spawn",
         host = "world_spawn",
-        rets = { "float", "float", "float" },
+        rets = { "pos", "pos", "pos" },
         args = {},
         doc = "Where a player arrives in this world, and comes back after dying without a bed. "
            .. "On a server it answers while the mods load too in a world without a plaza "
@@ -3764,9 +3764,9 @@ local api: { Fn } = {
         ret  = "flag",
         args = {
             { name = "player", type = "int", doc = "An id from core.players, or from an event." },
-            { name = "x", type = "float", doc = "Where the feet go." },
-            { name = "y", type = "float" },
-            { name = "z", type = "float" },
+            { name = "x", type = "pos", doc = "Where the feet go." },
+            { name = "y", type = "pos" },
+            { name = "z", type = "pos" },
             { name = "look_x", type = "float", default = 0.0,
               doc = "Which way they face afterwards; any length. All three 0 keeps the look they have." },
             { name = "look_y", type = "float", default = 0.0 },
@@ -3788,10 +3788,10 @@ local api: { Fn } = {
         args = {
             { name = "player", type = "int", doc = "An id from core.players, or from an event." },
             { name = "on", type = "bool", doc = "true lays them down; false gets them up where they are." },
-            { name = "x", type = "float", default = 0.0,
+            { name = "x", type = "pos", default = 0.0,
               doc = "The middle of the body, on what it lies on: y is that surface." },
-            { name = "y", type = "float", default = 0.0 },
-            { name = "z", type = "float", default = 0.0 },
+            { name = "y", type = "pos", default = 0.0 },
+            { name = "z", type = "pos", default = 0.0 },
             { name = "head_x", type = "float", default = 0.0,
               doc = "Which way the head points, level; any length." },
             { name = "head_z", type = "float", default = 0.0 },
@@ -3868,9 +3868,9 @@ local api: { Fn } = {
         args = {
             { name = "name", type = "string",
               doc = "\"mymod:bell\": lower case, digits and _, one colon." },
-            { name = "x", type = "float" },
-            { name = "y", type = "float" },
-            { name = "z", type = "float" },
+            { name = "x", type = "pos" },
+            { name = "y", type = "pos" },
+            { name = "z", type = "pos" },
         },
         doc = "Plays a sound at a place, for everybody in this world, quieter with distance and "
            .. "heard through a portal the way round. Each client turns the name into a file of its "
@@ -3885,9 +3885,9 @@ local api: { Fn } = {
         args = {
             { name = "name", type = "string",
               doc = "\"mymod:rain\": lower case, digits and _, one colon. The file has to loop cleanly by itself." },
-            { name = "x", type = "float" },
-            { name = "y", type = "float" },
-            { name = "z", type = "float" },
+            { name = "x", type = "pos" },
+            { name = "y", type = "pos" },
+            { name = "z", type = "pos" },
             { name = "range", type = "float", default = 24.0,
               doc = "Nodes, 1 to 256: silent at this distance, a quarter as loud at half of it." },
             { name = "gain", type = "float", default = 1.0, doc = "0 to 1, its own loudness before distance." },
@@ -3906,9 +3906,9 @@ local api: { Fn } = {
         ret  = "flag",
         args = {
             { name = "id", type = "int", doc = "From core.sound_loop." },
-            { name = "x", type = "float" },
-            { name = "y", type = "float" },
-            { name = "z", type = "float" },
+            { name = "x", type = "pos" },
+            { name = "y", type = "pos" },
+            { name = "z", type = "pos" },
         },
         doc = "Moves a loop, as an engine goes with its kart. Said every tick it is fine: players "
            .. "hear where it is ten times a second. Returns 1, or 0 for an id not going round.",
@@ -3953,9 +3953,9 @@ local api: { Fn } = {
         host = "raycast",
         rets = { "int", "int", "int", "float" },
         args = {
-            { name = "x", type = "float" },
-            { name = "y", type = "float" },
-            { name = "z", type = "float" },
+            { name = "x", type = "pos" },
+            { name = "y", type = "pos" },
+            { name = "z", type = "pos" },
             { name = "dx", type = "float" },
             { name = "dy", type = "float" },
             { name = "dz", type = "float", doc = "The direction; it need not be of length 1." },

@@ -184,6 +184,16 @@ Quando uma mudança mexe numa delas, confira do jeito que a linha diz.
   e quadrados de um portal são calculados a partir dos centros das aberturas, exatos a qualquer
   distância. Verificação: uma abertura perto do spawn para uma a um milhão mostra o que mostra uma
   para x 192.
+- **Um lugar é um double em toda parte menos na GPU.** `Vec3` é double; também são os corpos, as
+  criaturas, os itens no chão, a janela de interesse, os corpos do Jolt (`DOUBLE_PRECISION`, as
+  formas float em volta do seu corpo), toda posição na rede (`f64`, protocolo 135) e uma
+  coordenada que um mod passa ou recebe (o tipo `pos` de `script/api.luau`). `Mat4` continua float
+  para a GPU e leva a sua translação exata em `Mat4::t`, acreditada só enquanto ainda arredonda
+  para `m[12..14]`: `mat4_translate`, `mat4_multiply`, `mat4_invert` e `mat4_look_to` a mantêm,
+  `gfx_model_set_exact` e `RelView::place` a usam. Um novo float que guarda um lugar, ou um modelo
+  definido com `gfx_model_set` a partir de uma matriz construída, traz de volta o dezesseis avos de
+  bloco. Verificação: `-Wfloat-conversion` num arquivo mudado, e uma caminhada e uma travessia de
+  portal em `/tp 1000000.5 50 1000002.5` (2026-12-07).
 - **O rlgl solta o nosso shader pelas nossas costas.** `rlSetBlendMode`, ao mudar de modo, primeiro
   desenha o batch do próprio raylib, e se esse batch tem alguma coisa (texto de depuração, 2D) ele
   termina com `glUseProgram(0)`: o próximo desenho sai sem programa e não vai parar em lugar

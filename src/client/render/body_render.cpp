@@ -54,7 +54,7 @@ std::vector<BodyVertex> build_cube()
         const Vec3 p3 = c - u * h + w * h;
 
         const Vec3 quad[6] = {p0, p1, p2, p0, p2, p3};
-        for (const Vec3 &p : quad) v.push_back(BodyVertex{p.x, p.y, p.z, f.shade});
+        for (const Vec3 &p : quad) v.push_back(BodyVertex{(float)p.x, (float)p.y, (float)p.z, f.shade});
     }
     return v;
 }
@@ -118,7 +118,7 @@ void BodyRenderer::draw_impl(const Body &body, const Plane *plane, const Mat4 &t
     gfx_shader_bind(m_shader);
     gfx_projection_set(projection.m);
     gfx_view_set(view.m);
-    gfx_model_set(model.m);
+    gfx_model_set_exact(model.m, model.t);
     gfx_uniform_set_v4(m_loc_color, body.colour, 1);
     m_water.set(projection, view);
 

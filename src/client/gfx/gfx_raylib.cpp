@@ -97,6 +97,7 @@ struct State {
     float projection[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
     float view[16]       = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
     float model[16]      = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
+    double model_t[3]    = {0.0, 0.0, 0.0};   // its translation, exact (gfx_model_set_exact)
 
     double origin[3] = {0.0, 0.0, 0.0};   // gfx.h, render origin
     bool   view_rel  = false;             // the view already takes points minus origin
@@ -175,7 +176,7 @@ void flush_uniforms()
     float view[16], model[16], clip[kMaxClipPlanes * 4];
     if (g.view_rel) std::copy(g.view, g.view + 16, view);
     else            gfx_rel_matrix_at(g.view, g.origin, view);
-    gfx_rel_place_at(g.model, g.origin, model);
+    gfx_rel_place_exact(g.model, g.model_t, g.origin, model);
     for (int k = 0; k < g.clip_count; ++k) {
         const double *p = g.clip_planes + 4 * k;
         clip[4 * k] = (float)p[0], clip[4 * k + 1] = (float)p[1], clip[4 * k + 2] = (float)p[2];
@@ -1058,17 +1059,34 @@ void gfx_rel_place_at(const float m[16], const double o[3], float out[16])
         out[3 + 4 * c] = m[3 + 4 * c];
     }
 }
-void gfx_model_set(const float m[16])      { for (int i = 0; i < 16; ++i) g.model[i] = m[i]; }
+void gfx_rel_place_exact(const float m[16], const double t[3], const double o[3], float out[16])
+{
+    gfx_rel_place_at(m, o, out);
+    for (int r = 0; r < 3; ++r) {
+        const double exact = (float)t[r] == m[12 + r] ? t[r] : (double)m[12 + r];
+        out[12 + r] = (float)(exact - o[r] * (double)m[15]);
+    }
+}
+void gfx_model_set(const float m[16])
+{
+    for (int i = 0; i < 16; ++i) g.model[i] = m[i];
+    for (int r = 0; r < 3; ++r) g.model_t[r] = m[12 + r];
+}
+void gfx_model_set_exact(const float m[16], const double t[3])
+{
+    gfx_model_set(m);
+    for (int r = 0; r < 3; ++r) g.model_t[r] = t[r];
+}
 
 // -------------------------------------------------------------- clip planes
 
 void gfx_clip_planes_set(const float *planes_xyzw, int count)
 {
-    const float zero[3] = {0.0f, 0.0f, 0.0f};
+    const double zero[3] = {0.0, 0.0, 0.0};
     gfx_clip_planes_set_at(planes_xyzw, count, zero);
 }
 
-void gfx_clip_planes_set_at(const float *planes_xyzw, int count, const float anchor[3])
+void gfx_clip_planes_set_at(const float *planes_xyzw, int count, const double anchor[3])
 {
     if (count > kMaxClipPlanes) count = kMaxClipPlanes;
     if (count < 0) count = 0;

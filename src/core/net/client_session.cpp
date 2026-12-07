@@ -1247,7 +1247,7 @@ void ClientSession::record_drive(const std::vector<DriveEvent> &events)
     }
 }
 
-bool ClientSession::send_move(float x, float y, float z, float look_x, float look_y, float look_z,
+bool ClientSession::send_move(double x, double y, double z, float look_x, float look_y, float look_z,
                               double now, bool flying, Vec3 velocity)
 {
     if (m_state != ClientState::Playing) return false;
@@ -1507,8 +1507,8 @@ bool ClientSession::send_place_portal(int which, int x, int y, int z, int nx, in
     return true;
 }
 
-bool ClientSession::send_enter(uint32_t portal_id, const PortalDesc &from, float x, float y,
-                               float z, float look_x, float look_y, float look_z, float vx,
+bool ClientSession::send_enter(uint32_t portal_id, const PortalDesc &from, double x, double y,
+                               double z, float look_x, float look_y, float look_z, float vx,
                                float vy, float vz, const PortalTicket *ticket)
 {
     if (m_state != ClientState::Playing) return false;

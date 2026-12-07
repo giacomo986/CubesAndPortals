@@ -532,7 +532,7 @@ void WorldRenderer::set_hand_light(const std::vector<uint8_t> &rgba, int ox, int
     m_hand_on   = true;
 }
 
-float WorldRenderer::hand_light_at(float x, float y, float z) const
+float WorldRenderer::hand_light_at(double x, double y, double z) const
 {
     if (!m_hand_on || m_hand_px.empty()) return 0.0f;
     const int cx = (int)std::floor(x) - m_hand_o[0], cy = (int)std::floor(y) - m_hand_o[1],
@@ -853,7 +853,7 @@ void emit_node_box(const NodeDef::Box &box, const NodeDef &def, float wx, float 
     const float angle  = -open * 1.65f;   // a little past a right angle, thrown wide
     const float ha     = std::cos(angle), hb = std::sin(angle);
 
-    const auto place = [&](float x, float y, float z, PartVertex &v) {
+    const auto place = [&](double x, double y, double z, PartVertex &v) {
         if (swings) {
             const float dy = y - box.min[1];
             const float dz = z - box.min[2];
@@ -1207,7 +1207,7 @@ void WorldRenderer::draw_parts(const NodeRegistry &reg, const Mat4 &projection,
     // same shader, the same atlas, the same daylight: a box is lit and shaded
     // by the rules a cube is.
     const Mat4 identity = mat4_identity();
-    gfx_model_set(identity.m);
+    gfx_model_set_exact(identity.m, identity.t);
     if (solid > 0) {
         gfx_draw(m_parts_mesh, solid, 0);
         ++m_draw_calls;
@@ -1908,7 +1908,7 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
               [](const auto &a, const auto &b) { return a.first < b.first; });
     for (const auto &item : m_opaque_order) {
         const Mat4 model = mat4_translate(item.second->origin);
-        gfx_model_set(model.m);
+        gfx_model_set_exact(model.m, model.t);
         gfx_draw(item.second->opaque.mesh, item.second->opaque.vertex_count, 0);
         ++m_draw_calls;
     }
@@ -1967,7 +1967,7 @@ void WorldRenderer::draw_translucent(const Mat4 &projection, const Mat4 &view)
     for (const auto &item : m_alpha_order) {
         const ChunkMesh &cm  = *item.second;
         const Mat4       model = mat4_translate(cm.origin);
-        gfx_model_set(model.m);
+        gfx_model_set_exact(model.m, model.t);
         if (cm.liquid.vertex_count > 0 && cm.liquid.mesh.id != 0) {
             gfx_draw(cm.liquid.mesh, cm.liquid.vertex_count, 0);
             ++m_draw_calls;
@@ -1982,7 +1982,7 @@ void WorldRenderer::draw_translucent(const Mat4 &projection, const Mat4 &view)
     // ponytail: not sorted against them; a pane behind a glass block blends in the wrong order.
     if (m_part_see_count > 0) {
         const Mat4 identity = mat4_identity();
-        gfx_model_set(identity.m);
+        gfx_model_set_exact(identity.m, identity.t);
         gfx_draw(m_parts_mesh, m_part_see_count, m_part_see_first);
         ++m_draw_calls;
     }

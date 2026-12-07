@@ -86,7 +86,7 @@ struct Dropped {
 
 // One stack, at a point, falling from there. `now` is server seconds; the arming
 // window is counted from it.
-flecs::entity spawn_drop(flecs::world &w, const ItemStack &what, float x, float y, float z,
+flecs::entity spawn_drop(flecs::world &w, const ItemStack &what, double x, double y, double z,
                          double now);
 
 // What the cell (x, y, z) shows, hanging in its middle (Dropped::shown): one
@@ -159,7 +159,7 @@ int drops_from_lines(flecs::world &w, ItemRegistry &items, const std::vector<std
                      double now);
 
 // The box a drop occupies, for whoever has to draw it or reach it.
-AABB drop_box(float x, float y, float z);
+AABB drop_box(double x, double y, double z);
 
 // A block falling (core.fall): sand, gravel, an anvil. The cell it left is
 // already air; it is a whole block in flight, its middle at the entity's
@@ -168,7 +168,7 @@ struct Falling {
     BlockId block  = 0;
     uint8_t facing = 0;
     float   vy     = 0.0f;
-    float   from_y = 0.0f;   // where it started, for how far it fell
+    double  from_y = 0.0;    // where it started, for how far it fell
 };
 
 // One block falling from the cell (x, y, z), which the caller has emptied.

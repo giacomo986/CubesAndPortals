@@ -7,7 +7,7 @@
 namespace cnp {
 namespace net {
 
-void PlayerInterest::set_position(float x, float y, float z, float look_x, float look_y,
+void PlayerInterest::set_position(double x, double y, double z, float look_x, float look_y,
                                   float look_z)
 {
     m_x = x;
@@ -40,17 +40,17 @@ std::vector<ChunkPos> PlayerInterest::window_centres() const
 namespace {
 
 // From a point to the nearest point of a chunk, in blocks: zero inside it.
-float to_chunk(ChunkPos p, float x, float y, float z)
+float to_chunk(ChunkPos p, double x, double y, double z)
 {
-    const float lo_x = (float)(p.x * kChunkSize);
-    const float lo_y = (float)(p.y * kChunkSize);
-    const float lo_z = (float)(p.z * kChunkSize);
-    const float hi   = (float)kChunkSize;
+    const double lo_x = (double)p.x * kChunkSize;
+    const double lo_y = (double)p.y * kChunkSize;
+    const double lo_z = (double)p.z * kChunkSize;
+    const double hi   = kChunkSize;
 
-    const float ox = std::min(std::max(x, lo_x), lo_x + hi) - x;
-    const float oy = std::min(std::max(y, lo_y), lo_y + hi) - y;
-    const float oz = std::min(std::max(z, lo_z), lo_z + hi) - z;
-    return std::sqrt(ox * ox + oy * oy + oz * oz);
+    const double ox = std::min(std::max(x, lo_x), lo_x + hi) - x;
+    const double oy = std::min(std::max(y, lo_y), lo_y + hi) - y;
+    const double oz = std::min(std::max(z, lo_z), lo_z + hi) - z;
+    return (float)std::sqrt(ox * ox + oy * oy + oz * oz);
 }
 
 } // namespace
@@ -87,24 +87,24 @@ std::vector<ChunkPos> PlayerInterest::next(const World                         &
                 // equidistant -- and the chunk under your feet arriving fourth
                 // is the difference between spawning on the ground and spawning
                 // in a hole. From the nearest point it is zero, always.
-                const float lo_x = (float)(p.x * kChunkSize);
-                const float lo_y = (float)(p.y * kChunkSize);
-                const float lo_z = (float)(p.z * kChunkSize);
-                const float hi   = (float)kChunkSize;
+                const double lo_x = (double)p.x * kChunkSize;
+                const double lo_y = (double)p.y * kChunkSize;
+                const double lo_z = (double)p.z * kChunkSize;
+                const double hi   = kChunkSize;
 
-                const float nx = std::min(std::max(m_x, lo_x), lo_x + hi);
-                const float ny = std::min(std::max(m_y, lo_y), lo_y + hi);
-                const float nz = std::min(std::max(m_z, lo_z), lo_z + hi);
+                const double nx = std::min(std::max(m_x, lo_x), lo_x + hi);
+                const double ny = std::min(std::max(m_y, lo_y), lo_y + hi);
+                const double nz = std::min(std::max(m_z, lo_z), lo_z + hi);
 
-                const float ox = nx - m_x, oy = ny - m_y, oz = nz - m_z;
+                const float ox = (float)(nx - m_x), oy = (float)(ny - m_y), oz = (float)(nz - m_z);
                 const float distance = std::sqrt(ox * ox + oy * oy + oz * oz);
 
                 // The facing bias uses the direction to the middle, because the
                 // nearest point of the chunk you are inside has no direction at
                 // all.
-                const float cx = lo_x + hi * 0.5f - m_x;
-                const float cy = lo_y + hi * 0.5f - m_y;
-                const float cz = lo_z + hi * 0.5f - m_z;
+                const float cx = (float)(lo_x + hi * 0.5 - m_x);
+                const float cy = (float)(lo_y + hi * 0.5 - m_y);
+                const float cz = (float)(lo_z + hi * 0.5 - m_z);
                 const float clen = std::sqrt(cx * cx + cy * cy + cz * cz);
 
                 // In front comes first. The bias is a fraction of the distance

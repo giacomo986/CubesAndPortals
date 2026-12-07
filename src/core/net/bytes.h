@@ -54,6 +54,7 @@ public:
     void i32(int32_t v) { u32((uint32_t)v); }
 
     void f32(float v);
+    void f64(double v);   // positions, exact far from the origin
 
     // Writes at most kMaxWireString bytes; a longer string is truncated rather
     // than silently producing a length the reader will refuse. Callers that
@@ -94,6 +95,7 @@ public:
     uint64_t u64();
     int32_t  i32() { return (int32_t)u32(); }
     float    f32();
+    double   f64();
 
     // `max` is the caller's cap, which is what makes an absurd length cheap to
     // refuse: nothing is allocated before the length has been compared to it.

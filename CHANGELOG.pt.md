@@ -31,7 +31,10 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   chegando e sendo desenhado; antes havia só céu.
 - **Longe**: a um milhão de blocos do centro as bordas dos blocos voltam a ser retas e as sombras
   lisas; antes iam em zigue-zague e em degraus. Uma abertura perto do spawn para uma tão longe
-  mostra a mesma imagem que para uma próxima.
+  mostra a mesma imagem que para uma próxima. Caminhada, criaturas, karts, máquinas, caixas, uma
+  abertura vista numa abertura e o que os mods colocam também são exatos lá: toda posição é um
+  double, dos dois lados e na rede (protocolo 135: clientes e servidores mais velhos não se
+  conectam).
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

@@ -125,7 +125,7 @@ Vec3 spawn_free(const World &world, const NodeRegistry &reg, Vec3 at)
     // tree is in its leaves, and in a wood the open sky is a clearing up to 64
     // away. The ground of each column within 3 of the point's, so the top of a
     // tree is not taken for it.
-    const auto open = [&](float x, float y, float z) {
+    const auto open = [&](double x, double y, double z) {
         if (inside_solid(world, reg, x, y, z) || !inside_solid(world, reg, x, y - 0.5f, z)) return false;
         // Anything over the head, not only what a body bumps into: leaves let
         // a body through and still are a roof.
@@ -138,7 +138,7 @@ Vec3 spawn_free(const World &world, const NodeRegistry &reg, Vec3 at)
         for (int dz = -r; dz <= r; ++dz)
             for (int dx = -r; dx <= r; ++dx) {
                 if (std::max(std::abs(dx), std::abs(dz)) != r) continue;
-                const float x = at.x + (float)dx, z = at.z + (float)dz;
+                const double x = at.x + dx, z = at.z + dz;
                 for (int dy = -3; dy <= 2; ++dy)
                     if (open(x, std::floor(at.y) + (float)dy, z))
                         return Vec3{x, std::floor(at.y) + (float)dy, z};

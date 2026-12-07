@@ -23,7 +23,7 @@ namespace {
 //
 // A block with a shape (core.node_box) stops it only inside one of its boxes,
 // and `top` is where it then rests: on a slab's top half, not on the cell.
-bool solid_at(const World &world, const NodeRegistry &nodes, float x, float y, float z, float &top)
+bool solid_at(const World &world, const NodeRegistry &nodes, double x, double y, double z, float &top)
 {
     const int     bx = (int)std::floor(x);
     const int     by = (int)std::floor(y);
@@ -51,13 +51,13 @@ bool solid_at(const World &world, const NodeRegistry &nodes, float x, float y, f
 
 } // namespace
 
-AABB drop_box(float x, float y, float z)
+AABB drop_box(double x, double y, double z)
 {
     const float h = kDropSize * 0.5f;
     return AABB{Vec3{x - h, y - h, z - h}, Vec3{x + h, y + h, z + h}};
 }
 
-flecs::entity spawn_drop(flecs::world &w, const ItemStack &what, float x, float y, float z,
+flecs::entity spawn_drop(flecs::world &w, const ItemStack &what, double x, double y, double z,
                          double now)
 {
     Position p;
@@ -172,10 +172,10 @@ void step_drops(flecs::world &w, const World &world, const NodeRegistry &nodes, 
                 d.expire_at += (double)dt;
             if (!b.on) return;
             const float step = b.speed * dt;
-            float       nx   = p.x + b.dx * step;
-            float       nz   = p.z + b.dz * step;
-            if (b.dx == 0.0f) nx = p.x + std::clamp((float)b.x + 0.5f - p.x, -step, step);
-            else              nz = p.z + std::clamp((float)b.z + 0.5f - p.z, -step, step);
+            double      nx   = p.x + b.dx * step;
+            double      nz   = p.z + b.dz * step;
+            if (b.dx == 0.0f) nx = p.x + std::clamp((double)b.x + 0.5 - p.x, -(double)step, (double)step);
+            else              nz = p.z + std::clamp((double)b.z + 0.5 - p.z, -(double)step, (double)step);
 
             // A wall ahead, in the next column (its own is the ramp it is on),
             // asked near the stack's top: up a ramp, the belt it climbs onto is

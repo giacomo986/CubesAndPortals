@@ -68,15 +68,15 @@ bool ContainerSet::erase(const ContainerAt &at)
     return m_map.erase(at) > 0;
 }
 
-bool container_in_reach(const ContainerAt &at, float eye_x, float eye_y, float eye_z, float reach)
+bool container_in_reach(const ContainerAt &at, double eye_x, double eye_y, double eye_z, float reach)
 {
     if (at.y <= kCarriedBelow) return true;   // carried: wherever its player is
-    const float dx = ((float)at.x + 0.5f) - eye_x;
-    const float dy = ((float)at.y + 0.5f) - eye_y;
-    const float dz = ((float)at.z + 0.5f) - eye_z;
+    const double dx = ((double)at.x + 0.5) - eye_x;
+    const double dy = ((double)at.y + 0.5) - eye_y;
+    const double dz = ((double)at.z + 0.5) - eye_z;
 
     // Squared, so this never takes a square root to answer a comparison.
-    return dx * dx + dy * dy + dz * dz <= reach * reach;
+    return dx * dx + dy * dy + dz * dz <= (double)reach * reach;
 }
 
 std::vector<ContainerAt> ContainerSet::cells() const

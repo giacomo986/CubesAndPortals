@@ -138,7 +138,7 @@ struct Hooks {
     // teleport inside the current room (or to another player).
     std::function<std::vector<std::string>()>                                                       rooms_list;
     std::function<std::string(net::PeerId, const std::string &room)>                                     go;
-    std::function<std::string(net::PeerId, const std::string &target, bool has_pos, float x, float y, float z,
+    std::function<std::string(net::PeerId, const std::string &target, bool has_pos, double x, double y, double z,
                               bool has_y)>                                                           tp;
 
     // A friend's mod said something to the mod of that name here (core.fed_send

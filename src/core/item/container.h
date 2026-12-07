@@ -66,7 +66,7 @@ inline constexpr int    kCarriedBelow = -(1 << 30);
 // breaking and placing is measured (core/net/session.cpp): the number handed in
 // is `place_reach`, so what this says is "a chest you can no longer reach is a
 // chest you are no longer in" rather than a second distance nobody can explain.
-bool container_in_reach(const ContainerAt &at, float eye_x, float eye_y, float eye_z,
+bool container_in_reach(const ContainerAt &at, double eye_x, double eye_y, double eye_z,
                         float reach);
 
 class ContainerSet {

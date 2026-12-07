@@ -107,7 +107,7 @@ public:
     // direction only orders the queue; it never decides what is in it, because
     // a player who spins around should not have to wait for the world behind
     // them to arrive.
-    void set_position(float x, float y, float z, float look_x, float look_y, float look_z);
+    void set_position(double x, double y, double z, float look_x, float look_y, float look_z);
 
     // The far ends of the openings near the player, and how far the player is
     // from the near end of each. A window's chunks are sent in order of that
@@ -115,7 +115,7 @@ public:
     // ten blocks away is ten blocks further than it would be standing in it --
     // and kept while the window lasts. Replaced whole on every call.
     struct Window {
-        float x = 0.0f, y = 0.0f, z = 0.0f;   // the far end
+        double x = 0.0, y = 0.0, z = 0.0;     // the far end
         float reach = 0.0f;                    // blocks from the player to the near end
         int   radius = 0;                      // chunks round the far end; 0 is window_radius
     };
@@ -125,6 +125,7 @@ public:
     // Which way the owner of this interest last said it was facing, as the
     // vector it sent (ecs::Look keeps it as yaw and pitch).
     void look(float &x, float &y, float &z) const { x = m_look_x; y = m_look_y; z = m_look_z; }
+    void look(double &x, double &y, double &z) const { x = m_look_x; y = m_look_y; z = m_look_z; }
 
     // The next chunks to send, most important first, at most the configured
     // budget. Only chunks that exist in `world` -- a client is never told about
@@ -187,7 +188,7 @@ public:
 private:
     InterestConfig m_config;
 
-    float m_x = 0.0f, m_y = 0.0f, m_z = 0.0f;
+    double m_x = 0.0, m_y = 0.0, m_z = 0.0;
     float m_look_x = 0.0f, m_look_y = 0.0f, m_look_z = -1.0f;
 
     std::vector<Window> m_windows;

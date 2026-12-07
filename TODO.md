@@ -1082,13 +1082,14 @@ Mods:
 
 ## Limits, kept until somebody reports them
 
-- Far out (2026-12-07): drawing is round a render origin near each eye
-  (gfx.h) and a portal's camera, clip planes and quads are worked from the
-  openings' centres in doubles, so a portal from near the spawn to a million
-  nodes out shows the same picture as one to x 192. Still floats: the bodies'
-  positions, client and server (a 16th of a node at a million: a slow walk
-  steps), a portal centre a mod puts 0.01 off a face (rounded onto it), and
-  the cameras of the second and deeper levels of an opening seen in an opening.
+- Far out (2026-12-07): every place is a double (bodies, creatures, Jolt,
+  the wire at protocol 135, a mod's coordinates), the GPU draws round a render
+  origin and Mat4 carries its translation exact. Checked at 1000000: edges
+  sharp, walking and crossings both ways with 0 refusals. Still float: the
+  rotation of a crate's copy halfway through an opening (exact place, float
+  turn) and Jolt's shapes round their bodies -- both small numbers. The
+  kart-loop check runs at 5 m/s: from 6.5 to 7 m/s the slow kart's roll is
+  chaotic (17 to 158 degrees in floats, 153 at 7 in doubles).
 
 - OPEN-35 (2026-12-07): a stage changed between runs leaves a seam with the old
   columns; a listening server spends ~20 ms a tick on columns; the welcome's

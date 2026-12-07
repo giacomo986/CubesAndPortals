@@ -57,9 +57,9 @@ int l_set_portal(lua_State *L)
 {
     VmState *vm = host_of(L);
     const int index = (int)luaL_checkinteger(L, 1);
-    const float x = (float)luaL_checknumber(L, 2);
-    const float y = (float)luaL_checknumber(L, 3);
-    const float z = (float)luaL_checknumber(L, 4);
+    const double x = (double)luaL_checknumber(L, 2);
+    const double y = (double)luaL_checknumber(L, 3);
+    const double z = (double)luaL_checknumber(L, 4);
     if (vm && vm->host.set_portal) vm->host.set_portal(vm->host.ud, index, x, y, z);
     return 0;
 }
@@ -70,7 +70,7 @@ int l_get_portal(lua_State *L)
     VmState *vm = host_of(L);
     const int index = (int)luaL_checkinteger(L, 1);
     const int axis = (int)luaL_checkinteger(L, 2);
-    const float result = (vm && vm->host.get_portal) ? vm->host.get_portal(vm->host.ud, index, axis) : (float)0;
+    const double result = (vm && vm->host.get_portal) ? vm->host.get_portal(vm->host.ud, index, axis) : (double)0;
     lua_pushnumber(L, result);
     return 1;
 }
@@ -99,9 +99,9 @@ int l_portal_place(lua_State *L)
 {
     VmState *vm = host_of(L);
     const int index = (int)luaL_checkinteger(L, 1);
-    const float x = (float)luaL_checknumber(L, 2);
-    const float y = (float)luaL_checknumber(L, 3);
-    const float z = (float)luaL_checknumber(L, 4);
+    const double x = (double)luaL_checknumber(L, 2);
+    const double y = (double)luaL_checknumber(L, 3);
+    const double z = (double)luaL_checknumber(L, 4);
     const int axis = (int)luaL_checkinteger(L, 5);
     const int sign = (int)luaL_checkinteger(L, 6);
     const float half_w = (float)luaL_optnumber(L, 7, 0.5);
@@ -116,9 +116,9 @@ int l_portal_place(lua_State *L)
 int l_portal_open(lua_State *L)
 {
     VmState *vm = host_of(L);
-    const float x = (float)luaL_checknumber(L, 1);
-    const float y = (float)luaL_checknumber(L, 2);
-    const float z = (float)luaL_checknumber(L, 3);
+    const double x = (double)luaL_checknumber(L, 1);
+    const double y = (double)luaL_checknumber(L, 2);
+    const double z = (double)luaL_checknumber(L, 3);
     const int axis = (int)luaL_checkinteger(L, 4);
     const int sign = (int)luaL_checkinteger(L, 5);
     const int rot = (int)luaL_checkinteger(L, 6);
@@ -147,9 +147,9 @@ int l_portal_move(lua_State *L)
 {
     VmState *vm = host_of(L);
     const int id = (int)luaL_checkinteger(L, 1);
-    const float x = (float)luaL_checknumber(L, 2);
-    const float y = (float)luaL_checknumber(L, 3);
-    const float z = (float)luaL_checknumber(L, 4);
+    const double x = (double)luaL_checknumber(L, 2);
+    const double y = (double)luaL_checknumber(L, 3);
+    const double z = (double)luaL_checknumber(L, 4);
     const int axis = (int)luaL_optinteger(L, 5, -1);
     const int sign = (int)luaL_optinteger(L, 6, 0);
     const int rot = (int)luaL_optinteger(L, 7, -1);
@@ -193,9 +193,9 @@ int l_portal_window(lua_State *L)
 int l_portal_close(lua_State *L)
 {
     VmState *vm = host_of(L);
-    const float x = (float)luaL_checknumber(L, 1);
-    const float y = (float)luaL_checknumber(L, 2);
-    const float z = (float)luaL_checknumber(L, 3);
+    const double x = (double)luaL_checknumber(L, 1);
+    const double y = (double)luaL_checknumber(L, 2);
+    const double z = (double)luaL_checknumber(L, 3);
     const int result = (vm && vm->host.portal_close) ? vm->host.portal_close(vm->host.ud, x, y, z) : (int)0;
     lua_pushinteger(L, result);
     return 1;
@@ -219,9 +219,9 @@ int l_far_portal_set(lua_State *L)
 {
     VmState *vm = host_of(L);
     const char *name = (const char *)luaL_checkstring(L, 1);
-    const float x = (float)luaL_checknumber(L, 2);
-    const float y = (float)luaL_checknumber(L, 3);
-    const float z = (float)luaL_checknumber(L, 4);
+    const double x = (double)luaL_checknumber(L, 2);
+    const double y = (double)luaL_checknumber(L, 3);
+    const double z = (double)luaL_checknumber(L, 4);
     const int axis = (int)luaL_checkinteger(L, 5);
     const int sign = (int)luaL_checkinteger(L, 6);
     const float half_w = (float)luaL_checknumber(L, 7);
@@ -283,9 +283,9 @@ int l_room_portal_set(lua_State *L)
 {
     VmState *vm = host_of(L);
     const char *name = (const char *)luaL_checkstring(L, 1);
-    const float x = (float)luaL_checknumber(L, 2);
-    const float y = (float)luaL_checknumber(L, 3);
-    const float z = (float)luaL_checknumber(L, 4);
+    const double x = (double)luaL_checknumber(L, 2);
+    const double y = (double)luaL_checknumber(L, 3);
+    const double z = (double)luaL_checknumber(L, 4);
     const int axis = (int)luaL_checkinteger(L, 5);
     const int sign = (int)luaL_checkinteger(L, 6);
     const float half_w = (float)luaL_checknumber(L, 7);
@@ -492,9 +492,9 @@ int l_ride(lua_State *L)
     VmState *vm = host_of(L);
     const int player = (int)luaL_checkinteger(L, 1);
     const int host = (int)luaL_checkinteger(L, 2);
-    const float x = (float)luaL_optnumber(L, 3, 0);
-    const float y = (float)luaL_optnumber(L, 4, 0);
-    const float z = (float)luaL_optnumber(L, 5, 0);
+    const double x = (double)luaL_optnumber(L, 3, 0);
+    const double y = (double)luaL_optnumber(L, 4, 0);
+    const double z = (double)luaL_optnumber(L, 5, 0);
     const int result = (vm && vm->host.ride) ? vm->host.ride(vm->host.ud, player, host, x, y, z) : (int)0;
     if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
     else lua_pushinteger(L, result);
@@ -643,9 +643,9 @@ int l_player_spawn(lua_State *L)
 {
     VmState *vm = host_of(L);
     const int player = (int)luaL_checkinteger(L, 1);
-    const float x = (float)luaL_checknumber(L, 2);
-    const float y = (float)luaL_checknumber(L, 3);
-    const float z = (float)luaL_checknumber(L, 4);
+    const double x = (double)luaL_checknumber(L, 2);
+    const double y = (double)luaL_checknumber(L, 3);
+    const double z = (double)luaL_checknumber(L, 4);
     const int on = lua_isnoneornil(L, 5) ? 1 : (lua_toboolean(L, 5) ? 1 : 0);
     const int result = (vm && vm->host.player_spawn) ? vm->host.player_spawn(vm->host.ud, player, x, y, z, on) : (int)0;
     if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
@@ -768,12 +768,12 @@ int l_node_box(lua_State *L)
 {
     VmState *vm = host_of(L);
     const int id = (int)luaL_checkinteger(L, 1);
-    const float x0 = (float)luaL_checknumber(L, 2);
-    const float y0 = (float)luaL_checknumber(L, 3);
-    const float z0 = (float)luaL_checknumber(L, 4);
-    const float x1 = (float)luaL_checknumber(L, 5);
-    const float y1 = (float)luaL_checknumber(L, 6);
-    const float z1 = (float)luaL_checknumber(L, 7);
+    const double x0 = (double)luaL_checknumber(L, 2);
+    const double y0 = (double)luaL_checknumber(L, 3);
+    const double z0 = (double)luaL_checknumber(L, 4);
+    const double x1 = (double)luaL_checknumber(L, 5);
+    const double y1 = (double)luaL_checknumber(L, 6);
+    const double z1 = (double)luaL_checknumber(L, 7);
     const char *part = (const char *)luaL_optstring(L, 8, "");
     const int result = (vm && vm->host.node_box) ? vm->host.node_box(vm->host.ud, id, x0, y0, z0, x1, y1, z1, part) : (int)0;
     lua_pushinteger(L, result);
@@ -1205,9 +1205,9 @@ int l_iso_view(lua_State *L)
 int l_fixed_view(lua_State *L)
 {
     VmState *vm = host_of(L);
-    const float x = (float)luaL_checknumber(L, 1);
-    const float y = (float)luaL_checknumber(L, 2);
-    const float z = (float)luaL_checknumber(L, 3);
+    const double x = (double)luaL_checknumber(L, 1);
+    const double y = (double)luaL_checknumber(L, 2);
+    const double z = (double)luaL_checknumber(L, 3);
     const float distance = (float)luaL_optnumber(L, 4, 0);
     const float yaw = (float)luaL_optnumber(L, 5, 0);
     const float pitch = (float)luaL_optnumber(L, 6, 50);
@@ -1257,9 +1257,9 @@ int l_top_view(lua_State *L)
 int l_top_view_at(lua_State *L)
 {
     VmState *vm = host_of(L);
-    const float x = (float)luaL_checknumber(L, 1);
-    const float y = (float)luaL_checknumber(L, 2);
-    const float z = (float)luaL_checknumber(L, 3);
+    const double x = (double)luaL_checknumber(L, 1);
+    const double y = (double)luaL_checknumber(L, 2);
+    const double z = (double)luaL_checknumber(L, 3);
     const float distance = (float)luaL_optnumber(L, 4, 0);
     const float yaw = (float)luaL_optnumber(L, 5, 0);
     const float fov = (float)luaL_optnumber(L, 6, 0);
@@ -1272,9 +1272,9 @@ int l_top_view_at(lua_State *L)
 int l_cursor_ray(lua_State *L)
 {
     VmState *vm = host_of(L);
-    float out1 = (float)0;
-    float out2 = (float)0;
-    float out3 = (float)0;
+    double out1 = (double)0;
+    double out2 = (double)0;
+    double out3 = (double)0;
     float out4 = (float)0;
     float out5 = (float)0;
     float out6 = (float)0;
@@ -1316,9 +1316,9 @@ int l_outline(lua_State *L)
 int l_view_cut(lua_State *L)
 {
     VmState *vm = host_of(L);
-    const float x = (float)luaL_optnumber(L, 1, 0);
-    const float y = (float)luaL_optnumber(L, 2, 0);
-    const float z = (float)luaL_optnumber(L, 3, 0);
+    const double x = (double)luaL_optnumber(L, 1, 0);
+    const double y = (double)luaL_optnumber(L, 2, 0);
+    const double z = (double)luaL_optnumber(L, 3, 0);
     const float radius = (float)luaL_optnumber(L, 4, 0);
     if (vm && vm->host.view_cut) vm->host.view_cut(vm->host.ud, x, y, z, radius);
     return 0;
@@ -1417,9 +1417,9 @@ int l_storm_funnel(lua_State *L)
 {
     VmState *vm = host_of(L);
     const int slot = (int)luaL_checkinteger(L, 1);
-    const float x = (float)luaL_checknumber(L, 2);
-    const float y = (float)luaL_checknumber(L, 3);
-    const float z = (float)luaL_checknumber(L, 4);
+    const double x = (double)luaL_checknumber(L, 2);
+    const double y = (double)luaL_checknumber(L, 3);
+    const double z = (double)luaL_checknumber(L, 4);
     const int on = lua_isnoneornil(L, 5) ? 1 : (lua_toboolean(L, 5) ? 1 : 0);
     if (vm && vm->host.storm_funnel) vm->host.storm_funnel(vm->host.ud, slot, x, y, z, on);
     return 0;
@@ -1656,12 +1656,12 @@ int l_node_selection_box(lua_State *L)
 {
     VmState *vm = host_of(L);
     const int id = (int)luaL_checkinteger(L, 1);
-    const float x0 = (float)luaL_checknumber(L, 2);
-    const float y0 = (float)luaL_checknumber(L, 3);
-    const float z0 = (float)luaL_checknumber(L, 4);
-    const float x1 = (float)luaL_checknumber(L, 5);
-    const float y1 = (float)luaL_checknumber(L, 6);
-    const float z1 = (float)luaL_checknumber(L, 7);
+    const double x0 = (double)luaL_checknumber(L, 2);
+    const double y0 = (double)luaL_checknumber(L, 3);
+    const double z0 = (double)luaL_checknumber(L, 4);
+    const double x1 = (double)luaL_checknumber(L, 5);
+    const double y1 = (double)luaL_checknumber(L, 6);
+    const double z1 = (double)luaL_checknumber(L, 7);
     const int result = (vm && vm->host.node_selection_box) ? vm->host.node_selection_box(vm->host.ud, id, x0, y0, z0, x1, y1, z1) : (int)0;
     lua_pushinteger(L, result);
     return 1;
@@ -1719,9 +1719,9 @@ int l_mob_lunge(lua_State *L)
 int l_shoot(lua_State *L)
 {
     VmState *vm = host_of(L);
-    const float x = (float)luaL_checknumber(L, 1);
-    const float y = (float)luaL_checknumber(L, 2);
-    const float z = (float)luaL_checknumber(L, 3);
+    const double x = (double)luaL_checknumber(L, 1);
+    const double y = (double)luaL_checknumber(L, 2);
+    const double z = (double)luaL_checknumber(L, 3);
     const float dx = (float)luaL_checknumber(L, 4);
     const float dy = (float)luaL_checknumber(L, 5);
     const float dz = (float)luaL_checknumber(L, 6);
@@ -1797,9 +1797,9 @@ int l_shoot_arrow(lua_State *L)
 int l_blast(lua_State *L)
 {
     VmState *vm = host_of(L);
-    const float x = (float)luaL_checknumber(L, 1);
-    const float y = (float)luaL_checknumber(L, 2);
-    const float z = (float)luaL_checknumber(L, 3);
+    const double x = (double)luaL_checknumber(L, 1);
+    const double y = (double)luaL_checknumber(L, 2);
+    const double z = (double)luaL_checknumber(L, 3);
     const float r = (float)luaL_checknumber(L, 4);
     const int damage = (int)luaL_checkinteger(L, 5);
     const int result = (vm && vm->host.blast) ? vm->host.blast(vm->host.ud, x, y, z, r, damage) : (int)0;
@@ -1826,9 +1826,9 @@ int l_push_mobs(lua_State *L)
 int l_monsters_near(lua_State *L)
 {
     VmState *vm = host_of(L);
-    const float x = (float)luaL_checknumber(L, 1);
-    const float y = (float)luaL_checknumber(L, 2);
-    const float z = (float)luaL_checknumber(L, 3);
+    const double x = (double)luaL_checknumber(L, 1);
+    const double y = (double)luaL_checknumber(L, 2);
+    const double z = (double)luaL_checknumber(L, 3);
     const float r = (float)luaL_checknumber(L, 4);
     const int result = (vm && vm->host.monsters_near) ? vm->host.monsters_near(vm->host.ud, x, y, z, r) : (int)0;
     lua_pushinteger(L, result);
@@ -1839,11 +1839,11 @@ int l_monsters_near(lua_State *L)
 int l_mobs_near(lua_State *L)
 {
     VmState *vm = host_of(L);
-    const float x = (float)luaL_checknumber(L, 1);
-    const float y = (float)luaL_checknumber(L, 2);
-    const float z = (float)luaL_checknumber(L, 3);
+    const double x = (double)luaL_checknumber(L, 1);
+    const double y = (double)luaL_checknumber(L, 2);
+    const double z = (double)luaL_checknumber(L, 3);
     const float r = (float)luaL_checknumber(L, 4);
-    float buffer[96] = {0};
+    double buffer[96] = {0};
     const int written = (vm && vm->host.mobs_near) ? vm->host.mobs_near(vm->host.ud, x, y, z, r, buffer, 96) : 0;
     const int count = written < 0 ? 0 : (written > 96 ? 96 : written);
     lua_createtable(L, count, 0);
@@ -1858,9 +1858,9 @@ int l_mobs_near(lua_State *L)
 int l_mob_ids(lua_State *L)
 {
     VmState *vm = host_of(L);
-    const float x = (float)luaL_checknumber(L, 1);
-    const float y = (float)luaL_checknumber(L, 2);
-    const float z = (float)luaL_checknumber(L, 3);
+    const double x = (double)luaL_checknumber(L, 1);
+    const double y = (double)luaL_checknumber(L, 2);
+    const double z = (double)luaL_checknumber(L, 3);
     const float r = (float)luaL_checknumber(L, 4);
     const int all = lua_isnoneornil(L, 5) ? 0 : (lua_toboolean(L, 5) ? 1 : 0);
     int buffer[32] = {0};
@@ -1879,9 +1879,9 @@ int l_mob_pos(lua_State *L)
 {
     VmState *vm = host_of(L);
     const int id = (int)luaL_checkinteger(L, 1);
-    float out1 = (float)0;
-    float out2 = (float)0;
-    float out3 = (float)0;
+    double out1 = (double)0;
+    double out2 = (double)0;
+    double out3 = (double)0;
     const int answered = (vm && vm->host.mob_pos) ? vm->host.mob_pos(vm->host.ud, id, &out1, &out2, &out3) : 0;
     if (!answered) return 0;
     lua_pushnumber(L, out1);
@@ -1934,9 +1934,9 @@ int l_mob_ride(lua_State *L)
     VmState *vm = host_of(L);
     const int id = (int)luaL_checkinteger(L, 1);
     const float thing = (float)luaL_checknumber(L, 2);
-    const float x = (float)luaL_optnumber(L, 3, 0);
-    const float y = (float)luaL_optnumber(L, 4, 0);
-    const float z = (float)luaL_optnumber(L, 5, 0);
+    const double x = (double)luaL_optnumber(L, 3, 0);
+    const double y = (double)luaL_optnumber(L, 4, 0);
+    const double z = (double)luaL_optnumber(L, 5, 0);
     const int result = (vm && vm->host.mob_ride) ? vm->host.mob_ride(vm->host.ud, id, thing, x, y, z) : (int)0;
     if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
     else lua_pushinteger(L, result);
@@ -1948,9 +1948,9 @@ int l_mob_place(lua_State *L)
 {
     VmState *vm = host_of(L);
     const int id = (int)luaL_checkinteger(L, 1);
-    const float x = (float)luaL_checknumber(L, 2);
-    const float y = (float)luaL_checknumber(L, 3);
-    const float z = (float)luaL_checknumber(L, 4);
+    const double x = (double)luaL_checknumber(L, 2);
+    const double y = (double)luaL_checknumber(L, 3);
+    const double z = (double)luaL_checknumber(L, 4);
     const int result = (vm && vm->host.mob_place) ? vm->host.mob_place(vm->host.ud, id, x, y, z) : (int)0;
     if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
     else lua_pushinteger(L, result);
@@ -2081,9 +2081,9 @@ int l_mob_leave(lua_State *L)
 {
     VmState *vm = host_of(L);
     const char *name = (const char *)luaL_checkstring(L, 1);
-    const float x = (float)luaL_checknumber(L, 2);
-    const float y = (float)luaL_checknumber(L, 3);
-    const float z = (float)luaL_checknumber(L, 4);
+    const double x = (double)luaL_checknumber(L, 2);
+    const double y = (double)luaL_checknumber(L, 3);
+    const double z = (double)luaL_checknumber(L, 4);
     const int result = (vm && vm->host.mob_leave) ? vm->host.mob_leave(vm->host.ud, name, x, y, z) : (int)0;
     lua_pushinteger(L, result);
     return 1;
@@ -2244,8 +2244,8 @@ int l_mob_face(lua_State *L)
 {
     VmState *vm = host_of(L);
     const int id = (int)luaL_checkinteger(L, 1);
-    const float x = (float)luaL_checknumber(L, 2);
-    const float z = (float)luaL_checknumber(L, 3);
+    const double x = (double)luaL_checknumber(L, 2);
+    const double z = (double)luaL_checknumber(L, 3);
     const int result = (vm && vm->host.mob_face) ? vm->host.mob_face(vm->host.ud, id, x, z) : (int)0;
     if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
     else lua_pushinteger(L, result);
@@ -2280,9 +2280,9 @@ int l_mob_blow_every(lua_State *L)
 int l_slow_mobs(lua_State *L)
 {
     VmState *vm = host_of(L);
-    const float x = (float)luaL_checknumber(L, 1);
-    const float y = (float)luaL_checknumber(L, 2);
-    const float z = (float)luaL_checknumber(L, 3);
+    const double x = (double)luaL_checknumber(L, 1);
+    const double y = (double)luaL_checknumber(L, 2);
+    const double z = (double)luaL_checknumber(L, 3);
     const float r = (float)luaL_checknumber(L, 4);
     const float factor = (float)luaL_checknumber(L, 5);
     const float seconds = (float)luaL_checknumber(L, 6);
@@ -2311,9 +2311,9 @@ int l_spawn_mob(lua_State *L)
 {
     VmState *vm = host_of(L);
     const char *name = (const char *)luaL_checkstring(L, 1);
-    const float x = (float)luaL_checknumber(L, 2);
-    const float y = (float)luaL_checknumber(L, 3);
-    const float z = (float)luaL_checknumber(L, 4);
+    const double x = (double)luaL_checknumber(L, 2);
+    const double y = (double)luaL_checknumber(L, 3);
+    const double z = (double)luaL_checknumber(L, 4);
     const int result = (vm && vm->host.spawn_mob) ? vm->host.spawn_mob(vm->host.ud, name, x, y, z) : (int)0;
     lua_pushinteger(L, result);
     return 1;
@@ -2337,8 +2337,8 @@ int l_ui_label(lua_State *L)
 {
     VmState *vm = host_of(L);
     const char *panel = (const char *)luaL_checkstring(L, 1);
-    const float x = (float)luaL_checknumber(L, 2);
-    const float y = (float)luaL_checknumber(L, 3);
+    const double x = (double)luaL_checknumber(L, 2);
+    const double y = (double)luaL_checknumber(L, 3);
     const char *text = (const char *)luaL_checkstring(L, 4);
     const int result = (vm && vm->host.ui_label) ? vm->host.ui_label(vm->host.ud, panel, x, y, text) : (int)0;
     if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
@@ -2352,8 +2352,8 @@ int l_ui_item(lua_State *L)
     VmState *vm = host_of(L);
     const char *panel = (const char *)luaL_checkstring(L, 1);
     const char *id = (const char *)luaL_checkstring(L, 2);
-    const float x = (float)luaL_checknumber(L, 3);
-    const float y = (float)luaL_checknumber(L, 4);
+    const double x = (double)luaL_checknumber(L, 3);
+    const double y = (double)luaL_checknumber(L, 4);
     const float w = (float)luaL_checknumber(L, 5);
     const float h = (float)luaL_checknumber(L, 6);
     const char *item = (const char *)luaL_checkstring(L, 7);
@@ -2368,8 +2368,8 @@ int l_ui_model(lua_State *L)
 {
     VmState *vm = host_of(L);
     const char *panel = (const char *)luaL_checkstring(L, 1);
-    const float x = (float)luaL_checknumber(L, 2);
-    const float y = (float)luaL_checknumber(L, 3);
+    const double x = (double)luaL_checknumber(L, 2);
+    const double y = (double)luaL_checknumber(L, 3);
     const float w = (float)luaL_checknumber(L, 4);
     const float h = (float)luaL_checknumber(L, 5);
     const int model = (int)luaL_checkinteger(L, 6);
@@ -2387,8 +2387,8 @@ int l_ui_button(lua_State *L)
     VmState *vm = host_of(L);
     const char *panel = (const char *)luaL_checkstring(L, 1);
     const char *id = (const char *)luaL_checkstring(L, 2);
-    const float x = (float)luaL_checknumber(L, 3);
-    const float y = (float)luaL_checknumber(L, 4);
+    const double x = (double)luaL_checknumber(L, 3);
+    const double y = (double)luaL_checknumber(L, 4);
     const float w = (float)luaL_checknumber(L, 5);
     const float h = (float)luaL_checknumber(L, 6);
     const char *text = (const char *)luaL_checkstring(L, 7);
@@ -2404,8 +2404,8 @@ int l_ui_field(lua_State *L)
     VmState *vm = host_of(L);
     const char *panel = (const char *)luaL_checkstring(L, 1);
     const char *id = (const char *)luaL_checkstring(L, 2);
-    const float x = (float)luaL_checknumber(L, 3);
-    const float y = (float)luaL_checknumber(L, 4);
+    const double x = (double)luaL_checknumber(L, 3);
+    const double y = (double)luaL_checknumber(L, 4);
     const float w = (float)luaL_checknumber(L, 5);
     const float h = (float)luaL_checknumber(L, 6);
     const char *text = (const char *)luaL_checkstring(L, 7);
@@ -2420,8 +2420,8 @@ int l_ui_box(lua_State *L)
 {
     VmState *vm = host_of(L);
     const char *panel = (const char *)luaL_checkstring(L, 1);
-    const float x = (float)luaL_checknumber(L, 2);
-    const float y = (float)luaL_checknumber(L, 3);
+    const double x = (double)luaL_checknumber(L, 2);
+    const double y = (double)luaL_checknumber(L, 3);
     const float w = (float)luaL_checknumber(L, 4);
     const float h = (float)luaL_checknumber(L, 5);
     const int r = (int)luaL_optinteger(L, 6, 60);
@@ -2669,9 +2669,9 @@ int l_drop_send(lua_State *L)
     const int x = (int)luaL_checkinteger(L, 1);
     const int y = (int)luaL_checkinteger(L, 2);
     const int z = (int)luaL_checkinteger(L, 3);
-    const float tx = (float)luaL_checknumber(L, 4);
-    const float ty = (float)luaL_checknumber(L, 5);
-    const float tz = (float)luaL_checknumber(L, 6);
+    const double tx = (double)luaL_checknumber(L, 4);
+    const double ty = (double)luaL_checknumber(L, 5);
+    const double tz = (double)luaL_checknumber(L, 6);
     const int result = (vm && vm->host.drop_send) ? vm->host.drop_send(vm->host.ud, x, y, z, tx, ty, tz) : (int)0;
     lua_pushinteger(L, result);
     return 1;
@@ -2697,9 +2697,9 @@ int l_container_drop(lua_State *L)
     const int x = (int)luaL_checkinteger(L, 1);
     const int y = (int)luaL_checkinteger(L, 2);
     const int z = (int)luaL_checkinteger(L, 3);
-    const float tx = (float)luaL_checknumber(L, 4);
-    const float ty = (float)luaL_checknumber(L, 5);
-    const float tz = (float)luaL_checknumber(L, 6);
+    const double tx = (double)luaL_checknumber(L, 4);
+    const double ty = (double)luaL_checknumber(L, 5);
+    const double tz = (double)luaL_checknumber(L, 6);
     const int count = (int)luaL_optinteger(L, 7, 1);
     const int result = (vm && vm->host.container_drop) ? vm->host.container_drop(vm->host.ud, x, y, z, tx, ty, tz, count) : (int)0;
     lua_pushinteger(L, result);
@@ -3018,9 +3018,9 @@ int l_player_pos(lua_State *L)
 {
     VmState *vm = host_of(L);
     const int player = (int)luaL_checkinteger(L, 1);
-    float out1 = (float)0;
-    float out2 = (float)0;
-    float out3 = (float)0;
+    double out1 = (double)0;
+    double out2 = (double)0;
+    double out3 = (double)0;
     const int answered = (vm && vm->host.player_pos) ? vm->host.player_pos(vm->host.ud, player, &out1, &out2, &out3) : 0;
     if (!answered) return 0;
     lua_pushnumber(L, out1);
@@ -3043,9 +3043,9 @@ int l_player_key(lua_State *L)
 int l_world_spawn(lua_State *L)
 {
     VmState *vm = host_of(L);
-    float out1 = (float)0;
-    float out2 = (float)0;
-    float out3 = (float)0;
+    double out1 = (double)0;
+    double out2 = (double)0;
+    double out3 = (double)0;
     const int answered = (vm && vm->host.world_spawn) ? vm->host.world_spawn(vm->host.ud, &out1, &out2, &out3) : 0;
     if (!answered) return 0;
     lua_pushnumber(L, out1);
@@ -3204,9 +3204,9 @@ int l_player_place(lua_State *L)
 {
     VmState *vm = host_of(L);
     const int player = (int)luaL_checkinteger(L, 1);
-    const float x = (float)luaL_checknumber(L, 2);
-    const float y = (float)luaL_checknumber(L, 3);
-    const float z = (float)luaL_checknumber(L, 4);
+    const double x = (double)luaL_checknumber(L, 2);
+    const double y = (double)luaL_checknumber(L, 3);
+    const double z = (double)luaL_checknumber(L, 4);
     const float look_x = (float)luaL_optnumber(L, 5, 0);
     const float look_y = (float)luaL_optnumber(L, 6, 0);
     const float look_z = (float)luaL_optnumber(L, 7, 0);
@@ -3222,9 +3222,9 @@ int l_player_lie(lua_State *L)
     VmState *vm = host_of(L);
     const int player = (int)luaL_checkinteger(L, 1);
     const int on = lua_isnoneornil(L, 2) ? 0 : (lua_toboolean(L, 2) ? 1 : 0);
-    const float x = (float)luaL_optnumber(L, 3, 0);
-    const float y = (float)luaL_optnumber(L, 4, 0);
-    const float z = (float)luaL_optnumber(L, 5, 0);
+    const double x = (double)luaL_optnumber(L, 3, 0);
+    const double y = (double)luaL_optnumber(L, 4, 0);
+    const double z = (double)luaL_optnumber(L, 5, 0);
     const float head_x = (float)luaL_optnumber(L, 6, 0);
     const float head_z = (float)luaL_optnumber(L, 7, 0);
     const int result = (vm && vm->host.player_lie) ? vm->host.player_lie(vm->host.ud, player, on, x, y, z, head_x, head_z) : (int)0;
@@ -3280,9 +3280,9 @@ int l_play_sound(lua_State *L)
 {
     VmState *vm = host_of(L);
     const char *name = (const char *)luaL_checkstring(L, 1);
-    const float x = (float)luaL_checknumber(L, 2);
-    const float y = (float)luaL_checknumber(L, 3);
-    const float z = (float)luaL_checknumber(L, 4);
+    const double x = (double)luaL_checknumber(L, 2);
+    const double y = (double)luaL_checknumber(L, 3);
+    const double z = (double)luaL_checknumber(L, 4);
     const int result = (vm && vm->host.play_sound) ? vm->host.play_sound(vm->host.ud, name, x, y, z) : (int)0;
     if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
     else lua_pushinteger(L, result);
@@ -3294,9 +3294,9 @@ int l_sound_loop(lua_State *L)
 {
     VmState *vm = host_of(L);
     const char *name = (const char *)luaL_checkstring(L, 1);
-    const float x = (float)luaL_checknumber(L, 2);
-    const float y = (float)luaL_checknumber(L, 3);
-    const float z = (float)luaL_checknumber(L, 4);
+    const double x = (double)luaL_checknumber(L, 2);
+    const double y = (double)luaL_checknumber(L, 3);
+    const double z = (double)luaL_checknumber(L, 4);
     const float range = (float)luaL_optnumber(L, 5, 24);
     const float gain = (float)luaL_optnumber(L, 6, 1);
     const int result = (vm && vm->host.sound_loop) ? vm->host.sound_loop(vm->host.ud, name, x, y, z, range, gain) : (int)0;
@@ -3309,9 +3309,9 @@ int l_sound_loop_move(lua_State *L)
 {
     VmState *vm = host_of(L);
     const int id = (int)luaL_checkinteger(L, 1);
-    const float x = (float)luaL_checknumber(L, 2);
-    const float y = (float)luaL_checknumber(L, 3);
-    const float z = (float)luaL_checknumber(L, 4);
+    const double x = (double)luaL_checknumber(L, 2);
+    const double y = (double)luaL_checknumber(L, 3);
+    const double z = (double)luaL_checknumber(L, 4);
     const int result = (vm && vm->host.sound_loop_move) ? vm->host.sound_loop_move(vm->host.ud, id, x, y, z) : (int)0;
     if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
     else lua_pushinteger(L, result);
@@ -3357,9 +3357,9 @@ int l_sound_loop_stop(lua_State *L)
 int l_raycast(lua_State *L)
 {
     VmState *vm = host_of(L);
-    const float x = (float)luaL_checknumber(L, 1);
-    const float y = (float)luaL_checknumber(L, 2);
-    const float z = (float)luaL_checknumber(L, 3);
+    const double x = (double)luaL_checknumber(L, 1);
+    const double y = (double)luaL_checknumber(L, 2);
+    const double z = (double)luaL_checknumber(L, 3);
     const float dx = (float)luaL_checknumber(L, 4);
     const float dy = (float)luaL_checknumber(L, 5);
     const float dz = (float)luaL_checknumber(L, 6);

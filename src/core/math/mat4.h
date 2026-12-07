@@ -20,8 +20,15 @@ struct Mat4 {
                    0, 0, 1, 0,
                    0, 0, 0, 1};
 
+    // The translation, exact: a model placed a million nodes out is a 16th
+    // off in m[12..14]. Kept by mat4_translate, mat4_multiply and mat4_invert,
+    // and believed only while it still rounds to m[12..14] -- whoever writes
+    // m directly gets m back (tx), never a stale place.
+    double t[3] = {0.0, 0.0, 0.0};
+
     float &at(int row, int col) { return m[row + 4 * col]; }
     float at(int row, int col) const { return m[row + 4 * col]; }
+    double tx(int row) const { return (float)t[row] == m[12 + row] ? t[row] : (double)m[12 + row]; }
 };
 
 Mat4 mat4_identity();

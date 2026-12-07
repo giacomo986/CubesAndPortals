@@ -73,7 +73,7 @@ const char *client_state_text(ClientState s);
 // here instead of pretended away.
 struct RemotePlayer {
     uint64_t   id  = 0;
-    float      x   = 0.0f, y = 0.0f, z = 0.0f;
+    double     x   = 0.0, y = 0.0, z = 0.0;
     float      yaw = 0.0f, pitch = 0.0f;
     double     last_seen = 0.0;
     EntityKind kind = EntityKind::Player;
@@ -268,7 +268,7 @@ public:
     // With it goes what a body that drives did since a few claims back
     // (record_drive), the velocity, and which placement and which numbers the
     // body is on, for the server to drive the same kart (TODO.md OPEN-47).
-    bool send_move(float x, float y, float z, float look_x, float look_y, float look_z,
+    bool send_move(double x, double y, double z, float look_x, float look_y, float look_z,
                    double now, bool flying = false, Vec3 velocity = {});
 
     // The rope hooked at `at`, or let go (Rope, core.rope): sent when it
@@ -700,7 +700,7 @@ public:
     // `portal_id` is which of this world's openings to come out of, copied
     // from the PortalAway::portal of the mouth that was walked into. The
     // world being left decides it, not the player and not this client.
-    bool send_enter(uint32_t portal_id, const PortalDesc &from, float x, float y, float z,
+    bool send_enter(uint32_t portal_id, const PortalDesc &from, double x, double y, double z,
                     float look_x, float look_y, float look_z, float vx, float vy, float vz,
                     const PortalTicket *ticket = nullptr);
     bool send_observe();

@@ -78,8 +78,8 @@ RaycastHit raycast(const World &world, const NodeRegistry &reg, Vec3 origin, Vec
     if (length_sq(dir) < 0.5f) return result;   // degenerate direction
 
     int voxel[3] = {(int)std::floor(origin.x), (int)std::floor(origin.y), (int)std::floor(origin.z)};
-    const float o[3] = {origin.x, origin.y, origin.z};
-    const float d[3] = {dir.x, dir.y, dir.z};
+    const double o[3] = {origin.x, origin.y, origin.z};   // a million out too
+    const double d[3] = {dir.x, dir.y, dir.z};
 
     int   step[3];
     float t_max[3];

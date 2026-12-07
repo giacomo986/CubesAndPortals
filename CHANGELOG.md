@@ -31,7 +31,9 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   sent and drawn; it used to be only sky.
 - **Far out**: a million nodes from the middle, block edges are straight and shadows smooth again;
   they zigzagged and came in steps. An opening from near the spawn onto one that far shows the
-  same picture as onto one nearby.
+  same picture as onto one nearby. Walking, creatures, karts, machines, crates, an opening seen
+  in an opening and what mods place are exact there too: every position is a double, on both
+  sides and on the wire (protocol 135: older clients and servers cannot connect).
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

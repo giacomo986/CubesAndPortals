@@ -78,7 +78,7 @@ struct RelView {
     Mat4 place(const Mat4 &model) const
     {
         Mat4 m;
-        gfx_rel_place_at(model.m, o, m.m);
+        gfx_rel_place_exact(model.m, model.t, o, m.m);
         return m;
     }
 };

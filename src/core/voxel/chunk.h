@@ -372,7 +372,8 @@ public:
     // (ecs::in_machine).
     struct Mover {
         uint64_t id = 0;
-        float    x = 0.0f, z = 0.0f, yaw = 0.0f;
+        double   x = 0.0, z = 0.0;
+        float    yaw = 0.0f;
         float    half_w = 0.0f, half_l = 0.0f, bottom = 0.0f, top = 0.0f;
     };
     std::vector<Mover> movers;

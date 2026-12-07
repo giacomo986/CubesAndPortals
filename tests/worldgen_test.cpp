@@ -97,7 +97,7 @@ int h_get_facing(void *ud, int x, int y, int z)
     return (int)static_cast<Fixture *>(ud)->world.get_facing(x, y, z);
 }
 
-void h_set_portal(void *ud, int i, float x, float y, float z) {}
+void h_set_portal(void *ud, int i, double x, double y, double z) {}
 void h_log(void *ud, const char *message) {}
 
 int h_register_node(void *ud, const char *name, int r, int g, int b, int solid, int light,
