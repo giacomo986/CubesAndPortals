@@ -11,6 +11,9 @@
 // chased through a protocol later.
 
 #include <array>
+#ifdef __linux__
+#include <unistd.h> // sysconf, for the memory line
+#endif
 #include "core/net/chat.h"
 #include "core/net/chunk_codec.h"
 #include "core/storage/world_db.h"

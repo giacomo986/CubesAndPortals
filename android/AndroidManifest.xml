@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No Java: android.app.NativeActivity loads libcnp_client.so, and raylib's
+     android_main calls our main(). @VERSION@ and @CODE@ are filled in by
+     tools/dist/package-android.sh. docs/ANDROID.md says the rest. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          package="io.github.giacomo986.CubesAndPortals"
+          android:versionCode="@CODE@"
+          android:versionName="@VERSION@">
+    <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- extractNativeLibs: cnp_server runs as a program from the library
+         directory, which needs it to be a file there and not inside the APK. -->
+    <application android:label="Cubes and Portals"
+                 android:icon="@mipmap/icon"
+                 android:hasCode="false"
+                 android:extractNativeLibs="true"
+                 android:isGame="true">
+        <activity android:name="android.app.NativeActivity"
+                  android:exported="true"
+                  android:screenOrientation="sensorLandscape"
+                  android:configChanges="orientation|keyboardHidden|keyboard|screenSize|screenLayout|smallestScreenSize|uiMode|density"
+                  android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+            <meta-data android:name="android.app.lib_name" android:value="cnp_client"/>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

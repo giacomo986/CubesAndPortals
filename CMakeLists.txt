@@ -46,8 +46,16 @@ endif()
 # raylib is pinned to 6.0. GL 3.3 core is the floor the design targets: it is
 # what gl_ClipDistance needs, and staying on it keeps the GLES/Web fallback
 # (DESIGN.md 2.4, "strada B") a shader #ifdef rather than a port.
-set(PLATFORM "Desktop" CACHE STRING "" FORCE)
-set(OPENGL_VERSION "3.3" CACHE STRING "" FORCE)
+#
+# Android (docs/ANDROID.md) is the one build on GLES 3.0: raylib's own Android
+# platform, whose default would be GLES 2.
+if(ANDROID)
+    set(PLATFORM "Android" CACHE STRING "" FORCE)
+    set(OPENGL_VERSION "ES 3.0" CACHE STRING "" FORCE)
+else()
+    set(PLATFORM "Desktop" CACHE STRING "" FORCE)
+    set(OPENGL_VERSION "3.3" CACHE STRING "" FORCE)
+endif()
 set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_WAYLAND OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_X11 ON CACHE BOOL "" FORCE)

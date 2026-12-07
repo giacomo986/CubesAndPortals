@@ -1,9 +1,11 @@
 #include "core/diag/stack_dump.h"
 
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__ANDROID__)
 // ponytail: no stack dumps and no watchdog on Windows -- signals, backtrace()
 // and pthread_kill are POSIX. A crash there is Windows' own dialog. Upgrade:
 // SetUnhandledExceptionFilter + CaptureStackBackTrace.
+// Nor on Android: bionic has backtrace() only from API 33 and the build goes
+// down to 26; a crash there is in logcat's tombstone. Upgrade: _Unwind_Backtrace.
 namespace cnp {
 void install_stack_dumper() {}
 void install_crash_handler() {}

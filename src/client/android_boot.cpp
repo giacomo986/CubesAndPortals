@@ -1,0 +1,99 @@
+// Android only (docs/ANDROID.md): what a desktop build has from its directory
+// and its environment, made before main does anything else.
+//
+// The game reads mods/, games/ and assets/ with std::filesystem, walking
+// directories, and an APK's assets cannot be walked (AAssetDir lists files and
+// no subdirectories). So they ship in the APK under data/, with data/files.txt
+// listing every one after a first line naming the APK, and are copied out to the app's own storage the first
+// time -- and again whenever files.txt differs, which is every new APK.
+// CNP_DATA_ROOT then points core/paths.h at the copy; HOME at the app's
+// storage gives the worlds, the options and the player's mods a place. Both
+// are inherited by the cnp_server the client starts.
+#ifdef __ANDROID__
+
+#include <android/asset_manager.h>
+#include <android/log.h>
+#include <android_native_app_glue.h>
+
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string>
+
+extern "C" struct android_app *GetAndroidApp(void);   // raylib's rcore_android.c
+
+namespace cnp {
+
+void android_boot();   // main.cpp's, which has no header for it
+
+namespace {
+
+namespace fs = std::filesystem;
+
+std::string read_asset(AAssetManager *am, const char *name)
+{
+    AAsset *a = AAssetManager_open(am, name, AASSET_MODE_STREAMING);
+    if (!a) return "";
+    std::string out;
+    char        buf[1 << 16];
+    for (int n; (n = AAsset_read(a, buf, sizeof buf)) > 0;) out.append(buf, (size_t)n);
+    AAsset_close(a);
+    return out;
+}
+
+bool copy_asset(AAssetManager *am, const std::string &name, const fs::path &to)
+{
+    AAsset *a = AAssetManager_open(am, name.c_str(), AASSET_MODE_STREAMING);
+    if (!a) return false;
+    std::error_code ec;
+    fs::create_directories(to.parent_path(), ec);
+    std::ofstream out(to, std::ios::binary);
+    char          buf[1 << 16];
+    for (int n; (n = AAsset_read(a, buf, sizeof buf)) > 0;) out.write(buf, n);
+    AAsset_close(a);
+    return (bool)out;
+}
+
+} // namespace
+
+void android_boot()
+{
+    android_app *app = GetAndroidApp();
+    const std::string home = app->activity->internalDataPath;
+    const fs::path    root = fs::path(home) / "data";
+    setenv("HOME", home.c_str(), 1);
+    setenv("CNP_DATA_ROOT", root.c_str(), 1);
+
+    AAssetManager    *am   = app->activity->assetManager;
+    const std::string list = read_asset(am, "data/files.txt");
+    if (list.empty()) {
+        __android_log_print(ANDROID_LOG_ERROR, "cnp", "no data/files.txt in the APK");
+        return;
+    }
+    const fs::path stamp = root / "files.txt";
+    {
+        std::ifstream     in(stamp, std::ios::binary);
+        std::stringstream had;
+        had << in.rdbuf();
+        if (had.str() == list) return;   // this APK's data is already out
+    }
+
+    // A different APK: what the old one left goes, its files may be gone now.
+    // ponytail: copies everything again on every update, ~2-3 s a 100 MB;
+    // per-file hashes in files.txt if that grows.
+    __android_log_print(ANDROID_LOG_INFO, "cnp", "copying the game's data out of the APK");
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    std::istringstream lines(list);
+    for (std::string line; std::getline(lines, line);) {
+        if (line.empty() || line[0] == '#') continue;   // the first line says which APK
+        if (!copy_asset(am, "data/" + line, root / line))
+            __android_log_print(ANDROID_LOG_ERROR, "cnp", "could not copy %s", line.c_str());
+    }
+    std::ofstream(stamp, std::ios::binary) << list;   // last: a copy cut short starts over
+}
+
+} // namespace cnp
+
+#endif

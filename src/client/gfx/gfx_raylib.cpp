@@ -15,6 +15,7 @@
 #include <rlgl.h>
 
 #include <algorithm>
+#include <string>
 #include <cstdio>
 #include <cstdlib>
 #include <unordered_map>
@@ -32,10 +33,20 @@ void glDisable(unsigned int cap);
 void glFinish(void);
 void glBindTexture(unsigned int target, unsigned int texture);
 void glTexParameteri(unsigned int target, unsigned int pname, int param);
-void glDrawBuffer(unsigned int mode);
 void glReadBuffer(unsigned int mode);
+#ifdef __ANDROID__
+// GLES 3 has no glDrawBuffer, only the plural; and no GLFW, EGL loads instead.
+void glDrawBuffers(int n, const unsigned int *bufs);
+void (*eglGetProcAddress(const char *name))(void);
+#else
+void glDrawBuffer(unsigned int mode);
 void (*glfwGetProcAddress(const char *name))(void);
+#endif
 }
+#ifdef __ANDROID__
+static void glDrawBuffer(unsigned int mode) { glDrawBuffers(1, &mode); }
+#define glfwGetProcAddress eglGetProcAddress
+#endif
 
 #define GL_CLIP_DISTANCE0 0x3000
 #define GL_UNSIGNED_SHORT 0x1403
@@ -590,10 +601,52 @@ gfx_texture gfx_texture_array_create(const void *pixels, int w, int h, int layer
 
 // ------------------------------------------------------------------ shaders
 
+#ifdef __ANDROID__
+// Our shaders are GLSL 3.30, made GLSL ES 3.00 here rather than written twice.
+// The headers differ by a line and the precisions ES wants. The clip distances
+// are DESIGN.md 2.4's road B: GLES 3 has no gl_ClipDistance short of an
+// extension nobody guarantees, so the vertex shader hands the same five
+// distances down as a varying and the fragment shader discards where one is
+// below zero. Interpolated linearly, as the clipper would; it only costs
+// early-z on the passes that clip.
+static std::string gles_source(const char *src, bool vertex, bool clips)
+{
+    static const std::string from = "#version 330 core";
+    std::string s = src;
+    const size_t v = s.find(from);
+    if (v == std::string::npos) return s;   // not one of ours
+    std::string head = "#version 300 es\n"
+                       "precision highp float;\nprecision highp int;\n"
+                       "precision highp sampler2DArray;\nprecision highp sampler2DShadow;\n";
+    if (vertex) {
+        for (size_t at; (at = s.find("out float gl_ClipDistance[5];")) != std::string::npos;)
+            s.erase(at, 29);
+        for (size_t at; (at = s.find("gl_ClipDistance[")) != std::string::npos;)
+            s.replace(at, 16, "cnpClip[");
+        if (clips) head += "out float cnpClip[5];\n";
+    } else if (clips) {
+        head += "in float cnpClip[5];\n";
+        const size_t m = s.find("void main()");
+        const size_t b = m == std::string::npos ? m : s.find('{', m);
+        if (b != std::string::npos)
+            s.insert(b + 1, "\n    for (int k_ = 0; k_ < 5; ++k_) if (cnpClip[k_] < 0.0) discard;");
+    }
+    s.replace(v, from.size(), head);
+    return s;
+}
+#endif
+
 gfx_shader gfx_shader_create(const char *vs_source, const char *fs_source)
 {
     gfx_shader s;
+#ifdef __ANDROID__
+    const bool        clips = std::strstr(vs_source, "gl_ClipDistance") != nullptr;
+    const std::string vs = gles_source(vs_source, true, clips);
+    const std::string fs = gles_source(fs_source, false, clips);
+    s.id = rlLoadShaderProgram(vs.c_str(), fs.c_str());
+#else
     s.id = rlLoadShaderProgram(vs_source, fs_source);
+#endif
     return s;
 }
 
@@ -897,13 +950,13 @@ float gfx_3d_text(const char *text, const double center_at[3], const float right
             const int cp    = GetCodepointNext(s + i, &bytes);
             if (bytes <= 0) break;
             i += bytes;
-            const int       g   = GetGlyphIndex(font, cp);
-            const Rectangle rec = font.recs[g];
-            const float     adv = font.glyphs[g].advanceX != 0 ? (float)font.glyphs[g].advanceX : rec.width;
+            const int       gi  = GetGlyphIndex(font, cp);
+            const Rectangle rec = font.recs[gi];
+            const float     adv = font.glyphs[gi].advanceX != 0 ? (float)font.glyphs[gi].advanceX : rec.width;
             if (cp != ' ' && cp != '\t') {
                 const float pad = (float)font.glyphPadding;
-                const float x0 = pen + ((float)font.glyphs[g].offsetX - pad) * scale;
-                const float y0 = top + ((float)font.glyphs[g].offsetY - pad) * scale;
+                const float x0 = pen + ((float)font.glyphs[gi].offsetX - pad) * scale;
+                const float y0 = top + ((float)font.glyphs[gi].offsetY - pad) * scale;
                 const float x1 = x0 + (rec.width + 2.0f * pad) * scale;
                 const float y1 = y0 + (rec.height + 2.0f * pad) * scale;
                 const float u0 = (rec.x - pad) / tw, v0 = (rec.y - pad) / th;
@@ -1100,10 +1153,12 @@ void gfx_clip_planes_set_at(const float *planes_xyzw, int count, const double an
     // Enable exactly the distances in use and disable the rest every time.
     // Leaving a stale GL_CLIP_DISTANCE enabled clips the next pass against a
     // plane it never asked for, which looks like geometry randomly missing.
+#ifndef __ANDROID__   // there the shaders discard (gles_source)
     for (int i = 0; i < kMaxClipPlanes; ++i) {
         if (i < count) glEnable(GL_CLIP_DISTANCE0 + i);
         else           glDisable(GL_CLIP_DISTANCE0 + i);
     }
+#endif
     g.clip_count = count;
 }
 

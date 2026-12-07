@@ -12344,7 +12344,10 @@ std::string server_program()
     if (here.empty()) return "";
     std::error_code ec;
     for (const fs::path &p : {fs::path(here) / "cnp_server",
-                             fs::path(here).parent_path() / "server" / "cnp_server"})
+                             fs::path(here).parent_path() / "server" / "cnp_server",
+                             // An APK installs only lib*.so, so the server
+                             // travels as one (docs/ANDROID.md).
+                             fs::path(here) / "libcnp_server.so"})
         if (fs::exists(p, ec)) return p.string();
     return "";
 }
@@ -21669,7 +21672,6 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
     {
         std::vector<ContentHash> distinct;
         int    offered = 0, had = 0, arrived = 0, refused = 0;
-        size_t wire_bytes = 0;
 
         for (int id = 0; id < net_sessions.count(); ++id) {
             const net::ClientSession *w = net_sessions.get(id);
@@ -21679,7 +21681,6 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             had     += w->media_had();
             arrived += w->media_received();
             refused += w->media_rejected();
-            wire_bytes += w->media_bytes();
 
             for (const net::MediaEntry &e : w->media_offer()) {
                 bool seen = false;
@@ -25021,6 +25022,11 @@ int client_main(int argc, char **argv)
 // saved and stopped, the connection closed, the window gone.
 // ponytail: the window closes and opens again; a menu that tears the game down
 // in place would keep it, once main() stops being one long function.
+#ifdef __ANDROID__
+namespace cnp { void android_boot(); }   // client/android_boot.cpp
+using cnp::android_boot;
+#endif
+
 int main(int argc, char **argv)
 {
     // The characters typed (core/ui text lines, the chat): GLFW opens X11's
@@ -25029,7 +25035,16 @@ int main(int argc, char **argv)
     // -- only English came through, a player wrote from Brazil. LC_CTYPE alone:
     // the numbers this program prints and reads stay in the C locale.
     std::setlocale(LC_CTYPE, "");
+#ifdef __ANDROID__
+    android_boot();
+#endif
     const int rc = client_main(argc, argv);
+#ifdef __ANDROID__
+    // ponytail: no exec of itself under app_process, so back to the title is
+    // the app closing. Upgrade: client_main again once a second InitWindow
+    // in one process is known to work.
+    return rc;
+#endif
     if (!g_to_title) return rc;
 
     // By its real path: exec'd as /proc/self/exe it would be called "exe" in

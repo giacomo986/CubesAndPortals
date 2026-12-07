@@ -70,6 +70,11 @@ bool random_bytes(void *out, size_t size)
 {
 #ifdef _WIN32
     return BCryptGenRandom(nullptr, (PUCHAR)out, (ULONG)size, BCRYPT_USE_SYSTEM_PREFERRED_RNG) == 0;
+#elif defined(__ANDROID__)
+    // getentropy is API 28 and the build goes down to 26; bionic has had
+    // arc4random_buf, from the kernel's generator, all along.
+    arc4random_buf(out, size);
+    return true;
 #else
     // getentropy rather than getrandom: it is the one both Linux and macOS
     // have, and it never returns short -- only 256 bytes a call.

@@ -1,4 +1,4 @@
-add_executable(cnp_client
+set(CNP_CLIENT_SOURCES
     main.cpp
     gfx/gfx_raylib.cpp
     gfx/platform_raylib.cpp
@@ -17,6 +17,17 @@ add_executable(cnp_client
     ui/lang.cpp
     ui/title.cpp
 )
+# On Android the client is the .so a NativeActivity loads; raylib's
+# android_main calls our main() (docs/ANDROID.md).
+if(ANDROID)
+    add_library(cnp_client SHARED ${CNP_CLIENT_SOURCES} android_boot.cpp)
+    target_link_libraries(cnp_client PRIVATE GLESv3 EGL)   # raylib links only GLESv2
+    target_include_directories(cnp_client PRIVATE ${ANDROID_NDK}/sources/android/native_app_glue)
+    # The glue's entry point, which nothing in the .so calls: kept by name.
+    target_link_options(cnp_client PRIVATE -u ANativeActivity_onCreate)
+else()
+    add_executable(cnp_client ${CNP_CLIENT_SOURCES})
+endif()
 
 target_include_directories(cnp_client PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(cnp_client PRIVATE cnp_net cnp_core cnp_script raylib cnp_warnings

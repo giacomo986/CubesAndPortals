@@ -13,6 +13,8 @@
 #include <windows.h>
 #elif defined(__APPLE__)
 #include <mach-o/dyld.h>
+#elif defined(__ANDROID__)
+#include <dlfcn.h>
 #endif
 
 namespace cnp {
@@ -31,7 +33,15 @@ bool exists_dir(const fs::path &p)
 std::string exe_path()
 {
     std::error_code ec;
-#if defined(__linux__)
+#if defined(__ANDROID__)
+    // The client is a .so that app_process loaded, so /proc/self/exe names
+    // app_process. The file this function is in is the answer for both: the
+    // client's .so and cnp_server (libcnp_server.so), each in the APK's
+    // library directory (docs/ANDROID.md).
+    Dl_info info;
+    if (dladdr((const void *)&exe_path, &info) != 0 && info.dli_fname != nullptr)
+        return fs::path(info.dli_fname).lexically_normal().string();
+#elif defined(__linux__)
     const fs::path self = fs::read_symlink("/proc/self/exe", ec);
     if (!ec) return self.string();
 #elif defined(_WIN32)
@@ -61,6 +71,12 @@ std::string exe_dir()
 
 std::string data_dir(const std::string &name, const std::string &built_at)
 {
+#ifdef __ANDROID__
+    // The data copied out of the APK (client/android_boot.cpp): the library
+    // directory holds libraries only.
+    if (const char *root = std::getenv("CNP_DATA_ROOT"); root != nullptr && root[0] != '\0')
+        return (fs::path(root) / name).string();
+#endif
     const std::string here = exe_dir();
     if (!here.empty()) {
         // A release is binaries and data side by side: cnp_server and mods/ in
