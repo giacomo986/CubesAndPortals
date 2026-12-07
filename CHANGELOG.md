@@ -19,6 +19,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   gone through: what is not known is not dug, burnt, pushed, flooded or forgotten (signs, cameras
   and chips in a column away are kept).
 - **First run**: the debug lines (F3) start hidden for somebody playing for the first time.
+- **Assault**: sounds of its own -- a stronghold taken, the pylons and the shield, Basoalth's orbs,
+  his rising, steps and roar, the hall coming in, the way home, the shop and the ziplines.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

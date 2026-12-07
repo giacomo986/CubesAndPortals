@@ -1010,6 +1010,8 @@ if serving then
         if (best + 0.5 - x) ^ 2 + (A.ZIP_Z0 - 0.5 - z) ^ 2 < 1.5 then
             core.mob_goto(id, math.floor(x), GROUND, math.floor(z))
             A.riders[id] = { best, clock }
+            core.play_sound("assault_game:zip", best + 0.5, GROUND + 1, A.ZIP_Z0 - 0.5)
+
             return true
         end
         if not core.mob_going(id) or b.zip_to ~= best then
@@ -1334,6 +1336,16 @@ if serving then
         tell(0, `msg {text}`)
     end
 
+    -- A sound of this mod at every player, for what all of them should hear
+    -- wherever they are (a stronghold taken, the way home open). The assault's
+    -- own sounds: tools/make_assault_sounds.sh.
+    function A.hear(name: string)
+        for p in players do
+            local x, y, z = core.player_pos(p)
+            if x and y and z then core.play_sound(`assault_game:{name}`, x, y + 1, z) end
+        end
+    end
+
     -- A thing a shot may hit (A.things): an entity of `model` at x, y, z.
     function A.thing(model: string, x: number, y: number, z: number, hw: number, h: number, hit: (number, number, string) -> boolean): any
         local id = core.ecs.spawn(M.THING, x, y, z)
@@ -1520,6 +1532,7 @@ if serving then
         A.reinforce_at = 0   -- and the fallen straight away
         A.regroup()
         A.say(`{FORT_NAME[k]} E' NOSTRO`)
+        A.hear("taken")
         core.log(`assault_game: stronghold {k} taken`)
         if k < 4 then A.man(k + 1) else A.open_hall() end
     end
@@ -1573,6 +1586,7 @@ if serving then
                 end
                 tell(0, string.format("boom %.2f %.2f %.2f 2.5", pl.x, pl.y + 3, pl.z))
                 core.play_sound("assault_game:boom", pl.x, pl.y + 3, pl.z)
+                core.play_sound("assault_game:pylon_down", pl.x, pl.y + 3, pl.z)
                 A.earn(100)
                 return true
             end)
@@ -1667,6 +1681,7 @@ if serving then
         if not A.bare and A.pylons_up() == 0 then
             A.bare, A.bare_until = true, clock + A.SHIELD_OPEN
             if A.shield and A.shield.id then core.ecs.visible(A.shield.id, false) end
+            core.play_sound("assault_game:shield_down", A.CORE[1], A.CORE[2] + 2, A.CORE[3])
             table.insert(A.things, A.core)
             A.say("IL NUCLEO E' SCOPERTO: SPARATE!")
         elseif A.bare and clock >= A.bare_until then
@@ -1699,7 +1714,7 @@ if serving then
         o.player, o.machine, o.t, o.v = player, machine, 0, { 0, 6, 0 }
         table.insert(A.things, o)
         A.orbs[o] = true
-        core.play_sound("assault_game:rocket", x, y, z)
+        core.play_sound("assault_game:orb", x, y, z)
     end
 
     function A.step_orbs(dt: number)
@@ -1814,6 +1829,8 @@ if serving then
             for _, d in { { 0, 30, 0 }, { -12, 26, 6 }, { 12, 26, -6 } } do
                 tell(0, string.format("boom %.2f %.2f %.2f 4", A.CORE[1] + d[1], HALL_Y + d[2], A.CORE[3] + d[3]))
             end
+            core.play_sound("assault_game:collapse", A.CORE[1], GROUND + 20, A.CORE[3])
+            A.hear("giant_roar")
             A.say("BASOALTH SI ERGE!")
         end
         if past(7.5) then
@@ -1826,6 +1843,7 @@ if serving then
                 tell(0, string.format("boom %.2f %.2f %.2f 4", A.CORE[1] + d[1], HALL_Y, A.CORE[3] + d[2]))
             end
             core.play_sound("assault_game:boom", A.CORE[1], HALL_Y, A.CORE[3])
+            A.hear("collapse")
             if A.giant and A.giant.id then core.ecs.set(A.giant.id, "y", A.PATH[1][3]) end
             A.jeeps()
             A.say("IL PAVIMENTO CROLLA! ALLE JEEP, NEL TUNNEL A NORD!")
@@ -2088,6 +2106,7 @@ if serving then
                 A.head_hp = 0
                 A.reel_until = clock + 3.5
                 if A.giant and A.giant.id then core.ecs.clip(A.giant.id, "reel") end
+                core.play_sound("assault_game:giant_roar", A.head.x, A.head.y, A.head.z)
                 A.say("BASOALTH BARCOLLA!")
             end
             return false
@@ -2206,6 +2225,11 @@ if serving then
             if clip ~= A.giant.clip then
                 A.giant.clip = clip
                 core.ecs.clip(A.giant.id, clip)
+            end
+            -- His steps, heard down the tunnel ahead of him.
+            if clip == "walk" and clock >= (A.stomp_at or 0) then
+                A.stomp_at = clock + 1.1
+                core.play_sound("assault_game:giant_step", gx, gy + 1, gz)
             end
         end
         -- A fist down ahead of the first jeep, on one side of the road: marked,
@@ -2330,6 +2354,7 @@ if serving then
         end
         tell(0, "roll 1")
         A.say("BASOALTH CADE NEL MAGMA. LA SUA DIMENSIONE CROLLA: AL PORTALE!")
+        A.hear("portal_open")
         core.log("assault_game: won")
     end
 
@@ -2455,6 +2480,8 @@ if serving then
             end
             A.credits -= cost
             tell(0, `credits {A.credits}`)
+            local bx, by, bz = core.player_pos(ev.player)
+            if bx and by and bz then core.play_sound("assault_game:buy", bx, by + 1, bz) end
             A.bought[item.id] = true
             if item.grow then A.level[item.id] = (A.level[item.id] or 0) + 1 end
             local lvl = A.level[item.id] or 0

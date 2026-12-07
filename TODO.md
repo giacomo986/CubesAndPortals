@@ -684,8 +684,14 @@ Sandbox:
 
 Heard by Giacomo, 2026-12-07: the synthesised and generated sounds (weather,
 villages, vehicles, worlds, yafps, poolrooms, the kart) and the recorded ones,
-clipping included. Left: the assault has no sounds of its own (it uses the
-front's).
+clipping included.
+
+The assault's own sounds (2026-12-07, tools/make_assault_sounds.sh; Stable Audio
+Open on this machine, its community licence): a stronghold taken, a pylon
+down, the shield down, Basoalth's orb, his rising (roar, the roof and the
+floor coming in), his steps and his roar when he reels, the way home opening,
+a purchase, a builder on a zipline. Not heard yet; the guns and engines stay
+the front's.
 
 ## From a player's comment (TODO comments from youtube.md)
 

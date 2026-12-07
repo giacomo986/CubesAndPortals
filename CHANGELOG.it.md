@@ -19,6 +19,8 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   riviste: ciò che non si conosce non viene scavato, bruciato, spinto, allagato né dimenticato
   (cartelli, telecamere e chip in una colonna lontana restano).
 - **Primo avvio**: le righe di debug (F3) partono nascoste per chi gioca la prima volta.
+- **Assalto**: suoni suoi -- una roccaforte presa, i piloni e lo scudo, le sfere di Basoalth, la sua
+  crescita, i passi e il ruggito, il crollo della sala, la via di casa, il negozio e le teleferiche.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

@@ -19,6 +19,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   foram revistas: o que não se conhece não é cavado, queimado, empurrado, alagado nem esquecido
   (placas, câmeras e chips numa coluna distante ficam).
 - **Primeira vez**: as linhas de depuração (F3) começam escondidas para quem joga pela primeira vez.
+- **Assalto**: sons próprios -- uma fortaleza tomada, os pilares e o escudo, as esferas de Basoalth,
+  o seu crescimento, passos e rugido, o desabamento do salão, o caminho de casa, a loja e as tirolesas.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 
