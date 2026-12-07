@@ -21,10 +21,9 @@ what is built, and three or four structural fixes that each close many entries.
 
 ## Suggested order
 
-1. Packages: 0.21.0-alpha.4 is tagged (2026-11-28: the endless suburb, clowns,
-   the inferno guardian's fire, test shortcuts /go /tp, block changes that never
-   reached clients). The next one gets a new version, changelog entry and tag
-   first.
+1. Packages: 0.21.0-alpha.9 is tagged (2026-12-07: card tables, the Inferno
+   track in both rooms, the kart's engine, the block outline). The next one
+   gets a new version, changelog entry and tag first.
 2. The test rig (section below): done 2026-11-20 for the five left-click cases;
    the thirty "not heard" entries are still to go through one by one.
 3. Models at join (first defect below): done 2026-11-20, looked at by eye.

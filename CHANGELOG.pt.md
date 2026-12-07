@@ -5,6 +5,25 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
+## 0.21.0-alpha.9 — 2026-12-07
+
+- **Mesas de cartas**: scala quaranta numa mesa própria, e uma mesa francesa com buraco, canastra,
+  machiavelli, hold'em, blackjack, copas e paciência (klondike); bots ocupam os lugares vazios, as
+  regras estão no menu de cada jogo. As cartas são arrastadas na mão e na mesa, a roda aproxima o
+  feltro, o botão do meio segurado inclina sobre ele; cada jogador escolhe nas Opções da mesa como
+  as cartas sobem e voam. Uma mesa de cada tipo fica na praça, e as duas podem ser fabricadas.
+- **Pista**: a pista do Inferno corre nas duas salas: posições, minimapa, placar, power-ups e pódio
+  batem dos dois lados, os bots também dirigem lá, e quem ainda está no Inferno no fim é trazido de
+  volta para o pódio.
+- **Motor do kart**: um dois tempos gravado em cinco rotações, misturadas com a velocidade, mais
+  baixo; a partida está 11 dB mais suave.
+- **Opções > Vídeo**: o contorno do bloco pode ser escondido (também F9).
+- **Launcher**: a página Mods pega o repositório de add-ons com um clique.
+- **Corrigido**: um pacote local podia levar chaves deixadas por um servidor rodado nas mods de um
+  jogo.
+
+O servidor fala o protocolo 134, como o da alpha.8.
+
 ## 0.21.0-alpha.8 — 2026-12-04
 
 Do relato de um jogador no Discord:

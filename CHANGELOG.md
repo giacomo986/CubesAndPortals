@@ -5,6 +5,24 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
+## 0.21.0-alpha.9 — 2026-12-07
+
+- **Card tables**: scala quaranta on its own table, and a French table with burraco, canasta,
+  machiavelli, hold'em, blackjack, hearts and klondike; bots fill the empty seats, the rules are in
+  each game's menu. Cards are dragged in the hand and on the table, the wheel zooms on the felt, the
+  middle button held leans over it; each player picks in the table's Options how cards rise and
+  fly. One of each table stands on the plaza, and both can be crafted.
+- **Track**: the Inferno track races in both rooms: places, minimap, board, power-ups and podium
+  agree on both sides, bots drive there too, and racers still in the Inferno at the end are brought
+  back for the podium.
+- **Kart engine**: a two-stroke recorded at five revs, crossfaded with speed, quieter; its start is
+  11 dB softer.
+- **Options > Video**: the block outline can be hidden (also F9).
+- **Launcher**: the Mods page gets the add-ons repository in one click.
+- **Fixed**: a local package could carry keys left by a server run in a game's mods.
+
+The server speaks protocol 134, as alpha.8's.
+
 ## 0.21.0-alpha.8 — 2026-12-04
 
 From a player's report on Discord:

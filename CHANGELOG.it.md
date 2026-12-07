@@ -5,6 +5,26 @@
 Una voce per ogni alpha consegnata, la più recente in cima. Come si numerano e come si fa
 un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
+## 0.21.0-alpha.9 — 2026-12-07
+
+- **Tavoli da carte**: scala quaranta su un tavolo suo, e un tavolo francese con burraco, canasta,
+  machiavelli, hold'em, blackjack, cuori e solitario (klondike); i bot occupano i posti vuoti, le
+  regole sono nel menu di ogni gioco. Le carte si trascinano in mano e sul tavolo, la rotella
+  avvicina il panno, il tasto centrale tenuto ci si sporge sopra; ognuno sceglie nelle Opzioni del
+  tavolo come le carte si alzano e volano. Un tavolo di ciascun tipo è sulla piazza, ed entrambi si
+  fabbricano.
+- **Pista**: la pista dell'Inferno corre in entrambe le stanze: posizioni, minimappa, tabellone,
+  potenziamenti e podio concordano dalle due parti, anche i bot ci guidano, e chi è ancora
+  nell'Inferno alla fine viene riportato per il podio.
+- **Motore del kart**: un due tempi registrato a cinque giri, sfumati con la velocità, più piano;
+  l'avvio è 11 dB più basso.
+- **Opzioni > Video**: il contorno del blocco si può nascondere (anche F9).
+- **Launcher**: la pagina Mod prende il repository degli add-on con un clic.
+- **Corretto**: un pacchetto locale poteva portarsi chiavi lasciate da un server avviato nelle mod
+  di un gioco.
+
+Il server parla il protocollo 134, come quello di alpha.8.
+
 ## 0.21.0-alpha.8 — 2026-12-04
 
 Dalla segnalazione di un giocatore su Discord:
