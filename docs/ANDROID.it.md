@@ -34,7 +34,10 @@ l'`android_main` di raylib chiama il nostro `main()`, `aapt2` crea l'APK e `apks
   li compila. I piani di taglio dei portali diventano un varying, e il fragment shader scarta dove
   il valore è sotto zero (DESIGN.md 2.4, strada B).
 - **Dati.** `mods/`, `games/` e `assets/` (gli stessi file che `stage.sh` mette nel pacchetto
-  desktop) entrano nell'APK sotto `data/`, elencati in `data/files.txt`. Al primo avvio di ogni
+  desktop) entrano nell'APK sotto `data/`, elencati in `data/files.txt`. Ogni contenuto entra una volta sola: l'albero
+  condivide file con i symlink (507 MB seguendoli, 123 MB di file diversi), quindi `files.txt`
+  elenca gli altri come `percorso<TAB>il percorso che lo contiene` e sul telefono diventano
+  symlink. L'APK pesa 55 MB. Al primo avvio di ogni
   nuovo APK, `client/android_boot.cpp` li copia nella memoria dell'app, e `CNP_DATA_ROOT` indica
   la copia a `core/paths`. `HOME` è la memoria dell'app, quindi mondi, opzioni e mod del giocatore
   stanno lì.
@@ -71,10 +74,7 @@ Funziona: la schermata del titolo, un mondo nuovo con le sue 13 stanze, i contro
   telefono entrava prima che l'ultima fosse pronta. Ora legge il numero dal log del server. I file
   e le cartelle collegati con symlink mancavano dalla copia.
 
-## Cosa manca
-
-1. Mentre si scrive in chat, la sua riga sta sotto la tastiera.
-2. Il peso: oggi 165 MB. Play accetta 150 MB nell'APK, di più come asset pack.
+## Note
 
 Il primo tocco dopo un'installazione nuova lo prende Android: è l'avviso, una volta sola, sullo
 schermo intero.
@@ -93,8 +93,10 @@ mouse, che è quello che serve nei menu.
 - **Pulsanti sul bordo destro,** disegnati come simboli così non c'è niente da tradurre: salto e giù
   (tenuti premuti), volo, borsa, menu e chat. Il pulsante della borsa la chiude anche. Il tasto
   indietro del telefono fa da Esc.
+- **Fuoco,** il pulsante col mirino sopra giù: il tasto sinistro finché è premuto (sparare,
+  scavare, colpire). Trascinato, gira anche la visuale, così lo stesso pollice mira e spara.
 - **La tastiera** compare quando si scrive in un campo (il nome di un mondo, la chat) e sparisce
-  quando lo si lascia.
+  quando lo si lascia. La riga della chat sale sopra di lei (da Android 11).
 - **La hotbar:** toccare uno slot lo seleziona.
 - **La velocità della visuale** è la sensibilità del mouse nella pagina Opzioni.
 - **Più avanti:** un editor per spostare i pulsanti, come quello aggiunto da Luanti nella 5.11.

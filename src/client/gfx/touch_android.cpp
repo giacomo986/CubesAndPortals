@@ -7,7 +7,8 @@
 //                       or places (the right button); one held still digs or
 //                       hits (the left) for as long as it stays down
 //   right edge          jump and down held, fly, the bag, the menu and the
-//                       chat pressed
+//                       chat pressed; fire, the left button held, turning
+//                       the view too as it is dragged
 //   the hotbar          a slot touched is that slot's number key
 //
 // Drawn as shapes, not words: nothing to translate.
@@ -37,7 +38,7 @@ struct Finger {
 constexpr int kFingers = 10;
 Finger        g_finger[kFingers];
 
-enum { kJump, kDown, kFly, kBag, kMenu, kChat, kButtonCount };
+enum { kJump, kDown, kFly, kBag, kMenu, kChat, kFire, kButtonCount };
 struct Button {
     plat_key key;
     bool     hold;   // held while the finger is, or pressed once
@@ -47,6 +48,7 @@ Button g_button[kButtonCount] = {
     {PLAT_KEY_SPACE, true}, {PLAT_KEY_CTRL, true}, {PLAT_KEY_F, false},
     {PLAT_KEY_E, false},    {PLAT_KEY_ESC, false},
     {PLAT_KEY_COUNT, false},   // the chat: a 't' typed (keyboard_push), as the chat opens with
+    {PLAT_KEY_COUNT, true},    // fire: the left button, held; dragged, it also turns the view
 };
 
 constexpr float kTapSeconds  = 0.30f;   // a finger up sooner than this, unmoved, is a tap
@@ -82,6 +84,7 @@ void layout(float w, float h)
         {w - 0.75f * b, 0.75f * b, 0.45f * b},       // bag
         {w - 2.00f * b, 0.75f * b, 0.45f * b},       // menu
         {w - 3.25f * b, 0.75f * b, 0.45f * b},       // chat
+        {w - 2.55f * b, h - 2.20f * b, 0.55f * b},   // fire
     };
     for (int i = 0; i < kButtonCount; ++i)
         g_button[i].cx = at[i][0], g_button[i].cy = at[i][1], g_button[i].r = at[i][2];
@@ -175,7 +178,7 @@ void touch_update(void)
             else if (!has_role(kLook))          f->role = kLook;
             else                                f->role = kIgnored;
             if (f->role == kButton && f->button == kChat) keyboard_push('t');
-            else if (f->role == kButton) g_down[g_button[f->button].key] = true;
+            else if (f->role == kButton && f->button != kFire) g_down[g_button[f->button].key] = true;
         }
 
         const float slack = kSlack * h;
@@ -188,7 +191,12 @@ void touch_update(void)
             break;
         case kStick: g_stick_vec = Vector2{p.x - g_stick_at.x, p.y - g_stick_at.y}; break;
         case kButton:
-            if (g_button[f->button].hold && f->button != kChat) g_down[g_button[f->button].key] = true;
+            if (f->button == kFire) {
+                g_mdown[0] = true;
+                g_look_dx += p.x - f->last.x, g_look_dy += p.y - f->last.y;
+            } else if (g_button[f->button].hold && f->button != kChat) {
+                g_down[g_button[f->button].key] = true;
+            }
             break;
         default: break;
         }
@@ -203,6 +211,7 @@ void touch_update(void)
             if (f.digging) g_mdown[0] = false;
             else if (!f.moved && now - f.t0 < kTapSeconds && active()) g_mdown[1] = true, g_tap = 2;
         }
+        if (f.role == kButton && f.button == kFire) g_mdown[0] = false;
         f = Finger{};
     }
 
@@ -271,7 +280,7 @@ void touch_draw(void)
         const Button &b = g_button[i];
         const Vector2 c = at(b.cx, b.cy);
         const float   r = b.r * k, s = 0.45f * r;
-        const bool    on = b.key < PLAT_KEY_COUNT && g_down[b.key];
+        const bool    on = i == kFire ? g_mdown[0] : b.key < PLAT_KEY_COUNT && g_down[b.key];
         DrawCircleV(c, r, on ? lit : fill);
         DrawCircleLinesV(c, r, line);
         switch (i) {
@@ -293,6 +302,11 @@ void touch_draw(void)
         case kMenu:
             for (float d : {-0.6f * s, 0.0f, 0.6f * s})
                 DrawRectangleV({c.x - s, c.y + d - 0.1f * s}, {2 * s, 0.2f * s}, line);
+            break;
+        case kFire:   // a crosshair
+            DrawCircleLinesV(c, 0.6f * s, line);
+            DrawRectangleV({c.x - 0.08f * s, c.y - s}, {0.16f * s, 2 * s}, line);
+            DrawRectangleV({c.x - s, c.y - 0.08f * s}, {2 * s, 0.16f * s}, line);
             break;
         case kChat:   // a speech bubble
             DrawRectangleLinesEx({c.x - s, c.y - 0.7f * s, 2 * s, 1.2f * s}, 0.18f * s, line);

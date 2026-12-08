@@ -440,7 +440,7 @@ void Chat::add(const std::string &text, double now)
     if (lines.size() > kChatKeep) lines.erase(lines.begin());
 }
 
-void draw_chat(const Chat &c, double now, int screen_w, int screen_h, bool caret_lit)
+void draw_chat(const Chat &c, double now, int screen_w, int screen_h, bool caret_lit, float lift)
 {
     const float shorter = (float)(screen_w < screen_h ? screen_w : screen_h);
     const float size    = shorter * 0.024f * size_factor();
@@ -454,7 +454,7 @@ void draw_chat(const Chat &c, double now, int screen_w, int screen_h, bool caret
     const float bar   = ((float)Inventory::kHotbar + 3.2f) * side * (1.0f + kPadOfSlot);   // and the left hand's
     const float room  = ((float)screen_w - bar) * 0.5f - x - pad * 3.0f;
     const float width = std::min(size * 32.0f, room >= size * 12.0f ? room : (float)screen_w - x * 2.0f);
-    float       y       = (float)screen_h - size * 2.0f;   // top of the input row
+    float       y       = (float)screen_h - size * 2.0f - lift;   // top of the input row
 
     if (c.open) {
         const float bg[4]  = {0.0f, 0.0f, 0.0f, 0.55f};

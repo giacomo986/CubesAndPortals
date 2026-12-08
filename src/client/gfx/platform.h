@@ -98,6 +98,9 @@ int plat_char_pressed(void);
 // A field is being typed in this frame: a phone shows its keyboard while it
 // is called and hides it the frame it is not. Nothing on the desktop.
 void plat_typing(void);
+// How much of the window's height the on-screen keyboard covers, 0..1, from
+// the bottom; 0 on the desktop.
+float plat_keyboard_cover(void);
 
 // The keys that move about a line being typed, pressed or repeating -- and
 // only while plat_text_input is on. Not slots of the Controls page: these are

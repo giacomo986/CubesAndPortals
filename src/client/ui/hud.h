@@ -147,7 +147,9 @@ struct TypedLine {
 };
 
 // Bottom left, over the world and under a panel.
-void draw_chat(const Chat &c, double now, int screen_w, int screen_h, bool caret_lit = true);
+// `lift`: pixels to raise it by, over a phone's keyboard.
+void draw_chat(const Chat &c, double now, int screen_w, int screen_h, bool caret_lit = true,
+               float lift = 0.0f);
 
 // How far through a dig is, 0..1, under the middle of the screen.
 //

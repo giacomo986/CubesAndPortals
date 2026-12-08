@@ -34,7 +34,10 @@ Sem Gradle, porque não há Java: a `android.app.NativeActivity` carrega a `libc
   `300 es` ao compilá-los. Os planos de corte dos portais viram um varying, e o fragment shader
   descarta onde o valor fica abaixo de zero (DESIGN.md 2.4, caminho B).
 - **Dados.** `mods/`, `games/` e `assets/` (os mesmos arquivos que o `stage.sh` põe no pacote de
-  desktop) entram no APK em `data/`, listados em `data/files.txt`. Na primeira execução de cada
+  desktop) entram no APK em `data/`, listados em `data/files.txt`. Cada conteúdo entra uma vez só: a árvore
+  compartilha arquivos por symlink (507 MB seguindo-os, 123 MB de arquivos diferentes), então o
+  `files.txt` lista os outros como `caminho<TAB>o caminho que o guarda` e no telefone eles viram
+  symlinks. O APK tem 55 MB. Na primeira execução de cada
   APK novo, o `client/android_boot.cpp` os copia para o armazenamento do app, e o `CNP_DATA_ROOT`
   aponta o `core/paths` para a cópia. O `HOME` é o armazenamento do app, então mundos, opções e
   mods do jogador ficam lá.
@@ -69,10 +72,7 @@ Funciona: a tela de título, um mundo novo com as suas 13 salas, os controles de
   telefone entrava antes de a última estar pronta. Agora ele lê o número no log do servidor.
   Arquivos e pastas ligados por symlink faltavam na cópia.
 
-## O que falta
-
-1. Enquanto se escreve no chat, a linha dele fica embaixo do teclado.
-2. O tamanho: 165 MB hoje. A Play aceita 150 MB no APK, mais como asset pack.
+## Notas
 
 O primeiro toque depois de uma instalação nova vai para o Android: é o aviso, uma vez só, sobre a
 tela cheia.
@@ -90,8 +90,10 @@ um mouse, que é o que os menus querem.
 - **Botões na borda direita,** desenhados como formas para não haver nada a traduzir: pular e
   descer (segurados), voar, a bolsa, o menu e o chat. O botão da bolsa também a fecha. O botão
   voltar do telefone é o Esc.
+- **Fogo,** o botão com a mira acima de descer: o botão esquerdo enquanto estiver apertado
+  (atirar, cavar, bater). Arrastado, gira a visão também, e o mesmo polegar mira e atira.
 - **O teclado** aparece quando se escreve num campo (o nome de um mundo, o chat) e some quando se
-  sai dele.
+  sai dele. A linha do chat sobe acima dele (Android 11 em diante).
 - **A barra de atalhos:** tocar num espaço o seleciona.
 - **A velocidade da visão** é a sensibilidade do mouse na página Opções.
 - **Mais tarde:** um editor para mudar os botões de lugar, como o Luanti acrescentou na 5.11.

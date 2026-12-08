@@ -33,7 +33,9 @@ No Gradle: there is no Java. `android.app.NativeActivity` loads `libcnp_client.s
   compiles them. The portal clip planes become a varying, and the fragment shader discards below
   zero (DESIGN.md 2.4, road B).
 - **Data.** `mods/`, `games/` and `assets/` (the files `stage.sh` ships on the desktop) go into
-  the APK under `data/`, listed in `data/files.txt`. On the first run of each new APK,
+  the APK under `data/`, listed in `data/files.txt`. Each content goes in once: the tree shares
+  files by symlink (507 MB followed, 123 MB of different files), so `files.txt` lists the others
+  as `path<TAB>the path holding it` and they become symlinks on the phone. The APK is 55 MB. On the first run of each new APK,
   `client/android_boot.cpp` copies them to the app's storage, and `CNP_DATA_ROOT` points
   `core/paths` at the copy. `HOME` is the app's storage, so worlds, options and the player's mods
   live there.
@@ -69,10 +71,7 @@ It runs: the title screen, a new world with its 13 rooms, the touch controls, th
   phone it joined before the last room was up. It now reads the count from the server's log.
   Symlinked files and folders were missing from the copy.
 
-## Not done yet
-
-1. While the chat is typed in, its line is under the keyboard.
-2. Size: 165 MB today. Play takes 150 MB in the APK, more as an asset pack.
+## Notes
 
 The first tap after a new install goes to Android: it is the system's one-time notice about
 full screen.
@@ -90,8 +89,10 @@ else a finger is a mouse, which is what the menus want.
 - **Buttons on the right edge,** drawn as shapes so there is nothing to translate: jump and down
   (held), fly, the bag, the menu and the chat. The bag button also closes the bag. The phone's
   back button is Esc.
+- **Fire,** the crosshair button above down: the left button for as long as it is held (shoot,
+  dig, hit). Dragged, it turns the view too, so the same thumb aims and fires.
 - **The keyboard** comes up when a field is typed in (a world's name, the chat) and goes when it
-  is left.
+  is left. The chat's line rises above it (Android 11 and up).
 - **The hotbar:** touching a slot selects it.
 - **Look speed** is the Options page's mouse sensitivity.
 - **Later:** an editor to move the buttons, as Luanti added in 5.11.

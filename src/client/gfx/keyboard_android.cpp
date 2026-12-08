@@ -32,6 +32,7 @@ int     g_head = 0, g_tail = 0;
 // The keys a soft keyboard sends down and up in one go, too fast for raylib's
 // IsKeyPressed, which compares frame with frame: held here for one frame.
 int     g_keys = 0, g_keys_next = 0;   // bits: 1 backspace, 2 enter, 4 delete
+float   g_cover = 0.0f;   // of the window's height, under the keyboard
 bool    g_want = false, g_want_next = false, g_shown = false;
 // A finger down: the keyboard comes back if the field still wants it, as Enter
 // or the system's back has taken it down behind this file's back.
@@ -189,6 +190,38 @@ void on_main_thread(Job job)
     if (g_jobs[1] >= 0) (void)!write(g_jobs[1], &job, 1);
 }
 
+// How much of the window the keyboard covers, from the window's insets
+// (Android 11, API 30; before it, nothing is known and nothing moves). Read
+// from the game's thread: a read, which views allow.
+float ime_cover()
+{
+    if (android_get_device_api_level() < 30) return 0.0f;
+    JNIEnv *e   = env();
+    jobject act = GetAndroidApp()->activity->clazz;
+    jclass  ac  = e->GetObjectClass(act);
+    jobject win = e->CallObjectMethod(act, e->GetMethodID(ac, "getWindow", "()Landroid/view/Window;"));
+    jclass  wc  = e->GetObjectClass(win);
+    jobject dec = e->CallObjectMethod(win, e->GetMethodID(wc, "getDecorView", "()Landroid/view/View;"));
+    jclass  vc  = e->GetObjectClass(dec);
+    jobject wi  = e->CallObjectMethod(dec, e->GetMethodID(vc, "getRootWindowInsets", "()Landroid/view/WindowInsets;"));
+    float   out = 0.0f;
+    if (wi) {
+        jclass     ti  = e->FindClass("android/view/WindowInsets$Type");
+        const jint ime = e->CallStaticIntMethod(ti, e->GetStaticMethodID(ti, "ime", "()I"));
+        jclass     wic = e->GetObjectClass(wi);
+        jobject    in  = e->CallObjectMethod(wi, e->GetMethodID(wic, "getInsets", "(I)Landroid/graphics/Insets;"), ime);
+        jclass     ic  = e->GetObjectClass(in);
+        const int  bottom = e->GetIntField(in, e->GetFieldID(ic, "bottom", "I"));
+        const int  height = e->CallIntMethod(dec, e->GetMethodID(vc, "getHeight", "()I"));
+        if (height > 0) out = (float)bottom / (float)height;
+        for (jobject o : {(jobject)ti, (jobject)wic, in, (jobject)ic}) e->DeleteLocalRef(o);
+        e->DeleteLocalRef(wi);
+    }
+    if (e->ExceptionCheck()) e->ExceptionDescribe(), e->ExceptionClear(), out = 0.0f;
+    for (jobject o : {(jobject)ac, win, (jobject)wc, dec, (jobject)vc}) e->DeleteLocalRef(o);
+    return out;
+}
+
 } // namespace
 
 void keyboard_update(void)
@@ -213,6 +246,9 @@ void keyboard_update(void)
     g_keys_next = 0;
     g_want      = g_want_next;
     g_want_next = false;
+    // Every sixth frame while a field is typed in: it slides up over a few.
+    if (!g_want) g_cover = 0.0f;
+    else if (g_frame % 6 == 0) g_cover = ime_cover();
     const bool again = g_want && g_touched;
     g_touched        = false;
     if (g_want == g_shown && !again) return;
@@ -250,5 +286,6 @@ bool tap_pressed(void) { return g_quick == 2; }
 bool tap_released(void) { return g_quick == 1; }
 
 void plat_typing(void) { g_want_next = true; }
+float plat_keyboard_cover(void) { return g_cover; }
 
 #endif

@@ -13603,6 +13603,11 @@ bool serve_world(Scene &s, TitleMenu &m, LocalServer &srv, const std::string &di
         std::ifstream in(log);
         std::string   line, last, why, room = m.starting;
         int           listening = 0, step = 0;
+        // Rooms start side by side and their lines take turns in the log,
+        // with nothing to say whose a line is: one step count that started
+        // over at every room's first line sent the bar back each time. So the
+        // bar counts each step's lines, at most one a room: it only grows.
+        int seen[kStepCount] = {};
         while (std::getline(in, line)) {
             if (const size_t r = line.find("server: room '"); r != std::string::npos) {
                 const size_t e = line.find('\'', r + 14);
@@ -13612,20 +13617,22 @@ bool serve_world(Scene &s, TitleMenu &m, LocalServer &srv, const std::string &di
                     rooms_up = std::max(rooms_up, std::atoi(line.c_str() + o + 4));
                 m.doing = room + ": generating the terrain";
             }
-            for (int k = step; k < kStepCount; ++k)
+            for (int k = 0; k < kStepCount; ++k)
                 if (line.find(kSteps[k].line) != std::string::npos) {
-                    step    = k + 1;
-                    m.doing = room + ": " + kSteps[k].next;
+                    ++seen[k];
+                    if (k >= step) step = k + 1, m.doing = room + ": " + kSteps[k].next;
                     break;
                 }
-            if (line.find("listening on UDP") != std::string::npos) ++listening, step = 0;
+            if (line.find("listening on UDP") != std::string::npos) ++listening;
             if (const size_t k = line.find("--server-key "); k != std::string::npos)
                 key_hex = line.substr(k + 13, 2 * net::kKeyBytes);
             if (line.find("different block table") != std::string::npos) why = line;
             if (line.find_first_not_of(' ') != std::string::npos) last = line;
         }
         if (listening >= rooms_up) return true;
-        m.progress = std::min(1.0f, (listening + (float)step / kStepCount) / (float)rooms_up);
+        int done = 0;
+        for (const int n : seen) done += std::min(n, rooms_up);
+        m.progress = std::min(1.0f, (float)done / (float)(kStepCount * rooms_up));
 
         if (srv.exited() || plat_time() > give_up) {
             srv.stop();
@@ -14441,7 +14448,8 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
 
     // The chat, over what the world's code drew and under a panel.
     gfx_2d_begin(gfx_screen_width(), gfx_screen_height());
-    ui::draw_chat(s.chat, s.notice_clock, gfx_screen_width(), gfx_screen_height(), caret_lit());
+    ui::draw_chat(s.chat, s.notice_clock, gfx_screen_width(), gfx_screen_height(), caret_lit(),
+                  plat_keyboard_cover() * (float)gfx_screen_height());
     gfx_2d_end();
 
     // A mod's panel, over everything the engine drew. Last, because a panel a
@@ -19749,7 +19757,10 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             script_field dt_field{"dt", SCRIPT_V_NUMBER, (double)dt, nullptr, 0};
             bool         cancelled = false;
             std::string  err;
-            if (!s.act().mods.events().emit("core:tick", &dt_field, 1, &cancelled, err))
+            // A world with no code of its own (a room) defined no events and
+            // has nobody to tell.
+            if (!s.act().mods.mods().empty() &&
+                !s.act().mods.events().emit("core:tick", &dt_field, 1, &cancelled, err))
                 std::fprintf(stderr, "emit core:tick: %s\n", err.c_str());
         }
         if (press_r_due >= 0.0 && plat_time() >= press_r_due) {

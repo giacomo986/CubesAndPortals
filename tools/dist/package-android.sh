@@ -43,9 +43,33 @@ STRIP="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
 # The data a desktop release has beside its programs, and the list
 # client/android_boot.cpp copies it out by. The first line changes with every
 # APK, so a new one always copies afresh.
-"$ROOT/tools/dist/stage.sh" "$STAGE/assets/data"
-( cd "$STAGE/assets/data" && { echo "# $VERSION $CODE $(date +%s)"; find -L . -type f | sed 's|^\./||' | sort; } > "$STAGE/files.txt" )
-mv "$STAGE/files.txt" "$STAGE/assets/data/files.txt"
+#
+# The staged tree shares files by symlink (a character's model in every game
+# that wears it): followed, it was 507 MB of files of which 123 MB differ. So
+# the APK holds each content once, and files.txt lists the others as
+# "path<TAB>the path holding it", which become symlinks on the phone.
+"$ROOT/tools/dist/stage.sh" "$STAGE/staged"
+python3 -I - "$STAGE/staged" "$STAGE/assets/data" "# $VERSION $CODE $(date +%s)" <<'PY'
+import hashlib, os, shutil, sys
+src, dst, head = sys.argv[1:4]
+first, lines = {}, [head]
+paths = sorted(os.path.relpath(os.path.join(r, f), src)
+               for r, _, fs in os.walk(src, followlinks=True) for f in fs)
+for p in paths:
+    with open(os.path.join(src, p), 'rb') as f:
+        h = hashlib.sha256(f.read()).hexdigest()
+    if h in first:
+        lines.append(p + '\t' + first[h])
+        continue
+    first[h] = p
+    os.makedirs(os.path.dirname(os.path.join(dst, p)), exist_ok=True)
+    shutil.copyfile(os.path.join(src, p), os.path.join(dst, p))
+    lines.append(p)
+with open(os.path.join(dst, 'files.txt'), 'w') as f:
+    f.write('\n'.join(lines) + '\n')
+print(f'data: {len(paths)} files, {len(first)} kept, the rest links')
+PY
+rm -rf "$STAGE/staged"
 
 cp "$ROOT/tools/dist/icon.png" "$STAGE/res/mipmap/icon.png"
 sed -e "s/@VERSION@/$VERSION/" -e "s/@CODE@/$CODE/" "$ROOT/android/AndroidManifest.xml" > "$STAGE/AndroidManifest.xml"
