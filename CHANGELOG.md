@@ -43,7 +43,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   (more often once it is down to half) it stops, the missile rack on its back swings up over its
   head with an alarm, and eight missiles leave it one after another and seek you: run, put a
   pillar between you, or shoot them down. For modders: `core.mob_pose(id, clip, seconds)`, and
-  the event `yafps_game:guardian_now` goes straight to the Guardian.
+  the event `yafps_game:guardian_now` goes straight to the Guardian; in the arena, `/boss`
+  (admin) does the same by hand.
 - **Arena (yafps)**: a demon that shoots no longer gets stuck jumping at a step: seeing you from
   the top of the jump made it stop there and fall back (the harrower at the hub's gate platform).
 - The debug line's player count counts players, not the creatures and things in sight too.

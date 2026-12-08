@@ -445,6 +445,15 @@ if serving then
     core.event.on("yafps_game:guardian_now", function()
         guardian_now = true
     end)
+    -- And by hand: /boss, for whoever runs the world (on a phone's own world,
+    -- its one player).
+    core.command("boss", "-- the Guardian now, the waves skipped", "admin")
+    core.event.on("core:command", function(ev)
+        if ev.name == "boss" then
+            guardian_now = true
+            core.chat(ev.player, "The Guardian is coming out of the reactor's east gate.")
+        end
+    end)
 
     local function step_waves(anybody: boolean)
         if not anybody then
@@ -465,6 +474,7 @@ if serving then
         if guardian_now then   -- (not while it is out: that returned above)
             guardian_now = false
             wave, state, next_at, to_spawn = last_wave, "rest", clock, {}
+            tell(0, `wave {wave} 0`)   -- the HUD's count, without the banner
         end
         if state == "rest" then
             if clock >= next_at and wave >= last_wave then

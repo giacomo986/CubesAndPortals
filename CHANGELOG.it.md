@@ -47,7 +47,7 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   schiena gli si alza sopra la testa con un allarme, e otto missili partono uno dopo l'altro e ti
   inseguono: corri, mettiti dietro un pilastro o abbattili a colpi. Per chi fa mod:
   `core.mob_pose(id, clip, seconds)`, e l'evento `yafps_game:guardian_now` porta dritti al
-  Guardiano.
+  Guardiano; nell'arena `/boss` (admin) fa lo stesso a mano.
 - **Arena (yafps)**: un demone che spara non resta più bloccato a saltare contro un gradino:
   vederti dalla cima del salto lo faceva fermare lì e ricadere (l'harrower alla piattaforma del
   portale dell'hub).

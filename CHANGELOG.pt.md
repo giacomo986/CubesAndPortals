@@ -47,7 +47,7 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   costas sobe por cima da cabeça com um alarme, e oito mísseis saem um depois do outro e
   perseguem você: corra, ponha um pilar no meio ou derrube-os a tiros. Para quem faz mods:
   `core.mob_pose(id, clip, seconds)`, e o evento `yafps_game:guardian_now` leva direto ao
-  Guardião.
+  Guardião; na arena, `/boss` (admin) faz o mesmo à mão.
 - **Arena (yafps)**: um demônio que atira não fica mais preso pulando contra um degrau: ver você do
   alto do pulo o fazia parar ali e cair de volta (o harrower na plataforma do portal do hub).
 - A contagem de jogadores na linha de depuração conta jogadores, não também as criaturas e coisas
