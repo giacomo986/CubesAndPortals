@@ -6084,9 +6084,9 @@ int host_mob_close(void *ud, const char *name, int damage, double reach)
     return ecs::mob_close(static_cast<Scene *>(ud)->act().mob_kinds, name, damage, reach);
 }
 
-int host_mob_homing(void *ud, const char *name, double turn)
+int host_mob_homing(void *ud, const char *name, double turn, double speed)
 {
-    return ecs::mob_homing(static_cast<Scene *>(ud)->act().mob_kinds, name, turn);
+    return ecs::mob_homing(static_cast<Scene *>(ud)->act().mob_kinds, name, turn, speed);
 }
 
 int host_mob_lunge(void *ud, const char *name, double nodes)

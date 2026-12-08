@@ -2310,10 +2310,13 @@ local api: { Fn } = {
         args = {
             { name = "name", type = "string", doc = "A kind from register_mob." },
             { name = "turn", type = "float", doc = "How fast its shots turn, radians a second, 0 to 6; 0 straight on." },
+            { name = "speed", type = "float", default = 0, doc = "How fast they fly, 4 to 40 m/s; 0 the usual (12 for a fireball, 22 for an arrow)." },
         },
         doc = "Makes the shots of a creature that shoots seek the player they were loosed at: "
-           .. "turned towards them every moment of the flight, as fast as ever, so a step aside "
-           .. "is not enough and a wall between is. 2 is dodged by running across their way. "
+           .. "turned towards them every moment of the flight, at the same speed, so a step aside "
+           .. "is not enough and a wall between is. With turn 2 and speed 16 (yafps's harrower) a "
+           .. "player running across their way at a robot's full speed is struck about one time in "
+           .. "four; standing, every time. "
            .. "Returns 1, or 0 for a kind nobody registered.",
     },
     {

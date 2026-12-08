@@ -40,7 +40,7 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **Arena (yafps)**: un demone nuovo dalla terza ondata, l'harrower: alto e ossuto, con un
   lanciatore lungo ogni avambraccio i cui dardi ti inseguono (corrigli di traverso, o mettici un
   muro in mezzo) e un pugno che colpisce più forte di tutti. Per chi fa mod:
-  `core.mob_homing(name, turn)`.
+  `core.mob_homing(name, turn, speed)`.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

@@ -95,6 +95,7 @@ struct MobKind {
     uint16_t    close_damage = 0;
     float       close_reach  = 0.0f;
     float       homing = 0.0f;     // how fast its shots turn after their mark, rad/s (core.mob_homing)
+    float       shot_speed = 0.0f; // and how fast they fly, m/s; 0 the usual
     float       share  = 0.0f;     // of those that come out in the dark (core.mob_share), 0 for an even chance
     float       say_every = 1.0f;  // how much longer than usual between its own sounds (core.mob_say_every)
     // The part of its blows and arrows armour does not take (core.mob_pierce),
@@ -189,7 +190,7 @@ int mob_climbs(std::vector<MobKind> &kinds, const char *name, double nodes);
 int mob_say_every(std::vector<MobKind> &kinds, const char *name, double factor);
 int mob_lunge(std::vector<MobKind> &kinds, const char *name, double nodes);
 int mob_close(std::vector<MobKind> &kinds, const char *name, int damage, double reach);
-int mob_homing(std::vector<MobKind> &kinds, const char *name, double turn);
+int mob_homing(std::vector<MobKind> &kinds, const char *name, double turn, double speed = 0.0);
 int mob_share(std::vector<MobKind> &kinds, const char *name, double share);
 
 // A mod's gun (core.shoot): the first body that can be hurt -- a creature, or

@@ -37,7 +37,7 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   damage, reach)`; a model with both clips plays "attack" for the blow and "shoot" for the shot.
 - **Arena (yafps)**: a new demon from the third wave, the harrower: tall and bony, with a
   launcher along each forearm whose darts seek you (run across their way, or put a wall between)
-  and a fist that hits hardest of all. For modders: `core.mob_homing(name, turn)`.
+  and a fist that hits hardest of all. For modders: `core.mob_homing(name, turn, speed)`.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

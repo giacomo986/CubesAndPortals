@@ -150,8 +150,8 @@ if serving then
     core.register_mob("yafps_game:gazer", model.gazer, 130, 2.2, "archer", 3, 22,  3.0, "", 1, model.caco_ball, false, 3.5,  true,  NEVER)
     core.register_mob("yafps_game:harrower",  model.harrower,  90,  3.2, "archer", 3, 26,  3.4, "", 1, model.harrow_dart, false, 0, true, NEVER)
     -- The harrower's darts seek whoever they were loosed at (core.mob_homing):
-    -- outrun across their way, or put a wall between.
-    if core.mob_homing then core.mob_homing("yafps_game:harrower", 1.8) end
+    -- faster than the robot runs (16 m/s): crossed at full speed, or a wall put between.
+    if core.mob_homing then core.mob_homing("yafps_game:harrower", 2.0, 16) end
     -- Too close to shoot: a blow instead (core.mob_close) -- a rifle's butt,
     -- a claw, a bite, and the harrower's fist hardest of all.
     if core.mob_close then

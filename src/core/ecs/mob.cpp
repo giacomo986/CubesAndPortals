@@ -368,13 +368,13 @@ bool find_shade(const World &world, const NodeRegistry &reg, const Position &p, 
 
 void loose_arrow(flecs::world &w, Vec3 from, Vec3 at, uint16_t damage, uint16_t model,
                  double now, bool fireball, uint16_t bare = 0, uint64_t shooter = 0,
-                 float homing = 0.0f, uint32_t seek = 0)
+                 float homing = 0.0f, uint32_t seek = 0, float fly = 0.0f)
 {
     // Aimed at where the player is, lifted for the drop over the distance: the
     // arrow falls kArrowGravity * t^2 / 2 on the way there. A fireball does
     // not fall, and is slow enough to step out of the way of.
     const float gravity = fireball ? 0.0f : kArrowGravity;
-    const float speed   = fireball ? 12.0f : kArrowSpeed;
+    const float speed   = fly > 0.0f ? fly : fireball ? 12.0f : kArrowSpeed;
     const Vec3  d    = at - from;
     const float flat = std::sqrt(d.x * d.x + d.z * d.z);
     const float t    = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z) / speed;
@@ -1057,11 +1057,12 @@ int mob_close(std::vector<MobKind> &kinds, const char *name, int damage, double 
     return 0;
 }
 
-int mob_homing(std::vector<MobKind> &kinds, const char *name, double turn)
+int mob_homing(std::vector<MobKind> &kinds, const char *name, double turn, double speed)
 {
     for (MobKind &k : kinds)
         if (k.name == (name ? name : "")) {
-            k.homing = (float)std::clamp(turn, 0.0, 6.0);
+            k.homing     = (float)std::clamp(turn, 0.0, 6.0);
+            k.shot_speed = speed <= 0.0 ? 0.0f : (float)std::clamp(speed, 4.0, 40.0);
             return 1;
         }
     return 0;
@@ -1451,6 +1452,7 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
         uint64_t shooter;   // a worker shooting a creature: its arrow strikes creatures
         float    homing;
         uint32_t seek;
+        float    speed;
     };
     // A worker's blows at the creature it was sent after, dealt after the walk.
     struct Blow {
@@ -1784,7 +1786,7 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
                         const Vec3 hand{p.x + std::sin(look.yaw) * 0.6f, p.y + up,
                                         p.z - std::cos(look.yaw) * 0.6f};
                         shots.push_back({hand, chest, k.damage, k.shot_model, k.fireball, bare,
-                                         goal->peer == 0 ? e.id() : 0, k.homing, goal->peer});
+                                         goal->peer == 0 ? e.id() : 0, k.homing, goal->peer, k.shot_speed});
                         voice(w, b.kind, "shoot", p);
                     }
                 }
@@ -2177,7 +2179,7 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
     stage.merge();
 
     for (const Shot &s : shots)
-        loose_arrow(w, s.from, s.at, s.damage, s.model, now, s.fireball, s.bare, s.shooter, s.homing, s.seek);
+        loose_arrow(w, s.from, s.at, s.damage, s.model, now, s.fireball, s.bare, s.shooter, s.homing, s.seek, s.speed);
     for (const Blow &bl : blows) {
         const flecs::entity t = w.entity(bl.target);
         if (t.is_alive() && t.has<Health>() && t.has<Position>())

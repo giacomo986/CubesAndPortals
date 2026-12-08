@@ -2131,10 +2131,10 @@ Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 ## `core.mob_homing`
 
 ```luau
-core.mob_homing(name: string, turn: number) -> boolean
+core.mob_homing(name: string, turn: number, speed: number?) -> boolean
 ```
 
-Makes the shots of a creature that shoots seek the player they were loosed at: turned towards them every moment of the flight, as fast as ever, so a step aside is not enough and a wall between is. 2 is dodged by running across their way. Returns 1, or 0 for a kind nobody registered.
+Makes the shots of a creature that shoots seek the player they were loosed at: turned towards them every moment of the flight, at the same speed, so a step aside is not enough and a wall between is. With turn 2 and speed 16 (yafps's harrower) a player running across their way at a robot's full speed is struck about one time in four; standing, every time. Returns 1, or 0 for a kind nobody registered.
 
 Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 
@@ -2142,6 +2142,7 @@ Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 |---|---|---|---|
 | `name` | string | — | A kind from register_mob. |
 | `turn` | number | — | How fast its shots turn, radians a second, 0 to 6; 0 straight on. |
+| `speed` | number | `0` | How fast they fly, 4 to 40 m/s; 0 the usual (12 for a fireball, 22 for an arrow). |
 
 ## `core.shoot`
 

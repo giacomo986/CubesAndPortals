@@ -40,7 +40,7 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - **Arena (yafps)**: um demônio novo a partir da terceira onda, o harrower: alto e ossudo, com um
   lançador ao longo de cada antebraço cujos dardos perseguem você (corra de través, ou ponha uma
   parede no meio) e um soco que bate mais forte que todos. Para quem faz mods:
-  `core.mob_homing(name, turn)`.
+  `core.mob_homing(name, turn, speed)`.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

@@ -4988,9 +4988,9 @@ int host_mob_close(void *ud, const char *name, int damage, double reach)
     return cnp::ecs::mob_close(static_cast<ServerState *>(ud)->mob_kinds, name, damage, reach);
 }
 
-int host_mob_homing(void *ud, const char *name, double turn)
+int host_mob_homing(void *ud, const char *name, double turn, double speed)
 {
-    return cnp::ecs::mob_homing(static_cast<ServerState *>(ud)->mob_kinds, name, turn);
+    return cnp::ecs::mob_homing(static_cast<ServerState *>(ud)->mob_kinds, name, turn, speed);
 }
 
 int host_mob_lunge(void *ud, const char *name, double nodes)

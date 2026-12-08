@@ -367,8 +367,8 @@ declare core: {
     mob_lunge: (name: string, nodes: number) -> boolean,
     -- Gives a creature that shoots a blow as well, for whoever comes within reach: it strikes them instead of backing off to shoot, and its model plays "attack" ("shoot" while it draws). Returns 1, or 0 for a kind nobody registered.
     mob_close: (name: string, damage: number, reach: number) -> boolean,
-    -- Makes the shots of a creature that shoots seek the player they were loosed at: turned towards them every moment of the flight, as fast as ever, so a step aside is not enough and a wall between is. 2 is dodged by running across their way. Returns 1, or 0 for a kind nobody registered.
-    mob_homing: (name: string, turn: number) -> boolean,
+    -- Makes the shots of a creature that shoots seek the player they were loosed at: turned towards them every moment of the flight, at the same speed, so a step aside is not enough and a wall between is. With turn 2 and speed 16 (yafps's harrower) a player running across their way at a robot's full speed is struck about one time in four; standing, every time. Returns 1, or 0 for a kind nobody registered.
+    mob_homing: (name: string, turn: number, speed: number?) -> boolean,
     -- A bullet: the first body that can be hurt -- a creature, or a mod's entity with core.ecs.health -- that a ray from x, y, z meets before a solid block and within `max` loses `damage`, and a creature is knocked back from where it came. Returns how far along the ray it was struck and whether that killed it, or NOTHING when it struck no body. Never a player. On a server.
     shoot: (x: number, y: number, z: number, dx: number, dy: number, dz: number, max: number, damage: number) -> (number?, boolean),
     -- Every cell of `from` in the box (corners included) becomes `to`, as core.set_block would make it -- in a mapgen stage only in the column being made -- and the count comes back. One call where a stage would make one per cell: a host call costs microseconds, and a pocket is hundreds of cells.

@@ -1737,13 +1737,14 @@ int l_mob_close(lua_State *L)
     return 1;
 }
 
-// core.mob_homing(name: string, turn: number) -> boolean
+// core.mob_homing(name: string, turn: number, speed: number?) -> boolean
 int l_mob_homing(lua_State *L)
 {
     VmState *vm = host_of(L);
     const char *name = (const char *)luaL_checkstring(L, 1);
     const float turn = (float)luaL_checknumber(L, 2);
-    const int result = (vm && vm->host.mob_homing) ? vm->host.mob_homing(vm->host.ud, name, turn) : (int)0;
+    const float speed = (float)luaL_optnumber(L, 3, 0);
+    const int result = (vm && vm->host.mob_homing) ? vm->host.mob_homing(vm->host.ud, name, turn, speed) : (int)0;
     if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
     else lua_pushinteger(L, result);
     return 1;

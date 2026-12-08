@@ -359,7 +359,7 @@ typedef struct script_host {
     int (*mob_say_every)(void *ud, const char *name, double factor);
     int (*mob_lunge)(void *ud, const char *name, double nodes);
     int (*mob_close)(void *ud, const char *name, int damage, double reach);
-    int (*mob_homing)(void *ud, const char *name, double turn);
+    int (*mob_homing)(void *ud, const char *name, double turn, double speed);
     int (*mob_share)(void *ud, const char *name, double share);
     int (*shoot)(void *ud, double x, double y, double z, double dx, double dy, double dz,
                  double max, int damage, float *distance, int *killed);
