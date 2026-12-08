@@ -52,6 +52,13 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   alto do pulo o fazia parar ali e cair de volta (o harrower na plataforma do portal do hub).
 - A contagem de jogadores na linha de depuração conta jogadores, não também as criaturas e coisas
   à vista.
+- **Cartas**: spider na mesa francesa, ao lado da paciência: 104 cartas em dez colunas, desce-se de
+  qualquer naipe, uma sequência de um naipe se move junta e sai da mesa do rei ao ás; com um
+  naipe, dois ou quatro. Arraste, clique e clique, ou clique duplo para mandar uma sequência para
+  onde cabe melhor; a mesa joga sozinha quando ninguém se senta.
+- **Portais**: um corpo empurrado por um golpe (o tiro de um demônio, uma caixa, um empurrão que
+  se soma à sua velocidade) por um segundo não passa mais por uma abertura para outro mundo: na
+  arena os tiros dos demônios jogavam o jogador de volta pela porta por onde tinha entrado.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

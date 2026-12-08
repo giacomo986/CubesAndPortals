@@ -4,17 +4,26 @@
 --
 -- A card is 1..108: (deck * 52) + suit * 13 + rank, suits hearts, diamonds,
 -- clubs, spades, rank 1 the ace .. 13 the king; 105..108 the jokers. A game
--- with one deck uses 1..52. The faces are mods/scala's (scala:c<face>, 53 the
+-- with one deck uses 1..52. Past two decks the third begins at 109, after
+-- the jokers (L.card): spider's eight runs of spades are eight decks' spades. The faces are mods/scala's (scala:c<face>, 53 the
 -- joker, scala:back).
 
 local L = {}
 
 function L.joker(c: number): boolean
-    return c > 104
+    return c > 104 and c <= 108
 end
 
 function L.face(c: number): number
+    if c > 108 then
+        return (c - 109) % 52 + 1
+    end
     return if c > 104 then 53 else (c - 1) % 52 + 1
+end
+
+-- The card `face` (1..52) of deck `deck` (0, 1, ...): distinct for every deck.
+function L.card(deck: number, face: number): number
+    return if deck < 2 then deck * 52 + face else 108 + (deck - 2) * 52 + face
 end
 
 function L.suit(c: number): number

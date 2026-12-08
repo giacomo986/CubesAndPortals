@@ -1,7 +1,7 @@
 --!strict
 -- french: a card table for the French deck, two cells by two, blue felt, and
 -- the games played on it, one module each under games/: burraco, canasta,
--- machiavelli, Texas hold'em, blackjack, hearts and klondike (a patience).
+-- machiavelli, Texas hold'em, blackjack, hearts, klondike and spider (two patiences).
 --
 -- The table is put down and sat at as mods/scala's: right click and you sit,
 -- the body at the seat holding its cards up, the camera its eye with the
@@ -48,6 +48,7 @@ local GAMES: { any } = {
     require("@self/games/blackjack"),
     require("@self/games/hearts"),
     require("@self/games/klondike"),
+    require("@self/games/spider"),
 }
 local BY_ID: { [string]: any } = {}
 for _, g in GAMES do

@@ -48,6 +48,13 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **Arena (yafps)**: a demon that shoots no longer gets stuck jumping at a step: seeing you from
   the top of the jump made it stop there and fall back (the harrower at the hub's gate platform).
 - The debug line's player count counts players, not the creatures and things in sight too.
+- **Cards**: spider at the French table, next to klondike: 104 cards in ten columns, built down
+  whatever the suit, a run of one suit moving together and leaving the table from the king to the
+  ace; with one suit, two or four. Drag, click and click, or double click to send a run where it
+  fits best; the table plays it alone when nobody sits.
+- **Portals**: a body thrown by a blow (a demon's shot, a box, a push that adds to its speed) no
+  longer goes through an opening onto another world for a second: in the arena the demons' shots
+  threw the player back out through the door they had come in by.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

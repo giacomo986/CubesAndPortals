@@ -53,6 +53,13 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   portale dell'hub).
 - Il conto dei giocatori nella riga di debug conta i giocatori, non anche le creature e le cose in
   vista.
+- **Carte**: spider al tavolo francese, accanto al solitario: 104 carte in dieci colonne, si scende
+  di qualunque seme, una sequenza dello stesso seme si sposta insieme e lascia il tavolo dal re
+  all'asso; a un seme, due o quattro. Trascina, clicca e clicca, o doppio clic per mandare una
+  sequenza dove sta meglio; il tavolo gioca da solo quando non siede nessuno.
+- **Portali**: un corpo spinto da un colpo (il colpo di un demone, una cassa, una spinta che si
+  somma alla sua velocità) per un secondo non passa più da un'apertura verso un altro mondo:
+  nell'arena i colpi dei demoni rimandavano il giocatore fuori dalla porta da cui era entrato.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 
