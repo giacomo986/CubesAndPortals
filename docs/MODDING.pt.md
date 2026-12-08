@@ -2281,7 +2281,7 @@ Os braços em repouso tocam `idle_<item>` quando o têm (`idle_shotgun` com `yaf
 mão), senão `idle`: cada arma é segurada do seu jeito.
 
 `games/yafps` é o exemplo inteiro: uma base de várias salas no estilo dos arena shooters modernos com
-pistola, escopeta de bombeamento, espingarda de cano duplo, metralhadora e canhão de plasma (cada arma
+pistola, escopeta de bombeamento, espingarda de cano duplo, metralhadora, canhão de plasma e motosserra (cada arma
 um osso `tool_<arma>` abaixo da mão direita dos braços do robô, as mãos postas nas empunhaduras com IK
 em `tools/make_fps_models.py`), ondas de demônios feitos com `core.register_mob`, munição e HUD.
 

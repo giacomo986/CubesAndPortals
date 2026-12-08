@@ -91,7 +91,8 @@ cat <<INFO
   a nord c'è l'hub, e da lì la fonderia (nord, passerelle e un ponte a 5), il
   reattore (est, una scala a spirale fino a 10) e l'armeria (ovest). Tasto
   sinistro spara (tenuto, di continuo), 1-9 o la rotella cambiano arma:
-  pistola (infinita), fucile a pompa, e dalle ondate la doppietta (sul ponte
+  pistola (infinita), fucile a pompa, motosega (tre usi, uno ogni 20 s; il demone
+  abbattuto lascia munizioni), e dalle ondate la doppietta (sul ponte
   della fonderia, dalla 1), la mitragliatrice (hub, dalla 2) e la plasma cannon
   (in cima alla spirale, dalla 4). Munizioni e medikit tornano a ogni ondata;
   ogni uccisione lascia una sfera blu di salute. Log: $HERE/server.log

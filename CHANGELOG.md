@@ -16,6 +16,12 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   buttons.
 - **Android**: jump, down, fire and fly stand higher, leaving the bottom right corner to the
   worlds' text (the shooter's ammo line was under them).
+- **Arena (yafps)**: a chainsaw, in the bag from the start: it cuts down any demon in front of you
+  in one go (the Guardian it only wounds), and a demon cut down leaves bullets, shells and cells
+  where it fell. Three uses, one back every 20 seconds (the bar under its line, SAW on the ammo
+  line).
+- **Arena (yafps)**: a gun picked up that is already in the bag gives only its ammo, not a second
+  copy; the copies a bag gathered before are taken back on joining.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

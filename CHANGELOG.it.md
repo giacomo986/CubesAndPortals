@@ -17,6 +17,12 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   chat, menu e borsa.
 - **Android**: salto, giù, fuoco e volo stanno più in alto e lasciano l'angolo in basso a destra
   ai testi dei mondi (la riga delle munizioni dello sparatutto ci finiva sotto).
+- **Arena (yafps)**: una motosega, in borsa fin dall'inizio: abbatte in un colpo il demone che hai
+  davanti (il Guardiano lo ferisce soltanto), e un demone abbattuto così lascia proiettili,
+  cartucce e celle dove cade. Tre usi, uno torna ogni 20 secondi (la barra sotto la sua riga, SEGA
+  nella riga delle munizioni).
+- **Arena (yafps)**: raccogliere un'arma che è già in borsa dà solo le sue munizioni, non una
+  seconda copia; le copie accumulate prima vengono tolte all'ingresso.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

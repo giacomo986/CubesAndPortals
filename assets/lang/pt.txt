@@ -539,6 +539,7 @@ NOT ENOUGH MANA = MANA INSUFICIENTE
 
 # --- Shooters ---
 KILLS {} = ABATES {}
+B {}   S {}   C {}   SAW {} = B {}   S {}   C {}   SERRA {}
 GRENADES {}   KILLS {} = GRANADAS {}   ABATES {}
 RED {} = VERMELHO {}
 {} BLUE = {} AZUL

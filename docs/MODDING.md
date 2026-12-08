@@ -2237,7 +2237,7 @@ Arms at rest play `idle_<item>` when they have it (`idle_shotgun` with `yafps_ga
 otherwise `idle`: every weapon is held its own way.
 
 `games/yafps` is the whole example: a multi-room base in modern arena shooter style with pistol,
-pump shotgun, double barrel, machine gun and plasma cannon (each weapon a `tool_<weapon>` bone under
+pump shotgun, double barrel, machine gun, plasma cannon and chainsaw (each weapon a `tool_<weapon>` bone under
 the robot arms' right hand, the hands put on the grips with IK in `tools/make_fps_models.py`), waves
 of demons made with `core.register_mob`, ammo and HUD.
 

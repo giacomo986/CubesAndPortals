@@ -6,12 +6,14 @@
 #
 # Starts from an empty file and leaves the work in assets/blender/fps.blend.
 #
-#   robot_arms   (into yafps_core, beside the robot) the arms seen in first person, holding the four guns: a bone
+#   robot_arms   (into yafps_core, beside the robot) the arms seen in first person, holding the guns: a bone
 #                tool_<gun> each, shown only while that gun is in the hand
 #                (tools_shown in src/client/main.cpp). Authored in the eye's
 #                space, the eye at the origin looking down +Y (-Z once Y is up).
-#                Clips: idle, raise, fire_pistol, fire_shotgun, fire_chaingun,
-#                fire_plasma, played by the world's code with core.arms_clip.
+#                Clips: idle_<gun>, raise_<gun>, fire_pistol, fire_shotgun, fire_ssg,
+#                fire_chaingun, fire_plasma, fire_chainsaw (a cut) and
+#                fire_chainsaw_rev (nothing to cut), played by the world's code
+#                with core.arms_clip.
 #   imp, pinky, gazer, ghoul
 #                the demons: front +Y, feet on z = 0 like the creatures of
 #                mods/mobs, every bone pointing up with no roll. Clips idle,
@@ -20,7 +22,7 @@
 #                what flies: glowing, drawn at full light.
 #   ammo_bullets, ammo_shells, ammo_cells, medkit, health_orb
 #                what lies on the floor to be picked up.
-#   pistol_held, shotgun_held, chaingun_held, plasma_held
+#   pistol_held, shotgun_held, ssg_held, chaingun_held, plasma_held, chainsaw_held
 #                each gun on its own, about the grip, barrel +Y: in the robot's
 #                hand seen by others, and lying on the floor as a pickup.
 import math
@@ -97,6 +99,7 @@ def mats():
         ("ammo_box", (0.35, 0.33, 0.20), {}),
         ("white", (0.92, 0.92, 0.90), {}),
         ("red", (0.85, 0.08, 0.06), {}),
+        ("saw_paint", (0.90, 0.40, 0.05), {}),
         ("blue_glow", (0.30, 0.55, 1.00), {"glow": True}),
     ]:
         M[name] = material(name, rgb, **kw)
@@ -363,6 +366,49 @@ def ssg(p, b, barrels, flash=None):
             p.ball(flash, "flash", (sx * 0.021, 0.42, 0.03), 0.05, (1.1, 1.6, 1.1), 1)
 
 
+def chainsaw(p, b, chain, flash=None):
+    """The chainsaw: the rear handle is the grip, the engine ahead of it, a
+    wrap handle over the top for the left hand, and the bar out in front with
+    its chain on a bone of its own (`chain`), which a running saw slides by
+    half a tooth every frame."""
+    p.box(b, "saw_paint", (0, 0.1, 0.03), (0.1, 0.22, 0.13))             # engine housing
+    p.box(b, "polymer", (0, 0.09, 0.105), (0.086, 0.17, 0.03))           # top cover
+    p.box(b, "polymer", (0, -0.015, -0.055), (0.036, 0.05, 0.1), (-0.3, 0, 0))   # rear handle
+    p.limb(b, "polymer", (0, -0.035, -0.1), (0, 0.01, -0.03), 0.03)      # its loop, back to the body
+    p.box(b, "steel", (0, 0.0, -0.02), (0.012, 0.02, 0.02))              # throttle
+    for dz in (-0.02, 0.01, 0.04, 0.07):
+        p.box(b, "gunmetal", (-0.051, 0.1, dz), (0.004, 0.16, 0.012))   # cooling fins
+    p.cyl(b, "gunmetal", (-0.055, 0.03, 0.03), 0.035, 0.012, "X", seg=16)   # the starter
+    p.box(b, "steel", (-0.065, 0.03, 0.03), (0.008, 0.012, 0.03))       # its pull
+    p.box(b, "steel", (0.056, 0.17, 0.0), (0.014, 0.05, 0.04))           # exhaust
+    p.box(b, "orange", (0.0505, 0.07, 0.06), (0.004, 0.12, 0.012))      # its light
+    # The wrap handle the left hand holds, up the left side and over.
+    p.limb(b, "polymer", (-0.065, 0.19, -0.04), (-0.065, 0.19, 0.14), 0.024)
+    p.limb(b, "polymer", (-0.065, 0.19, 0.14), (0.045, 0.19, 0.14), 0.024)
+    p.limb(b, "polymer", (0.045, 0.19, 0.14), (0.05, 0.19, 0.09), 0.024)
+    p.box(b, "gunmetal", (0, 0.225, 0.07), (0.11, 0.008, 0.1))            # hand guard
+    # The bar.
+    p.box(b, "steel", (0.03, 0.43, 0.0), (0.012, 0.46, 0.07))
+    p.cyl(b, "steel", (0.03, 0.66, 0.0), 0.035, 0.012, "X", seg=16)
+    p.box(b, "gunmetal", (0.03, 0.25, 0.0), (0.016, 0.06, 0.05))          # where it is bolted
+    # The chain: teeth along both edges and round the nose.
+    for i in range(12):
+        y = 0.22 + i * 0.04
+        for z in (0.038, -0.038):
+            p.box(chain, "gunmetal", (0.03, y, z), (0.018, 0.022, 0.012))
+            p.box(chain, "steel", (0.03, y + 0.008, z * 1.18), (0.01, 0.008, 0.006))
+    for k in range(5):
+        a = -math.pi / 2 + (k + 0.5) * math.pi / 5
+        p.box(chain, "gunmetal", (0.03, 0.66 + 0.04 * math.cos(a), 0.04 * math.sin(a)),
+              (0.018, 0.012, 0.02), (-a, 0, 0))
+    if flash:
+        # Sparks and bits off the chain where it cuts.
+        for i in range(6):
+            a = i * math.pi / 3
+            p.ball(flash, "fire_core" if i % 2 else "flash",
+                   (0.03 + 0.05 * math.cos(a), 0.5 + 0.05 * math.sin(2 * a), 0.06 * math.sin(a)), 0.025, (1, 1.6, 1), 1)
+
+
 # ---------------------------------------------------------------- first person
 
 # The arms seen in first person are the robot's own (mods/robot/robot_arms.gltf,
@@ -395,6 +441,12 @@ GUNS = {
     "ssg":      {"at": (0.24, 0.54, -0.225), "left": ("ssg_barrels", (0, 0.2, -0.03))},
     "chaingun": {"at": (0.24, 0.52, -0.235), "left": (None, (-0.02, 0.14, -0.07))},
     "plasma":      {"at": (0.18, 0.5, -0.27), "left": (None, (0, 0.22, -0.14))},
+    # Low and forward, the bar's nose towards the crosshair; the left hand on
+    # the wrap handle's left side, where the robot's arm reaches.
+    # Its own turn ("rot", else AIM): nose up and in, so the bar is seen over
+    # the engine rather than behind it.
+    "chainsaw": {"at": (0.24, 0.42, -0.38), "rot": (0.32, 0.26, -0.12),
+                 "left": (None, (-0.065, 0.19, 0.07))},
 }
 # Where each moving part turns or slides from, in the gun's own frame.
 PARTS = {
@@ -407,6 +459,8 @@ PARTS = {
     "flash_ssg": ("ssg_barrels", (0, 0.42, 0.03)),
     "flash_chaingun": ("tool_chaingun", (0, 0.52, 0.02)),
     "flash_plasma": ("tool_plasma", (0, 0.42, 0.0)),
+    "saw_chain": ("tool_chainsaw", (0.03, 0.43, 0.0)),
+    "flash_chainsaw": ("tool_chainsaw", (0.03, 0.5, 0.0)),
 }
 HIDDEN = 0.001   # a flash's scale while it is out: 0 would lose its turn in a matrix
 
@@ -448,6 +502,7 @@ def yafps_guns(p):
     ssg(p, "tool_ssg", "ssg_barrels", "flash_ssg")
     chaingun(p, "tool_chaingun", "barrels", "flash_chaingun")
     plasma(p, "tool_plasma", "plasma_core", "flash_plasma")
+    chainsaw(p, "tool_chainsaw", "saw_chain", "flash_chainsaw")
 
 
 def fp_arms(build_guns=None, clips=None):
@@ -641,7 +696,7 @@ def fp_arms(build_guns=None, clips=None):
             print(f"robot_arms {name}: left hand {wl:.3f} short")
 
     def still(gun, extra=None):
-        base = {"gun": gun, "at": GUNS[gun]["at"], "rot": AIM, "parts": {}}
+        base = {"gun": gun, "at": GUNS[gun]["at"], "rot": GUNS[gun].get("rot", AIM), "parts": {}}
         if gun == "plasma":
             base["parts"]["plasma_core"] = {"s": 1.0}
         if extra:
@@ -650,7 +705,7 @@ def fp_arms(build_guns=None, clips=None):
 
     def moved(gun, t, dat, drot, parts=None, **kw):
         at = tuple(a + b for a, b in zip(GUNS[gun]["at"], dat))
-        rot = tuple(a + b for a, b in zip(AIM, drot))
+        rot = tuple(a + b for a, b in zip(GUNS[gun].get("rot", AIM), drot))
         st = still(gun, {"at": at, "rot": rot})
         st["parts"].update(parts or {})
         st.update(kw)
@@ -729,6 +784,37 @@ def fp_arms(build_guns=None, clips=None):
             {"plasma_core": {"s": curve(t, [(0, 1.0), (0.55, 1.9), (0.62, 0.6), (1.1, 1.0)])},
              **flash("flash_plasma", t, 0.6, 0.76)}))
 
+        # The chainsaw. Its chain runs while it is revved: half a tooth on each
+        # frame, which at 30 frames a second reads as a blur going round.
+        def chain(t):
+            return {"saw_chain": {"l": (0, 0.02 * (round(t * FPS) % 2), 0)}}
+
+        def shake(t, k):
+            return (k * math.sin(t * 2 * math.pi * 10), 0, k * math.cos(t * 2 * math.pi * 13))
+
+        # Idling: it shudders, the chain still.
+        capture("idle_chainsaw", 1.0, lambda t: moved(
+            "chainsaw", t, (0, 0, 0.003 * math.sin(t * 2 * math.pi * 10)),
+            (0.008 * math.sin(t * 2 * math.pi * 10), 0, 0.004 * math.sin(t * 2 * math.pi * 7))))
+
+        # A cut: revved, thrust in and pushed down through, sparks and bits off
+        # the chain, and drawn back.
+        def cut(t):
+            k = curve(t, [(0, 0.004), (0.1, 0.012), (0.7, 0.012), (0.9, 0.004)])
+            sh = shake(t, k)
+            dat = curve(t, [(0, Z3), (0.12, (0.0, 0.16, 0.04)), (0.55, (0.0, 0.2, -0.04)), (0.9, Z3)])
+            drot = curve(t, [(0, Z3), (0.12, (0.04, 0, 0.0)), (0.55, (-0.1, 0, 0.1)), (0.9, Z3)])
+            return moved("chainsaw", t, tuple(a + b for a, b in zip(dat, sh)),
+                         tuple(a + b for a, b in zip(drot, (sh[0] * 3, 0, sh[2] * 3))),
+                         {**chain(t), **flash("flash_chainsaw", t, 0.14, 0.62)})
+        capture("fire_chainsaw", 0.9, cut)
+
+        # A rev with nothing to cut: up, the chain running, and down again.
+        capture("fire_chainsaw_rev", 0.45, lambda t: moved(
+            "chainsaw", t, tuple(a + b for a, b in zip(
+                curve(t, [(0, Z3), (0.1, (0, 0.03, 0.03)), (0.45, Z3)]), shake(t, 0.008))),
+            curve(t, [(0, Z3), (0.1, (0.12, 0, 0)), (0.45, Z3)]), chain(t)))
+
     # Baked: the constraints go, and each frame's pose becomes keys.
     for pb in rg.pose.bones:
         for c in list(pb.constraints):
@@ -775,7 +861,8 @@ def held_guns():
                        ("shotgun", lambda p: shotgun(p, None, None)),
                        ("ssg", lambda p: ssg(p, None, None)),
                        ("chaingun", lambda p: chaingun(p, None, None)),
-                       ("plasma", lambda p: plasma(p, None, None))]:
+                       ("plasma", lambda p: plasma(p, None, None)),
+                       ("chainsaw", lambda p: chainsaw(p, None, None))]:
         p = Parts()
         make(p)
         obj = p.build(f"{name}_held")

@@ -2535,7 +2535,7 @@ Le braccia a riposo suonano `idle_<oggetto>` quando ce l'hanno (`idle_shotgun`
 con `yafps_game:shotgun` in mano), altrimenti `idle`: ogni arma si tiene a modo suo.
 
 `games/yafps` è l'esempio intero: una base a più stanze in stile arena shooter moderno con
-pistola, fucile a pompa, doppietta, mitragliatrice e plasma cannon (ogni arma un osso
+pistola, fucile a pompa, doppietta, mitragliatrice, plasma cannon e motosega (ogni arma un osso
 `tool_<arma>` sotto la mano destra delle braccia del robot, le mani messe sulle
 impugnature con l'IK in `tools/make_fps_models.py`), ondate di demoni fatti con
 `core.register_mob`, munizioni e HUD.

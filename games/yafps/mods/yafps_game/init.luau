@@ -8,6 +8,14 @@
 -- from Blender (tools/make_fps_models.py): in first person the robot's own
 -- arms hold the guns.
 --
+-- And the chainsaw, for close work: it cuts any demon in front of the robot
+-- in one go but the Guardian, which it only wounds, and a demon cut down
+-- leaves ammo of every kind where it fell instead of health. Its fuel is
+-- SAW_MAX uses, one back every SAW_EVERY seconds.
+--
+-- A gun picked up that is already in the bag is not a second one: only its
+-- ammo is taken, and nothing while that ammo is full.
+--
 -- The SERVER decides every shot. The half on the player's machine says when the
 -- trigger goes down and up and nothing else: where from and which way are the
 -- server's own (core.player_pos, core.player_look), which gun is what the
@@ -32,8 +40,23 @@ local GUNS: { [string]: Gun } = {
     ssg      = { every = 1.4, pellets = 20, damage = 4, spread = 0.13, ammo = "shells", cost = 2, range = 30 },
     chaingun = { every = 1 / 12, pellets = 1, damage = 4, spread = 0.03, ammo = "bullets", cost = 1, range = 80 },
     plasma      = { every = 2.2, pellets = 0, damage = 0, spread = 0, ammo = "cells", cost = 40, range = 0 },
+    -- `every` is a cut's; one that finds nothing to cut is a rev, SAW_REV.
+    chainsaw = { every = 0.9, pellets = 0, damage = 0, spread = 0, ammo = nil, cost = 0, range = 0 },
 }
 local MAX_AMMO: { [string]: number } = { bullets = 300, shells = 50, cells = 300 }
+
+-- The CHAINSAW: SAW_MAX uses, one back every SAW_EVERY seconds; a demon whose
+-- feet are within SAW_REACH across and SAW_HIGH up or down, in front, is cut.
+local SAW_MAX   = 3
+local SAW_EVERY = 20
+local SAW_REACH = 2.6
+local SAW_HIGH  = 3.0
+local SAW_REV   = 0.45
+local SAW_BOSS  = 150      -- what a cut takes off the Guardian
+-- What a demon cut down leaves: one of each, scattered round where it fell.
+local SAW_DROP: { { what: string, n: number } } = {
+    { what = "ammo_bullets", n = 40 }, { what = "ammo_shells", n = 8 }, { what = "ammo_cells", n = 40 },
+}
 
 -- The PLASMA: the ball leaves 0.6 s after the trigger (the gun's charge clip),
 -- flies at BALL_SPEED, bursts on the first wall or demon it meets, and then,
@@ -156,20 +179,22 @@ if serving then
     core.ecs.component(BALL, { "vx", "vy", "vz", "owner", "t" })
 
     type Shooter = { ammo: { [string]: number }, kills: number, held: boolean,
-                     next_fire: number, plasma_at: number, dry: boolean }
-    local pickups: { [number]: { what: string, pad: number?, gun: string? } } = {}   -- id -> { what = name, pad = index or nil, gun = name or nil }
+                     next_fire: number, plasma_at: number, dry: boolean,
+                     saw: number, saw_t: number }   -- the chainsaw's uses, and the seconds towards the next
+    -- id -> { what = name, pad = index or nil, gun = name or nil, n = an amount other than GIVES' }
+    local pickups: { [number]: { what: string, pad: number?, gun: string?, n: number? } } = {}
     local balls: { [number]: boolean } = {}   -- id -> true
     local players: { [number]: Shooter } = {}   -- player id -> state, below
     local armed: { [string]: boolean } = {}   -- player name -> true once given the guns
 
-    local function spawn_pickup(what: string, x: number, y: number, z: number, pad: number?, gun: string?): boolean
+    local function spawn_pickup(what: string, x: number, y: number, z: number, pad: number?, gun: string?, n: number?): boolean
         local id = core.ecs.spawn(PICKUP, x, y, z)
         if id == nil then
             return false   -- no session table yet: entities need a listening server
         end
         core.ecs.visible(id, true)
         core.ecs.model(id, if gun then core.model_id(`yafps_game:{gun}_held`) else model[what])
-        pickups[id] = { what = what, pad = pad, gun = gun }
+        pickups[id] = { what = what, pad = pad, gun = gun, n = n }
         return true
     end
 
@@ -186,7 +211,8 @@ if serving then
     end
 
     local function ammo_line(s: Shooter): string
-        return `ammo {s.ammo.bullets} {s.ammo.shells} {s.ammo.cells} {s.kills}`
+        return string.format("ammo %d %d %d %d %d %.2f", s.ammo.bullets, s.ammo.shells, s.ammo.cells, s.kills,
+                             s.saw, s.saw_t / SAW_EVERY)
     end
 
     local function add_ammo(s: Shooter, kind: string, n: number)
@@ -469,10 +495,79 @@ if serving then
         end
     end
 
+    -- The demon the chainsaw would cut: the nearest whose feet are in reach and
+    -- in front of the way the player looks, or 0.
+    local function saw_target(x: number, y: number, z: number, dx: number, dz: number): number
+        local l = math.sqrt(dx * dx + dz * dz)
+        if l < 0.01 then
+            dx, dz, l = 0, 1, 1   -- looking straight up or down: whatever is close
+        end
+        for _, id in core.mob_ids(x, y, z, SAW_REACH + SAW_HIGH) do
+            local mx, my, mz = core.mob_pos(id)
+            if mx ~= nil and string.find(core.mob_kind(id), "^yafps_game:") then
+                local ox, oz = mx - x, mz - z
+                local d = math.sqrt(ox * ox + oz * oz)
+                if d <= SAW_REACH and math.abs(my - y) <= SAW_HIGH and
+                   (d < 0.8 or (ox * dx + oz * dz) / (d * l) > 0.5) then
+                    return id
+                end
+            end
+        end
+        return 0
+    end
+
+    local function saw(p: number, s: Shooter)
+        local x, y, z = core.player_pos(p)
+        local dx, _, dz = core.player_look(p)
+        if x == nil or dx == nil then
+            return
+        end
+        local id = saw_target(x, y, z, dx, dz)
+        if id == 0 or s.saw < 1 then
+            -- Nothing in reach, or no fuel: a rev, or the dry click, and no use spent.
+            s.next_fire = clock + SAW_REV
+            if s.saw < 1 then
+                if not s.dry then
+                    s.dry = true
+                    tell(p, "dry")
+                    sound("dry", x, y + EYE, z)
+                end
+            else
+                tell(p, "fired chainsaw_rev")
+                sound("chainsaw_rev", x, y + EYE, z)
+            end
+            return
+        end
+        s.saw -= 1
+        s.next_fire = clock + GUNS.chainsaw.every
+        local mx, my, mz = core.mob_pos(id)
+        local hp = core.mob_life(id) or 0
+        local boss = core.mob_kind(id) == "yafps_game:guardian"
+        local struck = core.mob_hurt(id, if boss then SAW_BOSS else hp + 1, x, z)
+        tell(p, "fired chainsaw")
+        sound("chainsaw", x, y + EYE, z)
+        if struck == 2 and mx ~= nil then
+            s.kills += 1
+            -- On the floor under it: a gazer is cut down in the air.
+            local _, _, _, fall = core.raycast(mx, my + 0.5, mz, 0, -1, 0, 12)
+            local floor = if fall ~= nil then my + 0.5 - fall else math.max(GROUND, my)
+            for i, d in SAW_DROP do
+                local a = (i - 1) * 2 * math.pi / #SAW_DROP + math.random() * 0.5
+                spawn_pickup(d.what, mx + math.cos(a) * 0.7, floor, mz + math.sin(a) * 0.7, nil, nil, d.n)
+            end
+            tell(0, string.format("cut %.2f %.2f %.2f", mx, my + 1.0, mz))
+        end
+        tell(p, ammo_line(s))
+    end
+
     local function fire(p: number, s: Shooter)
         local gun = short(core.held_item(p))
         local g = GUNS[gun]
         if g == nil then
+            return
+        end
+        if gun == "chainsaw" then
+            saw(p, s)
             return
         end
         if g.ammo and s.ammo[g.ammo] < g.cost then
@@ -538,11 +633,22 @@ if serving then
                 local x, y, z = core.player_pos(pl)
                 if x ~= nil and (x - tx) ^ 2 + (z - tz) ^ 2 < 1.6 and math.abs(y - ty) < 1.8 then
                     local took = false
+                    local got = p.gun or p.what
                     if p.gun then
-                        core.give_item(pl, `yafps_game:{p.gun}`, 1)
-                        add_ammo(s, GUNS[p.gun].ammo :: string, if p.gun == "plasma" then 80 elseif p.gun == "ssg" then 12 else 100)
-                        gun_out[p.gun] = false
-                        took = true
+                        local kind = GUNS[p.gun].ammo :: string
+                        local n = if p.gun == "plasma" then 80 elseif p.gun == "ssg" then 12 else 100
+                        if core.bag_count(pl, `yafps_game:{p.gun}`) == 0 then
+                            core.give_item(pl, `yafps_game:{p.gun}`, 1)
+                            add_ammo(s, kind, n)
+                            took = true
+                        elseif s.ammo[kind] < MAX_AMMO[kind] then
+                            -- One already in the bag: its ammo, and not a second gun.
+                            add_ammo(s, kind, n)
+                            took, got = true, `ammo_{kind}`
+                        end
+                        if took then
+                            gun_out[p.gun] = false
+                        end
                     else
                         local give = GIVES[p.what]
                         if give.heal then
@@ -552,7 +658,7 @@ if serving then
                                 took = true
                             end
                         elseif s.ammo[give.ammo :: string] < MAX_AMMO[give.ammo :: string] then
-                            add_ammo(s, give.ammo :: string, give.n :: number)
+                            add_ammo(s, give.ammo :: string, p.n or give.n :: number)
                             took = true
                         end
                     end
@@ -560,8 +666,8 @@ if serving then
                         pickups[id] = nil
                         core.ecs.kill(id)
                         tell(pl, ammo_line(s))
-                        tell(pl, `got {p.gun or p.what}`)
-                        sound(if p.gun then "weapon" else "pickup", tx, ty + 0.5, tz)
+                        tell(pl, `got {got}`)
+                        sound(if got == p.gun then "weapon" else "pickup", tx, ty + 0.5, tz)
                         break
                     end
                 end
@@ -580,13 +686,24 @@ if serving then
             local s = players[p]
             if s == nil then
                 s = { ammo = { bullets = 50, shells = 16, cells = 0 }, kills = 0, held = false,
-                      next_fire = 0, plasma_at = 0, dry = false }
+                      next_fire = 0, plasma_at = 0, dry = false, saw = SAW_MAX, saw_t = 0 }
                 players[p] = s
                 local name = core.player_name(p)
                 if not armed[name] then
                     armed[name] = true
-                    core.give_item(p, "yafps_game:pistol", 1)
-                    core.give_item(p, "yafps_game:shotgun", 1)
+                    for _, gun in { "pistol", "shotgun", "chainsaw" } do
+                        if core.bag_count(p, `yafps_game:{gun}`) == 0 then
+                            core.give_item(p, `yafps_game:{gun}`, 1)
+                        end
+                    end
+                end
+                -- One of each gun: the copies a bag gathered before a gun
+                -- already held was only its ammo go back.
+                for gun in GUNS do
+                    local extra = core.bag_count(p, `yafps_game:{gun}`) - 1
+                    if extra > 0 then
+                        core.take_item(p, `yafps_game:{gun}`, extra)
+                    end
                 end
                 tell(p, ammo_line(s))
                 if wave > 0 then
@@ -595,6 +712,14 @@ if serving then
             end
             if s.held and clock >= s.next_fire then
                 fire(p, s)
+            end
+            if s.saw < SAW_MAX then
+                s.saw_t += dt
+                if s.saw_t >= SAW_EVERY then
+                    s.saw, s.saw_t = s.saw + 1, 0
+                    tell(p, ammo_line(s))
+                    if s.saw == 1 then tell(p, "saw_back") end
+                end
             end
             if s.plasma_at > 0 and clock >= s.plasma_at then
                 s.plasma_at = 0
@@ -618,9 +743,10 @@ end
 if drawing then
     local tracers: { { o: { number }, e: { number }, left: number, r: number, g: number, b: number,
                        size: number, hit: boolean } } = {}   -- { o, e, left, r, g, b, size }
-    local bursts: { { x: number, y: number, z: number, left: number, red: boolean? } } = {}   -- { x, y, z, left }
+    local bursts: { { x: number, y: number, z: number, left: number, red: boolean?, cut: boolean? } } = {}   -- { x, y, z, left }
     local ammo    = { bullets = 0, shells = 0, cells = 0 }
     local kills   = 0
+    local saw, saw_part = SAW_MAX, 0   -- the chainsaw's uses, and how far to the next (0..1)
     local wave    = 0
     local left    = -1
     local banner, banner_left = "", 0
@@ -647,6 +773,10 @@ if drawing then
             })
         elseif what == "boom" then
             table.insert(bursts, { x = tonumber(w[2]) :: number, y = tonumber(w[3]) :: number, z = tonumber(w[4]) :: number, left = 0.6 })
+        elseif what == "cut" then
+            table.insert(bursts, { x = tonumber(w[2]) :: number, y = tonumber(w[3]) :: number, z = tonumber(w[4]) :: number, left = 0.4, cut = true })
+        elseif what == "saw_back" then
+            notice, notice_left = "CHAINSAW READY", 1.5
         elseif what == "gate" then
             table.insert(bursts, { x = tonumber(w[2]) :: number, y = tonumber(w[3]) :: number, z = tonumber(w[4]) :: number, left = 0.5, red = true })
         elseif what == "fired" then
@@ -654,6 +784,7 @@ if drawing then
         elseif what == "ammo" then
             ammo.bullets, ammo.shells, ammo.cells = tonumber(w[2]) or 0, tonumber(w[3]) or 0, tonumber(w[4]) or 0
             kills = tonumber(w[5]) or kills
+            saw, saw_part = tonumber(w[6]) or saw, tonumber(w[7]) or saw_part
         elseif what == "wave" then
             wave = tonumber(w[2]) or wave
             if (tonumber(w[3]) or 0) > 0 then
@@ -670,7 +801,7 @@ if drawing then
         elseif what == "got" then
             local names = { ammo_bullets = "BULLETS", ammo_shells = "SHELLS", ammo_cells = "CELLS",
                             medkit = "MEDKIT", health_orb = "HEALTH", chaingun = "THE CHAINGUN!",
-                            ssg = "THE SUPER SHOTGUN!",
+                            ssg = "THE SUPER SHOTGUN!", chainsaw = "THE CHAINSAW!",
                             plasma = "THE plasma cannon!" }
             notice, notice_left = `PICKED UP {names[w[2]] or w[2]}`, 1.5
         elseif what == "dry" then
@@ -726,6 +857,17 @@ if drawing then
             end
         end
         for _, b in bursts do
+            if b.cut then
+                -- A cut: red bits thrown up and out, falling.
+                local u = 1 - b.left / 0.4
+                for i = 0, 9 do
+                    local a = i * 2.4
+                    local r = 0.3 + u * (0.6 + (i % 3) * 0.3)
+                    core.render.box(b.x + math.cos(a) * r, b.y + u * 0.8 - u * u * 1.6 + (i % 2) * 0.2,
+                                    b.z + math.sin(a) * r, 0.12, 0.12, 0.12, 170, 10, 10, 255)
+                end
+                continue
+            end
             local k = b.left / (if b.red then 0.5 else 0.6)
             local r = (1 - k) * (if b.red then 1.6 else 6) + 0.3
             for i = 0, 11 do
@@ -753,6 +895,8 @@ if drawing then
             return `CHAINGUN   {ammo.bullets}`, ammo.bullets > 0
         elseif gun == "plasma" then
             return `plasma cannon   {ammo.cells}`, ammo.cells >= 40
+        elseif gun == "chainsaw" then
+            return `CHAINSAW   {saw}/{SAW_MAX}`, saw >= 1
         end
         return "", true
     end
@@ -775,8 +919,16 @@ if drawing then
             end
             core.hud.text(0.97, 0.9, line, 0.045, 2, r, g, b, 255)
         end
-        core.hud.text(0.97, 0.95, `B {ammo.bullets}   S {ammo.shells}   C {ammo.cells}`, 0.028, 2,
+        core.hud.text(0.97, 0.95, `B {ammo.bullets}   S {ammo.shells}   C {ammo.cells}   SAW {saw}`, 0.028, 2,
                       180, 190, 200, 220)
+        -- The next use of the chainsaw's coming back, a bar under the weapon line.
+        if short(hand) == "chainsaw" and saw < SAW_MAX then
+            local w = 0.16
+            local x = 0.97 - w / core.hud.aspect() / 2
+            core.hud.rect(x, 0.925, w, 0.006, 60, 60, 60, 200)
+            core.hud.rect(x - w * (1 - saw_part) / core.hud.aspect() / 2, 0.925, w * saw_part, 0.006,
+                          255, 150, 40, 230)
+        end
 
         if core.hud.zoom then core.hud.zoom(0.5, 0.05, core.hud.scale()) end
         if wave > 0 then
@@ -812,6 +964,9 @@ if drawing then
         banner_left -= dt
         notice_left -= dt
         dry_left -= dt
+        if saw < SAW_MAX then
+            saw_part = math.min(1, saw_part + dt / SAW_EVERY)   -- the server's word comes with each use back
+        end
 
         -- A gun brought up when it comes into the hand.
         local now = core.held_item(1)   -- this machine's own player

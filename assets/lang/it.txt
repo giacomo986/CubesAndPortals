@@ -538,6 +538,7 @@ NOT ENOUGH MANA = MANA INSUFFICIENTE
 
 # --- Shooters ---
 KILLS {} = UCCISIONI {}
+B {}   S {}   C {}   SAW {} = B {}   S {}   C {}   SEGA {}
 GRENADES {}   KILLS {} = GRANATE {}   UCCISIONI {}
 RED {} = ROSSI {}
 {} BLUE = {} BLU

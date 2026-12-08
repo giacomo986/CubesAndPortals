@@ -17,6 +17,12 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   menu e bolsa.
 - **Android**: pular, descer, fogo e voar ficam mais altos e deixam o canto inferior direito
   para os textos dos mundos (a linha de munição do jogo de tiro ficava embaixo deles).
+- **Arena (yafps)**: uma motosserra, na bolsa desde o início: derruba de uma vez o demônio à sua
+  frente (o Guardião ela só fere), e um demônio derrubado assim deixa balas, cartuchos e células
+  onde cai. Três usos, um volta a cada 20 segundos (a barra sob a sua linha, SERRA na linha de
+  munição).
+- **Arena (yafps)**: pegar uma arma que já está na bolsa dá só a sua munição, não uma segunda
+  cópia; as cópias juntadas antes são tiradas ao entrar.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

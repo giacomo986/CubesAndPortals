@@ -1,10 +1,11 @@
-# Bag icons of the guns that only had a name in the slot: the front's and the
-# assault's, rendered from their own <gun>_held models, in profile, muzzle to
+# Bag icons of the guns that only had a name in the slot: the front's, the
+# assault's and yafps's chainsaw, rendered from their own <gun>_held models, in profile, muzzle to
 # the right, the way tools/make_held_models.py renders its icons.
 #
 #   flatpak run org.blender.Blender --background --python "$PWD/tools/make_gun_icons.py"
 #
-# Written to assets/textures, which those two rooms read.
+# Written to assets/textures, which the front and the assault read; yafps's to
+# its own games/yafps/textures, beside its other guns' icons.
 import ast
 import math
 import os
@@ -15,8 +16,10 @@ from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
-GUNS = [("front_game", ("pistol", "rifle", "lmg", "sniper", "launcher", "grenade"), "front"),
-        ("assault_game", ("pistol", "rifle", "lmg", "sniper", "launcher", "grenade", "wrench"), "assault")]
+ASSETS = os.path.join(ROOT, "assets", "textures")
+GUNS = [("front_game", ("pistol", "rifle", "lmg", "sniper", "launcher", "grenade"), "front", ASSETS),
+        ("assault_game", ("pistol", "rifle", "lmg", "sniper", "launcher", "grenade", "wrench"), "assault", ASSETS),
+        ("yafps_game", ("chainsaw",), "yafps", os.path.join(ROOT, "games", "yafps", "textures"))]
 
 # Only render_icon of tools/make_held_models.py: importing it builds every model.
 tree = ast.parse(open(os.path.join(HERE, "make_held_models.py")).read())
@@ -28,7 +31,7 @@ render_icon = scope["render_icon"]
 # The gun's +Y (the muzzle) to the picture's right, its +Z (the sights) up.
 PROFILE = [math.degrees(a) for a in Matrix(((0, 1, 0), (0, 0, 1), (1, 0, 0))).to_euler("XYZ")]
 
-for mod, guns, game in GUNS:
+for mod, guns, game, out in GUNS:
     for gun in guns:
         bpy.ops.wm.read_homefile(use_empty=True)
         bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "games", game, "mods", mod, gun + "_held.gltf"))
@@ -46,5 +49,5 @@ for mod, guns, game in GUNS:
         obj = bpy.context.view_layer.objects.active
         bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
         obj.rotation_mode = "XYZ"   # the importer leaves quaternions, which render_icon's turn would not move
-        render_icon(obj, os.path.abspath(os.path.join(ROOT, "assets", "textures", f"{mod}_{gun}.png")), PROFILE)
+        render_icon(obj, os.path.abspath(os.path.join(out, f"{mod}_{gun}.png")), PROFILE)
 print("gun icons written")

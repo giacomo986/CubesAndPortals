@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The base's sounds (games/yafps), synthesised: the five guns, the plasma's
-burst, the gates, pickups, waves, and the voices of its five demons.
+burst, the chainsaw, the gates, pickups, waves, and the voices of its five demons.
 
 The demons' files are found by the engine by their names (<kind>_say, _hurt,
 _death, _attack, _shoot beside the mod); the rest are played by yafps_game
@@ -135,6 +135,18 @@ def guns():
     write("boom", mix((0, 1.0, noise(1.4, 0.12, 3.5, 21)), (0, 1.2, thump(1.2, 90, 30, 3.5)),
                       (0, 0.5, tone(0.5, lambda t: 1400 * decay(t, 6) + 120, fall=6, shape="saw"))))
     write("dry", mix((0, 1.0, click(22, 0.02)), (0.05, 0.6, click(23, 0.02))))
+    # The chainsaw: a two-stroke's buzz -- a sawtooth shaken fast, an octave
+    # under it -- revved up; on a cut it bogs down as the chain bites, with
+    # the grind of it, and comes back up; a rev with nothing to cut only
+    # climbs and falls.
+    def engine(length, pitch, seed):
+        return mix((0, 1.0, tone(length, pitch, shape="saw", attack=0.02, release=0.08, vib=0.08, vib_hz=38)),
+                   (0, 0.5, tone(length, lambda t: pitch(t) * 0.5, shape="square", attack=0.02, release=0.08)),
+                   (0, 0.35, noise(length, 0.5, 0, seed)))
+    write("chainsaw", mix((0, 1.0, engine(0.9, lambda t: 90 + 120 * min(1, t / 0.1) - 55 * max(0, min(1, (t - 0.15) / 0.1))
+                                          + 55 * max(0, min(1, (t - 0.6) / 0.15)), 24)),
+                          (0.15, 0.8, noise(0.5, 0.75, 2, 25))))
+    write("chainsaw_rev", engine(0.45, lambda t: 90 + 130 * math.sin(math.pi * min(1, t / 0.45)), 26))
 
 
 def world():
