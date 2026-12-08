@@ -2188,7 +2188,9 @@ canto cresce em volta desse canto, um painel no meio em volta do meio:
 `core.hud.zoom()` (ou k 1) desfaz, e todo pass começa desfeito. `core.hud.mouse()` não se move: um
 mod que aumenta algo clicável traz o cursor de volta por conta própria. Num celular o tamanho da
 interface em auto é 1,5, e ali o texto que não cresce fica pequeno. Uma versão sem ela tem
-`core.hud.zoom` nil: os mods incluídos verificam antes.
+`core.hud.zoom` nil: os mods incluídos verificam antes. Ali, além disso, com os controles de toque ativos o quarto
+superior direito (x acima de 0,5, y abaixo de 0,5) é apertado em direção ao meio para liberar os
+botões, e `core.hud.mouse()` é ajustado para combinar.
 
 `core.view(distance)` põe a câmera deste mundo **atrás** do jogador, a essa distância em nós (0 é o
 olho, no máximo 16), com o seu corpo desenhado no modelo de `core.player_model`. Vale para o mundo que

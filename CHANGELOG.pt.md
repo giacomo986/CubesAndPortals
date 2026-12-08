@@ -13,6 +13,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   pequenos. Para quem faz mods: `core.hud.zoom(x, y, k)`.
 - **Título**: o menu deixa ao nome do jogo o seu espaço no alto; no celular o nome ficava
   escondido.
+- **Android**: os contadores dos mundos no canto superior direito ficam longe dos botões de chat,
+  menu e bolsa.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

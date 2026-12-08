@@ -74,7 +74,9 @@ Funciona: a tela de título, um mundo novo com as suas 13 salas, os controles de
   desce, e as células dele diminuem se preciso, para deixar ao nome a sua faixa no alto. Os mods
   incluídos também aumentam o texto com a interface (`core.hud.zoom`, docs/MODDING.pt.md): cada
   bloco a partir do seu canto, painéis não mais altos que a tela, cliques onde as caixas são
-  desenhadas.
+  desenhadas. Com os controles de toque ativos, o quarto superior direito da tela dos mods é
+  apertado em direção ao meio, longe dos botões de chat, menu e bolsa (o meio fica, e as miras
+  com ele); o inferior direito não, ali também está a barra de atalhos.
 - **O brilho começa em 40%** no telefone (o mínimo da página Opções): mundos iluminados só pelos
   seus blocos, games/yafps acima de todos, ficavam pretos na tela de um telefone.
 - **Logs:** o printf vai para o logcat, tag `cnp`. O APK é depurável, então

@@ -333,6 +333,7 @@ int plat_char_pressed(void)
 int  plat_char_pressed(void)  { return GetCharPressed(); }
 void plat_typing(void) {}
 float plat_keyboard_cover(void) { return 0.0f; }
+float plat_controls_right(void) { return 0.0f; }
 #endif
 
 bool plat_edit_key_repeated(plat_edit_key key)

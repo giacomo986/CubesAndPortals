@@ -233,6 +233,13 @@ void touch_update(void)
 }
 
 bool touch_active(void) { return active(); }
+
+// Past the chat button's left rim (w - 3.7 b), with b 0.15 of the height.
+float plat_controls_right(void)
+{
+    const float w = (float)GetScreenWidth(), h = (float)GetScreenHeight();
+    return active() && w > 0.0f ? std::min(0.45f, 3.7f * 0.15f * h / w) : 0.0f;
+}
 bool touch_key_down(plat_key k) { return k >= 0 && k < PLAT_KEY_COUNT && g_down[k]; }
 bool touch_key_pressed(plat_key k) { return k >= 0 && k < PLAT_KEY_COUNT && g_down[k] && !g_was[k]; }
 bool touch_mouse_down(int b) { return b >= 0 && b < 2 && g_mdown[b]; }

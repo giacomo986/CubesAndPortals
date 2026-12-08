@@ -2145,7 +2145,9 @@ corner, a panel in the middle round the middle: `core.hud.zoom(0.97, 0.05, core.
 the top-right counters. `core.hud.zoom()` (or k 1) undoes it, and every pass starts undone.
 `core.hud.mouse()` is not moved: a mod that zooms something clicked works the cursor back itself.
 On a phone the interface's size is 1.5 on auto, and text that does not zoom is small there. A
-version without it has `core.hud.zoom` nil: the mods that ship check it first.
+version without it has `core.hud.zoom` nil: the mods that ship check it first. There too, while the touch controls are up,
+the top right quarter (x over 0.5, y under 0.5) is pressed towards the middle to clear the buttons,
+and `core.hud.mouse()` is worked back to match.
 
 `core.view(distance)` puts this world's camera **behind** the player, at that distance in nodes (0
 is the eye, at most 16), with their body drawn in `core.player_model`'s model. It holds for the world

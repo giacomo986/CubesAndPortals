@@ -13,6 +13,8 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   telefono, dove erano piccoli. Per chi fa mod: `core.hud.zoom(x, y, k)`.
 - **Titolo**: il menu lascia al nome del gioco il suo spazio in alto; sul telefono il nome era
   nascosto.
+- **Android**: i contatori dei mondi nell'angolo in alto a destra restano lontani dai pulsanti
+  chat, menu e borsa.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

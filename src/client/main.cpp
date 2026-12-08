@@ -2755,12 +2755,21 @@ void hud_colour(int r, int g, int b, int a, float out[4])
 
 } // namespace
 
-// core.hud.zoom: a point and a size moved by the pass's zoom.
+// The top right quarter of a mod's screen, pressed towards the middle by what
+// the on-screen controls hold at the right edge (a phone's chat, menu and bag
+// buttons), so counters in that corner stay clear of them; the middle stays
+// put, and a crosshair with it. Not the bottom: there the hotbar is in the way
+// too, and what was under the buttons stays where it was.
+double hud_right_squeeze() { return 1.0 - 2.0 * (double)plat_controls_right(); }
+
+// core.hud.zoom: a point and a size moved by the pass's zoom, then out of the
+// controls' way.
 void hud_zoomed(const Scene *s, double &x, double &y, double &size)
 {
     x    = s->hud_zx + (x - s->hud_zx) * s->hud_zk;
     y    = s->hud_zy + (y - s->hud_zy) * s->hud_zk;
     size = size * s->hud_zk;
+    if (x > 0.5 && y < 0.5) x = 0.5 + (x - 0.5) * hud_right_squeeze();
 }
 
 void host_hud_zoom(void *ud, double x, double y, double k)
@@ -2904,6 +2913,7 @@ int host_hud_mouse(void *, double *x, double *y)
     plat_mouse_position(&mx, &my);
     *x = (double)mx / (double)w;
     *y = (double)my / (double)h;
+    if (*x > 0.5 && *y < 0.5) *x = 0.5 + (*x - 0.5) / std::max(0.1, hud_right_squeeze());   // hud_zoomed's, undone
     return 1;
 }
 

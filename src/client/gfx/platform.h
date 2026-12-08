@@ -101,6 +101,9 @@ void plat_typing(void);
 // How much of the window's height the on-screen keyboard covers, 0..1, from
 // the bottom; 0 on the desktop.
 float plat_keyboard_cover(void);
+// How much of the window's width, 0..1, the on-screen controls hold at its
+// right edge (the touch buttons' column) while they are up; 0 on the desktop.
+float plat_controls_right(void);
 
 // The keys that move about a line being typed, pressed or repeating -- and
 // only while plat_text_input is on. Not slots of the Controls page: these are

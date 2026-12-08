@@ -2431,7 +2431,9 @@ annullato. `core.hud.mouse()` non si sposta: un mod che ingrandisce qualcosa da
 cliccare riporta indietro il cursore da sé. Su un telefono la dimensione
 dell'interfaccia in auto è 1.5, e lì il testo che non si ingrandisce è piccolo.
 Una versione senza questa funzione ha `core.hud.zoom` nil: i mod inclusi lo
-controllano prima.
+controllano prima. Lì, inoltre, con i comandi touch attivi il quarto in alto a
+destra (x oltre 0.5, y sotto 0.5) è stretto verso il centro per lasciare liberi
+i pulsanti, e `core.hud.mouse()` è riportato di conseguenza.
 
 `core.view(distanza)` mette la camera di questo mondo **dietro** il giocatore, a
 quella distanza in nodi (0 è l'occhio, al massimo 16), con il suo corpo disegnato
