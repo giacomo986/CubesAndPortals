@@ -1441,7 +1441,7 @@ Large, each wants questions first:
   coming back. First run measures its graphics: on the Redmi, without clouds,
   tier 1 (half resolution) took 22.8 ms a frame, tier 0 18.1 ms, and it settled
   on tier 0; clouds alone had been ~45% of a frame, portals are the largest part
-  left. The APK is 55 MB (each content once, shared files linked on the phone;
-  it was 165). A fire button for the left button. No browser build.
+  left. The APK is 55 MB (each content once, copied out on the phone; it was
+  165). A fire button for the left button. No browser build.
 - Before any release: `ALL_OPEN` and `FRONT_OPEN` false in `mods/keys` (both
   false today), a new `kEngineVersion`, CHANGELOG in both languages, a tag.

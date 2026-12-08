@@ -5,7 +5,7 @@
 // directories, and an APK's assets cannot be walked (AAssetDir lists files and
 // no subdirectories). So they ship in the APK under data/, with data/files.txt
 // listing every one after a first line naming the APK (a file shared with
-// another as "path<TAB>its twin"), and are copied out to the app's own storage the first
+// another as "path<TAB>its twin", made a hard link), and are copied out to the app's own storage the first
 // time -- and again whenever files.txt differs, which is every new APK.
 // CNP_DATA_ROOT then points core/paths.h at the copy; HOME at the app's
 // storage gives the worlds, the options and the player's mods a place. Both
@@ -142,12 +142,19 @@ void android_boot()
     std::istringstream lines(list);
     for (std::string line; std::getline(lines, line);) {
         if (line.empty() || line[0] == '#') continue;   // the first line says which APK
-        // "path<TAB>path": the same file as one already out, made a symlink to
-        // it (package-android.sh keeps one copy of each in the APK).
+        // "path<TAB>path": the same file as one already out (package-android.sh
+        // keeps one copy of each in the APK), made a hard link to it. Not a
+        // symlink: a world's server refuses to offer a mod's code to clients
+        // when the mod holds a link out of it, and yafps' fire stopped on the
+        // phone. A copy where a hard link is refused.
         if (const size_t tab = line.find('\t'); tab != std::string::npos) {
             const fs::path at = root / line.substr(0, tab), to = root / line.substr(tab + 1);
             fs::create_directories(at.parent_path(), ec);
-            fs::create_symlink(fs::relative(to, at.parent_path()), at, ec);
+            fs::create_hard_link(to, at, ec);
+            if (ec) {
+                ec.clear();
+                fs::copy_file(to, at, fs::copy_options::overwrite_existing, ec);
+            }
             if (ec) __android_log_print(ANDROID_LOG_ERROR, "cnp", "could not link %s", line.c_str());
             continue;
         }

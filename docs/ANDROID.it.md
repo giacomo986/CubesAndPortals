@@ -36,8 +36,10 @@ l'`android_main` di raylib chiama il nostro `main()`, `aapt2` crea l'APK e `apks
 - **Dati.** `mods/`, `games/` e `assets/` (gli stessi file che `stage.sh` mette nel pacchetto
   desktop) entrano nell'APK sotto `data/`, elencati in `data/files.txt`. Ogni contenuto entra una volta sola: l'albero
   condivide file con i symlink (507 MB seguendoli, 123 MB di file diversi), quindi `files.txt`
-  elenca gli altri come `percorso<TAB>il percorso che lo contiene` e sul telefono diventano
-  symlink. L'APK pesa 55 MB. Al primo avvio di ogni
+  elenca gli altri come `percorso<TAB>il percorso che lo contiene`, copiati da quello sul
+  telefono. L'APK pesa 55 MB; la copia sul telefono circa 500 MB. Non symlink: il server di un mondo
+  non offre ai client il codice di una mod che contiene un link verso fuori, e lo sparo dello
+  sparatutto smetteva di funzionare. Gli hard link la memoria delle app Android li rifiuta. Al primo avvio di ogni
   nuovo APK, `client/android_boot.cpp` li copia nella memoria dell'app, e `CNP_DATA_ROOT` indica
   la copia a `core/paths`. `HOME` è la memoria dell'app, quindi mondi, opzioni e mod del giocatore
   stanno lì.

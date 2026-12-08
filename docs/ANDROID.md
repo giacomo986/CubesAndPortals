@@ -35,7 +35,10 @@ No Gradle: there is no Java. `android.app.NativeActivity` loads `libcnp_client.s
 - **Data.** `mods/`, `games/` and `assets/` (the files `stage.sh` ships on the desktop) go into
   the APK under `data/`, listed in `data/files.txt`. Each content goes in once: the tree shares
   files by symlink (507 MB followed, 123 MB of different files), so `files.txt` lists the others
-  as `path<TAB>the path holding it` and they become symlinks on the phone. The APK is 55 MB. On the first run of each new APK,
+  as `path<TAB>the path holding it`, copied from that one on the phone. The APK is 55 MB; the
+  copy out is ~500 MB. Not symlinks: a world's server will not offer a mod's code to clients when
+  the mod holds a link out of it, and the shooter's fire stopped working. Hard links are refused
+  by Android's app storage. On the first run of each new APK,
   `client/android_boot.cpp` copies them to the app's storage, and `CNP_DATA_ROOT` points
   `core/paths` at the copy. `HOME` is the app's storage, so worlds, options and the player's mods
   live there.
