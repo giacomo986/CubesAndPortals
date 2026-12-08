@@ -5,8 +5,22 @@
 Una voce per ogni alpha consegnata, la più recente in cima. Come si numerano e come si fa
 un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
-## Prossima alpha (non ancora taggata)
+## 0.22.0-alpha.1 — 2026-12-08
 
+- **Android (novità)**: il gioco gira sui telefoni Android, un APK arm64 per Android 8 e
+  successivi (`cubes-and-portals-0.22.0-alpha.1-android-arm64.apk` nella pagina della release; è
+  firmato con una chiave di prova, quindi il telefono chiede di consentire l'installazione da questa
+  fonte). Porta con sé il proprio server dei mondi: il giocatore singolo funziona senza rete e ci si
+  può collegare ad altri server. Comandi touch: un joystick a sinistra, trascinare a destra per
+  guardare, toccare per usare, tenere premuto per scavare; pulsanti per saltare, scendere, volare,
+  la borsa, il menu, la chat e lo sparo (tenuto premuto, e trascinato per mirare). La tastiera
+  sullo schermo compare per i nomi dei mondi e la chat. Il primo mondo in cui si entra misura la
+  grafica del telefono e sceglie un'impostazione; tutto si può cambiare in Opzioni. L'APK pesa
+  55 MB; il primo avvio copia ~500 MB di dati del gioco. Dettagli e limiti: docs/ANDROID.it.md.
+- **Testo e pannelli nitidi a bassa risoluzione**: quando il mondo è disegnato a una risoluzione
+  più bassa, HUD, menu e testo ora sono disegnati a quella della finestra, non ingranditi.
+- **Corretto**: la barra di avanzamento all'avvio di un mondo andava avanti e indietro; ora cresce
+  soltanto.
 - **Fornace**: una fusione lasciata a metà quando il server si è fermato viene completata quando
   riparte; l'orologio della fornace segue il tempo reale.
 - **Windows**: tornare alla schermata del titolo non chiede più di nuovo la password; il launcher e
@@ -48,6 +62,9 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   sporgenza a cui appendersi, un nastro o un binario, un posto su una macchina in moto, il fantasma
   di un progetto, il testo 3D, `core.view_cut` e le trombe d'aria sbagliavano fino a 8 nodi: ora
   sono esatti.
+
+Sale il MINOR: il server parla il protocollo 135, quindi client e server precedenti a questa
+versione non possono collegarsi.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

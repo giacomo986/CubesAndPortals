@@ -66,6 +66,7 @@ play with its servers. The changelog says so whenever it happens.
 | **Linux** x86_64 | `.tar.gz`, `.AppImage`, `.flatpak` | The main platform: the game is developed and tested here. The tarball needs glibc 2.38 or newer (Ubuntu 24.04, Fedora 39 and later) |
 | **Windows** 10 or newer, x86_64 | `.zip` | Works, but has mostly been tested under wine. Known gaps: no stack dump on a crash, and a client that crashes takes its local server down without saving |
 | **macOS** 11 or newer (Apple silicon) | `.dmg` | The package builds, but **has never been tried on a Mac** |
+| **Android** 8 or newer, arm64 | `.apk` | New in 0.22: runs on a phone (tested on one, a Redmi with Android 16), with touch controls. Signed with a test key. See [docs/ANDROID.md](docs/ANDROID.md) |
 
 The client needs a graphics card with **OpenGL 3.3**; on Linux it runs on X11, or on Wayland
 through XWayland. The server (`cnp_server`) has no window and runs anywhere the rest does.

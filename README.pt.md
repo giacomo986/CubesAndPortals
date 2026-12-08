@@ -67,6 +67,7 @@ jogar com os servidores dela. O changelog avisa sempre que isso acontece.
 | **Linux** x86_64 | `.tar.gz`, `.AppImage`, `.flatpak` | A plataforma principal: o jogo é desenvolvido e testado aqui. O tarball precisa do glibc 2.38 ou mais novo (Ubuntu 24.04, Fedora 39 e posteriores) |
 | **Windows** 10 ou mais novo, x86_64 | `.zip` | Funciona, mas foi testado principalmente no wine. Lacunas conhecidas: nenhum dump da pilha num crash, e um cliente que trava derruba seu servidor local sem salvar |
 | **macOS** 11 ou mais novo (Apple silicon) | `.dmg` | O pacote é gerado, mas **nunca foi testado num Mac** |
+| **Android** 8 ou mais novo, arm64 | `.apk` | Novo na 0.22: roda num celular (testado em um, um Redmi com Android 16), com controles de toque. Assinado com uma chave de teste. Veja [docs/ANDROID.pt.md](docs/ANDROID.pt.md) |
 
 O cliente precisa de uma placa de vídeo com **OpenGL 3.3**; no Linux roda no X11, ou no Wayland
 pelo XWayland. O servidor (`cnp_server`) não tem janela e roda em qualquer lugar onde o resto

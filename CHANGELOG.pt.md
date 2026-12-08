@@ -5,8 +5,21 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
-## Próxima alfa (ainda sem tag)
+## 0.22.0-alpha.1 — 2026-12-08
 
+- **Android (novidade)**: o jogo roda em celulares Android, um APK arm64 para Android 8 em
+  diante (`cubes-and-portals-0.22.0-alpha.1-android-arm64.apk` na página da versão; é assinado com
+  uma chave de teste, então o celular pede para permitir a instalação desta fonte). Traz o próprio
+  servidor de mundos: o modo single player funciona sem rede e dá para entrar em outros
+  servidores. Controles de toque: um joystick à esquerda, arrastar à direita para olhar, tocar para
+  usar, segurar para cavar; botões para pular, descer, voar, a bolsa, o menu, o chat e o tiro
+  (segurado, e arrastado para mirar). O teclado na tela aparece para nomes de mundos e o chat. O
+  primeiro mundo em que se entra mede os gráficos do celular e escolhe uma configuração; tudo pode
+  ser mudado em Opções. O APK tem 55 MB; o primeiro início copia ~500 MB de dados do jogo.
+  Detalhes e limites: docs/ANDROID.pt.md.
+- **Texto e painéis nítidos em baixa resolução**: quando o mundo é desenhado numa resolução mais
+  baixa, HUD, menus e texto agora são desenhados na da janela, não ampliados.
+- **Corrigido**: a barra de progresso ao iniciar um mundo ia e voltava; agora só cresce.
 - **Fornalha**: uma fundição deixada pela metade quando o servidor parou é concluída quando ele
   volta; o relógio da fornalha segue o tempo real.
 - **Windows**: voltar à tela de título não pede mais a senha de novo; o launcher e a verificação de
@@ -46,6 +59,9 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   `core.player_place` de um mod, os itens no chão, as criaturas que um mod cria ou move, uma borda
   para se pendurar, uma esteira ou um trilho, um assento numa máquina em movimento, o fantasma de
   um projeto, o texto 3D, `core.view_cut` e os tornados erravam até 8 blocos: agora são exatos.
+
+Sobe o MINOR: o servidor fala o protocolo 135, então clientes e servidores anteriores a esta versão
+não conseguem se conectar.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 

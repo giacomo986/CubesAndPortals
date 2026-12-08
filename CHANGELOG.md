@@ -5,8 +5,20 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
-## Next alpha (not yet tagged)
+## 0.22.0-alpha.1 — 2026-12-08
 
+- **Android (new)**: the game runs on Android phones, an arm64 APK for Android 8 and up
+  (`cubes-and-portals-0.22.0-alpha.1-android-arm64.apk` on the release page; it is signed with a
+  test key, so the phone asks to allow installing from this source). It carries its own world
+  server, so single player works offline and other servers can be joined. Touch controls: a
+  joystick on the left, dragging on the right to look, tap to use, hold to dig; buttons for jump,
+  down, fly, the bag, the menu, the chat and fire (held, and dragged to aim). The on-screen keyboard
+  comes up for world names and the chat. The first world entered measures the phone's graphics and
+  picks a setting; everything can be changed in Options. The APK is 55 MB; the first start copies
+  ~500 MB of game data. Details and limits: docs/ANDROID.md.
+- **Text and panels sharp at low resolution**: when the world is drawn at a lower resolution, the
+  HUD, menus and text are now drawn at the window's own, not blown up.
+- **Fixed**: the progress bar while a world starts went back and forth; it now only grows.
 - **Furnace**: a smelt left going when the server stopped is made when it starts again; the
   furnace's clock follows the real time.
 - **Windows**: going back to the title screen no longer asks for the password again; the launcher
@@ -44,6 +56,9 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   million, where a player left off, their bed, a mod's `core.player_place`, drops, creatures a mod
   spawns or moves, a ledge to hang from, a belt or rail, a seat on a moving machine, a blueprint's
   ghost, 3D text, `core.view_cut` and storm funnels were up to 8 nodes off: they are exact.
+
+MINOR goes up: the server speaks protocol 135, so clients and servers before this version cannot
+connect to it.
 
 ## 0.21.0-alpha.9 — 2026-12-07
 
