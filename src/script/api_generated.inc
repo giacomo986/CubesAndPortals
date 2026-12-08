@@ -2311,6 +2311,19 @@ int l_mob_blow_every(lua_State *L)
     return 1;
 }
 
+// core.mob_pose(id: number, clip: string, seconds: number) -> boolean
+int l_mob_pose(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int id = (int)luaL_checkinteger(L, 1);
+    const char *clip = (const char *)luaL_checkstring(L, 2);
+    const float seconds = (float)luaL_checknumber(L, 3);
+    const int result = (vm && vm->host.mob_pose) ? vm->host.mob_pose(vm->host.ud, id, clip, seconds) : (int)0;
+    if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
+    else lua_pushinteger(L, result);
+    return 1;
+}
+
 // core.slow_mobs(x: number, y: number, z: number, r: number, factor: number, seconds: number) -> number
 int l_slow_mobs(lua_State *L)
 {
@@ -4297,6 +4310,8 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "mob_hunt");
     lua_pushcfunction(L, l_mob_blow_every, "core.mob_blow_every");
     lua_setfield(L, -2, "mob_blow_every");
+    lua_pushcfunction(L, l_mob_pose, "core.mob_pose");
+    lua_setfield(L, -2, "mob_pose");
     lua_pushcfunction(L, l_slow_mobs, "core.slow_mobs");
     lua_setfield(L, -2, "slow_mobs");
     lua_pushcfunction(L, l_mob_breed, "core.mob_breed");

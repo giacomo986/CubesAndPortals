@@ -2780,6 +2780,22 @@ Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 | `id` | number | — | A creature, from core.spawn_mob or core.mob_ids. |
 | `factor` | number | — | Of its kind's time between blows, 0.25 to 4: 2 strikes half as often. |
 
+## `core.mob_pose`
+
+```luau
+core.mob_pose(id: number, clip: string, seconds: number) -> boolean
+```
+
+A move of the mod's own for one creature: for that long it stands where it is, facing whoever it was after, neither strikes nor shoots, and every client sees its model play the clip. What the move does is the mod's: yafps's Guardian opens the rack on its back and the mod looses the missiles. Returns 1, or 0 for one that is gone. On a server.
+
+Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `id` | number | — | A creature, from core.spawn_mob or core.mob_ids. |
+| `clip` | string | — | A clip of its model, by name. |
+| `seconds` | number | — | How long, up to 30. |
+
 ## `core.slow_mobs`
 
 ```luau

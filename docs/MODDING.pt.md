@@ -1354,7 +1354,9 @@ Uma que atira pode também golpear quem chega ao seu alcance (`core.mob_close`: 
 a mordida dos demônios do yafps), e os seus tiros podem perseguir o jogador contra quem foram
 disparados (`core.mob_homing`: os dardos do harrower). Uma registrada com `hover` voa: acha o
 caminho pelo ar, contornando paredes e passando por portas a qualquer altura, e se mantém na sua
-altura acima de quem caça.
+altura acima de quem caça. Um golpe do próprio mod: `core.mob_pose(id, clip, seconds)` para uma
+criatura tocando um clipe enquanto o mod faz o resto (o Guardião do yafps ergue o lançador e o mod
+dispara os mísseis).
 
 Uma criatura que morre (ou sai do alcance) não some de uma vez: o cliente a deixa onde estava e a
 **dissolve** em 1,2 s, tocando uma vez a animação `death` do modelo se ela tiver uma, parada na última

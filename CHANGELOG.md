@@ -38,6 +38,15 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **Arena (yafps)**: a new demon from the third wave, the harrower: tall and bony, with a
   launcher along each forearm whose darts seek you (run across their way, or put a wall between)
   and a fist that hits hardest of all. For modders: `core.mob_homing(name, turn, speed)`.
+- **Arena (yafps)**: the Guardian is rebuilt with steel: pistons in its legs, plates on its knees
+  and shins, and every stride a clank of metal and a servo's whine. Every fifteen seconds or so
+  (more often once it is down to half) it stops, the missile rack on its back swings up over its
+  head with an alarm, and eight missiles leave it one after another and seek you: run, put a
+  pillar between you, or shoot them down. For modders: `core.mob_pose(id, clip, seconds)`, and
+  the event `yafps_game:guardian_now` goes straight to the Guardian.
+- **Arena (yafps)**: a demon that shoots no longer gets stuck jumping at a step: seeing you from
+  the top of the jump made it stop there and fall back (the harrower at the hub's gate platform).
+- The debug line's player count counts players, not the creatures and things in sight too.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

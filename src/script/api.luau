@@ -2845,6 +2845,21 @@ local api: { Fn } = {
            .. "that is gone. On a server.",
     },
     {
+        name = "mob_pose",
+        host = "mob_pose",
+        ret  = "flag",
+        args = {
+            { name = "id", type = "int", doc = "A creature, from core.spawn_mob or core.mob_ids." },
+            { name = "clip", type = "string", doc = "A clip of its model, by name." },
+            { name = "seconds", type = "float", doc = "How long, up to 30." },
+        },
+        doc = "A move of the mod's own for one creature: for that long it stands where it is, "
+           .. "facing whoever it was after, neither strikes nor shoots, and every client sees its "
+           .. "model play the clip. What the move does is the mod's: yafps's Guardian opens the "
+           .. "rack on its back and the mod looses the missiles. Returns 1, or 0 for one that is "
+           .. "gone. On a server.",
+    },
+    {
         name = "slow_mobs",
         host = "slow_mobs",
         ret  = "int",

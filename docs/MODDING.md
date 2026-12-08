@@ -1340,7 +1340,9 @@ One that shoots can strike too, whoever comes within reach (`core.mob_close`: th
 rifle butt, claw and bite), and its shots can seek the player they were loosed at
 (`core.mob_homing`: the harrower's darts). One registered with `hover` flies: it finds its way
 through the air, round walls and through doorways at any height, and keeps to its height over
-whoever it hunts.
+whoever it hunts. A move of the mod's own: `core.mob_pose(id, clip, seconds)` stands one creature
+still playing a clip while the mod does the rest (yafps's Guardian raises its rack and the mod
+looses the missiles).
 
 A creature that dies (or moves out of range) does not vanish at once: the client leaves it where it
 was and **dissolves** it over 1.2 s, playing the model's `death` clip once if it has one, still in its

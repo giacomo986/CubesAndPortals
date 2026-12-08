@@ -457,6 +457,8 @@ declare core: {
     mob_hunt: (id: number, player: number) -> boolean,
     -- How often this one creature strikes or shoots, against the rest of its kind: the weak of a world's first places. For as long as it lives. Returns 1, or 0 for one that is gone. On a server.
     mob_blow_every: (id: number, factor: number) -> boolean,
+    -- A move of the mod's own for one creature: for that long it stands where it is, facing whoever it was after, neither strikes nor shoots, and every client sees its model play the clip. What the move does is the mod's: yafps's Guardian opens the rack on its back and the mod looses the missiles. Returns 1, or 0 for one that is gone. On a server.
+    mob_pose: (id: number, clip: string, seconds: number) -> boolean,
     -- The creatures that fight within r walk and strike at `factor` of their pace for a while: a frost spell. Returns how many.
     slow_mobs: (x: number, y: number, z: number, r: number, factor: number, seconds: number) -> number,
     -- What breeds a wild pet. A player who right clicks a grown one holding this item spends one and it is in love for 30 s: it goes to another of its kind in love within 8 nodes, and where they meet a young one comes out. Neither is in love again for 300 s. A young one is half the size, keeps near the one that came to it first, leaves nothing when it dies, is not shorn and lays nothing until it grows up. Returns 1, or 0 for a kind nobody registered.

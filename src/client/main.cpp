@@ -21074,12 +21074,18 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         }
 
         {
+            // Somebody's bodies only: the list holds the creatures, the drops
+            // and the mods' things in sight too (the arena's pickups and
+            // demons made it "15 players" with one).
+            size_t people = 0;
+            for (const net::RemotePlayer &rp : conn->players())
+                people += rp.kind == net::EntityKind::Player;
             char line[256];
             std::snprintf(line, sizeof(line),
                           "net: %s  %d chunks  %zu players  %ld corrections  "
                           "%.2f MB in / %.2f MB out",
                           net::client_state_text(conn->state()), conn->chunks_received(),
-                          conn->players().size(), applied,
+                          people, applied,
                           (double)conn->bytes_received() / (1024.0 * 1024.0),
                           (double)conn->bytes_sent() / (1024.0 * 1024.0));
             s.net_status = line;

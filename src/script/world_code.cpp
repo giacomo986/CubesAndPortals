@@ -144,6 +144,7 @@ script_host world_code_host(script_host full)
     h.find_path        = nullptr;
     h.slow_mobs        = nullptr;   // a creature's pace is the server's
     h.mob_blow_every   = nullptr;
+    h.mob_pose         = nullptr;
     // Kept: model_id reads the welcome's table, and body_model here dresses
     // only how this machine draws its own body -- a kart while it drives
     // (games/track). Everybody else sees what the server put on it.

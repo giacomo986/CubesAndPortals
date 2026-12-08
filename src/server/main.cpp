@@ -4965,6 +4965,12 @@ int host_mob_blow_every(void *ud, int id, double factor)
     return s->sessions ? cnp::ecs::mob_blow_every(s->sessions->ecs(), (uint32_t)id, (float)factor) : 0;
 }
 
+int host_mob_pose(void *ud, int id, const char *clip, double seconds)
+{
+    ServerState *s = static_cast<ServerState *>(ud);
+    return s->sessions ? cnp::ecs::mob_pose(s->sessions->ecs(), (uint32_t)id, clip, seconds, s->now) : 0;
+}
+
 int host_slow_mobs(void *ud, double x, double y, double z, double r, double factor, double seconds)
 {
     ServerState *s = static_cast<ServerState *>(ud);
@@ -7852,6 +7858,7 @@ int serve_room(int argc, char **argv)
     host.mob_pierce     = host_mob_pierce;
         host.slow_mobs      = host_slow_mobs;
         host.mob_blow_every = host_mob_blow_every;
+        host.mob_pose       = host_mob_pose;
         host.mob_sight      = host_mob_sight;
         host.mob_climbs     = host_mob_climbs;
         host.mob_say_every  = host_mob_say_every;

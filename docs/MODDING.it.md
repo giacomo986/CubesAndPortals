@@ -1473,7 +1473,9 @@ Una che spara può anche colpire chi le arriva a portata (`core.mob_close`: il c
 l'artiglio e il morso dei demoni di yafps), e i suoi colpi possono inseguire il giocatore a cui
 sono tirati (`core.mob_homing`: i dardi dell'harrower). Una registrata con `hover` vola: trova la
 strada per aria, attorno ai muri e attraverso le porte a qualunque altezza, e si tiene alla sua
-quota sopra chi caccia.
+quota sopra chi caccia. Una mossa tutta del mod: `core.mob_pose(id, clip, seconds)` ferma una
+creatura a suonare una clip mentre il mod fa il resto (il Guardiano di yafps alza la rastrelliera
+e il mod lancia i missili).
 
 Una creatura che muore (o si allontana oltre la portata) non sparisce di colpo:
 il client la lascia dov'era e la **dissolve** in 1.2 s, suonando una volta la clip

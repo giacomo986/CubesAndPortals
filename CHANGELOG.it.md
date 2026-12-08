@@ -41,6 +41,18 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   lanciatore lungo ogni avambraccio i cui dardi ti inseguono (corrigli di traverso, o mettici un
   muro in mezzo) e un pugno che colpisce più forte di tutti. Per chi fa mod:
   `core.mob_homing(name, turn, speed)`.
+- **Arena (yafps)**: il Guardiano è rifatto con l'acciaio: pistoni nelle gambe, placche su
+  ginocchia e stinchi, e a ogni passo un clangore di metallo e il sibilo di un servo. Ogni quindici
+  secondi circa (più spesso quando è a metà vita) si ferma, la rastrelliera di missili sulla
+  schiena gli si alza sopra la testa con un allarme, e otto missili partono uno dopo l'altro e ti
+  inseguono: corri, mettiti dietro un pilastro o abbattili a colpi. Per chi fa mod:
+  `core.mob_pose(id, clip, seconds)`, e l'evento `yafps_game:guardian_now` porta dritti al
+  Guardiano.
+- **Arena (yafps)**: un demone che spara non resta più bloccato a saltare contro un gradino:
+  vederti dalla cima del salto lo faceva fermare lì e ricadere (l'harrower alla piattaforma del
+  portale dell'hub).
+- Il conto dei giocatori nella riga di debug conta i giocatori, non anche le creature e le cose in
+  vista.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

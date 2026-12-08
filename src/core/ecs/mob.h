@@ -284,6 +284,9 @@ int mob_voice(std::vector<MobKind> &kinds, const std::string &name, const std::s
 int mob_place(flecs::world &w, uint32_t id, double x, double y, double z);
 // One creature's time between blows or arrows, as a share of its kind's.
 int mob_blow_every(flecs::world &w, uint32_t id, float factor);
+// A mod's move for one creature (core.mob_pose): it stands, neither strikes
+// nor shoots, and its model plays `clip` for that long.
+int mob_pose(flecs::world &w, uint32_t id, const char *clip, double seconds, double now);
 // Sets a worker going at that speed, in m/s: a thrown thing. Spent on the
 // ground as a knock is. Returns 1, or 0 for one that is gone or not a worker.
 int mob_velocity(flecs::world &w, uint32_t id, float vx, float vy, float vz);
@@ -540,6 +543,7 @@ struct Brain {
     double   busy_until = 0.0;  // swinging or drawing: Working until then
     double   loose_at   = -1.0; // an arrow leaves the string then
     std::string strike_clip;    // "attack" or "shoot", for a kind with both (Strike)
+    double   pose_until = 0.0;  // a mod's move (core.mob_pose): standing and playing strike_clip
     double   stuck_since = -1.0; // walking into something since then
     double   detour_until = 0.0; // going round it, sideways, until then
     double   detour_x = 0.0, detour_z = 0.0;

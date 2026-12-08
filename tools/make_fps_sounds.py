@@ -221,7 +221,35 @@ def demons():
                                 (0.12, 0.7, thump(0.3, 120, 50, 10))))
 
 
+
+def guardian_steel():
+    """The Guardian's steel: a footfall, the rack's alarm and its missiles."""
+    # A footfall: the hoof's thud, a clank of plate on plate, a hydraulic hiss
+    # and a servo whine that falls.
+    write("guardian_step", mix((0, 1.0, thump(0.35, 120, 38, 9)),
+                               (0.01, 0.7, soften(noise(0.12, 0.9, 30, 70), 0.6)),
+                               (0.02, 0.5, tone(0.18, lambda t: 1250 - 500 * t, shape="square", fall=18)),
+                               (0.06, 0.35, soften(noise(0.3, 0.8, 10, 71), 0.3)),
+                               (0.08, 0.3, tone(0.3, lambda t: 520 - 380 * t / 0.3, shape="saw",
+                                                attack=0.02, release=0.1))))
+    # The rack going up: an alarm of two notes three times, a heavy unlocking,
+    # a servo climbing.
+    beeps = [(i * 0.24, 0.5, tone(0.11, lambda t, f=(880 if i % 2 == 0 else 660): f, shape="square",
+                                   attack=0.005, release=0.02)) for i in range(6)]
+    write("guardian_super", mix(*beeps, (0.0, 0.8, tone(1.4, lambda t: 90 + 300 * (t / 1.4) ** 2, shape="saw",
+                                                         attack=0.1, release=0.2)),
+                                (0.05, 0.9, thump(0.4, 100, 40, 6)), (0.3, 0.6, click(72, 0.06)),
+                                (0.35, 0.6, click(73, 0.06))))
+    # One missile leaving its tube: a pop and a rushing hiss.
+    write("guardian_missile", mix((0, 0.8, thump(0.15, 220, 80, 20)),
+                                  (0.0, 1.0, soften(noise(0.6, 0.85, 5, 74), 0.5)),
+                                  (0.0, 0.3, tone(0.5, lambda t: 300 + 900 * t, shape="saw", fall=4))))
+    write("missile_boom", mix((0, 1.0, noise(0.9, 0.2, 5, 75)), (0, 1.0, thump(0.8, 110, 35, 5)),
+                              (0.02, 0.5, click(76, 0.05))))
+
+
 if __name__ == "__main__":
     guns()
     world()
     demons()
+    guardian_steel()

@@ -939,6 +939,21 @@ int mob_voice(std::vector<MobKind> &kinds, const std::string &name, const std::s
     return 0;
 }
 
+int mob_pose(flecs::world &w, uint32_t id, const char *clip, double seconds, double now)
+{
+    const flecs::entity e = w.get_alive(id);
+    if (!e.is_valid() || !e.has<Mob>() || clip == nullptr || !std::isfinite(seconds)) return 0;
+    Brain *b = e.try_get_mut<Brain>();
+    if (b == nullptr) return 0;
+    const double s = std::clamp(seconds, 0.0, 30.0);
+    b->pose_until  = now + s;
+    b->busy_until  = now + s;
+    b->next_blow   = std::max(b->next_blow, now + s);
+    b->loose_at    = -1.0;
+    b->strike_clip = clip;
+    return 1;
+}
+
 int mob_blow_every(flecs::world &w, uint32_t id, float factor)
 {
     const flecs::entity e = w.get_alive(id);
@@ -1747,7 +1762,12 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
                     if (close) {
                         if (flat > k.close_reach * 0.6f) want_x = dx / flat, want_z = dz / flat;
                         if (k.hover > 0.0f) fly_y = goal->y + 0.4f;   // down to their face
-                    } else if (!in_sight || flat > k.reach * 0.8f) {
+                    } else if (!in_sight || flat > k.reach * 0.8f ||
+                               // On the way up a step: seeing them from the top
+                               // of the jump and stopping there dropped it back,
+                               // again and again (yafps's harrower at the hub's
+                               // gate platform, half a minute).
+                               (k.hover <= 0.0f && b.vy > 0.0f)) {
                         if (k.hover > 0.0f && fly_the_way(world, reg, k, b, e.id(), p, *goal, now, ax, az, ay))
                             want_x = ax, want_z = az, fly_y = ay;
                         else if (k.hover <= 0.0f && walk_the_way(world, reg, k, b, e.id(), p, *goal, now, way))
@@ -1873,6 +1893,9 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
                 }
             }
         }
+
+        // A mod's move (core.mob_pose): where it is, facing whoever it was after.
+        if (now < b.pose_until) want_x = want_z = 0.0f;
 
         // Falling, or swimming up out of water, or on a ladder: up or down it
         // as its way says, and holding on otherwise.
@@ -2159,7 +2182,7 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
             else      e.remove<Working>();
         }
         // Which of the two, for a creature that both strikes and shoots.
-        if (k.close_damage > 0) {
+        if (k.close_damage > 0 || b.pose_until > 0.0) {
             const Strike *st = e.try_get<Strike>();
             if (!busy && st) e.remove<Strike>();
             else if (busy && (!st || st->clip != b.strike_clip)) e.set<Strike>({b.strike_clip});

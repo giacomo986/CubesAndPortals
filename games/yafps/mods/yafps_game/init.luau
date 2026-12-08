@@ -162,6 +162,7 @@ if serving then
     end
     model.guardian = core.register_model("yafps_game:guardian", "guardian.gltf")
     model.guardian_ball = core.register_model("yafps_game:guardian_ball", "guardian_ball.gltf")
+    model.guardian_missile = core.register_model("yafps_game:guardian_missile", "guardian_missile.gltf")
     core.register_mob("yafps_game:guardian",  model.guardian,  700, 2.6, "archer", 5, 24,  1.6, "", 1, model.guardian_ball, false, 0, true, NEVER)
     for _, n in { "ghoul", "imp", "pinky", "gazer", "harrower", "guardian" } do
         core.mob_sight(`yafps_game:{n}`, 64)   -- the whole arena, and then some
@@ -206,6 +207,27 @@ if serving then
     -- id -> { what = name, pad = index or nil, gun = name or nil, n = an amount other than GIVES' }
     local pickups: { [number]: { what: string, pad: number?, gun: string?, n: number? } } = {}
     local balls: { [number]: boolean } = {}   -- id -> true
+    -- The Guardian's missiles (its super move, below), flown here as the balls
+    -- are: they seek the player they were loosed at, and can be shot down.
+    local MISSILE = "yafps_game:missile"
+    core.ecs.component(MISSILE, { "vx", "vy", "vz", "target", "t" })
+    local missiles: { [number]: boolean } = {}
+    -- How many of them are shot down and not yet burst (step_missiles bursts
+    -- them), near `at` or anywhere: a kill or a blast that was only a missile
+    -- is not counted as a demon.
+    local function missiles_shot(at: {number}?): number
+        local n = 0
+        for id in missiles do
+            local hp = core.ecs.health(id)
+            if hp ~= nil and hp <= 0 then
+                local x, y, z = core.ecs.get(id, "x"), core.ecs.get(id, "y"), core.ecs.get(id, "z")
+                if at == nil or (x and y and z and (x - at[1]) ^ 2 + (y + 0.15 - at[2]) ^ 2 + (z - at[3]) ^ 2 < 4) then
+                    n += 1
+                end
+            end
+        end
+        return n
+    end
     local players: { [number]: Shooter } = {}   -- player id -> state, below
 
     local function spawn_pickup(what: string, x: number, y: number, z: number, pad: number?, gun: string?, n: number?): boolean
@@ -314,11 +336,100 @@ if serving then
     -- The Guardian: out of the reactor's east gate once the last wave is
     -- cleared. Dead, every player here has passed the trial (mods/keys' altar).
     local guardian = 0
+    -- Its steel (tools/make_fps_boss.py): a footfall every stride, and every
+    -- so often the super move -- it stands, the rack on its back goes up and
+    -- eight missiles leave it one after another, seeking whoever it saw. More
+    -- often once it is down to half.
+    local SUPER_FIRST, SUPER_EVERY, SUPER_LEN, STRIDE = 6, 14, 2.6, 1.55
+    local MISSILE_SPEED, MISSILE_TURN, MISSILE_LIFE, MISSILE_DMG, MISSILES = 13, 2.4, 7, 2, 8
+    local g_walked, g_last_x, g_last_z = 0, nil :: number?, nil :: number?
+    local super_at = 0
+    local volley: { t0: number, target: number, n: number }? = nil
+
+    -- The nearest player it sees from the top of its rack, or nil.
+    local function guardian_sees(gx: number, gy: number, gz: number): number?
+        local best, near = nil, 40.0
+        for _, p in core.players() do
+            local px, py, pz = core.player_pos(p)
+            if px then
+                local dx, dy, dz = px - gx, py + 1.2 - (gy + 2.6), pz - gz
+                local d = math.sqrt(dx * dx + dy * dy + dz * dz)
+                if d < near then
+                    local _, _, _, wall = core.raycast(gx, gy + 2.6, gz, dx, dy, dz, d)
+                    if wall == nil then
+                        best, near = p, d
+                    end
+                end
+            end
+        end
+        return best
+    end
+
+    local function launch_missile(gx: number, gy: number, gz: number, target: number, i: number)
+        local px, _, pz = core.player_pos(target)
+        local fx, fz = 0, 1
+        if px then
+            local l = math.sqrt((px - gx) ^ 2 + (pz - gz) ^ 2)
+            if l > 0.01 then fx, fz = (px - gx) / l, (pz - gz) / l end
+        end
+        -- Out of the tubes behind its head, up and fanned out to the sides.
+        local side = (i % 2 == 0) and 1 or -1
+        local spread = side * (1.5 + (i // 2) * 1.0)
+        local x, y, z = gx - fx * 0.45, gy + 2.9, gz - fz * 0.45
+        local id = core.ecs.spawn(MISSILE, x, y, z)
+        if id == nil then
+            return
+        end
+        core.ecs.set(id, "vx", fx * 1.5 - fz * spread)
+        core.ecs.set(id, "vy", 8)
+        core.ecs.set(id, "vz", fz * 1.5 + fx * spread)
+        core.ecs.set(id, "target", target)
+        core.ecs.set(id, "t", 0)
+        core.ecs.visible(id, true)
+        core.ecs.model(id, model.guardian_missile)
+        core.ecs.health(id, 4)
+        core.ecs.box(id, 0.35, 0.5)
+        missiles[id] = true
+        sound("guardian_missile", x, y, z)
+    end
+
     local function step_guardian()
-        if core.mob_pos(guardian) ~= nil then
+        local gx, gy, gz = core.mob_pos(guardian)
+        if gx ~= nil then
+            -- A footfall a stride.
+            if g_last_x ~= nil and g_last_z ~= nil then
+                g_walked += math.sqrt((gx - g_last_x) ^ 2 + (gz - g_last_z) ^ 2)
+                if g_walked >= STRIDE then
+                    g_walked = 0
+                    sound("guardian_step", gx, gy, gz)
+                end
+            end
+            g_last_x, g_last_z = gx, gz
+            -- The super move, and its missiles at the beats the clip flashes.
+            if volley == nil and clock >= super_at then
+                local target = guardian_sees(gx, gy, gz)
+                if target and core.mob_pose and core.mob_pose(guardian, "super", SUPER_LEN) then
+                    volley = { t0 = clock, target = target, n = 0 }
+                    sound("guardian_super", gx, gy + 2, gz)
+                    tell(0, "msg INCOMING MISSILES")
+                    local hurt = (core.mob_life(guardian) or 0) < HP.guardian * sturdier * 0.5
+                    super_at = clock + (if hurt then SUPER_EVERY * 0.65 else SUPER_EVERY) + math.random() * 4
+                else
+                    super_at = clock + 1
+                end
+            end
+            local v = volley
+            if v then
+                while v.n < MISSILES and clock >= v.t0 + SUPER_LEN * (0.30 + v.n * 0.06) do
+                    launch_missile(gx, gy, gz, v.target, v.n)
+                    v.n += 1
+                end
+                if v.n >= MISSILES then volley = nil end
+            end
             return
         end
         guardian = 0
+        volley = nil
         state = "done"
         tell(0, "msg THE GUARDIAN HAS FALLEN")
         for _, p in core.players() do
@@ -326,6 +437,14 @@ if serving then
         end
         core.log("yafps_game: the guardian is dead")
     end
+
+    -- Straight to the Guardian, the waves skipped: a level that wants only the
+    -- fight with it, or a test (tests and rigs emit it once a player is in).
+    core.event.define("yafps_game:guardian_now", { fields = {}, cancellable = false })
+    local guardian_now = false
+    core.event.on("yafps_game:guardian_now", function()
+        guardian_now = true
+    end)
 
     local function step_waves(anybody: boolean)
         if not anybody then
@@ -343,11 +462,16 @@ if serving then
             step_guardian()
             return
         end
+        if guardian_now then   -- (not while it is out: that returned above)
+            guardian_now = false
+            wave, state, next_at, to_spawn = last_wave, "rest", clock, {}
+        end
         if state == "rest" then
             if clock >= next_at and wave >= last_wave then
                 guardian = core.spawn_mob("yafps_game:guardian", CENTRE + 34, GROUND, CENTRE + 7)
                 if guardian ~= 0 and sturdier > 1 then core.mob_health(guardian, math.floor(HP.guardian * sturdier)) end
                 if guardian ~= 0 then
+                    super_at, volley, g_last_x, g_last_z, g_walked = clock + SUPER_FIRST, nil, nil, nil, 0
                     state = "guardian"
                     tell(0, `gate {CENTRE + 34} {GROUND} {CENTRE + 7}`)
                     sound("gate", CENTRE + 34, GROUND + 1, CENTRE + 7)
@@ -406,6 +530,9 @@ if serving then
     end
 
     local function killed(p: number, at: {number})
+        if missiles_shot(at) > 0 then
+            return   -- a missile shot down: it bursts, and is no kill
+        end
         local s = players[p]
         if s then
             s.kills += 1
@@ -461,6 +588,7 @@ if serving then
         local owner = core.ecs.get(id, "owner") or 0
         core.ecs.kill(id)
         local dead = core.blast(x, y, z, BLAST_R, BLAST_DMG)
+        dead = math.max(0, dead - missiles_shot(nil))
         tell(0, string.format("boom %.2f %.2f %.2f", x, y, z))
         sound("boom", x, y, z)
         local s = players[owner]
@@ -516,6 +644,95 @@ if serving then
                 core.ecs.set(id, "z", z + vz * dt)
             end
         end
+    end
+
+    local function missile_boom(id: number, x: number, y: number, z: number)
+        missiles[id] = nil
+        core.ecs.kill(id)
+        tell(0, string.format("mboom %.2f %.2f %.2f", x, y, z))
+        sound("missile_boom", x, y, z)
+    end
+
+    -- The missiles shot down (core.ecs.health at 0, by a bullet, a pellet or a
+    -- plasma blast): they burst where they are. How many, so a blast's kills
+    -- and a bullet's kill are not counted for them.
+    local function missiles_down(near: {number}?): number
+        local n = 0
+        for id in missiles do
+            local hp = core.ecs.health(id)
+            if hp ~= nil and hp <= 0 then
+                local x, y, z = core.ecs.get(id, "x") :: number, core.ecs.get(id, "y") :: number, core.ecs.get(id, "z") :: number
+                if near == nil or (x - near[1]) ^ 2 + (y + 0.15 - near[2]) ^ 2 + (z - near[3]) ^ 2 < 4 then
+                    n += 1
+                    missile_boom(id, x, y + 0.15, z)
+                end
+            end
+        end
+        return n
+    end
+
+    local function step_missiles(dt: number)
+        for id in missiles do
+            local x = core.ecs.get(id, "x")
+            if x == nil then
+                missiles[id] = nil
+                continue
+            end
+            local y, z = core.ecs.get(id, "y") :: number, core.ecs.get(id, "z") :: number
+            local vx, vy, vz = core.ecs.get(id, "vx") :: number, core.ecs.get(id, "vy") :: number, core.ecs.get(id, "vz") :: number
+            local t = core.ecs.get(id, "t") :: number + dt
+            core.ecs.set(id, "t", t)
+            local cy = y + 0.15
+            -- Up out of the tube for a moment, then turned towards their chest
+            -- at most MISSILE_TURN a second, speeding up to MISSILE_SPEED.
+            local speed = math.sqrt(vx * vx + vy * vy + vz * vz)
+            local target = core.ecs.get(id, "target") :: number
+            local px, py, pz = core.player_pos(target)
+            if t > 0.3 and px ~= nil and speed > 0.01 then
+                local gx, gy, gz = px - x, py + 1.1 - cy, pz - z
+                local gl = math.sqrt(gx * gx + gy * gy + gz * gz)
+                if gl > 0.01 then
+                    local ux, uy, uz = vx / speed, vy / speed, vz / speed
+                    gx, gy, gz = gx / gl, gy / gl, gz / gl
+                    local ang = math.acos(math.clamp(ux * gx + uy * gy + uz * gz, -1, 1))
+                    local f = if ang <= MISSILE_TURN * dt then 1 else MISSILE_TURN * dt / ang
+                    local nx, ny, nz = ux + (gx - ux) * f, uy + (gy - uy) * f, uz + (gz - uz) * f
+                    local nl = math.sqrt(nx * nx + ny * ny + nz * nz)
+                    if nl > 0.0001 then
+                        speed = math.min(MISSILE_SPEED, speed + 10 * dt)
+                        vx, vy, vz = nx / nl * speed, ny / nl * speed, nz / nl * speed
+                        core.ecs.set(id, "vx", vx)
+                        core.ecs.set(id, "vy", vy)
+                        core.ecs.set(id, "vz", vz)
+                    end
+                end
+            end
+            local step = speed * dt
+            local _, _, _, wall = core.raycast(x, cy, z, vx, vy, vz, step)
+            local struck = nil
+            for _, p in core.players() do
+                local qx, qy, qz = core.player_pos(p)
+                if qx and (qx - x) ^ 2 + (qy + 0.9 - cy) ^ 2 + (qz - z) ^ 2 < 1.0 then
+                    struck = p
+                    break
+                end
+            end
+            if struck then
+                core.damage(struck, MISSILE_DMG)
+                missile_boom(id, x, cy, z)
+            elseif wall ~= nil then
+                local f = wall / math.max(speed, 0.01)
+                missile_boom(id, x + vx * f, cy + vy * f, z + vz * f)
+            elseif t > MISSILE_LIFE then
+                missile_boom(id, x, cy, z)
+            else
+                core.ecs.set(id, "x", x + vx * dt)
+                core.ecs.set(id, "y", y + vy * dt)
+                core.ecs.set(id, "z", z + vz * dt)
+                core.ecs.set(id, "yaw", math.atan2(vx, -vz))
+            end
+        end
+        missiles_down(nil)
     end
 
     -- The demon the chainsaw would cut: the nearest whose feet are in reach and
@@ -755,6 +972,7 @@ if serving then
 
         step_waves(anybody)
         step_balls(dt)
+        step_missiles(dt)
         step_pickups()
     end
 end
@@ -764,7 +982,7 @@ end
 if drawing then
     local tracers: { { o: { number }, e: { number }, left: number, r: number, g: number, b: number,
                        size: number, hit: boolean } } = {}   -- { o, e, left, r, g, b, size }
-    local bursts: { { x: number, y: number, z: number, left: number, red: boolean?, cut: boolean? } } = {}   -- { x, y, z, left }
+    local bursts: { { x: number, y: number, z: number, left: number, red: boolean?, cut: boolean?, small: boolean? } } = {}   -- { x, y, z, left }
     local ammo    = { bullets = 0, shells = 0, cells = 0 }
     local kills   = 0
     local saw, saw_part = SAW_MAX, 0   -- the chainsaw's uses, and how far to the next (0..1)
@@ -794,6 +1012,8 @@ if drawing then
             })
         elseif what == "boom" then
             table.insert(bursts, { x = tonumber(w[2]) :: number, y = tonumber(w[3]) :: number, z = tonumber(w[4]) :: number, left = 0.6 })
+        elseif what == "mboom" then   -- one of the Guardian's missiles
+            table.insert(bursts, { x = tonumber(w[2]) :: number, y = tonumber(w[3]) :: number, z = tonumber(w[4]) :: number, left = 0.45, small = true })
         elseif what == "cut" then
             table.insert(bursts, { x = tonumber(w[2]) :: number, y = tonumber(w[3]) :: number, z = tonumber(w[4]) :: number, left = 0.4, cut = true })
         elseif what == "saw_back" then
@@ -889,16 +1109,17 @@ if drawing then
                 end
                 continue
             end
-            local k = b.left / (if b.red then 0.5 else 0.6)
-            local r = (1 - k) * (if b.red then 1.6 else 6) + 0.3
+            local k = b.left / (if b.red then 0.5 elseif b.small then 0.45 else 0.6)
+            local r = (1 - k) * (if b.red then 1.6 elseif b.small then 2.2 else 6) + 0.3
             for i = 0, 11 do
                 local a = i * math.pi / 6
                 for _, h in { -0.6, 0, 0.6 } do
                     local s = math.sqrt(1 - h * h)
                     core.render.box(b.x + math.cos(a) * r * s, b.y + (if b.red then 0.8 + h * r else h * r),
-                                    b.z + math.sin(a) * r * s, 0.25, 0.25, 0.25,
-                                    if b.red then 255 else 120, if b.red then 60 else 255,
-                                    if b.red then 20 else 90, 255)
+                                    b.z + math.sin(a) * r * s, if b.small then 0.2 else 0.25,
+                                    if b.small then 0.2 else 0.25, if b.small then 0.2 else 0.25,
+                                    if b.red then 255 elseif b.small then 210 else 120, if b.red then 60 else 255,
+                                    if b.red then 20 elseif b.small then 60 else 90, 255)
                 end
             end
         end

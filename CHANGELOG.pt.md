@@ -41,6 +41,17 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   lançador ao longo de cada antebraço cujos dardos perseguem você (corra de través, ou ponha uma
   parede no meio) e um soco que bate mais forte que todos. Para quem faz mods:
   `core.mob_homing(name, turn, speed)`.
+- **Arena (yafps)**: o Guardião foi refeito com aço: pistões nas pernas, placas nos joelhos e nas
+  canelas, e a cada passo um estrondo de metal e o zumbido de um servo. A cada quinze segundos
+  mais ou menos (mais vezes quando está na metade da vida) ele para, o lançador de mísseis nas
+  costas sobe por cima da cabeça com um alarme, e oito mísseis saem um depois do outro e
+  perseguem você: corra, ponha um pilar no meio ou derrube-os a tiros. Para quem faz mods:
+  `core.mob_pose(id, clip, seconds)`, e o evento `yafps_game:guardian_now` leva direto ao
+  Guardião.
+- **Arena (yafps)**: um demônio que atira não fica mais preso pulando contra um degrau: ver você do
+  alto do pulo o fazia parar ali e cair de volta (o harrower na plataforma do portal do hub).
+- A contagem de jogadores na linha de depuração conta jogadores, não também as criaturas e coisas
+  à vista.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

@@ -395,6 +395,7 @@ typedef struct script_host {
     // A worker carried on a mod's thing at x, y, z in its frame; thing 0 lets go.
     int (*mob_ride)(void *ud, int id, double thing, double x, double y, double z);
     int (*mob_blow_every)(void *ud, int id, double factor);
+    int (*mob_pose)(void *ud, int id, const char *clip, double seconds);
     int (*mob_velocity)(void *ud, int id, double vx, double vy, double vz);
     int (*mob_unseen)(void *ud, int id, int player);
     // A worker made a rigid box that tumbles, or upright again (core.mob_tumble).
