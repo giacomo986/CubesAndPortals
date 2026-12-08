@@ -50,7 +50,7 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - The debug line's player count counts players, not the creatures and things in sight too.
 - **Cards**: spider at the French table, next to klondike: 104 cards in ten columns, built down
   whatever the suit, a run of one suit moving together and leaving the table from the king to the
-  ace; with one suit, two or four. Drag, click and click, or double click to send a run where it
+  ace (it flies up whole to its place at the top); with one suit, two or four. Drag, click and click, or double click to send a run where it
   fits best; the table plays it alone when nobody sits.
 - **Portals**: a body thrown by a blow (a demon's shot, a box, a push that adds to its speed) no
   longer goes through an opening onto another world for a second: in the arena the demons' shots

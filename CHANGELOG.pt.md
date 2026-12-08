@@ -53,7 +53,7 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - A contagem de jogadores na linha de depuração conta jogadores, não também as criaturas e coisas
   à vista.
 - **Cartas**: spider na mesa francesa, ao lado da paciência: 104 cartas em dez colunas, desce-se de
-  qualquer naipe, uma sequência de um naipe se move junta e sai da mesa do rei ao ás; com um
+  qualquer naipe, uma sequência de um naipe se move junta e sai da mesa do rei ao ás (voa inteira para o seu lugar no alto); com um
   naipe, dois ou quatro. Arraste, clique e clique, ou clique duplo para mandar uma sequência para
   onde cabe melhor; a mesa joga sozinha quando ninguém se senta.
 - **Portais**: um corpo empurrado por um golpe (o tiro de um demônio, uma caixa, um empurrão que

@@ -41,14 +41,17 @@ function S.start(T: any)
 end
 
 -- The 104 cards for 1, 2 or 4 suits: eight runs, each of one suit and a deck
--- of its own (L.card), so that no two cards are the same card.
-local function cards_for(suits: number): { number }
+-- of its own (L.card), so that no two cards are the same card. Other decks
+-- every deal (`game`, round 40): a card's number is where the table saw it
+-- last, and the same numbers again made a new deal's cards fly in from where
+-- the last deal had left them.
+local function cards_for(suits: number, game: number): { number }
     local order = if suits == 1 then { 3 } elseif suits == 2 then { 3, 0 } else { 3, 0, 2, 1 }
     local d = {}
     for run = 0, 7 do
         local su = order[run % #order + 1]
         for r = 1, 13 do
-            table.insert(d, L.card(run, su * 13 + r))
+            table.insert(d, L.card(2 + (game % 40) * 8 + run, su * 13 + r))
         end
     end
     return d
@@ -57,7 +60,7 @@ end
 function S.deal(T: any)
     local g = T.g
     g.suits = tonumber(T.variant) or 1
-    local d = cards_for(g.suits)
+    local d = cards_for(g.suits, g.played)
     L.shuffle(d)
     g.cols, g.up = {}, {}
     for i = 1, COLS do
@@ -67,7 +70,7 @@ function S.deal(T: any)
         end
         g.up[i] = #g.cols[i]
     end
-    g.stock, g.done = d, {}
+    g.stock, g.done, g.runs = d, {}, {}
     g.moves, g.idle, g.result = 0, 0, ""
     g.played += 1
     T.phase = "play"
@@ -128,9 +131,12 @@ local function complete(T: any, i: number)
         return
     end
     table.insert(g.done, col[k])
+    local run = {}
     for _ = 1, 13 do
-        table.remove(col)
+        table.insert(run, 1, table.remove(col) :: number)
     end
+    g.runs = g.runs or {}   -- (a game kept from before runs were)
+    table.insert(g.runs, run)   -- the king first: drawn at the top, so they fly there
     turn_up(g, i)
     won(T)
 end
@@ -330,7 +336,7 @@ function S.view(T: any, _me: number): any
         end
         cols[i] = c
     end
-    return { cols = cols, stock = #g.stock, done = g.done, moves = g.moves, result = g.result,
+    return { cols = cols, stock = #g.stock, done = g.done, runs = g.runs or {}, moves = g.moves, result = g.result,
              won = g.won, played = g.played, suits = g.suits, turn = -1 }
 end
 
@@ -339,7 +345,7 @@ end
 local K = G.client
 K.from_above = true
 K.flat = true                 -- no card lifted to the eye under the cursor: all are in sight
-K.above = { 1.25, 0.3, 72 }   -- a little further than klondike's: ten columns, and long ones
+K.above = { 1.25, 0.22, 72 }  -- a little further than klondike's: ten columns, and long ones
 local chosen: string? = nil   -- the card picked to move, as move's `from`
 local grabbed = false          -- picked by the press still held: dragged if the cursor moves
 local grab_at: { number }? = nil
@@ -347,6 +353,10 @@ local drag_moved = false
 local dropped: { from: string, u: number, v: number, view: any, t: number, shake: boolean }? = nil
 local SHAKE = 0.45
 local last_click: { what: string, t: number }? = nil
+-- The view last drawn, and whether it came by a deal from the stock (K.draw).
+local seen_view: any = nil
+local seen_stock, seen_played = 0, 0
+local dealt = false
 
 function K.hand(_v: any): { number }?
     return nil
@@ -361,8 +371,11 @@ local COL_U = {}
 for i = 1, COLS do
     COL_U[i] = -0.5175 + (i - 1) * 0.115
 end
-local ROW_V = 0.1
-local COL_V, COL_END = 0.3, 0.88   -- a column's first card, and how far down its last may go
+-- Higher up the felt than klondike's: the stock and the runs off at the far
+-- edge, so a long column has room before it closes up (it was squeezed at the
+-- near edge).
+local ROW_V = -0.12
+local COL_V, COL_END = 0.1, 0.8   -- a column's first card, and how far down its last may go
 local HID, UP = 0.02, 0.04
 
 -- How far apart a column's hidden cards and its face-up ones lie: closer
@@ -423,12 +436,17 @@ function K.draw(D: any, v: any)
     else
         D.place(a, COL_U[1], ROW_V, "stock")
     end
-    -- the runs taken off: their kings, on the right
+    -- the runs taken off, on the right: all thirteen of each, the king on
+    -- top, so a run made flies up from its column whole
     for j = 1, 8 do
         local u = COL_U[COLS - 8 + j]
-        local c = (v.done or {})[j]
-        if c then
-            D.lie(c, a, u, ROW_V, 1)
+        local run = (v.runs or {})[j]
+        if run then
+            for k = #run, 1, -1 do
+                D.lie(run[k], a, u, ROW_V, 1 + #run - k)
+            end
+        elseif (v.done or {})[j] then
+            D.lie((v.done :: { number })[j], a, u, ROW_V, 1)
         else
             D.box(a, u, ROW_V, 0.0008, D.cw, D.ch, 15, 30, 70)
         end
@@ -464,8 +482,13 @@ function K.draw(D: any, v: any)
         local c, k = string.match(moving, "^t(%d+)%.(%d+)$")
         sel_col, sel_k = tonumber(c or "") or 0, tonumber(k or "") or 0
     end
-    -- the columns; cards dealt come off the stock
-    D.source(a, COL_U[1], ROW_V)
+    -- the columns. A card seen for the first time comes off the stock when it
+    -- was dealt (the tops, the stock less than it was) and turns where it lies
+    -- otherwise: a hidden card uncovered, the deal's first face-up cards.
+    if v ~= seen_view then
+        dealt = (v.stock or 0) < seen_stock and (v.played or 0) == seen_played
+        seen_view, seen_stock, seen_played = v, v.stock or 0, v.played or 0
+    end
     for i = 1, COLS do
         local col = (v.cols or {})[i] or {}
         local h, up = steps(col)
@@ -480,6 +503,11 @@ function K.draw(D: any, v: any)
                 D.carry(c, a, cu :: number, (cv :: number) + dv, CARRY + k - sel_k)
                 dv += up
             else
+                if dealt and k == #col then
+                    D.source(a, COL_U[1], ROW_V)
+                else
+                    D.source(a, COL_U[i], vv)
+                end
                 D.lie(c, a, COL_U[i], vv, k, if c > 0 then `t{i}.{k}` else nil, sel)
             end
             vv += if c > 0 then up else h
