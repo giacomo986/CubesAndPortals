@@ -1,7 +1,8 @@
 # Android
 
 An arm64 APK of the client, with `cnp_server` and the game's data inside. Started 2026-12-07
-(TODO.md OPEN-52): it runs on a phone (below).
+(TODO.md OPEN-52): it runs on a phone (below). First released with 0.22.0-alpha.1: the APK is on
+the release page next to the desktop packages, uploaded by hand (BUILDING.md, Versions).
 
 ## Building it
 

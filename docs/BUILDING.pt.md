@@ -258,3 +258,5 @@ Para fazer uma alfa:
    arquivos de `<build>/dist/`. Todo `package-*.sh`, antes de gerar, move os pacotes das outras
    versões para `<build>/dist/vecchie/` (`tools/dist/archive-old.sh`): só o que vai ser entregue
    fica em `dist/`.
+5. a CI não gera o Android: quando a versão estiver publicada, `tools/dist/package-android.sh` e
+   `gh release upload v<versão> build-android/dist/*.apk` ([ANDROID.pt.md](ANDROID.pt.md)).

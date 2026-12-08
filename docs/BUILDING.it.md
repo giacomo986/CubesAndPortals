@@ -263,3 +263,5 @@ Per fare un'alpha:
    Ogni `package-*.sh`, prima di costruire, sposta in `<build>/dist/vecchie/` i pacchetti
    delle altre versioni (`tools/dist/archive-old.sh`): in `dist/` resta solo quella da
    consegnare.
+5. la CI non costruisce Android: quando la release c'è, `tools/dist/package-android.sh` e
+   `gh release upload v<versione> build-android/dist/*.apk` ([ANDROID.it.md](ANDROID.it.md)).

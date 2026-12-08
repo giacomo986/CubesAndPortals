@@ -1,7 +1,8 @@
 # Android
 
 Un APK arm64 del client, con dentro `cnp_server` e i dati del gioco. Iniziato il 2026-12-07
-(TODO.md OPEN-52): gira su un telefono (sotto).
+(TODO.md OPEN-52): gira su un telefono (sotto). Rilasciato la prima volta con la 0.22.0-alpha.1:
+l'APK è nella pagina della release accanto ai pacchetti desktop, caricato a mano (BUILDING.it.md, Versioni).
 
 ## Come si costruisce
 

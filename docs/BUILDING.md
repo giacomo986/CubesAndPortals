@@ -255,3 +255,5 @@ To make an alpha:
    and hand over the files in `<build>/dist/`. Every `package-*.sh`, before building, moves the
    other versions' packages into `<build>/dist/vecchie/` (`tools/dist/archive-old.sh`): only the
    one to hand over stays in `dist/`.
+5. the CI does not build Android: once the release is up, `tools/dist/package-android.sh` and
+   `gh release upload v<version> build-android/dist/*.apk` ([ANDROID.md](ANDROID.md)).
