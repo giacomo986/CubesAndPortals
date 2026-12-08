@@ -346,8 +346,15 @@ static void frame_present(void)
     rlViewport(0, 0, GetRenderWidth(), GetRenderHeight());
 }
 
+static bool   g_measure = false;
+static double g_frame_t0 = 0.0, g_frame_cost = 0.0;
+
+void   gfx_measure_frames(bool on) { g_measure = on, g_frame_cost = 0.0; }
+double gfx_frame_cost_ms(void) { return g_frame_cost; }
+
 void gfx_begin_frame(void)
 {
+    g_frame_t0 = GetTime();
     // The window may have been dragged since the last frame. Read once, here,
     // so everything downstream in this frame agrees about how big the screen
     // is -- asking raylib again halfway through a frame is how a projection and
@@ -365,6 +372,7 @@ void gfx_begin_frame(void)
     frame_setup();
 #ifdef __ANDROID__
     touch_update();
+    keyboard_update();
 #endif
 }
 
@@ -398,6 +406,11 @@ void gfx_end_frame(void)
     rlDrawRenderBatchActive();
 #endif
     frame_present();
+    if (g_measure) {
+        rlDrawRenderBatchActive();
+        glFinish();
+        g_frame_cost = (GetTime() - g_frame_t0) * 1000.0;
+    }
     if (g.present) {
         EndDrawing();
         return;

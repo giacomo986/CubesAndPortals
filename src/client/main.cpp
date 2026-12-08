@@ -530,6 +530,7 @@ float g_volume = 1.0f;   // the whole game's, 0..1 (snd_set_volume)
 // standing near is a loop like any other, so it is left out where it is heard.
 float g_music = 1.0f;   // the music's own volume, 0..1, on top of g_volume (the options' Music)
 int   g_shadow_size = 2048;   // the sun's shadow map, texels a side; 0 is no shadows
+bool  g_clouds = true;   // the sky's cloud layer, the dearest pass on a phone (docs/ANDROID.md)
 bool  g_classic_light = false;   // the light as it was before the rework (WorldRenderer::set_classic)
 int   g_display       = 0;       // 0 window, 1 borderless, 2 full screen; F11 or the video options
 bool  g_window_measured = false;
@@ -601,6 +602,113 @@ bool  g_no_update_flag = false;  // --no-update-check: not this run, whatever th
 // game's. Saved after the language, the one other word in the options file.
 std::string g_addon_species;
 
+#ifdef __ANDROID__
+// The graphics a phone is given on its first run, measured rather than
+// guessed (docs/ANDROID.md): five tiers, from a third of the screen's pixels
+// each way, no shadows and 64 nodes of view, to the whole screen, high
+// shadows and 256. The first world entered starts at tier 1, lets the chunks
+// arrive (8 s), then times 2.5 s of frames with the GPU's work counted
+// (gfx_frame_cost_ms) and goes a tier up while the median frame is under
+// 8 ms, down while it is over 14 -- a 60 fps frame is 16.7, and the rest of
+// the game (mobs, portals, a crowd) needs the room. It stops where the
+// direction turns or a tier runs out, and saves.
+struct Tier { float res, view; int shadows; float portal; bool clouds; };
+constexpr Tier kTiers[] = {
+    {0.33f, 64.0f, 0, 0.5f, false}, {0.5f, 96.0f, 0, 0.5f, false}, {0.67f, 128.0f, 0, 0.75f, false},
+    {0.8f, 192.0f, 1024, 1.0f, true}, {1.0f, 256.0f, 2048, 1.0f, true},
+};
+constexpr int kTierCount = (int)(sizeof kTiers / sizeof kTiers[0]);
+
+struct AutoTune {
+    bool                on = false, profiling = false;
+    int                 tier = 1, went = 0;   // went: the last step, +1 up, -1 down
+    double              settle = 0.0;         // measuring starts then
+    std::vector<double> costs;
+    std::vector<std::pair<const char *, double>> parts;   // the sections' self time, summed
+};
+AutoTune g_tune;
+
+void tune_apply(int t)
+{
+    const Tier &k = kTiers[t];
+    int w = 0, h = 0;
+    plat_window_size(&w, &h);
+    g_res_w        = k.res >= 1.0f ? 0 : (int)((float)w * k.res);
+    g_res_h        = k.res >= 1.0f ? 0 : (int)((float)h * k.res);
+    g_shadow_size  = k.shadows;
+    g_portal_scale = k.portal;
+    g_clouds       = k.clouds;
+    g_fps_limit    = 0;   // while measuring; 60 once it is done
+    WorldRenderer::view_limit = k.view;
+    g_tune.tier = t;
+}
+
+void save_options(bool debug);
+
+// Once a world frame, while the first run's tuning lasts.
+void tune_frame()
+{
+    if (!g_tune.on) return;
+    const double now = plat_time();
+    if (g_tune.settle == 0.0) {
+        g_tune.settle = now + 8.0;
+        gfx_measure_frames(true);
+        return;
+    }
+    if (now < g_tune.settle) return;
+    if (g_tune.profiling) {
+        // The tier chosen, once more, with every section waiting for the GPU:
+        // slow, which is why the choice is made without it, but the log then
+        // names the pass a phone pays for.
+        for (const diag::ProfSection &sec : diag::prof_last_frame().sections) {
+        auto at = std::find_if(g_tune.parts.begin(), g_tune.parts.end(),
+                               [&](const auto &p) { return std::strcmp(p.first, sec.name) == 0; });
+        if (at == g_tune.parts.end()) g_tune.parts.emplace_back(sec.name, sec.self_ms);
+        else at->second += sec.self_ms;
+        }
+        g_tune.costs.push_back(0.0);   // a frame counted
+        if (now < g_tune.settle + 2.0) return;
+        std::sort(g_tune.parts.begin(), g_tune.parts.end(),
+                  [](const auto &a, const auto &b) { return a.second > b.second; });
+        std::printf("graphics: tier %d, where a frame goes, the GPU waited for in each part:\n",
+                    g_tune.tier);
+        for (size_t i = 0; i < g_tune.parts.size() && i < 8; ++i)
+            std::printf("          %-12s %5.1f ms\n", g_tune.parts[i].first,
+                        g_tune.parts[i].second / (double)g_tune.costs.size());
+        g_tune.on = false;
+        diag::prof_set_sync(nullptr);
+        diag::prof_enable(false);
+        save_options(false);
+        return;
+    }
+    if (gfx_frame_cost_ms() > 0.0) g_tune.costs.push_back(gfx_frame_cost_ms());
+    if (now < g_tune.settle + 3.0 || g_tune.costs.size() < 30) return;
+
+    std::vector<double> &c = g_tune.costs;
+    std::nth_element(c.begin(), c.begin() + (long)c.size() / 2, c.end());
+    const double median = c[c.size() / 2];
+    std::printf("graphics: tier %d, %zu frames, median %.1f ms\n", g_tune.tier, c.size(), median);
+    c.clear();
+
+    const int dir = median < 8.0 ? 1 : median > 14.0 ? -1 : 0;
+    const int to  = g_tune.tier + dir;
+    if (dir != 0 && to >= 0 && to < kTierCount && !(g_tune.went == 1 && dir == -1)) {
+        tune_apply(to);
+        g_tune.went   = dir;
+        g_tune.settle = now + 1.5;
+        return;
+    }
+    if (g_tune.went == 1 && dir == -1) tune_apply(g_tune.tier - 1);   // one too far up
+    g_fps_limit = 60;
+    gfx_measure_frames(false);
+    std::printf("graphics: settled on tier %d of %d\n", g_tune.tier, kTierCount - 1);
+    g_tune.profiling = true;
+    g_tune.settle    = now + 1.0;
+    diag::prof_enable(true);
+    diag::prof_set_sync(gfx_finish);
+}
+#endif
+
 void load_options(bool &debug)
 {
     std::ifstream in(options_path());
@@ -609,17 +717,15 @@ void load_options(bool &debug)
     // they came for. Once saved, the options say.
     if (!in.is_open()) debug = false;
 #ifdef __ANDROID__
-    // A phone's first run: what a mid-range one draws smoothly (measured on a
-    // Mali-G615 at 2712x1220, 2026-12-08), all of it on the Options page to
-    // raise again. Half the screen's pixels each way, no sun shadows, the
-    // view to 96 nodes, portals at half detail, 60 frames at most.
+    // A phone's first run starts at the second of the tiers below and the
+    // first world it enters measures its way to the right one (tune_frame).
     if (!in.is_open()) {
-        g_res_w        = gfx_screen_width() / 2;
-        g_res_h        = gfx_screen_height() / 2;
-        g_shadow_size  = 0;
-        g_portal_scale = 0.5f;
-        g_fps_limit    = 60;
-        WorldRenderer::view_limit = 96.0f;
+        tune_apply(1);
+        g_tune.on = true;
+        // A phone's screen is dimmer than a monitor and seen in daylight:
+        // worlds lit by their blocks alone (games/yafps) are black there.
+        // Options' Brightness is this floor.
+        g_brightness = 0.4f;
     }
 #endif
 
@@ -661,6 +767,7 @@ void load_options(bool &debug)
         else if (key == "outline") g_outline = value != 0.0f;
         else if (key == "view_limit") WorldRenderer::view_limit = std::clamp(value, 64.0f, 512.0f);
         else if (key == "plain_storm") WorldRenderer::plain_storm = value != 0.0f;
+        else if (key == "clouds") g_clouds = value != 0.0f;
         else if (key == "fov") g_fov_y = g_fov_base = std::clamp(value, 60.0f, 110.0f) * kPi / 180.0f;
         else if (key == "portal_detail") g_portal_scale = std::clamp(value, 0.1f, 1.0f);
         else if (key == "update_check") g_update_check = value != 0.0f;
@@ -688,7 +795,7 @@ void save_options(bool debug)
         << "\ndisplay " << g_display << "\nres_w " << g_res_w << "\nres_h " << g_res_h
         << "\nvsync " << (g_vsync ? 1 : 0) << "\nfps_limit " << g_fps_limit
         << "\nbrightness " << g_brightness << "\noutline " << (g_outline ? 1 : 0) << "\nview_limit " << WorldRenderer::view_limit
-        << "\nplain_storm " << (WorldRenderer::plain_storm ? 1 : 0)
+        << "\nplain_storm " << (WorldRenderer::plain_storm ? 1 : 0) << "\nclouds " << (g_clouds ? 1 : 0)
         << "\nfov " << std::lround(g_fov_base * 180.0f / kPi)
         << "\nportal_detail " << g_portal_scale << "\nupdate_check " << (g_update_check ? 1 : 0)
         << "\nui_size " << g_ui_size
@@ -6407,6 +6514,7 @@ void type_line(ui::TextEdit &line, size_t cap)
 {
     const std::string was = line.text;
     const size_t      at  = line.caret;
+    plat_typing();
     for (int c = plat_char_pressed(); c != 0; c = plat_char_pressed()) {
         if (!((c >= 32 && c < 127) || (c >= 160 && c < 256))) continue;
         const std::string ch = c < 128 ? std::string(1, (char)c)
@@ -9572,7 +9680,7 @@ void apply_clocks(Scene &s)
         w.world_render.set_sky_light(&sun);
         // Still while a gate captures: its frames compare a view against a
         // reference taken a few frames apart.
-        w.world_render.set_clouds(true, w.sky, g_capture_rt.id ? 0.0f : (float)w.wind,
+        w.world_render.set_clouds(g_clouds, w.sky, g_capture_rt.id ? 0.0f : (float)w.wind,
                                   w.storm ? w.storm_rgb : nullptr);
         w.world_render.set_funnels(w.funnel);
         w.world_render.set_overcast(w.overcast);
@@ -11413,7 +11521,7 @@ ui::Panel video_panel()
 
     ui::Panel p;
     p.w = 9.0f;
-    p.h = 9.8f;
+    p.h = 11.0f;
     panel_label(p, "Video", 0.5f, 0.0f);
     panel_button(p, "back", "Back", 4.6f, 0.0f, 3.9f);
     float y = 1.2f;
@@ -11442,6 +11550,8 @@ ui::Panel video_panel()
     y += 1.2f;
     panel_button(p, "ui_size", kUiSizes[g_ui_size], 0.5f, y, 3.9f);
     panel_button(p, "outline", g_outline ? "Block outline: on" : "Block outline: off", 4.6f, y, 3.9f);
+    y += 1.2f;
+    panel_button(p, "clouds", g_clouds ? "Clouds: on" : "Clouds: off", 0.5f, y, 3.9f);
     return p;
 }
 
@@ -11996,6 +12106,7 @@ bool options_click(const std::string &id, bool &debug)
         g_portal_detail_changed = true;
     }
     else if (id == "storm") WorldRenderer::plain_storm = !WorldRenderer::plain_storm;
+    else if (id == "clouds") g_clouds = !g_clouds;
     else if (id == "ui_size") g_ui_size = (g_ui_size + 1) % 4;
     else if (id == "darker" || id == "brighter")
         g_brightness = std::clamp(std::round(g_brightness * 10.0f + (id == "brighter" ? 1.0f : -1.0f)) / 10.0f, 0.0f, 1.0f);
@@ -13643,6 +13754,9 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
                   bool draw_portals = true)
 {
     plat_touch_hotbar(0, 0, 0, 0, 0);   // a world on the screen; the HUD says where its hotbar is
+#ifdef __ANDROID__
+    tune_frame();
+#endif
     s.cam_set     = true;
     s.cam_eye     = eye;
     s.cam_forward = forward;
@@ -25047,6 +25161,7 @@ int client_main(int argc, char **argv)
 #ifdef __ANDROID__
 namespace cnp { void android_boot(); }   // client/android_boot.cpp
 using cnp::android_boot;
+[[noreturn]] void android_leave(bool again);   // client/gfx/keyboard_android.cpp
 #endif
 
 int main(int argc, char **argv)
@@ -25062,10 +25177,9 @@ int main(int argc, char **argv)
 #endif
     const int rc = client_main(argc, argv);
 #ifdef __ANDROID__
-    // ponytail: no exec of itself under app_process, so back to the title is
-    // the app closing. Upgrade: client_main again once a second InitWindow
-    // in one process is known to work.
-    return rc;
+    // No exec of itself under app_process: the activity is started again in a
+    // new process, and this one ends either way.
+    android_leave(g_to_title);
 #endif
     if (!g_to_title) return rc;
 

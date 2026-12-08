@@ -21,7 +21,16 @@ bool touch_mouse_pressed(int button);
 bool touch_mouse_released(int button);
 void touch_look(float *dx, float *dy);   // this frame's turn, in window pixels
 
-void touch_cursor(bool grabbed, bool free);   // what plat_cursor_* were told
+void touch_cursor(bool grabbed, bool free);
+
+// keyboard_android.cpp: the on-screen keyboard, shown while plat_typing is
+// called, and the characters its keys typed, oldest first, 0 when none.
+void keyboard_update(void);   // once a frame, with touch_update
+int  keyboard_char(void);
+void keyboard_push(int c);   // a character typed by something else (the chat button)
+bool keyboard_pressed(int raylib_key);
+bool tap_pressed(void);    // a tap raylib missed, down this frame, up the next
+bool tap_released(void);   // backspace, enter, delete: this frame   // what plat_cursor_* were told
 
 // gfx_raylib.cpp's: a window pixel to the frame's is (p - o) * s, the frame
 // being the game's resolution (gfx_set_resolution) fitted into the window.

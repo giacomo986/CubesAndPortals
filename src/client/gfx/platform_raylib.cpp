@@ -103,6 +103,9 @@ bool code_down(int code)
 bool code_pressed(int code)
 {
     if (code >= kMouseCode) return IsMouseButtonPressed(code - kMouseCode);
+#ifdef __ANDROID__
+    if (keyboard_pressed(code)) return true;
+#endif
     return code > 0 && IsKeyPressed(code);
 }
 
@@ -303,14 +306,23 @@ int plat_code_from_name(const char *name)
 }
 
 void plat_text_input(bool on) { g_text_input = on; }
+#ifdef __ANDROID__
+int plat_char_pressed(void)
+{
+    const int c = keyboard_char();
+    return c ? c : GetCharPressed();
+}
+#else
 int  plat_char_pressed(void)  { return GetCharPressed(); }
+void plat_typing(void) {}
+#endif
 
 bool plat_edit_key_repeated(plat_edit_key key)
 {
     static const int kEdit[] = {KEY_LEFT, KEY_RIGHT, KEY_HOME, KEY_END, KEY_DELETE, KEY_TAB};
     if (!g_text_input || key < 0 || key > PLAT_EDIT_TAB) return false;
     const int code = kEdit[key];
-    return IsKeyPressed(code) || IsKeyPressedRepeat(code);
+    return code_pressed(code) || IsKeyPressedRepeat(code);
 }
 
 void plat_mouse_delta(float *dx, float *dy)
@@ -361,7 +373,11 @@ bool plat_mouse_pressed(plat_mouse_button button)
     if (touch_active()) return button == PLAT_MOUSE_MIDDLE ? false : touch_mouse_pressed(button == PLAT_MOUSE_RIGHT ? 1 : 0);
 #endif
     switch (button) {
+#ifdef __ANDROID__
+        case PLAT_MOUSE_LEFT:   return IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || tap_pressed();
+#else
         case PLAT_MOUSE_LEFT:   return IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+#endif
         case PLAT_MOUSE_RIGHT:  return IsMouseButtonPressed(MOUSE_BUTTON_RIGHT);
         case PLAT_MOUSE_MIDDLE: return IsMouseButtonPressed(MOUSE_BUTTON_MIDDLE);
     }
@@ -389,7 +405,11 @@ bool plat_mouse_released(plat_mouse_button button)
     if (touch_active()) return button == PLAT_MOUSE_MIDDLE ? false : touch_mouse_released(button == PLAT_MOUSE_RIGHT ? 1 : 0);
 #endif
     switch (button) {
+#ifdef __ANDROID__
+        case PLAT_MOUSE_LEFT:   return IsMouseButtonReleased(MOUSE_BUTTON_LEFT) || tap_released();
+#else
         case PLAT_MOUSE_LEFT:   return IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
+#endif
         case PLAT_MOUSE_RIGHT:  return IsMouseButtonReleased(MOUSE_BUTTON_RIGHT);
         case PLAT_MOUSE_MIDDLE: return IsMouseButtonReleased(MOUSE_BUTTON_MIDDLE);
     }

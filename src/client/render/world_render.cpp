@@ -1494,6 +1494,7 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
     // translucent one, which is faded by its own fragments.
     const auto fade_sky = [&]() {
         if (!m_water_on || !m_water[m_water_slot].any || !m_sky_mesh.id) return;
+        diag::ProfScope _("sky water");
         gfx_shader_bind(m_sky_shader);
         gfx_projection_set(projection.m);
         gfx_view_set(view.m);
@@ -1517,6 +1518,7 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
     // longer at the cleared depth fade_sky looks for.
     const auto draw_clouds = [&]() {
         if (!m_clouds || !m_cloud_shader.id || !m_sky_mesh.id) return;
+        diag::ProfScope _("clouds");
         gfx_shader_bind(m_cloud_shader);
         gfx_projection_set(projection.m);
         gfx_view_set(view.m);

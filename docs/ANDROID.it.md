@@ -42,16 +42,28 @@ l'`android_main` di raylib chiama il nostro `main()`, `aapt2` crea l'APK e `apks
   `lib*.so`, quindi il server viaggia come `lib/arm64-v8a/libcnp_server.so` con
   `extractNativeLibs`. Parte dalla cartella delle librerie, l'unico posto da cui Android permette
   ancora a un'app di eseguire un programma.
-- **Tornare al titolo** chiude l'app. Sul desktop è un exec di se stesso, che `app_process` non
-  può fare.
+- **Tornare al titolo** riavvia l'activity in un processo nuovo e chiude questo: sul desktop è un
+  exec di se stesso, che `app_process` non può fare. Anche Esci, e l'activity chiusa da Android
+  (indietro sul titolo), chiudono il processo, così l'avvio dopo riparte pulito.
+- **Quello che l'input Android di raylib non dà** è in `client/gfx/keyboard_android.cpp`: i
+  caratteri della tastiera a schermo (con `KeyEvent.getUnicodeChar` di Java), i suoi tasti che
+  scendono e salgono dentro un fotogramma, i tocchi più brevi di un fotogramma, e le cose che vanno
+  fatte sul thread principale dell'app (la tastiera, la modalità immersiva, il riavvio), passate
+  con una pipe sul suo looper.
 
 ## Su un telefono (Redmi, Mali-G615, Android 16, 2026-12-08)
 
-Funziona: la schermata del titolo, un mondo nuovo con le sue 13 stanze, i controlli touch.
+Funziona: la schermata del titolo, un mondo nuovo con le sue 13 stanze, i controlli touch, la tastiera e la chat.
 
-- **Primo avvio:** metà della risoluzione dello schermo, niente ombre del sole, visuale a 96
-  blocchi, portali a metà dettaglio, al massimo 60 fotogrammi al secondo (`load_options`, solo su
-  Android). Ognuna di queste si può alzare dalla pagina Opzioni.
+- **Il primo avvio misura la grafica.** Il primo mondo in cui si entra prova cinque livelli (da un
+  terzo della risoluzione, visuale a 64 blocchi e niente nuvole, fino a risoluzione piena, ombre e
+  nuvole), misura il fotogramma della GPU con `glFinish` e tiene il migliore sotto i 14 ms; poi
+  scrive dove va il fotogramma (`graphics:` in logcat) e salva le opzioni. Sul Redmi: livello 1
+  22,8 ms, livello 0 18,1 ms, scelto il livello 0. Le nuvole erano circa il 45% di un fotogramma
+  (ora sono un'opzione, nella pagina Video); i portali sono la parte più grande rimasta. Tutto si
+  può cambiare dalla pagina Opzioni.
+- **La luminosità parte dal 40%** sul telefono (il minimo della pagina Opzioni): i mondi illuminati
+  solo dai loro blocchi, games/yafps soprattutto, sullo schermo di un telefono erano neri.
 - **Log:** printf finisce in logcat, tag `cnp`. L'APK è debuggabile, quindi
   `adb shell run-as io.github.giacomo986.CubesAndPortals cat files/.local/share/cubes-and-portals/worlds/<mondo>/server.log`
   legge il server di un mondo.
@@ -61,13 +73,11 @@ Funziona: la schermata del titolo, un mondo nuovo con le sue 13 stanze, i contro
 
 ## Cosa manca
 
-1. La barra di navigazione del sistema resta sopra il bordo sinistro: la modalità immersiva
-   richiede una chiamata JNI.
-2. Non c'è una tastiera a schermo, quindi niente chat, e dal telefono non si può dare un nome a un
-   mondo.
-3. Nei menu un tocco più breve di un fotogramma va perso.
-4. Il peso: oggi 165 MB. Play accetta 150 MB nell'APK, di più come asset pack.
-5. Tornare al titolo chiude l'app.
+1. Mentre si scrive in chat, la sua riga sta sotto la tastiera.
+2. Il peso: oggi 165 MB. Play accetta 150 MB nell'APK, di più come asset pack.
+
+Il primo tocco dopo un'installazione nuova lo prende Android: è l'avviso, una volta sola, sullo
+schermo intero.
 
 ## Controlli touch
 
@@ -81,8 +91,10 @@ mouse, che è quello che serve nei menu.
   piazza (il tasto destro). Un dito tenuto fermo per 0,35 s scava o colpisce (il tasto sinistro)
   finché non lo alzi.
 - **Pulsanti sul bordo destro,** disegnati come simboli così non c'è niente da tradurre: salto e giù
-  (tenuti premuti), volo, borsa e menu. Il pulsante della borsa la chiude anche. Il tasto indietro
-  del telefono fa da Esc.
+  (tenuti premuti), volo, borsa, menu e chat. Il pulsante della borsa la chiude anche. Il tasto
+  indietro del telefono fa da Esc.
+- **La tastiera** compare quando si scrive in un campo (il nome di un mondo, la chat) e sparisce
+  quando lo si lascia.
 - **La hotbar:** toccare uno slot lo seleziona.
 - **La velocità della visuale** è la sensibilità del mouse nella pagina Opzioni.
 - **Più avanti:** un editor per spostare i pulsanti, come quello aggiunto da Luanti nella 5.11.

@@ -99,6 +99,12 @@ void prof_frame_end();
 void prof_begin(const char *name);
 void prof_end();
 
+// Called at every section's two ends before the clock is read, when set. The
+// client sets it to a glFinish to put the GPU's work in the section that
+// asked for it, which otherwise lands wherever the driver next waits. It
+// stalls the pipeline: a measurement, not a way to play (docs/ANDROID.md).
+void prof_set_sync(void (*sync)());
+
 // The last frame that prof_frame_end closed. Empty, with a frame_ms of zero,
 // when the profiler is off -- rather than a frame of zeroes, which would read
 // as a measurement.

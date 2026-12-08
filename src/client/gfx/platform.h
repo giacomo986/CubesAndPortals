@@ -95,6 +95,9 @@ void plat_text_input(bool on);
 
 // The next character typed this frame, as a Unicode code point, or 0.
 int plat_char_pressed(void);
+// A field is being typed in this frame: a phone shows its keyboard while it
+// is called and hides it the frame it is not. Nothing on the desktop.
+void plat_typing(void);
 
 // The keys that move about a line being typed, pressed or repeating -- and
 // only while plat_text_input is on. Not slots of the Controls page: these are

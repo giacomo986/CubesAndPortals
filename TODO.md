@@ -1436,11 +1436,13 @@ Large, each wants questions first:
   signatures, no trust decision.
 - OPEN-52: Android (docs/ANDROID.md): an arm64 APK, API 26+, from
   `tools/dist/package-android.sh` (165 MB). It runs on a Redmi with a Mali-G615
-  (2026-12-08): the title, a world with all 13 rooms, the touch controls, and
-  lighter graphics on the first run. Missing: immersive mode (the nav bar
-  covers the left edge), an on-screen keyboard (chat, world names), menu taps
-  shorter than a frame are lost, the size against Play's 150 MB, and
-  back-to-title closes the app. No browser build.
+  (2026-12-08): the title, a world with all 13 rooms, the touch controls, the
+  on-screen keyboard and chat, immersive mode, back to the title, leaving and
+  coming back. First run measures its graphics: on the Redmi, without clouds,
+  tier 1 (half resolution) took 22.8 ms a frame, tier 0 18.1 ms, and it settled
+  on tier 0; clouds alone had been ~45% of a frame, portals are the largest part
+  left. Missing: the chat line sits under the keyboard while typing, the size
+  against Play's 150 MB. No browser build.
 - The client logs `emit core:tick: no event named 'core:tick'` every frame in
   a world with rooms (seen on Android, likely on the desktop too):
   define_core_events misses one session.

@@ -42,16 +42,26 @@ Sem Gradle, porque não há Java: a `android.app.NativeActivity` carrega a `libc
   `lib*.so`, então ele vai como `lib/arm64-v8a/libcnp_server.so`, com `extractNativeLibs`. Roda a
   partir da pasta de bibliotecas, o único lugar de onde o Android ainda deixa um app executar um
   programa.
-- **Voltar ao título** fecha o app. No desktop é um exec de si mesmo, que o `app_process` não
-  consegue fazer.
+- **Voltar ao título** inicia a activity de novo num processo novo e encerra este: no desktop é
+  um exec de si mesmo, que o `app_process` não consegue fazer. Sair, e a activity fechada pelo
+  Android (voltar no título), também encerram o processo, e o próximo início é limpo.
+- **O que a entrada Android do raylib não dá** está em `client/gfx/keyboard_android.cpp`: os
+  caracteres do teclado na tela (pelo `KeyEvent.getUnicodeChar` do Java), as teclas dele que descem
+  e sobem dentro de um quadro, toques mais curtos que um quadro, e o que precisa rodar na thread
+  principal do app (o teclado, o modo imersivo, o reinício), passado por um pipe no looper dela.
 
 ## Num telefone (Redmi, Mali-G615, Android 16, 2026-12-08)
 
-Funciona: a tela de título, um mundo novo com as suas 13 salas, os controles de toque.
+Funciona: a tela de título, um mundo novo com as suas 13 salas, os controles de toque, o teclado e o chat.
 
-- **Primeira execução:** metade da resolução da tela, sem sombras do sol, visão de 96 blocos,
-  portais com metade do detalhe, no máximo 60 quadros por segundo (`load_options`, só no Android).
-  Cada um desses valores pode ser aumentado na página Opções.
+- **A primeira execução mede os gráficos.** O primeiro mundo em que se entra passa por cinco
+  níveis (de um terço da resolução, visão de 64 blocos e sem nuvens, até resolução cheia, sombras e
+  nuvens), mede o quadro da GPU com `glFinish` e fica com o melhor abaixo de 14 ms; depois escreve
+  para onde vai o quadro (`graphics:` no logcat) e salva as opções. No Redmi: nível 1 22,8 ms,
+  nível 0 18,1 ms, ficou no nível 0. As nuvens eram uns 45% de um quadro (agora são uma opção, na
+  página Vídeo); os portais são a maior parte que resta. Tudo pode ser mudado na página Opções.
+- **O brilho começa em 40%** no telefone (o mínimo da página Opções): mundos iluminados só pelos
+  seus blocos, games/yafps acima de todos, ficavam pretos na tela de um telefone.
 - **Logs:** o printf vai para o logcat, tag `cnp`. O APK é depurável, então
   `adb shell run-as io.github.giacomo986.CubesAndPortals cat files/.local/share/cubes-and-portals/worlds/<mundo>/server.log`
   lê o servidor de um mundo.
@@ -61,12 +71,11 @@ Funciona: a tela de título, um mundo novo com as suas 13 salas, os controles de
 
 ## O que falta
 
-1. A barra de navegação do sistema fica sobre a borda esquerda: o modo imersivo exige uma
-   chamada JNI.
-2. Não há teclado na tela, então não há chat, e não se pode dar nome a um mundo pelo telefone.
-3. Nos menus, um toque mais curto que um quadro se perde.
-4. O tamanho: 165 MB hoje. A Play aceita 150 MB no APK, mais como asset pack.
-5. Voltar ao título fecha o app.
+1. Enquanto se escreve no chat, a linha dele fica embaixo do teclado.
+2. O tamanho: 165 MB hoje. A Play aceita 150 MB no APK, mais como asset pack.
+
+O primeiro toque depois de uma instalação nova vai para o Android: é o aviso, uma vez só, sobre a
+tela cheia.
 
 ## Controles de toque
 
@@ -79,8 +88,10 @@ um mouse, que é o que os menus querem.
 - **O resto à direita: um dedo que arrasta gira a visão.** Um toque curto, sem mover, usa ou coloca
   (o botão direito). Um dedo parado por 0,35 s cava ou bate (o botão esquerdo) até ser levantado.
 - **Botões na borda direita,** desenhados como formas para não haver nada a traduzir: pular e
-  descer (segurados), voar, a bolsa e o menu. O botão da bolsa também a fecha. O botão voltar do
-  telefone é o Esc.
+  descer (segurados), voar, a bolsa, o menu e o chat. O botão da bolsa também a fecha. O botão
+  voltar do telefone é o Esc.
+- **O teclado** aparece quando se escreve num campo (o nome de um mundo, o chat) e some quando se
+  sai dele.
 - **A barra de atalhos:** tocar num espaço o seleciona.
 - **A velocidade da visão** é a sensibilidade do mouse na página Opções.
 - **Mais tarde:** um editor para mudar os botões de lugar, como o Luanti acrescentou na 5.11.

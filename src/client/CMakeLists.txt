@@ -20,7 +20,7 @@ set(CNP_CLIENT_SOURCES
 # On Android the client is the .so a NativeActivity loads; raylib's
 # android_main calls our main() (docs/ANDROID.md).
 if(ANDROID)
-    add_library(cnp_client SHARED ${CNP_CLIENT_SOURCES} android_boot.cpp gfx/touch_android.cpp)
+    add_library(cnp_client SHARED ${CNP_CLIENT_SOURCES} android_boot.cpp gfx/touch_android.cpp gfx/keyboard_android.cpp)
     target_link_libraries(cnp_client PRIVATE GLESv3 EGL)   # raylib links only GLESv2
     target_include_directories(cnp_client PRIVATE ${ANDROID_NDK}/sources/android/native_app_glue)
     # The glue's entry point, which nothing in the .so calls: kept by name.

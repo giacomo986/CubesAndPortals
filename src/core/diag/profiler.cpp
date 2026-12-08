@@ -109,15 +109,23 @@ void prof_frame_end()
     g_in_frame = false;
 }
 
+namespace {
+void (*g_sync)() = nullptr;
+}
+
+void prof_set_sync(void (*sync)()) { g_sync = sync; }
+
 void prof_begin(const char *name)
 {
     if (!g_in_frame) return;
+    if (g_sync) g_sync();
     g_stack.push_back(Open{name, Clock::now(), 0.0, (int)g_stack.size()});
 }
 
 void prof_end()
 {
     if (!g_in_frame) return;
+    if (g_sync) g_sync();
 
     if (g_stack.empty()) {
         // Swallowing this is what makes the damage: with nothing to pop, the

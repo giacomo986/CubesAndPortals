@@ -64,6 +64,12 @@ void gfx_open_url(const char *url);
 // work, not when the work is done.
 void gfx_finish(void);
 
+// What a frame costs, GPU included: from gfx_begin_frame to the image done,
+// with a glFinish before the swap so the GPU's work is counted and a frame
+// limiter or vsync is not. Only while measuring, because the glFinish stalls.
+void   gfx_measure_frames(bool on);
+double gfx_frame_cost_ms(void);   // the last frame's, 0 when not measuring
+
 void gfx_viewport(int x, int y, int w, int h);
 // Draws and clears only inside this rectangle (pixels, from the bottom left)
 // until gfx_scissor_off.
