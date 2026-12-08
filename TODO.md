@@ -1434,11 +1434,15 @@ Large, each wants questions first:
   real GitHub and its install-first and refusal paths; the flatpak installed.
 - OPEN-39: a `.cnpmod` is checked against its own hash only: no index, no
   signatures, no trust decision.
-- OPEN-52: Android started 2026-12-07 (docs/ANDROID.md): an arm64 APK, API 26+,
-  builds and signs with `tools/dist/package-android.sh` (165 MB). Shaders go
-  to `300 es`, and the clip planes go to `discard`. The data is copied out on
-  first run. The server ships as `libcnp_server.so`. Not yet run on a phone.
-  Missing: touch controls (proposal in the doc, not agreed), the size against
-  Play's 150 MB, and back-to-title closes the app. No browser build.
+- OPEN-52: Android (docs/ANDROID.md): an arm64 APK, API 26+, from
+  `tools/dist/package-android.sh` (165 MB). It runs on a Redmi with a Mali-G615
+  (2026-12-08): the title, a world with all 13 rooms, the touch controls, and
+  lighter graphics on the first run. Missing: immersive mode (the nav bar
+  covers the left edge), an on-screen keyboard (chat, world names), menu taps
+  shorter than a frame are lost, the size against Play's 150 MB, and
+  back-to-title closes the app. No browser build.
+- The client logs `emit core:tick: no event named 'core:tick'` every frame in
+  a world with rooms (seen on Android, likely on the desktop too):
+  define_core_events misses one session.
 - Before any release: `ALL_OPEN` and `FRONT_OPEN` false in `mods/keys` (both
   false today), a new `kEngineVersion`, CHANGELOG in both languages, a tag.

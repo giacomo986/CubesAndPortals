@@ -15,7 +15,11 @@
 #include <android/log.h>
 #include <android_native_app_glue.h>
 
+#include <cstdio>
 #include <cstdlib>
+#include <fcntl.h>
+#include <pthread.h>
+#include <unistd.h>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -55,13 +59,62 @@ bool copy_asset(AAssetManager *am, const std::string &name, const fs::path &to)
     return (bool)out;
 }
 
+// stdout and stderr go nowhere in an app, and this program's log is printf:
+// both become a pipe whose lines a thread hands to logcat, tag "cnp".
+void log_to_logcat()
+{
+    static int fds[2];
+    if (pipe(fds) != 0) return;
+    setvbuf(stdout, nullptr, _IOLBF, 0);
+    setvbuf(stderr, nullptr, _IONBF, 0);
+    dup2(fds[1], STDOUT_FILENO);
+    dup2(fds[1], STDERR_FILENO);
+    pthread_t t;
+    pthread_create(&t, nullptr, [](void *) -> void * {
+        char        buf[1024];
+        std::string line;
+        for (ssize_t n; (n = read(fds[0], buf, sizeof buf)) > 0;)
+            for (ssize_t i = 0; i < n; ++i) {
+                if (buf[i] != '\n') { line += buf[i]; continue; }
+                __android_log_write(ANDROID_LOG_INFO, "cnp", line.c_str());
+                line.clear();
+            }
+        return nullptr;
+    }, nullptr);
+    pthread_detach(t);
+}
+
+// main.cpp's globals ask core/paths for their folders while the .so loads,
+// before android_main has the activity to say where its storage is. So the two
+// variables are set first, from what the activity will say: Android's
+// /data/user/<user>/<package>/files. Priority 101 runs before every C++
+// global of this library.
+__attribute__((constructor(101))) void early_env()
+{
+    // open and not fopen: raylib wraps fopen (--wrap=fopen) with code that
+    // needs the activity, which is not there yet.
+    char      pkg[256] = {};
+    const int fd       = open("/proc/self/cmdline", O_RDONLY);
+    if (fd < 0) return;
+    const ssize_t n = read(fd, pkg, sizeof pkg - 1);
+    close(fd);
+    if (n <= 0) return;
+    const std::string home = "/data/user/" + std::to_string(getuid() / 100000) + "/" + pkg + "/files";
+    setenv("HOME", home.c_str(), 1);
+    setenv("CNP_DATA_ROOT", (home + "/data").c_str(), 1);
+}
+
 } // namespace
 
 void android_boot()
 {
+    log_to_logcat();
     android_app *app = GetAndroidApp();
     const std::string home = app->activity->internalDataPath;
     const fs::path    root = fs::path(home) / "data";
+    if (const char *was = std::getenv("HOME"); was == nullptr || home != was)
+        __android_log_print(ANDROID_LOG_ERROR, "cnp", "storage is %s, not %s as guessed at load",
+                            home.c_str(), was ? was : "(none)");
     setenv("HOME", home.c_str(), 1);
     setenv("CNP_DATA_ROOT", root.c_str(), 1);
 

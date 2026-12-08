@@ -1,7 +1,7 @@
 # Android
 
 Um APK arm64 do cliente, com o `cnp_server` e os dados do jogo dentro. Começado em 2026-12-07
-(TODO.md OPEN-52): compila e é assinado, mas ainda não foi executado num telefone.
+(TODO.md OPEN-52): roda num telefone (abaixo).
 
 ## Como construir
 
@@ -45,29 +45,42 @@ Sem Gradle, porque não há Java: a `android.app.NativeActivity` carrega a `libc
 - **Voltar ao título** fecha o app. No desktop é um exec de si mesmo, que o `app_process` não
   consegue fazer.
 
+## Num telefone (Redmi, Mali-G615, Android 16, 2026-12-08)
+
+Funciona: a tela de título, um mundo novo com as suas 13 salas, os controles de toque.
+
+- **Primeira execução:** metade da resolução da tela, sem sombras do sol, visão de 96 blocos,
+  portais com metade do detalhe, no máximo 60 quadros por segundo (`load_options`, só no Android).
+  Cada um desses valores pode ser aumentado na página Opções.
+- **Logs:** o printf vai para o logcat, tag `cnp`. O APK é depurável, então
+  `adb shell run-as io.github.giacomo986.CubesAndPortals cat files/.local/share/cubes-and-portals/worlds/<mundo>/server.log`
+  lê o servidor de um mundo.
+- **Encontrados no telefone e corrigidos:** o cliente esperava 12 salas quando são 13, e no
+  telefone entrava antes de a última estar pronta. Agora ele lê o número no log do servidor.
+  Arquivos e pastas ligados por symlink faltavam na cópia.
+
 ## O que falta
 
-1. Rodar num telefone: primeiro a tela de título, depois um mundo. Os erros de shader aparecem
-   no `adb logcat`.
-2. Controles de toque (proposta abaixo, ainda não decidida).
-3. O tamanho: 165 MB hoje. A Play aceita 150 MB no APK, mais como asset pack.
-4. Perfis de renderização mais leves para as GPUs de telefone, depois de medi-las.
+1. A barra de navegação do sistema fica sobre a borda esquerda: o modo imersivo exige uma
+   chamada JNI.
+2. Não há teclado na tela, então não há chat, e não se pode dar nome a um mundo pelo telefone.
+3. Nos menus, um toque mais curto que um quadro se perde.
+4. O tamanho: 165 MB hoje. A Play aceita 150 MB no APK, mais como asset pack.
+5. Voltar ao título fecha o app.
 
-## Controles de toque: proposta
+## Controles de toque
 
-O projeto vem do que funciona em outros jogos. O esquema mais comum divide a tela em duas: um
-joystick na metade esquerda, arrastar para olhar na metade direita.
+Feitos em 2026-12-08 em `client/gfx/touch_android.cpp`. Transformam os dedos nas teclas e no mouse
+que o jogo já lê. Só ficam ativos dentro de um mundo, com o cursor capturado; fora disso um dedo é
+um mouse, que é o que os menus querem.
 
-- **Metade esquerda: joystick flutuante.** Centra-se onde o polegar toca, não num ponto fixo,
-  com uma pequena zona morta. Empurrado até a borda, faz correr.
-- **Metade direita: arrastar para olhar.** A visão segue o dedo a cada quadro, com sensibilidade
-  própria nas Opções.
-- **Toque e pressão, onde o dedo para:**
-  - toque curto: usar ou colocar;
-  - pressão longa: cavar ou bater.
-
-  O Luanti faz assim, e tornou o esquema oposto configurável por jogo.
-- **Poucos botões, na borda direita:** pular (segurado para voar ou subir na água), agachar,
-  inventário, chat e menu. Menos botões é melhor: cada um cobre o mundo.
+- **Esquerda da tela: um joystick** que se centra onde o polegar toca, com zona morta de 35%. Dá
+  W, A, S, D; empurrado até a borda para a frente, corre (Shift).
+- **O resto à direita: um dedo que arrasta gira a visão.** Um toque curto, sem mover, usa ou coloca
+  (o botão direito). Um dedo parado por 0,35 s cava ou bate (o botão esquerdo) até ser levantado.
+- **Botões na borda direita,** desenhados como formas para não haver nada a traduzir: pular e
+  descer (segurados), voar, a bolsa e o menu. O botão da bolsa também a fecha. O botão voltar do
+  telefone é o Esc.
+- **A barra de atalhos:** tocar num espaço o seleciona.
+- **A velocidade da visão** é a sensibilidade do mouse na página Opções.
 - **Mais tarde:** um editor para mudar os botões de lugar, como o Luanti acrescentou na 5.11.
-- **Teclado, mouse ou gamepad** funcionam como no desktop: a raylib os repassa como estão.

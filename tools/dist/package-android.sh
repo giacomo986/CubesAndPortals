@@ -44,17 +44,18 @@ STRIP="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
 # client/android_boot.cpp copies it out by. The first line changes with every
 # APK, so a new one always copies afresh.
 "$ROOT/tools/dist/stage.sh" "$STAGE/assets/data"
-( cd "$STAGE/assets/data" && { echo "# $VERSION $CODE $(date +%s)"; find . -type f | sed 's|^\./||' | sort; } > files.txt.new \
-  && mv files.txt.new files.txt )
+( cd "$STAGE/assets/data" && { echo "# $VERSION $CODE $(date +%s)"; find -L . -type f | sed 's|^\./||' | sort; } > "$STAGE/files.txt" )
+mv "$STAGE/files.txt" "$STAGE/assets/data/files.txt"
 
 cp "$ROOT/tools/dist/icon.png" "$STAGE/res/mipmap/icon.png"
 sed -e "s/@VERSION@/$VERSION/" -e "s/@CODE@/$CODE/" "$ROOT/android/AndroidManifest.xml" > "$STAGE/AndroidManifest.xml"
 "$TOOLS/aapt2" compile -o "$STAGE/res.zip" --dir "$STAGE/res"
 "$TOOLS/aapt2" link -o "$STAGE/base.apk" -I "$JAR" --manifest "$STAGE/AndroidManifest.xml" \
-    --min-sdk-version 26 --target-sdk-version 36 -A "$STAGE/assets" "$STAGE/res.zip"
+    --debug-mode --min-sdk-version 26 --target-sdk-version 36 -A "$STAGE/assets" "$STAGE/res.zip"
 ( cd "$STAGE" && zip -qr base.apk lib )
 
-KEY="$EXTRA/debug.keystore"   # ponytail: a debug key; a release key when there is a store
+# --debug-mode above: `adb shell run-as` reads the app's files (server.log).
+KEY="$EXTRA/debug.keystore"   # ponytail: a debug key and a debuggable APK; neither for a store
 [ -f "$KEY" ] || keytool -genkeypair -keystore "$KEY" -storepass android -keypass android \
     -alias cnp -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Cubes and Portals debug" >/dev/null
 mkdir -p "$OUT"

@@ -6,6 +6,7 @@
 // and no reason to let raylib decide when matrices get uploaded.
 
 #include "client/gfx/gfx.h"
+#include "client/gfx/touch.h"
 
 #include "core/diag/stack_dump.h"
 
@@ -231,7 +232,13 @@ bool gfx_init(const gfx_desc *desc)
     if (desc->resizable) flags |= FLAG_WINDOW_RESIZABLE;
     SetConfigFlags(flags);
 
+#ifdef __ANDROID__
+    // The whole screen, whatever was asked: 0 x 0 is raylib's "the display's
+    // size". A 1920x1080 asked of a 2712x1220 phone came out letterboxed.
+    InitWindow(0, 0, desc->title ? desc->title : "cubes and portals");
+#else
     InitWindow(desc->width, desc->height, desc->title ? desc->title : "cubes and portals");
+#endif
     if (!IsWindowReady()) return false;
 
     // A window the size of the screen does not fit ON the screen: the title bar
@@ -356,10 +363,40 @@ void gfx_begin_frame(void)
 
     BeginDrawing();
     frame_setup();
+#ifdef __ANDROID__
+    touch_update();
+#endif
 }
+
+#ifdef __ANDROID__
+void gfx_frame_map(float *ox, float *oy, float *sx, float *sy)
+{
+    const bool frame = g.frame.id != 0;
+    *ox = frame ? (float)g.fit_x : 0.0f;
+    *oy = frame ? (float)g.fit_y : 0.0f;
+    *sx = frame ? (float)g.screen_w / (float)g.fit_w : 1.0f;
+    *sy = frame ? (float)g.screen_h / (float)g.fit_h : 1.0f;
+}
+#endif
 
 void gfx_end_frame(void)
 {
+#ifdef __ANDROID__
+    // The controls over everything, in the frame's pixels: whatever the HUD
+    // left bound, the plain 2D state again.
+    rlDrawRenderBatchActive();
+    bind_frame();
+    rlViewport(0, 0, g.screen_w, g.screen_h);
+    rlDisableDepthTest();
+    rlDisableBackfaceCulling();
+    rlMatrixMode(RL_PROJECTION);
+    rlLoadIdentity();
+    rlOrtho(0.0, g.screen_w, g.screen_h, 0.0, 0.0, 1.0);
+    rlMatrixMode(RL_MODELVIEW);
+    rlLoadIdentity();
+    touch_draw();
+    rlDrawRenderBatchActive();
+#endif
     frame_present();
     if (g.present) {
         EndDrawing();

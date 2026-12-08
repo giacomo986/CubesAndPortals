@@ -1,4 +1,5 @@
 #include "client/gfx/platform.h"
+#include "client/gfx/touch.h"
 
 #include <raylib.h>
 
@@ -207,8 +208,23 @@ float  plat_delta_time(void) { return GetFrameTime(); }
 double plat_time(void)       { return GetTime(); }
 int    plat_fps(void)        { return GetFPS(); }
 
+#ifdef __ANDROID__
+// The fingers' keys (gfx/touch.h) as well as a keyboard's, and the phone's
+// back button as Esc.
+bool plat_key_down(plat_key key)
+{
+    return reaches_game(key) && (code_down(to_raylib_key(key)) || touch_key_down(key));
+}
+bool plat_key_pressed(plat_key key)
+{
+    return reaches_game(key) && (code_pressed(to_raylib_key(key)) || touch_key_pressed(key) ||
+                                 (key == PLAT_KEY_ESC && IsKeyPressed(KEY_BACK)));
+}
+#else
 bool plat_key_down(plat_key key)    { return reaches_game(key) && code_down(to_raylib_key(key)); }
 bool plat_key_pressed(plat_key key) { return reaches_game(key) && code_pressed(to_raylib_key(key)); }
+void plat_touch_hotbar(float, float, float, float, int) {}
+#endif
 bool plat_key_repeated(plat_key key)
 {
     const int code = to_raylib_key(key);
@@ -299,7 +315,13 @@ bool plat_edit_key_repeated(plat_edit_key key)
 
 void plat_mouse_delta(float *dx, float *dy)
 {
-    const Vector2 d = GetMouseDelta();
+    Vector2 d = GetMouseDelta();
+#ifdef __ANDROID__
+    // Only the look finger turns (gfx/touch.h): raylib's finger-as-mouse
+    // jumps to wherever a finger lands.
+    d = Vector2{0, 0};
+    if (touch_active()) touch_look(&d.x, &d.y);
+#endif
     if (dx) *dx = d.x;
     if (dy) *dy = d.y;
 }
@@ -335,6 +357,9 @@ bool plat_script_mouse_active(void)
 bool plat_mouse_pressed(plat_mouse_button button)
 {
     if ((int)button >= 0 && (int)button <= 2 && g_script_down[button] && !g_script_was[button]) return true;
+#ifdef __ANDROID__
+    if (touch_active()) return button == PLAT_MOUSE_MIDDLE ? false : touch_mouse_pressed(button == PLAT_MOUSE_RIGHT ? 1 : 0);
+#endif
     switch (button) {
         case PLAT_MOUSE_LEFT:   return IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
         case PLAT_MOUSE_RIGHT:  return IsMouseButtonPressed(MOUSE_BUTTON_RIGHT);
@@ -346,6 +371,9 @@ bool plat_mouse_pressed(plat_mouse_button button)
 bool plat_mouse_down(plat_mouse_button button)
 {
     if ((int)button >= 0 && (int)button <= 2 && g_script_down[button]) return true;
+#ifdef __ANDROID__
+    if (touch_active()) return button == PLAT_MOUSE_MIDDLE ? false : touch_mouse_down(button == PLAT_MOUSE_RIGHT ? 1 : 0);
+#endif
     switch (button) {
         case PLAT_MOUSE_LEFT:   return IsMouseButtonDown(MOUSE_BUTTON_LEFT);
         case PLAT_MOUSE_RIGHT:  return IsMouseButtonDown(MOUSE_BUTTON_RIGHT);
@@ -357,6 +385,9 @@ bool plat_mouse_down(plat_mouse_button button)
 bool plat_mouse_released(plat_mouse_button button)
 {
     if ((int)button >= 0 && (int)button <= 2 && !g_script_down[button] && g_script_was[button]) return true;
+#ifdef __ANDROID__
+    if (touch_active()) return button == PLAT_MOUSE_MIDDLE ? false : touch_mouse_released(button == PLAT_MOUSE_RIGHT ? 1 : 0);
+#endif
     switch (button) {
         case PLAT_MOUSE_LEFT:   return IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
         case PLAT_MOUSE_RIGHT:  return IsMouseButtonReleased(MOUSE_BUTTON_RIGHT);
@@ -386,6 +417,9 @@ void plat_cursor_grab(bool grabbed)
 {
     if (grabbed == g_cursor_grabbed) return;
     g_cursor_grabbed = grabbed;
+#ifdef __ANDROID__
+    touch_cursor(g_cursor_grabbed, g_cursor_free);
+#endif
     if (grabbed && !g_cursor_free) DisableCursor();
     else                           EnableCursor();
 }
@@ -394,6 +428,9 @@ void plat_cursor_free(bool free)
 {
     if (free == g_cursor_free) return;
     g_cursor_free = free;
+#ifdef __ANDROID__
+    touch_cursor(g_cursor_grabbed, g_cursor_free);
+#endif
     if (!g_cursor_grabbed) return;
     if (free) EnableCursor();
     else      DisableCursor();

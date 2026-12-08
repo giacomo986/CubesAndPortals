@@ -1,7 +1,7 @@
 # Android
 
 Un APK arm64 del client, con dentro `cnp_server` e i dati del gioco. Iniziato il 2026-12-07
-(TODO.md OPEN-52): si compila e si firma, ma non è ancora stato avviato su un telefono.
+(TODO.md OPEN-52): gira su un telefono (sotto).
 
 ## Come si costruisce
 
@@ -45,29 +45,44 @@ l'`android_main` di raylib chiama il nostro `main()`, `aapt2` crea l'APK e `apks
 - **Tornare al titolo** chiude l'app. Sul desktop è un exec di se stesso, che `app_process` non
   può fare.
 
+## Su un telefono (Redmi, Mali-G615, Android 16, 2026-12-08)
+
+Funziona: la schermata del titolo, un mondo nuovo con le sue 13 stanze, i controlli touch.
+
+- **Primo avvio:** metà della risoluzione dello schermo, niente ombre del sole, visuale a 96
+  blocchi, portali a metà dettaglio, al massimo 60 fotogrammi al secondo (`load_options`, solo su
+  Android). Ognuna di queste si può alzare dalla pagina Opzioni.
+- **Log:** printf finisce in logcat, tag `cnp`. L'APK è debuggabile, quindi
+  `adb shell run-as io.github.giacomo986.CubesAndPortals cat files/.local/share/cubes-and-portals/worlds/<mondo>/server.log`
+  legge il server di un mondo.
+- **Trovati sul telefono e corretti:** il client aspettava 12 stanze invece di 13, così sul
+  telefono entrava prima che l'ultima fosse pronta. Ora legge il numero dal log del server. I file
+  e le cartelle collegati con symlink mancavano dalla copia.
+
 ## Cosa manca
 
-1. Avviarlo su un telefono: prima la schermata del titolo, poi un mondo. Gli errori degli shader
-   compaiono in `adb logcat`.
-2. I controlli touch (proposta sotto, non ancora decisa).
-3. Il peso: oggi 165 MB. Play accetta 150 MB nell'APK, di più come asset pack.
-4. Profili di resa più leggeri per le GPU dei telefoni, dopo averle misurate.
+1. La barra di navigazione del sistema resta sopra il bordo sinistro: la modalità immersiva
+   richiede una chiamata JNI.
+2. Non c'è una tastiera a schermo, quindi niente chat, e dal telefono non si può dare un nome a un
+   mondo.
+3. Nei menu un tocco più breve di un fotogramma va perso.
+4. Il peso: oggi 165 MB. Play accetta 150 MB nell'APK, di più come asset pack.
+5. Tornare al titolo chiude l'app.
 
-## Controlli touch: proposta
+## Controlli touch
 
-Il progetto viene da ciò che funziona in altri giochi. Lo schema più diffuso divide lo schermo in
-due: un joystick nella metà sinistra, il trascinamento per guardare nella metà destra.
+Fatti il 2026-12-08 in `client/gfx/touch_android.cpp`. Trasformano le dita nei tasti e nel mouse che
+il gioco legge già. Sono attivi solo dentro un mondo con il cursore catturato; altrove un dito fa da
+mouse, che è quello che serve nei menu.
 
-- **Metà sinistra: joystick flottante.** Si centra dove appoggi il pollice, non in un punto
-  fisso, con una piccola zona morta. Spinto fino al bordo, fa correre.
-- **Metà destra: trascina per guardare.** La visuale segue il dito a ogni fotogramma, con una sua
-  sensibilità nelle Opzioni.
-- **Tocco e pressione, dove appoggi il dito:**
-  - tocco breve: usa o piazza;
-  - pressione lunga: scava o colpisci.
-
-  Luanti fa così, e ha reso configurabile per gioco lo schema opposto.
-- **Pochi pulsanti, sul bordo destro:** salta (tenuto premuto per volare o risalire in acqua),
-  accovacciati, inventario, chat e menu. Meno pulsanti è meglio: ognuno copre il mondo.
+- **Sinistra dello schermo: un joystick** che si centra dove appoggi il pollice, con una zona morta
+  del 35%. Dà W, A, S, D; spinto fino al bordo in avanti, fa correre (Shift).
+- **Il resto a destra: un dito che trascina gira la visuale.** Un tocco breve senza muoversi usa o
+  piazza (il tasto destro). Un dito tenuto fermo per 0,35 s scava o colpisce (il tasto sinistro)
+  finché non lo alzi.
+- **Pulsanti sul bordo destro,** disegnati come simboli così non c'è niente da tradurre: salto e giù
+  (tenuti premuti), volo, borsa e menu. Il pulsante della borsa la chiude anche. Il tasto indietro
+  del telefono fa da Esc.
+- **La hotbar:** toccare uno slot lo seleziona.
+- **La velocità della visuale** è la sensibilità del mouse nella pagina Opzioni.
 - **Più avanti:** un editor per spostare i pulsanti, come quello aggiunto da Luanti nella 5.11.
-- **Tastiera, mouse o gamepad** funzionano come sul desktop: raylib li passa così come sono.

@@ -1,7 +1,7 @@
 # Android
 
 An arm64 APK of the client, with `cnp_server` and the game's data inside. Started 2026-12-07
-(TODO.md OPEN-52): it builds and signs; it has not yet been run on a phone.
+(TODO.md OPEN-52): it runs on a phone (below).
 
 ## Building it
 
@@ -43,28 +43,41 @@ No Gradle: there is no Java. `android.app.NativeActivity` loads `libcnp_client.s
 - **Back to the title** closes the app. On the desktop it is an exec of itself, which
   `app_process` cannot do.
 
+## On a phone (Redmi, Mali-G615, Android 16, 2026-12-08)
+
+It runs: the title screen, a new world with its 13 rooms, the touch controls.
+
+- **First run:** half the screen's resolution, no sun shadows, a view of 96 nodes, portals at half
+  detail, 60 frames at most (`load_options`, Android only). Each of these can be raised on the
+  Options page.
+- **Logs:** printf goes to logcat, tag `cnp`. The APK is debuggable, so
+  `adb shell run-as io.github.giacomo986.CubesAndPortals cat files/.local/share/cubes-and-portals/worlds/<world>/server.log`
+  reads a world's server.
+- **Found on the phone and fixed:** the client waited for 12 rooms when there are 13, so on a
+  phone it joined before the last room was up. It now reads the count from the server's log.
+  Symlinked files and folders were missing from the copy.
+
 ## Not done yet
 
-1. Run it on a phone: the title screen, then a world. Shader errors show in `adb logcat`.
-2. Touch controls (design below, not agreed).
-3. Size: 165 MB today. Play takes 150 MB in the APK, more as an asset pack.
-4. Lighter render profiles for mobile GPUs, after measuring.
+1. The system's navigation bar stays over the left edge: immersive mode needs a JNI call.
+2. There is no on-screen keyboard, so no chat, and a world cannot be named from the phone.
+3. A tap shorter than one frame is lost in the menus.
+4. Size: 165 MB today. Play takes 150 MB in the APK, more as an asset pack.
+5. Back to the title closes the app.
 
-## Touch controls: proposal
+## Touch controls
 
-The design comes from what works in other games. The commonest layout splits the screen in two:
-a joystick on the left half, dragging on the right half to look.
+Built 2026-12-08 in `client/gfx/touch_android.cpp`. They turn the fingers into the keys and the
+mouse that the game already reads. They are only active in a world with the cursor taken; anywhere
+else a finger is a mouse, which is what the menus want.
 
-- **Left half: a floating joystick.** It is centred where the thumb lands, not fixed, with a small
-  dead zone. Pushed to the edge, it runs.
-- **Right half: drag to look.** It follows every frame the finger moves, with its own sensitivity
-  in Options.
-- **Tap and hold, where the finger rests:**
-  - short tap: use or place;
-  - long press: dig or hit.
-
-  Luanti does this, and has made the opposite configurable per game.
-- **Few buttons, at the right edge:** jump (held to fly or swim up), crouch, inventory, chat and the
-  menu. Fewer buttons are better: each one covers the world.
+- **Left of the screen: a joystick** that is centred where the thumb lands, with a dead zone of 35%.
+  It gives W, A, S, D; pushed to the rim going forward, it sprints (Shift).
+- **Right of it: a finger that drags turns the view.** A short tap, unmoved, uses or places (the
+  right button). A finger held still for 0.35 s digs or hits (the left button) until it lifts.
+- **Buttons on the right edge,** drawn as shapes so there is nothing to translate: jump and down
+  (held), fly, the bag and the menu. The bag button also closes the bag. The phone's back button is
+  Esc.
+- **The hotbar:** touching a slot selects it.
+- **Look speed** is the Options page's mouse sensitivity.
 - **Later:** an editor to move the buttons, as Luanti added in 5.11.
-- **A keyboard, mouse or gamepad** works as on the desktop. raylib passes them through.

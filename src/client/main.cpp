@@ -608,6 +608,20 @@ void load_options(bool &debug)
     // (F3) start hidden for them, as the game and not its workings is what
     // they came for. Once saved, the options say.
     if (!in.is_open()) debug = false;
+#ifdef __ANDROID__
+    // A phone's first run: what a mid-range one draws smoothly (measured on a
+    // Mali-G615 at 2712x1220, 2026-12-08), all of it on the Options page to
+    // raise again. Half the screen's pixels each way, no sun shadows, the
+    // view to 96 nodes, portals at half detail, 60 frames at most.
+    if (!in.is_open()) {
+        g_res_w        = gfx_screen_width() / 2;
+        g_res_h        = gfx_screen_height() / 2;
+        g_shadow_size  = 0;
+        g_portal_scale = 0.5f;
+        g_fps_limit    = 60;
+        WorldRenderer::view_limit = 96.0f;
+    }
+#endif
 
     std::string   key, language = lang::from_environment();
     float         value = 0.0f;
@@ -13446,7 +13460,11 @@ bool serve_world(Scene &s, TitleMenu &m, LocalServer &srv, const std::string &di
         }
         for (const std::string &f : mod_flags) at = args.insert(at, f.c_str()) + 1;
     }
-    const int rooms_up = rooms ? 12 : 1;   // "listening on UDP" once per room
+    // "listening on UDP" once per room, and the server says how many there are
+    // ("room 'x', 3 of 13"): a count kept here went stale at 12 when the
+    // thirteenth came, and a join then raced the last room's start -- lost
+    // on a phone, where that start outlasts the handshake (docs/ANDROID.md).
+    int rooms_up = rooms ? 2 : 1;   // until the log says
 
     if (!srv.start(prog, std::vector<std::string>(args.begin() + 1, args.end()), dir, log, err))
         return false;
@@ -13479,6 +13497,8 @@ bool serve_world(Scene &s, TitleMenu &m, LocalServer &srv, const std::string &di
                 const size_t e = line.find('\'', r + 14);
                 room = line.substr(r + 14, e == std::string::npos ? 0 : e - r - 14);
                 step = 0;
+                if (const size_t o = line.rfind(" of "); o != std::string::npos && o > e)
+                    rooms_up = std::max(rooms_up, std::atoi(line.c_str() + o + 4));
                 m.doing = room + ": generating the terrain";
             }
             for (int k = step; k < kStepCount; ++k)
@@ -13622,6 +13642,7 @@ int shown_links(Scene &s, Vec3 eye, const ViewProj &view_projection, PortalLink 
 void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const char *caption,
                   bool draw_portals = true)
 {
+    plat_touch_hotbar(0, 0, 0, 0, 0);   // a world on the screen; the HUD says where its hotbar is
     s.cam_set     = true;
     s.cam_eye     = eye;
     s.cam_forward = forward;
@@ -14243,9 +14264,10 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
                     ui::draw_item_tooltip(over, mx, my, gfx_screen_width(), gfx_screen_height());
             }
         } else if (s.act().engine_hud && !s.hide_hud) {
-            ui::draw_hotbar(s.hotbar.slots.data(), (int)s.hotbar.slots.size(), s.hotbar.selected,
-                            *s.hotbar.items, s.act().registry, icons,
-                            gfx_screen_width(), gfx_screen_height());
+            const ui::HotbarLayout bar_at = ui::draw_hotbar(
+                s.hotbar.slots.data(), (int)s.hotbar.slots.size(), s.hotbar.selected,
+                *s.hotbar.items, s.act().registry, icons, gfx_screen_width(), gfx_screen_height());
+            plat_touch_hotbar(bar_at.x, bar_at.y, bar_at.slot, bar_at.pad, bar_at.slots);
 
             // And how much of the player is left, above it. Only with the bag
             // shut, because the panel is what the player is looking at while it

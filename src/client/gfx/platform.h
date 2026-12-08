@@ -38,6 +38,11 @@ typedef enum plat_key {
     PLAT_KEY_COUNT
 } plat_key;
 
+// Where the world's HUD drew the hotbar this frame, in the frame's pixels
+// (ui::HotbarLayout): the touch controls (gfx/touch.h) make a touched slot its
+// number key, and take a call as "a world is on the screen". Nothing elsewhere.
+void plat_touch_hotbar(float x, float y, float slot, float pad, int slots);
+
 bool   plat_should_close(void);
 float  plat_delta_time(void);
 double plat_time(void);
