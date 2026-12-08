@@ -34,8 +34,9 @@ what is built, and three or four structural fixes that each close many entries.
 
 ## Waiting for a decision (Giacomo)
 
-- Distribution: real Windows, Windows signing, OPEN-39, OPEN-52 (below): waiting
-  for a certificate or a machine (2026-12-07). macOS stays unsigned for good: no
+- Distribution: real Windows, Windows signing, OPEN-39: waiting for a
+  certificate or a machine (2026-12-07). Android (OPEN-52) is released since
+  0.22.0-alpha.1; a release signing key and more phones are still to come. macOS stays unsigned for good: no
   Apple developer account will be made (Giacomo, 2026-12-07).
 - Lab: 1000 points, 36 a shotgun shot, orbs of 3 are guesses.
 
@@ -1435,13 +1436,16 @@ Large, each wants questions first:
 - OPEN-39: a `.cnpmod` is checked against its own hash only: no index, no
   signatures, no trust decision.
 - OPEN-52: Android (docs/ANDROID.md): an arm64 APK, API 26+, from
-  `tools/dist/package-android.sh` (165 MB). It runs on a Redmi with a Mali-G615
+  `tools/dist/package-android.sh`, released with 0.22.0-alpha.1 (2026-12-08,
+  uploaded to the release by hand, debug key). It runs on a Redmi with a Mali-G615
   (2026-12-08): the title, a world with all 13 rooms, the touch controls, the
   on-screen keyboard and chat, immersive mode, back to the title, leaving and
   coming back. First run measures its graphics: on the Redmi, without clouds,
   tier 1 (half resolution) took 22.8 ms a frame, tier 0 18.1 ms, and it settled
   on tier 0; clouds alone had been ~45% of a frame, portals are the largest part
   left. The APK is 55 MB (each content once, copied out on the phone; it was
-  165). A fire button for the left button. No browser build.
+  165). A fire button for the left button. No browser build. Left: a release
+  key, other phones, mod HUD text (`core.hud.text`) stays small on a phone, and
+  the title's name is hidden there when the menu fills the height.
 - Before any release: `ALL_OPEN` and `FRONT_OPEN` false in `mods/keys` (both
-  false today), a new `kEngineVersion`, CHANGELOG in both languages, a tag.
+  false today), a new `kEngineVersion`, CHANGELOG in the three languages, a tag.
