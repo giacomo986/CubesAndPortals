@@ -17643,6 +17643,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
     // Where the feet were the last time the mouths were tested, and in which
     // world: the trigger is walked along the step from there (trigger_along).
     Vec3   trigger_from{};
+    double knocked_until = -1.0;   // a knock's flight: no mouth takes the body (Push)
     int    trigger_world = -1;
     double crossing_sent    = 0.0;
     bool   seed_after_cross = false;
@@ -20336,7 +20337,8 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             if (far && far->playing() &&
                 (trigger_along(near, trig, trigger_from, player.pos, player.velocity,
                                player.eye().y - player.pos.y) ||
-                 portal_swallows(near, player.pos, player.eye().y - player.pos.y, player.velocity))) {
+                 portal_swallows(near, player.pos, player.eye().y - player.pos.y, player.velocity)) &&
+                plat_time() >= knocked_until) {
                 ++mouth_triggers;
                 bool held_this_step = false;
 
@@ -21143,6 +21145,9 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         // games/track; the server allows the put the push's speed).
         if (net::Push push; conn->take_push(push) && !player.hanging) {
             note_knock(s, Vec3{push.x, push.y, push.z});
+            // Added to the speed, a knock: no mouth takes a body thrown into it
+            // for a second, as the server's does not (ServerSessions::knocked).
+            if (!push.set) knocked_until = plat_time() + 1.0;
             if (player.vehicle) {
                 Vec3 v = push.set ? Vec3{} : player.velocity;
                 v.x += push.x;

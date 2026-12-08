@@ -10247,6 +10247,7 @@ int serve_room(int argc, char **argv)
                                         // corrected ("a kart put down at 4.0 m/s when it was
                                         // going 0.0", 2026-11-30).
                                         sessions.launch((net::PeerId)peer, push, mob_now, 0.5);
+                                        sessions.knocked((net::PeerId)peer, mob_now, 1.0);
                                         transport.send((net::PeerId)peer, net::Channel::Event,
                                                        net::Push{(float)push.x, (float)push.y, (float)push.z}.encode(),
                                                        true);
@@ -10266,6 +10267,7 @@ int serve_room(int argc, char **argv)
                                             const float k = net::Push::kMax;
                                             const Vec3  v{std::clamp(push.x, (double)-k, (double)k), std::clamp(push.y, 0.0, (double)k),
                                                           std::clamp(push.z, (double)-k, (double)k)};
+                                            sessions.knocked((net::PeerId)peer, mob_now, 1.0);
                                             if (sessions.launch((net::PeerId)peer, v, mob_now, 0.5))
                                                 transport.send((net::PeerId)peer, net::Channel::Event,
                                                                net::Push{(float)v.x, (float)v.y, (float)v.z}.encode(), true);
@@ -10983,6 +10985,8 @@ int serve_room(int argc, char **argv)
                 }
                 s.mod_places.clear();
                 for (const ServerState::ModLaunch &l : s.mod_launches) {
+                    // Added to their speed, a knock (the client counts it one too).
+                    if (l.add) sessions.knocked(l.player, seconds_since(t_start), 1.0);
                     if (sessions.launch(l.player, l.vel, seconds_since(t_start), l.seconds))
                         transport.send(l.player, net::Channel::Event,
                                        net::Push{(float)l.vel.x, (float)l.vel.y, (float)l.vel.z, !l.add}.encode(), true);
@@ -11023,6 +11027,7 @@ int serve_room(int argc, char **argv)
                     v.x = std::clamp(v.x, (double)-k, (double)k);
                     v.z = std::clamp(v.z, (double)-k, (double)k);
                     v.y = 1.5f;
+                    sessions.knocked(peer, now, 1.0);
                     if (sessions.launch(peer, v, now, 0.5))
                         transport.send(peer, net::Channel::Event, net::Push{(float)v.x, (float)v.y, (float)v.z}.encode(), true);
                     s.shoved[peer] = now;

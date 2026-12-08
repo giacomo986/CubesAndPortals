@@ -378,6 +378,11 @@ struct Session {
     // same portal are two crossings, and one shared state would let the first
     // one's arrival cancel the second one's approach.
     PortalTriggerState portal_state[kMaxOpenings];
+    // Knocked by a blow until then (ServerSessions::knocked): an opening that
+    // leads away does not take a body thrown into it, only one that walks in
+    // (yafps's arena: the demons' shots threw a player back through the door
+    // they had come in by, 2026-12-08).
+    double knocked_until = -1.0;
 
     // Mouths shut to this player (core.portal_seal), bit m: drawn red, not
     // walked into, and no Redirect for them. Forgotten when they leave.
@@ -888,6 +893,10 @@ public:
     // body in a kart puts its chassis down afresh at the speed it is sent,
     // and for a moment the server lets a put be that much faster.
     bool launch(PeerId peer, Vec3 vel, double now, double seconds);
+
+    // A blow's knock on this body, `seconds` of flight: no opening onto
+    // another world takes it meanwhile (a crossing in that time is spent).
+    void knocked(PeerId peer, double now, double seconds);
 
     // Who is driving the body with this id on the wire, or nothing.
     //

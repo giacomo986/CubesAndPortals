@@ -2199,6 +2199,10 @@ SessionAction ServerSessions::redirect_if_triggered(Session &s, const Move &move
         if (((s.room_shut | s.room_barred) >> i & 1u) != 0) continue;   // core.room_access
         if (!trigger_along(m_portal[i], s.portal_state[i], from_feet, feet, vel, eye_of(s), (float)dt))
             continue;
+        if (now < s.knocked_until) {   // thrown in by a blow, not walked in: spent
+            a.log = "'" + s.name + "' was knocked into an opening that leads away; not taken";
+            continue;
+        }
 
         const std::string where = away.host.empty()
                                       ? "room '" + away.room + "'"
@@ -2495,6 +2499,11 @@ bool ServerSessions::launch(PeerId peer, Vec3 vel, double now, double seconds)
     d.pushed       = now <= d.pushed_until ? std::max(d.pushed, v) : v;
     d.pushed_until = now + 1.0;
     return true;
+}
+
+void ServerSessions::knocked(PeerId peer, double now, double seconds)
+{
+    if (Session *s = find_mutable(peer)) s->knocked_until = std::max(s->knocked_until, now + seconds);
 }
 
 // The opening a face of a node implies.
