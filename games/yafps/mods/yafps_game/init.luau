@@ -14,7 +14,9 @@
 -- SAW_MAX uses, one back every SAW_EVERY seconds.
 --
 -- A gun picked up that is already in the bag is not a second one: only its
--- ammo is taken, and nothing while that ammo is full.
+-- ammo is taken, and nothing while that ammo is full. The guns are a bag of
+-- the base's own (core.own_bag): the one a player carries waits aside, so a
+-- full one leaves no gun out, and the guns do not go out with them.
 --
 -- The SERVER decides every shot. The half on the player's machine says when the
 -- trigger goes down and up and nothing else: where from and which way are the
@@ -99,6 +101,11 @@ end
 
 if serving then
     core.net.open()
+    -- The base's guns are a bag of the base's own: a player comes in with the
+    -- bag they carry set aside (the sandbox's blocks and tools, full or not)
+    -- and an empty one for the guns, which stay here when they go out. A key
+    -- won here is not the base's, and goes out with them.
+    if core.own_bag then core.own_bag("yafps_game") end
 
     -- The trial for the Chiave dell'Assedio (mods/keys): seven waves, then the
     -- Guardian of the reactor (tools/make_fps_boss.py); its death gives the key.
@@ -185,7 +192,6 @@ if serving then
     local pickups: { [number]: { what: string, pad: number?, gun: string?, n: number? } } = {}
     local balls: { [number]: boolean } = {}   -- id -> true
     local players: { [number]: Shooter } = {}   -- player id -> state, below
-    local armed: { [string]: boolean } = {}   -- player name -> true once given the guns
 
     local function spawn_pickup(what: string, x: number, y: number, z: number, pad: number?, gun: string?, n: number?): boolean
         local id = core.ecs.spawn(PICKUP, x, y, z)
@@ -688,13 +694,11 @@ if serving then
                 s = { ammo = { bullets = 50, shells = 16, cells = 0 }, kills = 0, held = false,
                       next_fire = 0, plasma_at = 0, dry = false, saw = SAW_MAX, saw_t = 0 }
                 players[p] = s
-                local name = core.player_name(p)
-                if not armed[name] then
-                    armed[name] = true
-                    for _, gun in { "pistol", "shotgun", "chainsaw" } do
-                        if core.bag_count(p, `yafps_game:{gun}`) == 0 then
-                            core.give_item(p, `yafps_game:{gun}`, 1)
-                        end
+                -- The base's own bag is empty each time they come in: the
+                -- first guns, in the first squares, every time.
+                for _, gun in { "pistol", "shotgun", "chainsaw" } do
+                    if core.bag_count(p, `yafps_game:{gun}`) == 0 then
+                        core.give_item(p, `yafps_game:{gun}`, 1)
                     end
                 end
                 -- One of each gun: the copies a bag gathered before a gun

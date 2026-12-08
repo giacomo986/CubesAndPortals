@@ -126,6 +126,9 @@ struct ServerState {
     bool    core_mapgen = true;
     // core.mapgen_only: the mods whose stages make the ground; empty, all.
     std::set<std::string> mapgen_owners;
+    // core.own_bag: the mods whose items are this world's own bag's; empty, the
+    // world has none and a player uses the bag they carry, as everywhere.
+    std::set<std::string> own_bag_mods;
 
     // The kinds of creature the mods registered (core.register_mob), in the
     // order they did: a creature's Brain names one by its place here.
@@ -848,6 +851,16 @@ int host_take_item(void *ud, int player, const char *item, int count)
 }
 
 // core.bag_count: the same bag core.take_item spends from, only counted.
+// A world with a bag of its own (core.own_bag): whether an item is one of its
+// own, by the mod its name starts with.
+bool world_owns(const std::set<std::string> *mods, const ItemRegistry &items, ItemId id)
+{
+    if (mods == nullptr || mods->empty()) return false;
+    const std::string &name  = items.get(id).name;
+    const size_t       colon = name.find(':');
+    return colon != std::string::npos && mods->count(name.substr(0, colon)) > 0;
+}
+
 int host_bag_count(void *ud, int player, const char *item)
 {
     ServerState *s = static_cast<ServerState *>(ud);
@@ -859,6 +872,11 @@ int host_bag_count(void *ud, int player, const char *item)
     int n = 0;
     for (int i = 0; i < sess->bag().size(); ++i)
         if (sess->bag().at(i).item == id) n += sess->bag().at(i).count;
+    // In a world with its own bag, what is not the world's is counted in the
+    // bag they carry too: a key won here and brought back is still theirs.
+    if (sess->room_bag && !world_owns(&s->own_bag_mods, s->items, id))
+        for (const ItemStack &st : sess->aside.slots())
+            if (st.item == id) n += st.count;
     return n;
 }
 
@@ -4841,6 +4859,16 @@ void host_mapgen_only(void *ud, const char *mod)
     if (mod && *mod) s->mapgen_owners.insert(mod);
 }
 
+void host_own_bag(void *ud, const char *mod)
+{
+    ServerState *s = static_cast<ServerState *>(ud);
+    if (s->mapgen_finished) {
+        std::printf("[mod] own_bag: too late -- only while the mods load\n");
+        return;
+    }
+    if (mod && *mod) s->own_bag_mods.insert(mod);
+}
+
 void host_mob_model(void *ud, int model)
 {
     static_cast<ServerState *>(ud)->mob_model = (ModelId)(model < 0 ? 0 : model);
@@ -5680,6 +5708,7 @@ struct RoomShared {
     ContainerSet        *containers = nullptr;   // bring_carried_containers
     ModStore            *mod_store  = nullptr;   // the first room's: core.shared_storage_*
     std::unordered_set<uint32_t> *bags_touched = nullptr;   // a bag a friend server took or sent
+    const std::set<std::string>  *own_bag_mods = nullptr;   // core.own_bag; empty, none
     // The longest tick of the last minute, for /metrics; and when this room
     // last finished one, for --watchdog.
     std::atomic<int>     worst_tick_ms{0};
@@ -5691,7 +5720,8 @@ struct RoomShared {
     explicit RoomShared(std::string n) : name(std::move(n)) {}
     RoomShared(RoomShared &&o) noexcept
         : name(std::move(o.name)), sessions(o.sessions), items(o.items), registry(o.registry), models(o.models), db(o.db),
-          containers(o.containers), mod_store(o.mod_store), bags_touched(o.bags_touched)
+          containers(o.containers), mod_store(o.mod_store), bags_touched(o.bags_touched),
+          own_bag_mods(o.own_bag_mods)
     {
     }
 };
@@ -6902,6 +6932,37 @@ IdentityKey identity_key(const uint8_t *id)
 // it from that room's file. Across a restart, the file that kept it last.
 std::map<IdentityKey, int> g_bag_kept_by;
 
+// The bag a player carries: in a world with its own, the one set aside there
+// (Session::aside), with what they were given in it that is not the world's --
+// a key won there -- put in where it fits, each stack whole. Elsewhere bag().
+// A copy: the world's bag is left as it is.
+Inventory carried_bag(const net::Session &sess, const ItemRegistry &items, const std::set<std::string> *mods)
+{
+    if (!sess.room_bag) return sess.bag();
+    Inventory out = sess.aside;
+    for (const ItemStack &st : sess.bag().slots()) {
+        if (st.empty() || world_owns(mods, items, st.item)) continue;
+        int free = -1;
+        for (int i = 0; i < Inventory::kDefaultSlots && i < out.size() && free < 0; ++i)
+            if (out.at(i).empty()) free = i;
+        if (free >= 0)
+            out.slot(free) = st;
+        else if (const uint16_t left = out.add(items, st.item, st.count); left > 0)
+            std::printf("server: '%s' carries no room for %u of '%s' from a world's own bag\n",
+                        sess.name.c_str(), (unsigned)left, items.get(st.item).name.c_str());
+    }
+    return out;
+}
+
+// They go: the world's bag is left behind, and bag() is what they carry again.
+void leave_room_bag(net::Session &sess, const ItemRegistry &items, const std::set<std::string> *mods)
+{
+    if (!sess.room_bag) return;
+    sess.bag()    = carried_bag(sess, items, mods);
+    sess.aside    = Inventory{};
+    sess.room_bag = false;
+}
+
 // A body that drives, taken along: how it moves, and what it wears by name.
 struct CarriedBody {
     bool          drives = false;
@@ -6932,6 +6993,7 @@ bool take_carried(const uint8_t *identity, std::vector<uint8_t> &bag, ecs::Healt
             if (!sess || !sess->has_identity || !sess->holds_bag ||
                 std::memcmp(sess->identity, identity, net::kSignPublicBytes) != 0)
                 continue;
+            leave_room_bag(*sess, *r.items, r.own_bag_mods);
             bag    = encode_inventory(*r.items, sess->bag());
             health = sess->vitals();
             sess->bag()     = Inventory{};
@@ -7102,6 +7164,7 @@ bool bag_give_here(const uint8_t *identity, bool from_file, std::string &out, st
     std::vector<uint8_t> bytes;
     if (net::Session *sess = bag_holder(identity, room)) {
         RoomShared &r   = g_router.rooms[(size_t)room];
+        leave_room_bag(*sess, *r.items, r.own_bag_mods);
         bytes           = encode_inventory(*r.items, sess->bag());
         packs           = take_packs(sess->bag(), *r.items);
         sess->bag()     = Inventory{};
@@ -7198,7 +7261,7 @@ void bag_take_here(const uint8_t *identity, const std::string &bag, const std::s
         decode_inventory(items, late->second.data(), late->second.size(), before, err);
         g_bag_fallback.erase(late);
         if (sess)
-            now_bag = sess->bag();
+            now_bag = carried_bag(*sess, items, r.own_bag_mods);
         else if (WorldDb *db = newest_bag_file(identity))
             db->load_player_bag(identity, items, now_bag, err);
         std::map<ItemId, int> gained;
@@ -7250,7 +7313,10 @@ void bag_take_here(const uint8_t *identity, const std::string &bag, const std::s
     admin::set_hidden(identity, still, "packs");
 
     if (sess) {
-        sess->bag() = got;
+        if (sess->room_bag)
+            sess->aside = got;   // in a world with its own: the one they carry, waiting
+        else
+            sess->bag() = got;
         if (r.bags_touched) r.bags_touched->insert((uint32_t)sess->id);
         std::printf("        '%s' bag comes from %s (%d thing(s) this world does not know, kept aside)\n",
                     sess->name.c_str(), from.c_str(), kept);
@@ -7727,6 +7793,7 @@ int serve_room(int argc, char **argv)
         host.world_storm    = host_world_storm;
         host.mapgen_core    = host_mapgen_core;
         host.mapgen_only    = host_mapgen_only;
+        host.own_bag        = host_own_bag;
         host.portal_place   = host_portal_place;
         host.register_mob   = host_register_mob;
         host.spawn_mob      = host_spawn_mob;
@@ -9146,6 +9213,7 @@ int serve_room(int argc, char **argv)
         g_router.rooms[(size_t)g_room].containers = &s.containers;
         g_router.rooms[(size_t)g_room].mod_store  = &s.mod_store;
         g_router.rooms[(size_t)g_room].bags_touched = &s.bags_touched;
+        g_router.rooms[(size_t)g_room].own_bag_mods = &s.own_bag_mods;
 
         // What a body here looks like, from whatever the mods said while they
         // loaded -- which was before this table existed, so it is applied now
@@ -9288,6 +9356,13 @@ int serve_room(int argc, char **argv)
             }
             bring_carried_containers(sess->bag(), s.items, s.containers);
             s.bags_touched.insert((uint32_t)peer);
+            // A world with a bag of its own: what they carry is set aside, and
+            // they start this world's empty (core.own_bag).
+            if (!s.own_bag_mods.empty()) {
+                sess->aside    = sess->bag();
+                sess->bag()    = Inventory{};
+                sess->room_bag = true;
+            }
 
             if (!db.is_open() || arrived) return;
 
@@ -9317,7 +9392,8 @@ int serve_room(int argc, char **argv)
 
             const int64_t when = (int64_t)std::time(nullptr);
             std::string   err;
-            if (!db.save_player_bag(sess->identity, sess->name, s.items, sess->bag(), when, err))
+            if (!db.save_player_bag(sess->identity, sess->name, s.items,
+                                    carried_bag(*sess, s.items, &s.own_bag_mods), when, err))
                 std::printf("server: could not keep '%s' bag: %s\n", sess->name.c_str(), err.c_str());
             else
                 g_bag_kept_by[identity_key(sess->identity)] = g_room;

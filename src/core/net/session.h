@@ -262,6 +262,12 @@ struct Session {
     // and theirs until another room of this server takes it (take_carried in
     // the server). Only a session that holds it keeps it on disk.
     bool holds_bag = false;
+    // In a world with a bag of its own (core.own_bag): bag() is that world's,
+    // empty when they came in and left behind when they go, and the bag they
+    // carry waits here, untouched, until it goes with them (carried_bag in
+    // the server). In memory only: what is kept on disk is this one.
+    bool      room_bag = false;
+    Inventory aside;
 
     // A line a mod keeps about this body (core.player_carry), which goes with
     // it when the body itself goes into another room of this server -- a kart

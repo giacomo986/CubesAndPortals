@@ -23,6 +23,10 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   nella riga delle munizioni).
 - **Arena (yafps)**: raccogliere un'arma che è già in borsa dà solo le sue munizioni, non una
   seconda copia; le copie accumulate prima vengono tolte all'ingresso.
+- **Arena (yafps)**: le armi hanno una borsa loro. Entrando, la borsa che porti (quella della
+  sandbox) resta da parte, intatta, e le armi sono nelle prime caselle anche se è piena; uscendo,
+  le armi restano nell'arena e la tua borsa è come l'avevi lasciata. Una chiave vinta lì esce con
+  te. Per chi fa mod: `core.own_bag(mod)`.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

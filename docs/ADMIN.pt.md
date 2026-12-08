@@ -606,6 +606,11 @@ A bolsa de um jogador vive em um servidor amigo por vez e vai aonde ele vai:
   guardadas de lado, fora da bolsa, e enviadas com ela, uma mochila escondida com o seu conteúdo;
   elas voltam num servidor que as conhece, na casa que tinham (uma mochila nas costas) ou numa
   livre. `/bag` diz quando um jogador tem algumas.
+- **Um mundo com uma bolsa própria** (`core.own_bag`: a arena yafps) guarda de lado, intacta, a
+  que o jogador carrega enquanto ele está lá, e lhe dá uma vazia sua para as suas armas; ao sair,
+  essa fica lá. O que ele recebeu lá e não é do mundo (uma chave ganha) sai com ele, numa casa
+  livre da bolsa que carrega; sem nenhuma livre, fica lá (o altar da arena a dá de novo). Só a
+  bolsa que ele carrega é salva.
 
 ## O que é guardado, e onde
 

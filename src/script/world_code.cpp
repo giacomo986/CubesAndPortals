@@ -124,6 +124,7 @@ script_host world_code_host(script_host full)
     h.world_storm      = nullptr;
     h.mapgen_core      = nullptr;
     h.mapgen_only      = nullptr;
+    h.own_bag          = nullptr;
     h.portal_place     = nullptr;
     h.register_mob     = nullptr;
     h.spawn_mob        = nullptr;

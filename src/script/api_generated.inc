@@ -1550,6 +1550,15 @@ int l_mapgen_only(lua_State *L)
     return 0;
 }
 
+// core.own_bag(mod: string) -> ()
+int l_own_bag(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const char *mod = (const char *)luaL_checkstring(L, 1);
+    if (vm && vm->host.own_bag) vm->host.own_bag(vm->host.ud, mod);
+    return 0;
+}
+
 // core.mob_model(model: number) -> ()
 int l_mob_model(lua_State *L)
 {
@@ -4144,6 +4153,8 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "mapgen_core");
     lua_pushcfunction(L, l_mapgen_only, "core.mapgen_only");
     lua_setfield(L, -2, "mapgen_only");
+    lua_pushcfunction(L, l_own_bag, "core.own_bag");
+    lua_setfield(L, -2, "own_bag");
     lua_pushcfunction(L, l_mob_model, "core.mob_model");
     lua_setfield(L, -2, "mob_model");
     lua_pushcfunction(L, l_register_mob, "core.register_mob");

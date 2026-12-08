@@ -595,6 +595,11 @@ A player's bag lives on one friend server at a time and goes where they go:
   out of the bag, and sent along with it, a hidden backpack with its contents; they come back
   on a server that knows them, into the square they had (a backpack onto the back) or a free
   one. `/bag` says when a player has some.
+- **A world with a bag of its own** (`core.own_bag`: the yafps arena) keeps the one a player
+  carries aside while they are in it, untouched, and gives them an empty one of its own for its
+  guns; going out, that one is left behind. What they were given there that is not the world's
+  (a key won in it) goes out with them, into a free square of the bag they carry; with none
+  free it stays behind (the arena's altar gives it again). Only the bag they carry is saved.
 
 ## What is kept, and where
 

@@ -22,6 +22,10 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   line).
 - **Arena (yafps)**: a gun picked up that is already in the bag gives only its ammo, not a second
   copy; the copies a bag gathered before are taken back on joining.
+- **Arena (yafps)**: the guns have a bag of their own. Coming in, the bag you carry (the sandbox's)
+  is set aside, untouched, and the guns are in the first squares even with it full; going out,
+  the guns stay in the arena and your bag is as you left it. A key won there goes out with you.
+  For modders: `core.own_bag(mod)`.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

@@ -2074,6 +2074,21 @@ local api: { Fn } = {
            .. "Only while the mod loads.",
     },
     {
+        name = "own_bag",
+        host = "own_bag",
+        args = {
+            { name = "mod", type = "string" },
+        },
+        doc = "A bag of this world's own, for the items of the mods named this way, one mod per "
+           .. "call: a player who comes in finds the bag they carry set aside, untouched, and an "
+           .. "empty one of this world's, where whatever they are given here goes; going out, "
+           .. "that one is left behind and the one they carry is theirs again. What they were "
+           .. "given here that is not of those mods (a key won here) goes out with them into the "
+           .. "bag they carry, and core.bag_count counts it there too while they are here. A "
+           .. "game's room whose guns must not take the sandbox's squares, nor find them full. "
+           .. "Only while the mod loads.",
+    },
+    {
         name = "mob_model",
         host = "mob_model",
         args = {

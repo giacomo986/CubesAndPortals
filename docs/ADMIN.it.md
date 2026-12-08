@@ -607,6 +607,11 @@ La borsa di un giocatore vive su un server amico alla volta e va dove va lui:
   parte, fuori dalla borsa, e mandate con lei, uno zaino nascosto con il suo contenuto; tornano su
   un server che le conosce, nella casella che avevano (uno zaino sulla schiena) o in una libera.
   `/bag` dice quando un giocatore ne ha.
+- **Un mondo con una borsa sua** (`core.own_bag`: l'arena yafps) tiene da parte, intatta, quella
+  che il giocatore porta mentre è lì, e gliene dà una vuota sua per le sue armi; uscendo, quella
+  resta lì. Quello che ha ricevuto lì e non è del mondo (una chiave vinta) esce con lui, in una
+  casella libera della borsa che porta; se non ce n'è nessuna resta lì (l'altare dell'arena la ridà).
+  Si salva solo la borsa che porta.
 
 ## Cosa si tiene, e dove
 

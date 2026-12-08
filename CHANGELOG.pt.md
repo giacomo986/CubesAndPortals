@@ -23,6 +23,10 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   munição).
 - **Arena (yafps)**: pegar uma arma que já está na bolsa dá só a sua munição, não uma segunda
   cópia; as cópias juntadas antes são tiradas ao entrar.
+- **Arena (yafps)**: as armas têm uma bolsa própria. Ao entrar, a bolsa que você carrega (a do
+  sandbox) fica de lado, intacta, e as armas estão nas primeiras casas mesmo com ela cheia; ao
+  sair, as armas ficam na arena e a sua bolsa está como você a deixou. Uma chave ganha lá sai com
+  você. Para quem faz mods: `core.own_bag(mod)`.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

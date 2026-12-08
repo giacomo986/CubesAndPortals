@@ -338,6 +338,8 @@ typedef struct script_host {
     void (*mapgen_core)(void *ud, int on);
     // Only these mods' stages make the ground (core.mapgen_only), one per call.
     void (*mapgen_only)(void *ud, const char *mod);
+    // These mods' items are this world's own bag's (core.own_bag), one per call.
+    void (*own_bag)(void *ud, const char *mod);
     int (*portal_place)(void *ud, int index, double x, double y, double z, int axis, int sign,
                         float half_w, float half_h);
     // A kind of creature, and one of them put in the world (mobs.h).
