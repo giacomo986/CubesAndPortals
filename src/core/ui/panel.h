@@ -101,6 +101,9 @@ struct Panel {
     std::string          name;
     std::string          owner;   // the mod that declared it
     float                w = 8.0f, h = 6.0f;   // cells
+    // A share of the screen's height kept free above the panel's frame (the
+    // title's name); its cells shrink when it would not fit below that.
+    float                clear_top = 0.0f;
     std::vector<Element> elements;
 };
 
@@ -131,7 +134,7 @@ PanelPlacement place_panel(const Panel &p, int screen_w, int screen_h);
 // bar's slots, the chat's and the notices' text -- and never on where those
 // sit, so a bigger interface is bigger things in the same places. 1 is normal.
 // A mod's HUD pass is not touched: it lays itself out in fractions of the
-// screen, and its sizes and gaps would stop agreeing.
+// screen, and grows its own blocks with core.hud.zoom.
 void  set_size_factor(float k);
 float size_factor();
 

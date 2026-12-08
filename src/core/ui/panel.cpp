@@ -67,6 +67,13 @@ PanelPlacement place_panel(const Panel &p, int screen_w, int screen_h)
                          (float)screen_w / (p.w + 1.0f)});
     out.x    = ((float)screen_w - p.w * out.cell) * 0.5f;
     out.y    = ((float)screen_h - p.h * out.cell) * 0.5f;
+    if (p.clear_top > 0.0f) {
+        // Its frame starts a cell above it, and half a cell shows below.
+        const float below = (float)screen_h * p.clear_top;
+        out.cell = std::min(out.cell, ((float)screen_h - below) / (p.h + 1.5f));
+        out.x    = ((float)screen_w - p.w * out.cell) * 0.5f;
+        out.y    = std::max(((float)screen_h - p.h * out.cell) * 0.5f, below + out.cell);
+    }
     return out;
 }
 

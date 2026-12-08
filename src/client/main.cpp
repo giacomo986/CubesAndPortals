@@ -1515,6 +1515,7 @@ struct Scene {
     // OPEN-49), and whether one of those is running now.
     ModPasses   hud_passes;
     bool        in_hud_pass     = false;
+    double      hud_zx = 0.5, hud_zy = 0.5, hud_zk = 1.0;   // core.hud.zoom, this pass's
     // core.hud.image's pictures, decoded once, by the connection and file they
     // came from: two worlds may each have a file of one name. 0 is a file that
     // is not there or not a picture, asked once.
@@ -2754,6 +2755,22 @@ void hud_colour(int r, int g, int b, int a, float out[4])
 
 } // namespace
 
+// core.hud.zoom: a point and a size moved by the pass's zoom.
+void hud_zoomed(const Scene *s, double &x, double &y, double &size)
+{
+    x    = s->hud_zx + (x - s->hud_zx) * s->hud_zk;
+    y    = s->hud_zy + (y - s->hud_zy) * s->hud_zk;
+    size = size * s->hud_zk;
+}
+
+void host_hud_zoom(void *ud, double x, double y, double k)
+{
+    Scene *s  = static_cast<Scene *>(ud);
+    s->hud_zx = x;
+    s->hud_zy = y;
+    s->hud_zk = std::clamp(k, 0.1, 10.0);
+}
+
 // (x, y) is the middle of the line; `align` 0 puts its left end there instead,
 // and 2 its right end.
 int host_hud_text(void *ud, double x, double y, const char *text, double size, int align, int r,
@@ -2766,6 +2783,7 @@ int host_hud_text(void *ud, double x, double y, const char *text, double size, i
     }
     if (!text) return 0;
     text = lang::tr(text);
+    hud_zoomed(s, x, y, size);
 
     const float sw = (float)gfx_screen_width();
     const float sh = (float)gfx_screen_height();
@@ -2799,6 +2817,8 @@ int host_hud_rect(void *ud, double x, double y, double w, double h, int r, int g
         std::printf("[mod] hud.rect: only a hud pass may draw\n");
         return 0;
     }
+    hud_zoomed(s, x, y, w);
+    h *= s->hud_zk;
 
     const float sw = (float)gfx_screen_width();
     const float sh = (float)gfx_screen_height();
@@ -2837,6 +2857,8 @@ int host_hud_image(void *ud, const char *name, double x, double y, double w, dou
         it = s->hud_images.emplace(key, tex).first;
     }
     if (it->second.id == 0) return 0;
+    hud_zoomed(s, x, y, w);
+    h *= s->hud_zk;
 
     const float sh = (float)gfx_screen_height();
     const float pw = (float)w * sh;
@@ -2860,6 +2882,7 @@ int host_hud_item(void *ud, const char *name, double x, double y, double side)
     const ItemRegistry &items = s->hotbar.items ? *s->hotbar.items : s->act().items;
     const ItemId        id    = name ? items.find(name) : kNoItem;
     if (id == kNoItem) return 0;
+    hud_zoomed(s, x, y, side);
 
     ui::IconSource icons;
     icons.atlas = s->act().world_render.atlas();
@@ -8937,6 +8960,8 @@ void draw_hud_passes(Scene &s)
 
         script_event_result result{};
         char                err[256] = {0};
+        s.hud_zx = s.hud_zy = 0.5;
+        s.hud_zk = 1.0;
         s.act().mods.enter_vm(p->vm);
         const bool ok = script_call_handler(p->vm, p->ref, nullptr, 0, 0, &result, err,
                                             sizeof(err));
@@ -12965,6 +12990,7 @@ ui::Panel title_panel(const TitleMenu &m, bool debug)
         break;
     }
     p.name = "title";
+    if (m.page != MenuPage::NewWorld) p.clear_top = 0.19f;   // the name above (draw_title_name)
     return p;
 }
 
@@ -23530,6 +23556,7 @@ script_host make_client_host(Scene &scene)
     host.hud_image     = host_hud_image;
     host.hud_item      = host_hud_item;
     host.hud_mouse     = host_hud_mouse;
+    host.hud_zoom      = host_hud_zoom;
     host.hud_aspect    = host_hud_aspect;
     host.hud_scale     = host_hud_scale;
     host.player_look   = host_player_look;

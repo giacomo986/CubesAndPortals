@@ -538,6 +538,7 @@ if drawing then
         if control == nil then
             return
         end
+        if core.hud.zoom then core.hud.zoom(0.5, 0.05, core.hud.scale()) end
         core.hud.text(0.5, 0.05, "{key:a} {key:d}: turn   ·   {key:w} {key:s}: up and down   ·   right click: step back", 0.028, 1,
                       255, 255, 255, 230)
     end)

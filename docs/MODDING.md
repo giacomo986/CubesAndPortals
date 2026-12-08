@@ -2138,6 +2138,15 @@ engine's slots and bars are grown by: 1 normal, 0.8 small, 1.25 large, in betwee
 there is no screen). The engine's measures above are at 1: a mod lined up with the bars multiplies
 them by it, as `mods/hunger` does. The margin under the hotbar (0.02) does not grow.
 
+`core.hud.zoom(x, y, k)` grows what the pass draws after it by `k` round the point `x, y` (fractions
+of the screen, like `text`'s): positions move away from that point and text, rectangles, pictures
+and items grow, so lines spaced by hand stay spaced. A block of text in a corner zooms round that
+corner, a panel in the middle round the middle: `core.hud.zoom(0.97, 0.05, core.hud.scale())` before
+the top-right counters. `core.hud.zoom()` (or k 1) undoes it, and every pass starts undone.
+`core.hud.mouse()` is not moved: a mod that zooms something clicked works the cursor back itself.
+On a phone the interface's size is 1.5 on auto, and text that does not zoom is small there. A
+version without it has `core.hud.zoom` nil: the mods that ship check it first.
+
 `core.view(distance)` puts this world's camera **behind** the player, at that distance in nodes (0
 is the eye, at most 16), with their body drawn in `core.player_model`'s model. It holds for the world
 asking: going back to a world that said nothing returns to the eye. The V key does the same by hand.

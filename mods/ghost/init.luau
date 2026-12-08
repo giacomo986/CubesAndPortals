@@ -491,6 +491,7 @@ if drawing then
         end
         local pulse = 0.5 + 0.5 * math.sin(clock * 4)
         core.hud.rect(0.5, 0.5, 4, 1, 60, 200, 140, math.floor(40 + 30 * pulse))
+        if core.hud.zoom then core.hud.zoom(0.5, 0.3, core.hud.scale()) end
         core.hud.text(0.5, 0.3, "A CURSED GHOST HOLDS YOU", 0.045, 1, 190, 255, 220, 255)
         core.hud.text(0.5, 0.36, "STRIKE TO BREAK FREE", 0.03, 1, 220, 240, 230, 255)
         local blows = math.ceil(hp / BLOW)

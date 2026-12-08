@@ -91,6 +91,7 @@ if drawing then
         if next_title == "" or not core.engine_hud_on() then
             return
         end
+        if core.hud.zoom then core.hud.zoom(0, 0.2, core.hud.scale()) end
         local x, y = 0.006, 0.2
         local function say(at: number, text: string, size: number, r: number, g: number, b: number)
             core.hud.text(x + 0.0012, at + 0.0018, text, size, 0, 0, 0, 0, 150)

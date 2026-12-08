@@ -2180,6 +2180,16 @@ pelo qual crescem os slots e as barras do motor: 1 normal, 0,8 pequena, 1,25 gra
 em auto (1 onde não há tela). Os tamanhos acima são a 1: um mod alinhado com as barras os
 multiplica por ele, como faz `mods/hunger`. A margem sob a hotbar (0,02) não cresce.
 
+`core.hud.zoom(x, y, k)` aumenta por `k` o que o pass desenha depois, em volta do ponto `x, y`
+(frações da tela, como as de `text`): as posições se afastam desse ponto e texto, retângulos,
+imagens e itens crescem, então linhas espaçadas à mão continuam espaçadas. Um bloco de texto num
+canto cresce em volta desse canto, um painel no meio em volta do meio:
+`core.hud.zoom(0.97, 0.05, core.hud.scale())` antes dos contadores no alto à direita.
+`core.hud.zoom()` (ou k 1) desfaz, e todo pass começa desfeito. `core.hud.mouse()` não se move: um
+mod que aumenta algo clicável traz o cursor de volta por conta própria. Num celular o tamanho da
+interface em auto é 1,5, e ali o texto que não cresce fica pequeno. Uma versão sem ela tem
+`core.hud.zoom` nil: os mods incluídos verificam antes.
+
 `core.view(distance)` põe a câmera deste mundo **atrás** do jogador, a essa distância em nós (0 é o
 olho, no máximo 16), com o seu corpo desenhado no modelo de `core.player_model`. Vale para o mundo que
 pede: voltar a um mundo que não disse nada volta para o olho. A tecla V faz o mesmo à mão.

@@ -1072,6 +1072,7 @@ if drawing then
             end
         end
 
+        if core.hud.zoom then core.hud.zoom(0.97, 0.95, core.hud.scale()) end
         local line, ok = weapon_line()
         if line ~= "" then
             local tr, tg, tb = 230, 240, 230
@@ -1086,10 +1087,12 @@ if drawing then
             local text = if L == nil or L.left <= 0 then "NO TARGET" elseif L.on then "LOCKED -- FIRE"
                 else string.format("LOCKING %d%%", math.floor(L.k * 100))
             local lc = if L and L.left > 0 and L.on then { 255, 60, 40 } else { 255, 220, 60 }
+            if core.hud.zoom then core.hud.zoom(0.5, 0.58, core.hud.scale()) end
             core.hud.text(0.5, 0.58, text, 0.028, 1, lc[1], lc[2], lc[3], 255)
         end
         if V.seat then
             local m = V.mach
+            if core.hud.zoom then core.hud.zoom(0.03, 0.86, core.hud.scale()) end
             local x0 = 0.03
             core.hud.text(x0, 0.82, `{string.upper(V.seat.kind)}   SEAT {V.seat.n}/{V.seat.seats}   F: OUT   1-{V.seat.seats}: SEAT`,
                           0.024, 0, 220, 230, 220, 255)
@@ -1109,6 +1112,7 @@ if drawing then
         end
 
         -- Tickets: red left, blue right, ours first in bright.
+        if core.hud.zoom then core.hud.zoom(0.5, 0.04, core.hud.scale()) end
         core.hud.text(0.44, 0.04, `RED {tickets[1]}`, 0.04, 2, 240, 70, 60, 255)
         core.hud.text(0.56, 0.04, `{tickets[2]} BLUE`, 0.04, 0, 80, 130, 250, 255)
         if team > 0 then
@@ -1119,12 +1123,14 @@ if drawing then
         for i, f in feed do
             local a = math.floor(255 * math.min(1, f.left))
             local kc, vc = COLOUR[f.kt] or { 220, 220, 220 }, COLOUR[f.vt] or { 220, 220, 220 }
+            if core.hud.zoom then core.hud.zoom(0.98, 0.05, core.hud.scale()) end
             local y = 0.05 + (i - 1) * 0.032
             core.hud.text(0.75, y, f.killer, 0.024, 2, kc[1], kc[2], kc[3], a)
             core.hud.text(0.76, y, f.weapon, 0.02, 0, 200, 200, 200, a)
             core.hud.text(0.86, y, f.victim, 0.024, 0, vc[1], vc[2], vc[3], a)
         end
 
+        if core.hud.zoom then core.hud.zoom(0.5, 0.3, core.hud.scale()) end
         if banner_left > 0 then
             core.hud.text(0.5, 0.3, banner, 0.06, 1, 255, 230, 160, math.floor(255 * math.min(1, banner_left * 2)))
         end

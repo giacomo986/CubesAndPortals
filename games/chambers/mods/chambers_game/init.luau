@@ -3003,6 +3003,7 @@ if drawing then
         half(0.5 - dx, blue_up, 40, 130, 255)
         half(0.5 + dx, orange_up, 255, 140, 20)
         if clock_left > 0 then
+            if core.hud.zoom then core.hud.zoom(0.5, 0.1, core.hud.scale()) end
             core.hud.text(0.5, 0.1, string.format("%05.2f", clock_left), 0.06)
         end
     end)

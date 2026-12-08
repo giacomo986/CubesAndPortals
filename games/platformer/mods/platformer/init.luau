@@ -1696,10 +1696,15 @@ if drawing then
 
     core.hud.pass("platformer:hud", 100, function()
         if not inside then return end
+        if core.hud.zoom then core.hud.zoom(0.04, 0.05, core.hud.scale()) end
         core.hud.text(0.04, 0.05, `WORLD {world}`, 0.04, 0, 255, 255, 255, 255)
+        if core.hud.zoom then core.hud.zoom(0.35, 0.05, core.hud.scale()) end
         core.hud.text(0.35, 0.05, `COINS {coins}`, 0.04, 0, 255, 220, 60, 255)
+        if core.hud.zoom then core.hud.zoom(0.65, 0.05, core.hud.scale()) end
         core.hud.text(0.65, 0.05, `LIVES {lives}`, 0.04, 0, 255, 120, 120, 255)
+        if core.hud.zoom then core.hud.zoom(0.96, 0.05, core.hud.scale()) end
         core.hud.text(0.96, 0.05, string.format("TIME %.0f", time), 0.04, 2, 255, 255, 255, 255)
+        if core.hud.zoom then core.hud.zoom(0.5, 0.11, core.hud.scale()) end
         if power == 2 then
             core.hud.text(0.5, 0.11, "FIRE", 0.035, 1, 255, 140, 40, 255)
         elseif power == 1 then
@@ -1708,14 +1713,17 @@ if drawing then
         if now < safe_until and now % 0.2 < 0.1 then
             core.hud.rect(0.5, 0.5, 4, 1, 255, 255, 255, 40)
         end
+        if core.hud.zoom then core.hud.zoom(0.5, 0.95, core.hud.scale()) end
         core.hud.text(0.5, 0.95, if power == 2 then "{key:a} {key:d} walk   {key:w} jump   {key:s} down   {key:shift} run   {key:f} fire   {key:e} leave"
                                  else "{key:a} {key:d} walk   {key:w} jump   {key:s} down   {key:shift} run   {key:e} leave", 0.024, 1, 255, 255, 255, 200)
         if boss_hp > 0 and boss_max > 0 then
+            if core.hud.zoom then core.hud.zoom(0.5, 0.155, core.hud.scale()) end
             core.hud.text(0.5, 0.155, "FURNACE", 0.03, 1, 255, 140, 40, 255)
             core.hud.rect(0.5, 0.2, 0.31, 0.022, 20, 20, 26, 210)
             core.hud.rect(0.5, 0.2, 0.3 * boss_hp / boss_max, 0.014, 255, 90, 30, 255)
         end
         if banner_left > 0 then
+            if core.hud.zoom then core.hud.zoom(0.5, 0.35, core.hud.scale()) end
             core.hud.text(0.5, 0.35, banner, 0.06, 1, 255, 240, 120, 255)
         end
     end)

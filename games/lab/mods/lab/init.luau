@@ -1518,17 +1518,21 @@ if drawing then
         core.hud.rect(0.5, 0.5, 0.003, 0.003, 240, 240, 240, 220)
         if hp >= 0 then
             local f = math.max(0, hp / hp_max)
+            if core.hud.zoom then core.hud.zoom(0.5, 0.06, core.hud.scale()) end
             core.hud.rect(0.5, 0.06, 0.5, 0.025, 30, 20, 40, 220)
             core.hud.rect(0.5 + 0.25 * (f - 1) / core.hud.aspect(), 0.06, 0.5 * f, 0.02, 170, 60, 230, 255)
             core.hud.text(0.5, 0.1, "L'OSPITE", 0.03)
         end
+        if core.hud.zoom then core.hud.zoom(0.5, 0.3, core.hud.scale()) end
         if banner_left > 0 then
             core.hud.text(0.5, 0.3, banner_text, 0.06)
         end
         if shells >= 0 then
+            if core.hud.zoom then core.hud.zoom(0.85, 0.88, core.hud.scale()) end
             core.hud.text(0.85, 0.88, `CARTUCCE {shells}   PROIETTILI {bullets}`, 0.025)
         end
         if flash_left > 0 then
+            if core.hud.zoom then core.hud.zoom(0.5, 0.62, core.hud.scale()) end
             core.hud.text(0.5, 0.62, flash, 0.03)
         end
     end)

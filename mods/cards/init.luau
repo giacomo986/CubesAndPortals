@@ -2729,6 +2729,7 @@ if drawing then
         local vs = view_seat(s)
         local hint
         if s.game == "" then
+            if core.hud.zoom then core.hud.zoom(0.5, 1, core.hud.scale()) end
             core.hud.rect(0.5, 0.875, 1.0, 0.065, 0, 0, 0, 150)
             core.hud.text(0.5, 0.875, if seat >= 0 then "Right click: choose the game" else "The table is free",
                           0.038)
@@ -2747,6 +2748,7 @@ if drawing then
             local on = (s.phase == "play" or s.phase == "bid" or s.phase == "suit") and s.turn == q
             local out = s.game == "cinquiglio" and s.phase == "bid" and bit32.btest(s.x_[3] or 0, bit32.lshift(1, q))
             local label = who(s, q) .. (if q == s.dealer then "  (dealer)" else "") .. (if out then "  passed" else "")
+            if core.hud.zoom then core.hud.zoom(x, y, core.hud.scale()) end
             core.hud.rect(x, y, 0.36, 0.045, 0, 0, 0, if on then 190 else 110)
             core.hud.text(x, y, label, 0.03, 1, 255, if on then 220 else 255, if on then 90 else 255, 255)
         end
@@ -2764,6 +2766,7 @@ if drawing then
             then `Trumps: {SUIT_NAME[suit(s.trump)]}` else nil
         local wide = if s.n >= 3 and s.n ~= 4 then 1.0 else 0.74   -- a name a player
         local sx = 1 - (wide / 2 + 0.03) / a
+        if core.hud.zoom then core.hud.zoom(1, 0, core.hud.scale()) end
         core.hud.rect(sx, 0.1, wide, if line3 then 0.15 else 0.1, 0, 0, 0, 140)
         core.hud.text(sx, 0.075, title, 0.032)
         core.hud.text(sx, 0.115, line2, if s.n == 5 then 0.022 else 0.026, 1, 230, 230, 230, 255)
@@ -2785,6 +2788,7 @@ if drawing then
         end
         if over and s.phase ~= "hand" and s.phase ~= "match" then
             local oy = if eye_view(s) then 0.355 else 0.815
+            if core.hud.zoom then core.hud.zoom(0.5, oy, core.hud.scale()) end
             core.hud.rect(0.5, oy, 1.2, 0.045, 0, 0, 0, 150)
             core.hud.text(0.5, oy, over, 0.028, 1, 240, 210, 90, 255)
         end
@@ -2801,6 +2805,7 @@ if drawing then
                 end
                 table.insert(lines, `Match over, winner: {side_name(s, w)}`)
             end
+            if core.hud.zoom then core.hud.zoom(0.5, 0.44, core.hud.scale()) end
             for i, l in lines do
                 local y = 0.44 + (i - 1) * 0.055
                 core.hud.rect(0.5, y, 1.2, 0.05, 0, 0, 0, 170)
@@ -2839,6 +2844,7 @@ if drawing then
         if hv and s.hand[hv] then
             -- from above, beside the seat's own name under the hand
             local nx, ny = if eye_view(s) then 0.5 else 0.77, if eye_view(s) then 0.885 else 0.805
+            if core.hud.zoom then core.hud.zoom(nx, ny, core.hud.scale()) end
             core.hud.rect(nx, ny, 0.36, 0.05, 0, 0, 0, 170)
             core.hud.text(nx, ny, name_of(s.hand[hv]), 0.034, 1, 255, 235, 150, 255)
         end
@@ -2859,16 +2865,20 @@ if drawing then
                 by = "on the table"
             end
             local nx, ny = if eye_view(s) then 0.5 else 0.77, if eye_view(s) then 0.885 else 0.805
+            if core.hud.zoom then core.hud.zoom(nx, ny, core.hud.scale()) end
             core.hud.rect(nx, ny, 0.6, 0.05, 0, 0, 0, 170)
             core.hud.text(nx, ny, `{name_of(ot)}  --  {by}`, 0.032, 1, 255, 235, 150, 255)
         end
         -- in the eye view the hand is where the line was: it goes over the table
         local ly = if eye_view(s) then 0.3 else 0.875
+        if core.hud.zoom then core.hud.zoom(0.5, ly, core.hud.scale()) end
         core.hud.rect(0.5, ly, 1.2, 0.065, 0, 0, 0, 150)
         core.hud.text(0.5, ly, line, 0.036)
         if eye_view(s) then
+            if core.hud.zoom then core.hud.zoom(0.74, 0.95, core.hud.scale()) end
             core.hud.text(0.74, 0.95, `{hint}   --   V: from above`, 0.022, 1, 230, 230, 230, 255)
         else
+            if core.hud.zoom then core.hud.zoom(0.5, 0.94, core.hud.scale()) end
             core.hud.text(0.5, 0.94, if seat >= 0 then `{hint}   --   V: in hand` else hint, 0.028, 1, 230, 230, 230, 255)
         end
     end)

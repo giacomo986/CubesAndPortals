@@ -2420,6 +2420,19 @@ schermo). Le misure qui sopra sono a 1: un mod allineato alle barre le
 moltiplica per questo, come fa `mods/hunger`. Il margine sotto la hotbar (0.02)
 non cresce.
 
+`core.hud.zoom(x, y, k)` ingrandisce di `k` ciò che il pass disegna dopo,
+attorno al punto `x, y` (frazioni dello schermo, come quelle di `text`): le
+posizioni si allontanano da quel punto e testo, rettangoli, immagini e oggetti
+crescono, così le righe spaziate a mano restano spaziate. Un blocco di testo in
+un angolo si ingrandisce attorno a quell'angolo, un pannello al centro attorno al
+centro: `core.hud.zoom(0.97, 0.05, core.hud.scale())` prima dei contatori in
+alto a destra. `core.hud.zoom()` (o k 1) lo annulla, e ogni pass parte
+annullato. `core.hud.mouse()` non si sposta: un mod che ingrandisce qualcosa da
+cliccare riporta indietro il cursore da sé. Su un telefono la dimensione
+dell'interfaccia in auto è 1.5, e lì il testo che non si ingrandisce è piccolo.
+Una versione senza questa funzione ha `core.hud.zoom` nil: i mod inclusi lo
+controllano prima.
+
 `core.view(distanza)` mette la camera di questo mondo **dietro** il giocatore, a
 quella distanza in nodi (0 è l'occhio, al massimo 16), con il suo corpo disegnato
 nel modello di `core.player_model`. Vale per il mondo che la chiede: tornare in

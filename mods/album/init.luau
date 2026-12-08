@@ -597,6 +597,7 @@ if drawing then
         end
         core.hud.rect(0.5, 0.5, 0.004, 0.03, 255, 255, 255, a)
         core.hud.rect(0.5, 0.5, 0.03, 0.004, 255, 255, 255, a)
+        if core.hud.zoom then core.hud.zoom(0.5, 0.075, core.hud.scale()) end
         core.hud.text(0.5, 0.075, "Left click: take the photograph   ·   let go: put the camera down", 0.026, 1,
                       255, 255, 255, a)
     end)

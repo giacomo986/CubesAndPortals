@@ -70,9 +70,10 @@ It runs: the title screen, a new world with its 13 rooms, the touch controls, th
   resolution, then the HUD, the menus and the touch buttons over it at the window's
   (`gfx_ui_native`); before, they were drawn at a third of the screen and blown up, a smear. The
   interface size starts on automatic, from the screen's height in mm (the display's density),
-  up to 1.5x on a phone: bigger, the hotbar would run under the touch buttons. The title's name
-  shrinks to the room above the menu, or is left out. Text that mods draw (`core.hud.text`) is
-  sharp but keeps its size: their lines are spaced by hand.
+  up to 1.5x on a phone: bigger, the hotbar would run under the touch buttons. The title's menu
+  moves down, and its cells shrink if they must, to leave the name its band at the top. The mods
+  that ship grow their text with it too (`core.hud.zoom`, docs/MODDING.md): each block from its
+  own corner, panels no taller than the screen, clicks where the boxes are drawn.
 - **Brightness starts at 40%** on a phone (the Options page's floor): worlds lit by their blocks
   alone, games/yafps above all, were black on a phone's screen.
 - **Logs:** printf goes to logcat, tag `cnp`. The APK is debuggable, so

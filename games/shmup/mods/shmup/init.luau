@@ -1518,13 +1518,17 @@ if drawing then
     end
 
     core.hud.pass("shmup:hud", 100, function()
+        if core.hud.zoom then core.hud.zoom(0.06, 0.035, core.hud.scale()) end
         core.hud.text(0.06, 0.035, "1UP", 0.035, 0, 255, 60, 60, 255)
         core.hud.text(0.06, 0.08, digits(score), 0.04, 0, 255, 255, 255, 255)
+        if core.hud.zoom then core.hud.zoom(0.5, 0.035, core.hud.scale()) end
         core.hud.text(0.5, 0.035, "HI-SCORE", 0.035, 1, 255, 60, 60, 255)
         core.hud.text(0.5, 0.08, digits(hi), 0.04, 1, 255, 255, 255, 255)
         if clock < note_until then
+            if core.hud.zoom then core.hud.zoom(0.5, 0.72, core.hud.scale()) end
             core.hud.text(0.5, 0.72, note, 0.045, 1, 120, 255, 160, 255)
         end
+        if core.hud.zoom then core.hud.zoom(0.5, 0.4, core.hud.scale()) end
         if mode == "over" then
             core.hud.text(0.5, 0.42, "GAME OVER", 0.1, 1, 255, 60, 60, 255)
         elseif mode == "won" then
@@ -1532,22 +1536,29 @@ if drawing then
         end
         if phase == "foot" then
             if mode == "attract" then
+                if core.hud.zoom then core.hud.zoom(0.5, 0.2, core.hud.scale()) end
                 core.hud.text(0.5, 0.2, "ACE OF THE SKIES", 0.08, 1, 255, 220, 60, 255)
             elseif mode == "play" then
+                if core.hud.zoom then core.hud.zoom(0.5, 0.2, core.hud.scale()) end
                 core.hud.text(0.5, 0.2, if lives <= 0 and score > 0 then "SHOT DOWN" else `WAVE {wave}`, 0.06, 1, 255, 240, 120, 255)
             end
+            if core.hud.zoom then core.hud.zoom(0.5, 0.6, core.hud.scale()) end
             if pad_near() then
                 if clock % 1 < 0.7 then core.hud.text(0.5, 0.6, "press {key:f} to take off", 0.045, 1, 255, 255, 255, 255) end
             else
                 core.hud.text(0.5, 0.6, "walk up to a fighter", 0.035, 1, 200, 230, 255, 255)
             end
+            if core.hud.zoom then core.hud.zoom(0.5, 0.95, core.hud.scale()) end
             core.hud.text(0.5, 0.95, "{key:w} {key:a} {key:s} {key:d} move   {key:space} fire   {key:f} back to the hangar", 0.024, 1, 255, 255, 255, 200)
         elseif mode == "play" then
+            if core.hud.zoom then core.hud.zoom(0.94, 0.035, core.hud.scale()) end
             core.hud.text(0.94, 0.035, `WAVE {wave}`, 0.035, 2, 120, 220, 255, 255)
             core.hud.text(0.94, 0.075, `LEVEL {(wave - 1) // 10 + 1}`, 0.028, 2, 120, 220, 255, 255)
             if pilots > 1 then core.hud.text(0.94, 0.11, `PILOTS {pilots}`, 0.028, 2, 255, 220, 60, 255) end
+            if core.hud.zoom then core.hud.zoom(0.06, 0.95, core.hud.scale()) end
             core.hud.text(0.06, 0.95, `LIVES {lives}`, 0.04, 0, 255, 220, 60, 255)
             -- What the fighter carries.
+            if core.hud.zoom then core.hud.zoom(0.94, 0.95, core.hud.scale()) end
             local y = 0.95
             local function line(text: string, r: number, g: number, b: number)
                 core.hud.text(0.94, y, text, 0.028, 2, r, g, b, 255)
@@ -1561,6 +1572,7 @@ if drawing then
             if gear.hom > 0 then line(`MISSILES {gear.hom}`, 200, 90, 255) end
             line(`POWER {gear.pow}`, 255, 90, 50)
             line(`SPEED {gear.spd + 1}`, 60, 220, 90)
+            if core.hud.zoom then core.hud.zoom(0.5, 0.4, core.hud.scale()) end
             if clock < banner_until and phase == "air" then
                 core.hud.text(0.5, 0.4, if wave == 20 then "WARNING: AIRCRAFT CARRIER" elseif wave == 10 then "WARNING: FLYING FORTRESS"
                     elseif wave % 5 == 0 then "WARNING: BOMBER" elseif wave == 11 then "LEVEL 2" else `WAVE {wave}`,
@@ -1568,12 +1580,14 @@ if drawing then
             end
             local f = fort
             if f then
+                if core.hud.zoom then core.hud.zoom(0.5, 0.135, core.hud.scale()) end
                 core.hud.rect(0.5, 0.135, 0.42, 0.02, 20, 22, 34, 200)
                 core.hud.rect(0.5, 0.13, 0.4 * f[4] / 100, 0.008, 255, 70, 50, 255)
                 core.hud.rect(0.5, 0.142, 0.4 * f[3] / 100, 0.006, 90, 200, 255, 255)
             end
         end
         if flash > 0 then
+            if core.hud.zoom then core.hud.zoom(0.5, 0.5, core.hud.scale()) end
             core.hud.rect(0.5, 0.5, 4, 1, 255, 40, 20, math.floor(120 * flash / 0.5))
         end
     end)

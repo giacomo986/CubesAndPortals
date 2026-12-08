@@ -70,9 +70,11 @@ Funciona: a tela de título, um mundo novo com as suas 13 salas, os controles de
   o HUD, os menus e os botões de toque por cima, na da janela (`gfx_ui_native`); antes eram
   desenhados a um terço da tela e ampliados, borrados. O tamanho da interface começa no
   automático, pela altura da tela em mm (a densidade do display), até 1,5x num telefone: maior, a
-  barra de atalhos passaria por baixo dos botões de toque. O nome no título diminui para caber
-  acima do menu, ou fica de fora. O texto que os mods desenham (`core.hud.text`) fica nítido mas
-  mantém o tamanho: as linhas deles são espaçadas à mão.
+  barra de atalhos passaria por baixo dos botões de toque. O menu do título
+  desce, e as células dele diminuem se preciso, para deixar ao nome a sua faixa no alto. Os mods
+  incluídos também aumentam o texto com a interface (`core.hud.zoom`, docs/MODDING.pt.md): cada
+  bloco a partir do seu canto, painéis não mais altos que a tela, cliques onde as caixas são
+  desenhadas.
 - **O brilho começa em 40%** no telefone (o mínimo da página Opções): mundos iluminados só pelos
   seus blocos, games/yafps acima de todos, ficavam pretos na tela de um telefone.
 - **Logs:** o printf vai para o logcat, tag `cnp`. O APK é depurável, então

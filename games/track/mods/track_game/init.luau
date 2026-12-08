@@ -5359,6 +5359,7 @@ if drawing then
             return
         end
         -- The place in the race, when there is somebody to race.
+        if core.hud.zoom then core.hud.zoom(0.03, 0.22, core.hud.scale()) end
         if of >= 2 and place > 0 then
             local th = if place == 1 then "ST" elseif place == 2 then "ND" elseif place == 3 then "RD" else "TH"
             core.hud.text(0.03, 0.22, `{place}{th}`, 0.08, 0, 255, 255, 255, 255)
@@ -5367,9 +5368,11 @@ if drawing then
         if race_laps > 0 and race_lap > 0 then
             core.hud.text(0.03, 0.34, `LAP {race_lap}/{race_laps}`, 0.035, 0, 255, 210, 80, 255)
         end
+        if core.hud.zoom then core.hud.zoom(0.97, 0.17, core.hud.scale()) end
         if ghost_name ~= "" and #ghost > 0 and running then
             core.hud.text(0.97, 0.17, `GHOST  {string.upper(ghost_name)}`, 0.022, 2, 170, 210, 255, 255)
         end
+        if core.hud.zoom then core.hud.zoom(0.5, 0.22, core.hud.scale()) end
         if count > 0 then
             core.hud.text(0.5, 0.3, `{count}`, 0.12, 1, 255, 210, 80, 255)
         elseif running then
@@ -5401,6 +5404,7 @@ if drawing then
                 core.hud.text(0.5, 0.27, "{key:ctrl}  DRIFT    {key:f}  GET OUT", 0.018, 1, 180, 180, 180, 255)
             end
         end
+        if core.hud.zoom then core.hud.zoom(0.97, 0.22, core.hud.scale()) end
         if last >= 0 then
             core.hud.text(0.97, 0.22, `LAST {clock_text(last)}`, 0.03, 2, 220, 220, 220, 255)
         end
@@ -5414,11 +5418,13 @@ if drawing then
                               235, 235, 235, 255)
             end
         end
+        if core.hud.zoom then core.hud.zoom(0.5, 0.4, core.hud.scale()) end
         if flash_left > 0 and finished_left <= 0 then
             core.hud.text(0.5, 0.4, flash, 0.045, 1, 255, 210, 80,
                           math.floor(255 * math.min(1, flash_left * 2)))
         end
         -- Over the line for the last time: FINISH, the place and the time.
+        if core.hud.zoom then core.hud.zoom(0.5, 0.2, core.hud.scale()) end
         if finished_left > 0 then
             local a = math.floor(255 * math.min(1, finished_left))
             local k = finished_place
@@ -5428,6 +5434,7 @@ if drawing then
         end
         -- The minimap, right of the screen: the track's line, the others
         -- (bots orange, players blue) and this kart white and bigger.
+        if core.hud.zoom then core.hud.zoom() end
         if mm.left > 0 and race_laps > 0 and TRACKS[mm.ti] ~= nil and TRACKS[mm.ti].line ~= nil then
             local shape = mm.shapes[mm.ti]
             if shape == nil then
@@ -5492,6 +5499,7 @@ if drawing then
             local a = math.floor(255 * math.min(1, results_left))
             local top = if podium_on then 0.5 else 0.42
             local cx = if podium_on then 0.83 else 0.5
+            if core.hud.zoom then core.hud.zoom(cx, top, core.hud.scale()) end
             core.hud.rect(cx, top + 0.02 + 0.022 * #results, if podium_on then 0.3 else 0.42, 0.09 + 0.045 * #results, 10, 10, 20,
                           math.floor(170 * math.min(1, results_left)))
             core.hud.text(cx, top - 0.005, "RESULTS", 0.035, 1, 255, 210, 80, a)
@@ -5519,6 +5527,7 @@ if drawing then
                 core.hud.image(`track_core_item_{icon}.png`, 0.08, y, size * 0.77, size * 0.77, 255)
                 return shown
             end
+            if core.hud.zoom then core.hud.zoom(0.08, 0.5, core.hud.scale()) end
             slot(0.385, 0.08, slots[2])
             local first = slots[1]
             local shown = slot(0.5, 0.13, first)
@@ -5537,6 +5546,7 @@ if drawing then
             end
         end
 
+        if core.hud.zoom then core.hud.zoom() end
         -- A star: the edges of the screen in turning colours.
         if fx.star > 0 then
             local h = (clock * 4) % 3

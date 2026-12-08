@@ -1445,7 +1445,7 @@ Large, each wants questions first:
   on tier 0; clouds alone had been ~45% of a frame, portals are the largest part
   left. The APK is 55 MB (each content once, copied out on the phone; it was
   165). A fire button for the left button. No browser build. Left: a release
-  key, other phones, mod HUD text (`core.hud.text`) stays small on a phone, and
-  the title's name is hidden there when the menu fills the height.
+  key, other phones. Mod HUD text grows with the interface (`core.hud.zoom`)
+  and the title keeps the name's band (2026-12-08, after 0.22.0-alpha.1).
 - Before any release: `ALL_OPEN` and `FRONT_OPEN` false in `mods/keys` (both
   false today), a new `kEngineVersion`, CHANGELOG in the three languages, a tag.

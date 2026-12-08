@@ -413,6 +413,7 @@ if drawing then
         if shown == "" then
             return
         end
+        if core.hud.zoom then core.hud.zoom(0.5, 0.11, core.hud.scale()) end
         core.hud.rect(0.5, 0.11, 0.9, 0.055, 0, 0, 0, 150)
         core.hud.text(0.5, 0.11, shown, 0.032, 1, 255, 220, 140, 255)
     end)

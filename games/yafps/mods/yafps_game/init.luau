@@ -766,6 +766,7 @@ if drawing then
         core.hud.rect(0.5, 0.484, 0.003, 0.012, c[1], c[2], c[3], c[4])
         core.hud.rect(0.5, 0.516, 0.003, 0.012, c[1], c[2], c[3], c[4])
 
+        if core.hud.zoom then core.hud.zoom(0.97, 0.95, core.hud.scale()) end
         local line, ok = weapon_line()
         if line ~= "" then
             local r, g, b = 223, 244, 255
@@ -777,15 +778,19 @@ if drawing then
         core.hud.text(0.97, 0.95, `B {ammo.bullets}   S {ammo.shells}   C {ammo.cells}`, 0.028, 2,
                       180, 190, 200, 220)
 
+        if core.hud.zoom then core.hud.zoom(0.5, 0.05, core.hud.scale()) end
         if wave > 0 then
             local what = if left > 0 then `WAVE {wave}   DEMONS {left}` elseif left == 0 then `WAVE {wave}   CLEAR` else `WAVE {wave}`
             core.hud.text(0.5, 0.05, what, 0.035, 1, 255, 120, 60, 255)
         end
+        if core.hud.zoom then core.hud.zoom(0.97, 0.05, core.hud.scale()) end
         core.hud.text(0.97, 0.05, `KILLS {kills}`, 0.035, 2, 255, 120, 60, 255)
 
+        if core.hud.zoom then core.hud.zoom(0.5, 0.3, core.hud.scale()) end
         if banner_left > 0 then
             core.hud.text(0.5, 0.3, banner, 0.07, 1, 255, 70, 30, math.floor(255 * math.min(1, banner_left * 2)))
         end
+        if core.hud.zoom then core.hud.zoom(0.5, 0.62, core.hud.scale()) end
         if notice_left > 0 then
             core.hud.text(0.5, 0.62, notice, 0.03, 1, 255, 230, 120, math.floor(255 * math.min(1, notice_left * 2)))
         end

@@ -628,6 +628,7 @@ if drawing then
                     255, 255, 255, cell * 0.9)
             end
         end
+        if core.hud.zoom then core.hud.zoom(cx, top + MINI + 0.022, core.hud.scale()) end
         core.hud.text(cx, top + MINI + 0.022, `{fx}, {fz}`, 0.022, 1, 240, 230, 200, 255)
     end)
 

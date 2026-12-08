@@ -5,6 +5,14 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
+## Next alpha (not yet tagged)
+
+- **Mods' text grows with the interface**: the counters, bars, panels and hints the worlds draw
+  (the shooters, the arcade, the platformer, the track, the action RPG, the card tables and the
+  rest) grow with Options > Video > interface size, 1.5x on a phone, where they were small. For
+  modders: `core.hud.zoom(x, y, k)`.
+- **Title**: the menu leaves the game's name its room at the top; on a phone the name was hidden.
+
 ## 0.22.0-alpha.1 — 2026-12-08
 
 - **Android (new)**: the game runs on Android phones, an arm64 APK for Android 8 and up

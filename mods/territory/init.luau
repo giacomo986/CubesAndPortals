@@ -818,6 +818,7 @@ if drawing then
     local where = ""
     core.hud.pass("territory:where", 40, function()
         if where ~= "" and core.engine_hud_on() then
+            if core.hud.zoom then core.hud.zoom(0.5, 0.035, core.hud.scale()) end
             core.hud.text(0.5, 0.035, where, 0.022, 1, 235, 235, 220, 230)
         end
     end)

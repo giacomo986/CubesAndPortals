@@ -211,6 +211,7 @@ if drawing then
     core.hud.pass("inferno_boss:bar", 100, function()
         if hp < 0 then return end
         local f = math.max(0, hp / whole)
+        if core.hud.zoom then core.hud.zoom(0.5, 0.06, core.hud.scale()) end
         core.hud.rect(0.5, 0.06, 0.5, 0.025, 40, 20, 10, 220)
         core.hud.rect(0.5 + 0.25 * (f - 1) / core.hud.aspect(), 0.06, 0.5 * f, 0.02, 240, 100, 30, 255)
         core.hud.text(0.5, 0.1, "Guardian of the Heart", 0.03)

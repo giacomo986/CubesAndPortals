@@ -799,6 +799,9 @@ typedef struct script_host {
     int (*hud_item)(void *ud, const char *name, double x, double y, double side);
     // Where the mouse cursor is, as fractions of the screen; 0 with no screen.
     int (*hud_mouse)(void *ud, double *x, double *y);
+    // What the pass draws after this grows by k round (x, y), a point on the
+    // screen; k 1 undoes it. Reset to 1 before each pass.
+    void (*hud_zoom)(void *ud, double x, double y, double k);
 
     int (*net_open)(void *ud);
     int (*net_send)(void *ud, int player, const char *text);

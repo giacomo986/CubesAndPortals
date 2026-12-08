@@ -1440,6 +1440,7 @@ if drawing then
                     x, y = 0.16, 0.9
                 end
                 local on = q == lit
+                if core.hud.zoom then core.hud.zoom(x, y, core.hud.scale()) end
                 core.hud.rect(x, y, 0.36, 0.045, 0, 0, 0, if on then 190 else 110)
                 core.hud.text(x, y, label(q), 0.03, 1, 255, if on then 220 else 255, if on then 90 else 255, 255)
             end
@@ -1449,6 +1450,7 @@ if drawing then
         function D.scores(title: string, values: { any })
             local asp = math.max(core.hud.aspect(), 0.1)
             local sx = 1 - 0.53 / asp
+            if core.hud.zoom then core.hud.zoom(1, 0, core.hud.scale()) end
             core.hud.rect(sx, 0.1, 1.0, 0.11, 0, 0, 0, 140)
             core.hud.text(sx, 0.068, title, 0.028)
             local n = #values
@@ -1469,6 +1471,7 @@ if drawing then
         -- Lines in the middle of the screen: what a hand made.
         function D.summary(lines: { string })
             for i, l in lines do
+                if core.hud.zoom then core.hud.zoom(0.5, 0.4, core.hud.scale()) end
                 local y = 0.4 + (i - 1) * 0.055
                 core.hud.rect(0.5, y, 1.2, 0.05, 0, 0, 0, 170)
                 core.hud.text(0.5, y, l, 0.032)
@@ -1496,6 +1499,8 @@ if drawing then
     end
 
     local function hud_buttons(high: boolean)
+        -- Not zoomed: the cursor finds them where they are drawn.
+        if core.hud.zoom then core.hud.zoom() end
         local asp = core.hud.aspect()
         if asp <= 0 or #buttons == 0 then
             return
@@ -1709,6 +1714,7 @@ if drawing then
         end
         local G = BY_ID[s.game]
         if G == nil or s.phase == "idle" then
+            if core.hud.zoom then core.hud.zoom(0.5, 1, core.hud.scale()) end
             core.hud.rect(0.5, 0.875, 1.0, 0.065, 0, 0, 0, 150)
             core.hud.text(0.5, 0.875, "Right click: choose a game", 0.032)
             core.hud.text(0.5, 0.94, "French card table   --   right click: menu, get up", 0.028, 1, 230, 230, 230, 255)
@@ -1741,18 +1747,22 @@ if drawing then
         end
         if named then
             local nx, ny = if ev then 0.5 else 0.77, if ev then 0.885 else 0.805
+            if core.hud.zoom then core.hud.zoom(nx, ny, core.hud.scale()) end
             core.hud.rect(nx, ny, 0.4, 0.05, 0, 0, 0, 170)
             core.hud.text(nx, ny, named, 0.034, 1, 255, 235, 150, 255)
         end
         local ly = if ev then 0.3 else 0.875
         if line and line ~= "" then
+            if core.hud.zoom then core.hud.zoom(0.5, ly, core.hud.scale()) end
             core.hud.rect(0.5, ly, 1.3, 0.065, 0, 0, 0, 150)
             core.hud.text(0.5, ly, line, 0.032)
         end
         local h = hint or "right click: menu"
         if ev then
+            if core.hud.zoom then core.hud.zoom(0.74, 0.95, core.hud.scale()) end
             core.hud.text(0.74, 0.95, `{h}   --   V: from above   --   wheel: zoom, middle button: lean`, 0.022, 1, 230, 230, 230, 255)
         else
+            if core.hud.zoom then core.hud.zoom(0.5, 0.94, core.hud.scale()) end
             core.hud.text(0.5, 0.94, if seat >= 0 then `{h}   --   V: in hand   --   wheel: zoom, middle button: lean` else h, 0.028, 1, 230, 230, 230, 255)
         end
     end)

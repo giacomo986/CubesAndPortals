@@ -1063,6 +1063,18 @@ int l_hud_item(lua_State *L)
     return 1;
 }
 
+// core.hud.zoom(x, y, k) -- what this pass draws next grows by k round the
+// point x, y (fractions of the screen); no arguments, or k 1, undoes it.
+int l_hud_zoom(lua_State *L)
+{
+    VmState     *vm = host_of(L);
+    const double x  = luaL_optnumber(L, 1, 0.5);
+    const double y  = luaL_optnumber(L, 2, 0.5);
+    const double k  = luaL_optnumber(L, 3, 1.0);
+    if (vm && vm->host.hud_zoom) vm->host.hud_zoom(vm->host.ud, x, y, k);
+    return 0;
+}
+
 // core.hud.mouse() -- the cursor, as fractions of the screen like hud.text's
 // x, y; NOTHING where there is no screen.
 int l_hud_mouse(lua_State *L)
@@ -1259,6 +1271,8 @@ void register_api(lua_State *L)
     lua_setfield(L, -2, "image");
     lua_pushcfunction(L, l_hud_item, "core.hud.item");
     lua_setfield(L, -2, "item");
+    lua_pushcfunction(L, l_hud_zoom, "core.hud.zoom");
+    lua_setfield(L, -2, "zoom");
     lua_pushcfunction(L, l_hud_mouse, "core.hud.mouse");
     lua_setfield(L, -2, "mouse");
     lua_setfield(L, -2, "hud");

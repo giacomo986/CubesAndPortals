@@ -72,9 +72,11 @@ Funziona: la schermata del titolo, un mondo nuovo con le sue 13 stanze, i contro
   livello, poi HUD, menu e pulsanti touch sopra, a quella della finestra (`gfx_ui_native`); prima
   erano disegnati a un terzo dello schermo e ingranditi, sgranati. La dimensione dell'interfaccia
   parte in automatico, dall'altezza dello schermo in mm (la densità del display), fino a 1,5x su
-  un telefono: di più, la barra rapida finirebbe sotto i pulsanti touch. Il nome nel titolo si
-  rimpicciolisce nello spazio sopra il menu, o non c'è. Il testo che disegnano le mod
-  (`core.hud.text`) è nitido ma resta della sua dimensione: le loro righe sono distanziate a mano.
+  un telefono: di più, la barra rapida finirebbe sotto i pulsanti touch. Il menu del titolo
+  scende, e le sue celle si rimpiccioliscono se serve, per lasciare al nome la sua fascia in alto.
+  Anche le mod incluse ingrandiscono il loro testo con l'interfaccia (`core.hud.zoom`,
+  docs/MODDING.it.md): ogni blocco dal suo angolo, i pannelli non più alti dello schermo, i clic
+  dove sono disegnati i riquadri.
 - **La luminosità parte dal 40%** sul telefono (il minimo della pagina Opzioni): i mondi illuminati
   solo dai loro blocchi, games/yafps soprattutto, sullo schermo di un telefono erano neri.
 - **Log:** printf finisce in logcat, tag `cnp`. L'APK è debuggabile, quindi

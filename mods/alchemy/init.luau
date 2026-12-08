@@ -326,6 +326,7 @@ if drawing then
         if not core.engine_hud_on() then
             return
         end
+        if core.hud.zoom then core.hud.zoom(0.985, 0.04, core.hud.scale()) end
         for i, s in shown do
             local p = POTIONS[s[1]]
             if p then

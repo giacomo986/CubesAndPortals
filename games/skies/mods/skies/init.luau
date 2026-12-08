@@ -1032,6 +1032,7 @@ if drawing then
     core.hud.pass("skies:boss", 60, function()
         if boss_whole <= 0 or clock - boss_seen > 2 then return end
         local f = math.clamp(boss_hp / boss_whole, 0, 1)
+        if core.hud.zoom then core.hud.zoom(0.5, 0.045, core.hud.scale()) end
         core.hud.text(0.5, 0.045, "Cloud Manta", 0.03, 1, 220, 235, 255, 255)
         core.hud.rect(0.5, 0.085, 0.42, 0.024, 0, 0, 0, 170)
         core.hud.rect(0.5 - 0.205 + 0.205 * f, 0.085, 0.41 * f, 0.016, 120, 190, 255, 240)

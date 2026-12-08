@@ -806,6 +806,7 @@ declare core: {
         scale: () -> number,
         image: (name: string, x: number, y: number, w: number, h: number, a: number?) -> boolean,
         item: (name: string, x: number, y: number, side: number) -> boolean,
+        zoom: (x: number?, y: number?, k: number?) -> (),
         mouse: () -> (number?, number?),
     },
 }

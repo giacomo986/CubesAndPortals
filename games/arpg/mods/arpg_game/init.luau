@@ -4628,7 +4628,16 @@ if drawing then
 
     -- A box on the screen, middle and size in the height's fractions (as
     -- core.hud.rect takes them), x in the width's; what a click on it does.
+    -- core.hud.zoom (docs/MODDING.md), kept here too so that the regions
+    -- clicks find are where their boxes were drawn.
+    local Z = { x = 0.5, y = 0.5, k = 1.0 }
+    local function zoom(x: number, y: number, k: number?)
+        Z.x, Z.y, Z.k = x, y, if core.hud.zoom then k or core.hud.scale() else 1
+        if core.hud.zoom then core.hud.zoom(Z.x, Z.y, Z.k) end
+    end
+
     local function region(cx: number, cy: number, w: number, h: number, act: () -> (), tip: any)
+        cx, cy, w, h = Z.x + (cx - Z.x) * Z.k, Z.y + (cy - Z.y) * Z.k, w * Z.k, h * Z.k
         table.insert(C.regions, { x0 = cx - w / 2 / aspect, x1 = cx + w / 2 / aspect, y0 = cy - h / 2,
                                   y1 = cy + h / 2, act = act, tip = tip })
     end
@@ -4674,6 +4683,8 @@ if drawing then
     end
 
     local function panel_box(x0: number, y0: number, w: number, h: number, title: string)
+        -- Grown from its side's edge, no taller than the screen.
+        zoom(if x0 < 0.5 then 0 else 1, 0, math.min(core.hud.scale(), 0.98 / (y0 + h)))
         core.hud.rect(x0 + w / 2 / aspect, y0 + h / 2, w, h, 22, 18, 15, 235)
         core.hud.rect(x0 + w / 2 / aspect, y0 + 0.025, w, 0.05, 50, 38, 26, 255)
         core.hud.text(x0 + w / 2 / aspect, y0 + 0.025, title, 0.024, 1, 235, 200, 120, 255)
@@ -5305,8 +5316,9 @@ if drawing then
     local placed: { { number } } = {}
     local function label(x: number, y: number, text: string, size: number, r: number, g: number, b: number,
                          act: (() -> ())?, tip: any)
-        local w = #text * size * 0.62 + 0.012
-        local h = size * 1.5
+        local kk = core.hud.scale()
+        local w = (#text * size * 0.62 + 0.012) * kk
+        local h = size * 1.5 * kk
         local moved = true
         while moved do
             moved = false
@@ -5318,11 +5330,14 @@ if drawing then
             end
         end
         table.insert(placed, { x, y, w })
+        zoom(x, y)
+        w /= Z.k
         core.hud.rect(x, y, w, size * 1.5, 10, 8, 6, 200)
         core.hud.text(x, y, text, size, 1, r, g, b, 255)
         if act then
             region(x, y, w, size * 1.5, act, tip)
         end
+        zoom(0.5, 0.5, 1)
     end
 
     core.hud.pass("arpg_game:hud", 100, function()
@@ -5334,6 +5349,7 @@ if drawing then
         eye = if ox then { ox, oy, oz } else nil
         C.regions = {}
         placed = {}
+        zoom(0.5, 0.5, 1)
         -- Rims round creatures (core.outline): the one being fought in gold,
         -- the one under the pointer in red (a town's person in pale gold),
         -- so it is plain what a click will strike and what is being struck.
@@ -5465,9 +5481,12 @@ if drawing then
 
         local r = 0.085
         local lx, rx, gy = 0.03 + r / aspect, 0.97 - r / aspect, 0.98 - r
+        -- The globes and the belt grow from their bottom corners.
+        zoom(0, 1)
         globe(lx, gy, r, math.clamp(s.hp / math.max(1, s.max_hp), 0, 1), 200, 20, 20)
-        globe(rx, gy, r, math.clamp(s.mana / math.max(1, s.max_mana), 0, 1), 40, 70, 230)
         core.hud.text(lx, gy - r - 0.03, `{s.hp} / {s.max_hp}`, 0.024, 1, 255, 200, 190, 255)
+        zoom(1, 1)
+        globe(rx, gy, r, math.clamp(s.mana / math.max(1, s.max_mana), 0, 1), 40, 70, 230)
         core.hud.text(rx, gy - r - 0.03, `{s.mana} / {s.max_mana}`, 0.024, 1, 190, 210, 255, 255)
         -- The belt: a slot for each of the quick things, its key, how many,
         -- lit when used, the life potion's beating when life runs low.
@@ -5492,12 +5511,15 @@ if drawing then
         end
         local low = s.hp < s.max_hp * 0.35
         local by = gy + r - 0.045
+        zoom(0, 1)
         belt_slot(lx + (r + 0.06) / aspect, by, "lpot", "Q", s.lpot, C.used.life, 255, 70, 60, low)
+        zoom(1, 1)
         belt_slot(rx - (r + 0.06) / aspect, by, "mpot", "R", s.mpot, C.used.mana, 80, 120, 255, false)
         belt_slot(rx - (r + 0.155) / aspect, by, "tp", "B", s.tp, C.used.tp, 200, 220, 255, false)
 
         -- The quests taken, under the zone's name: what each still wants
         -- (not under a panel on the left).
+        zoom(0, 0)
         local qy = 0.075
         for _, g in (if C.shop or C.stash_open or C.wp_open or C.panel then {} else D.GIVERS) do
             local q = C.q[g]
@@ -5513,6 +5535,7 @@ if drawing then
         end
 
         -- The skills, the chosen one lit.
+        zoom(0.5, 1)
         local c = D.CLASS[s.cls]
         if c then
             local w = 0.22
@@ -5529,20 +5552,25 @@ if drawing then
                               150, 170, 255, 255)
             end
         end
-        local bx0, bx1 = lx + (r + 0.02) / aspect, rx - (r + 0.02) / aspect
+        -- The experience bar between the globes, where they are grown to.
+        local bx0, bx1 = (lx + (r + 0.02) / aspect) * Z.k, 1 - (1 - rx + (r + 0.02) / aspect) * Z.k
+        zoom(0.5, 0.5, 1)
         local bw = (bx1 - bx0) * aspect
         core.hud.rect((bx0 + bx1) / 2, 0.985, bw, 0.008, 40, 36, 30, 230)
         local f = math.clamp(s.xp / math.max(1, s.next), 0, 1)
         if f > 0 then
             core.hud.rect(bx0 + (bx1 - bx0) * f / 2, 0.985, bw * f, 0.008, 230, 190, 60, 255)
         end
+        zoom(0.5, 1)
         core.hud.text(0.5, 0.875, `LEVEL {s.level}`, 0.026, 1, 230, 190, 60, 255)
         core.hud.text(0.5, 0.845, `{s.gold} GOLD`, 0.02, 1, 240, 200, 60, 255)
         if s.sp > 0 or s.kp > 0 then
             core.hud.text(0.5, 0.815, `POINTS TO SPEND: {s.sp} STAT (C)  {s.kp} SKILL (K)`, 0.016, 1, 255, 220, 90, 255)
         end
+        zoom(1, 0)
         core.hud.text(0.98, 0.03, "LMB WALK / ATTACK   RMB SKILL   {key:1}-{key:4} SKILL   {key:q} {key:r} POTIONS   {key:b} PORTAL   {key:i} BAG   {key:c} STATS   {key:k} SKILLS",
                       0.016, 2, 200, 200, 200, 200)
+        zoom(0, 0)
         if C.zone >= 0 and px then
             local lvl = L.level_at(px, py, pz)
             core.hud.text(0.02, 0.03, if C.zone == 0 then L.ZONE[0] else `{L.ZONE[C.zone]}  -  LEVEL {lvl}`, 0.02,
@@ -5560,6 +5588,7 @@ if drawing then
             elseif t[2] == 3 then
                 tr, tg, tb = 255, 140, 40
             end
+            zoom(0.5, 0)
             core.hud.rect(0.5, 0.05, 0.5, 0.035, 60, 10, 10, 220)
             if t[1] > 0 then
                 core.hud.rect(0.5 - 0.25 / aspect * (1 - t[1]), 0.05, 0.5 * t[1], 0.035, 170, 20, 20, 255)
@@ -5568,12 +5597,15 @@ if drawing then
         end
 
         if C.notice_left > 0 then
+            zoom(0.5, 0.7)
             core.hud.text(0.5, 0.7, C.notice, 0.024, 1, 255, 230, 140, math.floor(255 * math.min(1, C.notice_left * 2)))
         end
         if C.banner_left > 0 then
+            zoom(0.5, 0.25)
             core.hud.text(0.5, 0.25, C.banner, 0.06, 1, 255, 210, 80, math.floor(255 * math.min(1, C.banner_left * 2)))
         end
         if C.nomana_left > 0 then
+            zoom(0.5, 0.74)
             core.hud.text(0.5, 0.74, "NOT ENOUGH MANA", 0.026, 1, 120, 150, 255,
                           math.floor(255 * math.min(1, C.nomana_left * 2)))
         end
@@ -5594,10 +5626,12 @@ if drawing then
             draw_bag()
         end
         if C.picking and not C.hall then
+            zoom(0.5, 0.5, 1)
             draw_picker()
         end
         C.hover = if mx then region_at(mx, my :: number) else nil
         if C.hover and C.hover.tip and mx then
+            zoom(mx, my :: number)
             tooltip(C.hover.tip, mx, my :: number)
         end
     end)

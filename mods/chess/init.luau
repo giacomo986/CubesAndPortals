@@ -2093,6 +2093,7 @@ if drawing then
                     else "")
         end
         -- Under the board: the top of the screen is the engine's (F3).
+        if core.hud.zoom then core.hud.zoom(0.5, 0.875, core.hud.scale()) end
         core.hud.rect(0.5, 0.875, 1.2, 0.065, 0, 0, 0, 150)
         core.hud.text(0.5, 0.875, line, 0.038)
         if st.tc > 0 then
@@ -2105,6 +2106,7 @@ if drawing then
                 local on_move = st.result == "" and st.turn == c
                 local t = left(s, c)
                 local ink = if c == "w" then 20 else 235
+                if core.hud.zoom then core.hud.zoom(x, 0.5, core.hud.scale()) end
                 core.hud.rect(x, 0.5, 0.3, 0.075, if c == "w" then 230 else 30, if c == "w" then 225 else 28,
                               if c == "w" then 210 else 26, if on_move then 235 else 110)
                 core.hud.text(x, 0.5, mmss(t), 0.05, 1, ink, ink, ink, 255)
@@ -2120,6 +2122,7 @@ if drawing then
             elseif st.result ~= "" then "click: another   right click: variant, clock, get up"
             elseif st.from == 0 then "right click: variant, clock, draw, resign, get up"
             else "right click: draw, resign, get up"
+        if core.hud.zoom then core.hud.zoom(0.5, 0.94, core.hud.scale()) end
         core.hud.text(0.5, 0.94, `{you}   --   {hint}`, 0.028, 1, 230, 230, 230, 255)
     end)
 end
