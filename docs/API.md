@@ -1798,6 +1798,20 @@ How much this player sees in the dark: every block and creature drawn at least t
 |---|---|---|---|
 | `amount` | number | — | 0 none .. 1 the dark as bright as dusk; clamped |
 
+## `core.world_glow`
+
+```luau
+core.world_glow(r: number, g: number, b: number) -> ()
+```
+
+This world's own least light, a colour: every block and creature in it drawn at least as lit as this, wherever no lamp or sky reaches -- a cave's lava glow, a base's emergency lights. 0, 0, 0 (the default) takes it away. As core.night_sight but the world's and not the player's, and tinted. Around 0.1 to 0.25 is dim; only drawn. For a world's code on a player's machine.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `r` | number | — | 0..1; clamped |
+| `g` | number | — | 0..1; clamped |
+| `b` | number | — | 0..1; clamped |
+
 ## `core.overcast`
 
 ```luau

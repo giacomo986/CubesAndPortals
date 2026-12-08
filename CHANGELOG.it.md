@@ -60,6 +60,14 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **Portali**: un corpo spinto da un colpo (il colpo di un demone, una cassa, una spinta che si
   somma alla sua velocità) per un secondo non passa più da un'apertura verso un altro mondo:
   nell'arena i colpi dei demoni rimandavano il giocatore fuori dalla porta da cui era entrato.
+- **Gamma** in Opzioni > Video, da 1.0 a 2.5: piega la luce, schiarisce le ombre e lascia quasi
+  uguale ciò che è già illuminato (la luminosità, accanto, è un minimo che appiattisce). 1.5 sul
+  telefono, anche su uno che ha già le sue opzioni.
+- **L'arena e l'Inferno non sono più neri** dove non arriva una lampada: ognuno ha una sua luce di
+  fondo (fredda nell'arena, rossa nell'Inferno), e l'arena ha più pannelli: bassi lungo le pareti
+  dell'hub, una fascia attorno alle colonne all'altezza degli occhi, lungo le passerelle della
+  fonderia e attorno al reattore. Per chi fa mod: `core.world_glow(r, g, b)`, la luce minima di
+  un mondo. I nuovi pannelli si costruiscono con un'arena nuova; una già fatta tiene le sue pareti.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

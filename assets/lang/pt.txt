@@ -129,6 +129,7 @@ Interface: small = Interface: pequena
 Interface: normal = Interface: normal
 Interface: large = Interface: grande
 Brightness {}% = Brilho {}%
+Gamma {} = Gama {}
 Debug info: on = Info de depuração: sim
 Debug info: off = Info de depuração: não
 Language: {} = Idioma: {}

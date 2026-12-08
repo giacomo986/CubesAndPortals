@@ -55,6 +55,14 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **Portals**: a body thrown by a blow (a demon's shot, a box, a push that adds to its speed) no
   longer goes through an opening onto another world for a second: in the arena the demons' shots
   threw the player back out through the door they had come in by.
+- **Gamma** in Options > Video, 1.0 to 2.5: it bends the light, lifting the dark and leaving the
+  lit nearly as it was (brightness, beside it, is a floor that flattens). 1.5 on a phone, also
+  on one that already has its options.
+- **The arena and the Inferno are no longer black** where no lamp reaches: each has a glow of its
+  own (cold in the arena, red in the Inferno), and the arena has more panels: low along the hub's
+  walls, a band round its columns at eye height, along the foundry's catwalks and round the
+  reactor. For modders: `core.world_glow(r, g, b)`, a world's least light. The new panels are
+  built with a new arena; one already made keeps its old walls.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

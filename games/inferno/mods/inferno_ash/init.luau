@@ -5,6 +5,11 @@
 -- shifted by time and wrapped into the box, so nothing is kept from frame to
 -- frame and every camera (a portal's too) sees the same air.
 
+-- And its glow: the lava and the glowrock's light everywhere a little, red,
+-- so a cavern far from either is dim and not black (it was, on a phone:
+-- 2026-12-08). core.world_glow is newer than some clients.
+if core.world_glow then core.world_glow(0.26, 0.1, 0.05) end
+
 local N = 160      -- flakes
 local R = 11       -- the box's half side
 local t = 0.0

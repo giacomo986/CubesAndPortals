@@ -169,6 +169,13 @@ core.register_mapgen("yafps_core:arena", function(ctx)
     for _, p in {{6, 6}, {6, -7}, {-7, 6}, {-7, -7}} do
         box(p[1], p[1] + 1, 0, 9, p[2], p[2] + 1, PILLAR)
         box(p[1], p[1] + 1, 10, 10, p[2], p[2] + 1, LIGHT)
+        box(p[1], p[1] + 1, 3, 3, p[2], p[2] + 1, LIGHT)   -- a band at the eye, lighting the floor
+    end
+    -- Low panels along the walls, between the high ones: the floor lit, not
+    -- only the walls' tops (the hub was black on a phone, 2026-12-08).
+    for i = -10, 10, 4 do
+        box(i, i, 2, 2, -15, -15, LIGHT)                 -- south
+        box(15, 15, 2, 2, i, i, LIGHT)                   -- east
     end
     gate(10, 3)
     gate(-6, 3)
@@ -195,6 +202,12 @@ core.register_mapgen("yafps_core:arena", function(ctx)
     box(-7, 7, 4, 4, 27, 29, FLOOR)                  -- and the bridge
     box(-7, 7, 4, 4, 27, 27, TRIM)
     box(-7, 7, 4, 4, 29, 29, TRIM)
+    for z = 22, 34, 4 do                             -- under the catwalks and over them
+        box(-13, -13, 2, 2, z, z, LIGHT)
+        box(13, 13, 2, 2, z, z, LIGHT)
+        box(-13, -13, 7, 7, z, z, LIGHT)
+        box(13, 13, 7, 7, z, z, LIGHT)
+    end
     stairs(6, 21, 0, 1, 4, 2)
     gate(0, 32)
 
@@ -204,6 +217,11 @@ core.register_mapgen("yafps_core:arena", function(ctx)
     box(27, 29, 0, 13, -1, 1, PILLAR)
     box(27, 29, 4, 4, -1, 1, LIGHT)
     box(27, 29, 9, 9, -1, 1, LIGHT)
+    for i = -6, 6, 4 do                              -- its walls, low: the ceiling is far
+        box(37, 37, 3, 3, i, i, LIGHT)
+        box(i + 28, i + 28, 3, 3, 9, 9, LIGHT)
+        box(i + 28, i + 28, 3, 3, -9, -9, LIGHT)
+    end
     -- A stair round the column: its height goes with the angle, from one by the
     -- door to ten, and a gap where it would come back down.
     for x = 23, 33 do

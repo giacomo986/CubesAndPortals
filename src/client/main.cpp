@@ -545,6 +545,16 @@ int   g_res_w = 0, g_res_h = 0;  // the game's resolution, the window's size apa
 bool  g_vsync         = false;
 int   g_fps_limit     = 0;       // 0 is none
 float g_brightness    = 0.0f;    // 0..1: nothing drawn darker (the night sight's floor)
+// The light's gamma (Options > Video): 1 as lit; more lifts the dark and
+// leaves the lit nearly as it was. A phone's screen, seen in daylight, starts
+// higher: the block-lit worlds (yafps's arena, the inferno) were black there,
+// measured 2026-12-08 -- and on a phone that already has its options too,
+// until somebody sets it.
+#ifdef __ANDROID__
+float g_gamma = 1.5f;
+#else
+float g_gamma = 1.0f;
+#endif
 bool  g_outline       = true;    // the outline round the block aimed at (Video: "Block outline")
 bool  g_video_page    = false;   // the options panel is on its video page
 bool  g_controls_page = false;   // ... or on its keys
@@ -771,6 +781,7 @@ void load_options(bool &debug)
         else if (key == "vsync") g_vsync = value != 0.0f;
         else if (key == "fps_limit") g_fps_limit = std::max(0, (int)value);
         else if (key == "brightness") g_brightness = std::clamp(value, 0.0f, 1.0f);
+        else if (key == "gamma") g_gamma = std::clamp(value, 1.0f, 2.5f);
         else if (key == "outline") g_outline = value != 0.0f;
         else if (key == "view_limit") WorldRenderer::view_limit = std::clamp(value, 64.0f, 512.0f);
         else if (key == "plain_storm") WorldRenderer::plain_storm = value != 0.0f;
@@ -801,7 +812,7 @@ void save_options(bool debug)
         << "\nshadows " << g_shadow_size << "\nclassic_light " << (g_classic_light ? 1 : 0)
         << "\ndisplay " << g_display << "\nres_w " << g_res_w << "\nres_h " << g_res_h
         << "\nvsync " << (g_vsync ? 1 : 0) << "\nfps_limit " << g_fps_limit
-        << "\nbrightness " << g_brightness << "\noutline " << (g_outline ? 1 : 0) << "\nview_limit " << WorldRenderer::view_limit
+        << "\nbrightness " << g_brightness << "\ngamma " << g_gamma << "\noutline " << (g_outline ? 1 : 0) << "\nview_limit " << WorldRenderer::view_limit
         << "\nplain_storm " << (WorldRenderer::plain_storm ? 1 : 0) << "\nclouds " << (g_clouds ? 1 : 0)
         << "\nfov " << std::lround(g_fov_base * 180.0f / kPi)
         << "\nportal_detail " << g_portal_scale << "\nupdate_check " << (g_update_check ? 1 : 0)
@@ -1228,6 +1239,7 @@ struct Session {
     };
     std::unordered_map<Cell, CellLook, CellHash> cell_looks;
     float night_sight = 0.0f;   // core.night_sight: nothing drawn darker, 0..1
+    float world_glow[3] = {0.0f, 0.0f, 0.0f};   // core.world_glow: this world's least light
     float foliage[4] = {1.0f, 1.0f, 1.0f, 0.0f};   // core.foliage: the season's colour, how much
 
     // Whether the engine makes this world's ground (core.mapgen_core).
@@ -5915,6 +5927,14 @@ void host_ghost_clear(void *ud)
     w.ghost_dirty = true;
 }
 
+void host_world_glow(void *ud, double r, double g, double b)
+{
+    if (!std::isfinite(r) || !std::isfinite(g) || !std::isfinite(b)) return;
+    float *glow = static_cast<Scene *>(ud)->act().world_glow;
+    glow[0] = (float)std::clamp(r, 0.0, 1.0), glow[1] = (float)std::clamp(g, 0.0, 1.0),
+    glow[2] = (float)std::clamp(b, 0.0, 1.0);
+}
+
 void host_night_sight(void *ud, double amount)
 {
     if (!std::isfinite(amount)) return;
@@ -9685,6 +9705,8 @@ void apply_clocks(Scene &s)
         Session &w = s.at(i);
         w.world_render.forget_shadows();   // drawn again below for the world the eye is in
         w.world_render.set_night_sight(std::max(w.night_sight, g_brightness));
+        w.world_render.set_world_glow(w.world_glow);
+        WorldRenderer::gamma = g_gamma;
         if (w.sky_fixed) {
             for (int c = 0; c < 3; ++c) w.sky[c] = w.sky_rgb[c];
             w.world_render.set_daylight(0.0f);
@@ -11563,7 +11585,7 @@ std::vector<std::pair<int, int>> video_sizes()
 ui::Panel video_panel()
 {
     static const char *const kDisplay[] = {"Display: window", "Display: borderless", "Display: full screen"};
-    char res[48], fps[32], view[32], fov[32], bright[32];
+    char res[48], fps[32], view[32], fov[32], bright[32], gam[32];
     if (g_res_w <= 0) std::snprintf(res, sizeof(res), "Resolution: auto");
     else std::snprintf(res, sizeof(res), "Resolution: %dx%d", g_res_w, g_res_h);
     if (g_fps_limit > 0) std::snprintf(fps, sizeof(fps), "FPS limit: %d", g_fps_limit);
@@ -11571,10 +11593,11 @@ ui::Panel video_panel()
     std::snprintf(view, sizeof(view), "View distance: %d", (int)WorldRenderer::view_limit);
     std::snprintf(fov, sizeof(fov), "Field of view: %d", (int)std::lround(g_fov_base * 180.0f / kPi));
     std::snprintf(bright, sizeof(bright), "Brightness %d%%", (int)std::lround(g_brightness * 100.0f));
+    std::snprintf(gam, sizeof(gam), "Gamma %.1f", g_gamma);
 
     ui::Panel p;
     p.w = 9.0f;
-    p.h = 11.0f;
+    p.h = 12.2f;
     panel_label(p, "Video", 0.5f, 0.0f);
     panel_button(p, "back", "Back", 4.6f, 0.0f, 3.9f);
     float y = 1.2f;
@@ -11600,6 +11623,10 @@ ui::Panel video_panel()
     panel_label(p, bright, 0.5f, y);
     panel_button(p, "darker", "-", 5.8f, y, 1.2f);
     panel_button(p, "brighter", "+", 7.3f, y, 1.2f);
+    y += 1.2f;
+    panel_label(p, gam, 0.5f, y);
+    panel_button(p, "gamma_down", "-", 5.8f, y, 1.2f);
+    panel_button(p, "gamma_up", "+", 7.3f, y, 1.2f);
     y += 1.2f;
     panel_button(p, "ui_size", kUiSizes[g_ui_size], 0.5f, y, 3.9f);
     panel_button(p, "outline", g_outline ? "Block outline: on" : "Block outline: off", 4.6f, y, 3.9f);
@@ -12163,6 +12190,8 @@ bool options_click(const std::string &id, bool &debug)
     else if (id == "ui_size") g_ui_size = (g_ui_size + 1) % 4;
     else if (id == "darker" || id == "brighter")
         g_brightness = std::clamp(std::round(g_brightness * 10.0f + (id == "brighter" ? 1.0f : -1.0f)) / 10.0f, 0.0f, 1.0f);
+    else if (id == "gamma_down" || id == "gamma_up")
+        g_gamma = std::clamp(std::round(g_gamma * 10.0f + (id == "gamma_up" ? 1.0f : -1.0f)) / 10.0f, 1.0f, 2.5f);
     else if (id == "updates") {
         g_update_check = !g_update_check;
         if (g_update_check && !g_no_update_flag) update::start();
@@ -23490,6 +23519,7 @@ script_host make_client_host(Scene &scene)
     host.sky_eclipse     = host_sky_eclipse;
     host.cloud_sea       = host_cloud_sea;
     host.night_sight     = host_night_sight;
+    host.world_glow      = host_world_glow;
     host.ghost_cell      = host_ghost_cell;
     host.cell_look       = host_cell_look;
     host.ghost_clear     = host_ghost_clear;

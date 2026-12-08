@@ -1979,6 +1979,20 @@ local api: { Fn } = {
            .. "a player's machine.",
     },
     {
+        name = "world_glow",
+        host = "world_glow",
+        args = {
+            { name = "r", type = "float", doc = "0..1; clamped" },
+            { name = "g", type = "float", doc = "0..1; clamped" },
+            { name = "b", type = "float", doc = "0..1; clamped" },
+        },
+        doc = "This world's own least light, a colour: every block and creature in it drawn at "
+           .. "least as lit as this, wherever no lamp or sky reaches -- a cave's lava glow, a "
+           .. "base's emergency lights. 0, 0, 0 (the default) takes it away. As core.night_sight "
+           .. "but the world's and not the player's, and tinted. Around 0.1 to 0.25 is dim; "
+           .. "only drawn. For a world's code on a player's machine.",
+    },
+    {
         name = "overcast",
         host = "overcast",
         args = {

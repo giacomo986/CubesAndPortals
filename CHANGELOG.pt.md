@@ -59,6 +59,15 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - **Portais**: um corpo empurrado por um golpe (o tiro de um demônio, uma caixa, um empurrão que
   se soma à sua velocidade) por um segundo não passa mais por uma abertura para outro mundo: na
   arena os tiros dos demônios jogavam o jogador de volta pela porta por onde tinha entrado.
+- **Gama** em Opções > Vídeo, de 1.0 a 2.5: dobra a luz, clareia as sombras e deixa quase igual
+  o que já está iluminado (o brilho, ao lado, é um mínimo que achata). 1.5 no celular, também
+  num que já tem as suas opções.
+- **A arena e o Inferno não são mais pretos** onde nenhuma lâmpada chega: cada um tem uma luz de
+  fundo própria (fria na arena, vermelha no Inferno), e a arena tem mais painéis: baixos ao longo
+  das paredes do hub, uma faixa em volta das colunas na altura dos olhos, ao longo das passarelas
+  da fundição e em volta do reator. Para quem faz mods: `core.world_glow(r, g, b)`, a luz mínima
+  de um mundo. Os painéis novos são construídos com uma arena nova; uma já feita mantém as suas
+  paredes.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

@@ -79,7 +79,10 @@ It runs: the title screen, a new world with its 13 rooms, the touch controls, th
   hotbar is there too): the buttons at the bottom of the column stand higher instead, so a band
   along the bottom right is the mods' (a shooter's weapon and ammo lines).
 - **Brightness starts at 40%** on a phone (the Options page's floor): worlds lit by their blocks
-  alone, games/yafps above all, were black on a phone's screen.
+  alone, games/yafps above all, were black on a phone's screen. **Gamma starts at 1.5** there
+  (1.0 on a PC), on a phone with older options too: it bends the light, lifting the dark and
+  leaving the lit nearly as it was. Measured 2026-12-08 at the arena's entry, the picture's mean
+  out of 255: 24 at brightness 40% alone, 38 with gamma 1.5 and the arena's new lights and glow.
 - **Logs:** printf goes to logcat, tag `cnp`. The APK is debuggable, so
   `adb shell run-as io.github.giacomo986.CubesAndPortals cat files/.local/share/cubes-and-portals/worlds/<world>/server.log`
   reads a world's server.

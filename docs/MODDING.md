@@ -698,6 +698,7 @@ core.sky_eclipse(how_much)                       -- the sun black in a ring, the
 core.cloud_sea(base, top)                        -- the sky's clouds again between these heights: a sea under islands (games/skies)
 core.node_foliage(id, on?)                       -- a block that takes the season's colour
 core.foliage(r, g, b, how_much)                  -- the season's colour on the foliage, 0..1
+core.world_glow(r, g, b)                         -- this world's least light, a colour 0..1: dim, not black (the inferno, yafps)
 
 core.hud.pass(name, order, fn)                   -- on the screen, once a frame
 core.hud.text(x, y, text, size?, align?, r, g, b, a)

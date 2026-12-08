@@ -990,6 +990,11 @@ end
 -- ===================================================== the player's machine
 
 if drawing then
+    -- The base's own least light, cold: where no panel reaches it is dim, not
+    -- black (it was, on a phone: 2026-12-08). core.world_glow is newer than
+    -- some clients.
+    if core.world_glow then core.world_glow(0.09, 0.1, 0.12) end
+
     local tracers: { { o: { number }, e: { number }, left: number, r: number, g: number, b: number,
                        size: number, hit: boolean } } = {}   -- { o, e, left, r, g, b, size }
     local bursts: { { x: number, y: number, z: number, left: number, red: boolean?, cut: boolean?, small: boolean? } } = {}   -- { x, y, z, left }

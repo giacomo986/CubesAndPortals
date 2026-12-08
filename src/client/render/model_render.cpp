@@ -323,7 +323,7 @@ void ModelRenderer::draw(const Mat4 &projection, const Mat4 &view, const Mat4 &m
         c.texture = texture;
     }
     if (m_loc_texture >= 0) gfx_uniform_set_int(m_loc_texture, 0);
-    if (m_loc_light >= 0) gfx_uniform_set_f(m_loc_light, std::max(light, night_sight * 0.55f));
+    if (m_loc_light >= 0) gfx_uniform_set_f(m_loc_light, lit(light));
     if (m_loc_alpha >= 0) gfx_uniform_set_f(m_loc_alpha, alpha);
     if (m_loc_dissolve >= 0) gfx_uniform_set_f(m_loc_dissolve, dissolve);
     if (m_loc_lamp_tint >= 0) gfx_uniform_set_v3(m_loc_lamp_tint, lamp_tint);
@@ -490,7 +490,7 @@ void ModelRenderer::draw_cells(const Cell *cells, size_t count)
                 for (int k = 0; k < 4; ++k) o[r * 4 + k] = c.place.at(r, k);
             for (int r = 0; r < 3; ++r)   // the place's translation, minus the origin, in doubles
                 o[r * 4 + 3] = (float)(c.place.tx(r) - sh.origin[r]);
-            o[12] = std::max(c.light, night_sight * 0.55f);
+            o[12] = lit(c.light);
         }
         gfx_uniform_set_v4(sh.inst, inst.data(), (int)n * 4);
 

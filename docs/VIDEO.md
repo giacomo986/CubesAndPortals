@@ -54,7 +54,7 @@ In the client:
 
 - `/go ROOM` only works from the room the client joined: to change world, close the client and open
   it again.
-- The Inferno and the arena are very dark: brightness at 30-40%.
+- The Inferno and the arena are dim (their own glow, core.world_glow): for a video, gamma 1.3-1.5.
 - A used paddock kart stays where you leave it; empty slots fill only when the server restarts.
 
 ## Recording: `rec.sh`

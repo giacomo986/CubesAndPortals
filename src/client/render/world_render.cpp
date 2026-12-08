@@ -146,6 +146,8 @@ bool WorldRenderer::init(NodeRegistry &reg, const MediaSource &media)
     m_loc_classic_day  = gfx_uniform_location(m_shader, "uClassicDay");
     m_loc_foliage      = gfx_uniform_location(m_shader, "uFoliage");
     m_loc_night        = gfx_uniform_location(m_shader, "uNightSight");
+    m_loc_glow         = gfx_uniform_location(m_shader, "uWorldGlow");
+    m_loc_gamma        = gfx_uniform_location(m_shader, "uGamma");
     m_loc_cut          = gfx_uniform_location(m_shader, "uCut");
     m_loc_cut_eye      = gfx_uniform_location(m_shader, "uCutEye");
     m_water_u.locate(m_shader);
@@ -1436,6 +1438,9 @@ void WorldRenderer::bind_world(const Mat4 &projection, const Mat4 &view)
     gfx_uniform_set_f(m_loc_classic_day, m_classic_day);
     gfx_uniform_set_v4(m_loc_foliage, m_foliage, 1);
     gfx_uniform_set_f(m_loc_night, m_night_sight);
+    gfx_uniform_set_v3(m_loc_glow, m_glow);
+    gfx_uniform_set_f(m_loc_gamma, std::clamp(gamma, 0.5f, 3.0f));
+    ModelRenderer::gamma = gamma;
     {
         float cut[4], eye[3];
         ModelRenderer::cut_uniforms(view, cut, eye);

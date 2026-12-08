@@ -1471,6 +1471,17 @@ int l_night_sight(lua_State *L)
     return 0;
 }
 
+// core.world_glow(r: number, g: number, b: number) -> ()
+int l_world_glow(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const float r = (float)luaL_checknumber(L, 1);
+    const float g = (float)luaL_checknumber(L, 2);
+    const float b = (float)luaL_checknumber(L, 3);
+    if (vm && vm->host.world_glow) vm->host.world_glow(vm->host.ud, r, g, b);
+    return 0;
+}
+
 // core.overcast(amount: number) -> ()
 int l_overcast(lua_State *L)
 {
@@ -4176,6 +4187,8 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "cell_look");
     lua_pushcfunction(L, l_night_sight, "core.night_sight");
     lua_setfield(L, -2, "night_sight");
+    lua_pushcfunction(L, l_world_glow, "core.world_glow");
+    lua_setfield(L, -2, "world_glow");
     lua_pushcfunction(L, l_overcast, "core.overcast");
     lua_setfield(L, -2, "overcast");
     lua_pushcfunction(L, l_cloud_sea, "core.cloud_sea");

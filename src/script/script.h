@@ -327,6 +327,7 @@ typedef struct script_host {
     void (*sky_eclipse)(void *ud, double amount);   // the moon over the sun, 0..1
     void (*cloud_sea)(void *ud, double base, double top);   // the sky's clouds again, lower
     void (*night_sight)(void *ud, double amount);   // drawn no darker than this, 0..1
+    void (*world_glow)(void *ud, double r, double g, double b);   // this world's least light
     int (*held_id)(void *ud, int player);   // core.held_id: the hand's stack's number
     int (*held_set_id)(void *ud, int player, int id);
     int (*ghost_cell)(void *ud, int x, int y, int z, int colour);   // a block seen through where it would go

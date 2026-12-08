@@ -699,6 +699,7 @@ core.sky_eclipse(how_much)                       -- o sol negro num anel, o céu
 core.cloud_sea(base, top)                        -- as nuvens do céu de novo entre essas alturas: um mar sob ilhas (games/skies)
 core.node_foliage(id, on?)                       -- um bloco que pega a cor da estação
 core.foliage(r, g, b, how_much)                  -- a cor da estação na folhagem, 0..1
+core.world_glow(r, g, b)                         -- a luz mínima deste mundo, uma cor 0..1: fraca, não preta (o inferno, yafps)
 
 core.hud.pass(name, order, fn)                   -- na tela, uma vez por frame
 core.hud.text(x, y, text, size?, align?, r, g, b, a)

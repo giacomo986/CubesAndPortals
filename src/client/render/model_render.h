@@ -25,6 +25,7 @@
 #include "core/media/gltf.h"
 
 #include <cmath>
+#include <algorithm>
 #include <vector>
 
 namespace cnp {
@@ -88,6 +89,15 @@ public:
     // core.night_sight, 0..1: no model drawn darker. One for every renderer,
     // as the eye is one.
     static inline float night_sight = 0.0f;
+    // core.world_glow's brightest channel, and the player's gamma: a model's
+    // light bent as the world shader bends a block's (lit).
+    static inline float glow  = 0.0f;
+    static inline float gamma = 1.0f;
+    static float lit(float light)
+    {
+        const float l = std::clamp(std::max(light, std::max(night_sight * 0.55f, glow)), 0.0f, 1.0f);
+        return gamma == 1.0f ? l : std::pow(l, 1.0f / std::clamp(gamma, 0.5f, 3.0f));
+    }
     // The colour of the lamps on what is drawn next (WorldRenderer::cell_tint).
     static inline float lamp_tint[3] = {1.0f, 1.0f, 1.0f};
 

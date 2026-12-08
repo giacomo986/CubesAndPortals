@@ -319,6 +319,14 @@ public:
     void set_eclipse(float e) { m_cloud_eclipse = e; }
     // core.night_sight, 0..1: no block drawn darker than this, nor any model.
     void set_night_sight(float n) { m_night_sight = n; ModelRenderer::night_sight = n; }
+    // core.world_glow: the least light of this world, a colour 0..1 each;
+    // and the player's gamma (Options), for every world.
+    void set_world_glow(const float rgb[3])
+    {
+        for (int i = 0; i < 3; ++i) m_glow[i] = rgb[i];
+        ModelRenderer::glow = std::max(rgb[0], std::max(rgb[1], rgb[2]));
+    }
+    static inline float gamma = 1.0f;
 
     // A world's twisters (core.storm_funnel): four of x, ground y, z, and 1
     // when there is one, drawn by the cloud pass from the clouds to the ground.
@@ -581,6 +589,8 @@ private:
     bool        m_classic     = false;
     float       m_classic_day = 1.0f;
     int         m_loc_classic = -1, m_loc_classic_day = -1, m_loc_foliage = -1, m_loc_night = -1;
+    int         m_loc_glow = -1, m_loc_gamma = -1;
+    float       m_glow[3] = {0.0f, 0.0f, 0.0f};   // set_world_glow
     int         m_loc_cut = -1, m_loc_cut_eye = -1;   // core.view_cut
     float       m_night_sight = 0.0f;                         // set_night_sight
     float       m_foliage[4] = {1.0f, 1.0f, 1.0f, 0.0f};   // set_foliage

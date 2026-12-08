@@ -382,6 +382,8 @@ flat in float vDense;
 uniform sampler2D uTexture;
 uniform vec4      uFoliage;      // core.foliage: the season's colour, and how much of it
 uniform float     uNightSight;   // core.night_sight: nothing darker than this
+uniform vec3      uWorldGlow;    // core.world_glow: this world's own least light, a colour
+uniform float     uGamma;        // the player's gamma (Options): 1 as lit, more lifts the dark
 uniform float     uAtlasTiles;   // tiles per row in the fallback atlas
 
 // The sun or the moon (core/world/daylight.h SkyLight), and its shadow map.
@@ -479,9 +481,15 @@ void main()
     // The hands' light, read in the cell before the face as a lamp's is.
     float hand = uHandBox.w > 0.5 ? hand_light(vWorld + n * 0.5) : 0.0;
     lamp       = max(lamp, kLampTint * hand);
-    vec3  lit    = max(max(sky, lamp), vec3(uNightSight * 0.55));
-    vec3  rgb = texel.rgb * vAo * (kLightFloor + (1.0 - kLightFloor) * min(lit, vec3(1.0)));
-    if (uClassic > 0.5) rgb = texel.rgb * max(max(vClassic, uNightSight * 0.55), hand * 0.85);
+    vec3  lit    = max(max(sky, lamp), max(vec3(uNightSight * 0.55), uWorldGlow));
+    // The gamma bends the light and not the colour: the dark lifted, the
+    // lit nearly as it was, a texture's own colours its own.
+    lit          = pow(min(lit, vec3(1.0)), vec3(1.0 / uGamma));
+    vec3  rgb = texel.rgb * vAo * (kLightFloor + (1.0 - kLightFloor) * lit);
+    if (uClassic > 0.5) {
+        vec3 c = max(vec3(max(max(vClassic, uNightSight * 0.55), hand * 0.85)), uWorldGlow);
+        rgb    = texel.rgb * pow(min(c, vec3(1.0)), vec3(1.0 / uGamma));
+    }
     rgb *= vWave;
 
     if (uWater.w > 0.5) {

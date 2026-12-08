@@ -323,6 +323,8 @@ declare core: {
     cell_look: (x: number, y: number, z: number, tint: number?, pieces: string?) -> boolean,
     -- How much this player sees in the dark: every block and creature drawn at least this bright, whatever the hour or the cave. A potion's, a lamp worn on the head. 0 takes it away. Only drawn: no creature or crop reads it. For a world's code on a player's machine.
     night_sight: (amount: number) -> (),
+    -- This world's own least light, a colour: every block and creature in it drawn at least as lit as this, wherever no lamp or sky reaches -- a cave's lava glow, a base's emergency lights. 0, 0, 0 (the default) takes it away. As core.night_sight but the world's and not the player's, and tinted. Around 0.1 to 0.25 is dim; only drawn. For a world's code on a player's machine.
+    world_glow: (r: number, g: number, b: number) -> (),
     -- Weather over this world's sky: the sky and its clouds go grey by this much, the sun's light on the ground weaker and its shadows fainter, the hours kept. 0 takes it away. Called as it changes, so a mod fades it in, on a player's machine. On a server it darkens the day the creatures and core.light read: at 1 the sun's share is 0.4 of the hour's, so the dark's creatures come out in a storm and do not burn.
     overcast: (amount: number) -> (),
     -- A sea of cloud under this world: the sky's own layer of cumulus drawn a second time between these heights, drifting with the same wind, lit by the same sun, hiding what is under it from above -- for a world of islands in the sky (games/skies). Only drawn: it stops nothing. Kept until called again. For a world's code on a player's machine.

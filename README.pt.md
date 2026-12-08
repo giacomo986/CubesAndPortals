@@ -739,7 +739,7 @@ o idioma (English, Italiano, Português) e a verificação de atualizações, e 
 **Controles** troca as teclas; a página **Vídeo** tem janela, sem bordas ou tela cheia, a resolução
 do jogo (independente do tamanho da janela, em todos os modos; a imagem é escalada para preencher),
 VSync, limite de FPS, distância de visão, campo de visão, luz, sombras, detalhe dos portais, um céu
-de tempestade simples (sem redemoinhos, para PCs fracos) e brilho para o escuro.
+de tempestade simples (sem redemoinhos, para PCs fracos) brilho para o escuro e gama (mais alta clareia as sombras e deixa como está o que é iluminado; 1.5 no celular).
 
 **As traduções** são `assets/lang/<código>.txt`, uma linha `texto como está escrito = tradução`
 com `{}` para as partes que variam. Valem para tudo o que o cliente desenha: menus, painéis e
