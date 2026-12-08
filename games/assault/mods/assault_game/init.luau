@@ -74,6 +74,11 @@ local wrap = battle.wrap
 
 if serving then
     core.net.open()
+    -- The guns are a bag of the assault's own (core.own_bag): a player comes
+    -- in with the bag they carry set aside, full or not, and the guns stay
+    -- here when they go (A.kit gives them again). A key won here goes out with
+    -- them.
+    if core.own_bag then core.own_bag("assault_game") end
 
     for name in GUNS do
         core.register_item(`assault_game:{name}`, 1, "", 0, 1.0, "")

@@ -26,6 +26,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   is set aside, untouched, and the guns are in the first squares even with it full; going out,
   the guns stay in the arena and your bag is as you left it. A key won there goes out with you.
   For modders: `core.own_bag(mod)`.
+- **Front and assault**: the same, their guns in a bag of their own; the front gives its six guns
+  each time a player comes into the fight, not only the first time this server runs.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

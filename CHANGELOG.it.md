@@ -27,6 +27,8 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   sandbox) resta da parte, intatta, e le armi sono nelle prime caselle anche se è piena; uscendo,
   le armi restano nell'arena e la tua borsa è come l'avevi lasciata. Una chiave vinta lì esce con
   te. Per chi fa mod: `core.own_bag(mod)`.
+- **Fronte e assalto**: lo stesso, le loro armi in una borsa loro; il fronte dà le sue sei armi
+  ogni volta che si entra in battaglia, non solo la prima volta da quando il server è partito.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

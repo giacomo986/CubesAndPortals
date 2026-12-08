@@ -72,6 +72,10 @@ type Machine = battle.Machine
 
 if serving then
     core.net.open()
+    -- The guns are a bag of the front's own (core.own_bag): a player comes in
+    -- with the bag they carry set aside, full or not, and the guns stay here
+    -- when they go. A key won here goes out with them.
+    if core.own_bag then core.own_bag("front_game") end
 
     for name in GUNS do
         core.register_item(`front_game:{name}`, 1, "", 0, 1.0, "")
@@ -110,7 +114,6 @@ if serving then
     local refill, ammo_line, fire, throw, feet_at, spotted = W.refill, W.ammo_line, W.fire, W.throw, W.feet_at, W.spotted
     local step_nades, bot_throw = W.step_nades, W.bot_throw
     asked = W.asked
-    local armed: { [string]: boolean } = {}   -- player name -> true once given the kit
     local tickets: {number} = { TICKETS, TICKETS }
     local over_at = 0    -- while a round is over: when the next starts
     local owner: {number} = { 0, 0, 0 }      -- each point's team, 0 nobody's
@@ -569,9 +572,9 @@ if serving then
                 refill(s)
                 players[p] = s
                 local name = core.player_name(p)
-                if not armed[name] then
-                    armed[name] = true
-                    for _, item in { "rifle", "lmg", "pistol", "grenade", "launcher", "sniper" } do
+                -- The front's own bag is empty each time they come in.
+                for _, item in { "rifle", "lmg", "pistol", "grenade", "launcher", "sniper" } do
+                    if core.bag_count(p, `front_game:{item}`) == 0 then
                         core.give_item(p, `front_game:{item}`, 1)
                     end
                 end

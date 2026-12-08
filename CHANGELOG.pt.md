@@ -27,6 +27,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   sandbox) fica de lado, intacta, e as armas estão nas primeiras casas mesmo com ela cheia; ao
   sair, as armas ficam na arena e a sua bolsa está como você a deixou. Uma chave ganha lá sai com
   você. Para quem faz mods: `core.own_bag(mod)`.
+- **Front e assalto**: o mesmo, as suas armas numa bolsa própria; o front dá as suas seis armas
+  cada vez que se entra na batalha, não só a primeira vez desde que o servidor começou.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 
