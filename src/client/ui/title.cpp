@@ -57,15 +57,24 @@ void draw_title_backdrop()
     }
 }
 
-// The name of the game over it all, after the panel so its sheet does not dim it.
-void draw_title_name()
+// The name of the game over it all, after the panel so its sheet does not dim it,
+// in the room above the panel's top (`room`, pixels): smaller where the panel
+// comes up high (a phone's short screen and big buttons), none if it is no room.
+void draw_title_name(float room)
 {
     const float w = (float)gfx_screen_width(), h = (float)gfx_screen_height();
     const char *name = "Cubes and Portals";
-    const float size = h * 0.09f, tw = gfx_2d_text_width(name, size);
-    const float shadow[4] = {0.0f, 0.0f, 0.0f, 0.6f}, white[4] = {1.0f, 1.0f, 1.0f, 1.0f};
-    gfx_2d_text(name, (w - tw) * 0.5f + size * 0.06f, h * 0.08f + size * 0.06f, size, shadow);
-    gfx_2d_text(name, (w - tw) * 0.5f, h * 0.08f, size, white);
+    float       size = h * 0.09f, top = h * 0.08f;
+    if (top + size * 1.15f > room) {
+        top  = h * 0.015f;
+        size = (room - top) / 1.15f;
+    }
+    if (size >= h * 0.035f) {
+        const float tw = gfx_2d_text_width(name, size);
+        const float shadow[4] = {0.0f, 0.0f, 0.0f, 0.6f}, white[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+        gfx_2d_text(name, (w - tw) * 0.5f + size * 0.06f, top + size * 0.06f, size, shadow);
+        gfx_2d_text(name, (w - tw) * 0.5f, top, size, white);
+    }
 
     // The version in a corner, for whoever reports a bug from an alpha.
     const std::string version = std::string("v") + kEngineVersion;

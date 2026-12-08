@@ -128,6 +128,7 @@ struct State {
     int    want_w = 0, want_h = 0;   // 0 is the window's
     gfx_rt frame{0};
     int    fit_x = 0, fit_y = 0, fit_w = 0, fit_h = 0;   // where the image lands in the window
+    bool   native = false;   // gfx_ui_native: the rest of this frame on the window itself
 };
 
 State g;
@@ -287,7 +288,7 @@ void gfx_shutdown(void)
 // Back to what the game draws on outside a render target.
 static void bind_frame(void)
 {
-    if (g.frame.id) rlEnableFramebuffer(g.rts[g.frame.id - 1].fbo);
+    if (g.frame.id && !g.native) rlEnableFramebuffer(g.rts[g.frame.id - 1].fbo);
     else            rlDisableFramebuffer();
 }
 
@@ -298,6 +299,7 @@ void gfx_set_resolution(int w, int h) { g.want_w = w, g.want_h = h; }
 // of plat_mouse_position gets the game's pixels without knowing about any of it.
 static void frame_setup(void)
 {
+    g.native = false;
     const int win_w = GetRenderWidth(), win_h = GetRenderHeight();
     const bool want = g.want_w > 0 && g.want_h > 0 && (g.want_w != win_w || g.want_h != win_h);
     if (g.frame.id && (!want || gfx_rt_width(g.frame) != g.want_w || gfx_rt_height(g.frame) != g.want_h)) {
@@ -330,7 +332,7 @@ static void frame_setup(void)
 // The image onto the window, smoothed: rlBlitFramebuffer only does nearest.
 static void frame_present(void)
 {
-    if (!g.frame.id) return;
+    if (!g.frame.id || g.native) return;
     using Blit = void (*)(int, int, int, int, int, int, int, int, unsigned int, unsigned int);
     static const Blit blit = (Blit)glfwGetProcAddress("glBlitFramebuffer");
     rlDrawRenderBatchActive();
@@ -344,6 +346,20 @@ static void frame_present(void)
          0x4000 /* GL_COLOR_BUFFER_BIT */, 0x2601 /* GL_LINEAR */);
     rlDisableFramebuffer();
     rlViewport(0, 0, GetRenderWidth(), GetRenderHeight());
+}
+
+void gfx_ui_native(void)
+{
+    if (!g.frame.id || g.native) return;
+    frame_present();
+    g.native   = true;
+    g.screen_w = GetScreenWidth(), g.screen_h = GetScreenHeight();
+    SetMouseOffset(0, 0);
+    SetMouseScale(1.0f, 1.0f);
+    rlMatrixMode(RL_PROJECTION);
+    rlLoadIdentity();
+    rlOrtho(0.0, g.screen_w, g.screen_h, 0.0, 0.0, 1.0);
+    rlMatrixMode(RL_MODELVIEW);
 }
 
 static bool   g_measure = false;
@@ -379,7 +395,7 @@ void gfx_begin_frame(void)
 #ifdef __ANDROID__
 void gfx_frame_map(float *ox, float *oy, float *sx, float *sy)
 {
-    const bool frame = g.frame.id != 0;
+    const bool frame = g.frame.id != 0 && !g.native;
     *ox = frame ? (float)g.fit_x : 0.0f;
     *oy = frame ? (float)g.fit_y : 0.0f;
     *sx = frame ? (float)g.screen_w / (float)g.fit_w : 1.0f;

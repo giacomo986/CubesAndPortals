@@ -67,6 +67,13 @@ Funziona: la schermata del titolo, un mondo nuovo con le sue 13 stanze, i contro
   22,8 ms, livello 0 18,1 ms, scelto il livello 0. Le nuvole erano circa il 45% di un fotogramma
   (ora sono un'opzione, nella pagina Video); i portali sono la parte più grande rimasta. Tutto si
   può cambiare dalla pagina Opzioni.
+- **Testo e pannelli alla risoluzione dello schermo.** Il mondo è disegnato alla risoluzione del
+  livello, poi HUD, menu e pulsanti touch sopra, a quella della finestra (`gfx_ui_native`); prima
+  erano disegnati a un terzo dello schermo e ingranditi, sgranati. La dimensione dell'interfaccia
+  parte in automatico, dall'altezza dello schermo in mm (la densità del display), fino a 1,5x su
+  un telefono: di più, la barra rapida finirebbe sotto i pulsanti touch. Il nome nel titolo si
+  rimpicciolisce nello spazio sopra il menu, o non c'è. Il testo che disegnano le mod
+  (`core.hud.text`) è nitido ma resta della sua dimensione: le loro righe sono distanziate a mano.
 - **La luminosità parte dal 40%** sul telefono (il minimo della pagina Opzioni): i mondi illuminati
   solo dai loro blocchi, games/yafps soprattutto, sullo schermo di un telefono erano neri.
 - **Log:** printf finisce in logcat, tag `cnp`. L'APK è debuggabile, quindi

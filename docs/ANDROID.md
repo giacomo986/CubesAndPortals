@@ -65,6 +65,13 @@ It runs: the title screen, a new world with its 13 rooms, the touch controls, th
   22.8 ms, tier 0 18.1 ms, settled on tier 0. Clouds had been ~45% of a frame (they are now an
   option, on the Video page); portals are the largest part left. Everything can be changed on the
   Options page.
+- **Text and panels at the screen's own resolution.** The world is drawn at the tier's
+  resolution, then the HUD, the menus and the touch buttons over it at the window's
+  (`gfx_ui_native`); before, they were drawn at a third of the screen and blown up, a smear. The
+  interface size starts on automatic, from the screen's height in mm (the display's density),
+  up to 1.5x on a phone: bigger, the hotbar would run under the touch buttons. The title's name
+  shrinks to the room above the menu, or is left out. Text that mods draw (`core.hud.text`) is
+  sharp but keeps its size: their lines are spaced by hand.
 - **Brightness starts at 40%** on a phone (the Options page's floor): worlds lit by their blocks
   alone, games/yafps above all, were black on a phone's screen.
 - **Logs:** printf goes to logcat, tag `cnp`. The APK is debuggable, so

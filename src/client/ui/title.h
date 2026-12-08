@@ -19,6 +19,7 @@ void panel_label(ui::Panel &p, std::string text, float x, float y);
 
 // Inside gfx_2d_begin/end.
 void draw_title_backdrop();
-void draw_title_name();
+// `room`: how far down the panel under it starts, pixels.
+void draw_title_name(float room = 1e9f);
 
 } // namespace cnp

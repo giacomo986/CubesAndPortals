@@ -92,6 +92,12 @@ int  gfx_screen_height(void);
 // the shapes differ. 0 draws straight to the window.
 void gfx_set_resolution(int w, int h);
 
+// From here to the end of this frame, the window's own pixels: the image so far
+// (the world, at the size above) goes onto the window, and what follows -- the
+// HUD, panels, menus, text -- is drawn at full size, sharp, with the sizes above
+// and the mouse the window's. Nothing when the game draws straight to the window.
+void gfx_ui_native(void);
+
 // Reads the colour buffer back as RGBA8, TOP-DOWN: row 0 is the top of the
 // screen. glReadPixels itself hands back bottom-up and the backend flips it,
 // so callers that computed a rectangle in OpenGL's convention have to mirror

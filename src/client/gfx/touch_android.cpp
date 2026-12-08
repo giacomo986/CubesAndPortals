@@ -68,7 +68,8 @@ Vector2 g_stick_at{}, g_stick_vec{};
 // Where the hotbar was drawn, in the frame's pixels; set by the world's HUD
 // each frame it draws (plat_touch_hotbar), which is also how this knows a
 // world is on the screen at all.
-struct Hotbar { float x = 0, y = 0, slot = 0, pad = 0; int slots = 0; };
+// With the mapping from window to drawn pixels as it was when the bar was drawn.
+struct Hotbar { float x = 0, y = 0, slot = 0, pad = 0; int slots = 0; float ox = 0, oy = 0, sx = 1, sy = 1; };
 Hotbar g_bar, g_bar_next;
 bool   g_world = false, g_world_next = false;
 
@@ -104,9 +105,7 @@ int button_at(Vector2 p)
 int hotbar_at(Vector2 p)
 {
     if (g_bar.slots <= 0) return -1;
-    float ox, oy, sx, sy;
-    gfx_frame_map(&ox, &oy, &sx, &sy);
-    const float fx = (p.x - ox) * sx, fy = (p.y - oy) * sy;
+    const float fx = (p.x - g_bar.ox) * g_bar.sx, fy = (p.y - g_bar.oy) * g_bar.sy;
     if (fy < g_bar.y || fy > g_bar.y + g_bar.slot) return -1;
     for (int i = 0; i < g_bar.slots && i < 9; ++i) {
         const float x = g_bar.x + (float)i * (g_bar.slot + g_bar.pad);
@@ -250,7 +249,10 @@ void plat_touch_hotbar(float x, float y, float slot, float pad, int slots)
 {
     // render_frame calls this with no slots before the frame begins, to say a
     // world is there: the bar the HUD gave last frame stays.
-    if (slots > 0) g_bar_next = Hotbar{x, y, slot, pad, slots};
+    if (slots > 0) {
+        g_bar_next = Hotbar{x, y, slot, pad, slots};
+        gfx_frame_map(&g_bar_next.ox, &g_bar_next.oy, &g_bar_next.sx, &g_bar_next.sy);
+    }
     g_world_next = true;
 }
 

@@ -1,6 +1,11 @@
 #include "client/gfx/platform.h"
 #include "client/gfx/touch.h"
 
+#ifdef __ANDROID__
+#include <android/configuration.h>
+#include <android_native_app_glue.h>
+#endif
+
 #include <raylib.h>
 
 #include <cstring>
@@ -135,6 +140,17 @@ void plat_disable_default_exit_key(void)
 
 // Borderless and not exclusive: the monitor keeps its mode, so switching is
 // instant and alt-tab does not blank the screen.
+#ifdef __ANDROID__
+extern "C" struct android_app *GetAndroidApp(void);   // raylib's rcore_android.c
+
+// raylib knows no monitor's size here: the display's density says it.
+float plat_window_height_mm(void)
+{
+    const int dpi = AConfiguration_getDensity(GetAndroidApp()->config);
+    if (dpi <= 0 || dpi == ACONFIGURATION_DENSITY_NONE || dpi == ACONFIGURATION_DENSITY_ANY) return 0.0f;
+    return (float)GetScreenHeight() / (float)dpi * 25.4f;
+}
+#else
 float plat_window_height_mm(void)
 {
     const int m      = GetCurrentMonitor();
@@ -143,6 +159,7 @@ float plat_window_height_mm(void)
     if (mon_h <= 0 || phys_h <= 0) return 0.0f;
     return (float)GetScreenHeight() * (float)phys_h / (float)mon_h;
 }
+#endif
 
 void plat_monitor_size(int *w, int *h)
 {

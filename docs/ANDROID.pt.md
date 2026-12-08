@@ -65,6 +65,13 @@ Funciona: a tela de título, um mundo novo com as suas 13 salas, os controles de
   para onde vai o quadro (`graphics:` no logcat) e salva as opções. No Redmi: nível 1 22,8 ms,
   nível 0 18,1 ms, ficou no nível 0. As nuvens eram uns 45% de um quadro (agora são uma opção, na
   página Vídeo); os portais são a maior parte que resta. Tudo pode ser mudado na página Opções.
+- **Texto e painéis na resolução da própria tela.** O mundo é desenhado na resolução do nível, e
+  o HUD, os menus e os botões de toque por cima, na da janela (`gfx_ui_native`); antes eram
+  desenhados a um terço da tela e ampliados, borrados. O tamanho da interface começa no
+  automático, pela altura da tela em mm (a densidade do display), até 1,5x num telefone: maior, a
+  barra de atalhos passaria por baixo dos botões de toque. O nome no título diminui para caber
+  acima do menu, ou fica de fora. O texto que os mods desenham (`core.hud.text`) fica nítido mas
+  mantém o tamanho: as linhas deles são espaçadas à mão.
 - **O brilho começa em 40%** no telefone (o mínimo da página Opções): mundos iluminados só pelos
   seus blocos, games/yafps acima de todos, ficavam pretos na tela de um telefone.
 - **Logs:** o printf vai para o logcat, tag `cnp`. O APK é depurável, então

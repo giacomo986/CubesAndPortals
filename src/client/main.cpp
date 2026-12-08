@@ -192,7 +192,13 @@ void refresh_ui_size()
     float k = g_ui_size == 1 ? 0.8f : g_ui_size == 3 ? 1.25f : 1.0f;
     if (g_ui_size == 0) {
         const float mm = plat_window_height_mm();
+#ifdef __ANDROID__
+        // A phone held sideways is ~70 mm tall: as big as the hotbar can grow
+        // and still leave the touch buttons their corner.
+        if (mm >= 30.0f && mm <= 2000.0f) k = std::clamp(300.0f / mm, 0.8f, 1.5f);
+#else
         if (mm >= 50.0f && mm <= 2000.0f) k = std::clamp(300.0f / mm, 0.8f, 1.25f);   // else not believed
+#endif
     }
     ui::set_size_factor(k);
 }
@@ -726,6 +732,7 @@ void load_options(bool &debug)
         // worlds lit by their blocks alone (games/yafps) are black there.
         // Options' Brightness is this floor.
         g_brightness = 0.4f;
+        g_ui_size    = 0;   // automatic: from the screen's size (refresh_ui_size)
     }
 #endif
 
@@ -12997,6 +13004,7 @@ void draw_server_marks(const TitleMenu &m, const ui::Panel &p, const ui::PanelPl
 void draw_title(Scene &s, const TitleMenu &m, const ui::Panel &p)
 {
     gfx_begin_frame();
+    gfx_ui_native();   // the title is all text and panels: the window's pixels
     refresh_ui_size();
     gfx_clear(0.0f, 0.0f, 0.0f, 1.0f, true);
     gfx_2d_begin(gfx_screen_width(), gfx_screen_height());
@@ -13027,7 +13035,7 @@ void draw_title(Scene &s, const TitleMenu &m, const ui::Panel &p)
                        typing, &typed);
     draw_server_marks(m, p, at);
 
-    if (m.page != MenuPage::NewWorld) draw_title_name();   // its panel needs the room
+    if (m.page != MenuPage::NewWorld) draw_title_name(at.y - at.cell);   // its panel needs the room (its frame starts a cell up)
     gfx_2d_end();
     if (m.page == MenuPage::Look) {
         ModelStore &robot = title_robot();
@@ -14218,6 +14226,9 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
     // Back to the window before anything the platform draws: its text goes
     // through its own pipeline and has no business inside a capture.
     if (captured) gfx_rt_end();
+    // The world was drawn at the chosen resolution; what goes over it, at the
+    // window's (a phone's text at a third of its screen was a smear).
+    if (!captured) gfx_ui_native();
 
     // Being hurt: the screen's edge red on the side it came from, under the HUD.
     if (!s.hide_hud) draw_hurts(s, forward);
