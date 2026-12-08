@@ -114,4 +114,20 @@ PathResult find_path(const World &world, const NodeRegistry &reg, PathCell from,
 std::vector<PathCell> path_smooth(const World &world, const NodeRegistry &reg, PathCell from,
                                   const std::vector<PathCell> &cells, const PathBody &body);
 
+// A way through the air, for a body that flies (a creature with
+// MobKind::hover): from cell to cell in the 26 directions, every one of the
+// body's `height` cells empty -- no block that stops a body, no shut door --
+// and a diagonal only when the cells it passes by are empty too, so it does
+// not clip a corner. No floor needed and no fall: up a shaft, over a wall,
+// through a doorway at any height. Ends at `to`, or as near as it got within
+// max_nodes; `to` itself may be a cell it cannot be in (it is never entered).
+PathResult find_flight(const World &world, const NodeRegistry &reg, PathCell from, PathCell to,
+                       const PathBody &body);
+
+// find_flight's cells with the corners it does not need taken out: kept only
+// where flying straight on from the last kept one (from `from` for the first)
+// would pass through a cell the body does not fit in.
+std::vector<PathCell> flight_smooth(const World &world, const NodeRegistry &reg, PathCell from,
+                                    const std::vector<PathCell> &cells, const PathBody &body);
+
 } // namespace cnp

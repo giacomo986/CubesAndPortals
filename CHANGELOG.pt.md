@@ -29,6 +29,18 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   você. Para quem faz mods: `core.own_bag(mod)`.
 - **Front e assalto**: o mesmo, as suas armas numa bolsa própria; o front dá as suas seis armas
   cada vez que se entra na batalha, não só a primeira vez desde que o servidor começou.
+- **Arena (yafps)**: os gazers voam atrás de você: acham o caminho pelo ar, contornando paredes,
+  subindo poços e passando por portas a qualquer altura, voam na sua própria altura e oscilam para
+  cima e para baixo enquanto atiram, onde antes ficavam parados num canto sempre à mesma altura.
+  Para quem faz mods: uma criatura registrada com `hover` faz isso sozinha.
+- **Arena (yafps)**: chegue perto demais de um ghoul, um imp ou um gazer e ele golpeia você (a
+  coronha do fuzil, uma garra, uma mordida) em vez de recuar para atirar. Para quem faz mods:
+  `core.mob_close(name, damage, reach)`; um modelo com os dois clipes toca "attack" no golpe e
+  "shoot" no tiro.
+- **Arena (yafps)**: um demônio novo a partir da terceira onda, o harrower: alto e ossudo, com um
+  lançador ao longo de cada antebraço cujos dardos perseguem você (corra de través, ou ponha uma
+  parede no meio) e um soco que bate mais forte que todos. Para quem faz mods:
+  `core.mob_homing(name, turn)`.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

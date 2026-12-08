@@ -173,6 +173,94 @@ bool walk_the_way(const World &world, const NodeRegistry &reg, const MobKind &k,
     return true;
 }
 
+// A flyer's way (MobKind::hover): which way to fly, flat, and the height its
+// feet go for, to a cell `hover` over the goal -- lower when a ceiling is in
+// the way there -- through the air of rooms, shafts and doorways. Planned and
+// unstuck as walk_the_way's. False when there is no way worth taking.
+bool fly_the_way(const World &world, const NodeRegistry &reg, const MobKind &k, Brain &b, uint64_t who,
+                 const Position &p, const Target &goal, double now, float &fx, float &fz, float &fy)
+{
+    PathBody body = body_of(k);
+    body.max_nodes = 2500;
+    if (now < b.avoid_until) body.avoid = &b.avoid;
+    const auto open_at = [&](int x, int y, int z) {
+        for (int up = 0; up < body.height; ++up)
+            if (reg.get(world.get_block(x, y + up, z)).solid) return false;
+        return true;
+    };
+    PathCell there{(int)std::floor(goal.x), (int)std::floor(goal.y + 0.01f) + (int)std::lround(k.hover),
+                   (int)std::floor(goal.z)};
+    const int floor_y = (int)std::floor(goal.y + 0.01f);
+    while (there.y > floor_y && !open_at(there.x, there.y, there.z)) --there.y;
+    const bool moved = std::abs(there.x - b.planned_for.x) + std::abs(there.y - b.planned_for.y) +
+                           std::abs(there.z - b.planned_for.z) > 1;
+    if (now >= b.replan_at || (moved && now >= b.replan_at - kReplan * 0.5) ||
+        b.next_cell >= b.path.size()) {
+        const PathCell here{(int)std::floor(p.x), (int)std::floor(p.y + 0.01f), (int)std::floor(p.z)};
+        PathResult r = find_flight(world, reg, here, there, body);
+        b.path        = flight_smooth(world, reg, here, r.cells, body);
+        b.next_cell   = 0;
+        b.planned_for = there;
+        b.way_reached = r.reached;
+        b.replan_at   = now + kReplan + (double)(who % 7) * 0.05;
+    }
+    while (b.next_cell < b.path.size()) {
+        const PathCell &c = b.path[b.next_cell];
+        const float dx = (double)c.x + 0.5f - p.x, dy = (float)c.y - p.y, dz = (double)c.z + 0.5f - p.z;
+        if (dx * dx + dz * dz < 0.4f * 0.4f && std::fabs(dy) < 0.5f) ++b.next_cell;
+        else break;
+    }
+    if (b.next_cell >= b.path.size()) return false;
+    const PathCell &c = b.path[b.next_cell];
+    const float dx = (double)c.x + 0.5f - p.x, dz = (double)c.z + 0.5f - p.z;
+    const float d  = std::sqrt(dx * dx + dz * dz);
+    const float dy = (float)c.y - p.y;
+    const float near = std::sqrt(d * d + dy * dy);
+    if (c.x != b.stuck_on.x || c.y != b.stuck_on.y || c.z != b.stuck_on.z || near < b.stuck_best - 0.3f ||
+        now - b.stuck_seen > 0.5) {
+        b.stuck_on   = c;
+        b.stuck_best = near;
+        b.stuck_at   = now;
+    } else if (now - b.stuck_at > kStuck) {
+        if (now >= b.avoid_until) b.avoid.clear();
+        b.avoid.push_back(c);
+        if (b.avoid.size() > kAvoided) b.avoid.erase(b.avoid.begin());
+        b.avoid_until = now + kAvoidFor;
+        b.stuck_at    = now;
+        b.replan_at   = now;
+    }
+    b.stuck_seen = now;
+    // Up or down first where the next corner is above or below it and close:
+    // a doorway over its head is risen to, not flown at.
+    fx = fz = 0.0f;
+    if (d > 1e-3f && !(std::fabs(dy) > 0.6f && d < 0.8f)) {
+        fx = dx / d;
+        fz = dz / d;
+    }
+    fy = (float)c.y + 0.05f;
+    // The way keeps to the floor where that is as short; a flyer goes over it
+    // at its own height, where the air is open that much higher all the way
+    // to the corner it flies at (a low corridor between keeps it down), and
+    // comes down to the corner's as it nears.
+    const int lift = (int)std::lround(k.hover);
+    if (lift > 0 && d > 1.5f) {
+        const float from_y = std::floor(p.y + 0.01f);
+        const int   n      = std::min(24, (int)std::ceil(d / 0.7f));
+        const auto  clear  = [&](int up) {
+            for (int i = 0; i <= n; ++i) {
+                const float t = (float)i / (float)n;
+                const int   y = (int)std::floor(from_y + ((float)c.y - from_y) * t + 0.5f) + up;
+                if (!open_at((int)std::floor(p.x + dx * t), y, (int)std::floor(p.z + dz * t))) return false;
+            }
+            return true;
+        };
+        int room = 0;
+        while (room < lift && clear(room + 1)) ++room;
+        fy += (float)room * std::clamp((d - 1.5f) / 3.0f, 0.0f, 1.0f);
+    }
+    return true;
+}
+
 float yaw_to(float dx, float dz) { return std::atan2(dx, -dz); }   // Player::forward's inverse
 
 // A creature in love (Brain::love_until), for another to find.
@@ -279,7 +367,8 @@ bool find_shade(const World &world, const NodeRegistry &reg, const Position &p, 
 }
 
 void loose_arrow(flecs::world &w, Vec3 from, Vec3 at, uint16_t damage, uint16_t model,
-                 double now, bool fireball, uint16_t bare = 0, uint64_t shooter = 0)
+                 double now, bool fireball, uint16_t bare = 0, uint64_t shooter = 0,
+                 float homing = 0.0f, uint32_t seek = 0)
 {
     // Aimed at where the player is, lifted for the drop over the distance: the
     // arrow falls kArrowGravity * t^2 / 2 on the way there. A fireball does
@@ -299,7 +388,8 @@ void loose_arrow(flecs::world &w, Vec3 from, Vec3 at, uint16_t damage, uint16_t 
     flecs::entity e = w.entity()
                           .set<Position>(p)
                           .set<Look>({yaw_to(v.x, v.z), (float)std::atan2(v.y, flat > 1e-3f ? flat : 1e-3f)})
-                          .set<Arrow>({(float)v.x, (float)v.y, (float)v.z, damage, -1.0, now, gravity, shooter, 0, 0.0f, bare})
+                          .set<Arrow>({(float)v.x, (float)v.y, (float)v.z, damage, -1.0, now, gravity, shooter, 0, 0.0f, bare,
+                                       homing, seek})
                           .add<Thing>()
                           .add<Body>();
     if (model != 0) e.set<Wears>({model});
@@ -329,6 +419,26 @@ void step_arrows(flecs::world &w, const World &world, const NodeRegistry &reg,
             return;
         }
 
+        // Homing (core.mob_homing): turned towards their chest, at most
+        // a.homing radians a second, as fast as ever.
+        if (a.homing > 0.0f && a.seek != 0)
+            for (const Target &t : targets) {
+                if (t.peer != a.seek) continue;
+                const Vec3  to{(float)(t.x - p.x), (float)(t.y + 1.1 - p.y), (float)(t.z - p.z)};
+                const float tl = std::sqrt(to.x * to.x + to.y * to.y + to.z * to.z);
+                const float vl = std::sqrt(a.vx * a.vx + a.vy * a.vy + a.vz * a.vz);
+                if (tl < 1e-3f || vl < 1e-3f) break;
+                const Vec3  u{a.vx / vl, a.vy / vl, a.vz / vl}, g{to.x / tl, to.y / tl, to.z / tl};
+                const float cosang = std::clamp((float)(u.x * g.x + u.y * g.y + u.z * g.z), -1.0f, 1.0f);
+                const float ang = std::acos(cosang), turn = a.homing * dt;
+                if (ang < 1e-4f) break;
+                const float f = ang <= turn ? 1.0f : turn / ang;   // a step of the way round, nearly a slerp
+                Vec3        n{u.x + (g.x - u.x) * f, u.y + (g.y - u.y) * f, u.z + (g.z - u.z) * f};
+                const float nl = std::sqrt(n.x * n.x + n.y * n.y + n.z * n.z);
+                if (nl < 1e-4f) break;
+                a.vx = n.x / nl * vl, a.vy = n.y / nl * vl, a.vz = n.z / nl * vl;
+                break;
+            }
         a.vy += a.gravity * dt;
         if (a.drag > 0.0f) {
             const float keep = std::exp(-a.drag * dt);
@@ -936,6 +1046,27 @@ int mob_lunge(std::vector<MobKind> &kinds, const char *name, double nodes)
     return 0;
 }
 
+int mob_close(std::vector<MobKind> &kinds, const char *name, int damage, double reach)
+{
+    for (MobKind &k : kinds)
+        if (k.name == (name ? name : "")) {
+            k.close_damage = (uint16_t)std::clamp(damage, 0, 1000);
+            k.close_reach  = damage <= 0 ? 0.0f : (float)std::clamp(reach, 1.0, 4.0);
+            return 1;
+        }
+    return 0;
+}
+
+int mob_homing(std::vector<MobKind> &kinds, const char *name, double turn)
+{
+    for (MobKind &k : kinds)
+        if (k.name == (name ? name : "")) {
+            k.homing = (float)std::clamp(turn, 0.0, 6.0);
+            return 1;
+        }
+    return 0;
+}
+
 int mob_sight(std::vector<MobKind> &kinds, const char *name, double nodes)
 {
     for (MobKind &k : kinds)
@@ -1318,6 +1449,8 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
         bool     fireball;
         uint16_t bare;
         uint64_t shooter;   // a worker shooting a creature: its arrow strikes creatures
+        float    homing;
+        uint32_t seek;
     };
     // A worker's blows at the creature it was sent after, dealt after the walk.
     struct Blow {
@@ -1449,6 +1582,7 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
         const float size  = e.has<Scaled>() ? e.get<Scaled>().scale : 1.0f;
         float      speed  = k.speed * pace * size;
         Step       way;                            // what its way says, when it has one
+        float      fly_y = NAN;                    // a flyer's way: the height its feet go for
 
         // Struck or shorn: a wild pet runs (a tame one knows who it is with).
         const bool wild = tame != nullptr && tame->owner.empty();
@@ -1581,7 +1715,10 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
 
             if (melee) {
                 if (flat > k.reach * 0.8f && flat > 1e-3f) {
-                    if (k.hover <= 0.0f && walk_the_way(world, reg, k, b, e.id(), p, *goal, now, way)) {
+                    float ax, az, ay;
+                    if (k.hover > 0.0f && fly_the_way(world, reg, k, b, e.id(), p, *goal, now, ax, az, ay)) {
+                        want_x = ax, want_z = az, fly_y = ay;
+                    } else if (k.hover <= 0.0f && walk_the_way(world, reg, k, b, e.id(), p, *goal, now, way)) {
                         want_x = way.x, want_z = way.z;
                     } else {
                         want_x = dx / flat;
@@ -1600,9 +1737,18 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
                 }
             } else {
                 const bool in_sight = sees(world, reg, eye, chest);
+                // Within a blow's reach (core.mob_close): up to them and a
+                // blow, instead of backing off to shoot.
+                const bool close = k.close_damage > 0 && in_sight && dist <= k.close_reach + 2.0f;
+                float ax, az, ay;
                 if (flat > 1e-3f) {
-                    if (!in_sight || flat > k.reach * 0.8f) {
-                        if (k.hover <= 0.0f && walk_the_way(world, reg, k, b, e.id(), p, *goal, now, way))
+                    if (close) {
+                        if (flat > k.close_reach * 0.6f) want_x = dx / flat, want_z = dz / flat;
+                        if (k.hover > 0.0f) fly_y = goal->y + 0.4f;   // down to their face
+                    } else if (!in_sight || flat > k.reach * 0.8f) {
+                        if (k.hover > 0.0f && fly_the_way(world, reg, k, b, e.id(), p, *goal, now, ax, az, ay))
+                            want_x = ax, want_z = az, fly_y = ay;
+                        else if (k.hover <= 0.0f && walk_the_way(world, reg, k, b, e.id(), p, *goal, now, way))
                             want_x = way.x, want_z = way.z;
                         else
                             want_x = dx / flat, want_z = dz / flat;
@@ -1611,20 +1757,34 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
                         speed *= 0.7f;
                     }
                 }
+                if (close && dist <= k.close_reach && now >= b.next_blow) {
+                    const Vec3 push = flat > 1e-3f ? Vec3{dx / flat * kKnock, kKnockUp, dz / flat * kKnock}
+                                                   : Vec3{0.0f, kKnockUp, 0.0f};
+                    if (goal->peer != 0) hurt(goal->peer, k.close_damage, bare, push);
+                    else blows.push_back({goal->entity, k.close_damage, p.x, p.z});
+                    voice(w, b.kind, "attack", p);
+                    b.next_blow   = now + std::max((double)k.every * b.blow_every, kSwing) / pace;
+                    b.busy_until  = now + kSwing;
+                    b.loose_at    = -1.0;
+                    b.strike_clip = "attack";
+                }
                 // Draw while it sees them and is in range; the arrow leaves
                 // the string kLooseAfter into the draw, if they are still there.
-                if (in_sight && dist <= k.reach && now >= b.next_blow) {
-                    b.next_blow  = now + std::max((double)k.every * b.blow_every, kDraw) / pace;
-                    b.busy_until = now + kDraw;
-                    b.loose_at   = now + kLooseAfter;
+                else if (!close && in_sight && dist <= k.reach && now >= b.next_blow) {
+                    b.next_blow   = now + std::max((double)k.every * b.blow_every, kDraw) / pace;
+                    b.busy_until  = now + kDraw;
+                    b.loose_at    = now + kLooseAfter;
+                    b.strike_clip = "shoot";
                 }
                 if (b.loose_at >= 0.0 && now >= b.loose_at) {
                     b.loose_at = -1.0;
                     if (in_sight) {
-                        const Vec3 hand{p.x + std::sin(look.yaw) * 0.6f, p.y + 1.25f,
+                        // A hand's height; a kind taller than two nodes shoots from higher up.
+                        const float up = b.hit_height > 2.0f ? b.hit_height * 0.65f : 1.25f;
+                        const Vec3 hand{p.x + std::sin(look.yaw) * 0.6f, p.y + up,
                                         p.z - std::cos(look.yaw) * 0.6f};
                         shots.push_back({hand, chest, k.damage, k.shot_model, k.fireball, bare,
-                                         goal->peer == 0 ? e.id() : 0});
+                                         goal->peer == 0 ? e.id() : 0, k.homing, goal->peer});
                         voice(w, b.kind, "shoot", p);
                     }
                 }
@@ -1722,8 +1882,13 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
         if (k.hover > 0.0f) {
             // Flying: up or down towards its height over whoever it is after,
             // and holding where it is with nobody about.
-            const float want_y = goal ? goal->y + k.hover : p.y;
-            b.vy = (float)std::clamp((want_y - p.y) * 1.5, -3.0, 3.0);
+            // Along its way through the air when it has one (fly_the_way),
+            // and weaving up and down a little while it has them in sight,
+            // not a sitting target at one height.
+            float want_y = goal ? goal->y + k.hover : p.y;
+            if (!std::isnan(fly_y)) want_y = fly_y;
+            else if (goal) want_y += 0.8f * std::sin((float)now * 0.9f + (float)(e.id() % 13));
+            b.vy = (float)std::clamp((want_y - p.y) * 2.0, -4.0, 4.0);
         } else if (ladder) {
             b.vy = way.vertical > 0 ? kClimbUp : way.vertical < 0 ? -kClimbUp : -kClimbSlide;
         } else {
@@ -1991,6 +2156,12 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
             if (busy) e.add<Working>();
             else      e.remove<Working>();
         }
+        // Which of the two, for a creature that both strikes and shoots.
+        if (k.close_damage > 0) {
+            const Strike *st = e.try_get<Strike>();
+            if (!busy && st) e.remove<Strike>();
+            else if (busy && (!st || st->clip != b.strike_clip)) e.set<Strike>({b.strike_clip});
+        }
         if (b.hanging != e.has<Hanging>()) {
             if (b.hanging) e.add<Hanging>();
             else           e.remove<Hanging>();
@@ -2006,7 +2177,7 @@ void step_mobs(flecs::world &w, const World &world, const NodeRegistry &reg,
     stage.merge();
 
     for (const Shot &s : shots)
-        loose_arrow(w, s.from, s.at, s.damage, s.model, now, s.fireball, s.bare, s.shooter);
+        loose_arrow(w, s.from, s.at, s.damage, s.model, now, s.fireball, s.bare, s.shooter, s.homing, s.seek);
     for (const Blow &bl : blows) {
         const flecs::entity t = w.entity(bl.target);
         if (t.is_alive() && t.has<Health>() && t.has<Position>())

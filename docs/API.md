@@ -2112,6 +2112,37 @@ Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 | `name` | string | — | A kind from register_mob. |
 | `nodes` | number | — | From how far it dives, 3 to 16. 0 when never said: it does not. |
 
+## `core.mob_close`
+
+```luau
+core.mob_close(name: string, damage: number, reach: number) -> boolean
+```
+
+Gives a creature that shoots a blow as well, for whoever comes within reach: it strikes them instead of backing off to shoot, and its model plays "attack" ("shoot" while it draws). Returns 1, or 0 for a kind nobody registered.
+
+Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `name` | string | — | A kind from register_mob. |
+| `damage` | number | — | How hard the blow is; 0 for none. |
+| `reach` | number | — | From how near, 1 to 4 nodes. |
+
+## `core.mob_homing`
+
+```luau
+core.mob_homing(name: string, turn: number) -> boolean
+```
+
+Makes the shots of a creature that shoots seek the player they were loosed at: turned towards them every moment of the flight, as fast as ever, so a step aside is not enough and a wall between is. 2 is dodged by running across their way. Returns 1, or 0 for a kind nobody registered.
+
+Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `name` | string | — | A kind from register_mob. |
+| `turn` | number | — | How fast its shots turn, radians a second, 0 to 6; 0 straight on. |
+
 ## `core.shoot`
 
 ```luau

@@ -1350,6 +1350,12 @@ a menos de 72. O modelo toca animações pelo nome como um jogador (`idle`, `wal
 `swim`) e, enquanto golpeia ou puxa o arco, `attack` ou `shoot`. Só no servidor: um mundo local não
 tem criaturas. `mods/mobs` é o exemplo completo.
 
+Uma que atira pode também golpear quem chega ao seu alcance (`core.mob_close`: a coronha, a garra e
+a mordida dos demônios do yafps), e os seus tiros podem perseguir o jogador contra quem foram
+disparados (`core.mob_homing`: os dardos do harrower). Uma registrada com `hover` voa: acha o
+caminho pelo ar, contornando paredes e passando por portas a qualquer altura, e se mantém na sua
+altura acima de quem caça.
+
 Uma criatura que morre (ou sai do alcance) não some de uma vez: o cliente a deixa onde estava e a
 **dissolve** em 1,2 s, tocando uma vez a animação `death` do modelo se ela tiver uma, parada na última
 pose se não tiver. Só do lado do cliente, sem mensagem a mais: a lista dos corpos próximos chega
@@ -1366,7 +1372,7 @@ projeto:
 | zumbi, esqueleto (`mods/mobs`), brute (`games/inferno`) | de lado | `tools/export_mob_models.py` (o brute copia o zumbi: depois `tools/make_inferno_models.py`) |
 | cachorro, gato (`mods/pets`), porco, vaca, ovelha, galinha (`mods/animals`), com filhotes, tosquiadas e domesticados | de lado | `tools/make_pet_models.py`, `tools/make_animal_models.py` |
 | espectro, brasa (`games/inferno`) | o espectro se inclina, afunda e enrola os tentáculos; a brasa deixa cair os bastões e depois a cabeça | `tools/make_inferno_creatures.py` |
-| ghoul, imp, pinky, gazer (`games/yafps`) | cada um do seu jeito | `tools/make_fps_models.py` |
+| ghoul, imp, pinky, gazer, harrower (`games/yafps`) | cada um do seu jeito | `tools/make_fps_models.py` |
 | humano, sapo, toupeira (`mods/villagers`), robô ajudante (`mods/helpers`) | de lado | `tools/make_villager_models.py` |
 | bacteria, smiler, palhaço (`games/backrooms`) | a bacteria cambaleia e cai dura para a frente; o smiler fecha o sorriso e desce ao chão girando; ao palhaço cedem os joelhos e cai para trás | `tools/make_backrooms_creatures.py` |
 | formiga, joaninha, borboleta (`mods/garden`) | de lado; a borboleta fecha as asas antes | `tools/make_garden_insects.py` |

@@ -6079,6 +6079,16 @@ int host_mob_share(void *ud, const char *name, double share)
     return ecs::mob_share(static_cast<Scene *>(ud)->act().mob_kinds, name, share);
 }
 
+int host_mob_close(void *ud, const char *name, int damage, double reach)
+{
+    return ecs::mob_close(static_cast<Scene *>(ud)->act().mob_kinds, name, damage, reach);
+}
+
+int host_mob_homing(void *ud, const char *name, double turn)
+{
+    return ecs::mob_homing(static_cast<Scene *>(ud)->act().mob_kinds, name, turn);
+}
+
 int host_mob_lunge(void *ud, const char *name, double nodes)
 {
     return ecs::mob_lunge(static_cast<Scene *>(ud)->act().mob_kinds, name, nodes);
@@ -19385,10 +19395,15 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 body.hand       = p.item != 0 ? held.name : std::string();
                 body.hand_block = p.item != 0 ? held.places : kAir;
             }
-            if (!p.clip.empty()) {   // a worker's, a thing's, or a person's a mod named (92)
+            const ModelStore::Entry *mob_model =
+                p.kind == net::EntityKind::Mob ? s.act().models.entry(p.model) : nullptr;
+            if (!p.clip.empty() &&
+                // a creature's blow or draw its model has no clip for: as before
+                !(p.working && mob_model && mob_model->model.clip(p.clip) < 0)) {
+                // a worker's, a thing's, or a person's a mod named (92)
                 work = p.clip.c_str();
             } else if (p.working && p.kind == net::EntityKind::Mob) {
-                const ModelStore::Entry *me = s.act().models.entry(p.model);
+                const ModelStore::Entry *me = mob_model;
                 work = !me                                 ? nullptr
                      : me->model.clip("attack") >= 0       ? "attack"
                      : me->model.clip("sit") >= 0          ? "sit"   // a pet told to sit
@@ -23261,6 +23276,10 @@ int run_interactive(Scene &s, double seconds)
                     b.hand_block = held.places;
                 }
                 if (!act->clip.empty()) work = act->clip.c_str();
+            } else if (const ecs::Strike *st = e.try_get<ecs::Strike>();
+                       st && e.has<ecs::Working>() && s.act().models.entry(b.model) &&
+                       s.act().models.entry(b.model)->model.clip(st->clip) >= 0) {
+                work = st->clip.c_str();   // a blow or a draw, its model having both
             } else if (e.has<ecs::Working>()) {
                 const ModelStore::Entry *md = s.act().models.entry(b.model);
                 work = !md                                 ? nullptr
@@ -23524,6 +23543,8 @@ script_host make_client_host(Scene &scene)
     host.mob_climbs     = host_mob_climbs;
     host.mob_say_every  = host_mob_say_every;
     host.mob_lunge      = host_mob_lunge;
+    host.mob_close      = host_mob_close;
+    host.mob_homing     = host_mob_homing;
     host.mob_share      = host_mob_share;
     host.arms_clip      = host_arms_clip;
     host.zoom           = host_zoom;

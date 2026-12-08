@@ -2291,6 +2291,32 @@ local api: { Fn } = {
            .. "1, or 0 for a kind nobody registered.",
     },
     {
+        name = "mob_close",
+        host = "mob_close",
+        ret  = "flag",
+        args = {
+            { name = "name", type = "string", doc = "A kind from register_mob." },
+            { name = "damage", type = "int", doc = "How hard the blow is; 0 for none." },
+            { name = "reach", type = "float", doc = "From how near, 1 to 4 nodes." },
+        },
+        doc = "Gives a creature that shoots a blow as well, for whoever comes within reach: it "
+           .. "strikes them instead of backing off to shoot, and its model plays \"attack\" "
+           .. "(\"shoot\" while it draws). Returns 1, or 0 for a kind nobody registered.",
+    },
+    {
+        name = "mob_homing",
+        host = "mob_homing",
+        ret  = "flag",
+        args = {
+            { name = "name", type = "string", doc = "A kind from register_mob." },
+            { name = "turn", type = "float", doc = "How fast its shots turn, radians a second, 0 to 6; 0 straight on." },
+        },
+        doc = "Makes the shots of a creature that shoots seek the player they were loosed at: "
+           .. "turned towards them every moment of the flight, as fast as ever, so a step aside "
+           .. "is not enough and a wall between is. 2 is dodged by running across their way. "
+           .. "Returns 1, or 0 for a kind nobody registered.",
+    },
+    {
         name = "shoot",
         host = "shoot",
         rets = { "float", "bool" },

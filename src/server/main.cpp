@@ -4983,6 +4983,16 @@ int host_mob_share(void *ud, const char *name, double share)
     return cnp::ecs::mob_share(static_cast<ServerState *>(ud)->mob_kinds, name, share);
 }
 
+int host_mob_close(void *ud, const char *name, int damage, double reach)
+{
+    return cnp::ecs::mob_close(static_cast<ServerState *>(ud)->mob_kinds, name, damage, reach);
+}
+
+int host_mob_homing(void *ud, const char *name, double turn)
+{
+    return cnp::ecs::mob_homing(static_cast<ServerState *>(ud)->mob_kinds, name, turn);
+}
+
 int host_mob_lunge(void *ud, const char *name, double nodes)
 {
     return cnp::ecs::mob_lunge(static_cast<ServerState *>(ud)->mob_kinds, name, nodes);
@@ -7846,6 +7856,8 @@ int serve_room(int argc, char **argv)
         host.mob_climbs     = host_mob_climbs;
         host.mob_say_every  = host_mob_say_every;
         host.mob_lunge      = host_mob_lunge;
+        host.mob_close      = host_mob_close;
+        host.mob_homing     = host_mob_homing;
         host.mob_share      = host_mob_share;
         host.shoot          = host_shoot;
         host.shoot_arrow    = host_shoot_arrow;

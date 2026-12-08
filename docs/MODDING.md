@@ -1336,6 +1336,12 @@ is within 72. The model plays clips by name like a player (`idle`, `walk`, `run`
 `swim`) and, while it strikes or draws its bow, `attack` or `shoot`. Server only: a local world has
 no creatures. `mods/mobs` is the complete example.
 
+One that shoots can strike too, whoever comes within reach (`core.mob_close`: the yafps demons'
+rifle butt, claw and bite), and its shots can seek the player they were loosed at
+(`core.mob_homing`: the harrower's darts). One registered with `hover` flies: it finds its way
+through the air, round walls and through doorways at any height, and keeps to its height over
+whoever it hunts.
+
 A creature that dies (or moves out of range) does not vanish at once: the client leaves it where it
 was and **dissolves** it over 1.2 s, playing the model's `death` clip once if it has one, still in its
 last pose if not. Client side only, no extra message: the list of nearby bodies arrives whole in
@@ -1351,7 +1357,7 @@ about a second. The server checks it when the creature is registered and writes
 | zombie, skeleton (`mods/mobs`), brute (`games/inferno`) | onto one side | `tools/export_mob_models.py` (the brute copies the zombie: then `tools/make_inferno_models.py`) |
 | dog, cat (`mods/pets`), pig, cow, sheep, chicken (`mods/animals`), with young, shorn and tamed | onto one side | `tools/make_pet_models.py`, `tools/make_animal_models.py` |
 | wraith, cinder (`games/inferno`) | the wraith leans, sinks and curls its tentacles; the cinder drops its sticks and then its head | `tools/make_inferno_creatures.py` |
-| ghoul, imp, pinky, gazer (`games/yafps`) | each its own way | `tools/make_fps_models.py` |
+| ghoul, imp, pinky, gazer, harrower (`games/yafps`) | each its own way | `tools/make_fps_models.py` |
 | human, toad, mole (`mods/villagers`), helper robot (`mods/helpers`) | onto one side | `tools/make_villager_models.py` |
 | bacteria, smiler, clown (`games/backrooms`) | the bacteria staggers and falls stiff forward; the smiler shuts its grin and sinks to the ground turning; the clown's knees go and it topples back | `tools/make_backrooms_creatures.py` |
 | ant, ladybird, butterfly (`mods/garden`) | onto one side; the butterfly shuts its wings first | `tools/make_garden_insects.py` |

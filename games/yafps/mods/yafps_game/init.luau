@@ -3,7 +3,9 @@
 -- a pump shotgun, the super shotgun, a chaingun and the plasma cannon -- and waves of
 -- demons that come through the gates in the floors of yafps_core's rooms:
 -- ghouls with rifles, imps that throw fire, pinkies that charge, gazers
--- that float and spit. Ammo and medkits wait about the rooms, a kill leaves a
+-- that float and spit and fly round walls after whoever they hunt, and
+-- harrowers, tall and bony, whose forearms loose darts that seek. Come too
+-- close to any of them and it strikes instead of shooting. Ammo and medkits wait about the rooms, a kill leaves a
 -- health orb, and the bigger guns turn up as the waves go on. Every model is
 -- from Blender (tools/make_fps_models.py): in first person the robot's own
 -- arms hold the guns.
@@ -119,10 +121,10 @@ if serving then
     local sturdier = 1.0
     -- And from d 4 each wave has a twist, drawn as it starts: a swarm (half as
     -- many again of the small ones), the heavies (two more pinkies), or an
-    -- elite (a gazer and a pinky more).
+    -- elite (a gazer, a pinky and a harrower more).
     local twists = false
     local TWIST = { "THE SWARM", "THE HEAVIES", "THE ELITE" }
-    local HP: { [string]: number } = { ghoul = 14, imp = 26, pinky = 70, gazer = 130, guardian = 700 }
+    local HP: { [string]: number } = { ghoul = 14, imp = 26, pinky = 70, gazer = 130, harrower = 90, guardian = 700 }
     for name in GUNS do
         core.register_item(`yafps_game:{name}`, 1, "", 0, 1.0, "")
         core.register_model(`yafps_game:{name}_held`, `{name}_held.gltf`)
@@ -130,7 +132,8 @@ if serving then
 
     local model: { [string]: number } = {}
     for _, n in { "imp", "pinky", "gazer", "ghoul", "fireball", "caco_ball", "bullet",
-                  "plasma_ball", "ammo_bullets", "ammo_shells", "ammo_cells", "medkit", "health_orb" } do
+                  "plasma_ball", "ammo_bullets", "ammo_shells", "ammo_cells", "medkit", "health_orb",
+                  "harrower", "harrow_dart" } do
         model[n] = core.register_model(`yafps_game:{n}`, `{n}.gltf`)
     end
 
@@ -145,10 +148,22 @@ if serving then
     core.register_mob("yafps_game:imp",       model.imp,       26,  3.4, "archer", 2, 16,  2.2, "", 1, model.fireball,  false, 0,    true,  NEVER)
     core.register_mob("yafps_game:pinky",     model.pinky,     70,  6.5, "melee",  3, 2.0, 0.9, "", 1, 0,               false, 0,    false, NEVER)
     core.register_mob("yafps_game:gazer", model.gazer, 130, 2.2, "archer", 3, 22,  3.0, "", 1, model.caco_ball, false, 3.5,  true,  NEVER)
+    core.register_mob("yafps_game:harrower",  model.harrower,  90,  3.2, "archer", 3, 26,  3.4, "", 1, model.harrow_dart, false, 0, true, NEVER)
+    -- The harrower's darts seek whoever they were loosed at (core.mob_homing):
+    -- outrun across their way, or put a wall between.
+    if core.mob_homing then core.mob_homing("yafps_game:harrower", 1.8) end
+    -- Too close to shoot: a blow instead (core.mob_close) -- a rifle's butt,
+    -- a claw, a bite, and the harrower's fist hardest of all.
+    if core.mob_close then
+        core.mob_close("yafps_game:ghoul", 2, 1.8)
+        core.mob_close("yafps_game:imp", 3, 2.0)
+        core.mob_close("yafps_game:gazer", 4, 2.2)
+        core.mob_close("yafps_game:harrower", 5, 2.2)
+    end
     model.guardian = core.register_model("yafps_game:guardian", "guardian.gltf")
     model.guardian_ball = core.register_model("yafps_game:guardian_ball", "guardian_ball.gltf")
     core.register_mob("yafps_game:guardian",  model.guardian,  700, 2.6, "archer", 5, 24,  1.6, "", 1, model.guardian_ball, false, 0, true, NEVER)
-    for _, n in { "ghoul", "imp", "pinky", "gazer", "guardian" } do
+    for _, n in { "ghoul", "imp", "pinky", "gazer", "harrower", "guardian" } do
         core.mob_sight(`yafps_game:{n}`, 64)   -- the whole arena, and then some
     end
 
@@ -251,6 +266,7 @@ if serving then
         add("imp", math.ceil(math.min(wave, 6) * more))
         add("pinky", math.ceil(math.min(wave // 2, 4) * more))
         add("gazer", math.ceil(math.min((wave - 1) // 2, 3) * more))
+        if wave >= 3 then add("harrower", math.ceil(math.min((wave - 1) // 2, 3) * more)) end
         local twist = if twists then math.random(1, #TWIST) else 0
         if twist == 1 then
             add("ghoul", math.ceil(math.min(2 + wave, 8) * more * 0.5))
@@ -260,6 +276,7 @@ if serving then
         elseif twist == 3 then
             add("gazer", 1)
             add("pinky", 1)
+            add("harrower", 1)
         end
         -- Shuffled, so a wave does not come through a kind at a time.
         for i = #to_spawn, 2, -1 do

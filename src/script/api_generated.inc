@@ -1724,6 +1724,31 @@ int l_mob_lunge(lua_State *L)
     return 1;
 }
 
+// core.mob_close(name: string, damage: number, reach: number) -> boolean
+int l_mob_close(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const char *name = (const char *)luaL_checkstring(L, 1);
+    const int damage = (int)luaL_checkinteger(L, 2);
+    const float reach = (float)luaL_checknumber(L, 3);
+    const int result = (vm && vm->host.mob_close) ? vm->host.mob_close(vm->host.ud, name, damage, reach) : (int)0;
+    if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
+    else lua_pushinteger(L, result);
+    return 1;
+}
+
+// core.mob_homing(name: string, turn: number) -> boolean
+int l_mob_homing(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const char *name = (const char *)luaL_checkstring(L, 1);
+    const float turn = (float)luaL_checknumber(L, 2);
+    const int result = (vm && vm->host.mob_homing) ? vm->host.mob_homing(vm->host.ud, name, turn) : (int)0;
+    if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
+    else lua_pushinteger(L, result);
+    return 1;
+}
+
 // core.shoot(x: number, y: number, z: number, dx: number, dy: number, dz: number, max: number, damage: number) -> (number?, boolean)
 int l_shoot(lua_State *L)
 {
@@ -4179,6 +4204,10 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "mob_share");
     lua_pushcfunction(L, l_mob_lunge, "core.mob_lunge");
     lua_setfield(L, -2, "mob_lunge");
+    lua_pushcfunction(L, l_mob_close, "core.mob_close");
+    lua_setfield(L, -2, "mob_close");
+    lua_pushcfunction(L, l_mob_homing, "core.mob_homing");
+    lua_setfield(L, -2, "mob_homing");
     lua_pushcfunction(L, l_shoot, "core.shoot");
     lua_setfield(L, -2, "shoot");
     lua_pushcfunction(L, l_replace_nodes, "core.replace_nodes");

@@ -14,11 +14,14 @@
 #                fire_chaingun, fire_plasma, fire_chainsaw (a cut) and
 #                fire_chainsaw_rev (nothing to cut), played by the world's code
 #                with core.arms_clip.
-#   imp, pinky, gazer, ghoul
+#   imp, pinky, gazer, ghoul, harrower
 #                the demons: front +Y, feet on z = 0 like the creatures of
 #                mods/mobs, every bone pointing up with no roll. Clips idle,
-#                walk, run and attack (melee) or shoot (archer).
-#   fireball, caco_ball, bullet, plasma_ball
+#                walk, run, attack (a blow: core.mob_close) and shoot (archer).
+#                The harrower is the tall one: ash-grey plates over violet
+#                sinew, a crest of blades, a teal slit for eyes and a
+#                launcher tube along each forearm, whose shots seek.
+#   fireball, caco_ball, bullet, plasma_ball, harrow_dart
 #                what flies: glowing, drawn at full light.
 #   ammo_bullets, ammo_shells, ammo_cells, medkit, health_orb
 #                what lies on the floor to be picked up.
@@ -101,6 +104,11 @@ def mats():
         ("red", (0.85, 0.08, 0.06), {}),
         ("saw_paint", (0.90, 0.40, 0.05), {}),
         ("blue_glow", (0.30, 0.55, 1.00), {"glow": True}),
+        ("ash_bone", (0.70, 0.68, 0.60), {}),
+        ("ash_dark", (0.36, 0.34, 0.31), {}),
+        ("sinew", (0.20, 0.07, 0.13), {}),
+        ("teal_glow", (0.20, 1.00, 0.85), {"glow": True}),
+        ("teal_core", (0.80, 1.00, 0.95), {"glow": True}),
     ]:
         M[name] = material(name, rgb, **kw)
 
@@ -1104,6 +1112,13 @@ def gazer():
         "body": [(0.0, {}), (0.3, {"r": (-0.25, 0, 0)}), (0.5, {"r": (0.2, 0, 0)}), (1.0, {})],
         "jaw": [(0.0, {}), (0.3, {"r": (0.8, 0, 0)}), (0.6, {"r": (0.8, 0, 0)}), (1.0, {})],
     })
+    # Too close to spit at: it lurches in and bites.
+    clip(rg, "attack", 0.8, {
+        "body": [(0.0, {}), (0.3, {"l": (0, 0.05, 0.15), "r": (-0.3, 0, 0)}),
+                 (0.5, {"l": (0, -0.05, -0.4), "r": (0.35, 0, 0)}), (1.0, {})],
+        "jaw": [(0.0, {}), (0.3, {"r": (1.1, 0, 0)}), (0.5, {"r": (0.0, 0, 0)}), (1.0, {})],
+        "eye": [(0.0, {}), (0.4, {"r": (0.2, 0, 0)}), (1.0, {})],
+    })
     # The float goes out of it: it drops out of the air, tipping, mouth wide,
     # the eye rolling up.
     clip(rg, "death", 1.0, {
@@ -1164,6 +1179,13 @@ def ghoul():
         "flash": [(0.0, {"s": 0.0}), (0.42, {"s": 0.0}), (0.44, {"s": 1.0}), (0.5, {"s": 1.0}),
                   (0.52, {"s": 0.0})],
     }, hidden)
+    # Too close to shoot: the rifle's butt, swung round into them.
+    clip(rg, "attack", 0.8, {
+        "chest": [(0.0, {}), (0.3, {"r": (-0.1, 0, 0.5)}), (0.5, {"r": (0.25, 0, -0.45)}), (1.0, {})],
+        "arm_R": [(0.0, {}), (0.3, {"r": (-0.5, 0, 0.3)}), (0.5, {"r": (0.6, 0, -0.4)}), (1.0, {})],
+        "arm_L": [(0.0, {}), (0.3, {"r": (-0.3, 0, 0.4)}), (0.5, {"r": (0.5, 0, -0.3)}), (1.0, {})],
+        "head": [(0.0, {}), (0.4, {"r": (0.2, 0, -0.2)}), (1.0, {})],
+    }, hidden)
     # Knees first, then face down, the rifle falling out of its arms' aim.
     clip(rg, "death", 1.0, {
         "hips": [(0.0, {}), (0.35, {"l": (0, -0.35, 0)})],
@@ -1177,6 +1199,102 @@ def ghoul():
     }, hidden)
     export([rg, mesh], os.path.join(OUT, "ghoul.gltf"), True)
     put_aside([rg], 8.0)
+
+
+def harrower():
+    rg = rig("harrower_rig", biped("harrower", 1.16, 1.5, 2.02, 1.86, 0.3))
+    add_bone(rg, "flash_L", "arm_L", (-0.36, 0.2, 1.0))
+    add_bone(rg, "flash_R", "arm_R", (0.36, 0.2, 1.0))
+    p = Parts()
+    # legs: long and bent backwards at the ankle, a spur behind, three claws
+    for sx, b in ((-1, "leg_L"), (1, "leg_R")):
+        x = sx * 0.14
+        p.limb(b, "sinew", (x, 0, 1.18), (x, 0.14, 0.7), 0.13, 0.15)
+        p.limb(b, "ash_bone", (x, 0.04, 1.1), (x, 0.17, 0.75), 0.15, 0.08)          # thigh plate
+        p.ball(b, "ash_bone", (x, 0.15, 0.7), 0.08)                                  # knee
+        p.limb(b, "ash_dark", (x, 0.15, 0.7), (x, -0.08, 0.24), 0.08, 0.09)
+        p.limb(b, "ash_dark", (x, -0.08, 0.26), (x, 0.02, 0.04), 0.07, 0.07)
+        p.spike(b, "ash_bone", (x, -0.1, 0.26), (x, -0.24, 0.2), 0.03)
+        for dx in (-0.05, 0.0, 0.05):
+            p.spike(b, "ash_bone", (x + dx, 0.03, 0.04), (x + dx * 1.4, 0.2, 0.01), 0.022)
+    # hips and a waist of spine, a cage of plates over the sinew of the chest
+    p.box("hips", "ash_bone", (0, 0, 1.18), (0.36, 0.2, 0.14))
+    p.cyl("chest", "ash_dark", (0, -0.04, 1.36), 0.07, 0.36)
+    p.box("chest", "sinew", (0, 0, 1.68), (0.34, 0.22, 0.36))
+    for i, z in enumerate((1.54, 1.63, 1.72, 1.81)):
+        w = 0.5 - abs(i - 1.6) * 0.04
+        p.box("chest", "ash_bone", (0, 0.05, z), (w, 0.2, 0.05), (0.12, 0, 0))
+    p.box("chest", "teal_glow", (0, 0.115, 1.68), (0.06, 0.02, 0.1))              # the core between the ribs
+    for sx in (-1, 1):
+        p.box("chest", "ash_bone", (sx * 0.3, 0, 1.9), (0.2, 0.26, 0.08), (0, sx * 0.35, 0))   # pauldron
+        p.spike("chest", "ash_bone", (sx * 0.34, -0.04, 1.93), (sx * 0.46, -0.16, 2.12), 0.045)
+    for i, z in enumerate((1.5, 1.64, 1.78)):
+        p.spike("chest", "ash_dark", (0, -0.11, z), (0, -0.28 - 0.04 * i, z + 0.12), 0.035)
+    # head: long, low, a crest of blades swept back, a slit of light
+    p.box("head", "ash_bone", (0, 0.06, 2.07), (0.16, 0.3, 0.16))
+    p.box("head", "ash_dark", (0, 0.13, 1.98), (0.12, 0.2, 0.06))                   # jaw
+    p.box("head", "teal_glow", (0, 0.215, 2.09), (0.13, 0.02, 0.025))
+    for i, (x, y) in enumerate(((0.0, -0.06), (-0.07, -0.02), (0.07, -0.02))):
+        p.spike("head", "ash_bone", (x, y, 2.14), (x * 2.2, y - 0.3, 2.28 - 0.04 * i), 0.03)
+    for dx in (-0.04, 0.04):
+        p.spike("head", "ash_bone", (dx, 0.22, 1.97), (dx, 0.24, 1.92), 0.012)
+    # arms: long to the knee, a fist of knuckle-bone, and along each forearm
+    # the launcher: a tube with its mouth at the wrist
+    for sx, b, fl in ((-1, "arm_L", "flash_L"), (1, "arm_R", "flash_R")):
+        x = sx * 0.3
+        p.limb(b, "sinew", (x, 0, 1.86), (x + sx * 0.04, 0.02, 1.42), 0.09, 0.09)
+        p.limb(b, "ash_dark", (x + sx * 0.04, 0.02, 1.44), (x + sx * 0.06, 0.06, 1.0), 0.08, 0.08)
+        p.box(b, "ash_bone", (x + sx * 0.06, 0.07, 0.94), (0.12, 0.13, 0.12))
+        for dz in (-0.03, 0.03):
+            p.spike(b, "ash_bone", (x + sx * 0.06, 0.13, 0.94 + dz), (x + sx * 0.06, 0.2, 0.94 + dz), 0.015)
+        p.cyl(b, "gunmetal", (x + sx * 0.06, 0.15, 1.22), 0.05, 0.42, rot=(math.radians(5), 0, 0))
+        p.cyl(b, "ash_bone", (x + sx * 0.06, 0.15, 1.4), 0.06, 0.05)
+        p.cyl(b, "teal_glow", (x + sx * 0.06, 0.16, 1.01), 0.04, 0.02)
+        p.ball(fl, "teal_core", (x + sx * 0.06, 0.18, 0.97), 0.08, (1, 1, 1.5), 1)
+    mesh = p.build("harrower_mesh")
+    skin(mesh, rg)
+
+    hidden = {"flash_L": {"s": 0.0}, "flash_R": {"s": 0.0}}
+    clip(rg, "idle", 2.6, {
+        "chest": [(0.0, {"r": (0.1, 0, 0)}), (0.5, {"r": (0.16, 0, -0.05)})],
+        "head": [(0.0, {"r": (-0.1, 0, 0)}), (0.5, {"r": (0.05, 0, 0.25)})],
+        "arm_L": [(0.0, {"r": (0.05, 0, -0.08)}), (0.5, {"r": (0.12, 0, -0.12)})],
+        "arm_R": [(0.0, {"r": (0.05, 0, 0.08)}), (0.5, {"r": (0.12, 0, 0.12)})],
+    }, hidden, loop=True)
+    clip(rg, "walk", 1.1, gait(0.42, 0.3, 0.035, 0.12), hidden, loop=True)
+    clip(rg, "run", 0.62, gait(0.75, 0.6, 0.07, 0.3), hidden, loop=True)
+    # Both forearms up at them, and the tubes kick one after the other.
+    aim = 1.35
+    clip(rg, "shoot", 1.0, {
+        "chest": [(0.0, {"r": (0.1, 0, 0)}), (0.3, {"r": (-0.05, 0, 0)}), (0.6, {"r": (-0.12, 0, 0)}), (1.0, {"r": (0.1, 0, 0)})],
+        "arm_L": [(0.0, {}), (0.3, {"r": (aim, 0, 0.12)}), (0.58, {"r": (aim, 0, 0.12)}),
+                  (0.64, {"r": (aim - 0.3, 0, 0.12)}), (0.85, {"r": (aim, 0, 0.12)}), (1.0, {})],
+        "arm_R": [(0.0, {}), (0.3, {"r": (aim, 0, -0.12)}), (0.58, {"r": (aim, 0, -0.12)}),
+                  (0.64, {"r": (aim - 0.3, 0, -0.12)}), (0.85, {"r": (aim, 0, -0.12)}), (1.0, {})],
+        "flash_L": [(0.0, {"s": 0.0}), (0.56, {"s": 0.0}), (0.6, {"s": 1.4}), (0.7, {"s": 0.0})],
+        "flash_R": [(0.0, {"s": 0.0}), (0.56, {"s": 0.0}), (0.6, {"s": 1.4}), (0.7, {"s": 0.0})],
+        "head": [(0.0, {}), (0.3, {"r": (0.15, 0, 0)}), (1.0, {})],
+    }, hidden)
+    # A hook with the right: drawn back and across, the body turning into it.
+    clip(rg, "attack", 0.8, {
+        "chest": [(0.0, {}), (0.3, {"r": (0.0, 0, 0.45)}), (0.5, {"r": (0.25, 0, -0.5)}), (1.0, {})],
+        "arm_R": [(0.0, {}), (0.3, {"r": (-0.7, 0, 0.5)}), (0.5, {"r": (1.6, 0, -0.5)}), (0.7, {"r": (1.3, 0, -0.3)}), (1.0, {})],
+        "arm_L": [(0.0, {}), (0.3, {"r": (0.6, 0, -0.2)}), (0.5, {"r": (-0.3, 0, -0.1)}), (1.0, {})],
+        "head": [(0.0, {}), (0.3, {"r": (0.1, 0, -0.3)}), (0.5, {"r": (0.2, 0, 0.2)}), (1.0, {})],
+    }, hidden)
+    # Comes apart at the knees: it folds down, the crest last, and tips over sideways.
+    clip(rg, "death", 1.0, {
+        "hips": [(0.0, {}), (0.4, {"l": (0, -0.5, 0)}), (0.8, {"l": (0, -0.75, 0)})],
+        "leg_L": [(0.0, {}), (0.4, {"r": (1.3, 0, -0.2)})],
+        "leg_R": [(0.0, {}), (0.4, {"r": (1.1, 0, 0.3)})],
+        "root": [(0.0, {}), (0.4, {}), (0.85, {"r": (0, 1.35, 0)})],
+        "chest": [(0.0, {}), (0.2, {"r": (-0.5, 0, 0)}), (0.6, {"r": (0.6, 0, 0.2)})],
+        "head": [(0.0, {}), (0.2, {"r": (-0.6, 0, 0)}), (0.7, {"r": (0.5, 0, 0.4)})],
+        "arm_L": [(0.0, {}), (0.3, {"r": (-1.2, 0, -0.8)}), (0.8, {"r": (0.3, 0, -0.4)})],
+        "arm_R": [(0.0, {}), (0.3, {"r": (-1.0, 0, 0.8)}), (0.8, {"r": (0.4, 0, 0.5)})],
+    }, hidden)
+    export([rg, mesh], os.path.join(OUT, "harrower.gltf"), True)
+    put_aside([rg], 9.0)
 
 
 # ---------------------------------------------------------------- shots and pickups
@@ -1232,6 +1350,17 @@ def shots_and_pickups():
         p.box(None, "red", (0, 0, 0.241), (0.07, 0.2, 0.004))
         p.box(None, "red", (0, 0, 0.241), (0.2, 0.07, 0.004))
 
+    def harrow_dart(p):
+        # A dart of bone with a teal fire behind it, along +Y (the way it flies).
+        p.cyl(None, "ash_bone", (0, 0.02, 0.15), 0.05, 0.3, "Y")
+        p.cyl(None, "ash_bone", (0, 0.24, 0.15), 0.05, 0.14, "Y", r2=0.0)
+        for a in range(4):
+            r = a * math.pi / 2
+            p.box(None, "ash_dark", (math.cos(r) * 0.07, -0.1, 0.15 + math.sin(r) * 0.07), (0.02, 0.1, 0.02),
+                  (0, r, 0))
+        p.ball(None, "teal_glow", (0, -0.2, 0.15), 0.1, (1, 1.8, 1), 2)
+        p.ball(None, "teal_core", (0, -0.16, 0.15), 0.06, (1, 1.5, 1), 1)
+
     def orb(p):
         p.ball(None, "blue_glow", (0, 0, 0.35), 0.13, sub=2)
         p.ball(None, "white", (0, 0, 0.35), 0.07, sub=1)
@@ -1239,7 +1368,7 @@ def shots_and_pickups():
     for i, (name, make) in enumerate([
             ("fireball", fireball), ("caco_ball", caco_ball), ("bullet", bullet),
             ("plasma_ball", plasma_ball), ("ammo_bullets", bullets), ("ammo_shells", shells),
-            ("ammo_cells", cells), ("medkit", medkit), ("health_orb", orb)]):
+            ("ammo_cells", cells), ("medkit", medkit), ("health_orb", orb), ("harrow_dart", harrow_dart)]):
         rigid(name, make, 10.0 + i)
 
 
@@ -1255,6 +1384,7 @@ if __name__ == "__main__":
     pinky()
     gazer()
     ghoul()
+    harrower()
     shots_and_pickups()
     os.makedirs(os.path.dirname(BLEND), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND)

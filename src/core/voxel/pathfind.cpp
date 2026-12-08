@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <queue>
+#include <unordered_map>
 
 #include "core/registry/node_registry.h"
 #include "core/registry/node_shape.h"
@@ -651,6 +653,136 @@ std::vector<PathCell> path_smooth(const World &world, const NodeRegistry &reg, P
     // reaches: the first cell it does not is where the next corner is. Linear
     // in the length of the way, and a corner kept that a longer look would
     // have cut costs a few steps, never a wall.
+    PathCell at = from;
+    size_t   i  = 0;
+    while (i < cells.size()) {
+        size_t far = i;
+        while (far + 1 < cells.size() && straight(at, cells[far + 1])) ++far;
+        out.push_back(cells[far]);
+        at = cells[far];
+        i  = far + 1;
+    }
+    return out;
+}
+
+
+// ---------------------------------------------------------------- flight
+
+namespace {
+
+bool air(Reader &rd, int x, int y, int z, const PathBody &body)
+{
+    for (int up = 0; up < body.height; ++up) {
+        const Kind k = rd.at(x, y + up, z).kind;
+        if (k != Kind::Open && k != Kind::Water && k != Kind::DoorOpen) return false;
+    }
+    return true;
+}
+
+// From a to its neighbour a + (dx, dy, dz): the cell itself and, for a
+// diagonal, every cell it passes by.
+bool fly_step(Reader &rd, int x, int y, int z, int dx, int dy, int dz, const PathBody &body)
+{
+    for (int i = 0; i <= (dx != 0); ++i)
+        for (int j = 0; j <= (dy != 0); ++j)
+            for (int k = 0; k <= (dz != 0); ++k)
+                if ((i | j | k) && !air(rd, x + i * dx, y + j * dy, z + k * dz, body)) return false;
+    return true;
+}
+
+} // namespace
+
+PathResult find_flight(const World &world, const NodeRegistry &reg, PathCell from, PathCell to,
+                       const PathBody &body)
+{
+    PathResult out;
+    Reader     rd(world, reg, body);
+    struct Node {
+        PathCell at;
+        float    g = 0.0f;
+        uint64_t parent = 0;
+        bool     closed = false;
+    };
+    std::unordered_map<uint64_t, Node> nodes;
+    struct Open {
+        float    f;
+        uint64_t k;
+        bool operator<(const Open &o) const { return f > o.f; }
+    };
+    std::priority_queue<Open> open;
+    const auto h = [&](const PathCell &c) {
+        const float dx = (float)(c.x - to.x), dy = (float)(c.y - to.y), dz = (float)(c.z - to.z);
+        return std::sqrt(dx * dx + dy * dy + dz * dz) * body.hurry;
+    };
+    const uint64_t start = key(from.x, from.y, from.z);
+    nodes[start] = Node{from, 0.0f, start, false};
+    open.push({h(from), start});
+    uint64_t best = start;
+    float    best_h = h(from);
+    while (!open.empty() && out.expanded < body.max_nodes) {
+        const uint64_t k = open.top().k;
+        open.pop();
+        Node &n = nodes[k];
+        if (n.closed) continue;
+        n.closed = true;
+        ++out.expanded;
+        const PathCell at = n.at;
+        const float    g  = n.g;
+        const float    hn = h(at);
+        if (hn < best_h) best_h = hn, best = k;
+        if (std::abs(at.x - to.x) <= 1 && std::abs(at.y - to.y) <= 1 && std::abs(at.z - to.z) <= 1) {
+            best = k;
+            out.reached = true;
+            break;
+        }
+        for (int dx = -1; dx <= 1; ++dx)
+            for (int dy = -1; dy <= 1; ++dy)
+                for (int dz = -1; dz <= 1; ++dz) {
+                    if (!dx && !dy && !dz) continue;
+                    const PathCell c{at.x + dx, at.y + dy, at.z + dz};
+                    if (path_avoids(body, c.x, c.y, c.z)) continue;
+                    if (!fly_step(rd, at.x, at.y, at.z, dx, dy, dz, body)) continue;
+                    const float step = std::sqrt((float)(dx * dx + dy * dy + dz * dz));
+                    const uint64_t ck = key(c.x, c.y, c.z);
+                    auto it = nodes.find(ck);
+                    if (it != nodes.end() && (it->second.closed || it->second.g <= g + step)) continue;
+                    nodes[ck] = Node{c, g + step, k, false};
+                    open.push({g + step + h(c), ck});
+                }
+    }
+    for (uint64_t k = best; k != start;) {
+        const Node &n = nodes[k];
+        out.cells.push_back(n.at);
+        k = n.parent;
+    }
+    std::reverse(out.cells.begin(), out.cells.end());
+    return out;
+}
+
+std::vector<PathCell> flight_smooth(const World &world, const NodeRegistry &reg, PathCell from,
+                                    const std::vector<PathCell> &cells, const PathBody &body)
+{
+    std::vector<PathCell> out;
+    Reader rd(world, reg, body);
+    // Straight from a to b: the body's middle line and its four edges, a
+    // fifth of a cell at a time, every cell met one it fits in.
+    const auto straight = [&](const PathCell &a, const PathCell &b) {
+        const float ax = (float)a.x + 0.5f, ay = (float)a.y, az = (float)a.z + 0.5f;
+        const float dx = (float)(b.x - a.x), dy = (float)(b.y - a.y), dz = (float)(b.z - a.z);
+        const float len = std::sqrt(dx * dx + dy * dy + dz * dz);
+        const int   n   = std::max(1, (int)std::ceil(len / 0.2f));
+        for (int i = 1; i <= n; ++i) {
+            const float t = (float)i / (float)n;
+            for (const float ox : {-0.3f, 0.3f})
+                for (const float oz : {-0.3f, 0.3f}) {
+                    const float x = ax + dx * t + ox, y = ay + dy * t, z = az + dz * t + oz;
+                    const int   cx = (int)std::floor(x), cz = (int)std::floor(z);
+                    if (!air(rd, cx, (int)std::floor(y), cz, body)) return false;
+                    if (y - std::floor(y) > 0.05f && !air(rd, cx, (int)std::floor(y) + 1, cz, body)) return false;
+                }
+        }
+        return true;
+    };
     PathCell at = from;
     size_t   i  = 0;
     while (i < cells.size()) {

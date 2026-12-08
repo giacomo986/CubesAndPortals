@@ -28,6 +28,16 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   For modders: `core.own_bag(mod)`.
 - **Front and assault**: the same, their guns in a bag of their own; the front gives its six guns
   each time a player comes into the fight, not only the first time this server runs.
+- **Arena (yafps)**: the gazers fly after you: they find their way through the air, round walls,
+  up shafts and through doorways at any height, cruise at their own height and weave up and down
+  while they shoot, where they used to hang in a corner at one height. For modders: a creature
+  registered with `hover` does so by itself.
+- **Arena (yafps)**: come too close to a ghoul, an imp or a gazer and it strikes you (a rifle's
+  butt, a claw, a bite) instead of backing off to shoot. For modders: `core.mob_close(name,
+  damage, reach)`; a model with both clips plays "attack" for the blow and "shoot" for the shot.
+- **Arena (yafps)**: a new demon from the third wave, the harrower: tall and bony, with a
+  launcher along each forearm whose darts seek you (run across their way, or put a wall between)
+  and a fist that hits hardest of all. For modders: `core.mob_homing(name, turn)`.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

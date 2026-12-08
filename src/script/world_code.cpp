@@ -138,6 +138,8 @@ script_host world_code_host(script_host full)
     h.mob_climbs       = nullptr;
     h.mob_say_every    = nullptr;
     h.mob_lunge        = nullptr;
+    h.mob_close        = nullptr;
+    h.mob_homing       = nullptr;
     h.mob_share        = nullptr;
     h.find_path        = nullptr;
     h.slow_mobs        = nullptr;   // a creature's pace is the server's

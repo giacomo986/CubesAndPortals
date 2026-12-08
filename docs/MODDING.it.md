@@ -1469,6 +1469,12 @@ per nome come un giocatore (`idle`, `walk`, `run`, `jump_loop`, `swim`) e, mentr
 colpisce o tende l'arco, `attack` o `shoot`. Solo su un server: in un mondo
 locale non ci sono creature. `mods/mobs` è l'esempio completo.
 
+Una che spara può anche colpire chi le arriva a portata (`core.mob_close`: il calcio del fucile,
+l'artiglio e il morso dei demoni di yafps), e i suoi colpi possono inseguire il giocatore a cui
+sono tirati (`core.mob_homing`: i dardi dell'harrower). Una registrata con `hover` vola: trova la
+strada per aria, attorno ai muri e attraverso le porte a qualunque altezza, e si tiene alla sua
+quota sopra chi caccia.
+
 Una creatura che muore (o si allontana oltre la portata) non sparisce di colpo:
 il client la lascia dov'era e la **dissolve** in 1.2 s, suonando una volta la clip
 `death` del modello se ce l'ha, ferma nell'ultima posa se no. Solo lato client,
@@ -1486,7 +1492,7 @@ progetto:
 | zombie, scheletro (`mods/mobs`), brute (`games/inferno`) | su un fianco | `tools/export_mob_models.py` (il brute copia lo zombie: poi `tools/make_inferno_models.py`) |
 | cane, gatto (`mods/pets`), maiale, mucca, pecora, gallina (`mods/animals`), con cuccioli, tosata e addomesticati | su un fianco | `tools/make_pet_models.py`, `tools/make_animal_models.py` |
 | wraith, cinder (`games/inferno`) | il wraith si inclina, scende e arriccia i tentacoli; al cinder cadono i bastoni e poi la testa | `tools/make_inferno_creatures.py` |
-| ghoul, imp, pinky, gazer (`games/yafps`) | ognuno a modo suo | `tools/make_fps_models.py` |
+| ghoul, imp, pinky, gazer, harrower (`games/yafps`) | ognuno a modo suo | `tools/make_fps_models.py` |
 | umano, rospo, talpa (`mods/villagers`), robot aiutante (`mods/helpers`) | su un fianco | `tools/make_villager_models.py` |
 | bacteria, smiler, pagliaccio (`games/backrooms`) | il bacteria barcolla e cade rigido in avanti; lo smiler chiude il ghigno e scende a terra girandosi; al pagliaccio cedono le ginocchia e cade all'indietro | `tools/make_backrooms_creatures.py` |
 | formica, coccinella, farfalla (`mods/garden`) | su un fianco; la farfalla prima chiude le ali | `tools/make_garden_insects.py` |

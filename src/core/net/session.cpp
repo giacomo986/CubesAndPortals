@@ -4986,6 +4986,7 @@ std::vector<EntityState> ServerSessions::entities_for(PeerId peer, float radius)
                     s.dress[k]      = dressed->model[k];
                     s.dress_tint[k] = dressed->tint[k];
                 }
+            if (const ecs::Strike *st = e.try_get<ecs::Strike>()) s.clip = st->clip;   // a blow or a draw
             if (const ecs::Act *act = e.try_get<ecs::Act>()) {   // a worker's (81)
                 s.item = act->held;
                 s.clip = act->clip;

@@ -202,6 +202,23 @@ def demons():
                                 (0.2, 0.8, noise(2.2, 0.1, 1.5, 50))))
     write("guardian_shoot", mix((0, 1.0, tone(0.45, lambda t: 160 + 900 * decay(t, 9), shape="saw", fall=5)),
                                 (0, 0.8, thump(0.4, 100, 40, 7))))
+    # The blows of those that shoot (core.mob_close): a rifle's butt, a
+    # claw, a bite.
+    write("ghoul_attack", mix((0, 1.0, thump(0.2, 150, 60, 16)), (0.01, 0.6, click(51, 0.03))))
+    write("imp_attack", mix((0, 1.0, soften(noise(0.18, 0.7, 20, 52), 0.4)), (0.05, 0.7, thump(0.15, 200, 80, 20))))
+    write("gazer_attack", mix((0, 1.0, thump(0.2, 120, 50, 14)), (0.0, 0.8, click(53, 0.05)),
+                              (0.05, 0.5, growl(0.3, lambda t: 160 - 60 * t, 21, 0.3, 54, attack=0.01, release=0.1))))
+    # the harrower: a dry rattle of a voice, a hiss before the darts go
+    write("harrower_say", mix((0, 1.0, growl(1.0, lambda t: 130 + 25 * math.sin(t * 5), 61, 0.6, 55, release=0.35)),
+                              (0.1, 0.5, noise(0.8, 0.5, 4, 56))))
+    write("harrower_hurt", growl(0.3, lambda t: 260 - 100 * t, 53, 0.5, 57, attack=0.01, release=0.1))
+    write("harrower_death", mix((0, 1.0, growl(1.4, lambda t: 220 * decay(t, 1.1) + 50, 41, 0.55, 58, release=0.6)),
+                                (0.4, 0.7, noise(1.0, 0.4, 3, 59)), (0.5, 0.6, click(60, 0.05)), (0.65, 0.5, click(62, 0.05))))
+    write("harrower_attack", mix((0, 1.0, soften(noise(0.15, 0.6, 18, 63), 0.3)), (0.06, 1.0, thump(0.22, 180, 55, 14)),
+                                 (0.06, 0.6, click(64, 0.04))))
+    write("harrower_shoot", mix((0, 0.9, noise(0.5, 0.75, 7, 65)),
+                                (0, 0.8, tone(0.5, lambda t: 260 + 700 * (t / 0.5), shape="saw", fall=4)),
+                                (0.12, 0.7, thump(0.3, 120, 50, 10))))
 
 
 if __name__ == "__main__":
