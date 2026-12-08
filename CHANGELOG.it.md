@@ -15,6 +15,8 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   nascosto.
 - **Android**: i contatori dei mondi nell'angolo in alto a destra restano lontani dai pulsanti
   chat, menu e borsa.
+- **Android**: salto, giù, fuoco e volo stanno più in alto e lasciano l'angolo in basso a destra
+  ai testi dei mondi (la riga delle munizioni dello sparatutto ci finiva sotto).
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

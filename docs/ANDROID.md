@@ -75,8 +75,9 @@ It runs: the title screen, a new world with its 13 rooms, the touch controls, th
   that ship grow their text with it too (`core.hud.zoom`, docs/MODDING.md): each block from its
   own corner, panels no taller than the screen, clicks where the boxes are drawn. While the touch controls are
   up, the top right quarter of a mod's screen is pressed towards the middle, clear of the chat,
-  menu and bag buttons (the middle stays, crosshairs with it); the bottom right is not, the hotbar
-  is there too.
+  menu and bag buttons (the middle stays, crosshairs with it); the bottom right is not pressed (the
+  hotbar is there too): the buttons at the bottom of the column stand higher instead, so a band
+  along the bottom right is the mods' (a shooter's weapon and ammo lines).
 - **Brightness starts at 40%** on a phone (the Options page's floor): worlds lit by their blocks
   alone, games/yafps above all, were black on a phone's screen.
 - **Logs:** printf goes to logcat, tag `cnp`. The APK is debuggable, so

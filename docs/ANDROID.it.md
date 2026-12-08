@@ -78,7 +78,9 @@ Funziona: la schermata del titolo, un mondo nuovo con le sue 13 stanze, i contro
   docs/MODDING.it.md): ogni blocco dal suo angolo, i pannelli non più alti dello schermo, i clic
   dove sono disegnati i riquadri. Con i comandi touch attivi, il quarto in alto a destra dello
   schermo delle mod è stretto verso il centro, lontano dai pulsanti chat, menu e borsa (il centro
-  resta, e i mirini con lui); quello in basso a destra no, lì c'è anche la barra rapida.
+  resta, e i mirini con lui); quello in basso a destra no (lì c'è anche la barra rapida):
+  sono invece i pulsanti in fondo alla colonna a stare più in alto, così una fascia in basso a
+  destra resta alle mod (le righe di arma e munizioni dello sparatutto).
 - **La luminosità parte dal 40%** sul telefono (il minimo della pagina Opzioni): i mondi illuminati
   solo dai loro blocchi, games/yafps soprattutto, sullo schermo di un telefono erano neri.
 - **Log:** printf finisce in logcat, tag `cnp`. L'APK è debuggabile, quindi

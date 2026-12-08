@@ -14,6 +14,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **Title**: the menu leaves the game's name its room at the top; on a phone the name was hidden.
 - **Android**: the worlds' counters in the top right corner stay clear of the chat, menu and bag
   buttons.
+- **Android**: jump, down, fire and fly stand higher, leaving the bottom right corner to the
+  worlds' text (the shooter's ammo line was under them).
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

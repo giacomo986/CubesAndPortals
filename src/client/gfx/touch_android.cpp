@@ -78,14 +78,18 @@ bool active() { return g_world && g_grabbed && !g_free; }
 void layout(float w, float h)
 {
     const float b = 0.15f * h;
+    // The bottom four stand this far up, so the band along the bottom right
+    // is the mods': a shooter's weapon and ammo lines (games/yafps, middles at
+    // 0.875 and 0.95 of the height) were under jump and down.
+    const float up = 0.90f * b;
     const float at[kButtonCount][3] = {
-        {w - 1.00f * b, h - 1.10f * b, 0.62f * b},   // jump
-        {w - 2.35f * b, h - 0.75f * b, 0.48f * b},   // down
-        {w - 1.00f * b, h - 2.55f * b, 0.45f * b},   // fly
+        {w - 1.00f * b, h - 1.10f * b - up, 0.62f * b},   // jump
+        {w - 2.35f * b, h - 0.75f * b - up, 0.48f * b},   // down
+        {w - 1.00f * b, h - 2.55f * b - up, 0.45f * b},   // fly
         {w - 0.75f * b, 0.75f * b, 0.45f * b},       // bag
         {w - 2.00f * b, 0.75f * b, 0.45f * b},       // menu
         {w - 3.25f * b, 0.75f * b, 0.45f * b},       // chat
-        {w - 2.55f * b, h - 2.20f * b, 0.55f * b},   // fire
+        {w - 2.55f * b, h - 2.20f * b - up, 0.55f * b},   // fire
     };
     for (int i = 0; i < kButtonCount; ++i)
         g_button[i].cx = at[i][0], g_button[i].cy = at[i][1], g_button[i].r = at[i][2];

@@ -15,6 +15,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   escondido.
 - **Android**: os contadores dos mundos no canto superior direito ficam longe dos botões de chat,
   menu e bolsa.
+- **Android**: pular, descer, fogo e voar ficam mais altos e deixam o canto inferior direito
+  para os textos dos mundos (a linha de munição do jogo de tiro ficava embaixo deles).
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

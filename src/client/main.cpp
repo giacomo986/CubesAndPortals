@@ -2759,7 +2759,8 @@ void hud_colour(int r, int g, int b, int a, float out[4])
 // the on-screen controls hold at the right edge (a phone's chat, menu and bag
 // buttons), so counters in that corner stay clear of them; the middle stays
 // put, and a crosshair with it. Not the bottom: there the hotbar is in the way
-// too, and what was under the buttons stays where it was.
+// too; the buttons at the bottom of the column stand higher instead
+// (touch_android.cpp, layout), leaving the bottom right band to the mods.
 double hud_right_squeeze() { return 1.0 - 2.0 * (double)plat_controls_right(); }
 
 // core.hud.zoom: a point and a size moved by the pass's zoom, then out of the
