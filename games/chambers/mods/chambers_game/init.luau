@@ -2739,6 +2739,9 @@ end
 -- ================================================================ the player
 
 if drawing then
+    -- The chambers' own least light, a test lab's cold white: the walls away
+    -- from the lamps grey, not black (2026-12-08). core.world_glow is newer than some clients.
+    if core.world_glow then core.world_glow(0.11, 0.11, 0.12) end
     local blue_up, orange_up = false, false
     local holding = ""   -- the model of what this player carries, or ""
     -- Turrets' aim lines (by creature, until when), their shots (fading),

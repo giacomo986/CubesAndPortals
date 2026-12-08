@@ -38,7 +38,14 @@ end
 
 function S.deal(T: any)
     local g = T.g
-    local d = L.deck(1, 0)
+    -- Another deck's numbers every deal (round 40): a card's number is where
+    -- the table saw it last, and the same numbers again made a new deal's
+    -- cards fly in from where the last deal had left them (spider's, seen).
+    g.base = L.card(2 + g.played % 40, 0)
+    local d = {}
+    for f = 1, 52 do
+        d[f] = g.base + f
+    end
     L.shuffle(d)
     g.cols, g.up = {}, {}
     for i = 1, 7 do
@@ -134,7 +141,7 @@ local function move(T: any, from: string, to: string): string?
         if (g.found[s] or 0) == 0 then
             return "Empty"
         end
-        cards = { s * 13 + g.found[s] }
+        cards = { (g.base or 0) + s * 13 + g.found[s] }
     else
         return "Pick a card first"
     end
@@ -335,7 +342,7 @@ function S.view(T: any, _me: number): any
         table.insert(waste, g.waste[k])
     end
     return { cols = cols, stock = #g.stock, waste = waste, found = g.found, moves = g.moves, result = g.result,
-             won = g.won, played = g.played, three = g.three, turn = -1 }
+             won = g.won, played = g.played, three = g.three, base = g.base or 0, turn = -1 }
 end
 
 -- ------------------------------------------------------------------ client
@@ -419,10 +426,10 @@ function K.draw(D: any, v: any)
         local r = (v.found or {})[s] or 0
         if r > 0 then
             if r > 1 then
-                D.lie(s * 13 + r - 1, a, u, ROW_V, 0)
+                D.lie((v.base or 0) + s * 13 + r - 1, a, u, ROW_V, 0)
             end
             if not ((chosen == `f{s}` and drag_moved and D.held) or (dr and dr.from == `f{s}`)) then
-                D.lie(s * 13 + r, a, u, ROW_V, 2, `f{s}`, chosen == `f{s}`)
+                D.lie((v.base or 0) + s * 13 + r, a, u, ROW_V, 2, `f{s}`, chosen == `f{s}`)
             end
         else
             D.place(a, u, ROW_V, `f{s}`)
@@ -484,7 +491,7 @@ function K.draw(D: any, v: any)
             c = w[#w] or 0
         else
             local fs = tonumber(string.sub(moving :: string, 2)) or 0
-            c = fs * 13 + ((v.found or {})[fs] or 0)
+            c = (v.base or 0) + fs * 13 + ((v.found or {})[fs] or 0)
         end
         if c > 0 then
             D.carry(c, a, cu :: number, cv :: number, CARRY)
@@ -517,7 +524,7 @@ function K.click(D: any, v: any, what: string): string?
     last_click = { what = w, t = D.clock }
     if lc and lc.what == w and D.clock - lc.t < 0.4 then
         local c = top_card(v, w)
-        if c > 0 and ((v.found or {})[(c - 1) // 13] or 0) == (c - 1) % 13 then
+        if c > 0 and ((v.found or {})[L.suit(c)] or 0) == L.rank(c) - 1 then
             chosen, grabbed, last_click = nil, false, nil
             return `move {w} f`
         end
@@ -552,7 +559,7 @@ local function pick_cards(v: any, w: string): (number, number)
     local fs = string.match(w, "^f(%d)$")
     if fs then
         local n = tonumber(fs) or 0
-        return n * 13 + ((v.found or {})[n] or 0), 1
+        return (v.base or 0) + n * 13 + ((v.found or {})[n] or 0), 1
     end
     local col, k = string.match(w, "^t(%d)%.(%d+)$")
     local cl = (v.cols or {})[tonumber(col or "") or 0] or {}

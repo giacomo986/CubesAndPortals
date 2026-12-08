@@ -14,6 +14,7 @@
 
 #include <android/asset_manager.h>
 #include <android/log.h>
+#include <android/window.h>
 #include <android_native_app_glue.h>
 
 #include <cstdio>
@@ -111,6 +112,11 @@ void android_boot()
 {
     log_to_logcat();
     android_app *app = GetAndroidApp();
+    // The screen stays on while the game is open. Without it the phone dimmed
+    // it after a minute without a touch -- a world watched, a page read -- and
+    // the touch that woke it was the system's, not the game's: "Play has to
+    // be tapped twice" (2026-12-08, MiInputDispatcher "dim state").
+    ANativeActivity_setWindowFlags(app->activity, AWINDOW_FLAG_KEEP_SCREEN_ON, 0);
     const std::string home = app->activity->internalDataPath;
     const fs::path    root = fs::path(home) / "data";
     if (const char *was = std::getenv("HOME"); was == nullptr || home != was)

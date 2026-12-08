@@ -55,6 +55,11 @@ if side ~= "client" then
 end
 
 if side ~= "server" then
+    -- The backrooms' own least light, the buzz of the yellow: far from the
+    -- ceiling's panels it is dim, not black (2026-12-08). The deep rooms too;
+    -- their dark is in their panels, fewer. core.world_glow is newer than some clients.
+    if core.world_glow then core.world_glow(0.1, 0.09, 0.05) end
+
     -- Where a torch was lit: eye, look, and how long its beam has left.
     local beams: { { number } } = {}
     core.event.on("core:net_message", function(ev)

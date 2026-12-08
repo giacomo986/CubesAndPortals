@@ -1174,7 +1174,24 @@ if drawing then
             if not ok or dry_left > 0 then
                 r, g, b = 255, 70, 50
             end
-            core.hud.text(0.97, 0.9, line, 0.045, 2, r, g, b, 255)
+            if line == "PISTOL" then
+                -- Never empty: an infinity after its name, in squares (the
+                -- font has none), so "B" below is not read as its ammo.
+                local py = 0.045 * 0.17
+                local px = py / math.max(core.hud.aspect(), 0.1)
+                local INF = { ".##...##.", "#..#.#..#", "#...#...#", "#..#.#..#", ".##...##." }
+                local x0 = 0.97 - 9 * px
+                for row, cells in INF do
+                    for col = 1, #cells do
+                        if string.sub(cells, col, col) == "#" then
+                            core.hud.rect(x0 + (col - 0.5) * px, 0.9 + (row - 3) * py, px, py, r, g, b, 255)
+                        end
+                    end
+                end
+                core.hud.text(x0 - 3 * px, 0.9, line, 0.045, 2, r, g, b, 255)
+            else
+                core.hud.text(0.97, 0.9, line, 0.045, 2, r, g, b, 255)
+            end
         end
         core.hud.text(0.97, 0.95, `B {ammo.bullets}   S {ammo.shells}   C {ammo.cells}   SAW {saw}`, 0.028, 2,
                       180, 190, 200, 220)

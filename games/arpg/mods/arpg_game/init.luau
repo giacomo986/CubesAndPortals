@@ -4310,6 +4310,9 @@ end
 -- ===================================================== the player's machine
 
 if drawing then
+    -- The early morning's shade a little warmer and lighter: the braziers
+    -- still bright against it, the streets readable (2026-12-08). core.world_glow is newer than some clients.
+    if core.world_glow then core.world_glow(0.12, 0.1, 0.08) end
     core.engine_hud(false)   -- the globes and the belt instead of the hotbar and hearts
 
     local C = {}

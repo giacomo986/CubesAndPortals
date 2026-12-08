@@ -83,6 +83,9 @@ It runs: the title screen, a new world with its 13 rooms, the touch controls, th
   (1.0 on a PC), on a phone with older options too: it bends the light, lifting the dark and
   leaving the lit nearly as it was. Measured 2026-12-08 at the arena's entry, the picture's mean
   out of 255: 24 at brightness 40% alone, 38 with gamma 1.5 and the arena's new lights and glow.
+- **The screen stays on** while the game is open (AWINDOW_FLAG_KEEP_SCREEN_ON, android_boot):
+  dimmed after a minute without a touch, the phone took the next touch to wake it and the game
+  never saw it ("Play has to be tapped twice", logcat `MiInputDispatcher ... dim state`).
 - **Logs:** printf goes to logcat, tag `cnp`. The APK is debuggable, so
   `adb shell run-as io.github.giacomo986.CubesAndPortals cat files/.local/share/cubes-and-portals/worlds/<world>/server.log`
   reads a world's server.

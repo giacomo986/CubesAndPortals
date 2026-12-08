@@ -68,6 +68,14 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   da fundição e em volta do reator. Para quem faz mods: `core.world_glow(r, g, b)`, a luz mínima
   de um mundo. Os painéis novos são construídos com uma arena nova; uma já feita mantém as suas
   paredes.
+- **Android**: a tela fica acesa enquanto o jogo está aberto. O celular a escurecia depois de um
+  minuto sem toques, e o toque que a acordava era do celular: "Jogar precisa de dois toques".
+- **Cartas**: as cartas da paciência não voam mais de onde a partida anterior as deixou (cada
+  partida tem os seus números de carta, como no spider).
+- **Arena (yafps)**: um símbolo de infinito depois de PISTOL: nunca acaba, e o "B" embaixo é da
+  metralhadora.
+- **Os backrooms, as câmaras, o laboratório e a cidade do arpg** têm uma luz de fundo própria como
+  a arena e o Inferno (core.world_glow): fraca onde nenhuma lâmpada chega, não preta.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

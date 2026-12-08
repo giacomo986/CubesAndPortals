@@ -1284,6 +1284,9 @@ end
 -- ===================================================== the player's machine
 
 if drawing then
+    -- The lab's own least light, cold and low: the guest's rooms stay dark
+    -- but not black (measured 9 of 255 at the spawn, 2026-12-08). core.world_glow is newer than some clients.
+    if core.world_glow then core.world_glow(0.08, 0.09, 0.11) end
     local hp, hp_max = -1, OSPITE_HP
     local banner_text, banner_left = "", 0
     local credits_t = -1

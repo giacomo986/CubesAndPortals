@@ -68,6 +68,15 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   dell'hub, una fascia attorno alle colonne all'altezza degli occhi, lungo le passerelle della
   fonderia e attorno al reattore. Per chi fa mod: `core.world_glow(r, g, b)`, la luce minima di
   un mondo. I nuovi pannelli si costruiscono con un'arena nuova; una già fatta tiene le sue pareti.
+- **Android**: lo schermo resta acceso mentre il gioco è aperto. Il telefono lo abbassava dopo un
+  minuto senza tocchi, e il tocco che lo risvegliava se lo prendeva il telefono: "Play va toccato
+  due volte".
+- **Carte**: le carte del solitario non volano più da dove le aveva lasciate la partita prima
+  (ogni partita ha i suoi numeri di carta, come in spider).
+- **Arena (yafps)**: un simbolo di infinito dopo PISTOL: non si scarica mai, e la "B" sotto è della
+  mitragliatrice.
+- **Le backrooms, le camere, il laboratorio e la città dell'arpg** hanno una loro luce di fondo
+  come l'arena e l'Inferno (core.world_glow): fioco dove non arriva una lampada, non nero.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 

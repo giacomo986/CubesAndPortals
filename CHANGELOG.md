@@ -63,6 +63,13 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   walls, a band round its columns at eye height, along the foundry's catwalks and round the
   reactor. For modders: `core.world_glow(r, g, b)`, a world's least light. The new panels are
   built with a new arena; one already made keeps its old walls.
+- **Android**: the screen stays on while the game is open. The phone dimmed it after a minute
+  without a touch, and the touch that woke it was the phone's: "Play has to be tapped twice".
+- **Cards**: klondike's cards no longer fly in from where the last deal left them (every deal its
+  own card numbers, as spider's).
+- **Arena (yafps)**: an infinity after PISTOL: it never runs dry, and "B" below is the chaingun's.
+- **The backrooms, the chambers, the lab and the arpg's town** have a glow of their own as the
+  arena and the Inferno do (core.world_glow): dim where no lamp reaches, not black.
 
 ## 0.22.0-alpha.1 — 2026-12-08
 
