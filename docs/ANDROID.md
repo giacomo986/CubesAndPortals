@@ -105,14 +105,23 @@ mouse that the game already reads. They are only active in a world with the curs
 else a finger is a mouse, which is what the menus want.
 
 - **Left of the screen: a joystick** that is centred where the thumb lands, with a dead zone of 35%.
-  It gives W, A, S, D; pushed to the rim going forward, it sprints (Shift).
+  It gives W, A, S, D; pushed to the rim going forward, it sprints (Shift),
+  except in a kart, where Shift is the nitro and has its own button.
 - **Right of it: a finger that drags turns the view.** A short tap, unmoved, uses or places (the
   right button). A finger held still for 0.35 s digs or hits (the left button) until it lifts.
 - **Buttons on the right edge,** drawn as shapes so there is nothing to translate: jump and down
-  (held), fly, the bag, the menu and the chat. The bag button also closes the bag. The phone's
+  (held), fly (only where you may fly), the bag, the menu and the chat. In a kart or a cart the
+  fly button is F's **get out** (a door with an arrow), and in a kart a **nitro** button (a
+  lightning bolt) left of down, held with the throttle. In a kart fire is the power-up ("left
+  click" in the race's text), drawn as a box with a gem in it; with the stick pulled back it
+  goes behind. Over the way out, **back to the last checkpoint** (R), an arrow going round. The bag button also closes the bag. The phone's
   back button is Esc.
 - **Fire,** the crosshair button above down: the left button for as long as it is held (shoot,
   dig, hit). Dragged, it turns the view too, so the same thumb aims and fires.
+- **At a board or a table** (chess, the cards), where the cursor is free: a touch is the left
+  button where the finger is, and in the menu button's place is the **right button**, drawn as a
+  mouse with its right half filled: it opens the table's menu (draw, resign, the clock, the
+  game, get up). The phone's back button is still the pause menu.
 - **The keyboard** comes up when a field is typed in (a world's name, the chat) and goes when it
   is left. The chat's line rises above it (Android 11 and up).
 - **The hotbar:** touching a slot selects it.

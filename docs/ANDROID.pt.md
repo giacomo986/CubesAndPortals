@@ -100,14 +100,24 @@ que o jogo já lê. Só ficam ativos dentro de um mundo, com o cursor capturado;
 um mouse, que é o que os menus querem.
 
 - **Esquerda da tela: um joystick** que se centra onde o polegar toca, com zona morta de 35%. Dá
-  W, A, S, D; empurrado até a borda para a frente, corre (Shift).
+  W, A, S, D; empurrado até a borda para a frente, corre (Shift),
+  menos no kart, onde o Shift é o nitro e tem botão próprio.
 - **O resto à direita: um dedo que arrasta gira a visão.** Um toque curto, sem mover, usa ou coloca
   (o botão direito). Um dedo parado por 0,35 s cava ou bate (o botão esquerdo) até ser levantado.
 - **Botões na borda direita,** desenhados como formas para não haver nada a traduzir: pular e
-  descer (segurados), voar, a bolsa, o menu e o chat. O botão da bolsa também a fecha. O botão
+  descer (segurados), voar (só onde dá para voar), a bolsa, o menu e o chat. No kart ou num
+  carrinho o botão de voar é o F de **sair** (uma porta com uma seta), e no kart há o botão do
+  **nitro** (um raio) à esquerda de descer, segurado junto com o acelerador. No kart o fogo usa o
+  power-up (o "left click" do texto da corrida), desenhado como uma caixa com uma gema; com o
+  joystick puxado para trás ele vai para trás. Acima da saída, **voltar ao último checkpoint** (R),
+  uma seta que gira. O botão da bolsa também a fecha. O botão
   voltar do telefone é o Esc.
 - **Fogo,** o botão com a mira acima de descer: o botão esquerdo enquanto estiver apertado
   (atirar, cavar, bater). Arrastado, gira a visão também, e o mesmo polegar mira e atira.
+- **Num tabuleiro ou numa mesa** (xadrez, cartas), onde o cursor está livre: um toque é o botão
+  esquerdo onde está o dedo, e no lugar do botão do menu fica o **botão direito**, desenhado como
+  um mouse com a metade direita cheia: abre o menu da mesa (empate, desistir, o relógio, o jogo,
+  levantar-se). O botão voltar do telefone continua sendo o menu de pausa.
 - **O teclado** aparece quando se escreve num campo (o nome de um mundo, o chat) e some quando se
   sai dele. A linha do chat sobe acima dele (Android 11 em diante).
 - **A barra de atalhos:** tocar num espaço o seleciona.

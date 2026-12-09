@@ -244,6 +244,7 @@ bool plat_key_pressed(plat_key key)
 bool plat_key_down(plat_key key)    { return reaches_game(key) && code_down(to_raylib_key(key)); }
 bool plat_key_pressed(plat_key key) { return reaches_game(key) && code_pressed(to_raylib_key(key)); }
 void plat_touch_hotbar(float, float, float, float, int) {}
+void plat_touch_body(bool, bool, bool) {}
 #endif
 bool plat_key_repeated(plat_key key)
 {
@@ -393,11 +394,15 @@ bool plat_mouse_pressed(plat_mouse_button button)
 #endif
     switch (button) {
 #ifdef __ANDROID__
-        case PLAT_MOUSE_LEFT:   return IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || tap_pressed();
+        case PLAT_MOUSE_LEFT:   return !touch_owns_left() && (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || tap_pressed());
 #else
         case PLAT_MOUSE_LEFT:   return IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 #endif
+#ifdef __ANDROID__
+        case PLAT_MOUSE_RIGHT:  return IsMouseButtonPressed(MOUSE_BUTTON_RIGHT) || touch_right_pressed();
+#else
         case PLAT_MOUSE_RIGHT:  return IsMouseButtonPressed(MOUSE_BUTTON_RIGHT);
+#endif
         case PLAT_MOUSE_MIDDLE: return IsMouseButtonPressed(MOUSE_BUTTON_MIDDLE);
     }
     return false;
@@ -410,8 +415,13 @@ bool plat_mouse_down(plat_mouse_button button)
     if (touch_active()) return button == PLAT_MOUSE_MIDDLE ? false : touch_mouse_down(button == PLAT_MOUSE_RIGHT ? 1 : 0);
 #endif
     switch (button) {
+#ifdef __ANDROID__
+        case PLAT_MOUSE_LEFT:   return !touch_owns_left() && IsMouseButtonDown(MOUSE_BUTTON_LEFT);
+        case PLAT_MOUSE_RIGHT:  return IsMouseButtonDown(MOUSE_BUTTON_RIGHT) || touch_right_down();
+#else
         case PLAT_MOUSE_LEFT:   return IsMouseButtonDown(MOUSE_BUTTON_LEFT);
         case PLAT_MOUSE_RIGHT:  return IsMouseButtonDown(MOUSE_BUTTON_RIGHT);
+#endif
         case PLAT_MOUSE_MIDDLE: return IsMouseButtonDown(MOUSE_BUTTON_MIDDLE);
     }
     return false;
@@ -425,11 +435,15 @@ bool plat_mouse_released(plat_mouse_button button)
 #endif
     switch (button) {
 #ifdef __ANDROID__
-        case PLAT_MOUSE_LEFT:   return IsMouseButtonReleased(MOUSE_BUTTON_LEFT) || tap_released();
+        case PLAT_MOUSE_LEFT:   return !touch_owns_left() && (IsMouseButtonReleased(MOUSE_BUTTON_LEFT) || tap_released());
 #else
         case PLAT_MOUSE_LEFT:   return IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
 #endif
+#ifdef __ANDROID__
+        case PLAT_MOUSE_RIGHT:  return IsMouseButtonReleased(MOUSE_BUTTON_RIGHT) || touch_right_released();
+#else
         case PLAT_MOUSE_RIGHT:  return IsMouseButtonReleased(MOUSE_BUTTON_RIGHT);
+#endif
         case PLAT_MOUSE_MIDDLE: return IsMouseButtonReleased(MOUSE_BUTTON_MIDDLE);
     }
     return false;

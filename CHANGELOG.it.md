@@ -13,6 +13,12 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   telefono, dove erano piccoli. Per chi fa mod: `core.hud.zoom(x, y, k)`.
 - **Titolo**: il menu lascia al nome del gioco il suo spazio in alto; sul telefono il nome era
   nascosto.
+- **Android**: agli scacchi e ai tavoli da carte un pulsante al posto del menù fa il clic destro,
+  così il loro menù si apre anche sul telefono (non si poteva).
+- **Android**: in kart il joystick spinto fino al bordo non accende più il turbo: il turbo ha il
+  suo pulsante, un fulmine a sinistra di giù. Il pulsante del volo c'è solo dove si può volare;
+  in kart o su un carrello è l'uscita (F), disegnata come una porta. In kart il pulsante del
+  fuoco è disegnato come il powerup che usa, e il ritorno all'ultimo checkpoint (R) ha un pulsante.
 - **Android**: i contatori dei mondi nell'angolo in alto a destra restano lontani dai pulsanti
   chat, menu e borsa.
 - **Android**: salto, giù, fuoco e volo stanno più in alto e lasciano l'angolo in basso a destra

@@ -11,6 +11,17 @@
 //                       the view too as it is dragged
 //   the hotbar          a slot touched is that slot's number key
 //
+// With the cursor freed in a world (a mod's board or table: chess, the cards)
+// the fingers are the mouse again, a touch its left button, and one button
+// stays where the menu's is: the right button, pressed while held, so the
+// mods' right click (their menus) has a finger too.
+//
+// What the body does says which buttons there are (plat_touch_body): F only
+// where it does something -- flies a body that may fly, or gets out of a cart
+// or a kart, drawn then as a way out -- and in a kart the nitro, Shift held, on
+// a button of its own, as the stick at its rim would be the throttle and the
+// nitro at once; and R, back to the last checkpoint (games/track), over F.
+//
 // Drawn as shapes, not words: nothing to translate.
 #ifdef __ANDROID__
 
@@ -21,6 +32,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace {
 
@@ -38,7 +50,7 @@ struct Finger {
 constexpr int kFingers = 10;
 Finger        g_finger[kFingers];
 
-enum { kJump, kDown, kFly, kBag, kMenu, kChat, kFire, kButtonCount };
+enum { kJump, kDown, kFly, kBag, kMenu, kChat, kFire, kRight, kNitro, kBack, kButtonCount };
 struct Button {
     plat_key key;
     bool     hold;   // held while the finger is, or pressed once
@@ -49,6 +61,9 @@ Button g_button[kButtonCount] = {
     {PLAT_KEY_E, false},    {PLAT_KEY_ESC, false},
     {PLAT_KEY_COUNT, false},   // the chat: a 't' typed (keyboard_push), as the chat opens with
     {PLAT_KEY_COUNT, true},    // fire: the left button, held; dragged, it also turns the view
+    {PLAT_KEY_COUNT, true},    // the right button, with the cursor freed (free_play)
+    {PLAT_KEY_SHIFT, true},    // a kart's nitro, held
+    {PLAT_KEY_R, false},       // a kart's way back to the last checkpoint
 };
 
 constexpr float kTapSeconds  = 0.30f;   // a finger up sooner than this, unmoved, is a tap
@@ -74,6 +89,27 @@ Hotbar g_bar, g_bar_next;
 bool   g_world = false, g_world_next = false;
 
 bool active() { return g_world && g_grabbed && !g_free; }
+// A world with the cursor freed by a mod: the fingers are raylib's mouse, but
+// the right button has a button of its own.
+bool free_play() { return g_world && g_grabbed && g_free; }
+
+bool g_drives = false, g_flies = false, g_exits = false;   // the body's, this frame (plat_touch_body)
+
+bool g_right = false, g_right_was = false;   // the right button's, in free play
+int  g_owned = 0;   // frames the left button is not raylib's: a finger is (or just was) on it
+
+// The buttons that answer: all but the right one in a world's play; out of it
+// the bag, as it is how the bag shuts, and the right one in free play.
+bool shown(int i)
+{
+    if (active()) {
+        if (i == kRight) return false;
+        if (i == kFly) return g_flies || g_exits;
+        if (i == kNitro || i == kBack) return g_drives;
+        return true;
+    }
+    return i == kBag || (i == kRight && free_play());
+}
 
 void layout(float w, float h)
 {
@@ -90,6 +126,9 @@ void layout(float w, float h)
         {w - 2.00f * b, 0.75f * b, 0.45f * b},       // menu
         {w - 3.25f * b, 0.75f * b, 0.45f * b},       // chat
         {w - 2.55f * b, h - 2.20f * b - up, 0.55f * b},   // fire
+        {w - 2.00f * b, 0.75f * b, 0.45f * b},       // right: the menu's place, the menu being gone
+        {w - 3.60f * b, h - 1.30f * b - up, 0.50f * b},   // nitro: left of down, under the thumb that brakes
+        {w - 1.00f * b, h - 3.75f * b - up, 0.45f * b},   // back to the checkpoint: over F, out of the way
     };
     for (int i = 0; i < kButtonCount; ++i)
         g_button[i].cx = at[i][0], g_button[i].cy = at[i][1], g_button[i].r = at[i][2];
@@ -98,8 +137,7 @@ void layout(float w, float h)
 int button_at(Vector2 p)
 {
     for (int i = 0; i < kButtonCount; ++i) {
-        // Out of a world's play only the bag answers: it is how the bag shuts.
-        if (!active() && i != kBag) continue;
+        if (!shown(i)) continue;
         const float dx = p.x - g_button[i].cx, dy = p.y - g_button[i].cy, r = g_button[i].r * 1.25f;
         if (dx * dx + dy * dy <= r * r) return i;
     }
@@ -154,6 +192,9 @@ void touch_update(void)
     std::fill(std::begin(g_down), std::end(g_down), false);
     g_look_dx = g_look_dy = 0.0f;
     if (g_tap > 0 && --g_tap == 0) g_mdown[1] = false;
+    g_right_was = g_right;
+    g_right     = false;
+    if (g_owned > 0) --g_owned;
 
     const float  w = (float)GetScreenWidth(), h = (float)GetScreenHeight();
     const double now = GetTime();
@@ -181,7 +222,7 @@ void touch_update(void)
             else if (!has_role(kLook))          f->role = kLook;
             else                                f->role = kIgnored;
             if (f->role == kButton && f->button == kChat) keyboard_push('t');
-            else if (f->role == kButton && f->button != kFire) g_down[g_button[f->button].key] = true;
+            else if (f->role == kButton && f->button != kFire && f->button != kRight) g_down[g_button[f->button].key] = true;
         }
 
         const float slack = kSlack * h;
@@ -194,7 +235,10 @@ void touch_update(void)
             break;
         case kStick: g_stick_vec = Vector2{p.x - g_stick_at.x, p.y - g_stick_at.y}; break;
         case kButton:
-            if (f->button == kFire) {
+            if (f->button == kRight) {
+                g_right = free_play();
+                g_owned = 2;   // this frame and the one after the finger lifts
+            } else if (f->button == kFire) {
                 g_mdown[0] = true;
                 g_look_dx += p.x - f->last.x, g_look_dy += p.y - f->last.y;
             } else if (g_button[f->button].hold && f->button != kChat) {
@@ -227,7 +271,8 @@ void touch_update(void)
         g_down[PLAT_KEY_S] = ny > kStickDead;
         g_down[PLAT_KEY_A] = nx < -kStickDead;
         g_down[PLAT_KEY_D] = nx > kStickDead;
-        g_down[PLAT_KEY_SHIFT] = len >= 0.92f * r && ny < -0.5f;
+        // In a kart Shift is the nitro: its button's, not the stick's.
+        if (!g_drives) g_down[PLAT_KEY_SHIFT] = len >= 0.92f * r && ny < -0.5f;
     }
 
     if (!active()) {   // the bag opened, or the menu: nothing held over
@@ -237,6 +282,13 @@ void touch_update(void)
 }
 
 bool touch_active(void) { return active(); }
+
+void plat_touch_body(bool drives, bool flies, bool exits) { g_drives = drives, g_flies = flies, g_exits = exits; }
+
+bool touch_right_down(void) { return g_right; }
+bool touch_right_pressed(void) { return g_right && !g_right_was; }
+bool touch_right_released(void) { return !g_right && g_right_was; }
+bool touch_owns_left(void) { return g_owned > 0; }
 
 // Past the chat button's left rim (w - 3.7 b), with b 0.15 of the height.
 float plat_controls_right(void)
@@ -289,11 +341,11 @@ void touch_draw(void)
     }
 
     for (int i = 0; i < kButtonCount; ++i) {
-        if (!active() && i != kBag) continue;
+        if (!shown(i)) continue;
         const Button &b = g_button[i];
         const Vector2 c = at(b.cx, b.cy);
         const float   r = b.r * k, s = 0.45f * r;
-        const bool    on = i == kFire ? g_mdown[0] : b.key < PLAT_KEY_COUNT && g_down[b.key];
+        const bool    on = i == kFire ? g_mdown[0] : i == kRight ? g_right : b.key < PLAT_KEY_COUNT && g_down[b.key];
         DrawCircleV(c, r, on ? lit : fill);
         DrawCircleLinesV(c, r, line);
         switch (i) {
@@ -303,7 +355,14 @@ void touch_draw(void)
         case kDown:
             DrawTriangle({c.x - s, c.y - 0.6f * s}, {c.x, c.y + s}, {c.x + s, c.y - 0.6f * s}, line);
             break;
-        case kFly:   // two chevrons up
+        case kFly:
+            if (g_exits) {   // a way out: a door's frame, an arrow through it
+                DrawRectangleLinesEx({c.x - s, c.y - s, 1.1f * s, 2 * s}, 0.15f * s, line);
+                DrawRectangleV({c.x - 0.5f * s, c.y - 0.1f * s}, {1.0f * s, 0.2f * s}, line);
+                DrawTriangle({c.x + s, c.y}, {c.x + 0.4f * s, c.y - 0.5f * s}, {c.x + 0.4f * s, c.y + 0.5f * s}, line);
+                break;
+            }
+            // two chevrons up
             for (float d : {-0.45f * s, 0.45f * s})
                 DrawTriangle({c.x, c.y - 0.7f * s + d}, {c.x - s, c.y + 0.1f * s + d},
                              {c.x + s, c.y + 0.1f * s + d}, line);
@@ -316,10 +375,42 @@ void touch_draw(void)
             for (float d : {-0.6f * s, 0.0f, 0.6f * s})
                 DrawRectangleV({c.x - s, c.y + d - 0.1f * s}, {2 * s, 0.2f * s}, line);
             break;
-        case kFire:   // a crosshair
+        case kFire:
+            if (g_drives) {   // in a kart it uses the power-up (games/track): a box, a gem in it
+                DrawRectangleLinesEx({c.x - 0.85f * s, c.y - 0.85f * s, 1.7f * s, 1.7f * s}, 0.15f * s, line);
+                DrawTriangle({c.x, c.y - 0.5f * s}, {c.x - 0.5f * s, c.y}, {c.x + 0.5f * s, c.y}, line);
+                DrawTriangle({c.x - 0.5f * s, c.y}, {c.x, c.y + 0.5f * s}, {c.x + 0.5f * s, c.y}, line);
+                break;
+            }
+            // a crosshair
             DrawCircleLinesV(c, 0.6f * s, line);
             DrawRectangleV({c.x - 0.08f * s, c.y - s}, {0.16f * s, 2 * s}, line);
             DrawRectangleV({c.x - s, c.y - 0.08f * s}, {2 * s, 0.16f * s}, line);
+            break;
+        case kRight:   // a mouse, its right button filled
+            DrawRectangleRoundedLinesEx({c.x - 0.7f * s, c.y - s, 1.4f * s, 2 * s}, 0.6f, 8, 0.15f * s, line);
+            DrawRectangleV({c.x - 0.04f * s, c.y - s}, {0.08f * s, 0.8f * s}, line);
+            DrawRectangleV({c.x - 0.7f * s, c.y - 0.24f * s}, {1.4f * s, 0.08f * s}, line);
+            DrawRectangleV({c.x + 0.1f * s, c.y - 0.85f * s}, {0.45f * s, 0.55f * s}, line);
+            break;
+        case kBack: {   // an arrow going round
+            DrawRing(c, 0.55f * s, 0.75f * s, 30.0f, 300.0f, 24, line);
+            // Its head at the 300 degrees end (raylib's angles turn clockwise
+            // on the screen), pointing on round.
+            const float   a = 300.0f * DEG2RAD;
+            const Vector2 p{c.x + 0.65f * s * std::cos(a), c.y + 0.65f * s * std::sin(a)};
+            const Vector2 n{std::cos(a), std::sin(a)}, t{-std::sin(a), std::cos(a)};
+            Vector2 v1{p.x + t.x * 0.45f * s, p.y + t.y * 0.45f * s};
+            Vector2 v2{p.x + n.x * 0.35f * s, p.y + n.y * 0.35f * s};
+            Vector2 v3{p.x - n.x * 0.35f * s, p.y - n.y * 0.35f * s};
+            // DrawTriangle wants them counter-clockwise as seen.
+            if ((v2.x - v1.x) * (v3.y - v1.y) - (v2.y - v1.y) * (v3.x - v1.x) > 0.0f) std::swap(v2, v3);
+            DrawTriangle(v1, v2, v3, line);
+            break;
+        }
+        case kNitro:   // a lightning bolt
+            DrawTriangle({c.x + 0.3f * s, c.y - s}, {c.x - 0.5f * s, c.y + 0.15f * s}, {c.x + 0.1f * s, c.y + 0.15f * s}, line);
+            DrawTriangle({c.x - 0.1f * s, c.y - 0.15f * s}, {c.x - 0.3f * s, c.y + s}, {c.x + 0.5f * s, c.y - 0.15f * s}, line);
             break;
         case kChat:   // a speech bubble
             DrawRectangleLinesEx({c.x - s, c.y - 0.7f * s, 2 * s, 1.2f * s}, 0.18f * s, line);

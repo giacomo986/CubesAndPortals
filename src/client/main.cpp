@@ -18375,6 +18375,9 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         if (plat_key_pressed(PLAT_KEY_Z)) s.piece_turn = (uint8_t)((s.piece_turn + 3) & 3);
         if (plat_key_pressed(PLAT_KEY_X)) s.piece_turn = (uint8_t)((s.piece_turn + 1) & 3);
         s.nitro = s.act().movement.drives() ? player.nitro : -1.0f;
+        // F gets out of a cart (mods/carts) and of a kart (games/track): a way out, not a flight.
+        plat_touch_body(s.act().movement.drives(), s.act().movement.flies() || player.flying,
+                        s.act().movement.drives() || s.act().movement.cart);
 
         PlayerInput in;
         if (plat_cursor_grabbed() && seconds <= 0.0) {
@@ -22768,6 +22771,9 @@ int run_interactive(Scene &s, double seconds)
         if (plat_key_pressed(PLAT_KEY_Z)) s.piece_turn = (uint8_t)((s.piece_turn + 3) & 3);
         if (plat_key_pressed(PLAT_KEY_X)) s.piece_turn = (uint8_t)((s.piece_turn + 1) & 3);
         s.nitro = s.act().movement.drives() ? player.nitro : -1.0f;
+        // F gets out of a cart (mods/carts) and of a kart (games/track): a way out, not a flight.
+        plat_touch_body(s.act().movement.drives(), s.act().movement.flies() || player.flying,
+                        s.act().movement.drives() || s.act().movement.cart);
 
         if (plat_key_pressed(PLAT_KEY_F5)) {
             for (const Mod &m : s.act().mods.mods()) {

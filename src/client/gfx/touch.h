@@ -21,6 +21,13 @@ bool touch_mouse_pressed(int button);
 bool touch_mouse_released(int button);
 void touch_look(float *dx, float *dy);   // this frame's turn, in window pixels
 
+// With the cursor freed in a world (a mod's board): the right button's own
+// button, and whether a finger on it keeps raylib's left button from counting.
+bool touch_right_down(void);
+bool touch_right_pressed(void);
+bool touch_right_released(void);
+bool touch_owns_left(void);
+
 void touch_cursor(bool grabbed, bool free);
 
 // keyboard_android.cpp: the on-screen keyboard, shown while plat_typing is

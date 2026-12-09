@@ -42,6 +42,10 @@ typedef enum plat_key {
 // (ui::HotbarLayout): the touch controls (gfx/touch.h) make a touched slot its
 // number key, and take a call as "a world is on the screen". Nothing elsewhere.
 void plat_touch_hotbar(float x, float y, float slot, float pad, int slots);
+// What the body does now, for the touch controls' buttons: one that drives (a
+// kart) has a nitro button and its stick does not sprint; F's button is there
+// only where F does something: flies, or (exits) gets out of a cart or a kart.
+void plat_touch_body(bool drives, bool flies, bool exits);
 
 bool   plat_should_close(void);
 float  plat_delta_time(void);

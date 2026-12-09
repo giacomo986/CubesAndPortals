@@ -102,15 +102,25 @@ il gioco legge già. Sono attivi solo dentro un mondo con il cursore catturato; 
 mouse, che è quello che serve nei menu.
 
 - **Sinistra dello schermo: un joystick** che si centra dove appoggi il pollice, con una zona morta
-  del 35%. Dà W, A, S, D; spinto fino al bordo in avanti, fa correre (Shift).
+  del 35%. Dà W, A, S, D; spinto fino al bordo in avanti, fa correre (Shift),
+  tranne che in kart, dove Shift è il turbo e ha il suo pulsante.
 - **Il resto a destra: un dito che trascina gira la visuale.** Un tocco breve senza muoversi usa o
   piazza (il tasto destro). Un dito tenuto fermo per 0,35 s scava o colpisce (il tasto sinistro)
   finché non lo alzi.
 - **Pulsanti sul bordo destro,** disegnati come simboli così non c'è niente da tradurre: salto e giù
-  (tenuti premuti), volo, borsa, menu e chat. Il pulsante della borsa la chiude anche. Il tasto
+  (tenuti premuti), volo (solo dove si può volare), borsa, menu e chat. In kart o su un carrello
+  il pulsante del volo è la F di **scendi** (una porta con una freccia), e in kart c'è il pulsante
+  del **turbo** (un fulmine) a sinistra di giù, tenuto premuto insieme all'acceleratore. In kart il
+  fuoco usa il powerup (il "left click" della scritta in gara), disegnato come una scatola con una
+  gemma; con il joystick tirato indietro va lanciato dietro. Sopra l'uscita, **torna all'ultimo
+  checkpoint** (R), una freccia che gira. Il pulsante della borsa la chiude anche. Il tasto
   indietro del telefono fa da Esc.
 - **Fuoco,** il pulsante col mirino sopra giù: il tasto sinistro finché è premuto (sparare,
   scavare, colpire). Trascinato, gira anche la visuale, così lo stesso pollice mira e spara.
+- **A una scacchiera o a un tavolo** (scacchi, carte), dove il cursore è libero: un tocco è il
+  tasto sinistro dove sta il dito, e al posto del pulsante del menù c'è il **tasto destro**,
+  disegnato come un mouse con la metà destra piena: apre il menù del tavolo (patta, abbandono,
+  l'orologio, il gioco, alzarsi). Il tasto indietro del telefono resta il menù di pausa.
 - **La tastiera** compare quando si scrive in un campo (il nome di un mondo, la chat) e sparisce
   quando lo si lascia. La riga della chat sale sopra di lei (da Android 11).
 - **La hotbar:** toccare uno slot lo seleziona.

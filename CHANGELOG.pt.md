@@ -13,6 +13,12 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   pequenos. Para quem faz mods: `core.hud.zoom(x, y, k)`.
 - **Título**: o menu deixa ao nome do jogo o seu espaço no alto; no celular o nome ficava
   escondido.
+- **Android**: no xadrez e nas mesas de cartas um botão no lugar do menu faz o clique direito,
+  então o menu deles abre também no celular (não dava).
+- **Android**: no kart o joystick empurrado até a borda não liga mais o nitro: o nitro tem botão
+  próprio, um raio à esquerda de descer. O botão de voar só aparece onde dá para voar; no kart
+  ou num carrinho é a saída (F), desenhada como uma porta. No kart o botão de fogo é desenhado
+  como o power-up que ele usa, e voltar ao último checkpoint (R) tem um botão.
 - **Android**: os contadores dos mundos no canto superior direito ficam longe dos botões de chat,
   menu e bolsa.
 - **Android**: pular, descer, fogo e voar ficam mais altos e deixam o canto inferior direito
