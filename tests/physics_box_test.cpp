@@ -32,6 +32,7 @@
 #include "core/registry/core_nodes.h"
 #include "core/track/piece.h"
 #include "core/voxel/chunk.h"
+#include "core/voxel/raycast.h"
 
 #include <algorithm>
 #include <cmath>
@@ -1259,6 +1260,55 @@ int main()
         }
         std::printf("        up a spiral of 12 turning slopes to y %.2f\n", (double)top);
         check(top > 15.9f, "a cart climbs a spiral");
+    }
+
+    {
+        std::printf("the aim at a block whose box leaves its cell (a parked kart)\n");
+        // games/track's kart: drawn and boxed about its cell's corner, across
+        // the four cells round it. Aimed at its nose, in a cell that is not its
+        // own, the plain ray finds nothing and the reaching one finds the kart.
+        NodeRegistry kreg;
+        register_core_nodes(kreg);
+        NodeDef kart_def;
+        kart_def.name  = "test:kart";
+        kart_def.solid = true;
+        NodeDef::Box footprint;
+        footprint.min[0] = -0.85f, footprint.min[1] = 0.0f, footprint.min[2] = -1.0f;
+        footprint.max[0] = 0.85f, footprint.max[1] = 0.75f, footprint.max[2] = 1.0f;
+        kart_def.parts.push_back(footprint);
+        kart_def.selection.push_back(footprint);
+        const BlockId kart  = kreg.register_node(kart_def);
+        const BlockId kstone = kreg.find("core:stone");
+        World w;
+        for (int x = 0; x < 16; ++x)
+            for (int z = 0; z < 16; ++z) w.set_block(x, 3, z, kstone);
+        w.set_block(8, 4, 8, kart);
+
+        // Down onto the nose's quarter, x 7.5 z 7.5: the cell (7, 4, 7).
+        const Vec3 eye{7.5f, 7.0f, 7.5f}, down{0.0f, -1.0f, 0.0f};
+        const RaycastHit plain = raycast(w, kreg, eye, down, 6.0f);
+        const RaycastHit reach = raycast(w, kreg, eye, down, 6.0f, false, false, true);
+        check(plain.hit && plain.y == 3, "the plain ray goes through the nose to the floor");
+        check(reach.hit && reach.x == 8 && reach.y == 4 && reach.z == 8 && reach.ny == 1,
+              "the reaching one finds the kart, on its top");
+        check(std::fabs(reach.distance - (3.0f - 0.75f)) < 1e-3f, "where its top is");
+
+        // From the side, along x at the height of the body: the kart's near
+        // face at 7.15, in the cell before its own.
+        const RaycastHit side = raycast(w, kreg, Vec3{3.5f, 4.4f, 8.2f}, Vec3{1.0f, 0.0f, 0.0f}, 6.0f,
+                                        false, false, true);
+        check(side.hit && side.x == 8 && side.nx == -1 && std::fabs(side.distance - 3.65f) < 1e-3f,
+              "and its side where the side is");
+
+        // Off the kart: the ring adds nothing.
+        const RaycastHit off = raycast(w, kreg, Vec3{11.5f, 7.0f, 11.5f}, down, 6.0f, false, false, true);
+        check(off.hit && off.x == 11 && off.y == 3 && off.z == 11, "off it, the floor as before");
+
+        // A wall in front of the kart still hides it.
+        w.set_block(6, 4, 8, kstone);
+        const RaycastHit hid = raycast(w, kreg, Vec3{3.5f, 4.4f, 8.2f}, Vec3{1.0f, 0.0f, 0.0f}, 6.0f,
+                                       false, false, true);
+        check(hid.hit && hid.x == 6, "and a block before it is found first");
     }
 
     std::printf(g_failures == 0 ? "the box rules agree\n" : "THE BOX RULES DISAGREE\n");

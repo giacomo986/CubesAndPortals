@@ -26,7 +26,15 @@ struct RaycastHit {
 // pointed at. Off for everything else, since a dig or a build aimed at a lake
 // is aimed at its bed. `solid_only` passes through what has boxes but stops
 // no body (grass, flowers, crops, a scaffold): what a camera is pulled in by.
+//
+// `reaching` also finds a block whose boxes leave its own cell (core.node_box
+// and core.node_selection_box allow one cell out: a parked kart is drawn and
+// boxed about its cell's corner, across four cells) wherever the ray meets
+// them, by asking the ring of cells round each cell crossed. The crosshair's
+// aim; everything else (sight, a camera, a wall in the way) does without the
+// 26 more looks a cell.
 RaycastHit raycast(const World &world, const NodeRegistry &reg, Vec3 origin, Vec3 direction,
-                   float max_distance, bool liquids = false, bool solid_only = false);
+                   float max_distance, bool liquids = false, bool solid_only = false,
+                   bool reaching = false);
 
 } // namespace cnp

@@ -13,6 +13,9 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   telefono, dove erano piccoli. Per chi fa mod: `core.hud.zoom(x, y, k)`.
 - **Titolo**: il menu lascia al nome del gioco il suo spazio in alto; sul telefono il nome era
   nascosto.
+- **Pista dei kart**: su un kart parcheggiato si sale con il clic destro in qualsiasi punto, non
+  solo sul retro (il quarto che sta nella sua cella): il mirino trova un blocco la cui forma entra
+  nelle celle intorno.
 - **Android**: agli scacchi e ai tavoli da carte un pulsante al posto del menù fa il clic destro,
   così il loro menù si apre anche sul telefono (non si poteva).
 - **Android**: in kart il joystick spinto fino al bordo non accende più il turbo: il turbo ha il

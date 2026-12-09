@@ -13,6 +13,9 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   pequenos. Para quem faz mods: `core.hud.zoom(x, y, k)`.
 - **Título**: o menu deixa ao nome do jogo o seu espaço no alto; no celular o nome ficava
   escondido.
+- **Pista de kart**: num kart estacionado se entra com o clique direito em qualquer ponto dele, não
+  só na traseira (o quarto que fica na sua célula): a mira encontra um bloco cuja forma entra nas
+  células em volta.
 - **Android**: no xadrez e nas mesas de cartas um botão no lugar do menu faz o clique direito,
   então o menu deles abre também no celular (não dava).
 - **Android**: no kart o joystick empurrado até a borda não liga mais o nitro: o nitro tem botão

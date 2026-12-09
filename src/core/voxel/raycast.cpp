@@ -67,10 +67,49 @@ bool ray_meets_cell(const World &world, const NodeRegistry &reg, int bx, int by,
     return found;
 }
 
+// Whether a block's aimed-at boxes leave its cell: the ones the ring is asked for.
+bool reaches_out(const NodeDef &def)
+{
+    const std::vector<NodeDef::Box> &boxes = def.selection.empty() ? def.parts : def.selection;
+    for (const NodeDef::Box &b : boxes)
+        for (int a = 0; a < 3; ++a)
+            if (b.min[a] < 0.0f || b.max[a] > 1.0f) return true;
+    return false;
+}
+
+// The nearest box of a block in the ring of cells round (cx, cy, cz) that
+// reaches out of its own cell and that the ray meets inside this one, from
+// `enter` to `leave` along it: every point of such a box is in some cell the
+// ray crosses, and its block is one cell from there at most.
+bool ring_hit(const World &world, const NodeRegistry &reg, int cx, int cy, int cz, Vec3 origin, Vec3 dir,
+              float max_distance, float enter, float leave, RaycastHit &out)
+{
+    bool found = false;
+    for (int dz = -1; dz <= 1; ++dz)
+        for (int dy = -1; dy <= 1; ++dy)
+            for (int dx = -1; dx <= 1; ++dx) {
+                if (dx == 0 && dy == 0 && dz == 0) continue;
+                const int     x = cx + dx, y = cy + dy, z = cz + dz;
+                const BlockId id = world.get_block(x, y, z);
+                if (id == kAir || !reaches_out(reg.get(id))) continue;
+                float t = 0.0f;
+                int   n[3] = {0, 0, 0};
+                if (!ray_meets_cell(world, reg, x, y, z, origin, dir, max_distance, false, t, n)) continue;
+                if (t < enter - 1e-4f || t > leave + 1e-4f) continue;
+                if (found && t >= out.distance) continue;
+                found        = true;
+                out.hit      = true;
+                out.x = x, out.y = y, out.z = z;
+                out.distance = t;
+                out.nx = n[0], out.ny = n[1], out.nz = n[2];
+            }
+    return found;
+}
+
 } // namespace
 
 RaycastHit raycast(const World &world, const NodeRegistry &reg, Vec3 origin, Vec3 direction,
-                   float max_distance, bool liquids, bool solid_only)
+                   float max_distance, bool liquids, bool solid_only, bool reaching)
 {
     RaycastHit result;
 
@@ -123,6 +162,11 @@ RaycastHit raycast(const World &world, const NodeRegistry &reg, Vec3 origin, Vec
             result.nx = n[0]; result.ny = n[1]; result.nz = n[2];
             return result;
         }
+        if (reaching) {
+            const float leave = std::fmin(t_max[0], std::fmin(t_max[1], t_max[2]));
+            if (ring_hit(world, reg, voxel[0], voxel[1], voxel[2], origin, dir, max_distance, 0.0f, leave, result))
+                return result;
+        }
     }
 
     float travelled = 0.0f;
@@ -140,9 +184,18 @@ RaycastHit raycast(const World &world, const NodeRegistry &reg, Vec3 origin, Vec
 
         float box_t = travelled;
         int   box_n[3] = {0, 0, 0};
-        if (!ray_meets_cell(world, reg, voxel[0], voxel[1], voxel[2], origin, dir, max_distance,
-                            liquids, box_t, box_n, solid_only))
-            continue;
+        const bool own = ray_meets_cell(world, reg, voxel[0], voxel[1], voxel[2], origin, dir, max_distance,
+                                        liquids, box_t, box_n, solid_only);
+        if (reaching) {
+            // A box from next door met inside this cell before this cell's own.
+            const float leave = std::fmin(t_max[0], std::fmin(t_max[1], t_max[2]));
+            RaycastHit  ring;
+            if (ring_hit(world, reg, voxel[0], voxel[1], voxel[2], origin, dir, max_distance, travelled,
+                         std::fmin(leave, max_distance), ring) &&
+                (!own || ring.distance < box_t))
+                return ring;
+        }
+        if (!own) continue;
 
         result.hit      = true;
         result.x        = voxel[0];

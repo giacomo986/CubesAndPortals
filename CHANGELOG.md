@@ -12,6 +12,9 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   rest) grow with Options > Video > interface size, 1.5x on a phone, where they were small. For
   modders: `core.hud.zoom(x, y, k)`.
 - **Title**: the menu leaves the game's name its room at the top; on a phone the name was hidden.
+- **Kart track**: a parked kart is got into with a right click anywhere on it, not only on its
+  back (the quarter of it in its own cell): the crosshair finds a block whose box reaches into the
+  cells round it.
 - **Android**: at the chess board and the card tables a button in the menu's place is the right
   click, so their menu opens on a phone too (it could not).
 - **Android**: in a kart the stick no longer fires the nitro when pushed to the rim: the nitro has

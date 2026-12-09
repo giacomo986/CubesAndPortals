@@ -104,15 +104,16 @@ core.register_model("track_core:robot_arms", "robot_arms.gltf")   -- first perso
 -- it -- so another kart bumps into a parked one rather than through its nose
 -- and tail. Two and not the mesh's 2.36, because one cell out is as far as
 -- that ring looks: the nose's last 0.3 would be a box a body in that cell
--- never meets. What the crosshair finds is the one cell the block is in
--- (node_selection_box): a ray only asks the cells it crosses, and the middle of
--- the kart is what a player aims at.
+-- never meets. What the crosshair finds is the same footprint, a little higher
+-- (node_selection_box): the aim asks the ring round the cells it crosses too,
+-- so the whole kart is a right click away and not only the quarter in the
+-- block's own cell (on a phone it was its back: 2026-12-09).
 --
 -- dig_level 2: a bare hand cannot take the track's karts apart.
 local KART = core.register_node("track_core:kart", 40, 45, 55, true, 0, "upright", 2)
 core.node_model(KART, KART_MODEL)
 core.node_box(KART, -0.85, 0.0, -1.0, 0.85, 0.75, 1.0)
-core.node_selection_box(KART, 0.0, 0.0, 0.0, 1.0, 0.8, 1.0)
+core.node_selection_box(KART, -0.85, 0.0, -1.0, 0.85, 0.8, 1.0)
 
 local GROUND = 20   -- the engine's plaza height: cells from here up are air
 local LO, HI = 20, 108   -- the road's middle line, on x and on z

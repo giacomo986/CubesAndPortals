@@ -14830,7 +14830,7 @@ int run_bench(Scene &s)
         const Vec3 fwd = dir_from_angles(shot.yaw, shot.pitch);
 
         // Aim, so the selection outline appears in the captures too.
-        s.target = raycast(s.act().world, s.act().registry, eye, fwd, 6.0f);
+        s.target = raycast(s.act().world, s.act().registry, eye, fwd, 6.0f, false, false, true);
 
         // Settle: shader compilation and the first uploads land on frame one,
         // and raylib's FPS counter needs a few frames to mean anything.
@@ -19633,7 +19633,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         // click is about: a player swinging at a mob standing against a wall is
         // aiming at both, and the one in front is the one they mean.
         const float kReach = 6.0f * s.act().movement.scale;   // a small hand reaches less
-        s.target = raycast(s.act().world, s.act().registry, player.eye(), player.forward(), kReach);
+        s.target = raycast(s.act().world, s.act().registry, player.eye(), player.forward(), kReach, false, false, true);
         // Looking at a point (core.fixed_view) the eye aims at nothing: the
         // clicks are the world code's, and no block is outlined under them.
         if (s.act().iso_fixed && iso_engaged(s.act())) s.target = RaycastHit{};
@@ -22962,7 +22962,7 @@ int run_interactive(Scene &s, double seconds)
         // Aim once per frame; the outline, breaking and placing all read this,
         // so the block that lights up is exactly the block that gets edited.
         constexpr float kReach = 6.0f;
-        s.target = raycast(s.act().world, s.act().registry, player.eye(), player.forward(), kReach);
+        s.target = raycast(s.act().world, s.act().registry, player.eye(), player.forward(), kReach, false, false, true);
         // Looking at a point (core.fixed_view) the eye aims at nothing: the
         // clicks are the world code's, and no block is outlined under them.
         if (s.act().iso_fixed && iso_engaged(s.act())) s.target = RaycastHit{};
