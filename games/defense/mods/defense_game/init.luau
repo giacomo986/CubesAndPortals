@@ -213,6 +213,7 @@ local NEVER = "defense_game:never"
 
 -- The Inferno's materials, known here so a bag carried in shows them.
 core.register_item("inferno:cinder_rod", 64, "", 0, 1.0, "")
+core.register_model("inferno:cinder_rod_held", "cinder_rod_held.gltf")   -- games/inferno's, copied beside
 
 -- ------------------------------------------------------------ blocks
 
@@ -412,10 +413,37 @@ local function give(p: number, item: string, n: number)
     if n > 0 then core.give_item(p, item, n) end
 end
 
+-- What the waves give goes into the sandbox's bag, and a game can be played
+-- again at once: the full rewards are a player's first game in twenty
+-- minutes, later ones a quarter of the materials and no diamond. Twenty
+-- minutes of this world's own clock (the day here stands still at noon, and
+-- a mod has no wall clock without the os capability), kept in storage across
+-- restarts; by name, as the kit.
+local world_clock = -1.0   -- read from storage at the first tick
+local full_this_game: { [string]: boolean } = {}
+local FULL_EVERY = 20 * 60
+local function full_game(p: number): boolean
+    local name = string.lower(core.player_name(p))
+    if full_this_game[name] == nil then
+        local last = tonumber(core.storage_get("full:" .. name))
+        local full = last == nil or world_clock - last >= FULL_EVERY or last > world_clock
+        full_this_game[name] = full
+        if full then
+            core.storage_set("full:" .. name, tostring(math.floor(world_clock)))
+        else
+            local mins = math.ceil((FULL_EVERY - (world_clock - (last :: number))) / 60)
+            core.notice(p, `Full rewards come once every 20 min, again in {mins} min: this game gives a quarter `
+                .. "as many materials and no diamonds.")
+        end
+    end
+    return full_this_game[name]
+end
+
 -- What each player has to begin with: barricades every game, and the first
 -- time ever enough for an arrow turret (kept by name: a game started again
 -- is no well of iron). After that, wave 1's reward buys an arrow turret.
 local function kit()
+    full_this_game = {}   -- a new game: each player's share decided again
     for _, p in core.players() do
         local k = "kit:" .. string.lower(core.player_name(p))
         if core.storage_get(k) == "" then
@@ -426,20 +454,26 @@ local function kit()
         end
         give(p, "defense_game:barricade", 24)
         core.notice(p, "The crystal holds. Build at the benches, then click the crystal for the first wave.")
+        full_game(p)
     end
 end
 
 local function reward()
     for _, p in core.players() do
-        give(p, "furnace:iron_ingot", 2 + wave // 2)
-        give(p, "timber:planks", 4)
-        give(p, "rocks:cobblestone", 4)
+        -- A quarter of the materials and no diamond in a game that is not
+        -- the player's first in twenty minutes (full_game, below); the
+        -- barricades, which are the game's own and go nowhere, in full.
+        local k = if full_game(p) then 1 else 0.25
+        local function share(n: number): number return math.floor(n * k + 0.5) end
+        give(p, "furnace:iron_ingot", share(2 + wave // 2))
+        give(p, "timber:planks", share(4))
+        give(p, "rocks:cobblestone", share(4))
         give(p, "defense_game:barricade", 8)
-        if wave >= 2 then give(p, "rocks:ice", 2) end
-        if wave >= 3 then give(p, "inferno:cinder_rod", 1 + wave // 4) end
-        if wave >= 4 then give(p, "furnace:gold_ingot", 1 + wave // 6) end
-        if wave >= 4 and wave % 2 == 0 then give(p, "ore:ruby", 1) end
-        if wave % 5 == 0 then give(p, "ore:diamond", 1 + wave // 10) end
+        if wave >= 2 then give(p, "rocks:ice", share(2)) end
+        if wave >= 3 then give(p, "inferno:cinder_rod", share(1 + wave // 4)) end
+        if wave >= 4 then give(p, "furnace:gold_ingot", share(1 + wave // 6)) end
+        if wave >= 4 and wave % 2 == 0 then give(p, "ore:ruby", share(1)) end
+        if wave % 5 == 0 and k == 1 then give(p, "ore:diamond", 1 + wave // 10) end
         core.notice(p, `Wave {wave} held. Materials in your bag; the next in 25 s.`)
     end
 end
@@ -895,9 +929,19 @@ end)
 
 local every = 0.0
 local seen: { [number]: boolean } = {}
+local clock_saved = 0.0
 core.event.on("core:tick", function(ev)
     local dt: number = ev.dt
     every += dt
+    if world_clock < 0 then
+        world_clock = tonumber(core.storage_get("clock")) or 0
+        clock_saved = world_clock
+    end
+    world_clock += dt
+    if world_clock - clock_saved >= 30 then
+        clock_saved = world_clock
+        core.storage_set("clock", tostring(math.floor(world_clock)))
+    end
     for _, t in turrets do t.wait -= dt end
 
     local here = core.players()

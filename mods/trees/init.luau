@@ -118,6 +118,7 @@ end)
 -- there is room over it. Felling a tree is where they come from.
 local SAPLING = core.register_node("trees:sapling", 96, 170, 60, false, 0, "", 0, 0.0, "")
 core.node_model(SAPLING, core.register_model("trees:sapling", "sapling.gltf"))
+core.register_model("trees:sapling_held", "sapling_held.gltf")   -- tools/make_held_models.py
 core.node_box(SAPLING, 0.25, 0, 0.25, 0.75, 0.8, 0.75)
 
 local GROWS_ON = { [core.node_id("core:grass")] = true, [core.node_id("core:dirt")] = true }

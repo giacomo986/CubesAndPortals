@@ -1448,6 +1448,20 @@ core.register_item("circuits:alloy_ingot", 64, "", 0, 1.0, "")
 core.register_item("circuits:plate", 64, "", 0, 1.0, "")
 core.register_item("circuits:blank_chip", 16, "", 0, 1.0, "")
 core.register_item("circuits:chip", 16, "circuits:chip_block", 0, 1.0, "")
+-- In a hand (tools/make_held_models.py): a coil of each wire, the riser, the
+-- ingot, the plate and the chips.
+for _, n in { "alloy", "cable", "alloy_riser", "alloy_ingot", "plate", "blank_chip", "chip" } do
+    core.register_model(`circuits:{n}_held`, `{n}_held.gltf`)
+end
+for _, c in COLOURS do
+    core.register_model(`circuits:wire_{c[1]}_held`, `wire_{c[1]}_held.gltf`)
+end
+for _, g in GATE_LIST do
+    core.register_model(`circuits:gate_{g[1]}_held`, `gate_{g[1]}_held.gltf`)   -- the tile, seen from above
+end
+for _, n in BUS_LIST do
+    core.register_model(`circuits:bus_gate_{n}_held`, `bus_gate_{n}_held.gltf`)
+end
 core.recipe_shapeless("circuits:alloy_ingot", 1, "furnace:iron_ingot ore:cinnabar ore:cinnabar")
 core.recipe_shaped("circuits:plate", 6, "core:stone ore:cinnabar core:stone")
 core.recipe_shapeless("circuits:alloy", 8, "circuits:alloy_ingot")

@@ -39,6 +39,8 @@ l'orologio è fermo a mezzogiorno.
 * **Tra un'ondata e l'altra**: 25 s, o un clic destro sul cristallo. Ognuno riceve ferro, assi,
   ciottoli e 8 barricate; dalla seconda ondata ghiaccio, dalla terza bacchette di brace, dalla
   quarta oro e (un'ondata sì e una no) rubini, ogni quinta diamanti. Restano tuoi.
+  Pieni nella prima partita ogni 20 minuti dell'orologio di questo mondo; quelle dopo danno un
+  quarto dei materiali e niente diamanti, finché i 20 minuti non sono passati.
 * **Barricate**: si mettono sull'erba del campo tra il cristallo e la fenditura, alte due; i mostri
   ci girano intorno. Una che chiuderebbe la strada torna nella borsa. Rotta, ridà se stessa.
 * **Torrette**: clic destro su un banco, scegline una; finisce nella borsa, e si mette sul campo

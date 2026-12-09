@@ -116,6 +116,7 @@ if serving then
         return id
     end
     local TABLE = node("french:table", "table.gltf")
+    core.register_model("french:table_held", "table_held.gltf")   -- the table, small (tools/make_held_models.py)
     local PART = node("french:table_part", "part.gltf")
     core.node_drop(PART, TABLE)
     core.recipe_shaped("french:table", 1,

@@ -21,6 +21,7 @@ local THICK = 1 / 16                                          -- the glass and i
 if serving then
     local MIRROR = core.register_node(NAME, 200, 205, 212, true, 0, "upright", 0, 0.4, "glass")
     core.node_box(MIRROR, 0.0, 0.0, 0.0, 1.0, 1.0, THICK)
+    core.register_model("mirrors:mirror_held", "mirror_held.gltf")   -- tools/make_held_models.py
     core.recipe_shapeless(NAME, 2, "core:glass furnace:iron_ingot")
 end
 

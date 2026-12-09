@@ -17,14 +17,21 @@
 -- leaves alone what only answers its own move (the far opening coming back to
 -- where this one already maps).
 
-local OBSIDIAN = core.register_node("infernoportal:obsidian", 22, 16, 34, true, 0, "", 1, 12.0,
+-- Level 3: anybody may put it down, and only a diamond tool takes it back up.
+local OBSIDIAN = core.register_node("infernoportal:obsidian", 22, 16, 34, true, 0, "", 3, 12.0,
                                     "stone")
 
--- Eight stone round a coal make two: the heat that obsidian is made by.
-core.recipe_shaped("infernoportal:obsidian", 2,
-    "core:stone core:stone core:stone",
-    "core:stone ore:coal   core:stone",
-    "core:stone core:stone core:stone")
+-- Lava met by water: a bucket of each makes two, and both buckets come back
+-- empty (core.item_returns). Once every mod has loaded: the buckets are
+-- mods/fire's and mods/lakes', and mods/fire loads after this one.
+core.event.on("core:world_ready", function()
+    if core.item_id("fire:bucket_lava") == 0 or core.item_id("lakes:bucket_water") == 0 then
+        return
+    end
+    core.item_returns("fire:bucket_lava", "lakes:bucket")
+    core.item_returns("lakes:bucket_water", "lakes:bucket")
+    core.recipe_shapeless("infernoportal:obsidian", 2, "fire:bucket_lava lakes:bucket_water")
+end)
 
 -- Iron struck with coal: the spark.
 local LIGHTER = "infernoportal:lighter"

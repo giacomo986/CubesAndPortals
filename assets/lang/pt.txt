@@ -2555,3 +2555,75 @@ king of spades = rei de espadas
 Drag a card where it goes, or click it and then the place. A double click sends a card up to its foundation. To the foundations: every card that can go. = Arraste uma carta para onde ela vai, ou clique nela e depois no lugar. Um clique duplo manda uma carta para a sua fundação. Para as fundações: toda carta que puder ir.
 Drag a card where it goes, or click it and then the place = Arraste uma carta para onde ela vai, ou clique nela e depois no lugar
 Let go where it goes = Solte onde ela vai
+
+# --- Gates: the reward chest, a line each (2026-12-09) ---
+La ricompensa e' nella cassa accanto al portale. = A recompensa está no baú ao lado do portal.
+Nella cassa c'e' anche il dono del suo mondo. = No baú há também o presente do seu mundo.
+Nella cassa c'e' anche qualcosa di raro. = No baú há também algo raro.
+
+# --- Goals: the metals' ladder, obsidian, fuel (2026-12-09) ---
+Pass a world's trial: its key waits by the way out. On the land, a gate with four lamps lit or more. /journal reads it. = Supere a prova de um mundo: a chave dele espera junto à saída. Nas terras, um portal com quatro lâmpadas acesas ou mais. /journal a lê.
+Copper tools = Ferramentas de cobre
+Smelt raw copper and make a copper pick: between stone and iron. = Funda cobre bruto e faça uma picareta de cobre: entre a pedra e o ferro.
+Iron armour = Armadura de ferro
+Iron ingots on the crafting table, in the shape of the piece: the far creatures hit harder. = Lingotes de ferro na mesa de trabalho, no formato da peça: as criaturas distantes batem mais forte.
+Water poured on still lava, or a bucket of lava and one of water on the table. Only a diamond pick takes it back. = Água derramada sobre lava parada, ou um balde de lava e um de água na mesa. Só uma picareta de diamante a recolhe.
+Fuel = Combustível
+Pump crude oil from a well (a black seep on the ground) and refine it: the jetpack burns it. = Bombeie petróleo cru de um poço (uma poça preta no chão) e refine-o: o jetpack o queima.
+
+# --- Economy: the crafter mends, sieges and escorts paid from the treasury, the defense's rewards (2026-12-09) ---
+The village pays {} to you, its defender. = A vila paga {} a você, que a defendeu.
+The village's treasury is empty: it cannot pay you for the siege. = O tesouro da vila está vazio: não pode te pagar pelo cerco.
+The caravan is in, but its village's treasury is empty: it cannot pay you for the escort. = A caravana chegou, mas o tesouro da sua vila está vazio: não pode te pagar pela escolta.
+The village's crafter, who makes the tools and torches its people use = O artesão da vila, que faz as ferramentas e as tochas da sua gente
+Hold a worn tool or piece of armour, and the crafter mends it for rubies. = Segure uma ferramenta ou peça de armadura gasta, e o artesão a conserta por alguns rubis.
+The crafter mends what you hold, for the village's treasury. = O artesão conserta o que você segura, para o tesouro da vila.
+Mend your {}: {} = Consertar {}: {}
+Your {} needs no mending. = {}: não há nada a consertar.
+Hold what is to be mended. = Segure o que deve ser consertado.
+Your {} is as good as new. = {}: novo em folha.
+Full rewards come once every 20 min, again in {} min: this game gives a quarter as many materials and no diamonds. = As recompensas completas vêm uma vez a cada 20 min, de novo em {} min: esta partida dá um quarto dos materiais e nenhum diamante.
+
+# --- Copper tier and the enchanting table's repair (mods/furnace, mods/armor, mods/enchant) ---
+Copper pick = Picareta de cobre
+Copper axe = Machado de cobre
+Copper shovel = Pá de cobre
+Copper sword = Espada de cobre
+Copper hoe = Enxada de cobre
+Copper helmet = Elmo de cobre
+Copper chestplate = Peitoral de cobre
+Copper leggings = Perneiras de cobre
+Copper boots = Botas de cobre
+Repair: {} levels = Reparar: {} níveis
+Repair: {} level = Reparar: {} nível
+Repair: nothing to mend = Reparar: nada a consertar
+
+# --- Oil and the jetpack's fuel (mods/oil, mods/jetpack) ---
+Crude = Petróleo cru
+Tar = Piche
+Bitumen = Betume
+Asphalt = Asfalto
+Pump = Bomba
+Tank = Tanque
+Refinery = Refinaria
+Refinery lit = Refinaria acesa
+Drill pipe = Tubo de perfuração
+Duct = Duto
+Bucket crude = Balde de petróleo
+Fuel canister = Galão de combustível
+Tank: empty. It holds 16 buckets of water, lava or crude oil = Tanque: vazio. Cabem 16 baldes de água, lava ou petróleo
+Tank: water, {} of 16 buckets = Tanque: água, {} de 16 baldes
+Tank: lava, {} of 16 buckets = Tanque: lava, {} de 16 baldes
+Tank: crude oil, {} of 16 buckets = Tanque: petróleo, {} de 16 baldes
+The tank holds another liquid: empty it first = O tanque tem outro líquido: esvazie-o primeiro
+The tank is full = O tanque está cheio
+Refinery: {} of 8 buckets of crude oil inside = Refinaria: {} de 8 baldes de petróleo dentro
+Nothing to pump under it: right click the pump with drill pipes to drill down = Nada para bombear aqui embaixo: clique direito na bomba com tubos de perfuração para descer
+The pipe has reached a liquid: the pump draws it from here = O tubo chegou a um líquido: a bomba o puxa daqui
+The drill cannot go through what is under the pipe = A perfuratriz não atravessa o que está sob o tubo
+The drill pipe goes no deeper = O tubo de perfuração não desce mais
+Jetpack fuel low: {} s left, and nothing in the bag it burns = Jetpack quase sem combustível: restam {} s, e nada na mochila para queimar
+Jetpack: a fuel canister loaded, {} s of flight = Jetpack: um galão de combustível carregado, {} s de voo
+Jetpack: {} s of fuel loaded from the bag, {} s of flight = Jetpack: {} s de combustível carregados da mochila, {} s de voo
+The jetpack is out of fuel = O jetpack está sem combustível
+The jetpack's tank is full: {} s of flight = O tanque do jetpack está cheio: {} s de voo

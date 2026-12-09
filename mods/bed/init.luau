@@ -29,6 +29,7 @@ end
 
 local BED  = half("bed:bed", "bed.gltf")        -- the foot, and the item
 local HEAD = half("bed:bed_head", "bed_half.gltf")
+core.register_model("bed:bed_held", "bed_held.gltf")   -- the whole bed, small (tools/make_held_models.py)
 core.node_drop(HEAD, BED)
 
 core.recipe_shaped("bed:bed", 1,

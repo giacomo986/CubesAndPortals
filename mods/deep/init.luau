@@ -38,6 +38,8 @@ core.register_item("deep:heart", 1)
 -- In the hand: their own models (tools/make_held_models.py).
 core.register_model("deep:shard_held", "shard_held.gltf")
 core.register_model("deep:heart_held", "heart_held.gltf")
+core.register_model("deep:glowcap_held", "glowcap_held.gltf")
+core.register_model("deep:glowmoss_held", "glowmoss_held.gltf")
 
 local GUARDIAN = core.register_model("deep:guardian", "guardian.gltf")
 -- Slower than a walk, hits like two zombies (four blows down a player without

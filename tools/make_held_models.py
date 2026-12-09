@@ -42,13 +42,27 @@ BACKROOMS_TEXTURES = os.path.join(ROOT, "games", "backrooms", "textures")
 def mod_dir(mod):
     if mod == "lab":
         return os.path.join(ROOT, "games", "lab", "mods", "lab_core")
-    if mod == "inferno":
-        return os.path.join(ROOT, "games", "inferno", "mods", "inferno")
-    if mod == "backrooms":
-        return os.path.join(ROOT, "games", "backrooms", "mods", "backrooms")
-    if mod == "track_core":
-        return os.path.join(ROOT, "games", "track", "mods", "track_core")
+    if os.path.isdir(os.path.join(ROOT, "mods", mod)):
+        return os.path.join(ROOT, "mods", mod)
+    # A world's own mod: the folder that is it, not a link to it from another world.
+    games = os.path.join(ROOT, "games")
+    for g in sorted(os.listdir(games)):
+        d = os.path.join(games, g, "mods", mod)
+        if os.path.isdir(d) and not os.path.islink(d):
+            return d
     return os.path.join(ROOT, "mods", mod)
+
+
+def textures_of(mod):
+    """Where an item's picture goes: a world's own mod's in that world's
+    textures (games/<world>/textures), every other in assets/textures."""
+    if mod == "lab":
+        return LAB_TEXTURES
+    d = os.path.normpath(mod_dir(mod))
+    games = os.path.normpath(os.path.join(ROOT, "games"))
+    if d.startswith(games + os.sep):
+        return os.path.join(games, os.path.relpath(d, games).split(os.sep)[0], "textures")
+    return TEXTURES
 
 
 # ---------------------------------------------------------------- materials
@@ -500,11 +514,13 @@ def extractor():
     ]
 
 
-def from_block(path):
+def from_block(path, tilt=0.0, size=0.16):
     """A block's own model (a glTF in the unit cube, feet at 0, front +Z) as a
     held one: its meshes in their rest pose, joined, at a held block's 0.16,
     about the middle, its front towards the eye. What a block drawn as a model
-    looks like in a hand, on the ground and in the bag, the same as placed."""
+    looks like in a hand, on the ground and in the bag, the same as placed.
+    `tilt` turns its top towards the eye by that many degrees: a thing that
+    lies flat (a rail) is seen from above instead of edge on."""
     def build_it(name):
         before = set(bpy.data.objects)
         bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, path))
@@ -531,7 +547,8 @@ def from_block(path):
         obj.vertex_groups.clear()
         # Blender's x, -depth, up to the grip's x, up, depth, the middle of the
         # cell on the fist, at 0.16 a cell.
-        m = (Matrix.Translation((0, 0.04, 0)) @ Matrix.Scale(0.16, 4) @
+        m = (Matrix.Translation((0, 0.04, 0)) @ Matrix.Rotation(math.radians(tilt), 4, "X") @
+             Matrix.Scale(size, 4) @
              Matrix.Rotation(math.radians(-90), 4, "X") @ Matrix.Translation((-0.5, 0.5, -0.5)))
         obj.data.transform(obj.matrix_world)
         obj.matrix_world = Matrix.Identity(4)
@@ -947,7 +964,161 @@ def miniature(path, size):
     return build_it
 
 
-ITEMS["animals:milk"] = [(bm_, "milk" if m_ == "water" else m_) for bm_, m_ in bucket(True)]
+class Wrapped:
+    """A block's own model that wears a picture (crossed quads cut out by
+    alpha: a flower, a sapling, cane) held as itself: the block's glTF written
+    again under one more node that places it as from_block would -- the same
+    triangles and the same picture, which a Blender export would lose. What
+    the file names beside it is copied beside the held one when that is in
+    another mod."""
+
+    def __init__(self, path, size=0.16, tilt=0.0):
+        self.path, self.size, self.tilt = path, size, tilt
+
+    def source(self):
+        src = os.path.join(ROOT, self.path)
+        with open(src) as f:
+            return json.load(f), src
+
+    def matrix(self):
+        b = (Matrix.Translation((0, 0.04, 0)) @ Matrix.Rotation(math.radians(self.tilt), 4, "X") @
+             Matrix.Scale(self.size, 4) @
+             Matrix.Rotation(math.radians(-90), 4, "X") @ Matrix.Translation((-0.5, 0.5, -0.5)))
+        c = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))   # Blender to glTF
+        return c @ b @ c.inverted()
+
+    def write(self, item):
+        mod, name = item.split(":")
+        g, src = self.source()
+        out_dir = mod_dir(mod)
+        same_dir = os.path.samefile(os.path.dirname(src), out_dir)
+        for kind, ext_default in (("buffers", ".bin"), ("images", ".png")):
+            things = g.get(kind, [])
+            for i, t in enumerate(things):
+                uri = t.get("uri")
+                if not uri or uri.startswith("data:") or same_dir:
+                    continue
+                ext = os.path.splitext(uri)[1] or ext_default
+                new = f"{name}_held{'' if len(things) == 1 else '_' + str(i)}{ext}"
+                with open(os.path.join(os.path.dirname(src), uri), "rb") as a, \
+                        open(os.path.join(out_dir, new), "wb") as b:
+                    b.write(a.read())
+                t["uri"] = new
+        m = self.matrix()
+        scene = g["scenes"][g.get("scene", 0)]
+        g["nodes"].append({"name": f"{mod}_{name}_held",
+                           "matrix": [round(m[r][c], 6) for c in range(4) for r in range(4)],
+                           "children": scene["nodes"]})
+        scene["nodes"] = [len(g["nodes"]) - 1]
+        out = os.path.join(out_dir, f"{name}_held.gltf")
+        with open(out, "w") as f:
+            json.dump(g, f, separators=(",", ":"))
+        return out
+
+
+class TexturedBoxes(Wrapped):
+    """Boxes in the cell (x0, y0, z0, x1, y1, z1) wearing the block's own face
+    pictures from assets/textures -- {"top", "bottom", "side", "front"} to a
+    file -- as a block glTF, held as Wrapped holds one: a gate shows its name
+    and arrow, a mirror its glass. Each face shows the part of its picture
+    the box covers, the first rows of a side on a low box, as the world draws
+    a box."""
+
+    def __init__(self, boxes, faces, size=0.16, tilt=0.0):
+        super().__init__(None, size, tilt)
+        self.boxes, self.faces = boxes, faces
+
+    def source(self):
+        import base64
+        import struct
+        files = sorted(set(self.faces.values()))
+        prims = {f: ([], [], [], []) for f in files}     # positions, normals, uvs, indices
+        for x0, y0, z0, x1, y1, z1 in self.boxes:
+            quads = {   # face: corners counter-clockwise seen from outside, normal, uv of each corner
+                "top": ([(x0, y1, z1), (x1, y1, z1), (x1, y1, z0), (x0, y1, z0)], (0, 1, 0),
+                        [(x0, z1), (x1, z1), (x1, z0), (x0, z0)]),
+                "bottom": ([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], (0, -1, 0),
+                           [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]),
+                "front": ([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], (0, 0, 1),
+                          [(x0, y1 - y0), (x1, y1 - y0), (x1, 0), (x0, 0)]),
+                "back": ([(x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0)], (0, 0, -1),
+                         [(1 - x1, y1 - y0), (1 - x0, y1 - y0), (1 - x0, 0), (1 - x1, 0)]),
+                "right": ([(x1, y0, z1), (x1, y0, z0), (x1, y1, z0), (x1, y1, z1)], (1, 0, 0),
+                          [(1 - z1, y1 - y0), (1 - z0, y1 - y0), (1 - z0, 0), (1 - z1, 0)]),
+                "left": ([(x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0)], (-1, 0, 0),
+                         [(z0, y1 - y0), (z1, y1 - y0), (z1, 0), (z0, 0)]),
+            }
+            for face, (corners, normal, uvs) in quads.items():
+                f = self.faces.get(face) or self.faces["side"]
+                pos, nrm, uv, idx = prims[f]
+                base = len(pos)
+                pos += corners
+                nrm += [normal] * 4
+                uv += uvs
+                idx += [base, base + 1, base + 2, base, base + 2, base + 3]
+        blob, views, accessors, meshes = b"", [], [], []
+        for mi, f in enumerate(files):
+            pos, nrm, uv, idx = prims[f]
+            first = len(accessors)
+            for data, kind, comp in ((pos, "VEC3", 3), (nrm, "VEC3", 3), (uv, "VEC2", 2)):
+                raw = b"".join(struct.pack("<%df" % comp, *v) for v in data)
+                views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(raw), "target": 34962})
+                acc = {"bufferView": len(views) - 1, "componentType": 5126, "count": len(data), "type": kind}
+                if kind == "VEC3" and data is pos:
+                    acc["min"] = [min(v[i] for v in pos) for i in range(3)]
+                    acc["max"] = [max(v[i] for v in pos) for i in range(3)]
+                accessors.append(acc)
+                blob += raw
+            raw = struct.pack("<%dH" % len(idx), *idx)
+            raw += b"\0" * (-len(raw) % 4)
+            views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(idx) * 2, "target": 34963})
+            accessors.append({"bufferView": len(views) - 1, "componentType": 5123, "count": len(idx), "type": "SCALAR"})
+            blob += raw
+            meshes.append({"attributes": {"POSITION": first, "NORMAL": first + 1, "TEXCOORD_0": first + 2},
+                           "indices": first + 3, "material": mi})
+        g = {"asset": {"version": "2.0", "generator": "cubes-and-portals tools/make_held_models.py"},
+             "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"name": "block", "mesh": 0}],
+             "meshes": [{"name": "block", "primitives": meshes}],
+             "materials": [{"name": os.path.splitext(f)[0], "pbrMetallicRoughness": {
+                 "baseColorTexture": {"index": i}, "metallicFactor": 0, "roughnessFactor": 1}}
+                 for i, f in enumerate(files)],
+             "textures": [{"source": i, "sampler": 0} for i in range(len(files))],
+             "samplers": [{"magFilter": 9728, "minFilter": 9728}],
+             "images": [{"uri": f} for f in files],
+             "buffers": [{"byteLength": len(blob),
+                          "uri": "data:application/octet-stream;base64," + base64.b64encode(blob).decode()}],
+             "bufferViews": views, "accessors": accessors}
+        return g, os.path.join(TEXTURES, "block.gltf")
+
+
+def imported(path, name):
+    """A glTF's meshes as one object where the file puts them, to look at."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before]
+    meshes = [o for o in new if o.type == "MESH"]
+    for o in meshes:
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+    for o in new:
+        if o.type != "MESH":
+            bpy.data.objects.remove(o)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in meshes:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    if len(meshes) > 1:
+        bpy.ops.object.join()
+    obj = bpy.context.view_layer.objects.active
+    obj.name = name
+    obj.rotation_mode = "XYZ"
+    obj.data.transform(obj.matrix_world)
+    obj.matrix_world = Matrix.Identity(4)
+    return obj
+
+
+ITEMS["animals:milk"] =[(bm_, "milk" if m_ == "water" else m_) for bm_, m_ in bucket(True)]
 ITEMS["animals:cheese"] = [(slab([(-0.07, -0.02), (0.07, -0.02), (0.0, 0.11)], 0.05, at=(0, 0.02, 0)), "cheese"),
                            (slab([(-0.07, -0.02), (0.07, -0.02), (0.07, -0.005), (-0.07, -0.005)], 0.052,
                                  at=(0, 0.02, 0)), "cheese_rind")] + \
@@ -1172,7 +1343,7 @@ def export(obj, item):
                               export_image_format="NONE", export_skins=False)
 
 
-def render_icon(obj, out, turn, size=32):
+def render_icon(obj, out, turn, size=32, textured=False):
     """Seen from +Z with +Y up, orthographic, flat light; 256 pixels down to `size`."""
     scene = bpy.context.scene
     try:
@@ -1182,7 +1353,7 @@ def render_icon(obj, out, turn, size=32):
     scene.display.shading.light = "FLAT"      # the colours as given; the edges from the cavity
     scene.display.shading.show_cavity = True
     scene.display.shading.cavity_type = "BOTH"
-    scene.display.shading.color_type = "MATERIAL"
+    scene.display.shading.color_type = "TEXTURE" if textured else "MATERIAL"
     scene.render.film_transparent = True
     scene.render.resolution_x = scene.render.resolution_y = 256
     scene.render.image_settings.file_format = "PNG"
@@ -1401,31 +1572,293 @@ ITEMS["farm:bone_meal"] = [(lump(0.05, 5, rough=0.12, subdiv=2, at=(0, 0.03, 0),
     (ball(0.008, segs=6, rings=4, at=_g), "bone") for _g in ((0.07, 0.0, 0.02), (-0.065, 0.005, -0.015), (0.03, 0.0, 0.06))]
 
 
+# ---- every other thing a player can hold (2026-12-09): the audit of every
+# world's items found these drawn in a hand as a cube of their tiles, or as
+# nothing, and some with no picture in the bag.
+
+
+def tilted(parts, deg):
+    """Parts turned about the screen's left-right: their top towards the eye."""
+    return [(placed(bm, rot=(deg, 0, 0)), m) for bm, m in parts]
+
+
+# The plants, the sapling and the cane are crossed pictures: the block's own
+# glTF, a size up from a held block so a flower is not a speck in the fist.
+for _p in ("allium", "azure_bluet", "blue_orchid", "brown_mushroom", "cornflower", "dandelion", "fern",
+           "lily_of_the_valley", "orange_tulip", "oxeye_daisy", "pink_tulip", "poppy", "red_mushroom",
+           "red_tulip", "tall_grass", "white_tulip", "vine"):
+    ITEMS[f"plants:{_p}"] = Wrapped(f"mods/plants/{_p}.gltf", 0.22)
+ITEMS["plants:lily_pad"] = Wrapped("mods/plants/lily_pad.gltf", 0.22, tilt=70)
+ITEMS["trees:sapling"] = Wrapped("mods/trees/sapling.gltf", 0.22)
+ITEMS["cane:sugar_cane"] = Wrapped("mods/cane/sugar_cane.gltf", 0.2)
+ITEMS["wilds:reed"] = Wrapped("mods/plants/tall_grass.gltf", 0.22)   # the reed wears the tall grass
+ITEMS["steps:marker"] = Wrapped("mods/steps/marker.gltf")   # the plaza's spike: no material, drawn as placed
+ITEMS["rocks:pointed_dripstone"] = Wrapped("mods/rocks/pointed_dripstone.gltf", 0.2, tilt=180)
+
+# The signs as they stand, the rails seen from above.
+for _w in WOOD_RGB:
+    ITEMS[f"building:{_w}_sign"] = from_block(f"mods/building/sign_{_w}_stand.gltf", size=0.18)
+ITEMS["building:rail"] = from_block("mods/building/rail.gltf", tilt=65)
+ITEMS["building:powered_rail"] = from_block("mods/building/powered_rail.gltf", tilt=65)
+ITEMS["building:switch"] = from_block("mods/building/switch.gltf", tilt=45)
+
+# The game tables, the bed and the door: themselves, small; the two-cell ones
+# fitted by their longest side.
+BLOCK_ICONS["cards:table"] = from_block("mods/cards/table.gltf")
+BLOCK_ICONS["chess:board"] = from_block("mods/chess/board.gltf")
+BLOCK_ICONS["french:table"] = miniature("mods/french/table.gltf", 0.22)
+BLOCK_ICONS["scala:table"] = miniature("mods/scala/table.gltf", 0.22)
+BLOCK_ICONS["bed:bed"] = miniature("mods/bed/bed.gltf", 0.22)
+BLOCK_ICONS["doors:door"] = miniature("mods/doors/door.gltf", 0.22)
+
+# A photo frame: a wooden border round a picture, against the back of its cell.
+M["photo_sky"] = material("PhotoSky", (0.55, 0.75, 0.95))
+M["photo_land"] = material("PhotoLand", (0.35, 0.62, 0.30))
+ITEMS["album:frame"] = block_icon([((0.0, 0.0, 0.0, 1.0, 1.0, 0.0625), "wood"),
+                                   ((0.1, 0.45, 0.0625, 0.9, 0.9, 0.07), "photo_sky"),
+                                   ((0.1, 0.1, 0.0625, 0.9, 0.45, 0.07), "photo_land")])
+# The pressure plate, seen from above.
+ITEMS["cinnabar:plate"] = tilted(block_icon([((0.0625, 0, 0.0625, 0.9375, 0.0625, 0.9375), "stone")]), 60)
+
+# The glowcaps: a stalk and a glowing cap; the hollows' cyan, the wilds' mint.
+M["glowcap_deep"] = material("GlowcapDeep", (0.31, 0.82, 0.90), glow=True)
+M["glowcap_wilds"] = material("GlowcapWilds", (0.59, 0.90, 0.82), glow=True)
+M["glow_stem"] = material("GlowStem", (0.85, 0.85, 0.78))
+for _mod, _m in (("deep", "glowcap_deep"), ("wilds", "glowcap_wilds")):
+    ITEMS[f"{_mod}:glowcap"] = [(cyl(0.012, 0.09, segs=8, at=(0, -0.04, 0)), "glow_stem"),
+                                (ball(0.05, segs=14, rings=8, at=(0, 0.05, 0), scale=(1, 0.5, 1)), _m),
+                                (ball(0.03, segs=10, rings=6, at=(0.05, 0.0, 0.02), scale=(1, 0.5, 1)), _m),
+                                (cyl(0.007, 0.05, segs=6, at=(0.05, -0.04, 0.02)), "glow_stem")]
+
+# Glowing moss (mods/deep): a mat of it seen from above, tufts standing up.
+M["glowmoss"] = material("Glowmoss", (0.24, 0.67, 0.47), glow=True)
+ITEMS["deep:glowmoss"] = tilted(block_icon([((0.05, 0, 0.05, 0.95, 0.0625, 0.95), "glowmoss")] + [
+    ((x, 0.0625, z, x + 0.08, 0.16, z + 0.08), "glowmoss") for x, z in ((0.2, 0.3), (0.55, 0.2), (0.7, 0.65), (0.3, 0.7))]), 60)
+
+# Wires (mods/circuits): a short coil of each, in its colour; the alloy thin
+# and red, the cable thick and grey.
+
+
+def coil(mat, r_wire, turns=3, r=0.04, pitch=0.022):
+    pts = [(r * math.cos(2 * math.pi * k / 12), -0.02 + pitch * k / 12, r * math.sin(2 * math.pi * k / 12))
+           for k in range(turns * 12 + 1)]
+    pts.append((r + 0.03, pts[-1][1] + 0.04, 0.0))
+    pts.insert(0, (r + 0.02, -0.07, 0.0))
+    return tilted([(rod(a, b, r_wire, segs=6), mat) for a, b in zip(pts, pts[1:])], 30)
+
+
+M["alloy"] = material("Alloy", (0.67, 0.24, 0.17), 1.0, 0.35)
+M["cable"] = material("Cable", (0.27, 0.27, 0.31), 0.0, 0.6)
+for _c, _rgb in COLOUR_RGB.items():
+    M[f"wire_{_c}"] = material(f"Wire_{_c}", tuple(v / 255 for v in _rgb), 0.0, 0.5)
+    ITEMS[f"circuits:wire_{_c}"] = coil(f"wire_{_c}", 0.008)
+ITEMS["circuits:alloy"] = coil("alloy", 0.005)
+ITEMS["circuits:cable"] = coil("cable", 0.013, turns=2, r=0.045, pitch=0.035)
+ITEMS["circuits:alloy_riser"] = [(cyl(0.008, 0.2, segs=8, at=(0, -0.06, 0)), "alloy"),
+                                 (box((0.05, 0.012, 0.05), at=(0, -0.06, 0)), "dark_iron")]
+ITEMS["circuits:alloy_ingot"] = ingot("alloy")
+M["pcb"] = material("Pcb", (0.16, 0.42, 0.24))
+M["chip_dark"] = material("ChipDark", (0.16, 0.17, 0.20), 0.2, 0.5)
+M["chip_grey"] = material("ChipGrey", (0.45, 0.46, 0.48), 0.2, 0.5)
+ITEMS["circuits:plate"] = [(box((0.13, 0.13, 0.008), at=(0, 0.04, 0)), "pcb")] + [
+    (box((0.012, 0.012, 0.003), at=(x, 0.04 + y, 0.005)), "gold")
+    for x, y in ((-0.04, 0.03), (0.02, 0.04), (0.03, -0.02), (-0.02, -0.035), (0.0, 0.0), (0.045, 0.045))] + [
+    (box((0.07, 0.004, 0.002), at=(-0.005, 0.04 + y, 0.005)), "gold") for y in (-0.015, 0.02)]
+
+
+def chip(body, label=None):
+    """A chip: its body facing the eye, a label on it, pins along two edges."""
+    parts = [(box((0.1, 0.075, 0.014), bevel=0.002, at=(0, 0.04, 0)), body)]
+    if label:
+        parts.append((box((0.064, 0.032, 0.004), at=(0, 0.04, 0.008)), label))
+    else:
+        parts.append((ball(0.006, segs=6, rings=4, at=(-0.035, 0.062, 0.007), scale=(1, 1, 0.3)), "dark_iron"))
+    for k in range(5):
+        x = -0.04 + 0.02 * k
+        parts += [(box((0.008, 0.014, 0.004), at=(x, 0.04 + 0.044, 0)), "iron"),
+                  (box((0.008, 0.014, 0.004), at=(x, 0.04 - 0.044, 0)), "iron")]
+    return parts
+
+
+ITEMS["circuits:chip"] = chip("chip_grey")
+ITEMS["circuits:blank_chip"] = chip("chip_dark")
+# The pipes' chips (mods/pipes): the board dark green, the label its kind's colour, as the icons.
+M["pipe_chip"] = material("PipeChip", (0.14, 0.22, 0.17), 0.1, 0.6)
+for _k, _rgb in (("blank", (150, 150, 150)), ("broadcaster", (220, 80, 200)), ("dynamic_responder", (40, 190, 200)),
+                 ("extractor", (40, 170, 190)), ("overflow", (90, 200, 70)), ("recipe", (240, 200, 50)),
+                 ("responder", (240, 140, 40)), ("stock_keeper", (60, 90, 220)), ("terminator", (160, 80, 210))):
+    M[f"chip_{_k}"] = material(f"Chip_{_k}", tuple(v / 255 for v in _rgb), 0.0, 0.4)
+    ITEMS[f"pipes:{_k}_chip"] = chip("pipe_chip", f"chip_{_k}")
+# The router: a handheld with a green screen, three buttons and an aerial.
+M["router_case"] = material("RouterCase", (0.20, 0.22, 0.25), 0.3, 0.5)
+M["router_screen"] = material("RouterScreen", (0.55, 0.95, 0.55), glow=True)
+ITEMS["pipes:router"] = [(box((0.075, 0.12, 0.026), bevel=0.006, at=(0, 0.04, 0)), "router_case"),
+                         (box((0.056, 0.05, 0.003), at=(0, 0.06, 0.013)), "router_screen"),
+                         (cyl(0.004, 0.04, segs=6, at=(0.025, 0.1, 0)), "dark_iron"),
+                         (ball(0.006, segs=6, rings=4, at=(0.025, 0.14, 0)), "red")] + [
+    (box((0.012, 0.01, 0.004), at=(x, 0.012, 0.013)), m) for x, m in ((-0.02, "red"), (0.0, "green"), (0.02, "blue"))]
+# The wrench: a flat bar, an open jaw at the top, a ring at the bottom.
+ITEMS["pipes:wrench"] = [(box((0.022, 0.2, 0.01), at=(0, 0.03, 0)), "steel"),
+                         (ring(0.03, 0.009, start=-30, sweep=240, segs=12, minor_segs=5, at=(0, 0.155, 0),
+                               rot=(90, 0, 0)), "steel"),
+                         (ring(0.018, 0.007, segs=12, minor_segs=5, at=(0, -0.08, 0), rot=(90, 0, 0)), "steel")]
+
+# The minimaps (mods/maps): a gold case round a little map, its needle in the
+# middle; the seeking one with lapis at the corners, the deep one with a
+# diamond and rubies.
+
+
+def minimap(gems):
+    parts = [(box((0.12, 0.12, 0.016), bevel=0.004, at=(0, 0.05, 0)), "gold"),
+             (box((0.1, 0.1, 0.004), at=(0, 0.05, 0.008)), "map"),
+             (box((0.045, 0.05, 0.002), at=(-0.022, 0.065, 0.01)), "map_land"),
+             (box((0.04, 0.04, 0.002), at=(0.026, 0.03, 0.01)), "map_sea"),
+             (box((0.006, 0.03, 0.003), at=(0, 0.06, 0.012), rot=(0, 0, -30)), "red"),
+             (ball(0.006, segs=6, rings=4, at=(0, 0.05, 0.012)), "dark_gold")]
+    for (x, y), g in zip(((-0.06, 0.11), (0.06, 0.11), (-0.06, -0.01), (0.06, -0.01)), gems):
+        parts.append((ball(0.011, segs=8, rings=5, at=(x, y, 0.006), scale=(1, 1, 0.6)), g))
+    return parts
+
+
+ITEMS["maps:minimap"] = minimap([])
+ITEMS["maps:seeking_minimap"] = minimap(["lapis"] * 4)
+ITEMS["maps:deep_minimap"] = minimap(["diamond", "ruby", "ruby", "lapis"])
+
+# Oil (mods/oil): a lump of bitumen, a bucket of crude, the fuel canister.
+M["steel"] = material("Steel", (0.55, 0.57, 0.61), 1.0, 0.4)
+M["bitumen"] = material("Bitumen", (0.07, 0.065, 0.06), 0.0, 0.25)
+M["bitumen_glint"] = material("BitumenGlint", (0.45, 0.45, 0.48), 0.0, 0.1)
+M["crude"] = material("Crude", (0.09, 0.07, 0.05), 0.0, 0.1)
+M["canister"] = material("Canister", (0.78, 0.14, 0.10), 0.3, 0.4)
+M["canister_dark"] = material("CanisterDark", (0.55, 0.08, 0.06), 0.3, 0.4)
+ITEMS["oil:bitumen"] = [(lump(0.05, 17, rough=0.25, at=(0, 0.04, 0), scale=(1.2, 0.9, 0.7)), "bitumen"),
+                        (lump(0.02, 19, rough=0.3, at=(0.05, 0.0, 0.01)), "bitumen"),
+                        (ball(0.008, segs=6, rings=4, at=(-0.02, 0.06, 0.03), scale=(1.6, 1, 0.5)), "bitumen_glint")]
+ITEMS["oil:bucket_crude"] = [(bm_, "crude" if m_ == "water" else m_) for bm_, m_ in bucket(True)]
+ITEMS["oil:fuel_canister"] = [
+    (box((0.1, 0.13, 0.045), bevel=0.006, at=(0, 0.03, 0)), "canister"),
+    (box((0.075, 0.008, 0.004), at=(0, 0.03, 0.023), rot=(0, 0, 40)), "canister_dark"),
+    (box((0.075, 0.008, 0.004), at=(0, 0.03, 0.023), rot=(0, 0, -40)), "canister_dark"),
+    (box((0.05, 0.012, 0.018), at=(-0.015, 0.105, 0)), "canister_dark"),
+    (box((0.012, 0.02, 0.018), at=(-0.034, 0.1, 0)), "canister_dark"),
+    (box((0.012, 0.02, 0.018), at=(0.004, 0.1, 0)), "canister_dark"),
+    (cyl(0.009, 0.025, segs=8, at=(0.035, 0.095, 0), rot=(0, 0, -25)), "dark_iron")]
+BLOCK_ICONS["oil:drill_pipe"] = block_icon([((0.3125, 0.08, 0.3125, 0.6875, 0.92, 0.6875), "steel"),
+                                            ((0.28, 0.0, 0.28, 0.72, 0.1, 0.72), "dark_iron"),
+                                            ((0.28, 0.9, 0.28, 0.72, 1.0, 0.72), "dark_iron")])
+BLOCK_ICONS["oil:duct"] = block_icon([((0, 0.375, 0.375, 1, 0.625, 0.625), "copper"),
+                                      ((0.375, 0, 0.375, 0.625, 1, 0.625), "copper"),
+                                      ((0.375, 0.375, 0, 0.625, 0.625, 1), "copper"),
+                                      ((0.34, 0.34, 0.34, 0.66, 0.66, 0.66), "dark_iron")])
+
+# A sky crystal (games/skies): pale blue points, glowing.
+M["sky_crystal"] = material("SkyCrystal", (0.40, 0.72, 1.0), 0.0, 0.1, glow=True)
+ITEMS["skies:sky_crystal"] = [(cyl(0.024, 0.14, segs=6, r2=0.004, at=(0, -0.02, 0)), "sky_crystal"),
+                              (cyl(0.016, 0.09, segs=6, r2=0.003, at=(-0.02, -0.015, 0), rot=(0, 0, 30)), "sky_crystal"),
+                              (cyl(0.015, 0.08, segs=6, r2=0.003, at=(0.02, -0.015, 0.004), rot=(0, 0, -28)), "sky_crystal"),
+                              (cyl(0.024, 0.025, segs=6, r2=0.014, at=(0, -0.02, 0), rot=(180, 0, 0)), "sky_crystal")]
+
+# The track's fast food (games/track): a burger, fries, a sandwich, a soda;
+# the portal tool, a handle with a ring half blue and half orange; and the
+# kart, small.
+M["bun"] = material("Bun", (0.85, 0.55, 0.22))
+M["lettuce"] = material("Lettuce", (0.35, 0.70, 0.20))
+M["cheese_slice"] = material("CheeseSlice", (0.98, 0.78, 0.18))
+M["ham"] = material("Ham", (0.92, 0.55, 0.55))
+M["bread"] = material("Bread", (0.93, 0.80, 0.55))
+M["fry"] = material("Fry", (0.98, 0.84, 0.30))
+M["carton"] = material("Carton", (0.85, 0.12, 0.10))
+M["cup"] = material("Cup", (0.95, 0.95, 0.93))
+M["portal_blue"] = material("PortalBlue", (0.20, 0.55, 1.0), glow=True)
+M["portal_orange"] = material("PortalOrange", (1.0, 0.55, 0.10), glow=True)
+ITEMS["track_core:burger"] = [(cyl(0.058, 0.02, segs=16, at=(0, -0.01, 0)), "bun"),
+                              (cyl(0.062, 0.02, segs=16, at=(0, 0.01, 0)), "cooked_meat"),
+                              (box((0.1, 0.005, 0.1), at=(0, 0.032, 0), rot=(0, 45, 0)), "cheese_slice"),
+                              (cyl(0.065, 0.006, segs=12, at=(0, 0.034, 0)), "lettuce"),
+                              (ball(0.06, segs=16, rings=8, at=(0, 0.04, 0), scale=(1, 0.6, 1)), "bun")] + [
+    (ball(0.004, segs=4, rings=3, at=(x, 0.07, z)), "white") for x, z in ((-0.02, 0.03), (0.015, 0.035), (0.0, 0.045))]
+ITEMS["track_core:fries"] = [(taper_box((0.06, 0.03), (0.085, 0.035), 0.08, at=(0, 0.02, 0), rot=(-90, 0, 0)), "carton"),
+                             (ball(0.01, segs=8, rings=5, at=(0, 0.02, 0.019), scale=(1, 1, 0.3)), "cheese_slice")] + [
+    (box((0.01, 0.07, 0.01), at=(x, 0.075 + dy, z), rot=(0, 0, a)), "fry")
+    for x, dy, z, a in ((-0.03, 0.0, 0.0, 8), (-0.015, 0.012, 0.006, -4), (0.0, 0.006, -0.004, 3), (0.015, 0.015, 0.004, -6),
+                        (0.03, 0.002, -0.002, -10), (-0.006, 0.02, 0.0, 0), (0.022, 0.01, 0.008, 5))]
+_tri = [(-0.07, -0.04), (0.07, -0.04), (0.0, 0.07)]
+ITEMS["track_core:sandwich"] = tilted([(placed(slab(_tri, t), at=(0, y, 0), rot=(90, 0, 0)), m)
+                                       for t, y, m in ((0.014, 0.0, "bread"), (0.006, 0.01, "lettuce"),
+                                                       (0.008, 0.017, "ham"), (0.014, 0.028, "bread"))], 35)
+ITEMS["track_core:soda"] = [(cyl(0.032, 0.12, segs=14, r2=0.04, at=(0, -0.03, 0)), "cup"),
+                            (cyl(0.04, 0.03, segs=14, r2=0.042, at=(0, 0.02, 0)), "red"),
+                            (cyl(0.043, 0.008, segs=14, at=(0, 0.09, 0)), "cup"),
+                            (cyl(0.004, 0.07, segs=6, at=(0.012, 0.09, 0), rot=(0, 0, -15)), "white")]
+ITEMS["track_core:portal_tool"] = [(cyl(0.014, 0.16, segs=8, at=(0, -0.08, 0)), "grip"),
+                                   (cyl(0.018, 0.02, segs=8, at=(0, 0.07, 0)), "dark_iron"),
+                                   (ring(0.045, 0.008, start=90, sweep=180, segs=10, at=(0, 0.135, 0), rot=(90, 0, 0)), "portal_blue"),
+                                   (ring(0.045, 0.008, start=270, sweep=180, segs=10, at=(0, 0.135, 0), rot=(90, 0, 0)), "portal_orange")]
+ITEMS["track_core:kart"] = miniature("games/track/mods/track_core/track_core_kart.gltf", 0.24)
+
+# The workshop's two tools (mods/workshop): the wand that marks a zone's
+# corners, a dark rod with a glowing cube at its tip; and the brush that puts
+# a world's blocks down, a broad one, its bristles a block's colours.
+M["wand_tip"] = material("WandTip", (0.35, 0.95, 0.75), glow=True)
+ITEMS["workshop:wand"] = [(cyl(0.011, 0.3, segs=8, at=(0, -0.08, 0)), "grip"),
+                          (cyl(0.015, 0.02, segs=8, at=(0, 0.2, 0)), "gold"),
+                          (box((0.035, 0.035, 0.035), at=(0, 0.24, 0), rot=(35, 45, 0)), "wand_tip")]
+ITEMS["workshop:brush"] = [(cyl(0.013, 0.2, segs=8, at=(0, -0.08, 0)), "wood"),
+                           (box((0.07, 0.03, 0.022), at=(0, 0.135, 0)), "steel"),
+                           (box((0.068, 0.05, 0.02), at=(0, 0.175, 0)), "straw"),
+                           (box((0.022, 0.02, 0.021), at=(-0.022, 0.19, 0.0005)), "red"),
+                           (box((0.022, 0.02, 0.021), at=(0.0, 0.19, 0.0005)), "green"),
+                           (box((0.022, 0.02, 0.021), at=(0.022, 0.19, 0.0005)), "blue")]
+
+# The circuits' gates: the flat tile with its name and arrow, seen from above.
+for _g in ("buffer", "not", "or", "nor", "and", "nand", "xor", "xnor", "rs_latch", "toggle", "d_latch", "pulse",
+           "timer", "counter", "random", "light"):
+    ITEMS[f"circuits:gate_{_g}"] = TexturedBoxes([(0, 0, 0, 1, 0.125, 1)], {
+        f: f"circuits_gate_{_g}_{f}.png" for f in ("top", "bottom", "side")}, tilt=60)
+for _g in ("and", "or", "xor", "not"):
+    ITEMS[f"circuits:bus_gate_{_g}"] = TexturedBoxes([(0, 0, 0, 1, 0.125, 1)], {
+        f: f"circuits_bus_gate_{_g}_{f}.png" for f in ("top", "bottom", "side")}, tilt=60)
+# The mirror: its glass a sixteenth thick at the back of its cell
+# (tools/make_more_block_textures.py), held and pictured as itself.
+ITEMS["mirrors:mirror"] = TexturedBoxes([(0, 0, 0, 1, 1, 0.0625)], {
+    f: f"mirrors_mirror_{f}.png" for f in ("front", "side", "top", "bottom")})
+ICONS["mirrors:mirror"] = BLOCK_TURN
+
+ICONS.update({
+    "maps:minimap": (0, 0, 0), "maps:seeking_minimap": (0, 0, 0),
+    "maps:deep_minimap": (0, 0, 0), "oil:bitumen": (-20, 0, 15), "oil:bucket_crude": (40, 0, 0),
+    "oil:fuel_canister": (-15, 25, 0), "skies:sky_crystal": (0, 0, -20), "track_core:portal_tool": (0, 0, -40),
+    "track_core:kart": BLOCK_TURN, "workshop:wand": (0, 0, -40), "workshop:brush": (0, 0, -40),
+})
+
+
 # `-- DIR` after the script: a picture of every model in DIR as well, to look
 # them over; the icons of assets/textures are only made for ICONS.
 # ONLY="cinnabar:hopper,..." in the environment: just those, so one new item
 # does not rewrite every other model and icon.
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ONLY = [s for s in os.environ.get("ONLY", "").split(",") if s]
+PREVIEW_SIZE = int(os.environ.get("PREVIEW_SIZE", "0"))   # the pictures in DIR this big, to look at
 for i, (item, parts) in enumerate(ITEMS.items()):
     if ONLY and item not in ONLY:
         continue
     name_held = item.replace(":", "_") + "_held"
-    obj = parts(name_held) if callable(parts) else build(name_held, parts, M)
-    export(obj, item)
     mod, name = item.split(":")
+    if isinstance(parts, Wrapped):
+        obj = imported(parts.write(item), name_held)
+    else:
+        obj = parts(name_held) if callable(parts) else build(name_held, parts, M)
+        export(obj, item)
+    textured = isinstance(parts, Wrapped)
     if item in ICONS:
-        render_icon(obj, os.path.join(INFERNO_TEXTURES if mod == "inferno" else LAB_TEXTURES if mod == "lab"
-                                      else BACKROOMS_TEXTURES if mod == "backrooms" else TEXTURES,
-                                      f"{mod}_{name}.png"),
-                    ICONS[item])
+        render_icon(obj, os.path.join(textures_of(mod), f"{mod}_{name}.png"), ICONS[item], textured=textured)
     if args:
         # PREVIEW_TURN="x,y,z": every picture from that turn instead, to see
         # what lies along Z.
         turn = os.environ.get("PREVIEW_TURN")
         render_icon(obj, os.path.join(args[0], f"{mod}_{name}.png"),
                     tuple(float(v) for v in turn.split(",")) if turn else ICONS.get(item, (0, 0, 0)),
-                    128 if turn else 32)
+                    PREVIEW_SIZE or (128 if turn else 32), textured=textured)
     obj.location.x = (i % 8) * 0.5   # laid out in the .blend; exported at the origin
     obj.location.y = (i // 8) * 0.8
 for item, parts in BLOCK_ICONS.items():
@@ -1434,11 +1867,12 @@ for item, parts in BLOCK_ICONS.items():
     mod, name = item.split(":")
     obj = parts(item.replace(":", "_") + "_held") if callable(parts) else build(item.replace(":", "_") + "_held", parts, M)
     export(obj, item)
-    render_icon(obj, os.path.join(TEXTURES, f"{mod}_{name}.png"), BLOCK_TURN)
+    icon = os.path.join(textures_of(mod), f"{mod}_{name}.png")
+    render_icon(obj, icon, BLOCK_TURN)
     if item in ICON_DIGITS:
-        stamp_digit(os.path.join(TEXTURES, f"{mod}_{name}.png"), ICON_DIGITS[item])
+        stamp_digit(icon, ICON_DIGITS[item])
     if args:
-        render_icon(obj, os.path.join(args[0], f"{mod}_{name}.png"), BLOCK_TURN)
+        render_icon(obj, os.path.join(args[0], f"{mod}_{name}.png"), BLOCK_TURN, PREVIEW_SIZE or 32)
     bpy.data.objects.remove(obj)
 for o in bpy.context.scene.objects:
     o.hide_render = False

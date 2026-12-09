@@ -606,4 +606,6 @@ core.event.on("core:used", -20, function(ev)
     core.set_block(air[1], air[2], air[3], lava)
     core.give_item(ev.player, EMPTY, 1)
     core.log(`fire: player {ev.player} poured lava at {air[1]} {air[2]} {air[3]}`)
+    -- Beside water it sets at once (mods/lakes: water and lava).
+    core.event.emit("lakes:lava_poured", { x = air[1], y = air[2], z = air[3] })
 end)

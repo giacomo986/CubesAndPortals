@@ -88,6 +88,6 @@ end)
 
 -- What each item looks like in a hand: its own model, drawn in the palm
 -- (tools/make_held_models.py).
-for _, n in { "book", "paper" } do
+for _, n in { "book", "paper", "sugar_cane" } do
     core.register_model(`cane:{n}_held`, `{n}_held.gltf`)
 end

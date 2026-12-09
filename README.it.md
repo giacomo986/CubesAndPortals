@@ -329,7 +329,7 @@ l'altare del profondo dà cuore e frammenti senza lotta, i villaggi non hanno as
 il colpo di una creatura, quante ne escono e la fame; difficile aggiunge metà a tutti e tre. Le
 regole (`/rule`): tenere la borsa alla morte in un mondo survival, il sole che si muove, il meteo
 che cambia, la fame. Il pulsante **Mondo** del menu di pausa mostra tutto, con meteo, ora e
-stagione, come pulsanti per un admin, e porta agli **obiettivi**: 21 cose da fare, dal primo legno
+stagione, come pulsanti per un admin, e porta agli **obiettivi**: 25 cose da fare, dal primo legno
 alla chiave di ogni mondo, annunciate quando le raggiungi (`/page goals`).
 
 ### Trofei e portali nascosti
@@ -384,7 +384,13 @@ stanza sandbox, `tools/track.sh --survival`) fa lo stesso gioco senza piazza:
 - **Ricompense e chiavi.** Al ritorno al portale una cassa tiene ciò che quel mondo dà (rubini e
   binari dalla pista, oro e ossidiana dall'Inferno, frecce e armatura dall'arena, ...), il 40% in
   più per ogni gradino di d, un quarto per un livello già fatto, ogni tanto qualcosa di raro. La
-  chiave di un mondo viene solo da un livello di d 4 o più.
+  chiave di un mondo viene solo da un livello di d 4 o più, e quel primo livello dà anche il **dono**
+  del mondo: binari alimentati dalla pista, secchi di lava dall'Inferno, un elmo di diamante
+  dall'arena, pozioni dall'arpg, una porta tascabile dalle camere, uno zaino dalle backrooms,
+  taniche di carburante dal parkour.
+- **Mostri che crescono** (`mods/mobs`): ogni 300 nodi dallo spawn zombie, corridori, scheletri e
+  lurker hanno un decimo di vita in più (fino a 1,8 volte) e colpiscono più spesso, e danno più
+  esperienza; la difficoltà facile e quella difficile cambiano anche la loro vita (0,75 e 1,25).
 - **Indicazioni** (`mods/villagers`): un abitante ogni tanto parla del portale più vicino, in modo
   vago (com'è, da che parte, vicino o lontano, come sono tornati quelli che ci sono andati); una
   carovana, di uno vicino al villaggio da cui viene; il sindaco, per 2 + d rubini, esattamente,
@@ -422,7 +428,8 @@ qualcosa al museo, o è stato scoperto a rubare.
   materiali portati dai taglialegna, dai minatori e dagli scavatori del villaggio;
 - un mercante e dei lavoratori che commerciano a rubini, con prezzi che seguono l'offerta, e
   una cassa del villaggio;
-- una miniera, un artigiano che rifà gli attrezzi, e una casa per ogni ruolo.
+- una miniera, un artigiano che rifà gli attrezzi e ripara a rubini quello che hai in mano (attrezzo
+  o armatura: quanto vale il materiale per quanto è consumato), e una casa per ogni ruolo.
 
 **Territori** (`mods/territory`): una pietra di confine fonda un territorio che cresce mentre i
 proprietari ci stanno dentro. Lì dentro i proprietari sono più veloci e resistenti, gli estranei
@@ -545,10 +552,26 @@ e galline pascolano, si riproducono e crescono; un cane e un gatto si addomestic
 li ha presi (`mods/mobs`, `mods/animals`, `mods/pets`).
 
 **Sopravvivenza e costruzione.** Borsa e hotbar, craft, casse (due affiancate fanno una doppia),
-una fornace con le righe per materiale, combustibile e prodotto, attrezzi in cinque materiali che
-si consumano, armature in quattro, fame, esperienza e tavolo da incantamento, letti che fanno
+una fornace con le righe per materiale, combustibile e prodotto, attrezzi in sei materiali che
+si consumano (legno, pietra, rame, ferro, oro, diamante), armature in cinque, fame, esperienza e tavolo da incantamento, letti che fanno
 passare la notte, campi (zappa, semi, grano, pane, angurie e zucche, acqua e luce), pesca, canna da zucchero, carta
 e libri, porte, scale a pioli e botole.
+
+**Petrolio** (`mods/oil`). Rari pozzi nelle pianure e nel deserto: una pozza nera di greggio e
+grumi di catrame sul terreno, e sotto, a y 6-10, una sacca di 50-130 celle di greggio. Una
+**pompa** messa sopra scende con i **tubi di trivellazione** (clic destro sulla pompa con i tubi in
+mano: un blocco più giù a ogni clic) fino al liquido e lo estrae, un secchio ogni 3 s, bruciando
+combustibile (un carbone, quattro secchi): greggio, lava o acqua (infinita da una sorgente con due
+sorgenti accanto). Ciò che estrae va in una **cisterna** accanto (16 secchi di un liquido), lungo le
+**condotte** di rame fino a una cisterna o a una raffineria, o nei secchi vuoti messi nella pompa.
+La **raffineria** fa di un secchio di greggio, in 8 s, due **taniche di carburante** e un
+**bitume**; il bitume con la ghiaia fa l'**asfalto**, su cui si cammina più svelti. Il jetpack
+brucia le taniche (240 s di volo) e i secchi di lava (90 s), che prende da solo dalla borsa.
+
+**La progressione** (`docs/PROGRESSION.md`). Sei metalli in fila (legno, pietra, rame, ferro, oro,
+diamante), l'ossidiana che solo il diamante riprende, i mostri più forti quanto più si va lontano
+dallo spawn, le chiavi delle terre dietro i portali con quattro lampade accese o più, e un dono
+proprio di ogni mondo al primo livello di difficoltà 4 o più.
 
 **Macchine.** Circuiti di cinnabar (`mods/cinnabar`): polvere, leve, pulsanti, torce, ripetitori,
 comparatori, lampade, pistoni, observer e hopper, così orologi e logica funzionano. Nastri
@@ -597,7 +620,8 @@ la carta che si alza sotto il cursore (e quanto), il suo nome, la velocità dei 
 
 **Personaggi ed equipaggiamento.** Si sceglie robot, umano, uomo talpa o uomo rana (o quella di un add-on, come l'uomo lucertola
 in [`lizard`](https://github.com/giacomo986/CubesAndPortals-addons/tree/main/lizard)), uno stile,
-tre colori e due accessori, visti da tutti. Sulla schiena: un jetpack per volare, uno zaino di
+tre colori e due accessori, visti da tutti. Sulla schiena: un jetpack per volare (brucia carburante: secchi di lava o taniche di
+carburante raffinato, vedi **Petrolio**), uno zaino di
 cuoio con 27 slot suoi, o uno zaino di metallo con due braccia snodate che tengono uno strumento
 ciascuna. Il catalogo creativo (C) ha una casella di ricerca e le schede per tipo (tutti, blocchi, attrezzi,
 armi, indossabili, altri oggetti). `/creative on` è la modalità creativa: volo
@@ -875,6 +899,8 @@ i link qui sotto portano a quello in italiano.
 - [`docs/MODDING.md`](docs/MODDING.it.md): scrivere un mod; [`docs/API.md`](docs/API.md): l'API
   Luau, generata da `src/script/api.luau` (solo in inglese).
 - [`docs/TEXTURE_PACKS.md`](docs/TEXTURE_PACKS.it.md): fare un texture pack.
+- [`docs/PROGRESSION.md`](docs/PROGRESSION.it.md): la progressione e il bilanciamento: metalli,
+  mostri, economia, portali, carburante, con tutti i numeri.
 - [`docs/PIPES.md`](docs/PIPES.it.md): i tubi, i chip e le reti di oggetti, per chi gioca e per
   chi scrive mod.
 - [`docs/BUILDING.md`](docs/BUILDING.it.md): compilare, pacchetti, versioni e il repository Flatpak.

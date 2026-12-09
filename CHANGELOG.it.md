@@ -7,6 +7,39 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
 ## Prossima alpha (non ancora taggata)
 
+- **Una progressione nuova** ([docs/PROGRESSION.md](docs/PROGRESSION.it.md), con tutti i numeri):
+  - **Il rame è un tier** tra pietra e ferro: attrezzi (livello 1, durata 190) e armatura (10 punti).
+  - **L'oro** scava come il ferro (livello 2, era 0) e dura il doppio; incantato prende sempre il
+    livello pagato e ha il doppio della probabilità di un secondo incantamento.
+  - **L'ossidiana** si forma dove l'acqua arriva sulla lava ferma, e si fa anche con un secchio di
+    lava e uno d'acqua sul tavolo (due, i secchi tornano); solo un attrezzo di diamante la riprende;
+    la ricetta con otto pietre e un carbone non c'è più. L'acqua sulla lava che scorre, e la lava
+    versata accanto all'acqua, fanno pietra, con un sibilo.
+  - **I mostri crescono** ogni 300 nodi dallo spawn (vita fino a 1,8 volte, colpi più fitti, più
+    esperienza); facile e difficile cambiano anche la loro vita. Il corridore colpisce per 4.
+  - **Esperienza**: rame, ferro e oro ne danno quando si scavano; il tavolo da incantamento ha un
+    pulsante **Ripara** che spende livelli.
+  - **Il jetpack brucia carburante**: secchi di lava (90 s) e taniche (240 s), presi da soli dalla
+    borsa, con una barra e gli avvisi; in creativa il volo resta libero.
+  - **Il petrolio** (`mods/oil`): pozzi rari nelle pianure e nel deserto, pompe con i tubi di
+    trivellazione (anche per lava e acqua), condotte, cisterne, raffinerie che fanno carburante e
+    bitume, e l'asfalto. Pompa, cisterna e raffineria sono ancora cubi, con le loro texture.
+  - **I doni dei mondi**: il primo livello di difficoltà 4 o più di ogni mondo dà, oltre alla cassa,
+    qualcosa di suo (binari alimentati, secchi di lava, un elmo di diamante, pozioni, una porta
+    tascabile, uno zaino, taniche di carburante).
+  - **Economia**: assedi e scorte non pagano più rubini che la cassa non ha; i lavoratori pagano gli
+    attrezzi quanto valgono i loro materiali e smettono di comprarli con le casse piene; torce 32 a
+    rubino; l'artigiano ripara a rubini; il tower defense dà tutto solo alla prima partita ogni 20
+    minuti; le isole del cielo vogliono 9 ferro per 3 cristalli.
+  - **Obiettivi**: 25, con attrezzi di rame, armatura di ferro, ossidiana e carburante.
+  - Non ancora giocato a mano: controllato da script e con il caricamento di ogni mondo.
+- **Icone e modelli in mano** per tutto quello che si tiene: i tavoli da gioco (carte, scacchi, carte
+  francesi, scala quaranta), letto, porta, fiori e funghi, alberelli, canna da zucchero, cartelli,
+  binari e scambi, i fili, le porte logiche e i chip dei circuiti e dei tubi, le minimappe, il cibo
+  del fast food, il kart, lo specchio, la stalattite e i pezzi del petrolio; texture vere per pompa,
+  cisterna, raffineria, asfalto, lampade dei circuiti, porta tascabile, banco, bancarella, scaffale
+  dei trofei e i blocchi delle paludi. Prima erano cubi di un colore o il nome scritto.
+
 - **Il testo delle mod cresce con l'interfaccia**: contatori, barre, pannelli e suggerimenti che
   disegnano i mondi (gli sparatutto, l'arcade, il platform, la pista, l'action RPG, i tavoli da
   carte e gli altri) crescono con Opzioni > Video > dimensione dell'interfaccia, 1,5x su un

@@ -62,6 +62,8 @@ local FUELS = {
     { "inferno:cinder_rod", 12 },   -- only where games/inferno is loaded
     { "wilds:peat", 5 },            -- a swamp's (mods/wilds)
     { "bees:ember_wax", 20 },       -- pressed from ember honey (mods/bees)
+    { "oil:fuel_canister", 16 },    -- refined from crude (mods/oil)
+    { "fire:bucket_lava", 24 },     -- as in mods/oil's pump: hands the bucket back (below)
     { "timber:log", 1.5 }, { "timber:mossy_log", 1.5 }, { "trees:trunk", 1.5 },
     { "woods:birch_log", 1.5 }, { "woods:spruce_log", 1.5 }, { "woods:jungle_log", 1.5 },
     { "woods:acacia_log", 1.5 }, { "woods:dark_oak_log", 1.5 },
@@ -126,7 +128,11 @@ core.event.define("furnace:smelt", { fields = { from = "string", to = "string" }
 core.event.define("furnace:fuel", { fields = { item = "string", smelts = "number" }, cancellable = false })
 core.event.on("furnace:ask", function(_)
     for _, s in SMELTS do core.event.emit("furnace:smelt", { from = s[1], to = s[2] }) end
-    for _, f in FUELS do core.event.emit("furnace:fuel", { item = f[1], smelts = f[2] }) end
+    -- Not the lava: a bucket that burns hands its bucket back, which only
+    -- this furnace does (start, below).
+    for _, f in FUELS do
+        if f[1] ~= "fire:bucket_lava" then core.event.emit("furnace:fuel", { item = f[1], smelts = f[2] }) end
+    end
 end)
 
 -- Each row takes only its own: the ore row what smelts, the fuel row what burns.
@@ -164,13 +170,16 @@ core.recipe_shaped("furnace:iron_pick", 1,
     "-                  timber:stick       -")
 
 -- And the rest of the ladder, in the shapes of mods/tools: wood, stone, then
--- these. Iron digs to 2 (the gold and the diamond); gold is the classic block
--- game's gold -- the fastest there is and no deeper than wood; diamond is
--- fast and one level past anything the stone holds yet. The pick sets the
+-- these. Copper is the rung between stone and iron: the stone pick's level, a
+-- little faster and longer-lived. Iron digs to 2 (the gold and the diamond).
+-- Gold is the magic metal: iron's level, the fastest there is, and soon worn
+-- out -- but the enchanting table never short-changes it (mods/enchant).
+-- Diamond is fast, lasts and alone digs level 3 (obsidian). The pick sets the
 -- speed and the axe and shovel dig at four fifths of it, as stone's do.
 local METALS = {
+    { name = "copper", from = "furnace:copper_ingot", level = 1, speed = 6.5, damage = 4, lasts = 190 },
     { name = "iron", from = "furnace:iron_ingot", level = 2, speed = 9.0, damage = 5, lasts = 250 },
-    { name = "gold", from = "furnace:gold_ingot", level = 0, speed = 15.0, damage = 3, lasts = 32 },
+    { name = "gold", from = "furnace:gold_ingot", level = 2, speed = 15.0, damage = 3, lasts = 64 },
     { name = "diamond", from = "ore:diamond", level = 3, speed = 12.0, damage = 6, lasts = 1561 },
 }
 for _, m in METALS do
@@ -312,6 +321,13 @@ local function start(x: number, y: number, z: number): boolean
         if not fuel then break end
         core.container_take(x, y, z, fuel[1], 1, "fuel")
         heat += fuel[2]
+        -- A bucket of lava leaves its bucket: in the product row, or on top.
+        if fuel[1] == core.item_id("fire:bucket_lava") then
+            local bucket = core.item_id("lakes:bucket")
+            if bucket ~= 0 and core.container_add(x, y, z, bucket, 1, "product") ~= 0 then
+                core.drop_item(x, y + 1, z, bucket, 1)
+            end
+        end
     end
     core.meta_set(x, y, z, "heat", tostring(heat))
     if heat < 1 then return false end

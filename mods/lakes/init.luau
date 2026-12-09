@@ -79,6 +79,76 @@ local function spreads(x: number, y: number, z: number, level: number): boolean
     return below ~= 0 and (level == SOURCE_LEVEL or LEVEL[below or 0] == nil)
 end
 
+-- ------------------------------------------------------------ water on lava
+--
+-- Water and lava that meet make rock (asked for by Giacomo, 2026-12-09), by
+-- who arrives, the rule of the game everybody knows:
+--   * water that comes to still lava (a source: the caves', a bucket's, the
+--     inferno's pools) turns that lava to OBSIDIAN -- which only a diamond
+--     tool takes back (mods/infernoportal);
+--   * water that comes to flowing lava (the inferno's streams) turns it to
+--     STONE;
+--   * lava poured where water touches it (mods/fire's bucket says so with
+--     lakes:lava_poured) cools to STONE where it was poured.
+-- Only when something moves: lava and water the generator left side by side
+-- stay as they were made, as a lake left alone stays.
+--
+-- Looked at by every flow on its sweep (flows are few, a lake's sources are
+-- never swept) and by a bucket of water poured: that is every way water
+-- arrives anywhere.
+local LAVA_STILL = { "rocks:lava", "inferno:lava", "track_core:lava", "assault_core:lava", "lab:lava", "platformer:lava" }
+local LAVA_FLOWING = { "inferno:lava_flow1", "inferno:lava_flow2", "inferno:lava_flow3", "inferno:lava_flow4" }
+local SIX = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } }
+
+-- Names to ids once every mod has registered its blocks (asked when first
+-- needed: lava is other mods', which may load after this one).
+local lava_becomes: { [number]: number }? = nil
+local STONE_ID = 0
+local function lava_table(): { [number]: number }
+    if lava_becomes then return lava_becomes end
+    local t: { [number]: number } = {}
+    local obsidian = core.node_id("infernoportal:obsidian")
+    STONE_ID = core.node_id("core:stone")
+    for _, n in LAVA_STILL do
+        local id = core.node_id(n)
+        if id ~= 0 then t[id] = if obsidian ~= 0 then obsidian else STONE_ID end
+    end
+    for _, n in LAVA_FLOWING do
+        local id = core.node_id(n)
+        if id ~= 0 then t[id] = STONE_ID end
+    end
+    lava_becomes = t
+    return t
+end
+
+-- Water has just come to (x, y, z): the lava round it sets.
+local function quench(x: number, y: number, z: number)
+    local becomes = lava_table()
+    for _, d in SIX do
+        local nx, ny, nz = x + d[1], y + d[2], z + d[3]
+        local into = becomes[core.get_block(nx, ny, nz) or 0]
+        if into and into ~= 0 then
+            core.set_block(nx, ny, nz, into)
+            core.play_sound("lakes:quench", nx + 0.5, ny + 0.5, nz + 0.5)
+        end
+    end
+end
+
+-- Lava has just been poured at (x, y, z): touching water, it cools to stone.
+core.event.define("lakes:lava_poured", { fields = { x = "number", y = "number", z = "number" }, cancellable = false })
+core.event.on("lakes:lava_poured", function(ev)
+    lava_table()
+    for _, d in SIX do
+        if level_at(ev.x + d[1], ev.y + d[2], ev.z + d[3]) > 0 then
+            if STONE_ID ~= 0 then
+                core.set_block(ev.x, ev.y, ev.z, STONE_ID)
+                core.play_sound("lakes:quench", ev.x + 0.5, ev.y + 0.5, ev.z + 0.5)
+            end
+            return
+        end
+    end
+end)
+
 -- One step of the water in a cell: down if it can, sideways if it cannot.
 --
 -- Water that falls does not also spread, which is the rule that keeps a
@@ -181,6 +251,7 @@ core.register_abm("lakes:flow", FLOW_NAMES, 0.5, 1, function(cell)
         return
     end
 
+    quench(cell.x, cell.y, cell.z)
     step_water(cell.x, cell.y, cell.z)
 end)
 
@@ -328,6 +399,7 @@ core.event.on("core:used", function(ev)
 
     core.set_block(air[1], air[2], air[3], WATER)
     core.give_item(ev.player, EMPTY, 1)
+    quench(air[1], air[2], air[3])
 
     -- And it starts moving now, not when somebody digs beside it: a bucket
     -- poured is exactly the case a source has to answer for.

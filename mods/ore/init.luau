@@ -181,7 +181,32 @@ end
 
 -- Below y 0 (--world-depth), one chunk of rock in two has veins and the rest
 -- stays one solid block: a whole deep column of ore would be most of a world's
--- memory. The richest ores, more of them the further down.
+-- memory. The richest ores, more of them the further down: each ore's share of
+-- the veins of a chunk d chunks under y 0 is base + per * d (never under 1),
+-- so coal is rare from the first, copper thins out, iron holds, and lapis,
+-- gold, cinnabar and diamond grow. Ruby is not here: it stays the peaks'.
+local DEEP: { [string]: { number } } = {
+    ["ore:coal_ore"] = { 1, 0 },     ["ore:copper_ore"] = { 4, -1 }, ["ore:iron"] = { 5, 0 },
+    ["ore:lapis_ore"] = { 2, 1 },    ["ore:gold"] = { 2, 1 },        ["ore:cinnabar_ore"] = { 2, 1 },
+    ["ore:diamond_ore"] = { 1, 1 },
+}
+local function deep_ore(d: number, r: number): Ore
+    local total = 0
+    for _, ore in ORES do
+        local w = DEEP[ore.name]
+        if w then total += math.max(1, w[1] + w[2] * d) end
+    end
+    local at = r % total
+    for _, ore in ORES do
+        local w = DEEP[ore.name]
+        if w then
+            at -= math.max(1, w[1] + w[2] * d)
+            if at < 0 then return ore end
+        end
+    end
+    return ORES[1]
+end
+
 local function deep_veins(ctx: MapgenStage, stone: number)
     local cx, cz = math.floor(ctx.min_x / 32), math.floor(ctx.min_z / 32)
     for cy = -math.floor(ctx.depth / 32), -1 do
@@ -190,7 +215,8 @@ local function deep_veins(ctx: MapgenStage, stone: number)
             local veins = 3 + math.min(5, -cy // 2)
             for v = 1, veins do
                 local r = hash(cx + v, cy * 17 + cz, ctx.seed + 0xD33C)
-                local ore = ORES[1 + r % #ORES]
+                -- Which ore from a hash of its own: r's bits are the place and the walk.
+                local ore = deep_ore(-cy, hash(cx + v, cy * 17 + cz, ctx.seed + 0xD33D))
                 vein(ctx, ctx.min_x + bit32.rshift(r, 4) % 32, cy * 32 + bit32.rshift(r, 10) % 32,
                      ctx.min_z + bit32.rshift(r, 16) % 32, ore.id :: number, ore.len, stone, bit32.rshift(r, 22))
             end

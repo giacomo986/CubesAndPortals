@@ -50,6 +50,7 @@ local POINT_DOWN = core.register_node("rocks:pointed_dripstone", 150, 120, 100, 
 local POINT_UP   = core.register_node("rocks:dripstone_up", 150, 120, 100, false, 0, "", 0, 0.8, "stone")
 local CLUSTER    = core.register_node("rocks:amethyst_cluster", 190, 120, 230, false, 5, "", 0, 1.5, "stone")
 core.node_model(POINT_DOWN, core.register_model("rocks:pointed_dripstone", "pointed_dripstone.gltf"))
+core.register_model("rocks:pointed_dripstone_held", "pointed_dripstone_held.gltf")
 core.node_model(POINT_UP, core.register_model("rocks:dripstone_up", "dripstone_up.gltf"))
 core.node_model(CLUSTER, core.register_model("rocks:amethyst_cluster", "amethyst_cluster.gltf"))
 for _, id in { POINT_DOWN, POINT_UP, CLUSTER } do

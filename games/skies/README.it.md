@@ -50,7 +50,7 @@ saluta, dice quanto distano le isole della Manta e come aiutano le correnti; e s
 | dai | ricevi |
 |---|---|
 | 2 cristalli del cielo | un deltaplano |
-| 6 lingotti di ferro | 3 cristalli del cielo |
+| 9 lingotti di ferro | 3 cristalli del cielo |
 | 5 cristalli del cielo | un diamante |
 | 3 cristalli del cielo | 16 assi |
 

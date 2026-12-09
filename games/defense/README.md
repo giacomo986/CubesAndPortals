@@ -36,7 +36,9 @@ its pedestal, two benches either side of the doorway. Day, always: the clock sta
   they are 8 off; near the crystal it fights nobody and makes for it.
 * **Between waves**: 25 s, or a right click on the crystal. Every player here gets iron, planks,
   cobblestone and 8 barricades; from wave 2 ice, from wave 3 cinder rods, from wave 4 gold and
-  (every other wave) rubies, every fifth diamonds. They are yours to keep.
+  (every other wave) rubies, every fifth diamonds. They are yours to keep. Full
+  the first game in 20 minutes of this world's clock; the games after it give a quarter of the
+  materials and no diamonds, until the 20 minutes are past.
 * **Barricades**: put down on the field's grass between the crystal and the rift, two high; the
   monsters walk round them. One that would shut the way is taken back into the bag. Broken, it
   gives itself back.

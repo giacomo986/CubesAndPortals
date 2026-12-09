@@ -115,6 +115,7 @@ local MARKER_MODEL = core.register_model("steps:marker", "marker.gltf")
 local MARKER = core.register_node("steps:marker", 200, 170, 90, true, 0, "upright", 0, 0.6,
                                   "wood")
 core.node_model(MARKER, MARKER_MODEL)
+core.register_model("steps:marker_held", "marker_held.gltf")   -- tools/make_held_models.py
 core.node_box(MARKER, 0.15, 0.0, 0.15, 0.85, 0.6, 0.85)
 
 -- ------------------------------------------------------------- the set piece

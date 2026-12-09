@@ -39,10 +39,21 @@ local GOODS: { { any } } = {   -- item, how many a bundle, base price in rubies
 -- Every worker trades too (right click), as in the classic block game: it sells from the
 -- village's chests what its trade brings in, and buys what its trade needs,
 -- at the full price, out of the treasury.
+--
+-- A thing made of what the merchant sells -- a tool, torches -- is priced at
+-- what it is made of at the merchant's base (a diamond 5, three raw iron 1, a
+-- raw gold 1, eight raw copper 1; stone and wood next to nothing), and a
+-- little for the work: never above that base, and falling to half with the
+-- village's stock of it, as the merchant's goods do; with eight bundles of it
+-- in the chests the worker wants no more (MADE, show_trade). So a tool made
+-- out of the merchant's own goods and sold back pays its makings and little
+-- more, and cannot be made and sold for ever.
+local MADE: { [string]: boolean } = {}
 local TRADES: { [string]: { { { any } } } } = {   -- job -> what it sells, what it buys (item, a bundle, base price)
     -- Bone meal too, for its fields (mods/farm).
-    farmer = { { { "farm:wheat", 12, 1 }, { "farm:bread", 4, 1 } }, { { "animals:seeds", 16, 1 }, { "farm:hoe", 1, 2 },
-                                                                       { "furnace:iron_hoe", 1, 5 }, { "furnace:diamond_hoe", 1, 15 },
+    farmer = { { { "farm:wheat", 12, 1 }, { "farm:bread", 4, 1 } }, { { "animals:seeds", 16, 1 }, { "farm:hoe", 1, 1 },
+                                                                       { "tools:stone_hoe", 1, 1 }, { "furnace:copper_hoe", 1, 1 },
+                                                                       { "furnace:iron_hoe", 1, 1 }, { "furnace:diamond_hoe", 1, 11 },
                                                                        { "farm:bone_meal", 12, 1 } } },
     -- And buys every fish a player brings: the far waters' dearer, a goldfish
     -- dearest of all. And a zombie's flesh, for bait.
@@ -51,15 +62,25 @@ local TRADES: { [string]: { { { any } } } } = {   -- job -> what it sells, what 
                  { "pets:cod", 4, 1 }, { "pets:eel", 3, 1 }, { "pets:tuna", 2, 1 }, { "pets:goldfish", 1, 4 } } },
     forager = { { { "plants:melon_slice", 8, 1 }, { "plants:brown_mushroom", 4, 1 }, { "plants:red_mushroom", 4, 1 },
                   { "animals:seeds", 16, 1 } }, { { "farm:bread", 4, 1 } } },
-    woodcutter = { { { "trees:trunk", 8, 1 }, { "timber:planks", 32, 1 } }, { { "trees:sapling", 4, 1 }, { "tools:axe", 1, 3 },
-                                                                            { "furnace:iron_axe", 1, 5 }, { "furnace:diamond_axe", 1, 15 } } },
+    woodcutter = { { { "trees:trunk", 8, 1 }, { "timber:planks", 32, 1 } }, { { "trees:sapling", 4, 1 }, { "tools:axe", 1, 1 },
+                                                                            { "furnace:copper_axe", 1, 1 },
+                                                                            { "furnace:iron_axe", 1, 2 }, { "furnace:diamond_axe", 1, 16 } } },
     miner = { { { "rocks:cobblestone", 32, 1 }, { "ore:coal", 8, 1 }, { "ore:raw_copper", 8, 1 }, { "ore:raw_iron", 3, 1 },
                 { "ore:lapis", 8, 1 }, { "ore:cinnabar", 8, 1 }, { "ore:raw_gold", 1, 1 }, { "ore:diamond", 1, 5 } },
-              { { "torches:torch", 16, 1 }, { "tools:pick", 1, 3 },
-                { "furnace:iron_pick", 1, 5 }, { "furnace:diamond_pick", 1, 15 } } },
-    digger = { { { "core:dirt", 32, 1 } }, { { "tools:shovel", 1, 2 }, { "farm:bread", 4, 1 },
-                                           { "furnace:iron_shovel", 1, 5 }, { "furnace:diamond_shovel", 1, 15 } } },
+              { { "torches:torch", 32, 1 }, { "tools:pick", 1, 1 }, { "furnace:copper_pick", 1, 1 },
+                { "furnace:iron_pick", 1, 2 }, { "furnace:diamond_pick", 1, 16 } } },
+    digger = { { { "core:dirt", 32, 1 } }, { { "tools:shovel", 1, 1 }, { "farm:bread", 4, 1 }, { "furnace:copper_shovel", 1, 1 },
+                                           { "furnace:iron_shovel", 1, 1 }, { "furnace:diamond_shovel", 1, 6 } } },
 }
+for _, t in TRADES do
+    for _, g in t[2] do
+        local item = g[1] :: string
+        if item == "torches:torch" or string.match(item, "_?pick$") or string.match(item, "_?axe$")
+            or string.match(item, "_?shovel$") or string.match(item, "_?hoe$") then
+            MADE[item] = true
+        end
+    end
+end
 
 -- The village's chests: every chest in its ground that is not on a player's.
 -- (Or in `box`, for a village nobody lives in yet: a caravan's.)
@@ -149,7 +170,13 @@ local function show_trade(p: number, rk: string, who: string)
     else
         for _, g in buys do
             if core.item_id(g[1]) ~= 0 then
-                table.insert(rows, { g, g[2], price_of(g, stock_of(chests, g[1])), true })
+                local st = stock_of(chests, g[1])
+                if not MADE[g[1]] then
+                    table.insert(rows, { g, g[2], price_of(g, st), true })
+                elseif st < g[2] * 8 then
+                    -- Never above its base: the 2x of a short stock is the merchant's.
+                    table.insert(rows, { g, g[2], math.min(g[3], price_of(g, st)), true })
+                end
             end
         end
     end
@@ -412,6 +439,104 @@ AID.bp.order = function(p: number, rk: string)
     queue(p, rk, o, price, "your blueprint")
 end
 
+-- ------------------------------------------------------------ the crafter
+
+-- The crafter (right click) mends what a player holds -- a tool, a piece of
+-- armour -- for rubies, into the village's treasury: what its material is
+-- worth (as the workers buy it, above) times how much of it is spent, one
+-- ruby at least. Nobody can read an item's durability from here, so it is
+-- written down: mods/tools', mods/furnace's and mods/armor's numbers.
+AID.mend = {
+    WORTH = { wood = 1, stone = 1, copper = 2, iron = 3, gold = 4, diamond = 12 },
+    TOOL_LASTS = { wood = 59, stone = 131, copper = 190, iron = 250, gold = 64, diamond = 1561 },
+    ARMOR_LASTS = { wood = 5, copper = 10, gold = 14, iron = 15, diamond = 33 },   -- each, times a piece's
+    PIECE = { helmet = 11, chestplate = 16, leggings = 15, boots = 13 },
+    at = {} :: { [number]: { rk: string, item: string } },
+}
+-- Its material, and how many uses it has new; nil for what the crafter does not mend.
+AID.mend.what = function(item: string): (string?, number)
+    local M = AID.mend
+    local mat, piece = string.match(item, "^armor:(%a+)_(%a+)$")
+    if mat and piece and M.ARMOR_LASTS[mat] and M.PIECE[piece] then
+        return mat, M.ARMOR_LASTS[mat] * M.PIECE[piece]
+    end
+    local kind = string.match(item, "^furnace:(%a+)_%a+$")
+    if kind and M.TOOL_LASTS[kind] and string.match(item, "_(%a+)$") ~= "ingot" then
+        return kind, M.TOOL_LASTS[kind]
+    end
+    if item == "farm:hoe" or string.match(item, "^tools:wood_%a+$") then
+        return "wood", 59
+    end
+    if item == "tools:pick" or item == "tools:axe" or item == "tools:shovel" or item == "tools:sword" or item == "tools:stone_hoe" then
+        return "stone", 131
+    end
+    return nil, 0
+end
+-- What mending the held thing costs, and how much of it is spent (0: nothing to mend).
+AID.mend.cost = function(p: number): (number, number, string?)
+    local item = core.held_item(p)
+    local mat, lasts = AID.mend.what(item)
+    if mat == nil then
+        return 0, 0, nil
+    end
+    local used = core.repair_held(p, 0)   -- 0 points: mends nothing, says what is spent
+    if used <= 0 then
+        return 0, 0, mat
+    end
+    local worth = AID.mend.WORTH[mat]
+    return math.max(1, math.ceil(worth * math.min(1, used / lasts))), used, mat
+end
+
+local function show_crafter(p: number, rk: string)
+    local item = core.held_item(p)
+    local price, used, mat = AID.mend.cost(p)
+    if mat == nil then
+        core.notice(p, "The village's crafter, who makes the tools and torches its people use")
+        core.notice(p, "Hold a worn tool or piece of armour, and the crafter mends it for rubies.")
+        return
+    end
+    if used <= 0 then
+        core.notice(p, `Your {said(item)} needs no mending.`)
+        return
+    end
+    local name = panel_of(p, "crafter")
+    core.ui_define(name, 14, 4.6)
+    core.ui_label(name, 0.4, 0.3, "The crafter mends what you hold, for the village's treasury.")
+    core.ui_button(name, "mend", 0.4, 1.0, 13.2, 1.0, `Mend your {said(item)}: {ems(price)}`)
+    core.ui_button(name, "close", 0.4, 2.4, 13.2, 1.1, "Close")
+    AID.mend.at[p] = { rk = rk, item = item }
+    core.ui_show(name, true, p)
+end
+
+core.event.on("core:ui_click", function(ev)
+    local t = AID.mend.at[ev.player]
+    if t == nil or ev.panel ~= panel_of(ev.player, "crafter") then
+        return
+    end
+    AID.mend.at[ev.player] = nil
+    core.ui_show(ev.panel, false, ev.player)
+    if ev.id ~= "mend" then
+        return
+    end
+    local p = ev.player
+    local price, used = AID.mend.cost(p)
+    if core.held_item(p) ~= t.item or used <= 0 then
+        core.notice(p, "Hold what is to be mended.")
+        return
+    end
+    local paid = core.take_item(p, "ore:ruby", price)
+    if paid < price then
+        if paid > 0 then
+            core.give_item(p, "ore:ruby", paid)
+        end
+        core.notice(p, `That is {ems(price)}.`)
+        return
+    end
+    to_treasury(t.rk, price)
+    core.repair_held(p, used)
+    core.notice(p, `Your {said(t.item)} is as good as new.`)
+end)
+
 -- What the files after this one use of it.
 common.ask = ask
 common.DEAR = DEAR
@@ -422,6 +547,7 @@ common.price_of = price_of
 common.put_into = put_into
 common.said = said
 common.show_trade = show_trade
+common.show_crafter = show_crafter
 common.stock_of = stock_of
 common.take_from = take_from
 common.TRADES = TRADES

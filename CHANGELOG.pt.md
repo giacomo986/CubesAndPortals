@@ -7,6 +7,40 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
 ## Próxima alfa (ainda sem tag)
 
+- **Uma progressão nova** ([docs/PROGRESSION.md](docs/PROGRESSION.pt.md), com todos os números):
+  - **O cobre é um nível** entre pedra e ferro: ferramentas (nível 1, duração 190) e armadura (10
+    pontos).
+  - **O ouro** cava como o ferro (nível 2, era 0) e dura o dobro; encantado, recebe sempre o nível
+    pago e o dobro da chance de um segundo encantamento.
+  - **A obsidiana** se forma onde a água chega à lava parada, e se faz também com um balde de lava e
+    um de água na mesa (duas, os baldes voltam); só uma ferramenta de diamante a recolhe; a receita
+    de oito pedras e um carvão acabou. Água sobre lava que corre, e lava derramada ao lado da água,
+    fazem pedra, com um chiado.
+  - **Os monstros crescem** a cada 300 nós do spawn (vida até 1,8 vezes, golpes mais frequentes,
+    mais experiência); fácil e difícil mudam também a vida deles. O corredor bate 4.
+  - **Experiência**: cobre, ferro e ouro dão experiência ao cavar; a mesa de encantamento tem um
+    botão **Consertar** que gasta níveis.
+  - **O jetpack queima combustível**: baldes de lava (90 s) e galões (240 s), pegos sozinhos da
+    bolsa, com uma barra e avisos; no criativo o voo continua livre.
+  - **O petróleo** (`mods/oil`): poços raros em planícies e desertos, bombas com tubos de
+    perfuração (também para lava e água), dutos, cisternas, refinarias que fazem combustível e
+    betume, e o asfalto. Bomba, cisterna e refinaria ainda são cubos, com suas texturas.
+  - **Os presentes dos mundos**: o primeiro nível de dificuldade 4 ou mais de cada mundo dá, além
+    do baú, algo seu (trilhos energizados, baldes de lava, um elmo de diamante, poções, uma porta
+    de bolso, uma mochila, galões de combustível).
+  - **Economia**: cercos e escoltas não pagam mais rubis que o tesouro não tem; os trabalhadores
+    pagam as ferramentas pelo que valem seus materiais e param de comprar com os baús cheios;
+    tochas 32 por rubi; o artesão conserta por rubis; o tower defense dá tudo só na primeira
+    partida a cada 20 minutos; as ilhas do céu pedem 9 ferro por 3 cristais.
+  - **Objetivos**: 25, com ferramentas de cobre, armadura de ferro, obsidiana e combustível.
+  - Ainda não jogado à mão: verificado por scripts e pelo carregamento de cada mundo.
+- **Ícones e modelos na mão** para tudo o que se segura: as mesas de jogo (cartas, xadrez, cartas
+  francesas, scala quaranta), cama, porta, flores e cogumelos, mudas, cana-de-açúcar, placas,
+  trilhos e desvios, os fios, as portas lógicas e os chips dos circuitos e dos tubos, os minimapas,
+  o fast food, o kart, o espelho, a estalactite e as peças do petróleo; texturas de verdade para
+  bomba, cisterna, refinaria, asfalto, lâmpadas dos circuitos, porta de bolso, bancada, barraca,
+  prateleira de troféus e os blocos do pântano. Antes eram cubos de uma cor ou o nome escrito.
+
 - **O texto dos mods cresce com a interface**: contadores, barras, painéis e dicas que os mundos
   desenham (os de tiro, o arcade, o de plataforma, a pista, o action RPG, as mesas de cartas e os
   outros) crescem com Opções > Vídeo > tamanho da interface, 1,5x num celular, onde eram

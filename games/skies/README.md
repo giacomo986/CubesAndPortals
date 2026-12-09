@@ -49,7 +49,7 @@ waves, and says how far the Manta's islands are and how updrafts help; and it tr
 | give | get |
 |---|---|
 | 2 sky crystals | a glider |
-| 6 iron ingots | 3 sky crystals |
+| 9 iron ingots | 3 sky crystals |
 | 5 sky crystals | a diamond |
 | 3 sky crystals | 16 planks |
 

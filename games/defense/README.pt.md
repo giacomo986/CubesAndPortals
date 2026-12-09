@@ -38,6 +38,8 @@ parado ao meio-dia.
 * **Entre as ondas**: 25 s, ou um clique direito no cristal. Cada um recebe ferro, tábuas,
   pedregulhos e 8 barricadas; a partir da segunda onda gelo, da terceira bastões de brasa, da
   quarta ouro e (uma onda sim, uma não) rubis, a cada quinta diamantes. São seus.
+  Completos na primeira partida a cada 20 minutos do relógio deste mundo; as seguintes dão um
+  quarto dos materiais e nenhum diamante, até os 20 minutos passarem.
 * **Barricadas**: colocadas na grama do campo entre o cristal e a fenda, com duas de altura; os
   monstros dão a volta. Uma que fecharia o caminho volta para a bolsa. Quebrada, devolve a si mesma.
 * **Torres**: clique direito numa bancada, escolha uma; vai para a bolsa, e é colocada no campo

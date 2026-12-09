@@ -134,6 +134,7 @@ local CHIP: { [string]: number } = {}
 for _, c in { "blank", "responder", "dynamic_responder", "overflow", "terminator", "extractor", "broadcaster", "stock_keeper",
               "recipe" } do
     CHIP[c] = core.register_item(`pipes:{c}_chip`, 16, "", 0, 1.0, "")
+    core.register_model(`pipes:{c}_chip_held`, `{c}_chip_held.gltf`)   -- tools/make_held_models.py
 end
 
 -- The pipe wrench: turns an interface or a request pipe to its next container,
@@ -141,6 +142,8 @@ end
 core.register_item("pipes:wrench", 1, "", 0, 1.0, "")
 -- The pipe router: what a network is, on a page (show_network).
 core.register_item("pipes:router", 1, "", 0, 1.0, "")
+core.register_model("pipes:wrench_held", "wrench_held.gltf")   -- tools/make_held_models.py
+core.register_model("pipes:router_held", "router_held.gltf")
 
 -- The machines: level-two blocks, the network's crafting table and furnace.
 -- Each is a block in two states (standing, at work) drawn by its Blender model

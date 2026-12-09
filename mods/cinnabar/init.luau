@@ -295,6 +295,7 @@ local MORE = {
 core.node_box(MORE.PLATE, 0.0625, 0, 0.0625, 0.9375, 0.0625, 0.9375)
 core.node_box(MORE.PLATE_ON, 0.0625, 0, 0.0625, 0.9375, 0.03125, 0.9375)
 core.node_drop(MORE.PLATE_ON, MORE.PLATE)
+core.register_model("cinnabar:plate_held", "plate_held.gltf")   -- tools/make_held_models.py
 core.node_box(MORE.SPIKES, 0, 0, 0, 1, 0.25, 1)
 core.node_box(MORE.SPIKES_ON, 0, 0, 0, 1, 0.75, 1)
 core.node_drop(MORE.SPIKES_ON, MORE.SPIKES)

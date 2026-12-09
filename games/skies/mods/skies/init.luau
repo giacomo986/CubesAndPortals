@@ -68,6 +68,7 @@ if serving then
     local RACK = core.register_node("skies:rack", 150, 110, 70, true, 0, "", 0, 999, "wood")
     -- Sky crystals: a pale blue shard standing on the grass, that a hand picks.
     core.register_item("skies:sky_crystal", 64, "", 0, 1.0, "")
+    core.register_model("skies:sky_crystal_held", "sky_crystal_held.gltf")   -- tools/make_held_models.py
     local CRYSTAL = core.register_node("skies:crystal", 150, 220, 255, false, 9, "", 0, 0.3, "glass")
     core.node_box(CRYSTAL, 0.3, 0.0, 0.3, 0.7, 0.7, 0.7)
     core.node_drop_item(CRYSTAL, "skies:sky_crystal")
@@ -420,7 +421,7 @@ if serving then
     type Trade = { give: { { any } }, get: { any } }
     local TRADES: { Trade } = {
         { give = { { "skies:sky_crystal", 2 } }, get = { "glider:glider", 1 } },
-        { give = { { "furnace:iron_ingot", 6 } }, get = { "skies:sky_crystal", 3 } },
+        { give = { { "furnace:iron_ingot", 9 } }, get = { "skies:sky_crystal", 3 } },   -- 15 iron a diamond
         { give = { { "skies:sky_crystal", 5 } }, get = { "ore:diamond", 1 } },
         { give = { { "skies:sky_crystal", 3 } }, get = { "timber:planks", 16 } },
     }

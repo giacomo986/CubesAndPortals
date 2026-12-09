@@ -183,6 +183,7 @@ if serving then
         "furnace:iron_ingot furnace:iron_ingot furnace:iron_ingot")
     local FRAME = core.register_node("album:frame", 150, 110, 60, false, 0, "upright", 0, 0.5, "wood")
     core.node_box(FRAME, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0625)
+    core.register_model("album:frame_held", "frame_held.gltf")   -- tools/make_held_models.py
     core.recipe_shaped("album:frame", 1,
         "timber:stick timber:stick timber:stick",
         "timber:stick cane:paper   timber:stick",

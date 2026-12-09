@@ -7,6 +7,39 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
 ## Next alpha (not yet tagged)
 
+- **A new progression** ([docs/PROGRESSION.md](docs/PROGRESSION.md), with every number):
+  - **Copper is a tier** between stone and iron: tools (level 1, 190 uses) and armour (10 points).
+  - **Gold** digs like iron (level 2, was 0) and lasts twice as long; enchanted, it always gets the
+    tier paid for and twice the chance of a second enchantment.
+  - **Obsidian** forms where water comes to still lava, and is also made from a bucket of lava and
+    one of water on the table (two, the buckets come back); only a diamond tool takes it back; the
+    recipe of eight stone and a coal is gone. Water on flowing lava, and lava poured beside water,
+    make stone, with a hiss.
+  - **Monsters grow** every 300 nodes from the spawn (health up to 1.8 times, quicker blows, more
+    experience); easy and hard change their health too. The runner hits for 4.
+  - **Experience**: copper, iron and gold give some when mined; the enchanting table has a
+    **Repair** button that spends levels.
+  - **The jetpack burns fuel**: buckets of lava (90 s) and canisters (240 s), taken from the bag
+    by itself, with a bar and warnings; in creative flight stays free.
+  - **Oil** (`mods/oil`): rare wells on plains and in deserts, pumps with drill pipes (for lava and
+    water too), ducts, tanks, refineries that make fuel and bitumen, and asphalt. The pump, tank
+    and refinery are still cubes, with their own textures.
+  - **The worlds' gifts**: each world's first level of difficulty 4 or more gives, besides the
+    chest, something of its own (powered rails, buckets of lava, a diamond helmet, potions, a pocket
+    door, a backpack, fuel canisters).
+  - **Economy**: sieges and escorts no longer pay rubies the treasury does not have; workers pay
+    for tools what their materials are worth and stop buying when their chests are full; torches 32
+    a ruby; the crafter mends for rubies; the tower defense gives everything only on the first game
+    every 20 minutes; the sky islands want 9 iron for 3 crystals.
+  - **Goals**: 25, with copper tools, iron armour, obsidian and fuel.
+  - Not yet played by hand: checked by scripts and by every world loading.
+- **Icons and models in the hand** for everything that is held: the game tables (cards, chess,
+  French cards, scala quaranta), bed, door, flowers and mushrooms, saplings, sugar cane, signs,
+  rails and switches, the circuits' wires, gates and chips and the pipes' chips, the minimaps, the
+  fast food, the kart, the mirror, the dripstone and the oil's pieces; real textures for the pump,
+  tank, refinery, asphalt, circuit lamps, pocket door, bench, stall, trophy shelf and the swamp's
+  blocks. Before, they were cubes of one colour or their name written out.
+
 - **Mods' text grows with the interface**: the counters, bars, panels and hints the worlds draw
   (the shooters, the arcade, the platformer, the track, the action RPG, the card tables and the
   rest) grow with Options > Video > interface size, 1.5x on a phone, where they were small. For

@@ -39,6 +39,11 @@ what is built, and three or four structural fixes that each close many entries.
   0.22.0-alpha.1; a release signing key and more phones are still to come. macOS stays unsigned for good: no
   Apple developer account will be made (Giacomo, 2026-12-07).
 - Lab: 1000 points, 36 a shotgun shot, orbs of 3 are guesses.
+- Progression (docs/PROGRESSION.md, 2026-12-09): the deep hollows' crystals stay dig
+  level 1 (shards are wanted early) -- level 3 is one number, mods/deep/init.luau:29;
+  sky crystals do not regrow but the islands are endless (5 crystals a diamond);
+  a tool sold to a worker fetches the same worn or new; coal as jetpack fuel (left
+  out on purpose); enchantments past III need the engine (two bits a kind).
 
 ## Test rig (closes many entries below)
 
@@ -75,6 +80,27 @@ what is built, and three or four structural fixes that each close many entries.
   lines fall off (`Xephyr :5 -screen 1920x1080 -ac -br -noreset`).
 
 ## To play by hand (built, checked by script only)
+
+2026-12-09, the progression (docs/PROGRESSION.md), asked by Giacomo: copper tier,
+gold level 2, obsidian from lava + water and level 3, monsters by ring, mining XP,
+the enchanting table's Repair, the jetpack's fuel, mods/oil, the worlds' gifts,
+the economy's taps, four goals. Checked: typecheck (197 files), every world loads
+(tests/mods_smoke.sh), lang_check 0 missing; scripted: 18 crude cells pumped into a
+tank and through 4 ducts to a refinery (6 canisters, 3 bitumen, 5 coal burned), a
+well at seed 7 (88 cells, seep, tar), monsters' health on hard (25/20/15), the
+obsidian recipe registered. Not seen with a player: the jetpack's airborne test,
+warnings and gauge; drilling by right click; the pump on water and lava; asphalt;
+Repair (table) and mending (crafter); gold's draws; the defense's 20 minutes.
+Missing: real models for the oil machines (textured cubes), ducts that join, a
+tank's fill drawn. Water on lava (mods/lakes): flowing inferno lava running INTO
+water is not handled (only water arriving, and a bucket of lava poured).
+Held models and icons (2026-12-09): ~200 made by tools/make_held_models.py and
+textures by tools/make_oil_textures.py and tools/make_more_block_textures.py, seen
+only in Blender previews, not in the client. Each circuits gate model carries
+copies of its three pictures (60 small PNGs in mods/circuits).
+Copper models/icons are the iron ones recoloured (tools/make_copper_models.py,
+run after the iron ones change). Durabilities are written twice (mods/enchant,
+mods/villagers/trade.luau).
 
 2026-12-05, asked by Giacomo:
 - Scala quaranta (`mods/scala`): its own 2x2 table (craftable, and one laid

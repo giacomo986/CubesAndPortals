@@ -41,6 +41,9 @@ core.register_item("maps:compass", 1)
 core.register_item("maps:map", 1)
 core.register_model("maps:compass_held", "compass_held.gltf")   -- tools/make_held_models.py
 core.register_model("maps:map_held", "map_held.gltf")
+for _, n in { "minimap", "seeking_minimap", "deep_minimap" } do
+    core.register_model(`maps:{n}_held`, `{n}_held.gltf`)
+end
 core.recipe_shaped("maps:compass", 1,
     "-                   furnace:iron_ingot  -",
     "furnace:iron_ingot  ore:cinnabar        furnace:iron_ingot",

@@ -1,8 +1,10 @@
 --!strict
 -- enchant: The classic block game's experience and enchanting table, cut down.
 --
--- Experience comes from ore dug (coal 1, cinnabar 2, lapis 3, diamond and
--- ruby 5), from creatures killed (3) and from smelting, and fills levels as the classic block game's
+-- Experience comes from ore dug (copper a half, coal and iron 1, cinnabar and
+-- gold 2, lapis 3, diamond and ruby 5), from creatures killed (3, more for
+-- the stronger ones far from the spawn: mods/mobs tells how much stronger, as
+-- mobs:far) and from smelting, and fills levels as the classic block game's
 -- does: 7 points for the first, two more for each after. A green bar with the
 -- level over it sits above the hunger row.
 --
@@ -14,8 +16,13 @@
 -- on picks, shovels and axes, Sharpness (a point harder a level) on swords,
 -- Protection (a point of armour a level, worn) on armour, Unbreaking (wears
 -- one use in level + 1) on anything that is one thing. A thing keeps every
--- kind it has; a draw never lowers one. Smelting's experience comes from
--- mods/furnace, as the event furnace:xp.
+-- kind it has; a draw never lowers one. Gold is the magic metal: a gold tool
+-- or piece of armour always gets level L and twice the chance of a second
+-- kind. Smelting's experience comes from mods/furnace, as the event furnace:xp.
+--
+-- And the table mends: its Repair button gives back all the wear of what is
+-- in the hand for a level of experience per quarter of its durability (at
+-- least 1), no lapis.
 --
 -- The server keeps the points, by name across a restart (the mod's storage),
 -- and tells the player's machine, which draws the bar.
@@ -114,9 +121,10 @@ if serving then
         end
     end)
 
+    -- Points are kept as a number with a fraction, so copper's half adds up.
     local ORE_XP: { [string]: number } = {
-        ["ore:coal_ore"] = 1, ["ore:cinnabar_ore"] = 2, ["ore:lapis_ore"] = 3,
-        ["ore:diamond_ore"] = 5, ["ore:ruby_ore"] = 5,
+        ["ore:coal_ore"] = 1, ["ore:copper_ore"] = 0.5, ["ore:iron"] = 1, ["ore:gold"] = 2,
+        ["ore:cinnabar_ore"] = 2, ["ore:lapis_ore"] = 3, ["ore:diamond_ore"] = 5, ["ore:ruby_ore"] = 5,
     }
     core.event.on("core:broken", function(ev)
         local n = ORE_XP[core.node_name(ev.id)]
@@ -124,9 +132,26 @@ if serving then
             gain(ev.player, n)
         end
     end)
+    -- How much stronger mods/mobs made a creature far from the spawn (mobs:far),
+    -- by id, until it dies or is gone: a kill is worth 3 times that.
+    local far: { [number]: number } = {}
     core.event.on("core:hit", function(ev)
         if ev.killed then
-            gain(ev.player, 3)
+            gain(ev.player, math.floor(3 * (far[ev.target] or 1) + 0.5))
+            far[ev.target] = nil
+        end
+    end)
+    local swept = 0
+    core.event.on("core:tick", function(ev)
+        swept += ev.dt
+        if swept < 10 then
+            return
+        end
+        swept = 0
+        for id in far do
+            if core.mob_life(id) == nil then
+                far[id] = nil
+            end
         end
     end)
 
@@ -188,21 +213,74 @@ if serving then
         return fresh
     end
 
+    -- Gold, the magic metal: mods/furnace's gold tools and mods/armor's gold pieces.
+    local function golden(item: string): boolean
+        return string.find(item, "^furnace:gold_") ~= nil or string.find(item, "^armor:gold_") ~= nil
+    end
+
     -- What level L gives this thing: one kind that fits at L (or one less, 3
-    -- times in 10) and, 2 in 10 a level, a second at a random level.
+    -- times in 10) and, 2 in 10 a level, a second at a random level. Gold
+    -- always gets L, and the second 4 in 10 a level.
     local function draw(seed: number, level: number, item: string): ({ [number]: number }, number)
         local r = rng(seed * 7 + level * 1013 + #item * 31)
         local fits = kinds_for(item)
+        local gold = golden(item)
         local picks: { [number]: number } = {}
         local main = fits[math.floor(r() * #fits) + 1]
-        picks[main] = if r() < 0.7 then level else math.max(1, level - 1)
-        if #fits > 1 and r() < 0.2 * level then
+        local roll = r()   -- drawn for gold too, so the rest of the draw is the same
+        picks[main] = if gold or roll < 0.7 then level else math.max(1, level - 1)
+        if #fits > 1 and r() < (if gold then 0.4 else 0.2) * level then
             local other = fits[math.floor(r() * #fits) + 1]
             if other ~= main then
                 picks[other] = math.floor(r() * level) + 1
             end
         end
         return picks, main
+    end
+
+    -- How many uses a thing has when new, for the ones this world ships
+    -- (mods/tools, mods/furnace, mods/armor): the engine does not say. Kept by
+    -- hand beside those numbers; anything else costs a level a hundred uses.
+    local LASTS: { [string]: number } = {
+        ["tools:pick"] = 131, ["tools:shovel"] = 131, ["tools:axe"] = 131, ["tools:sword"] = 131,
+        ["tools:stone_hoe"] = 131, ["infernoportal:lighter"] = 64,
+    }
+    for _, k in { "pick", "axe", "shovel", "sword" } do
+        LASTS[`tools:wood_{k}`] = 59
+    end
+    local METALS: { [string]: number } = { copper = 190, iron = 250, gold = 64, diamond = 1561 }
+    for metal, n in METALS do
+        for _, k in { "pick", "axe", "shovel", "sword", "hoe" } do
+            LASTS[`furnace:{metal}_{k}`] = n
+        end
+    end
+    local ARMOUR: { [string]: number } = { wood = 5, copper = 10, gold = 14, iron = 15, diamond = 33 }
+    for mat, n in ARMOUR do
+        for i, piece in { "helmet", "chestplate", "leggings", "boots" } do
+            LASTS[`armor:{mat}_{piece}`] = ({ 11, 16, 15, 13 })[i] * n
+        end
+    end
+
+    -- What mending the hand costs: a level a quarter of its durability, at
+    -- least 1; 0 when it has nothing to mend.
+    local function repair_cost(p: number, item: string): (number, number)
+        local spent = core.repair_held(p, 0)   -- 0 mends nothing and says what was spent
+        if item == "" or spent <= 0 then
+            return 0, 0
+        end
+        local whole = LASTS[item]
+        local cost = if whole then math.ceil(spent * 4 / whole) else math.ceil(spent / 100)
+        return math.max(1, cost), spent
+    end
+
+    -- Takes `l` levels off the top: what is left is that many fewer.
+    local function spend_levels(p: number, have: number, l: number)
+        local total = 0
+        for n = 0, have - l - 1 do
+            total += needed(n)
+        end
+        points[p] = total
+        tell(p)
     end
 
     local function panel_of(p: number): string
@@ -214,7 +292,7 @@ if serving then
         local name = panel_of(p)
         local item = core.held_item(p)
         local seed = seed_of(p)
-        core.ui_define(name, 9.0, 5.8)
+        core.ui_define(name, 9.0, 6.9)
         core.ui_label(name, 0.4, 0.3, "Level L costs L lapis and L levels")
         core.ui_label(name, 0.4, 0.9, if item == "" then "Hold what you want enchanted"
                                       else "A clue of what each gives:")
@@ -226,7 +304,10 @@ if serving then
             end
             core.ui_button(name, tostring(level), 0.4, 1.6 + (level - 1) * 1.1, 8.2, 0.9, text)
         end
-        core.ui_button(name, "close", 0.4, 4.7, 8.2, 0.9, "close")
+        local cost = repair_cost(p, item)
+        core.ui_button(name, "repair", 0.4, 4.7, 8.2, 0.9,
+            if cost > 0 then `Repair: {cost} level{if cost > 1 then "s" else ""}` else "Repair: nothing to mend")
+        core.ui_button(name, "close", 0.4, 5.8, 8.2, 0.9, "close")
         core.ui_show(name, true, p)
     end
 
@@ -247,7 +328,28 @@ if serving then
             core.ui_show(ev.panel, false, p)
             return
         end
-        local l = tonumber(ev.id) :: number
+        if ev.id == "repair" then
+            local item = core.held_item(p)
+            local cost, spent = repair_cost(p, item)
+            if cost == 0 then
+                core.notice(p, "Nothing to mend")
+                return
+            end
+            local have = level_of(xp(p))
+            if have < cost then
+                core.notice(p, `It takes {cost} level{if cost > 1 then "s" else ""} of experience`)
+                return
+            end
+            core.repair_held(p, spent)
+            spend_levels(p, have, cost)
+            core.ui_show(ev.panel, false, p)
+            core.notice(p, "Mended")
+            return
+        end
+        local l = tonumber(ev.id)
+        if l == nil then
+            return
+        end
         local item = core.held_item(p)
         local now = core.held_enchant(p)
         if item == "" or now < 0 then
@@ -289,12 +391,7 @@ if serving then
             table.insert(said, `{KINDS[g[1]]} {ROMAN[g[2]]}`)
         end
         -- Spend the levels from the top: what is left is that many fewer.
-        local left, total = have - l, 0
-        for n = 0, left - 1 do
-            total += needed(n)
-        end
-        points[p] = total
-        tell(p)
+        spend_levels(p, have, l)
         -- And the next draws are new ones.
         core.shared_storage_set("seed:" .. core.player_name(p), tostring(math.floor(rng(seed_of(p))() * 2147483646) + 1))
         core.ui_show(ev.panel, false, p)
@@ -309,6 +406,11 @@ if serving then
         pcall(function()
             core.event.on("furnace:xp", function(ev)
                 gain(ev.player, ev.points)
+            end)
+        end)
+        pcall(function()
+            core.event.on("mobs:far", function(ev)
+                far[ev.id] = ev.m
             end)
         end)
     end)

@@ -1,5 +1,5 @@
 --!strict
--- Armour: four pieces in four materials, made at a table in the shapes that
+-- Armour: four pieces in five materials, made at a table in the shapes that
 -- game uses, and worn in the four squares left of the bag (head to feet).
 -- Each piece gives points; each point takes 4% off a blow, up to 20 (80%) --
 -- a full diamond set. A fall is not armoured.
@@ -7,9 +7,12 @@
 -- What each is made of, its points head, chest, legs, feet, and how much each
 -- piece lasts per unit (The classic block game's: a helmet 11, a chestplate 16, leggings
 -- 15, boots 13 times this). A worn piece spends a quarter of every blow.
+-- Copper is the rung between wood and iron; gold, the magic metal, lasts twice
+-- the classic game's 7 -- and the enchanting table never short-changes it.
 local MATERIALS: { { any } } = {
     { "wood",    "timber:planks",      { 1, 3, 2, 1 }, 5 },
-    { "gold",    "furnace:gold_ingot", { 2, 5, 3, 1 }, 7 },
+    { "copper",  "furnace:copper_ingot", { 2, 4, 3, 1 }, 10 },
+    { "gold",    "furnace:gold_ingot", { 2, 5, 3, 1 }, 14 },
     { "iron",    "furnace:iron_ingot", { 2, 6, 5, 2 }, 15 },
     { "diamond", "ore:diamond",        { 3, 8, 6, 3 }, 33 },
 }
@@ -45,4 +48,4 @@ for _, m in MATERIALS do
         `{x} -   {x}`)
 end
 
-core.log("armor: 16 pieces in wood, gold, iron and diamond")
+core.log("armor: 20 pieces in wood, copper, gold, iron and diamond")

@@ -92,6 +92,13 @@ def shown(name, boxes):
     return {"building:glass_pane": PANE, "building:iron_bars": BARS}.get(name, boxes)
 
 
+def held_model(name):
+    mod, item = name.split(":")
+    roots = [os.path.join(HERE, "..", "mods", mod)] + [
+        os.path.join(HERE, "..", "games", g, "mods", mod) for g in os.listdir(os.path.join(HERE, "..", "games"))]
+    return any(os.path.exists(os.path.join(r, f"{item}_held.gltf")) for r in roots)
+
+
 def main():
     blocks = json.load(open(os.path.join(HERE, "block_icon_boxes.json")))
     pack = open(PACK).read().split("\n")
@@ -113,6 +120,11 @@ def main():
         boxes, rgb = block["boxes"], tuple(int(v) for v in block["rgb"])
         stem = name.replace(":", "_")
         target = os.path.join(OUT, stem + ".png")
+        # A block held as its own model has its picture from
+        # tools/make_held_models.py (rendered from that model), or keeps the
+        # one it has: not this, which would make a game table a green cube.
+        if os.path.exists(target) and held_model(name):
+            continue
         # A whole cube already says what it is.
         if any(b[3] - b[0] >= 1 and b[4] - b[1] >= 1 and b[5] - b[2] >= 1 for b in boxes):
             continue

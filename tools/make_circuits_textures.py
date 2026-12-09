@@ -205,3 +205,26 @@ for stem, board in (("chip_block", (40, 44, 50)), ("chip_block_on", (60, 66, 80)
         blank.save(os.path.join(OUT, "circuits_blank_chip.png"))
 bench = tile("chip_bench", (120, 100, 80), (80, 62, 46), "IC", (40, 30, 20), sub="BENCH")
 bench.save(os.path.join(OUT, "circuits_chip_bench.png"))
+# A lamp: a dark iron grid over glass of its colour, dim when off, bright and
+# paler in the middle when on (as cinnabar's lamp, tools/make_block_textures.py).
+COLOURS = {
+    "white": (234, 236, 236), "orange": (240, 118, 20), "magenta": (190, 68, 180), "light_blue": (58, 176, 218),
+    "yellow": (248, 198, 40), "lime": (112, 186, 26), "pink": (238, 142, 172), "gray": (62, 68, 72),
+    "light_gray": (142, 142, 136), "cyan": (22, 138, 146), "purple": (122, 42, 172), "blue": (52, 56, 158),
+    "brown": (114, 72, 40), "green": (84, 110, 28), "red": (160, 38, 34), "black": (20, 20, 24)}
+for name, rgb in COLOURS.items():
+    for on in (False, True):
+        img = Image.new("RGB", (16, 16))
+        for y in range(16):
+            for x in range(16):
+                if x in (0, 15) or y in (0, 15) or x in (7, 8) or y in (7, 8):
+                    c = (58, 58, 64) if not (x in (0, 15) or y in (0, 15)) else (44, 44, 50)
+                elif on:
+                    d = min(abs(x - 3.5), abs(x - 11.5)) + min(abs(y - 3.5), abs(y - 11.5))
+                    k = 1.0 + 0.45 * max(0.0, 1 - d / 4)
+                    c = tuple(min(255, int(v * 0.8 + 60) if k > 1.2 else int(v * k)) for v in rgb)
+                else:
+                    shine = (x + y) % 9 == 0
+                    c = tuple(int(v * (0.55 if not shine else 0.8)) + (14 if shine else 0) for v in rgb)
+                img.putpixel((x, y), c)
+        img.resize((32, 32), Image.NEAREST).save(os.path.join(OUT, f"circuits_lamp_{'on_' if on else ''}{name}.png"))

@@ -286,6 +286,7 @@ if serving then
 
     local TABLE = core.register_node("cards:table", 30, 110, 60, true, 0, "upright", 0, 1.0, "wood")
     core.node_model(TABLE, core.register_model("cards:table", "table.gltf"))
+    core.register_model("cards:table_held", "table_held.gltf")   -- tools/make_held_models.py
     core.node_box(TABLE, 0, 0, 0, 1, TOP, 1)
     for _, deck in { "", "e" } do
         for n = 1, 40 do

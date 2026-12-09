@@ -50,7 +50,7 @@ acena, diz a que distância estão as ilhas da Arraia e como as correntes ajudam
 | dá | recebe |
 |---|---|
 | 2 cristais do céu | uma asa-delta |
-| 6 lingotes de ferro | 3 cristais do céu |
+| 9 lingotes de ferro | 3 cristais do céu |
 | 5 cristais do céu | um diamante |
 | 3 cristais do céu | 16 tábuas |
 

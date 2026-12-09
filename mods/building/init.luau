@@ -913,6 +913,14 @@ if serving then
 
     local RAIL = node("building:rail", { 150, 130, 110 }, false, "upright", 0.7, "stone")
     core.node_model(RAIL, core.register_model("building:rail", "rail.gltf"))
+    -- In a hand: a rail, a powered rail and a switch seen from above, a sign as
+    -- it stands (tools/make_held_models.py).
+    for _, n in { "rail", "powered_rail", "switch" } do
+        core.register_model(`building:{n}_held`, `{n}_held.gltf`)
+    end
+    for _, w in WOODS do
+        core.register_model(`building:{w}_sign_held`, `{w}_sign_held.gltf`)
+    end
     core.node_box(RAIL, 0, 0, 0, 1, 0.125, 1)
     core.recipe_shaped("building:rail", 16,
         "furnace:iron_ingot -            furnace:iron_ingot",

@@ -1002,6 +1002,7 @@ if serving then
 
     local BOARD = core.register_node("chess:board", 120, 80, 50, true, 0, "upright", 0, 1.0, "wood")
     core.node_model(BOARD, core.register_model("chess:board", "board.gltf"))
+    core.register_model("chess:board_held", "board_held.gltf")   -- tools/make_held_models.py
     core.node_box(BOARD, 0, 0, 0, 1, TOP, 1)
     for _, c in { "w", "b" } do
         for _, k in { "p", "n", "b", "r", "q", "k", "m", "d", "o" } do

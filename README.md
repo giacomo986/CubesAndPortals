@@ -324,7 +324,7 @@ gunpowder and arrows now and then, the deep's altar gives its heart and shards u
 have no sieges. Easy halves a creature's blow, how many come out and hunger; hard adds half to all
 three. The rules (`/rule`): keep the bag on death in a survival world, the sun moving, the weather
 changing, hunger. The pause menu's **World** button shows all of it, with the weather, the hour and
-the season, as buttons for an admin, and links the **goals**: 21 things to do, from the first wood
+the season, as buttons for an admin, and links the **goals**: 25 things to do, from the first wood
 to every world's key, told as they are reached (`/page goals`).
 
 ### Trophies and the hidden portals
@@ -378,7 +378,13 @@ portal or into their room (`/trophies go`, `/trophies home`).
 - **Rewards and keys.** Back at the portal, a chest holds what that world gives (rubies and rails
   from the track, gold and obsidian from the Inferno, arrows and armour from the arena, ...), 40%
   more for each step of d, a quarter of it for a level done before, now and then something rare. A
-  world's key comes only from a level of d 4 or more.
+  world's key comes only from a level of d 4 or more, and that first level also gives the world's
+  **gift**: powered rails from the track, buckets of lava from the Inferno, a diamond helmet from
+  the arena, potions from the arpg, a pocket door from the chambers, a backpack from the
+  backrooms, fuel canisters from the parkour.
+- **Monsters that grow** (`mods/mobs`): every 300 nodes from the spawn, zombies, runners,
+  skeletons and lurkers have a tenth more health (up to 1.8 times), strike more often and give more
+  experience; easy and hard difficulty change their health too (0.75 and 1.25).
 - **Directions** (`mods/villagers`): a villager now and then tells of the nearest portal, vaguely
   (what it looks like, which way, near or far, how those who went came back); a caravan, of one near
   the village it comes from; the mayor, for 2 + d rubies, exactly, with the way on the map. The
@@ -414,7 +420,8 @@ who held it through a siege, brought a caravan in, gave the museum something, or
 - a mayor who sells plots and houses, and a builder who builds them block by block with materials
   brought by the village's lumberjacks, miners and diggers;
 - a merchant and workers who trade in rubies, with prices set by supply, and a treasury;
-- a mine, a craftsman who remakes tools, and homes for every role.
+- a mine, a craftsman who remakes tools and mends what you hold for rubies (a tool
+  or armour: what its material is worth times how worn it is), and homes for every role.
 
 **Territories** (`mods/territory`): a boundary stone founds a territory that grows while its
 owners stand in it. Inside, owners are faster and tougher, strangers weaker; what strangers take
@@ -532,10 +539,26 @@ sheep and chickens graze, breed and grow; a dog and a cat can be tamed and follo
 (`mods/mobs`, `mods/animals`, `mods/pets`).
 
 **Survival and crafting.** Bag and hotbar, crafting, chests (two side by side make a double one),
-a furnace with input, fuel and output rows, tools in five materials that wear out, armour in
-four, hunger, experience and an enchanting table, beds that skip the night, farming (hoe, seeds,
+a furnace with input, fuel and output rows, tools in six materials that wear out (wood, stone, copper, iron, gold, diamond), armour in
+five, hunger, experience and an enchanting table, beds that skip the night, farming (hoe, seeds,
 wheat, bread, melons and pumpkins, water and light), fishing, sugar cane, paper and books, doors, ladders and
 trapdoors.
+
+**Oil** (`mods/oil`). Rare wells on the plains and in the desert: a black seep of crude and lumps
+of tar on the ground, and under it, at y 6-10, a pocket of 50-130 cells of crude. A **pump** put
+over it goes down with **drill pipes** (right click the pump holding them: one block deeper a
+click) to the liquid and draws it, a bucket every 3 s, burning fuel (a coal, four buckets): crude,
+lava or water (endless from a source with two sources beside it). What it draws goes into a
+**tank** beside it (16 buckets of one liquid), along copper **ducts** to a tank or a refinery, or
+into empty buckets put in the pump. The **refinery** makes a bucket of crude, in 8 s, into two
+**fuel canisters** and one **bitumen**; bitumen with gravel makes **asphalt**, walked on faster.
+The jetpack burns the canisters (240 s of flight) and buckets of lava (90 s), taking them from the
+bag by itself.
+
+**The progression** (`docs/PROGRESSION.md`). Six metals in a row (wood, stone, copper, iron, gold,
+diamond), obsidian that only diamond takes back, monsters stronger the further from the spawn,
+the land's keys behind gates with four lamps lit or more, and each world's own gift on the first
+level of difficulty 4 or more.
 
 **Machines.** Cinnabar circuits (`mods/cinnabar`): dust, levers, buttons, torches, repeaters,
 comparators, lamps, pistons, observers and hoppers, so clocks and logic work. Conveyor belts
@@ -580,7 +603,8 @@ the card rising under the cursor (and by how much), its name, the flights' speed
 
 **Characters and gear.** Choose robot, human, mole man or frog man (or an add-on's, like the lizard man in
 [`lizard`](https://github.com/giacomo986/CubesAndPortals-addons/tree/main/lizard)), a style, three colours and
-two accessories, all seen by everyone. On your back: a jetpack to fly, a leather backpack with
+two accessories, all seen by everyone. On your back: a jetpack to fly (it burns fuel: buckets of lava or canisters of refined
+fuel, see **Oil**), a leather backpack with
 27 slots of its own, or a metal backpack with two jointed arms that each hold a tool. The
 creative catalogue (C) has a search box and tabs by kind (all, blocks, tools, weapons,
 wearables, other items). `/creative on` is creative mode: flying without the
@@ -852,6 +876,8 @@ links below go to the English one.
 - [`docs/MODDING.md`](docs/MODDING.md): writing a mod; [`docs/API.md`](docs/API.md): the Luau
   API, generated from `src/script/api.luau` (English only).
 - [`docs/TEXTURE_PACKS.md`](docs/TEXTURE_PACKS.md): making a texture pack.
+- [`docs/PROGRESSION.md`](docs/PROGRESSION.md): progression and balance: metals, monsters,
+  economy, portals, fuel, with every number.
 - [`docs/PIPES.md`](docs/PIPES.md): pipes, chips and item networks, for players and mod writers.
 - [`docs/BUILDING.md`](docs/BUILDING.md): building, packages, versions and the Flatpak repository.
 - [`docs/ADMIN.md`](docs/ADMIN.md): running a server: every admin command, permission, flag and

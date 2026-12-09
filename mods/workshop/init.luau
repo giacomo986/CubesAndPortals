@@ -103,6 +103,7 @@ end
 
 core.net.open()
 core.register_item("workshop:wand", 1, "", 0, 1.0, "")
+core.register_model("workshop:wand_held", "wand_held.gltf")   -- tools/make_held_models.py
 
 local function send(p: number, text: string)
     if drawing then
@@ -587,6 +588,7 @@ end)
 -- ------------------------------------------------------------ the brush
 
 core.register_item("workshop:brush", 1, "", 0, 1.0, "")
+core.register_model("workshop:brush_held", "brush_held.gltf")   -- tools/make_held_models.py
 local EYE = 1.5   -- mods/robot's
 core.event.on("core:ui_click", function(ev)
     if ev.panel ~= `workshop:blocks{ev.player}` then

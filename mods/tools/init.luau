@@ -111,7 +111,7 @@ core.recipe_shaped("tools:wood_sword", 1,
     "-  timber:stick   -")
 -- Every tool wears out, the classic block game's numbers: a use a block that
 -- took time, a use a blow (the engine spends them, EditPlan::wears). Wood
--- lasts 59, stone 131; mods/furnace's iron 250, gold 32, diamond 1561.
+-- lasts 59, stone 131; mods/furnace's copper 190, iron 250, gold 64, diamond 1561.
 --
 -- And a stone hoe, farm:hoe being the wooden one: mods/farm tills with any
 -- item named *_hoe.

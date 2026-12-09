@@ -342,11 +342,23 @@ EV.end_siege = function(rk: string, s: Siege)
     local names = {}
     for name in s.fought do
         table.insert(names, name)
-        local pay = math.min(5, treasury(rk))
-        to_treasury(rk, -pay)
+        -- Paid out of the treasury, five each at most and only what it holds:
+        -- a ruby comes from somewhere. Nobody here, nobody paid.
         for _, q in core.players() do
             if core.player_name(q) == name then
-                core.give_item(q, "ore:ruby", 5)
+                local pay = math.min(5, treasury(rk))
+                if pay > 0 then
+                    to_treasury(rk, -pay)
+                    local fit = core.give_item(q, "ore:ruby", pay)
+                    if fit < pay then
+                        local x, y, z = core.player_pos(q)
+                        core.drop_item(math.floor(x or 0), math.floor(y or 0), math.floor(z or 0),
+                            core.item_id("ore:ruby"), pay - fit)
+                    end
+                    core.notice(q, `The village pays {ems(pay)} to you, its defender.`)
+                else
+                    core.notice(q, "The village's treasury is empty: it cannot pay you for the siege.")
+                end
             end
         end
         E.credit(rk, name, 2)
@@ -849,9 +861,14 @@ EV.arrive = function(i: number, c: Caravan, tx: number, tz: number): boolean
     for _, p in core.players() do
         local px, _, pz = core.player_pos(p)
         if core.player_name(p) == c.escort and px and pz and (px - c.x) ^ 2 + (pz - c.z) ^ 2 < 40 * 40 then
-            core.give_item(p, "ore:ruby", pay)
-            to_treasury(c.from, -pay)
-            core.notice(p, `The caravan is in: {ems(pay)} for the escort.`)
+            pay = math.min(pay, treasury(c.from))   -- no more than its treasury holds
+            if pay > 0 then
+                core.give_item(p, "ore:ruby", pay)
+                to_treasury(c.from, -pay)
+                core.notice(p, `The caravan is in: {ems(pay)} for the escort.`)
+            else
+                core.notice(p, "The caravan is in, but its village's treasury is empty: it cannot pay you for the escort.")
+            end
             E.credit(c.from, c.escort, 1)
         end
     end

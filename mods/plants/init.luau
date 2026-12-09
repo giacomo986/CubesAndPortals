@@ -51,6 +51,13 @@ local MELON = core.register_node("plants:melon", 120, 170, 40, true, 0, "", 0, 1
 
 core.register_item("plants:melon_slice", 64, "", 0, 1.0, "")
 core.register_model("plants:melon_slice_held", "melon_slice_held.gltf")   -- tools/make_held_models.py
+-- The plants in a hand: each its own crossed pictures, small (tools/make_held_models.py).
+for _, n in { "tall_grass", "fern", "brown_mushroom", "red_mushroom", "vine", "lily_pad" } do
+    core.register_model(`plants:{n}_held`, `{n}_held.gltf`)
+end
+for _, f in FLOWERS do
+    core.register_model(`plants:{f}_held`, `{f}_held.gltf`)
+end
 core.node_drop_item(DEAD, "timber:stick")
 core.node_drop_item(WEB, "archery:string")
 core.recipe_shaped("plants:melon", 1,

@@ -130,7 +130,7 @@ core.event.on("core:used_mob", function(ev)
     end
     for _, v in watch do
         if v.id == ev.target and (v.kind == "mayor" or v.kind == "builder" or v.kind == "merchant"
-            or v.kind == "curator") then
+            or v.kind == "curator" or v.kind == "crafter") then
             local x, _, z = core.player_pos(ev.player)
             local rk = if x ~= nil and z ~= nil then village_at(x, z) else nil
             if rk ~= nil and trust_of(rk, core.player_name(ev.player)).strikes > 0 then
@@ -141,6 +141,8 @@ core.event.on("core:used_mob", function(ev)
                 show_trade(ev.player, v.rk :: string, "merchant")
             elseif v.kind == "curator" then
                 show_curator(ev.player, v.rk :: string)
+            elseif v.kind == "crafter" then
+                common.show_crafter(ev.player, v.rk :: string)
             else
                 show_builder(ev.player, v.rk :: string)
             end
@@ -148,8 +150,7 @@ core.event.on("core:used_mob", function(ev)
         end
         if v.id == ev.target then
             local what = { guard = "A guard of the village", archer = "An archer of the village",
-                           inspector = "The village's inspector, who looks in the bags of passers-by",
-                           crafter = "The village's crafter, who makes the tools and torches its people use" }
+                           inspector = "The village's inspector, who looks in the bags of passers-by" }
             core.notice(ev.player, what[v.kind])
             return
         end

@@ -2424,3 +2424,70 @@ king of spades = re di picche
 Drag a card where it goes, or click it and then the place. A double click sends a card up to its foundation. To the foundations: every card that can go. = Trascina una carta dove va, o cliccala e poi clicca il posto. Un doppio clic manda una carta sulla sua base. Alle basi: ogni carta che ci può andare.
 Drag a card where it goes, or click it and then the place = Trascina una carta dove va, o cliccala e poi clicca il posto
 Let go where it goes = Rilascia dove va
+
+# --- Goals: the metals' ladder, obsidian, fuel (2026-12-09) ---
+Pass a world's trial: its key waits by the way out. On the land, a gate with four lamps lit or more. /journal reads it. = Supera la prova di un mondo: la sua chiave ti aspetta all'uscita. Nelle terre, un portale con quattro lampade accese o più. /journal la legge.
+Copper tools = Attrezzi di rame
+Smelt raw copper and make a copper pick: between stone and iron. = Fondi il rame grezzo e fai un piccone di rame: tra la pietra e il ferro.
+Iron armour = Armatura di ferro
+Iron ingots on the crafting table, in the shape of the piece: the far creatures hit harder. = Lingotti di ferro sul tavolo da lavoro, nella forma del pezzo: le creature lontane picchiano più forte.
+Water poured on still lava, or a bucket of lava and one of water on the table. Only a diamond pick takes it back. = Acqua versata sulla lava ferma, o un secchio di lava e uno d'acqua sul tavolo. Solo un piccone di diamante la riprende.
+Fuel = Carburante
+Pump crude oil from a well (a black seep on the ground) and refine it: the jetpack burns it. = Pompa il greggio da un pozzo (una pozza nera sul terreno) e raffinalo: il jetpack lo brucia.
+
+# --- Economy: the crafter mends, sieges and escorts paid from the treasury, the defense's rewards (2026-12-09) ---
+The village pays {} to you, its defender. = Il villaggio paga {} a te, che l'hai difeso.
+The village's treasury is empty: it cannot pay you for the siege. = Il tesoro del villaggio è vuoto: non può pagarti per l'assedio.
+The caravan is in, but its village's treasury is empty: it cannot pay you for the escort. = La carovana è arrivata, ma il tesoro del suo villaggio è vuoto: non può pagarti per la scorta.
+The village's crafter, who makes the tools and torches its people use = L'artigiano del villaggio, che fa gli attrezzi e le torce della sua gente
+Hold a worn tool or piece of armour, and the crafter mends it for rubies. = Tieni in mano un attrezzo o un pezzo d'armatura consumato, e l'artigiano te lo ripara per qualche rubino.
+The crafter mends what you hold, for the village's treasury. = L'artigiano ripara quello che tieni in mano, per il tesoro del villaggio.
+Mend your {}: {} = Fatti riparare {}: {}
+Your {} needs no mending. = {}: non c'è niente da riparare.
+Hold what is to be mended. = Tieni in mano quello da riparare.
+Your {} is as good as new. = {}: come nuovo.
+Full rewards come once every 20 min, again in {} min: this game gives a quarter as many materials and no diamonds. = Le ricompense piene arrivano una volta ogni 20 min, di nuovo tra {} min: questa partita dà un quarto dei materiali e niente diamanti.
+
+# --- Copper tier and the enchanting table's repair (mods/furnace, mods/armor, mods/enchant) ---
+Copper pick = Piccone di rame
+Copper axe = Ascia di rame
+Copper shovel = Pala di rame
+Copper sword = Spada di rame
+Copper hoe = Zappa di rame
+Copper helmet = Elmo di rame
+Copper chestplate = Corazza di rame
+Copper leggings = Gambali di rame
+Copper boots = Stivali di rame
+Repair: {} levels = Ripara: {} livelli
+Repair: {} level = Ripara: {} livello
+Repair: nothing to mend = Ripara: niente da riparare
+
+# --- Oil and the jetpack's fuel (mods/oil, mods/jetpack) ---
+Crude = Greggio
+Tar = Catrame
+Bitumen = Bitume
+Asphalt = Asfalto
+Pump = Pompa
+Tank = Cisterna
+Refinery = Raffineria
+Refinery lit = Raffineria accesa
+Drill pipe = Tubo di trivellazione
+Duct = Condotta
+Bucket crude = Secchio di greggio
+Fuel canister = Tanica di carburante
+Tank: empty. It holds 16 buckets of water, lava or crude oil = Cisterna: vuota. Contiene 16 secchi di acqua, lava o greggio
+Tank: water, {} of 16 buckets = Cisterna: acqua, {} secchi su 16
+Tank: lava, {} of 16 buckets = Cisterna: lava, {} secchi su 16
+Tank: crude oil, {} of 16 buckets = Cisterna: greggio, {} secchi su 16
+The tank holds another liquid: empty it first = La cisterna contiene un altro liquido: svuotala prima
+The tank is full = La cisterna è piena
+Refinery: {} of 8 buckets of crude oil inside = Raffineria: dentro {} secchi di greggio su 8
+Nothing to pump under it: right click the pump with drill pipes to drill down = Niente da pompare qui sotto: clic destro sulla pompa con dei tubi di trivellazione per scendere
+The pipe has reached a liquid: the pump draws it from here = Il tubo ha raggiunto un liquido: la pompa lo aspira da qui
+The drill cannot go through what is under the pipe = La trivella non passa attraverso ciò che c'è sotto il tubo
+The drill pipe goes no deeper = Il tubo di trivellazione non scende più
+Jetpack fuel low: {} s left, and nothing in the bag it burns = Jetpack quasi a secco: restano {} s, e nella borsa non c'è niente da bruciare
+Jetpack: a fuel canister loaded, {} s of flight = Jetpack: caricata una tanica di carburante, {} s di volo
+Jetpack: {} s of fuel loaded from the bag, {} s of flight = Jetpack: caricati {} s di carburante dalla borsa, {} s di volo
+The jetpack is out of fuel = Il jetpack è senza carburante
+The jetpack's tank is full: {} s of flight = Il serbatoio del jetpack è pieno: {} s di volo

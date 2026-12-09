@@ -1,0 +1,187 @@
+# The progression
+
+*[Leggi in italiano](PROGRESSION.it.md) · [Leia em português](PROGRESSION.pt.md)*
+
+How a player grows in the sandbox and behind the portals, and why the numbers are what they are.
+Written on 2026-12-09, after a review of the whole game: the sandbox's progression and the
+portals' were two roads that asked nothing of each other, the metal tiers had holes (gold dug
+nothing, diamond's level 3 was for nothing, copper had no tools), the jetpack flew without limit
+for 7 iron ingots, monsters did not grow and the economy had taps with no bottom. This is how it
+is now; where a number is an estimate not yet played by hand, it says so.
+
+## The acts
+
+One principle: **each act has a new material, a world that tests it and a reward that serves the
+next act**.
+
+| Act | Rough time | Where / portals' d | Material | What it opens | Monsters |
+|---|---|---|---|---|---|
+| 0. First steps | 0-30 min | the spawn, d 1 | wood, stone | table, bed, the first portal | base |
+| 1. Copper and iron | 30 min-2 h | up to 600, d 1-3 | copper, iron | furnace, cart, village, the seven easy portals | up to 1.2x |
+| 2. The deep | 2-5 h | 600-1200, d 4-6 | gold, diamond, cinnabar | the first keys, circuits, the still, oil | 1.2-1.4x |
+| 3. Mastery | 5-10 h | 1200-1800, d 7-9 | obsidian, enchantments | all seven keys, the laboratory | 1.4-1.6x |
+| 4. After l'Ospite | 10 h on | past 1500, d 10 | the worlds' tools | the front, the assault | up to 1.8x |
+
+The times are estimates, to be measured by playing.
+
+## The metals
+
+| Tier | Level | Pick (speed) | Sword damage | Lasts | Armour (head/chest/legs/feet) |
+|---|---|---|---|---|---|
+| Wood | 0 | 2 | 3 | 59 | 1/3/2/1 |
+| Stone | 1 | 5 | 4 | 131 | -- |
+| **Copper** (new) | 1 | 6.5 | 4 | 190 | 2/4/3/1, 10 durability per unit |
+| Iron | 2 | 9 | 5 | 250 | 2/6/5/2 |
+| **Gold** | **2** (was 0) | 15 | 3 | **64** (was 32) | 2/5/3/1, **14** per unit (was 7) |
+| Diamond | 3 | 12 | 6 | 1561 | 3/8/6/3 |
+
+- **Copper** sits between stone and iron: mined with stone, 2-5 a block, and now it makes tools,
+  armour, pumps, ducts and refineries.
+- **Gold** is the "magic" metal: it digs like iron but wears fast; enchanted it **always** gets
+  the tier paid for (never the one below) and twice the chance of a second enchantment.
+- **Diamond's** level 3 has a purpose: **only diamond takes obsidian back**. Obsidian is made from
+  **water poured on still lava** (a source: the caves' pools, a poured bucket), or from **a
+  bucket of lava and one of water** on the table (two obsidian, the buckets come back empty), no
+  longer from eight stone and a coal. Water on flowing lava (the Inferno's streams) makes
+  **stone**, and so does lava poured where it touches water (`mods/lakes`, with a hiss). Lava and
+  water the generator left side by side stay as they were: rock is made only when one of them
+  arrives. It goes into the enchanting table (four) and the Inferno
+  portal built by hand.
+- **The deep** (`--world-depth`): veins below y 0 favour the rich ores the further down
+  (diamond, gold, cinnabar, lapis), coal is rare and ruby is not there (it stays the peaks').
+- The hollows' crystals stay level 1: their shards are wanted early (stoneskin, errands). Whether
+  to make them level 3 is open (`mods/deep/init.luau:29`).
+
+The copper tools' and armour's models and icons are the iron ones recoloured.
+
+## Experience
+
+- **Mining**: coal 1, **copper 0.5**, **iron 1**, **gold 2** (before, the three metals gave 0),
+  cinnabar 2, lapis 3, diamond and ruby 5. **Killing**: 3 times the monster's multiplier (below).
+- **Enchanting**: I-III cost L lapis and L levels. The cap stays III: an item keeps two bits per
+  enchantment, an engine limit.
+- **Repairing** (new, experience's sink): the enchanting table's **Repair** button mends the tool
+  or armour piece in hand for 1 level per quarter of its durability spent (at least 1), no lapis.
+
+## Flying
+
+The jetpack (7 iron and 1 gold, as before) now **burns fuel**: a tank of up to 600 s of flight,
+kept per player across worlds. It burns only in the air (not on the ground, not jumping). When it
+runs low it takes from the bag by itself:
+
+| Fuel | Seconds of flight |
+|---|---|
+| Fuel canister (`oil:fuel_canister`) | 240 |
+| Bucket of lava (`fire:bucket_lava`), the bucket comes back empty | 90 |
+
+Warnings at 15 and 5 s when the bag has nothing to burn; at zero the flight goes off and you fall.
+A bar right of the hotbar shows what is left. A canister in hand, right click, loads it at once.
+In creative, and in worlds that have neither lava nor canisters (the track), flight stays free.
+Coal is not jetpack fuel, on purpose: the pack would eat the furnace's.
+
+## Oil
+
+| What | Recipe (I iron, C copper) | Numbers |
+|---|---|---|
+| Well | -- | at most one per 512 square, about two in three; plains and desert; a pocket of 50-130 cells at y 6-10, a seep and tar on the surface |
+| Pump | `I C I / I bucket I / C cinnabar C` | a bucket every 3 s; a coal, four buckets; pipe up to 96 down |
+| Drill pipe | 3 I in a column, 8 pipes | right click the pump: one block further down |
+| Duct | 3 C in a row, 6 ducts | a network of up to 64 ducts |
+| Tank | `I I I / glass - glass / I I I` | 16 buckets of one liquid; broken, the liquid is lost |
+| Refinery | `C C C / brick furnace brick / I I I` | 1 bucket of crude: 2 canisters and 1 bitumen in 8 s; holds 8 buckets; a coal, two refines |
+| Asphalt | bitumen and gravel (4) or bitumen and 2 cobblestone (2) | walked 1.3 times faster |
+
+The pump draws crude and lava (using them up) and water (endless from a source with at least two
+sources beside it). The furnace burns canisters too (16 smelts) and buckets of lava (24, the
+bucket goes to the product row).
+
+**To do**: real models for the pump, tank and refinery (textured cubes today), ducts that join their neighbours, a tank that
+shows how full it is.
+
+## Monsters
+
+Every 300 nodes from the spawn is a **ring**. For zombies, runners, skeletons and the deep's
+lurkers:
+
+- health x (1 + 0.1 x ring), up to 1.8x; and by difficulty: easy 0.75, normal 1, hard 1.25;
+- they strike more often: a blow every 1/(1 + 0.06 x ring) of their time, at most 0.65;
+- the experience for killing one grows with it: 3 x its multiplier.
+
+The runner hits for 4 (was 3, like the zombie, against its own comment). Damage by difficulty
+stays the engine's (easy half, hard one and a half).
+
+## Keys and the worlds' gifts
+
+In survival the keys come from levels of d 4 or more (from about 900 nodes out), and the key's
+goal says so. Each world's **first** level of d 4 or more gives, besides its chest, that world's
+**gift**:
+
+| World | Gift | The rare one (5% per step of d) |
+|---|---|---|
+| Track | 12 powered rails | a cart |
+| Inferno | 3 buckets of lava | a diamond |
+| Arena | a diamond helmet | a diamond chestplate (was iron) |
+| Arpg | 2 mending and 2 stoneskin potions | two diamonds |
+| Test chambers | a pocket door | four gold ingots |
+| Backrooms | a backpack | two diamonds |
+| Parkour | 4 fuel canisters | a jetpack |
+
+## Economy
+
+The taps closed:
+
+| What | Before | Now |
+|---|---|---|
+| Siege | 5 rubies a defender even from an empty treasury | what the treasury pays, at most 5 |
+| Caravan escort | paid beyond the treasury | at most what the treasury holds |
+| Tools sold to workers (diamond: hoe/axe/pick/shovel) | 15/15/15/15 | 11/16/16/6 |
+| Iron tools | 5 | 2 pick and axe, 1 shovel and hoe |
+| Stone and wood tools | 2-3 | 1 |
+| Copper tools | -- | 1 |
+| Torches | 16 a ruby | 32 |
+| Price of tools and torches | up to 2x with little stock | at most base, falling with stock; with 8 bundles in the chests the worker stops buying |
+| Tower defense | full every game | full the first game every 20 minutes of its world, then a quarter and no diamonds |
+| Sky islands | 6 iron, 3 crystals | 9 iron, 3 crystals (15 iron a diamond) |
+
+The new sink: **the village crafter mends** the tool or armour in hand for rubies,
+max(1, worth x share spent), worth wood and stone 1, copper 2, iron 3, gold 4, diamond 12; the
+rubies go to the village's treasury.
+
+Still open, to watch: sky crystals do not regrow but the islands are endless (5 crystals, a
+diamond); a tool sold to a worker is worth the same worn or new.
+
+## Goals
+
+Twenty-five (were 21). New: **copper tools**, **iron armour**, **obsidian**, **fuel**; the key's
+hint says where the land's keys are.
+
+## To check by playing
+
+None of this has been played by hand: it was checked by the type checker, by every world loading
+(`tests/mods_smoke.sh`) and by scripted runs (the pump, tank, ducts and refinery chain; monsters'
+health; the obsidian recipe). To try with a player: the jetpack in flight (when it burns, the
+warnings, the bar), drilling by right click, the pump on water and lava, asphalt, the Repair
+button, the crafter, enchanting gold, the tower defense after the 20 minutes, and the acts'
+times.
+
+## Where the numbers are
+
+| What | File |
+|---|---|
+| Metal tools, fuels | `mods/furnace/init.luau` (`METALS`, `FUELS`) |
+| Armour | `mods/armor/init.luau` |
+| Ores, deep veins | `mods/ore/init.luau` |
+| Experience, enchanting, repair | `mods/enchant/init.luau` |
+| Monsters and rings | `mods/mobs/init.luau` (`RING`, `HARDER`) |
+| Obsidian | `mods/infernoportal/init.luau` |
+| Jetpack | `mods/jetpack/init.luau` |
+| Oil | `mods/oil/init.luau` |
+| Portal rewards and gifts | `mods/gates/init.luau` (`REWARD`) |
+| Prices, the crafter's repair | `mods/villagers/trade.luau` |
+| Sieges, caravans | `mods/villagers/events.luau` |
+| Tower defense | `games/defense/mods/defense_game/init.luau` |
+| Sky islands | `games/skies/mods/skies/init.luau` |
+
+Durabilities are written twice, in `mods/enchant` and in `mods/villagers/trade.luau` (the engine
+does not tell an item's durability): whoever changes them in `furnace`, `tools` or `armor` changes
+them there too.

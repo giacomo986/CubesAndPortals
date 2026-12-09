@@ -764,17 +764,35 @@ end
 -- for a level done before; and a rare thing, 5% a step of d (a quarter of that
 -- again done before). Queued by mods/keys in shared "reward:<who>" as
 -- "room d first site;" and put in a chest by the site when its player is back.
-local REWARD: { [string]: { base: { { any } }, rare: { any } } } = {
-    pista = { base = { { "ore:ruby", 3 }, { "building:rail", 8 } }, rare = { "carts:cart", 1 } },
-    inferno = { base = { { "furnace:gold_ingot", 3 }, { "infernoportal:obsidian", 4 } }, rare = { "ore:diamond", 1 } },
-    arena = { base = { { "archery:arrow", 12 }, { "armor:iron_helmet", 1 } }, rare = { "armor:iron_chestplate", 1 } },
-    arpg = { base = { { "ore:lapis", 6 }, { "ore:ruby", 2 } }, rare = { "ore:diamond", 2 } },
-    chambers = { base = { { "furnace:iron_ingot", 4 }, { "conveyor:belt", 6 } }, rare = { "furnace:gold_ingot", 4 } },
-    backrooms = { base = { { "furnace:iron_ingot", 2 }, { "ore:coal", 6 }, { "animals:steak", 3 } }, rare = { "ore:diamond", 2 } },
-    parkour = { base = { { "ore:ruby", 3 }, { "farm:bread", 4 } }, rare = { "jetpack:jetpack", 1 } },
+--
+-- And a level of d 4 or more done for the first time -- the one its key comes
+-- from -- gives that world's own thing (`unique`), what the sandbox cannot make
+-- or makes only late: the bridge between the worlds and the land (2026-12-09,
+-- the progression's rework, docs/PROGRESSION.md). A name not loaded is skipped,
+-- as everywhere here.
+local REWARD: { [string]: { base: { { any } }, rare: { any }, unique: { { any } }? } } = {
+    pista = { base = { { "ore:ruby", 3 }, { "building:rail", 8 } }, rare = { "carts:cart", 1 },
+              unique = { { "building:powered_rail", 12 } } },
+    -- Lava to fly by (mods/jetpack burns a bucket of it) and obsidian, which
+    -- only a diamond pick takes back.
+    inferno = { base = { { "furnace:gold_ingot", 3 }, { "infernoportal:obsidian", 4 } }, rare = { "ore:diamond", 1 },
+                unique = { { "fire:bucket_lava", 3 } } },
+    arena = { base = { { "archery:arrow", 12 }, { "armor:iron_helmet", 1 } }, rare = { "armor:diamond_chestplate", 1 },
+              unique = { { "armor:diamond_helmet", 1 } } },
+    arpg = { base = { { "ore:lapis", 6 }, { "ore:ruby", 2 } }, rare = { "ore:diamond", 2 },
+             unique = { { "alchemy:mending", 2 }, { "alchemy:stoneskin", 2 } } },
+    chambers = { base = { { "furnace:iron_ingot", 4 }, { "conveyor:belt", 6 } }, rare = { "furnace:gold_ingot", 4 },
+                 unique = { { "pocket:door", 1 } } },
+    backrooms = { base = { { "furnace:iron_ingot", 2 }, { "ore:coal", 6 }, { "animals:steak", 3 } }, rare = { "ore:diamond", 2 },
+                  unique = { { "backpack:backpack", 1 } } },
+    parkour = { base = { { "ore:ruby", 3 }, { "farm:bread", 4 } }, rare = { "jetpack:jetpack", 1 },
+                unique = { { "oil:fuel_canister", 4 } } },
     front = { base = { { "furnace:iron_ingot", 6 }, { "ore:ruby", 4 } }, rare = { "ore:diamond", 2 } },
     assalto = { base = { { "ore:ruby", 8 }, { "furnace:gold_ingot", 4 } }, rare = { "ore:diamond", 3 } },
 }
+
+local GIFT = "Nella cassa c'e' anche il dono del suo mondo."
+local RARE = "Nella cassa c'e' anche qualcosa di raro."
 
 -- The chest by a site (two along -z from the gate) with what was won there.
 local function reward(p: number, s: Site, pending: string)
@@ -794,15 +812,23 @@ local function reward(p: number, s: Site, pending: string)
             local item = id(b[1])
             if item ~= 0 then core.container_add(x, y, z, item, n) end
         end
+        if first == "1" and dd >= 4 and r.unique then
+            for _, u in r.unique :: { { any } } do
+                local item = id(u[1])
+                if item ~= 0 then core.container_add(x, y, z, item, u[2]) end
+            end
+            if not table.find(said, GIFT) then table.insert(said, GIFT) end
+        end
         if math.random() < 0.05 * dd * share then
             local item = id(r.rare[1])
             if item ~= 0 then core.container_add(x, y, z, item, r.rare[2]) end
-            table.insert(said, "qualcosa di raro")
+            if not table.find(said, RARE) then table.insert(said, RARE) end
         end
     end
     core.log(`gates: a reward for {core.player_name(p)} at {x} {y} {z}: {pending}`)
-    core.notice(p, "La ricompensa e' nella cassa accanto al portale"
-        .. (if #said > 0 then ", con " .. said[1] .. "." else "."))
+    -- Each a whole line of its own, so assets/lang translates it whole.
+    core.notice(p, "La ricompensa e' nella cassa accanto al portale.")
+    for _, line in said do core.notice(p, line) end
 end
 
 local came_from: { [string]: Site? } = {} -- the site each player last came back by

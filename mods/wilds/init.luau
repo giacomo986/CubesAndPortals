@@ -33,7 +33,7 @@ core.node_drop(MYCELIUM, core.node_id("core:dirt"))
 core.register_item("wilds:peat", 64, "", 0, 1.0, "")
 core.node_drop_item(PEAT, "wilds:peat")
 core.register_item("wilds:mushroom_stew", 1, "", 0, 1.0, "")
-for _, n in { "peat", "mushroom_stew" } do
+for _, n in { "peat", "mushroom_stew", "glowcap", "reed" } do
     core.register_model(`wilds:{n}_held`, `{n}_held.gltf`)   -- tools/make_held_models.py
 end
 core.recipe_shapeless("wilds:mushroom_stew", 1, "plants:brown_mushroom plants:brown_mushroom plants:red_mushroom")

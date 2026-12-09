@@ -426,6 +426,7 @@ if serving then
         return id
     end
     local TABLE = node("scala:table", "table.gltf")
+    core.register_model("scala:table_held", "table_held.gltf")   -- the table, small (tools/make_held_models.py)
     local PART = node("scala:table_part", "part.gltf")
     core.node_drop(PART, TABLE)
     for n = 1, 53 do

@@ -35,6 +35,7 @@ local DOOR     = door("doors:door", "door.gltf", false)
 local TOP      = door("doors:door_top", "door_half.gltf", false)
 local OPEN     = door("doors:door_open", "door_open.gltf", true)
 local OPEN_TOP = door("doors:door_open_top", "door_half.gltf", true)
+core.register_model("doors:door_held", "door_held.gltf")   -- the whole door, small (tools/make_held_models.py)
 
 core.node_door(DOOR, OPEN)
 core.node_door(TOP, OPEN_TOP)
