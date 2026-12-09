@@ -578,7 +578,10 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
   1280x720, and since raylib 6.2 (2026-11-22) a window bigger than the display
   is shrunk to it, so the comparison sized at 1920x1080 read garbage (with 6.0
   the window ran off the screen and it passed). --verify now refuses a window
-  of the wrong size by name. 19/19 on :5 at 1920x1080. Still wrong:
+  of the wrong size by name. 19/19 on :5 at 1920x1080. 2026-12-09: on the
+  desktop itself the panel made the window 1920x1040; tests/portal_continuity.sh
+  now opens its own 1920x1080 Xephyr when Xephyr is there (skips with no
+  display), so plain `ctest` passes 19/19 on the desktop. Still wrong:
   --verify-shots writes the window (HUD on black), not the compared buffer.
   mods_play passes (it caught the thunder.ogg link that kept the cloud world's
   code from players).

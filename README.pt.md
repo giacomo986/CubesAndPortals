@@ -887,7 +887,7 @@ Dezoito, escolhidos porque protegem coisas que quebram em silêncio e custam car
 (`protocol`, `chunk_codec`, `crypto`), a tabela de jogadores do servidor depois que entram
 (`session`), mundos salvos (`storage`, `migration`, `persistence`),
 matemática e colisões dos portais (`portal_math`, `portal_traverse`, `physics_box`,
-`portal_continuity` na GPU), a sandbox dos mods (`script_isolation`), os
+`portal_continuity` na GPU, num Xephyr 1920x1080 próprio quando o Xephyr existe), a sandbox dos mods (`script_isolation`), os
 próprios mods (`mods_smoke` inicia cada jogo e falha se um mod não carregou ou foi desligado;
 `mods_play` faz o mesmo com um jogador andando, falando no chat e cavando em cada mundo;
 `mod_notice` confere que um mod desligado é avisado aos admins dele, e só a eles; `api_types` amarra a parte de `core` escrita à mão aos seus tipos), e cliente e servidor de acordo

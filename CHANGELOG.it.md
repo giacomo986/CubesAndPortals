@@ -39,6 +39,14 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   del fast food, il kart, lo specchio, la stalattite e i pezzi del petrolio; texture vere per pompa,
   cisterna, raffineria, asfalto, lampade dei circuiti, porta tascabile, banco, bancarella, scaffale
   dei trofei e i blocchi delle paludi. Prima erano cubi di un colore o il nome scritto.
+- **Nomi senza doppioni**: cinque tavoli diversi si chiamavano tutti "Tavolo". Ora sono tavolo da
+  carte, da lavoro, degli incantesimi, da carte francesi e da scala quaranta; nomi propri anche per
+  macchina fotografica e telecamera, le cornici, le lampade, i blocchi compatti ("Blocco di
+  carbone"), le piastre, i chip, la neve, i frammenti, gli altari e il resto dei 61 oggetti che avevano il
+  nome di un altro. Un mod dà un nome suo a un oggetto con una riga di `assets/lang` che ha per
+  chiave l'id intero.
+- **Protocollo 136**: un mondo può avere fino a 4096 modelli (erano 1024); con i modelli in mano il
+  sandbox ne ha 1141, e un client 135 non entra in un mondo che ne ha più di 1024.
 
 - **Il testo delle mod cresce con l'interfaccia**: contatori, barre, pannelli e suggerimenti che
   disegnano i mondi (gli sparatutto, l'arcade, il platform, la pista, l'action RPG, i tavoli da

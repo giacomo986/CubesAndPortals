@@ -100,6 +100,9 @@ if(CNP_PYTHON3)
 endif()
 
 # What a portal shows matches the world seen from the other side, against a
-# viewpoint derived by hand. Needs a window.
-add_test(NAME portal_continuity COMMAND cnp_client --verify --watchdog 15)
-set_tests_properties(portal_continuity PROPERTIES TIMEOUT 120 LABELS "gpu")
+# viewpoint derived by hand. Needs a window of exactly 1920x1080: the script
+# opens a Xephyr of that size when it can (a desktop's panel shrinks a window on
+# a 1920x1080 monitor), and skips when there is no display at all.
+add_test(NAME portal_continuity
+         COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/portal_continuity.sh $<TARGET_FILE:cnp_client>)
+set_tests_properties(portal_continuity PROPERTIES TIMEOUT 120 LABELS "gpu" SKIP_RETURN_CODE 77)

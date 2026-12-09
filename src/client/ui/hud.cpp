@@ -1336,6 +1336,12 @@ int hotbar_scroll(int selected, float notches, int count)
 
 std::string item_display_name(const std::string &name)
 {
+    // A name of its own first, keyed by the whole id in assets/lang/<code>.txt
+    // ("cards:table = Card table"): five mods call a thing "table", and their
+    // ids made names were five "Tavolo"s in one bag (2026-12-09).
+    const char *own = lang::tr(name);
+    if (own != name.c_str()) return own;
+
     const size_t colon = name.find(':');
     std::string  out   = colon == std::string::npos ? name : name.substr(colon + 1);
     for (char &c : out)

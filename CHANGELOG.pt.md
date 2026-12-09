@@ -40,6 +40,14 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   o fast food, o kart, o espelho, a estalactite e as peças do petróleo; texturas de verdade para
   bomba, cisterna, refinaria, asfalto, lâmpadas dos circuitos, porta de bolso, bancada, barraca,
   prateleira de troféus e os blocos do pântano. Antes eram cubos de uma cor ou o nome escrito.
+- **Nomes sem repetição**: cinco mesas diferentes se chamavam todas "Mesa". Agora são a mesa de
+  cartas, de trabalho, de encantamentos, de cartas francesas e de scala quaranta; nomes próprios
+  também para a câmera fotográfica e a de segurança, as molduras, as lâmpadas, os blocos compactos
+  ("Bloco de carvão"), as placas, os chips, a neve, os fragmentos, os altares e o resto dos 61
+  itens que tinham o nome de outro. Um mod dá a um item um nome próprio com uma linha de
+  `assets/lang` cuja chave é o id inteiro.
+- **Protocolo 136**: um mundo pode ter até 4096 modelos (eram 1024); com os modelos na mão o
+  sandbox tem 1141, e um cliente 135 não entra num mundo com mais de 1024.
 
 - **O texto dos mods cresce com a interface**: contadores, barras, painéis e dicas que os mundos
   desenham (os de tiro, o arcade, o de plataforma, a pista, o action RPG, as mesas de cartas e os

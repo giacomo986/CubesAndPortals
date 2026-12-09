@@ -3,7 +3,8 @@
 
 The client translates by the text itself (src/client/ui/lang.h): a notice, a
 chat line, hud text, a panel's label or button, a page's title and an item's
-name (its id made a name, as ui::item_display_name does) are looked up as they
+name (its id made a name, as ui::item_display_name does, unless a line is keyed
+by the whole id: "cards:table = Card table") are looked up as they
 are drawn. A mod writes English, which it.txt puts into Italian, or Italian,
 which en.txt puts into English. This reads every .luau under mods/ and
 games/*/mods/ (a linked mod once), finds the text of those calls -- a literal,

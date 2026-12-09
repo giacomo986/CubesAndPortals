@@ -45,7 +45,7 @@ inline constexpr uint32_t kMagic = 0x31504E43u;
 // Bumped when the wire format changes in a way an older parser gets wrong.
 // kMinProtocol is how far back we still speak: a range, not a number, because
 // "versioned" means nothing if the only accepted version is today's.
-inline constexpr uint16_t kProtocol    = 135; // 135 positions on the wire are doubles (Move, Correct, Teleport, ChangeScope, PortalDesc centres, EntityState, Sound, SoundLoop, Lie, Ride, Rope, a drive event's pos), exact far from the origin; 134 ChatWords::help, what each command does; 133 a thing's livery (core.ecs.livery, EntityState::livery for a Thing); 132 a sound loop's pitch (core.sound_loop_pitch); 131 a creature dressed (core.mob_wear, EntityState::dress for a Mob); 130 a container's tabs (core.container_tabs); 129 ChatWords, what Tab finishes in the chat; 128 a block's light_tint is white unless it gives light or colours it (stained glass); 127 a room of several entered with a ticket signed for it; 126 world code may be api 2 (yes/no calls answer true/false); 125 kSpawnOpening, arriving at a room's spawn; 124 a person's left hand (EntityState::off_item); 123 kMaxNodeShapes 2048; 122 Slain, a block's selection boxes and the colour of its light; 121 Welcome::world_depth; 120 windows: Portal::view
+inline constexpr uint16_t kProtocol    = 136; // 136 kMaxModelTable 4096; 135 positions on the wire are doubles (Move, Correct, Teleport, ChangeScope, PortalDesc centres, EntityState, Sound, SoundLoop, Lie, Ride, Rope, a drive event's pos), exact far from the origin; 134 ChatWords::help, what each command does; 133 a thing's livery (core.ecs.livery, EntityState::livery for a Thing); 132 a sound loop's pitch (core.sound_loop_pitch); 131 a creature dressed (core.mob_wear, EntityState::dress for a Mob); 130 a container's tabs (core.container_tabs); 129 ChatWords, what Tab finishes in the chat; 128 a block's light_tint is white unless it gives light or colours it (stained glass); 127 a room of several entered with a ticket signed for it; 126 world code may be api 2 (yes/no calls answer true/false); 125 kSpawnOpening, arriving at a room's spawn; 124 a person's left hand (EntityState::off_item); 123 kMaxNodeShapes 2048; 122 Slain, a block's selection boxes and the colour of its light; 121 Welcome::world_depth; 120 windows: Portal::view
 //
 // And 24 is also as far back as this build speaks, which is the honest answer
 // rather than a range this code cannot keep. 22 grew every body on the Entity
@@ -417,6 +417,9 @@ inline constexpr uint16_t kProtocol    = 135; // 135 positions on the wire are d
 // was never released; alpha.5 and alpha.6 are both 133.
 // 135: every position on the wire became a double (8 bytes, not 4), with no
 // switch on the version: a 133 or 134 peer reads the wrong bytes.
+// 136 lets the welcome's model table hold 4096 (kMaxModelTable), which a 135
+// client refuses past 1024: the sandbox reached 1141 with the held models. A 135
+// client still joins a world of 1024 or fewer, so the floor stays 135.
 inline constexpr uint16_t kMinProtocol = 135;
 
 // What a player picked to look like (protocol 93): the three colours of their
@@ -799,7 +802,10 @@ inline constexpr size_t kMaxItemTable    = 4096;
 // creatures somebody modelled, not blocks a generator can mint by the thousand
 // -- or cards: mods/cards draws every card of a deck as a model of its own.
 // 1024 of them at 96 characters is 96 KB of welcome (protocol 86; 256 before).
-inline constexpr size_t kMaxModelTable   = 1024;
+// 4096 since protocol 136: every item a player holds got its own "_held" model
+// (2026-12-09) and the sandbox went from about 940 models to 1141. 4096 at 96
+// characters is at most 384 KB, under the 800 KB the shapes may take.
+inline constexpr size_t kMaxModelTable   = 4096;
 
 // Slots in the inventory a server describes. Larger than the 36 anybody has
 // today so a mod can widen a bag without a protocol version, and small enough

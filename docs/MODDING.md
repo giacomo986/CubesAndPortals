@@ -2278,6 +2278,11 @@ the search box, and a click comes back as `core:ui_click` with panel `"core:ches
 and the tab's number as the text. Labels are drawn translated, so write them as keys of
 `assets/lang/*.txt`.
 
+An item is shown by the name its id makes (`tools:iron_pick` is "Iron pick", translated by
+`assets/lang`), unless a line of `assets/lang/<code>.txt` is keyed by the whole id:
+`cards:table = Card table` in en.txt, `cards:table = Tavolo da carte` in it.txt. Give one when another
+mod already makes the same name -- five mods had a "table", all five "Tavolo" in one bag.
+
 ### Containers, cinnabar and other things added on 2026-09-25
 
 A summary for whoever writes a mod; signatures and defaults in [API.md](API.md).

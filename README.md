@@ -847,7 +847,7 @@ Eighteen, chosen because they guard things that break silently and cost dearly: 
 network (`protocol`, `chunk_codec`, `crypto`), the server's table of players once they are in
 (`session`), saved worlds (`storage`, `migration`,
 `persistence`), portal maths and collisions (`portal_math`, `portal_traverse`, `physics_box`,
-`portal_continuity` on the GPU), the mods' sandbox (`script_isolation`), the mods
+`portal_continuity` on the GPU, on a 1920x1080 Xephyr of its own when Xephyr is there), the mods' sandbox (`script_isolation`), the mods
 themselves (`mods_smoke` starts every game and fails on a mod that did not load or was switched
 off; `mods_play` does the same with a player walking, chatting and digging in each world;
 `mod_notice` checks that a mod switched off is told to its admins, and only to them; `api_types` ties the hand-written part of `core` to its types), and client and server

@@ -39,6 +39,13 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   fast food, the kart, the mirror, the dripstone and the oil's pieces; real textures for the pump,
   tank, refinery, asphalt, circuit lamps, pocket door, bench, stall, trophy shelf and the swamp's
   blocks. Before, they were cubes of one colour or their name written out.
+- **No two things of one name**: five different tables were all "Table". Now they are the card,
+  crafting, enchanting, French card and scala quaranta tables; own names too for the photo and
+  security cameras, the frames, the lamps, the compact blocks ("Block of coal"), the plates, the
+  chips, the snow, the shards, the altars and the rest of 61 items that had another's name. A mod
+  gives an item a name of its own with a line of `assets/lang` keyed by the whole id.
+- **Protocol 136**: a world may have up to 4096 models (was 1024); with the held models the
+  sandbox has 1141, and a 135 client cannot join a world with more than 1024.
 
 - **Mods' text grows with the interface**: the counters, bars, panels and hints the worlds draw
   (the shooters, the arcade, the platformer, the track, the action RPG, the card tables and the

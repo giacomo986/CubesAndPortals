@@ -2322,6 +2322,11 @@ caixa de busca, e um clique volta como `core:ui_click` com painel `"core:chest"`
 número da aba como texto. Os rótulos são desenhados traduzidos: escreva-os como chaves de
 `assets/lang/*.txt`.
 
+Um item aparece com o nome feito do seu id (`tools:iron_pick` é "Iron pick", traduzido por
+`assets/lang`), a não ser que uma linha de `assets/lang/<code>.txt` tenha o id inteiro como chave:
+`cards:table = Card table` no en.txt, `cards:table = Mesa de cartas` no pt.txt. Dê um quando outro
+mod já faz o mesmo nome: cinco mods tinham um "table", os cinco "Mesa" na mesma bolsa.
+
 ### Contêineres, cinábrio e outras coisas acrescentadas em 2026-09-25
 
 Um resumo para quem escreve um mod; assinaturas e padrões em [API.md](API.md).

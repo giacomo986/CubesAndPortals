@@ -2580,6 +2580,12 @@ sotto la casella di ricerca, e un click torna come `core:ui_click` con pannello 
 id `"tab"` e il numero della scheda come testo. Le etichette sono disegnate tradotte: scrivile
 come chiavi di `assets/lang/*.txt`.
 
+Un item si vede col nome fatto dal suo id (`tools:iron_pick` è "Iron pick", tradotto da
+`assets/lang`), a meno che una riga di `assets/lang/<code>.txt` abbia per chiave l'id intero:
+`cards:table = Card table` in en.txt, `cards:table = Tavolo da carte` in it.txt. Dagliene uno quando
+un altro mod fa già lo stesso nome: cinque mod avevano un "table", tutti e cinque "Tavolo" nella
+stessa borsa.
+
 ### Contenitori, cinnabar e altre cose aggiunte il 2026-09-25
 
 Riassunto per chi scrive un mod; firme e default in [API.md](API.md).
