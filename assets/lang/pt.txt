@@ -2691,3 +2691,16 @@ zones:start = Zona de largada
 pocket:door = Porta de bolso
 defense_core:turf = Torrão de grama
 skies:turf = Torrão do céu
+
+# /oilwell (mods/oil)
+No oil well within {} nodes: no plains or desert near enough. = Nenhum poço de petróleo a menos de {} blocos: nenhuma planície ou deserto perto o bastante.
+Oil well at {} {} {}, its pocket at y {}: you are beside it. = Poço de petróleo em {} {} {}, a bolsa em y {}: você está ao lado dele.
+Oil well at {} {} {}, {} nodes away, its pocket at y {}. /oilwell tp takes you there. = Poço de petróleo em {} {} {}, a {} blocos, a bolsa em y {}. /oilwell tp leva você até lá.
+It is to the east. = Fica a leste.
+It is to the south-east. = Fica a sudeste.
+It is to the south. = Fica a sul.
+It is to the south-west. = Fica a sudoeste.
+It is to the west. = Fica a oeste.
+It is to the north-west. = Fica a noroeste.
+It is to the north. = Fica a norte.
+It is to the north-east. = Fica a nordeste.

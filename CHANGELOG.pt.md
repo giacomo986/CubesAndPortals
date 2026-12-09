@@ -46,6 +46,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   ("Bloco de carvão"), as placas, os chips, a neve, os fragmentos, os altares e o resto dos 61
   itens que tinham o nome de outro. Um mod dá a um item um nome próprio com uma linha de
   `assets/lang` cuja chave é o id inteiro.
+- **/oilwell** (admin): onde fica o poço de petróleo mais perto, calculado pela semente mesmo onde
+  ninguém esteve ainda, com distância e direção; `/oilwell tp` leva você ao lado da poça.
 - **Protocolo 136**: um mundo pode ter até 4096 modelos (eram 1024); com os modelos na mão o
   sandbox tem 1141, e um cliente 135 não entra num mundo com mais de 1024.
 

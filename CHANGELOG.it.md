@@ -45,6 +45,8 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   carbone"), le piastre, i chip, la neve, i frammenti, gli altari e il resto dei 61 oggetti che avevano il
   nome di un altro. Un mod dà un nome suo a un oggetto con una riga di `assets/lang` che ha per
   chiave l'id intero.
+- **/oilwell** (admin): dove è il pozzo di petrolio più vicino, calcolato dal seme anche dove
+  nessuno è ancora stato, con distanza e direzione; `/oilwell tp` ti porta accanto alla pozza.
 - **Protocollo 136**: un mondo può avere fino a 4096 modelli (erano 1024); con i modelli in mano il
   sandbox ne ha 1141, e un client 135 non entra in un mondo che ne ha più di 1024.
 

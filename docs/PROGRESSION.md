@@ -83,7 +83,7 @@ Coal is not jetpack fuel, on purpose: the pack would eat the furnace's.
 
 | What | Recipe (I iron, C copper) | Numbers |
 |---|---|---|
-| Well | -- | at most one per 512 square, about two in three; plains and desert; a pocket of 50-130 cells at y 6-10, a seep and tar on the surface |
+| Well | -- | at most one per 512 square, about two in three; plains and desert; a pocket of 50-130 cells at y 6-10, a seep and tar on the surface; an admin finds the nearest with `/oilwell` (`/oilwell tp` goes there) |
 | Pump | `I C I / I bucket I / C cinnabar C` | a bucket every 3 s; a coal, four buckets; pipe up to 96 down |
 | Drill pipe | 3 I in a column, 8 pipes | right click the pump: one block further down |
 | Duct | 3 C in a row, 6 ducts | a network of up to 64 ducts |

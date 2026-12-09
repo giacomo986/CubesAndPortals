@@ -44,6 +44,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   security cameras, the frames, the lamps, the compact blocks ("Block of coal"), the plates, the
   chips, the snow, the shards, the altars and the rest of 61 items that had another's name. A mod
   gives an item a name of its own with a line of `assets/lang` keyed by the whole id.
+- **/oilwell** (admin): where the nearest oil well is, worked out from the seed even where nobody
+  has been yet, with its distance and way; `/oilwell tp` puts you beside its seep.
 - **Protocol 136**: a world may have up to 4096 models (was 1024); with the held models the
   sandbox has 1141, and a 135 client cannot join a world with more than 1024.
 

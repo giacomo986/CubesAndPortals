@@ -85,7 +85,7 @@ Il carbone non è un carburante del jetpack, apposta: il jetpack mangerebbe quel
 
 | Cosa | Ricetta (F ferro, R rame) | Numeri |
 |---|---|---|
-| Pozzo | -- | al più uno per riquadro di 512, circa due su tre; pianure e deserto; sacca di 50-130 celle a y 6-10, pozza e catrame in superficie |
+| Pozzo | -- | al più uno per riquadro di 512, circa due su tre; pianure e deserto; sacca di 50-130 celle a y 6-10, pozza e catrame in superficie; un admin trova il più vicino con `/oilwell` (`/oilwell tp` ci porta) |
 | Pompa | `F R F / F secchio F / R cinabro R` | un secchio ogni 3 s; un carbone, quattro secchi; tubo fino a 96 in giù |
 | Tubo di trivellazione | 3 F in colonna, 8 tubi | clic destro sulla pompa: scende di un blocco |
 | Condotta | 3 R in fila, 6 condotte | rete fino a 64 condotte |

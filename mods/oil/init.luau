@@ -1002,4 +1002,63 @@ core.register_mapgen("oil:wells", function(ctx)
     end
 end)
 
+-- ------------------------------------------------------------ /oilwell
+
+-- The nearest well, worked out from the seed as the stage does -- so a square
+-- nobody has been to yet has its well too. For an admin: it gives away what
+-- the plains are there to be crossed for. `tp` puts them beside its seep.
+local SEARCH = 4   -- squares out on each side: 4 x 512 is about two thousand nodes
+
+-- Which way, a whole line each so that a translation has it whole (lines of
+-- assets/lang; tools/lang_check.py does not see them in this table). +x is
+-- east and +z south, as the minimap draws them.
+local WAY = { "It is to the east.", "It is to the south-east.", "It is to the south.",
+              "It is to the south-west.", "It is to the west.", "It is to the north-west.",
+              "It is to the north.", "It is to the north-east." }
+local function compass(dx: number, dz: number): string
+    local i = math.floor(math.atan2(dz, dx) / (math.pi / 4) + 0.5) % 8
+    return WAY[i + 1]
+end
+
+core.command("oilwell", "[tp] -- where the nearest oil well is; tp takes you beside it", "admin")
+core.event.on("core:command", function(ev)
+    if ev.name ~= "oilwell" then
+        return
+    end
+    local p = ev.player
+    local px, _, pz = core.player_pos(p)
+    if px == nil then
+        return
+    end
+    local seed = core.seed()
+    local crx, crz = math.floor(px / REGION), math.floor(pz / REGION)
+    local best: Well? = nil
+    local best_d = math.huge
+    for rx = crx - SEARCH, crx + SEARCH do
+        for rz = crz - SEARCH, crz + SEARCH do
+            local w = well_in(rx, rz, seed)
+            if w then
+                local d = math.sqrt((w.x - px) ^ 2 + (w.z - pz) ^ 2)
+                if d < best_d then
+                    best, best_d = w, d
+                end
+            end
+        end
+    end
+    if best == nil then
+        core.chat(p, `No oil well within {SEARCH * REGION} nodes: no plains or desert near enough.`)
+        return
+    end
+    local w = best :: Well
+    if string.lower(string.match(ev.args or "", "^%s*(%S*)") or "") == "tp" then
+        -- Beside the seep, not in it: three cells east, on that column's ground.
+        local x, z = w.x + 3, w.z
+        core.player_place(p, x + 0.5, core.terrain_height(x, z) + 0.1, z + 0.5)
+        core.chat(p, `Oil well at {w.x} {w.ground} {w.z}, its pocket at y {w.y}: you are beside it.`)
+        return
+    end
+    core.chat(p, `Oil well at {w.x} {w.ground} {w.z}, {math.floor(best_d)} nodes away, its pocket at y {w.y}. /oilwell tp takes you there.`)
+    core.chat(p, compass(w.x - px, w.z - pz))
+end)
+
 core.log(`oil: wells one in {REGION}x{REGION}, a pump {PUMP_EVERY} s a bucket, a refinery {REFINE} s a bucket`)

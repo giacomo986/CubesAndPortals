@@ -83,7 +83,7 @@ No criativo, e nos mundos que não têm lava nem galões (a pista), o voo contin
 
 | O quê | Receita (F ferro, C cobre) | Números |
 |---|---|---|
-| Poço | -- | no máximo um por quadrado de 512, cerca de dois em três; planícies e deserto; bolsão de 50-130 células em y 6-10, poça e piche na superfície |
+| Poço | -- | no máximo um por quadrado de 512, cerca de dois em três; planícies e deserto; bolsão de 50-130 células em y 6-10, poça e piche na superfície; um admin acha o mais perto com `/oilwell` (`/oilwell tp` leva até ele) |
 | Bomba | `F C F / F balde F / C cinábrio C` | um balde a cada 3 s; um carvão, quatro baldes; tubo até 96 para baixo |
 | Tubo de perfuração | 3 F em coluna, 8 tubos | clique direito na bomba: desce um bloco |
 | Duto | 3 C em fila, 6 dutos | rede de até 64 dutos |
