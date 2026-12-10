@@ -417,6 +417,21 @@ void ModelRenderer::cut_uniforms(const Mat4 &view, float cut[4], float eye[3])
         eye[k] = -(v.at(0, k) * v.at(0, 3) + v.at(1, k) * v.at(1, 3) + v.at(2, k) * v.at(2, 3));
 }
 
+void ModelRenderer::eye_of(const Mat4 &view, double eye[3])
+{
+    const RelView rel(view);
+    float cut[4], e[3];
+    cut_uniforms(view, cut, e);
+    for (int k = 0; k < 3; ++k) eye[k] = rel.o[k] + (double)e[k];
+}
+
+bool ModelRenderer::see_through() const
+{
+    for (const Part &p : m_parts)
+        if (p.colour[3] < 1.0f) return true;
+    return false;
+}
+
 void ModelRenderer::begin_cells(const Mat4 &projection, const Mat4 &view)
 {
     InstShader &sh = inst_shader();
@@ -448,7 +463,7 @@ void ModelRenderer::begin_cells(const Mat4 &projection, const Mat4 &view)
     sh.frustum = frustum_from(view_proj(projection, view));
 }
 
-void ModelRenderer::draw_cells(const Cell *cells, size_t count)
+void ModelRenderer::draw_cells(const Cell *cells, size_t count, int pass)
 {
     InstShader &sh = inst_shader();
     if (m_index_count == 0 || count == 0 || sh.shader.id == 0) return;
@@ -464,7 +479,7 @@ void ModelRenderer::draw_cells(const Cell *cells, size_t count)
     seen.clear();
     for (size_t i = 0; i < count; ++i) {
         const Cell &c = cells[i];
-        if (c.casts && recording && sun.on && caster_count < kMaxCasters &&
+        if (pass != 1 && c.casts && recording && sun.on && caster_count < kMaxCasters &&
             length_sq(Vec3{c.place.m[12], c.place.m[13], c.place.m[14]} - caster_eye) <
                 kCasterReach * kCasterReach) {
             if (casters.size() <= caster_count) casters.emplace_back();
@@ -496,7 +511,7 @@ void ModelRenderer::draw_cells(const Cell *cells, size_t count)
 
         // draw()'s order: the solid parts, then the see-through ones over them.
         gfx_state state = gfx_state_default();
-        for (int see = 0; see < 2; ++see)
+        for (int see = pass == 1 ? 1 : 0; see < (pass == 0 ? 1 : 2); ++see)
             for (const Part &p : m_parts) {
                 if ((p.colour[3] < 1.0f) != (see == 1)) continue;
                 if (see == 1) {

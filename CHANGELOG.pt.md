@@ -34,6 +34,18 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
     blocos, enchida de baixo uma camada por vez, nivelada em cada camada;
     guardam também leite; uma cisterna não é posta onde juntaria dois líquidos. Um bloco se apoia
     em bomba, cisterna ou refinaria como em qualquer bloco (antes a abria).
+  - As partes transparentes dos modelos de blocos (vidro, a água de uma cisterna) são desenhadas
+    depois de todas as partes sólidas e da célula mais longe para a mais perto, só pela frente: a
+    água não treme mais ao mover a vista e uma cisterna cheia não aparece mais através de uma
+    parcial em cima.
+  - O mar é azul até o horizonte: o fundo visto através da água era sombreado só até 32 células da
+    vista, então os chunks perto eram azuis e os longe claros como terra seca. Além daquele cubo um
+    mapa da superfície da água, de 256 colunas, dá a profundidade, e além dos chunks carregados,
+    onde o fundo ainda não está, o céu visto através do mar é desenhado como um fundo profundo.
+  - As chamas das tochas tremulam: a chama e o seu núcleo se esticam, se estreitam e balançam,
+    cada tocha num ponto seu do clipe (a tocha de cinábrio acesa também). Até 24 células: além
+    disso as células com um clipe, de tocha ou de fogo, são desenhadas paradas e sessenta por
+    chamada, como os modelos parados.
   - **Peças de máquinas** (`mods/parts`): chapas de ferro e de cobre, engrenagens de ferro, uma
     serpentina de cobre, uma válvula e um manômetro; bomba, tubo de perfuração, duto, cisterna,
     refinaria e jetpack são feitos delas.

@@ -491,6 +491,10 @@ private:
         // Every cell of water in it with its surface's corners, for the box
         // refresh_water fills: the faces are in `liquid`, the body is here.
         std::vector<WaterCell> water;
+        // Its columns' water surfaces, for the map past the box: two bytes a
+        // column (x + 16 z), the top water cell's y + 1 (0: none) and how high
+        // its surface stands in it, 0..255. Empty when it has no water.
+        std::vector<uint8_t> tops;
     };
 
     void upload(MeshBuffer &cm, const std::vector<Vertex> &verts);
@@ -648,9 +652,19 @@ private:
     static constexpr int kWaterBox[3] = {64, 64, 64};   // kWaterBox in shaders.h
     static constexpr int kWaterTexW   = 8 * 64;         // its 64 layers, 8 x 8
     static constexpr int kWaterTexH   = 8 * 64;
+    // Past the box, the water's surface: a map of kWaterFar x kWaterFar
+    // columns round the eye, each the height of its highest water's surface
+    // (CNP_WATER_GLSL's water_top). The box alone left the sea past its 32
+    // cells unshaded, the bed seen through it as bright as dry land: the near
+    // chunks blue and the far ones not.
+    static constexpr int kWaterFar = 256;   // kWaterFar in shaders.h
     struct WaterBox {
         gfx_texture          tex{0};
         std::vector<uint8_t> px;
+        gfx_texture          far_tex{0};
+        std::vector<uint8_t> far_px;
+        int                  far_at[2] = {0, 0};   // its lowest column, x and z
+        bool                 far_any   = false;
         int                  box[3] = {0, 0, 0};
         bool                 stale  = true;
         bool                 any    = false;

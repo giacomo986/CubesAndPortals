@@ -181,8 +181,24 @@ uniform vec4      uWaterHi;      // to xyz, far side excluded, in the box's own 
 uniform vec4      uWaterColor;   // vec4 because the setter the renderer has uploads four
 uniform vec4      uLavaColor;    // a glowing liquid's, lava's: the box's dense cells
 uniform sampler2D uWaterCells;   // the box, 64 x 64 x 64 cells, its 64 layers in 8 x 8 tiles
+uniform vec4      uWaterFar;     // the map past the box: x z its lowest column, y what its
+                                 // heights are moved by, w 1 when any of it is water
+uniform sampler2D uWaterTop;     // its columns' highest water surface (WorldRenderer::kWaterFar)
 
 const ivec3 kWaterBox = ivec3(64, 64, 64);
+const int   kWaterFar = 256;
+
+// The height of the water's surface over the column `q` is in, from the map;
+// `wet` false where it has none, or `q` is off it.
+float water_top(vec3 q, out bool wet)
+{
+    ivec2 c = ivec2(floor(q.xz - uWaterFar.xz));
+    wet     = false;
+    if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c, ivec2(kWaterFar)))) return 0.0;
+    vec4 t = floor(texelFetch(uWaterTop, c, 0) * 255.0 + 0.5);
+    wet    = t.a > 127.5;
+    return (t.r + t.g * 256.0 + t.b * 65536.0) / 256.0 - 32768.0 + uWaterFar.y;
+}
 
 // Cell c's surface at its four corners, 0..1, x + 2 z as the mesher has them;
 // all four 0 where the cell is not water. `dense` 1 for lava, which the box
@@ -230,29 +246,63 @@ float water_in_cell(vec4 h, vec3 p, vec3 d, float ta, float tb)
 // How much of the straight line from a to b runs under water, in nodes, and
 // (y) how much under lava. Only
 // the part of it that crosses the cells holding water is walked. Past the edge
-// of the box the water is taken to go on if the line leaves the box through a
-// cell of it, and not to be there otherwise.
+// of the box, the map: the line is under water where it is below the surface
+// of the columns it crosses (water_past). Without the map the water
+// was taken to go on if the line left the box through a cell of it -- which
+// a line looking down at the far sea's bed never does: it leaves the box in
+// the air, so the far bed was not shaded at all and the sea was blue only as
+// far as the box.
 //
 // ponytail: one texel fetch per cell crossed inside the span of the water, so
 // a line skimming a lake end to end costs up to ~130; skip empty bricks with a
 // coarser box if a frame over a big lake measures slow.
+// The part of the line past the box, from where it leaves it to b or to the
+// map's edge, in sixteen steps: each under the surface of the column its
+// middle is over. Walked, and not read at b's column alone: past the chunks
+// loaded the sea's bed is not there, and a pixel of it sees the sky through
+// the surface -- a point far off the map, which left the far sea as bright
+// as the sky behind it.
+vec2 water_past(vec3 a, vec3 b, float tbox)
+{
+    if (uWaterFar.w < 0.5 || tbox >= 1.0) return vec2(0.0);
+    vec3  d  = b - a;
+    vec2  ds = mix(d.xz, vec2(1e-9), lessThan(abs(d.xz), vec2(1e-9)));
+    vec2  m0 = (uWaterFar.xz - a.xz) / ds, m1 = (uWaterFar.xz + float(kWaterFar) - a.xz) / ds;
+    vec2  mx = max(m0, m1);
+    float t0 = max(tbox, 0.0);
+    float t1 = min(1.0, min(mx.x, mx.y));
+    if (t1 <= t0) return vec2(0.0);
+    float step  = (t1 - t0) / 16.0;
+    float under = 0.0;
+    for (int i = 0; i < 16; ++i) {
+        float ta = t0 + step * float(i);
+        bool  wet;
+        float top = water_top(a + d * (ta + 0.5 * step), wet);
+        if (wet) under += water_below(vec3(top, 0.0, 0.0), a, d, ta, ta + step);
+    }
+    return vec2(under, 0.0);
+}
+
 vec2 water_between(vec3 a, vec3 b)
 {
-    if (uWater.w < 0.5) return vec2(0.0);
+    if (uWater.w < 0.5 && uWaterFar.w < 0.5) return vec2(0.0);
     vec3 p  = a - uWater.xyz;
     vec3 d  = b - a;
     vec3 ds = mix(d, vec3(1e-9), lessThan(abs(d), vec3(1e-9)));
+    float len = length(d);
+
+    // Where the line leaves the box itself, for the water past its edge.
+    vec3  tb   = max(-p / ds, (vec3(kWaterBox) - p) / ds);
+    float tbox = min(tb.x, min(tb.y, tb.z));
+    vec2  past = water_past(a, b, tbox);
+    if (uWater.w < 0.5) return past * len;
 
     // The part of the line inside the span of the water.
     vec3  t0 = (uWaterLo.xyz - p) / ds, t1 = (uWaterHi.xyz - p) / ds;
     vec3  tl = min(t0, t1), th = max(t0, t1);
     float t    = max(0.0, max(tl.x, max(tl.y, tl.z)));
     float tend = min(1.0, min(th.x, min(th.y, th.z)));
-    if (t >= tend) return vec2(0.0);
-
-    // Where the line leaves the box itself, for the water past its edge.
-    vec3  tb   = max(-p / ds, (vec3(kWaterBox) - p) / ds);
-    float tbox = min(tb.x, min(tb.y, tb.z));
+    if (t >= tend) return past * len;
 
     ivec3 lo   = ivec3(uWaterLo.xyz), hi = ivec3(uWaterHi.xyz);
     ivec3 cell = clamp(ivec3(floor(p + d * t)), lo, hi - 1);
@@ -261,8 +311,7 @@ vec2 water_between(vec3 a, vec3 b)
     vec3  next = mix((vec3(cell) + vec3(greaterThan(d, vec3(0.0))) - p) / ds, vec3(2.0),
                      equal(go, ivec3(0)));
 
-    float len   = length(d);
-    vec2  under = vec2(0.0);
+    vec2  under = past;
     for (int i = 0; i < 160; ++i) {
         if (any(lessThan(cell, lo)) || any(greaterThanEqual(cell, hi))) break;
         float out_t = min(min(next.x, next.y), min(next.z, tend));
@@ -272,7 +321,7 @@ vec2 water_between(vec3 a, vec3 b)
         bool  wet   = h.x > 0.0;
         if (wet) under += kind * water_in_cell(h, p - vec3(cell), d, t, out_t);
         if (out_t >= tend) {
-            if (wet && tend >= tbox - 1e-6) under += kind * (1.0 - tend);
+            if (wet && tend >= tbox - 1e-6 && uWaterFar.w < 0.5) under += kind * (1.0 - tend);
             break;
         }
         if ((under.x + 12.0 * under.y) * len > 20.0) break;   // as murky as it gets
@@ -333,7 +382,7 @@ float water_lens(vec3 p)
 // clip position is `clip`: the same line, walked the same way, as a block's.
 vec3 water_fade(vec3 rgb, vec4 clip)
 {
-    if (uWater.w < 0.5) return rgb;
+    if (uWater.w < 0.5 && uWaterFar.w < 0.5) return rgb;
     vec2 ndc = clip.xy / clip.w;
     vec3 ray = uWaterRayX.xyz * ndc.x + uWaterRayY.xyz * ndc.y + uWaterRayZ.xyz;
     vec3 far = uWaterEye.xyz + ray * clip.w;
@@ -492,7 +541,7 @@ void main()
     }
     rgb *= vWave;
 
-    if (uWater.w > 0.5) {
+    if (uWater.w > 0.5 || uWaterFar.w > 0.5) {
         // Where this pixel's line leaves the near plane.
         vec3 lens = mix(uWaterEye.xyz, vWorld, water_lens(vWorld));
         rgb       = water_shade(rgb, water_between(lens, vWorld));
@@ -561,7 +610,16 @@ out vec4 fragColor;
 void main()
 {
     vec3 vNear = vNearH.xyz / vNearH.w, vFar = vFarH.xyz / vFarH.w;
-    fragColor = water_veil(water_between(vNear, vFar));
+    vec2 under = water_between(vNear, vFar);
+    // The sky seen down through the sea past the chunks loaded: under that
+    // water is a bed the world has not sent, and it is drawn as a bed would be
+    // -- a sandy one, dimmed with the day as the water is -- and not as the
+    // sky, brighter than any bed, behind a veil that never quite covers it.
+    // Not looking up: from under the water the sky is the sky.
+    float day  = uWaterColor.b / 0.45;
+    vec4  bed  = vec4(water_shade(vec3(0.62, 0.60, 0.50) * day, under), 1.0);
+    float deep = smoothstep(1.0, 4.0, under.x) * step(0.5, under.x - under.y) * step(vFar.y, vNear.y);
+    fragColor  = mix(water_veil(under), bed, deep);
 }
 )";
 

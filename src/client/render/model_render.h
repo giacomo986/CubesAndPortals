@@ -171,7 +171,17 @@ public:
     };
     // Once a view, before its draw_cells: what every model's cells share.
     static void begin_cells(const Mat4 &projection, const Mat4 &view);
-    void        draw_cells(const Cell *cells, size_t count);
+    // `pass` 0 draws only the solid parts, 1 only the see-through ones, -1
+    // both, one after the other, per batch. A see-through part writes no
+    // depth, so what is drawn after it covers it even from behind: the caller
+    // draws every model's solid parts first, then the see-through ones from
+    // the farthest cell to the nearest (a tank's water over the full tank
+    // under it, and not the other way round, and not in a new order each frame).
+    void        draw_cells(const Cell *cells, size_t count, int pass = -1);
+    // Whether any part is see-through (a colour with alpha under 1).
+    bool        see_through() const;
+    // Where the view's eye is, in the world.
+    static void eye_of(const Mat4 &view, double eye[3]);
 
     void draw_outline(const Mat4 &projection, const Mat4 &view, const Mat4 &model,
                       const std::vector<float> &bones, const float rgba[4], float px) const;

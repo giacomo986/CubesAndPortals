@@ -103,7 +103,11 @@ def write(path, parts, generator):
                           "type": "VEC3"})
         prims.append({"attributes": {"POSITION": 2 * i, "NORMAL": 2 * i + 1}, "material": i})
         rgba = list(colour) + ([1.0] if len(colour) == 3 else [])
-        mat = {"name": f"m{i}", "doubleSided": rgba[3] < 1.0,
+        # One side, glass too: the boxes are closed, and a see-through box
+        # drawn from both sides blended its back over its front in whatever
+        # order the triangles came (the tank's water shimmered as the view
+        # moved). From its front only, a box is right in any order.
+        mat = {"name": f"m{i}", "doubleSided": False,
                "pbrMetallicRoughness": {"baseColorFactor": rgba, "metallicFactor": 0.0, "roughnessFactor": 0.8}}
         if rgba[3] < 1.0:
             mat["alphaMode"] = "BLEND"

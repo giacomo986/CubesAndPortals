@@ -199,6 +199,8 @@ bool WorldRenderer::init(NodeRegistry &reg, const MediaSource &media)
         w.px.assign((size_t)kWaterTexW * kWaterTexH * 4, 0);
         w.tex   = gfx_texture_create(w.px.data(), kWaterTexW, kWaterTexH, GFX_PF_RGBA8,
                                      GFX_FILTER_NEAREST);
+        w.far_px.assign((size_t)kWaterFar * kWaterFar * 4, 0);
+        w.far_tex = gfx_texture_create(w.far_px.data(), kWaterFar, kWaterFar, GFX_PF_RGBA8, GFX_FILTER_NEAREST);
         w.stale = true;
     }
 
@@ -577,6 +579,8 @@ void WorldRenderer::shutdown()
     for (WaterBox &w : m_water) {
         if (w.tex.id) gfx_texture_destroy(w.tex);
         w.tex = gfx_texture{0};
+        if (w.far_tex.id) gfx_texture_destroy(w.far_tex);
+        w.far_tex = gfx_texture{0};
     }
 
     // Same rule, other end: a worker is reading a registry and a snapshot that
@@ -812,6 +816,17 @@ void WorldRenderer::sync(World &world, const NodeRegistry &reg, int max_uploads_
                     def.tex[2] < m_tile_rgb.size() ? m_tile_rgb[def.tex[2]] : std::array<uint8_t, 3>{230, 100, 20};
                 water.push_back({c.x, c.y, c.z, {c.h[0], c.h[1], c.h[2], c.h[3]}, def.light_source > 0,
                                  {rgb[0], rgb[1], rgb[2]}});
+            }
+            std::vector<uint8_t> &tops = it->second.tops;
+            tops.clear();
+            for (const WaterCell &c : water) {
+                if (c.dense) continue;   // lava is the box's alone
+                if (tops.empty()) tops.assign((size_t)kChunkSize * kChunkSize * 2, 0);
+                uint8_t *t = &tops[((size_t)c.z * kChunkSize + c.x) * 2];
+                if (c.y + 1 < t[0]) continue;
+                const int h = (c.h[0] + c.h[1] + c.h[2] + c.h[3]) * 4;   // 0..16 each, to 0..255
+                t[0] = (uint8_t)(c.y + 1);
+                t[1] = (uint8_t)std::min(255, h);
             }
         }
 
@@ -1276,6 +1291,43 @@ void WorldRenderer::refresh_water()
                 }
             }
     gfx_texture_update(w.tex, w.px.data(), 0, 0, kWaterTexW, kWaterTexH, GFX_PF_RGBA8);
+
+    // The map past it, round the same eye: each column's highest surface, in
+    // 256ths of a node over -32768, in three bytes; the fourth 255 for water.
+    w.far_at[0] = (int)std::floor(m_water_eye.x) - kWaterFar / 2;
+    w.far_at[1] = (int)std::floor(m_water_eye.z) - kWaterFar / 2;
+    w.far_any   = false;
+    static std::vector<float> top;
+    top.assign((size_t)kWaterFar * kWaterFar, -1e30f);
+    for (const auto &[pos, mesh] : m_meshes) {
+        if (mesh.tops.empty()) continue;
+        const int x0 = pos.x * kChunkSize - w.far_at[0], z0 = pos.z * kChunkSize - w.far_at[1];
+        if (x0 + kChunkSize <= 0 || z0 + kChunkSize <= 0 || x0 >= kWaterFar || z0 >= kWaterFar) continue;
+        for (int lz = 0; lz < kChunkSize; ++lz)
+            for (int lx = 0; lx < kChunkSize; ++lx) {
+                const int x = x0 + lx, z = z0 + lz;
+                if (x < 0 || z < 0 || x >= kWaterFar || z >= kWaterFar) continue;
+                const uint8_t *t = &mesh.tops[((size_t)lz * kChunkSize + lx) * 2];
+                if (t[0] == 0) continue;
+                const float s = (float)(pos.y * kChunkSize + t[0] - 1) + (float)t[1] / 256.0f;
+                float &at = top[(size_t)z * kWaterFar + x];
+                at = std::max(at, s);
+            }
+    }
+    for (size_t i = 0; i < top.size(); ++i) {
+        uint8_t *px = &w.far_px[i * 4];
+        if (top[i] < -1e29f) {
+            px[0] = px[1] = px[2] = px[3] = 0;
+            continue;
+        }
+        const uint32_t f = (uint32_t)std::lround(std::clamp((double)top[i] + 32768.0, 0.0, 65535.0) * 256.0);
+        px[0] = (uint8_t)(f & 255u);
+        px[1] = (uint8_t)((f >> 8) & 255u);
+        px[2] = (uint8_t)((f >> 16) & 255u);
+        px[3] = 255;
+        w.far_any = true;
+    }
+    gfx_texture_update(w.far_tex, w.far_px.data(), 0, 0, kWaterFar, kWaterFar, GFX_PF_RGBA8);
 }
 
 namespace {
@@ -1335,18 +1387,21 @@ void WaterUniforms::locate(gfx_shader shader)
     ray_x  = gfx_uniform_location(shader, "uWaterRayX");
     ray_y  = gfx_uniform_location(shader, "uWaterRayY");
     ray_z  = gfx_uniform_location(shader, "uWaterRayZ");
+    far    = gfx_uniform_location(shader, "uWaterFar");
+    top    = gfx_uniform_location(shader, "uWaterTop");
 }
 
 void WaterUniforms::off() const
 {
     static const float none[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     gfx_uniform_set_v4(water, none, 1);
+    gfx_uniform_set_v4(far, none, 1);
 }
 
 void WaterUniforms::set(const Mat4 &projection, const Mat4 &view_abs) const
 {
     const WorldRenderer *world = g_water_world;
-    if (!world || !world->m_water[world->m_water_slot].any) {
+    if (!world || (!world->m_water[world->m_water_slot].any && !world->m_water[world->m_water_slot].far_any)) {
         off();
         return;
     }
@@ -1355,8 +1410,12 @@ void WaterUniforms::set(const Mat4 &projection, const Mat4 &view_abs) const
     // Round the view's render origin (gfx.h), as the shaders' points are.
     const RelView rel(view_abs);
     const Mat4   &view = rel.view;
+    // Where the box is even when none of it is water (w 0): the map past it
+    // starts where a line leaves it.
     const float   box[4] = {(float)(w.box[0] - rel.o[0]), (float)(w.box[1] - rel.o[1]), (float)(w.box[2] - rel.o[2]),
-                            1.0f};
+                            w.any ? 1.0f : 0.0f};
+    const float far_at[4] = {(float)(w.far_at[0] - rel.o[0]), (float)-rel.o[1], (float)(w.far_at[1] - rel.o[2]),
+                             w.far_any ? 1.0f : 0.0f};
     const float from[4] = {(float)w.lo[0], (float)w.lo[1], (float)w.lo[2], 0.0f};
     const float to[4]   = {(float)w.hi[0], (float)w.hi[1], (float)w.hi[2], 0.0f};
     // Its colour dims with the day like everything under the sky.
@@ -1367,6 +1426,7 @@ void WaterUniforms::set(const Mat4 &projection, const Mat4 &view_abs) const
     gfx_uniform_set_v4(hi, to, 1);
     gfx_uniform_set_v4(colour, rgb, 1);
     gfx_uniform_set_v4(lava, w.lava, 1);
+    gfx_uniform_set_v4(far, far_at, 1);
 
     // The camera, out of the matrices. The eye is -R^T t for V = R * T(-eye),
     // and R's rows are the camera's right, up and back -- so the point at clip
@@ -1401,6 +1461,8 @@ void WaterUniforms::set(const Mat4 &projection, const Mat4 &view_abs) const
 
     gfx_texture_bind(w.tex, 1);
     gfx_uniform_set_int(cells, 1);
+    gfx_texture_bind(w.far_tex, 4);   // 2 and 3 are the sun's map and the hand's
+    gfx_uniform_set_int(top, 4);
     gfx_texture_bind(gfx_texture{0}, 0);
 }
 
@@ -1498,7 +1560,7 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
     // a block covers does not walk the water for nothing; before the
     // translucent one, which is faded by its own fragments.
     const auto fade_sky = [&]() {
-        if (!m_water_on || !m_water[m_water_slot].any || !m_sky_mesh.id) return;
+        if (!m_water_on || (!m_water[m_water_slot].any && !m_water[m_water_slot].far_any) || !m_sky_mesh.id) return;
         diag::ProfScope _("sky water");
         gfx_shader_bind(m_sky_shader);
         gfx_projection_set(projection.m);

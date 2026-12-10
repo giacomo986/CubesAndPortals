@@ -33,6 +33,18 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
     qualunque forma fino a 512 blocchi, riempita dal basso uno strato alla volta, a livello su ogni
     strato; tengono anche il latte; una cisterna non si mette dove unirebbe due
     liquidi. Un blocco si appoggia a pompa, cisterna o raffineria come a ogni blocco (prima la apriva).
+  - Le parti trasparenti dei modelli dei blocchi (vetro, l'acqua di una cisterna) si disegnano dopo
+    tutte le parti solide e dalla cella più lontana alla più vicina, solo dal davanti: l'acqua non
+    tremola più muovendo la visuale e una cisterna piena non si vede più attraverso una parziale sopra.
+  - Il mare è blu fino all'orizzonte: il fondale visto attraverso l'acqua era ombreggiato solo entro
+    32 celle dalla visuale, così i chunk vicini erano blu e quelli lontani chiari come la terra
+    asciutta. Oltre quel cubo una mappa della superficie dell'acqua, di 256 colonne, dà la profondità,
+    e oltre i chunk caricati, dove il fondale non c'è ancora, il cielo visto attraverso il mare si
+    disegna come un fondale profondo.
+  - Le fiammelle delle torce tremolano: la fiamma e il suo nucleo si allungano, si stringono e
+    ondeggiano, ogni torcia a un punto suo della clip (anche la torcia di cinabro accesa). Entro 24
+    celle: oltre, le celle con una clip, di torcia o di fuoco, si disegnano ferme e sessanta per
+    chiamata, come i modelli fermi.
   - **Componenti delle macchine** (`mods/parts`): lamiere di ferro e di rame, ingranaggi di ferro,
     una serpentina di rame, una valvola e un manometro; pompa, tubo di trivellazione, condotta,
     cisterna, raffineria e jetpack sono fatti di questi.

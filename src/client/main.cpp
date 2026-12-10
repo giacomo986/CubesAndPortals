@@ -7346,8 +7346,26 @@ void wire_model_draw(Scene &s, int world)
             static std::vector<ModelRenderer::Cell>              batch;
             order.clear();
             for (const WorldRenderer::ModelCell &c : cells) order.push_back(&c);
-            std::sort(order.begin(), order.end(), [](const auto *a, const auto *b) { return a->model < b->model; });
+            // By model, then by cell: the same order every frame.
+            std::sort(order.begin(), order.end(), [](const auto *a, const auto *b) {
+                if (a->model != b->model) return a->model < b->model;
+                if (a->x != b->x) return a->x < b->x;
+                if (a->y != b->y) return a->y < b->y;
+                return a->z < b->z;
+            });
             ModelRenderer::begin_cells(projection, view);
+            // The see-through parts of the still cells, drawn after every
+            // solid part and from the farthest to the nearest
+            // (ModelRenderer::draw_cells' pass).
+            struct Glassy {
+                ModelStore::Entry                *e;
+                const WorldRenderer::ModelCell   *c;
+                double                            far;
+            };
+            static std::vector<Glassy> glassy;
+            glassy.clear();
+            double eye[3];
+            ModelRenderer::eye_of(view, eye);
 
             for (size_t i = 0; i < order.size();) {
                 size_t j = i;
@@ -7373,9 +7391,45 @@ void wire_model_draw(Scene &s, int world)
                 if (!m.skinned() && opens < 0 && loops < 0) {
                     batch.clear();
                     for (size_t k = i; k < j; ++k) batch.push_back({order[k]->place, order[k]->light, order[k]->casts});
-                    e->renderer.draw_cells(batch.data(), batch.size());
+                    const bool see = e->renderer.see_through();
+                    e->renderer.draw_cells(batch.data(), batch.size(), see ? 0 : -1);
+                    if (see)
+                        for (size_t k = i; k < j; ++k) {
+                            double far = 0.0;
+                            for (int r = 0; r < 3; ++r) {
+                                const double d = order[k]->place.tx(r) - eye[r];
+                                far += d * d;
+                            }
+                            glassy.push_back({e, order[k], far});
+                        }
                     i = j;
                     continue;
+                }
+
+                // A clip played on the clock -- a torch's flame, a fire --
+                // moves only near the eye. Past kStillPast its cells are drawn
+                // in their bind pose, sixty to a call as the still ones are
+                // (draw_cells reads no joints): a flame a few pixels high does
+                // not show it moves, and a field of torches was a call for
+                // every part of every torch.
+                const size_t past = j;
+                if (opens < 0 && loops >= 0) {
+                    constexpr double kStillPast = 24.0;
+                    batch.clear();
+                    size_t keep = i;
+                    for (size_t k = i; k < j; ++k) {
+                        const WorldRenderer::ModelCell *c = order[k];
+                        double far = 0.0;
+                        for (int r = 0; r < 3; ++r) {
+                            const double d = c->place.tx(r) - eye[r];
+                            far += d * d;
+                        }
+                        const bool dressed = m.skinned() && w.cell_looks.count(Cell{c->x, c->y, c->z}) != 0;
+                        if (far > kStillPast * kStillPast && !dressed) batch.push_back({c->place, c->light, c->casts});
+                        else order[keep++] = c;
+                    }
+                    if (!batch.empty()) e->renderer.draw_cells(batch.data(), batch.size());
+                    j = keep;
                 }
 
                 // A pose made for one cell serves the next at the same opening:
@@ -7434,6 +7488,23 @@ void wire_model_draw(Scene &s, int world)
                     posed_at = loops < 0 ? open : -1.0f;
                     e->renderer.draw(projection, view, c.place, bones, gfx_texture{0}, c.light);
                 }
+                i = past;
+            }
+
+            // The see-through parts, farthest first, a run of one model to a batch.
+            std::sort(glassy.begin(), glassy.end(), [](const Glassy &a, const Glassy &b) {
+                if (a.far != b.far) return a.far > b.far;
+                if (a.c->x != b.c->x) return a.c->x < b.c->x;
+                if (a.c->y != b.c->y) return a.c->y < b.c->y;
+                return a.c->z < b.c->z;
+            });
+            for (size_t i = 0; i < glassy.size();) {
+                size_t j = i;
+                batch.clear();
+                for (; j < glassy.size() && glassy[j].e == glassy[i].e; ++j)
+                    batch.push_back({glassy[j].c->place, glassy[j].c->light, glassy[j].c->casts});
+                glassy[i].e->renderer.draw_cells(batch.data(), batch.size(), 1);
+                i = j;
             }
         });
 }

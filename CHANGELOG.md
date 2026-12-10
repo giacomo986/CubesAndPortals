@@ -31,6 +31,16 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
     (lava glowing); tanks touching face to face are one tank of any shape, up to 512 blocks, filled
     from the bottom a layer at a time and level across each layer; they hold milk too; a tank is not put where it would join two liquids. A block is put against a
     pump, tank or refinery as against any block (it used to open it instead).
+  - A block model's see-through parts (glass, a tank's water) are drawn after every solid part and
+    from the farthest cell to the nearest, from their front only: the water no longer shimmers as
+    the view moves, and a full tank no longer shows through a part-filled one on it.
+  - The sea is blue to the horizon: the bed seen through water was shaded only within 32 cells of
+    the eye, so the near chunks were blue and the far ones as bright as dry land. Past that box a
+    map of the water's surface, 256 columns across, gives the depth, and past the chunks loaded,
+    where the bed is not there yet, the sky seen through the sea is drawn as a deep bed.
+  - Torches' flames flicker: the flame and its core stretch, narrow and sway, each torch at its own
+    point of the clip (the lit cinnabar torch too). Within 24 cells: past that a clip's cells, a
+    torch's or a fire's, are drawn still and sixty to a call, as still models are.
   - **Machine parts** (`mods/parts`): iron and copper plates, iron gears, a copper coil, a valve
     and a gauge; the pump, drill pipe, duct, tank, refinery and jetpack are made of them.
   - **The worlds' gifts**: each world's first level of difficulty 4 or more gives, besides the

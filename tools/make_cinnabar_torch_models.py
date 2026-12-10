@@ -2,7 +2,9 @@
 # (tools/make_torch_models.py) recoloured -- a cinnabar head and a red flame
 # lit, a dull red ember out -- so it reads as a torch, and a red one, standing,
 # on a wall and in the hand, not the plain stick it was (a cube in the hand: it had no
-# _held model). Same meshes, so the .bin files are copied as they are.
+# _held model). Same meshes, so the .bin files are copied as they are. The lit
+# ones flicker as the torch does (tools/make_torch_flicker.py, run first); the
+# out ones are still.
 #
 #   python3 tools/make_cinnabar_torch_models.py
 import json
@@ -37,6 +39,19 @@ def recolour(src, dst, colours):
             else:
                 m.pop("emissiveFactor", None)
             m["name"] = "Cinnabar" + m["name"]
+    if colours is OUT_COLOURS:
+        # Out, the flame does not move (tools/make_torch_flicker.py gave the
+        # torch a clip): no clip and no skin, so the cells are drawn as still.
+        g.pop("animations", None)
+        g.pop("skins", None)
+        for n in g.get("nodes", []):
+            n.pop("skin", None)
+        for sc in g.get("scenes", []):
+            sc["nodes"] = [k for k in sc["nodes"] if "mesh" in g["nodes"][k]]
+        for mesh in g.get("meshes", []):
+            for prim in mesh["primitives"]:
+                prim["attributes"].pop("JOINTS_0", None)
+                prim["attributes"].pop("WEIGHTS_0", None)
     for b in g.get("buffers", []):
         shutil.copyfile(os.path.join(SRC, b["uri"]), os.path.join(OUT, b["uri"]))   # lit and out share one
     with open(os.path.join(OUT, dst + ".gltf"), "w") as f:
