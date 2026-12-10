@@ -65,7 +65,7 @@ Os modelos e ícones das ferramentas e da armadura de cobre são os de ferro rec
 
 ## O voo
 
-O jetpack (7 ferro e 1 ouro, como antes) agora **queima combustível**: um tanque de até 600 s de
+O jetpack (4 chapas de ferro, 2 válvulas e 1 ouro, veja **As peças**) agora **queima combustível**: um tanque de até 600 s de
 voo, guardado por jogador também entre mundos. Gasta só no ar (não no chão, não pulando). Quando
 está para acabar, pega sozinho da bolsa:
 
@@ -81,14 +81,14 @@ No criativo, e nos mundos que não têm lava nem galões (a pista), o voo contin
 
 ## O petróleo
 
-| O quê | Receita (F ferro, C cobre) | Números |
+| O quê | Receita (CF chapa de ferro, CC chapa de cobre, E engrenagem: veja **As peças**) | Números |
 |---|---|---|
-| Poço | -- | no máximo um por quadrado de 512, cerca de dois em três; planícies e deserto; bolsão de 50-130 células em y 6-10, poça e piche na superfície; um admin acha o mais perto com `/oilwell` (`/oilwell tp` leva até ele) |
-| Bomba | `F C F / F balde F / C cinábrio C` | um balde a cada 3 s; um carvão, quatro baldes; tubo até 96 para baixo |
-| Tubo de perfuração | 3 F em coluna, 8 tubos | clique direito na bomba: desce um bloco |
-| Duto | 3 C em fila, 6 dutos | rede de até 64 dutos |
-| Cisterna | `F F F / vidro - vidro / F F F` | 16 baldes de um líquido; quebrada, o líquido se perde |
-| Refinaria | `C C C / tijolo fornalha tijolo / F F F` | 1 balde de petróleo: 2 galões e 1 betume em 8 s; guarda 8 baldes; um carvão, duas refinações |
+| Poço | -- | no máximo um por quadrado de 512, cerca de dois em três; planícies e deserto; jazida de y 2 a 9-16, de 9-13 de raio, com cerca de 2000-4000 células (uma bomba alcança toda ela, petróleo primeiro), poça e piche na superfície; um admin acha o mais perto com `/oilwell` (`/oilwell tp` leva até ele) |
+| Bomba | `CF manômetro CF / E balde E / CF válvula CF` | um balde a cada 3 s; um carvão, quatro baldes; tubo até 96 para baixo |
+| Tubo de perfuração | 3 CF em coluna, 8 tubos | clique direito na bomba: desce um bloco |
+| Duto | 3 CC em fila, 6 dutos | rede de até 64 dutos; cada um se une só aos dutos e máquinas ao lado |
+| Cisterna | `CF vidro CF / vidro válvula vidro / CF vidro CF`, 2 cisternas | de vidro, mostra o nível; 16 baldes por bloco, de água, lava, petróleo ou leite; cisternas que se tocam face a face são uma só, de qualquer forma (até 512 blocos, um líquido, nunca misturado), enchida de baixo uma camada por vez; um bloco quebrado perde o que tinha |
+| Refinaria | `CC manômetro CC / tijolo fornalha tijolo / E serpentina E` | 1 balde de petróleo: 2 galões e 1 betume em 8 s; guarda 8 baldes; um carvão, duas refinações |
 | Asfalto | betume e cascalho (4) ou betume e 2 pedregulhos (2) | anda-se 1,3 vezes mais rápido |
 
 A bomba extrai petróleo e lava (consumindo-os) e água (infinita de uma fonte com pelo menos duas
@@ -97,6 +97,23 @@ volta na fileira do produto).
 
 **A fazer**: modelos de verdade para bomba, cisterna e refinaria (hoje cubos com suas texturas), dutos que se unem aos vizinhos, uma cisterna
 que mostre quanto está cheia.
+
+## As peças
+
+Do que as máquinas são feitas (`mods/parts`), cada uma um passo na bancada antes delas:
+
+| Peça | Receita (F lingote de ferro, C lingote de cobre) | Faz | Em |
+|---|---|---|---|
+| Chapa de ferro | `F / F` | 1 | bomba, tubo de perfuração, cisterna, jetpack |
+| Chapa de cobre | `C / C` | 1 | duto, refinaria, válvula, manômetro |
+| Engrenagem de ferro | `- F - / F chapa-de-ferro F / - F -` | 2 | bomba, refinaria, válvula |
+| Serpentina de cobre | `- C - / C - C / - C -` | 1 | refinaria |
+| Válvula | `- engrenagem - / chapa-de-cobre F chapa-de-cobre` | 1 | bomba, cisterna, jetpack (2) |
+| Manômetro | `vidro / cinábrio / chapa-de-cobre` | 1 | bomba, refinaria |
+
+Uma bomba custa 18 ferro além do balde, 6 cobre, um vidro e um cinábrio; uma refinaria 6 ferro, 10
+cobre, um vidro e um cinábrio além da fornalha e dos tijolos; um par de cisternas 12 ferro, 4 cobre e
+4 vidros; o jetpack 16 ferro, 8 cobre e um ouro.
 
 ## Os monstros
 
@@ -176,6 +193,7 @@ minutos, e os tempos dos atos.
 | Obsidiana | `mods/infernoportal/init.luau` |
 | Jetpack | `mods/jetpack/init.luau` |
 | Petróleo | `mods/oil/init.luau` |
+| Peças | `mods/parts/init.luau` |
 | Recompensas e presentes dos portais | `mods/gates/init.luau` (`REWARD`) |
 | Preços, conserto do artesão | `mods/villagers/trade.luau` |
 | Cercos, caravanas | `mods/villagers/events.luau` |

@@ -2,7 +2,7 @@
 """Pictures for mods/oil's blocks, drawn by rule into assets/textures on the
 16 grid and doubled to 32 px, as tools/make_block_textures.py draws its own.
 
-The pump greenish iron with a valve wheel, the tank pale steel with a gauge,
+The pump greenish iron with a valve wheel, the tank glass in a steel frame,
 the refinery brick under a copper band with a firebox (glowing when lit),
 asphalt dark with grit, tar black and glossy; the drill pipe's and the duct's
 faces (their icons are tools/make_held_models.py's, so their faces go to
@@ -79,35 +79,23 @@ def pump(rng):
 
 
 def tank(rng):
-    steel, band, glass, oil = (160, 166, 172), (112, 118, 126), (170, 210, 225), (30, 26, 22)
-    side = noisy(steel, rng, 0.93, 1.04)
+    """Glass in a steel frame: the tank as its icon and as a client with no
+    model draws it (the world draws tools/make_tank_models.py's)."""
+    for _ in range(3 * 256):   # the draws the old steel tank made, so the pictures after it stay the same
+        rng.uniform(0, 1)
+    own = random.Random(1911)
+    steel, glass = (102, 110, 118), (176, 214, 230)
+    face = Image.new("RGB", (16, 16))
     for y in range(16):
         for x in range(16):
-            k = 1.0 + 0.12 * (1 - abs(x - 5) / 8)        # the curve, lit from the left
-            side.putpixel((x, y), shade(side.getpixel((x, y)), k))
-    for y in (0, 1, 14, 15):
-        for x in range(16):
-            side.putpixel((x, y), shade(band, 1.15 if y in (0, 14) else 0.85))
-    for x in range(0, 16, 3):
-        side.putpixel((x, 1), shade(steel, 1.35))
-        side.putpixel((x, 14), shade(steel, 1.35))
-    for y in range(3, 13):       # the gauge: glass, the level dark below it
-        side.putpixel((11, y), shade(band, 0.8))
-        side.putpixel((13, y), shade(band, 0.8))
-        side.putpixel((12, y), oil if y >= 8 else glass)
-    save(side, "oil_tank_side")
-    top = noisy(steel, rng, 0.93, 1.04)
-    for y in range(16):
-        for x in range(16):
-            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
-            if 5.5 < d < 6.6:
-                top.putpixel((x, y), shade(band, 0.9))
-            elif d < 2.2:
-                top.putpixel((x, y), shade(band, 1.1 if x < 8 else 0.85))
-            if x in (0, 15) or y in (0, 15):
-                top.putpixel((x, y), shade(band, 0.9))
-    save(top, "oil_tank_top")
-    save(noisy(shade(steel, 0.7), rng), "oil_tank_bottom")
+            k = own.uniform(0.97, 1.03)
+            if (x + y) in (5, 6, 18) or (x + y) == 19 and 3 < x < 13:   # glints across the glass
+                k *= 1.16
+            face.putpixel((x, y), shade(glass, k * (1.04 - 0.08 * y / 15)))
+    frame(face, steel, own)
+    save(face, "oil_tank_side")
+    save(face, "oil_tank_top")
+    save(face, "oil_tank_bottom")
 
 
 def refinery(rng, lit):

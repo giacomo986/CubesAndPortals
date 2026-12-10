@@ -2475,10 +2475,13 @@ Drill pipe = Tubo di trivellazione
 Duct = Condotta
 Bucket crude = Secchio di greggio
 Fuel canister = Tanica di carburante
-Tank: empty. It holds 16 buckets of water, lava or crude oil = Cisterna: vuota. Contiene 16 secchi di acqua, lava o greggio
-Tank: water, {} of 16 buckets = Cisterna: acqua, {} secchi su 16
-Tank: lava, {} of 16 buckets = Cisterna: lava, {} secchi su 16
-Tank: crude oil, {} of 16 buckets = Cisterna: greggio, {} secchi su 16
+Tank: empty, {} blocks. It holds {} buckets of water, lava, crude oil or milk = Cisterna: vuota, {} blocchi. Contiene {} secchi di acqua, lava, greggio o latte
+Tank: water, {} of {} buckets = Cisterna: acqua, {} secchi su {}
+Tank: lava, {} of {} buckets = Cisterna: lava, {} secchi su {}
+Tank: crude oil, {} of {} buckets = Cisterna: greggio, {} secchi su {}
+Tank: milk, {} of {} buckets = Cisterna: latte, {} secchi su {}
+Tank: two liquids in one tank. Empty one of them = Cisterna: due liquidi in una cisterna. Svuotane uno
+That would join two tanks holding different liquids = Unirebbe due cisterne con liquidi diversi
 The tank holds another liquid: empty it first = La cisterna contiene un altro liquido: svuotala prima
 The tank is full = La cisterna è piena
 Refinery: {} of 8 buckets of crude oil inside = Raffineria: dentro {} secchi di greggio su 8
@@ -2491,6 +2494,14 @@ Jetpack: a fuel canister loaded, {} s of flight = Jetpack: caricata una tanica d
 Jetpack: {} s of fuel loaded from the bag, {} s of flight = Jetpack: caricati {} s di carburante dalla borsa, {} s di volo
 The jetpack is out of fuel = Il jetpack è senza carburante
 The jetpack's tank is full: {} s of flight = Il serbatoio del jetpack è pieno: {} s di volo
+
+# --- Machine parts (mods/parts) ---
+Iron plate = Lamiera di ferro
+Copper plate = Lamiera di rame
+Iron gear = Ingranaggio di ferro
+Copper coil = Serpentina di rame
+Valve = Valvola
+Gauge = Manometro
 
 # An item's own name, by its whole id (ui::item_display_name): where two
 # mods' ids would make the same name (2026-12-09).

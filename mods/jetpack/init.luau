@@ -77,10 +77,19 @@ if serving then
         if core.item_id("furnace:iron_ingot") == 0 then
             return
         end
-        core.recipe_shaped("jetpack:jetpack", 1,
-            "furnace:iron_ingot furnace:gold_ingot furnace:iron_ingot",
-            "furnace:iron_ingot -                  furnace:iron_ingot",
-            "furnace:iron_ingot -                  furnace:iron_ingot")
+        -- Of mods/parts' plates and valves where it is (two valves, one a
+        -- nozzle, for what it burns); of ingots where it is not.
+        if core.item_id("parts:valve") ~= 0 then
+            core.recipe_shaped("jetpack:jetpack", 1,
+                "parts:iron_plate furnace:gold_ingot parts:iron_plate",
+                "parts:valve      -                  parts:valve",
+                "parts:iron_plate -                  parts:iron_plate")
+        else
+            core.recipe_shaped("jetpack:jetpack", 1,
+                "furnace:iron_ingot furnace:gold_ingot furnace:iron_ingot",
+                "furnace:iron_ingot -                  furnace:iron_ingot",
+                "furnace:iron_ingot -                  furnace:iron_ingot")
+        end
     end)
 
     -- Flight without the pack, for whoever another mod says: mods/creative's

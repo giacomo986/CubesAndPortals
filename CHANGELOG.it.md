@@ -23,7 +23,19 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
     borsa, con una barra e gli avvisi; in creativa il volo resta libero.
   - **Il petrolio** (`mods/oil`): pozzi rari nelle pianure e nel deserto, pompe con i tubi di
     trivellazione (anche per lava e acqua), condotte, cisterne, raffinerie che fanno carburante e
-    bitume, e l'asfalto. Pompa, cisterna e raffineria sono ancora cubi, con le loro texture.
+    bitume, e l'asfalto. Pompa, cisterna e raffineria sono ancora cubi, con le loro texture. Un
+    pozzo è un giacimento di qualche migliaio di secchi appena sopra il bedrock, che la pompa svuota
+    fino all'ultima cella, il greggio prima della lava di una grotta; una condotta prende la forma
+    del percorso, allungandosi solo verso le condotte, pompe, cisterne e raffinerie accanto; il
+    trivellatore passa il catrame sotto la pozza.
+  - **Le cisterne** sono vetro in un telaio d'acciaio e mostrano il livello, in ottavi, del colore
+    del liquido (la lava luminosa); le cisterne che si toccano faccia a faccia sono una cisterna sola di
+    qualunque forma fino a 512 blocchi, riempita dal basso uno strato alla volta, a livello su ogni
+    strato; tengono anche il latte; una cisterna non si mette dove unirebbe due
+    liquidi. Un blocco si appoggia a pompa, cisterna o raffineria come a ogni blocco (prima la apriva).
+  - **Componenti delle macchine** (`mods/parts`): lamiere di ferro e di rame, ingranaggi di ferro,
+    una serpentina di rame, una valvola e un manometro; pompa, tubo di trivellazione, condotta,
+    cisterna, raffineria e jetpack sono fatti di questi.
   - **I doni dei mondi**: il primo livello di difficoltà 4 o più di ogni mondo dà, oltre alla cassa,
     qualcosa di suo (binari alimentati, secchi di lava, un elmo di diamante, pozioni, una porta
     tascabile, uno zaino, taniche di carburante).

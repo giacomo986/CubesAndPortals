@@ -761,6 +761,17 @@ def main():
     alias("tools:granite", "rocks_granite")
     for level in range(1, 7):
         alias(f"lakes:flow{level}", "lakes_water")
+    # mods/oil's duct follows its run: 63 shapes besides the first, each in
+    # the first's pictures (tools/make_oil_textures.py draws those).
+    for mask in range(1, 64):
+        for face in ("top", "side", "bottom"):
+            alias(f"oil:duct_{mask}", f"oil_duct_{face}", face)
+    # and its tank, one block a liquid and level, in the empty tank's pictures
+    # (what a client with no model draws, and an icon).
+    for liquid in ("water", "lava", "crude", "milk"):
+        for level in range(1, 9):
+            for face in ("top", "side", "bottom"):
+                alias(f"oil:tank_{liquid}_{level}", f"oil_tank_{face}", face)
     with open(os.path.join(TEX, "pack.txt"), "w") as f:
         f.write("# Blocks that wear another block's picture, written by tools/make_voxel_blocks.py.\n")
         f.write("\n".join(PACK) + "\n")

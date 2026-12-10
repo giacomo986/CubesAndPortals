@@ -3,7 +3,8 @@
 --
 -- The chain, from the ground up:
 --
---   * A WELL is a pocket of crude oil in the rock, 40 to 130 cells at y 3-12,
+--   * A WELL is a reservoir of crude oil deep in the rock, some two to four
+--     thousand cells from just over the bedrock up to y 9-16,
 --     one in about every 512 by 512 of plains or desert (the "oil:wells"
 --     stage below). Straight above it the ground SEEPS: a little black puddle
 --     of crude and a few lumps of tar round it, so a player crossing the
@@ -17,7 +18,10 @@
 --     (a coal is four buckets).
 --   * What it draws goes into a TANK beside it, or along LIQUID DUCTS to the
 --     first tank (or refinery, for crude) with room; with none, into empty
---     buckets put in the pump.
+--     buckets put in the pump. Tanks are glass and show their level; tanks
+--     touching are one, filled from the bottom (below, "the tank").
+--   * Every machine is made of mods/parts' parts: plates, gears, a valve, a
+--     gauge, a coil.
 --   * A REFINERY takes crude -- from the pump, from a tank beside it or from
 --     buckets put in -- and, burning fuel, makes each bucket into two FUEL
 --     CANISTERS and a BITUMEN in REFINE seconds. A canister is 240 s of
@@ -48,23 +52,52 @@ local ASPHALT = core.register_node("oil:asphalt", 46, 46, 50, true, 0, "", 0, 1.
 
 -- The machines: dug with a pick, as the furnace is. Cubes, each with its own
 -- faces (tools/make_oil_textures.py): the pump greenish iron with a valve
--- wheel, the tank pale steel with a gauge, the refinery brick under a copper
--- band -- its firebox lit while it refines, as the furnace is.
+-- wheel, the refinery brick under a copper band -- its firebox lit while it
+-- refines, as the furnace is. The tank is glass in a steel frame, drawn by
+-- its model with the liquid inside (below, "the tank's look"); its faces are
+-- its icon's.
 local PUMP     = core.register_node("oil:pump", 78, 104, 88, true, 0, "", 1, 3.0, "stone")
 local TANK     = core.register_node("oil:tank", 160, 166, 172, true, 0, "", 1, 3.0, "stone")
 local REFINERY = core.register_node("oil:refinery", 150, 96, 70, true, 0, "", 1, 3.0, "stone")
 local REF_LIT  = core.register_node("oil:refinery_lit", 196, 118, 64, true, 10, "", 1, 3.0, "stone")
 core.node_drop(REF_LIT, REFINERY)
 
--- The drill pipe, upright through the middle of its cell, and the duct, a
--- cross of three arms that joins whatever is beside it. Not solid: light goes
--- by them, and their boxes are what stops a body.
+-- The drill pipe, upright through the middle of its cell. Not solid: light
+-- goes by it, and its box is what stops a body.
 local PIPE = core.register_node("oil:drill_pipe", 120, 120, 126, false, 0, "", 0, 0.6, "stone")
 core.node_box(PIPE, 0.3125, 0, 0.3125, 0.6875, 1, 0.6875)
-local DUCT = core.register_node("oil:duct", 186, 112, 70, false, 0, "", 0, 0.6, "stone")
-core.node_box(DUCT, 0, 0.375, 0.375, 1, 0.625, 0.625)
-core.node_box(DUCT, 0.375, 0, 0.375, 0.625, 1, 0.625)
-core.node_box(DUCT, 0.375, 0.375, 0, 0.625, 0.625, 1)
+
+-- The duct follows its run, as mods/pipes' pipes do: a hub in the middle of
+-- its cell and an arm out towards each side that has a duct, a pump, a tank
+-- or a refinery -- 64 blocks, "oil:duct" and "oil:duct_<mask>" (bit 1 +X,
+-- 2 -X, 4 +Y, 8 -Y, 16 +Z, 32 -Z), each dropping the first and wearing its
+-- pictures (assets/textures/pack.txt). The shape is worked out again (below,
+-- "the duct's shape") whenever a block is put or taken beside one.
+local DUCT_SIDES = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } }
+local DUCTS: { [number]: number } = {}       -- mask -> block
+local DUCT_MASK: { [number]: number } = {}   -- block -> mask
+do
+    local a, b = 0.375, 0.625
+    local arms = { { b, a, a, 1, b, b }, { 0, a, a, a, b, b }, { a, b, a, b, 1, b },
+                   { a, 0, a, b, a, b }, { a, a, b, b, b, 1 }, { a, a, 0, b, b, a } }
+    for mask = 0, 63 do
+        local name = if mask == 0 then "oil:duct" else `oil:duct_{mask}`
+        local id = core.register_node(name, 186, 112, 70, false, 0, "", 0, 0.6, "stone")
+        core.node_box(id, a, a, a, b, b, b)
+        for d = 1, 6 do
+            if bit32.btest(mask, bit32.lshift(1, d - 1)) then
+                local x = arms[d]
+                core.node_box(id, x[1], x[2], x[3], x[4], x[5], x[6])
+            end
+        end
+        DUCTS[mask] = id
+        DUCT_MASK[id] = mask
+    end
+    for mask = 1, 63 do core.node_drop(DUCTS[mask], DUCTS[0]) end
+end
+local function is_duct(id: number?): boolean
+    return id ~= nil and DUCT_MASK[id] ~= nil
+end
 
 -- The items: a bucket of crude, as mods/fire's bucket of lava, and the
 -- canister, which a refinery fills and the jetpack burns. The canister comes
@@ -82,22 +115,25 @@ local EMPTY = "lakes:bucket"
 
 -- ------------------------------------------------------------ recipes
 
--- Iron and copper tier, and copper for once in every machine.
-local I, C = "furnace:iron_ingot", "furnace:copper_ingot"
+-- Made of mods/parts' parts, not of ingots: plates (P iron, CP copper), iron
+-- gears, a valve where a liquid goes in or out, a gauge where it is read, a
+-- coil where it is heated. The iron and copper tiers, and copper for once in
+-- every machine. Tanks come two at a time, being meant to stand together.
+local P, CP, G = "parts:iron_plate", "parts:copper_plate", "parts:iron_gear"
 core.recipe_shaped("oil:pump", 1,
-    `{I} {C} {I}`,
-    `{I} lakes:bucket {I}`,
-    `{C} ore:cinnabar {C}`)
-core.recipe_shaped("oil:drill_pipe", 8, I, I, I)
-core.recipe_shaped("oil:duct", 6, `{C} {C} {C}`)
-core.recipe_shaped("oil:tank", 1,
-    `{I} {I} {I}`,
-    "core:glass - core:glass",
-    `{I} {I} {I}`)
+    `{P} parts:gauge {P}`,
+    `{G} lakes:bucket {G}`,
+    `{P} parts:valve {P}`)
+core.recipe_shaped("oil:drill_pipe", 8, P, P, P)
+core.recipe_shaped("oil:duct", 6, `{CP} {CP} {CP}`)
+core.recipe_shaped("oil:tank", 2,
+    `{P} core:glass {P}`,
+    "core:glass parts:valve core:glass",
+    `{P} core:glass {P}`)
 core.recipe_shaped("oil:refinery", 1,
-    `{C} {C} {C}`,
+    `{CP} parts:gauge {CP}`,
     "craft:brick furnace:furnace craft:brick",
-    `{I} {I} {I}`)
+    `{G} parts:copper_coil {G}`)
 core.recipe_shaped("oil:asphalt", 4,
     "gravel:gravel oil:bitumen gravel:gravel",
     "gravel:gravel oil:bitumen gravel:gravel")
@@ -114,9 +150,47 @@ local KINDS: { Kind } = {
     { name = "lava", label = "lava", full = "fire:bucket_lava", pours = "rocks:lava",
       sources = { "rocks:lava", "inferno:lava", "track_core:lava", "assault_core:lava" } },
     { name = "crude", label = "crude oil", sources = { "oil:crude" }, full = BUCKET_CRUDE, pours = "oil:crude" },
+    -- Kept in a tank, never pumped: there is no block of it, only buckets
+    -- (mods/animals' cows give them), so a dairy keeps its milk in one.
+    { name = "milk", label = "milk", sources = {}, full = "animals:milk", pours = "" },
 }
 local KIND_BY_NAME: { [string]: Kind } = {}
 for _, k in KINDS do KIND_BY_NAME[k.name] = k end
+local CRUDE_KIND = KIND_BY_NAME.crude
+
+-- ------------------------------------------------------------ the tank's look
+
+-- A tank is a cell of glass in a steel frame, and tanks side by side or one
+-- on another are ONE tank (below, "the tank"): it fills from its lowest cells
+-- up, and each cell shows how full it is -- the liquid inside to its level, in
+-- eighths, in that liquid's colour (lava glowing). One block for every liquid
+-- and level, "oil:tank_<liquid>_<1..8>", each wearing its model
+-- (tools/make_tank_models.py) over a whole-cell box, letting light through,
+-- and dropping the empty tank: what was in a cell broken is lost with it.
+local TANK_LEVELS = 8
+local TANK_BLOCK: { [string]: { number } } = {}                     -- liquid -> level -> block
+local TANK_LOOK: { [number]: { liquid: string, level: number } } = {}   -- block -> what it shows
+local function tank_dress(id: number, model: string)
+    core.node_box(id, 0, 0, 0, 1, 1, 1)
+    core.node_glass(id, 60)
+    core.node_model(id, core.register_model(`oil:{model}`, `{model}.gltf`))
+end
+tank_dress(TANK, "tank")
+TANK_LOOK[TANK] = { liquid = "", level = 0 }
+for _, k in KINDS do
+    local row: { number } = {}
+    for level = 1, TANK_LEVELS do
+        local id = core.register_node(`oil:tank_{k.name}_{level}`, 160, 166, 172, true, 0, "", 1, 3.0, "stone")
+        tank_dress(id, `tank_{k.name}_{level}`)
+        core.node_drop(id, TANK)
+        row[level] = id
+        TANK_LOOK[id] = { liquid = k.name, level = level }
+    end
+    TANK_BLOCK[k.name] = row
+end
+local function is_tank(id: number?): boolean
+    return id ~= nil and TANK_LOOK[id] ~= nil
+end
 
 -- By block id, found once every mod has registered its blocks: a name of a
 -- mod not loaded here is 0 and is left out.
@@ -249,11 +323,18 @@ end)
 
 -- ------------------------------------------------------------ the tank
 
--- Up to TANK_MAX buckets of ONE liquid, in the cell's meta: "liquid" its kind,
--- "amount" how many. Broken, what was in it is LOST: a tank is a cistern and
--- not a bucket, and carrying sixteen buckets in a pocket would be a better
--- bucket than the bucket. Empty it first.
+-- Every cell of a tank keeps up to TANK_MAX buckets of ONE liquid in its meta:
+-- "liquid" its kind, "amount" how many. The cells touching on a face are one
+-- tank, of up to TANK_CELLS of them, of any shape: what it holds is laid from
+-- its bottom layer up, each layer shared evenly among its cells (tank_lay),
+-- so the liquid stands in it as in one vessel, level across the whole tank,
+-- and its level shows through the glass.
+-- One liquid to a tank: a tank is not put where it would join two holding
+-- different ones. Broken, what its cell held is LOST -- a tank is a cistern
+-- and not a bucket, and carrying sixteen buckets in a pocket would be a
+-- better bucket than the bucket -- and what is left settles to the bottom.
 local TANK_MAX = 16
+local TANK_CELLS = 512
 local REFINERY_MAX = 8   -- the crude a refinery holds inside, in buckets
 
 local function tank_get(x: number, y: number, z: number): (string, number)
@@ -262,27 +343,168 @@ local function tank_get(x: number, y: number, z: number): (string, number)
     return liquid, amount
 end
 
-local function tank_set(x: number, y: number, z: number, liquid: string, amount: number)
-    core.meta_set(x, y, z, "liquid", if amount > 0 then liquid else "")
-    core.meta_set(x, y, z, "amount", tostring(amount))
+-- Writes a cell and puts on it the block that shows it: to `level` eighths
+-- (its layer's, so a layer shows one level), or by what the cell holds.
+local function tank_set(x: number, y: number, z: number, liquid: string, amount: number, level: number?)
+    local was_liquid, was = tank_get(x, y, z)
+    if was ~= amount or (amount > 0 and was_liquid ~= liquid) then
+        core.meta_set(x, y, z, "liquid", if amount > 0 then liquid else "")
+        core.meta_set(x, y, z, "amount", tostring(amount))
+    end
+    local want = TANK
+    local row = TANK_BLOCK[liquid]
+    if amount > 0 and row then
+        local eighths = level or math.ceil(amount * TANK_LEVELS / TANK_MAX)
+        want = row[math.clamp(eighths, 1, TANK_LEVELS)]
+    end
+    if core.get_block(x, y, z) ~= want then
+        core.set_block(x, y, z, want)
+    end
+end
+
+-- The cells of the tank x y z is a cell of, lowest first (then by x and z, so
+-- the order is the same every time).
+local function tank_cells(x: number, y: number, z: number): { { number } }
+    local cells: { { number } } = {}
+    if not is_tank(core.get_block(x, y, z)) then
+        return cells
+    end
+    local seen: { [string]: boolean } = { [`{x},{y},{z}`] = true }
+    cells[1] = { x, y, z }
+    local i = 1
+    while i <= #cells and #cells < TANK_CELLS do
+        local c = cells[i]
+        i += 1
+        for _, s in SIDES do
+            local nx, ny, nz = c[1] + s[1], c[2] + s[2], c[3] + s[3]
+            local key = `{nx},{ny},{nz}`
+            if not seen[key] then
+                seen[key] = true
+                if is_tank(core.get_block(nx, ny, nz)) and #cells < TANK_CELLS then
+                    table.insert(cells, { nx, ny, nz })
+                end
+            end
+        end
+    end
+    table.sort(cells, function(a: { number }, b: { number }): boolean
+        if a[2] ~= b[2] then return a[2] < b[2] end
+        if a[1] ~= b[1] then return a[1] < b[1] end
+        return a[3] < b[3]
+    end)
+    return cells
+end
+
+-- What a tank holds: its liquid ("" empty, "mixed" for two tanks of the
+-- version before joined tanks were one, side by side), how many buckets, and
+-- how many it holds in all.
+local function tank_state(cells: { { number } }): (string, number, number)
+    local liquid, amount = "", 0
+    for _, c in cells do
+        local l, a = tank_get(c[1], c[2], c[3])
+        if a > 0 then
+            if liquid == "" then
+                liquid = l
+            elseif l ~= liquid then
+                liquid = "mixed"
+            end
+            amount += a
+        end
+    end
+    return liquid, amount, #cells * TANK_MAX
 end
 
 local function tank_room(x: number, y: number, z: number, kind: string): boolean
-    local liquid, amount = tank_get(x, y, z)
-    return amount < TANK_MAX and (amount == 0 or liquid == kind)
+    local liquid, amount, room = tank_state(tank_cells(x, y, z))
+    return amount < room and (liquid == "" or liquid == kind)
+end
+
+-- `amount` buckets of `liquid` laid in the tank from the bottom up, as a
+-- liquid stands: a layer -- every cell of it at one height, whatever the
+-- tank's shape, so long as its cells touch face to face -- fills before the
+-- one above, shared out evenly among its cells, and shows one level.
+local function tank_lay(cells: { { number } }, liquid: string, amount: number)
+    local i = 1
+    while i <= #cells do
+        local j = i
+        while j < #cells and cells[j + 1][2] == cells[i][2] do
+            j += 1
+        end
+        local n = j - i + 1
+        local here = math.min(amount, n * TANK_MAX)
+        amount -= here
+        local each, over = here // n, here % n
+        local level = math.ceil(here * TANK_LEVELS / (n * TANK_MAX))
+        for k = i, j do
+            local c = cells[k]
+            tank_set(c[1], c[2], c[3], liquid, each + (if k - i < over then 1 else 0), level)
+        end
+        i = j + 1
+    end
+end
+
+-- A bucket of `kind` into the tank. False if it is full, or holds another
+-- liquid: liquids are not mixed.
+local function tank_add(x: number, y: number, z: number, kind: string): boolean
+    local cells = tank_cells(x, y, z)
+    local liquid, amount, room = tank_state(cells)
+    if (liquid ~= "" and liquid ~= kind) or amount >= room then
+        return false
+    end
+    tank_lay(cells, kind, amount + 1)
+    return true
+end
+
+-- A bucket out of the tank, of `kind` or ("") of whatever it holds. The
+-- liquid taken, or nil.
+local function tank_take(x: number, y: number, z: number, kind: string): string?
+    local cells = tank_cells(x, y, z)
+    local liquid, amount = tank_state(cells)
+    if liquid == "mixed" then
+        -- Two tanks of the version before joined tanks were one: from the
+        -- highest cell holding that, until one liquid is left.
+        for i = #cells, 1, -1 do
+            local c = cells[i]
+            local l, a = tank_get(c[1], c[2], c[3])
+            if a > 0 and (kind == "" or l == kind) then
+                tank_set(c[1], c[2], c[3], l, a - 1)
+                return l
+            end
+        end
+        return nil
+    end
+    if amount == 0 or (kind ~= "" and liquid ~= kind) then
+        return nil
+    end
+    tank_lay(cells, liquid, amount - 1)
+    return liquid
+end
+
+-- Everything in the tank laid again: after a cell of it is broken, or a tank
+-- put on, under or beside it.
+local function tank_settle(x: number, y: number, z: number)
+    local cells = tank_cells(x, y, z)
+    local liquid, amount = tank_state(cells)
+    if liquid ~= "mixed" then
+        tank_lay(cells, liquid, amount)
+    end
 end
 
 local function tank_says(x: number, y: number, z: number): string
-    local liquid, amount = tank_get(x, y, z)
+    local cells = tank_cells(x, y, z)
+    local liquid, amount, room = tank_state(cells)
     -- One literal each, so the translations find them (tools/lang_check.py).
     if amount == 0 then
-        return "Tank: empty. It holds 16 buckets of water, lava or crude oil"
+        return `Tank: empty, {#cells} blocks. It holds {room} buckets of water, lava, crude oil or milk`
     elseif liquid == "water" then
-        return `Tank: water, {amount} of 16 buckets`
+        return `Tank: water, {amount} of {room} buckets`
     elseif liquid == "lava" then
-        return `Tank: lava, {amount} of 16 buckets`
+        return `Tank: lava, {amount} of {room} buckets`
+    elseif liquid == "milk" then
+        return `Tank: milk, {amount} of {room} buckets`
+    elseif liquid == "mixed" then
+        return "Tank: two liquids in one tank. Empty one of them"
     end
-    return `Tank: crude oil, {amount} of 16 buckets`
+    return `Tank: crude oil, {amount} of {room} buckets`
 end
 
 -- ------------------------------------------------------------ where it goes
@@ -294,7 +516,7 @@ end
 local DUCT_MAX = 64
 local function target(x: number, y: number, z: number, kind: string): (number?, number, number)
     local function takes(id: number?, cx: number, cy: number, cz: number): boolean
-        if id == TANK then
+        if is_tank(id) then
             return tank_room(cx, cy, cz, kind)
         elseif is_refinery(id) then
             return kind == "crude" and (tonumber(core.meta_get(cx, cy, cz, "crude")) or 0) < REFINERY_MAX
@@ -312,7 +534,7 @@ local function target(x: number, y: number, z: number, kind: string): (number?, 
                 local id = core.get_block(nx, ny, nz)
                 if takes(id, nx, ny, nz) then
                     return nx, ny, nz
-                elseif id == DUCT and #queue < DUCT_MAX then
+                elseif is_duct(id) and #queue < DUCT_MAX then
                     table.insert(queue, { nx, ny, nz })
                 end
             end
@@ -334,9 +556,8 @@ end
 -- Puts one bucket of a liquid into the tank or refinery at that cell.
 local function deliver(x: number, y: number, z: number, kind: string)
     local id = core.get_block(x, y, z)
-    if id == TANK then
-        local _, amount = tank_get(x, y, z)
-        tank_set(x, y, z, kind, amount + 1)
+    if is_tank(id) then
+        tank_add(x, y, z, kind)
     elseif is_refinery(id) then
         core.meta_set(x, y, z, "crude", tostring((tonumber(core.meta_get(x, y, z, "crude")) or 0) + 1))
     end
@@ -352,9 +573,13 @@ end
 -- last cell, and a pipe let into the top of a cave finds the lava at its
 -- bottom.
 local PIPE_MAX   = 96
-local PUMP_REACH = 8
-local PUMP_DEPTH = 12
-local PUMP_LOOK  = 600   -- cells looked at, at most
+-- How far the hollow a pump has emptied is followed from the end of its
+-- column: across, down, and in cells looked at. Wide and deep enough for the
+-- whole of a well's pocket (below, "the wells"), drawn from the middle of its
+-- top.
+local PUMP_REACH = 16
+local PUMP_DEPTH = 24
+local PUMP_LOOK  = 12000   -- cells looked at, at most
 local PUMP_EVERY = 3.0   -- seconds a bucket
 
 local function pipe_end(x: number, y: number, z: number): number
@@ -380,29 +605,47 @@ local function source(x: number, y: number, z: number): (Kind?, number, number, 
     if id ~= 0 then
         return nil, 0, 0, 0
     end
+    -- Cells kept by a number, not a string: a pocket emptied is thousands of
+    -- them, looked through every bucket.
+    local function cell_key(cx: number, cy: number, cz: number): number
+        return ((cx - x + 64) * 128 + (cz - z + 64)) * 128 + (by - cy)
+    end
+    -- Crude first: a cave crossing a reservoir may hold lava or water, and a
+    -- well is pumped for its oil -- what else the hollow reaches is drawn
+    -- only once no crude is left in reach (the nearest of it, then).
+    local other: { number }? = nil
+    local other_kind: Kind? = nil
     local queue: { { number } } = { { x, by, z } }
-    local seen: { [string]: boolean } = { [`{x},{by},{z}`] = true }
+    local seen: { [number]: boolean } = { [cell_key(x, by, z)] = true }
     local i = 1
     while i <= #queue and #queue < PUMP_LOOK do
         local c = queue[i]
         i += 1
         for _, s in SIDES do
             local nx, ny, nz = c[1] + s[1], c[2] + s[2], c[3] + s[3]
-            local key = `{nx},{ny},{nz}`
+            local key = cell_key(nx, ny, nz)
             if not seen[key] and ny <= by and ny > by - PUMP_DEPTH
                 and math.abs(nx - x) <= PUMP_REACH and math.abs(nz - z) <= PUMP_REACH then
                 seen[key] = true
                 local nid = core.get_block(nx, ny, nz)
                 if nid ~= nil then
                     local nk = KIND_OF[nid]
-                    if nk then
+                    if nk == CRUDE_KIND then
                         return nk, nx, ny, nz
+                    elseif nk then
+                        if other == nil then
+                            other = { nx, ny, nz }
+                            other_kind = nk
+                        end
                     elseif nid == 0 then
                         table.insert(queue, { nx, ny, nz })
                     end
                 end
             end
         end
+    end
+    if other ~= nil then
+        return other_kind, other[1], other[2], other[3]
     end
     return nil, 0, 0, 0
 end
@@ -516,13 +759,9 @@ local function take_in(x: number, y: number, z: number)
     if crude < 1 then
         for _, s in SIDES do
             local tx, ty, tz = x + s[1], y + s[2], z + s[3]
-            if core.get_block(tx, ty, tz) == TANK then
-                local liquid, amount = tank_get(tx, ty, tz)
-                if liquid == "crude" and amount > 0 then
-                    tank_set(tx, ty, tz, liquid, amount - 1)
-                    crude += 1
-                    break
-                end
+            if is_tank(core.get_block(tx, ty, tz)) and tank_take(tx, ty, tz, "crude") then
+                crude += 1
+                break
             end
         end
     end
@@ -628,7 +867,10 @@ local function drill(player: number, x: number, y: number, z: number)
         return
     end
     local name = core.node_name(id)
-    if by < 1 or id == BEDROCK or string.find(name, "^oil:") ~= nil or core.container_fill(x, by, z) >= 0 then
+    -- Tar is rock to the drill (the bed under a seep is tar); the rest of
+    -- this mod's blocks are machines, pipes and roads it does not eat.
+    local ours = string.find(name, "^oil:") ~= nil and id ~= TAR
+    if by < 1 or id == BEDROCK or ours or core.container_fill(x, by, z) >= 0 then
         core.notice(player, "The drill cannot go through what is under the pipe")
         return
     end
@@ -684,6 +926,11 @@ end
 -- use before it is a placing.
 core.event.on("core:used", -30, function(ev)
     local id, x, y, z, player, held = ev.id, ev.x, ev.y, ev.z, ev.player :: number, ev.held :: string
+    -- A block in the hand is put against them, as against any block -- a tank
+    -- on a tank, a duct on a pump -- but for the drill pipe, which drills.
+    if held ~= "" and held ~= "oil:drill_pipe" and core.item_kind(core.item_id(held)) == "block" then
+        return
+    end
     if id == PIPE then
         if held == "oil:drill_pipe" then
             ev.cancel = true
@@ -717,15 +964,15 @@ core.event.on("core:used", -30, function(ev)
         core.notice(player, `Refinery: {crude_in(x, y, z)} of 8 buckets of crude oil inside`)
         return
     end
-    if id ~= TANK then
+    if not is_tank(id) then
         return
     end
     ev.cancel = true
-    local liquid, amount = tank_get(x, y, z)
+    local liquid, amount, room = tank_state(tank_cells(x, y, z))
     if held == EMPTY then
         local k = KIND_BY_NAME[liquid]
         if amount > 0 and k and core.item_id(k.full) ~= 0 and core.take_item(player, EMPTY, 1) == 1 then
-            tank_set(x, y, z, liquid, amount - 1)
+            tank_take(x, y, z, liquid)
             hand_over(player, k.full)
         end
     else
@@ -734,11 +981,11 @@ core.event.on("core:used", -30, function(ev)
             if amount > 0 and liquid ~= k.name then
                 core.notice(player, "The tank holds another liquid: empty it first")
                 return
-            elseif amount >= TANK_MAX then
+            elseif amount >= room then
                 core.notice(player, "The tank is full")
                 return
             elseif core.take_item(player, held, 1) == 1 then
-                tank_set(x, y, z, k.name, amount + 1)
+                tank_add(x, y, z, k.name)
                 hand_over(player, EMPTY)
             end
         end
@@ -790,20 +1037,95 @@ end)
 local KEYS = { "heat", "due", "crude", "liquid", "amount" }
 core.event.on("core:pre_break", function(ev)
     local id = ev.id
-    if id ~= PUMP and id ~= TANK and not is_refinery(id) then
+    if id ~= PUMP and not is_tank(id) and not is_refinery(id) then
         return
     end
-    if id ~= TANK then
+    if not is_tank(id) then
         core.container_spill(ev.x, ev.y, ev.z)
         core.container_clear(ev.x, ev.y, ev.z)
     end
     for _, k in KEYS do core.meta_set(ev.x, ev.y, ev.z, k, "") end
 end)
 core.event.on("core:placed", function(ev)
-    if ev.id == PUMP or ev.id == TANK or is_refinery(ev.id) then
+    if ev.id == PUMP or is_tank(ev.id) or is_refinery(ev.id) then
         for _, k in KEYS do core.meta_set(ev.x, ev.y, ev.z, k, "") end
     end
+    -- A tank put on, under or beside others is one with them: what they hold
+    -- is laid again from the bottom of all of it.
+    if is_tank(ev.id) then
+        tank_settle(ev.x, ev.y, ev.z)
+    end
 end)
+
+-- What is left of a tank a cell was broken out of settles: each tank that
+-- was touching it, as there may now be two.
+core.event.on("core:broken", function(ev)
+    for _, s in SIDES do
+        local x, y, z = ev.x + s[1], ev.y + s[2], ev.z + s[3]
+        if is_tank(core.get_block(x, y, z)) then
+            tank_settle(x, y, z)
+        end
+    end
+end)
+
+-- Not put where it would join tanks holding different liquids.
+core.event.on("core:pre_place", function(ev)
+    if not is_tank(ev.id) then
+        return
+    end
+    local found = ""
+    for _, s in SIDES do
+        local x, y, z = ev.x + s[1], ev.y + s[2], ev.z + s[3]
+        if is_tank(core.get_block(x, y, z)) then
+            local liquid = tank_state(tank_cells(x, y, z))
+            if liquid ~= "" then
+                if liquid == "mixed" or (found ~= "" and found ~= liquid) then
+                    if ev.player and ev.player ~= 0 then
+                        core.notice(ev.player, "That would join two tanks holding different liquids")
+                    end
+                    ev.cancel = true
+                    return
+                end
+                found = liquid
+            end
+        end
+    end
+end)
+
+-- ------------------------------------------------------------ the duct's shape
+
+-- A duct takes the block its neighbours call for: an arm towards each duct,
+-- pump, tank or refinery beside it. Worked out for the cell put or taken and
+-- the six round it, so a duct joins a machine put beside it as well as the
+-- next duct of its run, and lets go of what is taken away.
+local function duct_joins(id: number?): boolean
+    return is_duct(id) or id == PUMP or is_tank(id) or is_refinery(id)
+end
+
+local function reshape(x: number, y: number, z: number)
+    if not is_duct(core.get_block(x, y, z)) then
+        return
+    end
+    local mask = 0
+    for d, s in DUCT_SIDES do
+        if duct_joins(core.get_block(x + s[1], y + s[2], z + s[3])) then
+            mask += bit32.lshift(1, d - 1)
+        end
+    end
+    local want = DUCTS[mask]
+    if core.get_block(x, y, z) ~= want then
+        core.set_block(x, y, z, want)
+    end
+end
+
+local function reshape_round(ev)
+    reshape(ev.x, ev.y, ev.z)
+    for _, s in DUCT_SIDES do
+        reshape(ev.x + s[1], ev.y + s[2], ev.z + s[3])
+    end
+end
+core.event.on("core:placed", reshape_round)
+core.event.on("core:broken", reshape_round)
 
 -- ------------------------------------------------------------ asphalt
 
@@ -838,9 +1160,12 @@ end)
 -- spot, and up to TRIES spots are tried until one stands on dry plains or
 -- desert -- so most squares on land have one and a square of sea has none.
 -- Not on or near the plaza (20..100 on both axes, and its slopes). Under the
--- spot, a pocket: an ellipsoid of A across (3 to 4.5) and B up, its middle at
--- y 6 to 10, its outer shell ragged; crude replaces only the rock there (a
--- cave crossing it stays a cave). Above, the seep.
+-- spot, deep down, a RESERVOIR: an ellipsoid of A across (9 to 13) and B up
+-- (5 to 7), its floor on y 2 just over the bedrock, its outer shell ragged --
+-- some two to four thousand buckets of crude (fewer where a cave crosses it
+-- or the ground is rock of another kind), a long time of jetpack; crude replaces
+-- only the rock there (a cave crossing it stays a cave). Above, the seep, and
+-- at least DRY cells of rock between the two.
 --
 -- Everything from the seed and the square, as mods/ore's veins: and the
 -- pocket and the seep, being a few cells across, may cross into the next
@@ -848,8 +1173,9 @@ end)
 -- enough to reach it.
 local REGION = 512
 local TRIES  = 4
-local B      = 1.6
-local REACH  = 7   -- how far a well's cells go from its middle, the seep's tar included
+local FLOOR  = 2    -- the lowest cell of a reservoir
+local DRY    = 10   -- rock at least between a reservoir's top and the ground
+local REACH  = 14   -- how far a well's cells go from its middle, the seep's tar included
 
 -- mods/ore's hash, and the reason for it: a 32-bit product exact in a double.
 local function mul32(a: number, b: number): number
@@ -865,7 +1191,7 @@ local function hash(x: number, z: number, salt: number): number
     return mul32(h, 1274126177)
 end
 
-type Well = { x: number, z: number, ground: number, y: number, a: number, salt: number }
+type Well = { x: number, z: number, ground: number, y: number, a: number, b: number, salt: number }
 
 local function near_plaza(x: number, z: number): boolean
     return x >= -20 and x <= 140 and z >= -20 and z <= 140
@@ -881,9 +1207,10 @@ local function find_well(rx: number, rz: number, seed: number): Well?
         if (biome == "core:plains" or biome == "core:desert") and not near_plaza(x, z) then
             local ground = core.terrain_height(x, z)
             local water = core.water_level(x, z)
-            local y = 6 + bit32.rshift(h1, 16) % 5
-            if (water == 0 or water <= ground) and ground - (y + 2) >= 6 then
-                return { x = x, z = z, ground = ground, y = y, a = 3 + bit32.rshift(h2, 16) % 4 * 0.5, salt = h1 }
+            local b = 5 + bit32.rshift(h1, 16) % 3
+            local y = FLOOR + b
+            if (water == 0 or water <= ground) and ground - (y + b) >= DRY then
+                return { x = x, z = z, ground = ground, y = y, a = 9 + bit32.rshift(h2, 16) % 5, b = b, salt = h1 }
             end
         end
     end
@@ -939,10 +1266,10 @@ local function write_well(ctx: MapgenStage, w: Well)
     local span = math.ceil(w.a)
     for x = math.max(ctx.min_x, w.x - span), math.min(ctx.max_x, w.x + span) do
         for z = math.max(ctx.min_z, w.z - span), math.min(ctx.max_z, w.z + span) do
-            for y = w.y - 2, w.y + 2 do
+            for y = math.max(1, w.y - w.b), w.y + w.b do
                 local dx, dy, dz = x - w.x, y - w.y, z - w.z
-                local d = (dx * dx + dz * dz) / (w.a * w.a) + (dy * dy) / (B * B)
-                if d <= 1 and not (d > 0.6 and hash(x * 7 + y, z, w.salt) % 3 == 0) and y >= 1 then
+                local d = (dx * dx + dz * dz) / (w.a * w.a) + (dy * dy) / (w.b * w.b)
+                if d <= 1 and not (d > 0.8 and hash(x * 7 + y, z, w.salt) % 3 == 0) then
                     local id = core.get_block(x, y, z)
                     if id ~= nil and R[id] then
                         core.set_block(x, y, z, CRUDE)

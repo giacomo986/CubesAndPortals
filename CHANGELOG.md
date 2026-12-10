@@ -23,7 +23,16 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
     by itself, with a bar and warnings; in creative flight stays free.
   - **Oil** (`mods/oil`): rare wells on plains and in deserts, pumps with drill pipes (for lava and
     water too), ducts, tanks, refineries that make fuel and bitumen, and asphalt. The pump, tank
-    and refinery are still cubes, with their own textures.
+    and refinery are still cubes, with their own textures. A well is a reservoir of a few
+    thousand buckets just over the bedrock, which the pump empties to its last cell, crude before
+    the lava of a cave; a duct is shaped by its run, reaching out only to the ducts, pumps, tanks
+    and refineries beside it; the drill goes through the tar under a seep.
+  - **Tanks** are glass in a steel frame and show their level, in eighths, in the liquid's colour
+    (lava glowing); tanks touching face to face are one tank of any shape, up to 512 blocks, filled
+    from the bottom a layer at a time and level across each layer; they hold milk too; a tank is not put where it would join two liquids. A block is put against a
+    pump, tank or refinery as against any block (it used to open it instead).
+  - **Machine parts** (`mods/parts`): iron and copper plates, iron gears, a copper coil, a valve
+    and a gauge; the pump, drill pipe, duct, tank, refinery and jetpack are made of them.
   - **The worlds' gifts**: each world's first level of difficulty 4 or more gives, besides the
     chest, something of its own (powered rails, buckets of lava, a diamond helmet, potions, a pocket
     door, a backpack, fuel canisters).

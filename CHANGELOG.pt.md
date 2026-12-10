@@ -24,7 +24,19 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
     bolsa, com uma barra e avisos; no criativo o voo continua livre.
   - **O petróleo** (`mods/oil`): poços raros em planícies e desertos, bombas com tubos de
     perfuração (também para lava e água), dutos, cisternas, refinarias que fazem combustível e
-    betume, e o asfalto. Bomba, cisterna e refinaria ainda são cubos, com suas texturas.
+    betume, e o asfalto. Bomba, cisterna e refinaria ainda são cubos, com suas texturas. Um poço
+    é uma jazida de alguns milhares de baldes logo acima do bedrock, que a bomba esvazia até a
+    última célula, o petróleo antes da lava de uma caverna; um duto toma a forma do percurso,
+    estendendo-se só para os dutos, bombas, cisternas e refinarias ao lado; a perfuração atravessa
+    o piche sob a poça.
+  - **As cisternas** são vidro numa armação de aço e mostram o nível, em oitavos, na cor do líquido
+    (a lava brilhando); cisternas que se tocam face a face são uma só, de qualquer forma, de até 512
+    blocos, enchida de baixo uma camada por vez, nivelada em cada camada;
+    guardam também leite; uma cisterna não é posta onde juntaria dois líquidos. Um bloco se apoia
+    em bomba, cisterna ou refinaria como em qualquer bloco (antes a abria).
+  - **Peças de máquinas** (`mods/parts`): chapas de ferro e de cobre, engrenagens de ferro, uma
+    serpentina de cobre, uma válvula e um manômetro; bomba, tubo de perfuração, duto, cisterna,
+    refinaria e jetpack são feitos delas.
   - **Os presentes dos mundos**: o primeiro nível de dificuldade 4 ou mais de cada mundo dá, além
     do baú, algo seu (trilhos energizados, baldes de lava, um elmo de diamante, poções, uma porta
     de bolso, uma mochila, galões de combustível).

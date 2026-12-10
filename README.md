@@ -545,15 +545,25 @@ wheat, bread, melons and pumpkins, water and light), fishing, sugar cane, paper 
 trapdoors.
 
 **Oil** (`mods/oil`). Rare wells on the plains and in the desert: a black seep of crude and lumps
-of tar on the ground, and under it, at y 6-10, a pocket of 50-130 cells of crude. A **pump** put
+of tar on the ground, and under it, deep down from just over the bedrock, a reservoir of a few
+thousand cells of crude (the pump prefers it to lava or water a cave brings in reach). A **pump** put
 over it goes down with **drill pipes** (right click the pump holding them: one block deeper a
 click) to the liquid and draws it, a bucket every 3 s, burning fuel (a coal, four buckets): crude,
 lava or water (endless from a source with two sources beside it). What it draws goes into a
-**tank** beside it (16 buckets of one liquid), along copper **ducts** to a tank or a refinery, or
+**tank** beside it, along copper **ducts** to a tank or a refinery (a
+duct reaches out only to the ducts and machines beside it, so a run bends where it is laid), or
 into empty buckets put in the pump. The **refinery** makes a bucket of crude, in 8 s, into two
 **fuel canisters** and one **bitumen**; bitumen with gravel makes **asphalt**, walked on faster.
 The jetpack burns the canisters (240 s of flight) and buckets of lava (90 s), taking them from the
-bag by itself.
+bag by itself. A **tank** is glass in a steel frame, and shows how full it is: 16 buckets a block of
+water, lava, crude or milk, and tanks touching face to face are one tank of any shape (up to 512 blocks, one liquid: liquids
+are not mixed), filled from the bottom a layer at a time, shared evenly across each layer, so a
+wall, a tower or a sprawl of them stands full to one level like one vessel.
+
+**Parts** (`mods/parts`). The machines are made of parts made first: iron and copper **plates**
+(two ingots), **iron gears**, a **copper coil**, a **valve** and a **gauge**. The pump wants plates,
+gears, a valve and a gauge; the refinery a gauge, gears and the coil; tanks, plates and a valve;
+the jetpack plates and two valves (numbers in `docs/PROGRESSION.md`).
 
 **The progression** (`docs/PROGRESSION.md`). Six metals in a row (wood, stone, copper, iron, gold,
 diamond), obsidian that only diamond takes back, monsters stronger the further from the spawn,

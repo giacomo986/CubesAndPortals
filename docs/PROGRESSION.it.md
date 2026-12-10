@@ -67,7 +67,7 @@ Modelli e icone degli attrezzi e dell'armatura di rame sono quelli di ferro rico
 
 ## Il volo
 
-Il jetpack (7 ferro e 1 oro, come prima) ora **brucia carburante**: un serbatoio fino a 600 s di
+Il jetpack (4 lamiere di ferro, 2 valvole e 1 oro, vedi **I componenti**) ora **brucia carburante**: un serbatoio fino a 600 s di
 volo, tenuto per giocatore anche fra un mondo e l'altro. Si consuma solo in aria (non a terra, non
 saltando). Quando sta per finire prende da solo dalla borsa:
 
@@ -83,14 +83,14 @@ Il carbone non è un carburante del jetpack, apposta: il jetpack mangerebbe quel
 
 ## Il petrolio
 
-| Cosa | Ricetta (F ferro, R rame) | Numeri |
+| Cosa | Ricetta (L lamiera di ferro, LR lamiera di rame, I ingranaggio: vedi **I componenti**) | Numeri |
 |---|---|---|
-| Pozzo | -- | al più uno per riquadro di 512, circa due su tre; pianure e deserto; sacca di 50-130 celle a y 6-10, pozza e catrame in superficie; un admin trova il più vicino con `/oilwell` (`/oilwell tp` ci porta) |
-| Pompa | `F R F / F secchio F / R cinabro R` | un secchio ogni 3 s; un carbone, quattro secchi; tubo fino a 96 in giù |
-| Tubo di trivellazione | 3 F in colonna, 8 tubi | clic destro sulla pompa: scende di un blocco |
-| Condotta | 3 R in fila, 6 condotte | rete fino a 64 condotte |
-| Cisterna | `F F F / vetro - vetro / F F F` | 16 secchi di un liquido; rotta, il liquido si perde |
-| Raffineria | `R R R / mattone fornace mattone / F F F` | 1 secchio di greggio: 2 taniche e 1 bitume in 8 s; tiene 8 secchi; un carbone, due raffinazioni |
+| Pozzo | -- | al più uno per riquadro di 512, circa due su tre; pianure e deserto; giacimento da y 2 a 9-16, di raggio 9-13, di circa 2000-4000 celle (una pompa lo raggiunge tutto, prima il greggio), pozza e catrame in superficie; un admin trova il più vicino con `/oilwell` (`/oilwell tp` ci porta) |
+| Pompa | `L manometro L / I secchio I / L valvola L` | un secchio ogni 3 s; un carbone, quattro secchi; tubo fino a 96 in giù |
+| Tubo di trivellazione | 3 L in colonna, 8 tubi | clic destro sulla pompa: scende di un blocco |
+| Condotta | 3 LR in fila, 6 condotte | rete fino a 64 condotte; ognuna si unisce solo alle condotte e macchine accanto |
+| Cisterna | `L vetro L / vetro valvola vetro / L vetro L`, 2 cisterne | di vetro, mostra il livello; 16 secchi a blocco, di acqua, lava, greggio o latte; le cisterne che si toccano faccia a faccia sono una cisterna sola di qualunque forma (fino a 512 blocchi, un liquido, mai mescolato), riempita dal basso uno strato alla volta; un blocco rotto perde ciò che conteneva |
+| Raffineria | `LR manometro LR / mattone fornace mattone / I serpentina I` | 1 secchio di greggio: 2 taniche e 1 bitume in 8 s; tiene 8 secchi; un carbone, due raffinazioni |
 | Asfalto | bitume e ghiaia (4) o bitume e 2 ciottoli (2) | si cammina 1,3 volte più svelti |
 
 La pompa estrae greggio e lava (consumandoli) e acqua (infinita da una sorgente con almeno due
@@ -99,6 +99,23 @@ torna nella riga del prodotto).
 
 **Da fare**: modelli veri per pompa, cisterna e raffineria (oggi cubi con le loro texture), condotte che si uniscono alle vicine, una cisterna
 che mostri quanto è piena.
+
+## I componenti
+
+Ciò di cui sono fatte le macchine (`mods/parts`), ciascuno un passo sul banco prima di loro:
+
+| Componente | Ricetta (F lingotto di ferro, R lingotto di rame) | Fa | In |
+|---|---|---|---|
+| Lamiera di ferro | `F / F` | 1 | pompa, tubo di trivellazione, cisterna, jetpack |
+| Lamiera di rame | `R / R` | 1 | condotta, raffineria, valvola, manometro |
+| Ingranaggio di ferro | `- F - / F lamiera-di-ferro F / - F -` | 2 | pompa, raffineria, valvola |
+| Serpentina di rame | `- R - / R - R / - R -` | 1 | raffineria |
+| Valvola | `- ingranaggio - / lamiera-di-rame F lamiera-di-rame` | 1 | pompa, cisterna, jetpack (2) |
+| Manometro | `vetro / cinabro / lamiera-di-rame` | 1 | pompa, raffineria |
+
+Una pompa costa 18 ferro oltre al secchio, 6 rame, un vetro e un cinabro; una raffineria 6 ferro, 10
+rame, un vetro e un cinabro oltre a fornace e mattoni; un paio di cisterne 12 ferro, 4 rame e 4 vetri;
+il jetpack 16 ferro, 8 rame e un oro.
 
 ## I mostri
 
@@ -177,6 +194,7 @@ tower defense dopo i 20 minuti, e i tempi degli atti.
 | Ossidiana | `mods/infernoportal/init.luau` |
 | Jetpack | `mods/jetpack/init.luau` |
 | Petrolio | `mods/oil/init.luau` |
+| Componenti | `mods/parts/init.luau` |
 | Ricompense e doni dei portali | `mods/gates/init.luau` (`REWARD`) |
 | Prezzi, riparazione dell'artigiano | `mods/villagers/trade.luau` |
 | Assedi, carovane | `mods/villagers/events.luau` |

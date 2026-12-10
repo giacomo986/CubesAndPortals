@@ -65,7 +65,7 @@ The copper tools' and armour's models and icons are the iron ones recoloured.
 
 ## Flying
 
-The jetpack (7 iron and 1 gold, as before) now **burns fuel**: a tank of up to 600 s of flight,
+The jetpack (4 iron plates, 2 valves and 1 gold, see **Parts**) now **burns fuel**: a tank of up to 600 s of flight,
 kept per player across worlds. It burns only in the air (not on the ground, not jumping). When it
 runs low it takes from the bag by itself:
 
@@ -81,14 +81,14 @@ Coal is not jetpack fuel, on purpose: the pack would eat the furnace's.
 
 ## Oil
 
-| What | Recipe (I iron, C copper) | Numbers |
+| What | Recipe (P iron plate, CP copper plate, G iron gear: see **Parts**) | Numbers |
 |---|---|---|
-| Well | -- | at most one per 512 square, about two in three; plains and desert; a pocket of 50-130 cells at y 6-10, a seep and tar on the surface; an admin finds the nearest with `/oilwell` (`/oilwell tp` goes there) |
-| Pump | `I C I / I bucket I / C cinnabar C` | a bucket every 3 s; a coal, four buckets; pipe up to 96 down |
-| Drill pipe | 3 I in a column, 8 pipes | right click the pump: one block further down |
-| Duct | 3 C in a row, 6 ducts | a network of up to 64 ducts |
-| Tank | `I I I / glass - glass / I I I` | 16 buckets of one liquid; broken, the liquid is lost |
-| Refinery | `C C C / brick furnace brick / I I I` | 1 bucket of crude: 2 canisters and 1 bitumen in 8 s; holds 8 buckets; a coal, two refines |
+| Well | -- | at most one per 512 square, about two in three; plains and desert; a reservoir from y 2 to 9-16, of radius 9-13, of some 2000-4000 cells (a pump reaches all of it, crude first), a seep and tar on the surface; an admin finds the nearest with `/oilwell` (`/oilwell tp` goes there) |
+| Pump | `P gauge P / G bucket G / P valve P` | a bucket every 3 s; a coal, four buckets; pipe up to 96 down |
+| Drill pipe | 3 P in a column, 8 pipes | right click the pump: one block further down |
+| Duct | 3 CP in a row, 6 ducts | a network of up to 64 ducts; each joins only the ducts and machines beside it |
+| Tank | `P glass P / glass valve glass / P glass P`, 2 tanks | glass, showing its level; 16 buckets a block, of water, lava, crude or milk; tanks touching face to face are one tank of any shape (up to 512 blocks, one liquid, never mixed), filled from the bottom a layer at a time; a block broken loses what it held |
+| Refinery | `CP gauge CP / brick furnace brick / G coil G` | 1 bucket of crude: 2 canisters and 1 bitumen in 8 s; holds 8 buckets; a coal, two refines |
 | Asphalt | bitumen and gravel (4) or bitumen and 2 cobblestone (2) | walked 1.3 times faster |
 
 The pump draws crude and lava (using them up) and water (endless from a source with at least two
@@ -97,6 +97,23 @@ bucket goes to the product row).
 
 **To do**: real models for the pump, tank and refinery (textured cubes today), ducts that join their neighbours, a tank that
 shows how full it is.
+
+## Parts
+
+What the machines are made of (`mods/parts`), each a step on the table before them:
+
+| Part | Recipe (I iron ingot, C copper ingot) | Makes | In |
+|---|---|---|---|
+| Iron plate | `I / I` | 1 | pump, drill pipe, tank, jetpack |
+| Copper plate | `C / C` | 1 | duct, refinery, valve, gauge |
+| Iron gear | `- I - / I iron-plate I / - I -` | 2 | pump, refinery, valve |
+| Copper coil | `- C - / C - C / - C -` | 1 | refinery |
+| Valve | `- gear - / copper-plate I copper-plate` | 1 | pump, tank, jetpack (2) |
+| Gauge | `glass / cinnabar / copper-plate` | 1 | pump, refinery |
+
+A pump is 18 iron besides its bucket, 6 copper, a glass and a cinnabar; a refinery 6 iron, 10
+copper, a glass and a cinnabar besides its furnace and bricks; a pair of tanks 12 iron, 4 copper and
+4 glass; the jetpack 16 iron, 8 copper and a gold.
 
 ## Monsters
 
@@ -176,6 +193,7 @@ times.
 | Obsidian | `mods/infernoportal/init.luau` |
 | Jetpack | `mods/jetpack/init.luau` |
 | Oil | `mods/oil/init.luau` |
+| Parts | `mods/parts/init.luau` |
 | Portal rewards and gifts | `mods/gates/init.luau` (`REWARD`) |
 | Prices, the crafter's repair | `mods/villagers/trade.luau` |
 | Sieges, caravans | `mods/villagers/events.luau` |

@@ -137,9 +137,9 @@ int join_mode(const char *host, uint16_t port, const char *name, int extent,
     }
 
     const Welcome &w = client.welcome();
-    std::printf("joined: server '%s', protocol %u, seed %u, %zu blocks (%zu unknown here)\n",
+    std::printf("joined: server '%s', protocol %u, seed %u, %zu blocks (%zu unknown here, %zu with a shape)\n",
                 w.engine_version.c_str(), (unsigned)w.protocol, w.seed, w.nodes.size(),
-                client.unknown_blocks());
+                client.unknown_blocks(), w.shapes.size());
 
     const uint64_t mine = generate_and_hash(w.seed, extent);
     const bool     same = mine == w.mapgen_hash;

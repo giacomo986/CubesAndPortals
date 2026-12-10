@@ -574,15 +574,29 @@ pulam a noite, agricultura (enxada, sementes, trigo, pão, melancias e abóboras
 pesca, cana-de-açúcar, papel e livros, portas, escadas e alçapões.
 
 **Petróleo** (`mods/oil`). Poços raros nas planícies e no deserto: uma poça preta de petróleo
-cru e torrões de piche no chão, e embaixo, em y 6-10, um bolsão de 50-130 células de petróleo. Uma
+cru e torrões de piche no chão, e embaixo, lá no fundo logo acima do bedrock, uma jazida de
+alguns milhares de células de petróleo (a bomba o prefere à lava ou à água que uma caverna traz ao
+alcance). Uma
 **bomba** posta em cima desce com os **tubos de perfuração** (clique direito na bomba segurando-os:
 um bloco mais fundo a cada clique) até o líquido e o extrai, um balde a cada 3 s, queimando
 combustível (um carvão, quatro baldes): petróleo, lava ou água (infinita de uma fonte com duas
-fontes ao lado). O que extrai vai para uma **cisterna** ao lado (16 baldes de um líquido), pelos
-**dutos** de cobre até uma cisterna ou refinaria, ou para baldes vazios postos na bomba. A
+fontes ao lado). O que extrai vai para uma **cisterna** ao lado, pelos
+**dutos** de cobre até uma cisterna ou refinaria (um duto se estende só para os dutos e as máquinas
+ao seu lado, então o percurso dobra onde é posto), ou para baldes vazios postos na bomba. A
 **refinaria** faz de um balde de petróleo, em 8 s, dois **galões de combustível** e um **betume**;
 betume com cascalho faz **asfalto**, onde se anda mais rápido. O jetpack queima os galões (240 s
-de voo) e baldes de lava (90 s), que pega sozinho da bolsa.
+de voo) e baldes de lava (90 s), que pega sozinho da bolsa. Uma **cisterna** é vidro numa armação
+de aço e mostra quanto está cheia: 16 baldes por bloco de água, lava, petróleo ou leite, e cisternas
+que se tocam face a face são uma só, de qualquer forma (até 512 blocos, um líquido: os líquidos não
+se misturam), enchida de baixo uma camada por vez, repartida por igual entre os blocos da camada,
+então uma parede, uma torre ou uma forma irregular delas enche até um nível como um único
+recipiente.
+
+**Peças** (`mods/parts`). As máquinas são feitas de peças feitas antes: **chapas** de ferro e de
+cobre (dois lingotes), **engrenagens de ferro**, uma **serpentina de cobre**, uma **válvula** e um
+**manômetro**. A bomba pede chapas, engrenagens, uma válvula e um manômetro; a refinaria um
+manômetro, engrenagens e a serpentina; as cisternas chapas e uma válvula; o jetpack chapas e duas
+válvulas (números em `docs/PROGRESSION.md`).
 
 **A progressão** (`docs/PROGRESSION.md`). Seis metais em fila (madeira, pedra, cobre, ferro, ouro,
 diamante), a obsidiana que só o diamante recolhe, monstros mais fortes quanto mais longe do

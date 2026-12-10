@@ -558,15 +558,30 @@ passare la notte, campi (zappa, semi, grano, pane, angurie e zucche, acqua e luc
 e libri, porte, scale a pioli e botole.
 
 **Petrolio** (`mods/oil`). Rari pozzi nelle pianure e nel deserto: una pozza nera di greggio e
-grumi di catrame sul terreno, e sotto, a y 6-10, una sacca di 50-130 celle di greggio. Una
+grumi di catrame sul terreno, e sotto, giù in fondo appena sopra il bedrock, un giacimento di
+qualche migliaio di celle di greggio (la pompa lo preferisce alla lava o all'acqua che una grotta
+porta a tiro). Una
 **pompa** messa sopra scende con i **tubi di trivellazione** (clic destro sulla pompa con i tubi in
 mano: un blocco più giù a ogni clic) fino al liquido e lo estrae, un secchio ogni 3 s, bruciando
 combustibile (un carbone, quattro secchi): greggio, lava o acqua (infinita da una sorgente con due
-sorgenti accanto). Ciò che estrae va in una **cisterna** accanto (16 secchi di un liquido), lungo le
-**condotte** di rame fino a una cisterna o a una raffineria, o nei secchi vuoti messi nella pompa.
+sorgenti accanto). Ciò che estrae va in una **cisterna** accanto, lungo le
+**condotte** di rame fino a una cisterna o a una raffineria (una condotta si allunga solo verso le
+condotte e le macchine che ha accanto, così il percorso piega dove lo si posa), o nei secchi vuoti
+messi nella pompa.
 La **raffineria** fa di un secchio di greggio, in 8 s, due **taniche di carburante** e un
 **bitume**; il bitume con la ghiaia fa l'**asfalto**, su cui si cammina più svelti. Il jetpack
-brucia le taniche (240 s di volo) e i secchi di lava (90 s), che prende da solo dalla borsa.
+brucia le taniche (240 s di volo) e i secchi di lava (90 s), che prende da solo dalla borsa. Una
+**cisterna** è vetro in un telaio d'acciaio e mostra quanto è piena: 16 secchi a blocco di acqua,
+lava, greggio o latte, e le cisterne che si toccano faccia a faccia sono una cisterna sola, di qualunque forma (fino a 512
+blocchi, un liquido: i liquidi non si mescolano), riempita dal basso uno strato alla volta, diviso
+in parti uguali tra i blocchi dello strato, così un muro, una torre o una forma irregolare di
+cisterne si riempie fino a un livello come un unico recipiente.
+
+**Componenti** (`mods/parts`). Le macchine sono fatte di componenti da fabbricare prima: **lamiere**
+di ferro e di rame (due lingotti), **ingranaggi di ferro**, una **serpentina di rame**, una
+**valvola** e un **manometro**. La pompa vuole lamiere, ingranaggi, una valvola e un manometro; la
+raffineria un manometro, ingranaggi e la serpentina; le cisterne lamiere e una valvola; il jetpack
+lamiere e due valvole (i numeri in `docs/PROGRESSION.md`).
 
 **La progressione** (`docs/PROGRESSION.md`). Sei metalli in fila (legno, pietra, rame, ferro, oro,
 diamante), l'ossidiana che solo il diamante riprende, i mostri più forti quanto più si va lontano
