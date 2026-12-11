@@ -643,8 +643,10 @@ declare core: {
     --
     -- On a player's machine, world code included, it answers for that machine's own player (id 1) and nobody else: what the hand already shows there.
     held_item: (player: number) -> string,
-    -- What a player wears in one worn square of their bag, by name, or an empty string for an empty square, a square that is not one of the five, or somebody who is not in this world.
+    -- What a player wears in one worn square of their bag, by name, or an empty string for an empty square, a square that is not one of the five (or the left hand), or somebody who is not in this world.
     worn_item: (player: number, square: string) -> string,
+    -- Takes up to that many out of one worn square, or out of the left hand ("offhand"), and returns how many it took: core.take_item never reaches those squares. A torch put down from the left hand (mods/torches). The player's bag is sent again on the next tick. 0 on a client.
+    worn_take: (player: number, square: string, count: number?) -> number,
     -- Which one the thing in a player's hand is: the number a mod gave it with held_set_id, 0 for one nobody numbered or an empty hand. As worn_id, it goes wherever the thing goes. mods/blueprints keeps a blueprint's blocks under it.
     held_id: (player: number) -> number,
     -- Numbers the stack in a player's hand (all of it). Returns 1, or 0 for an empty hand, a number out of range or somebody not here.

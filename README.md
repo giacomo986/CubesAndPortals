@@ -553,10 +553,13 @@ lava or water (endless from a source with two sources beside it). What it draws 
 **tank** beside it, along copper **ducts** to a tank or a refinery (a
 duct reaches out only to the ducts and machines beside it, so a run bends where it is laid), or
 into empty buckets put in the pump. The **refinery** makes a bucket of crude, in 8 s, into two
-**fuel canisters** and one **bitumen**; bitumen with gravel makes **asphalt**, walked on faster.
+**fuel canisters** and one **bitumen**, filling white **empty canisters** (four iron plates make
+two; whatever burns a canister gives the empty one back), or pours the fuel into a tank beside it;
+crops in it (64 wheat) make four green **biofuel** canisters. Bitumen with gravel makes
+**asphalt**, walked on faster.
 The jetpack burns the canisters (240 s of flight) and buckets of lava (90 s), taking them from the
 bag by itself. A **tank** is glass in a steel frame, and shows how full it is: 16 buckets a block of
-water, lava, crude or milk, and tanks touching face to face are one tank of any shape (up to 512 blocks, one liquid: liquids
+water, lava, crude, milk, fuel or biofuel, and tanks touching face to face are one tank of any shape (up to 512 blocks, one liquid: liquids
 are not mixed), filled from the bottom a layer at a time, shared evenly across each layer, so a
 wall, a tower or a sprawl of them stands full to one level like one vessel.
 

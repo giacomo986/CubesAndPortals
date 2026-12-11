@@ -94,6 +94,12 @@ Repair (table) and mending (crafter); gold's draws; the defense's 20 minutes.
 Missing: real models for the oil machines (textured cubes), ducts that join, a
 tank's fill drawn. Water on lava (mods/lakes): flowing inferno lava running INTO
 water is not handled (only water arriving, and a bucket of lava poured).
+Biofuel, empty canisters, refinery into a tank, kart fuel, oil icons, a torch from
+the left hand (2026-12-11): headless, 64 wheat + empties made 4 biofuel canisters, 3
+crude from one tank made 6 fuel in the other (that tank kept for crude); in Xephyr a
+torch put from the left hand (5 to 4). Not seen with a player: the kart's fuel, the
+jetpack and kart handing empties back, drawing a canister off a tank, the icons in
+the client, a torch on a wall from the left hand.
 Held models and icons (2026-12-09): ~200 made by tools/make_held_models.py and
 textures by tools/make_oil_textures.py and tools/make_more_block_textures.py, seen
 only in Blender previews, not in the client. Each circuits gate model carries

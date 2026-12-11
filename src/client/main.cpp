@@ -2270,9 +2270,11 @@ const char *host_worn_item(void *ud, int player, const char *square)
     Scene *s = static_cast<Scene *>(ud);
     static std::string worn;
     worn.clear();
-    const int w = wear_slot(square);
-    if (s->bag != nullptr && w != 0 && (ui::PlayerId)player == ui::kLocalPlayer) {
-        const ItemStack &st = s->bag->at(Inventory::kDefaultSlots + w - 1);
+    const int w    = wear_slot(square);
+    const int slot = square && std::string(square) == "offhand" ? Inventory::kOffhandSlot
+                   : w != 0 ? Inventory::kDefaultSlots + w - 1 : -1;
+    if (s->bag != nullptr && slot >= 0 && slot < s->bag->size() && (ui::PlayerId)player == ui::kLocalPlayer) {
+        const ItemStack &st = s->bag->at(slot);
         if (!st.empty()) worn = s->act().items.get(st.item).name;
     }
     return worn.c_str();

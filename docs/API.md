@@ -4066,12 +4066,26 @@ On a player's machine, world code included, it answers for that machine's own pl
 core.worn_item(player: number, square: string) -> string
 ```
 
-What a player wears in one worn square of their bag, by name, or an empty string for an empty square, a square that is not one of the five, or somebody who is not in this world.
+What a player wears in one worn square of their bag, by name, or an empty string for an empty square, a square that is not one of the five (or the left hand), or somebody who is not in this world.
 
 | argument | type | default | notes |
 |---|---|---|---|
 | `player` | number | — |  |
-| `square` | string | — | "head", "chest", "legs", "feet" or "back": the worn square asked about. |
+| `square` | string | — | "head", "chest", "legs", "feet" or "back": the worn square asked about; "offhand" for what is in the left hand. |
+
+## `core.worn_take`
+
+```luau
+core.worn_take(player: number, square: string, count: number?) -> number
+```
+
+Takes up to that many out of one worn square, or out of the left hand ("offhand"), and returns how many it took: core.take_item never reaches those squares. A torch put down from the left hand (mods/torches). The player's bag is sent again on the next tick. 0 on a client.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `player` | number | — |  |
+| `square` | string | — | As core.worn_item's: a worn square or "offhand". |
+| `count` | number | `1` |  |
 
 ## `core.held_id`
 

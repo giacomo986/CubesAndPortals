@@ -4059,11 +4059,26 @@ local api: { Fn } = {
         args = {
             { name = "player", type = "int" },
             { name = "square", type = "string",
-              doc = "\"head\", \"chest\", \"legs\", \"feet\" or \"back\": the worn square asked about." },
+              doc = "\"head\", \"chest\", \"legs\", \"feet\" or \"back\": the worn square asked about; "
+                 .. "\"offhand\" for what is in the left hand." },
         },
         doc = "What a player wears in one worn square of their bag, by name, or an empty string "
-           .. "for an empty square, a square that is not one of the five, or somebody who is not "
-           .. "in this world.",
+           .. "for an empty square, a square that is not one of the five (or the left hand), or "
+           .. "somebody who is not in this world.",
+    },
+    {
+        name = "worn_take",
+        host = "worn_take",
+        ret  = "int",
+        args = {
+            { name = "player", type = "int" },
+            { name = "square", type = "string", doc = "As core.worn_item's: a worn square or \"offhand\"." },
+            { name = "count", type = "int", default = 1 },
+        },
+        doc = "Takes up to that many out of one worn square, or out of the left hand (\"offhand\"), "
+           .. "and returns how many it took: core.take_item never reaches those squares. A torch "
+           .. "put down from the left hand (mods/torches). The player's bag is sent again on the "
+           .. "next tick. 0 on a client.",
     },
     {
         name = "held_id",

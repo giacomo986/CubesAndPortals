@@ -28,6 +28,20 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
     fino all'ultima cella, il greggio prima della lava di una grotta; una condotta prende la forma
     del percorso, allungandosi solo verso le condotte, pompe, cisterne e raffinerie accanto; il
     trivellatore passa il catrame sotto la pozza.
+  - **Biocarburante**: la raffineria prende anche i raccolti (grano, angurie, zucche) e, senza
+    greggio dentro, fa una tanica verde di biocarburante con sedici grano (64 grano, 4 taniche).
+    Jetpack, fornace e macchine la bruciano come una tanica di carburante.
+  - **Il kart del sandbox consuma carburante**: un serbatoio di 600 s, riempito dallo zaino una
+    tanica (carburante o biocarburante) alla volta, 300 s l'una, bruciato solo mentre si muove;
+    a secco si scende.
+  - **Taniche vuote**, bianche, due con quattro piastre di ferro: la raffineria le riempie (due per
+    secchio di greggio, una per il biocarburante) e chi brucia una tanica restituisce quella vuota.
+  - **La raffineria versa in una cisterna**: con una cisterna accanto il carburante o biocarburante
+    finisce lì come liquido, ambra o verde dietro il vetro, e una tanica vuota cliccata sulla
+    cisterna si riempie; il greggio lo prende da un'altra cisterna accanto.
+  - **Icone del petrolio**: pompa, raffineria, cisterna, asfalto e catrame si vedono nello zaino
+    come cubi visti dall'alto (tools/make_oil_icons.py), non più come la loro faccia piatta; il
+    condotto come un tratto con le flange.
   - **Le cisterne** sono vetro in un telaio d'acciaio e mostrano il livello, in ottavi, del colore
     del liquido (la lava luminosa); le cisterne che si toccano faccia a faccia sono una cisterna sola di
     qualunque forma fino a 512 blocchi, riempita dal basso uno strato alla volta, a livello su ogni
@@ -69,6 +83,12 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   carbone"), le piastre, i chip, la neve, i frammenti, gli altari e il resto dei 61 oggetti che avevano il
   nome di un altro. Un mod dà un nome suo a un oggetto con una riga di `assets/lang` che ha per
   chiave l'id intero.
+- **Una torcia dalla mano sinistra**: con le torce nella mano sinistra, un clic destro su un
+  blocco che nient'altro prende (nessun blocco nella mano destra, niente da aprire o usare) ci
+  mette una torcia, sul pavimento, su un muro o sul soffitto.
+- **Mod**: `core.worn_item(player, "offhand")` dice cosa c'è nella mano sinistra, e
+  `core.worn_take(player, square, count)` prende da un quadrato indossato o dalla mano sinistra,
+  dove `core.take_item` non arriva mai.
 - **/oilwell** (admin): dove è il pozzo di petrolio più vicino, calcolato dal seme anche dove
   nessuno è ancora stato, con distanza e direzione; `/oilwell tp` ti porta accanto alla pozza.
 - **Protocollo 136**: un mondo può avere fino a 4096 modelli (erano 1024); con i modelli in mano il

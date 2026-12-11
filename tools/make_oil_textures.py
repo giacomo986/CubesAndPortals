@@ -6,7 +6,7 @@ The pump greenish iron with a valve wheel, the tank glass in a steel frame,
 the refinery brick under a copper band with a firebox (glowing when lit),
 asphalt dark with grit, tar black and glossy; the drill pipe's and the duct's
 faces (their icons are tools/make_held_models.py's, so their faces go to
-_top/_side/_bottom).
+_top/_side/_bottom). Every block's icon is apart: tools/make_oil_icons.py.
 
 From a fixed seed, so running it again makes the same files.
 
@@ -154,7 +154,8 @@ def asphalt(rng):
     for _ in range(10):
         x, y = rng.randrange(16), rng.randrange(16)
         img.putpixel((x, y), shade(base, 0.6))
-    save(img, "oil_asphalt")
+    for face in ("top", "side", "bottom"):   # oil_asphalt.png is its icon (tools/make_oil_icons.py)
+        save(img, f"oil_asphalt_{face}")
 
 
 def tar(rng):
@@ -165,7 +166,8 @@ def tar(rng):
         img.putpixel((x, y), shade(base, 2.1))
         img.putpixel((x + 1, y), shade(base, 1.5))
         img.putpixel((x, y + 1), shade(base, 0.55))
-    save(img, "oil_tar")
+    for face in ("top", "side", "bottom"):   # oil_tar.png is its icon (tools/make_oil_icons.py)
+        save(img, f"oil_tar_{face}")
 
 
 def drill_pipe(rng):

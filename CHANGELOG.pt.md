@@ -29,6 +29,19 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
     última célula, o petróleo antes da lava de uma caverna; um duto toma a forma do percurso,
     estendendo-se só para os dutos, bombas, cisternas e refinarias ao lado; a perfuração atravessa
     o piche sob a poça.
+  - **Biocombustível**: a refinaria também aceita colheitas (trigo, melancias, abóboras) e, sem
+    petróleo dentro, faz um galão verde de biocombustível com dezesseis trigos (64 trigos, 4
+    galões). O jetpack, a fornalha e as máquinas o queimam como um galão de combustível.
+  - **O kart do sandbox gasta combustível**: um tanque de 600 s, enchido pela mochila um galão
+    (combustível ou biocombustível) por vez, 300 s cada, gasto só enquanto anda; seco, você desce.
+  - **Galões vazios**, brancos, dois com quatro placas de ferro: a refinaria os enche (dois por balde
+    de petróleo, um para o biocombustível) e quem queima um galão devolve o vazio.
+  - **A refinaria despeja num tanque**: com um tanque ao lado o combustível ou biocombustível vai
+    para ele como líquido, âmbar ou verde atrás do vidro, e um galão vazio clicado no tanque se
+    enche; o petróleo ela tira de outro tanque ao lado.
+  - **Ícones do petróleo**: bomba, refinaria, tanque, asfalto e piche aparecem na mochila como
+    cubos vistos de cima (tools/make_oil_icons.py), não mais como sua face plana; o duto como um
+    trecho com flanges.
   - **As cisternas** são vidro numa armação de aço e mostram o nível, em oitavos, na cor do líquido
     (a lava brilhando); cisternas que se tocam face a face são uma só, de qualquer forma, de até 512
     blocos, enchida de baixo uma camada por vez, nivelada em cada camada;
@@ -70,6 +83,12 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   ("Bloco de carvão"), as placas, os chips, a neve, os fragmentos, os altares e o resto dos 61
   itens que tinham o nome de outro. Um mod dá a um item um nome próprio com uma linha de
   `assets/lang` cuja chave é o id inteiro.
+- **Uma tocha da mão esquerda**: com tochas na mão esquerda, um clique direito num bloco que
+  nada mais pega (nenhum bloco na mão direita, nada para abrir ou usar) põe uma tocha ali, no
+  chão, numa parede ou no teto.
+- **Mods**: `core.worn_item(player, "offhand")` diz o que está na mão esquerda, e
+  `core.worn_take(player, square, count)` tira de um quadrado vestido ou da mão esquerda, onde
+  `core.take_item` nunca chega.
 - **/oilwell** (admin): onde fica o poço de petróleo mais perto, calculado pela semente mesmo onde
   ninguém esteve ainda, com distância e direção; `/oilwell tp` leva você ao lado da poça.
 - **Protocolo 136**: um mundo pode ter até 4096 modelos (eram 1024); com os modelos na mão o

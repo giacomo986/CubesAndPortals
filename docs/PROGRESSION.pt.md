@@ -72,6 +72,7 @@ está para acabar, pega sozinho da bolsa:
 | Combustível | Segundos de voo |
 |---|---|
 | Galão de combustível (`oil:fuel_canister`) | 240 |
+| Galão de biocombustível (`oil:biofuel_canister`) | 240 |
 | Balde de lava (`fire:bucket_lava`), o balde volta vazio | 90 |
 
 Avisos aos 15 e 5 s se a bolsa não tem nada para queimar; no zero o voo desliga e você cai. Uma
@@ -87,12 +88,14 @@ No criativo, e nos mundos que não têm lava nem galões (a pista), o voo contin
 | Bomba | `CF manômetro CF / E balde E / CF válvula CF` | um balde a cada 3 s; um carvão, quatro baldes; tubo até 96 para baixo |
 | Tubo de perfuração | 3 CF em coluna, 8 tubos | clique direito na bomba: desce um bloco |
 | Duto | 3 CC em fila, 6 dutos | rede de até 64 dutos; cada um se une só aos dutos e máquinas ao lado |
-| Cisterna | `CF vidro CF / vidro válvula vidro / CF vidro CF`, 2 cisternas | de vidro, mostra o nível; 16 baldes por bloco, de água, lava, petróleo ou leite; cisternas que se tocam face a face são uma só, de qualquer forma (até 512 blocos, um líquido, nunca misturado), enchida de baixo uma camada por vez; um bloco quebrado perde o que tinha |
-| Refinaria | `CC manômetro CC / tijolo fornalha tijolo / E serpentina E` | 1 balde de petróleo: 2 galões e 1 betume em 8 s; guarda 8 baldes; um carvão, duas refinações |
+| Cisterna | `CF vidro CF / vidro válvula vidro / CF vidro CF`, 2 cisternas | de vidro, mostra o nível; 16 baldes por bloco, de água, lava, petróleo, leite, combustível ou biocombustível; cisternas que se tocam face a face são uma só, de qualquer forma (até 512 blocos, um líquido, nunca misturado), enchida de baixo uma camada por vez; um bloco quebrado perde o que tinha |
+| Galão vazio | `P P / P P`, 2 galões | branco; a refinaria o enche, e quem queima um galão (fornalha, bomba, refinaria, jetpack, kart) o devolve |
+| Refinaria | `CC manômetro CC / tijolo fornalha tijolo / E serpentina E` | 1 balde de petróleo e 2 galões vazios: 2 galões e 1 betume em 8 s; galões cheios e betume saem na sua última fileira; com um tanque ao lado o combustível é despejado nele (sem galões vazios: primeiro um tanque que já o contém, um vazio só se nenhum contém), e um clique direito no tanque com um galão vazio o enche; o petróleo ela tira também de um tanque ao lado; guarda 8 baldes; um carvão, duas refinações |
+| Biocombustível | colheitas na primeira fileira da refinaria: trigo e fatia de melancia 1 ponto, abóbora 4, melancia 8 | 16 pontos (64 trigos, 4 galões) e 1 galão vazio: 1 galão de biocombustível e nenhum betume em 8 s, quando não há petróleo; guarda 64 pontos |
 | Asfalto | betume e cascalho (4) ou betume e 2 pedregulhos (2) | anda-se 1,3 vezes mais rápido |
 
 A bomba extrai petróleo e lava (consumindo-os) e água (infinita de uma fonte com pelo menos duas
-fontes ao lado). A fornalha queima também os galões (16 fundições) e os baldes de lava (24, o balde
+fontes ao lado). A fornalha queima também os galões e os de biocombustível (16 fundições) e os baldes de lava (24, o balde
 volta na fileira do produto).
 
 **A fazer**: modelos de verdade para bomba, cisterna e refinaria (hoje cubos com suas texturas), dutos que se unem aos vizinhos, uma cisterna

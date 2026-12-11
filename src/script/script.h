@@ -168,6 +168,7 @@ typedef struct script_host {
     int (*enchant_held)(void *ud, int player, int level, int kind);
     int (*held_enchant)(void *ud, int player);
     int (*wear_held)(void *ud, int player, int amount);
+    int (*worn_take)(void *ud, int player, const char *square, int count);
     int (*item_alias)(void *ud, const char *old_name, const char *name);
     int (*player_regen)(void *ud, int player, int on);
     int (*player_max_health)(void *ud, int player, int max);

@@ -583,10 +583,12 @@ combustível (um carvão, quatro baldes): petróleo, lava ou água (infinita de 
 fontes ao lado). O que extrai vai para uma **cisterna** ao lado, pelos
 **dutos** de cobre até uma cisterna ou refinaria (um duto se estende só para os dutos e as máquinas
 ao seu lado, então o percurso dobra onde é posto), ou para baldes vazios postos na bomba. A
-**refinaria** faz de um balde de petróleo, em 8 s, dois **galões de combustível** e um **betume**;
-betume com cascalho faz **asfalto**, onde se anda mais rápido. O jetpack queima os galões (240 s
+**refinaria** faz de um balde de petróleo, em 8 s, dois **galões de combustível** e um **betume**,
+enchendo **galões vazios** brancos (quatro chapas de ferro fazem dois; quem queima um galão devolve
+o vazio), ou despeja o combustível num tanque ao lado; colheitas (64 trigos) fazem quatro galões
+verdes de **biocombustível**. Betume com cascalho faz **asfalto**, onde se anda mais rápido. O jetpack queima os galões (240 s
 de voo) e baldes de lava (90 s), que pega sozinho da bolsa. Uma **cisterna** é vidro numa armação
-de aço e mostra quanto está cheia: 16 baldes por bloco de água, lava, petróleo ou leite, e cisternas
+de aço e mostra quanto está cheia: 16 baldes por bloco de água, lava, petróleo, leite, combustível ou biocombustível, e cisternas
 que se tocam face a face são uma só, de qualquer forma (até 512 blocos, um líquido: os líquidos não
 se misturam), enchida de baixo uma camada por vez, repartida por igual entre os blocos da camada,
 então uma parede, uma torre ou uma forma irregular delas enche até um nível como um único

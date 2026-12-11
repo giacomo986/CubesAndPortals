@@ -1743,13 +1743,25 @@ ITEMS["oil:fuel_canister"] = [
     (box((0.012, 0.02, 0.018), at=(-0.034, 0.1, 0)), "canister_dark"),
     (box((0.012, 0.02, 0.018), at=(0.004, 0.1, 0)), "canister_dark"),
     (cyl(0.009, 0.025, segs=8, at=(0.035, 0.095, 0), rot=(0, 0, -25)), "dark_iron")]
+# The biofuel canister (mods/oil, from crops): the same can, green.
+M["biocan"] = material("BioCanister", (0.22, 0.60, 0.16), 0.3, 0.4)
+M["biocan_dark"] = material("BioCanisterDark", (0.10, 0.36, 0.08), 0.3, 0.4)
+ITEMS["oil:biofuel_canister"] = [(b_, {"canister": "biocan", "canister_dark": "biocan_dark"}.get(m_, m_))
+                                 for b_, m_ in ITEMS["oil:fuel_canister"]]
+# The empty canister: white, the refinery fills it and a burned one comes back.
+M["emptycan"] = material("EmptyCanister", (0.92, 0.92, 0.90), 0.3, 0.4)
+M["emptycan_dark"] = material("EmptyCanisterDark", (0.62, 0.62, 0.60), 0.3, 0.4)
+ITEMS["oil:empty_canister"] = [(b_, {"canister": "emptycan", "canister_dark": "emptycan_dark"}.get(m_, m_))
+                               for b_, m_ in ITEMS["oil:fuel_canister"]]
 BLOCK_ICONS["oil:drill_pipe"] = block_icon([((0.3125, 0.08, 0.3125, 0.6875, 0.92, 0.6875), "steel"),
                                             ((0.28, 0.0, 0.28, 0.72, 0.1, 0.72), "dark_iron"),
                                             ((0.28, 0.9, 0.28, 0.72, 1.0, 0.72), "dark_iron")])
-BLOCK_ICONS["oil:duct"] = block_icon([((0, 0.375, 0.375, 1, 0.625, 0.625), "copper"),
-                                      ((0.375, 0, 0.375, 0.625, 1, 0.625), "copper"),
-                                      ((0.375, 0.375, 0, 0.625, 0.625, 1), "copper"),
-                                      ((0.34, 0.34, 0.34, 0.66, 0.66, 0.66), "dark_iron")])
+# A run of duct, as it is laid: a copper pipe end to end with a flange at each
+# end and a band round its middle (a hub with an arm every way was a blob).
+BLOCK_ICONS["oil:duct"] = block_icon([((0, 0.36, 0.36, 1, 0.64, 0.64), "copper"),
+                                      ((0, 0.3, 0.3, 0.1, 0.7, 0.7), "dark_iron"),
+                                      ((0.9, 0.3, 0.3, 1, 0.7, 0.7), "dark_iron"),
+                                      ((0.44, 0.33, 0.33, 0.56, 0.67, 0.67), "dark_iron")])
 
 # A sky crystal (games/skies): pale blue points, glowing.
 M["sky_crystal"] = material("SkyCrystal", (0.40, 0.72, 1.0), 0.0, 0.1, glow=True)
@@ -1827,7 +1839,7 @@ ICONS["mirrors:mirror"] = BLOCK_TURN
 ICONS.update({
     "maps:minimap": (0, 0, 0), "maps:seeking_minimap": (0, 0, 0),
     "maps:deep_minimap": (0, 0, 0), "oil:bitumen": (-20, 0, 15), "oil:bucket_crude": (40, 0, 0),
-    "oil:fuel_canister": (-15, 25, 0), "skies:sky_crystal": (0, 0, -20), "track_core:portal_tool": (0, 0, -40),
+    "oil:fuel_canister": (-15, 25, 0), "oil:biofuel_canister": (-15, 25, 0), "oil:empty_canister": (-15, 25, 0), "skies:sky_crystal": (0, 0, -20), "track_core:portal_tool": (0, 0, -40),
     "track_core:kart": BLOCK_TURN, "workshop:wand": (0, 0, -40), "workshop:brush": (0, 0, -40),
 })
 

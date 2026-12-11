@@ -14,7 +14,11 @@
 --   pair closes when you leave.
 --   the KART: right click any block with it and you drive it, anywhere
 --   (core.body_drive); right click anything and you are back on foot with it
---   in the bag.
+--   in the bag. It burns fuel while it moves: a tank of KART_MAX seconds, kept
+--   per player, filled a canister at a time from the bag (mods/oil's fuel or
+--   biofuel canister, KART_PER_CAN seconds each, the empty canister given
+--   back); run dry, you are on foot.
+--   Free where mods/oil is not loaded.
 --
 -- The days are the world's (a dawn fills them again). Whoever has not beaten
 -- l'Ospite and finds these finds them dead in the hand.
@@ -177,9 +181,49 @@ if serving then
 
     -- ----------------------------------------------------------------- kart
     local driving: { [number]: boolean } = {}
+    local KART_MAX, KART_PER_CAN = 600, 300
+    local KART_CANS = { "oil:fuel_canister", "oil:biofuel_canister" }
+    local tank: { [number]: number } = {}
+    local tank_key: { [number]: string } = {}   -- kept: who(p) is gone once p has left
+    local function fuel_of(p: number): number
+        if tank[p] == nil then
+            tank_key[p] = "kartfuel " .. who(p)
+            tank[p] = tonumber(core.storage_get(tank_key[p])) or 0
+        end
+        return tank[p] :: number
+    end
+    local function fuel_keep(p: number)
+        if tank[p] then core.storage_set(tank_key[p], tostring(math.floor(tank[p] :: number))) end
+    end
+    local function fuel_free(): boolean
+        return core.item_id(KART_CANS[1]) == 0
+    end
+    -- One canister out of the bag into the tank, if it fits whole.
+    local function fuel_load(p: number): boolean
+        if fuel_of(p) + KART_PER_CAN > KART_MAX then return false end
+        for _, c in KART_CANS do
+            -- The empty canister back in its square, or at the driver's feet.
+            local fit = if core.item_id(c) ~= 0 then core.swap_item(p, c, "oil:empty_canister", 1) else -1
+            if fit == 0 then
+                local x, y, z = core.player_pos(p)
+                if x and y and z then
+                    core.drop_item(math.floor(x), math.floor(y), math.floor(z), core.item_id("oil:empty_canister"), 1)
+                end
+            end
+            if fit >= 0 then
+                tank[p] = fuel_of(p) + KART_PER_CAN
+                fuel_keep(p)
+                core.notice(p, `Kart: a canister loaded, {math.floor(fuel_of(p))} s of driving`)
+                return true
+            end
+        end
+        return false
+    end
+
     local function on_foot(p: number)
         if driving[p] == nil then return end
         driving[p] = nil
+        fuel_keep(p)
         core.body_drive(p, 0, 0, 0, 0, 0.6, 0)
         core.body_movement(p)
         core.body_model(p, 0)
@@ -201,6 +245,8 @@ if serving then
             ev.cancel = true
             if not ended[p] then
                 core.notice(p, "The kart will not start for you")
+            elseif not fuel_free() and fuel_of(p) < 1 and not fuel_load(p) then
+                core.notice(p, "The kart has no fuel: carry a fuel or biofuel canister")
             elseif core.take_item(p, KART, 1) == 1 then
                 driving[p] = true
                 core.body_drive(p, 12, 30, 2.6, 0.6, 1.7, 2.4)
@@ -296,12 +342,29 @@ if serving then
         end
         for p in ended do
             if not here[p] then
+                fuel_keep(p)
                 ended[p], roped[p], driving[p] = nil, nil, nil
+                tank[p], tank_key[p] = nil, nil
                 local pr = pairs_of[p]
                 if pr then close(pr.blue); close(pr.orange); pairs_of[p] = nil end
             end
         end
         engines_step(ev.dt, here)
+        -- The kart's fuel: burned while it moves, a canister loaded from the
+        -- bag when the tank runs low, on foot when there is none.
+        if not fuel_free() then
+            for p in driving do
+                local e = engines[p]
+                if here[p] and e and e.speed > 0.5 then
+                    tank[p] = math.max(0, fuel_of(p) - ev.dt)
+                    if (tank[p] :: number) < 30 then fuel_load(p) end
+                    if (tank[p] :: number) <= 0 then
+                        on_foot(p)
+                        core.notice(p, "The kart is out of fuel")
+                    end
+                end
+            end
+        end
     end)
 end
 

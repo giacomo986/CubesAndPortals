@@ -27,6 +27,18 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
     thousand buckets just over the bedrock, which the pump empties to its last cell, crude before
     the lava of a cave; a duct is shaped by its run, reaching out only to the ducts, pumps, tanks
     and refineries beside it; the drill goes through the tar under a seep.
+  - **Biofuel**: the refinery also takes crops (wheat, melons, pumpkins) and, with no crude in it,
+    makes a green biofuel canister out of sixteen wheat (64 wheat, 4 canisters). The jetpack, the
+    furnace and the machines burn it as a fuel canister.
+  - **The sandbox kart burns fuel**: a tank of 600 s, filled from the bag a canister (fuel or
+    biofuel) at a time, 300 s each, burned only while it moves; dry, you are on foot.
+  - **Empty canisters**, white, two from four iron plates: the refinery fills them (two a bucket of
+    crude, one for biofuel) and whatever burns a canister gives the empty one back.
+  - **The refinery pours into a tank**: with a tank beside it its fuel or biofuel goes in there as
+    a liquid, shown amber or green through the glass, and an empty canister right clicked on the
+    tank draws a canister off; its crude it takes from another tank beside it.
+  - **Oil icons**: the pump, refinery, tank, asphalt and tar show in the bag as cubes seen from
+    above (tools/make_oil_icons.py), no longer as their flat top; the duct as a run with flanges.
   - **Tanks** are glass in a steel frame and show their level, in eighths, in the liquid's colour
     (lava glowing); tanks touching face to face are one tank of any shape, up to 512 blocks, filled
     from the bottom a layer at a time and level across each layer; they hold milk too; a tank is not put where it would join two liquids. A block is put against a
@@ -63,6 +75,12 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   security cameras, the frames, the lamps, the compact blocks ("Block of coal"), the plates, the
   chips, the snow, the shards, the altars and the rest of 61 items that had another's name. A mod
   gives an item a name of its own with a line of `assets/lang` keyed by the whole id.
+- **A torch from the left hand**: with torches in the left hand, a right click on a block that
+  nothing else takes (no block in the right hand, nothing to open or use) puts a torch there, on
+  the floor, a wall or a ceiling.
+- **Mods**: `core.worn_item(player, "offhand")` names what is in the left hand, and
+  `core.worn_take(player, square, count)` takes out of a worn square or the left hand, which
+  `core.take_item` never reaches.
 - **/oilwell** (admin): where the nearest oil well is, worked out from the seed even where nobody
   has been yet, with its distance and way; `/oilwell tp` puts you beside its seep.
 - **Protocol 136**: a world may have up to 4096 models (was 1024); with the held models the

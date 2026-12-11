@@ -74,6 +74,7 @@ saltando). Quando sta per finire prende da solo dalla borsa:
 | Carburante | Secondi di volo |
 |---|---|
 | Tanica di carburante (`oil:fuel_canister`) | 240 |
+| Tanica di biocarburante (`oil:biofuel_canister`) | 240 |
 | Secchio di lava (`fire:bucket_lava`), il secchio torna vuoto | 90 |
 
 Avvisi a 15 e 5 s se in borsa non c'è niente da bruciare; a zero il volo si spegne e si cade. Una
@@ -89,12 +90,14 @@ Il carbone non è un carburante del jetpack, apposta: il jetpack mangerebbe quel
 | Pompa | `L manometro L / I secchio I / L valvola L` | un secchio ogni 3 s; un carbone, quattro secchi; tubo fino a 96 in giù |
 | Tubo di trivellazione | 3 L in colonna, 8 tubi | clic destro sulla pompa: scende di un blocco |
 | Condotta | 3 LR in fila, 6 condotte | rete fino a 64 condotte; ognuna si unisce solo alle condotte e macchine accanto |
-| Cisterna | `L vetro L / vetro valvola vetro / L vetro L`, 2 cisterne | di vetro, mostra il livello; 16 secchi a blocco, di acqua, lava, greggio o latte; le cisterne che si toccano faccia a faccia sono una cisterna sola di qualunque forma (fino a 512 blocchi, un liquido, mai mescolato), riempita dal basso uno strato alla volta; un blocco rotto perde ciò che conteneva |
-| Raffineria | `LR manometro LR / mattone fornace mattone / I serpentina I` | 1 secchio di greggio: 2 taniche e 1 bitume in 8 s; tiene 8 secchi; un carbone, due raffinazioni |
+| Cisterna | `L vetro L / vetro valvola vetro / L vetro L`, 2 cisterne | di vetro, mostra il livello; 16 secchi a blocco, di acqua, lava, greggio, latte, carburante o biocarburante; le cisterne che si toccano faccia a faccia sono una cisterna sola di qualunque forma (fino a 512 blocchi, un liquido, mai mescolato), riempita dal basso uno strato alla volta; un blocco rotto perde ciò che conteneva |
+| Tanica vuota | `P P / P P`, 2 taniche | bianca; la raffineria la riempie, e chi brucia una tanica (fornace, pompa, raffineria, jetpack, kart) la restituisce |
+| Raffineria | `LR manometro LR / mattone fornace mattone / I serpentina I` | 1 secchio di greggio e 2 taniche vuote: 2 taniche e 1 bitume in 8 s; taniche piene e bitume escono nella sua ultima fila; con una cisterna accanto il carburante viene versato lì (senza taniche vuote: prima una cisterna che ne contiene già, una vuota solo se nessuna ne ha), e un clic destro sulla cisterna con una tanica vuota la riempie; il greggio lo prende anche da una cisterna accanto; tiene 8 secchi; un carbone, due raffinazioni |
+| Biocarburante | raccolti nella prima fila della raffineria: grano e fetta di anguria 1 punto, zucca 4, anguria 8 | 16 punti (64 grano, 4 taniche) e 1 tanica vuota: 1 tanica di biocarburante e niente bitume in 8 s, quando non c'è greggio; tiene 64 punti |
 | Asfalto | bitume e ghiaia (4) o bitume e 2 ciottoli (2) | si cammina 1,3 volte più svelti |
 
 La pompa estrae greggio e lava (consumandoli) e acqua (infinita da una sorgente con almeno due
-sorgenti accanto). La fornace brucia anche le taniche (16 fusioni) e i secchi di lava (24, il secchio
+sorgenti accanto). La fornace brucia anche le taniche e quelle di biocarburante (16 fusioni) e i secchi di lava (24, il secchio
 torna nella riga del prodotto).
 
 **Da fare**: modelli veri per pompa, cisterna e raffineria (oggi cubi con le loro texture), condotte che si uniscono alle vicine, una cisterna

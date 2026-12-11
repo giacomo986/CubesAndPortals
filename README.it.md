@@ -569,10 +569,13 @@ sorgenti accanto). Ciò che estrae va in una **cisterna** accanto, lungo le
 condotte e le macchine che ha accanto, così il percorso piega dove lo si posa), o nei secchi vuoti
 messi nella pompa.
 La **raffineria** fa di un secchio di greggio, in 8 s, due **taniche di carburante** e un
-**bitume**; il bitume con la ghiaia fa l'**asfalto**, su cui si cammina più svelti. Il jetpack
+**bitume**, riempiendo **taniche vuote** bianche (quattro lamiere di ferro ne fanno due; chi brucia
+una tanica restituisce quella vuota), o versa il carburante in una cisterna accanto; i raccolti
+(64 grano) fanno quattro taniche verdi di **biocarburante**. Il bitume con la ghiaia fa
+l'**asfalto**, su cui si cammina più svelti. Il jetpack
 brucia le taniche (240 s di volo) e i secchi di lava (90 s), che prende da solo dalla borsa. Una
 **cisterna** è vetro in un telaio d'acciaio e mostra quanto è piena: 16 secchi a blocco di acqua,
-lava, greggio o latte, e le cisterne che si toccano faccia a faccia sono una cisterna sola, di qualunque forma (fino a 512
+lava, greggio, latte, carburante o biocarburante, e le cisterne che si toccano faccia a faccia sono una cisterna sola, di qualunque forma (fino a 512
 blocchi, un liquido: i liquidi non si mescolano), riempita dal basso uno strato alla volta, diviso
 in parti uguali tra i blocchi dello strato, così un muro, una torre o una forma irregolare di
 cisterne si riempie fino a un livello come un unico recipiente.

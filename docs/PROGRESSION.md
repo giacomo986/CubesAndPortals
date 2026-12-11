@@ -72,6 +72,7 @@ runs low it takes from the bag by itself:
 | Fuel | Seconds of flight |
 |---|---|
 | Fuel canister (`oil:fuel_canister`) | 240 |
+| Biofuel canister (`oil:biofuel_canister`) | 240 |
 | Bucket of lava (`fire:bucket_lava`), the bucket comes back empty | 90 |
 
 Warnings at 15 and 5 s when the bag has nothing to burn; at zero the flight goes off and you fall.
@@ -87,12 +88,14 @@ Coal is not jetpack fuel, on purpose: the pack would eat the furnace's.
 | Pump | `P gauge P / G bucket G / P valve P` | a bucket every 3 s; a coal, four buckets; pipe up to 96 down |
 | Drill pipe | 3 P in a column, 8 pipes | right click the pump: one block further down |
 | Duct | 3 CP in a row, 6 ducts | a network of up to 64 ducts; each joins only the ducts and machines beside it |
-| Tank | `P glass P / glass valve glass / P glass P`, 2 tanks | glass, showing its level; 16 buckets a block, of water, lava, crude or milk; tanks touching face to face are one tank of any shape (up to 512 blocks, one liquid, never mixed), filled from the bottom a layer at a time; a block broken loses what it held |
-| Refinery | `CP gauge CP / brick furnace brick / G coil G` | 1 bucket of crude: 2 canisters and 1 bitumen in 8 s; holds 8 buckets; a coal, two refines |
+| Tank | `P glass P / glass valve glass / P glass P`, 2 tanks | glass, showing its level; 16 buckets a block, of water, lava, crude, milk, fuel or biofuel; tanks touching face to face are one tank of any shape (up to 512 blocks, one liquid, never mixed), filled from the bottom a layer at a time; a block broken loses what it held |
+| Empty canister | `P P / P P`, 2 canisters | white; the refinery fills it, and whatever burns a canister (furnace, pump, refinery, jetpack, kart) gives it back |
+| Refinery | `CP gauge CP / brick furnace brick / G coil G` | 1 bucket of crude and 2 empty canisters: 2 canisters and 1 bitumen in 8 s; the full canisters and bitumen come out in its last row; with a tank beside it the fuel is poured in there instead (no empty canisters needed: a tank already holding it first, an empty one only if none does), and a right click on that tank with an empty canister draws one off; it draws its crude from a tank beside it too; holds 8 buckets; a coal, two refines |
+| Biofuel | crops in the refinery's first row: wheat and melon slice 1 point, pumpkin 4, melon 8 | 16 points (64 wheat, 4 canisters) and 1 empty canister: 1 biofuel canister and no bitumen in 8 s, when there is no crude; holds 64 points |
 | Asphalt | bitumen and gravel (4) or bitumen and 2 cobblestone (2) | walked 1.3 times faster |
 
 The pump draws crude and lava (using them up) and water (endless from a source with at least two
-sources beside it). The furnace burns canisters too (16 smelts) and buckets of lava (24, the
+sources beside it). The furnace burns canisters and biofuel canisters too (16 smelts) and buckets of lava (24, the
 bucket goes to the product row).
 
 **To do**: real models for the pump, tank and refinery (textured cubes today), ducts that join their neighbours, a tank that

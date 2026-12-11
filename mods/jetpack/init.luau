@@ -43,10 +43,12 @@ local LOW      = 30    -- under this, in the air, one more thing is loaded
 -- would empty a bag of its commonest fuel unseen. Coal goes into mods/oil's
 -- refinery instead.
 local FUELS: { { any } } = {
-    { "oil:fuel_canister", 240, "" },
+    { "oil:fuel_canister", 240, "oil:empty_canister" },
+    { "oil:biofuel_canister", 240, "oil:empty_canister" },   -- from crops, as good
     { "fire:bucket_lava", 90, "lakes:bucket" },
 }
-local CANISTER = "oil:fuel_canister"
+-- What a right click loads by hand.
+local CANISTERS: { [string]: boolean } = { ["oil:fuel_canister"] = true, ["oil:biofuel_canister"] = true }
 
 local REACH = 6   -- how far a right click reaches a block (the engine's)
 
@@ -257,7 +259,7 @@ if serving then
             return
         end
         local k = pack(p)
-        if load(p, k, CANISTER) > 0 then
+        if load(p, k, core.held_item(p)) > 0 then
             core.notice(p, `Jetpack: a fuel canister loaded, {math.floor(k.fuel)} s of flight`)
         else
             core.notice(p, `The jetpack's tank is full: {math.floor(k.fuel)} s of flight`)
@@ -265,7 +267,7 @@ if serving then
     end
 
     core.event.on("core:used", function(ev)
-        if ev.held ~= CANISTER or core.worn_item(ev.player, "back") ~= "jetpack:jetpack" then
+        if not CANISTERS[ev.held] or core.worn_item(ev.player, "back") ~= "jetpack:jetpack" then
             return
         end
         -- A machine of mods/oil takes a canister into its fuel row itself.
@@ -276,7 +278,7 @@ if serving then
         fill_by_hand(ev.player :: number)
     end)
     core.event.on("core:net_message", function(ev)
-        if ev.text == "fill" and not facing_block(ev.player) and core.held_item(ev.player) == CANISTER then
+        if ev.text == "fill" and not facing_block(ev.player) and CANISTERS[core.held_item(ev.player)] then
             fill_by_hand(ev.player :: number)
         end
     end)
@@ -358,7 +360,7 @@ if drawing then
     -- A canister right clicked at the air: core:used is only a click on a
     -- block, so the player's machine asks the server.
     core.event.on("core:input", function(ev)
-        if ev.action ~= "mouse_right" or core.held_item(ev.player) ~= CANISTER or facing_block(ev.player) then
+        if ev.action ~= "mouse_right" or not CANISTERS[core.held_item(ev.player)] or facing_block(ev.player) then
             return
         end
         if serving then

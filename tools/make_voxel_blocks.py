@@ -768,7 +768,7 @@ def main():
             alias(f"oil:duct_{mask}", f"oil_duct_{face}", face)
     # and its tank, one block a liquid and level, in the empty tank's pictures
     # (what a client with no model draws, and an icon).
-    for liquid in ("water", "lava", "crude", "milk"):
+    for liquid in ("water", "lava", "crude", "milk", "fuel", "biofuel"):
         for level in range(1, 9):
             for face in ("top", "side", "bottom"):
                 alias(f"oil:tank_{liquid}_{level}", f"oil_tank_{face}", face)

@@ -1072,18 +1072,45 @@ const char *host_held_item(void *ud, int player)
 }
 
 // core.worn_item: one of the worn squares after the 36, by name.
+// The bag slot of a worn square's word, or of "offhand" (the left hand); -1
+// for any other word.
+int worn_square_slot(const char *square)
+{
+    if (square && std::string(square) == "offhand") return Inventory::kOffhandSlot;
+    const int w = wear_slot(square);
+    return w == 0 ? -1 : Inventory::kDefaultSlots + w - 1;
+}
+
 const char *host_worn_item(void *ud, int player, const char *square)
 {
     ServerState *s = static_cast<ServerState *>(ud);
     s->name_scratch.clear();
-    const int w = wear_slot(square);
-    if (!s->sessions || w == 0) return s->name_scratch.c_str();
+    const int slot = worn_square_slot(square);
+    if (!s->sessions || slot < 0) return s->name_scratch.c_str();
     net::Session *sess = s->sessions->find_mutable((net::PeerId)player);
-    if (sess && sess->scope != net::Scope::Observe) {
-        const ItemStack &st = sess->bag().at(Inventory::kDefaultSlots + w - 1);
+    if (sess && sess->scope != net::Scope::Observe && slot < sess->bag().size()) {
+        const ItemStack &st = sess->bag().at(slot);
         if (!st.empty()) s->name_scratch = s->items.get(st.item).name;
     }
     return s->name_scratch.c_str();
+}
+
+// core.worn_take: out of a worn square or the left hand, which take_by_item
+// never reaches.
+int host_worn_take(void *ud, int player, const char *square, int count)
+{
+    ServerState *s = static_cast<ServerState *>(ud);
+    const int slot = worn_square_slot(square);
+    if (!s->sessions || slot < 0 || count <= 0) return 0;
+    net::Session *sess = s->sessions->find_mutable((net::PeerId)player);
+    if (!sess || sess->scope == net::Scope::Observe || slot >= sess->bag().size()) return 0;
+    ItemStack &st = sess->bag().slot(slot);
+    if (st.empty()) return 0;
+    const int taken = std::min(count, (int)st.count);
+    st.count = (uint16_t)(st.count - taken);
+    if (st.count == 0) st = ItemStack{};
+    s->bags_touched.insert((uint32_t)player);
+    return taken;
 }
 
 // core.worn_id and core.worn_set_id: the low bits of a worn stack's tag.
@@ -8071,6 +8098,7 @@ int serve_room(int argc, char **argv)
         host.enchant_held   = host_enchant_held;
         host.held_enchant   = host_held_enchant;
         host.wear_held      = host_wear_held;
+        host.worn_take      = host_worn_take;
         host.item_alias     = host_item_alias;
         host.player_regen   = host_player_regen;
         host.player_max_health = host_player_max_health;

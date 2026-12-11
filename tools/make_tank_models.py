@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The tank's models, for mods/oil: a cell of glass in a steel frame, and the
 same with a liquid inside to each of its eight levels -- tank.gltf, and
-tank_<liquid>_<level>.gltf for water, lava, crude and milk. Written rather
+tank_<liquid>_<level>.gltf for water, lava, crude, milk, fuel and biofuel. Written rather
 than modelled (tools/gltf_boxes.py), inside the unit cube with its feet at 0.
 
 The frame is the cell's twelve edges, a sixteenth thick; the glass, a pane
@@ -38,6 +38,8 @@ LIQUIDS = {
     "lava": ((1.0, 0.42, 0.06), (1.0, 0.78, 0.25), (1.0, 0.45, 0.08)),
     "crude": ((0.07, 0.06, 0.05), (0.26, 0.24, 0.22), None),
     "milk": ((0.95, 0.95, 0.91), None, None),
+    "fuel": ((0.85, 0.52, 0.08, 0.85), (0.98, 0.74, 0.30, 0.9), None),
+    "biofuel": ((0.48, 0.70, 0.12, 0.85), (0.70, 0.88, 0.35, 0.9), None),
 }
 
 

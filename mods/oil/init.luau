@@ -23,9 +23,13 @@
 --   * Every machine is made of mods/parts' parts: plates, gears, a valve, a
 --     gauge, a coil.
 --   * A REFINERY takes crude -- from the pump, from a tank beside it or from
---     buckets put in -- and, burning fuel, makes each bucket into two FUEL
---     CANISTERS and a BITUMEN in REFINE seconds. A canister is 240 s of
+--     buckets put in -- and, burning fuel, fills two EMPTY CANISTERS put in
+--     with each bucket, making two FUEL CANISTERS and a BITUMEN in REFINE
+--     seconds; a canister burned anywhere gives its empty canister back.
+--     With a tank beside it, the refinery pours its fuel into that instead
+--     (a canister's worth a bucket), drawn off with empty canisters. A canister is 240 s of
 --     jetpack; bitumen and gravel are ASPHALT, a road that is walked faster.
+--     Crops in it are BIOFUEL: mashed, sixteen wheat a biofuel canister.
 --
 -- The machines are mods/furnace's pattern: a chest with a rule on it, the rule
 -- a modifier (core.register_abm) and not a timer, so a machine nobody is near
@@ -100,14 +104,20 @@ local function is_duct(id: number?): boolean
 end
 
 -- The items: a bucket of crude, as mods/fire's bucket of lava, and the
--- canister, which a refinery fills and the jetpack burns. The canister comes
--- out of the refinery full -- there is no empty canister to make first.
+-- canister, which a refinery fills and the jetpack burns. The EMPTY canister,
+-- white, is made of iron plates once: the refinery fills it and whatever
+-- burns a full one hands it back (the furnace, the pump and refinery, the
+-- jetpack, the kart), as a bucket of lava hands back its bucket.
 local BUCKET_CRUDE = "oil:bucket_crude"
 local CANISTER     = "oil:fuel_canister"
+local BIO_CANISTER = "oil:biofuel_canister"   -- refined from crops: burns as a canister does
+local EMPTY_CAN    = "oil:empty_canister"
+core.register_item(EMPTY_CAN, 16, "", 0, 1.0, "")
 core.register_item(BUCKET_CRUDE, 1, "", 0, 1.0, "")
 core.register_item(CANISTER, 16, "", 0, 1.0, "")
+core.register_item(BIO_CANISTER, 16, "", 0, 1.0, "")
 -- In a hand, each its own model (tools/make_held_models.py).
-for _, n in { "bitumen", "bucket_crude", "fuel_canister", "drill_pipe", "duct" } do
+for _, n in { "bitumen", "bucket_crude", "fuel_canister", "biofuel_canister", "empty_canister", "drill_pipe", "duct" } do
     core.register_model(`oil:{n}_held`, `{n}_held.gltf`)
 end
 
@@ -126,6 +136,7 @@ core.recipe_shaped("oil:pump", 1,
     `{P} parts:valve {P}`)
 core.recipe_shaped("oil:drill_pipe", 8, P, P, P)
 core.recipe_shaped("oil:duct", 6, `{CP} {CP} {CP}`)
+core.recipe_shaped(EMPTY_CAN, 2, `{P} {P}`, `{P} {P}`)
 core.recipe_shaped("oil:tank", 2,
     `{P} core:glass {P}`,
     "core:glass parts:valve core:glass",
@@ -143,8 +154,9 @@ core.recipe_shapeless("oil:asphalt", 2, "oil:bitumen rocks:cobblestone rocks:cob
 
 -- What a pump draws and a tank holds, by kind: the blocks that are a SOURCE
 -- of it (a flow of water is not: it is gone the moment its source is), the
--- bucket that carries one, and the block a bucket of it pours.
-type Kind = { name: string, label: string, sources: { string }, full: string, pours: string }
+-- bucket that carries one, and the block a bucket of it pours; `empty`, what
+-- carries it empty, when that is not a bucket.
+type Kind = { name: string, label: string, sources: { string }, full: string, pours: string, empty: string? }
 local KINDS: { Kind } = {
     { name = "water", label = "water", sources = { "lakes:water" }, full = "lakes:bucket_water", pours = "lakes:water" },
     { name = "lava", label = "lava", full = "fire:bucket_lava", pours = "rocks:lava",
@@ -153,7 +165,14 @@ local KINDS: { Kind } = {
     -- Kept in a tank, never pumped: there is no block of it, only buckets
     -- (mods/animals' cows give them), so a dairy keeps its milk in one.
     { name = "milk", label = "milk", sources = {}, full = "animals:milk", pours = "" },
+    -- What a refinery pours into a tank beside it, a canister a bucket: drawn
+    -- off into empty canisters (right click the tank with one).
+    { name = "fuel", label = "fuel", sources = {}, full = CANISTER, pours = "", empty = EMPTY_CAN },
+    { name = "biofuel", label = "biofuel", sources = {}, full = BIO_CANISTER, pours = "", empty = EMPTY_CAN },
 }
+local function empty_of(k: Kind): string
+    return k.empty or EMPTY
+end
 local KIND_BY_NAME: { [string]: Kind } = {}
 for _, k in KINDS do KIND_BY_NAME[k.name] = k end
 local CRUDE_KIND = KIND_BY_NAME.crude
@@ -227,6 +246,7 @@ local SIDES = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 }, { 0, 1, 0 
 -- two).
 local FUELS: { { any } } = {
     { CANISTER, 16 },
+    { BIO_CANISTER, 16 },
     { "fire:bucket_lava", 24 },
 }
 do
@@ -242,6 +262,23 @@ do
 end
 local PUMP_PER_SMELT   = 0.5    -- buckets
 local REFINE_PER_SMELT = 0.25   -- refines
+
+-- ------------------------------------------------------------ biofuel
+
+-- Crops are the other way to a canister: put in the refinery's first row they
+-- are mashed (meta "mash", up to MASH_MAX points) and, when there is no crude
+-- to refine, every MASH_PER_CANISTER points are one BIOFUEL canister and no
+-- bitumen, in the same REFINE seconds and on the same fuel. A field instead of
+-- a well: sixteen wheat a canister, a bucket of crude two and a bitumen, but
+-- anywhere. Whatever burns a canister burns a biofuel one the same.
+local CROPS: { [string]: number } = {
+    ["farm:wheat"] = 1, ["plants:melon_slice"] = 1, ["plants:melon"] = 8, ["plants:pumpkin"] = 4,
+}
+local CROP_NAMES: { string } = {}
+for n in CROPS do table.insert(CROP_NAMES, n) end
+table.sort(CROP_NAMES)
+local MASH_PER_CANISTER = 16
+local MASH_MAX = 64
 
 -- ------------------------------------------------------------ containers
 
@@ -259,7 +296,7 @@ do
     core.container_accepts(PUMP, "fuel", fuel)
     for _, id in { REFINERY, REF_LIT } do
         core.container_roles(id, ROLES)
-        core.container_accepts(id, "raw", BUCKET_CRUDE)
+        core.container_accepts(id, "raw", BUCKET_CRUDE .. " " .. EMPTY_CAN .. " " .. table.concat(CROP_NAMES, " "))
         core.container_accepts(id, "fuel", fuel)
     end
 end
@@ -286,6 +323,11 @@ local function resolve(): boolean
     end
     local lava = core.item_id("fire:bucket_lava")
     if lava ~= 0 and empty_id ~= 0 then back_of[lava] = empty_id end
+    local can = core.item_id(EMPTY_CAN)
+    for _, n in { CANISTER, BIO_CANISTER } do
+        local id = core.item_id(n)
+        if id ~= 0 and can ~= 0 then back_of[id] = can end
+    end
     return #fuel_ids > 0 and empty_id ~= 0
 end
 
@@ -494,13 +536,17 @@ local function tank_says(x: number, y: number, z: number): string
     local liquid, amount, room = tank_state(cells)
     -- One literal each, so the translations find them (tools/lang_check.py).
     if amount == 0 then
-        return `Tank: empty, {#cells} blocks. It holds {room} buckets of water, lava, crude oil or milk`
+        return `Tank: empty, {#cells} blocks. It holds {room} buckets of water, lava, crude oil, milk, fuel or biofuel`
     elseif liquid == "water" then
         return `Tank: water, {amount} of {room} buckets`
     elseif liquid == "lava" then
         return `Tank: lava, {amount} of {room} buckets`
     elseif liquid == "milk" then
         return `Tank: milk, {amount} of {room} buckets`
+    elseif liquid == "fuel" then
+        return `Tank: fuel, {amount} of {room} canisters`
+    elseif liquid == "biofuel" then
+        return `Tank: biofuel, {amount} of {room} canisters`
     elseif liquid == "mixed" then
         return "Tank: two liquids in one tank. Empty one of them"
     end
@@ -756,6 +802,15 @@ local function take_in(x: number, y: number, z: number)
             core.drop_item(x, y + 1, z, empty_id, 1)
         end
     end
+    local mash = tonumber(core.meta_get(x, y, z, "mash")) or 0
+    for _, n in CROP_NAMES do
+        local cid = core.item_id(n)
+        while cid ~= 0 and mash + CROPS[n] <= MASH_MAX and core.container_count(x, y, z, cid, "raw") > 0 do
+            core.container_take(x, y, z, cid, 1, "raw")
+            mash += CROPS[n]
+        end
+    end
+    core.meta_set(x, y, z, "mash", tostring(mash))
     if crude < 1 then
         for _, s in SIDES do
             local tx, ty, tz = x + s[1], y + s[2], z + s[3]
@@ -771,38 +826,104 @@ end
 -- Room in the last row for both of what it makes: a square empty or holding
 -- the same, as the furnace asks. A full stack is found out at the end, and
 -- what does not fit then goes on top of the refinery.
-local function refinery_room(x: number, y: number, z: number): boolean
-    local can, bit = core.item_id(CANISTER), core.item_id("oil:bitumen")
-    local free, has_can, has_bit = 0, false, false
-    for slot = 7, 9 do
-        local it = core.container_item(x, y, z, slot)
-        if it == 0 then free += 1
-        elseif it == can then has_can = true
-        elseif it == bit then has_bit = true end
+local function refinery_room(x: number, y: number, z: number, outs: { string }): boolean
+    local need = 0
+    for _, n in outs do
+        local id, has = core.item_id(n), false
+        for slot = 7, 9 do
+            if core.container_item(x, y, z, slot) == id then has = true end
+        end
+        if not has then need += 1 end
     end
-    return free >= (if has_can then 0 else 1) + (if has_bit then 0 else 1)
+    local free = 0
+    for slot = 7, 9 do
+        if core.container_item(x, y, z, slot) == 0 then free += 1 end
+    end
+    return free >= need
+end
+
+-- A tank beside the refinery with room for what it makes: it is poured in
+-- there, a canister's worth a bucket, and needs no empty canisters. A tank
+-- already holding it first; an empty one only when no tank beside holds it,
+-- so the crude tank it drew dry is not filled with fuel and stays the pump's.
+local function out_tank(x: number, y: number, z: number, kind: string): { number }?
+    local empty: { number }? = nil
+    local holds = false
+    for _, s in SIDES do
+        local tx, ty, tz = x + s[1], y + s[2], z + s[3]
+        if is_tank(core.get_block(tx, ty, tz)) then
+            local liquid, amount, room = tank_state(tank_cells(tx, ty, tz))
+            if liquid == kind and amount > 0 then
+                if amount < room then return { tx, ty, tz } end
+                holds = true
+            elseif amount == 0 and empty == nil then
+                empty = { tx, ty, tz }
+            end
+        end
+    end
+    return if holds then nil else empty
+end
+
+local function mash_in(x: number, y: number, z: number): number
+    return tonumber(core.meta_get(x, y, z, "mash")) or 0
 end
 
 local function refine_start(x: number, y: number, z: number): boolean
-    if crude_in(x, y, z) < 1 or not refinery_room(x, y, z) then
+    local bio = crude_in(x, y, z) < 1
+    if bio and mash_in(x, y, z) < MASH_PER_CANISTER then
+        return false
+    end
+    local cans = if bio then 1 else CANISTERS_PER_BUCKET
+    if not out_tank(x, y, z, if bio then "biofuel" else "fuel")
+        and core.container_count(x, y, z, core.item_id(EMPTY_CAN), "raw") < cans then
+        return false
+    end
+    local to_tank = out_tank(x, y, z, if bio then "biofuel" else "fuel") ~= nil
+    local outs: { string } = if to_tank then {} else { if bio then BIO_CANISTER else CANISTER }
+    if not bio then table.insert(outs, "oil:bitumen") end
+    if not refinery_room(x, y, z, outs) then
         return false
     end
     if stoke(x, y, z, REFINE_PER_SMELT, "product") < 1 then
         return false
     end
     core.meta_set(x, y, z, "due", tostring(clock + REFINE))
+    core.meta_set(x, y, z, "batch", if bio then "bio" else "crude")
     core.container_progress(x, y, z, REFINE)
     return true
 end
 
 local function refine_once(x: number, y: number, z: number)
-    local crude = crude_in(x, y, z)
-    if crude < 1 then return end
-    core.meta_set(x, y, z, "crude", tostring(crude - 1))
+    local bio = core.meta_get(x, y, z, "batch") == "bio"
+    if (bio and mash_in(x, y, z) < MASH_PER_CANISTER) or (not bio and crude_in(x, y, z) < 1) then
+        return
+    end
+    -- Poured into a tank beside it, as long as one has room; the rest into
+    -- the empty canisters in its first row. With neither, nothing is used up.
+    local kind = if bio then "biofuel" else "fuel"
+    local want = if bio then 1 else CANISTERS_PER_BUCKET
+    local poured = 0
+    while poured < want do
+        local t = out_tank(x, y, z, kind)
+        if t == nil or not tank_add(t[1], t[2], t[3], kind) then break end
+        poured += 1
+    end
+    local filled = core.container_take(x, y, z, core.item_id(EMPTY_CAN), want - poured, "raw")
+    if poured + filled < 1 then
+        return
+    end
+    local outs
+    if bio then
+        core.meta_set(x, y, z, "mash", tostring(mash_in(x, y, z) - MASH_PER_CANISTER))
+        outs = { { BIO_CANISTER, filled } }
+    else
+        core.meta_set(x, y, z, "crude", tostring(crude_in(x, y, z) - 1))
+        outs = { { CANISTER, filled }, { "oil:bitumen", 1 } }
+    end
     core.meta_set(x, y, z, "heat", tostring((tonumber(core.meta_get(x, y, z, "heat")) or 1) - 1))
-    for _, out in { { CANISTER, CANISTERS_PER_BUCKET }, { "oil:bitumen", 1 } } do
+    for _, out in outs do
         local id = core.item_id(out[1] :: string)
-        local left = core.container_add(x, y, z, id, out[2] :: number, "product")
+        local left = if (out[2] :: number) > 0 then core.container_add(x, y, z, id, out[2] :: number, "product") else 0
         if left > 0 then
             core.drop_item(x, y + 1, z, id, left)
         end
@@ -961,7 +1082,14 @@ core.event.on("core:used", -30, function(ev)
         else
             core.container_show(x, y, z, SLOTS, player)
         end
-        core.notice(player, `Refinery: {crude_in(x, y, z)} of 8 buckets of crude oil inside`)
+        if core.container_count(x, y, z, core.item_id(EMPTY_CAN), "raw") < 1 and not out_tank(x, y, z, "fuel")
+            and not out_tank(x, y, z, "biofuel") then
+            core.notice(player, "Refinery: put empty canisters in its first row, or a tank beside it, for what it makes")
+        elseif mash_in(x, y, z) > 0 then
+            core.notice(player, `Refinery: {crude_in(x, y, z)} of 8 buckets of crude oil and {mash_in(x, y, z)} of 64 crop mash inside`)
+        else
+            core.notice(player, `Refinery: {crude_in(x, y, z)} of 8 buckets of crude oil inside`)
+        end
         return
     end
     if not is_tank(id) then
@@ -969,11 +1097,12 @@ core.event.on("core:used", -30, function(ev)
     end
     ev.cancel = true
     local liquid, amount, room = tank_state(tank_cells(x, y, z))
-    if held == EMPTY then
-        local k = KIND_BY_NAME[liquid]
-        if amount > 0 and k and core.item_id(k.full) ~= 0 and core.take_item(player, EMPTY, 1) == 1 then
+    local tk = KIND_BY_NAME[liquid]
+    if held == EMPTY or held == EMPTY_CAN then
+        if amount > 0 and tk and empty_of(tk) == held and core.item_id(tk.full) ~= 0
+            and core.take_item(player, held, 1) == 1 then
             tank_take(x, y, z, liquid)
-            hand_over(player, k.full)
+            hand_over(player, tk.full)
         end
     else
         local k = kind_of_bucket(held)
@@ -986,7 +1115,7 @@ core.event.on("core:used", -30, function(ev)
                 return
             elseif core.take_item(player, held, 1) == 1 then
                 tank_add(x, y, z, k.name)
-                hand_over(player, EMPTY)
+                hand_over(player, empty_of(k))
             end
         end
     end

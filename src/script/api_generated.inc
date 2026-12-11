@@ -3457,6 +3457,18 @@ int l_worn_item(lua_State *L)
     return 1;
 }
 
+// core.worn_take(player: number, square: string, count: number?) -> number
+int l_worn_take(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int player = (int)luaL_checkinteger(L, 1);
+    const char *square = (const char *)luaL_checkstring(L, 2);
+    const int count = (int)luaL_optinteger(L, 3, 1);
+    const int result = (vm && vm->host.worn_take) ? vm->host.worn_take(vm->host.ud, player, square, count) : (int)0;
+    lua_pushinteger(L, result);
+    return 1;
+}
+
 // core.held_id(player: number) -> number
 int l_held_id(lua_State *L)
 {
@@ -4487,6 +4499,8 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "held_item");
     lua_pushcfunction(L, l_worn_item, "core.worn_item");
     lua_setfield(L, -2, "worn_item");
+    lua_pushcfunction(L, l_worn_take, "core.worn_take");
+    lua_setfield(L, -2, "worn_take");
     lua_pushcfunction(L, l_held_id, "core.held_id");
     lua_setfield(L, -2, "held_id");
     lua_pushcfunction(L, l_held_set_id, "core.held_set_id");

@@ -63,6 +63,7 @@ local FUELS = {
     { "wilds:peat", 5 },            -- a swamp's (mods/wilds)
     { "bees:ember_wax", 20 },       -- pressed from ember honey (mods/bees)
     { "oil:fuel_canister", 16 },    -- refined from crude (mods/oil)
+    { "oil:biofuel_canister", 16 }, -- refined from crops (mods/oil)
     { "fire:bucket_lava", 24 },     -- as in mods/oil's pump: hands the bucket back (below)
     { "timber:log", 1.5 }, { "timber:mossy_log", 1.5 }, { "trees:trunk", 1.5 },
     { "woods:birch_log", 1.5 }, { "woods:spruce_log", 1.5 }, { "woods:jungle_log", 1.5 },
@@ -70,6 +71,12 @@ local FUELS = {
     { "timber:planks", 1.5 }, { "woods:birch_planks", 1.5 }, { "woods:spruce_planks", 1.5 },
     { "woods:jungle_planks", 1.5 }, { "woods:acacia_planks", 1.5 }, { "woods:dark_oak_planks", 1.5 },
     { "timber:stick", 0.5 },
+}
+-- What a fuel leaves once burned.
+local BACK: { [string]: string } = {
+    ["fire:bucket_lava"] = "lakes:bucket",
+    ["oil:fuel_canister"] = "oil:empty_canister",
+    ["oil:biofuel_canister"] = "oil:empty_canister",
 }
 
 -- Charcoal: what a log smelts to, and a fuel as good as coal.
@@ -128,10 +135,10 @@ core.event.define("furnace:smelt", { fields = { from = "string", to = "string" }
 core.event.define("furnace:fuel", { fields = { item = "string", smelts = "number" }, cancellable = false })
 core.event.on("furnace:ask", function(_)
     for _, s in SMELTS do core.event.emit("furnace:smelt", { from = s[1], to = s[2] }) end
-    -- Not the lava: a bucket that burns hands its bucket back, which only
-    -- this furnace does (start, below).
+    -- Not what hands something back once burned (BACK), which only this
+    -- furnace does (start, below).
     for _, f in FUELS do
-        if f[1] ~= "fire:bucket_lava" then core.event.emit("furnace:fuel", { item = f[1], smelts = f[2] }) end
+        if BACK[f[1] :: string] == nil then core.event.emit("furnace:fuel", { item = f[1], smelts = f[2] }) end
     end
 end)
 
@@ -321,12 +328,12 @@ local function start(x: number, y: number, z: number): boolean
         if not fuel then break end
         core.container_take(x, y, z, fuel[1], 1, "fuel")
         heat += fuel[2]
-        -- A bucket of lava leaves its bucket: in the product row, or on top.
-        if fuel[1] == core.item_id("fire:bucket_lava") then
-            local bucket = core.item_id("lakes:bucket")
-            if bucket ~= 0 and core.container_add(x, y, z, bucket, 1, "product") ~= 0 then
-                core.drop_item(x, y + 1, z, bucket, 1)
-            end
+        -- A bucket of lava leaves its bucket, a canister its empty canister:
+        -- in the product row, or on top.
+        local back = BACK[core.item_name(fuel[1])]
+        local left = if back then core.item_id(back) else 0
+        if left ~= 0 and core.container_add(x, y, z, left, 1, "product") ~= 0 then
+            core.drop_item(x, y + 1, z, left, 1)
         end
     end
     core.meta_set(x, y, z, "heat", tostring(heat))

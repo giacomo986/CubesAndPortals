@@ -5,6 +5,7 @@
 -- the underside of one it hangs from the ceiling. Each goes with the block that
 -- holds it up, and each gives back the one torch. Held in either hand it lights
 -- round the player (the client does that for any block that gives light).
+-- In the left hand, a right click that nothing else takes puts one down.
 -- Models from tools/make_torch_models.py.
 -- side = both: the blocks and their rules on the server; the key and the
 -- dark spots on the player's machine.
@@ -63,23 +64,83 @@ if serving then
         return nil, nil, nil
     end
 
-    core.event.on("core:placed", function(ev)
-        if ev.id ~= TORCH then
-            return
-        end
-        local dx, dy, dz = against(ev.player, ev.x, ev.y, ev.z)
+    -- A torch just put at x y z made the floor's, the wall's or the ceiling's.
+    local function hang(player: number, x: number, y: number, z: number)
+        local dx, dy, dz = against(player, x, y, z)
         if dx == nil or dy == -1 then
             return   -- on the floor, as placed
         end
         if dy == 1 then
-            core.set_block(ev.x, ev.y, ev.z, CEILING)
+            core.set_block(x, y, z, CEILING)
             return
         end
         local face = FACE_OUT[`{dx},{dy},{dz}`]
         if face ~= nil then
-            core.set_block(ev.x, ev.y, ev.z, WALL)
-            core.set_facing(ev.x, ev.y, ev.z, face)
+            core.set_block(x, y, z, WALL)
+            core.set_facing(x, y, z, face)
         end
+    end
+
+    core.event.on("core:placed", function(ev)
+        if ev.id == TORCH then
+            hang(ev.player, ev.x, ev.y, ev.z)
+        end
+    end)
+
+    -- Torches in the LEFT hand: a right click on a block that nothing else
+    -- took -- no block in the right hand to put, no mod claiming it (this is
+    -- the last handler, and a claim stops the ones after it) -- puts one down
+    -- against the face clicked, as if it were in the right hand.
+    local REACH, STEP = 6.0, 0.05
+    -- The air cell before the clicked block along the look: where it goes.
+    local function before(player: number, bx: number, by: number, bz: number): (number?, number?, number?)
+        local px, py, pz = core.player_pos(player)
+        local lx, ly, lz = core.player_look(player)
+        if px == nil or py == nil or pz == nil or lx == nil or ly == nil or lz == nil then
+            return nil, nil, nil
+        end
+        local ex, ey, ez = px, py + 1.62, pz
+        local ax, ay, az = nil, nil, nil
+        local t = 0.0
+        while t <= REACH do
+            local cx, cy, cz = math.floor(ex + lx * t), math.floor(ey + ly * t), math.floor(ez + lz * t)
+            if cx == bx and cy == by and cz == bz then
+                return ax, ay, az
+            end
+            if core.get_block(cx, cy, cz) == 0 then
+                ax, ay, az = cx, cy, cz
+            end
+            t += STEP
+        end
+        return nil, nil, nil
+    end
+
+    core.event.on("core:used", 1000, function(ev)
+        local player = ev.player :: number
+        local held = ev.held :: string
+        if held ~= "" and core.item_kind(core.item_id(held)) == "block" then
+            return   -- the right hand's block is put
+        end
+        if core.worn_item(player, "offhand") ~= "torches:torch" then
+            return
+        end
+        local x, y, z = before(player, ev.x, ev.y, ev.z)
+        if x == nil or y == nil or z == nil or core.get_block(x, y, z) ~= 0 then
+            return
+        end
+        if against(player, x, y, z) == nil then
+            return   -- nothing to hold it up
+        end
+        local ok, cancelled = pcall(core.event.emit, "core:pre_place", { x = x, y = y, z = z, id = TORCH, player = player })
+        if ok and cancelled then
+            return   -- mods/guard, mods/territory
+        end
+        if core.worn_take(player, "offhand", 1) ~= 1 then
+            return
+        end
+        ev.cancel = true
+        core.set_block(x, y, z, TORCH)
+        hang(player, x, y, z)
     end)
 
     -- A torch held up by the block broken goes with it.
