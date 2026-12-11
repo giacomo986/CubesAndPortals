@@ -5,7 +5,7 @@
 Una voce per ogni alpha consegnata, la più recente in cima. Come si numerano e come si fa
 un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
-## Prossima alpha (non ancora taggata)
+## 0.23.0-alpha.1 — 2026-12-11
 
 - **Una progressione nuova** ([docs/PROGRESSION.md](docs/PROGRESSION.it.md), con tutti i numeri):
   - **Il rame è un tier** tra pietra e ferro: attrezzi (livello 1, durata 190) e armatura (10 punti).

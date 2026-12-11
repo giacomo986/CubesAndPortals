@@ -5,7 +5,7 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
-## Próxima alfa (ainda sem tag)
+## 0.23.0-alpha.1 — 2026-12-11
 
 - **Uma progressão nova** ([docs/PROGRESSION.md](docs/PROGRESSION.pt.md), com todos os números):
   - **O cobre é um nível** entre pedra e ferro: ferramentas (nível 1, duração 190) e armadura (10

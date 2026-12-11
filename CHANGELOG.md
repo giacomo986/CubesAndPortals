@@ -5,7 +5,7 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
-## Next alpha (not yet tagged)
+## 0.23.0-alpha.1 — 2026-12-11
 
 - **A new progression** ([docs/PROGRESSION.md](docs/PROGRESSION.md), with every number):
   - **Copper is a tier** between stone and iron: tools (level 1, 190 uses) and armour (10 points).
