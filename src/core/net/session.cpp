@@ -4364,7 +4364,7 @@ ServerSessions::HitOutcome ServerSessions::strike(Session &s, uint64_t target, i
 
     out.landed = true;
     out.taken  = before < dmg ? before : dmg;
-    out.killed = before <= dmg;
+    out.killed = before <= dmg && !e.get<ecs::Health>().undying;
     s.last_hit_at = now;
 
     // A body with a session behind it goes through the same door a fall does:

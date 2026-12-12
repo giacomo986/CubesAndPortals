@@ -292,7 +292,7 @@ core.event.on("core:tick", function(ev)
         if x >= X0 + 1 and x <= X0 + 8 and z >= Z0 + 1 and z <= Z0 + 8 then
             if not s.found then
                 s.found = true
-                core.notice(p, "L'uscita. La torcia dell'ingegnere e' rimasta qui.")
+                core.notice(p, "L'uscita. La mia torcia e' rimasta qui.")
                 core.event.emit("keys:earned", { player = p, key = "backrooms" })
             end
             continue

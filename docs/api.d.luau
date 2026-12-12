@@ -451,6 +451,10 @@ declare core: {
     mob_health: (id: number, hp: number) -> boolean,
     -- What one living creature has left and its whole: a boss's health bar (the Inferno's guardian). Returns NOTHING for one that is gone or dead, or on a client.
     mob_life: (id: number) -> (number?, number),
+    -- A creature that cannot die: no blow, burst or sun takes its last point, so its death clip never plays and it leaves nothing. Every blow still counts (core.mob_blows) and still knocks it back; core.mob_remove takes it away. The cursed groom, who leaves a dying copy of himself at each hit. Returns 1, or 0 for one that is gone or dead. On a server.
+    mob_undying: (id: number, on: boolean?) -> boolean,
+    -- How many blows that took anything one creature has had since it came to be, whatever dealt them: a player's hand, a gun, core.shoot, core.mob_hurt, a burst, the sun. A mod that keeps the last count and asks each tick hears every hit, which core:hit (a player's hand only) does not. Stops at 65535. -1 for one that is gone; 0 on a client.
+    mob_blows: (id: number) -> number,
     -- One creature, by id, loses `damage` as core.shoot would take it off and is knocked back: a mod's own bullet that picked its target itself, such as a team's that passes its friends. Returns 2 when that killed it, 1 when struck, 0 for one that is gone or already dead. On a server.
     mob_hurt: (id: number, damage: number, from_x: number, from_z: number) -> number,
     -- Turns a worker to look at x, z: the water it fishes, the furnace it cooks at.

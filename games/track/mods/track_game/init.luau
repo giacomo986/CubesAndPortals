@@ -133,10 +133,10 @@ function engineer_lap(p: number, s: any, lap: number)
     under[s.name] = n
     if n >= 3 then
         under[s.name] = 0
-        core.notice(p, "Tre giri sotto il tempo dell'ingegnere.")
+        core.notice(p, "Tre giri sotto il mio vecchio tempo.")
         core.event.emit("keys:earned", { player = p, key = "pista" })
     else
-        core.notice(p, string.format("Il tempo dell'ingegnere: %.1f s. Giri di fila sotto: %d di 3.", target, n))
+        core.notice(p, string.format("Il mio vecchio tempo: %.1f s. Giri di fila sotto: %d di 3.", target, n))
     end
 end
 

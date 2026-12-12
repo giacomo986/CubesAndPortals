@@ -4,7 +4,9 @@ namespace cnp::ecs {
 
 uint16_t hurt(Health &h, uint16_t amount)
 {
-    const uint16_t taken = amount < h.hp ? amount : h.hp;
+    if (amount > 0 && h.hp > 0 && h.blows < 65535) ++h.blows;
+    const uint16_t room  = h.undying && h.hp > 0 ? (uint16_t)(h.hp - 1) : h.hp;
+    const uint16_t taken = amount < room ? amount : room;
     h.hp = (uint16_t)(h.hp - taken);
     return taken;
 }

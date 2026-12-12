@@ -38,12 +38,18 @@ inline constexpr double kRegenDelay  = 5.0;
 struct Health {
     uint16_t hp  = kFullHealth;
     uint16_t max = kFullHealth;
+    // Blows that took anything, since it came to be (core.mob_blows): how a
+    // mod hears every hit whatever dealt it -- a fist, a gun, a burst, the sun.
+    uint16_t blows = 0;
+    // Never below one point (core.mob_undying): a creature that cannot die,
+    // the cursed groom. Only a mod's core.mob_remove takes it away.
+    bool undying = false;
 
     bool alive() const { return hp > 0; }
     bool full() const { return hp >= max; }
 };
 
-// Takes points off, and never below nothing.
+// Takes points off, and never below nothing (never below one, undying).
 //
 // Returns how many were ACTUALLY taken, which is less than asked when the body
 // did not have that many left. A caller that wants to know whether this was the

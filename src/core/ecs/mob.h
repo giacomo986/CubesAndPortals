@@ -212,6 +212,10 @@ int mob_hurt(flecs::world &w, uint32_t id, uint16_t damage, double from_x, doubl
 // A living creature's health and its whole, set to hp (core.mob_health): one
 // kind made sturdier where a mod wants it. 1, or 0 for one gone or dead.
 int mob_health(flecs::world &w, uint32_t id, uint16_t hp);
+// Never below one point, or mortal again (core.mob_undying). 0 for one gone or dead.
+int mob_undying(flecs::world &w, uint32_t id, bool on);
+// Blows that took anything since it came to be (core.mob_blows); -1 for one gone.
+int mob_blows(flecs::world &w, uint32_t id);
 // What one living creature has left and its whole (core.mob_life). 0 for one gone or dead.
 int mob_life(flecs::world &w, uint32_t id, int &hp, int &max);
 

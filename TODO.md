@@ -45,6 +45,21 @@ what is built, and three or four structural fixes that each close many entries.
   a tool sold to a worker fetches the same worn or new; coal as jetpack fuel (left
   out on purpose); enchantments past III need the engine (two bits a kind).
 
+## Story
+
+The plot, the characters and what is built: [`docs/STORY.md`](docs/STORY.md)
+(agreed with Giacomo 2026-12-11/12). Open here:
+
+- Not seen in a client: a first-entry line in a themed world, a memory page on
+  taking a key (the wake-up page was seen in Xephyr).
+- The long pages are Italian only (laid out on the server, which does not know
+  the player's language): the client should send its language at join, and
+  mods get core.tr(player, text).
+- core.mob_undying / core.mob_blows checked headless only (five blows of 1000:
+  1 point left, 5 counted, dead at the next once mortal).
+- Waiting for Giacomo: the entity, Vela's sentinel, the graveyard and the
+  wasteland in detail, where Pepe and Bruno are first met.
+
 ## Test rig (closes many entries below)
 
 - Left click: done 2026-11-19. `--click-at x,y,z[,s]` walks up to a block,

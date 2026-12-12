@@ -1,21 +1,19 @@
 --!strict
--- keys: the seven keys of the ending (TODO.md "The game as a whole").
+-- keys: the seven keys of the ending (docs/STORY.md).
 --
--- The engineer who built the plaza's portals shut l'Ospite in the laboratory
--- and split its lock into seven keys, one hidden in each themed world behind a
--- trial. This mod is linked into every one of those worlds and into the
--- sandbox. Everywhere it registers the seven keys (items, one each, carried
--- from room to room in the bag like anything else) and /journal, which reads
--- the engineer's page of every key held. A world's trial says it is passed
--- (event keys:earned) and its key waits on an altar by the way out.
+-- The player is the engineer. His unfinished machine split the world into the
+-- themed worlds to keep a world-eating entity out, and took his memory with
+-- it. Each key is a part of the machine and a memory of his: one is hidden in
+-- each themed world behind a trial, and l'Ospite, a sentinel of the entity,
+-- waits in the laboratory for whoever brings all seven. This mod is linked
+-- into every one of those worlds and into the sandbox. Everywhere it
+-- registers the seven keys (items, one each, carried from room to room in the
+-- bag like anything else) and /journal, which reads again the memory of every
+-- key held. A world's trial says it is passed (event keys:earned) and its key
+-- waits on an altar by the way out; taking it shows its memory.
 --
--- In the sandbox -- the world with an opening onto the laboratory -- it also
--- keeps, per player, which keys they have ever held (so a key dropped or put
--- in a chest is not progress lost), answers a click on a pedestal of the
--- laboratory's gate (mods/gates builds them), and keeps the laboratory shut
--- to anybody who has not held all seven: walking up to its opening puts them
--- back four nodes out.
-
+-- In the sandbox it also wakes each player the first time (the opening page),
+-- and in each themed world says a line the first time a player comes in.
 local WORLDS = { "pista", "inferno", "arena", "arpg", "chambers", "backrooms", "parkour" }
 
 local TITLE: { [string]: string } = {
@@ -28,33 +26,66 @@ local TITLE: { [string]: string } = {
     parkour = "Chiave della Vetta",
 }
 
--- The engineer's diary, a page with every key. Serious, and each page says
--- what that key will be for in the laboratory.
+-- What each key gives back: a memory, in the first person, the player's own.
+-- Each also says what that key will be for in the laboratory. Italian only:
+-- long text is laid out on the server, which does not know the player's
+-- language (docs/STORY.md).
 local PAGE: { [string]: string } = {
-    pista = "Ho registrato il mio giro migliore sulla pista che attraversa l'Inferno. Chi vuole "
-        .. "questa chiave deve battermi tre volte di fila. Quando il laboratorio crollera', "
-        .. "servira' un kart, e qualcuno che sappia guidarlo piu' in fretta di me.",
-    inferno = "L'Ospite non teme le armi ne' il buio: teme il fuoco che non lo consuma. Ho chiuso "
-        .. "questa chiave nel cuore della fortezza, dietro quattro bracieri spenti. Chi la porta "
-        .. "cammina nella lava senza bruciare, e nel laboratorio e' nella lava che lui si ritira.",
-    arena = "La base e' stato il mio primo tentativo di fermare cio' che esce dalla breccia. "
-        .. "Sette ondate, e alla fine qualcosa di piu' grande. Le armi che si trovano li' sono "
-        .. "le sole che abbiano mai scalfito il suo nucleo.",
-    arpg = "Sotto le rovine c'e' una cripta che non ho costruito io. Il Custode che la abita e' "
-        .. "nato dalla stessa breccia. Il gelo che lo rallenta rallenta anche l'Ospite: e' "
-        .. "l'unico modo di stargli dietro quando prende l'ultima forma.",
-    chambers = "Le camere di prova insegnano una cosa sola: cio' che entra da un portale esce "
-        .. "dall'altro. L'Ospite si copre con sfere della sua stessa energia. Apri un varco "
-        .. "davanti a loro e restituiscigliele.",
-    backrooms = "Mi sono perso qui per giorni. L'Ospite viene da un posto come questo, dove la "
-        .. "luce non arriva. Quando spegnera' le luci del laboratorio, segui il suono e non gli "
-        .. "occhi. La torcia che mi ha riportato fuori e' rimasta all'uscita.",
-    parkour = "Quando la breccia si e' allargata il pavimento del laboratorio e' caduto nel "
-        .. "vuoto, e io con lui, quasi. Ho imparato a correre sui muri e ad appendermi alle "
-        .. "travi. Tu dovrai fare lo stesso, senza il tempo di imparare.",
+    pista = "Questa pista l'ho tracciata io, attraverso l'Inferno, per provare i motori della "
+        .. "macchina. Il tempo da battere e' il mio, quello di prima. Adesso ricordo perche' "
+        .. "correvo: quando il laboratorio e' crollato, l'unica via era la galleria nord, su un "
+        .. "kart. Servira' di nuovo.",
+    inferno = "Il fuoco. Ricordo il calore del nucleo la prima volta che la macchina si e' "
+        .. "accesa: questo mondo e' quel nucleo, rimasto scoperto. Le sentinelle dell'Entita' "
+        .. "temono il fuoco che non consuma. Nel laboratorio l'Ospite si ritira nella lava: con "
+        .. "questa chiave ci cammino dentro senza bruciare.",
+    arena = "La base. Il mio primo tentativo di tenere chiusa la breccia: sette ondate, e alla "
+        .. "fine una delle sue sentinelle. Ricordo il rumore delle armi che non servivano a "
+        .. "niente. Le sole che l'abbiano scalfita sono rimaste qui.",
+    arpg = "Sotto le rovine c'e' una cripta che non ho costruito io. Quando il mondo si e' "
+        .. "spezzato e' risalita da molto in basso, piu' antica di tutti noi. Il Custode che la "
+        .. "abita fa la guardia per l'Entita'. Il gelo che lo rallenta rallentera' anche "
+        .. "l'Ospite, quando prende l'ultima forma.",
+    chambers = "Le camere bianche: il mio laboratorio di prova, i miei portali. Qui ho capito "
+        .. "che dietro lo spazio c'e' una quarta direzione, e da li' ho visto l'Entita' per la "
+        .. "prima volta: una forma che cambiava senza muoversi. Cio' che entra da un portale "
+        .. "esce dall'altro. Anche le sfere dell'Ospite.",
+    backrooms = "Questo non e' un mondo: e' lo spazio fra i pezzi, dove la macchina ha cucito "
+        .. "male. Mi ci sono perso per giorni. L'Entita' viene da un posto cosi', dove la luce "
+        .. "non arriva. Quando l'Ospite spegnera' le luci seguiro' il suono, non gli occhi. La "
+        .. "torcia che mi ha riportato fuori e' rimasta all'uscita.",
+    parkour = "Ricordo la caduta. Quando la breccia si e' allargata il pavimento del "
+        .. "laboratorio e' sprofondato, e io con lui. Mi sono aggrappato alle travi, ho corso "
+        .. "sui muri. Allora per paura. Adesso so farlo apposta.",
 }
 
-local ALL_SEVEN = "Le sette chiavi aprono il laboratorio. Io non tornero'. Chiudi la breccia."
+local ALL_SEVEN = "Ricordo tutto. Avevo visto l'Entita' divorare un mondo dopo l'altro, e "
+    .. "costruivo una macchina per fermarla. Un incidente mi ha costretto ad accenderla "
+    .. "incompleta: ha spezzato il mondo in pezzi, e i pezzi l'hanno lasciata fuori. Non per "
+    .. "sempre. L'Ospite e' la sua sentinella, alla breccia del laboratorio, e le sette chiavi "
+    .. "aprono la porta. Da li' si finisce la macchina."
+
+-- The first time a player is in the sandbox. Other players are copies of the
+-- same engineer, split with the world: the last lines are for them.
+local WAKE = "Ti svegli sull'erba, la testa vuota. Non sai come ti chiami ne' come sei "
+    .. "arrivato qui. Le mani sanno fare cose che la testa non ricorda: scavare, costruire, "
+    .. "accendere un fuoco. Qua e la', archi di pietra si aprono su mondi che non dovrebbero "
+    .. "esistere, e ognuno ha qualcosa di familiare. Nella mente, una frase sola, con la tua "
+    .. "voce: ritrova le chiavi, ritrova te stesso."
+local WAKE_OTHERS = "Se incontri qualcuno con il tuo stesso sguardo, non e' un sogno. Quando "
+    .. "il mondo si e' spezzato, ti sei spezzato anche tu."
+
+-- A line the first time a player comes into each themed world: something
+-- comes back before the memory does. Notices, so translated whole.
+local FIRST: { [string]: string } = {
+    pista = "Questo odore di gomma e di asfalto... l'ho gia' sentito.",
+    inferno = "Questo caldo mi e' familiare. Troppo familiare.",
+    arena = "Queste mura le ho alzate io. Non ricordo quando.",
+    arpg = "Rovine. Qualcosa, sotto, mi aspetta da molto tempo.",
+    chambers = "Pareti bianche, luce fredda. Mi sento a casa, e non so perche'.",
+    backrooms = "Il ronzio delle lampade. Ci sono gia' stato, e non volevo tornarci.",
+    parkour = "Guardare in basso mi fa girare la testa. Sono gia' caduto, qui.",
+}
 
 for _, w in WORLDS do
     core.register_item(`keys:{w}`, 1, "", 0, 1.0, "")
@@ -86,14 +117,16 @@ local function show_pages(player: number, heading: string, pages: { { string } }
     for _, p in pages do
         local lines = wrap(p[2], 92)
         table.insert(blocks, lines)
-        rows += 1 + #lines
+        rows += (if p[1] ~= "" then 1 else 0) + #lines
     end
     core.ui_define(name, 24, 1.6 + rows * 0.62 + 1.6)
     core.ui_label(name, 0.5, 0.4, heading)
     local y = 1.3
     for i, p in pages do
-        core.ui_label(name, 0.5, y, p[1])
-        y += 0.7
+        if p[1] ~= "" then
+            core.ui_label(name, 0.5, y, p[1])
+            y += 0.7
+        end
         for _, l in blocks[i] do
             core.ui_label(name, 0.9, y, l)
             y += 0.62
@@ -119,7 +152,7 @@ local function held(player: number): { string }
     return got
 end
 
-core.command("journal", "-- the engineer's pages of the keys you carry")
+core.command("journal", "-- the memories of the keys you carry")
 core.event.on("core:command", function(ev)
     if ev.name ~= "journal" then return end
     local pages = {}
@@ -128,8 +161,8 @@ core.event.on("core:command", function(ev)
         core.notice(ev.player, "Non porti nessuna chiave. Ce n'e' una in ogni mondo dietro i portali.")
         return
     end
-    if #pages == 7 then table.insert(pages, { "L'ultima pagina", ALL_SEVEN }) end
-    show_pages(ev.player, "Il diario dell'ingegnere", pages)
+    if #pages == 7 then table.insert(pages, { "L'ultimo ricordo", ALL_SEVEN }) end
+    show_pages(ev.player, "I tuoi ricordi", pages)
 end)
 
 -- Who has held which key, by identity (the name for somebody without one).
@@ -209,7 +242,8 @@ local function at_altar(player: number)
         any = true
         if core.bag_count(player, item_of(w)) == 0 then
             core.give_item(player, item_of(w), 1)
-            core.notice(player, `Hai preso la {TITLE[w]}. /journal per leggere la pagina dell'ingegnere.`)
+            core.notice(player, `Hai preso la {TITLE[w]}. Un ricordo torna: /journal per rileggerlo.`)
+            show_pages(player, "Un ricordo", { { TITLE[w], PAGE[w] } })
         end
     end
     if not any then
@@ -613,6 +647,34 @@ if HUB then
     end)
 end
 
+-- The opening, once per player for every room: the first time they are in the
+-- sandbox, a few seconds after (the world drawn first). And a line the first
+-- time they come into each themed world.
+local HERE = core.room()
+if HUB or FIRST[HERE] then
+    local since: { [number]: number } = {}
+    core.event.on("core:tick", function(ev)
+        local now: { [number]: number } = {}
+        for _, p in core.players() do
+            local before = since[p] or 0
+            local t = before + ev.dt
+            now[p] = t
+            if before < 3 and t >= 3 then
+                local key = (if HUB then "woke:" else `first:{HERE}:`) .. who(p)
+                if core.shared_storage_get(key) == "" then
+                    core.shared_storage_set(key, "1")
+                    if HUB then
+                        show_pages(p, "Il risveglio", { { "", WAKE }, { "", WAKE_OTHERS } })
+                    else
+                        core.notice(p, FIRST[HERE])
+                    end
+                end
+            end
+        end
+        since = now
+    end)
+end
+
 -- /story: an admin sets how far a player has got, without playing it. Only a
 -- player in this room can be named: their progress is kept under their key.
 core.command("story", "NAME [keys all|WORLD...|ending|clear] -- a player's story progress: see it or set it", "admin")
@@ -649,6 +711,8 @@ core.event.on("core:command", function(ev)
         for _, k in WORLDS do core.take_item(p, item_of(k), core.bag_count(p, item_of(k))) end
         got = {}
         core.shared_storage_set("ending:" .. id, "")
+        core.shared_storage_set("woke:" .. id, "")
+        for _, k in WORLDS do core.shared_storage_set(`first:{k}:` .. id, "") end
     elseif what ~= "" and #wanted == 0 then
         core.chat(ev.player, usage)
         return
@@ -731,7 +795,7 @@ core.event.on("core:used", function(ev)
         table.insert(pages, { TITLE[w] .. (if got[w] then "" else "  -- manca"),
                               if got[w] then PAGE[w] else "Un incavo vuoto nella pietra." })
     end
-    if count(got) == 7 then table.insert(pages, { "L'ultima pagina", ALL_SEVEN }) end
+    if count(got) == 7 then table.insert(pages, { "L'ultimo ricordo", ALL_SEVEN }) end
     show_pages(ev.player, `Il portale del laboratorio: {count(got)} chiavi su 7`, pages)
 end)
 

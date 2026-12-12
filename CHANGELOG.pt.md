@@ -5,6 +5,17 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
+## Próxima alfa (ainda sem tag)
+
+- **Uma história** ([docs/STORY.pt.md](docs/STORY.pt.md)): você é o engenheiro cuja máquina incompleta partiu o mundo
+  nos mundos temáticos para deixar de fora uma entidade que devora mundos, e levou sua memória. Na
+  primeira vez no sandbox uma página te desperta; cada chave devolve uma lembrança em primeira
+  pessoa, mostrada quando você a pega e de novo com `/journal`; cada mundo temático tem uma frase
+  na primeira vez que você entra; os créditos do laboratório dizem que o chefe era só uma
+  sentinela. Por enquanto as páginas são só em italiano.
+- **Mods**: `core.mob_undying(id, on)` impede que uma criatura perca o último ponto, e
+  `core.mob_blows(id)` conta cada golpe que ela levou de qualquer fonte, não só da mão de um jogador.
+
 ## 0.23.0-alpha.1 — 2026-12-11
 
 - **Uma progressão nova** ([docs/PROGRESSION.md](docs/PROGRESSION.pt.md), com todos os números):

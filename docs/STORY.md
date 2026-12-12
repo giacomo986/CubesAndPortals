@@ -1,0 +1,151 @@
+# The story
+
+*[Leggi in italiano](STORY.it.md) · [Leia em português](STORY.pt.md)*
+
+The plot of Cubes and portals, its characters and what is already in the game. Agreed with
+Giacomo on 2026-12-11 and 2026-12-12; what is only proposed says so.
+
+## Premise
+
+You are the engineer. Studying portals and the fourth dimension, you found an **entity that
+devours worlds**. You started building a machine to stop it. An accident forced you to switch it
+on unfinished: the machine **split the world** into many worlds, and the pieces shut the entity
+out. You were caught in it. You wake in the sandbox with no memory, and you get it back world by
+world.
+
+The split only put the meeting off. The memories are what you need to finish the machine and
+face the entity.
+
+## The worlds are pieces
+
+| World | What it was |
+|---|---|
+| Sandbox | Where you wake |
+| Chambers | Your test lab, your first portals; where you first saw the entity |
+| Inferno | The machine's core, left bare |
+| Arena | Your first defence against what came out of the breach |
+| Crypt (ruins) | Something older than everyone, which surfaced when the world split |
+| Backrooms | Not a world: the space between the pieces, where the machine sewed badly |
+| Parkour | The fall, when the lab's floor gave way |
+| Kart track | Where you tested the machine's engines; the time to beat is your own |
+| Laboratory | The room of the accident, the breach |
+
+The **seven keys** are parts of the machine and memories. Each waits behind its world's trial;
+taking it gives a memory back.
+
+## The sentinels and the entity
+
+- The bosses in the game now (l'Ospite in the laboratory, the Custode in the crypt, the arena's
+  last wave) are the entity's **sentinels**.
+- The **entity** is not in the game yet. It is a shape-shifter from the fourth dimension, seen as
+  the 3D cross-section of a 4D body that keeps changing without moving, and it is fought across
+  several worlds in turn.
+
+## Multiplayer
+
+The other players are **copies of the engineer**, split with the world. The wake-up page says so:
+"If you meet someone with your same look, it is not a dream."
+
+## The ending
+
+With the entity beaten, the finished machine **joins the world back**. Every split world stays
+reachable: what was built and won is kept, and the sandbox goes on after the credits.
+
+## How it is told
+
+Text for now: pages, notices, the engineer's own comments. Short animated scenes later.
+
+Already in the game (`mods/keys`, 2026-12-11):
+
+- **Waking**: a page the first time a player is in the sandbox.
+- **Memories**: each key's page is a memory in the first person, shown when the key is taken and
+  read again with `/journal`; with all seven, the last memory tells the accident.
+- **First steps**: a line in the first person the first time a player comes into each themed world
+  ("I raised these walls. I do not remember when.").
+- **The laboratory's credits**: the sentinel falls, something beyond the worlds felt the blow, the
+  machine is not finished.
+- The track says "my old time", the backrooms "my torch".
+
+The long pages are in Italian only: a page is laid out on the server, which does not know the
+player's language. The fix is for the client to send its language when it joins, and a
+`core.tr(player, text)` for mods.
+
+## Characters
+
+### Captain Vela Morsalto
+
+A pirate captain on a flying ship, **La Morsalto**, named after the family she lost. A sentinel
+(not built yet) took her family and left her dying; one of the engineer's split copies saved her,
+and she feels in his debt. She crosses the worlds fighting her own war.
+
+- **First meeting**, in the backrooms: a cannon far off, then the ship breaks through a wall. She
+  takes you for the copy that saved her: "You! I owe you my life." It was not you, and she does
+  not know. That doubt runs through the plot.
+- **Her part**: she carries you where portals do not reach (pieces cut off, islands between the
+  worlds) and is the key to those ways; she knows the sentinels and has mapped their nests, so she
+  points to the machine's parts; she learns the copy that saved her is dead (or is you, from
+  another fracture) and stays all the same; her sentinel is a boss fought together, after which
+  the debt is paid and she chooses to come to the final fight.
+
+### Tobia and Lisandra, the cursed newlyweds
+
+The fracture struck during their wedding and threw them into different worlds. They look for each
+other under a curse, and the curses mirror: he cannot die, she cannot stop bringing death.
+
+- **Tobia** is immortal. Every blow leaves a dying copy of him on the ground, which moves and can
+  act (strike, grab, crawl) for a few seconds before it dies, and the more he is hit the madder he
+  laughs. He is beaten without hitting him (pushed, tied, trapped), since every blow makes more of
+  him.
+- **Lisandra** is a witch with a scythe, among undead and ghosts.
+- **Their worlds**: Lisandra's is a **graveyard**, Tobia's a **post-apocalyptic wasteland**.
+  They meet in one of the worlds of the final battle, and the curse breaks there.
+- Proposed, not agreed:
+  - The graveyard: a night that never ends, low fog, crypts and mausoleums as dungeons, her undead
+    as the world's creatures, ghosts that pass through walls; Lisandra is not fought but freed
+    (her wedding ring found, her name said).
+  - The wasteland: desert, scrap forts, chases on armed vehicles, fuel as the scarce thing (the
+    oil mod's canisters); Tobia leads a raider band that worships the man who cannot die.
+
+### Pepe "Miccia" and Bruno
+
+Two boy friends who wander between the worlds. **Pepe**, small, is mad about explosives and keeps
+trying to make the strongest explosive in the world, failing every time. **Bruno**, big and slow,
+helps him and always says "You'll get hurt, Pepe." "Not this time!"
+
+- Met again and again, each time with a new failed bomb: soot that blackens them, a tiny crater,
+  a flower, a bomb that bounces away, one that blows inward and pulls blocks in.
+- **The misunderstanding**: they were testing a bomb on the day of the fracture, and Pepe is sure
+  he is the one who broke the world. It clears up when the engineer gets his memory back.
+- **Their part**: they ask for odd ingredients from other worlds (sulphur from the inferno,
+  crystals from the islands, crude oil), which pushes the player to explore; each failure leaves
+  something useful (a smoke bomb, a digging charge); in the end the one bomb that works, at the
+  right moment (a sealed way, a sentinel's shell, the final battle). And Bruno was a little
+  right: Pepe loses his eyebrows.
+
+## Engine and tools
+
+- **For Tobia** (built 2026-12-12): `core.mob_undying(id, on)`, a creature never below its last
+  point, and `core.mob_blows(id)`, every blow it has taken from any source. The dying copy is the
+  mod's: a creature with his model, a few seconds of acting, then `core.mob_hurt` kills it and its
+  death clip plays.
+- **The entity** (proposed): slices of a 4D shape (a tesseract, a 24-cell) rotating in the fourth
+  dimension, each slice a model made ahead by a Blender script and switched frame by frame; its
+  phases in different rooms, moving the players between them; its voice from ElevenLabs or the
+  local sound generator. Missing in the engine: swapping a model every frame cheaply, a boss bar
+  that follows the player across rooms.
+- **Animated scenes** (proposed): in the engine, in the game's own style. The cameras that fly and
+  ease are there (`core.focus_view`, the isometric and side views); missing are a camera path
+  through several points, a hidden HUD with letterbox bars, and a scene file (shots, text,
+  sounds) a mod plays. A pre-rendered video would need a video player in the client: a new
+  dependency, not worth it in this style.
+- **Vela's ship**: a moving body of many blocks, on the vehicles' physics.
+- **Lisandra's ghosts**: creatures that pass through blocks, probably new to the engine.
+- **The wasteland's raiders**: bots driving vehicles on open ground (the front's bots, adapted).
+- Models and voices for every character.
+
+## Still to decide
+
+- The entity: its shape, its phases, which worlds the final fight crosses.
+- Vela's sentinel.
+- The graveyard and the wasteland in detail (the proposals above).
+- Where Pepe and Bruno are first met.

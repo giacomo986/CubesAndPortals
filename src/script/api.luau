@@ -2808,6 +2808,33 @@ local api: { Fn } = {
            .. "Inferno's guardian). Returns NOTHING for one that is gone or dead, or on a client.",
     },
     {
+        name = "mob_undying",
+        host = "mob_undying",
+        ret  = "flag",
+        args = {
+            { name = "id", type = "int", doc = "From core.spawn_mob or core.mob_ids." },
+            { name = "on", type = "bool", default = true, doc = "false: it can die again." },
+        },
+        doc = "A creature that cannot die: no blow, burst or sun takes its last point, so its "
+           .. "death clip never plays and it leaves nothing. Every blow still counts "
+           .. "(core.mob_blows) and still knocks it back; core.mob_remove takes it away. The "
+           .. "cursed groom, who leaves a dying copy of himself at each hit. Returns 1, or 0 for "
+           .. "one that is gone or dead. On a server.",
+    },
+    {
+        name = "mob_blows",
+        host = "mob_blows",
+        ret  = "int",
+        args = {
+            { name = "id", type = "int", doc = "From core.spawn_mob or core.mob_ids." },
+        },
+        doc = "How many blows that took anything one creature has had since it came to be, "
+           .. "whatever dealt them: a player's hand, a gun, core.shoot, core.mob_hurt, a burst, "
+           .. "the sun. A mod that keeps the last count and asks each tick hears every hit, "
+           .. "which core:hit (a player's hand only) does not. Stops at 65535. -1 for one that "
+           .. "is gone; 0 on a client.",
+    },
+    {
         name = "mob_hurt",
         host = "mob_hurt",
         ret  = "int",

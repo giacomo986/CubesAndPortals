@@ -5203,6 +5203,18 @@ int host_mob_life(void *ud, int id, int *hp, int *max)
     return s->sessions ? cnp::ecs::mob_life(s->sessions->ecs(), (uint32_t)id, *hp, *max) : 0;
 }
 
+int host_mob_undying(void *ud, int id, int on)
+{
+    ServerState *s = static_cast<ServerState *>(ud);
+    return s->sessions ? cnp::ecs::mob_undying(s->sessions->ecs(), (uint32_t)id, on != 0) : 0;
+}
+
+int host_mob_blows(void *ud, int id)
+{
+    ServerState *s = static_cast<ServerState *>(ud);
+    return s->sessions ? cnp::ecs::mob_blows(s->sessions->ecs(), (uint32_t)id) : -1;
+}
+
 int host_mob_remove(void *ud, int id)
 {
     ServerState *s = static_cast<ServerState *>(ud);
@@ -8002,6 +8014,8 @@ int serve_room(int argc, char **argv)
         host.bag_to_container = host_bag_to_container;
         host.mob_health = host_mob_health;
         host.mob_life   = host_mob_life;
+        host.mob_undying = host_mob_undying;
+        host.mob_blows  = host_mob_blows;
         host.give_item     = host_give_item;
         host.meta_set      = host_meta_set;
         host.meta_get      = host_meta_get;

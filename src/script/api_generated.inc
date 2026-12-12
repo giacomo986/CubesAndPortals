@@ -2272,6 +2272,28 @@ int l_mob_life(lua_State *L)
     return 2;
 }
 
+// core.mob_undying(id: number, on: boolean?) -> boolean
+int l_mob_undying(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int id = (int)luaL_checkinteger(L, 1);
+    const int on = lua_isnoneornil(L, 2) ? 1 : (lua_toboolean(L, 2) ? 1 : 0);
+    const int result = (vm && vm->host.mob_undying) ? vm->host.mob_undying(vm->host.ud, id, on) : (int)0;
+    if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
+    else lua_pushinteger(L, result);
+    return 1;
+}
+
+// core.mob_blows(id: number) -> number
+int l_mob_blows(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int id = (int)luaL_checkinteger(L, 1);
+    const int result = (vm && vm->host.mob_blows) ? vm->host.mob_blows(vm->host.ud, id) : (int)0;
+    lua_pushinteger(L, result);
+    return 1;
+}
+
 // core.mob_hurt(id: number, damage: number, from_x: number, from_z: number) -> number
 int l_mob_hurt(lua_State *L)
 {
@@ -4327,6 +4349,10 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "mob_health");
     lua_pushcfunction(L, l_mob_life, "core.mob_life");
     lua_setfield(L, -2, "mob_life");
+    lua_pushcfunction(L, l_mob_undying, "core.mob_undying");
+    lua_setfield(L, -2, "mob_undying");
+    lua_pushcfunction(L, l_mob_blows, "core.mob_blows");
+    lua_setfield(L, -2, "mob_blows");
     lua_pushcfunction(L, l_mob_hurt, "core.mob_hurt");
     lua_setfield(L, -2, "mob_hurt");
     lua_pushcfunction(L, l_mob_face, "core.mob_face");

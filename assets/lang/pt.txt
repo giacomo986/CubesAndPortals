@@ -1483,7 +1483,7 @@ Next texture pack = Próximo pacote de texturas
 Chiudi = Fechar
 Non porti nessuna chiave. Ce n'e' una in ogni mondo dietro i portali. = Você não leva nenhuma chave. Há uma em cada mundo atrás dos portais.
 Prova superata. La {} ti aspetta sul piedistallo accanto all'uscita. = Prova superada. A {} espera por você no pedestal ao lado da saída.
-Hai preso la {}. /journal per leggere la pagina dell'ingegnere. = Você pegou a {}. /journal para ler a página do engenheiro.
+Hai preso la {}. Un ricordo torna: /journal per rileggerlo. = Você pegou a {}. Uma lembrança volta: /journal para relê-la.
 Un incavo a forma di chiave, vuoto. La prova non e' ancora superata. = Um encaixe em forma de chave, vazio. A prova ainda não foi superada.
 Le sette chiavi vibrano insieme. Il portale del laboratorio si e' acceso. = As sete chaves vibram juntas. O portal do laboratório se acendeu.
 Un incavo del piedistallo si illumina: {} chiavi su 7. = Um encaixe do pedestal se ilumina: {} chaves de 7.
@@ -1525,7 +1525,7 @@ debole = fraco
 {}. Un buco nel pavimento: {}. = {}. Um buraco no chão: {}.
 Si dice che qualcuno abbia lasciato delle casse, qui. E che le creature tengano i pezzi di una bussola. = Dizem que alguém deixou caixas aqui. E que as criaturas guardam os pedaços de uma bússola.
 Una radio gracchia nel buio, lontano. Segui il segnale. = Um rádio chia no escuro, longe. Siga o sinal.
-L'uscita. La torcia dell'ingegnere e' rimasta qui. = A saída. A lanterna do engenheiro ficou aqui.
+L'uscita. La mia torcia e' rimasta qui. = A saída. Minha lanterna ficou aqui.
 Il segnale della radio e' {}. = O sinal do rádio está {}.
 
 # --- Assault ---
@@ -1566,8 +1566,8 @@ Un braciere acceso: {} di 4. = Um braseiro aceso: {} de 4.
 Il cancello resta chiuso: {} bracieri accesi su 4. = O portão continua fechado: {} braseiros acesos de 4.
 Il guardiano e' caduto. = O guardião caiu.
 Dal cerchio di fuoco si leva il guardiano del cuore. = Do círculo de fogo se ergue o guardião do coração.
-Tre giri sotto il tempo dell'ingegnere. = Três voltas abaixo do tempo do engenheiro.
-Il tempo dell'ingegnere: {} s. Giri di fila sotto: {} di 3. = O tempo do engenheiro: {} s. Voltas seguidas abaixo dele: {} de 3.
+Tre giri sotto il mio vecchio tempo. = Três voltas abaixo do meu tempo antigo.
+Il mio vecchio tempo: {} s. Giri di fila sotto: {} di 3. = Meu tempo antigo: {} s. Voltas seguidas abaixo dele: {} de 3.
 
 # --- Crypt ---
 Il Custode delle tombe si alza dal suo trono. = O Guardião dos túmulos se levanta do trono.
@@ -2724,3 +2724,14 @@ It is to the west. = Fica a oeste.
 It is to the north-west. = Fica a noroeste.
 It is to the north. = Fica a norte.
 It is to the north-east. = Fica a nordeste.
+Un ricordo = Uma lembrança
+I tuoi ricordi = Suas lembranças
+L'ultimo ricordo = A última lembrança
+Il risveglio = O despertar
+Questo odore di gomma e di asfalto... l'ho gia' sentito. = Este cheiro de borracha e asfalto... já senti antes.
+Questo caldo mi e' familiare. Troppo familiare. = Este calor me é familiar. Familiar demais.
+Queste mura le ho alzate io. Non ricordo quando. = Fui eu que ergui estes muros. Não lembro quando.
+Rovine. Qualcosa, sotto, mi aspetta da molto tempo. = Ruínas. Algo, lá embaixo, me espera há muito tempo.
+Pareti bianche, luce fredda. Mi sento a casa, e non so perche'. = Paredes brancas, luz fria. Me sinto em casa, e não sei por quê.
+Il ronzio delle lampade. Ci sono gia' stato, e non volevo tornarci. = O zumbido das lâmpadas. Já estive aqui, e não queria voltar.
+Guardare in basso mi fa girare la testa. Sono gia' caduto, qui. = Olhar para baixo me dá vertigem. Já caí aqui antes.

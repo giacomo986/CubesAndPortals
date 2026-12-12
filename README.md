@@ -889,6 +889,7 @@ links below go to the English one.
 - [`docs/MODDING.md`](docs/MODDING.md): writing a mod; [`docs/API.md`](docs/API.md): the Luau
   API, generated from `src/script/api.luau` (English only).
 - [`docs/TEXTURE_PACKS.md`](docs/TEXTURE_PACKS.md): making a texture pack.
+- [`docs/STORY.md`](docs/STORY.md): the story, its characters and what of it is in the game.
 - [`docs/PROGRESSION.md`](docs/PROGRESSION.md): progression and balance: metals, monsters,
   economy, portals, fuel, with every number.
 - [`docs/PIPES.md`](docs/PIPES.md): pipes, chips and item networks, for players and mod writers.

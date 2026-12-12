@@ -5,6 +5,16 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
+## Next alpha (not yet tagged)
+
+- **A story** ([docs/STORY.md](docs/STORY.md)): you are the engineer whose unfinished machine split the world
+  into the themed worlds to keep out a world-eating entity, and took your memory. The first time
+  in the sandbox a page wakes you; each key gives back a memory in the first person, shown as you
+  take it and again with `/journal`; each themed world has a line the first time you come in; the
+  laboratory's credits say its boss was only a sentinel. The pages are Italian only for now.
+- **Mods**: `core.mob_undying(id, on)` keeps a creature from ever losing its last point, and
+  `core.mob_blows(id)` counts every blow it has taken from any source, not only a player's hand.
+
 ## 0.23.0-alpha.1 — 2026-12-11
 
 - **A new progression** ([docs/PROGRESSION.md](docs/PROGRESSION.md), with every number):

@@ -2733,6 +2733,33 @@ What one living creature has left and its whole: a boss's health bar (the Infern
 |---|---|---|---|
 | `id` | number | — | From core.spawn_mob or core.mob_ids. |
 
+## `core.mob_undying`
+
+```luau
+core.mob_undying(id: number, on: boolean?) -> boolean
+```
+
+A creature that cannot die: no blow, burst or sun takes its last point, so its death clip never plays and it leaves nothing. Every blow still counts (core.mob_blows) and still knocks it back; core.mob_remove takes it away. The cursed groom, who leaves a dying copy of himself at each hit. Returns 1, or 0 for one that is gone or dead. On a server.
+
+Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `id` | number | — | From core.spawn_mob or core.mob_ids. |
+| `on` | boolean | `true` | false: it can die again. |
+
+## `core.mob_blows`
+
+```luau
+core.mob_blows(id: number) -> number
+```
+
+How many blows that took anything one creature has had since it came to be, whatever dealt them: a player's hand, a gun, core.shoot, core.mob_hurt, a burst, the sun. A mod that keeps the last count and asks each tick hears every hit, which core:hit (a player's hand only) does not. Stops at 65535. -1 for one that is gone; 0 on a client.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `id` | number | — | From core.spawn_mob or core.mob_ids. |
+
 ## `core.mob_hurt`
 
 ```luau

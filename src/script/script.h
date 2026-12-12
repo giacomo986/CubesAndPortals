@@ -465,6 +465,8 @@ typedef struct script_host {
     int (*bag_to_container)(void *ud, int player, int x, int y, int z);
     int (*mob_health)(void *ud, int id, int hp);
     int (*mob_life)(void *ud, int id, int *hp, int *max);
+    int (*mob_undying)(void *ud, int id, int on);
+    int (*mob_blows)(void *ud, int id);
     int (*give_item)(void *ud, int player, const char *item, int count, int id);
     const char *(*held_item)(void *ud, int player);
     // What is worn in one worn square ("head" .. "back"), by name.

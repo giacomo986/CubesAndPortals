@@ -932,6 +932,7 @@ links abaixo levam ao em português.
 - [`docs/MODDING.md`](docs/MODDING.pt.md): escrever um mod; [`docs/API.md`](docs/API.md): a API Luau,
   gerada a partir de `src/script/api.luau` (só em inglês).
 - [`docs/TEXTURE_PACKS.md`](docs/TEXTURE_PACKS.pt.md): fazer um pacote de texturas.
+- [`docs/STORY.md`](docs/STORY.pt.md): a história, os personagens e o que dela já está no jogo.
 - [`docs/PROGRESSION.md`](docs/PROGRESSION.pt.md): a progressão e o balanceamento: metais,
   monstros, economia, portais, combustível, com todos os números.
 - [`docs/PIPES.md`](docs/PIPES.pt.md): os tubos, os chips e as redes de itens, para jogadores e

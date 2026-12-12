@@ -1191,8 +1191,29 @@ int mob_health(flecs::world &w, uint32_t id, uint16_t hp)
     if (!e.is_valid() || !e.has<Mob>()) return 0;
     const Health *h = e.try_get<Health>();
     if (h == nullptr || !h->alive() || hp == 0) return 0;
-    e.set<Health>(Health{hp, hp});
+    Health now = *h;
+    now.hp = now.max = hp;
+    e.set<Health>(now);
     return 1;
+}
+
+int mob_undying(flecs::world &w, uint32_t id, bool on)
+{
+    flecs::entity e = w.get_alive(id);
+    if (!e.is_valid() || !e.has<Mob>()) return 0;
+    Health *h = e.try_get_mut<Health>();
+    if (h == nullptr || !h->alive()) return 0;
+    h->undying = on;
+    e.modified<Health>();
+    return 1;
+}
+
+int mob_blows(flecs::world &w, uint32_t id)
+{
+    flecs::entity e = w.get_alive(id);
+    if (!e.is_valid() || !e.has<Mob>()) return -1;
+    const Health *h = e.try_get<Health>();
+    return h == nullptr ? -1 : h->blows;
 }
 
 int mob_life(flecs::world &w, uint32_t id, int &hp, int &max)

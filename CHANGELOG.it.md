@@ -5,6 +5,17 @@
 Una voce per ogni alpha consegnata, la più recente in cima. Come si numerano e come si fa
 un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
+## Prossima alpha (non ancora taggata)
+
+- **Una trama** ([docs/STORY.it.md](docs/STORY.it.md)): sei l'ingegnere la cui macchina incompleta ha spezzato il mondo
+  nei mondi a tema per tenere fuori un'entità che divora i mondi, e ti ha tolto la memoria. La prima
+  volta nel sandbox una pagina ti risveglia; ogni chiave restituisce un ricordo in prima persona,
+  mostrato quando la prendi e di nuovo con `/journal`; ogni mondo a tema ha una frase la prima volta
+  che ci entri; i titoli di coda del laboratorio dicono che il suo boss era solo una sentinella. Per
+  ora le pagine sono solo in italiano.
+- **Mod**: `core.mob_undying(id, on)` impedisce a una creatura di perdere l'ultimo punto, e
+  `core.mob_blows(id)` conta ogni colpo che ha preso da qualunque fonte, non solo dalla mano di un giocatore.
+
 ## 0.23.0-alpha.1 — 2026-12-11
 
 - **Una progressione nuova** ([docs/PROGRESSION.md](docs/PROGRESSION.it.md), con tutti i numeri):
