@@ -29,6 +29,9 @@ for _, m in MATERIALS do
         -- And what it looks like on a robot: a model of the item's own name,
         -- bound to the wearer's bones by their names.
         core.register_model(name, `{mat}_{p[1]}.gltf`)
+        for _, who in { "human", "woman", "mole", "frog" } do   -- fitted to who wears it (tools/make_armor_cubes.py)
+            core.register_model(`{name}_{who}`, `{mat}_{p[1]}_{who}.gltf`)
+        end
         core.register_model(`{name}_held`, `{mat}_{p[1]}_held.gltf`)   -- tools/make_held_models.py
     end
 

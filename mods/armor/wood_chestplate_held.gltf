@@ -1,6 +1,6 @@
 {
 	"asset":{
-		"generator":"Khronos glTF Blender I/O v5.2.39",
+		"generator":"Khronos glTF Blender I/O v5.3.43",
 		"version":"2.0"
 	},
 	"scene":0,
@@ -21,16 +21,30 @@
 	"materials":[
 		{
 			"doubleSided":true,
-			"name":"Armor_wood.001",
+			"name":"Armor_wood_base.001",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
-					0.46000000834465027,
-					0.30000001192092896,
-					0.1599999964237213,
+					0.5411764979362488,
+					0.37254902720451355,
+					0.21176470816135406,
 					1
 				],
 				"metallicFactor":0,
-				"roughnessFactor":0.75
+				"roughnessFactor":0.8500000238418579
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_wood_light.001",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.6274510025978088,
+					0.4470588266849518,
+					0.26274511218070984,
+					1
+				],
+				"metallicFactor":0,
+				"roughnessFactor":0.8500000238418579
 			}
 		},
 		{
@@ -38,19 +52,61 @@
 			"name":"Armor_wood_trim.001",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
-					0.30000001192092896,
-					0.1899999976158142,
-					0.10000000149011612,
+					0.29019609093666077,
+					0.18431372940540314,
+					0.10588235408067703,
 					1
 				],
 				"metallicFactor":0,
-				"roughnessFactor":0.8999999761581421
+				"roughnessFactor":0.8500000238418579
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_wood_dark.001",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.41960784792900085,
+					0.27843138575553894,
+					0.14901961386203766,
+					1
+				],
+				"metallicFactor":0,
+				"roughnessFactor":0.8500000238418579
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_wood_rivet.001",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.7254902124404907,
+					0.6431372761726379,
+					0.48627451062202454,
+					1
+				],
+				"metallicFactor":0,
+				"roughnessFactor":0.8500000238418579
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_wood_gem.001",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.29019609093666077,
+					0.18431372940540314,
+					0.10588235408067703,
+					1
+				],
+				"metallicFactor":0,
+				"roughnessFactor":0.8500000238418579
 			}
 		}
 	],
 	"meshes":[
 		{
-			"name":"armor_wood_chestplate",
+			"name":"wood_chestplate",
 			"primitives":[
 				{
 					"attributes":{
@@ -67,6 +123,38 @@
 					},
 					"indices":5,
 					"material":1
+				},
+				{
+					"attributes":{
+						"POSITION":6,
+						"NORMAL":7
+					},
+					"indices":8,
+					"material":2
+				},
+				{
+					"attributes":{
+						"POSITION":9,
+						"NORMAL":10
+					},
+					"indices":11,
+					"material":3
+				},
+				{
+					"attributes":{
+						"POSITION":12,
+						"NORMAL":13
+					},
+					"indices":14,
+					"material":4
+				},
+				{
+					"attributes":{
+						"POSITION":15,
+						"NORMAL":16
+					},
+					"indices":17,
+					"material":5
 				}
 			]
 		}
@@ -75,101 +163,285 @@
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":1080,
+			"count":2844,
 			"max":[
-				0.0992063581943512,
-				0.04999999701976776,
-				0.006216868758201599
+				0.10000000149011612,
+				0.05789472907781601,
+				0.0026316046714782715
 			],
 			"min":[
-				-0.0992063581943512,
-				-0.04841269180178642,
-				-0.10621693730354309
+				-0.10000000149011612,
+				-0.04210526496171951,
+				-0.11315791308879852
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":1080,
+			"count":2844,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5123,
-			"count":1620,
+			"count":4266,
 			"type":"SCALAR"
 		},
 		{
 			"bufferView":3,
 			"componentType":5126,
-			"count":1512,
+			"count":2092,
 			"max":[
-				0.10000000149011612,
-				0.052645493298769,
-				-0.0017196238040924072
+				0.09473684430122375,
+				0.05263156443834305,
+				0.0026316046714782715
 			],
 			"min":[
 				-0.10000000149011612,
-				-0.052645497024059296,
-				-0.10621693730354309
+				-0.052631575614213943,
+				-0.11315791308879852
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":4,
 			"componentType":5126,
-			"count":1512,
+			"count":2092,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":5,
 			"componentType":5123,
-			"count":2268,
+			"count":3138,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":6,
+			"componentType":5126,
+			"count":4300,
+			"max":[
+				0.10000000149011612,
+				0.05789472907781601,
+				0.013157904148101807
+			],
+			"min":[
+				-0.10000000149011612,
+				-0.04736841842532158,
+				-0.11315791308879852
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":7,
+			"componentType":5126,
+			"count":4300,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":8,
+			"componentType":5123,
+			"count":6450,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":9,
+			"componentType":5126,
+			"count":1696,
+			"max":[
+				0.07894737273454666,
+				0.05789472907781601,
+				0.0026316046714782715
+			],
+			"min":[
+				-0.10000000149011612,
+				-0.03684210404753685,
+				-0.10789473354816437
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":10,
+			"componentType":5126,
+			"count":1696,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":11,
+			"componentType":5123,
+			"count":2544,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":12,
+			"componentType":5126,
+			"count":352,
+			"max":[
+				0.08947368711233139,
+				0.05263156816363335,
+				0.007894754409790039
+			],
+			"min":[
+				-0.08947368711233139,
+				-0.04210526496171951,
+				-0.08684210479259491
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":13,
+			"componentType":5126,
+			"count":352,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":14,
+			"componentType":5123,
+			"count":528,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":15,
+			"componentType":5126,
+			"count":20,
+			"max":[
+				0.005263157654553652,
+				-0.052631575614213943,
+				-0.06578947603702545
+			],
+			"min":[
+				-0.005263157654553652,
+				-0.05789472535252571,
+				-0.07631580531597137
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":16,
+			"componentType":5126,
+			"count":20,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":17,
+			"componentType":5123,
+			"count":30,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":12960,
+			"byteLength":34128,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":12960,
-			"byteOffset":12960,
+			"byteLength":34128,
+			"byteOffset":34128,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":3240,
-			"byteOffset":25920,
+			"byteLength":8532,
+			"byteOffset":68256,
 			"target":34963
 		},
 		{
 			"buffer":0,
-			"byteLength":18144,
-			"byteOffset":29160,
+			"byteLength":25104,
+			"byteOffset":76788,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":18144,
-			"byteOffset":47304,
+			"byteLength":25104,
+			"byteOffset":101892,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":4536,
-			"byteOffset":65448,
+			"byteLength":6276,
+			"byteOffset":126996,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":51600,
+			"byteOffset":133272,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":51600,
+			"byteOffset":184872,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":12900,
+			"byteOffset":236472,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":20352,
+			"byteOffset":249372,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":20352,
+			"byteOffset":269724,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":5088,
+			"byteOffset":290076,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":4224,
+			"byteOffset":295164,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":4224,
+			"byteOffset":299388,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":1056,
+			"byteOffset":303612,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":240,
+			"byteOffset":304668,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":240,
+			"byteOffset":304908,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":60,
+			"byteOffset":305148,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":69984,
+			"byteLength":305208,
 			"uri":"wood_chestplate_held.bin"
 		}
 	]

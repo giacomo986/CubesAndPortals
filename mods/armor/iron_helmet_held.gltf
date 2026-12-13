@@ -1,6 +1,6 @@
 {
 	"asset":{
-		"generator":"Khronos glTF Blender I/O v5.2.39",
+		"generator":"Khronos glTF Blender I/O v5.3.43",
 		"version":"2.0"
 	},
 	"scene":0,
@@ -21,15 +21,30 @@
 	"materials":[
 		{
 			"doubleSided":true,
-			"name":"Armor_iron",
+			"name":"Armor_iron_base",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
-					0.7799999713897705,
-					0.7900000214576721,
-					0.8199999928474426,
+					0.7254902124404907,
+					0.7450980544090271,
+					0.7764706015586853,
 					1
 				],
-				"roughnessFactor":0.3499999940395355
+				"metallicFactor":0.6000000238418579,
+				"roughnessFactor":0.4000000059604645
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_iron_light",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.8274509906768799,
+					0.843137264251709,
+					0.8666666746139526,
+					1
+				],
+				"metallicFactor":0.6000000238418579,
+				"roughnessFactor":0.4000000059604645
 			}
 		},
 		{
@@ -37,18 +52,61 @@
 			"name":"Armor_iron_trim",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
-					0.47999998927116394,
-					0.5,
-					0.5400000214576721,
+					0.43529412150382996,
+					0.4627451002597809,
+					0.5058823823928833,
 					1
 				],
-				"roughnessFactor":0.5
+				"metallicFactor":0.6000000238418579,
+				"roughnessFactor":0.4000000059604645
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_iron_dark",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.6039215922355652,
+					0.6274510025978088,
+					0.6666666865348816,
+					1
+				],
+				"metallicFactor":0.6000000238418579,
+				"roughnessFactor":0.4000000059604645
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_iron_rivet",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.9019607901573181,
+					0.9137254953384399,
+					0.9333333373069763,
+					1
+				],
+				"metallicFactor":0.6000000238418579,
+				"roughnessFactor":0.4000000059604645
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_iron_gem",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.8274509906768799,
+					0.843137264251709,
+					0.8666666746139526,
+					1
+				],
+				"metallicFactor":0.6000000238418579,
+				"roughnessFactor":0.4000000059604645
 			}
 		}
 	],
 	"meshes":[
 		{
-			"name":"armor_iron_helmet",
+			"name":"iron_helmet",
 			"primitives":[
 				{
 					"attributes":{
@@ -65,6 +123,38 @@
 					},
 					"indices":5,
 					"material":1
+				},
+				{
+					"attributes":{
+						"POSITION":6,
+						"NORMAL":7
+					},
+					"indices":8,
+					"material":2
+				},
+				{
+					"attributes":{
+						"POSITION":9,
+						"NORMAL":10
+					},
+					"indices":11,
+					"material":3
+				},
+				{
+					"attributes":{
+						"POSITION":12,
+						"NORMAL":13
+					},
+					"indices":5,
+					"material":4
+				},
+				{
+					"attributes":{
+						"POSITION":14,
+						"NORMAL":15
+					},
+					"indices":16,
+					"material":5
 				}
 			]
 		}
@@ -73,101 +163,273 @@
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":1304,
+			"count":1124,
 			"max":[
 				0.06499999761581421,
-				0.049081623554229736,
-				-0.005561232566833496
+				0.046041663736104965,
+				-0.009375035762786865
 			],
 			"min":[
 				-0.06499999761581421,
-				-0.05253060162067413,
-				-0.08250004053115845
+				-0.02437499910593033,
+				-0.08520832657814026
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":1304,
+			"count":1124,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5123,
-			"count":1944,
+			"count":1686,
 			"type":"SCALAR"
 		},
 		{
 			"bufferView":3,
 			"componentType":5126,
-			"count":432,
+			"count":276,
 			"max":[
 				0.06499999761581421,
-				0.053061217069625854,
-				-0.054642945528030396
+				0.04604166001081467,
+				-0.02562505006790161
 			],
 			"min":[
 				-0.06499999761581421,
-				-0.05306122079491615,
-				-0.0944388210773468
+				-0.02437499910593033,
+				-0.08520832657814026
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":4,
 			"componentType":5126,
-			"count":432,
+			"count":276,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":5,
 			"componentType":5123,
-			"count":648,
+			"count":414,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":6,
+			"componentType":5126,
+			"count":840,
+			"max":[
+				0.06499999761581421,
+				0.04062499478459358,
+				-0.003958344459533691
+			],
+			"min":[
+				-0.06499999761581421,
+				-0.04062499478459358,
+				-0.096041738986969
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":7,
+			"componentType":5126,
+			"count":840,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":8,
+			"componentType":5123,
+			"count":1260,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":9,
+			"componentType":5126,
+			"count":212,
+			"max":[
+				0.06499999761581421,
+				0.046041663736104965,
+				-0.009375035762786865
+			],
+			"min":[
+				-0.032499998807907104,
+				-0.01354166865348816,
+				-0.08520832657814026
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":10,
+			"componentType":5126,
+			"count":212,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":11,
+			"componentType":5123,
+			"count":318,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":12,
+			"componentType":5126,
+			"count":276,
+			"max":[
+				0.048750001937150955,
+				0.040624991059303284,
+				-0.06895840167999268
+			],
+			"min":[
+				-0.048750001937150955,
+				-0.04062499478459358,
+				-0.07437503337860107
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":13,
+			"componentType":5126,
+			"count":276,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":14,
+			"componentType":5126,
+			"count":20,
+			"max":[
+				0.0054166666232049465,
+				-0.04062499478459358,
+				-0.07437503337860107
+			],
+			"min":[
+				-0.0054166666232049465,
+				-0.04604166001081467,
+				-0.08520832657814026
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":15,
+			"componentType":5126,
+			"count":20,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":16,
+			"componentType":5123,
+			"count":30,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":15648,
+			"byteLength":13488,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":15648,
-			"byteOffset":15648,
+			"byteLength":13488,
+			"byteOffset":13488,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":3888,
-			"byteOffset":31296,
+			"byteLength":3372,
+			"byteOffset":26976,
 			"target":34963
 		},
 		{
 			"buffer":0,
-			"byteLength":5184,
-			"byteOffset":35184,
+			"byteLength":3312,
+			"byteOffset":30348,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":5184,
-			"byteOffset":40368,
+			"byteLength":3312,
+			"byteOffset":33660,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1296,
-			"byteOffset":45552,
+			"byteLength":828,
+			"byteOffset":36972,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":10080,
+			"byteOffset":37800,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":10080,
+			"byteOffset":47880,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":2520,
+			"byteOffset":57960,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":2544,
+			"byteOffset":60480,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":2544,
+			"byteOffset":63024,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":636,
+			"byteOffset":65568,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":3312,
+			"byteOffset":66204,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":3312,
+			"byteOffset":69516,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":240,
+			"byteOffset":72828,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":240,
+			"byteOffset":73068,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":60,
+			"byteOffset":73308,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":46848,
+			"byteLength":73368,
 			"uri":"iron_helmet_held.bin"
 		}
 	]

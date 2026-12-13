@@ -16,8 +16,7 @@
 -- never in the world and never out of reach, one column along per number.
 -- Saved with the world like a chest.
 --
--- backpack.gltf is made in assets/blender/robot18.blend (collection Backpack)
--- on the robot's own rig, the way mods/armor's pieces are: bound to "chest",
+-- backpack.gltf is made by tools/make_wear_cubes.py, in cubes, on the robot's own rig, the way mods/armor's pieces are: bound to "chest",
 -- posed with the wearer.
 --
 -- `side = both`, for the key: B reaches only the player's machine
@@ -34,6 +33,9 @@ if serving then
 
     core.register_item("backpack:backpack", 1, "", 0, 1.0, "", 0, "back")
     core.register_model("backpack:backpack", "backpack.gltf")
+    for _, who in { "human", "woman", "mole", "frog" } do   -- the same against their backs (fitted_piece, the client)
+        core.register_model(`backpack:backpack_{who}`, `backpack_{who}.gltf`)
+    end
     core.register_model("backpack:backpack_held", "backpack_held.gltf")   -- tools/make_held_models.py
 
     core.recipe_dye("backpack:backpack")

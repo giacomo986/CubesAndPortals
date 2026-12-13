@@ -1,6 +1,6 @@
 {
 	"asset":{
-		"generator":"Khronos glTF Blender I/O v5.2.39",
+		"generator":"Khronos glTF Blender I/O v5.3.43",
 		"version":"2.0"
 	},
 	"scene":0,
@@ -21,15 +21,16 @@
 	"materials":[
 		{
 			"doubleSided":true,
-			"name":"Armor_gold.003",
+			"name":"Armor_gold_base.003",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
-					1,
-					0.7599999904632568,
-					0.20000000298023224,
+					0.9490196108818054,
+					0.7686274647712708,
+					0.26274511218070984,
 					1
 				],
-				"roughnessFactor":0.2800000011920929
+				"metallicFactor":0.5,
+				"roughnessFactor":0.3499999940395355
 			}
 		},
 		{
@@ -37,18 +38,61 @@
 			"name":"Armor_gold_trim.003",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
-					0.800000011920929,
-					0.5199999809265137,
-					0.10000000149011612,
+					0.658823549747467,
+					0.45490196347236633,
+					0.10980392247438431,
 					1
 				],
-				"roughnessFactor":0.4300000071525574
+				"metallicFactor":0.5,
+				"roughnessFactor":0.3499999940395355
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_gold_dark.003",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.8117647171020508,
+					0.6039215922355652,
+					0.16470588743686676,
+					1
+				],
+				"metallicFactor":0.5,
+				"roughnessFactor":0.3499999940395355
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_gold_light.002",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					1,
+					0.8784313797950745,
+					0.4941176474094391,
+					1
+				],
+				"metallicFactor":0.5,
+				"roughnessFactor":0.3499999940395355
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_gold_rivet.003",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					1,
+					0.9411764740943909,
+					0.7215686440467834,
+					1
+				],
+				"metallicFactor":0.5,
+				"roughnessFactor":0.3499999940395355
 			}
 		}
 	],
 	"meshes":[
 		{
-			"name":"armor_gold_boots",
+			"name":"gold_boots",
 			"primitives":[
 				{
 					"attributes":{
@@ -63,8 +107,32 @@
 						"POSITION":3,
 						"NORMAL":4
 					},
-					"indices":2,
+					"indices":5,
 					"material":1
+				},
+				{
+					"attributes":{
+						"POSITION":6,
+						"NORMAL":7
+					},
+					"indices":8,
+					"material":2
+				},
+				{
+					"attributes":{
+						"POSITION":9,
+						"NORMAL":10
+					},
+					"indices":11,
+					"material":3
+				},
+				{
+					"attributes":{
+						"POSITION":12,
+						"NORMAL":13
+					},
+					"indices":14,
+					"material":4
 				}
 			]
 		}
@@ -73,89 +141,239 @@
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":864,
+			"count":2044,
 			"max":[
-				0.07999999821186066,
-				0.06476189941167831,
-				0.006190472282469273
+				0.07333334535360336,
+				0.05666666477918625,
+				-0.016666671261191368
 			],
 			"min":[
-				-0.08000000566244125,
-				-0.05980951339006424,
-				-0.09666666388511658
+				-0.07333333790302277,
+				-0.029999999329447746,
+				-0.07666667550802231
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":864,
+			"count":2044,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5123,
-			"count":1296,
+			"count":3066,
 			"type":"SCALAR"
 		},
 		{
 			"bufferView":3,
 			"componentType":5126,
-			"count":864,
+			"count":880,
 			"max":[
-				0.0784761980175972,
-				0.05942855775356293,
-				0.0016190451569855213
+				0.08000000566244125,
+				0.05666666477918625,
+				-0.009999999776482582
 			],
 			"min":[
-				-0.0784761980175972,
-				-0.06476189196109772,
-				-0.10619047284126282
+				-0.07999999821186066,
+				-0.05666665732860565,
+				-0.09000000357627869
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":4,
 			"componentType":5126,
-			"count":864,
+			"count":880,
 			"type":"VEC3"
+		},
+		{
+			"bufferView":5,
+			"componentType":5123,
+			"count":1320,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":6,
+			"componentType":5126,
+			"count":1096,
+			"max":[
+				0.07333334535360336,
+				0.05666666477918625,
+				-0.016666674986481667
+			],
+			"min":[
+				-0.07333333790302277,
+				-0.02999999187886715,
+				-0.07666667550802231
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":7,
+			"componentType":5126,
+			"count":1096,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":8,
+			"componentType":5123,
+			"count":1644,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":9,
+			"componentType":5126,
+			"count":240,
+			"max":[
+				0.07333333790302277,
+				-0.02999998815357685,
+				-0.01666666567325592
+			],
+			"min":[
+				-0.07333333790302277,
+				-0.05666665732860565,
+				-0.04999999329447746
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":10,
+			"componentType":5126,
+			"count":240,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":11,
+			"componentType":5123,
+			"count":360,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":12,
+			"componentType":5126,
+			"count":192,
+			"max":[
+				0.08000000566244125,
+				0.05666665732860565,
+				-0.07666667550802231
+			],
+			"min":[
+				-0.07999999821186066,
+				-0.029999995604157448,
+				-0.0833333358168602
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":13,
+			"componentType":5126,
+			"count":192,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":14,
+			"componentType":5123,
+			"count":288,
+			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":10368,
+			"byteLength":24528,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":10368,
-			"byteOffset":10368,
+			"byteLength":24528,
+			"byteOffset":24528,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":2592,
-			"byteOffset":20736,
+			"byteLength":6132,
+			"byteOffset":49056,
 			"target":34963
 		},
 		{
 			"buffer":0,
-			"byteLength":10368,
-			"byteOffset":23328,
+			"byteLength":10560,
+			"byteOffset":55188,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":10368,
-			"byteOffset":33696,
+			"byteLength":10560,
+			"byteOffset":65748,
 			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":2640,
+			"byteOffset":76308,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":13152,
+			"byteOffset":78948,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":13152,
+			"byteOffset":92100,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":3288,
+			"byteOffset":105252,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":2880,
+			"byteOffset":108540,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":2880,
+			"byteOffset":111420,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":720,
+			"byteOffset":114300,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":2304,
+			"byteOffset":115020,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":2304,
+			"byteOffset":117324,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":576,
+			"byteOffset":119628,
+			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":44064,
+			"byteLength":120204,
 			"uri":"gold_boots_held.bin"
 		}
 	]

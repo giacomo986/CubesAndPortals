@@ -1,8 +1,7 @@
 # 2026-11-22: what this writes is now the REFERENCE the Meshy gear is fitted to
-# (assets/meshy/arpg/fit_ref); the game's gear_*.gltf are written over by
-# tools/make_arpg_gear_meshy.py (held) and tools/make_arpg_armor_meshy.py (worn).
-# Builds what a character of games/arpg wears and holds -- every base but the
-# ring, one model each -- on the robot's own rig, and exports each one.
+# (assets/meshy/arpg/fit_ref); the game's are written over by
+# tools/make_arpg_gear_meshy.py.
+# Builds what a character of games/arpg holds, one model for each base, on the robot's own rig, and exports each one.
 #
 #   flatpak run org.blender.Blender --background --python "$PWD/tools/make_arpg_gear.py"
 #
@@ -20,14 +19,7 @@
 # own sword does (its clips swing it so); a bow, an orb in the left fist; a
 # shield on the left forearm. Leaves the work in assets/blender/arpg_gear.blend.
 #
-# And what is worn (helms, armour, gloves, boots, belts, the amulet) once
-# more for each species of tools/make_species.py, as gear_<base>_<species>:
-# every part moved and scaled from the robot's bone it is bound to onto that
-# species' own -- the box round the vertices each one's body binds to that
-# bone, the robot's and the species', centre onto centre, each axis by the
-# ratio of their sizes (0.75 to 1.5). The client draws those on a body of that
-# species (species_model). Weapons, shields and orbs are held, not worn, and
-# stay as they are.
+# What is worn is tools/make_arpg_gear_cubes.py's.
 import math
 import os
 
@@ -241,121 +233,6 @@ def orb(p, mat, eye):
         p.cyl("hand_L", (c[0], c[1] + 0.035, c[2]), (c[0], c[1] + 0.05, c[2]), 0.05, "tint", segs=12)
 
 
-# The head is x -0.212..0.212, y -0.146..0.160 (the face at +y), z 1.36..1.638.
-def helm(p, kind):
-    e = 0.025
-    X, Y0, Y1, Z0, Z1 = 0.212 + e, -0.146 - e, 0.160 + e, 1.36, 1.638 + e
-    if kind == "cap":
-        p.box("head", (-X, Y0, Z1 - 0.04), (X, Y1, Z1), "leather")
-        p.box("head", (-X, Y0, Z1 - 0.10), (X, Y0 + 0.02, Z1), "leather")
-        p.box("head", (-X, Y0, Z1 - 0.10), (-X + 0.02, Y1, Z1), "leather")
-        p.box("head", (X - 0.02, Y0, Z1 - 0.10), (X, Y1, Z1), "leather")
-        p.box("head", (-X, Y1 - 0.02, Z1 - 0.07), (X, Y1, Z1), "tint")
-    elif kind == "helm":
-        p.box("head", (-X, Y0, Z1 - 0.05), (X, Y1, Z1 + 0.02), "iron")
-        p.box("head", (-X, Y0, Z0 + 0.06), (X, Y0 + 0.02, Z1), "iron")
-        p.box("head", (-X, Y0, Z0 + 0.06), (-X + 0.02, Y1, Z1), "iron")
-        p.box("head", (X - 0.02, Y0, Z0 + 0.06), (X, Y1, Z1), "iron")
-        p.box("head", (-0.02, Y1 - 0.01, Z0 + 0.12), (0.02, Y1 + 0.01, Z1), "tint")   # nose guard
-        p.box("head", (-0.02, Y0, Z1 + 0.02), (0.02, Y1, Z1 + 0.06), "tint")          # ridge
-    elif kind == "great":
-        p.box("head", (-X, Y0, Z1 - 0.03), (X, Y1, Z1 + 0.03), "steel")
-        p.box("head", (-X, Y0, Z0 - 0.04), (X, Y0 + 0.02, Z1), "steel")
-        p.box("head", (-X, Y0, Z0 - 0.04), (-X + 0.02, Y1, Z1), "steel")
-        p.box("head", (X - 0.02, Y0, Z0 - 0.04), (X, Y1, Z1), "steel")
-        p.box("head", (-X, Y1 - 0.02, Z0 - 0.04), (X, Y1, 1.50), "steel")          # below the slit
-        p.box("head", (-X, Y1 - 0.02, 1.535), (X, Y1, Z1), "steel")                # above it
-        p.box("head", (-X - 0.005, Y1 - 0.025, 1.535), (X + 0.005, Y1 + 0.005, 1.56), "tint")
-        p.box("head", (-0.015, Y0, Z1 + 0.03), (0.015, Y1, Z1 + 0.09), "tint")      # crest
-        for k in range(4):
-            yy = Y1 + 0.001
-            p.box("head", (-0.12 + k * 0.08, yy - 0.01, 1.40), (-0.10 + k * 0.08, yy, 1.47), "dark_steel")
-    else:   # hood
-        p.box("head", (-X, Y0, Z1 - 0.04), (X, Y1 - 0.02, Z1), "green_cloth")
-        p.box("head", (-X, Y0, Z0 - 0.08), (X, Y0 + 0.025, Z1), "green_cloth")
-        p.box("head", (-X, Y0, Z0 - 0.05), (-X + 0.025, Y1, Z1), "green_cloth")
-        p.box("head", (X - 0.025, Y0, Z0 - 0.05), (X, Y1, Z1), "green_cloth")
-        p.cyl("head", (0, Y0 + 0.05, Z1 - 0.02), (0, Y0 - 0.10, Z1 - 0.20), 0.07, "green_cloth", r2=0.01, segs=6)
-        p.box("head", (-X - 0.005, Y1 - 0.03, Z1 - 0.03), (X + 0.005, Y1, Z1 + 0.005), "tint")
-        p.box("chest", (-0.20, -0.17, 1.24), (0.20, 0.20, 1.30), "green_cloth")   # the mantle
-
-
-# The chest is x -0.225..0.225, y -0.146..0.186, z 0.982..1.326; the hips below.
-def armor(p, kind):
-    e = 0.02
-    X, Y0, Y1 = 0.225 + e, -0.146 - e, 0.186 + e
-    mat = {"quilted": "cloth", "leather": "leather", "chain": "chain", "plate": "steel"}[kind]
-    p.box("chest", (-X, Y0, 0.98), (X, Y1, 1.30), mat)
-    p.box("spine", (-X + 0.02, Y0 + 0.02, 0.86), (X - 0.02, Y1 - 0.02, 0.99), mat)
-    if kind == "quilted":
-        for z in (1.04, 1.12, 1.20):
-            p.box("chest", (-X - 0.003, Y1 - 0.005, z), (X + 0.003, Y1 + 0.003, z + 0.012), "tint")
-    elif kind == "leather":
-        p.box("upper_arm_R", (0.17, -0.10, 1.20), (0.36, 0.10, 1.34), "dark_leather", mirror=True)
-        p.box("chest", (-0.03, Y1 - 0.005, 0.98), (0.03, Y1 + 0.005, 1.30), "tint")
-        p.box("chest", (-X - 0.003, Y0 - 0.003, 1.22), (X + 0.003, Y1 + 0.003, 1.25), "tint")
-    elif kind == "chain":
-        p.box("upper_arm_R", (0.17, -0.10, 1.10), (0.36, 0.10, 1.33), "chain", mirror=True)
-        p.box("hips", (-0.20, -0.15, 0.70), (0.20, 0.15, 0.86), "chain")
-        p.box("chest", (-X - 0.003, Y1 - 0.003, 1.27), (X + 0.003, Y1 + 0.005, 1.30), "tint")
-    else:
-        p.box("chest", (-X + 0.04, Y1, 1.02), (X - 0.04, Y1 + 0.025, 1.26), "steel")
-        p.box("upper_arm_R", (0.16, -0.12, 1.22), (0.39, 0.12, 1.37), "steel", mirror=True)
-        p.box("upper_arm_R", (0.18, -0.11, 1.14), (0.38, 0.11, 1.22), "steel", mirror=True)
-        p.box("hips", (-0.21, -0.16, 0.70), (0.21, 0.16, 0.86), "dark_steel")
-        p.box("chest", (-0.02, Y1 + 0.02, 1.02), (0.02, Y1 + 0.03, 1.26), "tint")
-        p.box("upper_arm_R", (0.16, -0.125, 1.36), (0.39, 0.125, 1.38), "tint", mirror=True)
-
-
-# A hand is x 0.231..0.298 (right), y -0.050..0.082, z 0.521..0.667.
-def gloves(p, kind):
-    mat = {"leather": "leather", "chain": "chain", "gauntlets": "steel"}[kind]
-    p.box("hand_R", (0.222, -0.06, 0.53), (0.307, 0.092, 0.676), mat, mirror=True)
-    if kind != "leather":
-        p.box("forearm_R", (0.175, -0.09, 0.67), (0.355, 0.09, 0.80 if kind == "chain" else 0.86), mat, mirror=True)
-    p.box("forearm_R", (0.172, -0.093, 0.665), (0.358, 0.093, 0.69), "tint", mirror=True)
-    if kind == "gauntlets":
-        p.box("hand_R", (0.30, -0.04, 0.55), (0.315, 0.07, 0.66), "dark_steel", mirror=True)
-
-
-# A foot is x 0.044..0.195 (right), y -0.093..0.192, z 0..0.139; the shin above.
-def boots(p, kind):
-    mat = {"boots": "leather", "chain": "chain", "greaves": "steel"}[kind]
-    top = {"boots": 0.30, "chain": 0.38, "greaves": 0.46}[kind]
-    p.box("foot_R", (0.034, -0.103, -0.005), (0.205, 0.205, 0.15), "dark_leather" if kind != "greaves" else "steel",
-          mirror=True)
-    p.box("shin_R", (0.042, -0.083, 0.14), (0.197, 0.10, top), mat, mirror=True)
-    p.box("shin_R", (0.038, -0.088, top - 0.03), (0.201, 0.105, top), "tint", mirror=True)
-    if kind == "greaves":
-        p.box("shin_R", (0.09, 0.10, top - 0.10), (0.15, 0.12, top + 0.02), "tint", mirror=True)
-
-
-# The hips are x -0.179..0.179, y -0.126..0.126, z 0.663..0.822.
-def belt(p, kind):
-    X, Y = 0.19, 0.137
-    if kind == "sash":
-        p.box("hips", (-X, -Y, 0.76), (X, Y, 0.81), "red_cloth")
-        p.box("hips", (0.10, Y - 0.01, 0.62), (0.15, Y + 0.01, 0.78), "red_cloth")
-        p.box("hips", (0.09, Y, 0.77), (0.16, Y + 0.02, 0.80), "tint")
-    elif kind == "belt":
-        p.box("hips", (-X, -Y, 0.77), (X, Y, 0.81), "leather")
-        p.box("hips", (-0.035, Y, 0.765), (0.035, Y + 0.015, 0.815), "tint")
-        p.box("hips", (0.14, -0.02, 0.70), (0.20, 0.06, 0.78), "dark_leather")   # a pouch
-    else:
-        p.box("hips", (-X, -Y, 0.75), (X, Y, 0.82), "dark_leather")
-        p.box("hips", (-0.05, Y, 0.745), (0.05, Y + 0.02, 0.825), "tint")
-        for x in (-0.15, 0.15):
-            p.box("hips", (x - 0.03, -Y - 0.005, 0.755), (x + 0.03, Y + 0.005, 0.815), "iron")
-
-
-def amulet(p):
-    pts = [(-0.10, 0.17, 1.30), (-0.08, 0.20, 1.22), (0.0, 0.215, 1.16), (0.08, 0.20, 1.22), (0.10, 0.17, 1.30)]
-    for a, b in zip(pts, pts[1:]):
-        p.cyl("chest", a, b, 0.006, "bronze", segs=5)
-    p.box("chest", (-0.035, 0.205, 1.08), (0.035, 0.23, 1.16), "tint")
-    p.ball("chest", (0.0, 0.235, 1.12), 0.02, "glow_blue")
-
-
 # Every base of arpg_game's D.BASES but the ring, by its file name: what it is
 # made of and the colour of its trim.
 GEAR = {
@@ -393,24 +270,6 @@ GEAR = {
     "tower_shield": (lambda p: shield(p, "tower"), (0.80, 0.62, 0.22)),
     "orb": (lambda p: orb(p, "glow_blue", False), (0.70, 0.55, 0.30)),
     "eye_orb": (lambda p: orb(p, "glow_violet", True), (0.30, 0.30, 0.32)),
-    "cap": (lambda p: helm(p, "cap"), (0.55, 0.36, 0.18)),
-    "helm": (lambda p: helm(p, "helm"), (0.62, 0.62, 0.66)),
-    "great_helm": (lambda p: helm(p, "great"), (0.80, 0.62, 0.22)),
-    "hood": (lambda p: helm(p, "hood"), (0.40, 0.24, 0.13)),
-    "quilted_armor": (lambda p: armor(p, "quilted"), (0.45, 0.38, 0.28)),
-    "leather_armor": (lambda p: armor(p, "leather"), (0.55, 0.45, 0.25)),
-    "chain_mail": (lambda p: armor(p, "chain"), (0.55, 0.15, 0.15)),
-    "plate_mail": (lambda p: armor(p, "plate"), (0.80, 0.62, 0.22)),
-    "leather_gloves": (lambda p: gloves(p, "leather"), (0.22, 0.14, 0.09)),
-    "chain_gloves": (lambda p: gloves(p, "chain"), (0.40, 0.24, 0.13)),
-    "gauntlets": (lambda p: gloves(p, "gauntlets"), (0.80, 0.62, 0.22)),
-    "boots": (lambda p: boots(p, "boots"), (0.55, 0.36, 0.18)),
-    "chain_boots": (lambda p: boots(p, "chain"), (0.40, 0.24, 0.13)),
-    "greaves": (lambda p: boots(p, "greaves"), (0.80, 0.62, 0.22)),
-    "sash": (lambda p: belt(p, "sash"), (0.85, 0.65, 0.20)),
-    "belt": (lambda p: belt(p, "belt"), (0.70, 0.55, 0.30)),
-    "heavy_belt": (lambda p: belt(p, "heavy"), (0.62, 0.62, 0.66)),
-    "amulet": (lambda p: amulet(p), (0.85, 0.65, 0.20)),
 }
 
 
@@ -428,55 +287,10 @@ def material(name, rgb, metal, rough, glow=False):
     return m
 
 
-WORN = {"cap", "helm", "great_helm", "hood", "quilted_armor", "leather_armor", "chain_mail", "plate_mail",
-        "leather_gloves", "chain_gloves", "gauntlets", "boots", "chain_boots", "greaves", "sash", "belt",
-        "heavy_belt", "amulet"}
-SPECIES = ("human", "mole", "frog")
-
-
-def bone_boxes(path):
-    """Per bone, the box (lo, hi) round the vertices bound to it, at rest, of
-    the model at path (imported, measured, removed)."""
-    before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=path)
-    new = [o for o in bpy.data.objects if o not in before]
-    boxes = {}
-    for o in new:
-        if o.type != "MESH":
-            continue
-        names = {g.index: g.name for g in o.vertex_groups}
-        for v in o.data.vertices:
-            co = o.matrix_world @ v.co
-            for g in v.groups:
-                if g.weight < 0.5:
-                    continue
-                b = names.get(g.group, "")
-                if b.startswith("tool_") or b.startswith("sway"):
-                    continue
-                lo, hi = boxes.get(b, (co.copy(), co.copy()))
-                boxes[b] = (Vector(map(min, lo, co)), Vector(map(max, hi, co)))
-    for o in new:
-        bpy.data.objects.remove(o, do_unlink=True)
-    return boxes
-
-
-def fit_of(robot, species):
-    """bone, point -> the point on the species: robot's box onto the species' box."""
-    def move(bone, co):
-        a, b = robot.get(bone), species.get(bone)
-        if a is None or b is None:
-            return co
-        ca, cb = (a[0] + a[1]) / 2, (b[0] + b[1]) / 2
-        k = [min(1.5, max(0.75, (b[1][i] - b[0][i]) / max(0.02, a[1][i] - a[0][i]))) for i in range(3)]
-        d = co - ca
-        return cb + Vector((d.x * k[0], d.y * k[1], d.z * k[2]))
-    return move
-
-
-def build(rig, key, maker, trim, fit=None, suffix=""):
+def build(rig, key, maker, trim):
     piece = Piece(key, trim)
     maker(piece)
-    name = f"gear_{key}{suffix}"
+    name = f"gear_{key}"
     me = bpy.data.meshes.new(name)
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
@@ -491,9 +305,6 @@ def build(rig, key, maker, trim, fit=None, suffix=""):
         if mat not in used:
             used.append(mat)
         verts = make(bm)
-        if fit is not None:
-            for v in verts:
-                v.co = fit(bone, v.co)
         bm.verts.ensure_lookup_table()
         for v in verts:
             v[dl][groups[bone]] = 1.0
@@ -526,24 +337,19 @@ def main():
         if o.type == "MESH":
             o.hide_set(True)
 
-    robot = bone_boxes(os.path.join(ROOT, "mods", "robot", "robot.gltf"))
-    fits = {sp: fit_of(robot, bone_boxes(os.path.join(ROOT, "mods", "robot", f"robot_{sp}.gltf"))) for sp in SPECIES}
-    jobs = [(key, maker, trim, None, "") for key, (maker, trim) in GEAR.items()]
-    jobs += [(key, maker, trim, fits[sp], "_" + sp) for sp in SPECIES for key, (maker, trim) in GEAR.items()
-             if key in WORN]
-    for key, maker, trim, fit, suffix in jobs:
-        ob = build(rig, key, maker, trim, fit, suffix)
+    for key, (maker, trim) in GEAR.items():
+        ob = build(rig, key, maker, trim)
         for x in bpy.data.objects:
             x.select_set(False)
         ob.select_set(True)
         rig.select_set(True)
         bpy.context.view_layer.objects.active = ob
         bpy.ops.export_scene.gltf(
-            filepath=os.path.join(OUT, f"gear_{key}{suffix}.gltf"), export_format="GLTF_SEPARATE",
+            filepath=os.path.join(OUT, f"gear_{key}.gltf"), export_format="GLTF_SEPARATE",
             use_selection=True, export_animations=False, export_skins=True,
             export_apply=True, export_yup=True)
         ob.hide_set(True)
-        print(f"GEAR {key}{suffix}: {len(ob.data.polygons)} faces")
+        print(f"GEAR {key}: {len(ob.data.polygons)} faces")
 
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "blender", "arpg_gear.blend"))
 

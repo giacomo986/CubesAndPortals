@@ -2,9 +2,8 @@
 -- jetpack: the flight pack, taken off the robot (mods/robot/robot.gltf no
 -- longer has it) and worn on its own in the back square of the bag.
 --
--- jetpack.gltf is the pack as it was on the robot -- the box, its panel, the
--- two nozzles and the two flames -- Jetpack_Mesh in assets/blender/robot18.blend
--- (tools/export_robot_packs.py), on the robot's own skeleton, so it is
+-- jetpack.gltf is two tanks, a motor between them, two nozzles and two flames,
+-- in cubes (tools/make_wear_cubes.py), on the robot's own skeleton, so it is
 -- posed bone by bone with its wearer: the flames hang on "jet_flame", which
 -- the robot's fly and fly_hover clips grow and every other clip keeps at
 -- nothing. And it is what flies: without it on the back, F does nothing and a
@@ -71,6 +70,9 @@ if serving then
 
     core.register_item("jetpack:jetpack", 1, "", 0, 1.0, "", 0, "back")
     core.register_model("jetpack:jetpack", "jetpack.gltf")
+    for _, who in { "human", "woman", "mole", "frog" } do   -- the same against their backs (fitted_piece, the client)
+        core.register_model(`jetpack:jetpack_{who}`, `jetpack_{who}.gltf`)
+    end
     core.register_model("jetpack:jetpack_held", "jetpack_held.gltf")   -- in the hand (tools/make_held_models.py)
 
     -- Where the furnace's ingots are, once every mod has loaded (no `depends`:

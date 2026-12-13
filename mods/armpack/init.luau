@@ -17,6 +17,9 @@
 -- (net::hit_damage). It does not come off while they hold anything.
 core.register_item("armpack:armpack", 1, "", 0, 1.0, "", 0, "back", 0, 0, 2)   -- two arm squares
 core.register_model("armpack:armpack", "armpack.gltf")
+for _, who in { "human", "woman", "mole", "frog" } do   -- the same against their backs (fitted_piece, the client)
+    core.register_model(`armpack:armpack_{who}`, `armpack_{who}.gltf`)
+end
 core.register_model("armpack:armpack_arms", "armpack_arms.gltf")   -- the arms in first person (draw_arms)
 core.register_model("armpack:armpack_held", "armpack_held.gltf")   -- in the hand and on the ground (tools/make_held_models.py)
 

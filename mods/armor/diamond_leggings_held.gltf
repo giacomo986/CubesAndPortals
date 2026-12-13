@@ -1,6 +1,6 @@
 {
 	"asset":{
-		"generator":"Khronos glTF Blender I/O v5.2.39",
+		"generator":"Khronos glTF Blender I/O v5.3.43",
 		"version":"2.0"
 	},
 	"scene":0,
@@ -21,16 +21,44 @@
 	"materials":[
 		{
 			"doubleSided":true,
-			"name":"Armor_diamond.002",
+			"name":"Armor_diamond_dark.002",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
-					0.36000001430511475,
-					0.9200000166893005,
-					0.8999999761581421,
+					0.24705882370471954,
+					0.7058823704719543,
+					0.7215686440467834,
 					1
 				],
 				"metallicFactor":0.30000001192092896,
-				"roughnessFactor":0.11999999731779099
+				"roughnessFactor":0.20000000298023224
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_diamond_base.002",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.37254902720451355,
+					0.8509804010391235,
+					0.8392156958580017,
+					1
+				],
+				"metallicFactor":0.30000001192092896,
+				"roughnessFactor":0.20000000298023224
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_diamond_light.002",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.6392157077789307,
+					0.9529411792755127,
+					0.9333333373069763,
+					1
+				],
+				"metallicFactor":0.30000001192092896,
+				"roughnessFactor":0.20000000298023224
 			}
 		},
 		{
@@ -38,19 +66,47 @@
 			"name":"Armor_diamond_trim.002",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
-					0.1599999964237213,
-					0.6200000047683716,
-					0.6600000262260437,
+					0.13725490868091583,
+					0.4627451002597809,
+					0.49803921580314636,
 					1
 				],
 				"metallicFactor":0.30000001192092896,
-				"roughnessFactor":0.27000001072883606
+				"roughnessFactor":0.20000000298023224
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_diamond_gem.002",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.9490196108818054,
+					1,
+					1,
+					1
+				],
+				"metallicFactor":0.30000001192092896,
+				"roughnessFactor":0.20000000298023224
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_diamond_rivet.002",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.8745098114013672,
+					0.9882352948188782,
+					0.9803921580314636,
+					1
+				],
+				"metallicFactor":0.30000001192092896,
+				"roughnessFactor":0.20000000298023224
 			}
 		}
 	],
 	"meshes":[
 		{
-			"name":"armor_diamond_leggings",
+			"name":"diamond_leggings",
 			"primitives":[
 				{
 					"attributes":{
@@ -67,6 +123,38 @@
 					},
 					"indices":5,
 					"material":1
+				},
+				{
+					"attributes":{
+						"POSITION":6,
+						"NORMAL":7
+					},
+					"indices":8,
+					"material":2
+				},
+				{
+					"attributes":{
+						"POSITION":9,
+						"NORMAL":10
+					},
+					"indices":11,
+					"material":3
+				},
+				{
+					"attributes":{
+						"POSITION":12,
+						"NORMAL":13
+					},
+					"indices":14,
+					"material":4
+				},
+				{
+					"attributes":{
+						"POSITION":15,
+						"NORMAL":16
+					},
+					"indices":17,
+					"material":5
 				}
 			]
 		}
@@ -75,15 +163,15 @@
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":1080,
+			"count":2284,
 			"max":[
-				0.08158419281244278,
-				0.060990110039711,
-				0.050000011920928955
+				0.06875003129243851,
+				0.05312500149011612,
+				0.04375000298023224
 			],
 			"min":[
-				-0.08158420026302338,
-				-0.054653484374284744,
+				-0.06875002384185791,
+				-0.046875,
 				-0.14999999105930328
 			],
 			"type":"VEC3"
@@ -91,85 +179,269 @@
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":1080,
+			"count":2284,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5123,
-			"count":1620,
+			"count":3426,
 			"type":"SCALAR"
 		},
 		{
 			"bufferView":3,
 			"componentType":5126,
-			"count":648,
+			"count":4884,
 			"max":[
-				0.07128716260194778,
-				-0.03881189227104187,
-				0.04207924008369446
+				0.06875003129243851,
+				0.05312500149011612,
+				0.04375000298023224
 			],
 			"min":[
-				-0.07128716260194778,
-				-0.060990117490291595,
-				-0.13811881840229034
+				-0.06875003129243851,
+				-0.046875,
+				-0.14999999105930328
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":4,
 			"componentType":5126,
-			"count":648,
+			"count":4884,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":5,
 			"componentType":5123,
-			"count":972,
+			"count":7326,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":6,
+			"componentType":5126,
+			"count":2968,
+			"max":[
+				0.06875003129243851,
+				0.05312500149011612,
+				0.04375000298023224
+			],
+			"min":[
+				-0.06875003129243851,
+				-0.046875,
+				-0.14999999105930328
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":7,
+			"componentType":5126,
+			"count":2968,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":8,
+			"componentType":5123,
+			"count":4452,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":9,
+			"componentType":5126,
+			"count":1180,
+			"max":[
+				0.06875003129243851,
+				0.0468750074505806,
+				0.05000000447034836
+			],
+			"min":[
+				-0.06875003129243851,
+				-0.046875,
+				-0.14374999701976776
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":10,
+			"componentType":5126,
+			"count":1180,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":11,
+			"componentType":5123,
+			"count":1770,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":12,
+			"componentType":5126,
+			"count":44,
+			"max":[
+				0.012500002980232239,
+				-0.04062500596046448,
+				-0.1250000149011612
+			],
+			"min":[
+				-0.012500002980232239,
+				-0.053125008940696716,
+				-0.14999999105930328
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":13,
+			"componentType":5126,
+			"count":44,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":14,
+			"componentType":5123,
+			"count":66,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":15,
+			"componentType":5126,
+			"count":8,
+			"max":[
+				0.043750014156103134,
+				-0.03437499701976776,
+				0.012499995529651642
+			],
+			"min":[
+				-0.043750014156103134,
+				-0.03437499701976776,
+				-1.4901161193847656e-08
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":16,
+			"componentType":5126,
+			"count":8,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":17,
+			"componentType":5123,
+			"count":12,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":12960,
+			"byteLength":27408,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":12960,
-			"byteOffset":12960,
+			"byteLength":27408,
+			"byteOffset":27408,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":3240,
-			"byteOffset":25920,
+			"byteLength":6852,
+			"byteOffset":54816,
 			"target":34963
 		},
 		{
 			"buffer":0,
-			"byteLength":7776,
-			"byteOffset":29160,
+			"byteLength":58608,
+			"byteOffset":61668,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":7776,
-			"byteOffset":36936,
+			"byteLength":58608,
+			"byteOffset":120276,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1944,
-			"byteOffset":44712,
+			"byteLength":14652,
+			"byteOffset":178884,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":35616,
+			"byteOffset":193536,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":35616,
+			"byteOffset":229152,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":8904,
+			"byteOffset":264768,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":14160,
+			"byteOffset":273672,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":14160,
+			"byteOffset":287832,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":3540,
+			"byteOffset":301992,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":528,
+			"byteOffset":305532,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":528,
+			"byteOffset":306060,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":132,
+			"byteOffset":306588,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":96,
+			"byteOffset":306720,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":96,
+			"byteOffset":306816,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":24,
+			"byteOffset":306912,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":46656,
+			"byteLength":306936,
 			"uri":"diamond_leggings_held.bin"
 		}
 	]

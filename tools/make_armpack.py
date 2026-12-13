@@ -4,11 +4,12 @@
 #
 #   flatpak run org.blender.Blender --background --python "$PWD/tools/make_armpack.py"
 #
-# The way tools/make_robot_extras.py makes the extras: imports
-# mods/robot/robot.gltf so the bones are the ones the game poses, adds the
-# pack's own (pack_*, the robot has none of them, so in the game they follow
-# "chest"), builds each part bound whole to one bone, and exports
-# mods/armpack/armpack.gltf with its clips:
+# In cubes of 2 cm, as tools/make_wear_cubes.py makes what else is worn, the
+# arms' cubes squared to the arm. Imports mods/robot/robot.gltf so the bones are
+# the ones the game poses, adds the pack's own (pack_*, the robot has none of
+# them, so in the game they follow "chest"), builds each part bound whole to one
+# bone, and exports mods/armpack/armpack.gltf, and armpack_<species>.gltf
+# against each species' back (fitted_piece, src/client/main.cpp), with its clips:
 #
 #   armpack_idle      48 frames, a loop: the arms breathe, the claws flex
 #   armpack_swing_L   14 frames: the left arm strikes forward with its tool
@@ -35,25 +36,23 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Euler, Matrix, Quaternion, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from make_robot_extras import material, shape   # noqa: E402
+import species_cubes as cubes   # noqa: E402
+from make_wear_cubes import against, bodies, straps, tones   # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "mods", "armpack")
 
 # Body, arms and lights are its three colours (tint_1..3), as the backpack's.
-MATS = {
-    "tint_1": ((0.55, 0.58, 0.62), 0.6, 0.35),
-    "tint_2": ((0.12, 0.13, 0.16), 0.2, 0.5),
-    "tint_3": ((1.00, 0.55, 0.05), 0.0, 0.4),
-    "Pack_Joint": ((0.30, 0.31, 0.33), 1.0, 0.25),
-}
+TINTS = {**tones("tint_1", (0.55, 0.58, 0.62)), **tones("tint_2", (0.12, 0.13, 0.16)),
+         **tones("tint_3", (1.00, 0.55, 0.05)), **tones("Pack_Joint", (0.30, 0.31, 0.33))}
 
 # Which model is being made: "body", worn on the robot, or "eye", seen by
 # the wearer (set by make()).
 VIEW = "body"
+BACK = 0.0    # how much further back than the robot's the wearer's back is, metres
 ROOT_BONE = {"body": "chest", "eye": "fp_root"}
 
 
@@ -63,9 +62,9 @@ def joints(s):
         return dict(base=Vector((s * 0.14, -0.30, -0.26)), shoulder=Vector((s * 0.14, -0.30, -0.20)),
                     elbow=Vector((s * 0.32, -0.08, 0.14)), wrist=Vector((s * 0.35, 0.46, 0.11)),
                     palm=Vector((s * 0.35, 0.52, 0.11)), grip=Vector((s * 0.35, 0.60, 0.11)))
-    return dict(base=Vector((s * 0.12, -0.25, 1.36)), shoulder=Vector((s * 0.12, -0.25, 1.42)),
-                elbow=Vector((s * 0.26, -0.34, 1.66)), wrist=Vector((s * 0.38, -0.15, 1.71)),
-                palm=Vector((s * 0.39, -0.09, 1.71)), grip=Vector((s * 0.39, -0.01, 1.71)))
+    at = dict(base=(0.12, -0.25, 1.36), shoulder=(0.12, -0.25, 1.42), elbow=(0.26, -0.34, 1.66),
+              wrist=(0.38, -0.15, 1.71), palm=(0.39, -0.09, 1.71), grip=(0.39, -0.01, 1.71))
+    return {k: Vector((s * x, y - BACK, z)) for k, (x, y, z) in at.items()}
 
 
 def bones():
@@ -87,102 +86,67 @@ def bones():
     return out
 
 
-def P(k, bone, m, c, s=(1, 1, 1), r=(0, 0, 0), **kw):
-    return dict(k=k, bone=bone, m=m, c=tuple(c), s=s, r=r, **kw)
+def along(a, b):
+    """Where a limb's cubes are: their z from a to b."""
+    return Matrix.Translation(a) @ Vector((0, 0, 1)).rotation_difference((b - a).normalized()).to_matrix().to_4x4()
 
 
-def rod(bone, m, a, b, r):
-    """A cylinder from a to b, r thick."""
-    d = b - a
-    q = Vector((0, 0, 1)).rotation_difference(d.normalized()).to_euler("ZYX")
-    return P("cyl", bone, m, (a + b) / 2, (r, r, d.length), [math.degrees(x) for x in q])
-
-
-def parts():
-    out = []
+def parts(body):
+    """The pack's cubes by bone, and where each bone's are."""
+    f, at = cubes.Figure(), {}
     if VIEW == "body":
-        # The pack: a body, the plate on the back, a lid, three vents and a lamp.
-        out += [
-            P("box", "chest", "tint_1", (0, -0.235, 1.12), (0.34, 0.17, 0.40)),
-            P("box", "chest", "tint_2", (0, -0.148, 1.12), (0.30, 0.02, 0.34)),
-            P("box", "chest", "tint_2", (0, -0.235, 1.33), (0.32, 0.16, 0.03)),
-            P("ball", "chest", "tint_3", (0, -0.322, 1.255), (0.022, 0.012, 0.022)),
-        ] + [P("box", "chest", "tint_2", (0, -0.322, 0.98 + 0.045 * i), (0.20, 0.012, 0.018)) for i in range(3)]
+        straps(f, body, "tint_2")
+        j = against(f, body, "tint_2", (-8, 8), (48, 65))
+        f.tube("chest", cubes.mottled("tint_1", 0.25), (46, 66), (0, j - 4.5, 9, 4.5), power=6)
+        f.paint("chest", "tint_2", lambda i, y, k: y < j and k in (46, 47, 63, 64, 65))       # its foot and its lid
+        f.paint("chest", "tint_2_light", lambda i, y, k: y < j and k == 63)
+        f.on_front("chest", "tint_2", *((i, k) for i in range(-5, 5) for k in (50, 52, 54)), back=True)    # vents
+        f.box("chest", "tint_2", (-3, 3), (j - 10, j - 9), (57, 61))                         # a lamp in its frame
+        f.box("chest", "tint_3", (-2, 2), (j - 11, j - 9), (58, 60))
+        f.on_front("chest", "Pack_Joint_light", *((cubes.both(7)[n], k) for n in (0, 1) for k in (49, 61)), back=True)
     for s in (-1, 1):
-        side = "L" if s < 0 else "R"
-        j = joints(s)
-        if VIEW == "body":   # a strap over the shoulder and down the front
-            out += [P("box", "chest", "tint_2", (s * 0.13, -0.04, 1.255), (0.05, 0.22, 0.025)),
-                    P("box", "chest", "tint_2", (s * 0.13, 0.152, 1.10), (0.05, 0.02, 0.29))]
-        out += [
-            # The turret the arm stands on, its joint, the upper arm and two pistons.
-            P("cyl", f"pack_base_{side}", "tint_2", j["base"], (0.07, 0.07, 0.06)),
-            P("ball", f"pack_upper_{side}", "Pack_Joint", j["shoulder"], (0.055, 0.055, 0.055)),
-            rod(f"pack_upper_{side}", "tint_1", j["shoulder"], j["elbow"], 0.038),
-            rod(f"pack_upper_{side}", "Pack_Joint", j["shoulder"] + Vector((s * 0.045, 0.01, 0.02)),
-                j["elbow"] + Vector((s * 0.035, 0.03, -0.04)), 0.014),
-            rod(f"pack_upper_{side}", "Pack_Joint", j["shoulder"] + Vector((-s * 0.04, 0.01, 0.02)),
-                j["elbow"] + Vector((-s * 0.03, 0.03, -0.04)), 0.012),
-            P("cyl", f"pack_upper_{side}", "tint_3", j["shoulder"].lerp(j["elbow"], 0.55),
-              (0.044, 0.044, 0.04), None, along=(j["shoulder"], j["elbow"])),
-            # The elbow, the forearm and the wrist.
-            P("ball", f"pack_fore_{side}", "Pack_Joint", j["elbow"], (0.048, 0.048, 0.048)),
-            rod(f"pack_fore_{side}", "tint_1", j["elbow"], j["wrist"], 0.032),
-            P("cyl", f"pack_fore_{side}", "tint_3", j["elbow"].lerp(j["wrist"], 0.5),
-              (0.04, 0.04, 0.04), None, along=(j["elbow"], j["wrist"])),
-            P("ball", f"pack_hand_{side}", "Pack_Joint", j["wrist"], (0.038, 0.038, 0.038)),
-            # The claw: a palm and two fingers, each a knuckle and a hooked tip.
-            P("box", f"pack_hand_{side}", "tint_2", j["palm"] - Vector((0, 0.012, 0)), (0.075, 0.065, 0.10)),
-        ]
-        for f, z in (("a", 1), ("b", -1)):
-            root = j["palm"] + Vector((0, 0.012, z * 0.036))
-            out += [
-                P("box", f"pack_finger_{side}_{f}", "tint_2", root + Vector((0, 0.045, 0)), (0.045, 0.085, 0.02),
-                  (z * 12, 0, 0)),
-                P("box", f"pack_finger_{side}_{f}", "tint_3", root + Vector((0, 0.092, -z * 0.016)),
-                  (0.048, 0.028, 0.04), (z * 30, 0, 0)),
-            ]
-    return out
+        side, q = "L" if s < 0 else "R", joints(s)
+        base, upper, fore, hand = (f"pack_{b}_{side}" for b in ("base", "upper", "fore", "hand"))
+        # The turret the arm stands on.
+        at[base] = Matrix.Translation(q["base"])
+        f.tube(base, "tint_2", (-1, 2), (0, 0, 3.6, 3.6))
+        f.tube(base, "tint_3", (1, 2), (0, 0, 3.6, 3.6))
+        # The upper arm with a piston beside it, and the forearm.
+        for bone, a, b, ball in ((upper, "shoulder", "elbow", 2.7), (fore, "elbow", "wrist", 2.5)):
+            at[bone] = along(q[a], q[b])
+            n = round((q[b] - q[a]).length / cubes.CUBE)
+            f.box(bone, "tint_1", (-2, 2), (-2, 2), (1, n))
+            f.paint(bone, "tint_1_dark", lambda i, y, k: (i in (-2, 1)) == (y in (-2, 1)))
+            mid = round(n * 0.55)
+            f.box(bone, "tint_3", (-3, 3), (-2, 2), (mid, mid + 2))
+            f.box(bone, "tint_3", (-2, 2), (-3, 3), (mid, mid + 2))
+            f.ball(bone, "Pack_Joint", (0, 0, 0), (ball, ball, ball))
+            if bone == upper:
+                f.box(bone, "Pack_Joint_light", (-1, 1), (2, 3), (2, n - 2))
+                f.box(bone, "tint_2", (-1, 1), (2, 4), (2, 6))
+        # The claw: the wrist, a palm and two fingers, each with a hooked tip.
+        at[hand] = Matrix.Translation(q["wrist"])
+        f.ball(hand, "Pack_Joint", (0, 0, 0), (2.3, 2.3, 2.3))
+        f.box(hand, "tint_2", (-2, 2), (1, 4), (-3, 3))
+        f.box(hand, "tint_2_light", (-2, 2), (3, 4), (-1, 1))
+        for name, z in (("a", 1), ("b", -1)):
+            finger = f"pack_finger_{side}_{name}"
+            at[finger] = (Matrix.Translation(q["palm"] + Vector((0, 0.012, z * 0.036)))
+                          @ Matrix.Rotation(math.radians(z * 12), 4, "X"))
+            low = (0, 1) if z > 0 else (-1, 0)
+            f.box(finger, "tint_2", (-1, 1), (0, 4), low)
+            f.box(finger, "tint_3", (-1, 1), (4, 6), (-1, 1))
+    return f, at
 
 
-def placed_shape(bm, part):
-    """shape(), with the two ways a rod says how it turns."""
-    if part.get("along"):
-        a, b = part["along"]
-        q = Vector((0, 0, 1)).rotation_difference((b - a).normalized()).to_euler("ZYX")
-        part = dict(part, r=[math.degrees(x) for x in q])
-    return shape(bm, part)
-
-
-def build(rig):
-    me = bpy.data.meshes.new("Armpack_Mesh")
-    ob = bpy.data.objects.new("Armpack_Mesh", me)
-    bpy.context.scene.collection.objects.link(ob)
-    for b in rig.data.bones:
-        ob.vertex_groups.new(name=b.name)
-    groups = {g.name: g.index for g in ob.vertex_groups}
-    used = []
-    bm = bmesh.new()
-    dl = bm.verts.layers.deform.verify()
-    for part in parts():
-        verts = placed_shape(bm, part)
-        if part["m"] not in used:
-            used.append(part["m"])
-        for v in verts:
-            v[dl][groups[part["bone"]]] = 1.0
-        for f in {f for v in verts for f in v.link_faces}:
-            f.material_index = used.index(part["m"])
-            f.smooth = part["k"] in ("ball", "cyl")
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(me)
-    bm.free()
-    for m in used:
-        me.materials.append(bpy.data.materials[m])
-    bev = ob.modifiers.new("bevel", "BEVEL")
-    bev.width, bev.segments, bev.limit_method = 0.006, 2, "ANGLE"
-    ob.parent = rig
-    ob.matrix_parent_inverse = rig.matrix_world.inverted()
-    ob.modifiers.new("rig", "ARMATURE").object = rig
+def build(rig, body):
+    figure, at = parts(body)
+    ob = cubes.mesh(rig, "Armpack_Mesh", figure, TINTS)
+    names = {g.index: g.name for g in ob.vertex_groups}
+    for v in ob.data.vertices:
+        place = at.get(names[v.groups[0].group])
+        if place:
+            v.co = place @ v.co
     return ob
 
 
@@ -379,11 +343,13 @@ def stills(rig, acts):
     scene.frame_set(1)
 
 
-def make(view):
-    global VIEW
+def make(view, species="", body=None, folder=OUT):
+    global VIEW, BACK
     VIEW = view
+    BACK = 0.0 if body is None else -0.14 - cubes.CUBE * against(cubes.Figure(), body, "", (-8, 8), (48, 65))
     src, mesh, out = {"body": ("robot.gltf", "Robot_Mesh", "armpack"),
                       "eye": ("robot_arms.gltf", "FP_Mesh", "armpack_arms")}[view]
+    out += "_" + species if species else ""
     bpy.ops.wm.read_homefile(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "mods", "robot", src))
     rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
@@ -394,9 +360,7 @@ def make(view):
         for t in list(rig.animation_data.nla_tracks):
             rig.animation_data.nla_tracks.remove(t)
     add_bones(rig)
-    for k, (rgb, metal, rough) in MATS.items():
-        material(k, rgb, metal, rough)
-    pack = build(rig)
+    pack = build(rig, body)
     preview = tools_in_claws(robot, rig)
     acts = animate(rig)
 
@@ -405,12 +369,14 @@ def make(view):
     pack.select_set(True)
     rig.select_set(True)
     bpy.context.view_layer.objects.active = pack
-    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(folder, exist_ok=True)
     bpy.ops.export_scene.gltf(
-        filepath=os.path.join(OUT, out + ".gltf"), export_format="GLTF_SEPARATE",
+        filepath=os.path.join(folder, out + ".gltf"), export_format="GLTF_SEPARATE",
         use_selection=True, export_animations=True, export_animation_mode="ACTIONS",
         export_skins=True, export_apply=True, export_yup=True)
 
+    if species:
+        return
     if "--no-stills" not in sys.argv:
         stills(rig, acts)
     for ob in preview:
@@ -418,5 +384,8 @@ def make(view):
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "blender", f"{out}.blend"))
 
 
-make("eye")
-make("body")   # last, so the file Blender is left with is the worn one
+if __name__ == "__main__":
+    wearers = dict(bodies())     # read before: it empties the scene
+    make("eye")
+    for who, shape in wearers.items():
+        make("body", who, shape)

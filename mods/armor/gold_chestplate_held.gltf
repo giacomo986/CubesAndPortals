@@ -1,6 +1,6 @@
 {
 	"asset":{
-		"generator":"Khronos glTF Blender I/O v5.2.39",
+		"generator":"Khronos glTF Blender I/O v5.3.43",
 		"version":"2.0"
 	},
 	"scene":0,
@@ -21,15 +21,72 @@
 	"materials":[
 		{
 			"doubleSided":true,
-			"name":"Armor_gold.001",
+			"name":"Armor_gold_dark.001",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.8117647171020508,
+					0.6039215922355652,
+					0.16470588743686676,
+					1
+				],
+				"metallicFactor":0.5,
+				"roughnessFactor":0.3499999940395355
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_gold_base.001",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.9490196108818054,
+					0.7686274647712708,
+					0.26274511218070984,
+					1
+				],
+				"metallicFactor":0.5,
+				"roughnessFactor":0.3499999940395355
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_gold_rivet.001",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
 					1,
-					0.7599999904632568,
-					0.20000000298023224,
+					0.9411764740943909,
+					0.7215686440467834,
 					1
 				],
-				"roughnessFactor":0.2800000011920929
+				"metallicFactor":0.5,
+				"roughnessFactor":0.3499999940395355
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_gold_light",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					1,
+					0.8784313797950745,
+					0.4941176474094391,
+					1
+				],
+				"metallicFactor":0.5,
+				"roughnessFactor":0.3499999940395355
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"Armor_gold_gem.001",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.7607843279838562,
+					0.18431372940540314,
+					0.23529411852359772,
+					1
+				],
+				"metallicFactor":0.5,
+				"roughnessFactor":0.3499999940395355
 			}
 		},
 		{
@@ -37,18 +94,19 @@
 			"name":"Armor_gold_trim.001",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
-					0.800000011920929,
-					0.5199999809265137,
-					0.10000000149011612,
+					0.658823549747467,
+					0.45490196347236633,
+					0.10980392247438431,
 					1
 				],
-				"roughnessFactor":0.4300000071525574
+				"metallicFactor":0.5,
+				"roughnessFactor":0.3499999940395355
 			}
 		}
 	],
 	"meshes":[
 		{
-			"name":"armor_gold_chestplate",
+			"name":"gold_chestplate",
 			"primitives":[
 				{
 					"attributes":{
@@ -65,6 +123,38 @@
 					},
 					"indices":5,
 					"material":1
+				},
+				{
+					"attributes":{
+						"POSITION":6,
+						"NORMAL":7
+					},
+					"indices":8,
+					"material":2
+				},
+				{
+					"attributes":{
+						"POSITION":9,
+						"NORMAL":10
+					},
+					"indices":11,
+					"material":3
+				},
+				{
+					"attributes":{
+						"POSITION":12,
+						"NORMAL":13
+					},
+					"indices":14,
+					"material":4
+				},
+				{
+					"attributes":{
+						"POSITION":15,
+						"NORMAL":16
+					},
+					"indices":17,
+					"material":5
 				}
 			]
 		}
@@ -73,101 +163,285 @@
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":1080,
+			"count":4356,
 			"max":[
-				0.0992063581943512,
-				0.04999999701976776,
-				0.006216868758201599
+				0.10000000149011612,
+				0.05789472907781601,
+				0.0026316046714782715
 			],
 			"min":[
-				-0.0992063581943512,
-				-0.04841269180178642,
-				-0.10621693730354309
+				-0.10000000149011612,
+				-0.04736841842532158,
+				-0.11315791308879852
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":1080,
+			"count":4356,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5123,
-			"count":1620,
+			"count":6534,
 			"type":"SCALAR"
 		},
 		{
 			"bufferView":3,
 			"componentType":5126,
-			"count":1512,
+			"count":8176,
 			"max":[
 				0.10000000149011612,
-				0.052645493298769,
-				-0.0017196238040924072
+				0.05789472907781601,
+				0.0026316046714782715
 			],
 			"min":[
 				-0.10000000149011612,
-				-0.052645497024059296,
-				-0.10621693730354309
+				-0.04736841842532158,
+				-0.11315791308879852
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":4,
 			"componentType":5126,
-			"count":1512,
+			"count":8176,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":5,
 			"componentType":5123,
-			"count":2268,
+			"count":12264,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":6,
+			"componentType":5126,
+			"count":352,
+			"max":[
+				0.08947368711233139,
+				0.05263156816363335,
+				0.007894754409790039
+			],
+			"min":[
+				-0.08947368711233139,
+				-0.04210526496171951,
+				-0.08684210479259491
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":7,
+			"componentType":5126,
+			"count":352,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":8,
+			"componentType":5123,
+			"count":528,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":9,
+			"componentType":5126,
+			"count":104,
+			"max":[
+				0.005263157654553652,
+				-0.03157893940806389,
+				0.0026316046714782715
+			],
+			"min":[
+				-0.005263157654553652,
+				-0.052631575614213943,
+				-0.08684210479259491
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":10,
+			"componentType":5126,
+			"count":104,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":11,
+			"componentType":5123,
+			"count":156,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":12,
+			"componentType":5126,
+			"count":20,
+			"max":[
+				0.005263157654553652,
+				-0.052631575614213943,
+				-0.06578947603702545
+			],
+			"min":[
+				-0.005263157654553652,
+				-0.05789472535252571,
+				-0.07631580531597137
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":13,
+			"componentType":5126,
+			"count":20,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":14,
+			"componentType":5123,
+			"count":30,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":15,
+			"componentType":5126,
+			"count":1516,
+			"max":[
+				0.09473684430122375,
+				0.05263156816363335,
+				0.013157904148101807
+			],
+			"min":[
+				-0.09473684430122375,
+				-0.03684210404753685,
+				-0.060526296496391296
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":16,
+			"componentType":5126,
+			"count":1516,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":17,
+			"componentType":5123,
+			"count":2274,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":12960,
+			"byteLength":52272,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":12960,
-			"byteOffset":12960,
+			"byteLength":52272,
+			"byteOffset":52272,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":3240,
-			"byteOffset":25920,
+			"byteLength":13068,
+			"byteOffset":104544,
 			"target":34963
 		},
 		{
 			"buffer":0,
-			"byteLength":18144,
-			"byteOffset":29160,
+			"byteLength":98112,
+			"byteOffset":117612,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":18144,
-			"byteOffset":47304,
+			"byteLength":98112,
+			"byteOffset":215724,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":4536,
-			"byteOffset":65448,
+			"byteLength":24528,
+			"byteOffset":313836,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":4224,
+			"byteOffset":338364,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":4224,
+			"byteOffset":342588,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":1056,
+			"byteOffset":346812,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":1248,
+			"byteOffset":347868,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":1248,
+			"byteOffset":349116,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":312,
+			"byteOffset":350364,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":240,
+			"byteOffset":350676,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":240,
+			"byteOffset":350916,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":60,
+			"byteOffset":351156,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":18192,
+			"byteOffset":351216,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":18192,
+			"byteOffset":369408,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":4548,
+			"byteOffset":387600,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":69984,
+			"byteLength":392148,
 			"uri":"gold_chestplate_held.bin"
 		}
 	]
