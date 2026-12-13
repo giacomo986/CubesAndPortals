@@ -28,6 +28,9 @@ Left button: walk, strike, talk, pick up. Right button: the skill 1-4 chose. **Q
   (rubies), named ones and lords (soul shards; Emberwing's drake scales), are taken by walking
   over them and kept in the pouch under the bag (99 of each). Today quests ask for them;
   crafting, enchanting and upgrading are to come.
+- **Idols**: `/arpg idols [N]` (admin) gives N of each, on a strip under the bag. A click on one puts an
+  enemy of the zone's level in front of you (not in the town), or the smith, the jeweller, the
+  alchemist or the gate warden, who trade as the town's do. Pictures: `tools/make_statuettes.py`.
 - **Merchants** have three tabs: BUY, BUY BACK (the last twelve things sold here, at what was
   paid for them) and QUEST.
 - **Quests**: the gate warden, the smith, the jeweller and the alchemist each have a chain, one at
@@ -62,7 +65,7 @@ Left button: walk, strike, talk, pick up. Right button: the skill 1-4 chose. **Q
 
 ## Models and pictures, and how to make them again
 
-All from Meshy (credits of the account in `~/.claude.json`, see `tools/meshy_generate.py`), then
+All but the worn pieces from Meshy (credits of the account in `~/.claude.json`, see `tools/meshy_generate.py`), then
 Blender (`flatpak run org.blender.Blender --background --python ...`). The sources are kept in
 `assets/meshy/`.
 
@@ -70,8 +73,8 @@ Blender (`flatpak run org.blender.Blender --background --python ...`). The sourc
 |---|---|---|
 | Inventory pictures (`arpg_icons/icon_*.png`, `icons.gltf`) | `python3 tools/make_arpg_icons.py` | painted sheets `assets/meshy/arpg_icons/*.png` |
 | Held weapons, shields, orbs; the Butcher's cleaver | `tools/make_arpg_gear_meshy.py` | `assets/meshy/arpg/sheet_*.glb` (image-to-3D of the sheets) |
-| Worn pieces, robot and each species | `python3 tools/make_arpg_armor_strips.py`, then `tools/make_arpg_armor_meshy.py` | `assets/meshy/arpg/<row>.glb`, fitted onto `assets/meshy/arpg/fit_ref/` |
-| The zones' chests (shut, open) and the town's stash, as models of their blocks | `tools/make_arpg_chests.py` | `assets/meshy/arpg/chests.glb` (image-to-3D of `chests.png`) |
+| Worn pieces, robot and each species | `tools/make_arpg_gear_cubes.py` | the bodies' cubes, `tools/species_cubes.py`; not from Meshy |
+| The zones' chests (shut, open) and the town's stash, as models of their blocks | `tools/make_arpg_chests.py` | none: cubes |
 | The Butcher, the Keeper | `tools/make_meshy_boss.py -- butcher\|custode` | `assets/meshy/<name>/walk.glb`, `run.glb` (Meshy's rig) |
 
 - The pictures are not items: items share the blocks' atlas, whose tile size the pictures vote
@@ -79,9 +82,10 @@ Blender (`flatpak run org.blender.Blender --background --python ...`). The sourc
   of one triangle instead and drawn as `model.arpg_icons_all.icon_<name>.png`.
 - A held piece is fitted where `tools/make_arpg_gear.py`'s own was (the same box along the held
   axis, the same bone); that script's pieces are the reference now, kept in `fit_ref`.
-- A worn piece is stretched onto the old piece's box for that body (a glove or a boot onto its
-  side's half), put just outside its surface (a painted piece is a relief, and most of it sank
-  into the body), and each vertex takes the bones of the old vertex nearest it.
+- A worn piece is in cubes of 2 cm grown out of the body's own cubes, as the sandbox's armour is:
+  coats, gloves and boots one cube out, belts and the amulet's chain two, so they go over a coat.
+  Its trim is `tint_1`: gold on a unique, green on a set. A thing for the head has a bone named
+  `helmet`: under it the client draws no hair and no hat.
 - The bosses: turned to face +Y and sized (Butcher 2.9 m, Keeper 2.6 m), what they hold placed as
   it should look with the arms hanging, welded, decimated to 6000 triangles, the colour baked to
   512 px; Meshy's walk and run kept, idle, attack (and the Keeper's shoot), hurt and death keyed
@@ -90,6 +94,5 @@ Blender (`flatpak run org.blender.Blender --background --python ...`). The sourc
 
 ## Known limits
 
-In [TODO.md](../../TODO.md) (Mods, "Arpg"): the materials only feed quests; textured gear no
-longer takes the unique/set trim tint; worn pieces look a little crumpled where wrapped; the
-bosses' struck box is their T-pose's; the Butcher's numbers are guesses.
+In [TODO.md](../../TODO.md) (Mods, "Arpg"): the materials only feed quests; held gear, textured,
+no longer takes the unique/set trim tint; the bosses' struck box is their T-pose's; the Butcher's numbers are guesses.

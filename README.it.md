@@ -636,7 +636,7 @@ sbagliato trema e torna indietro, il doppio clic la manda sulla base, e quando t
 scoperte le altre salgono da sole. Le Opzioni di ciascuno, nel menu del tavolo, accendono e spengono
 la carta che si alza sotto il cursore (e quanto), il suo nome, la velocità dei voli e il trascinamento.
 
-**Personaggi ed equipaggiamento.** Si sceglie robot, umano, uomo talpa o uomo rana (o quella di un add-on, come l'uomo lucertola
+**Personaggi ed equipaggiamento.** Si sceglie robot, uomo, donna, uomo talpa o uomo rana (o quella di un add-on, come l'uomo lucertola
 in [`lizard`](https://github.com/giacomo986/CubesAndPortals-addons/tree/main/lizard)), uno stile,
 tre colori e due accessori, visti da tutti. Sulla schiena: un jetpack per volare (brucia carburante: secchi di lava o taniche di
 carburante raffinato, vedi **Petrolio**), uno zaino di

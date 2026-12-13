@@ -648,7 +648,7 @@ treme e volta, o clique duplo a manda para a fundação, e quando todas as carta
 cima as outras sobem sozinhas. As Opções de cada um, no menu da mesa, ligam e desligam a carta que
 sobe sob o cursor (e quanto), o seu nome, a velocidade dos voos e o arrasto.
 
-**Personagens e equipamento.** Escolha robô, humano, homem-toupeira ou homem-sapo (ou um de um
+**Personagens e equipamento.** Escolha robô, homem, mulher, homem-toupeira ou homem-sapo (ou um de um
 add-on, como o homem-lagarto em [`lizard`](https://github.com/giacomo986/CubesAndPortals-addons/tree/main/lizard)), um estilo, três cores e dois acessórios, todos
 vistos por todo mundo. Nas costas: um jetpack para voar (queima combustível: baldes de lava ou galões de
 combustível refinado, veja **Petróleo**), uma mochila de couro com 27 espaços

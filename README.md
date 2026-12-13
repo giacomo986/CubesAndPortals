@@ -614,7 +614,7 @@ in the wrong place shakes and goes back, a double click sends a card up, and onc
 face up the rest go up by themselves. Each player's Options in the table's menu turn on and off
 the card rising under the cursor (and by how much), its name, the flights' speed and dragging.
 
-**Characters and gear.** Choose robot, human, mole man or frog man (or an add-on's, like the lizard man in
+**Characters and gear.** Choose robot, man, woman, mole man or frog man (or an add-on's, like the lizard man in
 [`lizard`](https://github.com/giacomo986/CubesAndPortals-addons/tree/main/lizard)), a style, three colours and
 two accessories, all seen by everyone. On your back: a jetpack to fly (it burns fuel: buckets of lava or canisters of refined
 fuel, see **Oil**), a leather backpack with

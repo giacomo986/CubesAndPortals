@@ -1847,18 +1847,18 @@ on foot and get into a parked kart: `games/track`.
   (protocol 93, `Hello::livery`); with no choice they keep the file's colour. Accessories are models
   named after the player plus `_cap`, `_tophat`, `_headphones`, `_scarf`, `_bowtie`, `_medal`
   (`robot:robot_cap`), made on the player's skeleton and drawn as a worn piece; a world that does not
-  register them simply does not show them. `tools/make_robot_extras.py` makes them. The species
+  register them simply does not show them. `tools/make_wear_cubes.py` makes them. The species
   (protocol 94, two bits above the accessories: human, mole man, frog man; protocol 119, a third
-  bit above the style: the dragon knight, not offered for now) replaces the player's model with the one named after it
-  plus `_human`, `_mole`, `_frog`, `_knight` (`robot:robot_mole`, with its `_arms`),
-  on the same skeleton and with the same clips; the chosen style is a worn piece named
+  bit above the style: woman; protocol 137, five more) replaces the player's model with the one named after it
+  plus `_human`, `_mole`, `_frog`, `_woman` (`robot:robot_mole`, with its `_arms`),
+  on the same skeleton; with no clips in its file it plays the player model's. The chosen style is a worn piece named
   `<species>_<style>` (`robot:robot_mole_lamp`). Accessories are the ones remade for the species
   (`robot:robot_mole_cap`) if the world registers them, otherwise the player's; a head accessory
   replaces the styles that are hats (lamp, crown, lily pad). A world that does not register the
-  species shows the robot. Species 4 to 7 are add-ons', mods outside the game: any pair
+  species shows the robot. Species 5 to 255 are add-ons', mods outside the game: any pair
   `<player model>_<name>` and `<player model>_<name>_arms` a world registers, `<name>` of a-z and 0-9
-  and none of the game's, is offered after the game's, sorted by name (four at most). The number a
-  livery gives it is the world's own -- the same add-on is 4 on a server that has only it and 5 on
+  and none of the game's, is offered after the game's, sorted by name (251 at most). The number a
+  livery gives it is the world's own -- the same add-on is 5 on a server that has only it and 6 on
   one that has another before it -- so the client keeps the species picked by its name (the options'
   `addon_species`, `--addon-species NAME` for a scripted join) and tells each world its own number
   for it once that world's models are known; the hello says the robot until then, and a world
@@ -1897,10 +1897,16 @@ on foot and get into a parked kart: `games/track`.
   such arms must carry everything their world puts in a hand. A species needs nothing for this: the
   same `_arms` file on the sandbox's rig. A worn piece is drawn as bright and as faded as the body it is on. In a worn piece a `wag_<n>` bone swings side to side about the
   upright, each link behind the one before by its number, so a chain of them is a tail that wags: it trails out of a turn, and at a run it wags quicker and narrower and lifts. The title screen finds the same files in the mod folders, the player's
-  `~/.cubes-and-portals/mods` included. [`lizard`](https://github.com/giacomo986/CubesAndPortals-addons/tree/main/lizard) is one. `tools/make_species.py` makes them all: every body part (head, torso, arm,
-  leg) is a single surface, primitives fused with a voxel remesh, smoothed and decimated, with weights
-  blended at the joints; eyes and small details stay sharp. A species' accessories are built to its
-  own measures (`WEARS` there, `extras()` in `tools/make_robot_extras.py`), not scaled from the robot's.
+  `~/.cubes-and-portals/mods` included. [`lizard`](https://github.com/giacomo986/CubesAndPortals-addons/tree/main/lizard) is one. `tools/make_species.py` makes the game's: bodies of 2 cm cubes
+  (`tools/species_cubes.py`), each cube whole to one bone, with a ball of the lower bone inside the upper
+  one where a limb bends. **An item worn in the bag** is drawn as `<item>_<species>` when the world registers
+  one (`armor:iron_chestplate_mole`, an add-on's species too), else as the piece made on the robot;
+  `tools/make_armor_cubes.py` grows such a piece out of any body's own shape. A species' accessories and packs
+  are laid on its own neck, chest and back (`tools/make_wear_cubes.py`), not scaled from the robot's.
+  A piece a mod dresses a player in (`core.player_wear`) with a bone named `helmet` covers the head: no hair
+  and no hat under it, as under the bag's helmet (`tools/make_arpg_gear_cubes.py`). Such a piece too is drawn as
+  `<piece>_<species>` when there is one. An add-on's own are registered at `core:world_ready`, when
+  `core.model_id` can say what the world has: `fox/init.luau`, whose `make_wear.py` makes them with the game's tools.
   A `sway_*` bone swings only forwards, away from the chest. In a worn piece, a bone the player lacks follows its parent, and if named `sway_*`
   dangles too round where it is attached, each body out of step with the next by its colours. Its
   head is where it hangs from: given in world space at rest, it is put in the rig's own space, which
@@ -1918,6 +1924,9 @@ on foot and get into a parked kart: `games/track`.
   `tools/make_held_models.py` makes the 41 of the project's mods and the icons of those that had
   none (the armour and the reward kart as miniatures of their worn models); `tools/make_gun_icons.py`
   renders a gun's icon from its held model.
+* **Statuettes.** An item named `<mod>:statuette_<kind>` puts the creature `<mod>:<kind>` on the block it is
+  right clicked on and is spent (`mods/statuettes`). Register it beside the creature, with its `_held` model:
+  nothing else is needed. `tools/make_statuettes.py` makes the held model and the icon from the creature's own model.
 * **Models from Meshy.** A textured glTF is drawn with its texture (base colour only, no lights
   baked in). `tools/meshy_prop.py` turns a Meshy `.glb` into one: sized in metres, origin at the base
   or the centre, welded and decimated (3000 triangles by default), its colour baked onto a fresh unwrap at 128
@@ -1944,21 +1953,20 @@ on foot and get into a parked kart: `games/track`.
   A point is inside a part when most of five rays out of it cross the surface an odd number of
   times: the parts are open where they were cut, and the surface's own normals cannot be asked.
   The tail is its worn piece, on four `wag_*` links; the styles (crest, frill, spikes) are cubes laid
-  on the body's, and the accessories are measured off its cubes.
-  [`fox/make_fox.py`](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/fox/make_fox.py) makes the fox man, another add-on, a fourth way, for a model Meshy made
-  low (image-to-3D from a picture, smart topology: 12486 triangles in sixteen pieces that are not
-  joined): its own faces are kept, each piece brought onto the robot's joints as the lizard's are
-  and thinned to 7000 triangles, every face one flat material read off the texture and held to what
-  its piece may be painted (fur tint_1, muzzle and chest tint_2, vest tint_3). Such pieces are not
-  closed: every open end takes a lid, and the head, a shell torn into shards, is made again as the
-  closed solid round its points. The tail is its worn piece on four `wag_*` links, the styles
-  (eye patch, quiver) are parts on the robot's bones, and the accessories are measured off its body.
+  on the body's.
+  [`fox/make_fox.py`](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/fox/make_fox.py) makes the fox man, another add-on, as the
+  game makes its own: cubes of 2 cm put together in code (tools/species_cubes.py), each whole on one
+  bone, with fur tint_1, pale parts tint_2 and tunic tint_3. His tail is his worn piece on four
+  `wag_*` links. What these two wear is their `make_wear.py`'s: the game's own tools grow every piece
+  out of the cubes of their bodies.
 * **Worn armour.** An item with `wear` (`core.register_item`) goes in one of the bag's four worn
   slots (head, chest, legs, feet; shift-click with the bag open puts it on and takes it off). If the
   world has a model with the item's name (`core.register_model("armor:iron_helmet", ...)`), the body
   wears it: a glTF skinned on bones named like the player's, drawn with its pose. Since protocol 58
-  the server sends everyone what each wears. `tools/make_armor_models.py` makes `mods/armor`'s sixteen
-  on the robot's rig.
+  the server sends everyone what each wears. `tools/make_armor_cubes.py` makes `mods/armor`'s
+  twenty, for the robot and fitted to each species. With something worn in the head slot no hat, cap or
+  style is drawn, except a style's `<style>_bare` model if there is one (`robot_human_beard_bare`: the
+  beard without the hair).
 * **Crouching.** Ctrl held on foot (in flight it stays "go down"): pace at 0.35 of `walk`, no
   sprint, the eye at 0.8 of its height. The body plays `crouch_idle` or `crouch_walk`, and since
   protocol 51 others see it too.
@@ -2038,6 +2046,13 @@ core.craft.make(id, "tracked", 3000, 1.6, 0.6, 3.2, 4, 9, 0.9)
   Put back in place every tick after the vehicles, carrier before carried.
 * **`core.craft.aim(id, yaw, pitch)`**: how far a mounted thing is turned on its carrier and raised;
   on an unmounted one, how it looks in the world (a mortar).
+* **`core.craft.blocks(id, w, h, l, blocks, facings)`**: the vehicle is made of real blocks instead of
+  a model (protocol 137). `blocks` is a list of `w * h * l` block ids, x fastest (to its right), then z
+  (towards its stern), then y; nil or 0 is air, and `facings`, if given, how each is turned. The hull
+  given to `make` must be exactly as big (`half_w = w / 2` and so on, so at most 12 x 8 x 20), and only
+  whole cubes go in: no slabs, models or liquids. Players walk on it, under it and against its walls
+  while it moves; the world meets its hull. Only `core.craft.blocks(id)` makes it a model again. The
+  engine does not save it: keep the blocks' names with `core.storage_set`.
 * **`core.craft.seat(player, id, x, y, z)`**: the player carried on that entity, at seat x, y, z in
   its frame, until `core.ride(player, 0)` gets them off or the entity vanishes. Seated, they look
   where they like (`core.player_look`) and their WASD does not move them.

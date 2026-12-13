@@ -32,6 +32,10 @@ Tasto sinistro: cammina, colpisci, parla, raccogli. Tasto destro: l'abilità sce
   (frammenti d'anima; le scaglie di Alabrace), si raccolgono passandoci sopra e stanno nella
   sacca sotto la borsa (99 per tipo). Oggi li chiedono le missioni; creare, incantare e
   potenziare verranno.
+- **Idoli**: `/arpg idols [N]` (admin) ne dà N per tipo, in una striscia sotto la borsa. Un clic su uno
+  fa comparire davanti a te un nemico del livello della zona (non in città), oppure il fabbro, il
+  gioielliere, l'alchimista o il guardiano, che commerciano come quelli della città. Immagini:
+  `tools/make_statuettes.py`.
 - **I mercanti** hanno tre schede: COMPRA, RICOMPRA (le ultime dodici cose vendute, al prezzo
   ricevuto) e MISSIONE.
 - **Missioni**: il guardiano del cancello, il fabbro, il gioielliere e l'alchimista hanno ognuno
@@ -70,7 +74,7 @@ Tasto sinistro: cammina, colpisci, parla, raccogli. Tasto destro: l'abilità sce
 
 ## Modelli e icone, e come rifarli
 
-Tutto da Meshy (crediti dell'account in `~/.claude.json`, vedi `tools/meshy_generate.py`), poi
+Tutto da Meshy tranne i pezzi indossati (crediti dell'account in `~/.claude.json`, vedi `tools/meshy_generate.py`), poi
 Blender (`flatpak run org.blender.Blender --background --python ...`). Le sorgenti stanno in
 `assets/meshy/`.
 
@@ -78,8 +82,8 @@ Blender (`flatpak run org.blender.Blender --background --python ...`). Le sorgen
 |---|---|---|
 | Icone dell'inventario (`arpg_icons/icon_*.png`, `icons.gltf`) | `python3 tools/make_arpg_icons.py` | tavole dipinte `assets/meshy/arpg_icons/*.png` |
 | Armi, scudi e orb impugnati; la mannaia del Macellaio | `tools/make_arpg_gear_meshy.py` | `assets/meshy/arpg/sheet_*.glb` (image-to-3D delle tavole) |
-| Pezzi indossati, robot e ogni specie | `python3 tools/make_arpg_armor_strips.py`, poi `tools/make_arpg_armor_meshy.py` | `assets/meshy/arpg/<riga>.glb`, adattati su `assets/meshy/arpg/fit_ref/` |
-| I forzieri delle zone (chiusi, aperti) e il baule del deposito, come modelli dei loro blocchi | `tools/make_arpg_chests.py` | `assets/meshy/arpg/chests.glb` (image-to-3D di `chests.png`) |
+| Pezzi indossati, robot e ogni specie | `tools/make_arpg_gear_cubes.py` | i cubi dei corpi, `tools/species_cubes.py`; non da Meshy |
+| I forzieri delle zone (chiusi, aperti) e il baule del deposito, come modelli dei loro blocchi | `tools/make_arpg_chests.py` | nessuna: a cubi |
 | Il Macellaio, il Custode | `tools/make_meshy_boss.py -- butcher\|custode` | `assets/meshy/<nome>/walk.glb`, `run.glb` (rig di Meshy) |
 
 - Le icone non sono item: gli item condividono l'atlante dei blocchi, la cui risoluzione la
@@ -87,10 +91,10 @@ Blender (`flatpak run org.blender.Blender --background --python ...`). Le sorgen
   nomina invece un modello di un triangolo, e si disegnano come `model.arpg_icons_all.icon_<nome>.png`.
 - Un pezzo impugnato va dove andava quello di `tools/make_arpg_gear.py` (stesso ingombro lungo
   l'asse della presa, stesso osso); i pezzi di quello script ora sono il riferimento, in `fit_ref`.
-- Un pezzo indossato è stirato sull'ingombro del vecchio pezzo per quel corpo (guanto e stivale
-  sulla metà del loro lato), messo appena fuori dalla sua superficie (un pezzo dipinto è un
-  rilievo, e quasi tutto finiva dentro il corpo), e ogni vertice prende le ossa del vecchio
-  vertice più vicino.
+- Un pezzo indossato è a cubi da 2 cm cresciuti dai cubi del corpo, come l'armatura del sandbox:
+  giubbe, guanti e stivali un cubo in fuori, cinture e catena dell'amuleto due, così passano sopra
+  la giubba. Il bordo è `tint_1`: oro su un unico, verde su un set. Ciò che va in testa ha un osso
+  di nome `helmet`: sotto, il client non disegna né capelli né cappello.
 - I boss: girati verso +Y e dimensionati (Macellaio 2,9 m, Custode 2,6 m), ciò che impugnano
   messo come deve apparire a braccia abbassate, saldati, ridotti a 6000 triangoli, il colore
   cotto su 512 px; camminata e corsa di Meshy tenute, idle, attacco (e il lancio del Custode),
@@ -101,6 +105,5 @@ Blender (`flatpak run org.blender.Blender --background --python ...`). Le sorgen
 ## Limiti noti
 
 In [TODO.md](../../TODO.md) (Mods, "Arpg"): i materiali servono solo alle missioni;
-l'equipaggiamento con texture non prende più il colore delle rifiniture di unici e set; i pezzi
-indossati sono un po' accartocciati dove avvolti; i boss si colpiscono nel riquadro della loro
+ciò che si impugna, con texture, non prende più il colore delle rifiniture di unici e set; i boss si colpiscono nel riquadro della loro
 T-pose; i numeri del Macellaio sono stime.

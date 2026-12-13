@@ -1873,19 +1873,19 @@ a pé e entra num kart estacionado: `games/track`.
   Personagem (protocolo 93, `Hello::livery`); sem escolha, ficam com a cor do arquivo. Os acessórios
   são modelos com o nome do jogador mais `_cap`, `_tophat`, `_headphones`, `_scarf`, `_bowtie`,
   `_medal` (`robot:robot_cap`), feitos no esqueleto do jogador e desenhados como uma peça vestida; um
-  mundo que não os registra simplesmente não os mostra. `tools/make_robot_extras.py` os faz. A
+  mundo que não os registra simplesmente não os mostra. `tools/make_wear_cubes.py` os faz. A
   espécie (protocolo 94, dois bits acima dos acessórios: humano, homem-toupeira, homem-sapo; protocolo
-  119, um terceiro bit acima do estilo: o cavaleiro-dragão, por enquanto não oferecido) substitui o
-  modelo do jogador pelo que tem o nome dele mais `_human`, `_mole`, `_frog`, `_knight`
-  (`robot:robot_mole`, com os seus `_arms`), no mesmo esqueleto e com as mesmas animações; o estilo
+  119, um terceiro bit acima do estilo: mulher; protocolo 137, mais cinco) substitui o
+  modelo do jogador pelo que tem o nome dele mais `_human`, `_mole`, `_frog`, `_woman`
+  (`robot:robot_mole`, com os seus `_arms`), no mesmo esqueleto; se o seu arquivo não tem animações, toca as do modelo do jogador. O estilo
   escolhido é uma peça vestida chamada `<espécie>_<estilo>` (`robot:robot_mole_lamp`). Os acessórios
   são os refeitos para a espécie (`robot:robot_mole_cap`) se o mundo os registra, senão os do jogador;
   um acessório de cabeça substitui os estilos que são chapéus (lâmpada, coroa, vitória-régia). Um
-  mundo que não registra a espécie mostra o robô. As espécies de 4 a 7 são de add-ons, mods de fora do
+  mundo que não registra a espécie mostra o robô. As espécies de 5 a 255 são de add-ons, mods de fora do
   jogo: todo par `<modelo do jogador>_<nome>` e `<modelo do jogador>_<nome>_arms` que um mundo
   registra, com `<nome>` de a-z e 0-9 e diferente dos do jogo, é oferecido depois dos do jogo, em
-  ordem de nome (quatro no máximo). O número que uma pintura lhe dá é o do mundo -- o mesmo add-on é 4
-  num servidor que só tem ele e 5 num que tem outro antes --, então o cliente guarda a espécie
+  ordem de nome (251 no máximo). O número que uma pintura lhe dá é o do mundo -- o mesmo add-on é 5
+  num servidor que só tem ele e 6 num que tem outro antes --, então o cliente guarda a espécie
   escolhida pelo nome (`addon_species` nas opções, `--addon-species NOME` para uma entrada por
   script) e diz a cada mundo o número dela assim que conhece os modelos daquele mundo; até lá, o hello
   diz o robô, e um mundo sem essa espécie fica com o robô. Os seus estilos são as peças
@@ -1922,7 +1922,14 @@ a pé e entra num kart estacionado: `games/track`.
   animações da espécie e as armas vêm dele; sem ele, dos braços do mundo com `hand_R` no lugar do
   `wrist_R`. O robô sempre fica com os seus. Nada é então desenhado em `hand_R` (`<item>_held` é para
   corpos vistos de fora), então braços assim precisam levar tudo o que o seu mundo põe numa mão. Uma
-  espécie não precisa de nada para isso: o mesmo arquivo `_arms` no rig do sandbox. Uma peça vestida é
+  espécie não precisa de nada para isso: o mesmo arquivo `_arms` no rig do sandbox. **Um item vestido na
+  mochila** é desenhado como `<item>_<espécie>` se o mundo o registra (`armor:iron_chestplate_mole`,
+  também para a espécie de um add-on), senão com a peça feita no robô; `tools/make_armor_cubes.py` tira
+  uma peça assim da forma de qualquer corpo. Uma peça posta por um mod (`core.player_wear`) com um osso chamado
+  `helmet` cobre a cabeça: sem cabelo nem chapéu por baixo, como sob o elmo da mochila
+  (`tools/make_arpg_gear_cubes.py`). Também essa é desenhada como `<peça>_<espécie>` se existe. As de um
+  add-on se registram em `core:world_ready`, quando `core.model_id` sabe dizer o que o mundo tem:
+  `fox/init.luau`, cujo `make_wear.py` as faz com as ferramentas do jogo. Uma peça vestida é
   desenhada tão clara e tão dissolvida quanto o corpo em que está. Numa peça vestida, um osso
   `wag_<n>` balança de um lado para o outro em torno da vertical, cada elo atrás do anterior conforme
   o seu número, então uma corrente deles é uma cauda que abana: ela fica para trás numa curva, e
@@ -1930,9 +1937,9 @@ a pé e entra num kart estacionado: `games/track`.
   pastas de mods, incluindo a do jogador, `~/.cubes-and-portals/mods`. [`lizard`](https://github.com/giacomo986/CubesAndPortals-addons/tree/main/lizard) é um deles.
   `tools/make_species.py` faz todos: cada parte do corpo (cabeça, tronco, braço, perna) é uma única
   superfície, primitivas fundidas com um remesh de voxels, suavizadas e decimadas, com pesos
-  misturados nas juntas; olhos e pequenos detalhes continuam nítidos. Os acessórios de uma espécie
-  são construídos nas suas próprias medidas (`WEARS` ali, `extras()` em `tools/make_robot_extras.py`),
-  não escalados a partir dos do robô. Um osso `sway_*` balança só para a frente, para longe do peito.
+  misturados nas juntas; olhos e pequenos detalhes continuam nítidos. Os acessórios e as mochilas de uma espécie
+  apoiam-se no seu próprio pescoço, peito e costas (`tools/make_wear_cubes.py`),
+  não são escalados a partir dos do robô. Um osso `sway_*` balança só para a frente, para longe do peito.
   Numa peça vestida, um osso que o jogador não tem segue o seu pai, e se se chama `sway_*` também
   balança em torno de onde está preso, cada corpo fora do compasso do outro conforme as suas cores. A
   cabeça dele é de onde ele pende: dada no espaço do mundo em repouso, ela é posta no próprio espaço do
@@ -1951,6 +1958,9 @@ a pé e entra num kart estacionado: `games/track`.
   `tools/make_held_models.py` faz os 41 dos mods do projeto e os ícones dos que não tinham (a
   armadura e o kart de recompensa como miniaturas dos seus modelos vestidos);
   `tools/make_gun_icons.py` renderiza o ícone de uma arma a partir do seu modelo na mão.
+* **Estatuetas.** Um item chamado `<mod>:statuette_<kind>` põe a criatura `<mod>:<kind>` no bloco em que se clica com o
+  botão direito e gasta-se (`mods/statuettes`). Basta registrá-lo junto da criatura, com o seu modelo `_held`.
+  `tools/make_statuettes.py` faz o modelo na mão e o ícone a partir do modelo da criatura.
 * **Modelos do Meshy.** Um glTF com textura é desenhado com a sua textura (só a cor base, sem luzes
   embutidas). `tools/meshy_prop.py` transforma um `.glb` do Meshy num assim: dimensionado em metros,
   origem na base ou no centro, soldado e decimado (3000 triângulos por padrão), a cor embutida num
@@ -1980,22 +1990,20 @@ a pé e entra num kart estacionado: `games/track`.
   maioria de cinco raios saindo dele cruza a superfície um número ímpar de vezes: as partes estão
   abertas onde foram cortadas, e não dá para perguntar às normais da própria superfície. A cauda é a
   sua peça vestida, em quatro elos `wag_*`; os estilos (crista, gola, espinhos) são cubos postos sobre
-  os do corpo, e os acessórios são medidos pelos seus cubos. [`fox/make_fox.py`](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/fox/make_fox.py) faz o
-  homem-raposa, outro add-on, de um quarto jeito, para um modelo que o Meshy fez com poucos triângulos
-  (image-to-3D a partir de uma imagem, smart topology: 12486 triângulos em dezesseis peças que não se
-  juntam): as suas próprias faces são mantidas, cada peça levada às juntas do robô como as do lagarto
-  e reduzida a 7000 triângulos, cada face com um material chapado lido da textura e preso ao que a
-  sua peça pode ter de pintura (pelo tint_1, focinho e peito tint_2, colete tint_3). Peças assim não
-  são fechadas: cada ponta aberta ganha uma tampa, e a cabeça, uma casca rasgada em lascas, é refeita
-  como o sólido fechado em volta dos seus pontos. A cauda é a sua peça vestida em quatro elos `wag_*`,
-  os estilos (tapa-olho, aljava) são partes nos ossos do robô, e os acessórios são medidos pelo seu
-  corpo.
+  os do corpo. [`fox/make_fox.py`](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/fox/make_fox.py) faz o
+  homem-raposa, outro add-on, como o jogo faz as suas espécies: cubos de 2 cm montados no código
+  (tools/species_cubes.py), cada um inteiro num osso, com o pelo tint_1, as partes claras tint_2 e a
+  túnica tint_3. A cauda é a sua peça vestida em quatro elos `wag_*`. O que os dois vestem é feito
+  pelo `make_wear.py` de cada um: as próprias ferramentas do jogo tiram cada peça dos cubos dos seus
+  corpos.
 * **Armadura vestida.** Um item com `wear` (`core.register_item`) vai num dos quatro espaços de
   vestir da bolsa (cabeça, peito, pernas, pés; shift-clique com a bolsa aberta veste e tira). Se o
   mundo tem um modelo com o nome do item (`core.register_model("armor:iron_helmet", ...)`), o corpo o
   veste: um glTF com skin em ossos com os mesmos nomes dos do jogador, desenhado com a sua pose. Desde
-  o protocolo 58 o servidor envia a todos o que cada um veste. `tools/make_armor_models.py` faz as
-  dezesseis de `mods/armor` no rig do robô.
+  o protocolo 58 o servidor envia a todos o que cada um veste. `tools/make_armor_cubes.py` faz as
+  vinte de `mods/armor`, para o robô e sob medida para cada espécie. Com algo no espaço da cabeça não se
+  desenham chapéus nem estilo, exceto o modelo `<estilo>_bare` do estilo, se houver
+  (`robot_human_beard_bare`: a barba sem o cabelo).
 * **Agachar.** Ctrl segurado a pé (voando continua sendo "descer"): o passo a 0,35 de `walk`, sem
   corrida, o olho a 0,8 da sua altura. O corpo toca `crouch_idle` ou `crouch_walk`, e desde o
   protocolo 51 os outros também veem.
@@ -2077,6 +2085,14 @@ core.craft.make(id, "tracked", 3000, 1.6, 0.6, 3.2, 4, 9, 0.9)
   carregado.
 * **`core.craft.aim(id, yaw, pitch)`**: quanto uma coisa montada está girada sobre quem a carrega e
   levantada; numa não montada, para onde ela olha no mundo (um morteiro).
+* **`core.craft.blocks(id, w, h, l, blocks, facings)`**: o veículo é feito de blocos de verdade em vez
+  de um modelo (protocolo 137). `blocks` é uma lista de `w * h * l` ids de blocos, primeiro x (para a
+  sua direita), depois z (para a popa), depois y; nil ou 0 é ar, e `facings`, se dado, diz como cada um
+  está virado. O casco dado a `make` tem de ser do mesmo tamanho (`half_w = w / 2` e assim por diante,
+  no máximo 12 x 8 x 20), e só entram cubos inteiros: nada de lajes, modelos ou líquidos. Os jogadores
+  andam em cima, embaixo e contra as paredes enquanto ele se move; o mundo bate no casco. Só
+  `core.craft.blocks(id)` volta a ser um modelo. O motor não o salva: guarde os nomes dos blocos com
+  `core.storage_set`.
 * **`core.craft.seat(player, id, x, y, z)`**: o jogador carregado naquela entidade, no assento x, y,
   z do referencial dela, até `core.ride(player, 0)` fazê-lo descer ou a entidade sumir. Sentado, ele
   olha para onde quiser (`core.player_look`) e o seu WASD não o move.

@@ -2067,21 +2067,20 @@ mondo in cui si arriva a piedi e si sale su un kart parcheggiato: `games/track`.
   sono modelli col nome del giocatore più `_cap`, `_tophat`, `_headphones`,
   `_scarf`, `_bowtie`, `_medal` (`robot:robot_cap`), fatti sullo scheletro
   del giocatore e disegnati come un pezzo indossato; un mondo che non li
-  registra semplicemente non li mostra. `tools/make_robot_extras.py` li fa.
+  registra semplicemente non li mostra. `tools/make_wear_cubes.py` li fa.
   La specie (protocollo 94, due bit sopra gli accessori: umano, uomo talpa,
-  uomo rana; protocollo 119, un terzo bit sopra lo stile: il cavaliere del
-  drago, per ora non offerto) sostituisce il modello del giocatore con quello col suo nome più
-  `_human`, `_mole`, `_frog`, `_knight` (`robot:robot_mole`, con le sue `_arms`), sullo
-  stesso scheletro e con le stesse clip; lo stile scelto è un pezzo indossato
+  uomo rana; protocollo 119, un terzo bit sopra lo stile: donna; protocollo 137, altri cinque) sostituisce il modello del giocatore con quello col suo nome più
+  `_human`, `_mole`, `_frog`, `_woman` (`robot:robot_mole`, con le sue `_arms`), sullo
+  stesso scheletro; se il suo file non ha clip suona quelle del modello del giocatore. Lo stile scelto è un pezzo indossato
   di nome `<specie>_<stile>` (`robot:robot_mole_lamp`). Gli accessori sono
   quelli rifatti per la specie (`robot:robot_mole_cap`) se il mondo li
   registra, se no quelli del giocatore; un accessorio in testa sostituisce gli
   stili che sono cappelli (lampada, corona, ninfea). Un mondo che non registra
-  la specie mostra il robot. Le specie da 4 a 7 sono di add-on, mod fuori dal gioco: ogni coppia
+  la specie mostra il robot. Le specie da 5 a 255 sono di add-on, mod fuori dal gioco: ogni coppia
   `<modello del giocatore>_<nome>` e `<modello del giocatore>_<nome>_arms` che un mondo registra,
   `<nome>` di a-z e 0-9 e diverso da quelli del gioco, è offerta dopo quelle del gioco, in ordine di
-  nome (al massimo quattro). Il numero che una livrea le dà è quello del mondo -- lo stesso add-on è 4
-  su un server che ha solo lui e 5 su uno che ne ha un altro prima -- quindi il client tiene la specie
+  nome (al massimo 251). Il numero che una livrea le dà è quello del mondo -- lo stesso add-on è 5
+  su un server che ha solo lui e 6 su uno che ne ha un altro prima -- quindi il client tiene la specie
   scelta per nome (`addon_species` nelle opzioni, `--addon-species NOME` per un join da script) e dice
   a ogni mondo il suo numero non appena ne conosce i modelli; fino ad allora l'hello dice il robot, e
   un mondo senza quella specie resta col robot. I suoi stili sono i pezzi
@@ -2121,7 +2120,13 @@ mondo in cui si arriva a piedi e si sale su un kart parcheggiato: `games/track`.
   mondo con `hand_R` al posto di `wrist_R`. Il robot tiene sempre le sue. In `hand_R` allora non si
   disegna niente (`<oggetto>_held` è per
   i corpi visti da fuori), quindi braccia così devono portare tutto ciò che il loro mondo mette in
-  mano. A una specie non serve niente per questo: lo stesso file `_arms` sullo scheletro del sandbox. Un pezzo indossato è disegnato con la stessa luce e la stessa dissolvenza del corpo che lo porta. In un pezzo indossato un osso `wag_<n>` oscilla di lato attorno alla
+  mano. A una specie non serve niente per questo: lo stesso file `_arms` sullo scheletro del sandbox. **Un oggetto indossato nella borsa** è disegnato come `<oggetto>_<specie>` se il mondo lo registra
+  (`armor:iron_chestplate_mole`, anche per la specie di un add-on), se no col pezzo fatto sul robot;
+  `tools/make_armor_cubes.py` ricava un pezzo così dalla forma di qualunque corpo. Un pezzo messo da una mod
+  (`core.player_wear`) con un osso di nome `helmet` copre la testa: sotto non si disegnano né capelli né cappello,
+  come sotto l'elmo della borsa (`tools/make_arpg_gear_cubes.py`). Anche questo è disegnato come `<pezzo>_<specie>`
+  se c'è. Quelli di un add-on si registrano a `core:world_ready`, quando `core.model_id` sa dire che cosa ha il
+  mondo: `fox/init.luau`, il cui `make_wear.py` li fa con gli strumenti del gioco. Un pezzo indossato è disegnato con la stessa luce e la stessa dissolvenza del corpo che lo porta. In un pezzo indossato un osso `wag_<n>` oscilla di lato attorno alla
   verticale, ogni anello dietro al precedente secondo il suo numero, così una catena è una coda che
   scodinzola: resta indietro in curva, e di corsa scodinzola più svelta e più stretta e si alza. La schermata del titolo trova
   gli stessi file nelle cartelle delle mod, compresa quella del giocatore `~/.cubes-and-portals/mods`.
@@ -2129,9 +2134,9 @@ mondo in cui si arriva a piedi e si sale su un kart parcheggiato: `games/track`.
   `tools/make_species.py` li fa tutti: ogni pezzo del corpo (testa, busto,
   braccio, gamba) è un'unica superficie, primitive fuse con un remesh a voxel,
   levigate e sfoltite, con pesi sfumati alle giunture; occhi e piccoli dettagli
-  restano netti. Gli accessori di una specie sono costruiti sulle sue misure
-  (`WEARS` lì, `extras()` in `tools/make_robot_extras.py`), non scalati da
-  quelli del robot. Un osso `sway_*` oscilla solo in avanti, via dal petto.
+  restano netti. Gli accessori e gli zaini di una specie sono appoggiati al suo
+  collo, al suo petto e alla sua schiena (`tools/make_wear_cubes.py`), non
+  scalati da quelli del robot. Un osso `sway_*` oscilla solo in avanti, via dal petto.
   In un pezzo indossato, un osso che il giocatore non ha segue il suo
   genitore, e se si chiama `sway_*` dondola anche attorno a dove è legato, ogni corpo fuori passo
   dall'altro secondo i suoi colori. La sua testa è il punto da cui pende: data in spazio mondo a
@@ -2153,6 +2158,9 @@ mondo in cui si arriva a piedi e si sale su un kart parcheggiato: `games/track`.
   `tools/make_held_models.py` fa i 41 dei mod del progetto e le icone di
   quelli che non ne avevano (le armature e il kart dei premi come miniature dei modelli indossati);
   `tools/make_gun_icons.py` rende l'icona di un'arma dal suo modello in mano.
+* **Statuine.** Un oggetto chiamato `<mod>:statuette_<kind>` mette la creatura `<mod>:<kind>` sul blocco su cui si fa
+  clic destro e si consuma (`mods/statuettes`). Basta registrarlo accanto alla creatura, con il suo modello `_held`.
+  `tools/make_statuettes.py` fa il modello in mano e l'icona dal modello della creatura.
 * **Modelli da Meshy.** Un glTF con texture è disegnato con la sua texture
   (solo colore base, nessuna luce cotta dentro). `tools/meshy_prop.py` ne fa
   uno da un `.glb` di Meshy: misurato in metri, origine alla base o al centro,
@@ -2187,25 +2195,22 @@ mondo in cui si arriva a piedi e si sale su un kart parcheggiato: `games/track`.
   bardatura tint_3). Un punto è dentro una parte quando la maggior parte di cinque raggi che ne
   escono attraversa la superficie un numero dispari di volte: le parti sono aperte dove sono state
   tagliate, e alle normali della superficie non si può chiedere. La coda è il suo pezzo indossato,
-  su quattro anelli `wag_*`; gli stili (cresta, collare, spine) sono cubi posati su quelli del corpo,
-  e gli accessori sono misurati sui suoi cubi.
-  [`fox/make_fox.py`](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/fox/make_fox.py) fa l'uomo volpe, un altro add-on, in un quarto modo, per un modello che
-  Meshy ha fatto con pochi triangoli (da un'immagine, smart topology: 12486 triangoli in sedici pezzi
-  non uniti): le sue facce restano, ogni pezzo portato sulle giunture del robot come quelli della
-  lucertola e sfoltito a 7000 triangoli, ogni faccia di un solo materiale piatto letto dalla texture
-  e tenuto a quello che il suo pezzo può avere (pelo tint_1, muso e petto tint_2, gilet tint_3).
-  Pezzi così non sono chiusi: ogni estremità aperta prende un tappo, e la testa, un guscio strappato
-  in schegge, viene rifatta come il solido chiuso attorno ai suoi punti. La coda è il suo pezzo
-  indossato su quattro anelli `wag_*`, gli stili (benda sull'occhio, faretra) sono parti sulle ossa
-  del robot, e gli accessori sono misurati sul suo corpo.
+  su quattro anelli `wag_*`; gli stili (cresta, collare, spine) sono cubi posati su quelli del corpo.
+  [`fox/make_fox.py`](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/fox/make_fox.py) fa l'uomo volpe, un altro add-on, come il
+  gioco fa le sue specie: cubi di 2 cm messi insieme nel codice (tools/species_cubes.py), ognuno
+  intero su un osso, con il pelo tint_1, le parti chiare tint_2 e la tunica tint_3. La coda è il suo
+  pezzo indossato su quattro anelli `wag_*`. Quello che i due indossano lo fa il loro `make_wear.py`:
+  gli strumenti stessi del gioco ricavano ogni pezzo dai cubi dei loro corpi.
 * **Armature indossate.** Un oggetto con `wear` (`core.register_item`) va in
   uno dei quattro slot indossati della borsa (testa, petto, gambe, piedi; lo
   shift-click a borsa aperta lo mette e lo toglie). Se il mondo ha un modello
   con lo stesso nome dell'oggetto (`core.register_model("armor:iron_helmet",
   ...)`), il corpo lo porta: un glTF skinnato su ossa con gli stessi nomi di
   quelle del giocatore, disegnato con la sua posa. Dal protocollo 58 il server
-  manda a tutti cosa indossa ognuno. `tools/make_armor_models.py` fa i sedici
-  di `mods/armor` sul rig del robot.
+  manda a tutti cosa indossa ognuno. `tools/make_armor_cubes.py` fa i venti
+  di `mods/armor`, per il robot e su misura per ogni specie. Con qualcosa nello slot della testa non si
+  disegnano cappelli né stile, tranne il modello `<stile>_bare` dello stile, se c'è
+  (`robot_human_beard_bare`: la barba senza i capelli).
 * **Accovacciato.** Ctrl tenuto a piedi (in volo resta "scendi"): il passo
   a 0.35 del `walk`, niente scatto, l'occhio a 0.8 della sua altezza. Il
   corpo suona `crouch_idle` o `crouch_walk`, e dal protocollo 51 lo vedono
@@ -2300,6 +2305,14 @@ core.craft.make(id, "tracked", 3000, 1.6, 0.6, 3.2, 4, 9, 0.9)
   ogni tick dopo i mezzi, chi porta prima di chi è portato.
 * **`core.craft.aim(id, yaw, pitch)`**: quanto una cosa montata è girata su chi
   la porta e alzata; su una non montata, come guarda nel mondo (un mortaio).
+* **`core.craft.blocks(id, w, h, l, blocks, facings)`**: il veicolo è fatto di blocchi veri invece che
+  di un modello (protocollo 137). `blocks` è una lista di `w * h * l` id di blocchi, prima x (verso la
+  sua destra), poi z (verso la poppa), poi y; nil o 0 è aria, e `facings`, se c'è, dice come è girato
+  ciascuno. Lo scafo dato a `make` deve essere grande uguale (`half_w = w / 2` e così via, quindi al
+  massimo 12 x 8 x 20), e ci vanno solo cubi interi: niente lastre, modelli o liquidi. I giocatori ci
+  camminano sopra, sotto e contro le pareti mentre si muove; il mondo urta lo scafo. Con solo
+  `core.craft.blocks(id)` torna un modello. Il motore non lo salva: tieni i nomi dei blocchi con
+  `core.storage_set`.
 * **`core.craft.seat(player, id, x, y, z)`**: il giocatore portato su
   quell'entità, al posto x, y, z nel suo riferimento, finché `core.ride(player,
   0)` non lo fa scendere o l'entità non sparisce. Da seduto guarda dove vuole

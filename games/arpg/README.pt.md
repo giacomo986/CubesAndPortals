@@ -30,6 +30,9 @@ Botão esquerdo: andar, golpear, falar, apanhar. Botão direito: a habilidade es
   (rubis), dos que têm nome e dos senhores (fragmentos de alma; as escamas de Asa-de-brasa),
   apanham-se passando por cima e ficam na bolsinha sob a bolsa (99 de cada). Hoje pedem-nos as
   missões; criar, encantar e melhorar virão.
+- **Ídolos**: `/arpg idols [N]` (admin) dá N de cada, numa faixa sob a bolsa. Um clique num deles faz
+  aparecer à sua frente um inimigo do nível da zona (não na cidade), ou o ferreiro, o joalheiro, o
+  alquimista ou o guarda do portão, que comerciam como os da cidade. Imagens: `tools/make_statuettes.py`.
 - **Os mercadores** têm três separadores: COMPRAR, RECOMPRAR (as últimas doze coisas vendidas, ao
   preço recebido) e MISSÃO.
 - **Missões**: o guarda do portão, o ferreiro, o joalheiro e o alquimista têm cada um uma cadeia,
@@ -61,9 +64,8 @@ Botão esquerdo: andar, golpear, falar, apanhar. Botão direito: a habilidade es
 
 Tudo do Meshy, depois Blender (`flatpak run org.blender.Blender --background --python ...`). As
 fontes ficam em `assets/meshy/`. Ferramentas: `tools/make_arpg_icons.py` (ícones),
-`tools/make_arpg_gear_meshy.py` (armas, escudos, orbes, o cutelo), `tools/make_arpg_armor_strips.py`
-e `tools/make_arpg_armor_meshy.py` (peças vestidas, robô e cada espécie, ajustadas sobre
-`assets/meshy/arpg/fit_ref/`), `tools/make_arpg_chests.py` (os baús das zonas e o do depósito), `tools/make_meshy_boss.py -- butcher|custode` (os chefes). Os
+`tools/make_arpg_gear_meshy.py` (armas, escudos, orbes, o cutelo), `tools/make_arpg_gear_cubes.py`
+(peças vestidas, robô e cada espécie, em cubos, sem Meshy), `tools/make_arpg_chests.py` (os baús das zonas e o do depósito), `tools/make_meshy_boss.py -- butcher|custode` (os chefes). Os
 detalhes estão no [README em inglês](README.md).
 
 ## Limites conhecidos
