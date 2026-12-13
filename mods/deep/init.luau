@@ -331,3 +331,9 @@ core.event.on("core:tick", function(ev)
         end
     end
 end)
+
+-- Each one's statuette, which puts it where it is used (mods/statuettes).
+for _, k in { "guardian", "lurker" } do
+    core.register_item(`deep:statuette_{k}`, 16)
+    core.register_model(`deep:statuette_{k}_held`, `statuette_{k}_held.gltf`)
+end

@@ -127,3 +127,8 @@ for _, n in { "bone", "flesh" } do
     core.register_model(`mobs:{n}_held`, `{n}_held.gltf`)
 end
 
+-- Each one's statuette, which puts it where it is used (mods/statuettes).
+for _, k in { "zombie", "runner", "skeleton" } do
+    core.register_item(`mobs:statuette_{k}`, 16)
+    core.register_model(`mobs:statuette_{k}_held`, `statuette_{k}_held.gltf`)
+end

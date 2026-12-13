@@ -121,6 +121,12 @@ core.register_mob("inferno:cinder", core.register_model("inferno:cinder", "cinde
                   "archer", 4, 16.0, 2.0, "inferno:cinder_rod", 1, FIREBALL, false, 2.0, true,
                   "inferno:bricks")
 
+-- Each one's statuette, which puts it where it is used (mods/statuettes).
+for _, k in { "brute", "wraith", "cinder" } do
+    core.register_item(`inferno:statuette_{k}`, 16)
+    core.register_model(`inferno:statuette_{k}_held`, `statuette_{k}_held.gltf`)
+end
+
 local LAVA_TOP = 12     -- the seas: every open cell at or under this is lava
 local S        = 4      -- the density is worked out every S cells and blended between
 local FLOOR    = 30     -- where the arrival chamber stands

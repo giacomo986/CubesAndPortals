@@ -300,7 +300,8 @@ def main():
             plain(thing).save(os.path.join(OUT, f"icon_{name}.png"), optimize=True)
             files.append(f"icon_{name}.png")
     n = len(files)
-    holder(files)
+    # The idols' are tools/make_statuettes.py's, beside these.
+    holder(files + [f for f in os.listdir(OUT) if f.startswith("icon_idol_")])
     missing = [b for b in BASES if b not in got]
     print(f"{n} pictures written to {os.path.normpath(OUT)}" + (f"; no picture for {missing}" if missing else ""))
 

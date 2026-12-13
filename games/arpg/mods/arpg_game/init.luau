@@ -138,7 +138,7 @@ type PState = { name: string, cls: number, lvl: number, xp: number, gold: number
                 tp_cool: number, restock: boolean, stock: { [string]: { { code: string, price: number } } },
                 zone: number, dirty: boolean, factors: string, target: number?, pending: number?, goal: any,
                 shop: string?, stash_open: boolean?, at_wp: number?, clip_until: number?, last_hit: number?,
-                mats: { number }, q: { [string]: { number } }, sold: { { code: string, price: number } },
+                mats: { number }, idols: { number }, q: { [string]: { number } }, sold: { { code: string, price: number } },
                 full_said: number?, slow_until: number?, helper: Helper,
                 leap: { at: number, hit: number }? }   -- in the air: when it lands, the blow it brings
 -- The warrior's hireling: hired at the gate warden, dressed in what is handed
@@ -688,6 +688,9 @@ D.MAT = {
     { key = "drake_scale", name = "DRAKE SCALE" },
 }
 D.POUCH = 99   -- of each, at most
+
+local IDOLS = require("@self/idols")
+D.IDOLS = IDOLS.LIST
 -- What each kind leaves, and how often: { material, chance }.
 D.MAT_DROP = {
     ["arpg_core:zombie"] = { { 2, 0.12 }, { 3, 0.14 } },
@@ -1623,6 +1626,7 @@ if serving then
                  stash = {}, wps = 1, mana = 0, next_blow = 0, way_at = 0, way_to = { 0, 0, 0 }, st = {},
                  lreg_acc = 0, ls_acc = 0, ms_acc = 0, evade_until = 0, tp_cool = 0, restock = true, stock = {},
                  zone = -1, dirty = true, factors = "", mats = { 0, 0, 0, 0, 0, 0, 0, 0 }, q = {}, sold = {},
+                 idols = table.create(#D.IDOLS, 0),
                  helper = { hired = false, alive = false, life = 0, eq = {}, id = 0, name = "", next_blow = 0, sip_at = 0,
                             act_until = 0, walk_at = 0, hits = {}, dead_at = 0, st = {} } }
     end
@@ -1660,6 +1664,7 @@ if serving then
         core.storage_set(`e:{s.name}`, pack(s.eq, 10))
         core.storage_set(`s:{s.name}`, pack(s.stash, D.STASH))
         core.storage_set(`m:{s.name}`, table.concat(s.mats, " "))
+        core.storage_set(`d:{s.name}`, table.concat(s.idols, " "))
         local qs = {}
         for g, q in s.q do
             table.insert(qs, `{g}:{q[1]}:{q[2]}:{q[3]}`)
@@ -1688,6 +1693,9 @@ if serving then
         unpack_into(s.stash, core.storage_get(`s:{s.name}`))
         for k, v in string.split(core.storage_get(`m:{s.name}`), " ") do
             if D.MAT[k] then s.mats[k] = math.clamp(tonumber(v) or 0, 0, D.POUCH) end
+        end
+        for k, v in string.split(core.storage_get(`d:{s.name}`), " ") do
+            if D.IDOLS[k] then s.idols[k] = math.clamp(tonumber(v) or 0, 0, D.POUCH) end
         end
         for g, i, st, c in string.gmatch(core.storage_get(`q:{s.name}`), "(%a+):(%d+):(%d+):(%d+)") do
             if D.QUESTS[g] then
@@ -3411,6 +3419,8 @@ if serving then
                 SV.drop_item(it, px, py, pz)
                 s.dirty = true
             end
+        elseif cmd == "idol" then
+            IDOLS.use(p, s, tonumber(w[2]) or 0, px, py, pz, SV, L, D.blow_every, function(line) tell(p, line) end)
         elseif cmd == "buy" then
             SV.buy(p, s, tonumber(w[2]) or 0)
         elseif cmd == "sell" then
@@ -3800,7 +3810,7 @@ if serving then
                 far = false
             end
             if s.shop then
-                for _, npc in L.NPCS do
+                for _, npc in SV.npc do   -- the town's, and those an idol called
                     if npc.kind == s.shop and (px - npc.x) ^ 2 + (pz - npc.z) ^ 2 < 36 then
                         far = false
                     end
@@ -4218,6 +4228,7 @@ if serving then
                 end
                 SV.tell_npcs(p)
                 tell(p, `mt {table.concat(s.mats, " ")}`)
+                tell(p, `id {table.concat(s.idols, " ")}`)
                 for _, g in D.GIVERS do
                     SV.tell_quest(p, s, g)
                 end
@@ -4264,7 +4275,7 @@ if serving then
         SV.step_ground()
     end
 
-    core.command("arpg", "<town|butcher|grave|emberwing|crypt|floor1|floor2|keeper|level N|gold [N]> -- quick jump or stats", "admin")
+    core.command("arpg", "<town|butcher|grave|emberwing|crypt|floor1|floor2|keeper|level N|gold [N]|idols [N]> -- quick jump or stats", "admin")
     core.event.on("core:command", function(ev)
         if ev.name ~= "arpg" then return end
         local w = string.split(string.gsub(ev.args, "^%s+", ""), " ")
@@ -4285,6 +4296,17 @@ if serving then
             core.notice(p, `+{amt} gold.`)
             return
         end
+        if verb == "idols" then
+            if s == nil then return end
+            local n = math.clamp(math.floor(tonumber(w[2]) or 5), 1, D.POUCH)
+            for k in D.IDOLS do
+                s.idols[k] = math.min(D.POUCH, s.idols[k] + n)
+            end
+            s.dirty = true
+            tell(p, `id {table.concat(s.idols, " ")}`)
+            core.notice(p, `+{n} of each idol, in the pouch under the bag.`)
+            return
+        end
         local SPOTS: { [string]: { number } } = {
             town = { L.OX + 0.5, GROUND, L.OZ + 0.5 },
             floor1 = { L.CRYPT_DX + 86.5, 16, L.CRYPT_DZ + 59.5 },
@@ -4303,7 +4325,7 @@ if serving then
             core.player_place(p, a.cx + 0.5, GROUND, a.cz + 0.5, 1, 0, 0)
             return
         end
-        core.chat(p, "/arpg <town|butcher|grave|emberwing|crypt|floor1|floor2|keeper|level N|gold [N]>")
+        core.chat(p, "/arpg <town|butcher|grave|emberwing|crypt|floor1|floor2|keeper|level N|gold [N]|idols [N]>")
     end)
 end
 
@@ -4358,6 +4380,7 @@ if drawing then
     C.anim_left = nil :: number?
     C.hall = nil :: boolean?
     C.mats = { 0, 0, 0, 0, 0, 0, 0, 0 }
+    C.idols = {} :: { number }
     C.q = {} :: { [string]: { number } }      -- giver -> { quest, state, count }
     C.sold = {} :: { [number]: { price: number, code: string, it: Item? } }
     C.tab = "buy"     -- the shop's: "buy", "back" (what was sold, to buy back) or "quest"
@@ -4434,6 +4457,8 @@ if drawing then
             for k = 1, #D.MAT do
                 C.mats[k] = n[k] or 0
             end
+        elseif what == "id" then
+            C.idols = n
         elseif what == "q" then
             C.q[w[2]] = { n[2], n[3], n[4] }
         elseif what == "qdone" then
@@ -4810,6 +4835,29 @@ if drawing then
                               255, 255)
             end
             region(cx, cy, mcell, mcell, function() end, { text = { m.name, "A MATERIAL. QUESTS ASK FOR IT." } })
+        end
+        -- The idols, on a strip under the panel: there only for who has one.
+        local have = 0
+        for _, c in C.idols do
+            have += c
+        end
+        if have > 0 then
+            local icell = (BAG_W - 0.03) / #D.IDOLS
+            local cy = y0 + 0.76 + icell / 2 + 0.01
+            core.hud.rect(x0 + BAG_W / 2 / aspect, cy, BAG_W, icell + 0.02, 22, 18, 15, 235)
+            region(x0 + BAG_W / 2 / aspect, cy, BAG_W, icell + 0.02, function() end, nil)
+            for k, idol in D.IDOLS do
+                local cx, c = x0 + (0.015 + (k - 0.5) * icell) / aspect, C.idols[k] or 0
+                core.hud.rect(cx, cy, icell * 0.92, icell * 0.92, 34, 29, 24, 255)
+                core.hud.image(D.pic(`idol_{idol.key}`), cx, cy, icell * 0.92, icell * 0.92, if c > 0 then 255 else 70)
+                if c > 0 then
+                    core.hud.text(cx + icell * 0.42 / aspect, cy + icell * 0.3, tostring(c), 0.013, 2, 255, 255, 255, 255)
+                end
+                region(cx, cy, icell, icell, function()
+                    if c > 0 then ask(`idol {k}`) end
+                end, { text = { `IDOL: {idol.name}`, if idol.person then "CLICK: IT COMES, WITH ITS WARES."
+                                                     else "CLICK: IT COMES TO FIGHT YOU." } })
+            end
         end
         core.hud.text(x0 + 0.03 / aspect, y0 + 0.745, `GOLD  {C.stat.gold}`, 0.02, 0, 240, 200, 60, 255)
         core.hud.text(x0 + (BAG_W - 0.02) / aspect, y0 + 0.745, "CLICK: WEAR / SELL   {key:ctrl}+CLICK: DROP", 0.012, 2,
