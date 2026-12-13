@@ -61,12 +61,14 @@ for _, extra in {"cap", "tophat", "headphones", "scarf", "bowtie", "medal",
                   -- and who a player may be instead (tools/make_species.py): the
                   -- client draws "<player model>_<species>", its arms and styles.
                   "human", "human_arms", "human_short", "human_long", "human_beard",
+                  "woman", "woman_arms", "woman_ponytail", "woman_long", "woman_bob",
                   "mole", "mole_arms", "mole_lamp", "mole_goggles", "mole_glasses",
-                  "frog", "frog_arms", "frog_spots", "frog_crown", "frog_lily",
+                  "frog", "frog_arms", "frog_hat", "frog_crown", "frog_lily",
                   -- the knight from Meshy (tools/make_knight_meshy.py), with no styles
                   "knight", "knight_arms",
                   -- the extras refitted to each species, worn instead of the robot's
                   "human_cap", "human_tophat", "human_headphones", "human_scarf", "human_bowtie", "human_medal",
+                  "woman_cap", "woman_tophat", "woman_headphones", "woman_scarf", "woman_bowtie", "woman_medal",
                   "mole_cap", "mole_tophat", "mole_headphones", "mole_scarf", "mole_bowtie", "mole_medal",
                   "frog_cap", "frog_tophat", "frog_headphones", "frog_scarf", "frog_bowtie", "frog_medal"} do
     core.register_model("arpg_core:robot_" .. extra, "robot_" .. extra .. ".gltf")
@@ -126,7 +128,8 @@ core.register_mob("arpg_core:helper", core.model_id("arpg_core:robot"), 1000, 4.
                   false)
 
 -- What a character wears and holds, one model for every base of arpg_game's
--- items but the ring (tools/make_arpg_gear.py), on the robot's rig: arpg_game
+-- items but the ring (held: tools/make_arpg_gear_meshy.py; worn:
+-- tools/make_arpg_gear_cubes.py), on the robot's rig: arpg_game
 -- dresses a player in those of what they have equipped (core.player_wear).
 for _, base in { "short_sword", "long_sword", "broad_sword", "war_sword", "hand_axe", "battle_axe", "great_axe",
                  "club", "war_hammer", "dagger", "kris", "short_bow", "long_bow", "war_bow", "hunters_bow", "staff",
@@ -136,12 +139,12 @@ for _, base in { "short_sword", "long_sword", "broad_sword", "war_sword", "hand_
                  "heavy_belt", "amulet" } do
     core.register_model(`arpg_core:gear_{base}`, `gear_{base}.gltf`)
 end
--- What is worn refitted to each species (tools/make_arpg_gear.py): the client
+-- What is worn refitted to each species (tools/make_arpg_gear_cubes.py): the client
 -- draws "<piece>_<species>" on a human, a mole-man or a frog-man.
 for _, base in { "cap", "helm", "great_helm", "hood", "quilted_armor", "leather_armor", "chain_mail", "plate_mail",
                  "leather_gloves", "chain_gloves", "gauntlets", "boots", "chain_boots", "greaves", "sash", "belt",
                  "heavy_belt", "amulet" } do
-    for _, sp in { "human", "mole", "frog" } do
+    for _, sp in { "human", "woman", "mole", "frog" } do
         core.register_model(`arpg_core:gear_{base}_{sp}`, `gear_{base}_{sp}.gltf`)
     end
 end

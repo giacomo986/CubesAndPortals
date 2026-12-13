@@ -329,9 +329,6 @@ M = {
     "tear": material("Tear", (0.70, 0.86, 0.93), 0.0, 0.1),
     "quartz": material("Quartz", (0.93, 0.90, 0.86), 0.0, 0.15),
     "flint": material("Flint", (0.30, 0.30, 0.33), 0.0, 0.5),
-    "pack": material("Pack", (0.20, 0.21, 0.24), 0.3, 0.5),
-    "pack_accent": material("PackAccent", (0.92, 0.42, 0.12)),
-    "nozzle": material("Nozzle", (0.10, 0.10, 0.12), 0.6, 0.4),
     "dark_leather": material("DarkLeather", (0.36, 0.19, 0.10)),
     "hopper": material("Hopper", (0.30, 0.30, 0.33), 0.6, 0.45),
     "hopper_rim": material("HopperRim", (0.45, 0.45, 0.48), 0.6, 0.45),
@@ -347,49 +344,7 @@ M = {
     "tint_3": material("tint_3", (0.24, 0.13, 0.06)),
     # The arm pack's, in its own colours: Blender's copies of a tint are
     # still the tint to the client ("tint_1.arm" is tint_1).
-    "arm_1": material("tint_1.arm", (0.55, 0.58, 0.62), 0.6, 0.35),
-    "arm_2": material("tint_2.arm", (0.12, 0.13, 0.16), 0.2, 0.5),
-    "arm_3": material("tint_3.arm", (1.00, 0.55, 0.05), 0.0, 0.4),
 }
-
-
-def jetpack():
-    """The flight pack as the robot wears it, flames out: a box, its panel, two nozzles."""
-    return [(box((0.15, 0.18, 0.07), bevel=0.012, at=(0, 0.1, 0)), "pack"),
-            (box((0.1, 0.022, 0.006), at=(0, 0.15, 0.036)), "pack_accent")] + \
-           [(cyl(0.028, 0.045, segs=10, r2=0.018, at=(x, -0.035, 0)), "nozzle") for x in (-0.042, 0.042)]
-
-
-def armpack():
-    """The arm pack folded small: the metal body with its vents and lamp, the
-    lid, and the two arms up from the lid's corners to a claw each.
-    Body, arms and lights are its three colours (tint_1..3)."""
-    parts = [(box((0.15, 0.16, 0.08), bevel=0.01, at=(0, 0.085, 0)), "arm_1"),
-             (box((0.14, 0.014, 0.07), at=(0, 0.172, 0)), "arm_2"),
-             (ball(0.008, segs=8, rings=6, at=(0.05, 0.14, 0.04)), "arm_3")] + \
-            [(box((0.09, 0.008, 0.006), at=(0, 0.04 + 0.022 * i, 0.041)), "arm_2") for i in range(3)]
-    for s in (-1, 1):
-        base, elbow, wrist = (s * 0.05, 0.18, 0), (s * 0.075, 0.26, -0.01), (s * 0.11, 0.30, 0.01)
-        parts += [(cyl(0.018, 0.012, segs=10, at=base), "arm_2"),
-                  (rod(base, elbow, 0.009), "arm_1"),
-                  (ball(0.013, segs=8, rings=6, at=elbow), "dark_iron"),
-                  (rod(elbow, wrist, 0.008), "arm_1"),
-                  (box((0.022, 0.02, 0.022), at=wrist), "arm_2")]
-        for z in (-1, 1):
-            parts.append((box((0.012, 0.03, 0.007), at=(wrist[0] + s * 0.008, wrist[1] + 0.022, wrist[2] + z * 0.008),
-                              rot=(z * 15, 0, 0)), "arm_3"))
-    return parts
-
-
-def backpack():
-    """A leather pack: its body, a darker flap with two buckles, a front pocket, a top loop.
-    Body, flap and loop are its three colours (tint_1..3)."""
-    return [(box((0.15, 0.17, 0.08), bevel=0.02, at=(0, 0.09, 0)), "tint_1"),
-            (box((0.156, 0.05, 0.088), bevel=0.012, at=(0, 0.16, 0)), "tint_2"),
-            (box((0.13, 0.06, 0.006), at=(0, 0.125, 0.043)), "tint_2"),
-            (box((0.09, 0.06, 0.02), bevel=0.008, at=(0, 0.04, 0.045)), "tint_1")] + \
-           [(box((0.016, 0.014, 0.006), at=(x, 0.1, 0.047)), "iron") for x in (-0.035, 0.035)] + \
-           [(ring(0.022, 0.006, start=0, sweep=180, segs=10, at=(0, 0.178, 0), rot=(-90, 0, 0)), "tint_3")]
 
 
 def meat(body, fat, stripe=True, seed=0):
@@ -570,9 +525,6 @@ ITEMS = {
     "conveyor:belt": conveyor(),
     "conveyor:sorter": sorter(),
     "conveyor:extractor": extractor(),
-    "jetpack:jetpack": jetpack(),
-    "backpack:backpack": backpack(),
-    "armpack:armpack": armpack(),
     "animals:beef": meat("raw_meat", "fat"),
     "animals:steak": meat("cooked_meat", "cooked_fat"),
     "animals:pork": meat("pork", "fat", stripe=False),
@@ -913,10 +865,10 @@ def flask(liquid):
             (ball(0.009, segs=6, rings=4, at=(-0.022, 0.05, 0.04)), "white")]
 
 
-def miniature(path, size):
+def miniature(path, size, drop=""):
     """A model worn by a body (a boat, a cart: the robot's rig, feet at 0, front
     +Y) small in the hand: its meshes joined, its longest side `size`, upright
-    up the screen, about the fist."""
+    up the screen, about the fist. Without what is on the bone `drop` (a flame)."""
     def build_it(name):
         before = set(bpy.data.objects)
         bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, path))
@@ -940,6 +892,13 @@ def miniature(path, size):
         obj = bpy.context.view_layer.objects.active
         obj.name = name
         obj.rotation_mode = "XYZ"
+        if drop:
+            at, bm = obj.vertex_groups[drop].index, bmesh.new()
+            bm.from_mesh(obj.data)
+            deform = bm.verts.layers.deform.active
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if at in v[deform]], context="VERTS")
+            bm.to_mesh(obj.data)
+            bm.free()
         obj.vertex_groups.clear()
         obj.data.transform(obj.matrix_world)
         obj.matrix_world = Matrix.Identity(4)
@@ -1515,10 +1474,13 @@ for _name, _rgb, *_rest in [("amethyst", (0.62, 0.35, 0.85), 0.0, 0.2), ("clay",
                             ("box_yellow", (0.95, 0.72, 0.18)), ("brick_hole", (0.20, 0.10, 0.08))]:
     M[_name] = material(_name.title(), _rgb, *_rest)
 
-# Armour: its own worn shape, small. The helper and the kart the same way.
-for _m in ("wood", "iron", "gold", "diamond"):
+# Armour and packs: their own worn shape, small. The helper and the kart the same way.
+for _m in ("wood", "copper", "gold", "iron", "diamond"):
     for _p, _size in (("helmet", 0.13), ("chestplate", 0.2), ("leggings", 0.2), ("boots", 0.16)):
         ITEMS[f"armor:{_m}_{_p}"] = miniature(f"mods/armor/{_m}_{_p}.gltf", _size)
+ITEMS["jetpack:jetpack"] = miniature("mods/jetpack/jetpack.gltf", 0.2, "jet_flame")
+ITEMS["backpack:backpack"] = miniature("mods/backpack/backpack.gltf", 0.19)
+ITEMS["armpack:armpack"] = miniature("mods/armpack/armpack.gltf", 0.26)
 ITEMS["helpers:robot"] = miniature("mods/helpers/helper.gltf", 0.2)
 ITEMS["rewards:kart"] = miniature("mods/rewards/kart.gltf", 0.24)
 

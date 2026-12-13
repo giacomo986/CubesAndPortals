@@ -1,21 +1,12 @@
-# Builds the robot's small extras -- three for the head, three for the neck --
-# on the robot's own rig, and exports each one.
+# Shapes to build worn things and parts from -- boxes, cylinders, domes, rings,
+# each bound whole to one bone -- and the six extras in smooth ones, which the
+# game's bodies no longer wear (theirs are in cubes: make_wear_cubes.py) but the
+# add-ons' tools still fit to their own (the fox, the lizard), and
+# make_robot_trophy.py builds on. Nothing to run here. World space at rest,
+# metres, Z up and the robot facing +Y.
 #
-#   flatpak run org.blender.Blender --background --python "$PWD/tools/make_robot_extras.py"
-#
-# The same way as tools/make_armor_models.py: imports mods/robot/robot.gltf so
-# the bones are the ones the game poses, builds each extra around the robot at
-# rest, each part bound whole to one bone, and exports
-# mods/robot/robot_<extra>.gltf. The client draws the one a player picked as
-# the model "<player model>_<extra>" on their skeleton, like a worn piece
-# (draw_worn), in the player's colours: the materials are tint_1..3, the
-# primary, secondary and accent the robot's own are.
-#
-# Bones the robot has not got are added here: one named sway_* hangs from its
-# parent and the client swings it about where it is bound (the scarf's ends,
-# the medal), so an extra moves a little of its own. Leaves the work in
-# assets/blender/robot_extras.blend. Shapes are in world space at rest, metres,
-# Z up and the robot facing +Y.
+# A bone named sway_* hangs from its parent and the client swings it about
+# where it is bound (the scarf's ends, the medal).
 import math
 import os
 
@@ -47,7 +38,7 @@ def P(k, bone, m, c, s=(1, 1, 1), r=(0, 0, 0), **kw):
 
 
 # Where a body wears its extras, world at rest: what differs from one body to
-# another (tools/make_species.py has one of these for each species).
+# another.
 #   cap     c the centre (x, y) and z the height of its rim, rx ry its half
 #           widths there, h how high it domes; back: worn peak backwards
 #   hat     the top hat: c, z its brim, r the crown's radius at the brim, h
@@ -288,43 +279,3 @@ def build(rig, extra):
     ob.matrix_parent_inverse = rig.matrix_world.inverted()
     ob.modifiers.new("rig", "ARMATURE").object = rig
     return ob
-
-
-def add_bones(rig):
-    to_rig = rig.matrix_world.inverted()
-    bpy.context.view_layer.objects.active = rig
-    bpy.ops.object.mode_set(mode="EDIT")
-    for name, parent, head, tail in BONES:
-        b = rig.data.edit_bones.new(name)
-        b.head = to_rig @ Vector(head)
-        b.tail = to_rig @ Vector(tail)
-        b.parent = rig.data.edit_bones[parent]
-    bpy.ops.object.mode_set(mode="OBJECT")
-
-
-def main():
-    bpy.ops.wm.read_homefile(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "mods", "robot", "robot.gltf"))
-    rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
-    rig.data.pose_position = "REST"
-    add_bones(rig)
-    for k, (rgb, metal, rough) in MATS.items():
-        material(k, rgb, metal, rough)
-
-    for extra in EXTRAS:
-        ob = build(rig, extra)
-        for x in bpy.data.objects:
-            x.select_set(False)
-        ob.select_set(True)
-        rig.select_set(True)
-        bpy.context.view_layer.objects.active = ob
-        bpy.ops.export_scene.gltf(
-            filepath=os.path.join(OUT, f"robot_{extra}.gltf"), export_format="GLTF_SEPARATE",
-            use_selection=True, export_animations=False, export_skins=True,
-            export_apply=True, export_yup=True)
-
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "blender", "robot_extras.blend"))
-
-
-if __name__ == "__main__":   # tools/make_species.py borrows the shapes
-    main()

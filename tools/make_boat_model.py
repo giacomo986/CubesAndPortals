@@ -2,7 +2,7 @@
 #
 #   blender --background --python tools/make_boat_model.py
 #
-# As tools/make_armor_models.py: imports mods/robot/robot.gltf for its bones
+# As tools/make_armor_cubes.py: imports mods/robot/robot.gltf for its bones
 # and binds every box whole to one, here "root" -- the feet, which a body in a
 # boat keeps a third of a node under the water's top (kBoatDraft). Front is +Y.
 # Shapes are in the rig's world space, metres.

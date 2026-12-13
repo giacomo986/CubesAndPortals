@@ -27,7 +27,7 @@ from mathutils import Matrix, Vector
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 ROBOT = os.path.join(ROOT, "mods", "robot")
-TARGETS = ["robot.gltf", "robot_human.gltf", "robot_mole.gltf", "robot_frog.gltf"]
+TARGETS = ["robot.gltf"]   # the species play the robot's
 OUT = os.path.join(os.path.expanduser("~/kart_assets"), "front_poses")
 FPS = 30
 ARM_BONES = ["upper_arm_L", "forearm_L", "hand_L", "upper_arm_R", "forearm_R", "hand_R"]

@@ -13,7 +13,6 @@
 #
 #   flatpak run org.blender.Blender --background --python "$PWD/tools/make_flight_clips.py"
 #   python3 tools/gltf_add_clips.py mods/robot/robot.gltf ~/kart_assets/flight_body.gltf glide balloon_idle balloon_burn
-#   (and robot_frog, robot_human, robot_mole)
 #
 # The IK and the baking are tools/make_cart_clips.py's. Blender world, metres,
 # the robot facing +Y, its feet (the origin) where the body's box stands.

@@ -2,6 +2,7 @@
 """Adds clips from one glTF to another, joints matched by name.
 
     tools/gltf_add_clips.py TARGET.gltf SOURCE.gltf CLIP [CLIP ...]
+    tools/gltf_add_clips.py TARGET.gltf          (only the last paragraph's work)
 
 For a model whose .gltf can no longer be exported whole the way it was made --
 the robot's mesh has moved on in its .blend since mods/robot/robot.gltf was
@@ -11,10 +12,17 @@ the target under that name is replaced. Each channel goes to the target node
 of the same name; a channel for a node the target does not have is dropped.
 The keys are appended to the target's .bin, equal runs of them once; nothing
 else in it moves.
+
+A clip that moves the whole body (its hips) and is not one of flying gets the
+jetpack's flame (the jet_flame bone) scaled to nothing: exported from a rig at
+rest it is at full size, and a pack burned on a player who sat down.
 """
 import json
 import os
+import struct
 import sys
+
+FLYING = ("fly", "fly_hover")
 
 
 def load(path):
@@ -27,12 +35,43 @@ def load(path):
     return doc, bins
 
 
+def quench(doc, data):
+    """No flame in the clips where nobody flies. Returns the clips changed."""
+    at = {n.get("name"): i for i, n in enumerate(doc["nodes"])}
+    flame, hips, none, changed = at.get("jet_flame"), at.get("hips"), None, []
+    for anim in doc.get("animations", []) if flame is not None else []:
+        to = {(c["target"]["node"], c["target"]["path"]): c["sampler"] for c in anim["channels"]}
+        if anim["name"] in FLYING or not any(node == hips for node, _ in to):
+            continue
+        if (flame, "scale") in to:
+            acc = doc["accessors"][anim["samplers"][to[flame, "scale"]]["output"]]
+            view = doc["bufferViews"][acc["bufferView"]]
+            start = view.get("byteOffset", 0) + acc.get("byteOffset", 0)
+            if not any(struct.unpack_from(f"<{acc['count'] * 3}f", data, start)):
+                continue
+        if none is None:      # one key at nothing, at the clip's start: held for the whole of it
+            data.extend(bytes(-len(data) % 4))
+            for n, kind in ((1, "SCALAR"), (3, "VEC3")):
+                doc["bufferViews"].append({"buffer": 0, "byteOffset": len(data), "byteLength": 4 * n})
+                data.extend(bytes(4 * n))
+                doc["accessors"].append({"bufferView": len(doc["bufferViews"]) - 1, "componentType": 5126, "count": 1,
+                                         "type": kind, "min": [0] * n, "max": [0] * n})
+            none = {"input": len(doc["accessors"]) - 2, "output": len(doc["accessors"]) - 1, "interpolation": "LINEAR"}
+        if (flame, "scale") in to:
+            anim["samplers"][to[flame, "scale"]] = dict(none)
+        else:
+            anim["samplers"].append(dict(none))
+            anim["channels"].append({"sampler": len(anim["samplers"]) - 1, "target": {"node": flame, "path": "scale"}})
+        changed.append(anim["name"])
+    return changed
+
+
 def main():
-    if len(sys.argv) < 4:
+    if len(sys.argv) not in (2, *range(4, 999)):
         sys.exit(__doc__)
-    target_path, source_path, clips = sys.argv[1], sys.argv[2], sys.argv[3:]
+    target_path, source_path, clips = sys.argv[1], (sys.argv + [""])[2], sys.argv[3:]
     tgt, tbins = load(target_path)
-    src, sbins = load(source_path)
+    src, sbins = load(source_path) if source_path else ({}, [])
 
     by_name = {}
     for i, n in enumerate(tgt["nodes"]):
@@ -87,12 +126,13 @@ def main():
         tgt["animations"] = [a for a in tgt["animations"] if a.get("name") != clip] + [out]
         added.append(f"{clip} ({len(out['channels'])} channels)")
 
+    out = quench(tgt, tbin)
     tgt["buffers"][0]["byteLength"] = len(tbin)
     with open(os.path.join(os.path.dirname(target_path), tgt["buffers"][0]["uri"]), "wb") as f:
         f.write(tbin)
     with open(target_path, "w") as f:
         json.dump(tgt, f, separators=(",", ":"))
-    print(f"{target_path}: added {', '.join(added)}")
+    print(f"{target_path}: added {', '.join(added) or 'nothing'}; flame put out in {', '.join(out) or 'nothing'}")
 
 
 if __name__ == "__main__":

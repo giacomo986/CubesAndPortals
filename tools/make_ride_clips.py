@@ -9,7 +9,6 @@
 #
 #   flatpak run org.blender.Blender --background --python "$PWD/tools/make_ride_clips.py"
 #   python3 tools/gltf_add_clips.py mods/robot/robot.gltf ~/kart_assets/ride_body.gltf ride_idle ride
-#   (and robot_frog, robot_human, robot_mole)
 #
 # The IK and the baking are tools/make_cart_clips.py's. Blender world, nodes,
 # the robot facing +Y, its feet (the origin) on the ground the pony stands on.

@@ -80,11 +80,13 @@ end
 core.player_model(core.register_model("assault_core:robot", "robot.gltf"))
 for _, extra in {"cap", "tophat", "headphones", "scarf", "bowtie", "medal",
                   "human", "human_arms", "human_short", "human_long", "human_beard",
+                  "woman", "woman_arms", "woman_ponytail", "woman_long", "woman_bob",
                   "mole", "mole_arms", "mole_lamp", "mole_goggles", "mole_glasses",
-                  "frog", "frog_arms", "frog_spots", "frog_crown", "frog_lily",
+                  "frog", "frog_arms", "frog_hat", "frog_crown", "frog_lily",
                   -- the knight from Meshy (tools/make_knight_meshy.py), with no styles
                   "knight", "knight_arms",
                   "human_cap", "human_tophat", "human_headphones", "human_scarf", "human_bowtie", "human_medal",
+                  "woman_cap", "woman_tophat", "woman_headphones", "woman_scarf", "woman_bowtie", "woman_medal",
                   "mole_cap", "mole_tophat", "mole_headphones", "mole_scarf", "mole_bowtie", "mole_medal",
                   "frog_cap", "frog_tophat", "frog_headphones", "frog_scarf", "frog_bowtie", "frog_medal"} do
     core.register_model("assault_core:robot_" .. extra, "robot_" .. extra .. ".gltf")

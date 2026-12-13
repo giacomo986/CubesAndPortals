@@ -19,8 +19,8 @@
 #   death   over onto its side (tip_over, tools/make_pet_models.py)
 #
 #   human  mods/villagers   a farmer in a straw hat, the plains' people
-#   toad   mods/villagers   squat and wide, a fisher in a waistcoat
-#   mole   mods/villagers   hunched, a miner's lamp and digging claws
+#   toad   mods/villagers   the frog-man of tools/species_cubes.py, a creel at his hip
+#   mole   mods/villagers   the mole-man of it, a basket of crystals on his back
 #   helper mods/helpers     a small boxy robot with a screen for a face
 #   guard     mods/villagers   iron helmet and mail, a red tabard; "attack"
 #                              swings the robot's sword overhead and down
@@ -35,12 +35,16 @@
 #   merchant  mods/villagers   a purple robe with gold trim, a purse, a turban
 #   crafter   mods/villagers   a leather smock, goggles up on a bald head, a hammer
 import importlib.util
+import json
 import math
 import os
 import sys
 
 import bpy
 from mathutils import Euler, Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import species_cubes as cubes   # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 BLEND = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "blender", "villagers.blend")
@@ -307,75 +311,27 @@ def human():
     return rig, p.build("Human_Mesh", rig)
 
 
+def cubed(name, species):
+    """One of the player's species (tools/species_cubes.py) as an inhabitant,
+    with its hat on and what it carries on its back."""
+    rig = new_rig(f"{name}_Rig", 1.3264554738998413)
+    body, tints, styles, load = cubes.SPECIES[species]
+    figure = body()
+    load(figure)
+    for bone, hat in next(iter(styles.values()))().bones.items():
+        figure.bones[bone].update(hat)
+    ob = cubes.mesh(None, f"{name}_Mesh", figure, tints, size=cubes.CUBE / rig.scale.x, prefix=f"{name.lower()}_")
+    ob.parent = rig
+    ob.modifiers.new("Armature", "ARMATURE").object = rig
+    return rig, ob
+
+
 def toad():
-    rig = new_rig("Toad_Rig", 1.3264554738998413)
-    mats = {k: material(f"toad_{k}", rgb) for k, rgb in {
-        "skin": (0.42, 0.6, 0.25), "dark": (0.3, 0.44, 0.18), "belly": (0.86, 0.82, 0.55),
-        "spot": (0.28, 0.38, 0.16), "eye": (0.95, 0.8, 0.2), "pupil": (0.05, 0.05, 0.05),
-        "vest": (0.25, 0.32, 0.55), "mouth": (0.35, 0.15, 0.15)}.items()}
-    p = Parts(mats)
-    # Short thick legs, wide flat feet.
-    for sx, s in ((-1, "L"), (1, "R")):
-        x = sx * 0.11
-        p.limb(f"thigh_{s}", "skin", (x, 0, 0.56), (x, 0.02, 0.29), 0.16)
-        p.limb(f"shin_{s}", "dark", (x, 0.02, 0.31), (x, 0, 0.07), 0.12)
-        p.box(f"foot_{s}", "dark", (x * 1.15, 0.07, 0.03), (0.17, 0.26, 0.06))
-    # A round belly from the hips to the shoulders, the waistcoat over it.
-    p.box("hips", "skin", (0, 0, 0.62), (0.44, 0.34, 0.16))
-    p.box("spine", "skin", (0, 0, 0.77), (0.48, 0.38, 0.16))
-    p.box("chest", "skin", (0, 0, 0.9), (0.42, 0.32, 0.12))
-    p.box("spine", "belly", (0, 0.17, 0.72), (0.32, 0.06, 0.26))
-    p.box("chest", "vest", (-0.16, 0.0, 0.85), (0.12, 0.36, 0.22))
-    p.box("chest", "vest", (0.16, 0.0, 0.85), (0.12, 0.36, 0.22))
-    p.box("chest", "vest", (0, -0.17, 0.85), (0.44, 0.06, 0.22))
-    for x, y, z in ((-0.12, -0.19, 0.7), (0.1, -0.19, 0.76), (0.0, -0.19, 0.64)):
-        p.box("spine", "spot", (x, y, z), (0.06, 0.01, 0.05))
-    arms(p, "skin", "dark", w=0.1, hand_s=(0.1, 0.1, 0.08))
-    # The head sits low and wide on the shoulders, the eyes on top of it.
-    p.box("head", "skin", (0, 0.03, 1.04), (0.4, 0.32, 0.15))
-    p.box("head", "belly", (0, 0.06, 0.98), (0.34, 0.26, 0.04))
-    p.box("head", "mouth", (0, 0.19, 1.0), (0.3, 0.012, 0.015))
-    for sx in (-1, 1):
-        p.box("head", "skin", (sx * 0.12, 0.08, 1.13), (0.1, 0.1, 0.07))
-        p.box("head", "eye", (sx * 0.12, 0.12, 1.14), (0.08, 0.04, 0.06))
-        p.box("head", "pupil", (sx * 0.12, 0.142, 1.14), (0.06, 0.004, 0.02))
-    return rig, p.build("Toad_Mesh", rig)
+    return cubed("Toad", "frog")
 
 
 def mole():
-    rig = new_rig("Mole_Rig", 1.3264554738998413)
-    mats = {k: material(f"mole_{k}", rgb) for k, rgb in {
-        "fur": (0.27, 0.24, 0.26), "fur_light": (0.38, 0.34, 0.35), "pink": (0.92, 0.6, 0.62),
-        "claw": (0.92, 0.88, 0.78), "eye": (0.05, 0.05, 0.05), "overall": (0.55, 0.38, 0.2),
-        "helmet": (0.85, 0.68, 0.15), "lamp": (1.0, 0.95, 0.6), "strap": (0.3, 0.2, 0.1)}.items()}
-    mats["lamp"] = material("mole_lamp", (1.0, 0.95, 0.6), glow=True)
-    p = Parts(mats)
-    legs(p, "fur", "pink", w=0.12, foot=(0.12, 0.18, 0.07))
-    p.box("hips", "overall", (0, 0, 0.61), (0.36, 0.26, 0.14))
-    p.box("spine", "overall", (0, 0, 0.75), (0.38, 0.28, 0.16))
-    p.box("chest", "fur", (0, -0.01, 0.89), (0.36, 0.27, 0.16))
-    p.box("chest", "fur_light", (0, 0.12, 0.88), (0.22, 0.04, 0.14))
-    p.box("spine", "strap", (-0.11, 0.145, 0.8), (0.04, 0.01, 0.2))
-    p.box("spine", "strap", (0.11, 0.145, 0.8), (0.04, 0.01, 0.2))
-    # Arms short and strong, with big pink hands and white claws to dig.
-    for sx, s in ((-1, "L"), (1, "R")):
-        x = sx * 0.21
-        p.limb(f"upper_arm_{s}", "fur", (x, 0, 0.94), (x, 0, 0.7), 0.11)
-        p.limb(f"forearm_{s}", "fur", (x, 0, 0.72), (x, 0, 0.52), 0.1)
-        p.box(f"hand_{s}", "pink", (x, 0.01, 0.46), (0.12, 0.1, 0.09))
-        for dx in (-0.035, 0.0, 0.035):
-            p.box(f"hand_{s}", "claw", (x + dx, 0.03, 0.4), (0.02, 0.03, 0.05))
-    # A head pushed forward, a long pink snout, tiny eyes, a miner's helmet.
-    p.box("head", "fur", (0, 0.04, 1.1), (0.24, 0.24, 0.2))
-    p.box("head", "fur_light", (0, 0.17, 1.07), (0.12, 0.1, 0.1))
-    p.box("head", "pink", (0, 0.25, 1.06), (0.07, 0.08, 0.06))
-    p.box("head", "pink", (0, 0.292, 1.06), (0.05, 0.01, 0.045))
-    p.box("head", "eye", (-0.06, 0.161, 1.14), (0.025, 0.006, 0.02))
-    p.box("head", "eye", (0.06, 0.161, 1.14), (0.025, 0.006, 0.02))
-    p.box("head", "helmet", (0, 0.03, 1.22), (0.27, 0.27, 0.06))
-    p.box("head", "helmet", (0, 0.03, 1.26), (0.2, 0.2, 0.05))
-    p.box("head", "lamp", (0, 0.17, 1.24), (0.07, 0.03, 0.06))
-    return rig, p.build("Mole_Mesh", rig)
+    return cubed("Mole", "mole")
 
 
 def body_base(p, skin="skin", eye="eye", white="white"):
@@ -713,6 +669,34 @@ def with_tools(rig, mesh, robot_mesh):
     return mesh
 
 
+def shared_out(path):
+    """A .bin over the megabyte a server serves (kMaxMediaBytes) made several:
+    <name>.bin, <name>_1.bin..."""
+    binary, most = path[:-5] + ".bin", 1024 * 1024 - 4096
+    if os.path.getsize(binary) < most:
+        return
+    with open(path) as f:
+        doc = json.load(f)
+    with open(binary, "rb") as f:
+        data = f.read()
+    parts = [bytearray()]
+    for v in doc["bufferViews"]:
+        at, size = v.get("byteOffset", 0), v["byteLength"]
+        assert size < most, f"{path}: a view alone is over the 1 MB a server serves"
+        if len(parts[-1]) + size > most:
+            parts.append(bytearray())
+        v["buffer"], v["byteOffset"] = len(parts) - 1, len(parts[-1])
+        parts[-1] += data[at:at + size] + bytes(-size % 4)
+    doc["buffers"] = []
+    for n, part in enumerate(parts):
+        file = f"{path[:-5]}_{n}.bin" if n else binary
+        doc["buffers"].append({"byteLength": len(part), "uri": os.path.basename(file)})
+        with open(file, "wb") as f:
+            f.write(part)
+    with open(path, "w") as f:
+        json.dump(doc, f, separators=(",", ":"))
+
+
 def export(rig, mesh, path):
     ad = rig.animation_data
     ad.action = None
@@ -730,6 +714,7 @@ def export(rig, mesh, path):
                               export_image_format="NONE", export_skins=True,
                               export_def_bones=False)
     rig.location = saved
+    shared_out(path)
 
 
 if __name__ == "__main__":

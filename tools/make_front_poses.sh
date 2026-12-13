@@ -7,7 +7,7 @@ OUT="$HOME/kart_assets/front_poses"
 flatpak run org.blender.Blender --background --python "$ROOT/tools/make_front_poses.py" 2>&1 |
     grep -E "front pose|Error" || true
 CLIPS="$(cat "$OUT/clips.txt")"
-for t in robot robot_human robot_mole robot_frog; do
+for t in robot; do
     # shellcheck disable=SC2086
     python3 "$ROOT/tools/gltf_add_clips.py" "$ROOT/mods/robot/$t.gltf" "$OUT/front_poses.gltf" $CLIPS
 done

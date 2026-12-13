@@ -4,7 +4,7 @@
 # helpers, for each of the four bodies from its own file.
 #
 #   flatpak run org.blender.Blender --background --python "$PWD/tools/make_podium_clips.py"
-#   for m in robot robot_human robot_mole robot_frog; do
+#   for m in robot; do
 #       python3 tools/gltf_add_clips.py mods/robot/$m.gltf ~/kart_assets/podium_clips_$m.gltf \
 #           trophy podium_wave; done
 #

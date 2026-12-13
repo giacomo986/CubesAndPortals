@@ -3,7 +3,7 @@
 # axes' and maces' blows are the robot's own sword_slash and sword_overhead.
 #
 #   flatpak run org.blender.Blender --background --python "$PWD/tools/make_arpg_clips.py"
-#   for m in robot robot_human robot_mole robot_frog; do
+#   for m in robot; do
 #       python3 tools/gltf_add_clips.py mods/robot/$m.gltf ~/kart_assets/arpg_clips_$m.gltf \
 #           bow_shoot bow_aim staff_cast cast_nova war_cry dagger_stab spin_slash leap leap_slam; done
 #
@@ -25,7 +25,7 @@ from mathutils import Matrix, Vector
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.expanduser("~/kart_assets/arpg_clips_{}.gltf")
 BLEND = "arpg_clips.blend"   # the robot's, kept in assets/blender
-BODIES = ("robot", "robot_human", "robot_mole", "robot_frog")
+BODIES = ("robot",)   # the species play the robot's (tools/species_cubes.py)
 FPS = 24
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 ORDER = ["hips", "spine", "chest", "neck", "head", "upper_arm_R", "forearm_R", "hand_R",
