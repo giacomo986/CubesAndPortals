@@ -7,6 +7,7 @@
 #include "core/physics/movement.h"
 #include "core/physics/vehicle.h"
 #include "core/registry/node_registry.h"
+#include "core/voxel/block_grid.h"
 #include "core/voxel/chunk.h"
 
 #include <array>
@@ -45,7 +46,7 @@ inline constexpr uint32_t kMagic = 0x31504E43u;
 // Bumped when the wire format changes in a way an older parser gets wrong.
 // kMinProtocol is how far back we still speak: a range, not a number, because
 // "versioned" means nothing if the only accepted version is today's.
-inline constexpr uint16_t kProtocol    = 136; // 136 kMaxModelTable 4096; 135 positions on the wire are doubles (Move, Correct, Teleport, ChangeScope, PortalDesc centres, EntityState, Sound, SoundLoop, Lie, Ride, Rope, a drive event's pos), exact far from the origin; 134 ChatWords::help, what each command does; 133 a thing's livery (core.ecs.livery, EntityState::livery for a Thing); 132 a sound loop's pitch (core.sound_loop_pitch); 131 a creature dressed (core.mob_wear, EntityState::dress for a Mob); 130 a container's tabs (core.container_tabs); 129 ChatWords, what Tab finishes in the chat; 128 a block's light_tint is white unless it gives light or colours it (stained glass); 127 a room of several entered with a ticket signed for it; 126 world code may be api 2 (yes/no calls answer true/false); 125 kSpawnOpening, arriving at a room's spawn; 124 a person's left hand (EntityState::off_item); 123 kMaxNodeShapes 2048; 122 Slain, a block's selection boxes and the colour of its light; 121 Welcome::world_depth; 120 windows: Portal::view
+inline constexpr uint16_t kProtocol    = 137; // 137 Grid, the blocks a machine is made of (core.craft.blocks), 255 species in a livery, and Move::on, the machine a body stands on; 136 kMaxModelTable 4096; 135 positions on the wire are doubles (Move, Correct, Teleport, ChangeScope, PortalDesc centres, EntityState, Sound, SoundLoop, Lie, Ride, Rope, a drive event's pos), exact far from the origin; 134 ChatWords::help, what each command does; 133 a thing's livery (core.ecs.livery, EntityState::livery for a Thing); 132 a sound loop's pitch (core.sound_loop_pitch); 131 a creature dressed (core.mob_wear, EntityState::dress for a Mob); 130 a container's tabs (core.container_tabs); 129 ChatWords, what Tab finishes in the chat; 128 a block's light_tint is white unless it gives light or colours it (stained glass); 127 a room of several entered with a ticket signed for it; 126 world code may be api 2 (yes/no calls answer true/false); 125 kSpawnOpening, arriving at a room's spawn; 124 a person's left hand (EntityState::off_item); 123 kMaxNodeShapes 2048; 122 Slain, a block's selection boxes and the colour of its light; 121 Welcome::world_depth; 120 windows: Portal::view
 //
 // And 24 is also as far back as this build speaks, which is the honest answer
 // rather than a range this code cannot keep. 22 grew every body on the Entity
@@ -420,6 +421,11 @@ inline constexpr uint16_t kProtocol    = 136; // 136 kMaxModelTable 4096; 135 po
 // 136 lets the welcome's model table hold 4096 (kMaxModelTable), which a 135
 // client refuses past 1024: the sandbox reached 1141 with the held models. A 135
 // client still joins a world of 1024 or fewer, so the floor stays 135.
+// 137 adds Grid (message 55), sent only to who speaks it: a 136 client sees a
+// machine of blocks as a plain box, and stands on its hull. And widens the
+// livery by five bits, the species' fourth to eighth (kLiverySpeciesHigh): a
+// 136 client refuses a livery past its 26 bits, and the whole frame with it,
+// so it is sent one without the species (livery_for_peer).
 inline constexpr uint16_t kMinProtocol = 135;
 
 // What a player picked to look like (protocol 93): the three colours of their
@@ -431,14 +437,21 @@ inline constexpr uint16_t kMinProtocol = 135;
 // Then (94) two bits for who they are -- 0 the world's player model, else a
 // species, the model "<player model>_<species>" (kLiverySpecies) -- and two
 // for that species' style, 0 for none (kLiveryStyles). Then (119) one more
-// bit of the species, above the style: its value 4 and up.
+// bit of the species, above the style: its value 4 and up. And (137) five more
+// above that one: 255 species.
 inline constexpr uint32_t kLiveryColours = 0x7FFFu;
 inline constexpr int      kLiveryHeadShift = 15;
 inline constexpr int      kLiveryNeckShift = 18;
 inline constexpr int      kLiverySpeciesShift = 21;
 inline constexpr int      kLiveryStyleShift   = 23;
 inline constexpr int      kLiverySpeciesHigh  = 25;
-inline constexpr uint32_t kLiveryMax = 1u << 26;   // anything at or above it is refused
+inline constexpr int      kLiverySpeciesHighBits = 6;
+inline constexpr uint32_t kLiveryMax = 1u << 31;   // anything at or above it is refused
+// A livery for a peer of this protocol: one it cannot read shows the robot.
+constexpr uint32_t livery_for_peer(uint32_t livery, uint16_t protocol)
+{
+    return protocol >= 137 || livery < 1u << 26 ? livery : livery & ((1u << kLiverySpeciesShift) - 1u);
+}
 
 // 57 lets a world's sky be one colour with no sun (core.world_sky): a flag and
 // three bytes after the room in the Welcome, which a 56 client refuses.
@@ -725,6 +738,10 @@ enum class MsgType : uint8_t {
     // time either changes for that player -- a list that short is cheaper
     // whole than a delta scheme is to get right.
     ChatWords = 54,      // server -> client, channel 3
+
+    // "That machine is made of these blocks" (protocol 137, core.craft.blocks):
+    // whole, when a player is first told of it and each time it changes.
+    Grid = 55,           // server -> client, channel 3
 };
 
 // Players per world, decided in DESIGN.md, and the reason the entity message
@@ -1363,6 +1380,14 @@ struct Move {
     // claim would otherwise be a gap the server cannot drive through.
     uint32_t first_drive = 0;
     std::vector<DriveRecord> drive;
+
+    // The machine it stands on, 0 for none, and where on it as this client
+    // draws the two: to its right, over its top, ahead, and turned from it
+    // (protocol 137). Not checked as the claim is: only where everybody else is
+    // shown the body, which by x, y, z alone is where the machine was a trip
+    // of the wire ago, and slid about its deck.
+    uint64_t on = 0;
+    float    on_right = 0.0f, on_up = 0.0f, on_ahead = 0.0f, on_yaw = 0.0f;
 
     std::vector<uint8_t> encode() const;
     static bool decode(ByteReader &r, Move &out);
@@ -2303,6 +2328,16 @@ struct Slain {
 
     std::vector<uint8_t> encode() const;
     static bool decode(ByteReader &r, Slain &out);
+};
+
+// The blocks a machine is made of, as runs of the same block turned the same
+// way. A grid of no cells: it has none any more, or is gone.
+struct Grid {
+    uint64_t  id = 0;   // the machine's entity
+    BlockGrid grid;
+
+    std::vector<uint8_t> encode() const;
+    static bool decode(ByteReader &r, Grid &out);
 };
 
 struct ChatWords {

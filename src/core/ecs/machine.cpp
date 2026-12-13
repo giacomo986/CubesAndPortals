@@ -43,19 +43,20 @@ struct Footprint {
     float half_w = 0.0f, half_l = 0.0f, bottom = 0.0f, top = 0.0f;
 };
 
-Footprint footprint(const Machine &m)
+// As it is for what is at `at`: tipped to its side, its top is lower on that side.
+Footprint footprint(const Machine &m, Vec3 at)
 {
     const CraftSpec &s = craft_spec(*m.sim);
     const float      y = m.pose.yaw;
     Footprint        f;
     f.right  = Vec3{std::cos(y), 0.0f, std::sin(y)};
     f.front  = Vec3{std::sin(y), 0.0f, -std::cos(y)};
-    f.mid    = m.pose.base;
     f.half_w = s.half_w;
     f.half_l = s.half_l;
-    const float mid_y = m.pose.base.y + craft_ride(*m.sim);
-    f.bottom = mid_y - s.half_h;
-    f.top    = mid_y + s.half_h;
+    // One of blocks is level to the client too (World::Mover::solid).
+    f.mid    = craft_top(m.pose.base, y, m.grid ? 0.0f : m.pose.roll, s.half_w, craft_ride(*m.sim) + s.half_h, at);
+    f.top    = f.mid.y;
+    f.bottom = f.top - 2.0f * s.half_h;
     return f;
 }
 
@@ -79,7 +80,7 @@ float overlap_along(const Footprint &a, const Footprint &b, Vec3 axis)
 void part(Machine &a, Machine &b)
 {
     constexpr float kPart = 1.5f;   // m/s apart once they touch
-    const Footprint fa = footprint(a), fb = footprint(b);
+    const Footprint fa = footprint(a, b.pose.base), fb = footprint(b, a.pose.base);
     if (fa.top <= fb.bottom || fb.top <= fa.bottom) return;
     float best = 1e9f;
     Vec3  normal;
@@ -109,8 +110,9 @@ bool in_machine(flecs::world &w, Vec3 feet, float half_width, float height, Vec3
 {
     bool found = false;
     w.each([&](const Machine &m) {
-        if (found || !m.sim || a_kart(m)) return;
-        const Footprint f = footprint(m);
+        // One of blocks is walked about in: its hull is not what is solid.
+        if (found || !m.sim || a_kart(m) || m.grid) return;
+        const Footprint f = footprint(m, feet);
         // Feet in its top third of a node are on it, as on_machine has them.
         if (feet.y >= f.top - kRoof || feet.y + height <= f.bottom) return;
         const Vec3  d  = feet - f.mid;
@@ -125,13 +127,27 @@ bool in_machine(flecs::world &w, Vec3 feet, float half_width, float height, Vec3
     return found;
 }
 
+bool aboard_at(const flecs::world &w, const Aboard &a, Vec3 feet, Vec3 &at, float &yaw)
+{
+    const flecs::entity e = w.get_alive(a.on);
+    const Machine      *m = e.is_valid() ? e.try_get<Machine>() : nullptr;
+    if (m == nullptr || !m->sim || a_kart(*m)) return false;
+    const Footprint f = footprint(*m, feet);
+    at    = f.mid + f.right * a.at.x + f.front * a.at.z;
+    at.y  = footprint(*m, at).top + a.at.y;
+    yaw   = m->pose.yaw + a.yaw;
+    // As far as the machine goes while a claim is on its way, and a step.
+    return length(at - feet) < 2.0f + 0.5f * length(m->pose.velocity);
+}
+
 bool on_machine(flecs::world &w, Vec3 feet, float half_width)
 {
     bool found = false;
     w.each([&](const Machine &m) {
         if (found || !m.sim || a_kart(m)) return;
-        const Footprint f = footprint(m);
-        if (feet.y < f.top - kRoof || feet.y > f.top + 0.8f) return;
+        const Footprint f = footprint(m, feet);
+        // On any of its blocks, for one of blocks.
+        if (feet.y < (m.grid ? f.bottom : f.top) - kRoof || feet.y > f.top + 0.8f) return;
         const float lag = 0.5f + 0.33f * std::hypot(m.pose.velocity.x, m.pose.velocity.z);
         const Vec3  d   = feet - f.mid;
         found = std::fabs(dot_xz(d, f.right)) < f.half_w + half_width + lag &&

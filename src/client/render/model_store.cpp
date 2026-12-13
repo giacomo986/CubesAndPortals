@@ -53,6 +53,18 @@ void ModelStore::clear()
     m_refused = 0;
     m_wanted.clear();
     m_asked.clear();
+    m_ids.clear();
+}
+
+void ModelStore::name_table(const std::vector<std::string> &names)
+{
+    for (size_t i = 0; i < names.size(); ++i) m_ids.emplace(names[i], (uint16_t)(i + 1));
+}
+
+uint16_t ModelStore::named(const std::string &name) const
+{
+    const auto it = m_ids.find(name);
+    return it == m_ids.end() ? (uint16_t)0 : it->second;
 }
 
 bool ModelStore::put(uint16_t id, const std::string &name, const std::string &path,

@@ -50,6 +50,7 @@ add_library(cnp_core STATIC
     registry/core_nodes.cpp
     registry/model_registry.cpp
     registry/node_registry.cpp
+    voxel/block_grid.cpp
     voxel/chunk.cpp
     voxel/find.cpp
     voxel/mesher.cpp

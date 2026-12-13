@@ -9,6 +9,7 @@
 #include "core/media/tile_bake.h"
 #include "core/math/mat4.h"
 #include "core/registry/node_registry.h"
+#include "core/voxel/block_grid.h"
 #include "core/voxel/chunk.h"
 #include "core/voxel/mesh_pool.h"
 #include "core/voxel/mesher.h"
@@ -293,8 +294,19 @@ public:
     // (one only seen through an opening) has the sun on every face it turns
     // to the sun.
     // `casters`: with the models the eye's pass drew last frame.
-    void draw_shadows(Vec3 eye, Vec3 forward, bool casters = false);
+    // `ground`: what the eye moves with, a ship under its feet: the map's grid
+    // is fixed to it, and to the world without one.
+    void draw_shadows(Vec3 eye, Vec3 forward, bool casters = false, const Vec3 *ground = nullptr);
     void forget_shadows() { m_shadow_drawn = false; }
+
+    // Machines made of blocks (BlockGrid): each frame begin_grids(), then each
+    // one where it is, `place` taking the grid's frame -- its base at 0, x to
+    // the right, z to the stern -- to the world. Meshed when its blocks change;
+    // one not placed since the last begin_grids() is let go.
+    // ponytail: lit as if it stood in the open; under a roof it is too bright.
+    void begin_grids();
+    void place_grid(uint64_t id, const std::shared_ptr<const BlockGrid> &grid, const NodeRegistry &reg,
+                    const Mat4 &place);
 
     // Clouds over this world, tinted by its sky of the hour. Off for a world
     // with a fixed sky (core.world_sky): a Inferno has a ceiling, not weather.
@@ -464,6 +476,9 @@ private:
         // in the same back-to-front order, because water is seen through.
         MeshBuffer liquid;
         Vec3       origin;             // world position of the chunk's minimum corner
+        Mat4       turned;             // instead of at `origin`, for a machine's grid
+        bool       is_grid = false;
+        Mat4       place() const { return is_grid ? turned : mat4_translate(origin); }
 
         // The cells in this chunk that are drawn as boxes, as the mesher found
         // them. Kept per chunk rather than in one table for the world because
@@ -685,6 +700,13 @@ private:
     WaterBox m_water[kWaterSlots];
 
     std::unordered_map<ChunkPos, ChunkMesh, ChunkPosHash> m_meshes;
+    struct GridMesh {
+        std::shared_ptr<const BlockGrid> of;
+        ChunkMesh                        mesh;
+        bool                             here = false;
+    };
+    static void destroy(ChunkMesh &cm);
+    std::unordered_map<uint64_t, GridMesh> m_grids;
 
     // Kept for every chunk the pool answers about, INCLUDING the ones with no
     // geometry. A chunk of pure air has no mesh and no draw call, and the walk

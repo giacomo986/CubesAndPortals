@@ -26,6 +26,7 @@
 
 #include <cmath>
 #include <algorithm>
+#include <unordered_map>
 #include <vector>
 
 namespace cnp {
@@ -119,13 +120,20 @@ public:
     // the triangles wind the other way, so the other side is culled.
     static inline bool mirrored = false;
 
-    // What the eye's pass draws, kept for the next frame's shadow map: a
-    // frame late, which a moving shadow does not show. Only within
+    // What the eye's pass draws, kept for the next frame's shadow map, which
+    // puts it where its body is by then (move_casters): its pose is a frame
+    // late, which a shadow does not show; its place was, and the sails of a ship
+    // under way shook in their own shadow, by as much as it went in a frame and
+    // no two frames are as long. Only within
     // kCasterReach of the eye and kMaxCasters of them.
     // ponytail: first come; nearest first if a crowd loses its shadows.
     static inline bool recording = false;
     static inline Vec3 caster_eye;
     static void begin_casters(Vec3 eye);
+    // The body what is drawn from here on belongs to, and where it stands; 0 for none.
+    static inline uint64_t caster_body = 0;
+    static inline Mat4     caster_body_inv;
+    static void move_casters(const std::unordered_map<uint64_t, Mat4> &bodies);
     // Into the bound shadow target: `vp` is the sun's camera.
     static void draw_casters(const Mat4 &vp, const double o[3]);   // vp takes points minus o
 
@@ -194,6 +202,8 @@ private:
     struct Caster {
         const ModelRenderer *who = nullptr;
         Mat4                 place;
+        uint64_t             body = 0;   // caster_body, and its place in that one's
+        Mat4                 on_body;
         std::vector<float>   bones;
         gfx_texture          texture{0};
     };

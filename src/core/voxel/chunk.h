@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/registry/light_tint.h"
+#include "core/math/vec.h"
 
 #include <cstdint>
 #include <memory>
@@ -370,11 +371,17 @@ public:
     // from what it draws; a server leaves them empty -- its machines are a
     // tick ahead of what any client sees, and it shoves bodies out instead
     // (ecs::in_machine).
+    struct GridBox {   // in a machine's frame: x right, y up, z to its stern, from its base
+        Vec3 min, max;
+    };
     struct Mover {
         uint64_t id = 0;
         double   x = 0.0, z = 0.0;
         float    yaw = 0.0f;
         float    half_w = 0.0f, half_l = 0.0f, bottom = 0.0f, top = 0.0f;
+        // A machine of blocks (BlockGrid, protocol 137): only these are solid
+        // of it, and the box above is what they all fit in.
+        std::shared_ptr<const std::vector<GridBox>> solid = nullptr;
     };
     std::vector<Mover> movers;
 };

@@ -44,6 +44,7 @@ out vec3  vLamp;                         // the lamps' light on it, 0..1
 out float vAo;
 flat out float vTex;
 flat out int   vFace;
+flat out vec3  vNormal;                  // which way it looks in the world: a machine's grid is turned
 flat out float vFoliage;
 out vec3  vWorld;                        // for the water the eye looks through
 out float vWave;                         // a liquid surface's ripple, as light: 1 elsewhere
@@ -58,6 +59,10 @@ uniform float uClassicDay;
 
 // Its flat per-direction shading, so faces read as faces without a light model.
 const float kFaceShade[6] = float[6](0.80, 0.80, 1.00, 0.55, 0.68, 0.68);
+
+// The faces in the mesher's order, +X -X +Y -Y +Z -Z.
+const vec3 kFaceNormal[6] = vec3[6](vec3(1, 0, 0), vec3(-1, 0, 0), vec3(0, 1, 0),
+                                    vec3(0, -1, 0), vec3(0, 0, 1), vec3(0, 0, -1));
 
 // Ambient occlusion levels, darkest corner first.
 const float kAoShade[4] = float[4](0.45, 0.66, 0.84, 1.00);
@@ -78,6 +83,7 @@ void main()
     vLamp = aLamp / 255.0;
     vAo   = kAoShade[ao];
     vFace = face;
+    vNormal = mat3(uModel) * kFaceNormal[face];
     vFoliage = aFoliage;
 
     vUV    = aUV;
@@ -422,6 +428,7 @@ in vec3 vLamp;
 in float vAo;
 flat in float vTex;
 flat in int   vFace;
+flat in vec3  vNormal;
 flat in float vFoliage;
 in vec3  vWorld;
 in float vWave;
@@ -453,10 +460,6 @@ uniform sampler2D uHandCells;
 
 out vec4 fragColor;
 )" CNP_WATER_GLSL CNP_CUT_GLSL R"(
-// The faces in the mesher's order, +X -X +Y -Y +Z -Z.
-const vec3 kNormal[6] = vec3[6](vec3(1, 0, 0), vec3(-1, 0, 0), vec3(0, 1, 0),
-                                vec3(0, -1, 0), vec3(0, 0, 1), vec3(0, 0, -1));
-
 // How much of the sky's own light each face gets: the top sees all of it,
 // the bottom what the ground throws back.
 const float kFaceAmbient[6] = float[6](0.80, 0.80, 1.00, 0.55, 0.68, 0.68);
@@ -519,7 +522,7 @@ void main()
     // and by the sun where the sun reaches. Block light does not dim at night;
     // taking the brighter rather than the sum keeps a torch from blowing out a
     // surface the sun already lights.
-    vec3  n   = kNormal[vFace];
+    vec3  n   = vNormal;
     float ndl = max(dot(n, uSunDir), 0.0);
     float sun = (ndl > 0.0 && vSky > 0.0) ? sun_shadow(vWorld, n) : 0.0;
     vec3  sky = vSky * (uAmbient * kFaceAmbient[vFace] + uSunColor * (ndl * sun));

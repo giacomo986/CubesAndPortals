@@ -260,6 +260,15 @@ void ModelRenderer::begin_casters(Vec3 eye)
     recording    = true;
 }
 
+void ModelRenderer::move_casters(const std::unordered_map<uint64_t, Mat4> &bodies)
+{
+    for (size_t i = 0; i < caster_count; ++i) {
+        if (casters[i].body == 0) continue;
+        if (const auto at = bodies.find(casters[i].body); at != bodies.end())
+            casters[i].place = mat4_multiply(at->second, casters[i].on_body);
+    }
+}
+
 void ModelRenderer::draw_casters(const Mat4 &vp, const double o[3])
 {
     static gfx_shader shader = gfx_shader_create(shaders::kModelVS, shaders::kModelDepthFS);
@@ -319,6 +328,8 @@ void ModelRenderer::draw(const Mat4 &projection, const Mat4 &view, const Mat4 &m
         Caster &c = casters[caster_count++];
         c.who     = this;
         c.place   = model;
+        c.body    = caster_body;
+        if (caster_body != 0) c.on_body = mat4_multiply(caster_body_inv, model);
         c.bones   = bones;
         c.texture = texture;
     }
@@ -486,6 +497,7 @@ void ModelRenderer::draw_cells(const Cell *cells, size_t count, int pass)
             Caster &k = casters[caster_count++];
             k.who     = this;
             k.place   = c.place;
+            k.body    = 0;
             k.bones.clear();
             k.texture = gfx_texture{0};
         }

@@ -748,10 +748,12 @@ void load_options(bool &debug)
 
     std::string   key, language = lang::from_environment();
     float         value = 0.0f;
+    uint32_t      livery = 0;
     // The language is the one option that is a word, not a number.
     std::string word;
     while (in >> key && (key == "lang" ? bool(in >> language)
-                         : key == "addon_species" ? bool(in >> word) : bool(in >> value))) {
+                         : key == "addon_species" ? bool(in >> word)
+                         : key == "livery" ? bool(in >> livery) : bool(in >> value))) {
         if (key == "lang") continue;
         if (key == "addon_species") {
             g_addon_species = word;
@@ -790,9 +792,8 @@ void load_options(bool &debug)
         else if (key == "portal_detail") g_portal_scale = std::clamp(value, 0.1f, 1.0f);
         else if (key == "update_check") g_update_check = value != 0.0f;
         else if (key == "ui_size") g_ui_size = std::clamp((int)value, 0, 3);
-        // Under 2^24, so a float holds it whole.
-        else if (key == "livery" && value >= 0.0f && value < (float)net::kLiveryMax)
-            net::g_client_livery = (uint32_t)value;
+        // Read whole: past 2^24 a float drops its low bits, the first colour's.
+        else if (key == "livery" && livery < net::kLiveryMax) net::g_client_livery = livery;
         else if (key == "shadows") g_shadow_size = value >= 2048.0f ? 2048 : value >= 1024.0f ? 1024 : 0;
     }
     snd_set_volume(g_volume);
@@ -1009,6 +1010,9 @@ struct Session {
         Vec3   pos;
         float  yaw       = 0.0f;
         double at        = -1.0;
+        uint64_t on      = 0;      // the machine under it (Session::hulls), 0 for none, and where on it it was
+        Vec3     on_at;            // (on_hull)
+        float    on_yaw  = 0.0f;
         float  steer     = 0.0f;
         float  travelled = 0.0f;
         float  speed     = 0.0f;   // across the ground, m/s
@@ -1050,6 +1054,13 @@ struct Session {
         double mount_at  = -1.0;
     };
     std::unordered_map<uint64_t, BodyMotion> motion;
+    // The machines made of blocks, and the boxes solid of each (grid_boxes).
+    std::unordered_map<uint64_t, std::pair<std::shared_ptr<const BlockGrid>,
+                                           std::shared_ptr<const std::vector<World::GridBox>>>> grid_solid;
+    // Every machine's hull as it is drawn this frame, this player's own with
+    // them: what a body on one moves along with (animate_body).
+    std::vector<World::Mover> hulls;
+    uint64_t stood_on = 0;   // the machine the body stands on, or jumped from and is over; 0 none
 
     // What this machine's own body wears, when core.body_model said so here
     // (a kart while it drives); 0 is what the world dresses players in.
@@ -7822,9 +7833,11 @@ struct LampTintHere {
     ~LampTintHere() { ModelRenderer::lamp_tint[0] = ModelRenderer::lamp_tint[1] = ModelRenderer::lamp_tint[2] = 1.0f; }
 };
 
-// The world's model of that name, or null.
+// The world's model of that name, or null: none, or not read yet, and then it
+// goes ahead of the rest. A store with no table (the title screen's) is searched.
 ModelStore::Entry *model_named(ModelStore &models, const std::string &name)
 {
+    if (models.has_table()) return models.entry(models.named(name));
     for (size_t id = 1; id <= models.size(); ++id) {   // ponytail: linear, a hundred models
         ModelStore::Entry *e = models.peek((uint16_t)id);
         if (e != nullptr && e->name == name) return e;
@@ -7891,7 +7904,7 @@ WagMotion wag_motion(const Mat4 &place)
 // their NAMES -- a piece made on the robot's rig follows whatever pose the
 // robot is in. A bone the wearer has not got follows its parent, and one named
 // sway_* swings about where it is bound as well, a slow pendulum out of step
-// from one body to the next (the scarf's ends, a medal: make_robot_extras.py);
+// from one body to the next (the scarf's ends, a medal: make_wear_cubes.py);
 // one with no parent stays where it was bound.
 //
 // A piece with clips of its own plays `clip` on the bones the wearer has not
@@ -8067,7 +8080,7 @@ void draw_pack_tools(ModelStore &models, const SkinnedModel &piece, const std::v
 Mat4 body_place(const Body &b);
 
 // The extras a livery names (net::kLiveryHeadShift), 1 on: the model
-// "<player model>_<extra>" (tools/make_robot_extras.py). Their order is the
+// "<player model>_<extra>" (tools/make_wear_cubes.py). Their order is the
 // wire's -- a new one goes at the end.
 const char *const kLiveryHeads[] = {"cap", "tophat", "headphones"};
 const char *const kLiveryNecks[] = {"scarf", "bowtie", "medal"};
@@ -8077,19 +8090,20 @@ constexpr int     kLiveryHeadCount = 3, kLiveryNeckCount = 3;
 // "<player model>_<species>", on the player model's rig and with its clips,
 // and each one's styles, "<that>_<style>" worn on it (tools/make_species.py).
 // The wire's order, as the extras'.
-const char *const kLiverySpecies[] = {"human", "mole", "frog"};
-const char *const kLiveryStyles[3][3] = {
-    {"short", "long", "beard"}, {"lamp", "goggles", "glasses"}, {"spots", "crown", "lily"}};
-constexpr int kLiverySpeciesCount = 3;
-constexpr int kLiveryStylesOf[3] = {3, 3, 3};
+const char *const kLiverySpecies[] = {"human", "mole", "frog", "woman"};
+const char *const kLiveryStyles[4][3] = {
+    {"short", "long", "beard"}, {"lamp", "goggles", "glasses"}, {"hat", "crown", "lily"},
+    {"ponytail", "long", "bob"}};
+constexpr int kLiverySpeciesCount = 4;
+constexpr int kLiveryStylesOf[4] = {3, 3, 3, 3};
 // The styles that are hats: an extra on the head is worn instead of them.
-constexpr bool kLiveryStyleHat[3][3] = {
-    {false, false, false}, {true, false, false}, {false, true, true}};
+constexpr bool kLiveryStyleHat[4][3] = {
+    {false, false, false}, {true, false, false}, {true, true, true}, {false, false, false}};
 // Species whose models the game has and does not offer: the knight
 // (tools/make_knight_meshy.py) is switched off. Never taken for an add-on's.
 const char *const kLiveryOff[] = {"knight"};
 
-// Species 4 to 7 are an add-on's (a mod outside the game, CubesAndPortals-addons): a body
+// Species 5 to 255 are an add-on's (a mod outside the game, CubesAndPortals-addons): a body
 // "<player model>_<name>" with its first-person arms "<player model>_<name>_arms",
 // both registered by the add-on, the name of a-z and 0-9 and none of the game's.
 // The world's, sorted by name, so every client of a world numbers them alike;
@@ -8100,7 +8114,7 @@ const char *const kLiveryOff[] = {"knight"};
 // wears "<that>_worn" if it registers one (a tail that wags: draw_worn). The
 // robot's extras, unless the add-on fits its own ("<that>_cap"). Kept for a
 // store as long as it has as many models: it fills while a world's media arrives.
-constexpr int kLiveryAddons = 4;   // what the species' three bits leave
+constexpr int kLiveryAddons = 255 - kLiverySpeciesCount;   // what the species' eight bits leave
 bool game_species(const std::string &name)
 {
     for (const char *k : kLiverySpecies)
@@ -8211,12 +8225,13 @@ const std::vector<AddonStyle> &addon_styles(const ModelStore &models, const std:
     return k >= 0 && k < (int)a.styles.size() ? a.styles[(size_t)k] : none;
 }
 
-// Two bits and, since protocol 119, a third above the style: 1 to 3 the
-// game's, 4 to 7 an add-on's (species_name).
+// Two bits and, above the style, a third (protocol 119) and five more (137):
+// 1 to 4 the game's, 5 to 255 an add-on's (species_name).
+constexpr uint32_t kSpeciesHighMask = (1u << net::kLiverySpeciesHighBits) - 1u;
 int livery_species(uint32_t livery)
 {
     return (int)((livery >> net::kLiverySpeciesShift) & 3) |
-           (int)(((livery >> net::kLiverySpeciesHigh) & 1) << 2);
+           (int)(((livery >> net::kLiverySpeciesHigh) & kSpeciesHighMask) << 2);
 }
 // Species s's name on a body of `base` (the player model's name), or "" for
 // the robot: none, or an add-on this store has not got.
@@ -8244,9 +8259,9 @@ uint32_t livery_for(const AddonSpecies &more)
 
 uint32_t with_species(uint32_t livery, int species)
 {
-    livery &= ~((3u << net::kLiverySpeciesShift) | (1u << net::kLiverySpeciesHigh));
+    livery &= ~((3u << net::kLiverySpeciesShift) | (kSpeciesHighMask << net::kLiverySpeciesHigh));
     return livery | ((uint32_t)(species & 3) << net::kLiverySpeciesShift) |
-           ((uint32_t)(species >> 2 & 1) << net::kLiverySpeciesHigh);
+           (((uint32_t)species >> 2 & kSpeciesHighMask) << net::kLiverySpeciesHigh);
 }
 int livery_style(uint32_t livery) { return (int)(livery >> net::kLiveryStyleShift) & 3; }
 
@@ -8312,22 +8327,35 @@ uint16_t species_model(ModelStore &models, uint16_t model, uint32_t livery)
     return model;
 }
 
+// A worn item's model for the body `on` ("robot:robot_mole"): the world's
+// "<item>_<species>" when it has one (tools/make_armor_cubes.py), else the
+// item's own, made on the robot. By the body's name, so an add-on's too.
+std::string fitted_piece(ModelStore &models, const std::string &on, const std::string &item)
+{
+    const size_t cut = on.rfind('_');
+    if (cut == std::string::npos || item.empty()) return item;
+    std::string own = item + on.substr(cut);
+    return model_named(models, own) != nullptr ? own : item;
+}
+
 // A livery's colours as a stack's tag, for a model's tint_1..3.
 uint32_t livery_tag(uint32_t livery) { return (livery & net::kLiveryColours) << kTagIdBits; }
 
-// The extras a livery wears, on a body posed as `posed`: none on the head of
-// one drawn without it. A species wears its own fit of an extra
-// ("robot:robot_mole_cap", tools/make_species.py), else the robot's
+// The extras a livery wears, on a body posed as `posed`. Under a `helmet`
+// (covers_head) there is no extra on the head, and of the style only what
+// its "<style>_bare" model keeps, when it has one: a beard and not the hair.
+// A species wears its own fit of an extra
+// ("robot:robot_mole_cap", tools/make_wear_cubes.py), else the robot's
 // ("robot:robot_cap"), and its style -- a hat style only with no extra on the head.
 void draw_extras(ModelStore &models, const ModelStore::Entry &e, const std::vector<float> &posed,
-                 uint32_t livery, bool headless, const Mat4 &projection, const Mat4 &view,
+                 uint32_t livery, bool helmet, const Mat4 &projection, const Mat4 &view,
                  const Mat4 &place)
 {
     const int head = (int)(livery >> net::kLiveryHeadShift) & 7;
     const int neck = (int)(livery >> net::kLiveryNeckShift) & 7;
     const uint16_t tint = (uint16_t)(livery & net::kLiveryColours);
     const int species = livery_species(livery), style = livery_style(livery);
-    const bool hat = head >= 1 && head <= kLiveryHeadCount;
+    const bool hat = !helmet && head >= 1 && head <= kLiveryHeadCount;
     // `e` is the species' body, "<player model>_<species>": the robot's extras
     // are the player model's. An add-on's name has no "_" in it (addon_species).
     std::string base = e.name;
@@ -8339,14 +8367,15 @@ void draw_extras(ModelStore &models, const ModelStore::Entry &e, const std::vect
         const std::string tail = "_" + who;
         if (base.size() > tail.size() && base.compare(base.size() - tail.size(), tail.size(), tail) == 0) {
             base.resize(base.size() - tail.size());
-            if (species <= kLiverySpeciesCount && style >= 1 && style <= kLiveryStylesOf[species - 1] && !headless &&
+            const char *const bare = helmet ? "_bare" : "";   // a model no one has is not drawn
+            if (species <= kLiverySpeciesCount && style >= 1 && style <= kLiveryStylesOf[species - 1] &&
                 !(hat && kLiveryStyleHat[species - 1][style - 1]))
-                draw_worn(models, e.model, posed, e.name + "_" + kLiveryStyles[species - 1][style - 1],
+                draw_worn(models, e.model, posed, e.name + "_" + kLiveryStyles[species - 1][style - 1] + bare,
                           projection, view, place, tint);
             if (species > kLiverySpeciesCount) {   // an add-on's (addon_seen)
                 const std::vector<AddonStyle> &styles = addon_styles(models, base, species);
-                if (style >= 1 && style <= (int)styles.size() && !headless && !(hat && styles[(size_t)style - 1].hat))
-                    draw_worn(models, e.model, posed, styles[(size_t)style - 1].piece, projection, view, place, tint);
+                if (style >= 1 && style <= (int)styles.size() && !(hat && styles[(size_t)style - 1].hat))
+                    draw_worn(models, e.model, posed, styles[(size_t)style - 1].piece + bare, projection, view, place, tint);
                 draw_worn(models, e.model, posed, e.name + "_worn", projection, view, place, tint);
             }
         }
@@ -8356,7 +8385,7 @@ void draw_extras(ModelStore &models, const ModelStore::Entry &e, const std::vect
         draw_worn(models, e.model, posed, model_named(models, own) != nullptr ? own : base + "_" + extra,
                   projection, view, place, tint);
     };
-    if (hat && !headless) wear(kLiveryHeads[head - 1]);
+    if (hat) wear(kLiveryHeads[head - 1]);
     if (neck >= 1 && neck <= kLiveryNeckCount) wear(kLiveryNecks[neck - 1]);
 }
 
@@ -8604,6 +8633,21 @@ void leave_marks(Session &w, const SkinnedModel &m, const Body &b, const Mat4 &p
     w.marks_dirty = true;
 }
 
+// Whether something worn covers the wearer's head: what is in the bag's head
+// square, or a piece a mod dresses them in (core.player_wear) that has a bone
+// named "helmet" (tools/make_arpg_gear_cubes.py).
+bool covers_head(ModelStore &models, const Body &b)
+{
+    if (!b.worn[0].empty()) return true;
+    for (const uint16_t id : b.dress) {
+        const ModelStore::Entry *piece = id != 0 ? models.entry(id) : nullptr;
+        if (piece == nullptr) continue;
+        const std::vector<std::string> &bones = piece->model.joint_names;
+        if (std::find(bones.begin(), bones.end(), "helmet") != bones.end()) return true;
+    }
+    return false;
+}
+
 bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection, const Mat4 &view)
 {
     if (b.dropped) return draw_drop(s, w, b, projection, view);
@@ -8619,6 +8663,11 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
     ModelStore::Entry *e = w.models.entry(b.model);
     if (e == nullptr) return false;
     const Mat4 place = body_place(b);
+    struct Casting {   // whose shadow what is drawn here throws, whichever way out
+        ~Casting() { ModelRenderer::caster_body = 0; }
+    } casting;
+    ModelRenderer::caster_body     = ModelRenderer::recording ? b.id : 0;
+    ModelRenderer::caster_body_inv = mat4_invert(place);
 
     // The light of the cell its middle is in, the way a block-model is lit: a
     // creature in a dark cave is dark.
@@ -8639,32 +8688,32 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
         for (int k = 0; k < 5; ++k) {
             if (b.worn[k].empty()) continue;
             if (k != 4) {
-                draw_worn(w.models, on.model, posed, b.worn[k], projection, view, place, b.worn_tint[k]);
+                draw_worn(w.models, on.model, posed, fitted_piece(w.models, on.name, b.worn[k]), projection, view,
+                          place, b.worn_tint[k]);
                 continue;
             }
             // The back: its arms' own clips, and what they hold.
             static std::vector<float> pack;
             pack.clear();
             const std::string clip = pack_clip(b.worn[k], b.arms_working, b.arm);
-            draw_worn(w.models, on.model, posed, b.worn[k], projection, view, place, b.worn_tint[k],
+            const std::string fit  = fitted_piece(w.models, on.name, b.worn[k]);
+            draw_worn(w.models, on.model, posed, fit, projection, view, place, b.worn_tint[k],
                       clip.c_str(), &pack);
-            if (ModelStore::Entry *piece = model_named(w.models, b.worn[k]); piece != nullptr && !pack.empty())
+            if (ModelStore::Entry *piece = model_named(w.models, fit); piece != nullptr && !pack.empty())
                 draw_pack_tools(w.models, piece->model, pack, on, b.arm, projection, view, place, light,
                                 livery_tag(b.livery));
         }
         // What a mod dresses them in (core.player_wear): a species wears the
-        // world's "<piece>_<species>" when it has one (tools/make_arpg_gear.py
+        // world's "<piece>_<species>" when it has one (tools/make_arpg_gear_cubes.py
         // refits armour so), else the piece made on the robot. A piece with
         // bones of its own plays worn_idle, worn_walk or worn_run on them by
         // how fast the body goes -- a mount's legs (mods/animals' pony).
         const char *gait = b.speed > 6.0f ? "worn_run" : b.speed > 0.6f ? "worn_walk" : "worn_idle";
         for (int k = 0; k < 10; ++k)
             if (const ModelStore::Entry *piece = b.dress[k] != 0 ? w.models.entry(b.dress[k]) : nullptr)
-                if (b.dress[k] != b.model && vehicle_part(e->name, piece->name).empty()) {   // the vehicle's own
-                    const ModelStore::Entry *fit = w.models.entry(species_model(w.models, b.dress[k], b.livery));
-                    draw_worn(w.models, on.model, posed, (fit ? fit : piece)->name, projection, view, place,
-                              b.dress_tint[k], gait);
-                }
+                if (b.dress[k] != b.model && vehicle_part(e->name, piece->name).empty())   // the vehicle's own
+                    draw_worn(w.models, on.model, posed, fitted_piece(w.models, on.name, piece->name), projection, view,
+                              place, b.dress_tint[k], gait);
         if (b.hand_known) {
             const int arms_clip = b.clips[2].clip;
             const std::string arms = arms_clip >= 0 && arms_clip < (int)on.model.clips.size()
@@ -8729,7 +8778,7 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
         e->renderer.draw(projection, view, place, posed, gfx_texture{0}, light, b.alpha, tag, b.slain,
                          b.slain > 0.0f);
         if (!b.arms_only) {   // nothing worn shows from inside the head
-            draw_extras(w.models, *e, posed, b.livery, false, projection, view, place);
+            draw_extras(w.models, *e, posed, b.livery, covers_head(w.models, b), projection, view, place);
             if (r == nullptr) dress(*e);
         } else if (b.dress_in_view) {   // but a cart sat in, or a pony ridden, seen from inside
             const char *gait = b.speed > 6.0f ? "worn_run" : b.speed > 0.6f ? "worn_walk" : "worn_idle";
@@ -8772,7 +8821,7 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
         }
         r->renderer.draw(projection, view, place, posed, gfx_texture{0}, 1.0f, 1.0f, livery_tag(b.livery));
         if (!b.rider_headless) {
-            draw_extras(w.models, *r, posed, b.livery, false, projection, view, place);
+            draw_extras(w.models, *r, posed, b.livery, covers_head(w.models, b), projection, view, place);
             dress(*r);
         }
     }
@@ -10837,6 +10886,29 @@ void mount_heading(Session::BodyMotion &m, Body &b)
     b.yaw      = m.mount_yaw;
 }
 
+// A place in a hull's frame: to its right, over its top, ahead.
+Vec3 on_hull(const World::Mover &h, Vec3 at)
+{
+    const float sy = std::sin(h.yaw), cy = std::cos(h.yaw);
+    const float dx = (float)(at.x - h.x), dz = (float)(at.z - h.z);
+    return Vec3{dx * cy + dz * sy, at.y - h.top, dx * sy - dz * cy};
+}
+
+// The hull a body is on or has just jumped from, the one it was on before any
+// other; null on the ground.
+const World::Mover *hull_under(const Session &w, Vec3 feet, uint64_t was)
+{
+    const World::Mover *found = nullptr;
+    for (const World::Mover &h : w.hulls) {
+        // A little up from where it is: sent in sixteenths and eased, the feet
+        // are drawn a hair in the deck.
+        if (!stands_over(h, feet + Vec3{0.0f, 0.3f, 0.0f}, 0.3f, h.id == was ? 3.0f : 0.8f)) continue;
+        if (h.id == was) return &h;
+        if (found == nullptr) found = &h;
+    }
+    return found;
+}
+
 void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
                   const OwnBody *own = nullptr, const char *working = nullptr,
                   bool crouching = false, bool lying = false, bool flying = false)
@@ -10853,6 +10925,26 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
     const Vec3           d   = feet - m.pos;
     const bool           fresh = m.at < 0.0;   // never seen here before
 
+    // On a machine the body is carried: how it moves and turns is how it does
+    // on the deck, and stood still on a ship under way it stands still.
+    Vec3  went   = d;
+    float turned = std::remainder(b.yaw - m.yaw, 6.2831853f);
+    const World::Mover *hull = hull_under(w, feet, m.on);
+    if (hull != nullptr) {
+        const Vec3  at = on_hull(*hull, feet);
+        const float faces = b.yaw - hull->yaw;
+        if (hull->id == m.on) {
+            const Vec3  by = at - m.on_at;
+            const float sy = std::sin(hull->yaw), cy = std::cos(hull->yaw);
+            went   = Vec3{by.x * cy + by.z * sy, by.y, by.x * sy - by.z * cy};
+            turned = std::remainder(faces - m.on_yaw, 6.2831853f);
+        } else {
+            went = Vec3{}, turned = 0.0f;   // just come aboard: not at the speed it goes
+        }
+        m.on_at = at, m.on_yaw = faces;
+    }
+    m.on = hull != nullptr ? hull->id : 0;
+
     if (m.at < 0.0 || dt > 0.5 || length(d) > 5.0f) {   // new, stopped, or put somewhere
         m.pos   = feet;
         m.yaw   = b.yaw;
@@ -10862,7 +10954,7 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
     } else if (d.x != 0.0f || d.y != 0.0f || d.z != 0.0f || b.yaw != m.yaw) {
         // On a belt the body is carried, not walking: what the belt moved it
         // is taken off, so standing on one is standing still.
-        Vec3 step = d;
+        Vec3 step = went;
         if (const Belt belt = belt_under(w.world, w.registry, feet.x, feet.y, feet.z); belt.on) {
             step.x -= belt.dx * belt.speed * (float)dt;
             step.z -= belt.dz * belt.speed * (float)dt;
@@ -10872,7 +10964,6 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
         // worn gait, the wheels' turn and the stride are at full size.
         step = step * (1.0f / std::max(b.scale, 0.01f));
         const float ahead = step.x * std::sin(b.yaw) - step.z * std::cos(b.yaw);   // along Player::forward
-        const float turned = std::remainder(b.yaw - m.yaw, 6.2831853f);
         float       target = 0.0f;
         if (std::fabs(ahead) > 0.5f * (float)dt)   // moving, and not by a hair
             target = std::clamp(turned / (float)dt / kFullLockRate * (ahead > 0.0f ? 1.0f : -1.0f),
@@ -12078,7 +12169,11 @@ ui::Panel look_panel(const AddonSpecies &more)
     const std::string who = species >= 1 && species <= kLiverySpeciesCount ? std::string(kLiverySpecies[species - 1])
                           : addon >= 0 && addon < (int)more.names.size() ? more.names[(size_t)addon]
                                                                          : std::string("robot");
-    panel_button(p, "species", "Species: " + who, 0.5f, 4.0f, 5.9f);
+    // With add-ons there may be many: back as well as on, and which of how many.
+    const int many = 1 + kLiverySpeciesCount + (int)more.names.size();
+    panel_button(p, "species_back", "<", 0.5f, 4.0f, 0.9f);
+    panel_button(p, "species", "Species: " + who + " (" + std::to_string(std::min(species, many - 1) + 1) + "/" + std::to_string(many) + ")",
+                 1.5f, 4.0f, 4.9f);
     if (species >= 1 && species <= kLiverySpeciesCount && kLiveryStylesOf[species - 1] > 0)
         panel_button(p, "style", said("Style", kLiveryStyles[species - 1], kLiveryStylesOf[species - 1], livery_style(livery)),
                      6.8f, 4.0f, 5.9f);
@@ -12102,14 +12197,16 @@ bool look_click(const std::string &id, const AddonSpecies &more)
     if (std::sscanf(id.c_str(), "c%d_%d", &k, &d) == 2 && k >= 0 && k < 3 && d >= 0 && d <= 16) {
         livery = (livery & ~net::kLiveryColours) |
                  (tag_with_colour(livery_tag(livery), k, d) >> kTagIdBits);
-    } else if (id == "species") {   // another one's styles go with it
+    } else if (id == "species" || id == "species_back") {   // another one's styles go with it
         // the robot (0), the game's, then the add-ons' this page knows of,
         // an add-on's kept by its name (g_addon_species)
         const int count = kLiverySpeciesCount + (int)more.names.size();
         const int now   = std::min(livery_species(livery_for(more)), count);
-        const int next  = (now + 1) % (count + 1);
+        const int next  = (now + (id == "species" ? 1 : count)) % (count + 1);
         g_addon_species = next > kLiverySpeciesCount ? more.names[(size_t)(next - kLiverySpeciesCount - 1)] : "";
         livery = with_species(livery, next > kLiverySpeciesCount ? 0 : next) & ~(3u << net::kLiveryStyleShift);
+        // Each comes in the hair or the hat it is drawn with.
+        if (next <= kLiverySpeciesCount && next >= 1) livery |= 1u << net::kLiveryStyleShift;
     } else if (id == "head" || id == "neck" || id == "style") {
         const int shift = id == "head" ? net::kLiveryHeadShift
                         : id == "neck" ? net::kLiveryNeckShift
@@ -14071,7 +14168,20 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
     // their own into the same target.
     {
         diag::ProfScope _("shadows");
-        s.act().world_render.draw_shadows(eye, forward, true);
+        static std::unordered_map<uint64_t, Mat4> now;
+        now.clear();
+        for (const Body &b : s.act().bodies)
+            if (b.id != 0) now[b.id] = body_place(b);
+        ModelRenderer::move_casters(now);
+        // Aboard a machine, or carried on one: the edges of the shadows on its
+        // deck stay still, and those of the ground going by do not.
+        net::Ride     seat;
+        const uint64_t on = s.conn != nullptr && s.conn->riding(seat) ? seat.host : s.act().stood_on;
+        Vec3          deck;
+        bool          aboard = false;
+        for (const World::Mover &h : s.act().hulls)
+            if (on != 0 && h.id == on) deck = Vec3{h.x, h.top, h.z}, aboard = true;
+        s.act().world_render.draw_shadows(eye, forward, true, aboard ? &deck : nullptr);
     }
 
     // Pass 2: the main view. Into the capture target when a gate is watching,
@@ -18269,6 +18379,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 mr.version = w->media_version() + 1;
                 mr.offer_wait = waited;
                 store.clear();
+                store.name_table(names);
             }
             s.at(world).models_arriving = mr.next < names.size();
             if (mr.began < 0.0) mr.began = plat_time();
@@ -18327,7 +18438,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         }
 
         // Each world told this player's livery in its own numbering: the same
-        // add-on species is 4 on one server and 5 on another, or absent.
+        // add-on species is 5 on one server and 6 on another, or absent.
         if (conn_livery.size() < (size_t)net_sessions.count()) conn_livery.resize((size_t)net_sessions.count());
         for (int id = 0; id < net_sessions.count(); ++id) {
             net::ClientSession *w = net_sessions.get(id);
@@ -19281,13 +19392,18 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         // be kept out of and stand on: the one it stood on is found among
         // last frame's, and carries it as far as it went since.
         std::vector<World::Mover> movers;
+        // Jumped from, it carries it still, for as long as the body is over it.
         uint64_t stood_on = 0;
-        if (player.on_ground && !is_carried) {
-            const float h = s.act().movement.width * 0.5f;
-            const AABB  under{player.pos - Vec3{h, 0.1f, h}, player.pos + Vec3{h, 0.0f, h}};
+        if (!is_carried && !player.flying) {
+            const float h    = s.act().movement.width * 0.5f;
+            const float down = player.on_ground ? 0.1f : 3.0f;
             for (const World::Mover &m : s.act().world.movers)
-                if (box_meets_mover(m, under)) stood_on = m.id;
+                if ((player.on_ground || m.id == s.act().stood_on) && stands_over(m, player.pos, h, down))
+                    stood_on = m.id;
         }
+        s.act().stood_on = stood_on;
+        s.act().world_render.begin_grids();
+        std::erase_if(s.act().grid_solid, [&](const auto &e) { return !conn->grid_of(e.first); });
         // The machine this player drives, where it is going to be (Scene::
         // Predicted), and the way from where it is drawn to there, which what
         // rides it -- its turret, its gun, whoever sits in it -- goes too.
@@ -19321,8 +19437,8 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 predicting  = true;
             }
         }
-        for (const net::RemotePlayer &sent : conn->players()) {
-            net::RemotePlayer p = sent;
+        // Where one of them is drawn this frame.
+        const auto drawn_now = [&](net::RemotePlayer p) {
             glide(s.act().motion[p.id], p, plat_time());
             if (predicting && p.id == s.predicted.id) {
                 p.x = ahead.base.x, p.y = ahead.base.y, p.z = ahead.base.z;
@@ -19336,11 +19452,49 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                     p.yaw += ahead.yaw - drawn_yaw;
                 }
             }
-            if ((p.kind == net::EntityKind::Thing || p.kind == net::EntityKind::Mob) && p.hull_w > 0.0f &&
-                !(is_carried && p.id == carried.host)) {
-                const float mid = p.y + p.hull_ride;
-                movers.push_back({p.id, p.x, p.z, p.yaw, p.hull_w, p.hull_l, mid - p.hull_h, mid + p.hull_h});
+            return p;
+        };
+        // The hulls first: who is on one is animated by it, whichever of the
+        // two was sent before the other.
+        std::vector<World::Mover> &hulls = s.act().hulls;
+        hulls.clear();
+        for (const net::RemotePlayer &sent : conn->players()) {
+            if (sent.hull_w <= 0.0f && !conn->grid_of(sent.id)) continue;
+            const net::RemotePlayer p = drawn_now(sent);
+            if ((p.kind == net::EntityKind::Thing || p.kind == net::EntityKind::Mob) && p.hull_w > 0.0f) {
+                // Tipped to its side, it is as high as it is under this player,
+                // the only body that stands on it here: carried up and down by
+                // it as they cross it.
+                const bool level = p.kind != net::EntityKind::Thing || !p.chassis || conn->grid_of(p.id) != nullptr;
+                const Vec3 top   = craft_top(Vec3{p.x, p.y, p.z}, p.yaw, level ? 0.0f : p.body_roll, p.hull_w,
+                                            p.hull_ride + p.hull_h, player.pos);
+                hulls.push_back({p.id, top.x, top.z, p.yaw, p.hull_w, p.hull_l, (float)top.y - 2.0f * p.hull_h,
+                                 (float)top.y});
             }
+            // One made of blocks (137): those are solid of it, and drawn.
+            if (const std::shared_ptr<const BlockGrid> grid = conn->grid_of(p.id)) {
+                auto &was = s.act().grid_solid[p.id];
+                if (was.first != grid)
+                    was = {grid, std::make_shared<const std::vector<World::GridBox>>(grid_boxes(*grid, s.act().registry))};
+                if (!hulls.empty() && hulls.back().id == p.id) hulls.back().solid = was.second;
+                const Vec3 foot{p.x, p.y, p.z};
+                const auto way = [&](Vec3 local) {
+                    return craft_point(Vec3{}, p.yaw, p.pitch, p.body_roll, local);
+                };
+                Mat4       place = mat4_translate(foot);
+                const Vec3 axis[3] = {way({1.0f, 0.0f, 0.0f}), way({0.0f, 1.0f, 0.0f}), way({0.0f, 0.0f, -1.0f})};
+                for (int k = 0; k < 3; ++k) {
+                    place.at(0, k) = (float)axis[k].x;
+                    place.at(1, k) = (float)axis[k].y;
+                    place.at(2, k) = (float)axis[k].z;
+                }
+                s.act().world_render.place_grid(p.id, grid, s.act().registry, place);
+            }
+            if (!hulls.empty() && hulls.back().id == p.id && !(is_carried && p.id == carried.host))
+                movers.push_back(hulls.back());
+        }
+        for (const net::RemotePlayer &sent : conn->players()) {
+            const net::RemotePlayer p = drawn_now(sent);
             // What carries this player, as it will be drawn: the seat on it,
             // so the body and the machine move as one (protocol 99).
             if (is_carried && p.id == carried.host) {
@@ -19360,6 +19514,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 s.act().creatures_seen.erase(p.id);
                 continue;
             }
+            if (conn->grid_of(p.id)) continue;   // its blocks are what is drawn
             Body body;
             body.id = p.id;
 
@@ -19549,9 +19704,41 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                     const Vec3  to{is.x + lx * std::cos(is.yaw) + lz * std::sin(is.yaw),
                                   player.pos.y + (is.top - was.top),
                                   is.z + lx * std::sin(is.yaw) - lz * std::cos(is.yaw)};
+                    // Beside what goes along with it -- the rest of a ship made
+                    // of several -- the body stays as far in as it was, and
+                    // only blocks stop it: taken an axis at a time, as a step
+                    // is, the way there would leave it deeper in.
+                    const float h     = s.act().movement.width * 0.5f;
+                    bool        along = true;
+                    for (const World::Mover &m : w.movers) {
+                        const float deep = mover_depth(m, body_box(to, h));
+                        if (deep <= 0.0f) continue;
+                        float had = 0.0f;
+                        for (const World::Mover &o : before)
+                            if (o.id == m.id) had = mover_depth(o, body_box(player.pos, h));
+                        along = along && deep <= had + 0.01f;
+                    }
+                    std::vector<World::Mover> aside;
+                    if (along) aside.swap(w.movers);
                     player.pos = move_body(w, s.act().registry, player.pos, to - player.pos).pos;
+                    if (along) aside.swap(w.movers);
                     player.yaw += std::remainder(is.yaw - was.yaw, 6.2831853f);
+                    break;
                 }
+                break;
+            }
+            // Out of the blocks of one that drove into them, or turned into
+            // who leans on its wall: as far as the world's own let them.
+            for (int i = 0; i < 4; ++i) {
+                Vec3 by{};
+                for (const World::Mover &m : w.movers)
+                    if (m.solid && length_sq(by) == 0.0f)
+                        by = mover_way_out(m, body_box(player.pos, s.act().movement.width * 0.5f));
+                if (length_sq(by) == 0.0f) break;
+                std::vector<World::Mover> aside;
+                aside.swap(w.movers);
+                player.pos = move_body(w, s.act().registry, player.pos, by).pos;
+                aside.swap(w.movers);
             }
         }
 
@@ -19612,8 +19799,12 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         }
         // The rope first, so the claim after it is judged as a swing.
         conn->send_rope(player.roped, player.rope_at);
+        const World::Mover *deck = nullptr;
+        for (const World::Mover &m : s.act().world.movers)
+            if (m.id == s.act().stood_on) deck = &m;
         conn->send_move(player.pos.x, player.pos.y, player.pos.z, fwd.x, fwd.y, fwd.z, now,
-                        player.flying, player.velocity);
+                        player.flying, player.velocity, deck ? deck->id : 0, deck ? on_hull(*deck, player.pos) : Vec3{},
+                        deck ? std::remainder(player.yaw - deck->yaw, 6.2831853f) : 0.0f);
 
         // And a viewpoint for every world being looked into, or nothing is
         // streamed: an observer's chunks follow its claim like anybody's.

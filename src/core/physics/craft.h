@@ -112,4 +112,17 @@ inline Vec3 craft_local(Vec3 base, float yaw, float pitch, float roll, Vec3 worl
     return Vec3{dot(d, r), dot(d, u), dot(d, f)};
 }
 
+// The top of a hull tipped to its side, for feet at `at`: where its middle is
+// across the ground, and as y how high it is under those feet. `high` is the
+// top over the base. Past kHullTip it lies on its side, and is taken as level.
+inline constexpr float kHullTip = 0.5f;
+inline Vec3 craft_top(Vec3 base, float yaw, float roll, float half_w, float high, Vec3 at)
+{
+    if (std::fabs(roll) > kHullTip) roll = 0.0f;
+    Vec3        mid   = craft_point(base, yaw, 0.0f, roll, Vec3{0.0f, high, 0.0f});
+    const float right = (float)((at.x - mid.x) * std::cos(yaw) + (at.z - mid.z) * std::sin(yaw));
+    mid.y -= std::fmax(-half_w, std::fmin(right, half_w)) * std::tan(roll);
+    return mid;
+}
+
 } // namespace cnp

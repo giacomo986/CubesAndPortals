@@ -695,6 +695,41 @@ int l_craft_seat(lua_State *L)
     return 1;
 }
 
+// core.craft.blocks(id, w, h, l, blocks, facings) -- what a machine is made of,
+// instead of a model. No numbers after the id: of blocks no more.
+int l_craft_blocks(lua_State *L)
+{
+    constexpr int    kMaxSide = 28;   // BlockGrid::kMaxSide: this library knows nothing of the engine's
+    VmState         *vm = host_of(L);
+    const double     id = luaL_checknumber(L, 1);
+    int              side[3] = {0, 0, 0};
+    std::vector<int> cells[2];
+    if (!lua_isnoneornil(L, 2)) {
+        for (int i = 0; i < 3; ++i) {
+            side[i] = (int)luaL_checkinteger(L, 2 + i);
+            if (side[i] < 1 || side[i] > kMaxSide)
+                luaL_error(L, "core.craft.blocks: a side is 1 to %d", kMaxSide);
+        }
+        const int n = side[0] * side[1] * side[2];
+        luaL_checktype(L, 5, LUA_TTABLE);
+        for (int k = 0; k < 2; ++k) {
+            cells[k].assign((size_t)n, 0);
+            if (lua_isnoneornil(L, 5 + k)) continue;
+            luaL_checktype(L, 5 + k, LUA_TTABLE);
+            for (int i = 0; i < n; ++i) {
+                lua_rawgeti(L, 5 + k, i + 1);
+                cells[k][(size_t)i] = (int)lua_tointeger(L, -1);   // nil is 0: air, not turned
+                lua_pop(L, 1);
+            }
+        }
+    }
+    const int ok = (vm && vm->host.craft_blocks)
+                       ? vm->host.craft_blocks(vm->host.ud, id, side[0], side[1], side[2], cells[0].data(), cells[1].data())
+                       : 0;
+    lua_pushboolean(L, ok);
+    return 1;
+}
+
 // core.ecs.wear(id, slot, model, tint) -- a visible thing dressed, as a worker
 // is by core.mob_wear: its own model worn is its paint (a bot's kart).
 int l_ecs_wear(lua_State *L)
@@ -1219,6 +1254,8 @@ void register_api(lua_State *L)
     lua_setfield(L, -2, "aim");
     lua_pushcfunction(L, l_craft_seat, "core.craft.seat");
     lua_setfield(L, -2, "seat");
+    lua_pushcfunction(L, l_craft_blocks, "core.craft.blocks");
+    lua_setfield(L, -2, "blocks");
     lua_setfield(L, -2, "craft");
 
     // core.net: a channel of this mod's own, and what it says on it.

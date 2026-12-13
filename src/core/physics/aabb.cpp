@@ -96,9 +96,9 @@ bool node_blocks_box(const World &world, const NodeRegistry &reg, int bx, int by
     return false;
 }
 
-bool box_meets_mover(const World::Mover &m, const AABB &b)
+float mover_depth(const World::Mover &m, const AABB &b)
 {
-    if (b.max.y <= m.bottom + kBoxSkin || b.min.y >= m.top - kBoxSkin) return false;
+    if (b.max.y <= m.bottom + kBoxSkin || b.min.y >= m.top - kBoxSkin) return 0.0f;
     // Across the ground: the box and the hull apart along the world's x and z
     // or the hull's own right and front, or not at all.
     const float sy = std::sin(m.yaw), cy = std::cos(m.yaw);
@@ -106,19 +106,110 @@ bool box_meets_mover(const World::Mover &m, const AABB &b)
     const float dx = (b.min.x + b.max.x) * 0.5f - m.x, dz = (b.min.z + b.max.z) * 0.5f - m.z;
     // The hull's reach along x and along z, and the box's along its right (cy,
     // sy) and front (sy, -cy).
-    if (std::fabs(dx) >= hx + m.half_w * std::fabs(cy) + m.half_l * std::fabs(sy) - kBoxSkin) return false;
-    if (std::fabs(dz) >= hz + m.half_w * std::fabs(sy) + m.half_l * std::fabs(cy) - kBoxSkin) return false;
-    if (std::fabs(dx * cy + dz * sy) >= m.half_w + hx * std::fabs(cy) + hz * std::fabs(sy) - kBoxSkin) return false;
-    if (std::fabs(dx * sy - dz * cy) >= m.half_l + hx * std::fabs(sy) + hz * std::fabs(cy) - kBoxSkin) return false;
-    return true;
+    const float in_x = hx + m.half_w * std::fabs(cy) + m.half_l * std::fabs(sy) - std::fabs(dx);
+    const float in_z = hz + m.half_w * std::fabs(sy) + m.half_l * std::fabs(cy) - std::fabs(dz);
+    const float in_w = m.half_w + hx * std::fabs(cy) + hz * std::fabs(sy) - std::fabs(dx * cy + dz * sy);
+    const float in_l = m.half_l + hx * std::fabs(sy) + hz * std::fabs(cy) - std::fabs(dx * sy - dz * cy);
+    const float in   = std::min({in_x, in_z, in_w, in_l, (float)(b.max.y - m.bottom), (float)(m.top - b.min.y)});
+    if (in <= kBoxSkin) return 0.0f;
+    if (!m.solid) return in;
+    // Of blocks: as deep as in the one it is deepest in, so that going from a
+    // deck's one block to the next is not a wall met.
+    float most = 0.0f;
+    for (const World::GridBox &g : *m.solid) most = std::max(most, mover_depth(mover_part(m, g), b));
+    return most;
+}
+
+Vec3 mover_way_out(const World::Mover &m, const AABB &b)
+{
+    if (m.solid) {
+        const World::GridBox *most = nullptr;
+        float                 deep = 0.0f;
+        for (const World::GridBox &g : *m.solid)
+            if (const float in = mover_depth(mover_part(m, g), b); in > deep) deep = in, most = &g;
+        return most != nullptr ? mover_way_out(mover_part(m, *most), b) : Vec3{};
+    }
+    const float in = mover_depth(m, b);
+    if (in <= 0.0f) return Vec3{};
+    // Whichever of the ways apart it is as deep as: each tried, and the one
+    // that leaves least of it in.
+    const float sy = std::sin(m.yaw), cy = std::cos(m.yaw);
+    Vec3        best{};
+    float       least = in;
+    for (const Vec3 way : {Vec3{0.0f, 1.0f, 0.0f}, Vec3{1.0f, 0.0f, 0.0f}, Vec3{-1.0f, 0.0f, 0.0f},
+                           Vec3{0.0f, 0.0f, 1.0f}, Vec3{0.0f, 0.0f, -1.0f}, Vec3{cy, 0.0f, sy},
+                           Vec3{-cy, 0.0f, -sy}, Vec3{sy, 0.0f, -cy}, Vec3{-sy, 0.0f, cy}, Vec3{0.0f, -1.0f, 0.0f}}) {
+        const Vec3  by   = way * in;
+        const float left = mover_depth(m, AABB{b.min + by, b.max + by});
+        if (left < least) least = left, best = by;
+    }
+    return best;
+}
+
+World::Mover mover_part(const World::Mover &m, const World::GridBox &g)
+{
+    const float  sy = std::sin(m.yaw), cy = std::cos(m.yaw);
+    const double right = (g.min.x + g.max.x) * 0.5, back = (g.min.z + g.max.z) * 0.5;
+    World::Mover part;
+    part.id     = m.id;
+    part.x      = m.x + cy * right - sy * back;
+    part.z      = m.z + sy * right + cy * back;
+    part.yaw    = m.yaw;
+    part.half_w = (float)(g.max.x - g.min.x) * 0.5f;
+    part.half_l = (float)(g.max.z - g.min.z) * 0.5f;
+    part.bottom = m.bottom + (float)g.min.y;
+    part.top    = m.bottom + (float)g.max.y;
+    return part;
+}
+
+bool stands_over(const World::Mover &m, Vec3 feet, float half_width, float reach)
+{
+    const AABB under{feet - Vec3{half_width, reach, half_width}, feet + Vec3{half_width, 0.0f, half_width}};
+    const auto over = [&](const World::Mover &part) { return part.top < feet.y + 0.1f && box_meets_mover(part, under); };
+    if (!m.solid) return over(m);
+    return std::any_of(m.solid->begin(), m.solid->end(), [&](const World::GridBox &g) { return over(mover_part(m, g)); });
+}
+
+bool box_meets_mover(const World::Mover &m, const AABB &b) { return mover_depth(m, b) > 0.0f; }
+
+// The same of a machine made of blocks: no deeper in any of them, or than in
+// another met the same way -- from over or under, or from the side -- so that a
+// deck's next block is no wall to who stands a hair in this one, and who is a
+// little in a wall still does not sink in the deck beside it.
+static bool blocks_stop(const World::Mover &m, const AABB &b, const AABB *was)
+{
+    const auto upright = [](const World::Mover &part, const AABB &box, float in) {
+        return (float)(box.max.y - part.bottom) <= in || (float)(part.top - box.min.y) <= in;
+    };
+    float had[2] = {0.0f, 0.0f};
+    if (was != nullptr)
+        for (const World::GridBox &g : *m.solid) {
+            const World::Mover part = mover_part(m, g);
+            const float        in   = mover_depth(part, *was);
+            float             &most = had[upright(part, *was, in) ? 1 : 0];
+            most                    = std::max(most, in);
+        }
+    for (const World::GridBox &g : *m.solid) {
+        const World::Mover part = mover_part(m, g);
+        const float        in   = mover_depth(part, b);
+        if (in <= 0.0f || in <= had[upright(part, b, in) ? 1 : 0] + 1e-5f) continue;
+        if (was == nullptr || in > mover_depth(part, *was) + 1e-5f) return true;
+    }
+    return false;
 }
 
 bool box_hits_world(const World &world, const NodeRegistry &reg, const AABB &b, const AABB *was)
 {
-    // A hull the body was already in -- it drove into them -- does not hold
-    // it: it walks out, as out of a door shut on it.
-    for (const World::Mover &m : world.movers)
-        if (box_meets_mover(m, b) && (was == nullptr || !box_meets_mover(m, *was))) return true;
+    // A hull the body was already in -- it drove into them, or turned a hair
+    // into whoever leans on it -- lets it out and no deeper in. The hair's
+    // breadth is rounding: a step along the hull's side must not count.
+    for (const World::Mover &m : world.movers) {
+        const float in = mover_depth(m, b);
+        if (in <= 0.0f) continue;
+        if (m.solid ? blocks_stop(m, b, was)
+                    : was == nullptr || mover_depth(m, *was) <= 0.0f || in > mover_depth(m, *was) + 1e-5f)
+            return true;
+    }
 
     const int x0 = floor_i(b.min.x), x1 = floor_i(b.max.x - kBoxSkin);
     const int y0 = floor_i(b.min.y), y1 = floor_i(b.max.y - kBoxSkin);

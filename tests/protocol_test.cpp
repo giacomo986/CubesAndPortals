@@ -537,6 +537,21 @@ int main()
         check(Move::decode(r, out), "a move survives a round trip");
         check(out.seq == 42 && out.x == 1.5f && out.z == 3.75f,
               "with the numbers it was given");
+        {
+            Move aboard = m;
+            aboard.on = (7ull << 32) | 9;
+            aboard.on_right = 1.5f, aboard.on_up = 0.25f, aboard.on_ahead = -4.0f, aboard.on_yaw = 0.5f;
+            const auto ab = aboard.encode();
+            Move       ao;
+            ByteReader ar(ab);
+            check(out.on == 0 && Move::decode(ar, ao) && ao.on == aboard.on && ao.on_right == 1.5f &&
+                      ao.on_up == 0.25f && ao.on_ahead == -4.0f && ao.on_yaw == 0.5f,
+                  "and where on a machine it stands");
+            aboard.on_ahead = NAN;
+            const auto nb = aboard.encode();
+            ByteReader nr(nb);
+            check(!Move::decode(nr, ao), "never nowhere on it");
+        }
 
         // What kind of claim it is, which the server needs to know before it
         // decides whether to check it against a world. Default is a body: a
@@ -1284,6 +1299,13 @@ int main()
         ByteReader dsr(dsbuf);
         check(Dress::decode(dsr, dsout) && dsout.livery == dress.livery && dsbuf.size() == 5,
               "and a livery changed mid-game, in five bytes");
+        // 137: a species past the third bit, whole to a 137 peer; a 136 one
+        // would refuse it, and gets the colours and extras alone.
+        const uint32_t far_species = dressed_hello.livery | (63u << kLiverySpeciesHigh);
+        check(far_species < kLiveryMax && livery_for_peer(far_species, 137) == far_species &&
+                  livery_for_peer(far_species, 136) == (far_species & ((1u << kLiverySpeciesShift) - 1u)) &&
+                  livery_for_peer(dressed_hello.livery, 136) == dressed_hello.livery,
+              "a livery of 255 species, one a 136 peer can read for a 136 peer (protocol 137)");
         dressed_hello.livery = kLiveryMax;
         const auto badbuf = dressed_hello.encode();
         ByteReader badr(badbuf);
@@ -2192,6 +2214,39 @@ int main()
     }
 
     std::printf("\nrandom input\n");
+    // A machine's blocks, as runs (137): what was sent comes back, and runs
+    // that do not add up to the grid, or a side too long, are refused.
+    {
+        Grid g;
+        g.id       = 0x1234567890ull;
+        g.grid.w   = 3, g.grid.h = 2, g.grid.l = 4;
+        g.grid.blocks.assign(g.grid.cells(), 5);
+        g.grid.facings.assign(g.grid.cells(), 0);
+        g.grid.blocks[7]  = 0;
+        g.grid.facings[9] = 3;
+        const auto wire = g.encode();
+        Grid       back;
+        ByteReader r(wire);
+        check(Grid::decode(r, back) && back.id == g.id && back.grid.w == 3 && back.grid.h == 2 &&
+                  back.grid.l == 4 && back.grid.blocks == g.grid.blocks && back.grid.facings == g.grid.facings,
+              "a machine's blocks come back as they were");
+        for (size_t n = 0; n < wire.size(); ++n) {
+            ByteReader cut(wire.data(), n);
+            if (Grid::decode(cut, back)) check(false, "a grid cut short is refused");
+        }
+        auto bad = wire;
+        bad[12]  = 99;   // the first run, longer than the grid
+        ByteReader over(bad);
+        check(!Grid::decode(over, back), "runs past the grid's end are refused");
+        bad     = wire;
+        bad[9]  = BlockGrid::kMaxSide + 1;
+        ByteReader wide(bad);
+        check(!Grid::decode(wide, back), "a side too long is refused");
+        const auto none = Grid{7, {}}.encode();
+        ByteReader gone(none);
+        check(Grid::decode(gone, back) && back.id == 7 && back.grid.cells() == 0, "and one that is gone");
+    }
+
     {
         Rng rng(0x5EED1234u);
         const auto base   = make_hello().encode();
@@ -2479,6 +2534,12 @@ int main()
                 Slain      out;
                 ByteReader r(buf);
                 if (Slain::decode(r, out)) ++parsed;
+                break;
+            }
+            case MsgType::Grid: {
+                Grid       out;
+                ByteReader r(buf);
+                if (Grid::decode(r, out)) ++parsed;
                 break;
             }
             case MsgType::ChatWords: {

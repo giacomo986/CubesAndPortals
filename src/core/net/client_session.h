@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -269,7 +270,8 @@ public:
     // (record_drive), the velocity, and which placement and which numbers the
     // body is on, for the server to drive the same kart (TODO.md OPEN-47).
     bool send_move(double x, double y, double z, float look_x, float look_y, float look_z,
-                   double now, bool flying = false, Vec3 velocity = {});
+                   double now, bool flying = false, Vec3 velocity = {}, uint64_t on = 0, Vec3 on_at = {},
+                   float on_yaw = 0.0f);   // Move::on, on_at its right, up and ahead
 
     // The rope hooked at `at`, or let go (Rope, core.rope): sent when it
     // changes from what was sent last, so it can be called every frame.
@@ -475,6 +477,13 @@ public:
 
     // The monsters killed since the last call.
     std::vector<uint64_t> take_slain() { return std::exchange(m_slain, {}); }
+
+    // The blocks that machine is made of (protocol 137), or null for none.
+    std::shared_ptr<const BlockGrid> grid_of(uint64_t id) const
+    {
+        const auto it = m_grids.find(id);
+        return it != m_grids.end() ? it->second : nullptr;
+    }
 
     // The knocks the server sent since the last call, added up, and forgotten:
     // false when there were none.
@@ -915,6 +924,7 @@ private:
     uint32_t                 m_sealed = 0;
     uint32_t                 m_barred = 0;
     std::vector<uint64_t>    m_slain;
+    std::unordered_map<uint64_t, std::shared_ptr<const BlockGrid>> m_grids;
     Ride                     m_ride;
     bool                     m_riding = false;
     Lie                      m_lie;

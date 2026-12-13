@@ -77,6 +77,7 @@ bool ClientSession::connect(const ClientConfig &cfg, const Hello &hello, double 
     m_error.clear();
     m_chunk_error.clear();
     m_players.clear();
+    m_grids.clear();
     m_chunks          = 0;
     m_chunks_repeated = 0;
     m_entity_messages = 0;
@@ -946,6 +947,14 @@ void ClientSession::handle(const std::vector<uint8_t> &data, double now, uint8_t
         break;
     }
 
+    case MsgType::Grid: {
+        Grid g;
+        if (!Grid::decode(r, g)) break;
+        if (g.grid.cells() == 0) m_grids.erase(g.id);
+        else m_grids[g.id] = std::make_shared<const BlockGrid>(std::move(g.grid));
+        break;
+    }
+
     case MsgType::Seal: {
         Seal seal;
         if (Seal::decode(r, seal)) {
@@ -1248,7 +1257,7 @@ void ClientSession::record_drive(const std::vector<DriveEvent> &events)
 }
 
 bool ClientSession::send_move(double x, double y, double z, float look_x, float look_y, float look_z,
-                              double now, bool flying, Vec3 velocity)
+                              double now, bool flying, Vec3 velocity, uint64_t on, Vec3 on_at, float on_yaw)
 {
     if (m_state != ClientState::Playing) return false;
     if (m_last_move >= 0.0 && now - m_last_move < m_cfg.move_interval) return false;
@@ -1268,6 +1277,9 @@ bool ClientSession::send_move(double x, double y, double z, float look_x, float 
     m.epoch = m_epoch;
     m.gen   = m_gen;
     m.vx = velocity.x; m.vy = velocity.y; m.vz = velocity.z;
+    m.on = on;
+    m.on_right = (float)on_at.x; m.on_up = (float)on_at.y; m.on_ahead = (float)on_at.z;
+    m.on_yaw   = on_yaw;
 
     // From where the claim three back began, or the newest that fit.
     const uint32_t end   = m_drive_first + (uint32_t)m_drive.size();
@@ -1359,7 +1371,7 @@ bool ClientSession::send_hold(int slot, bool working, bool crouching)
 bool ClientSession::send_livery(uint32_t livery)
 {
     if (m_state != ClientState::Playing || livery >= kLiveryMax) return false;
-    m_transport.send(m_transport.server_peer(), Channel::Event, Dress{livery}.encode(), true);
+    m_transport.send(m_transport.server_peer(), Channel::Event, Dress{livery_for_peer(livery, m_welcome.protocol)}.encode(), true);
     return true;
 }
 

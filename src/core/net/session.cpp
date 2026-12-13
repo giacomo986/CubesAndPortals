@@ -514,6 +514,7 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
         // so the claim says only where it looks.
         if (s.scope == Scope::Enter && s.riding != 0) {
             set_look(s.look(), move.look_x, move.look_y, move.look_z);
+            s.avatar.remove<ecs::Aboard>();
             SessionAction seated;
             return seated;
         }
@@ -690,6 +691,10 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
             // the next claim is walked from it (TODO.md OPEN-46).
             s.authority().placed = false;
             s.flying = (move.flags & kMoveFlying) && s.movement.fly > 0.0f;
+            if (move.on != 0)
+                s.avatar.set<ecs::Aboard>({move.on, Vec3{move.on_right, move.on_up, move.on_ahead}, move.on_yaw});
+            else
+                s.avatar.remove<ecs::Aboard>();
 
             // What that claim cost. Only ACCEPTED positions are watched: a
             // refused one is a claim about a place this body was never in, and
@@ -5008,7 +5013,8 @@ std::vector<EntityState> ServerSessions::entities_for(PeerId peer, float radius)
             s.kind = EntityKind::Thing;
             if (const ecs::Act *act = e.try_get<ecs::Act>()) s.clip = act->clip;   // core.ecs.clip (88)
             // A player's look (core.ecs.livery, 133), to a peer that reads it.
-            if (const ecs::Livery *l = e.try_get<ecs::Livery>(); l && me->protocol >= 133) s.livery = l->bits;
+            if (const ecs::Livery *l = e.try_get<ecs::Livery>(); l && me->protocol >= 133)
+                s.livery = livery_for_peer(l->bits, me->protocol);
             // Dressed (core.ecs.wear, 132), to a peer that reads it: a 131
             // parser refuses a thing's dress list, and the whole frame with it.
             if (const ecs::Dressed *dressed = e.try_get<ecs::Dressed>(); dressed && me->protocol >= 132)
@@ -5041,10 +5047,17 @@ std::vector<EntityState> ServerSessions::entities_for(PeerId peer, float radius)
                 s.off_item = bag->at(Inventory::kOffhandSlot).item;
                 s.off_tint = (uint16_t)(bag->at(Inventory::kOffhandSlot).tag >> kTagIdBits);
             }
+            // On a machine's deck: there as it is this tick (137).
+            if (const ecs::Aboard *a = e.try_get<ecs::Aboard>()) {
+                Vec3  at;
+                float yaw = 0.0f;
+                if (ecs::aboard_at(m_ecs, *a, Vec3{p.x, p.y, p.z}, at, yaw))
+                    s.x = at.x, s.y = at.y, s.z = at.z, s.yaw = yaw;
+            }
             s.working   = e.has<ecs::Working>();
             s.crouching = e.has<ecs::Crouching>();
             if (const ecs::Posed *pose = e.try_get<ecs::Posed>()) s.clip = pose->clip;   // core.player_clip (92)
-            if (const ecs::Livery *l = e.try_get<ecs::Livery>()) s.livery = l->bits;     // 93
+            if (const ecs::Livery *l = e.try_get<ecs::Livery>()) s.livery = livery_for_peer(l->bits, me->protocol);   // 93
             if (const ecs::Disguised *g = e.try_get<ecs::Disguised>()) s.as_block = g->block;   // 116
             if (const ecs::Scaled *z = e.try_get<ecs::Scaled>()) s.scale = z->scale;         // 117
             // (a creature's below, 118)

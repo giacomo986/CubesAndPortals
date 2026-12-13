@@ -710,6 +710,8 @@ typedef struct script_host {
     int (*craft_mount)(void *ud, double id, double on, double x, double y, double z);
     int (*craft_aim)(void *ud, double id, double yaw, double pitch);
     int (*craft_seat)(void *ud, int player, double id, double x, double y, double z);
+    // The blocks it is made of, w * h * l ids and facings: x fastest, then z, then y.
+    int (*craft_blocks)(void *ud, double id, int w, int h, int l, const int *blocks, const int *facings);
 
     // Which side this code runs on: "server", "client" -- a world's code on a
     // player's machine -- or "both" for a process that is its own server

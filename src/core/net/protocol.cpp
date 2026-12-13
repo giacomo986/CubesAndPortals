@@ -618,6 +618,8 @@ std::vector<uint8_t> Move::encode() const
         }
         if (built) w.u32(e.missing);
     }
+    w.u64(on);
+    if (on != 0) { w.f32(on_right); w.f32(on_up); w.f32(on_ahead); w.f32(on_yaw); }
     return w.data();
 }
 
@@ -674,6 +676,12 @@ bool Move::decode(ByteReader &r, Move &out)
         }
         if (e.built) e.missing = r.u32();
     }
+    out.on = r.u64();
+    if (out.on != 0)
+        for (float *f : {&out.on_right, &out.on_up, &out.on_ahead, &out.on_yaw}) {
+            *f = r.f32();
+            if (!sane(*f)) return false;
+        }
     if (!r.done()) return false;
     if (out.flags & ~kMoveFlying) return false;
     if (!sane(out.vx) || !sane(out.vy) || !sane(out.vz)) return false;
@@ -1944,6 +1952,48 @@ bool Slain::decode(ByteReader &r, Slain &out)
     return r.done();
 }
 
+std::vector<uint8_t> Grid::encode() const
+{
+    ByteWriter w;
+    w.u8((uint8_t)MsgType::Grid);
+    w.u64(id);
+    w.u8((uint8_t)grid.w);
+    w.u8((uint8_t)grid.h);
+    w.u8((uint8_t)grid.l);
+    const size_t n = grid.cells();
+    for (size_t i = 0; i < n;) {
+        size_t end = i + 1;
+        while (end < n && grid.blocks[end] == grid.blocks[i] && grid.facings[end] == grid.facings[i]) ++end;
+        w.u16((uint16_t)(end - i));   // kMaxSide cubed fits
+        w.u16(grid.blocks[i]);
+        w.u8(grid.facings[i]);
+        i = end;
+    }
+    return w.data();
+}
+
+bool Grid::decode(ByteReader &r, Grid &out)
+{
+    out = Grid{};
+    if (r.u8() != (uint8_t)MsgType::Grid) return false;
+    out.id     = r.u64();
+    out.grid.w = r.u8();
+    out.grid.h = r.u8();
+    out.grid.l = r.u8();
+    for (const int side : {out.grid.w, out.grid.h, out.grid.l})
+        if (side > BlockGrid::kMaxSide) return false;
+    const size_t n = out.grid.cells();
+    while (r.ok() && out.grid.blocks.size() < n) {
+        const size_t   run    = r.u16();
+        const uint16_t block  = r.u16();
+        const uint8_t  facing = r.u8();
+        if (run == 0 || run > n - out.grid.blocks.size()) return false;
+        out.grid.blocks.insert(out.grid.blocks.end(), run, block);
+        out.grid.facings.insert(out.grid.facings.end(), run, facing);
+    }
+    return r.done();
+}
+
 std::vector<uint8_t> ChatWords::encode(bool helps) const
 {
     ByteWriter w;
@@ -3154,6 +3204,7 @@ MsgType peek_type(const void *data, size_t size)
     case MsgType::Rope:
     case MsgType::SoundLoops:
     case MsgType::ChatWords:
+    case MsgType::Grid:
         return (MsgType)t;
     }
 

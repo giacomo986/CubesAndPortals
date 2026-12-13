@@ -147,6 +147,20 @@ int main()
         std::printf("        a column lit in %.2f ms, a relight round one edit in %.3f ms\n", column, edit);
     }
 
+    // A block put high over the ground makes a chunk in what was open sky: the
+    // cells its relight does not reach are still open sky.
+    {
+        World        w;
+        NodeRegistry greg;
+        const CoreNodes gcore = register_core_nodes(greg);
+        w.set_block(5, 99, 5, gcore.stone);
+        relight_around(w, greg, 5, 99, 5);
+        check(w.get_light(5, 100, 5) >> 4 == kMaxLight, "the sky is over a block put high up");
+        check(w.get_light(5, 120, 5) >> 4 == kMaxLight && w.get_light(30, 90, 30) >> 4 == kMaxLight,
+              "and past its relight's reach, above it and beside it");
+        check(w.get_light(5, 98, 5) >> 4 < kMaxLight, "and it throws its shade");
+    }
+
     if (g_failures != 0) {
         std::printf("\n%d failed\n", g_failures);
         return 1;

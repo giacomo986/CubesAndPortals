@@ -3,6 +3,7 @@
 #include "flecs.h"
 
 #include "core/physics/craft.h"
+#include "core/voxel/block_grid.h"
 
 #include <memory>
 
@@ -26,6 +27,11 @@ struct Machine {
     CraftKeys                   keys;
     CraftPose                   pose;
     float                       impact = 0.0f;   // the hardest knock since a mod last asked
+    // The blocks it is made of (core.craft.blocks), all inside its hull; null
+    // for one drawn as a model.
+    // ponytail: the world meets the hull, not the blocks; a compound shape of
+    // grid_boxes when one has to fit a gap its hull does not.
+    std::shared_ptr<const BlockGrid> grid;
 };
 
 // A Thing carried on another (core.craft.mount): at x, y, z in the other's
@@ -36,6 +42,18 @@ struct Mounted {
     Vec3            at;
     float           yaw = 0.0f, pitch = 0.0f;
 };
+
+// The machine a player's client says their body stands on, and where on it
+// (net::Move::on): to its right, over its top, ahead, and turned from it.
+struct Aboard {
+    uint64_t on = 0;
+    Vec3     at;
+    float    yaw = 0.0f;
+};
+
+// Where that is now, the machine where it is this tick; false when it is gone
+// or that is nowhere near `feet`, where the server has the body.
+bool aboard_at(const flecs::world &w, const Aboard &a, Vec3 feet, Vec3 &at, float &yaw);
 
 // How far a Thing is rolled, right side down (protocol 98).
 struct Roll {

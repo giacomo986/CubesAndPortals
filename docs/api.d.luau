@@ -787,6 +787,7 @@ declare core: {
         mount: (id: number, on: number, x: number?, y: number?, z: number?) -> boolean,
         aim: (id: number, yaw: number, pitch: number?) -> boolean,
         seat: (player: number, id: number, x: number?, y: number?, z: number?) -> boolean,
+        blocks: (id: number, w: number?, h: number?, l: number?, blocks: {number}?, facings: {number}?) -> boolean,
     },
     net: {
         open: () -> number?,

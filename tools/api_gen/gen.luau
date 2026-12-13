@@ -378,6 +378,7 @@ local function gen_dluau(): string
     w("        mount: (id: number, on: number, x: number?, y: number?, z: number?) -> boolean,")
     w("        aim: (id: number, yaw: number, pitch: number?) -> boolean,")
     w("        seat: (player: number, id: number, x: number?, y: number?, z: number?) -> boolean,")
+    w("        blocks: (id: number, w: number?, h: number?, l: number?, blocks: {number}?, facings: {number}?) -> boolean,")
     w("    },")
     w("    net: {")
     w("        open: () -> number?,")

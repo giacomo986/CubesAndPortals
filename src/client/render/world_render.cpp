@@ -7,6 +7,7 @@
 
 #include "core/media/content_hash.h"
 #include "core/media/tile_bake.h"
+#include "core/voxel/light.h"
 
 #include <algorithm>
 
@@ -446,7 +447,7 @@ void WorldRenderer::set_shadow_size(int texels)
         std::fprintf(stderr, "world renderer: no %d px shadow map, drawing without\n", texels);
 }
 
-void WorldRenderer::draw_shadows(Vec3 eye, Vec3 forward, bool casters)
+void WorldRenderer::draw_shadows(Vec3 eye, Vec3 forward, bool casters, const Vec3 *ground)
 {
     m_shadow_drawn = false;
     if (m_classic || !m_shadow_rt.id || !m_has_sky_light || !m_shadow_shader.id) return;
@@ -478,8 +479,10 @@ void WorldRenderer::draw_shadows(Vec3 eye, Vec3 forward, bool casters)
     const Mat4  turn  = mat4_look_to(Vec3{0.0f, 0.0f, 0.0f}, to_sun * -1.0f, Vec3{0.0f, 0.0f, 1.0f});
     Vec3        c     = mat4_transform_point(turn, centre);
     const float texel = 2.0f * kReach / (float)m_shadow_size;
-    c.x               = std::floor(c.x / texel) * texel;
-    c.y               = std::floor(c.y / texel) * texel;
+    const Vec3 g      = ground == nullptr ? Vec3{} : mat4_transform_point(turn, Vec3{ground->x - o[0], ground->y - o[1],
+                                                                                  ground->z - o[2]});
+    c.x               = std::floor((c.x - g.x) / texel) * texel + g.x;
+    c.y               = std::floor((c.y - g.y) / texel) * texel + g.y;
     const Mat4 ortho  = mat4_ortho(c.x - kReach, c.x + kReach, c.y - kReach, c.y + kReach,
                                    -c.z - kAbove, -c.z + kReach + 32.0f);
     m_shadow_vp       = mat4_multiply(ortho, turn);
@@ -504,18 +507,19 @@ void WorldRenderer::draw_shadows(Vec3 eye, Vec3 forward, bool casters)
     // and anywhere between the far side and kAbove towards the sun.
     const float half = 0.5f * (float)kChunkSize;
     const float diag = half * 1.7321f;
-    for (const auto &entry : m_meshes) {
-        const ChunkMesh &cm = entry.second;
+    const auto cast = [&](const ChunkMesh &cm) {
         const Vec3 rel{(float)((double)cm.origin.x - o[0]), (float)((double)cm.origin.y - o[1]),
                        (float)((double)cm.origin.z - o[2])};
         const Vec3 mid = mat4_transform_point(turn, rel + Vec3{half, half, half});
-        if (std::fabs(mid.x - c.x) > kReach + diag || std::fabs(mid.y - c.y) > kReach + diag) continue;
-        if (mid.z - c.z > kAbove + diag || c.z - mid.z > kReach + 32.0f + diag) continue;
+        if (std::fabs(mid.x - c.x) > kReach + diag || std::fabs(mid.y - c.y) > kReach + diag) return;
+        if (mid.z - c.z > kAbove + diag || c.z - mid.z > kReach + 32.0f + diag) return;
 
-        gfx_model_set(mat4_translate(cm.origin).m);
+        gfx_model_set(cm.place().m);
         if (cm.opaque.vertex_count > 0 && cm.opaque.mesh.id) gfx_draw(cm.opaque.mesh, cm.opaque.vertex_count, 0);
         if (cm.alpha.vertex_count > 0 && cm.alpha.mesh.id) gfx_draw(cm.alpha.mesh, cm.alpha.vertex_count, 0);
-    }
+    };
+    for (const auto &entry : m_meshes) cast(entry.second);
+    for (const auto &entry : m_grids) if (entry.second.here) cast(entry.second.mesh);
     // ponytail: the box bodies cast none, and the openings' maps have no models.
     if (casters) ModelRenderer::draw_casters(m_shadow_vp, o);
 
@@ -558,6 +562,9 @@ void WorldRenderer::shutdown()
     m_shadow_rt     = gfx_rt{0};
     m_shadow_none   = gfx_rt{0};
     m_shadow_shader = gfx_shader{0};
+
+    for (auto &entry : m_grids) destroy(entry.second.mesh);
+    m_grids.clear();
 
     if (m_parts_mesh.id) gfx_mesh_destroy(m_parts_mesh);
     if (m_parts_vb.id) gfx_buffer_destroy(m_parts_vb);
@@ -664,6 +671,63 @@ void WorldRenderer::upload_liquid(MeshBuffer &cm, const std::vector<PartVertex> 
     cm.vertex_count = count;
 }
 
+void WorldRenderer::destroy(ChunkMesh &cm)
+{
+    for (MeshBuffer *b : {&cm.opaque, &cm.alpha, &cm.liquid}) {
+        if (b->mesh.id) gfx_mesh_destroy(b->mesh);
+        if (b->vb.id)   gfx_buffer_destroy(b->vb);
+    }
+}
+
+void WorldRenderer::begin_grids()
+{
+    for (auto it = m_grids.begin(); it != m_grids.end();) {
+        if (it->second.here) {
+            it->second.here = false;
+            ++it;
+            continue;
+        }
+        destroy(it->second.mesh);
+        it = m_grids.erase(it);
+    }
+}
+
+void WorldRenderer::place_grid(uint64_t id, const std::shared_ptr<const BlockGrid> &grid,
+                               const NodeRegistry &reg, const Mat4 &place)
+{
+    // Off the chunk's sides, so the light goes round it and comes in there.
+    constexpr int kIn = 2;
+    static_assert(BlockGrid::kMaxSide + 2 * kIn <= kChunkSize);
+    GridMesh &g = m_grids[id];
+    if (g.of != grid) {
+        g.of = grid;
+        World alone;
+        for (int y = 0; y < grid->h; ++y)
+            for (int z = 0; z < grid->l; ++z)
+                for (int x = 0; x < grid->w; ++x) {
+                    const size_t i = grid->at(x, y, z);
+                    if (grid->blocks[i] == kAir || !grid_takes(reg, grid->blocks[i])) continue;
+                    alone.set_block(x + kIn, y + kIn, z + kIn, grid->blocks[i]);
+                    alone.set_facing(x + kIn, y + kIn, z + kIn, grid->facings[i]);
+                }
+        std::vector<Vertex> opaque, alpha;
+        if (alone.find_chunk(ChunkPos{0, 0, 0}) != nullptr) {
+            constexpr int kTop = kChunkSize - 1;
+            compute_lighting(alone, reg, 0, 0, 0, kTop, kTop, kTop);
+            ChunkSnapshot snap;
+            snapshot_chunk_into(alone, ChunkPos{0, 0, 0}, snap);
+            mesh_snapshot_into(snap, reg, opaque, &alpha);
+        }
+        upload(g.mesh.opaque, opaque);
+        upload(g.mesh.alpha, alpha);
+        g.mesh.is_grid = true;
+    }
+    const Vec3 corner{-0.5f * (float)grid->w - (float)kIn, -(float)kIn, -0.5f * (float)grid->l - (float)kIn};
+    g.mesh.turned = mat4_multiply(place, mat4_translate(corner));
+    g.mesh.origin = mat4_transform_point(g.mesh.turned, Vec3{16.0f, 16.0f, 16.0f}) - Vec3{16.0f, 16.0f, 16.0f};
+    g.here        = true;
+}
+
 void WorldRenderer::sync(World &world, const NodeRegistry &reg, int max_uploads_per_call,
                          double budget_ms)
 {
@@ -684,10 +748,7 @@ void WorldRenderer::sync(World &world, const NodeRegistry &reg, int max_uploads_
                 ++it;
                 continue;
             }
-            for (MeshBuffer *b : {&it->second.opaque, &it->second.alpha, &it->second.liquid}) {
-                if (b->mesh.id) gfx_mesh_destroy(b->mesh);
-                if (b->vb.id)   gfx_buffer_destroy(b->vb);
-            }
+            destroy(it->second);
             if (!it->second.water.empty()) mark_water_stale();
             it = m_meshes.erase(it);
         }
@@ -1981,6 +2042,14 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
             m_alpha_order.push_back({dot(d, d), &cm});
     }
 
+    for (const auto &entry : m_grids) {
+        const ChunkMesh &cm = entry.second.mesh;
+        const Vec3       d  = cm.origin + Vec3{half, half, half} - eye;
+        if (!entry.second.here || dot(d, d) > m_view_range * m_view_range) continue;
+        if (cm.opaque.vertex_count > 0 && cm.opaque.mesh.id != 0) m_opaque_order.push_back({dot(d, d), &cm});
+        if (cm.alpha.vertex_count > 0 && cm.alpha.mesh.id != 0) m_alpha_order.push_back({dot(d, d), &cm});
+    }
+
     // Front to back, so what is hidden fails the depth test before its
     // fragment is shaded. It matters since a fragment walks the water in front
     // of it (CNP_WATER_GLSL): drawn in the map's order, a frame at a pool's
@@ -1991,7 +2060,7 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
     std::sort(m_opaque_order.begin(), m_opaque_order.end(),
               [](const auto &a, const auto &b) { return a.first < b.first; });
     for (const auto &item : m_opaque_order) {
-        const Mat4 model = mat4_translate(item.second->origin);
+        const Mat4 model = item.second->place();
         gfx_model_set_exact(model.m, model.t);
         gfx_draw(item.second->opaque.mesh, item.second->opaque.vertex_count, 0);
         ++m_draw_calls;
@@ -2050,7 +2119,7 @@ void WorldRenderer::draw_translucent(const Mat4 &projection, const Mat4 &view)
 
     for (const auto &item : m_alpha_order) {
         const ChunkMesh &cm  = *item.second;
-        const Mat4       model = mat4_translate(cm.origin);
+        const Mat4       model = cm.place();
         gfx_model_set_exact(model.m, model.t);
         if (cm.liquid.vertex_count > 0 && cm.liquid.mesh.id != 0) {
             gfx_draw(cm.liquid.mesh, cm.liquid.vertex_count, 0);

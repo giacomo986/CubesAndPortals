@@ -270,6 +270,9 @@ struct ServerState {
     // When each body on foot was last shoved out of a machine's hull.
     std::unordered_map<net::PeerId, double> shoved;
 
+    // The machines' blocks each player has been told of (tell_grids).
+    std::unordered_map<net::PeerId, std::unordered_map<uint64_t, std::shared_ptr<const cnp::BlockGrid>>> grids_told;
+
     // Mouths sealed to one player (core.portal_seal): the mask to send them.
     std::vector<std::pair<net::PeerId, uint32_t>> mod_seals;
     // Messages a mod's call sends one player with the tick's news: a Redirect
@@ -4154,6 +4157,39 @@ int host_craft_seat(void *ud, int player, double id, double x, double y, double 
     return 1;
 }
 
+int host_craft_blocks(void *ud, double id, int w, int h, int l, const int *blocks, const int *facings)
+{
+    ServerState       *s = static_cast<ServerState *>(ud);
+    flecs::entity      e = craft_thing(s, id);
+    cnp::ecs::Machine *m = e.is_valid() ? e.try_get_mut<cnp::ecs::Machine>() : nullptr;
+    if (m == nullptr || !m->sim) return 0;
+    if (w * h * l == 0) {
+        m->grid = nullptr;
+        return 1;
+    }
+    // As big as its hull, which is what meets the world for it.
+    const cnp::CraftSpec &spec = cnp::craft_spec(*m->sim);
+    std::string           why;
+    if (std::fabs(2.0f * spec.half_w - (float)w) > 0.01f || std::fabs(2.0f * spec.half_h - (float)h) > 0.01f ||
+        std::fabs(2.0f * spec.half_l - (float)l) > 0.01f)
+        why = "its hull is not as big as the blocks";
+    auto g = std::make_shared<cnp::BlockGrid>();
+    g->w = w, g->h = h, g->l = l;
+    for (size_t i = 0; i < g->cells() && why.empty(); ++i) {
+        if (blocks[i] < 0 || blocks[i] > 0xFFFF || !cnp::grid_takes(s->registry, (BlockId)blocks[i]))
+            why = "block " + std::to_string(blocks[i]) + " is none, or is not a whole cube";
+        g->blocks.push_back((BlockId)blocks[i]);
+        g->facings.push_back((uint8_t)facings[i]);
+    }
+    if (!why.empty()) {
+        const std::string name = asking_mod();
+        std::printf("[mod] %s: craft.blocks: refused -- %s\n", name.empty() ? "?" : name.c_str(), why.c_str());
+        return 0;
+    }
+    m->grid = std::move(g);
+    return 1;
+}
+
 int host_ecs_count(void *ud, const char *component)
 {
     ServerState *s = static_cast<ServerState *>(ud);
@@ -6974,6 +7010,29 @@ public:
     void     close() {}   // the Router's, closed when every room has stopped
 };
 
+// Every player told the blocks of the machines made of them: of one they were
+// not told yet, of one that changed, and that one is gone.
+void tell_grids(ServerState &s, net::ServerSessions &sessions, RoomTransport &transport)
+{
+    std::unordered_map<uint64_t, std::shared_ptr<const cnp::BlockGrid>> all;
+    sessions.ecs().each([&](flecs::entity e, const cnp::ecs::Machine &m) {
+        if (m.grid) all[e.id()] = m.grid;
+    });
+    if (all.empty() && s.grids_told.empty()) return;
+    auto before = std::exchange(s.grids_told, {});
+    for (const net::PeerId peer : sessions.ready_peers()) {
+        const net::Session *who = sessions.find(peer);
+        if (who == nullptr || who->protocol < 137) continue;
+        auto &had = before[peer];
+        for (const auto &[id, grid] : all)
+            if (const auto it = had.find(id); it == had.end() || it->second != grid)
+                transport.send(peer, net::Channel::Event, net::Grid{id, *grid}.encode(), true);
+        for (const auto &[id, grid] : had)
+            if (!all.count(id)) transport.send(peer, net::Channel::Event, net::Grid{id, {}}.encode(), true);
+        if (!all.empty()) s.grids_told[peer] = all;
+    }
+}
+
 using IdentityKey = std::array<uint8_t, net::kSignPublicBytes>;
 
 IdentityKey identity_key(const uint8_t *id)
@@ -8108,6 +8167,7 @@ int serve_room(int argc, char **argv)
         host.craft_mount    = host_craft_mount;
         host.craft_aim      = host_craft_aim;
         host.craft_seat     = host_craft_seat;
+        host.craft_blocks   = host_craft_blocks;
         host.watch_cell     = host_watch_cell;
         host.enchant_held   = host_enchant_held;
         host.held_enchant   = host_held_enchant;
@@ -10407,6 +10467,8 @@ int serve_room(int argc, char **argv)
                                 who ? who->name.c_str() : "?", (double)d.back.x,
                                 (double)d.back.y, (double)d.back.z);
             }
+
+            tell_grids(s, sessions, transport);
 
             // A body with nothing left leaves what it was carrying and goes.
             // Before the drops are stepped, so the stack it left falls on the

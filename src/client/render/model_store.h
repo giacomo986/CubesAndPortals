@@ -24,6 +24,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "client/render/model_render.h"
@@ -98,6 +99,13 @@ public:
     const Entry *peek(uint16_t id) const { return ready(id); }
     Entry       *peek(uint16_t id) { return const_cast<Entry *>(ready(id)); }
 
+    // The world's whole table, read or not, so that one wanted by its name --
+    // what someone wears -- goes ahead of the rest too. named() is its id, 0
+    // for a name the table has not got. clear() forgets it.
+    void     name_table(const std::vector<std::string> &names);
+    bool     has_table() const { return !m_ids.empty(); }
+    uint16_t named(const std::string &name) const;
+
     // The ids entry() was asked for and did not have, each once, oldest
     // first: what is in sight goes ahead of the rest of the table, so a
     // creature or a rail near the player is drawn as itself in a frame or two
@@ -117,6 +125,7 @@ private:
     // (so one that cannot be read is tried once, not every frame).
     mutable std::vector<uint16_t> m_wanted;
     mutable std::vector<bool>     m_asked;
+    std::unordered_map<std::string, uint16_t> m_ids;
 
     const Entry *ready(uint16_t id) const;
 };

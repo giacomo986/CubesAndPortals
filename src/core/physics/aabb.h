@@ -181,8 +181,19 @@ bool node_blocks_box(const World &world, const NodeRegistry &reg, int bx, int by
 bool box_hits_world(const World &world, const NodeRegistry &reg, const AABB &b,
                     const AABB *was = nullptr);
 
-// Whether this box overlaps one machine's hull (World::movers).
+// How far this box is inside one machine's hull (World::movers), by the
+// shortest way out; 0 when they do not overlap by more than kBoxSkin.
+float mover_depth(const World::Mover &m, const AABB &b);
+// And that way out, as far as it takes: what a machine of blocks, which the
+// server does not shove anybody out of, moves a body by that it drove into.
+Vec3 mover_way_out(const World::Mover &m, const AABB &b);
+// Whether this box overlaps it.
 bool box_meets_mover(const World::Mover &m, const AABB &b);
+// One solid box of a machine of blocks (World::Mover::solid), where it is now.
+World::Mover mover_part(const World::Mover &m, const World::GridBox &g);
+// Whether a body with its feet there is over the top of it -- of one of its
+// blocks, when it is of blocks -- and no more than `reach` up: what carries it.
+bool stands_over(const World::Mover &m, Vec3 feet, float half_width, float reach);
 
 struct MoveResult {
     Vec3 pos;

@@ -1,5 +1,7 @@
 #include "core/voxel/chunk.h"
 
+#include "core/worldgen/worldgen.h"
+
 #include <algorithm>
 
 namespace cnp {
@@ -70,6 +72,11 @@ Chunk &World::ensure_chunk(ChunkPos p)
     if (it != m_chunks.end()) return *it->second;
     auto [inserted, ok] = m_chunks.emplace(p, std::make_unique<Chunk>(p));
     (void)ok;
+    // Over the ground's height a chunk is there only because somebody built or a
+    // light reached it: open sky until then (get_light), and still so in the
+    // cells that light never came to. Left at 0, a ship passing over a platform
+    // up there went black.
+    if (p.y >= kWorldHeight / kChunkSize) inserted->second->set_uniform_light(pack_light(kMaxLight, 0));
     m_lowest_layer  = std::min(m_lowest_layer, p.y);
     m_highest_layer = std::max(m_highest_layer, p.y);
     return *inserted->second;

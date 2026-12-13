@@ -22,6 +22,7 @@
 // positions the player reached legally, which is the worst failure this code
 // has". This is the check that was missing under it.
 
+#include "core/voxel/block_grid.h"
 #include "core/physics/aabb.h"
 
 #include "core/net/protocol.h"
@@ -1309,6 +1310,108 @@ int main()
         const RaycastHit hid = raycast(w, kreg, Vec3{3.5f, 4.4f, 8.2f}, Vec3{1.0f, 0.0f, 0.0f}, 6.0f,
                                        false, false, true);
         check(hid.hit && hid.x == 6, "and a block before it is found first");
+    }
+
+    {
+        std::printf("a machine's hull a body is already a little in\n");
+        NodeRegistry kreg;
+        register_core_nodes(kreg);
+        World w;
+        // A wall across x, half a node thick, its near face at x 4.75; then
+        // the same one turned a little, as a ship's rail is.
+        for (const float yaw : {0.0f, 0.3f}) {
+            w.movers = {World::Mover{1, 5.0, 5.0, yaw, 0.25f, 6.0f, 0.0f, 2.0f}};
+            const auto meets = [&](Vec3 at) { return mover_depth(w.movers[0], body_box(at, 0.3f)); };
+            Vec3 in{4.0f, 0.5f, 5.0f};
+            while (meets(in) < 0.02f) in.x += 0.001f;
+            const float was = meets(in);
+
+            Vec3 at = in;
+            for (int i = 0; i < 600; ++i) at = move_body(w, kreg, at, Vec3{0.05f, 0.0f, 0.0f}).pos;
+            check(meets(at) <= was + 0.01f && at.x < 5.0f, "pushed on, it goes no deeper");
+            at = in;
+            for (int i = 0; i < 60; ++i) at = move_body(w, kreg, at, Vec3{-0.05f, 0.0f, 0.0f}).pos;
+            check(meets(at) == 0.0f && at.x < in.x - 2.9f, "and walks out the way it came");
+            at = in;
+            const Vec3 along{0.05f * std::sin(yaw), 0.0f, -0.05f * std::cos(yaw)};
+            for (int i = 0; i < 60; ++i) at = move_body(w, kreg, at, along).pos;
+            check(std::fabs(at.z - in.z) > 1.0f, "and along it");
+        }
+        // Sunk a hair in a deck, it stands on it.
+        w.movers = {World::Mover{1, 5.0, 5.0, 0.3f, 3.0f, 6.0f, 0.0f, 2.0f}};
+        const MoveResult deck = move_body(w, kreg, Vec3{5.0f, 1.99f, 5.0f}, Vec3{0.02f, -0.1f, 0.0f});
+        check(deck.on_ground && deck.pos.y == 1.99f && deck.pos.x > 5.01f, "a hair in a deck, it stands and walks");
+    }
+
+    {
+        std::printf("a machine made of blocks\n");
+        NodeRegistry kreg;
+        register_core_nodes(kreg);
+        const BlockId rock = kreg.find("core:stone");
+        // A deck 5 x 7 with a hole in it, a wall along its left side two high.
+        BlockGrid g;
+        g.w = 5, g.h = 3, g.l = 7;
+        g.blocks.assign(g.cells(), kAir);
+        g.facings.assign(g.cells(), 0);
+        for (int z = 0; z < g.l; ++z)
+            for (int x = 0; x < g.w; ++x) g.blocks[g.at(x, 0, z)] = rock;
+        g.blocks[g.at(3, 0, 5)] = kAir;
+        for (int z = 0; z < g.l; ++z) g.blocks[g.at(0, 1, z)] = g.blocks[g.at(0, 2, z)] = rock;
+        const auto solid = std::make_shared<const std::vector<World::GridBox>>(grid_boxes(g, kreg));
+        double     volume = 0.0, blocks = 0.0;
+        for (const World::GridBox &b : *solid)
+            volume += (b.max.x - b.min.x) * (b.max.y - b.min.y) * (b.max.z - b.min.z);
+        for (const BlockId id : g.blocks) blocks += id != kAir ? 1.0 : 0.0;
+        check(std::fabs(volume - blocks) < 1e-6 && solid->size() < 10, "few boxes, as much as the blocks");
+
+        for (const float yaw : {0.0f, 0.4f, 2.5f}) {
+            World w;
+            w.movers = {World::Mover{1, 50.0, 50.0, yaw, 2.5f, 3.5f, 10.0f, 13.0f, solid}};
+            // A place on it, from its own frame: right and towards the stern.
+            const auto on = [&](float right, float y, float back) {
+                return Vec3{50.0f + std::cos(yaw) * right - std::sin(yaw) * back, y,
+                            50.0f + std::sin(yaw) * right + std::cos(yaw) * back};
+            };
+            const Vec3 stern = on(0.0f, 0.0f, 1.0f) - on(0.0f, 0.0f, 0.0f);
+            const Vec3 left  = on(-1.0f, 0.0f, 0.0f) - on(0.0f, 0.0f, 0.0f);
+
+            MoveResult r = move_body(w, kreg, on(0.0f, 11.5f, 0.0f), Vec3{0.0f, -1.0f, 0.0f});
+            check(r.on_ground && std::fabs(r.pos.y - 11.0f) < 0.01f, "it lands on the deck, inside the hull");
+            Vec3 at = r.pos;
+            for (int i = 0; i < 50; ++i) at = move_body(w, kreg, at, stern * 0.05f + Vec3{0.0f, -0.05f, 0.0f}).pos;
+            check(length(at - (r.pos + stern * 2.5f)) < 0.05f, "walks from block to block as on one floor");
+            at = r.pos;
+            for (int i = 0; i < 200; ++i) at = move_body(w, kreg, at, left * 0.05f + Vec3{0.0f, -0.05f, 0.0f}).pos;
+            const float right = dot(at - Vec3{50.0f, at.y, 50.0f}, left) * -1.0f;
+            check(right > -1.5f && at.y > 10.9f, "the wall holds it");
+            // Turned a little into it by the machine, it does not sink in the deck.
+            for (int i = 0; i < 20; ++i)
+                at = move_body(w, kreg, at + left * (i == 0 ? 0.08f : 0.0f), Vec3{0.0f, -0.05f, 0.0f}).pos;
+            check(at.y > 10.99f, "a little in the wall, it stays on the deck");
+            at = on(0.0f, 10.0f, 3.5f) + stern * 0.2f;   // run into from behind
+            for (int i = 0; i < 4; ++i) at += mover_way_out(w.movers[0], body_box(at, 0.3f));
+            check(mover_depth(w.movers[0], body_box(at, 0.3f)) < 1e-3f && at.y == 10.0f, "and one driven into is put out");
+            r = move_body(w, kreg, on(1.0f, 11.1f, 2.0f), Vec3{0.0f, -3.0f, 0.0f});
+            check(r.pos.y < 9.0f, "and it falls through the hole");
+            check(stands_over(w.movers[0], on(0.0f, 11.0f, 0.0f), 0.3f, 0.1f) &&
+                      !stands_over(w.movers[0], on(1.0f, 11.0f, 2.0f), 0.3f, 0.1f),
+                  "what carries it is the block under its feet");
+        }
+    }
+
+    std::printf("a hull tipped to its side\n");
+    {
+        // What stands anywhere on the deck stands on the deck as it is drawn.
+        bool on = true;
+        for (const float yaw : {0.0f, 1.1f, -2.6f})
+            for (const float roll : {0.11f, -0.11f, 0.4f})
+                for (const float x : {-3.0f, 0.0f, 2.0f}) {
+                    const Vec3 base{50.0f, 100.0f, 60.0f};
+                    const Vec3 feet = craft_point(base, yaw, 0.0f, roll, Vec3{x, 4.0f, 5.0f});
+                    on = on && std::fabs(craft_top(base, yaw, roll, 3.1f, 4.0f, feet).y - feet.y) < 1e-3;
+                }
+        check(on, "its top is where its deck is, on either side");
+        check(craft_top(Vec3{}, 0.0f, 3.0f, 3.1f, 4.0f, Vec3{2.0f, 0.0f, 0.0f}).y == 4.0, "and one upside down is level");
     }
 
     std::printf(g_failures == 0 ? "the box rules agree\n" : "THE BOX RULES DISAGREE\n");
