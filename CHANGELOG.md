@@ -5,8 +5,9 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
-## Next alpha (not yet tagged)
+## 0.24.0-alpha.1 — 2026-12-13
 
+- Plays only with servers of this version (protocol 137): update both. Worlds are read as they are.
 - **A story** ([docs/STORY.md](docs/STORY.md)): you are the engineer whose unfinished machine split the world
   into the themed worlds to keep out a world-eating entity, and took your memory. The first time
   in the sandbox a page wakes you; each key gives back a memory in the first person, shown as you
@@ -14,6 +15,27 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   laboratory's credits say its boss was only a sentinel. The pages are Italian only for now.
 - **Mods**: `core.mob_undying(id, on)` keeps a creature from ever losing its last point, and
   `core.mob_blows(id)` counts every blow it has taken from any source, not only a player's hand.
+- **Vehicles**: a body leaning on one no longer goes through it, and who jumps on one
+  under way comes down on it. `core.craft.blocks` makes one of real blocks, which players walk about
+  on as it moves (protocol 137; whole cubes only, and not built on yet). The deck of one tipped to its
+  side is where it is drawn, under your feet too. Who stands on one under way stands still for
+  everybody, walks only when they walk, and no longer slides about its deck.
+- **Light**: what is in the open sky near something built high up (a ship, your own hands) is no longer
+  black there until the world is loaded again. The shadow of what moves no longer trembles, on a ship's
+  own deck above all.
+- **Characters**: the human, the mole man and the frog man are remade in small cubes, and there is a
+  **woman** (ponytail, long hair or a bob). The frog's spots are on its skin now; its first style is a
+  fisher's hat. The twenty pieces of armour are remade in cubes and fitted to who
+  wears them, each material with a look of its own; a helmet hides hair and hats. The
+  accessories, the jetpack and both backpacks are in cubes too and lie on each body's own neck and
+  back; the jetpack's flame is out when nobody flies. So are the eighteen pieces worn in `games/arpg`,
+  their trim gold on a unique and green on a set again. A piece a mod
+  dresses a player in is fitted to an add-on's species too, and no skin shows at a bent knee under leggings. No two pieces' faces lie in one plane any more, so none flicker. Add-ons may add as many species as they like (251,
+  protocol 137), and the Character page goes back as well as on.
+- **Statuettes**: in the creative catalogue (search "statuette") there is a small cube statuette of each enemy and of each of the
+  village's people; a right click on the ground puts that creature there (`mods/statuettes`, the Inferno's
+  too). In `games/arpg` `/arpg idols` gives the same for its enemies and the town's people, in the pouch
+  under the bag. The zones' chests and the town's stash there are remade in cubes.
 
 ## 0.23.0-alpha.1 — 2026-12-11
 

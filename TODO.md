@@ -21,7 +21,7 @@ what is built, and three or four structural fixes that each close many entries.
 
 ## Suggested order
 
-1. Packages: 0.23.0-alpha.1 is tagged (2026-12-11, protocol 136: Android APK
+1. Packages: 0.24.0-alpha.1 is tagged (2026-12-13, protocol 137: Android APK
    attached to the release by hand; CI builds only the desktop). The next one
    gets a new version, changelog entry and tag first.
 2. The test rig (section below): done 2026-11-20 for the five left-click cases.
@@ -1107,27 +1107,20 @@ Mods:
   in a wide swing (a reload, the throw). The file is 938 KB of the 1 MiB a server hands out:
   a gun or a clip more in tools/make_front_models.py may take it over, and the tool then
   stops.
-- Fox man's arms (2026-11-14): the palms were turned in by wringing the forearm 90 degrees
-  elbow to wrist, which showed at rest (Giacomo, on the look page); now the whole arm is turned
-  about its length, its top drawn in at the shoulder. Seen in Blender at rest and on eight
-  clips; not yet in a client.
-- Fox man (Meshy image-to-3D, 2026-11-14, an add-on in `CubesAndPortals-addons/fox`, not in the game):
-  seen in Blender at rest and on eight of the robot's clips, with its styles and the six
-  accessories, and in a client in tools/track.sh's sandbox, in first person and from behind in
-  third. Its head is not Meshy's (a torn shell) but the closed solid round its points, and no ray
-  from outside meets the inside of the body at rest (a check with the back faces culled; a few do
-  where a joint folds). Not looked at in the game: its front, the look page, the styles and
-  accessories on it, the tail's wag. Giacomo has not judged it against the picture yet.
+- Fox man (2026-12-13, an add-on in `CubesAndPortals-addons/fox`, not in the game): made again in
+  cubes of 2 cm after the picture Meshy's first one came from. Seen in Blender on the robot's 79 clips.
+- What the fox and the lizard wear (2026-12-13, their make_wear.py) is in cubes and their own,
+  seen in the sandbox and the arpg, and both seen driving a kart. A client from before that date draws them in the robot's
+  pieces in the arpg.
 - Dragon knight (switched off): no styles, gear not refitted, the cape passes
   through the legs.
 - Arpg: weapons are the robot's on every species; nothing shows a ring.
 - Arpg, 2026-11-22 (icons, quests, buy back, materials, the Butcher, the Keeper
   and the crypt's exit room; seen by script under Xephyr, not played by hand):
   the eight materials only feed quests until crafting, enchanting and upgrading
-  exist; all gear is from Meshy now (held: tools/make_arpg_gear_meshy.py; worn,
-  fitted onto the old pieces per species: tools/make_arpg_armor_meshy.py), textured,
-  so unique and set no longer tint a trim, and a worn piece wrapped onto the body
-  looks a little crumpled; ~26 MB of gear models; the Butcher's and the Keeper's struck box is
+  exist; held gear is from Meshy (tools/make_arpg_gear_meshy.py), textured, so unique
+  and set no longer tint its trim (what is worn is in cubes since 2026-12-13 and does:
+  tools/make_arpg_gear_cubes.py); the Butcher's and the Keeper's struck box is
   their T-pose's (half-width 1.8 and 1.0), wide to hit; the Butcher's numbers
   (hp 70, blow 10, 4.4 speed, level 3) are guesses. Meshy: 253 credits used (599 to 346).
 
@@ -1167,8 +1160,8 @@ Mods:
   true); a stray write far above the world would make the sky over other
   columns read nil (the layer range only grows).
 
-- Species bodies are near the 1 MB a server serves (.bin 937 / 959 / 978 KB for human, mole,
-  frog; the clips alone are 646 KB). Every new robot clip eats that margin: the export asserts.
+- Species bodies carry no clips since 2026-12-13 (the client plays the robot's on them); the frog's .bin
+  is the biggest, about 960 KB of the 1 MB a server serves: the export asserts.
 
 - OPEN-45: above about 120 m/s a body outruns the streamed ground.
 - OPEN-46: a claim whose path turns back on an axis is refused.

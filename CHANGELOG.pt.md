@@ -5,8 +5,9 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
-## Próxima alfa (ainda sem tag)
+## 0.24.0-alpha.1 — 2026-12-13
 
+- Joga só com servidores desta versão (protocolo 137): atualize ambos. Os mundos são lidos como estão.
 - **Uma história** ([docs/STORY.pt.md](docs/STORY.pt.md)): você é o engenheiro cuja máquina incompleta partiu o mundo
   nos mundos temáticos para deixar de fora uma entidade que devora mundos, e levou sua memória. Na
   primeira vez no sandbox uma página te desperta; cada chave devolve uma lembrança em primeira
@@ -15,6 +16,27 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   sentinela. Por enquanto as páginas são só em italiano.
 - **Mods**: `core.mob_undying(id, on)` impede que uma criatura perca o último ponto, e
   `core.mob_blows(id)` conta cada golpe que ela levou de qualquer fonte, não só da mão de um jogador.
+- **Veículos**: quem está encostado num deles não passa mais através, e quem pula num deles em
+  movimento cai de novo em cima. `core.craft.blocks` faz um de blocos de verdade, sobre o qual se anda
+  enquanto ele se move (protocolo 137; só cubos inteiros, e ainda não se constrói nele). O convés de um
+  inclinado de lado fica onde é visto, também sob os pés. Quem está parado num veículo em movimento
+  está parado para todos, só anda quando anda de verdade e não desliza mais no convés.
+- **Luz**: o que está a céu aberto perto de algo construído no alto (um navio, as próprias mãos) não
+  fica mais preto até o mundo ser carregado de novo. A sombra do que se move não treme mais, sobretudo
+  no convés de um navio.
+- **Personagens**: o humano, o homem-toupeira e o homem-sapo foram refeitos em cubinhos, e há uma
+  **mulher** (rabo de cavalo, cabelo longo ou chanel). As manchas do sapo agora estão na pele; o seu
+  primeiro estilo é um chapéu de pescador. As vinte peças de armadura foram refeitas em cubos e sob medida
+  para quem as usa, cada material com o seu aspecto; o elmo esconde cabelo e chapéus. Os acessórios,
+  o jetpack e as duas mochilas também são em cubos, apoiados no pescoço e nas costas de cada um; a chama do
+  jetpack fica apagada quando não se voa. Em cubos também as dezoito peças que se vestem em `games/arpg`,
+  de novo com a borda dourada nos únicos e verde nos conjuntos. Uma peça posta por um mod
+  também se ajusta à espécie de um add-on, e sob as perneiras já não se vê a pele no joelho dobrado. As faces de duas peças já não ficam no mesmo plano, e não cintilam. Os add-ons podem acrescentar quantas espécies
+  quiserem (251, protocolo 137), e a página do personagem também volta para trás.
+- **Estatuetas**: no catálogo criativo (procure "statuette") há uma estatueta de cubos de cada inimigo e de cada habitante das
+  vilas; um clique direito no chão faz aparecer ali essa criatura (`mods/statuettes`, também
+  no Inferno). Em `games/arpg`, `/arpg idols` dá as mesmas para os seus inimigos e a gente da cidade, na bolsinha
+  sob a bolsa. Os baús das zonas e o depósito da cidade foram refeitos em cubos.
 
 ## 0.23.0-alpha.1 — 2026-12-11
 

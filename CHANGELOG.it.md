@@ -5,8 +5,9 @@
 Una voce per ogni alpha consegnata, la più recente in cima. Come si numerano e come si fa
 un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
-## Prossima alpha (non ancora taggata)
+## 0.24.0-alpha.1 — 2026-12-13
 
+- Gioca solo con server di questa versione (protocollo 137): aggiorna entrambi. I mondi si leggono come sono.
 - **Una trama** ([docs/STORY.it.md](docs/STORY.it.md)): sei l'ingegnere la cui macchina incompleta ha spezzato il mondo
   nei mondi a tema per tenere fuori un'entità che divora i mondi, e ti ha tolto la memoria. La prima
   volta nel sandbox una pagina ti risveglia; ogni chiave restituisce un ricordo in prima persona,
@@ -15,6 +16,28 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   ora le pagine sono solo in italiano.
 - **Mod**: `core.mob_undying(id, on)` impedisce a una creatura di perdere l'ultimo punto, e
   `core.mob_blows(id)` conta ogni colpo che ha preso da qualunque fonte, non solo dalla mano di un giocatore.
+- **Veicoli**: chi vi sta appoggiato non ci passa più attraverso, e chi salta su uno in movimento ci
+  ricade sopra. `core.craft.blocks` ne fa uno di blocchi veri, su cui si cammina mentre si muove
+  (protocollo 137; solo cubi interi, e ancora non ci si costruisce sopra). Il ponte di uno inclinato di
+  lato sta dove lo si vede, anche sotto i piedi. Chi sta fermo su un veicolo in movimento è fermo per
+  tutti, cammina solo se cammina davvero e non scivola più sul ponte.
+- **Luce**: ciò che sta a cielo aperto vicino a qualcosa costruito in alto (una nave, le proprie mani)
+  non è più nero finché non si ricarica il mondo. L'ombra di ciò che si muove non trema più, soprattutto
+  sul ponte di una nave.
+- **Personaggi**: umano, uomo talpa e uomo rana sono rifatti a cubetti, e c'è una **donna** (coda,
+  capelli lunghi o caschetto). Le macchie della rana ora sono sulla pelle; il suo primo stile è un
+  cappello da pescatore. I venti pezzi di armatura sono rifatti a cubi e su misura di chi li
+  porta, ogni materiale col suo aspetto; l'elmo nasconde capelli e cappelli. Anche accessori,
+  jetpack e i due zaini sono a cubi, appoggiati al collo e alla schiena di ciascuno; la fiamma del
+  jetpack è spenta quando non si vola. A cubi anche i diciotto pezzi che si indossano in `games/arpg`, di
+  nuovo col bordo d'oro sugli unici e verde sui set. Un pezzo messo da
+  una mod si adatta anche alla specie di un add-on, e sotto i gambali non si vede più la pelle al ginocchio
+  piegato. Le facce di due pezzi non sono più sullo stesso piano, e non sfarfallano. Gli add-on possono aggiungere quante specie vogliono
+  (251, protocollo 137), e la pagina Personaggio scorre anche all'indietro.
+- **Statuine**: nel catalogo creativo (cerca "statuette") c'è una statuina a cubi di ogni nemico e di ogni abitante dei
+  villaggi; un clic destro a terra fa comparire lì quella creatura (`mods/statuettes`, anche
+  nell'Inferno). In `games/arpg` `/arpg idols` dà le stesse per i suoi nemici e la gente della città, nella sacca
+  sotto la borsa. I bauli delle zone e il deposito della città sono rifatti a cubi.
 
 ## 0.23.0-alpha.1 — 2026-12-11
 
