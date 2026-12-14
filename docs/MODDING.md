@@ -1933,6 +1933,33 @@ on foot and get into a parked kart: `games/track`.
 * **Statuettes.** An item named `<mod>:statuette_<kind>` puts the creature `<mod>:<kind>` on the block it is
   right clicked on and is spent (`mods/statuettes`). Register it beside the creature, with its `_held` model:
   nothing else is needed. `tools/make_statuettes.py` makes the held model and the icon from the creature's own model.
+* **Creatures in cubes: how the game's people and monsters are made.** This is the standard for every villager,
+  enemy and person of the story, in the game and in an add-on. The body is built in code, cube by cube and in three
+  dimensions, with a drawn concept beside it. It is never cut out of the drawing: a figure made from a front view
+  has no sides and no back. `tools/creature_cubes.py NAME` makes one (`--out DIR` to try it without touching the
+  game), `tools/creatures_*.py` hold one function for each creature, `tools/creatures.py` lists them.
+  1. *The concept.* One sheet from Gemini with up to four characters, kept in
+     `../CubesAndPortals-extra/concepts` with its prompt: "horizontal 16:9, FOUR separate full-body characters in one
+     row, same scale and height, strict front view, symmetrical A-pose, hands empty, pixel-like voxel art of very
+     small cubes about 85 cubes tall, rich detail, pure white background, no floor, no shadow, no text. From left to
+     right: 1) ...". It gives colours, clothes and character. No commercial names and no known characters.
+  2. *The body.* Cubes of 2 cm, 90 or so to a person's height, i to its right, j ahead, k up, the origin between the
+     feet. Joints: ankle 5, knee 20, hip 37 (legs at x 5.75), waist 44, chest 55, neck 66, shoulder 62 (arms at x
+     13.25), elbow 47, wrist 33. `legs`, `trunk`, `arms` and `skull` of `Body` make a plain person, `mirror` the other
+     side. Each cube belongs whole to one bone, and a ball of the lower bone lies inside the upper one at every joint,
+     so that a bent knee does not open.
+  3. *The clothes, all round.* `over` lays a layer one cube thick on what is there (a vest, straps, a belt), `dye`
+     colours it, `skirt` hangs cloth on both legs (a coat, an apron), `hair`, `tuft`, `strands`, `ragged`, `holes` and
+     `stains` do the rest. What the concept does not show is invented and drawn: straps crossed on the back, a
+     coat's tails, pockets on the seat, ears, hair behind, heels. Every colour comes in three shades, picked cube by cube.
+  4. *The model.* Only the mesh of the creature's `.gltf` is replaced. Bones, clips and what it holds (`keep`) stay, so
+     every creature keeps its `death` clip. `rig` puts the same body on a soldier's bones (`gunner`) or on a generated
+     skeleton (`posed`). The colours go in one picture, `NAME_cubes.png`: one draw call for the body and one for what glows.
+  5. *The checks.* Render it from ahead, three quarters, the side, three quarters behind and behind, and look at each:
+     no side may be blank. Then in the game: walk, blow and death. A file over 1 MiB is not served (the tool goes on in
+     `NAME_2.bin`), a mesh has 65535 vertices at most, and `tests/mods_smoke.sh` must pass.
+  The older `tools/make_*.py` still own these creatures' bones and clips, and their bodies before these: after running one
+  of them run `tools/creature_cubes.py NAME`, then `tools/make_statuettes.py` for the busts.
 * **Models from Meshy.** A textured glTF is drawn with its texture (base colour only, no lights
   baked in). `tools/meshy_prop.py` turns a Meshy `.glb` into one: sized in metres, origin at the base
   or the centre, welded and decimated (3000 triangles by default), its colour baked onto a fresh unwrap at 128

@@ -2167,6 +2167,35 @@ mondo in cui si arriva a piedi e si sale su un kart parcheggiato: `games/track`.
 * **Statuine.** Un oggetto chiamato `<mod>:statuette_<kind>` mette la creatura `<mod>:<kind>` sul blocco su cui si fa
   clic destro e si consuma (`mods/statuettes`). Basta registrarlo accanto alla creatura, con il suo modello `_held`.
   `tools/make_statuettes.py` fa il modello in mano e l'icona dal modello della creatura.
+* **Creature a cubi: come si fanno le persone e i mostri del gioco.** Questo è lo standard per ogni abitante, nemico e
+  personaggio della storia, nel gioco e negli add-on. Il corpo è costruito nel codice, cubo per cubo e in tre
+  dimensioni, con un concept disegnato accanto. Non è mai ritagliato dal disegno: una figura ricavata da una vista
+  frontale non ha né fianchi né retro. `tools/creature_cubes.py NOME` ne fa una (`--out CARTELLA` per provarla senza
+  toccare il gioco), i `tools/creatures_*.py` hanno una funzione per ogni creatura, `tools/creatures.py` le elenca.
+  1. *Il concept.* Un foglio di Gemini con al più quattro personaggi, conservato in
+     `../CubesAndPortals-extra/concepts` con il suo prompt: "horizontal 16:9, FOUR separate full-body characters in one
+     row, same scale and height, strict front view, symmetrical A-pose, hands empty, pixel-like voxel art of very
+     small cubes about 85 cubes tall, rich detail, pure white background, no floor, no shadow, no text. From left to
+     right: 1) ...". Dà i colori, i vestiti e il carattere. Niente nomi commerciali né personaggi noti.
+  2. *Il corpo.* Cubi di 2 cm, una novantina per l'altezza di una persona, i alla sua destra, j in avanti, k in alto,
+     l'origine tra i piedi. Articolazioni: caviglia 5, ginocchio 20, anca 37 (gambe a x 5,75), vita 44, petto 55, collo
+     66, spalla 62 (braccia a x 13,25), gomito 47, polso 33. `legs`, `trunk`, `arms` e `skull` di `Body` fanno una
+     persona semplice, `mirror` l'altro lato. Ogni cubo appartiene intero a un osso, e in ogni articolazione una palla
+     dell'osso inferiore sta dentro quello superiore, così un ginocchio piegato non si apre.
+  3. *I vestiti, tutto intorno.* `over` stende uno strato spesso un cubo su quello che c'è (un gilet, le bretelle, una
+     cintura), `dye` lo colora, `skirt` appende stoffa alle due gambe (un cappotto, un grembiule), `hair`, `tuft`,
+     `strands`, `ragged`, `holes` e `stains` fanno il resto. Quello che il concept non mostra si inventa e si disegna:
+     bretelle incrociate sulla schiena, code della giacca, tasche dietro, orecchie, capelli sulla nuca, talloni. Ogni
+     colore ha tre sfumature, scelte cubo per cubo.
+  4. *Il modello.* Si sostituisce solo la mesh del `.gltf` della creatura. Ossa, clip e quello che tiene in mano (`keep`)
+     restano, così ogni creatura conserva la sua clip `death`. `rig` mette lo stesso corpo sulle ossa di un soldato
+     (`gunner`) o su uno scheletro generato (`posed`). I colori vanno in una sola immagine, `NOME_cubes.png`: una draw
+     call per il corpo e una per ciò che brilla.
+  5. *I controlli.* Si fa il render da davanti, tre quarti, lato, tre quarti dietro e dietro, e si guardano tutti:
+     nessun lato può essere vuoto. Poi nel gioco: camminata, colpo e morte. Un file oltre 1 MiB non viene servito
+     (l'attrezzo prosegue in `NOME_2.bin`), una mesh ha al più 65535 vertici, e `tests/mods_smoke.sh` deve passare.
+  I vecchi `tools/make_*.py` fanno ancora ossa e clip di queste creature, con il corpo di prima: dopo averne lanciato uno
+  si rilancia `tools/creature_cubes.py NOME`, poi `tools/make_statuettes.py` per i busti.
 * **Modelli da Meshy.** Un glTF con texture è disegnato con la sua texture
   (solo colore base, nessuna luce cotta dentro). `tools/meshy_prop.py` ne fa
   uno da un `.glb` di Meshy: misurato in metri, origine alla base o al centro,

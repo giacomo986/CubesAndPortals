@@ -60,6 +60,20 @@ The plot, the characters and what is built: [`docs/STORY.md`](docs/STORY.md)
 - Waiting for Giacomo: the entity, Vela's sentinel, the graveyard and the
   wasteland in detail, where Pepe and Bruno are first met.
 
+## Creatures in cubes (2026-12-14)
+
+Every villager, enemy and person that had no cube body has one, built by hand in
+code (`tools/creature_cubes.py`, `tools/creatures_*.py`; the standard is in
+docs/MODDING.md, "Creatures in cubes"). Checked: 45 bodies rendered from five
+sides, walking seen in a client (not the manta, nor the giant), `death` seen for 24, every world loads
+(tests/mods_smoke.sh), no file over 1 MiB. The clown's death went 0.88 m under the
+floor since it was made: it now lies on it. Open:
+
+- Not seen in a client: attack, shoot and hurt clips on the new bodies; the giant
+  Basoalth in its fight; the manta in flight.
+- Basoalth (not the giant) has no `death` clip, as before: it only stands and absorbs.
+- Frame rate with many of them on a phone not measured (4000 to 10000 faces each).
+
 ## Test rig (closes many entries below)
 
 - Left click: done 2026-11-19. `--click-at x,y,z[,s]` walks up to a block,
