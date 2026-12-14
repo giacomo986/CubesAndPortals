@@ -10482,10 +10482,12 @@ int runs_on_wall(const Session &w, const Session::BodyMotion &m, Vec3 feet, floa
 
 // The clip a body swings with: by the tool in its hand, and with no tool by
 // what the block is made of (the tools mod's materials) -- a pick's swing when
-// that is not known, which is somebody else's bare hand.
+// that is not known, which is somebody else's bare hand. "wood_sword" is a
+// sword: what it is made of comes before the last _.
 const char *work_clip(const std::string &item, const std::string &material)
 {
-    const std::string hand = item_short_name(item);
+    std::string hand = item_short_name(item);
+    if (const size_t of = hand.rfind('_'); of != std::string::npos) hand.erase(0, of + 1);
     if (hand == "pick")   return "mine";
     if (hand == "shovel") return "dig";
     if (hand == "axe")    return "chop";
