@@ -2086,7 +2086,13 @@ mondo in cui si arriva a piedi e si sale su un kart parcheggiato: `games/track`.
   un mondo senza quella specie resta col robot. I suoi stili sono i pezzi
   `<quello>_style_<stile>` e `<quello>_hat_<stile>` che registra, per nome dello stile, al massimo tre
   (uno `_hat_` non si porta sotto un accessorio in testa); porta sempre `<quello>_worn` se c'è; porta
-  gli accessori del robot, a meno che non registri i suoi (`<quello>_cap`). Un mondo il cui modello del
+  gli accessori del robot, a meno che non registri i suoi (`<quello>_cap`). **La sua faccia cambia** con i pezzi
+  `<quello>_eyes_<espressione>` e `<quello>_mouth_<espressione>`, quella del robot e delle specie del gioco come
+  quella di un add-on: `shut`, `left`, `right`, `hurt`, `scared`, `sad`, `angry`, `happy` per gli occhi, `open` e le
+  ultime cinque per la bocca. Il client li mette sulla testa finché dura l'espressione -- battere le palpebre, guardare
+  di lato, dormire, un colpo preso, una lunga caduta, un fendente di spada, parlare in chat, un sorriso per `:)` -- e
+  uno non registrato non si disegna. Li fa `tools/make_faces.py`. Una mod fa fare una faccia per tre secondi al corpo
+  più vicino a un punto con `core.play_sound("core:face_<espressione>", x, y, z)`, `talk` per muovere la bocca. Un mondo il cui modello del
   giocatore è un robot del gioco sotto il nome di un'altra mod (`track_core:robot`) trova una specie
   anche come `robot:robot_<nome>`, così un add-on registra i suoi modelli una volta sola e non gli
   serve nessun'altra mod; con `rooms = all` nel suo `mod.conf` ce l'ha ogni stanza del server

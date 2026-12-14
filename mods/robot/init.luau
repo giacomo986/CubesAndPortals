@@ -32,3 +32,18 @@ core.eye_height(1.5)
 -- And the arms seen in first person: the player model's name plus "_arms" is
 -- what the client looks for. Holding a pick, a shovel or an axe shows it.
 core.register_model("robot:robot_arms", "robot_arms.gltf")
+
+-- And the faces each of them pulls (tools/make_faces.py): the client wears
+-- "<body>_eyes_<look>" and "<body>_mouth_<look>" over the head while a look
+-- lasts -- blinking, hurt, asleep, talking. The knight's visor is down.
+local looks = { "shut", "hurt", "scared", "sad", "angry", "happy" }
+local function faces(body: string, eyes: { string }, mouths: { string })
+    for _, look in looks do core.register_model(`robot:{body}_eyes_{look}`, `{body}_eyes_{look}.gltf`) end
+    for _, look in eyes do core.register_model(`robot:{body}_eyes_{look}`, `{body}_eyes_{look}.gltf`) end
+    for _, look in mouths do core.register_model(`robot:{body}_mouth_{look}`, `{body}_mouth_{look}.gltf`) end
+end
+faces("robot", {}, { "open" })
+faces("robot_human", { "left", "right" }, { "open", "hurt", "sad", "angry", "happy" })
+faces("robot_woman", { "left", "right" }, { "open", "hurt", "sad", "angry", "happy" })
+faces("robot_mole", { "left", "right" }, { "open", "hurt", "sad" })
+faces("robot_frog", { "left", "right" }, { "open", "hurt", "sad", "happy" })

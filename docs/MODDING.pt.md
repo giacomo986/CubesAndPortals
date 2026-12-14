@@ -1891,7 +1891,13 @@ a pé e entra num kart estacionado: `games/track`.
   diz o robô, e um mundo sem essa espécie fica com o robô. Os seus estilos são as peças
   `<ela>_style_<estilo>` e `<ela>_hat_<estilo>` que ele registra, pelo nome do estilo, três no máximo
   (uma `_hat_` não é usada embaixo de um acessório de cabeça); ela sempre veste `<ela>_worn` se
-  existir; veste os acessórios do robô, a não ser que registre os seus (`<ela>_cap`). Um mundo cujo
+  existir; veste os acessórios do robô, a não ser que registre os seus (`<ela>_cap`). **O rosto dela
+  muda** com as peças `<ela>_eyes_<expressão>` e `<ela>_mouth_<expressão>`, o do robô e das espécies do jogo como o de
+  um add-on: `shut`, `left`, `right`, `hurt`, `scared`, `sad`, `angry`, `happy` para os olhos, `open` e as cinco
+  últimas para a boca. O cliente as veste sobre a cabeça enquanto dura a expressão -- piscar, olhar de lado, dormir, um
+  golpe levado, uma longa queda, um golpe de espada, falar no chat, um sorriso para `:)` -- e uma não registrada não é
+  desenhada. Quem as faz é `tools/make_faces.py`. Um mod faz o corpo mais próximo de um ponto mostrar uma por três
+  segundos com `core.play_sound("core:face_<expressão>", x, y, z)`, `talk` para mover a boca. Um mundo cujo
   modelo do jogador é um robô do jogo com o nome de outro mod (`track_core:robot`) acha uma espécie
   também como `robot:robot_<nome>`, então um add-on registra os seus modelos uma vez só e não precisa
   de nenhum outro mod; com `rooms = all` no seu `mod.conf`, todas as salas de um servidor o têm

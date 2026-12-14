@@ -316,6 +316,7 @@ struct ServerState {
 
     // Sounds a mod played this tick (core.play_sound), encoded, for everybody.
     std::vector<std::vector<uint8_t>> mod_sounds;
+    std::unordered_map<net::PeerId, int> hp_seen;   // each player's health a tick ago (show_face)
 
     // The sounds going round (core.sound_loop), by id, and which version of
     // the list each player has heard. The list goes out whole when it changed,
@@ -6666,6 +6667,19 @@ void hold_if_muted(ServerState &s, net::PeerId peer, const std::string &words)
     note_muted_words(who, words);
 }
 
+// A player's face shows `look` for a moment, to everybody: a sound by a name no
+// file has, at their feet, which a client gives to the body it finds there
+// (face_sound, src/client/main.cpp). A client from before it hears nothing.
+void show_face(ServerState &s, net::PeerId peer, const char *look)
+{
+    const net::Session *who = s.sessions ? s.sessions->find(peer) : nullptr;
+    if (who == nullptr || s.mod_sounds.size() >= 256) return;
+    net::Sound snd;
+    snd.name = std::string("core:face_") + look;
+    snd.x = who->authority().x; snd.y = who->authority().y; snd.z = who->authority().z;
+    s.mod_sounds.push_back(snd.encode());
+}
+
 // A line a player typed or a page ran for them: a /command answered here or by
 // its mod, or something said to everybody in this world. Answers go out with
 // the mods' chat, at the end of the tick.
@@ -6702,6 +6716,9 @@ void run_chat_line(ServerState &s, net::PeerId peer, const std::string &line)
         const std::string out = "<" + who + "> " + line;
         std::printf("        chat: %s\n", out.c_str());
         s.mod_says.push_back(ServerState::ModSay{0, 0, out, false, true});
+        show_face(s, peer, "talk");
+        if (line.find(":)") != std::string::npos || line.find(":D") != std::string::npos) show_face(s, peer, "happy");
+        else if (line.find(":(") != std::string::npos) show_face(s, peer, "sad");
     } else if (admin::run(caller, name, args, admin_hooks(), said)) {
         for (const std::string &l : said) say_to(s, peer, l);
     } else if (name == "page" || name == "admin") {
@@ -11166,6 +11183,18 @@ int serve_room(int argc, char **argv)
                 schedule_portals(s, seconds_since(t_start));
                 sessions.settle_portals(s.now);
 
+
+                // Whoever lost health since the last tick pulls a face, for
+                // everybody who sees them (face_sound, src/client/main.cpp).
+                std::unordered_map<net::PeerId, int> hp;
+                for (const net::PeerId peer : sessions.ready_peers()) {
+                    const net::Session *who = sessions.find(peer);
+                    if (who == nullptr || who->scope != net::Scope::Enter) continue;
+                    hp[peer]       = who->vitals().hp;
+                    const auto was = s.hp_seen.find(peer);
+                    if (was != s.hp_seen.end() && hp[peer] < was->second) show_face(s, peer, "hurt");
+                }
+                s.hp_seen = std::move(hp);
 
                 for (const auto &m : s.mod_sounds)
                     for (const net::PeerId peer : sessions.ready_peers())

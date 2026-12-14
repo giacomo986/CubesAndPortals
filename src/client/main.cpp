@@ -1048,6 +1048,10 @@ struct Session {
         // Under a glider's wing, how far it banks into a curve (glide_bank).
         float  bank    = 0.0f;
         double bank_at = 0.0;
+        // What its face was last told to show, and until when (feel, draw_face).
+        std::string look;
+        double      look_until = 0.0, talk_until = 0.0;
+        double      seen = -10.0;   // when it was last drawn or moved (animate_body)
         // Astride a mount, which way the animal faces: where it goes, turned
         // to at an animal's pace (mount_heading).
         float  mount_yaw = 0.0f;
@@ -1471,6 +1475,8 @@ struct HeldCube {
     ModelRenderer render;
     uint64_t      built = 0;
 };
+
+constexpr uint64_t kOwnBody = ~0ull;   // this machine's own body, where bodies go by the player's id
 
 struct Scene {
     // Every world this process holds.
@@ -5121,6 +5127,19 @@ void sound_loops(Scene &s, const std::vector<LoopsFrom> &from)
     }
 }
 
+// A face told what to show for a moment: "talk" moves the mouth over whatever
+// the eyes do, anything else is a look.
+void feel(Session::BodyMotion &m, const std::string &what, double now)
+{
+    if (what == "talk") {
+        m.talk_until = now + 1.8;
+        return;
+    }
+    if (m.look == "hurt" && what != "hurt" && now < m.look_until) return;   // a blow before a smile
+    m.look       = what;
+    m.look_until = now + (what == "hurt" ? 0.6 : 3.0);
+}
+
 // The health this body has now, every frame: a drop is a hurt to show on the
 // screen's edge, from the side opposite the knock that came with it within
 // the moment, or from no side.
@@ -5131,6 +5150,7 @@ void note_health(Scene &s, int hp)
     if (was < 0 || hp >= was) return;
     Scene::Hurt h;
     h.at       = plat_time();
+    feel(s.act().motion[kOwnBody], "hurt", h.at);
     h.strength = std::clamp(0.45f + (float)(was - hp) / 8.0f, 0.45f, 1.0f);
     const float n = std::sqrt(s.knock.x * s.knock.x + s.knock.z * s.knock.z);
     if (h.at - s.knock_at < 0.4 && n > 1e-3f) {
@@ -8389,6 +8409,73 @@ void draw_extras(ModelStore &models, const ModelStore::Entry &e, const std::vect
     if (neck >= 1 && neck <= kLiveryNeckCount) wear(kLiveryNecks[neck - 1]);
 }
 
+// One look of a face (tools/make_faces.py): its eyes and its mouth, each a model
+// "<body>_eyes_<look>" and "<body>_mouth_<look>" worn on the body, which keeps
+// its own where the world has none by that name.
+struct Look {
+    std::string eyes, mouth;
+};
+void draw_look(ModelStore &models, const ModelStore::Entry &e, const std::vector<float> &posed, const Look &look,
+               uint32_t livery, const Mat4 &projection, const Mat4 &view, const Mat4 &place)
+{
+    const uint16_t tint = (uint16_t)(livery & net::kLiveryColours);
+    if (!look.eyes.empty())
+        draw_worn(models, e.model, posed, e.name + "_eyes_" + look.eyes, projection, view, place, tint);
+    if (!look.mouth.empty())
+        draw_worn(models, e.model, posed, e.name + "_mouth_" + look.mouth, projection, view, place, tint);
+}
+
+// The looks nobody tells a face to have: it blinks every few seconds, and
+// standing about it looks aside now and then. Each body at times of its own,
+// from its id and the clock alone.
+Look idle_look(uint64_t id, double now, bool about)
+{
+    constexpr double kSpell = 4.0;
+    const double   t     = now + (double)(id % 89) * 0.31;
+    const uint64_t spell = (uint64_t)(t / kSpell);
+    const double   in    = t - (double)spell * kSpell;
+    const uint64_t dice  = (spell * 0x9E3779B97F4A7C15ull ^ id * 0xC2B2AE3D27D4EB4Full) >> 40;
+    const double   blink = (double)(dice % 32) * 0.1;   // 0 .. 3.1 s into the spell
+    if (in >= blink && in < blink + 0.14) return {"shut", ""};
+    if (about && (dice >> 5) % 3 == 0 && in > 1.2 && in < 2.4) return {(dice >> 8) & 1 ? "left" : "right", ""};
+    return {};
+}
+
+// The look of a body this frame. What it was told (feel) comes first, then
+// what can be seen of what it does; `weak`: hardly any health left, which is
+// known of this machine's own body alone.
+Look look_of(const Session::BodyMotion &m, uint64_t id, double now, bool weak)
+{
+    Look look;
+    if (m.body.name == "sleep") return {"shut", ""};
+    if (now < m.look_until) look = {m.look, m.look};
+    else if (m.climb < -11.0f) look = {"scared", "open"};   // a long way down
+    else if (m.body.name == "sword_slash") look = {"angry", "angry"};
+    else if (weak) look = {"sad", "sad"};
+    else look = idle_look(id, now, m.speed < 0.4f);
+    if (now < m.talk_until && std::fmod(now, 0.26) < 0.15) look.mouth = "open";
+    return look;
+}
+
+// The server says how somebody feels as a sound that is not one, "core:face_hurt"
+// where they stand: the body nearest to it pulls that face. So it needs no
+// message of its own, and a mod says it with core.play_sound.
+bool face_sound(Session &w, const net::Sound &snd)
+{
+    static const std::string head = "core:face_";
+    if (snd.name.compare(0, head.size(), head) != 0) return false;
+    const double           now  = plat_time();
+    Session::BodyMotion   *who  = nullptr;
+    double                 near = 2.5 * 2.5;   // a body under way is drawn a little behind
+    for (auto &[id, m] : w.motion) {
+        if (now - m.seen > 1.0) continue;   // left, or not drawn
+        const double x = m.pos.x - snd.x, y = m.pos.y - snd.y, z = m.pos.z - snd.z, d = x * x + y * y + z * z;
+        if (d < near) near = d, who = &m;
+    }
+    if (who != nullptr) feel(*who, snd.name.substr(head.size()), now);
+    return true;
+}
+
 SkinnedModel held_block_model(const NodeDef &def, int tiles, Vec3 centre, float size, bool shaped = false);
 SkinnedModel held_piece_model(const NodeDef &def, int tiles, Vec3 centre, float size);
 
@@ -8684,6 +8771,19 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
     // one, never the vehicle -- a kart has no chest, and a pack bound to one
     // stood where it was made, about the driver's head.
     static std::vector<float> posed;   // one draw at a time
+    const auto face = [&](const ModelStore::Entry &on) {
+        const auto it = w.motion.find(b.id);
+        if (it == w.motion.end()) return;
+        const bool weak = b.id == kOwnBody && s.hotbar.health_max > 0 && s.hotbar.health * 4 <= s.hotbar.health_max;
+        // Its looks are read before they are needed, one asked for a frame: a
+        // blow's is over in half a second, and a model not there is not drawn.
+        static const char *const kLooks[] = {"eyes_shut", "eyes_hurt", "mouth_hurt", "mouth_open", "eyes_scared",
+                                             "eyes_happy", "mouth_happy", "eyes_sad", "mouth_sad", "eyes_angry",
+                                             "mouth_angry"};
+        static size_t next = 0;
+        if (b.model != 0) (void)model_named(w.models, on.name + "_" + kLooks[next++ % std::size(kLooks)]);
+        draw_look(w.models, on, posed, look_of(it->second, b.id, plat_time(), weak), b.livery, projection, view, place);
+    };
     const auto dress = [&](ModelStore::Entry &on) {
         for (int k = 0; k < 5; ++k) {
             if (b.worn[k].empty()) continue;
@@ -8779,6 +8879,7 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
                          b.slain > 0.0f);
         if (!b.arms_only) {   // nothing worn shows from inside the head
             draw_extras(w.models, *e, posed, b.livery, covers_head(w.models, b), projection, view, place);
+            face(*e);
             if (r == nullptr) dress(*e);
         } else if (b.dress_in_view) {   // but a cart sat in, or a pony ridden, seen from inside
             const char *gait = b.speed > 6.0f ? "worn_run" : b.speed > 0.6f ? "worn_walk" : "worn_idle";
@@ -8822,6 +8923,7 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
         r->renderer.draw(projection, view, place, posed, gfx_texture{0}, 1.0f, 1.0f, livery_tag(b.livery));
         if (!b.rider_headless) {
             draw_extras(w.models, *r, posed, b.livery, covers_head(w.models, b), projection, view, place);
+            face(*r);
             dress(*r);
         }
     }
@@ -10567,7 +10669,6 @@ void play(Session::BodyMotion::Playing &p, const SkinnedModel &m, const char *na
 // A body wearing a vehicle has `rider` sat in it -- the world's player model --
 // playing kart_enter once and then drive_idle, leaning into drive_left or
 // drive_right as far as the wheel is turned.
-constexpr uint64_t kOwnBody = ~0ull;
 
 // Whether a body seen from outside is hanging from a ledge: nothing under its
 // feet, and a ledge by its hands (the server's own test, body_at_ledge).
@@ -10926,6 +11027,7 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
     const double         dt  = now - m.at;
     const Vec3           d   = feet - m.pos;
     const bool           fresh = m.at < 0.0;   // never seen here before
+    m.seen = now;
 
     // On a machine the body is carried: how it moves and turns is how it does
     // on the deck, and stood still on a ship under way it stands still.
@@ -12105,6 +12207,10 @@ void draw_look_preview(ModelStore &models, uint16_t model, const ui::PanelPlacem
     const Mat4 place      = mat4_rotate_y(3.14159265f + (float)std::fmod(t * 0.6, 6.283185307));
     robot->renderer.draw(projection, view, place, posed, gfx_texture{0}, 1.0f, 1.0f, livery_tag(livery));
     draw_extras(models, *robot, posed, livery, false, projection, view, place);
+    // It blinks, and smiles at who is choosing it as it turns to face them.
+    const bool smiles = std::cos(t * 0.6) > 0.8;
+    draw_look(models, *robot, posed, smiles ? Look{"happy", "happy"} : idle_look(0, t, true), livery, projection, view,
+              place);
 
     gfx_scissor_off();
     gfx_viewport(0, 0, render_width(), sh);
@@ -19091,7 +19197,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         {
             std::vector<LoopsFrom> loops_from{{&conn->sound_loops(), s.active, world_media(conn)}};
             for (const net::Sound &snd : conn->take_sounds())
-                play_at(s, s.sounds.named(snd.name, world_media(conn)), Vec3{snd.x, snd.y, snd.z}, s.active);
+                if (!face_sound(s.act(), snd)) play_at(s, s.sounds.named(snd.name, world_media(conn)), Vec3{snd.x, snd.y, snd.z}, s.active);
             for (int id = 0; id < net_sessions.count(); ++id) {
                 net::ClientSession *w     = net_sessions.get(id);
                 const int           world = world_of(id);
@@ -19099,7 +19205,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 const std::vector<net::Sound> heard = w->take_sounds();
                 if (world < 0 || world == s.active) continue;
                 for (const net::Sound &snd : heard)
-                    play_at(s, s.sounds.named(snd.name, world_media(w)), Vec3{snd.x, snd.y, snd.z}, world);
+                    if (!face_sound(*s.sessions[(size_t)world], snd)) play_at(s, s.sounds.named(snd.name, world_media(w)), Vec3{snd.x, snd.y, snd.z}, world);
                 loops_from.push_back({&w->sound_loops(), world, world_media(w)});
             }
             sound_loops(s, loops_from);

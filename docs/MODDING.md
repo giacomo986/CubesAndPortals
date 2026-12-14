@@ -1865,7 +1865,13 @@ on foot and get into a parked kart: `games/track`.
   without that species keeps the robot. Its styles are the pieces `<that>_style_<style>` and `<that>_hat_<style>` it
   registers, by the style's name, three at most (a `_hat_` one is not worn under a head accessory); it
   always wears `<that>_worn` if there is one; it wears the robot's accessories unless it registers its
-  own (`<that>_cap`). A world whose player model is a game's robot under another mod's name
+  own (`<that>_cap`). **Its face changes** with the pieces `<that>_eyes_<look>` and `<that>_mouth_<look>`,
+  the robot's and the game's species' as well as an add-on's: `shut`, `left`, `right`, `hurt`, `scared`, `sad`,
+  `angry`, `happy` for the eyes, `open` and the last five for the mouth. The client wears them over the head for as
+  long as a look lasts -- blinking, looking aside, asleep, struck, falling far, swinging a sword, talking in the
+  chat, a smile for `:)` -- and one not registered is not drawn. `tools/make_faces.py` makes them. A mod has the body
+  nearest to a place pull one for three seconds with `core.play_sound("core:face_<look>", x, y, z)`, `talk` to
+  move the mouth. A world whose player model is a game's robot under another mod's name
   (`track_core:robot`) finds a species as `robot:robot_<name>` too, so an add-on registers its models
   once and needs no other mod; with `rooms = all` in its `mod.conf` every room of a server has it
   ([`lizard`](https://github.com/giacomo986/CubesAndPortals-addons/tree/main/lizard) says so). A species' body and arms need not carry clips: one that has none plays the
