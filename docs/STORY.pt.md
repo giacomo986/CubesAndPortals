@@ -114,6 +114,11 @@ Dois amigos meninos que vagam entre os mundos. **Pepe**, pequeno, é louco por e
 criar o explosivo mais forte do mundo, falhando toda vez. **Bruno**, grandão e lento, ajuda e
 sempre diz "Você vai se machucar, Pepe." "Desta vez não!"
 
+- **O primeiro encontro** (feito em 14 de dezembro de 2026, `incontro` entre os add-ons): na sandbox,
+  dois minutos depois da página do despertar, uma vez por jogador. Chegam discutindo sobre uma bomba
+  que acabou de falhar na mão de Pepe, percebem o jogador e conversam; Pepe quer juntar o mundo de
+  novo com uma explosão maior e não diz por que isso lhe importa tanto; vão embora por um portal que
+  Bruno abre com o aparelho no pulso.
 - Encontrados várias vezes, cada vez com uma nova bomba que falha: fuligem que os deixa pretos, uma
   cratera minúscula, uma flor, uma bomba que sai quicando, uma que explode para dentro e puxa os
   blocos.
@@ -152,4 +157,3 @@ sempre diz "Você vai se machucar, Pepe." "Desta vez não!"
 - A entidade: sua forma, suas fases, por quais mundos passa a luta final.
 - A sentinela de Vela.
 - O cemitério e a terra devastada em detalhe (as propostas acima).
-- Onde Pepe e Bruno são encontrados pela primeira vez.

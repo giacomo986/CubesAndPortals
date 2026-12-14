@@ -116,6 +116,11 @@ Due amici ragazzini che girano fra i mondi. **Pepe**, piccolo, è appassionato d
 di creare l'esplosivo più forte del mondo, fallendo ogni volta. **Bruno**, grande e tontolone, lo
 aiuta e gli dice sempre "Ti farai male, Pepe." "Questa volta no!"
 
+- **Il primo incontro** (fatto il 14 dicembre 2026, `incontro` fra gli add-on): nella sandbox, due
+  minuti dopo la pagina del risveglio, una volta per giocatore. Arrivano discutendo di una bomba
+  appena fallita in mano a Pepe, si accorgono del giocatore e parlano; Pepe vuole rimettere insieme
+  il mondo con un botto più grosso e non dice perché ci tiene tanto; se ne vanno da un portale che
+  Bruno apre con il congegno al polso.
 - Li si incontra più volte, ogni volta con una nuova bomba fallita: fuliggine che li annerisce, un
   cratere minuscolo, un fiore, una bomba che rimbalza via, una che esplode al contrario e risucchia
   i blocchi.
@@ -153,4 +158,3 @@ aiuta e gli dice sempre "Ti farai male, Pepe." "Questa volta no!"
 - L'entità: la sua forma, le sue fasi, quali mondi attraversa lo scontro finale.
 - La sentinella di Vela.
 - Il cimitero e la wasteland nel dettaglio (le proposte qui sopra).
-- Dove si incontrano Pepe e Bruno la prima volta.
