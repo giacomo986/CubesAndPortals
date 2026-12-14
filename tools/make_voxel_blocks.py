@@ -458,7 +458,9 @@ def rocks(rng):
     save(speckle((200, 200, 200), [(120, 120, 122), (240, 240, 240)], rng, 50), "rocks_diorite")
     save(speckle((150, 104, 86), [(186, 130, 110), (110, 70, 60), (200, 170, 160)], rng, 60), "rocks_granite")
     save(stripes((74, 74, 80), rng, True, 0.78), "rocks_deepslate")
-    save(noise((74, 74, 80), rng, 0.85, 1.1), "rocks_deepslate_top")
+    deepslate_top = noise((74, 74, 80), rng, 0.85, 1.1)
+    save(deepslate_top, "rocks_deepslate_top")
+    save(deepslate_top, "rocks_deepslate_bottom")
     save(speckle((108, 110, 102), [(90, 92, 86), (130, 132, 120)], rng, 70), "rocks_tuff")
     save(speckle((222, 224, 220), [(200, 200, 200), (240, 240, 238)], rng, 40), "rocks_calcite")
     save(speckle((136, 90, 190), [(180, 130, 230), (100, 60, 150), (210, 170, 250)], rng, 70), "rocks_amethyst_block")
@@ -552,7 +554,9 @@ def woods(rng):
     for name, (bark, wood, green) in WOODS.items():
         marks = (40, 40, 40) if name == "birch" else None
         save(log_side(bark, rng, 0.8 if name == "birch" else 0.7, marks), f"{d}_{name}_log")
-        save(log_top(bark, wood, rng), f"{d}_{name}_log_top")
+        top = log_top(bark, wood, rng)
+        save(top, f"{d}_{name}_log_top")
+        save(top, f"{d}_{name}_log_bottom")   # the cut shows from under a trunk too
         save(planks(wood, rng), f"{d}_{name}_planks")
         save(leaves(green, rng), f"{d}_{name}_leaves")
 

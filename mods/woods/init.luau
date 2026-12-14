@@ -46,7 +46,14 @@ do   -- core.plaza(): nil in a world without one (survival), with nothing to kee
     end
 end
 local SEA = 18
-local REACH = 3
+-- How far from its trunk's column a tree reaches: a dark oak is two trunks wide
+-- and its crown three more past the second, an acacia leans two and spreads two.
+-- Three cut the crowns of both where a chunk's edge fell through them.
+local REACH = 4
+-- Trees stay this far off the plaza besides their reach: the gates to the
+-- backrooms and the parkour stand just past its west edge (mods/gates, x 14..18),
+-- and a wood grown through the parkour's scaffold is what kept this out.
+local KEEP = 8
 
 local function mul32(a: number, b: number): number
     local hi = math.floor(a / 65536)
@@ -225,8 +232,8 @@ core.register_mapgen("woods:grow", function(ctx)
     for z = ctx.min_z - REACH, ctx.max_z + REACH do
         for x = ctx.min_x - REACH, ctx.max_x + REACH do
             local h = hash(x, z, ctx.seed + 0x3009)
-            local in_plaza = x >= PLAZA_LO - REACH and x <= PLAZA_HI + REACH and z >= PLAZA_LO - REACH
-                             and z <= PLAZA_HI + REACH
+            local in_plaza = x >= PLAZA_LO - KEEP - REACH and x <= PLAZA_HI + KEEP + REACH
+                             and z >= PLAZA_LO - KEEP - REACH and z <= PLAZA_HI + KEEP + REACH
             if not in_plaza and h % 22 == 0 then
                 local biome = core.biome(x, z)
                 local kind = ""

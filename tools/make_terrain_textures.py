@@ -251,7 +251,9 @@ def main():
     save(planks_frame((170, 140, 100), rng), "core_frame")
     save(glass(rng), "core_glass")
     save(bark((104, 78, 50), rng), "trees_trunk")
-    save(rings((104, 78, 50), (170, 136, 90), rng), "trees_trunk_top")
+    rings_top = rings((104, 78, 50), (170, 136, 90), rng)
+    save(rings_top, "trees_trunk_top")
+    save(rings_top, "trees_trunk_bottom")   # the cut shows from under a trunk too
     save(leaves((58, 122, 46), rng), "trees_leaves")
     save(water(rng), "lakes_water")
     save(bricks((104, 112, 74), (70, 72, 64), (60, 120, 50), rng), "ruins_mossy_brick")

@@ -31,6 +31,10 @@ do   -- core.plaza(): nil in a world without one (survival), with nothing to kee
     end
 end
 
+-- Trees stay this far off the plaza besides their reach, as mods/woods' do: the
+-- gates to the backrooms and the parkour stand just past its west edge.
+local KEEP = 8
+
 -- mods/lakes fills the ground below this with water, and a tree does not grow
 -- at the bottom of a lake.
 local SEA = 18
@@ -63,7 +67,8 @@ core.register_mapgen("trees:grow", function(ctx)
     for z = ctx.min_z - REACH, ctx.max_z + REACH do
         for x = ctx.min_x - REACH, ctx.max_x + REACH do
             local h = hash(x, z, ctx.seed + 0x7EE5)
-            local in_plaza = x >= PLAZA_LO and x <= PLAZA_HI and z >= PLAZA_LO and z <= PLAZA_HI
+            local in_plaza = x >= PLAZA_LO - KEEP - REACH and x <= PLAZA_HI + KEEP + REACH
+                             and z >= PLAZA_LO - KEEP - REACH and z <= PLAZA_HI + KEEP + REACH
 
             -- The cheap question first: most columns are not a tree whatever
             -- their climate, and the hash says so without asking the generator.

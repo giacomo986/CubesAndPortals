@@ -376,6 +376,75 @@ core.event.define("gates:sites", { fields = { tag = "string", list = "string" },
 core.event.define("gates:back", { fields = { player = "number", room = "string" }, cancellable = false })
 
 if PLAZA then
+    -- Trees grown into a gate. mods/woods and mods/trees once kept off the plaza
+    -- itself and no further, and the backrooms' and the parkour's gates stand
+    -- just past its west edge: a wood of dark oaks grew through the parkour's
+    -- scaffold, and a world made then keeps it. Each start, round every gate,
+    -- whatever is a tree's -- trunk, leaves, vine -- goes; nothing else is
+    -- touched, so a player's own build beside a gate stays. A column not in
+    -- memory answers nil: it is tried again until every one has answered.
+    -- Asked on the first tick, when every mod has registered its blocks: this
+    -- one may load before mods/trees and mods/woods.
+    local TREE: { [number]: boolean }? = nil
+    local function tree_blocks(): { [number]: boolean }
+        local t: { [number]: boolean } = {}
+        for _, n in { "trees:trunk", "trees:leaves", "plants:vine" } do
+            local i = core.node_id(n)
+            if i ~= 0 then t[i] = true end
+        end
+        for _, w in { "birch", "spruce", "jungle", "acacia", "dark_oak" } do
+            for _, part in { "log", "leaves" } do
+                local i = core.node_id(`woods:{w}_{part}`)
+                if i ~= 0 then t[i] = true end
+            end
+        end
+        return t
+    end
+    -- Whether every column round the gate was in memory, and how many blocks went.
+    local function clear_trees(hx: number, y0: number, hz: number): (boolean, number)
+        local tree = TREE or tree_blocks()
+        TREE = tree
+        local done, gone = true, 0
+        for x = hx - 8, hx + 8 do
+            for z = hz - 10, hz + 10 do
+                if core.get_block(x, y0, z) == nil then
+                    done = false
+                    continue
+                end
+                for y = y0 - 1, y0 + 22 do
+                    local b = core.get_block(x, y, z)
+                    if b ~= nil and tree[b] then
+                        core.set_block(x, y, z, AIR)
+                        gone += 1
+                    end
+                end
+            end
+        end
+        if gone > 0 then core.log(`gates: {gone} blocks of trees cleared from the gate at {hx} {y0} {hz}`) end
+        return done, gone
+    end
+    type Built = { theme: (Put) -> (), x: number, y: number, z: number, along_z: boolean, gone: number }
+    local GATES_BUILT: { Built } = {}
+    local function clear_trees_soon()
+        local wait = 0.0
+        core.event.on("core:tick", function(ev)
+            if #GATES_BUILT == 0 then return end
+            wait -= ev.dt
+            if wait > 0 then return end
+            wait = 1.0
+            for i = #GATES_BUILT, 1, -1 do
+                local g = GATES_BUILT[i]
+                local done, gone = clear_trees(g.x, g.y, g.z)
+                g.gone += gone
+                if done then
+                    -- The frame again: a trunk stood where a block of it was.
+                    if g.gone > 0 then build(g.theme, g.x, g.y, g.z, g.along_z) end
+                    table.remove(GATES_BUILT, i)
+                end
+            end
+        end)
+    end
+
     -- Where the gates past the first two stand, by room: round the spawn, which is
     -- in front of the first opening (40.5 21 44.5, facing +Z).
     local SPOTS: { [string]: { number } } = {
@@ -401,8 +470,10 @@ if PLAZA then
         local y0 = math.floor(core.get_portal(k, 1)) - 1
         local hz = math.floor(core.get_portal(k, 2))
         build(theme, hx, y0, hz, k == 0)
+        table.insert(GATES_BUILT, { theme = theme, x = hx, y = y0, z = hz, along_z = k == 0, gone = 0 })
         core.log(`gates: opening {k} to '{room}' at {hx} {y0} {hz}`)
     end
+    clear_trees_soon()
     -- The second ways in (17..23) are a survival world's: on a plaza they
     -- start in the rock under it and are parked on the first tick, when a
     -- server's openings exist -- not in use, so the server may lend their
