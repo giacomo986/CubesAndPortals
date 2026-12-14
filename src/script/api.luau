@@ -2524,7 +2524,7 @@ local api: { Fn } = {
         ret  = "flag",
         args = {
             { name = "id", type = "int", doc = "A worker, from core.spawn_mob." },
-            { name = "thing", type = "float", doc = "A mod's thing (core.ecs.spawn): a machine, or a part mounted on one. 0 lets the worker go." },
+            { name = "thing", type = "pos", doc = "A mod's thing (core.ecs.spawn): a machine, or a part mounted on one. 0 lets the worker go." },
             { name = "x", type = "pos", default = 0, doc = "To the thing's right." },
             { name = "y", type = "pos", default = 0, doc = "Up, where its feet go." },
             { name = "z", type = "pos", default = 0, doc = "Ahead of the thing." },

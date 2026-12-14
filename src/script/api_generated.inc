@@ -1979,7 +1979,7 @@ int l_mob_ride(lua_State *L)
 {
     VmState *vm = host_of(L);
     const int id = (int)luaL_checkinteger(L, 1);
-    const float thing = (float)luaL_checknumber(L, 2);
+    const double thing = (double)luaL_checknumber(L, 2);
     const double x = (double)luaL_optnumber(L, 3, 0);
     const double y = (double)luaL_optnumber(L, 4, 0);
     const double z = (double)luaL_optnumber(L, 5, 0);
