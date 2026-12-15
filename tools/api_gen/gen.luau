@@ -403,6 +403,8 @@ local function gen_dluau(): string
     w("               r: number?, g: number?, b: number?, a: number?, max_w: number?, max_h: number?) -> boolean,")
     w("        camera_read: (id: number) -> string,")
     w("        photo: (id: number, data: string) -> boolean,")
+    w("        eye: () -> (number?, number?, number?, boolean?, number?, number?, number?),")
+    w("        time: () -> number,")
     w("    },")
     w("    hud: {")
     w("        pass: (name: string, order: number, fn: () -> ()) -> (),")

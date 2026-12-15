@@ -812,6 +812,8 @@ declare core: {
                r: number?, g: number?, b: number?, a: number?, max_w: number?, max_h: number?) -> boolean,
         camera_read: (id: number) -> string,
         photo: (id: number, data: string) -> boolean,
+        eye: () -> (number?, number?, number?, boolean?, number?, number?, number?),
+        time: () -> number,
     },
     hud: {
         pass: (name: string, order: number, fn: () -> ()) -> (),

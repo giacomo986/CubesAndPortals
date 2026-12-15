@@ -1542,6 +1542,7 @@ struct Scene {
     Mat4        pass_projection = mat4_identity();
     Mat4        pass_view       = mat4_identity();
     bool        in_pass         = false;
+    int         pass_stood      = -1;   // the world the player is in, while a pass draws another
 
     // What a world's code draws over the screen, once a frame (TODO.md
     // OPEN-49), and whether one of those is running now.
@@ -2399,6 +2400,32 @@ int host_render_pass(void *ud, const char *name, int order, int handler_ref, cha
     std::snprintf(err, err_size, "%s", why.c_str());
     return 0;
 }
+
+// core.render.eye: the eye of the camera the pass draws for, out of its own
+// view, so through an opening it is where the far end puts the eye.
+int host_render_eye(void *ud, double *x, double *y, double *z, int *here, double *lx, double *ly,
+                    double *lz)
+{
+    Scene *s = static_cast<Scene *>(ud);
+    if (!s->in_pass) return 0;
+    double eye[3];
+    ModelRenderer::eye_of(s->pass_view, eye);
+    *x    = eye[0];
+    *y    = eye[1];
+    *z    = eye[2];
+    *here = (s->pass_stood < 0 || s->pass_stood == s->active) ? 1 : 0;
+    // The view's third row is the camera's back, in the world: the look is
+    // the other way.
+    const Mat4 &v = s->pass_view;
+    const double f[3] = {-(double)v.at(2, 0), -(double)v.at(2, 1), -(double)v.at(2, 2)};
+    const double n    = std::sqrt(f[0] * f[0] + f[1] * f[1] + f[2] * f[2]);
+    *lx = n > 1e-9 ? f[0] / n : 0.0;
+    *ly = n > 1e-9 ? f[1] / n : 0.0;
+    *lz = n > 1e-9 ? f[2] / n : -1.0;
+    return 1;
+}
+
+double host_render_time(void *) { return plat_time(); }
 
 int host_render_box(void *ud, double x, double y, double z, double w, double h, double d, int r,
                     int g, int b, int a)
@@ -9273,6 +9300,7 @@ void draw_mod_passes(Scene &s, int world, const Mat4 &projection, const Mat4 &vi
     // (core.players, core.model_id, render.model) is about the world drawn.
     const int stood = s.active;
     s.active        = world;
+    s.pass_stood    = stood;   // core.render.eye: whether the player is in what is drawn
     Session                &w    = s.act();
     const std::vector<Mod> &here = w.mods.mods();
 
@@ -18007,6 +18035,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
     std::vector<int>      conn_world((size_t)net_sessions.count(), -1);
     std::vector<char>     conn_meshed((size_t)net_sessions.count(), 0);
     std::vector<unsigned> conn_media_version((size_t)net_sessions.count(), 0);
+    std::vector<char>     code_tried((size_t)net_sessions.count(), 0);   // its world's code loaded or tried
     // The media version + 1 the world's atlas (with the server's item icons)
     // was last built from as the player's world; 0 never. And how far its
     // model store has been read, a few a frame (see where it is read).
@@ -18046,6 +18075,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         conn_world.resize(n, -1);
         conn_meshed.resize(n, 0);
         conn_media_version.resize(n, 0);
+        code_tried.resize(n, 0);
         conn_atlas_built.resize(n, 0);
         conn_models_read.resize(n);
         conn_wanted.resize(n, 0.0);
@@ -18378,6 +18408,44 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             conn->clear_mod_messages();
         }
 
+        // And what the worlds seen through the openings said, to their own
+        // code (2026-12-15). A world left through a portal stays a window with
+        // its code loaded but asleep -- no ticks, so nothing of it plays or
+        // sends while the player is elsewhere -- and its server goes on talking
+        // to it as to any portal looking in (core.net.send to 0). Left unread,
+        // what it said stayed in a queue nobody emptied: the sandbox's rain,
+        // told to everybody in and looking in, never reached the weather code
+        // that draws it through the opening from the track. Handed over with
+        // that world as the active one and its own connection as the mods' --
+        // a handler that answers answers its own server -- and only where its
+        // code is loaded: a window never walked into keeps its queue for the
+        // visit, when it is read as the player's.
+        for (int id = 0; id < net_sessions.count(); ++id) {
+            if (id == self_conn) continue;
+            net::ClientSession *far = net_sessions.get(id);
+            const int           wd  = world_of(id);
+            if (far == nullptr || wd < 0 || wd == s.active || far->mod_messages().empty()) continue;
+            if (s.at(wd).mods.mods().empty()) continue;
+            const int stood = s.active;
+            s.active        = wd;
+            s.conn          = far;
+            for (const auto &said : far->mod_messages()) {
+                script_field fields[3] = {
+                    {"player", SCRIPT_V_NUMBER, 0.0, nullptr, 0},
+                    {"mod", SCRIPT_V_STRING, 0.0, said.mod.c_str(), 0},
+                    {"text", SCRIPT_V_STRING, 0.0, said.text.c_str(), 0},
+                };
+                bool        ignored = false;
+                std::string say_err;
+                if (!s.act().mods.events().emit("core:net_message", fields, 3, &ignored, say_err,
+                                                &said.mod))
+                    std::fprintf(stderr, "emit core:net_message (window): %s\n", say_err.c_str());
+            }
+            far->clear_mod_messages();
+            s.active = stood;
+            s.conn   = conn;
+        }
+
         if (conn->state() != net::ClientState::Playing) {
             std::printf("disconnected: %s%s%s\n", net::client_state_text(conn->state()),
                         conn->error().empty() ? "" : " -- ", conn->error().c_str());
@@ -18474,6 +18542,44 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         // against a 284 KB character, where the .gltf was here, the buffer was
         // not, and the client reported that the world had not served it. A
         // small model hides this completely; the gate's is padded so it cannot.
+        // A world's code, loaded into the active session's ModHost for the
+        // connection c: the one stood in, or (with the active one switched) a
+        // window's.
+        const auto load_world_code = [&](net::ClientSession &c) {
+            Session &here = s.act();
+            here.mods.set_host(world_code_host(make_client_host(s)));
+            here.mods.set_side(ModSide::Client);
+            here.mods.set_world_code(true);
+            here.mods.set_vm_gone([&s, &here](script_vm *vm) {
+                s.lua_ecs.drop_vm(vm);
+                s.passes.drop_vm(vm);
+                s.hud_passes.drop_vm(vm);
+                // Its stages dead too: matched by VM address, they would
+                // run in the next VM given the same one (see the server's).
+                for (Session::LuaStage &st : here.mapgen_stages)
+                    if (st.vm == vm) st.vm = nullptr;
+            });
+            define_core_events(s);
+
+            std::vector<std::string> offered;
+            for (const net::MediaEntry &entry : c.media_offer()) offered.push_back(entry.name);
+
+            std::string       refused_why;
+            const bool        refused = world_code_refused_for(c, refused_why);
+            const std::string cache =
+                (g_media_dir.empty() || g_media_dir == "-")
+                    ? (std::filesystem::temp_directory_path() / "cnp_world_code").string()
+                    : g_media_dir + "/world_code";
+            const double      wc_from = plat_time();
+            const WorldCodeReport wc =
+                world_code_load(here.mods, offered, world_media(&c), cache, refused);
+            if (wc.offered > 0)
+                std::printf("world code: %d offered, %d running, in %.0f ms%s%s\n", wc.offered,
+                            wc.running, (plat_time() - wc_from) * 1000.0,
+                            refused ? ", refused by this player: " : "",
+                            refused ? refused_why.c_str() : "");
+            if (!wc.told.empty()) std::fputs(wc.told.c_str(), stdout);
+        };
         // This world's code (TODO.md OPEN-49): what its mods run on a player's
         // machine, served as media like any picture and loaded into this
         // world's own ModHost -- against a host that cannot write the world,
@@ -18488,40 +18594,33 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         if (conn->media_complete() && conn->media_version() > 0 && world_code_conn != self_conn) {
             world_code_conn    = self_conn;
             world_code_stepped = 0.0;
-            Session &here      = s.act();
-            if (here.mods.mods().empty()) {
-                here.mods.set_host(world_code_host(make_client_host(s)));
-                here.mods.set_side(ModSide::Client);
-                here.mods.set_world_code(true);
-                here.mods.set_vm_gone([&s, &here](script_vm *vm) {
-                    s.lua_ecs.drop_vm(vm);
-                    s.passes.drop_vm(vm);
-                    s.hud_passes.drop_vm(vm);
-                    // Its stages dead too: matched by VM address, they would
-                    // run in the next VM given the same one (see the server's).
-                    for (Session::LuaStage &st : here.mapgen_stages)
-                        if (st.vm == vm) st.vm = nullptr;
-                });
-                define_core_events(s);
-
-                std::vector<std::string> offered;
-                for (const net::MediaEntry &entry : conn->media_offer()) offered.push_back(entry.name);
-
-                std::string       refused_why;
-                const bool        refused = world_code_refused_for(*conn, refused_why);
-                const std::string cache =
-                    (g_media_dir.empty() || g_media_dir == "-")
-                        ? (std::filesystem::temp_directory_path() / "cnp_world_code").string()
-                        : g_media_dir + "/world_code";
-                const double      wc_from = plat_time();
-                const WorldCodeReport wc =
-                    world_code_load(here.mods, offered, world_media(conn), cache, refused);
-                if (wc.offered > 0)
-                    std::printf("world code: %d offered, %d running, in %.0f ms%s%s\n", wc.offered,
-                                wc.running, (plat_time() - wc_from) * 1000.0,
-                                refused ? ", refused by this player: " : "",
-                                refused ? refused_why.c_str() : "");
-                if (!wc.told.empty()) std::fputs(wc.told.c_str(), stdout);
+            if (s.act().mods.mods().empty()) load_world_code(*conn);
+        }
+        // And the code of each world seen through an opening, once its media
+        // is in, one world a frame and only after the one stood in: what it
+        // draws there is its code's -- the rain of a world never walked into
+        // (the weather mod's, told over core:net_message) was not drawn, nor
+        // heard, nor did its sky grey. Loaded with that world as the active
+        // one, as its messages are handed over below; asleep, as a world left
+        // through a portal is: no ticks and no HUD until it is walked into,
+        // and then it is already loaded.
+        if (world_code_conn == self_conn) {
+            for (int id = 0; id < net_sessions.count(); ++id) {
+                if (id == self_conn) continue;
+                net::ClientSession *far = net_sessions.get(id);
+                const int           wd  = world_of(id);
+                if (far == nullptr || wd < 0 || wd == s.active || !far->playing() ||
+                    !far->media_complete() || far->media_version() <= 0 || code_tried[(size_t)id])
+                    continue;
+                code_tried[(size_t)id] = 1;
+                if (!s.at(wd).mods.mods().empty()) continue;
+                const int stood = s.active;
+                s.active        = wd;
+                s.conn          = far;
+                load_world_code(*far);
+                s.active = stood;
+                s.conn   = conn;
+                break;
             }
         }
         if (world_code_conn == self_conn && !s.act().mods.mods().empty()) {
@@ -19414,7 +19513,16 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             const int fy = (int)std::floor(player.pos.y) - 1;
             const int fz = (int)std::floor(player.pos.z);
 
-            if (s.act().world.find_chunk(World::chunk_of(fx, fy, fz)) != nullptr) {
+            // Or, put in the air (a /tp, a mod's core.player_place, a respawn
+            // high up), the column's bottom layer -- the chunk under the feet is
+            // air there, which is never made and so never comes -- or a height
+            // the server sends nothing from, where the hold below waits for the
+            // bottom layer once the body is within reach of it (2026-12-15: a
+            // player put at y 150 in a world 256 high hung there for good).
+            const ChunkPos feet = World::chunk_of(fx, fy, fz);
+            if (s.act().world.find_chunk(feet) != nullptr ||
+                s.act().world.find_chunk(ChunkPos{feet.x, 0, feet.z}) != nullptr ||
+                feet.y >= net::InterestConfig{}.vertical_radius) {
                 settled = &s.act();
             } else {
                 // Put back where the frame started, and not at a height this
@@ -19440,11 +19548,20 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             // at all (and is told to forget it a little higher still), so a
             // hold up there waited for something that never came -- frozen
             // over the clouds, unable even to come down to where it would.
+            //
+            // And one chunk lower than that reach (2026-12-15). A hold puts the
+            // body back where the frame started, which is the chunk above: at
+            // the reach's very edge that is a chunk the bottom layer is out of
+            // reach from, so the server never sent it and the hold never let go
+            // -- frozen at y 96 under the clouds in a world 256 high, where no
+            // top clamps the server's interest down to the ground any more.
+            // From one chunk lower the place it is put back in still has the
+            // bottom layer within reach.
             const ChunkPos under = World::chunk_of((int)std::floor(player.pos.x),
                                                    (int)std::floor(player.pos.y),
                                                    (int)std::floor(player.pos.z));
             static bool held = false;
-            const bool  hold = under.y <= net::InterestConfig{}.vertical_radius &&
+            const bool  hold = under.y < net::InterestConfig{}.vertical_radius &&
                               s.act().world.find_chunk(ChunkPos{under.x, 0, under.z}) == nullptr;
             if (hold != held)
                 std::printf("%s ground not sent yet at %.2f %.2f %.2f\n",
@@ -21486,6 +21603,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 } else {
                     conn_spec[(size_t)id]  = spec;
                     conn_world[(size_t)id] = world;
+                    code_tried[(size_t)id] = 0;
                     mo.conn                = id;
                     net_sessions.get(id)->use(s.at(world).world, s.at(world).registry,
                                               s.at(world).movement);
@@ -24107,6 +24225,8 @@ script_host make_client_host(Scene &scene)
     host.net_send      = host_net_send;
     host.render_pass   = host_render_pass;
     host.render_box    = host_render_box;
+    host.render_eye    = host_render_eye;
+    host.render_time   = host_render_time;
     host.render_fx     = host_render_fx;
     host.render_camera      = host_render_camera;
     host.render_camera_drop = host_render_camera_drop;

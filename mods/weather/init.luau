@@ -8,7 +8,9 @@
 -- winter -- nothing in the desert, rain anywhere else. Every two seconds it tells each
 -- player's machine what falls there; the machine draws it round the body
 -- (core.render.box, stopped by whatever is overhead) and greys its sky
--- (core.overcast), fading both in and out.
+-- (core.overcast), fading both in and out. Seen through a portal from another
+-- world, the opening shows this world's own sky: its rain falling and its grey,
+-- told to everybody looking in, and heard from loops at the openings.
 --
 -- While it rains the fields under the open sky are watered (farm:rain), and
 -- snow settles a layer thick on the ground of the cold biomes near players. A
@@ -45,6 +47,10 @@ local drawing = side ~= "server"
 
 -- What this machine draws: rain, snow, storm, dry or none, and the last bolt.
 local falling = "none"
+-- And the sky of this world as a whole (k), told to everybody in it and to
+-- every portal looking in: what is drawn round the eye when this world is
+-- seen through an opening from another one, where nobody's body is in it.
+local sky_seen, winter_seen = "clear", false
 local bolt_x, bolt_y, bolt_z, bolt_age = 0, 0, 0, 99
 local season, season_frac = 1, 0   -- which of SEASONS, and how far through it, 0..1
 
@@ -52,6 +58,11 @@ local function heard(text: string)
     local kind = string.match(text, "^w (%a+)$")
     if kind then
         falling = kind
+        return
+    end
+    local whole, cold = string.match(text, "^k (%a+) (%d)$")
+    if whole then
+        sky_seen, winter_seen = whole, cold == "1"
         return
     end
     local s, f = string.match(text, "^s (%d) (%S+)$")
@@ -86,6 +97,7 @@ if serving then
         return season == 4
     end
     local since, bolt_in = 0, BOLT_MAX
+    local sky_told, sky_told_in = "", 0
 
     local function send(p: number, text: string)
         if drawing then
@@ -153,6 +165,13 @@ if serving then
     -- what it was started for, a storm louder than a shower.
     local RAIN_GAIN: { [string]: number } = { rain = 0.35, storm = 0.6 }
     local rain_loops: { [number]: { id: number, kind: string } } = {}
+    -- And at each opening onto another room (--portal-to @ROOM), by opening:
+    -- a loop is heard through the portals (core.sound_loop), so whoever looks
+    -- in from over there hears the rain they see falling in the opening --
+    -- code a world sends to the players' machines plays no sound of its own.
+    -- Under the same sky as the ground there: snow and sand are quiet.
+    local MOUTHS = 28   -- net::kMaxMouths
+    local mouth_loops: { [number]: { id: number, kind: string } } = {}
 
     local function strike(p: number)
         local px, py, pz = core.player_pos(p)
@@ -252,6 +271,19 @@ if serving then
         local _, frac = season_at()
         local season_text = `s {season} {math.floor(frac * 50) / 50}`
         local stormy: { number } = {}
+        -- The whole sky, to everybody and to the portals looking in (0): the
+        -- rain seen through an opening from another world. Said when it
+        -- changes and every ten seconds, for a portal that opened since.
+        local sky_text = `k {sky} {if winter() then 1 else 0}`
+        sky_told_in -= 2
+        if sky_text ~= sky_told or sky_told_in <= 0 then
+            sky_told, sky_told_in = sky_text, 10
+            if drawing then
+                heard(sky_text)
+            else
+                core.net.send(0, sky_text)
+            end
+        end
         for _, p in core.players() do
             now_season[p] = season_text
             if told_season[p] ~= season_text then
@@ -288,6 +320,27 @@ if serving then
                     if id ~= 0 then
                         rain_loops[p] = { id = id, kind = kind }
                     end
+                end
+            end
+        end
+        for i = 0, MOUTHS - 1 do
+            local l = mouth_loops[i]
+            local kind = "none"
+            local x, y, z = core.get_portal(i, 0), core.get_portal(i, 1), core.get_portal(i, 2)
+            if core.portal_room(i) ~= "" then
+                kind = falls(math.floor(x), math.floor(z))
+            end
+            if l and l.kind ~= kind then
+                core.sound_loop_stop(l.id)
+                mouth_loops[i], l = nil, nil
+            end
+            local gain = RAIN_GAIN[kind]
+            if l then
+                core.sound_loop_move(l.id, x, y, z)
+            elseif gain then
+                local id = core.sound_loop("weather:rain", x, y, z, 20, gain)
+                if id ~= 0 then
+                    mouth_loops[i] = { id = id, kind = kind }
                 end
             end
         end
@@ -355,6 +408,9 @@ if drawing then
     local R, TOP, FALL = 10, 14, 22   -- around the body, above its eyes, how far a drop falls
     local GREY = { rain = 0.75, storm = 1.0, snow = 0.6, dry = 0.25, none = 0 }
     local amount, clock, base_y = 0, 0, -1000
+    local seen_at = 0   -- core.render.time when last drawn through an opening
+    -- For what is seen through an opening: the blocks that say snow or sand.
+    local SNOW_ID, LAYER_ID, SAND_ID = core.node_id("core:snow"), core.node_id("weather:snow"), core.node_id("core:sand")
     local cover: { [number]: number } = {}
 
     -- Where a drop over this column stops: on the first thing under the sky.
@@ -424,25 +480,76 @@ if drawing then
             core.render.fx("bolt", bolt_x, bolt_y + 70, bolt_z, 0.6, 220, 230, 255, 255,
                            bolt_age / 0.4, bolt_x, bolt_y, bolt_z)
         end
-        local snow = falling == "snow"
-        local wet = falling == "rain" or falling == "storm" or snow
-        local strength = amount / math.max(0.01, GREY[falling] or 1)
+        -- Through an opening from another world (core.render.eye's here is
+        -- false) nobody's body is in this one and nothing was told about what
+        -- falls on anybody: this world's whole sky (k), at full strength --
+        -- its fading is the ticks', and a world seen from outside is not
+        -- ticked -- timed by this machine's clock (core.render.time). Round a
+        -- point ahead of the eye, not round the eye: the eye stands behind the
+        -- far end of the opening, and what is between the two is cut away, so
+        -- rain round it showed a drop or two. What falls by the ground there:
+        -- snow on snow or in winter, nothing on sand, the sky's otherwise.
+        --
+        -- Its sky greys there too (core.overcast, on the world drawn), eased
+        -- by that clock as the ticks ease it, and from where they left it:
+        -- walked back into, the ticks go on from the same grey. (Its rain
+        -- is heard out of the opening from the server's loops at its mouths:
+        -- world code plays no sound.)
+        local ex, ey, ez, here, lx, _, lz = core.render.eye()
+        local kind, strength, t = falling, amount / math.max(0.01, GREY[falling] or 1), clock
+        local px: number, py: number, pz: number = 0, 0, 0
+        if here == false and ex ~= nil and ey ~= nil and ez ~= nil then
+            local now = core.render.time()
+            local dt = math.clamp(now - seen_at, 0, 0.25)
+            seen_at = now
+            kind = if sky_seen == "clear" then "none" elseif winter_seen then "snow" else sky_seen
+            local want = GREY[kind] or 0
+            amount += math.clamp(want - amount, -dt * 0.15, dt * 0.15)
+            core.overcast(amount)
+            if sky_seen == "clear" then
+                return
+            end
+            local flat = math.sqrt((lx or 0) ^ 2 + (lz or 0) ^ 2)
+            if flat > 0.01 then
+                ex += (lx or 0) / flat * R
+                ez += (lz or 0) / flat * R
+            end
+            local gx, gz = math.floor(ex), math.floor(ez)
+            for gy = math.floor(ey), math.floor(ey) - 48, -1 do
+                local id = core.get_block(gx, gy, gz)
+                if id ~= nil and id ~= 0 then
+                    if id == SNOW_ID or id == LAYER_ID then
+                        kind = "snow"
+                    elseif id == SAND_ID and not winter_seen then
+                        kind = "dry"
+                    end
+                    break
+                end
+            end
+            strength, t = amount / math.max(0.01, want), now
+            px, py, pz = ex, ey - 1.6, ez
+        else
+            seen_at = core.render.time()
+            local me = core.players()[1]
+            if me == nil then
+                return
+            end
+            local bx, by, bz = core.player_pos(me)
+            if bx == nil or by == nil or bz == nil then
+                return
+            end
+            px, py, pz = bx, by, bz
+        end
+        local snow = kind == "snow"
+        local wet = kind == "rain" or kind == "storm" or snow
         if not wet or strength <= 0.02 then
-            return
-        end
-        local me = core.players()[1]
-        if me == nil then
-            return
-        end
-        local px, py, pz = core.player_pos(me)
-        if px == nil or py == nil or pz == nil then
             return
         end
         local fy = math.floor(py)
         if math.abs(fy - base_y) > 3 then
             base_y, cover = fy, {}
         end
-        local count = math.floor((if snow then 360 elseif falling == "storm" then 600 else 450) * math.min(1, strength))
+        local count = math.floor((if snow then 360 elseif kind == "storm" then 600 else 450) * math.min(1, strength))
         local speed = if snow then 1.6 else 13
         local span = R * 2
         for i = 1, count do
@@ -452,10 +559,10 @@ if drawing then
             -- player as x and z are: by the player's height, a jump lifted
             -- every flake with them (reported from play, 2026-12).
             local top = py + TOP
-            local y = top - (top + clock * speed * (0.85 + hash(i, 3) * 0.3) + hash(i, 4) * FALL) % FALL
+            local y = top - (top + t * speed * (0.85 + hash(i, 3) * 0.3) + hash(i, 4) * FALL) % FALL
             if snow then
-                x += math.sin(clock * 1.3 + i) * 0.3
-                z += math.cos(clock * 1.1 + i * 0.7) * 0.3
+                x += math.sin(t * 1.3 + i) * 0.3
+                z += math.cos(t * 1.1 + i * 0.7) * 0.3
             end
             if y > stop_at(math.floor(x), math.floor(z), base_y) then
                 if snow then

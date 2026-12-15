@@ -27,8 +27,17 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   reach about 200, at 64 they stay hills with rounded tops. The plaza stands in open plains. In a world made
   before, the ground already explored stays as it was, and new ground meets it with a step.
 - **World**: trees keep off the plaza's gates, those of old worlds are cleared round them, and a trunk shows its cut
-  from below.
+  from below. A stack or a block dropped from high up lands on the ground instead of ending up buried under it.
+  Flying or put high up in a tall world, you can come down again: you were held at y 96 under the clouds, or in the
+  air after a teleport, waiting for ground that never came.
+- **Weather through the portals**: the rain, the storm or the snow of the world behind a portal is seen through it,
+  each world with its own sky: from the track you see it raining in the sandbox, under a grey sky in the opening,
+  and hear it through the portal.
 - **Mods**: `core.mob_ride` carries a worker on any mod's thing (it lost the last digits of a large id).
+  `core.render.eye()` tells a render pass where the eye is, which way it looks and whether the player is in the world
+  drawn or looking into it through a portal; `core.render.time()` is a clock to animate it by. A world seen through
+  a portal now hears what its server says (`core:net_message`), without ticking, and its code is loaded before
+  anyone walks in: what it draws in the opening is drawn even in a world never visited.
   `core.play_sound("core:face_<look>", x, y, z)` has the body nearest to a place pull a face.
 - **The story's add-ons** (a [repository](https://github.com/giacomo986/CubesAndPortals-addons) of their own): the first meeting with
   Pepe and Bruno, with answers to choose (in Italian); characters whose faces change; a crew that walks about the

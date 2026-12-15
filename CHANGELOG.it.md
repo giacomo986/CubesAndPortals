@@ -28,8 +28,17 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   restano colline con la cima arrotondata. La piazza sta in mezzo alla pianura. In un mondo fatto prima il terreno già
   esplorato resta com'era, e quello nuovo lo raggiunge con un gradino.
 - **Mondo**: gli alberi stanno lontani dai portali della piazza, quelli dei mondi vecchi vengono tolti lì attorno, e un
-  tronco mostra il taglio da sotto.
+  tronco mostra il taglio da sotto. Un oggetto o un blocco lasciato cadere da molto in alto si posa sul terreno invece
+  di finirci sepolto sotto. In volo o messo molto in alto in un mondo alto si riesce di nuovo a scendere: si restava
+  fermi a y 96 sotto le nuvole, o in aria dopo un teletrasporto, ad aspettare un terreno che non arrivava mai.
+- **Il meteo attraverso i portali**: la pioggia, il temporale o la neve del mondo dietro un portale si vedono
+  attraverso di esso, ogni mondo con il suo cielo: dalla pista si vede piovere nel sandbox, con il cielo grigio
+  nell'apertura, e la pioggia si sente attraverso il portale.
 - **Mod**: `core.mob_ride` porta un lavoratore su qualunque cosa di una mod (perdeva le ultime cifre di un id grande).
+  `core.render.eye()` dice a un pass dove sta l'occhio, dove guarda e se il giocatore è nel mondo disegnato o ci
+  guarda dentro da un portale; `core.render.time()` è un orologio con cui animarlo. Un mondo visto da un portale ora
+  riceve quello che dice il suo server (`core:net_message`), senza tick, e il suo codice viene caricato prima che
+  qualcuno ci entri: quello che disegna nell'apertura si vede anche in un mondo mai visitato.
   `core.play_sound("core:face_<espressione>", x, y, z)` fa fare una faccia al corpo più vicino a un punto.
 - **Gli add-on della storia** (in un [repository](https://github.com/giacomo986/CubesAndPortals-addons) a parte): il primo incontro
   con Pepe e Bruno, con risposte da scegliere (in italiano); personaggi con facce che cambiano; un equipaggio che

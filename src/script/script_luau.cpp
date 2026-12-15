@@ -843,6 +843,35 @@ int l_render_box(lua_State *L)
     return 1;
 }
 
+// core.render.eye() -> x, y, z, here, look_x, look_y, look_z | nil
+int l_render_eye(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    double   x = 0.0, y = 0.0, z = 0.0, lx = 0.0, ly = 0.0, lz = 0.0;
+    int      here = 0;
+    if (!vm || !vm->host.render_eye ||
+        !vm->host.render_eye(vm->host.ud, &x, &y, &z, &here, &lx, &ly, &lz)) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_pushnumber(L, x);
+    lua_pushnumber(L, y);
+    lua_pushnumber(L, z);
+    lua_pushboolean(L, here);
+    lua_pushnumber(L, lx);
+    lua_pushnumber(L, ly);
+    lua_pushnumber(L, lz);
+    return 7;
+}
+
+// core.render.time() -> seconds
+int l_render_time(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    lua_pushnumber(L, (vm && vm->host.render_time) ? vm->host.render_time(vm->host.ud) : 0.0);
+    return 1;
+}
+
 // core.render.fx(kind, x, y, z, size?, r?, g?, b?, a?, t?, x2?, y2?, z2?)
 int l_render_fx(lua_State *L)
 {
@@ -1290,6 +1319,10 @@ void register_api(lua_State *L)
     lua_setfield(L, -2, "camera_read");
     lua_pushcfunction(L, l_render_photo, "core.render.photo");
     lua_setfield(L, -2, "photo");
+    lua_pushcfunction(L, l_render_eye, "core.render.eye");
+    lua_setfield(L, -2, "eye");
+    lua_pushcfunction(L, l_render_time, "core.render.time");
+    lua_setfield(L, -2, "time");
     lua_setfield(L, -2, "render");
 
     // core.hud: over the screen, once a frame.

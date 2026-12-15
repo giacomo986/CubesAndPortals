@@ -692,6 +692,8 @@ core.render.mirror(x, y, z, yaw?, w?, h?)                -- a mirror, only insid
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- words in the world, only inside a pass
 core.render.camera_read(id)                      -- its last picture, 64 x 64 in base64 ("" for none yet)
 core.render.photo(id, data)                      -- a camera made of such a picture, never drawn
+core.render.eye() -> x, y, z, here, lx, ly, lz   -- inside a pass: the eye in the world drawn (through a portal, its far end; here false then) and its look
+core.render.time() -> seconds                    -- this machine's clock, to animate what a pass draws (a world seen through a portal is not ticked)
 core.overcast(how_much)                          -- grey sky and clouds, 0..1: the weather (mods/weather)
 core.sky_flash(how_much)                         -- a bolt's light on the land and the sky, this frame
 core.sky_eclipse(how_much)                       -- the sun black in a ring, the sky and the land dark, 0..1

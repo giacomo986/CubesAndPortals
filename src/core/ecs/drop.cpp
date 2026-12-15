@@ -49,6 +49,21 @@ bool solid_at(const World &world, const NodeRegistry &nodes, double x, double y,
     return hit;
 }
 
+// The first floor met on the way down from `from` to `to` (both the bottom
+// face's height, from > to), not only what is at `to`. At the fastest fall
+// (kTerminalFallSpeed, 60 m/s) a tick moves three blocks: asked only where it
+// ends, a stack dropped from high up -- over the massifs, from 200 -- skipped
+// the surface and came to rest buried two blocks down, and the player saw it
+// land and found nothing there. A quarter of a block at a time, so a slab is
+// not stepped over either.
+bool floor_between(const World &world, const NodeRegistry &nodes, double x, float from, float to, double z,
+                   float &top)
+{
+    for (float y = from - 0.25f; y > to; y -= 0.25f)
+        if (solid_at(world, nodes, x, y, z, top)) return true;
+    return solid_at(world, nodes, x, to, z, top);
+}
+
 } // namespace
 
 AABB drop_box(double x, double y, double z)
@@ -131,7 +146,7 @@ void step_falling(flecs::world &w, const World &world, const NodeRegistry &nodes
         // The bottom face against the floor: a whole cell's box, so it stops on
         // the top of whatever its bottom reaches, as a drop does.
         float top = 0.0f;
-        if (solid_at(world, nodes, p.x, want - 0.5f, p.z, top) || want - 0.5f < 0.0f) {
+        if (floor_between(world, nodes, p.x, (float)p.y - 0.5f, want - 0.5f, p.z, top) || want - 0.5f < 0.0f) {
             const int cy = (int)std::floor(std::max(top, 0.0f) + 0.01f);
             landed.push_back({e.id(), (int)std::floor(p.x), cy, (int)std::floor(p.z), f.block, f.facing,
                               (int)std::floor(f.from_y)});
@@ -204,7 +219,7 @@ void step_drops(flecs::world &w, const World &world, const NodeRegistry &nodes, 
         // stops on the first thing under it. Sideways it never moves, so there
         // is nothing to push it into a wall.
         float top = 0.0f;
-        if (d.vy < 0.0f && solid_at(world, nodes, p.x, want - half, p.z, top)) {
+        if (d.vy < 0.0f && floor_between(world, nodes, p.x, (float)p.y - half, want - half, p.z, top)) {
             // Resting ON the block, not inside it: the top of what the bottom
             // face landed in, plus the half-height.
             p.y       = top + half;

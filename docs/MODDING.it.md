@@ -745,6 +745,8 @@ core.render.mirror(x, y, z, yaw?, w?, h?)                -- uno specchio, solo d
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- scritte nel mondo, solo dentro un pass
 core.render.camera_read(id)                      -- la sua ultima immagine, 64 x 64 in base64 ("" se non ancora)
 core.render.photo(id, dati)                      -- una telecamera fatta di quell'immagine, mai disegnata
+core.render.eye() -> x, y, z, qui, lx, ly, lz    -- dentro un pass: l'occhio nel mondo disegnato (da un portale, il suo capo lontano; qui false allora) e dove guarda
+core.render.time() -> secondi                    -- l'orologio di questa macchina, per animare ciò che un pass disegna (un mondo visto da un portale non riceve tick)
 core.overcast(quanto)                            -- cielo e nuvole grigi, 0..1: il meteo (mods/weather)
 core.sky_flash(quanto)                           -- la luce di un fulmine su terra e cielo, in questo frame
 core.sky_eclipse(quanto)                         -- il sole nero in un anello, cielo e terra scuri, 0..1

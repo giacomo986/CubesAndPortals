@@ -693,6 +693,8 @@ core.render.mirror(x, y, z, yaw?, w?, h?)                -- um espelho, só dent
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- palavras no mundo, só dentro de um pass
 core.render.camera_read(id)                      -- a sua última imagem, 64 x 64 em base64 ("" se ainda não há)
 core.render.photo(id, data)                      -- uma câmera feita dessa imagem, nunca desenhada
+core.render.eye() -> x, y, z, aqui, lx, ly, lz   -- dentro de um pass: o olho no mundo desenhado (por um portal, a ponta de lá; aqui false então) e para onde olha
+core.render.time() -> segundos                   -- o relógio desta máquina, para animar o que um pass desenha (um mundo visto por um portal não recebe ticks)
 core.overcast(how_much)                          -- céu e nuvens cinzentos, 0..1: o tempo (mods/weather)
 core.sky_flash(how_much)                         -- a luz de um raio na terra e no céu, neste frame
 core.sky_eclipse(how_much)                       -- o sol negro num anel, o céu e a terra escuros, 0..1

@@ -741,6 +741,17 @@ typedef struct script_host {
                        size_t err_size);
     int (*render_box)(void *ud, double x, double y, double z, double w, double h, double d,
                       int r, int g, int b, int a);
+    // Where the eye is that the pass is drawing for, in the coordinates of the
+    // world being drawn -- through an opening, the far end's -- and whether the
+    // player stands in that world (`here` 1) or looks into it from another one
+    // (0). 0 outside a pass. What lets a world's code draw round the eye
+    // rather than round a body that is not there (mods/weather's rain seen
+    // through a portal). And the way it looks, a unit vector.
+    int (*render_eye)(void *ud, double *x, double *y, double *z, int *here, double *lx, double *ly,
+                      double *lz);
+    // This machine's clock in seconds, for what a pass animates: a world seen
+    // through an opening is not ticked, so its own clocks stand still.
+    double (*render_time)(void *ud);
     // And a model of the world's, at rest, its feet at (x, y, z) turned by
     // `yaw` about the up: a thing drawn where only this machine knows it is
     // (a cube in the player's hands). Then tipped by `pitch` about its own

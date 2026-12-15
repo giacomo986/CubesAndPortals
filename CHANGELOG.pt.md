@@ -28,8 +28,17 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   arredondado. A praça fica no meio da planície. Num mundo criado antes, o chão já explorado fica como estava, e o
   novo o encontra com um degrau.
 - **Mundo**: as árvores ficam longe dos portais da praça, as dos mundos antigos são tiradas em volta deles, e um tronco
-  mostra o corte por baixo.
+  mostra o corte por baixo. Um item ou um bloco largado de muito alto pousa no chão em vez de ficar enterrado
+  debaixo dele. Voando ou posto muito alto num mundo alto, dá para descer de novo: ficava-se preso em y 96 sob as
+  nuvens, ou no ar depois de um teletransporte, esperando um chão que nunca chegava.
+- **O tempo pelos portais**: a chuva, a tempestade ou a neve do mundo atrás de um portal são vistas através dele,
+  cada mundo com o seu céu: da pista se vê chover no sandbox, com o céu cinzento na abertura, e a chuva se ouve
+  pelo portal.
 - **Mods**: `core.mob_ride` leva um trabalhador em qualquer coisa de um mod (perdia os últimos dígitos de um id grande).
+  `core.render.eye()` diz a um pass onde está o olho, para onde olha e se o jogador está no mundo desenhado ou olha
+  para dentro dele por um portal; `core.render.time()` é um relógio para animá-lo. Um mundo visto por um portal agora
+  recebe o que o seu servidor diz (`core:net_message`), sem ticks, e o seu código é carregado antes que alguém
+  entre: o que ele desenha na abertura aparece mesmo num mundo nunca visitado.
   `core.play_sound("core:face_<expressão>", x, y, z)` faz o corpo mais próximo de um ponto mostrar um rosto.
 - **Os add-ons da história** (num [repositório](https://github.com/giacomo986/CubesAndPortals-addons) à parte): o primeiro encontro
   com Pepe e Bruno, com respostas a escolher (em italiano); personagens com rostos que mudam; uma tripulação que

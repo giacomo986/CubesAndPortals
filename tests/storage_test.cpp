@@ -24,6 +24,7 @@
 #include <sqlite3.h>
 
 #include <chrono>
+#include <cmath>
 #include <unistd.h>
 #include <cstdio>
 #include <cstdlib>
@@ -459,6 +460,30 @@ int main()
               "the broken one does not come back from the dead holding what it held");
 
         db.close();
+    }
+
+    std::printf("\na stack dropped from high up\n");
+    {
+        // At the fastest fall a tick moves three blocks, and the floor was only
+        // asked for where the tick ended: a stack let go of 200 over the ground
+        // (a world 256 high, its massifs) came to rest buried under the surface,
+        // and the player who saw it land found nothing there.
+        World        ground;
+        NodeRegistry nodes;
+        const CoreNodes ids = register_core_nodes(nodes);
+        for (int y = 0; y < 20; ++y)
+            for (int z = -2; z <= 2; ++z)
+                for (int x = -2; x <= 2; ++x) ground.set_block(x, y, z, ids.stone);
+        ItemRegistry items;
+        items.adopt_blocks(nodes);
+
+        flecs::world w;
+        flecs::entity e = ecs::spawn_drop(w, ItemStack{items.find("core:stone"), 1}, 0.5f, 230.0f, 0.5f, 0.0);
+        for (int t = 0; t < 400 && !e.get<ecs::Dropped>().resting; ++t)
+            ecs::step_drops(w, ground, nodes, 1.0f / 20.0f);
+        const float y = (float)e.get<ecs::Position>().y;
+        check(e.get<ecs::Dropped>().resting && std::fabs(y - (20.0f + ecs::kDropSize * 0.5f)) < 0.01f,
+              "it rests on the ground's top, not buried under it");
     }
 
     std::printf("\nstacks on the ground\n");
