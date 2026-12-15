@@ -119,8 +119,8 @@ Due amici ragazzini che girano fra i mondi. **Pepe**, piccolo, è appassionato d
 di creare l'esplosivo più forte del mondo, fallendo ogni volta. **Bruno**, grande e tontolone, lo
 aiuta e gli dice sempre "Ti farai male, Pepe." "Questa volta no!"
 
-- **Il primo incontro** (fatto il 14 dicembre 2026, `incontro` fra gli add-on): nella sandbox, due
-  minuti dopo la pagina del risveglio, una volta per giocatore. Arrivano discutendo di una bomba
+- **Il primo incontro** (fatto il 14 dicembre 2026, `incontro` fra gli add-on): nella sandbox, venti
+  secondi dopo la pagina del risveglio, annunciati dal botto, una volta per giocatore. Arrivano discutendo di una bomba
   appena fallita in mano a Pepe, si accorgono del giocatore e parlano; Pepe vuole rimettere insieme
   il mondo con un botto più grosso e non dice perché ci tiene tanto; se ne vanno da un portale che
   Bruno apre con il congegno al polso. `/incontro` lo rifà; le battute sono in `incontro/scene.luau`.

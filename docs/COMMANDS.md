@@ -175,7 +175,7 @@ Only where [those add-ons](https://github.com/giacomo986/CubesAndPortals-addons)
 |---|---|
 | `/vela` `/tobia` `/lisandra` `/pepe` `/bruno` `/morte` | That character walks up to you, says a line and keeps looking at you |
 | `/vela plain\|happy\|angry\|scared\|sad` (and the other five) | The one you called puts that face on, and keeps it |
-| `/incontro` | Plays the first meeting with Pepe and Bruno again; by itself it comes once for each player, two minutes after they come into the sandbox |
+| `/incontro` | Plays the first meeting with Pepe and Bruno again; by itself it comes once for each player, twenty seconds after they come into the sandbox, with a bang |
 | `/morsalto` | Vela's flying ship comes over you |
 | `/morsalto sali\|timone\|scendi` | You on her deck; you at the wheel; you back down |
 | `/morsalto equipaggio\|sbarca` | The characters near you come aboard, where they walk about and Vela steers; they go back down |

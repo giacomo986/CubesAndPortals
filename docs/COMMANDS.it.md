@@ -175,7 +175,7 @@ Solo dove sono installati [quegli add-on](https://github.com/giacomo986/CubesAnd
 |---|---|
 | `/vela` `/tobia` `/lisandra` `/pepe` `/bruno` `/morte` | Quel personaggio ti viene incontro, dice una battuta e continua a guardarti |
 | `/vela plain\|happy\|angry\|scared\|sad` (e gli altri cinque) | Quello che hai chiamato fa quella faccia e la tiene |
-| `/incontro` | Rifà il primo incontro con Pepe e Bruno; da solo arriva una volta per giocatore, due minuti dopo che è entrato nella sandbox |
+| `/incontro` | Rifà il primo incontro con Pepe e Bruno; da solo arriva una volta per giocatore, venti secondi dopo che è entrato nella sandbox, con un botto |
 | `/morsalto` | La nave volante di Vela arriva sopra di te |
 | `/morsalto sali\|timone\|scendi` | Tu sul ponte; tu al timone; tu di nuovo a terra |
 | `/morsalto equipaggio\|sbarca` | I personaggi vicini a te salgono a bordo, dove passeggiano e Vela governa; tornano a terra |
