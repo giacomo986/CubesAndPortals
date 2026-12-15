@@ -87,6 +87,9 @@ combattendo la sua guerra personale.
   sono i pezzi della macchina; scopre che la copia che l'ha salvata è morta (o sei tu, da un'altra
   frattura) e resta lo stesso; la sua sentinella è un boss da affrontare insieme, dopo il quale il
   debito è saldato e lei sceglie di venire allo scontro finale.
+- **Costruiti come prototipi** (dicembre 2026, `vela` e `morsalto` fra gli add-on): lei e la sua nave volante,
+  chiamate con un comando. A bordo tiene il timone e si sposta se lo prende un giocatore; gli altri
+  personaggi della storia possono venire con lei. Della sua parte nella trama non c'è ancora niente.
 
 ### Tobia e Lisandra, gli sposi maledetti
 
@@ -120,7 +123,7 @@ aiuta e gli dice sempre "Ti farai male, Pepe." "Questa volta no!"
   minuti dopo la pagina del risveglio, una volta per giocatore. Arrivano discutendo di una bomba
   appena fallita in mano a Pepe, si accorgono del giocatore e parlano; Pepe vuole rimettere insieme
   il mondo con un botto più grosso e non dice perché ci tiene tanto; se ne vanno da un portale che
-  Bruno apre con il congegno al polso.
+  Bruno apre con il congegno al polso. `/incontro` lo rifà; le battute sono in `incontro/scene.luau`.
 - Li si incontra più volte, ogni volta con una nuova bomba fallita: fuliggine che li annerisce, un
   cratere minuscolo, un fiore, una bomba che rimbalza via, una che esplode al contrario e risucchia
   i blocchi.

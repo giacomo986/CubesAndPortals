@@ -87,6 +87,9 @@ própria guerra.
   máquina; descobre que a cópia que a salvou está morta (ou é você, de outra fratura) e fica mesmo
   assim; sua sentinela é um chefe enfrentado juntos, depois do qual a dívida está paga e ela
   escolhe vir para a luta final.
+- **Construídos como protótipos** (dezembro de 2026, `vela` e `morsalto` entre os add-ons): ela e seu navio
+  voador, chamados por comando. A bordo ela fica ao leme e se afasta se um jogador o assume; os outros
+  personagens da história podem ir junto. Da parte dela no enredo ainda não há nada.
 
 ### Tobia e Lisandra, os noivos amaldiçoados
 
@@ -118,7 +121,7 @@ sempre diz "Você vai se machucar, Pepe." "Desta vez não!"
   dois minutos depois da página do despertar, uma vez por jogador. Chegam discutindo sobre uma bomba
   que acabou de falhar na mão de Pepe, percebem o jogador e conversam; Pepe quer juntar o mundo de
   novo com uma explosão maior e não diz por que isso lhe importa tanto; vão embora por um portal que
-  Bruno abre com o aparelho no pulso.
+  Bruno abre com o aparelho no pulso. `/incontro` o repete; as falas estão em `incontro/scene.luau`.
 - Encontrados várias vezes, cada vez com uma nova bomba que falha: fuligem que os deixa pretos, uma
   cratera minúscula, uma flor, uma bomba que sai quicando, uma que explode para dentro e puxa os
   blocos.

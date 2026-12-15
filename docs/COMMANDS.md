@@ -167,6 +167,23 @@ everything below it). `/perm` shows and changes which role a permission wants;
 | `/friend remove NAME` | federation (owner) | No longer friends; its bans are lifted here |
 | `/friend list` | federation (owner) | The friends, and when each was last heard |
 
+## With the story's add-ons
+
+Only where [those add-ons](https://github.com/giacomo986/CubesAndPortals-addons) are installed. Their command words are Italian, and all are an admin's.
+
+| Command | What it does |
+|---|---|
+| `/vela` `/tobia` `/lisandra` `/pepe` `/bruno` `/morte` | That character walks up to you, says a line and keeps looking at you |
+| `/vela plain\|happy\|angry\|scared\|sad` (and the other five) | The one you called puts that face on, and keeps it |
+| `/incontro` | Plays the first meeting with Pepe and Bruno again; by itself it comes once for each player, two minutes after they come into the sandbox |
+| `/morsalto` | Vela's flying ship comes over you |
+| `/morsalto sali\|timone\|scendi` | You on her deck; you at the wheel; you back down |
+| `/morsalto equipaggio\|sbarca` | The characters near you come aboard, where they walk about and Vela steers; they go back down |
+| `/morsalto via` | She goes away |
+| `/zattera` | A raft of real blocks comes flying |
+| `/zattera sali\|ferma` | You onto it; it stops, or goes on |
+| `/zattera equipaggio\|sbarca\|via` | The characters near you onto it; them down; the raft away |
+
 ## For mod makers
 
 A mod adds a command with `core.command(name, help, perm)` and answers it in

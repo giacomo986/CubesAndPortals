@@ -86,6 +86,9 @@ and she feels in his debt. She crosses the worlds fighting her own war.
   points to the machine's parts; she learns the copy that saved her is dead (or is you, from
   another fracture) and stays all the same; her sentinel is a boss fought together, after which
   the debt is paid and she chooses to come to the final fight.
+- **Built as prototypes** (2026-12, the add-ons' `vela` and `morsalto`): she and her flying ship, called by
+  command. Aboard she keeps the wheel and steps aside for a player who takes it; the story's other
+  characters can come along. None of her part in the plot is built yet.
 
 ### Tobia and Lisandra, the cursed newlyweds
 
@@ -116,7 +119,7 @@ helps him and always says "You'll get hurt, Pepe." "Not this time!"
   page of the awakening, once for each player. They walk up arguing over a bomb that has just failed
   in Pepe's hand, notice the player and talk; Pepe wants to put the world back together with a bigger
   bang and does not say why it matters to him; they leave through a portal Bruno opens with the
-  contraption on his wrist.
+  contraption on his wrist. `/incontro` plays it again; the lines are in `incontro/scene.luau`.
 - Met again and again, each time with a new failed bomb: soot that blackens them, a tiny crater,
   a flower, a bomb that bounces away, one that blows inward and pulls blocks in.
 - **The misunderstanding**: they were testing a bomb on the day of the fracture, and Pepe is sure

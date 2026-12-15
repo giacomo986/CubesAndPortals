@@ -2157,7 +2157,8 @@ local api: { Fn } = {
            .. "local world as on a server. Its sounds are files beside the mod's init.luau, named "
            .. "after the kind: <thing>_say.ogg now and then, _hurt, _death, _attack as a blow "
            .. "lands and _shoot as an arrow leaves (\"mobs:zombie\" -> mods/mobs/zombie_hurt.ogg); "
-           .. "one that is missing is silent.",
+           .. "one that is missing is silent. And its steps after its model: _step_dirt, _step_stone, "
+           .. "_step_wood (\"villagers:mole\" -> mods/villagers/mole_step_dirt.ogg).",
     },
     {
         name = "mob_tame",

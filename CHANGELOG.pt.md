@@ -5,6 +5,26 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
+## Ainda não lançado
+
+- **Rostos que mudam**: o robô, o humano, a mulher, o homem toupeira e o homem rã piscam, olham de lado, dormem,
+  mexem a boca quando escrevem no chat, sorriem com `:)` e mostram um golpe, uma longa queda, uma luta e a pouca
+  saúde (o robô não olha de lado). A espécie de um add-on também pode (a raposa e o lagarto fazem isso).
+- **Sons para cada corpo**: cada um tem os seus passos em terra, pedra e madeira, um grito quando é golpeado, um quando
+  morre e um chamado, para uma linha no chat ou o novo `/call`. Agora você ouve os passos, os golpes e a morte dos
+  jogadores por perto, não só os seus. A toupeira e o sapo da vila têm voz e passos próprios.
+- **Criaturas e pessoas em cubos**: quarenta e cinco habitantes, inimigos e chefes refeitos em cubos pequenos, de todos
+  os lados, e a partir deles também as estatuetas e os ídolos do arpg. O gigante Basoalth do assalto persegue você
+  curvado para a frente, com as garras, com cotovelos e joelhos; o açougueiro segura o cutelo na mão.
+- **Ferramentas**: as de madeira, cobre, ferro, ouro e diamante se movem como a ferramenta que são, não como picareta.
+- **Mundo**: as árvores ficam longe dos portais da praça, as dos mundos antigos são tiradas em volta deles, e um tronco
+  mostra o corte por baixo.
+- **Mods**: `core.mob_ride` leva um trabalhador em qualquer coisa de um mod (perdia os últimos dígitos de um id grande).
+  `core.play_sound("core:face_<expressão>", x, y, z)` faz o corpo mais próximo de um ponto mostrar um rosto.
+- **Os add-ons da história** (num [repositório](https://github.com/giacomo986/CubesAndPortals-addons) à parte): o primeiro encontro
+  com Pepe e Bruno, com respostas a escolher (em italiano); personagens com rostos que mudam; uma tripulação que
+  passeia pelo Morsalto e pela jangada, com Vela ao leme.
+
 ## 0.24.0-alpha.1 — 2026-12-13
 
 - Joga só com servidores desta versão (protocolo 137): atualize ambos. Os mundos são lidos como estão.

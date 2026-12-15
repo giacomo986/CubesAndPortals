@@ -1871,7 +1871,12 @@ on foot and get into a parked kart: `games/track`.
   long as a look lasts -- blinking, looking aside, asleep, struck, falling far, swinging a sword, talking in the
   chat, a smile for `:)` -- and one not registered is not drawn. `tools/make_faces.py` makes them. A mod has the body
   nearest to a place pull one for three seconds with `core.play_sound("core:face_<look>", x, y, z)`, `talk` to
-  move the mouth. A world whose player model is a game's robot under another mod's name
+  move the mouth. **Its sounds** are files beside the `init.luau` of the mod its name is of,
+  `<name>_<what>.ogg` (`fox/fox_hurt.ogg`; the robot's and the game's species' are in `mods/robot`): `step_dirt`,
+  `step_stone` and `step_wood` by the material of the ground (`dirt` for all but the other two, `wood` on a machine's
+  deck), `hurt`, `death`, and `say` for a line in the chat or `/call`. Everybody near hears them, but for the steps of
+  who crouches or flies. Instead of a missing one the game's plain step or blow is heard, and for `say` nothing.
+  `tools/make_body_sounds.py` synthesises the game's. A world whose player model is a game's robot under another mod's name
   (`track_core:robot`) finds a species as `robot:robot_<name>` too, so an add-on registers its models
   once and needs no other mod; with `rooms = all` in its `mod.conf` every room of a server has it
   ([`lizard`](https://github.com/giacomo986/CubesAndPortals-addons/tree/main/lizard) says so). A species' body and arms need not carry clips: one that has none plays the
@@ -1933,6 +1938,17 @@ on foot and get into a parked kart: `games/track`.
 * **Statuettes.** An item named `<mod>:statuette_<kind>` puts the creature `<mod>:<kind>` on the block it is
   right clicked on and is spent (`mods/statuettes`). Register it beside the creature, with its `_held` model:
   nothing else is needed. `tools/make_statuettes.py` makes the held model and the icon from the creature's own model.
+* **A creature's steps.** Files named after its **model**, `<model>_step_dirt.ogg`, `_step_stone` and `_step_wood`
+  (`villagers:mole` walks with `mods/villagers/mole_step_*.ogg`), are played as it walks, the one of the ground under it. One
+  with none walks in silence. Its other sounds are named after its kind (`core.register_mob`).
+* **People of a story: a face, a dialogue, a place aboard.** The add-ons' characters have all three in Luau files made
+  to be copied, with no engine code of their own ([how, in the add-ons' guide](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/GUIDE.md#414-a-storys-character--from-pepe-and-incontro)).
+  A face is two models worn by the creature (`core.mob_wear`), changed by `faces.luau`: it blinks, looks aside, talks and
+  feels a blow. A dialogue is a list of lines, each with a face, and of answers to choose (`incontro/talk.luau` and
+  `screen.luau`). Aboard a machine `core.mob_ride(id, thing, right, up, ahead)`, called again with a new place every tick, carries a
+  worker that walks about the deck (`morsalto/crew.luau`); its walking clip plays by itself, by how fast it goes on the deck,
+  and `core.mob_act` gives it another (Vela at the wheel). A mod that also turns it (`core.mob_face`) does so after the others, in a
+  `core:tick` handler of priority 100: the last one called wins.
 * **Creatures in cubes: how the game's people and monsters are made.** This is the standard for every villager,
   enemy and person of the story, in the game and in an add-on. The body is built in code, cube by cube and in three
   dimensions, with a drawn concept beside it. It is never cut out of the drawing: a figure made from a front view

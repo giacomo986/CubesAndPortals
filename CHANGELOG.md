@@ -5,6 +5,26 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
+## Not released yet
+
+- **Faces that change**: the robot, the human, the woman, the mole man and the frog man blink, look aside, sleep,
+  move their mouth when they write in the chat, smile at `:)`, and show a blow, a long fall, a fight and low
+  health (the robot does not look aside). An add-on's species can do the same (the fox and the lizard do).
+- **Sounds for every body**: each has steps of its own on earth, stone and wood, a cry when struck, one when it
+  dies and a call, for a line in the chat or the new `/call`. You now hear the steps, the blows and the death of
+  the players near you, not only yours. The village's mole and toad have their own voices and steps.
+- **Creatures and people in cubes**: forty-five villagers, enemies and bosses remade in small cubes, all round, with the
+  statuettes and the arpg's idols made again from them. The assault's giant Basoalth runs after you bent forward, clawing,
+  with elbows and knees; the butcher holds his cleaver in his hand.
+- **Tools**: one of wood, copper, iron, gold or diamond swings as the tool it is, not as a pick.
+- **World**: trees keep off the plaza's gates, those of old worlds are cleared round them, and a trunk shows its cut
+  from below.
+- **Mods**: `core.mob_ride` carries a worker on any mod's thing (it lost the last digits of a large id).
+  `core.play_sound("core:face_<look>", x, y, z)` has the body nearest to a place pull a face.
+- **The story's add-ons** (a [repository](https://github.com/giacomo986/CubesAndPortals-addons) of their own): the first meeting with
+  Pepe and Bruno, with answers to choose (in Italian); characters whose faces change; a crew that walks about the
+  Morsalto and the raft, with Vela at the wheel.
+
 ## 0.24.0-alpha.1 — 2026-12-13
 
 - Plays only with servers of this version (protocol 137): update both. Worlds are read as they are.

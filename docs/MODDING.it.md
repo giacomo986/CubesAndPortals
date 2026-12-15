@@ -2092,7 +2092,13 @@ mondo in cui si arriva a piedi e si sale su un kart parcheggiato: `games/track`.
   ultime cinque per la bocca. Il client li mette sulla testa finché dura l'espressione -- battere le palpebre, guardare
   di lato, dormire, un colpo preso, una lunga caduta, un fendente di spada, parlare in chat, un sorriso per `:)` -- e
   uno non registrato non si disegna. Li fa `tools/make_faces.py`. Una mod fa fare una faccia per tre secondi al corpo
-  più vicino a un punto con `core.play_sound("core:face_<espressione>", x, y, z)`, `talk` per muovere la bocca. Un mondo il cui modello del
+  più vicino a un punto con `core.play_sound("core:face_<espressione>", x, y, z)`, `talk` per muovere la bocca. **I suoi suoni**
+  sono file accanto all'`init.luau` della mod che porta il suo nome, `<nome>_<cosa>.ogg` (`fox/fox_hurt.ogg`; quelli del
+  robot e delle specie del gioco sono in `mods/robot`): `step_dirt`, `step_stone` e `step_wood` secondo il materiale del
+  terreno (`dirt` per tutto tranne gli altri due, `wood` sul ponte di un mezzo), `hurt`, `death`, e `say` per una riga in
+  chat o `/call`. Li sente chiunque sia vicino, tranne i passi di chi sta accovacciato o vola. Al posto di uno che manca
+  si sente il passo o il colpo comune del gioco, e per `say` niente. Quelli del gioco li sintetizza
+  `tools/make_body_sounds.py`. Un mondo il cui modello del
   giocatore è un robot del gioco sotto il nome di un'altra mod (`track_core:robot`) trova una specie
   anche come `robot:robot_<nome>`, così un add-on registra i suoi modelli una volta sola e non gli
   serve nessun'altra mod; con `rooms = all` nel suo `mod.conf` ce l'ha ogni stanza del server
@@ -2167,6 +2173,17 @@ mondo in cui si arriva a piedi e si sale su un kart parcheggiato: `games/track`.
 * **Statuine.** Un oggetto chiamato `<mod>:statuette_<kind>` mette la creatura `<mod>:<kind>` sul blocco su cui si fa
   clic destro e si consuma (`mods/statuettes`). Basta registrarlo accanto alla creatura, con il suo modello `_held`.
   `tools/make_statuettes.py` fa il modello in mano e l'icona dal modello della creatura.
+* **I passi di una creatura.** I file col nome del suo **modello**, `<modello>_step_dirt.ogg`, `_step_stone` e
+  `_step_wood` (`villagers:mole` cammina con `mods/villagers/mole_step_*.ogg`), si sentono mentre cammina, quello del
+  terreno che ha sotto. Chi non ne ha cammina in silenzio. Gli altri suoi suoni prendono il nome dal tipo (`core.register_mob`).
+* **Personaggi di una storia: una faccia, un dialogo, un posto a bordo.** I personaggi degli add-on hanno tutte e tre le
+  cose in file Luau fatti per essere copiati, senza codice del motore fatto apposta ([come, nella guida degli add-on](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/GUIDE.it.md#414-un-personaggio-della-storia--da-pepe-e-incontro)).
+  Una faccia sono due modelli indossati dalla creatura (`core.mob_wear`), cambiati da `faces.luau`: sbatte le palpebre,
+  guarda di lato, parla e sente i colpi. Un dialogo è un elenco di battute, ognuna con una faccia, e di risposte da
+  scegliere (`incontro/talk.luau` e `screen.luau`). A bordo di un mezzo `core.mob_ride(id, cosa, destra, su, avanti)`, richiamata a ogni
+  tick con un posto nuovo, porta un lavoratore che gira per il ponte (`morsalto/crew.luau`); l'animazione del passo parte da sola,
+  secondo quanto va veloce sul ponte, e `core.mob_act` gliene dà un'altra (Vela al timone). Una mod che lo gira anche
+  (`core.mob_face`) lo fa dopo le altre, in un gestore di `core:tick` con priorità 100: vince l'ultima chiamata.
 * **Creature a cubi: come si fanno le persone e i mostri del gioco.** Questo è lo standard per ogni abitante, nemico e
   personaggio della storia, nel gioco e negli add-on. Il corpo è costruito nel codice, cubo per cubo e in tre
   dimensioni, con un concept disegnato accanto. Non è mai ritagliato dal disegno: una figura ricavata da una vista

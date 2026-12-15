@@ -167,6 +167,23 @@ quello sotto). `/perm` mostra e cambia quale ruolo chiede un permesso;
 | `/friend remove NOME` | federation (owner) | Non più amici; i suoi ban qui vengono tolti |
 | `/friend list` | federation (owner) | Gli amici, e quando si è sentito ciascuno l'ultima volta |
 
+## Con gli add-on della storia
+
+Solo dove sono installati [quegli add-on](https://github.com/giacomo986/CubesAndPortals-addons). Le parole sono in italiano e sono tutti comandi da admin.
+
+| Comando | Cosa fa |
+|---|---|
+| `/vela` `/tobia` `/lisandra` `/pepe` `/bruno` `/morte` | Quel personaggio ti viene incontro, dice una battuta e continua a guardarti |
+| `/vela plain\|happy\|angry\|scared\|sad` (e gli altri cinque) | Quello che hai chiamato fa quella faccia e la tiene |
+| `/incontro` | Rifà il primo incontro con Pepe e Bruno; da solo arriva una volta per giocatore, due minuti dopo che è entrato nella sandbox |
+| `/morsalto` | La nave volante di Vela arriva sopra di te |
+| `/morsalto sali\|timone\|scendi` | Tu sul ponte; tu al timone; tu di nuovo a terra |
+| `/morsalto equipaggio\|sbarca` | I personaggi vicini a te salgono a bordo, dove passeggiano e Vela governa; tornano a terra |
+| `/morsalto via` | La nave se ne va |
+| `/zattera` | Arriva in volo una zattera di blocchi veri |
+| `/zattera sali\|ferma` | Tu sopra; si ferma, o riparte |
+| `/zattera equipaggio\|sbarca\|via` | I personaggi vicini a te sopra; loro a terra; via la zattera |
+
 ## Per chi fa i mod
 
 Un mod aggiunge un comando con `core.command(nome, aiuto, permesso)` e risponde in
