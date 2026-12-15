@@ -7,6 +7,11 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
 ## Non ancora rilasciato
 
+- **I suoni dell'arpg**: colpi, frecce, le magie dello stregone, il grido e il salto del guerriero, pozioni, oro e
+  oggetti raccolti o che cadono (uno unico o di un set suona come una campanella), un nuovo livello, una missione
+  consegnata, il portale cittadino, le trappole. Con la visuale dall'alto i suoni si sentono dal personaggio e non
+  dalla telecamera lontana: prima le voci e i colpi delle creature erano muti. Tenere premuto il tasto per camminare
+  non fa più muovere le braccia come chi scava.
 - **Facce che cambiano**: il robot, l'umano, la donna, l'uomo talpa e l'uomo rana sbattono le palpebre, guardano di
   lato, dormono, muovono la bocca quando scrivono in chat, sorridono con `:)` e mostrano un colpo, una lunga caduta, uno
   scontro e la poca salute (il robot non guarda di lato). Può farlo anche la specie di un add-on (la volpe e la lucertola lo fanno).

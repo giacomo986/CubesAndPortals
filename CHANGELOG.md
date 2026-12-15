@@ -7,6 +7,10 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
 ## Not released yet
 
+- **The arpg's sounds**: blows, arrows, the sorcerer's spells, the warrior's cry and leap, potions, gold and things
+  picked up or falling (a unique or set one rings), a new level, a quest handed in, a town portal, traps. Seen from
+  above, sounds are now heard from the character and not from the far-off camera: the creatures' voices and blows
+  were silent before. Holding the button to walk no longer swings the arms as if digging.
 - **Faces that change**: the robot, the human, the woman, the mole man and the frog man blink, look aside, sleep,
   move their mouth when they write in the chat, smile at `:)`, and show a blow, a long fall, a fight and low
   health (the robot does not look aside). An add-on's species can do the same (the fox and the lizard do).

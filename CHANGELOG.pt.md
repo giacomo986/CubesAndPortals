@@ -7,6 +7,11 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
 ## Ainda não lançado
 
+- **Os sons do arpg**: golpes, flechas, os feitiços do feiticeiro, o grito e o salto do guerreiro, poções, ouro e
+  coisas apanhadas ou que caem (uma única ou de um conjunto toca como um sino), um novo nível, uma missão entregue, o
+  portal da cidade, as armadilhas. Vista de cima, os sons ouvem-se agora a partir da personagem e não da câmara
+  distante: antes as vozes e os golpes das criaturas não se ouviam. Manter o botão premido para andar já não mexe os
+  braços como quem escava.
 - **Rostos que mudam**: o robô, o humano, a mulher, o homem toupeira e o homem rã piscam, olham de lado, dormem,
   mexem a boca quando escrevem no chat, sorriem com `:)` e mostram um golpe, uma longa queda, uma luta e a pouca
   saúde (o robô não olha de lado). A espécie de um add-on também pode (a raposa e o lagarto fazem isso).

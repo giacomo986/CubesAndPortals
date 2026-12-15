@@ -14235,7 +14235,15 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
     // The ear is the camera. Set here rather than at the call sites so that a
     // sound played from anywhere is heard from where the last frame was drawn,
     // which is the only place the player believes they are.
-    s.ear.pos     = eye;
+    //
+    // But not from above (core.iso_view and the side and top views): that
+    // camera is tens of nodes off, past the reach of nearly every sound in the
+    // world, and arpg's blows, creatures and spells were all silence. There
+    // the ear goes down the camera's look to what it looks at -- the body, or
+    // core.fixed_view's point -- and keeps the camera's left and right.
+    s.ear.pos = eye;
+    if (const Session &w = s.act(); iso_engaged(w))
+        s.ear.pos = eye + normalize(forward) * (w.iso_distance * iso_mix(w));
     s.ear.forward = normalize(forward);
     s.ear.right   = normalize(cross(forward, up));
 
@@ -19955,9 +19963,12 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         {
             // The server shows everybody what is in this square, so it is told
             // when the square changes -- and again on every new connection.
+            // Not while a mod has the button (core:input "mouse_left"
+            // cancelled): a point-and-click world walks on it, and a body
+            // swinging a pick the whole way there is a miner, not a walker.
             s.working = s.dig_progress > 0.0f ||
                         ((plat_cursor_grabbed() || plat_script_mouse_active()) &&
-                         plat_mouse_down(PLAT_MOUSE_LEFT));
+                         plat_mouse_down(PLAT_MOUSE_LEFT) && !s.left_claimed);
             s.arms_clip = body_arms_clip(s.act(), player);
             hold_arms(s, player);
             static const net::ClientSession *told_conn    = nullptr;
@@ -23893,7 +23904,7 @@ int run_interactive(Scene &s, double seconds)
             s.off_tag   = some ? off->tag : 0;
         }
         s.working    = s.dig_progress > 0.0f ||
-                    (plat_cursor_grabbed() && plat_mouse_down(PLAT_MOUSE_LEFT));
+                    (plat_cursor_grabbed() && plat_mouse_down(PLAT_MOUSE_LEFT) && !s.left_claimed);
         s.arms_clip  = body_arms_clip(s.act(), player);
         hold_arms(s, player);
         add_own_body(s, player, s.act().declared_player_model);

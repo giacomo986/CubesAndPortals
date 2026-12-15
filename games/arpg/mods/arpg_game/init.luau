@@ -1221,6 +1221,28 @@ if serving then
 
     local SV = {}
     SV.players = {} :: { [number]: PState }   -- player id -> state
+
+    -- The sounds of what is done (tools/make_arpg_sounds.py), for everybody near,
+    -- where it happens. A world's client code cannot play a sound (it is the
+    -- server's to say), so they go out from here beside the fx that draw them.
+    -- The same one twice within 40 ms is one: a volley of nine arrows is one
+    -- twang, a chain of lightning one crack.
+    local sfx_at: { [string]: number } = {}
+    function SV.sfx(name: string, x: number, y: number, z: number)
+        if clock - (sfx_at[name] or -1) < 0.04 then
+            return
+        end
+        sfx_at[name] = clock
+        core.play_sound(`arpg_game:{name}`, x, y, z)
+    end
+
+    -- One of a player's own (a potion, gold, a level), at their body.
+    function SV.sfx_on(p: number, name: string)
+        local x, y, z = core.player_pos(p)
+        if x ~= nil then
+            SV.sfx(name, x, y, z)
+        end
+    end
     SV.mobs = {} :: { [number]: MobInfo }      -- creature id -> what this file knows of it
     SV.killed = {} :: { [number]: boolean }    -- creature id -> true, struck down by a player
     SV.npc = {} :: { [number]: Npc }       -- creature id -> the town's person it is
@@ -1927,6 +1949,10 @@ if serving then
         x, y, z = fx, fy, fz
         SV.ground[id] = { code = code, x = x, y = y, z = z }
         tell(0, string.format("gi %d %.2f %d %.2f %s", id, x, y, z, code))
+        local loose = IT.loose(code)
+        local fell = if loose == nil then IT.decode(code) else nil
+        SV.sfx(if loose == "gold" then "drop_gold" elseif fell and fell.r >= 3 then "drop_unique" else "drop_item",
+               x, y, z)
     end
 
     function SV.drop_item(it: Item, x: number, y: number, z: number)
@@ -2010,6 +2036,7 @@ if serving then
             core.heal(p, 1000)
             s.mana = s.st.mana
             tell(p, `level {s.lvl}`)
+            SV.sfx_on(p, "levelup")
         end
         s.dirty = true
     end
@@ -2210,6 +2237,7 @@ if serving then
                     pierce = opts and opts.pierce, burst = opts and opts.burst }
         table.insert(SV.proj, b)
         tell(0, string.format("pj %d %s %.2f %.2f %.2f %.2f %.2f", id, kind, b.x, b.y, b.z, b.vx, b.vz))
+        SV.sfx(if kind == "arrow" then "bow" else "fire_cast", b.x, b.y, b.z)
     end
 
     function SV.burst(p: number, s: PState, x: number, y: number, z: number, r: number, dmg: number)
@@ -2249,6 +2277,7 @@ if serving then
                 if b.burst and s then
                     SV.burst(b.owner, s, b.x, b.y, b.z, b.burst, b.dmg)
                 end
+                SV.sfx(if b.kind == "arrow" and not b.burst then "arrow_hit" else "fire_burst", b.x, b.y, b.z)
                 tell(0, string.format("pp %d %.2f %.2f %.2f %s", b.id, b.x, b.y, b.z,
                                       if b.burst then "burst" else b.kind))
             else
@@ -2290,8 +2319,10 @@ if serving then
         if n == 1 and s.cls == 1 then
             hit *= 1.5 + 0.15 * (rank_of(s, 1) - 1)
             tell(0, string.format("fx bash %.2f %.2f %.2f", x, y + CHEST, z))
+            SV.sfx("bash", x, y + CHEST, z)
         else
             tell(0, string.format("fx slash %.2f %.2f %.2f", x, y + CHEST, z))
+            SV.sfx("slash", x, y + CHEST, z)
         end
         -- A warrior's swing carries on into whatever stands by the one struck.
         if s.cls == 1 then
@@ -2359,6 +2390,7 @@ if serving then
         end
         if s.mana < sk.cost then
             tell(p, "nomana")
+            SV.sfx_on(p, "nomana")
             return
         end
         local id, mob = SV.mob_on_ray(o, d, { px, py, pz }, false)
@@ -2380,6 +2412,7 @@ if serving then
                     SV.deal(p, s, m, hit, px, pz, true)
                 end
                 tell(0, string.format("fx cleave %.2f %.2f %.2f", px, py, pz))
+                SV.sfx("whirl", px, py, pz)
                 SV.anim(p, s, "spin_slash")
                 ok = true
             elseif n == 3 then
@@ -2389,6 +2422,7 @@ if serving then
                 end
                 core.slow_mobs(px, py, pz, 7, 0.5, 4)
                 tell(0, string.format("fx cry %.2f %.2f %.2f", px, py, pz))
+                SV.sfx("war_cry", px, py, pz)
                 SV.anim(p, s, "war_cry")
                 ok = true
             elseif n == 4 and at and s.leap == nil then
@@ -2405,11 +2439,13 @@ if serving then
                     if vy <= 16 and core.player_launch(p, dx / t, vy, dz / t, t + 0.5) then
                         s.leap = { at = clock + t, hit = hit }
                         tell(0, string.format("fx leap %.2f %.2f %.2f", px, py, pz))
+                        SV.sfx("leap", px, py, pz)
                         SV.anim(p, s, "leap")
                     else   -- too steep a rise to throw: put there, as before
                         core.player_place(p, to[1], to[2], to[3])
                         s.leap = { at = clock, hit = hit }
                         tell(0, string.format("fx leap %.2f %.2f %.2f", px, py, pz))
+                        SV.sfx("leap", px, py, pz)
                     end
                     s.target = nil
                     ok = true
@@ -2425,6 +2461,7 @@ if serving then
                 SV.burst(p, s, px, py + CHEST, pz, 6, math.random(6, 10) * spell_mult(s, 2, 0.3))
                 core.slow_mobs(px, py, pz, 6, 0.4, 4)
                 tell(0, string.format("fx nova %.2f %.2f %.2f", px, py, pz))
+                SV.sfx("nova", px, py, pz)
                 SV.anim(p, s, "cast_nova")
                 ok = true
             elseif n == 3 and at then
@@ -2433,6 +2470,7 @@ if serving then
                 SV.anim(p, s, "staff_cast")
                 if #first == 0 then
                     tell(0, string.format("zap %.2f %.2f %.2f %.2f %.2f %.2f", fx, fy, fz, at[1], at[2] + 0.2, at[3]))
+                    SV.sfx("zap", at[1], at[2] + 0.2, at[3])
                 else
                     local struck = {}
                     local cur: number? = first[1]
@@ -2444,6 +2482,7 @@ if serving then
                         struck[cur :: number] = true
                         SV.deal(p, s, cur :: number, math.random(4, 24) * spell_mult(s, 3, 0.3), fx, fz, false)
                         tell(0, string.format("zap %.2f %.2f %.2f %.2f %.2f %.2f", fx, fy, fz, mx, my + CHEST, mz))
+                        SV.sfx("zap", mx, my + CHEST, mz)
                         fx, fy, fz = mx, my + CHEST, mz
                         cur = nil
                         for _, other in SV.around(mx, my, mz, 9) do
@@ -2464,6 +2503,7 @@ if serving then
                     core.player_place(p, to[1], to[2], to[3])
                     SV.anim(p, s, "cast_nova")
                     tell(0, string.format("fx blink %.2f %.2f %.2f %.2f %.2f %.2f", px, py, pz, to[1], to[2], to[3]))
+                    SV.sfx("blink", px, py, pz)
                     s.target = nil
                     ok = true
                 end
@@ -2496,6 +2536,7 @@ if serving then
                         s.evade_until = clock + 1 + 0.15 * rank_of(s, 4)
                         s.factors = ""
                         tell(0, string.format("fx blink %.2f %.2f %.2f %.2f %.2f %.2f", px, py, pz, to[1], to[2], to[3]))
+                        SV.sfx("blink", px, py, pz)
                         s.target = nil
                         ok = true
                     end
@@ -2580,6 +2621,7 @@ if serving then
         if what == "gold" then
             s.gold += n
             tell(p, `got gold {n}`)
+            SV.sfx_on(p, "gold")
             return true
         elseif what == "mat" then
             if s.mats[n] >= D.POUCH then
@@ -2587,6 +2629,7 @@ if serving then
             end
             s.mats[n] += 1
             tell(p, `got mat {n}`)
+            SV.sfx_on(p, "pickup")
             tell(p, `mt {table.concat(s.mats, " ")}`)
             SV.quest_check(p, s)
             return true
@@ -2601,6 +2644,7 @@ if serving then
             end
             (s :: any)[what] += 1
             tell(p, `got {what}`)
+            SV.sfx_on(p, "pickup")
             return true
         elseif what == "life" then
             core.heal(p, math.max(1, math.floor((s.st.life or 20) * 0.15)))
@@ -2620,6 +2664,7 @@ if serving then
         s.inv[k] = it
         tell(p, `iv {k} {code}`)
         tell(p, `got item {code}`)
+        SV.sfx_on(p, "pickup")
         return true
     end
 
@@ -2983,6 +3028,7 @@ if serving then
                         clip = "sword_slash"
                         SV.deal(p, s, tid, dmg, hx, hz, false)
                         tell(0, string.format("fx slash %.2f %.2f %.2f", tx, ty + CHEST, tz))
+                        SV.sfx("slash", tx, ty + CHEST, tz)
                     end
                     core.mob_act(h.id, clip)
                     h.act_until = clock + (D.CLIP[clip] or 0.6)
@@ -3020,6 +3066,7 @@ if serving then
             h.sip_at = clock + 2.5
             h.life = math.min(st.life, h.life + st.life * 0.45)
             tell(0, string.format("fx drank_at %.2f %.2f %.2f", hx, hy, hz))
+            SV.sfx("drink", hx, hy, hz)
             SV.msg(p, "YOUR HELPER DRINKS A LIFE POTION")
             s.dirty = true
         end
@@ -3144,6 +3191,7 @@ if serving then
         end
         q[1], q[2], q[3] = q[1] + 1, 0, 0
         tell(p, `qdone {gold} {xp} {IT.encode(it)}`)
+        SV.sfx_on(p, "quest")
         SV.give_xp(p, s, xp)
         s.dirty = true
         SV.quest_check(p, s)
@@ -3208,6 +3256,7 @@ if serving then
         SV.portals[p] = { fx = fx, fy = py, fz = fz, tx = spot[1], ty = spot[2], tz = spot[3] }
         s.tp_cool = clock + 1
         tell(0, string.format("tp %d %.2f %.2f %.2f %.2f %.2f %.2f", p, fx, py, fz, spot[1], spot[2], spot[3]))
+        SV.sfx("portal", fx, py, fz)
         tell(p, SV.stat_line(p, s))
         s.dirty = true
     end
@@ -3380,10 +3429,12 @@ if serving then
                 s.lpot -= 1
                 core.heal(p, math.max(1, math.floor(s.st.life * 0.4)))
                 tell(p, "drank life")
+                SV.sfx_on(p, "drink")
             elseif w[2] == "mana" and s.mpot > 0 and s.mana < s.st.mana then
                 s.mpot -= 1
                 s.mana = math.min(s.st.mana, s.mana + s.st.mana * 0.5)
                 tell(p, "drank mana")
+                SV.sfx_on(p, "drink")
             end
             s.dirty = true
             tell(p, SV.stat_line(p, s))
@@ -3500,6 +3551,7 @@ if serving then
                     SV.strike(p, s, s.target, s.pending)
                 else
                     tell(p, "nomana")
+                    SV.sfx_on(p, "nomana")
                     SV.strike(p, s, s.target, nil)
                 end
                 s.pending = nil
@@ -3742,6 +3794,7 @@ if serving then
                 SV.deal(p, s, m, hit, px, pz, true)
             end
             tell(0, string.format("fx cleave %.2f %.2f %.2f", px, py, pz))
+            SV.sfx("whirl", px, py, pz)
             SV.anim(p, s, "leap_slam")
         end
         local n = L.at(px, pz)
@@ -3990,15 +4043,18 @@ if serving then
                         if l < 0.3 then dx, dz, l = 1, 0, 1 end
                         dx, dz = dx / l, dz / l
                         tell(0, string.format("trap spikes %.2f %d %.2f %.3f %.3f", cx, GROUND, cz, dx, dz))
+                        SV.sfx("spikes", cx, GROUND, cz)
                         for i = 0, 7 do
                             table.insert(SV.trap_fx, { t = clock + 0.7 + i * 0.16, kind = "spike",
                                                        x = cx + dx * i * 1.3, z = cz + dz * i * 1.3 })
                         end
                     elseif t.kind == "frost" then
                         tell(0, string.format("trap frost %.2f %d %.2f", cx, GROUND, cz))
+                        SV.sfx("nova", cx, GROUND, cz)
                         table.insert(SV.trap_fx, { t = clock + 0.9, kind = "freeze", x = cx, z = cz })
                     elseif t.kind == "gas" then
                         tell(0, string.format("trap gas %.2f %d %.2f", cx, GROUND, cz))
+                        SV.sfx("gas", cx, GROUND, cz)
                         table.insert(SV.trap_fx, { t = clock + 0.6, kind = "gas", x = cx, z = cz, until_t = clock + 7.6 })
                     else
                         local zone = L.AREAS[t.area].zone
@@ -4028,6 +4084,7 @@ if serving then
             if clock < f.t then continue end
             if f.kind == "boom" then
                 tell(0, string.format("trap boom %.2f %d %.2f", f.x :: number, GROUND, f.z :: number))
+                SV.sfx("boom", f.x :: number, GROUND, f.z :: number)
                 for p, s in SV.players do
                     local x, _, z = core.player_pos(p)
                     if x and (x - f.x) ^ 2 + (z - f.z) ^ 2 < 4.5 * 4.5 then SV.trap_hurt(p, s, 0.55) end
