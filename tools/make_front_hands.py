@@ -37,8 +37,10 @@
 # world that has it beside its arms (draw_arms in src/client/main.cpp:
 # "<player model>_arms_hands"); the robot keeps robot_arms.
 #
-# Run again after tools/make_front_models.py or tools/make_fps_models.py. The
-# assault's file is a link to the front's, the lab's to yafps's.
+# Run again after tools/make_front_models.py or tools/make_fps_models.py, and
+# then tools/gltf_compact.py on both robot_arms and robot_arms_hands of each
+# (which makes them fit what a server hands out). The assault's file is a link
+# to the front's, the lab's to yafps's.
 import json
 import math
 import os
@@ -87,6 +89,7 @@ AHEAD = np.array([[1.0, 0, 0], [0, 0, 1], [0, -1, 0]])
 ELBOW = (math.radians(40), math.radians(25))   # how far the elbows are bent, right and left: the upper arms
                                                # go on back out of the view, not across its bottom
 MAX_FILE = 1024 * 1024                # kMaxMediaBytes (src/core/media/media_limits.h): a bigger file is not served
+ONLY = os.environ.get("ONLY", "")       # ONLY=front: only the files under a path with that in it
 ON_GUN = (0.11, 0.24)                 # the left fist this near the gun's line is on it; this far, off
 
 
@@ -286,7 +289,7 @@ def main(HERE):
     for clip in g["animations"]:
         for smp in clip["samplers"]:
             keep.update((smp["input"], smp["output"]))
-    assert not g.get("images"), "an image in the buffer: not kept"
+    assert not any("bufferView" in im for im in g.get("images", [])), "an image in the buffer: not kept"
     packed, views, number = bytearray(), [], {}
     for i in sorted(keep):
         acc = g["accessors"][i]
@@ -323,7 +326,7 @@ def main(HERE):
         for smp in clip["samplers"]:
             smp["input"], smp["output"] = number[smp["input"]], number[smp["output"]]
     data = packed
-    assert len(data) <= MAX_FILE, f"{len(data)} bytes: more than a server hands out"
+    # Over MAX_FILE it is tools/gltf_compact.py, run after this, that makes it fit.
     g["buffers"][0] = {"byteLength": len(data), "uri": "robot_arms_hands.bin"}
     json.dump(g, open(OUT, "w"), separators=(",", ":"))
     open(OUT[:-5] + ".bin", "wb").write(bytes(data))
@@ -331,5 +334,5 @@ def main(HERE):
           f"{len(data)} bytes, no turn at a wrist")
 
 
-for where in WHERE:
+for where in [w for w in WHERE if not ONLY or ONLY in w]:
     main(where)

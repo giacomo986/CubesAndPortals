@@ -30,6 +30,7 @@
 #                hand seen by others, and lying on the floor as a pickup.
 import math
 import os
+import sys
 
 import bmesh
 import bpy
@@ -121,12 +122,22 @@ class Parts:
     everything: the guns in the robot's hand are built in their own frame and
     moved, turned and scaled into its fist by it."""
 
-    def __init__(self, pre=None):
+    def __init__(self, pre=None, cube=None):
         self.pre = pre if pre is not None else Matrix.Identity(4)
         self.bm = bmesh.new()
         self.dl = self.bm.verts.layers.deform.verify()
         self.groups = []
         self.mats = []
+        # cube: the side of a cube, in the frame the shapes are given in. Then
+        # nothing is built as it is given: every shape is filled with cubes on
+        # one grid, and the cubes' faces that show are what is drawn, with a
+        # colour of its own on each cube (make_cubes below).
+        self.cube = cube
+        self.solids = []
+
+    def _solid(self, kind, m, bone, mat, radii=None):
+        self.solids.append((kind, m, bone, mat, radii))
+        return self.cube is not None
 
     def _add(self, made, bone, mat, smooth):
         verts = made["verts"]
@@ -152,18 +163,26 @@ class Parts:
                 Matrix.Diagonal((*size, 1)))
 
     def box(self, bone, mat, at, size, rot=(0, 0, 0)):
+        if self._solid("box", self._m(at, size, rot), bone, mat):
+            return
         made = bmesh.ops.create_cube(self.bm, size=1.0, matrix=self.pre @ self._m(at, size, rot))
         self._add(made, bone, mat, False)
 
     def cyl(self, bone, mat, at, r, depth, axis="Z", r2=None, seg=12, rot=None):
         """Along an axis ("X", "Y" or "Z"), or turned by `rot`. r2: a cone."""
         turn = {"X": (0, math.pi / 2, 0), "Y": (-math.pi / 2, 0, 0), "Z": (0, 0, 0)}[axis]
+        wide = 2 * max(r, r if r2 is None else r2)
+        if self._solid("cyl", self._m(at, (1, 1, 1), rot or turn) @ Matrix.Diagonal((wide, wide, depth, 1)),
+                       bone, mat, (r, r if r2 is None else r2)):
+            return
         made = bmesh.ops.create_cone(self.bm, cap_ends=True, cap_tris=False, segments=seg,
                                      radius1=r, radius2=r if r2 is None else r2, depth=depth,
                                      matrix=self.pre @ self._m(at, (1, 1, 1), rot or turn))
         self._add(made, bone, mat, True)
 
     def ball(self, bone, mat, at, r, squash=(1, 1, 1), sub=2):
+        if self._solid("ball", self._m(at, squash) @ Matrix.Diagonal((2 * r, 2 * r, 2 * r, 1)), bone, mat):
+            return
         made = bmesh.ops.create_icosphere(self.bm, subdivisions=sub, radius=r,
                                           matrix=self.pre @ self._m(at, squash))
         self._add(made, bone, mat, True)
@@ -175,6 +194,8 @@ class Parts:
         q = d.to_track_quat("Y", "Z")
         m = (Matrix.Translation((a + b) / 2) @ q.to_matrix().to_4x4() @
              Matrix.Diagonal((w, d.length, h or w, 1)))
+        if self._solid("box", m, bone, mat):
+            return
         made = bmesh.ops.create_cube(self.bm, size=1.0, matrix=self.pre @ m)
         self._add(made, bone, mat, False)
 
@@ -183,11 +204,15 @@ class Parts:
         d = tip - base
         q = d.to_track_quat("Z", "Y")
         m = Matrix.Translation((base + tip) / 2) @ q.to_matrix().to_4x4()
+        if self._solid("cyl", m @ Matrix.Diagonal((2 * r, 2 * r, d.length, 1)), bone, mat, (r, 0.0)):
+            return
         made = bmesh.ops.create_cone(self.bm, cap_ends=True, cap_tris=False, segments=6,
                                      radius1=r, radius2=0.0, depth=d.length, matrix=self.pre @ m)
         self._add(made, bone, mat, True)
 
     def build(self, name):
+        if self.cube is not None:
+            return self._build_cubes(name)
         me = bpy.data.meshes.new(name)
         self.bm.to_mesh(me)
         self.bm.free()
@@ -197,6 +222,187 @@ class Parts:
         bpy.context.scene.collection.objects.link(obj)
         for g in self.groups:
             obj.vertex_groups.new(name=g)
+        return obj
+
+    # ------------------------------------------------------------ in cubes
+
+    def _cells(self, kind, m, radii):
+        """The cubes a shape fills: points through it half a cube apart, kept
+        half a cube in from its sides -- so a side as long as two cubes is
+        two, not four -- and the cube each falls in. A shape thinner than a
+        cube is one cube through its middle: a stripe of light stays."""
+        c = self.cube
+        ext = [m.col[i].xyz.length for i in range(3)]
+        axes = []
+        for e in ext:
+            if e <= c:
+                axes.append([0.0])
+                continue
+            half = 0.5 - 0.5 * c / e
+            n = max(1, math.ceil(2 * half * e / (0.5 * c)))
+            axes.append([-half + 2 * half * s / n for s in range(n + 1)])
+        out = set()
+        for uz in axes[2]:
+            if kind == "cyl":
+                rad = radii[0] + (radii[1] - radii[0]) * (uz + 0.5)
+                lim = max(rad - 0.5 * c, 0.0) ** 2 + 1e-9
+            for ux in axes[0]:
+                for uy in axes[1]:
+                    if kind == "cyl" and (ux * ext[0]) ** 2 + (uy * ext[1]) ** 2 > lim:
+                        continue
+                    if kind == "ball":
+                        if sum((u * e / max(e - c, 1e-9)) ** 2 * 4 for u, e in zip((ux, uy, uz), ext) if e > c) > 1.0:
+                            continue
+                    p = m @ Vector((ux, uy, uz))
+                    out.add((math.floor(p.x / c), math.floor(p.y / c), math.floor(p.z / c)))
+        return out
+
+    def _build_cubes(self, name):
+        """The shapes in cubes, bone by bone (a later shape over an earlier one
+        in a cube both fill), each cube its material's colour a shade lighter
+        or darker; the faces that show, those side by side in one plane made
+        one, coloured out of one picture as the bodies are
+        (tools/creature_cubes.py): `name`_cubes, and what glows a material of
+        its own over the same picture."""
+        c = self.cube
+        bones, order = {}, []
+        for kind, m, bone, mat, radii in self.solids:
+            if bone not in bones:
+                bones[bone] = {}
+                order.append(bone)
+            for cell in self._cells(kind, m, radii):
+                bones[bone][cell] = mat
+
+        def colour(mat, cell):
+            base = M[mat].diffuse_color
+            i, j, k = cell
+            h = ((i * 73856093) ^ (j * 19349663) ^ (k * 83492791) ^ (len(mat) * 2654435761)) & 0xffff
+            f = 1.0 + 0.09 * (h / 0xffff - 0.5) * 2
+            if (i + j + k) % 2:
+                f *= 0.96
+            # As the colour stands: the engine draws a picture's colours as the
+            # smooth guns' material colours were drawn, without a gamma between.
+            return tuple(round(min(1.0, max(0.0, base[n] * f)) * 255) for n in range(3))
+
+        def glows(mat):
+            node = next(n for n in M[mat].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+            return node.inputs["Emission Strength"].default_value > 0 and \
+                tuple(node.inputs["Emission Color"].default_value)[:3] != (0, 0, 0)
+
+        quads = []    # (bone, axis, way, at, a, b, w, h, glow, colours by row)
+        for bone in order:
+            cells = bones[bone]
+            for axis in range(3):
+                u, v = (axis + 1) % 3, (axis + 2) % 3
+                for way in (1, -1):
+                    layers = {}
+                    for cell, mat in cells.items():
+                        n = list(cell)
+                        n[axis] += way
+                        if tuple(n) not in cells:
+                            layers.setdefault(cell[axis], {})[cell[u], cell[v]] = (colour(mat, cell), glows(mat))
+                    for at, face in layers.items():
+                        for a, b in sorted(face):
+                            if (a, b) not in face:
+                                continue
+                            g, w, h = face[a, b][1], 1, 1
+
+                            def same(x, y, g=g, face=face):
+                                return (x, y) in face and face[x, y][1] == g
+                            while h < 64 and same(a, b + h):
+                                h += 1
+                            while w < 64 and all(same(a + w, b + n) for n in range(h)):
+                                w += 1
+                            quads.append((bone, axis, way, at, a, b, w, h, g,
+                                          [[face[a + mm, b + nn][0] for mm in range(w)] for nn in range(h)]))
+                            for mm in range(w):
+                                for nn in range(h):
+                                    del face[a + mm, b + nn]
+
+        # The picture: each quad's cubes PX pixels a side, with a border of its own edge.
+        PX, WIDE = 3, 1024
+        places, x, y, tall = {}, 0, 0, 0
+        for n in sorted(range(len(quads)), key=lambda n: (-quads[n][7], -quads[n][6])):
+            w, h = quads[n][6] * PX + 2, quads[n][7] * PX + 2
+            if x + w > WIDE:
+                x, y, tall = 0, y + tall, 0
+            places[n] = (x, y)
+            x, tall = x + w, max(tall, h)
+        high = y + tall
+        px = [0.0] * (WIDE * high * 4)
+        for n, (x, y) in places.items():
+            w, h, rows = quads[n][6], quads[n][7], quads[n][9]
+            for q in range(h * PX + 2):
+                row = rows[min(h - 1, max(0, (q - 1) // PX))]
+                base = ((high - 1 - (y + q)) * WIDE + x) * 4      # Blender's rows go up
+                for p in range(w * PX + 2):
+                    r, gg, bb = row[min(w - 1, max(0, (p - 1) // PX))]
+                    px[base + p * 4:base + p * 4 + 4] = (r / 255, gg / 255, bb / 255, 1.0)
+        img = bpy.data.images.new(f"{name}_cubes", WIDE, high, alpha=False)
+        img.pixels.foreach_set(px)
+        img.pack()
+        img.filepath_raw = f"{name}_cubes.png"
+        img.file_format = "PNG"
+
+        mats = []
+        for lit in (False, True):
+            mt = bpy.data.materials.new(f"{name}_{'glow' if lit else 'cubes'}")
+            mt.use_nodes = True
+            nt = mt.node_tree
+            bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+            tex = nt.nodes.new("ShaderNodeTexImage")
+            tex.image = img
+            tex.interpolation = "Closest"
+            tex.extension = "EXTEND"
+            nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+            bsdf.inputs["Metallic"].default_value = 0.0
+            bsdf.inputs["Roughness"].default_value = 0.9
+            if lit:
+                nt.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
+                bsdf.inputs["Emission Strength"].default_value = 1.0
+            mats.append(mt)
+
+        bm = self.bm
+        uvl = bm.loops.layers.uv.verify()
+        dl = self.dl
+        for n, (bone, axis, way, at, a, b, w, h, g, _) in enumerate(quads):
+            # A part that moves on a gun lies in the gun's cubes where it sits:
+            # a hair larger, so it is the one seen.
+            hair = 0.0002 if order.index(bone) == 0 or (bone or "").startswith("tool_") else 0.0007
+            x, y = places[n]
+            corners = [((a, b), (0, 0)), ((a + w, b), (w, 0)), ((a + w, b + h), (w, h)), ((a, b + h), (0, h))]
+            if way < 0:
+                corners = corners[::-1]
+            vs, uvs = [], []
+            for (p, q), (s, t) in corners:
+                co = [0.0, 0.0, 0.0]
+                co[axis] = (at + (way > 0)) * c + way * hair
+                co[(axis + 1) % 3] = p * c + (hair if p > a else -hair)
+                co[(axis + 2) % 3] = q * c + (hair if q > b else -hair)
+                vs.append(bm.verts.new(self.pre @ Vector(co)))
+                uvs.append(((x + 1 + s * PX) / WIDE, 1.0 - (y + 1 + t * PX) / high))
+            f = bm.faces.new(vs)
+            f.material_index = 1 if g else 0
+            f.smooth = False
+            for loop, uv in zip(f.loops, uvs):
+                loop[uvl].uv = uv
+            if bone is not None:
+                if bone not in self.groups:
+                    self.groups.append(bone)
+                gi = self.groups.index(bone)
+                for v in vs:
+                    v[dl][gi] = 1.0
+        me = bpy.data.meshes.new(name)
+        bm.normal_update()
+        bm.to_mesh(me)
+        bm.free()
+        for mt in mats:
+            me.materials.append(mt)
+        obj = bpy.data.objects.new(name, me)
+        bpy.context.scene.collection.objects.link(obj)
+        for g in self.groups:
+            obj.vertex_groups.new(name=g)
+        print(f"{name}: {sum(len(v) for v in bones.values())} cubes, {len(quads)} faces, picture {WIDE}x{high}")
         return obj
 
 
@@ -271,8 +477,11 @@ def export(objs, path, animated):
     for o in objs:
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
+    # A picture only for what is in cubes (Parts' cube), beside the model.
+    pictured = any(n.type == "TEX_IMAGE" for o in objs if o.type == "MESH" for mt in o.data.materials
+                   if mt and mt.node_tree for n in mt.node_tree.nodes)
     kw = dict(filepath=path, export_format="GLTF_SEPARATE", use_selection=True, export_yup=True,
-              export_materials="EXPORT", export_image_format="NONE", export_apply=False)
+              export_materials="EXPORT", export_image_format="AUTO" if pictured else "NONE", export_apply=False)
     if animated:
         kw.update(export_animations=True, export_animation_mode="NLA_TRACKS",
                   export_force_sampling=True, export_optimize_animation_size=False,
@@ -295,19 +504,27 @@ def put_aside(objs, x):
 # the barrel, +Z up. `gun(p, bone, ...)` puts one in any frame the caller's
 # bone names give, so the same shapes make the arms' guns and the held ones.
 
-def pistol(p, b, flash=None):
-    p.box(b, "gunmetal", (0, 0.07, 0.035), (0.042, 0.19, 0.045))       # slide
+def pistol(p, b, flash=None, slide=None, mag=None):
+    """slide, mag: bones of their own for the slide and the magazine, when
+    they move (the front's reload); else they are the gun's."""
+    sl = slide or b
     p.box(b, "polymer", (0, 0.05, 0.0), (0.038, 0.15, 0.03))           # frame
     p.box(b, "polymer", (0, -0.005, -0.055), (0.034, 0.045, 0.1), (-0.25, 0, 0))   # grip
-    p.box(b, "cyan", (0.022, 0.075, 0.035), (0.004, 0.13, 0.012))      # its light
-    p.box(b, "cyan", (-0.022, 0.075, 0.035), (0.004, 0.13, 0.012))
-    p.cyl(b, "steel", (0, 0.175, 0.03), 0.013, 0.03, "Y")
-    p.box(b, "steel", (0, 0.03, 0.062), (0.01, 0.02, 0.012))           # sight
+    p.box(b, "steel", (0, 0.12, 0.03), (0.02, 0.12, 0.02))             # the barrel, seen when the slide is back
+    p.box(sl, "gunmetal", (0, 0.07, 0.035), (0.042, 0.19, 0.045))      # slide
+    for y in (-0.005, 0.005, 0.015):                                   # its grooves
+        p.box(sl, "polymer", (0, y, 0.035), (0.044, 0.004, 0.03))
+    p.box(sl, "cyan", (0.022, 0.085, 0.035), (0.004, 0.11, 0.012))     # its light
+    p.box(sl, "cyan", (-0.022, 0.085, 0.035), (0.004, 0.11, 0.012))
+    p.cyl(sl, "steel", (0, 0.175, 0.03), 0.013, 0.03, "Y")
+    p.box(sl, "steel", (0, 0.03, 0.062), (0.01, 0.02, 0.012))          # sight
+    p.box(mag or b, "gunmetal", (0, -0.005, -0.055), (0.026, 0.036, 0.1), (-0.25, 0, 0))   # the magazine
+    p.box(mag or b, "steel", (0, -0.019, -0.108), (0.038, 0.05, 0.012), (-0.25, 0, 0))     # and its foot
     if flash:
         p.ball(flash, "flash", (0, 0.21, 0.03), 0.04, (1, 1.6, 1), 1)
 
 
-def shotgun(p, b, pump, flash=None):
+def shotgun(p, b, pump, flash=None, spent=None):
     p.box(b, "gunmetal", (0, 0.06, 0.02), (0.058, 0.2, 0.075))          # receiver
     p.cyl(b, "steel", (0, 0.36, 0.045), 0.018, 0.42, "Y")                # barrel
     p.cyl(b, "gunmetal", (0, 0.33, 0.005), 0.016, 0.36, "Y")             # tube
@@ -318,6 +535,9 @@ def shotgun(p, b, pump, flash=None):
     p.box(pump, "wood", (0, 0.3, 0.005), (0.052, 0.13, 0.05))
     for dy in (-0.04, 0.0, 0.04):
         p.box(pump, "polymer", (0, 0.3 + dy, -0.021), (0.054, 0.012, 0.012))
+    if spent:   # the shell the pump throws out of the port on the right
+        p.cyl(spent, "shell_red", (0.03, 0.06, 0.03), 0.011, 0.05, "Y", seg=8)
+        p.cyl(spent, "brass", (0.03, 0.03, 0.03), 0.012, 0.012, "Y", seg=8)
     if flash:
         p.ball(flash, "flash", (0, 0.6, 0.045), 0.06, (1.2, 1.8, 1.2), 1)
 
@@ -356,7 +576,7 @@ def plasma(p, b, core, flash=None):
         p.ball(flash, "green_glow", (0, 0.42, 0.0), 0.12, (1, 0.8, 1), 2)
 
 
-def ssg(p, b, barrels, flash=None):
+def ssg(p, b, barrels, flash=None, spent=None):
     """The super shotgun: two sawn-off barrels side by side that break open
     about a hinge in front of the receiver."""
     p.box(b, "gunmetal", (0, 0.03, 0.02), (0.064, 0.12, 0.065))          # receiver
@@ -369,6 +589,10 @@ def ssg(p, b, barrels, flash=None):
         p.cyl(barrels, "polymer", (sx * 0.021, 0.382, 0.03), 0.013, 0.006, "Y", seg=10)
     p.box(barrels, "gunmetal", (0, 0.235, 0.052), (0.012, 0.29, 0.008))  # rib
     p.box(barrels, "wood", (0, 0.2, -0.002), (0.058, 0.15, 0.03))       # forend
+    if spent:   # the two fired shells, thrown back out of the breech as it opens
+        for sx in (-1, 1):
+            p.cyl(spent, "shell_red", (sx * 0.021, 0.12, 0.03), 0.016, 0.06, "Y", seg=8)
+            p.cyl(spent, "brass", (sx * 0.021, 0.085, 0.03), 0.018, 0.012, "Y", seg=8)
     if flash:
         for sx in (-1, 1):
             p.ball(flash, "flash", (sx * 0.021, 0.42, 0.03), 0.05, (1.1, 1.6, 1.1), 1)
@@ -432,6 +656,7 @@ def chainsaw(p, b, chain, flash=None):
 
 ROBOT_ARMS = os.path.join(ROOT, "mods", "robot", "robot_arms.gltf")
 K = 1.26                         # the guns' size in the hand, of their size on the floor
+GUN_CUBE = 0.01                  # the guns are in cubes of a centimetre (Parts' cube), on the floor
 GRIP = Vector((0, -0.01, -0.055))   # the middle of a gun's grip, in its own frame
 FIST_R = Vector((0.265, -0.159, -1.03))   # the robot's right fist at rest (world)
 FIST_L = Vector((-0.265, -0.159, -1.03))
@@ -462,6 +687,8 @@ PARTS = {
     "ssg_barrels": ("tool_ssg", (0, 0.09, 0.0)),
     "barrels": ("tool_chaingun", (0, 0.3, 0.02)),
     "plasma_core": ("tool_plasma", (0, 0.1, 0.09)),
+    "shotgun_spent": ("tool_shotgun", (0.03, 0.05, 0.03)),
+    "ssg_spent": ("ssg_barrels", (0, 0.1, 0.03)),
     "flash_pistol": ("tool_pistol", (0, 0.21, 0.03)),
     "flash_shotgun": ("tool_shotgun", (0, 0.6, 0.045)),
     "flash_ssg": ("ssg_barrels", (0, 0.42, 0.03)),
@@ -506,8 +733,8 @@ def blend(ma, mb, u):
 
 def yafps_guns(p):
     pistol(p, "tool_pistol", "flash_pistol")
-    shotgun(p, "tool_shotgun", "pump", "flash_shotgun")
-    ssg(p, "tool_ssg", "ssg_barrels", "flash_ssg")
+    shotgun(p, "tool_shotgun", "pump", "flash_shotgun", "shotgun_spent")
+    ssg(p, "tool_ssg", "ssg_barrels", "flash_ssg", "ssg_spent")
     chaingun(p, "tool_chaingun", "barrels", "flash_chaingun")
     plasma(p, "tool_plasma", "plasma_core", "flash_plasma")
     chainsaw(p, "tool_chainsaw", "saw_chain", "flash_chainsaw")
@@ -588,11 +815,11 @@ def fp_arms(build_guns=None, clips=None):
         pb.rotation_mode = "QUATERNION"
 
     # The guns, built in the fist.
-    p = Parts(A0 @ Matrix.Diagonal((K, K, K, 1)))
+    p = Parts(A0 @ Matrix.Diagonal((K, K, K, 1)), cube=GUN_CUBE)
     (build_guns or yafps_guns)(p)
     guns = p.build("robot_arms_guns")
     # Two shells in the left fist, shown while it reloads the super shotgun.
-    q = Parts()
+    q = Parts(cube=GUN_CUBE * K)
     for dx in (-0.018, 0.018):
         q.cyl("shells", "shell_red", FIST_L + Vector((dx, 0.0, 0.0)), 0.016, 0.07, "Y", seg=8)
         q.cyl("shells", "brass", FIST_L + Vector((dx, -0.035, 0.0)), 0.018, 0.012, "Y", seg=8)
@@ -631,6 +858,8 @@ def fp_arms(build_guns=None, clips=None):
         where it hangs."""
         if name is None or name not in s:
             return Matrix.Identity(4)
+        if "m" in s[name]:      # given whole, in the eye's size
+            return s[name]["m"]
         loc, rot = s[name].get("l", (0, 0, 0)), s[name].get("r", (0, 0, 0))
         h = K * Vector(PARTS[name][1])
         e = Matrix.Rotation(rot[2], 4, "Z") @ Matrix.Rotation(rot[1], 4, "Y") @ Matrix.Rotation(rot[0], 4, "X")
@@ -687,8 +916,12 @@ def fp_arms(build_guns=None, clips=None):
                 pb.rotation_quaternion = (Matrix.Rotation(rot[1], 3, "Y") @ Matrix.Rotation(rot[0], 3, "X") @
                                           Matrix.Rotation(rot[2], 3, "Z")).to_quaternion()
                 pb.scale = (s, s, s)
+                if "m" in ch:     # a move given whole (sub_matrix's), about where the part hangs
+                    h = K * Vector(PARTS[pname][1])
+                    pb.location = (ch["m"] @ h - h) / W.to_scale()[0]
+                    pb.rotation_quaternion = ch["m"].to_quaternion()
             rg.pose.bones["shells"].scale = (1, 1, 1) if st.get("shells") else (HIDDEN,) * 3
-            for fl in [n for n in PARTS if n.startswith("flash_")]:
+            for fl in [n for n in PARTS if n.startswith("flash_") or n.endswith("_spent")]:   # out of sight but when shown
                 if fl not in st["parts"]:
                     rg.pose.bones[fl].scale = (HIDDEN,) * 3
             bpy.context.view_layer.update()
@@ -746,6 +979,11 @@ def fp_arms(build_guns=None, clips=None):
             curve(t, [(0, Z3), (0.06, (0.36, 0, 0.04)), (0.3, (0.04, 0, 0)), (0.62, (0.04, 0, -0.12)),
                       (0.85, Z3)]),
             {"pump": {"l": curve(t, [(0, Z3), (0.35, Z3), (0.48, (0, -0.1, 0)), (0.62, Z3)])},
+             # the fired shell out of the port as the pump comes back: up, right, over and down
+             "shotgun_spent": {"l": (0.35 * max(0.0, t - 0.45), 0.05 * max(0.0, t - 0.45),
+                                     0.6 * max(0.0, t - 0.45) - 3.0 * max(0.0, t - 0.45) ** 2),
+                               "r": (0, 0, 9.0 * max(0.0, t - 0.45)),
+                               "s": 1.0 if 0.45 <= t < 0.78 else HIDDEN},
              **flash("flash_shotgun", t, 0, 0.06)}))
 
         # The super shotgun: both barrels, a heavy kick, and then the reload the
@@ -759,7 +997,11 @@ def fp_arms(build_guns=None, clips=None):
                           (1.0, (0.01, 0, 0.02)), (1.12, (0, 0.01, 0)), (1.4, Z3)]),
                 curve(t, [(0, Z3), (0.05, (0.5, 0, 0.06)), (0.25, (0.02, 0, 0)), (0.4, (0.2, 0, -0.15)),
                           (1.0, (0.2, 0, -0.15)), (1.1, (0.05, 0, 0.02)), (1.4, Z3)]),
-                {"ssg_barrels": {"r": (opened, 0, 0)}, **flash("flash_ssg", t, 0, 0.06)},
+                {"ssg_barrels": {"r": (opened, 0, 0)}, **flash("flash_ssg", t, 0, 0.06),
+                 # the two fired shells kicked out of the breech as it opens, back over the shoulder
+                 "ssg_spent": {"l": (0, -0.5 * max(0.0, t - 0.4), 0.5 * max(0.0, t - 0.4) - 2.5 * max(0.0, t - 0.4) ** 2),
+                               "r": (-8.0 * max(0.0, t - 0.4), 0, 0),
+                               "s": 1.0 if 0.4 <= t < 0.7 else HIDDEN}},
                 shells=0.55 <= t < 0.9)
 
             def left(A):
@@ -871,7 +1113,7 @@ def held_guns():
                        ("chaingun", lambda p: chaingun(p, None, None)),
                        ("plasma", lambda p: plasma(p, None, None)),
                        ("chainsaw", lambda p: chainsaw(p, None, None))]:
-        p = Parts()
+        p = Parts(cube=GUN_CUBE)
         make(p)
         obj = p.build(f"{name}_held")
         export([obj], os.path.join(OUT, f"{name}_held.gltf"), False)
@@ -1380,12 +1622,17 @@ if __name__ == "__main__":
     mats()
     fp_arms()
     held_guns()
-    imp()
-    pinky()
-    gazer()
-    ghoul()
-    harrower()
-    shots_and_pickups()
+    # --guns: only the arms and the guns (in cubes); the demons are in cubes
+    # of their own (tools/creature_cubes.py), which this would draw over.
+    if "--guns" in sys.argv:
+        BLEND = BLEND.replace("fps.blend", "fps_guns.blend")
+    else:
+        imp()
+        pinky()
+        gazer()
+        ghoul()
+        harrower()
+        shots_and_pickups()
     os.makedirs(os.path.dirname(BLEND), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND)
     print("fps models written to", os.path.normpath(OUT))

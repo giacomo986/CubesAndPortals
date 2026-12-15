@@ -41,27 +41,39 @@ HIDDEN = d.HIDDEN
 
 # ---------------------------------------------------------------- the guns
 
-def rifle(p, b, flash=None):
+def rifle(p, b, flash=None, mag=None, handle=None):
     p.box(b, "gunmetal", (0, 0.06, 0.02), (0.05, 0.26, 0.07))            # receiver
     p.box(b, "polymer", (0, 0.27, 0.02), (0.056, 0.17, 0.06))            # handguard
+    for y in (0.21, 0.25, 0.29, 0.33):                                   # its vents
+        p.box(b, "gunmetal", (0, y, 0.035), (0.058, 0.012, 0.02))
     p.cyl(b, "steel", (0, 0.43, 0.035), 0.012, 0.18, "Y")                 # barrel
     p.cyl(b, "gunmetal", (0, 0.525, 0.035), 0.017, 0.03, "Y")            # muzzle
     p.box(b, "olive", (0, -0.17, 0.005), (0.045, 0.2, 0.075), (0.08, 0, 0))   # stock
+    p.box(b, "polymer", (0, -0.265, 0.0), (0.05, 0.02, 0.09), (0.08, 0, 0))   # its butt plate
     p.box(b, "polymer", (0, -0.005, -0.055), (0.034, 0.045, 0.1), (-0.25, 0, 0))
-    p.box(b, "gunmetal", (0, 0.1, -0.075), (0.03, 0.065, 0.12), (0.25, 0, 0))   # magazine
+    p.box(b, "gunmetal", (0, 0.1, -0.03), (0.04, 0.05, 0.04))            # the magazine's well
+    p.box(mag or b, "gunmetal", (0, 0.1, -0.075), (0.03, 0.065, 0.12), (0.25, 0, 0))   # magazine
+    p.box(mag or b, "steel", (0, 0.115, -0.135), (0.034, 0.07, 0.012), (0.25, 0, 0))   # its foot
     p.box(b, "steel", (0, 0.04, 0.07), (0.012, 0.05, 0.03))              # sight
     p.box(b, "steel", (0, 0.33, 0.06), (0.008, 0.012, 0.02))
+    p.box(b, "gunmetal", (0.027, 0.06, 0.035), (0.006, 0.06, 0.02))      # the ejection port
+    p.box(handle or b, "steel", (0, -0.055, 0.06), (0.012, 0.03, 0.012))   # the charging handle
+    p.box(handle or b, "steel", (0, -0.072, 0.06), (0.04, 0.012, 0.012))
     if flash:
         p.ball(flash, "flash", (0, 0.57, 0.035), 0.055, (1.1, 1.7, 1.1), 1)
 
 
-def lmg(p, b, flash=None):
+def lmg(p, b, flash=None, box=None, cover=None):
+    """box: the box of rounds, its own bone when it is changed; cover: the feed
+    cover, hinged at its front, lifted to lay the belt in."""
     p.box(b, "gunmetal", (0, 0.07, 0.02), (0.07, 0.3, 0.09))             # receiver
-    p.box(b, "steel", (0, 0.1, 0.075), (0.06, 0.18, 0.02))               # feed cover
+    p.box(cover or b, "steel", (0, 0.1, 0.075), (0.06, 0.18, 0.02))      # feed cover
+    p.box(cover or b, "gunmetal", (0, 0.03, 0.09), (0.03, 0.02, 0.012))  # its latch
     p.cyl(b, "steel", (0, 0.42, 0.03), 0.017, 0.36, "Y")                  # barrel
     p.cyl(b, "gunmetal", (0, 0.3, 0.03), 0.026, 0.12, "Y", seg=10)       # its jacket
-    p.box(b, "olive", (-0.06, 0.08, -0.04), (0.07, 0.12, 0.11))          # the box of rounds
-    p.box(b, "brass", (-0.03, 0.08, 0.035), (0.03, 0.02, 0.02))
+    p.box(box or b, "olive", (-0.06, 0.08, -0.04), (0.07, 0.12, 0.11))   # the box of rounds
+    p.box(box or b, "dark_olive", (-0.06, 0.08, 0.017), (0.074, 0.124, 0.012))   # its lid
+    p.box(box or b, "brass", (-0.03, 0.08, 0.035), (0.03, 0.02, 0.02))   # the belt's end
     p.box(b, "polymer", (0, -0.19, 0.0), (0.05, 0.22, 0.08), (0.06, 0, 0))   # stock
     p.box(b, "polymer", (0, -0.005, -0.06), (0.036, 0.045, 0.1), (-0.25, 0, 0))
     p.box(b, "steel", (0, 0.06, 0.12), (0.025, 0.1, 0.012))              # carry handle
@@ -78,32 +90,46 @@ def grenade(p, b):
     p.cyl(b, "steel", (-0.018, 0.0, 0.0), 0.01, 0.003, "X", seg=8)        # the ring
 
 
-def sniper(p, b, flash=None):
-    """A bolt rifle with a long barrel, a scope on top and a cheek rest."""
+def sniper(p, b, flash=None, bolt=None, mag=None):
+    """A bolt rifle with a long barrel, a scope on top and a cheek rest. bolt:
+    the bolt and its handle, turned up and drawn back; mag: the box under the
+    action."""
     p.box(b, "wood", (0, 0.05, 0.015), (0.055, 0.34, 0.075))               # the stock's fore end
     p.box(b, "wood", (0, -0.22, -0.005), (0.05, 0.26, 0.1), (0.08, 0, 0))  # the butt
+    p.box(b, "polymer", (0, -0.35, -0.015), (0.052, 0.02, 0.1), (0.08, 0, 0))   # its pad
     p.box(b, "wood", (0, -0.17, 0.06), (0.04, 0.12, 0.03))                 # cheek rest
     p.box(b, "gunmetal", (0, 0.08, 0.05), (0.04, 0.2, 0.04))               # the action
     p.cyl(b, "steel", (0, 0.46, 0.05), 0.012, 0.6, "Y")                     # the barrel
     p.cyl(b, "gunmetal", (0, 0.77, 0.05), 0.02, 0.05, "Y")                 # its brake
     p.box(b, "polymer", (0, -0.005, -0.055), (0.034, 0.045, 0.1), (-0.3, 0, 0))   # grip
-    p.limb(b, "steel", (0.035, 0.05, 0.06), (0.06, 0.05, 0.03), 0.012)     # the bolt
+    p.cyl(bolt or b, "steel", (0, 0.04, 0.05), 0.014, 0.08, "Y")           # the bolt
+    p.limb(bolt or b, "steel", (0.01, 0.02, 0.05), (0.055, 0.02, 0.025), 0.012)   # its handle
+    p.ball(bolt or b, "polymer", (0.06, 0.02, 0.022), 0.012)               # and knob
+    p.box(mag or b, "gunmetal", (0, 0.08, -0.03), (0.03, 0.07, 0.05))      # the magazine
+    p.box(mag or b, "steel", (0, 0.08, -0.058), (0.034, 0.074, 0.01))
     p.cyl(b, "polymer", (0, 0.1, 0.115), 0.025, 0.28, "Y", seg=12)         # the scope
     p.cyl(b, "polymer", (0, 0.27, 0.115), 0.034, 0.07, "Y", seg=12)
     p.cyl(b, "glass", (0, 0.305, 0.115), 0.03, 0.004, "Y", seg=12)
+    p.cyl(b, "polymer", (0, -0.06, 0.115), 0.03, 0.05, "Y", seg=12)        # its eyepiece
     for y in (0.03, 0.16):
         p.box(b, "steel", (0, y, 0.085), (0.02, 0.02, 0.04))               # its rings
     if flash:
         p.ball(flash, "flash", (0, 0.82, 0.05), 0.07, (1.3, 1.9, 1.3), 1)
 
 
-def launcher(p, b, flash=None):
+def launcher(p, b, flash=None, rocket=None):
     """A tube on the shoulder: the grip under its middle, a glazed sight on the
-    left, a rocket's nose in its mouth."""
+    left, a rocket's nose in its mouth. rocket: the rocket, its own bone,
+    loaded from the front -- the most of it inside the tube."""
     p.cyl(b, "olive", (0, 0.12, 0.11), 0.055, 1.1, "Y", seg=14)          # the tube
     p.cyl(b, "gunmetal", (0, 0.68, 0.11), 0.062, 0.06, "Y", seg=14)      # its mouth
     p.cyl(b, "gunmetal", (0, -0.44, 0.11), 0.068, 0.08, "Y", seg=14)     # and its back
-    p.cyl(b, "olive", (0, 0.66, 0.11), 0.03, 0.08, "Y", r2=0.0, seg=10)  # the rocket's nose
+    p.cyl(b, "dark_olive", (0, 0.4, 0.11), 0.058, 0.03, "Y", seg=14)     # a band
+    p.cyl(rocket or b, "olive", (0, 0.66, 0.11), 0.03, 0.08, "Y", r2=0.0, seg=10)  # the rocket's nose
+    p.cyl(rocket or b, "dark_olive", (0, 0.6, 0.11), 0.035, 0.06, "Y", seg=10)     # its head
+    p.cyl(rocket or b, "gunmetal", (0, 0.45, 0.11), 0.022, 0.26, "Y", seg=10)      # its body, in the tube
+    for sx in (-1, 1):
+        p.box(rocket or b, "steel", (sx * 0.02, 0.34, 0.11), (0.012, 0.05, 0.004))   # its fins
     p.box(b, "polymer", (0, -0.005, -0.055), (0.034, 0.045, 0.1), (-0.25, 0, 0))   # grip
     p.box(b, "polymer", (0, 0.03, 0.04), (0.04, 0.06, 0.05))
     p.box(b, "polymer", (0, 0.28, -0.03), (0.032, 0.04, 0.08))           # front grip
@@ -131,17 +157,28 @@ d.PARTS = {
     "flash_lmg": ("tool_lmg", (0, 0.63, 0.03)),
     "flash_launcher": ("tool_launcher", (0, 0.76, 0.11)),
     "flash_sniper": ("tool_sniper", (0, 0.82, 0.05)),
+    # What moves in a reload: magazines out and in, a slide, a charging
+    # handle, a bolt, a feed cover on its hinge, a rocket.
+    "slide_pistol": ("tool_pistol", (0, 0.07, 0.035)),
+    "mag_pistol": ("tool_pistol", (0, -0.01, -0.07)),
+    "mag_rifle": ("tool_rifle", (0, 0.1, -0.075)),
+    "handle_rifle": ("tool_rifle", (0, -0.06, 0.06)),
+    "box_lmg": ("tool_lmg", (-0.06, 0.08, -0.04)),
+    "cover_lmg": ("tool_lmg", (0, 0.19, 0.085)),
+    "bolt_sniper": ("tool_sniper", (0, 0.04, 0.05)),
+    "mag_sniper": ("tool_sniper", (0, 0.08, -0.03)),
+    "rocket": ("tool_launcher", (0, 0.5, 0.11)),
 }
 d.ARMS_OUT = os.path.join(ROOT, "games", "front", "mods", "front_core")
 
 
 def front_guns(p):
-    d.pistol(p, "tool_pistol", "flash_pistol")
-    rifle(p, "tool_rifle", "flash_rifle")
-    lmg(p, "tool_lmg", "flash_lmg")
+    d.pistol(p, "tool_pistol", "flash_pistol", "slide_pistol", "mag_pistol")
+    rifle(p, "tool_rifle", "flash_rifle", "mag_rifle", "handle_rifle")
+    lmg(p, "tool_lmg", "flash_lmg", "box_lmg", "cover_lmg")
     grenade(p, "tool_grenade")
-    launcher(p, "tool_launcher", "flash_launcher")
-    sniper(p, "tool_sniper", "flash_sniper")
+    launcher(p, "tool_launcher", "flash_launcher", "rocket")
+    sniper(p, "tool_sniper", "flash_sniper", "bolt_sniper", "mag_sniper")
 
 
 # Aimed down the sights (the right button): where each gun's grip top goes so
@@ -187,41 +224,210 @@ def front_clips(capture, moved, flash, sub_matrix, free_left, Q_R):
             flash(fl, t, 0, 0.045) if g != "sniper" else {}))
     d.SHOULDER_R = hip_shoulder
 
-    # Reloading: the gun tipped over and raised to look at, the left hand to
-    # the magazine, down to the pouch, back with a fresh one, home -- as the
-    # robot does seen from outside (tools/make_front_poses.py), over the time
-    # front_game gives each gun.
+    # Reloading, each gun as it is done: the gun tipped over and raised to
+    # look at; the magazine pulled out and let fall (the pistol's drops by
+    # itself), the left hand down to the pouch and back with a fresh one,
+    # pushed home with a jolt; then the slide racked, the charging handle
+    # pulled, the bolt worked or the feed cover shut -- over the time
+    # front_game gives each gun. A part is moved whole ("m", in the eye's
+    # size); where the hand holds it, the hand goes with it.
     from mathutils import Matrix, Vector
-    mags = {"pistol": (0, -0.01, -0.11), "rifle": (0, 0.1, -0.1), "lmg": (-0.06, 0.08, -0.06),
-            "sniper": (0, 0.08, -0.03), "launcher": (0, -0.44, 0.11)}
-    times = {"pistol": 1.2, "rifle": 2.0, "lmg": 4.0, "sniper": 3.0, "launcher": 2.5}
+    I4 = Matrix.Identity(4)
+    HIDE = d.HIDDEN
+
+    def T(v):
+        return Matrix.Translation(Vector(v))
+
+    def held_at(local):
+        """The left hand holding the gun at `local`, in the gun's frame."""
+        return T(d.K * (Vector(local) - d.GRIP)) @ Q_R
+
+    def move(off=Z3, rot=Z3, about=Z3):
+        """A part slid by `off` and turned by `rot` about `about` (the gun's own units)."""
+        h = d.K * Vector(about)
+        turn = Matrix.Rotation(rot[2], 4, "Z") @ Matrix.Rotation(rot[1], 4, "Y") @ Matrix.Rotation(rot[0], 4, "X")
+        return T(h + d.K * Vector(off)) @ turn @ T(-h)
+
+    def ease(u, a, b):
+        x = min(1.0, max(0.0, (u - a) / (b - a)))
+        return x * x * (3 - 2 * x)
+
+    def k(v, f):
+        return tuple(x * f for x in v)
+
     pocket = free_left((-0.4, 0.5, -0.75), (0.2, 0, 0.3))
+    away = free_left((-0.35, 0.55, -1.0), (0.4, 0, 0))
 
-    def on_gun(A, local):
-        return A @ Matrix.Translation(d.K * (Vector(local) - d.GRIP)) @ Q_R
+    def home(g, A):
+        side = d.GUNS[g]["left"]
+        return A @ held_at(side[1]) if side else away
 
-    for gun, total in times.items():
-        def state(t, g=gun, total=total):
+    def dropped(A, start, f, about, spin):
+        """Let go of at `start`, f of the way down out of the view: falling
+        as the world falls, whatever the gun's tilt, and turning over."""
+        down = A.inverted().to_3x3() @ Vector((0, 0, -1))
+        return T(down * 0.75 * f * f) @ start @ move(Z3, k(spin, f), about)
+
+    def swap(u, A, pt, about, axis, out, ts, before, free=False, spin=(1.2, 0, 0.7)):
+        """A magazine changed. ts: the hand at it (free: the magazine let
+        go, and falling), pulled out, let fall with the hand to the pouch,
+        brought back under the gun, pushed home. -> (its move, its scale,
+        the left hand)."""
+        g0, g1, p1, f1, b1, s1 = ts
+        pulled = move(k(axis, out))
+        ready = move(k(axis, out * 0.9), (0.15, 0, 0.1), about)
+        if free:   # the pistol's: it falls by itself, the hand goes for the next
+            if u < f1:
+                f = max(0.0, (u - g1) / (f1 - g1))
+                mag = dropped(A, move(k(axis, out * ease(f, 0, 0.3))), f, about, spin) if u >= g1 else I4
+                return mag, HIDE if f > 0.85 else 1.0, d.blend(before, pocket, ease(u, g0, f1))
+        else:
+            if u < g1:
+                return I4, 1.0, d.blend(before, A @ held_at(pt), ease(u, g0, g1))
+            if u < p1:
+                mag = move(k(axis, out * ease(u, g1, p1)))
+                return mag, 1.0, A @ mag @ held_at(pt)
+            if u < f1:
+                f = (u - p1) / (f1 - p1)
+                return (dropped(A, pulled, f, about, spin), HIDE if f > 0.85 else 1.0,
+                        d.blend(A @ pulled @ held_at(pt), pocket, ease(u, p1, f1)))
+        if u < b1:
+            hand = d.blend(pocket, A @ ready @ held_at(pt), ease(u, f1, b1))
+            return A.inverted() @ hand @ held_at(pt).inverted(), 1.0, hand
+        mag = d.blend(ready, I4, ease(u, b1, s1))
+        return mag, 1.0, A @ mag @ held_at(pt)
+
+    def bump(u, at, size, wide=0.04):
+        """A jolt at `at`: up at once, and settling."""
+        if u < at - 0.01 or u > at + wide:
+            return 0.0
+        return size * (ease(u, at - 0.01, at) - ease(u, at, at + wide))
+
+    JOLTS = {"pistol": [(2, 0.64, 0.012), (2, 0.8, 0.01)], "rifle": [(2, 0.67, 0.014), (1, 0.84, -0.012)],
+             "sniper": [(2, 0.72, 0.01), (1, 0.84, -0.008)], "lmg": [(2, 0.7, 0.012), (2, 0.88, 0.014)],
+             "launcher": [(1, 0.72, -0.012)]}
+
+    def reload_state(g, total):
+        def state(t):
             u = t / total
-            tilt = curve(u, [(0, 0.0), (0.12, 1.0), (0.85, 1.0), (1.0, 0.0)])
-            st = moved(g, t, (0, 0.02 * tilt, 0.05 * tilt), (0.2 * tilt, 0, -0.5 * tilt))
-            support = d.GUNS[g]["left"]
+            tilt = curve(u, [(0, 0.0), (0.12, 1.0), (0.86, 1.0), (1.0, 0.0)])
+            parts, jolt = {}, [0.0, 0.0, 0.0]
+            # Brought up and in, the muzzle up and to the left, turned over
+            # on its side: the magazine's well where the eye is.
+            dat = [-0.1 * tilt, -0.06 * tilt, 0.16 * tilt]
+            drot = [0.3 * tilt, 0.35 * tilt, 0.7 * tilt]
+            if g == "launcher":       # the muzzle down and to the left, where a rocket is put in
+                lower = curve(u, [(0, 0.0), (0.18, 1.0), (0.8, 1.0), (1.0, 0.0)])
+                dat = [0.06 * lower, 0.12 * lower, -0.16 * lower]
+                drot = [-0.1 * lower, 0.75 * lower, 0.2 * lower]
+            if g == "lmg":      # the feed cover is on top: turned over less
+                drot = [0.25 * tilt, 0.3 * tilt, 0.25 * tilt]
+            if g == "sniper":   # the bolt is on its right: that side to the eye
+                drot = [0.3 * tilt, 0.25 * tilt, -0.45 * tilt]
+            for axis, at, size in JOLTS[g]:     # a magazine home, a slide let go: the gun jumps
+                jolt[axis] += bump(u, at, size)
+            A = d.aimed(tuple(a + b + c for a, b, c in zip(d.GUNS[g]["at"], dat, jolt)),
+                        tuple(a + b for a, b in zip(d.GUNS[g].get("rot", d.AIM), drot)))
+            back = home(g, A)
+            if g == "pistol":
+                pt, about = (0, -0.019, -0.108), (0, -0.005, -0.055)
+                mag, sc, hand = swap(u, A, pt, about, (0, -0.247, -0.969), 0.1,
+                                     (0.0, 0.08, 0.0, 0.36, 0.56, 0.64), back, free=True)
+                parts["mag_pistol"] = {"m": mag, "s": sc}
+                grip = (0, 0.005, 0.068)                     # over the slide, at its back
+                pull = 0.04 * (ease(u, 0.72, 0.78) - ease(u, 0.79, 0.81))
+                slide = move((0, -pull, 0))
+                parts["slide_pistol"] = {"m": slide}
+                if u >= 0.64:
+                    held = A @ move((0, -0.04 * ease(u, 0.72, 0.78), 0)) @ held_at(grip)
+                    hand = d.blend(A @ held_at(pt), held, ease(u, 0.64, 0.72))
+                    if u >= 0.79:
+                        hand = d.blend(held, away, ease(u, 0.8, 1.0))
+            elif g == "rifle":
+                pt, about = (0, 0.115, -0.135), (0, 0.1, -0.075)
+                mag, sc, hand = swap(u, A, pt, about, (0, 0.247, -0.969), 0.14,
+                                     (0.04, 0.16, 0.26, 0.42, 0.6, 0.67), back)
+                parts["mag_rifle"] = {"m": mag, "s": sc}
+                grip = (-0.02, -0.072, 0.065)                # the charging handle's left end
+                pull = 0.07 * (ease(u, 0.75, 0.82) - ease(u, 0.83, 0.85))
+                parts["handle_rifle"] = {"m": move((0, -pull, 0))}
+                if u >= 0.67:
+                    held = A @ move((0, -0.07 * ease(u, 0.75, 0.82), 0)) @ held_at(grip)
+                    hand = d.blend(A @ held_at(pt), held, ease(u, 0.67, 0.75))
+                    if u >= 0.83:
+                        hand = d.blend(held, back, ease(u, 0.83, 0.98))
+            elif g == "sniper":
+                knob = (0.06, 0.02, 0.022)
+                axis_at = (0, 0.04, 0.05)
 
-            def left(A, u=u, g=g, support=support):
-                mag = on_gun(A, mags[g])
-                home = on_gun(A, support[1]) if support else pocket
-                if u < 0.25:
-                    return d.blend(home, mag, u / 0.25)
-                if u < 0.45:
-                    return d.blend(mag, pocket, (u - 0.25) / 0.2)
-                if u < 0.65:
-                    return d.blend(pocket, mag, (u - 0.45) / 0.2)
-                if u < 0.85:
-                    return mag
-                return d.blend(mag, home, (u - 0.85) / 0.15)
-            st["left"] = left
+                def bolt(lift, draw):
+                    return move((0, -0.08 * draw, 0)) @ move(Z3, (0, -1.25 * lift, 0), axis_at)
+                if u < 0.22:
+                    b = bolt(ease(u, 0.08, 0.14), ease(u, 0.14, 0.2))
+                    hand = d.blend(back, A @ b @ held_at(knob), ease(u, 0.02, 0.08)) if u < 0.08 else A @ b @ held_at(knob)
+                    mag, sc = I4, 1.0
+                elif u < 0.72:
+                    b = bolt(1, 1)
+                    mag, sc, hand = swap(u, A, (0, 0.08, -0.058), (0, 0.08, -0.03), (0, 0, -1), 0.08,
+                                         (0.22, 0.3, 0.38, 0.5, 0.66, 0.72), A @ b @ held_at(knob))
+                else:
+                    b = bolt(1 - ease(u, 0.84, 0.88), 1 - ease(u, 0.78, 0.84))
+                    mag, sc = I4, 1.0
+                    held = A @ b @ held_at(knob)
+                    hand = d.blend(A @ held_at((0, 0.08, -0.058)), held, ease(u, 0.72, 0.78))
+                    if u >= 0.88:
+                        hand = d.blend(held, back, ease(u, 0.88, 0.98))
+                parts["bolt_sniper"] = {"m": b}
+                parts["mag_sniper"] = {"m": mag, "s": sc}
+            elif g == "lmg":
+                latch, hinge = (0, 0.03, 0.09), (0, 0.19, 0.085)
+
+                def cover(f):
+                    return move(Z3, (-0.85 * f, 0, 0), hinge)
+                opened = ease(u, 0.1, 0.17) - ease(u, 0.82, 0.88)
+                parts["cover_lmg"] = {"m": cover(opened)}
+                pt, about, axis = (-0.06, 0.08, -0.095), (-0.06, 0.08, -0.04), (-0.5, 0, -0.866)
+                at_latch = A @ cover(opened) @ held_at(latch)
+                if u < 0.2:
+                    hand = d.blend(back, at_latch, ease(u, 0.03, 0.1)) if u < 0.1 else at_latch
+                    box, sc = I4, 1.0
+                elif u < 0.7:
+                    box, sc, hand = swap(u, A, pt, about, axis, 0.1, (0.2, 0.28, 0.36, 0.48, 0.64, 0.7),
+                                         at_latch, spin=(0.8, 0.4, 0.5))
+                else:
+                    box, sc = I4, 1.0
+                    belt = A @ held_at((-0.03, 0.08, 0.05))
+                    if u < 0.76:
+                        hand = d.blend(A @ held_at(pt), belt, ease(u, 0.7, 0.76))
+                    elif u < 0.88:
+                        hand = d.blend(belt, at_latch, ease(u, 0.76, 0.82))
+                    else:
+                        hand = d.blend(at_latch, back, ease(u, 0.88, 0.98))
+                parts["box_lmg"] = {"m": box, "s": sc}
+            elif g == "launcher":
+                hold = (-0.035, 0.6, 0.11)                   # the rocket's head, from the left
+                ready = move((0, 0.34, 0))
+                if u < 0.3:
+                    hand = d.blend(back, pocket, ease(u, 0.04, 0.3))
+                    rocket, sc = ready, HIDE                 # the tube is empty
+                elif u < 0.55:
+                    hand = d.blend(pocket, A @ ready @ held_at(hold), ease(u, 0.3, 0.55))
+                    rocket, sc = A.inverted() @ hand @ held_at(hold).inverted(), 1.0
+                elif u < 0.74:
+                    rocket, sc = d.blend(ready, I4, ease(u, 0.55, 0.72)), 1.0
+                    hand = A @ rocket @ held_at(hold)
+                else:
+                    rocket, sc = I4, 1.0
+                    hand = d.blend(A @ held_at(hold), back, ease(u, 0.74, 0.92))
+                parts["rocket"] = {"m": rocket, "s": sc}
+            st = moved(g, t, tuple(a + b for a, b in zip(dat, jolt)), tuple(drot), parts)
+            st["left"] = hand
             return st
-        capture(f"reload_{gun}", total, state)
+        return state
+
+    times = {"pistol": 1.2, "rifle": 2.0, "lmg": 4.0, "sniper": 3.0, "launcher": 2.5}
+    for gun, total in times.items():
+        capture(f"reload_{gun}", total, reload_state(gun, total))
 
     # The bolt rifle from the hip: a heavy kick, and the bolt worked.
     capture("fire_sniper", 1.2, lambda t: moved(
@@ -230,10 +436,12 @@ def front_clips(capture, moved, flash, sub_matrix, free_left, Q_R):
         curve(t, [(0, Z3), (0.06, (0.35, 0, 0.04)), (0.35, Z3), (0.6, (0.1, 0, -0.25)),
                   (0.95, (0.1, 0, -0.25)), (1.2, Z3)]),
         flash("flash_sniper", t, 0, 0.06)))
+    def slide_kick(t):
+        return {"slide_pistol": {"m": move((0, -0.035 * (ease(t, 0, 0.03) - ease(t, 0.04, 0.09)), 0))}}
     capture("fire_pistol", 0.28, lambda t: moved(
         "pistol", t, curve(t, [(0, Z3), (0.05, (0, -0.03, 0.01)), (0.28, Z3)]),
         curve(t, [(0, Z3), (0.05, (0.22, 0, 0.03)), (0.28, Z3)]),
-        flash("flash_pistol", t, 0, 0.05)))
+        {**flash("flash_pistol", t, 0, 0.05), **slide_kick(t)}))
     # Automatic: one shot's kick, played again for every round.
     capture("fire_rifle", 0.1, lambda t: moved(
         "rifle", t, curve(t, [(0, Z3), (0.03, (0, -0.02, 0.006)), (0.1, Z3)]),
@@ -252,15 +460,13 @@ def front_clips(capture, moved, flash, sub_matrix, free_left, Q_R):
         curve(t, [(0, Z3), (0.25, (-0.9, 0, 0.3)), (0.42, (0.6, 0, 0.1)), (0.55, (0.9, 0, 0)),
                   (0.7, (-0.9, 0, 0.3)), (0.9, Z3)]),
         {"tool_grenade": {"s": HIDDEN}} if 0.42 <= t < 0.7 else {}))
-    # The rocket: a shove back into the shoulder, the flash, and the next one
-    # put in from behind (the tube lowered and raised again).
+    # The rocket: a shove back into the shoulder, the flash, and the tube
+    # empty after it -- the next one goes in with the reload, from the front.
     capture("fire_launcher", 2.5, lambda t: moved(
         "launcher", t,
-        curve(t, [(0, Z3), (0.06, (0, -0.08, 0.02)), (0.4, Z3), (0.8, (0.05, -0.05, -0.25)),
-                  (2.0, (0.05, -0.05, -0.25)), (2.5, Z3)]),
-        curve(t, [(0, Z3), (0.06, (0.25, 0, 0.02)), (0.4, Z3), (0.8, (-0.6, 0.2, 0.2)),
-                  (2.0, (-0.6, 0.2, 0.2)), (2.5, Z3)]),
-        flash("flash_launcher", t, 0, 0.08)))
+        curve(t, [(0, Z3), (0.06, (0, -0.08, 0.02)), (0.4, Z3), (2.5, Z3)]),
+        curve(t, [(0, Z3), (0.06, (0.25, 0, 0.02)), (0.4, Z3), (2.5, Z3)]),
+        {**flash("flash_launcher", t, 0, 0.08), **({"rocket": {"s": HIDE}} if t >= 0.03 else {})}))
 
 
 def held_guns():
@@ -270,7 +476,7 @@ def held_guns():
                        ("grenade", lambda p: grenade(p, None)),
                        ("launcher", lambda p: launcher(p, None)),
                        ("sniper", lambda p: sniper(p, None))]:
-        p = d.Parts()
+        p = d.Parts(cube=d.GUN_CUBE)
         make(p)
         obj = p.build(f"{name}_held")
         d.export([obj], os.path.join(OUT, f"{name}_held.gltf"), False)
@@ -893,9 +1099,23 @@ if __name__ == "__main__":
     d.M["window"] = d.material("window", (0.55, 0.75, 0.85), rough=0.1, alpha=0.3)
     d.fp_arms(front_guns, front_clips)
     held_guns()
-    soldier("soldier_red", "team_red", 8.0)
-    soldier("soldier_blue", "team_blue", 10.0)
-    machines()
+    # --guns: only the arms and the guns (in cubes), into the front and the
+    # assault; the soldiers are in cubes of their own (tools/creature_cubes.py),
+    # which this would draw over.
+    guns_only = "--guns" in sys.argv
+    if guns_only:
+        import shutil
+        assault = os.path.join(ROOT, "games", "assault", "mods", "assault_game")
+        for name in ("pistol", "rifle", "lmg", "grenade", "launcher", "sniper"):
+            for end in (".gltf", ".bin", "_cubes.png"):
+                src = os.path.join(OUT, f"{name}_held{end}")
+                if os.path.exists(src):
+                    shutil.copyfile(src, os.path.join(assault, f"{name}_held{end}"))
+        BLEND = BLEND.replace("front.blend", "front_guns.blend")
+    else:
+        soldier("soldier_red", "team_red", 8.0)
+        soldier("soldier_blue", "team_blue", 10.0)
+        machines()
     os.makedirs(os.path.dirname(BLEND), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND)
     print("front models written to", os.path.normpath(OUT))

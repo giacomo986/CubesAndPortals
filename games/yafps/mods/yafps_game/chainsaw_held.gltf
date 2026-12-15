@@ -21,77 +21,32 @@
 	"materials":[
 		{
 			"doubleSided":true,
-			"name":"saw_paint",
+			"name":"chainsaw_held_cubes",
 			"pbrMetallicRoughness":{
-				"baseColorFactor":[
-					0.8999999761581421,
-					0.4000000059604645,
-					0.05000000074505806,
-					1
-				],
+				"baseColorTexture":{
+					"index":0
+				},
 				"metallicFactor":0,
-				"roughnessFactor":0.699999988079071
-			}
-		},
-		{
-			"doubleSided":true,
-			"name":"polymer",
-			"pbrMetallicRoughness":{
-				"baseColorFactor":[
-					0.07999999821186066,
-					0.07999999821186066,
-					0.09000000357627869,
-					1
-				],
-				"metallicFactor":0,
-				"roughnessFactor":0.699999988079071
-			}
-		},
-		{
-			"doubleSided":true,
-			"name":"steel",
-			"pbrMetallicRoughness":{
-				"baseColorFactor":[
-					0.41999998688697815,
-					0.4399999976158142,
-					0.4699999988079071,
-					1
-				],
-				"metallicFactor":0.800000011920929,
-				"roughnessFactor":0.699999988079071
-			}
-		},
-		{
-			"doubleSided":true,
-			"name":"gunmetal",
-			"pbrMetallicRoughness":{
-				"baseColorFactor":[
-					0.1599999964237213,
-					0.17000000178813934,
-					0.1899999976158142,
-					1
-				],
-				"metallicFactor":0.6000000238418579,
-				"roughnessFactor":0.699999988079071
+				"roughnessFactor":0.8999999761581421
 			}
 		},
 		{
 			"doubleSided":true,
 			"emissiveFactor":[
 				1,
-				0.550000011920929,
-				0.10000000149011612
+				1,
+				1
 			],
-			"name":"orange",
+			"emissiveTexture":{
+				"index":1
+			},
+			"name":"chainsaw_held_glow",
 			"pbrMetallicRoughness":{
-				"baseColorFactor":[
-					1,
-					0.550000011920929,
-					0.10000000149011612,
-					1
-				],
+				"baseColorTexture":{
+					"index":2
+				},
 				"metallicFactor":0,
-				"roughnessFactor":0.699999988079071
+				"roughnessFactor":0.8999999761581421
 			}
 		}
 	],
@@ -102,283 +57,176 @@
 				{
 					"attributes":{
 						"POSITION":0,
-						"NORMAL":1
+						"NORMAL":1,
+						"TEXCOORD_0":2
 					},
-					"indices":2,
+					"indices":3,
 					"material":0
 				},
 				{
 					"attributes":{
-						"POSITION":3,
-						"NORMAL":4
+						"POSITION":4,
+						"NORMAL":5,
+						"TEXCOORD_0":6
 					},
-					"indices":5,
+					"indices":7,
 					"material":1
-				},
-				{
-					"attributes":{
-						"POSITION":6,
-						"NORMAL":7
-					},
-					"indices":8,
-					"material":2
-				},
-				{
-					"attributes":{
-						"POSITION":9,
-						"NORMAL":10
-					},
-					"indices":11,
-					"material":3
-				},
-				{
-					"attributes":{
-						"POSITION":12,
-						"NORMAL":13
-					},
-					"indices":14,
-					"material":4
 				}
 			]
+		}
+	],
+	"textures":[
+		{
+			"sampler":0,
+			"source":0
+		},
+		{
+			"sampler":0,
+			"source":0
+		},
+		{
+			"sampler":0,
+			"source":0
+		}
+	],
+	"images":[
+		{
+			"mimeType":"image/png",
+			"name":"chainsaw_held_cubes",
+			"uri":"chainsaw_held_cubes.png"
 		}
 	],
 	"accessors":[
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":24,
+			"count":1316,
 			"max":[
-				0.05000000074505806,
-				0.0949999988079071,
-				0.009999997913837433
+				0.06019999831914902,
+				0.1501999944448471,
+				0.050200000405311584
 			],
 			"min":[
-				-0.05000000074505806,
-				-0.034999996423721313,
-				-0.21000000834465027
+				-0.08020000159740448,
+				-0.11020000278949738,
+				-0.7102000117301941
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":24,
+			"count":1316,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
-			"componentType":5123,
-			"count":36,
-			"type":"SCALAR"
+			"componentType":5126,
+			"count":1316,
+			"type":"VEC2"
 		},
 		{
 			"bufferView":3,
-			"componentType":5126,
-			"count":144,
-			"max":[
-				0.06194044649600983,
-				0.15199999511241913,
-				0.05365942418575287
-			],
-			"min":[
-				-0.07699999958276749,
-				-0.11015482991933823,
-				-0.20200000703334808
-			],
-			"type":"VEC3"
+			"componentType":5123,
+			"count":1974,
+			"type":"SCALAR"
 		},
 		{
 			"bufferView":4,
 			"componentType":5126,
-			"count":144,
+			"count":20,
+			"max":[
+				0.06019999831914902,
+				0.07020000368356705,
+				-0.009800000116229057
+			],
+			"min":[
+				0.049800001084804535,
+				0.049800001084804535,
+				-0.13019999861717224
+			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":5,
-			"componentType":5123,
-			"count":216,
-			"type":"SCALAR"
+			"componentType":5126,
+			"count":20,
+			"type":"VEC3"
 		},
 		{
 			"bufferView":6,
 			"componentType":5126,
-			"count":704,
-			"max":[
-				0.06300000101327896,
-				0.047839999198913574,
-				0.009999999776482582
-			],
-			"min":[
-				-0.0689999982714653,
-				-0.047839999198913574,
-				-0.6950000524520874
-			],
-			"type":"VEC3"
+			"count":20,
+			"type":"VEC2"
 		},
 		{
 			"bufferView":7,
-			"componentType":5126,
-			"count":704,
-			"type":"VEC3"
-		},
-		{
-			"bufferView":8,
 			"componentType":5123,
-			"count":1188,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":9,
-			"componentType":5126,
-			"count":872,
-			"max":[
-				0.054999999701976776,
-				0.12000000476837158,
-				0.005000000819563866
-			],
-			"min":[
-				-0.06100000441074371,
-				-0.046838775277137756,
-				-0.7059999704360962
-			],
-			"type":"VEC3"
-		},
-		{
-			"bufferView":10,
-			"componentType":5126,
-			"count":872,
-			"type":"VEC3"
-		},
-		{
-			"bufferView":11,
-			"componentType":5123,
-			"count":1440,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":12,
-			"componentType":5126,
-			"count":24,
-			"max":[
-				0.05250000208616257,
-				0.06599999964237213,
-				-0.010000001639127731
-			],
-			"min":[
-				0.048500001430511475,
-				0.053999997675418854,
-				-0.12999999523162842
-			],
-			"type":"VEC3"
-		},
-		{
-			"bufferView":13,
-			"componentType":5126,
-			"count":24,
-			"type":"VEC3"
-		},
-		{
-			"bufferView":14,
-			"componentType":5123,
-			"count":36,
+			"count":30,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":288,
+			"byteLength":15792,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":288,
-			"byteOffset":288,
+			"byteLength":15792,
+			"byteOffset":15792,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":72,
-			"byteOffset":576,
+			"byteLength":10528,
+			"byteOffset":31584,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":3948,
+			"byteOffset":42112,
 			"target":34963
 		},
 		{
 			"buffer":0,
-			"byteLength":1728,
-			"byteOffset":648,
+			"byteLength":240,
+			"byteOffset":46060,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1728,
-			"byteOffset":2376,
+			"byteLength":240,
+			"byteOffset":46300,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":432,
-			"byteOffset":4104,
+			"byteLength":160,
+			"byteOffset":46540,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":60,
+			"byteOffset":46700,
 			"target":34963
-		},
+		}
+	],
+	"samplers":[
 		{
-			"buffer":0,
-			"byteLength":8448,
-			"byteOffset":4536,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":8448,
-			"byteOffset":12984,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":2376,
-			"byteOffset":21432,
-			"target":34963
-		},
-		{
-			"buffer":0,
-			"byteLength":10464,
-			"byteOffset":23808,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":10464,
-			"byteOffset":34272,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":2880,
-			"byteOffset":44736,
-			"target":34963
-		},
-		{
-			"buffer":0,
-			"byteLength":288,
-			"byteOffset":47616,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":288,
-			"byteOffset":47904,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":72,
-			"byteOffset":48192,
-			"target":34963
+			"magFilter":9728,
+			"minFilter":9984,
+			"wrapS":33071,
+			"wrapT":33071
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":48264,
+			"byteLength":46760,
 			"uri":"chainsaw_held.bin"
 		}
 	]
