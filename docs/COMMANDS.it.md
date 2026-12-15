@@ -23,6 +23,7 @@ quello sotto). `/perm` mostra e cambia quale ruolo chiede un permesso;
 |---|---|---|
 | `/help` | chiunque | I comandi che puoi usare in questo mondo, uno per riga |
 | `/list` | chiunque | Chi c'è in questo mondo |
+| `/call` | chiunque | Il verso del tuo corpo, lo sente chi è vicino |
 | `/me <azione>` | chiunque | Dice `* nome azione` a tutti (`mods/whisper`) |
 | `/msg <giocatore> <testo>` | chiunque | Manda il testo solo a quel giocatore (`mods/whisper`) |
 | `/seen NOME` | chiunque | Quando quel giocatore è stato qui l'ultima volta, e quanto ha giocato in tutto |

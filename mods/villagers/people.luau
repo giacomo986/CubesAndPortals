@@ -37,6 +37,10 @@ for _, k in { "mayor", "builder", "merchant", "crafter", "curator" } do
     core.register_mob(`villagers:{k}`, core.register_model(`villagers:{k}`, `{k}.gltf`), 20, 2.4, "worker", 0,
         1.6, 1.0, "", 1, 0, true)
 end
+-- The mole and the toad have a voice and feet of their own (tools/make_body_sounds.py):
+-- a sniff or a croak three times rarer than a beast's, for who lives beside them.
+core.mob_say_every("villagers:mole", 3)
+core.mob_say_every("villagers:toad", 3)
 -- Each one's statuette, which puts it where it is used (mods/statuettes).
 for _, k in { "human", "toad", "mole", "woodcutter", "miner", "digger", "guard", "archer",
                  "inspector", "mayor", "builder", "merchant", "crafter", "curator" } do

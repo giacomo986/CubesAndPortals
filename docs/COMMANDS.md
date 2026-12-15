@@ -23,6 +23,7 @@ everything below it). `/perm` shows and changes which role a permission wants;
 |---|---|---|
 | `/help` | anybody | The commands you may use in this world, one line each |
 | `/list` | anybody | Who is in this world |
+| `/call` | anybody | Your body's call, heard by whoever is near |
 | `/me <action>` | anybody | Says `* name action` to everybody (`mods/whisper`) |
 | `/msg <player> <text>` | anybody | Sends the text to that player only (`mods/whisper`) |
 | `/seen NAME` | anybody | When that player was last here, and how long they have played in all |

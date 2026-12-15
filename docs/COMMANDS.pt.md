@@ -23,6 +23,7 @@ tudo o que está abaixo). `/perm` mostra e muda qual cargo uma permissão pede;
 |---|---|---|
 | `/help` | qualquer um | Os comandos que você pode usar neste mundo, um por linha |
 | `/list` | qualquer um | Quem está neste mundo |
+| `/call` | qualquer um | O som do seu corpo, ouvido por quem está perto |
 | `/me <ação>` | qualquer um | Diz `* nome ação` para todos (`mods/whisper`) |
 | `/msg <jogador> <texto>` | qualquer um | Manda o texto só para esse jogador (`mods/whisper`) |
 | `/seen NOME` | qualquer um | Quando esse jogador esteve aqui pela última vez, e quanto jogou no total |

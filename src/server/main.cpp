@@ -6526,9 +6526,9 @@ void tell_chat_words(ServerState &s, double now)
         const admin::Who caller = admin_who(*me);
         net::ChatWords   w;
         w.names    = names;
-        w.commands = {"help", "list", "page"};
+        w.commands = {"help", "list", "page", "call"};
         w.help     = {"[WORD] -- these commands, or the ones with WORD in them", "-- who is in this world",
-                      "[NAME] -- the pages: the server's, the mods'"};
+                      "[NAME] -- the pages: the server's, the mods'", "-- your body's call, for whoever is near"};
         if (admin::may(caller, "pages")) {
             w.commands.push_back("admin");
             w.help.push_back("-- the administration page");
@@ -6680,6 +6680,29 @@ void show_face(ServerState &s, net::PeerId peer, const char *look)
     s.mod_sounds.push_back(snd.encode());
 }
 
+// What a player's body sounds like, `what` "hurt", "death" or "say", at x y z: a
+// sound by a name no file has, with their species' number, which a client gives
+// the voice of that species (body_sound, src/client/main.cpp).
+net::Sound body_sound(const net::Session &who, const char *what, double x, double y, double z)
+{
+    const ecs::Livery *l       = who.avatar.try_get<ecs::Livery>();
+    const uint32_t     bits    = l ? l->bits : 0;
+    const uint32_t     species = (bits >> net::kLiverySpeciesShift & 3u) |
+                             (bits >> net::kLiverySpeciesHigh & ((1u << net::kLiverySpeciesHighBits) - 1u)) << 2;
+    net::Sound snd;
+    snd.name = std::string("core:body_") + what + "_" + std::to_string(species);
+    snd.x = x, snd.y = y, snd.z = z;
+    return snd;
+}
+
+void play_body(ServerState &s, net::PeerId peer, const char *what)
+{
+    const net::Session *who = s.sessions ? s.sessions->find(peer) : nullptr;
+    if (who == nullptr || s.mod_sounds.size() >= 256) return;
+    s.mod_sounds.push_back(
+        body_sound(*who, what, who->authority().x, who->authority().y, who->authority().z).encode());
+}
+
 // A line a player typed or a page ran for them: a /command answered here or by
 // its mod, or something said to everybody in this world. Answers go out with
 // the mods' chat, at the end of the tick.
@@ -6699,7 +6722,7 @@ void run_chat_line(ServerState &s, net::PeerId peer, const std::string &line)
         open_page(s, peer, "rules");
         return;
     }
-    if (!is_command) {
+    if (!is_command || name == "call") {
         if (admin::muted(caller, held)) {
             say_to(s, peer, held);
             return;
@@ -6713,6 +6736,8 @@ void run_chat_line(ServerState &s, net::PeerId peer, const std::string &line)
             return;
         }
         said_at.push_back(t);
+        play_body(s, peer, "say");
+        if (is_command) return;   // /call, the voice alone
         const std::string out = "<" + who + "> " + line;
         std::printf("        chat: %s\n", out.c_str());
         s.mod_says.push_back(ServerState::ModSay{0, 0, out, false, true});
@@ -6728,6 +6753,7 @@ void run_chat_line(ServerState &s, net::PeerId peer, const std::string &line)
     } else if (name == "help") {
         std::vector<std::string> lines = net::chat_help(s.commands);
         lines.push_back("/page [NAME] -- the pages: the server's, the mods'");
+        lines.push_back("/call -- your body's call, for whoever is near");
         if (admin::may(caller, "pages")) lines.push_back("/admin -- the administration page");
         for (const std::string &l : admin::help(caller)) lines.push_back(l);
         for (const std::string &l : net::chat_help_with(std::move(lines), args)) say_to(s, peer, l);
@@ -10479,6 +10505,14 @@ int serve_room(int argc, char **argv)
                     s.mods.events().emit("core:died", f, 4, &ignored, emit_err);
                 }
                 const net::Session *who = sessions.find(d.peer);
+                // Its last cry: where it fell for the others, and where it is now for itself.
+                if (who != nullptr)
+                    for (const net::PeerId peer : sessions.ready_peers()) {
+                        const bool own = peer == d.peer;
+                        transport.send(peer, net::Channel::Block,
+                                       body_sound(*who, "death", own ? d.back.x : d.at[0], own ? d.back.y : d.at[1],
+                                                  own ? d.back.z : d.at[2]).encode(), true);
+                    }
                 if (!quiet)
                     std::printf("        '%s' died and was put back at %.1f %.1f %.1f\n",
                                 who ? who->name.c_str() : "?", (double)d.back.x,
@@ -11192,7 +11226,10 @@ int serve_room(int argc, char **argv)
                     if (who == nullptr || who->scope != net::Scope::Enter) continue;
                     hp[peer]       = who->vitals().hp;
                     const auto was = s.hp_seen.find(peer);
-                    if (was != s.hp_seen.end() && hp[peer] < was->second) show_face(s, peer, "hurt");
+                    if (was != s.hp_seen.end() && hp[peer] < was->second) {
+                        show_face(s, peer, "hurt");
+                        play_body(s, peer, "hurt");
+                    }
                 }
                 s.hp_seen = std::move(hp);
 

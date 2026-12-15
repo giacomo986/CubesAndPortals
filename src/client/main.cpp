@@ -1018,6 +1018,7 @@ struct Session {
         float  speed     = 0.0f;   // across the ground, m/s
         float  climb     = 0.0f;   // up, m/s
         float  walked    = 0.0f;   // metres across the ground, any direction
+        float  stepped   = 0.0f;   // and how many at its last step heard (sound_steps)
         Vec3   velocity;           // m/s, eased: what somebody else's flight leans by
 
         // Somebody else's body glides from where it was drawn to each new
@@ -1444,7 +1445,9 @@ struct SoundBank {
     //
     // A world that sent its sounds (sound_media_name) is heard with them first:
     // its creatures' voices are files beside ITS mods, not this machine's.
-    snd_sound named(const std::string &name, const MediaSource &media = nullptr, bool loop = false)
+    // `quiet`: a name asked for in case there is one, not missed if there is none.
+    snd_sound named(const std::string &name, const MediaSource &media = nullptr, bool loop = false,
+                    bool quiet = false)
     {
         if (!net::sound_name_ok(name)) return snd_sound{0};
         auto      &cache = loop ? looped : by_name;
@@ -1465,7 +1468,7 @@ struct SoundBank {
              {mods_dir + "/" + mod + "/" + thing + ".ogg", mods_dir + "/" + mod + "/" + thing + ".wav",
               g_sounds_dir + "/" + mod + "_" + thing + ".ogg"})
             if (got.id == 0) got = snd_load(path.c_str());
-        if (got.id == 0) std::printf("audio: no file for sound '%s'\n", name.c_str());
+        if (got.id == 0 && !quiet) std::printf("audio: no file for sound '%s'\n", name.c_str());
         return cache[name] = got;
     }
 };
@@ -3626,6 +3629,9 @@ int host_ecs_wear(void *ud, double id, int slot, int model, int tint)
 }
 
 uint32_t own_livery(const Session &w);
+bool        game_species(const std::string &name);
+int         livery_species(uint32_t livery);
+std::string species_name(const ModelStore &models, const std::string &base, int s);
 
 // A local world has one player, this machine's: its look, or none.
 int host_ecs_livery(void *ud, double id, int player)
@@ -5033,10 +5039,90 @@ void play_here(Scene &s, snd_sound which)
     if (which.id != 0) snd_play(which, 1.0f, 0.0f);
 }
 
+// What a body's sounds are called, up to the "_<what>": "robot:robot" for the
+// robot, "robot:<species>" for the game's species, "<name>:<name>" for an
+// add-on's (the mod of its own name carries them), and any other model's own
+// name -- a creature's, or a world's player that is no robot.
+std::string body_sounds(const Session &w, uint16_t model, int species)
+{
+    const ModelStore::Entry *e = w.models.entry(model);
+    if (e == nullptr) return {};
+    const size_t at = e->name.find(':');
+    if (at == std::string::npos || e->name.compare(at, std::string::npos, ":robot") != 0) return e->name;
+    const std::string who = species_name(w.models, e->name, species);
+    if (who.empty()) return "robot:robot";
+    return game_species(who) ? "robot:" + who : who + ":" + who;
+}
+
+// One step of `who` (body_sounds) on what is under its feet, by the block's
+// material as a tool reads it (NodeDef::material): "<who>_step_stone", "_wood",
+// or "_dirt" for all the rest. A machine's deck is wood. None of that name:
+// the game's plain steps for a player, nothing for a creature.
+snd_sound step_sound(Scene &s, Vec3 feet, bool on_hull, const std::string &who, bool player,
+                     const MediaSource &media)
+{
+    const std::string m = on_hull ? "wood"
+                                  : s.act().registry.get(s.act().world.get_block(
+                                        (int)std::floor(feet.x), (int)std::floor(feet.y - 0.05f),
+                                        (int)std::floor(feet.z))).material;
+    const char *on = m == "stone" ? "stone" : m == "wood" ? "wood" : "dirt";
+    if (!who.empty())
+        if (const snd_sound own = s.sounds.named(who + "_step_" + on, media, false, true); own.id != 0) return own;
+    if (!player) return snd_sound{0};
+    return m == "stone" && s.sounds.step_stone.id ? s.sounds.step_stone
+         : m == "wood" && s.sounds.step_wood.id   ? s.sounds.step_wood
+                                                  : s.sounds.step;
+}
+
+// Somebody else's steps, or a creature's that has some: called each frame after
+// animate_body, which counts the metres.
+void sound_steps(Scene &s, uint64_t key, Vec3 feet, const std::string &who, bool player, const MediaSource &media)
+{
+    Session             &w = s.act();
+    Session::BodyMotion &m = w.motion[key];
+    if (m.walked - m.stepped < (player ? 1.8f : 1.2f)) return;
+    m.stepped = m.walked;
+    const bool hull = m.on != 0;
+    if (m.driving || std::fabs(m.climb) > 4.0f) return;
+    if (!hull && !w.registry.is_solid(w.world.get_block((int)std::floor(feet.x), (int)std::floor(feet.y - 0.05f),
+                                                        (int)std::floor(feet.z)))) return;   // in the air, or water
+    const snd_sound step = step_sound(s, feet, hull, who, player, media);
+    if (step.id == 0) return;
+    Emitter e;
+    e.pos   = feet;
+    e.range = 14.0f;
+    e.gain  = 0.15f;   // over the player's own, which are under their ears all the time
+    const Heard h = hear_in(s, s.active, e);
+    snd_play(step, h.gain, h.pan);
+}
+
+// A player's voice, `what` "hurt", "death" or "say". One of a world whose
+// player has none is hurt as the game always sounded, and says nothing.
+snd_sound body_voice(Scene &s, const Session &w, int species, const std::string &what, const MediaSource &media)
+{
+    const std::string who = body_sounds(w, w.player_model_id, species);
+    const snd_sound   own = who.empty() ? snd_sound{0} : s.sounds.named(who + "_" + what, media, false, true);
+    return own.id != 0 || what == "say" ? own : s.sounds.hurt.any();
+}
+
+// "core:body_<what>_<species>", where a player is: the server says what
+// happened to whom by their livery's number, this client which voice that is.
+// No file has the name, so a client from before this is silent.
+bool body_sound(Scene &s, Session &w, int world, const net::Sound &snd, const MediaSource &media)
+{
+    static const std::string head = "core:body_";
+    if (snd.name.compare(0, head.size(), head) != 0) return false;
+    const size_t at = snd.name.rfind('_');
+    if (at <= head.size()) return true;
+    play_at(s, body_voice(s, w, std::atoi(snd.name.c_str() + at + 1), snd.name.substr(head.size(), at - head.size()), media),
+            Vec3{snd.x, snd.y, snd.z}, world);
+    return true;
+}
+
 // What the player's own body sounds like this frame: a step every so much
 // ground walked, a splash going into water, the jetpack while flying. Called
 // by both loops after the move, with the body as it now is.
-void sound_body(Scene &s, const Player &p, float dt)
+void sound_body(Scene &s, const Player &p, float dt, const MediaSource &media = nullptr)
 {
     static float walked       = 0.0f;
     static bool  was_in_water = false;
@@ -5050,18 +5136,13 @@ void sound_body(Scene &s, const Player &p, float dt)
         walked += std::hypot(p.velocity.x, p.velocity.z) * dt;
         if (walked >= 1.8f) {
             walked = 0.0f;
-
-            // What the feet are on says which step: its material, as a tool
-            // reads it (NodeDef::material).
-            const std::string &m = s.act().registry.get(s.act().world.get_block(
-                (int)std::floor(p.pos.x), (int)std::floor(p.pos.y - 0.05f), (int)std::floor(p.pos.z))).material;
-            const snd_sound step = m == "stone" && s.sounds.step_stone.id ? s.sounds.step_stone
-                                 : m == "wood" && s.sounds.step_wood.id   ? s.sounds.step_wood
-                                                                          : s.sounds.step;
             // Quiet: a step every two nodes is heard all the time, and at
             // half volume it covered everything else (2026-10-18); 0.12 was
             // still too loud (2026-10-23).
-            snd_play(step, 0.06f, 0.0f);
+            const Session &w = s.act();
+            snd_play(step_sound(s, p.pos, s.act().motion[kOwnBody].on != 0,
+                                body_sounds(w, w.player_model_id, livery_species(own_livery(w))), true, media),
+                     0.06f, 0.0f);
         }
     }
 
@@ -5204,8 +5285,10 @@ void draw_hurts(Scene &s, Vec3 forward)
 
 void hurt_local(Scene *s, uint16_t amount, bool armoured = true, bool factored = true)
 {
-    if (s != nullptr && amount > 0 && (!factored || s->hurt_factor > 0.0f)) play_here(*s, s->sounds.hurt.any());
-
+    if (s == nullptr) return;
+    const auto cry = [&](const char *what) {
+        play_here(*s, body_voice(*s, s->act(), livery_species(own_livery(s->act())), what, nullptr));
+    };
     if (s->health == nullptr || amount == 0) return;
     if (!s->health->alive()) return;   // a body at zero is not a bank
 
@@ -5229,6 +5312,9 @@ void hurt_local(Scene *s, uint16_t amount, bool armoured = true, bool factored =
     if (!s->health->alive()) {
         s->health->hp = s->health->max;
         s->died       = true;
+        cry("death");
+    } else {
+        cry("hurt");
     }
 }
 
@@ -6822,7 +6908,7 @@ void local_page_click(Scene &s, const std::string &id, const std::string &text)
 // What Tab finishes after a '/' here: what local_chat answers.
 std::vector<std::string> local_chat_commands(const Scene &s)
 {
-    std::vector<std::string> out = {"help", "list", "page"};
+    std::vector<std::string> out = {"help", "list", "page", "call"};
     for (const auto &[name, c] : s.chat_commands) out.push_back(name);
     return out;
 }
@@ -6831,7 +6917,8 @@ std::vector<std::string> local_chat_commands(const Scene &s)
 std::vector<std::string> local_chat_help(const Scene &s)
 {
     std::vector<std::string> out = {"[WORD] -- these commands, or the ones with WORD in them",
-                                    "-- who is in this world", "[NAME] -- the pages: this world's, the mods'"};
+                                    "-- who is in this world", "[NAME] -- the pages: this world's, the mods'",
+                                    "-- your body's call"};
     for (const auto &[name, c] : s.chat_commands) out.push_back(c.help);
     return out;
 }
@@ -6842,11 +6929,18 @@ void local_chat(Scene &s, const std::string &line)
 {
     std::string name, args;
     const double now = s.notice_clock;
+    const auto call = [&] {
+        play_here(s, body_voice(s, s.act(), livery_species(own_livery(s.act())), "say", nullptr));
+    };
     if (!net::chat_split(line, name, args)) {
         s.chat.add("<" + g_self_name + "> " + line, now);
+        call();
+    } else if (name == "call") {
+        call();
     } else if (name == "help") {
         std::vector<std::string> lines = net::chat_help(s.chat_commands);
         lines.push_back("/page [NAME] -- the pages: this world's, the mods'");
+        lines.push_back("/call -- your body's call");
         for (const std::string &l : net::chat_help_with(std::move(lines), args)) s.chat.add(l, now);
     } else if (name == "list") {
         s.chat.add("1 in this world: " + g_self_name, now);
@@ -19197,7 +19291,8 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         {
             std::vector<LoopsFrom> loops_from{{&conn->sound_loops(), s.active, world_media(conn)}};
             for (const net::Sound &snd : conn->take_sounds())
-                if (!face_sound(s.act(), snd)) play_at(s, s.sounds.named(snd.name, world_media(conn)), Vec3{snd.x, snd.y, snd.z}, s.active);
+                if (!face_sound(s.act(), snd) && !body_sound(s, s.act(), s.active, snd, world_media(conn)))
+                    play_at(s, s.sounds.named(snd.name, world_media(conn)), Vec3{snd.x, snd.y, snd.z}, s.active);
             for (int id = 0; id < net_sessions.count(); ++id) {
                 net::ClientSession *w     = net_sessions.get(id);
                 const int           world = world_of(id);
@@ -19205,7 +19300,9 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 const std::vector<net::Sound> heard = w->take_sounds();
                 if (world < 0 || world == s.active) continue;
                 for (const net::Sound &snd : heard)
-                    if (!face_sound(*s.sessions[(size_t)world], snd)) play_at(s, s.sounds.named(snd.name, world_media(w)), Vec3{snd.x, snd.y, snd.z}, world);
+                    if (!face_sound(*s.sessions[(size_t)world], snd) &&
+                        !body_sound(s, *s.sessions[(size_t)world], world, snd, world_media(w)))
+                        play_at(s, s.sounds.named(snd.name, world_media(w)), Vec3{snd.x, snd.y, snd.z}, world);
                 loops_from.push_back({&w->sound_loops(), world, world_media(w)});
             }
             sound_loops(s, loops_from);
@@ -19283,7 +19380,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                             (double)player.pos.x, (double)player.pos.y, (double)player.pos.z);
             was_swimming = swimming;
         }
-        sound_body(s, player, dt);
+        sound_body(s, player, dt, world_media(conn));
 
         // Hold position rather than falling through a world that is not there.
         // Without this the player is at terminal velocity by the time the
@@ -19790,6 +19887,11 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                              nullptr, work, p.crouching,
                              p.kind == net::EntityKind::Player && p.lying,
                              p.kind == net::EntityKind::Player && p.flying);
+            // Heard walking, unless it goes on tiptoe, lies down or flies.
+            if ((p.kind == net::EntityKind::Player && !p.crouching && !p.lying && !p.flying) ||
+                p.kind == net::EntityKind::Mob)
+                sound_steps(s, p.id, Vec3{p.x, p.y, p.z}, body_sounds(s.act(), p.model, livery_species(p.livery)),
+                            p.kind == net::EntityKind::Player, world_media(conn));
 
             s.act().bodies.push_back(body);
             if (p.kind == net::EntityKind::Mob && p.model != 0) creatures_now[p.id] = body;
@@ -23708,6 +23810,8 @@ int run_interactive(Scene &s, double seconds)
             if (b.model != 0)
                 animate_body(s.act(), e.id(), b, Vec3{p.x, p.y, p.z},
                              s.act().declared_player_model, nullptr, work);
+            if (b.model != 0)
+                sound_steps(s, e.id(), Vec3{p.x, p.y, p.z}, body_sounds(s.act(), b.model, 0), false, nullptr);
             s.act().bodies.push_back(b);
             if (b.model != 0) creatures_now[e.id()] = b;
             if (e.has<ecs::Burning>()) add_flames(s.act().bodies, Vec3{p.x, p.y, p.z}, e.id());
