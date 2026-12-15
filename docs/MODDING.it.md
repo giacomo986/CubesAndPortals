@@ -2189,7 +2189,7 @@ mondo in cui si arriva a piedi e si sale su un kart parcheggiato: `games/track`.
      colore ha tre sfumature, scelte cubo per cubo.
   4. *Il modello.* Si sostituisce solo la mesh del `.gltf` della creatura. Ossa, clip e quello che tiene in mano (`keep`)
      restano, così ogni creatura conserva la sua clip `death`. `rig` mette lo stesso corpo sulle ossa di un soldato
-     (`gunner`) o su uno scheletro generato (`posed`). I colori vanno in una sola immagine, `NOME_cubes.png`: una draw
+     (`gunner`) o su uno scheletro generato (`posed`, dove `held` dà l'angolo di ciò che tiene la mano destra). I colori vanno in una sola immagine, `NOME_cubes.png`: una draw
      call per il corpo e una per ciò che brilla.
   5. *I controlli.* Si fa il render da davanti, tre quarti, lato, tre quarti dietro e dietro, e si guardano tutti:
      nessun lato può essere vuoto. Poi nel gioco: camminata, colpo e morte. Un file oltre 1 MiB non viene servito

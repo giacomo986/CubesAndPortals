@@ -13,13 +13,14 @@
 #                   crown, a cape, violet eyes and a violet heart in the
 #                   chest. Clips idle, absorb (arms up, drawing the core in)
 #   basoalth_giant  the same thirteen times as large (34 high), for the
-#                   escape: idle, walk, smash (a fist up and down), reel (hit
+#                   escape: idle, walk (the chase, in a rage), smash (a fist up and down, running), reel (hit
 #                   on the head: thrown back), rise (grown out of nothing),
 #                   death (back into the magma); and what the tunnel's traps
 #                   do to him: burn (in a valve's lava: stamping, beating at
 #                   his legs, his head thrown back), trip (over fallen rocks:
 #                   down on a knee and his hands, and up), blast (a gas tank
-#                   in his face: thrown back, arms up across it)
+#                   in his face: thrown back, arms up across it). He has elbows,
+#                   knees and a cape with bones of their own
 #
 #   ... -- --giant   only basoalth_giant (the others as they are)
 #   builder         an allied builder on the same rig, in a hard hat and a
@@ -43,11 +44,17 @@ OUT = os.path.join(d.ROOT, "games", "assault", "mods", "assault_game")
 BLEND = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "blender", "assault.blend")
 
 
+HIP, KNEE = 16.25, 8.9      # how high the giant's are
+
+
 def basoalth(name, k, clips, x):
     """Rigged as the demons are, every length times k."""
     def s(v):
         return tuple(c * k for c in v)
     bones = [(n, par, s(h)) for n, par, h in d.biped(name, 1.25, 1.75, 2.25, 2.1, 0.38)]
+    if name == "basoalth_giant":        # elbows, knees and the cape, where the body in cubes has them (cubes of 0.44)
+        bones += [("fore_L", "arm_L", (-6.07, 0, 20.8)), ("fore_R", "arm_R", (6.07, 0, 20.8)), ("shin_L", "leg_L", (-2.53, 0, KNEE)),
+                  ("shin_R", "leg_R", (2.53, 0, KNEE)), ("cape", "chest", (0, -5.1, 19.4))]
     rg = d.rig(f"{name}_rig", bones)
     p = d.Parts()
     for sx, b in ((-1, "leg_L"), (1, "leg_R")):
@@ -235,16 +242,154 @@ ABSORB = ("absorb", 2.0, {
 }, True)
 
 
+def smooth(track, at):
+    """A looped track's value at 0..1, easing from key to key."""
+    at %= 1
+    track = [*track, (track[0][0] + 1, track[0][1])]
+    if at < track[0][0]:
+        at += 1
+    for (a, u), (b, v) in zip(track, track[1:]):
+        if a <= at <= b:
+            x = (at - a) / (b - a)
+            return u + (v - u) * x * x * (3 - 2 * x)
+
+
+LEAN = -0.2         # his hips on the run
+THIGH = [(0.0, 0.62), (0.22, 0.1), (0.46, -0.5), (0.58, -0.35), (0.84, 1.15)]       # from upright, forwards; 0 the foot comes down
+BEND = [(0.0, -0.3), (0.12, -0.5), (0.3, -0.3), (0.46, -0.45), (0.66, -1.75), (0.84, -1.5), (0.95, -0.35)]
+
+
+def strides(n):
+    """The giant's legs and hips over n strides (two steps each) of an angry run: a foot comes down at the start of each
+    stride and at its middle, his whole weight dropping on the bent knee and rolling to its side; the other knee comes up
+    high. The hips stand as high as the lower foot lets them, so it is always on the ground."""
+    keys = {bone: [] for bone in ("leg_L", "leg_R", "shin_L", "shin_R", "hips")}
+    every = 24
+    for i in range(every * n + 1):
+        at, reach = i / every, []
+        for s, half in (("L", 0.0), ("R", 0.5)):
+            thigh, bend = smooth(THIGH, at + half), smooth(BEND, at + half)
+            keys["leg_" + s].append((at / n, {"r": (thigh - LEAN, 0, 0)}))
+            keys["shin_" + s].append((at / n, {"r": (bend, 0, 0)}))
+            reach.append((HIP - KNEE) * math.cos(thigh) + KNEE * math.cos(thigh + bend))
+        side = math.cos((at - 0.08) * 2 * math.pi)
+        keys["hips"].append((at / n, {"l": (-0.45 * side, max(reach) - HIP, 0), "r": (LEAN, 0.12 * side, 0.08 * side)}))
+    return keys
+
+
+def flowing(keys, back):
+    """The cape's keys: hanging `back` from upright whatever the chest and the hips do."""
+    hips = [(at, key.get("r", (0,))[0]) for at, key in keys.get("hips", [(0.0, {})])]
+    keys["cape"] = []
+    for at, key in keys["chest"]:
+        before = max((h for h in hips if h[0] <= at), default=hips[0])
+        after = min((h for h in hips if h[0] >= at), default=hips[-1])
+        lean = before[1] + (after[1] - before[1]) * ((at - before[0]) / (after[0] - before[0]) if after[0] > before[0] else 0)
+        keys["cape"].append((at, {"r": (-back - lean - key.get("r", (0,))[0] + back * 0.2 * math.sin(at * 50), 0, 0)}))
+
+
+def chase(k):
+    """Basoalth after the jeeps, in a rage: four strides of 2.2 s (assault_game's A.BEAT and A.CHASE keep his steps and his
+    roar to them). In the first he gathers himself and roars, thrown back, arms wide, shaking; then he comes on bent
+    forward, his claws up before him, his head low and never still, tearing at what runs from him with the right, with
+    the left, and with both at once."""
+    keys = strides(4)
+    long = 8.8
+    tracks = {"chest": [(0.0, (-0.5, 0, 0)), (0.35, (-0.75, 0, 0)), (0.85, (0.3, 0, 0))],
+              "head": [(0.0, (0.3, 0, 0)), (0.35, (-0.15, 0, 0)), (0.85, (0.05, 0, 0))]}
+    for b, s in (("L", -1), ("R", 1)):
+        tracks["arm_" + b] = [(0.0, (0.7, 0, 0.35 * s)), (0.35, (1.0, 0, -0.1 * s)), (0.85, (0.45, 0, 1.2 * s))]
+        tracks["fore_" + b] = [(0.0, (1.1, 0, 0)), (0.35, (1.9, 0, -0.3 * s)), (0.85, (1.0, 0, 0.45 * s))]
+    for n in range(7):                                     # the roar: all of him shakes with it
+        at, w = 0.95 + n * 0.11, 1 if n % 2 else -1
+        tracks["chest"].append((at, (0.32, 0.05 * w, 0.03 * w)))
+        tracks["head"].append((at, (0.05, 0.16 * w, 0.1 * w)))
+        for b, s in (("L", -1), ("R", 1)):
+            tracks["arm_" + b].append((at, (0.45 + 0.05 * w * s, 0, 1.25 * s)))
+            tracks["fore_" + b].append((at, (1.05 - 0.12 * w * s, 0, 0.5 * s)))
+    tracks["chest"].append((2.05, (-0.65, 0, 0)))
+    tracks["head"].append((2.05, (0.5, 0, 0)))
+    for b, s in (("L", -1), ("R", 1)):
+        tracks["arm_" + b].append((2.05, (0.6, 0, 0.45 * s)))
+        tracks["fore_" + b].append((2.05, (1.2, 0, 0)))
+
+    def claw(at, b, other, s):
+        """An arm wound up behind the head, the elbow shut, and down across in front, flung open; the chest after it."""
+        tracks["arm_" + b] += [(at + 0.6, (2.5, 0, -0.6 * s)), (at + 0.75, (2.55, 0, -0.55 * s)), (at + 1.1, (1.0, 0, -0.35 * s)),
+                               (at + 1.35, (0.35, 0, -0.3 * s)), (at + 1.8, (0.7, 0, 0.35 * s))]
+        tracks["fore_" + b] += [(at + 0.6, (1.1, 0, 0)), (at + 0.8, (1.2, 0, 0)), (at + 1.1, (0.25, 0, 0)), (at + 1.35, (0.5, 0, 0)),
+                                (at + 1.8, (1.2, 0, 0))]
+        tracks["arm_" + other] += [(at + 0.6, (0.3, 0, -0.5 * s)), (at + 1.1, (-0.3, 0, -0.6 * s)), (at + 1.8, (0.7, 0, -0.35 * s))]
+        tracks["fore_" + other] += [(at + 0.6, (1.3, 0, 0)), (at + 1.1, (1.5, 0, 0)), (at + 1.8, (1.1, 0, 0))]
+        tracks["chest"] += [(at + 0.6, (-0.3, -0.35 * s, 0)), (at + 1.1, (-0.75, 0.4 * s, 0)), (at + 1.7, (-0.55, 0.05 * s, 0))]
+        tracks["head"] += [(at + 0.6, (0.25, 0.3 * s, 0)), (at + 1.1, (0.6, -0.3 * s, 0.12 * s)), (at + 1.4, (0.45, 0.2 * s, -0.15 * s)),
+                           (at + 1.6, (0.5, -0.2 * s, 0.15 * s)), (at + 1.8, (0.45, 0.15 * s, -0.1 * s))]
+
+    claw(2.2, "R", "L", 1)
+    claw(4.4, "L", "R", -1)
+    at = 6.6                                               # both fists up, and down together
+    for b, s in (("L", -1), ("R", 1)):
+        tracks["arm_" + b] += [(at + 0.55, (2.55, 0, -0.5 * s)), (at + 0.75, (2.6, 0, -0.45 * s)), (at + 1.1, (0.95, 0, 0)), (at + 1.6, (0.7, 0, 0.2 * s))]
+        tracks["fore_" + b] += [(at + 0.55, (0.9, 0, 0)), (at + 0.8, (1.0, 0, 0)), (at + 1.1, (0.3, 0, 0)), (at + 1.6, (0.9, 0, 0))]
+    tracks["chest"] += [(at + 0.65, (-0.05, 0, 0)), (at + 1.1, (-0.85, 0, 0)), (at + 1.6, (-0.6, 0, 0))]
+    tracks["head"] += [(at + 0.65, (0.3, 0, 0)), (at + 1.1, (0.65, 0, 0)), (at + 1.4, (0.5, 0.2, 0.1)), (at + 1.7, (0.5, -0.2, -0.1))]
+    for bone, track in tracks.items():
+        keys[bone] = [(at / long, {"r": turn}) for at, turn in track]
+    flowing(keys, 0.6)
+    return ("walk", long, keys, True)
+
+
+def smash():
+    keys = strides(1)
+    for bone, track in {
+            "arm_R": [(0.0, (0.7, 0, 0.35)), (0.45, (2.5, 0, -0.6)), (0.68, (2.6, 0, -0.5)), (0.95, (0.95, 0, -0.1)), (1.0, (0.9, 0, -0.1))],
+            "fore_R": [(0.0, (1.1, 0, 0)), (0.45, (1.0, 0, 0)), (0.72, (1.1, 0, 0)), (0.95, (0.1, 0, 0)), (1.0, (0.15, 0, 0))],
+            "arm_L": [(0.0, (0.7, 0, -0.35)), (0.6, (-0.2, 0, -0.6)), (1.0, (0.3, 0, -0.5))],
+            "fore_L": [(0.0, (1.1, 0, 0)), (0.6, (1.5, 0, 0)), (1.0, (1.1, 0, 0))],
+            "chest": [(0.0, (-0.5, 0, 0)), (0.6, (-0.1, -0.35, 0)), (0.95, (-0.9, 0.3, 0)), (1.0, (-0.88, 0.3, 0))],
+            "head": [(0.0, (0.3, 0, 0)), (0.6, (0.25, 0.25, 0)), (0.95, (0.65, -0.2, 0))]}.items():
+        keys[bone] = [(at, {"r": turn}) for at, turn in track]
+    flowing(keys, 0.6)
+    return keys
+
+
+def bent(clips):
+    """The clips drawn for straight limbs, given their elbows, knees and cape."""
+    def turns(*track):
+        return [(at, {"r": (x, 0, 0)}) for at, x in track]
+    both = lambda bone, *track: {bone + "_L": turns(*track), bone + "_R": turns(*track)}     # noqa: E731
+    more = {
+        "reel": {"root": [(0, {}), (.12, {"l": (0, -.7, 0)}), (.6, {"l": (0, -.5, 0)}), (1, {})], **both("fore", (0, .3), (.15, 1.3), (.7, 1.5), (1, .3)), **both("leg", (0, 0), (.12, .35), (.6, .25), (1, 0)),
+                 **both("shin", (0, 0), (.12, -.6), (.6, -.45), (1, 0))},
+        "rise": both("fore", (0, 1.6), (.7, .5), (1, .3)),
+        "burn": {**both("fore", (0, 1.2), (.25, .5), (.5, 1.3), (.75, .5), (1, 1.2)),
+                 "shin_L": turns((0, -1.5), (.5, -.1), (1, -1.5)), "shin_R": turns((0, -.1), (.5, -1.5), (1, -.1))},
+        # Down on the right knee, the left foot ahead.
+        "trip": {"root": [(0, {}), (.12, {"l": (0, -1.6, 0)}), (.3, {"l": (0, -7.4, 0)}), (.6, {"l": (0, -7.4, 0)}), (.82, {"l": (0, -1.8, 0)}), (1, {})],
+                 "leg_L": turns((0, 0), (.12, 1.0), (.3, 1.9), (.6, 1.85), (.82, .9), (1, 0)),
+                 "shin_L": turns((0, 0), (.12, -.9), (.3, -1.9), (.6, -1.9), (.82, -1.1), (1, 0)),
+                 "leg_R": turns((0, 0), (.12, .5), (.3, .4), (.6, .35), (.82, .5), (1, 0)),
+                 "shin_R": turns((0, 0), (.12, -.8), (.3, -1.4), (.6, -1.4), (.82, -.9), (1, 0)),
+                 **both("fore", (0, .3), (.12, .9), (.3, .3), (.6, .5), (.85, .7), (1, .3))},
+        "blast": {**both("fore", (0, .3), (.08, .4), (.35, 1.5), (.7, 1.4), (1, .3)),
+                  "shin_L": turns((0, 0), (.08, -.4), (.35, -.3), (1, 0)), "shin_R": turns((0, 0), (.08, -.3), (.35, -.6), (1, 0))},
+        "death": {**both("fore", (0, .3), (.3, .5), (1, 1.3)), **both("leg", (0, 0), (.3, .4), (1, .9)), **both("shin", (0, 0), (.3, -.8), (1, -1.6))},
+    }
+    for name, _, keys, _ in clips:
+        keys.update(more.get(name, {}))
+        if "cape" not in keys:
+            keys.setdefault("chest", [(0.0, {})])
+            flowing(keys, 0.1)
+    return clips
+
+
 def giant_clips(k):
-    walk = d.gait(0.4, 0.3, 0.03 * k, 0.1)
-    return [
-        IDLE,
-        ("walk", 2.2, walk, True),
-        ("smash", 1.6, {
-            "arm_R": [(0.0, {}), (0.45, {"r": (2.9, 0, 0.3)}), (0.75, {"r": (-0.6, 0, 0.1)}), (1.0, {})],
-            "chest": [(0.0, {}), (0.45, {"r": (-0.25, 0, 0.2)}), (0.75, {"r": (0.45, 0, -0.1)}), (1.0, {})],
-            "head": [(0.0, {}), (0.45, {"r": (-0.3, 0, 0)}), (0.75, {"r": (0.3, 0, 0)}), (1.0, {})],
-        }, False),
+    return bent([
+        (*IDLE[:2], {**IDLE[2], "fore_L": [(0.0, {"r": (0.35, 0, 0)}), (0.5, {"r": (0.45, 0, 0)})],
+                     "fore_R": [(0.0, {"r": (0.35, 0, 0)}), (0.5, {"r": (0.45, 0, 0)})]}, True),
+        chase(k),
+        # On the run: the fist up behind the head, and down on the beat the mod digs the hole at.
+        ("smash", 1.6, smash(), False),
         ("reel", 3.5, {
             "head": [(0.0, {}), (0.12, {"r": (-0.7, 0, 0.4)}), (0.6, {"r": (-0.4, 0, -0.3)}), (1.0, {})],
             "chest": [(0.0, {}), (0.12, {"r": (-0.35, 0, 0)}), (0.6, {"r": (-0.2, 0, 0.2)}), (1.0, {})],
@@ -253,12 +398,13 @@ def giant_clips(k):
         }, False),
         ("rise", 3.0, {
             "root": [(0.0, {"s": 0.08}), (0.7, {"s": 1.05}), (1.0, {"s": 1.0})],
-            "arm_L": [(0.0, {"r": (2.6, 0, -0.6)}), (0.7, {"r": (2.9, 0, -1.0)}), (1.0, {})],
-            "arm_R": [(0.0, {"r": (2.6, 0, 0.6)}), (0.7, {"r": (2.9, 0, 1.0)}), (1.0, {})],
+            "arm_L": [(0.0, {"r": (2.6, 0, 0.6)}), (0.7, {"r": (2.9, 0, 1.0)}), (1.0, {})],
+            "arm_R": [(0.0, {"r": (2.6, 0, -0.6)}), (0.7, {"r": (2.9, 0, -1.0)}), (1.0, {})],
             "head": [(0.0, {"r": (-0.5, 0, 0)}), (1.0, {})],
         }, False),
         # On this rig a chest, head or hips turned by a negative x leans
-        # forwards, a leg or an arm by a positive one swings forwards.
+        # forwards, a leg or an arm by a positive one swings forwards; a
+        # positive z takes the right arm outwards while it hangs, inwards once it is up.
         ("burn", 1.0, {
             "leg_L": [(0.0, {"r": (0.8, 0, 0)}), (0.5, {"r": (-0.2, 0, 0)}), (1.0, {"r": (0.8, 0, 0)})],
             "leg_R": [(0.0, {"r": (-0.2, 0, 0)}), (0.5, {"r": (0.8, 0, 0)}), (1.0, {"r": (-0.2, 0, 0)})],
@@ -293,9 +439,9 @@ def giant_clips(k):
                       (1.0, {})],
             "head": [(0.0, {}), (0.08, {"r": (0.7, 0, 0)}), (0.35, {"r": (-0.4, 0, 0)}), (0.6, {"r": (-0.3, 0, -0.2)}),
                      (1.0, {})],
-            "arm_L": [(0.0, {}), (0.08, {"r": (2.6, 0, -1.1)}), (0.35, {"r": (2.0, 0, 0.9)}), (0.7, {"r": (1.9, 0, 0.7)}),
+            "arm_L": [(0.0, {}), (0.08, {"r": (2.6, 0, 1.1)}), (0.35, {"r": (2.0, 0, -0.9)}), (0.7, {"r": (1.9, 0, -0.7)}),
                       (1.0, {})],
-            "arm_R": [(0.0, {}), (0.08, {"r": (2.6, 0, 1.1)}), (0.35, {"r": (2.0, 0, -0.9)}), (0.7, {"r": (1.9, 0, -0.7)}),
+            "arm_R": [(0.0, {}), (0.08, {"r": (2.6, 0, -1.1)}), (0.35, {"r": (2.0, 0, 0.9)}), (0.7, {"r": (1.9, 0, 0.7)}),
                       (1.0, {})],
             "hips": [(0.0, {}), (0.08, {"r": (0.2, 0, 0)}), (0.35, {"r": (-0.15, 0, 0)}), (1.0, {})],
             "root": [(0.0, {}), (0.35, {"l": (0, -0.06 * k, 0)}), (1.0, {})],
@@ -305,11 +451,11 @@ def giant_clips(k):
         ("death", 8.0, {
             "chest": [(0.0, {}), (0.3, {"r": (-0.5, 0, 0.2)}), (1.0, {"r": (-0.9, 0, 0.3)})],
             "head": [(0.0, {}), (0.3, {"r": (-0.6, 0, 0)}), (1.0, {"r": (-0.8, 0, 0.4)})],
-            "arm_L": [(0.0, {}), (0.3, {"r": (2.8, 0, -0.8)}), (1.0, {"r": (2.4, 0, -1.2)})],
-            "arm_R": [(0.0, {}), (0.3, {"r": (2.8, 0, 0.8)}), (1.0, {"r": (2.0, 0, 1.4)})],
+            "arm_L": [(0.0, {}), (0.3, {"r": (2.8, 0, 0.8)}), (1.0, {"r": (2.4, 0, 1.2)})],
+            "arm_R": [(0.0, {}), (0.3, {"r": (2.8, 0, -0.8)}), (1.0, {"r": (2.0, 0, -1.4)})],
             "root": [(0.0, {}), (1.0, {"l": (0, -0.2 * k, 0)})],
         }, False),
-    ]
+    ])
 
 
 def core_model():

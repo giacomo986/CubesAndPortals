@@ -154,8 +154,9 @@ def guardian(rack=True):
     return make
 
 
-def basoalth():
-    """The legion's lord: black plate edged in violet, a crown of bone, a stone that beats in the chest, a torn cape."""
+def basoalth(fury=False):
+    """The legion's lord: black plate edged in violet, a crown of bone, a stone that beats in the chest, a torn cape.
+    In his `fury`, a giant, his jaw hangs open on its fangs and his brows come down over his eyes."""
     f = Body({"plate": "34313f", "plate_dark": "22202b", "plate_light": "4d495c", "trim": "8a3fb0", "trim_dark": "612a80", "trim_light": "b566da", "bone": "d8cdb4", "bone_dark": "a89c80",
               "cape": "6b1f38", "cape_dark": "4b1427", "cape_light": "86304b", "skin": "6f6a76", "skin_dark": "514d58", "gem": "d45cff", "gem_light": "ffd9ff", "hole": "17131c",
               "eye": "d45cff", "glint": "ffe6ff", "gap": "2a0c24", "tooth": "d8cdb4", "chain": "86828f"}, (), ("gem", "gem_light", "eye", "glint"), seed=73)
@@ -204,19 +205,35 @@ def basoalth():
         f.ragged("thigh_" + s, 14, 9, ("cape", "cape_dark"))
     # The cape, from shoulder to shoulder down to the heels, in folds, torn below.
     for z in range(8, 66):
-        bone = "chest" if z >= 55 else "spine" if z >= 44 else None
+        bone = "chest" if z >= 55 else "spine" if z >= 44 else "cape" if fury else None     # a bone of its own in the giant
         w = 11 + (66 - z) * .07
         for i in range(math.floor(-w), math.ceil(w)):
             j = round(-10.5 - (66 - z) * .05 + 1.1 * math.sin(i * .95) - (z < 60) * .6)
             for d in (0, 1):
                 f.put(bone or ("thigh_R" if i >= 0 else "thigh_L"), "cape_dark" if math.sin(i * .95) < -.4 else "cape_light" if math.sin(i * .95) > .85 else "cape", (i, j + d, z))
-    for s in "RL":
-        f.ragged("thigh_" + s, 8, 11, ("cape", "cape_dark", "cape_light"))
+    for bone in ("cape",) if fury else ("thigh_R", "thigh_L"):
+        f.ragged(bone, 8, 11, ("cape", "cape_dark", "cape_light"))
     f.tube("chest", "bone_dark", (63, 66), (0, -.6, 10.8, 8), (0, -.6, 9, 7), where=lambda i, j, k: j < 5)
     # The face: grey and gaunt under a helm from which the crown of bone grows.
     f.skull("skin", jaw=5.8, ears=False)
     skull_face(f, "eye", "glint")
-    f.teeth("gap", "tooth", k=68, wide=4, high=3)
+    if fury:
+        f.box("head", "skin_dark", (-6, 6), (-2, 8), (61, 64))
+        f.box("head", "skin", (-6, 6), (7, 9), (61, 65))
+        f.both("head", "skin_dark", (5, 6), (0, 7), (64, 70))
+        f.box("head", "gap", (-5, 5), (1, 3), (64, 69))
+        f.cut("head", lambda i, j, k: -5 <= i < 5 and j > 2 and 65 <= k < 72)
+        f.box("head", "gap", (-5, 5), (2, 3), (65, 72))
+        for x in range(-5, 5):
+            long = {-4: 4, 3: 4, -2: 2, 1: 2}.get(x, 1)
+            f.box("head", "tooth", (x, x + 1), (6, 8), (72 - long, 72))
+            f.box("head", "tooth", (x, x + 1), (7, 9), (65, 65 + {-5: 3, 4: 3, -3: 2, 2: 2}.get(x, 1)))
+        for s in (1, -1):
+            for x in range(1, 8):
+                k = 77 + round(x * .55)
+                f.on_front("head", "plate_dark", *((f.side(s, x), k + n) for n in range(3)), out=2)
+    else:
+        f.teeth("gap", "tooth", k=68, wide=4, high=3)
     f.tube("head", "plate", (70, 84), (0, -.3, 10, 9.4), power=3.2, where=lambda i, j, k: not (j > 2 and abs(i + .5) < 6.6) and (i, j, k) not in f.bones["head"])
     f.ball("head", "plate", (0, -.3, 83), (10, 9.6, 7.4), power=2.6, where=lambda i, j, k: k >= 83)
     f.over(("head",), "trim", lambda i, j, k: k in (83, 84))
@@ -233,6 +250,9 @@ def basoalth():
     f.stains("trim", "trim_dark", 20, 1)
     f.stains("skin", "skin_dark", 14, 1.6)
     return f
+
+
+GRIP = ((14.8, 1, 28), 75, 50)       # where the right hand holds the cleaver (creature_cubes.posed)
 
 
 def butcher():
@@ -288,13 +308,21 @@ def butcher():
         f.box("hips", "apron_dark", (11, 17) if way > 0 else (-17, -11), (-5, 5), (30, 42))
         f.box("hips", "apron_light", (11, 18) if way > 0 else (-18, -11), (-6, 6), (38, 43))
         f.box("hips", "ring", (17, 19) if way > 0 else (-19, -17), (-1, 1), (36, 39))
-    # The cleaver, held on from the right hand.
-    f.box("hand_R", "wood", (13, 16), (-1, 2), (15, 31))
-    f.dye(("hand_R",), "wood_dark", lambda i, j, k: k < 29 and k % 4 == 0, ("wood",))
-    f.box("hand_R", "iron", (14, 16), (-3, 11), (-9, 15))
-    f.box("hand_R", "iron_light", (14, 16), (9, 11), (-9, 15))
-    f.box("hand_R", "edge", (14, 16), (11, 12), (-9, 14))
-    f.cut("hand_R", lambda i, j, k: 6 <= j < 8 and -7 <= k < -5)
+    # The cleaver, upright, and the right hand shut round its handle.
+    f.box("held", lambda i, j, k: "wood_dark" if k % 4 == 0 else "wood", (-1, 1), (-2, 1), (-6, 10))
+    f.box("held", "iron_dark", (-2, 2), (-2, 2), (-8, -6))
+    f.box("held", "iron_dark", (-2, 2), (-3, 2), (9, 11))
+    f.box("held", "iron", (-1, 1), (-4, 7), (11, 33))
+    f.box("held", "iron_light", (-1, 1), (7, 9), (11, 33))
+    f.box("held", "edge", (-1, 1), (9, 10), (12, 33))
+    f.cut("held", lambda i, j, k: -2 <= j < 1 and 28 <= k < 31)
+    f.cut("hand_R", lambda i, j, k: k < 26)
+    (x, y, z), tilt, turn = GRIP
+    along = [math.sin(math.radians(tilt)) * math.sin(math.radians(turn)),
+             math.sin(math.radians(tilt)) * math.cos(math.radians(turn)), -math.cos(math.radians(tilt))]
+    f.ball("hand_R", "skin", (x, y, z + .6), (3.6, 4.2, 4), power=2.6)
+    for n in range(4):
+        f.ball("hand_R", "skin_light" if n % 2 else "skin", [p + (n * 1.9 - 2.9) * q for p, q in zip((x, y, z - 1.2), along)], (2.5, 2.5, 2.7))
     f.stains("iron", "iron_dark", 12, 1.6)
     f.stains("iron", "blood", 6, 2)
     f.stains("edge", "blood", 3, 1.6)
@@ -464,8 +492,9 @@ BOSSES = {
     "yafps_guardian": {"make": guardian(), "model": YAFPS + "guardian", "rig": "straight", "size": .0324, "keep": ("green_core",)},
     "defense_guardian": {"make": guardian(rack=False), "model": DEFENSE + "guardian", "rig": "straight", "size": .0324, "keep": ("green_core",)},
     "basoalth": {"make": basoalth, "model": ASSAULT + "basoalth", "rig": "straight", "size": .0339},
-    "basoalth_giant": {"make": basoalth, "model": ASSAULT + "basoalth_giant", "rig": "straight", "size": .44},
-    "butcher": {"make": butcher, "model": ARPG + "arpg_core/butcher", "also": (DEFENSE + "butcher",), "rig": "posed", "size": .0347},
+    "basoalth_giant": {"make": lambda: basoalth(fury=True), "model": ASSAULT + "basoalth_giant", "rig": "straight", "size": .44,
+                       "names": {"forearm": "fore", "hand": "fore", "shin": "shin", "foot": "shin"}},
+    "butcher": {"make": butcher, "model": ARPG + "arpg_core/butcher", "also": (DEFENSE + "butcher",), "rig": "posed", "size": .0347, "held": GRIP},
     "custode": {"make": custode, "model": ARPG + "arpg_crypt/custode", "rig": "posed", "size": .0326},
     "owlman": {"make": owlman, "model": "games/skies/mods/skies/owlman", "rig": "posed", "size": .0187},
 }

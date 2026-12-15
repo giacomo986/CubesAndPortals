@@ -384,8 +384,11 @@ def rest(path):
 
 def posed(f, body):
     """A figure on a skeleton that rests in another pose (arms held out, legs apart): each limb is turned to lie from
-    its joint to the next. `turned` is -1 for a skeleton that looks the other way."""
+    its joint to the next. `turned` is -1 for a skeleton that looks the other way. `held`: where the right hand holds
+    what is drawn upright on the bone "held", its handle round the middle, its edge ahead (the place in cubes, how far it
+    leans away from the arm's line, how far it is turned about it, degrees)."""
     bones, glow = body.done()
+    held = bones.pop("held", None)
     at, size = rest(os.path.join(REPO, f["model"] + ".gltf")), f["size"]
     rows = {"upper_arm": (62, 47), "forearm": (47, 33), "hand": (33, 25), "thigh": (37, 20), "shin": (20, 5), "foot": (5, 0)}
     out, frames, way = {}, {}, f.get("turned", 1)
@@ -408,6 +411,14 @@ def posed(f, body):
             frames[name] = hung(a, [2 * p - q for p, q in zip(a, at[end])], pivot, turned=way)
         else:
             frames[name] = hung(a, at[end], pivot, (top - low) * size, way)
+    if held:
+        grip, *angles = f["held"]
+        (st, ct), (sa, ca) = ((math.sin(v), math.cos(v)) for v in map(math.radians, angles))
+        hand, start = frames["RightHand"]
+        turn = lambda v: [sum(hand[m][r] * v[m] for m in range(3)) for r in range(3)]     # noqa: E731
+        out["RightHand#held"] = held
+        frames["RightHand#held"] = ([turn(v) for v in ((ca, -sa, 0), (-ct * sa, -ct * ca, -st), (st * sa, st * ca, -ct))],
+                                    [p + q * size for p, q in zip(start, turn(grip))])
     return out, glow, frames
 
 

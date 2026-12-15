@@ -69,10 +69,16 @@ sides, walking seen in a client (not the manta, nor the giant), `death` seen for
 (tests/mods_smoke.sh), no file over 1 MiB. The clown's death went 0.88 m under the
 floor since it was made: it now lies on it. Open:
 
-- Not seen in a client: attack, shoot and hurt clips on the new bodies; the giant
-  Basoalth in its fight; the manta in flight.
+- Not seen in a client: attack, shoot and hurt clips on the new bodies (attack seen
+  for the butcher and the yafps guardian, whose rising launcher is seen in renders only); the manta
+  in flight.
 - Basoalth (not the giant) has no `death` clip, as before: it only stands and absorbs.
 - Frame rate with many of them on a phone not measured (4000 to 10000 faces each).
+- The giant Basoalth chases in a rage, with elbows, knees and a cape of their own bones (`chase`
+  in tools/make_assault_models.py; his steps and roar kept to it by `A.BEAT` and `A.CHASE`). Seen
+  in the tunnel, riding in a jeep too. Rounds aimed from the jeep at his head as it is drawn: 55
+  of the 58 with no wall between hit it (the 3 as he is thrown back in the roar, 90 off), and he
+  reels. Not heard; his death and the blast seen in renders only.
 
 ## Test rig (closes many entries below)
 

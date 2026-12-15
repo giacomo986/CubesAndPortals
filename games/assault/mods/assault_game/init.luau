@@ -2104,7 +2104,7 @@ if serving then
             A.body.big = true
             table.insert(A.things, A.body)
         end
-        A.head = A.thing("orb", 0, 0, 0, 2.6, 4.5, function(dmg: number, _by: number, _w: string): boolean
+        A.head = A.thing("orb", 0, 0, 0, 3.2, 6.5, function(dmg: number, _by: number, _w: string): boolean
             A.heat += dmg * 2
             A.head_hp += dmg
             if A.head_hp >= 60 then
@@ -2187,6 +2187,10 @@ if serving then
         return 1 - 0.6 * slow
     end
 
+    -- The seconds between two of his steps in the clips he runs in, and how
+    -- long "walk" is, a roar at its start (tools/make_assault_models.py: chase).
+    A.BEAT = { walk = 1.1, smash = 0.8 }
+    A.CHASE = 8.8
     function A.step_escape(dt: number)
         A.step_traps()
         if A.jeeps_at and clock >= A.jeeps_at then
@@ -2216,9 +2220,6 @@ if serving then
             core.ecs.set(A.giant.id, "y", gy)
             core.ecs.set(A.giant.id, "z", gz)
             core.ecs.set(A.giant.id, "yaw", yaw)
-            if A.head then
-                A.head.x, A.head.y, A.head.z = gx, gy + 31, gz
-            end
             if A.body then
                 A.body.x, A.body.y, A.body.z = gx, gy, gz
             end
@@ -2228,13 +2229,28 @@ if serving then
                 elseif clock < A.reel_until then "reel" elseif going then "walk" else "idle"
             if (A.smash_wind or 0) > clock and not (A.act and clock < A.act[2]) then clip = "smash" end
             if clip ~= A.giant.clip then
-                A.giant.clip = clip
+                A.giant.clip, A.giant.since, A.giant.steps = clip, clock, -1
                 core.ecs.clip(A.giant.id, clip)
             end
-            -- His steps, heard down the tunnel ahead of him.
-            if clip == "walk" and clock >= (A.stomp_at or 0) then
-                A.stomp_at = clock + 1.1
-                core.play_sound("assault_game:giant_step", gx, gy + 1, gz)
+            -- Running he is bent forward, his head low and ahead of his feet.
+            local beat = A.BEAT[clip]
+            if A.head then
+                local ahead = if beat then 5.5 else 0
+                A.head.x, A.head.y, A.head.z = gx + math.sin(yaw) * ahead, gy + (if beat then 26.5 else 29.5), gz - math.cos(yaw) * ahead
+            end
+            -- His steps as his feet come down, heard down the tunnel ahead of
+            -- him, and his roar as the clip throws him back.
+            if beat then
+                local t = clock - A.giant.since
+                local n = math.floor(t / beat)
+                if n ~= A.giant.steps then
+                    A.giant.steps = n
+                    core.play_sound("assault_game:giant_step", gx, gy + 1, gz)
+                end
+                if clip == "walk" and t % A.CHASE >= 0.8 and t % A.CHASE < 1.2 and clock >= (A.roar_at or 0) then
+                    A.roar_at = clock + 8
+                    core.play_sound("assault_game:giant_roar", gx, gy + 30, gz)
+                end
             end
         end
         -- A fist down ahead of the first jeep, on one side of the road: marked,

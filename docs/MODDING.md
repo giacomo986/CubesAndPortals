@@ -1954,7 +1954,7 @@ on foot and get into a parked kart: `games/track`.
      coat's tails, pockets on the seat, ears, hair behind, heels. Every colour comes in three shades, picked cube by cube.
   4. *The model.* Only the mesh of the creature's `.gltf` is replaced. Bones, clips and what it holds (`keep`) stay, so
      every creature keeps its `death` clip. `rig` puts the same body on a soldier's bones (`gunner`) or on a generated
-     skeleton (`posed`). The colours go in one picture, `NAME_cubes.png`: one draw call for the body and one for what glows.
+     skeleton (`posed`, where `held` gives the angle of what the right hand holds). The colours go in one picture, `NAME_cubes.png`: one draw call for the body and one for what glows.
   5. *The checks.* Render it from ahead, three quarters, the side, three quarters behind and behind, and look at each:
      no side may be blank. Then in the game: walk, blow and death. A file over 1 MiB is not served (the tool goes on in
      `NAME_2.bin`), a mesh has 65535 vertices at most, and `tests/mods_smoke.sh` must pass.
