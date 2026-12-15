@@ -22,6 +22,11 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   os lados, e a partir deles também as estatuetas e os ídolos do arpg. O gigante Basoalth do assalto persegue você
   curvado para a frente, com as garras, com cotovelos e joelhos; o açougueiro segura o cutelo na mão.
 - **Ferramentas**: as de madeira, cobre, ferro, ouro e diamante se movem como a ferramenta que são, não como picareta.
+- **Terreno**: os biomas têm uns quinhentos blocos de largura em vez de duzentos, e há maciços: nos picos e, menos,
+  na tundra e no deserto, o chão sobe com cristas e selas até o espaço que o mundo tem. A "Altura" do mundo novo na
+  tela de título (`--world-top`) agora conta: em 256 as montanhas chegam a uns 200, em 64 ficam colinas de topo
+  arredondado. A praça fica no meio da planície. Num mundo criado antes, o chão já explorado fica como estava, e o
+  novo o encontra com um degrau.
 - **Mundo**: as árvores ficam longe dos portais da praça, as dos mundos antigos são tiradas em volta deles, e um tronco
   mostra o corte por baixo.
 - **Mods**: `core.mob_ride` leva um trabalhador em qualquer coisa de um mod (perdia os últimos dígitos de um id grande).

@@ -22,6 +22,11 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   anche le statuine e gli idoli dell'arpg. Il gigante Basoalth dell'assalto ti insegue piegato in avanti, artigliando,
   con gomiti e ginocchia; il macellaio tiene la mannaia in mano.
 - **Attrezzi**: quelli di legno, rame, ferro, oro e diamante si muovono per l'attrezzo che sono, non come un piccone.
+- **Terreno**: i biomi sono larghi circa cinquecento blocchi invece di duecento, e ci sono i massicci: nelle vette e,
+  meno, nella tundra e nel deserto il terreno sale con creste e selle fino allo spazio che il mondo ha. L'"Altezza" del
+  nuovo mondo nella schermata iniziale (`--world-top`) ora conta: a 256 le montagne arrivano intorno a 200, a 64
+  restano colline con la cima arrotondata. La piazza sta in mezzo alla pianura. In un mondo fatto prima il terreno già
+  esplorato resta com'era, e quello nuovo lo raggiunge con un gradino.
 - **Mondo**: gli alberi stanno lontani dai portali della piazza, quelli dei mondi vecchi vengono tolti lì attorno, e un
   tronco mostra il taglio da sotto.
 - **Mod**: `core.mob_ride` porta un lavoratore su qualunque cosa di una mod (perdeva le ultime cifre di un id grande).

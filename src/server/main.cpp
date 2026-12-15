@@ -7877,6 +7877,7 @@ int serve_room(int argc, char **argv)
     s.mapgen = &mapgen;
     mapgen.set_depth(s.depth);
     mapgen.biomes().plaza = !survival && !no_plaza;
+    mapgen.biomes().world_top = s.height;   // the massifs rise into the room the world was made with
     Vec3 land_spawn{};
     if (survival) {
         land_spawn = spawn_on_land(mapgen_make_context(s.world, s.registry, mapgen.biomes(), seed, s.height));

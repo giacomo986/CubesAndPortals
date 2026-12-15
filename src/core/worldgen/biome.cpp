@@ -23,8 +23,8 @@ float stretch(float n)
 // fields share their cell boundaries, and every biome border in the world would
 // land on the same grid. A quarter of each field is a finer octave, so a border
 // wanders instead of running along the big cells' smooth curves.
-constexpr int kTemperaturePeriod = 256;
-constexpr int kHumidityPeriod    = 208;
+constexpr int kTemperaturePeriod = 640;
+constexpr int kHumidityPeriod    = 528;
 
 float climate(int x, int z, int period, uint32_t seed)
 {
@@ -49,28 +49,28 @@ BiomeSet::BiomeSet()
     plains.name = "core:plains";
     plains.temperature = 0.55f; plains.humidity = 0.55f;
     plains.top = "core:grass"; plains.filler = "core:dirt"; plains.filler_depth = 3;
-    plains.base = 0.0f; plains.relief = 0.40f;
+    plains.base = 0.0f; plains.relief = 0.40f; plains.uplift = 0.12f;
     add(plains);
 
     BiomeDef desert;
     desert.name = "core:desert";
     desert.temperature = 0.90f; desert.humidity = 0.15f;
     desert.top = "core:sand"; desert.filler = "core:sand"; desert.filler_depth = 4;
-    desert.base = -2.0f; desert.relief = 0.55f;
+    desert.base = -2.0f; desert.relief = 0.55f; desert.uplift = 0.28f;
     add(desert);
 
     BiomeDef tundra;
     tundra.name = "core:tundra";
     tundra.temperature = 0.10f; tundra.humidity = 0.60f;
     tundra.top = "core:snow"; tundra.filler = "core:dirt"; tundra.filler_depth = 3;
-    tundra.base = 1.0f; tundra.relief = 0.70f;
+    tundra.base = 1.0f; tundra.relief = 0.70f; tundra.uplift = 0.50f;
     add(tundra);
 
     BiomeDef peaks;
     peaks.name = "core:peaks";
     peaks.temperature = 0.30f; peaks.humidity = 0.15f;
     peaks.top = "core:stone"; peaks.filler = "core:stone"; peaks.filler_depth = 4;
-    peaks.base = 10.0f; peaks.relief = 1.70f;
+    peaks.base = 10.0f; peaks.relief = 1.70f; peaks.uplift = 1.0f;
     add(peaks);
 
     // The waters and their shores, handed out by mapgen_biome_at from where
@@ -132,7 +132,7 @@ BiomeShape BiomeSet::shape(float temperature, float humidity) const
     // biome's point finite.
     constexpr float kEpsilon = 0.004f;
 
-    float sum_w = 0.0f, sum_base = 0.0f, sum_relief = 0.0f;
+    float sum_w = 0.0f, sum_base = 0.0f, sum_relief = 0.0f, sum_uplift = 0.0f;
 
     for (const BiomeDef &b : m_biomes) {
         if (!b.climate) continue;
@@ -144,11 +144,13 @@ BiomeShape BiomeSet::shape(float temperature, float humidity) const
         sum_w      += w;
         sum_base   += w * b.base;
         sum_relief += w * b.relief;
+        sum_uplift += w * b.uplift;
     }
 
     BiomeShape s;
     s.base   = sum_base / sum_w;
     s.relief = sum_relief / sum_w;
+    s.uplift = sum_uplift / sum_w;
     return s;
 }
 

@@ -21,6 +21,11 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   statuettes and the arpg's idols made again from them. The assault's giant Basoalth runs after you bent forward, clawing,
   with elbows and knees; the butcher holds his cleaver in his hand.
 - **Tools**: one of wood, copper, iron, gold or diamond swings as the tool it is, not as a pick.
+- **Terrain**: biomes are some five hundred blocks across instead of two hundred, and there are massifs: in the
+  peaks and, less so, the tundra and the desert, the ground rises with crests and saddles into the room the world
+  was made with. The new world's "Height" of the title screen (`--world-top`) now matters: at 256 the mountains
+  reach about 200, at 64 they stay hills with rounded tops. The plaza stands in open plains. In a world made
+  before, the ground already explored stays as it was, and new ground meets it with a step.
 - **World**: trees keep off the plaza's gates, those of old worlds are cleared round them, and a trunk shows its cut
   from below.
 - **Mods**: `core.mob_ride` carries a worker on any mod's thing (it lost the last digits of a large id).

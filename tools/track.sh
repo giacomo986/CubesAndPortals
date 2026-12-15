@@ -16,6 +16,10 @@
 #                                 # "solo", e N giri (3) della sua `line` in track_game;
 #                                 # --lap grand::bots la gara di 3 giri contro i bot
 #
+# Il sandbox è alto 256 (--world-top), come un mondo nuovo del menù: le montagne
+# ci salgono fino a circa 200. Vale per un mondo creato da qui in poi: uno già
+# salvato tiene l'altezza del suo .shape (64 se fatto prima), quindi --fresh.
+#
 # Le mod in ~/.cubes-and-portals/mods vanno al sandbox e alle sale tascabili,
 # come per un mondo avviato dal menù; quelle con `rooms = all` nel mod.conf (le
 # specie degli add-on, CubesAndPortals-addons/lizard) il server le porta in tutte le stanze.
@@ -55,7 +59,7 @@ while [ $# -gt 0 ]; do
         --lap) LAP="$2"; shift ;;
         --survival) SURVIVAL=(--survival); HERE="${CNP_TRACK_DIR:-$ROOT/worlds/track-survival}" ;;
         --)      shift; CLIENT_ARGS=("$@"); break ;;
-        -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "track.sh: non conosco '$1' (--fresh, --survival, --lap PISTA[:GIRI[:bots]], -- ARGOMENTI DEL CLIENT)"; exit 2 ;;
     esac
     shift
@@ -231,7 +235,7 @@ for f in server.log client.log; do [ -f "$HERE/$f" ] && mv -f "$HERE/$f" "$HERE/
 echo "== avvio il server (sandbox, pista, inferno, arena, arpg, camere di prova, backrooms, parkour, laboratorio, fronte, assalto e le sale tascabili) sulla porta $PORT"
 # --ticks 0: senza, un server in ascolto si ferma dopo 50 s.
 "$SRV" --listen "$PORT" --ticks 0 --seed "$SEED" --portals --rooms-file "$HERE/rooms.conf" ${OWNER[@]+"${OWNER[@]}"} \
-    --room sandbox ${SURVIVAL[@]+"${SURVIVAL[@]}"} ${USER_MODS[@]+"${USER_MODS[@]}"} --mods "$SANDBOX_MODS" --world-file "$HERE/sandbox.world" \
+    --room sandbox ${SURVIVAL[@]+"${SURVIVAL[@]}"} ${USER_MODS[@]+"${USER_MODS[@]}"} --mods "$SANDBOX_MODS" --world-file "$HERE/sandbox.world" --world-top 256 \
         --portal-to @pista/0 --portal-to @inferno/0 --portal-to @arena/0 --portal-to @arpg/0 \
         --portal-to @chambers/0 --portal-to @backrooms/0 --portal-to @parkour/0 \
         --portal-to @laboratorio/0 \

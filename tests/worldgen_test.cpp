@@ -384,7 +384,7 @@ int main(int argc, char **argv)
     // the generator that nobody intended shows up here instead of in a report
     // about two players seeing different ground. Change the generator on
     // purpose, update the constant in the same commit, and say so.
-    constexpr uint64_t kSeed1Extent64 = 0x3ede900b4ca1d723ull;   // 2026-10-10: seas, rivers, wide biomes
+    constexpr uint64_t kSeed1Extent64 = 0x790de8d8c4e4c34bull;   // 2026-12-15: massifs, wider biomes
     check(a == kSeed1Extent64, "seed 1 still generates the world it generated yesterday");
     if (a != kSeed1Extent64)
         std::printf("        got %016llx, pinned %016llx\n",
@@ -585,8 +585,9 @@ int main(int argc, char **argv)
         // to plains and it is two fifths of a world this size.
         //
         // Since 2026-10-10 a biome is some two hundred blocks across, so the
-        // sample is 2048 blocks round the spawn, one column in sixteen.
-        constexpr int kSpan = 2048, kStep = 16;
+        // sample was 2048 blocks round the spawn, one column in sixteen; since
+        // 2026-12-15 some five hundred, and it is 5120, one in thirty-two.
+        constexpr int kSpan = 5120, kStep = 32;
         std::vector<int> pooled(set.size(), 0);
         int              wild = 0;
         for (uint32_t seed = 1; seed <= 6; ++seed) {
@@ -698,30 +699,35 @@ int main(int argc, char **argv)
         check(plaza_wrong == 0,
               "the plaza is still flat grass at the height it was, whatever the climate says");
 
-        // What a column is made of, under the block you can see. Plains,
-        // because its surface block and its filler are different ones -- in the
-        // desert both are sand and an off-by-one would be invisible.
+        // What a column is made of, under the block you can see. A plains or
+        // a tundra column, because their surface block and their filler are
+        // different ones -- in the desert both are sand and an off-by-one
+        // would be invisible. Either, since 2026-12-15: the biomes are wide
+        // enough now that the 128 round seed 1's spawn hold only one of them.
         const BiomeSet &set    = mapgen.biomes();
         const size_t    plains = set.find("core:plains");
+        const size_t    tundra = set.find("core:tundra");
         int  checked_column = -1;
         bool filler_right   = false;
         for (int z = 0; z < kExtent && checked_column < 0; ++z) {
             for (int x = 0; x < kExtent; ++x) {
                 if (x >= 20 && x <= 100 && z >= 20 && z <= 100) continue;   // the plaza
-                if (mapgen_biome_at(set, 1, x, z) != plains) continue;
+                const size_t here = mapgen_biome_at(set, 1, x, z);
+                if (here != plains && here != tundra) continue;
                 const int y = top_y[z * kExtent + x];
                 if (y < 10) continue;
 
+                const BlockId surface_id = (here == plains) ? ids.grass : ids.snow;
                 int dirt = 0;
                 while (world.get_block(x, y - 1 - dirt, z) == ids.dirt) ++dirt;
-                filler_right = world.get_block(x, y, z) == ids.grass && dirt == 3 &&
+                filler_right = world.get_block(x, y, z) == surface_id && dirt == 3 &&
                                world.get_block(x, y - 4, z) == ids.stone;
                 checked_column = z * kExtent + x;
                 break;
             }
         }
         check(checked_column >= 0 && filler_right,
-              "a plains column is grass, then exactly three dirt, then stone");
+              "a plains or tundra column is its surface block, then exactly three dirt, then stone");
 
         // The pillars stage builds out of the biome it is standing in. A stone
         // column in the middle of a desert is a column the terrain did not put

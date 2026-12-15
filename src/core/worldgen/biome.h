@@ -48,6 +48,12 @@ struct BiomeDef {
     float base   = 0.0f;
     float relief = 1.0f;
 
+    // How much of the massifs this climate lets rise (0..1): the slow field
+    // that, where it swells, lifts the ground by up to some seven tenths of
+    // the room between the sea and the world's top. Peaks take it all, the
+    // plains a little. Blended like base and relief.
+    float uplift = 0.0f;
+
     // False for the biomes of water and shore (core:ocean, core:beach...): they
     // are not a climate but where the ground lies against the sea level, so
     // pick() and shape() leave them out and mapgen_biome_at hands them out.
@@ -59,6 +65,7 @@ struct BiomeDef {
 struct BiomeShape {
     float base   = 0.0f;
     float relief = 1.0f;
+    float uplift = 0.0f;
 };
 
 class BiomeSet {
@@ -94,13 +101,20 @@ public:
     // the land instead (spawn_on_land).
     bool plaza = true;
 
+    // The world's top (--world-top, the "Height" of a new world), for the same
+    // reason: the massifs rise into the room it gives, so a world made 256
+    // high has mountains a 64-high one has no room for. Set once, before any
+    // column is generated; the ground of one world never sees two of these.
+    int world_top = 64;
+
 private:
     std::vector<BiomeDef> m_biomes;
 };
 
 // The two climate fields, 0..1. Wide and slow on purpose: a biome you cross in
 // four steps is a stain, not a place. Since 2026-10-10 a biome is some two
-// hundred blocks across, its edge bent by a second, finer octave.
+// hundred blocks across, its edge bent by a second, finer octave; since
+// 2026-12-15 some five hundred, so that a walk crosses one, not three.
 float biome_temperature(int x, int z, uint32_t seed);
 float biome_humidity(int x, int z, uint32_t seed);
 

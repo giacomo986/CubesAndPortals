@@ -94,7 +94,8 @@ struct Ground {
 // The ground, as the layers made it:
 //
 //   * the land: the terrain noise scaled by the climate's blended base and
-//     relief, as it always was;
+//     relief, as it always was, and lifted where the massifs swell by as much
+//     of the room under the world's top as the climate's uplift lets;
 //   * the sea: a continental field some 600 blocks across. Below 0.40 the
 //     land sinks to a shelf a few blocks under the water (a sea), below 0.28
 //     to an ocean's floor a dozen down; the plaza's surroundings are pushed
@@ -124,6 +125,24 @@ Ground ground_base(const BiomeSet &biomes, uint32_t seed, int x, int z, int heig
     const int   d  = !biomes.plaza ? 1 << 20 : (dx > dz) ? dx : dz;
     const float near_plaza = 1.0f - smooth01(0.0f, 420.0f, (float)d);
 
+    // The massifs (2026-12-15). A slow field, some 350 blocks to a swell, sets
+    // where the ground rises; a ridged one a third its size, folded about its
+    // middle, gives the rise crests and saddles instead of domes. Together
+    // they lift the land by up to seven tenths of the room between the sea and
+    // the world's top -- so the "Height" a world was made with is what its
+    // mountains reach for: some 200 in a world 256 high, the old hills in one
+    // 64 high. The climate says how much of it a place takes (uplift): the
+    // peaks all of it, the plains a swell. Not within 64 of the plaza, and
+    // only fully from 256 out, so the portals stand in open country.
+    {
+        const float room  = (float)(std::min(biomes.world_top, 320) - kSea);
+        const float swell = smooth01(0.38f, 0.82f, fbm(x, z, 352, seed ^ 0x3A551Fu));
+        const float fold  = 1.0f - std::fabs(2.0f * fbm(x, z, 120, seed ^ 0x0F01Du) - 1.0f);
+        const float m     = swell * swell * (0.55f + 0.45f * fold);
+        const float clear = smooth01(64.0f, 256.0f, (float)d);
+        land += 0.70f * room * s.uplift * m * clear;
+    }
+
     float c = fbm(x, z, 640, seed ^ 0xC0A57u);
     c = 0.5f + (c - 0.5f) * 1.8f + 0.45f * near_plaza;
     g.ocean = 1.0f - smooth01(0.28f, 0.40f, c);
@@ -148,7 +167,10 @@ Ground ground_base(const BiomeSet &biomes, uint32_t seed, int x, int z, int heig
     const float where = smooth01(0.56f, 0.66f, value_noise(x, z, 720, seed ^ 0x6A29Eu));
     const float gv    = std::fabs(fbm(x, z, 420, seed ^ 0x60E6Eu) - 0.5f);
     constexpr float kGorge = 0.006f;
-    g.gorge = (1.0f - smooth01(kGorge, kGorge * 2.4f, gv)) * where * away * (1.0f - g.ocean);
+    // And not through a mountain: a cut a hundred blocks deep and four wide is
+    // a crack, not a gorge, and its walls would be a single step.
+    const float low   = 1.0f - smooth01((float)kSea + 34.0f, (float)kSea + 58.0f, land);
+    g.gorge = (1.0f - smooth01(kGorge, kGorge * 2.4f, gv)) * where * away * low * (1.0f - g.ocean);
     const float gfloor = (float)kSea - 2.0f;
     if (h > gfloor) h -= (h - gfloor) * g.gorge;
 
@@ -157,6 +179,15 @@ Ground ground_base(const BiomeSet &biomes, uint32_t seed, int x, int z, int heig
         const float t = (float)d / 16.0f;
         hi = kGroundTop + (int)((float)(hi - kGroundTop) * t);
         g.plaza = 1.0f - t;
+    }
+    // The world's top bends the highest ground over instead of cutting it: the
+    // last sixteen blocks under it are approached, never reached, so a
+    // mountain too tall for its world ends in a rounded top, not a table.
+    const int ceiling = std::min(height, biomes.world_top) - 3;
+    const int knee    = ceiling - 16;
+    if (hi > knee && knee > kSea) {
+        const float span = (float)(ceiling - knee);
+        hi = knee + (int)std::floor(span * std::tanh((float)(hi - knee) / span));
     }
     if (hi < 1) hi = 1;
     if (hi > height - 1) hi = height - 1;
@@ -185,8 +216,11 @@ Tarn tarn_in(const BiomeSet &biomes, uint32_t seed, int gx, int gz, int height)
 {
     // Asked for every column round it; worked out once a cell, per thread.
     struct Key {
-        const BiomeSet *b; uint32_t seed; int gx, gz;
-        bool operator==(const Key &o) const { return b == o.b && seed == o.seed && gx == o.gx && gz == o.gz; }
+        const BiomeSet *b; uint32_t seed; int gx, gz, height;
+        bool operator==(const Key &o) const
+        {
+            return b == o.b && seed == o.seed && gx == o.gx && gz == o.gz && height == o.height;
+        }
     };
     struct KeyHash {
         size_t operator()(const Key &k) const
@@ -195,7 +229,7 @@ Tarn tarn_in(const BiomeSet &biomes, uint32_t seed, int gx, int gz, int height)
         }
     };
     thread_local std::unordered_map<Key, Tarn, KeyHash> known;
-    const Key key{&biomes, seed, gx, gz};
+    const Key key{&biomes, seed, gx, gz, height};
     if (auto it = known.find(key); it != known.end()) return it->second;
     if (known.size() > 4096) known.clear();
 
@@ -218,7 +252,20 @@ Tarn tarn_in(const BiomeSet &biomes, uint32_t seed, int gx, int gz, int height)
             }
         }
         t.level = lowest - 1;
-        t.any   = t.level >= kSea + 5 && mid.ocean < 0.02f && mid.river < 0.02f && mid.plaza == 0.0f &&
+        // And the slope has to reach the ground it is cut into. On a mountain's
+        // flank the ground a slope's width out stands far over where the cone
+        // ends, and the lake would sit at the foot of a wall as high as the
+        // difference -- forty blocks, once the massifs came. Such a site has
+        // no lake.
+        int highest = 0;
+        for (int k = 0; k < 24; ++k) {
+            const float a = 6.2831853f * (float)k / 24.0f;
+            const int   o = t.r + kTarnSlope;
+            highest = std::max(highest, ground_base(biomes, seed, t.cx + (int)std::lround(std::cos(a) * o),
+                                                    t.cz + (int)std::lround(std::sin(a) * o), height).h);
+        }
+        const bool held = highest <= t.level + 1 + (int)((float)kTarnSlope * 1.6f) + 6;
+        t.any   = held && t.level >= kSea + 5 && mid.ocean < 0.02f && mid.river < 0.02f && mid.plaza == 0.0f &&
                 !in_plaza(biomes, t.cx, t.cz);
     }
     known.emplace(key, t);
@@ -240,7 +287,12 @@ Ground ground_at(const BiomeSet &biomes, uint32_t seed, int x, int z, int height
         g.h     = std::min(g.h, std::min(bottom, t.level - 1));
         g.water = t.level;
     } else if (d < (float)(t.r + kTarnSlope)) {
-        g.h = std::min(g.h, t.level + 1 + (int)((d - (float)t.r) * 1.6f));
+        // The cone, handed back to the ground over the slope's outer half, so
+        // its edge is a bank and not a step.
+        const float u    = (d - (float)t.r) / (float)kTarnSlope;
+        const float cone = (float)t.level + 1.0f + (d - (float)t.r) * 1.6f;
+        const float cut  = cone + ((float)g.h - cone) * smooth01(0.5f, 1.0f, u);
+        g.h = std::min(g.h, (int)std::floor(cut));
     }
     return g;
 }
@@ -249,6 +301,30 @@ size_t find_or(const BiomeSet &biomes, const char *name, size_t fallback)
 {
     const size_t i = biomes.find(name);
     return (i < biomes.size()) ? i : fallback;
+}
+
+} // namespace
+
+namespace {
+
+// The climate at a column, as the biome and the shape both read it. Round the
+// plaza it is drawn toward the plains' own: with biomes five hundred across,
+// a seed could stand the portals in the middle of a range of bare rock, and
+// the first thing a player sees should be open country. Fully plains to 96
+// out, the noise's own from 320; a world without a plaza is left alone.
+void climate_at(const BiomeSet &biomes, uint32_t seed, int x, int z, float *t, float *h)
+{
+    *t = biome_temperature(x, z, seed);
+    *h = biome_humidity(x, z, seed);
+    if (!biomes.plaza) return;
+    const int dx = (x < kPlazaX0) ? kPlazaX0 - x : (x > kPlazaX1 ? x - kPlazaX1 : 0);
+    const int dz = (z < kPlazaZ0) ? kPlazaZ0 - z : (z > kPlazaZ1 ? z - kPlazaZ1 : 0);
+    const float pull = 1.0f - smooth01(96.0f, 320.0f, (float)std::max(dx, dz));
+    if (pull <= 0.0f) return;
+    const size_t p = biomes.find("core:plains");
+    if (p >= biomes.size()) return;
+    *t += (biomes.at(p).temperature - *t) * pull;
+    *h += (biomes.at(p).humidity - *h) * pull;
 }
 
 } // namespace
@@ -262,12 +338,16 @@ size_t mapgen_biome_at(const BiomeSet &biomes, uint32_t seed, int x, int z)
         const size_t plains = biomes.find("core:plains");
         return (plains < biomes.size()) ? plains : 0;
     }
-    const size_t climate = biomes.pick(biome_temperature(x, z, seed), biome_humidity(x, z, seed));
+    float t = 0.0f, h = 0.0f;
+    climate_at(biomes, seed, x, z, &t, &h);
+    const size_t climate = biomes.pick(t, h);
 
     // Under water, which water; at its edge, a beach -- of sand, unless the
     // climate is one that would not have one (snow and rock come down to the
     // water as they are).
-    const Ground g = ground_at(biomes, seed, x, z, kWorldHeight);
+    // The world's own top, as the terrain stage had it: a lake in the hills is
+    // the same lake to both, and the cache of them is keyed on it.
+    const Ground g = ground_at(biomes, seed, x, z, biomes.world_top);
     if (g.water > kSea && g.h < g.water) return find_or(biomes, "core:lake", climate);   // up in the hills
     if (g.gorge > 0.3f && g.ocean < 0.5f) return find_or(biomes, "core:gorge", climate);
     if (g.h < kSea) {
@@ -283,7 +363,9 @@ size_t mapgen_biome_at(const BiomeSet &biomes, uint32_t seed, int x, int z)
 
 BiomeShape mapgen_shape_at(const BiomeSet &biomes, uint32_t seed, int x, int z)
 {
-    return biomes.shape(biome_temperature(x, z, seed), biome_humidity(x, z, seed));
+    float t = 0.0f, h = 0.0f;
+    climate_at(biomes, seed, x, z, &t, &h);
+    return biomes.shape(t, h);
 }
 
 bool mapgen_plaza(const BiomeSet &biomes, int *lo, int *hi)
