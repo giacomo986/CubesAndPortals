@@ -7,6 +7,10 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
 ## Not released yet
 
+- **The platform game**: dropped into the hole on the move, a body landed beside the level's lane and was kept there
+  for the whole run, walking crooked back to it after every fall and off the walkway towards the camera; it is put on
+  the lane as it comes out of the sky. Past the pole the walk to the castle's door no longer hangs on the edge of the
+  pole's base: it goes round it and into the next level.
 - **Through a portal you see who is by its other side**: players, monsters, people and things within 24 blocks
   of the far mouth, in another world or another server as in the same one far off. Before, a portal onto another
   world showed nobody unless its far mouth was by that world's spawn.

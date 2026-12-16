@@ -619,7 +619,7 @@ if serving then
     -- the body goes through a pipe.
     type Run = { level: number, lives: number, coins: number, flag: number, t: number, y: number, vy: number,
                  safe: number, power: number, scale: number, scaling: { { number } }, gun: number,
-                 shaft: string?, won: number?, slide: number? }
+                 shaft: string?, won: number?, slide: number?, align: boolean? }
     local runs: { [number]: Run } = {}        -- who is in a level
     local taken: { [number]: boolean } = {}   -- the coins taken, by index
     local bumped: { [string]: { number } } = {}   -- the prize blocks spent: "x,y" -> { x, y, level }
@@ -834,6 +834,10 @@ if serving then
                          scale = if from then from.scale else SMALL, scaling = {}, gun = 0 }
         runs[p] = r
         set_scale(p, r, r.scale)
+        -- Out of the hole the body falls wherever the portal let it out, and
+        -- as far off the plane as it was going across when it dropped in: put
+        -- on the plane once it is out of the sky's portal (tick, below).
+        r.align = not place and from == nil
         if place then
             core.player_place(p, x, y, z, -1, 0, 0)
             core.play_sound("platformer:pipe", x, y + 1, z)
@@ -1267,7 +1271,13 @@ if serving then
                         core.player_launch(p, (hold - x) * 6, 0, (PLANE - z) * 6, 0.5)
                     else
                         r.slide = nil
-                        tell(p, string.format("walk %.2f 1.5 %.2f 1.5 %.2f 3.2", hold, door, door))
+                        -- Straight back from where the body is to the lane
+                        -- behind the base, then along it and into the door.
+                        -- Not from the pole's x: on the ground that is inside
+                        -- the base, and a body walked at it hung from its edge
+                        -- by the hands until the server gave up on the walk.
+                        local from = if y > G + 0.5 then hold else x
+                        tell(p, string.format("walk %.2f 1.5 %.2f 1.5 %.2f 3.2", from, door, door))
                     end
                 elseif nxt and math.abs(s - nxt.start) < 5 then
                     start(p, r.level + 1, r, false)
@@ -1277,6 +1287,17 @@ if serving then
                 continue
             end
             r.t += dt
+
+            -- Out of the sky's portal: onto the level's plane, straight, before
+            -- the player's machine takes the plane the camera keeps the body on
+            -- (it waits for this). Left where the portal let it out, the body
+            -- was kept on a plane beside the level's for the whole run: off
+            -- the plane after every fall, walking crooked back to it, and over
+            -- the walkway's edge towards the camera.
+            if r.align and y < SKY[2] - 1.2 then
+                r.align = nil
+                if math.abs(z - PLANE) > 0.02 then core.player_place(p, x, y, PLANE, -1, 0, 0) end
+            end
 
             -- Through a pipe: held to its middle and moved along it, the
             -- camera after the body, and the pipe whole again behind it.
@@ -1638,10 +1659,11 @@ if drawing then
         end
         if swing ~= nil then
             -- The camera's plane is where the body stands when it is asked
-            -- for: wait until the server's place at the start has arrived
-            -- (a second at most).
+            -- for, and stays for the whole run: wait until the server has put
+            -- the body on the level's (out of the sky, or at a pipe), two and
+            -- a half seconds at most.
             swing += ev.dt
-            if (pz ~= nil and math.abs(pz - PLANE) < 0.2) or swing > 1.0 then camera() end
+            if (pz ~= nil and math.abs(pz - PLANE) < 0.05) or swing > 2.5 then camera() end
         end
     end)
 

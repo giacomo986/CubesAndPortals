@@ -7,6 +7,10 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
 ## Ainda não lançado
 
+- **O jogo de plataforma**: quem caía no buraco em movimento pousava fora da faixa do nível e ficava nela a partida
+  toda, andando torto depois de cada queda até cair da passarela em direção à câmera; agora é posto na faixa assim que
+  sai do céu. Depois do mastro a caminhada até a porta do castelo não fica mais pendurada na borda da base: dá a volta
+  nela e entra no nível seguinte.
 - **Através de um portal vê-se quem está do outro lado**: jogadores, monstros, personagens e objetos a até 24
   blocos da boca distante, em outro mundo ou outro servidor, como no mesmo mundo longe. Antes um portal para outro
   mundo não mostrava ninguém, a menos que sua boca ficasse perto do spawn daquele mundo.

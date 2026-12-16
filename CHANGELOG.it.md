@@ -7,6 +7,10 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
 ## Non ancora rilasciato
 
+- **Il gioco a piattaforme**: chi si buttava nel buco in movimento atterrava fuori dalla corsia del livello e ci restava
+  per tutta la partita, camminando storto dopo ogni caduta fino a cadere dalla passerella verso la telecamera; ora
+  viene messo in corsia appena esce dal cielo. Dopo il palo la camminata verso la porta del castello non resta più
+  appesa al bordo della base: le gira intorno ed entra nel livello successivo.
 - **Attraverso un portale si vede chi sta dall'altra parte**: giocatori, mostri, personaggi e oggetti entro 24
   blocchi dalla bocca lontana, in un altro mondo o su un altro server come nello stesso mondo lontano. Prima un
   portale verso un altro mondo non mostrava nessuno, a meno che la sua bocca fosse vicino allo spawn di quel mondo.
