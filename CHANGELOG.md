@@ -10,6 +10,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **Through a portal you see who is by its other side**: players, monsters, people and things within 24 blocks
   of the far mouth, in another world or another server as in the same one far off. Before, a portal onto another
   world showed nobody unless its far mouth was by that world's spawn.
+- **The track's way in and way out** stand in gates: red and white kerbs, a chequered banner with two lamps, a
+  chequered pad in front. The way out's chequered frame, wiped by the paddock's paving, is seen at last.
 - **The arpg's town portal** is a rift torn in the air at both ends: a seam of light that opens to an oval with a
   tunnel of stars behind it, a shock wave as it opens, and it shuts again when you come back.
 - **The arpg's sounds**: blows, arrows, the sorcerer's spells, the warrior's cry and leap, potions, gold and things

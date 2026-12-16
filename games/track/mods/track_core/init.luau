@@ -155,20 +155,8 @@ core.set_portal(0, 92.5, GROUND + 1, -38.5)
 core.set_portal(1, -23.5, GROUND + 4, -4)
 core.set_portal(2, -23.5, GROUND + 4, -28)
 -- And opening 3, the way out (mods/keys: a way out is not the way in): at the
--- paddock's east end, facing +x, in a chequered frame put up at world_ready.
+-- paddock's east end, facing +x, in a gate put up at world_ready (below).
 core.set_portal(3, 160.6, GROUND + 1, -37.5)
-core.event.on("core:world_ready", function()
-    local CHECK, LAMP = core.node_id("track_core:start"), core.node_id("track_core:light")
-    for y = GROUND, GROUND + 3 do
-        for z = -39, -37 do core.set_block(159, y, z, CHECK) end
-        core.set_block(160, y, -39, CHECK)
-        core.set_block(160, y, -37, CHECK)
-    end
-    core.set_block(160, GROUND + 2, -38, CHECK)
-    core.set_block(160, GROUND + 3, -38, LAMP)
-    core.set_block(160, GROUND, -38, 0)
-    core.set_block(160, GROUND + 1, -38, 0)
-end)
 
 core.register_mapgen("track_core:loop", function(ctx)
     local A, B = LO - HALF - 1, HI + HALF + 1   -- the outer wall
@@ -297,6 +285,59 @@ core.event.on("core:world_ready", function()
             core.set_facing(x, GROUND, PAD_KZ, 2)
         end
     end
+end)
+
+-- The world's way in (opening 0) and way out (opening 3), each in a gate:
+-- red and white kerbs either side of the hole, a chequered banner over it
+-- with a lamp at each end, a dark wall behind (a recessed opening: its node
+-- clear, a block behind it) and a chequered pad in front, a start grid. Bare,
+-- they were a hole hanging over the paddock.
+--
+-- Put up at every start and after the paving above, in this order: the
+-- writes wait for a column not made yet and go in as they were asked, and the
+-- way out's chequered frame, put up before the paving, was cleared by it --
+-- the paving clears forty nodes over the paddock -- and never seen.
+--
+-- (hx, hz) the hole's column, (fx, fz) the way its front faces. The hole is
+-- two high from the ground, the opening's size (core.set_portal's).
+local function gate(hx: number, hz: number, fx: number, fz: number)
+    local CHECK, LAMP = core.node_id("track_core:start"), LIGHT
+    local KERB, TILE = core.node_id("track_core:kerb"), core.node_id("track_core:checkered_floor")
+    local sx, sz = fz, fx   -- across the front
+    local function at(f: number, side: number, y: number, id: number)
+        core.set_block(hx + fx * f + sx * side, y, hz + fz * f + sz * side, id)
+    end
+    for side = -2, 2 do
+        local edge = side == -2 or side == 2
+        for y = GROUND, GROUND + 4 do
+            -- The wall behind, up to the banner.
+            if y <= GROUND + 3 then at(-1, side, y, BASE) end
+            -- The front: the hole, the kerbs round it, the posts outside them.
+            local id = 0
+            if y == GROUND + 4 then
+                id = if edge then LAMP else 0
+            elseif y == GROUND + 3 then
+                id = CHECK
+            elseif edge then
+                id = WALL
+            elseif side ~= 0 then
+                id = KERB
+            elseif y == GROUND + 2 then
+                id = CHECK
+            end
+            at(0, side, y, id)
+        end
+        -- Under it, and the grid in front of it.
+        at(-1, side, GROUND - 1, BASE)
+        for f = 0, 3 do
+            if not edge then at(f, side, GROUND - 1, TILE) end
+        end
+    end
+end
+
+core.event.on("core:world_ready", function()
+    gate(92, -39, 0, 1)    -- the way in, opening 0: facing the karts (+z)
+    gate(160, -38, 1, 0)   -- the way out, opening 3: facing the east wall (+x)
 end)
 
 -- ------------------------------------------------------------ track pieces
