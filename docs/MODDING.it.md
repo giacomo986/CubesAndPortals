@@ -2217,6 +2217,9 @@ mondo in cui si arriva a piedi e si sale su un kart parcheggiato: `games/track`.
      restano, così ogni creatura conserva la sua clip `death`. `rig` mette lo stesso corpo sulle ossa di un soldato
      (`gunner`) o su uno scheletro generato (`posed`, dove `held` dà l'angolo di ciò che tiene la mano destra). I colori vanno in una sola immagine, `NOME_cubes.png`: una draw
      call per il corpo e una per ciò che brilla.
+     Una creatura che un mod muove intera (quelle del gioco a piattaforme) non ha un modello da cui partire: `rigid`
+     ne fa uno senza ossa, `loop` uno con ossa sue (perni in cubi) e una clip in loop, suonata con ogni nome che il
+     gioco sceglie dal movimento (tools/creatures_platformer.py).
   5. *I controlli.* Si fa il render da davanti, tre quarti, lato, tre quarti dietro e dietro, e si guardano tutti:
      nessun lato può essere vuoto. Poi nel gioco: camminata, colpo e morte. Un file oltre 1 MiB non viene servito
      (l'attrezzo prosegue in `NOME_2.bin`), una mesh ha al più 65535 vertici, e `tests/mods_smoke.sh` deve passare.

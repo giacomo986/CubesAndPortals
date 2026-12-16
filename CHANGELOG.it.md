@@ -7,6 +7,12 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
 ## Non ancora rilasciato
 
+- **Il gioco a piattaforme**: una creatura nuova, la **sputatrice**, una pianta in tre tubi dell'1-1 e dell'1-2 che ogni
+  tanto sale e sputa due semi al giocatore più vicino (è un colpo; solo il fuoco la spegne; resta giù finché stai
+  accanto al tubo), con un suono suo. Germoglio, riccio, ronzone e la fornace del castello sono rifatti in cubi, da
+  disegni fatti con Gemini, e ora sono animati: un passo dondolante, una corsetta, le ali che battono, un passo
+  pesante; la sputatrice mastica. `tools/creature_cubes.py` fa creature così, che un mod muove intere: senza ossa,
+  o su ossa loro con una clip in loop.
 - **Il gioco a piattaforme**: chi si buttava nel buco in movimento atterrava fuori dalla corsia del livello e ci restava
   per tutta la partita, camminando storto dopo ogni caduta fino a cadere dalla passerella verso la telecamera; ora
   viene messo in corsia appena esce dal cielo. Dopo il palo la camminata verso la porta del castello non resta più

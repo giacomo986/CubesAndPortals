@@ -7,6 +7,12 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
 ## Ainda não lançado
 
+- **O jogo de plataforma**: uma criatura nova, a **cuspideira**, uma planta em três canos do 1-1 e do 1-2 que de vez
+  em quando sobe e cospe duas sementes no jogador mais próximo (é um golpe; só o fogo a apaga; fica embaixo enquanto
+  você está junto ao cano), com um som próprio. O broto, o casco de espinhos, o zumbidor e a fornalha do castelo
+  foram refeitos em cubos, a partir de desenhos feitos com o Gemini, e agora são animados: um gingado, uma
+  corridinha, asas batendo, um passo pesado; a cuspideira mastiga. `tools/creature_cubes.py` faz criaturas assim,
+  que um mod move inteiras: sem ossos, ou em ossos próprios com um clipe em loop.
 - **O jogo de plataforma**: quem caía no buraco em movimento pousava fora da faixa do nível e ficava nela a partida
   toda, andando torto depois de cada queda até cair da passarela em direção à câmera; agora é posto na faixa assim que
   sai do céu. Depois do mastro a caminhada até a porta do castelo não fica mais pendurada na borda da base: dá a volta

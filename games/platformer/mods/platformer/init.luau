@@ -222,10 +222,17 @@ if serving then
         end
     end
     -- The creatures: { level, kind, x of one end of its beat, x of the other, y }.
-    local SPROUT, SPIKE, BUZZER = 1, 2, 3
+    local SPROUT, SPIKE, BUZZER, SPITTER = 1, 2, 3, 4
     local FOES: { { number } } = {}
     local function foe(kind: number, s0: number, s1: number, y: number?)
         table.insert(FOES, { level, kind, X(s1) + 0.5, X(s0) + 0.5, y or G })
+    end
+    -- A pipe h high at s with a spitter in it: a plant that comes up out of
+    -- its mouth now and then and spits a seed at whoever is nearest. Its beat
+    -- is the pipe's middle, its y the top of the mouth.
+    local function spitter_pipe(s: number, h: number)
+        pipe(s, h)
+        table.insert(FOES, { level, SPITTER, X(s), X(s), G + h })
     end
     -- The pole on its base, its flag, and the castle; a wall at the very
     -- end. The castle stands BEHIND the walkway (z 2 .. 4), its door in the
@@ -350,7 +357,7 @@ if serving then
     power(72, G + 4)
     prizes(73, 73, G + 4)
     foe(SPIKE, 76, 80)
-    pipe(82, 2)
+    spitter_pipe(82, 2)
 
     stairs(91, 5, true)                           -- up five, a pit of four, down five
     ground(91, 95)
@@ -409,7 +416,7 @@ if serving then
     lev(56, 62, G + 3, G + 6, BLUE)               -- a low stretch, coins all along it
     coins(56, 62, G + 1)
     foe(SPROUT, 64, 70)
-    pipe(72, 2)
+    spitter_pipe(72, 2)
     foe(SPIKE, 74, 79)
     lev(80, 80, G, G, BLUE)                       -- a step, and a pit of four off it
 
@@ -421,6 +428,7 @@ if serving then
     coins(91, 92, G + 3)
     coins(94, 96, G + 4)
     foe(BUZZER, 90, 97, G + 1.4)
+    spitter_pipe(98, 3)                           -- off the last ledge, a spitter
     prizes(101, 101, G + 3)
     power(102, G + 3)
     prizes(103, 103, G + 3)
@@ -609,7 +617,12 @@ if serving then
         [SPROUT] = { model = model("sprout"), pace = 1.6, tall = 1.2, soft = true },
         [SPIKE]  = { model = model("spikeshell"), pace = 1.0, tall = 1.0, soft = false },
         [BUZZER] = { model = model("buzzer"), pace = 2.2, tall = 0.9, soft = true },
+        [SPITTER] = { model = model("spitter"), pace = 0, tall = 1.4, soft = false },
     }
+    -- A spitter's round, in seconds: down in its pipe, coming up, up (spitting
+    -- at SPIT), going down. It stays down while a body stands on its pipe or
+    -- beside it, and spits at whoever is nearest within REACH.
+    local SPIT = { down = 2.2, rise = 0.6, up = 1.8, sink = 0.6, at = { 0.5, 1.3 }, reach = 13, speed = 5.5, near = 1.7 }
     local FURNACE = { hot = model("furnace"), cold = model("furnace_cold"), hp = 16 }
     local MUSHROOM, FLOWER = 1, 2
     local ITEM_MODEL = { [MUSHROOM] = model("mushroom"), [FLOWER] = model("flower") }
@@ -632,7 +645,7 @@ if serving then
     -- (by the bar) or an ember (by the ember), and which the furnace spat.
     local hots: { [number]: number } = {}
     local hot = { bars = {} :: { [number]: { number } }, embers = {} :: { [number]: number },
-                  coals = {} :: { [number]: boolean } }
+                  coals = {} :: { [number]: boolean }, seeds = {} :: { [number]: number } }
     -- The furnace, while it is alive. state: "hot" walking and spitting,
     -- "cold" getting its breath, when it can be landed on.
     local boss: { id: number, hp: number, state: string, t: number, next: number, shots: number,
@@ -774,6 +787,7 @@ if serving then
                 core.ecs.kill(id)
                 hots[id] = nil
                 hot.coals[id] = nil
+                hot.seeds[id] = nil
             end
         end
         for i, b in BARS do
@@ -814,6 +828,10 @@ if serving then
                     core.ecs.set(id, "kind", f[2])
                     core.ecs.set(id, "base", f[5])
                     core.ecs.set(id, "t", 0)
+                    if f[2] == SPITTER then
+                        core.ecs.set(id, "y", f[5] - KINDS[SPITTER].tall - 0.1)
+                        core.ecs.set(id, "t", (f[3] % 7) * 0.4)   -- not all in step
+                    end
                     core.ecs.visible(id, true)
                     core.ecs.model(id, KINDS[f[2]].model)
                     core.ecs.box(id, 0.5, KINDS[f[2]].tall)
@@ -897,6 +915,11 @@ if serving then
         count(p, r)
     end
 
+    -- A spitter down in its pipe: nothing touches it, nothing burns it.
+    local function down(id: number, kind: number, fy: number): boolean
+        return kind == SPITTER and fy + KINDS[SPITTER].tall < (core.ecs.get(id, "base") :: number) + 0.3
+    end
+
     -- A creature done for: gone after a puff, seen by everybody in the level.
     local function squash(id: number, level_of: number, x: number, y: number)
         core.ecs.set(id, "dead", clock + 0.1)
@@ -965,6 +988,59 @@ if serving then
     end
     core.event.on("core:net_message", function(ev) asked(ev.player :: number, ev.text :: string) end)
 
+    -- A spitter: down, up out of its pipe, two seeds at the nearest body in
+    -- its level, down again. Turned to that body while it is up.
+    local function step_spitter(id: number, x: number, dt: number)
+        local base, of = core.ecs.get(id, "base") :: number, foes[id]
+        local tall = KINDS[SPITTER].tall
+        local at, near = nil :: { number }?, math.huge
+        local close = false
+        for q, r in runs do
+            if r.level ~= of then continue end
+            local px, py = core.player_pos(q)
+            if px == nil then continue end
+            local d = math.abs(px - x)
+            if d < SPIT.near then close = true end
+            if d < near and d < SPIT.reach then at, near = { px, py + 0.9 * r.scale }, d end
+        end
+        local t = core.ecs.get(id, "t") :: number
+        -- Waiting down there while somebody is by the pipe: it never comes up into a body.
+        if not (t < SPIT.down and close) then t += dt end
+        local round = SPIT.down + SPIT.rise + SPIT.up + SPIT.sink
+        if t >= round then t -= round end
+        local was = (core.ecs.get(id, "t") :: number) - SPIT.down - SPIT.rise
+        local up = t - SPIT.down - SPIT.rise   -- how long it has been up
+        local h   -- 0 down, 1 up
+        if t < SPIT.down then h = 0
+        elseif t < SPIT.down + SPIT.rise then h = (t - SPIT.down) / SPIT.rise
+        elseif up < SPIT.up then h = 1
+        else h = 1 - (up - SPIT.up) / SPIT.sink end
+        core.ecs.set(id, "t", t)
+        core.ecs.set(id, "y", base - tall - 0.1 + h * (tall + 0.1))
+        if at then
+            local dir = if at[1] < x then -1 else 1
+            core.ecs.set(id, "dir", dir)
+            core.ecs.set(id, "yaw", -dir * math.pi / 2)
+            for _, when in SPIT.at do
+                if was < when and up >= when and up < SPIT.up then
+                    local sx, sy = x + dir * 0.35, base + tall * 0.75
+                    local dx, dy = at[1] - sx, at[2] - sy
+                    local l = math.max(0.01, math.sqrt(dx * dx + dy * dy))
+                    local seed = core.ecs.spawn(HOT, sx, sy, PLANE)
+                    if seed ~= nil then
+                        core.ecs.set(seed, "vx", dx / l * SPIT.speed)
+                        core.ecs.set(seed, "vy", dy / l * SPIT.speed)
+                        core.ecs.visible(seed, true)
+                        core.ecs.model(seed, model("seed"))
+                        hots[seed] = of
+                        hot.seeds[seed] = 0
+                        core.play_sound("platformer:spit", sx, sy, PLANE)
+                    end
+                end
+            end
+        end
+    end
+
     -- The creatures on their beats: a sprout hops along, a spikeshell
     -- crawls, a buzzer flies up and down as it goes.
     local function step_foes(dt: number)
@@ -983,6 +1059,10 @@ if serving then
                 continue
             end
             local kind = core.ecs.get(id, "kind") :: number
+            if kind == SPITTER then
+                step_spitter(id, x, dt)
+                continue
+            end
             local dir, t = core.ecs.get(id, "dir") :: number, (core.ecs.get(id, "t") :: number) + dt
             x += dir * KINDS[kind].pace * dt
             if x <= core.ecs.get(id, "a") :: number then dir = 1 elseif x >= core.ecs.get(id, "b") :: number then dir = -1 end
@@ -1064,7 +1144,7 @@ if serving then
             if not gone then
                 for fid, of in foes do
                     local fx, fy = core.ecs.get(fid, "x"), core.ecs.get(fid, "y") :: number
-                    if fx and core.ecs.get(fid, "dead") == 0 then
+                    if fx and core.ecs.get(fid, "dead") == 0 and not down(fid, core.ecs.get(fid, "kind") :: number, fy) then
                         local k = KINDS[core.ecs.get(fid, "kind") :: number]
                         if math.abs(nx - fx) < 0.6 and ny > fy - 0.3 and ny < fy + k.tall then
                             squash(fid, of, fx, fy + k.tall * 0.5)
@@ -1115,6 +1195,28 @@ if serving then
             local e = EMBERS[i]
             local t = (clock + e[5]) % e[4]
             core.ecs.set(id, "y", e[3] + math.max(-1, 16 * t * (1 - t)))
+        end
+        -- A spitter's seeds fly straight, and are gone at a wall or after three seconds.
+        for id, age in hot.seeds do
+            local x, y = core.ecs.get(id, "x"), core.ecs.get(id, "y")
+            if x == nil or y == nil then
+                hot.seeds[id], hots[id] = nil, nil
+                continue
+            end
+            x += (core.ecs.get(id, "vx") :: number) * dt
+            y += (core.ecs.get(id, "vy") :: number) * dt
+            age += dt
+            if age > 3 or y < VOID_Y or solid_at(x, y + 0.15) then
+                local of = hots[id]
+                core.ecs.kill(id)
+                hot.seeds[id], hots[id] = nil, nil
+                if of then tell_level(of, string.format("spark %.1f %.1f", x, y + 0.15)) end
+            else
+                hot.seeds[id] = age
+                core.ecs.set(id, "x", x)
+                core.ecs.set(id, "y", y)
+                core.ecs.set(id, "yaw", clock * 9)
+            end
         end
         for id in hot.coals do
             local x, y = core.ecs.get(id, "x"), core.ecs.get(id, "y")
@@ -1449,6 +1551,7 @@ if serving then
                     if of ~= r.level then continue end
                     local fx, fy = core.ecs.get(id, "x"), core.ecs.get(id, "y") :: number
                     if fx == nil or (core.ecs.get(id, "dead") :: number) > 0 then continue end
+                    if down(id, core.ecs.get(id, "kind") :: number, fy) then continue end
                     local k = KINDS[core.ecs.get(id, "kind") :: number]
                     if math.abs(x - fx) < 0.55 + 0.3 * r.scale and y > fy - tall + 0.1 and y < fy + k.tall + 0.1 then
                         if k.soft and vy < -1 and y > fy + 0.35 * k.tall then

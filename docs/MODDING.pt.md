@@ -2015,6 +2015,9 @@ a pé e entra num kart estacionado: `games/track`.
   4. *O modelo.* Só se troca a malha do `.gltf` da criatura. Ossos, clipes e o que ela segura (`keep`) ficam, assim cada
      criatura mantém o seu clipe `death`. `rig` põe o mesmo corpo nos ossos de um soldado (`gunner`) ou num esqueleto
      gerado (`posed`, em que `held` dá o ângulo do que a mão direita segura). As cores vão numa só imagem, `NOME_cubes.png`: uma draw call para o corpo e uma para o que brilha.
+     Uma criatura que um mod move inteira (as do jogo de plataforma) não tem um modelo de partida: `rigid` faz um
+     sem ossos, `loop` um com ossos próprios (pivôs em cubos) e um clipe em loop, tocado com todo nome que o jogo
+     escolhe pelo movimento (tools/creatures_platformer.py).
   5. *As verificações.* Faz-se o render de frente, três quartos, lado, três quartos de trás e de trás, e olha-se cada um:
      nenhum lado pode ficar vazio. Depois no jogo: andar, golpe e morte. Um arquivo acima de 1 MiB não é servido (a
      ferramenta continua em `NOME_2.bin`), uma malha tem no máximo 65535 vértices, e `tests/mods_smoke.sh` tem de passar.

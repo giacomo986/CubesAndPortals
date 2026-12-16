@@ -59,6 +59,7 @@ bandeira por onde passou (o começo, ou a azul do meio); sem vidas, você volta 
 | broto (sprout) | um cacto de dois pés, saltitando no seu trecho | morre, e você quica |
 | zumbidor (buzzer) | um inseto roxo que voa para cima e para baixo enquanto avança | morre, e você quica |
 | casco de espinhos (spikeshell) | uma bola de espinhos vermelhos, rastejando | um golpe: pule por cima dela, ou queime-a |
+| cuspideira (spitter) | uma vagem verde-azulada num cano: a cada cinco segundos, mais ou menos, sobe, vira-se para o corpo mais próximo a até 13 blocos e cospe duas sementes nele, depois desce; fica embaixo enquanto você está junto ao cano | um golpe; uma semente também é um golpe. Só o fogo a apaga |
 
 Os tijolos suspensos (as fileiras ao lado dos blocos de prêmio, as plataformas -- não os muros e
 os castelos) quebram: batidos por baixo por um corpo grande, ou quando um cogumelo faz um corpo
@@ -117,12 +118,14 @@ pouco de luz própria: a câmera olha para as faces que o sol nunca alcança.
   é segurado por um lançamento a cada tick (`core.player_launch` nunca empurra um corpo para baixo:
   ele põe a velocidade em 0, no mínimo), depois cai; subindo, ele é lançado a cada tick.
 - **O cogumelo, a flor e a bola de fogo** também são do Blender, no mesmo script.
-- **As criaturas** são do Meshy: `tools/meshy_generate.py` (texto para 3D pela API do Meshy: uma
-  prévia, um refinamento, o .glb em `assets/meshy/platformer`, com a linha que o pediu ao lado) e
-  depois `tools/meshy_prop.py`, que dimensiona, simplifica e assa a textura de cada uma em
-  `platformer_core`. Elas são rígidas -- sem clipes -- e são entidades do mod
-  (`core.ecs.visible`), movidas pelo servidor; tocá-las e pousar nelas também é decidido lá, a
-  partir das posições que os jogadores informam.
+- **As criaturas**, a fornalha e a semente da cuspideira são feitas de cubos, como toda criatura do
+  jogo (docs/MODDING.pt.md, "Criaturas em cubos"): `tools/creature_cubes.py sprout spikeshell buzzer spitter seed
+  furnace furnace_cold`, os corpos em `tools/creatures_platformer.py`, os desenhos (Gemini) em
+  `../CubesAndPortals-extra/concepts/platformer*.png`. Todas menos a semente têm alguns ossos e um clipe em loop --
+  o gingado do broto, a corridinha do casco, as asas do zumbidor, as mandíbulas da cuspideira, o
+  passo pesado da fornalha -- que o jogo toca faça ela o que fizer. São entidades do mod
+  (`core.ecs.visible`), movidas inteiras pelo servidor; tocá-las e pousar nelas também é decidido lá,
+  a partir das posições que os jogadores informam.
 - **Imagens e sons** são escritos por `tools/make_platformer_assets.py`.
 
 ## O que ainda não existe

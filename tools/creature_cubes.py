@@ -700,6 +700,230 @@ def write(model, bones, glow, out_dir, keep=(), size=CUBE, strength=1.0, frames=
         sys.exit(f"{stem}: a file over 1 MiB, which a server does not send")
 
 
+def write_rigid(model, bones, glow, out_dir, size=CUBE, strength=1.0):
+    """A model with no bones, made from nothing but these cubes: what a platform game's creature is, moved and
+    turned whole by its mod. Its face (j, ahead) to the model's +z, as the rigid models' are, its feet at 0."""
+    stem = os.path.splitext(os.path.basename(model))[0]
+    cubes = {}
+    for part in bones.values():
+        cubes.update(part)
+    lists = quads(cubes, glow)
+    im, places = picture(list(enumerate(lists)))
+    data, views, accessors = bytearray(), [], []
+
+    def new(raw, kind, typ, count, target=34962, **more):
+        data.extend(bytes(-len(data) % 4))
+        views.append({"buffer": 0, "byteOffset": len(data), "byteLength": len(raw), "target": target})
+        data.extend(raw)
+        accessors.append({"bufferView": len(views) - 1, "componentType": kind, "type": typ, "count": count, **more})
+        return len(accessors) - 1
+
+    prims, materials = [], []
+    for lit in (False, True):
+        mine = [n for n, q in enumerate(lists) if q[7] == lit]
+        if not mine:
+            continue
+        pos, nrm, uv, idx = [], [], [], []
+        for n in mine:
+            axis, way, at, a, b, w, h, _, _ = lists[n]
+            x, y = places[n]
+            first = len(pos)
+            corners = [((a, b), (0, 0)), ((a + w, b), (w, 0)), ((a + w, b + h), (w, h)), ((a, b + h), (0, h))]
+            for (p, q), (s, t) in corners if way > 0 else corners[::-1]:
+                c = [0, 0, 0]
+                c[axis], c[(axis + 1) % 3], c[(axis + 2) % 3] = (at + (way > 0)) * size, p * size, q * size
+                d = [0, 0, 0]
+                d[axis] = way
+                # i, j, k to the model's -x, +z, +y: turned half round about up, so ahead is +z.
+                pos.append((-c[0], c[2], c[1]))
+                nrm.append((-d[0], d[2], d[1]))
+                uv.append(((x + 1 + s * PX) / im.width, (y + 1 + t * PX) / im.height))
+            idx += [first, first + 1, first + 2, first, first + 2, first + 3]
+        if len(pos) > 65535:
+            sys.exit(f"{model}: {len(pos)} corners, more than 65535")
+        count = len(pos)
+        prims.append({"attributes": {
+            "POSITION": new(struct.pack(f"<{count * 3}f", *(v for p in pos for v in p)), 5126, "VEC3", count,
+                            min=[min(p[m] for p in pos) for m in range(3)], max=[max(p[m] for p in pos) for m in range(3)]),
+            "NORMAL": new(struct.pack(f"<{count * 3}f", *(v for p in nrm for v in p)), 5126, "VEC3", count),
+            "TEXCOORD_0": new(struct.pack(f"<{count * 2}H", *(round(v * 65535) for p in uv for v in p)), 5123, "VEC2",
+                              count, normalized=True)},
+            "indices": new(struct.pack(f"<{len(idx)}H", *idx), 5123, "SCALAR", len(idx),
+                           target=34963),
+            "material": len(materials)})
+        materials.append({"name": stem + ("_glow" if lit else "_cubes"), "doubleSided": False,
+                          "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0,
+                                                   "roughnessFactor": .9},
+                          **({"emissiveFactor": [strength] * 3, "emissiveTexture": {"index": 0}} if lit else {})})
+    doc = {"asset": {"version": "2.0", "generator": "tools/creature_cubes.py"}, "scene": 0,
+           "scenes": [{"nodes": [0]}], "nodes": [{"name": stem, "mesh": 0}],
+           "meshes": [{"name": stem, "primitives": prims}], "materials": materials, "accessors": accessors,
+           "bufferViews": views, "buffers": [{"uri": stem + ".bin", "byteLength": len(data)}],
+           "textures": [{"source": 0, "sampler": 0}],
+           "samplers": [{"magFilter": 9729, "minFilter": 9729, "wrapS": 33071, "wrapT": 33071}],
+           "images": [{"uri": stem + "_cubes.png", "mimeType": "image/png"}]}
+    if len(data) > 1 << 20:
+        sys.exit(f"{stem}: a file over 1 MiB, which a server does not send")
+    os.makedirs(out_dir, exist_ok=True)
+    im.save(os.path.join(out_dir, stem + "_cubes.png"), optimize=True)
+    with open(os.path.join(out_dir, stem + ".bin"), "wb") as fh:
+        fh.write(data)
+    with open(os.path.join(out_dir, stem + ".gltf"), "w") as fh:
+        json.dump(doc, fh, separators=(",", ":"))
+    print(f"{out_dir}/{stem}: {len(lists)} faces, {len(cubes)} cubes, {stem}.bin {len(data) // 1024} KiB, "
+          f"{stem}_cubes.png {os.path.getsize(os.path.join(out_dir, stem + '_cubes.png')) // 1024} KiB")
+
+
+# Every name the game may pick for a body that is not one of a mod's own: a creature of a platform game plays
+# its one loop whatever it does.
+LOOP_NAMES = ("idle", "walk", "run", "jump_loop", "fly_hover", "swim", "swim_idle", "slide")
+
+
+def quaternion(axis, degrees):
+    """(x, y, z, w) of a turn about an axis given in cubes (i, j, k), in the model's own axes."""
+    a = (-axis[0], axis[2], axis[1])
+    n = math.sqrt(sum(v * v for v in a)) or 1.0
+    h = math.radians(degrees) / 2
+    return tuple(v / n * math.sin(h) for v in a) + (math.cos(h),)
+
+
+def mul(q, r):
+    x1, y1, z1, w1 = q
+    x2, y2, z2, w2 = r
+    return (w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2, w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2,
+            w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2, w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2)
+
+
+def write_animated(model, bones, glow, out_dir, rig, size=CUBE, strength=1.0):
+    """A model of cubes on bones of its own, with one clip that loops: a creature the mod moves whole while it
+    walks, flaps or chomps. `rig`: "joints", [(bone, parent or None, pivot in cubes)], the first the root;
+    "length", the loop's seconds; "keys", bone -> a function of the time 0..1 round the loop giving
+    ([(axis in cubes, degrees), ...], (di, dj, dk) in cubes). Its face to +z, as write_rigid's."""
+    stem = os.path.splitext(os.path.basename(model))[0]
+    joints = [j[0] for j in rig["joints"]]
+    pivot = {j[0]: j[2] for j in rig["joints"]}
+    parent = {j[0]: j[1] for j in rig["joints"]}
+
+    def place(c):           # cubes to the model's metres
+        return (-c[0] * size, c[2] * size, c[1] * size)
+    lists = []
+    for bone, cubes in bones.items():
+        if bone not in pivot:
+            sys.exit(f"{model}: cubes on {bone}, which the rig has not")
+        lists += [(bone, q) for q in quads(cubes, glow)]
+    im, places = picture(lists)
+    data, views, accessors = bytearray(), [], []
+
+    def new(raw, kind, typ, count, target=34962, **more):
+        data.extend(bytes(-len(data) % 4))
+        views.append({"buffer": 0, "byteOffset": len(data), "byteLength": len(raw), **({"target": target} if target else {})})
+        data.extend(raw)
+        accessors.append({"bufferView": len(views) - 1, "componentType": kind, "type": typ, "count": count, **more})
+        return len(accessors) - 1
+
+    prims, materials = [], []
+    for lit in (False, True):
+        mine = [n for n, (_, q) in enumerate(lists) if q[7] == lit]
+        if not mine:
+            continue
+        pos, nrm, uv, jnt, idx = [], [], [], [], []
+        for n in mine:
+            bone, (axis, way, at, a, b, w, h, _, _) = lists[n]
+            hair = (joints.index(bone) + 1) * .0002     # two bones' faces in one plane would flicker
+            x, y = places[n]
+            first = len(pos)
+            corners = [((a, b), (0, 0)), ((a + w, b), (w, 0)), ((a + w, b + h), (w, h)), ((a, b + h), (0, h))]
+            for (p, q), (s, t) in corners if way > 0 else corners[::-1]:
+                c = [0, 0, 0]
+                c[axis], c[(axis + 1) % 3], c[(axis + 2) % 3] = (
+                    (at + (way > 0)) * size + way * hair, p * size + (hair if p > a else -hair),
+                    q * size + (hair if q > b else -hair))
+                d = [0, 0, 0]
+                d[axis] = way
+                pos.append((-c[0], c[2], c[1]))
+                nrm.append((-d[0], d[2], d[1]))
+                uv.append(((x + 1 + s * PX) / im.width, (y + 1 + t * PX) / im.height))
+                jnt.append(joints.index(bone))
+            idx += [first, first + 1, first + 2, first, first + 2, first + 3]
+        if len(pos) > 65535:
+            sys.exit(f"{model}: {len(pos)} corners, more than 65535")
+        count = len(pos)
+        prims.append({"attributes": {
+            "POSITION": new(struct.pack(f"<{count * 3}f", *(v for p in pos for v in p)), 5126, "VEC3", count,
+                            min=[min(p[m] for p in pos) for m in range(3)], max=[max(p[m] for p in pos) for m in range(3)]),
+            "NORMAL": new(struct.pack(f"<{count * 3}f", *(v for p in nrm for v in p)), 5126, "VEC3", count),
+            "TEXCOORD_0": new(struct.pack(f"<{count * 2}H", *(round(v * 65535) for p in uv for v in p)), 5123, "VEC2",
+                              count, normalized=True),
+            "JOINTS_0": new(b"".join(bytes((j, 0, 0, 0)) for j in jnt), 5121, "VEC4", count),
+            "WEIGHTS_0": new(bytes((255, 0, 0, 0)) * count, 5121, "VEC4", count, normalized=True)},
+            "indices": new(struct.pack(f"<{len(idx)}H", *idx), 5123, "SCALAR", len(idx), target=34963),
+            "material": len(materials)})
+        materials.append({"name": stem + ("_glow" if lit else "_cubes"), "doubleSided": False,
+                          "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0,
+                                                   "roughnessFactor": .9},
+                          **({"emissiveFactor": [strength] * 3, "emissiveTexture": {"index": 0}} if lit else {})})
+
+    # The bones: node 0 the mesh, then a node a joint, each at its pivot from its parent's.
+    nodes = [{"name": stem, "mesh": 0, "skin": 0}]
+    rest = {}
+    for n, b in enumerate(joints):
+        at = place(pivot[b])
+        up = place(pivot[parent[b]]) if parent[b] else (0.0, 0.0, 0.0)
+        rest[b] = tuple(p - q for p, q in zip(at, up))
+        nodes.append({"name": b, "translation": list(rest[b])})
+    for b in joints:
+        if parent[b]:
+            nodes[joints.index(parent[b]) + 1].setdefault("children", []).append(joints.index(b) + 1)
+    inverse = b"".join(struct.pack("<16f", 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, *(-v for v in place(pivot[b])), 1)
+                       for b in joints)
+    ibm = new(inverse, 5126, "MAT4", len(joints), target=None)
+
+    # The loop, a key every 1/24 s, the last the first again.
+    steps = max(4, round(rig["length"] * 24))
+    times = [rig["length"] * n / steps for n in range(steps + 1)]
+    t_acc = new(struct.pack(f"<{len(times)}f", *times), 5126, "SCALAR", len(times), target=None,
+                min=[0.0], max=[rig["length"]])
+    channels, samplers = [], []
+    for b, keys in rig["keys"].items():
+        rots, moves = [], []
+        for n in range(steps + 1):
+            turns, move = keys((n % steps) / steps)
+            q = (0.0, 0.0, 0.0, 1.0)
+            for axis, deg in turns:
+                q = mul(q, quaternion(axis, deg))
+            rots.append(q)
+            m = place(move)
+            moves.append(tuple(r + v for r, v in zip(rest[b], m)))
+        node = joints.index(b) + 1
+        samplers.append({"input": t_acc, "output": new(struct.pack(f"<{len(rots) * 4}f", *(v for q in rots for v in q)),
+                                                       5126, "VEC4", len(rots), target=None), "interpolation": "LINEAR"})
+        channels.append({"sampler": len(samplers) - 1, "target": {"node": node, "path": "rotation"}})
+        samplers.append({"input": t_acc, "output": new(struct.pack(f"<{len(moves) * 3}f", *(v for m in moves for v in m)),
+                                                       5126, "VEC3", len(moves), target=None), "interpolation": "LINEAR"})
+        channels.append({"sampler": len(samplers) - 1, "target": {"node": node, "path": "translation"}})
+    animations = [{"name": name, "channels": channels, "samplers": samplers} for name in LOOP_NAMES]
+
+    doc = {"asset": {"version": "2.0", "generator": "tools/creature_cubes.py"}, "scene": 0,
+           "scenes": [{"nodes": [0, 1]}], "nodes": nodes,
+           "skins": [{"joints": list(range(1, len(joints) + 1)), "inverseBindMatrices": ibm, "skeleton": 1}],
+           "animations": animations,
+           "meshes": [{"name": stem, "primitives": prims}], "materials": materials, "accessors": accessors,
+           "bufferViews": views, "buffers": [{"uri": stem + ".bin", "byteLength": len(data)}],
+           "textures": [{"source": 0, "sampler": 0}],
+           "samplers": [{"magFilter": 9729, "minFilter": 9729, "wrapS": 33071, "wrapT": 33071}],
+           "images": [{"uri": stem + "_cubes.png", "mimeType": "image/png"}]}
+    if len(data) > 1 << 20:
+        sys.exit(f"{stem}: a file over 1 MiB, which a server does not send")
+    os.makedirs(out_dir, exist_ok=True)
+    im.save(os.path.join(out_dir, stem + "_cubes.png"), optimize=True)
+    with open(os.path.join(out_dir, stem + ".bin"), "wb") as fh:
+        fh.write(data)
+    with open(os.path.join(out_dir, stem + ".gltf"), "w") as fh:
+        json.dump(doc, fh, separators=(",", ":"))
+    print(f"{out_dir}/{stem}: {len(lists)} faces on {len(joints)} bones, {stem}.bin {len(data) // 1024} KiB, "
+          f"a {rig['length']} s loop")
+
+
 def main():
     from creatures import CREATURES
     args = sys.argv[1:]
@@ -711,6 +935,14 @@ def main():
         f = CREATURES[name]
         body = f["make"]()
         bones, glow, *frames = globals()[f["rig"]](f, body) if "rig" in f else body.done()
+        if f.get("rigid") or "loop" in f:      # the whole model made anew: no bones, or bones of its own
+            path = os.path.join(REPO, f["model"] + ".gltf")
+            where = os.path.join(out, name) if out else os.path.dirname(path)
+            if "loop" in f:
+                write_animated(path, bones, glow, where, f["loop"], f.get("size", CUBE), f.get("strength", 1.0))
+            else:
+                write_rigid(path, bones, glow, where, f.get("size", CUBE), f.get("strength", 1.0))
+            continue
         # The same creature may live in more games, each copy with clips of its own.
         for model in (f["model"], *(() if out else f.get("also", ()))):
             path = os.path.join(REPO, model + ".gltf")

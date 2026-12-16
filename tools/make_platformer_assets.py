@@ -11,7 +11,7 @@ Sounds (games/platformer/mods/platformer/<name>.ogg), square waves as the
 eighties' consoles made them, pure Python to a .wav and ffmpeg to a mono .ogg
 as tools/make_weather_sounds.py: jump, coin, bump (a prize block), stomp (a
 creature landed on), hurt (a life lost), flag (half way), pipe (through one), power_up (one coming out of its block), grow,
-shrink, fire (a fireball thrown), win and over.
+shrink, fire (a fireball thrown), spit (a spitter's seed), win and over.
 
     tools/make_platformer_assets.py
 """
@@ -248,6 +248,8 @@ def sounds():
     # A brick broken: a crunch and the pieces falling.
     out(mix(noise(0.25, 0.32, 9.0, 0.7), tone([(0.05, (260, 120)), (0.2, (180, 60))], vol=0.14, duty=0.3, decay=8.0)),
         "break")
+    # A spitter's seed: a wet pop and a short whistle down.
+    out(mix(noise(0.06, 0.28, 30.0, 0.9), tone([(0.1, (1400, 500))], vol=0.12, duty=0.2, decay=14.0)), "spit")
 
 
 if __name__ == "__main__":

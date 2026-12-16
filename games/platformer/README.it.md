@@ -57,6 +57,7 @@ passata (l'inizio, o quella blu a metà); finite le vite si torna nella stanza.
 | germoglio (sprout) | un cactus su due piedi, che saltella avanti e indietro | muore, e rimbalzi |
 | ronzone (buzzer) | un insetto viola che vola su e giù mentre avanza | muore, e rimbalzi |
 | riccio (spikeshell) | una palla di spine rosse, che striscia | un colpo: va saltato, o bruciato |
+| sputatrice (spitter) | un baccello verde-azzurro in un tubo: ogni cinque secondi circa sale, si gira verso il corpo più vicino entro 13 blocchi e gli sputa due semi, poi torna giù; resta giù finché stai accanto al tubo | un colpo; anche un seme è un colpo. Solo il fuoco la spegne |
 
 I mattoni sospesi (le file accanto ai blocchi premio, i ripiani -- non i muri e i castelli) si
 rompono: colpiti da sotto da un corpo grande, o quando un fungo fa crescere sotto di loro un corpo
@@ -112,12 +113,14 @@ un po' di luce propria: la telecamera guarda le facce che il sole non raggiunge 
   a ogni tick (`core.player_launch` non spinge mai un corpo in giù: gli porta la velocità almeno a
   0), poi cade; in salita è lanciato a ogni tick.
 - **Il fungo, il fiore e la palla di fuoco** sono anche loro di Blender, nello stesso script.
-- **Le creature** sono di Meshy: `tools/meshy_generate.py` (da testo a 3D con l'API di Meshy:
-  un'anteprima, una rifinitura, il .glb in `assets/meshy/platformer`, con accanto la riga che l'ha
-  chiesto) e poi `tools/meshy_prop.py`, che le dimensiona, le alleggerisce e ne cuoce la texture in
-  `platformer_core`. Sono rigide -- senza animazioni -- e sono entità del mod
-  (`core.ecs.visible`), mosse dal server; anche toccarle e saltarci sopra si decide lì, dalle
-  posizioni che i giocatori dichiarano.
+- **Le creature**, la fornace e il seme della sputatrice sono fatti di cubi, come ogni creatura del
+  gioco (docs/MODDING.it.md, "Creature in cubi"): `tools/creature_cubes.py sprout spikeshell buzzer spitter seed
+  furnace furnace_cold`, i corpi in `tools/creatures_platformer.py`, i disegni (Gemini) in
+  `../CubesAndPortals-extra/concepts/platformer*.png`. Tutte tranne il seme hanno qualche osso e una clip in loop --
+  il passo dondolante del germoglio, la corsetta del riccio, le ali del ronzone, le fauci della
+  sputatrice, il passo pesante della fornace -- che il gioco suona qualunque cosa facciano. Sono entità
+  del mod (`core.ecs.visible`), mosse intere dal server; anche toccarle e saltarci sopra si decide lì,
+  dalle posizioni che i giocatori dichiarano.
 - **Immagini e suoni** li scrive `tools/make_platformer_assets.py`.
 
 ## Quello che manca

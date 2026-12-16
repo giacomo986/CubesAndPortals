@@ -7,6 +7,12 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
 ## Not released yet
 
+- **The platform game**: a new creature, the **spitter**, a plant in three of the pipes of 1-1 and 1-2 that comes up
+  now and then and spits two seeds at the nearest player (a hit; only fire puts it out; it stays down while you stand
+  by its pipe), with a sound of its own. The sprout, the spikeshell, the buzzer and the castle's furnace are made
+  again of cubes, after concepts drawn with Gemini, and are animated now: a waddle, a scuttle, beating wings, a
+  heavy walk; the spitter chomps. `tools/creature_cubes.py` makes such creatures, which a mod moves whole: with
+  no bones, or on bones of their own with one loop.
 - **The platform game**: dropped into the hole on the move, a body landed beside the level's lane and was kept there
   for the whole run, walking crooked back to it after every fall and off the walkway towards the camera; it is put on
   the lane as it comes out of the sky. Past the pole the walk to the castle's door no longer hangs on the edge of the

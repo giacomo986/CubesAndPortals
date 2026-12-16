@@ -56,6 +56,7 @@ passed (the start, or the blue one half way); with none left you are back in the
 | sprout | a cactus on two feet, hopping along its beat | dies, and you bounce |
 | buzzer | a purple bug flying up and down as it goes | dies, and you bounce |
 | spikeshell | a ball of red spikes, crawling | a hit: jump over it, or burn it |
+| spitter | a teal pod in a pipe: every five seconds or so it comes up, turns to the nearest body within 13 nodes and spits two seeds at it, then sinks; it stays down while you stand by its pipe | a hit; a seed is a hit too. Only fire puts it out |
 
 The floating bricks (the rows beside prize blocks, the ledges -- not the walls and castles) break:
 bumped from below by a big body, or grown into when a mushroom makes a small body big under them,
@@ -110,11 +111,14 @@ light of their own: the camera looks at the faces the sun never reaches.
   body sinking into a pipe is held by a launch every tick (`core.player_launch` never pushes a body
   down: it sets its speed to 0 at least), then falls; going up it is launched every tick.
 - **The mushroom, the flower and the fireball** are Blender's too, in the same script.
-- **Creatures** are Meshy's: `tools/meshy_generate.py` (text to 3D by Meshy's API: a preview, a
-  refine, the .glb into `assets/meshy/platformer`, with the line that asked for it beside it) and
-  then `tools/meshy_prop.py`, which sizes, decimates and bakes each into `platformer_core`. They
-  are rigid -- no clips -- and are the mod's entities (`core.ecs.visible`), moved by the server;
-  touching and landing on them is worked out there too, from the positions players claim.
+- **Creatures**, the furnace and the spitter's seed are made of cubes, as every creature of the game
+  (docs/MODDING.md, "Creatures in cubes"): `tools/creature_cubes.py sprout spikeshell buzzer spitter seed furnace
+  furnace_cold`, the bodies in `tools/creatures_platformer.py`, the concepts (Gemini) in
+  `../CubesAndPortals-extra/concepts/platformer*.png`. Each but the seed is on a few bones of its own with one loop
+  -- the sprout's waddle, the shell's scuttle, the buzzer's wings, the spitter's chomp, the furnace's
+  heavy walk -- that the game plays whatever it is doing. They are the mod's entities
+  (`core.ecs.visible`), moved whole by the server; touching and landing on them is worked out there
+  too, from the positions players claim.
 - **Pictures and sounds** are written by `tools/make_platformer_assets.py`.
 
 ## Not there yet

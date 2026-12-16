@@ -25,11 +25,11 @@ for _, extra in {"cap", "tophat", "headphones", "scarf", "bowtie", "medal",
 end
 core.register_model("platformer_core:robot_arms", "robot_arms.gltf")
 -- The pipes and the power-ups (tools/make_platformer_models.py, Blender) and the creatures
--- (Meshy: tools/meshy_generate.py, then tools/meshy_prop.py), here and not in
+-- (in cubes: tools/creature_cubes.py, tools/creatures_platformer.py), here and not in
 -- games/platformer/mods/platformer with the blocks that wear them: that mod
 -- is world code, whose every file goes to players as its own.
 for _, m in { "pipe_body", "pipe_top", "pipe_hang", "pipe_side", "mushroom", "flower", "fireball",
-               "sprout", "spikeshell", "buzzer", "furnace", "furnace_cold" } do
+               "sprout", "spikeshell", "buzzer", "spitter", "seed", "furnace", "furnace_cold" } do
     core.register_model(`platformer_core:{m}`, `{m}.gltf`)
 end
 core.eye_height(1.5)
