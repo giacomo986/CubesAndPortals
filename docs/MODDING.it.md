@@ -990,7 +990,14 @@ cadente, la coda in `x, y, z` e la testa in `x2, y2, z2`) o `"aurora"` (una cort
 luce alta `misura` sulla linea da `x, y, z` a `x2, y2, z2`, con raggi che scorrono,
 viola in cima) -- oppure `"aura"` (fiamme che salgono intorno a un corpo in piedi, `misura` metà
 della sua altezza, vuote dove sta il corpo, mescolate sopra ciò che sta dietro perché il rosso
-resti rosso contro un cielo chiaro: il fuoco di `games/platformer`) o `"smoke"`, l'unico che non è luce: uno sbuffo che si gonfia e si dirada
+resti rosso contro un cielo chiaro: il fuoco di `games/platformer`) -- oppure `"rift"` (uno
+squarcio nell'aria, in piedi come una porta e girato verso l'occhio solo attorno alla verticale,
+`misura` metà della sua altezza e il centro in `x, y, z`: una crepa di luce si strappa dall'alto in
+basso e si apre in un ovale, dietro il bordo un tunnel avvolto intorno al centro da cui escono
+stelle, il bordo trema e lancia archi; mescolato sopra ciò che sta dietro, quindi copre quello che
+ha davanti; il suo `t` va da 0 a 0.5 mentre si apre, resta a 0.5 finché sta aperto, da 0.5 a 1
+mentre si chiude, con un lampo quando è spalancato e uno quando si chiude: quello di
+`mods/incontro`, Pepe e Bruno che arrivano e se ne vanno, e i portali cittadini di `games/arpg`) o `"smoke"`, l'unico che non è luce: uno sbuffo che si gonfia e si dirada
 col passare di `t`, mescolato sopra ciò che sta dietro nel suo colore (il fumo grigio scurisce e
 copre; l'affumicatore di `mods/bees`). `misura` è il raggio in
 nodi (per il fulmine la sua larghezza), `t` quanto della sua vita è passato, da 0

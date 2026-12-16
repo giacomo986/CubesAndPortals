@@ -4411,7 +4411,8 @@ if drawing then
     C.proj = {} :: { [number]: { kind: string, x: number, y: number, z: number, vx: number, vz: number } }
     C.ground = {} :: { [number]: { code: string, x: number, y: number, z: number, it: Item? } } -- id -> { code, x, y, z, it }
     C.npcs = {} :: { [number]: { kind: string, x: number, y: number, z: number } }         -- id -> { kind, x, y, z }
-    C.portals = {} :: { [number]: { [string]: number } }      -- owner -> { fx, fy, fz, tx, ty, tz }
+    C.portals = {} :: { [number]: { [string]: number } }      -- owner -> { fx, fy, fz, tx, ty, tz, born }
+    C.shutting = {} :: { { [string]: number } }               -- closed portals still shutting: { ..., shut }
     C.elites = {} :: { { number } }
     C.inv, C.eq, C.stash = {} :: { [number]: Item? }, {} :: { [number]: Item? }, {} :: { [number]: Item? }
     C.stock = {} :: { [number]: { price: number, code: string, it: Item? } }
@@ -4561,8 +4562,16 @@ if drawing then
         elseif what == "npc" then
             C.npcs[n[1]] = { kind = w[3], x = n[3], y = n[4], z = n[5] }
         elseif what == "tp" then
-            C.portals[n[1]] = { fx = n[2], fy = n[3], fz = n[4], tx = n[5], ty = n[6], tz = n[7] }
+            -- Torn open now; the same one told again keeps its age.
+            local was = C.portals[n[1]]
+            local born = if was and was.fx == n[2] and was.fz == n[4] then was.born else clock
+            C.portals[n[1]] = { fx = n[2], fy = n[3], fz = n[4], tx = n[5], ty = n[6], tz = n[7], born = born }
         elseif what == "tpx" then
+            local was = C.portals[n[1]]
+            if was then
+                was.shut = clock
+                table.insert(C.shutting, was)
+            end
             C.portals[n[1]] = nil
         elseif what == "els" then
             C.elites = {}
@@ -5187,15 +5196,6 @@ if drawing then
         end
     end
 
-    local function draw_portal(x: number, y: number, z: number)
-        local t = clock * 3
-        for i = 0, 5 do
-            local a = t + i
-            core.render.box(x + math.cos(a) * 0.5, y + 0.3 + (i * 0.35 + t * 0.3) % 2, z + math.sin(a) * 0.15,
-                            0.1, 0.1, 0.1, 200, 230, 255, 255)
-        end
-    end
-
     -- A material on the ground: a small stone of its colour.
     local MAT_COLOUR = { { 130, 125, 120 }, { 150, 90, 50 }, { 225, 215, 185 }, { 170, 90, 255 }, { 230, 30, 50 },
                          { 90, 190, 255 }, { 255, 170, 40 }, { 40, 40, 50 } } :: { { number } }
@@ -5254,10 +5254,6 @@ if drawing then
                 end
             end
         end
-        for _, t in C.portals do
-            draw_portal(t.fx, t.fy, t.fz)
-            draw_portal(t.tx, t.ty, t.tz)
-        end
     end)
 
     -- The light of spells and blows (core.render.fx, the engine's effect
@@ -5284,11 +5280,36 @@ if drawing then
                 FX.fx("glow", b.x, b.y, b.z, 1.1, FX.fire, 0.3, 150)
             end
         end
-        for _, t in C.portals do
+        -- A town portal is a rift torn in the air at both ends (the engine's
+        -- "rift": t 0..0.5 tearing open, 0.5 open, 0.5..1 shutting), its
+        -- light on the ground round it, and a shock wave as it tears wide.
+        local OPENING, CLOSING, HALF = 0.7, 0.8, 1.15
+        local function rift(t: { [string]: number }, k: number, open: number)
             for _, p in { { t.fx, t.fy, t.fz }, { t.tx, t.ty, t.tz } } do
-                FX.fx("vortex", p[1], p[2] + 1.1, p[3], 1.0, { 90, 140, 255 }, 0.5)
-                FX.fx("glow", p[1], p[2] + 1.1, p[3], 1.6, { 60, 110, 255 }, 0.4, 140)
-                FX.fx("ring", p[1], p[2], p[3], 1.2, { 90, 140, 255 }, 0.7 + 0.1 * math.sin(clock * 3))
+                local y = p[2] + HALF
+                FX.fx("glow", p[1], y, p[3], 2.4, { 60, 110, 255 }, 0, math.floor(120 * open))
+                FX.fx("rift", p[1], y, p[3], HALF, { 90, 150, 255 }, k)
+                FX.fx("glow", p[1], y, p[3], 0.8, { 190, 170, 255 }, 0, math.floor(70 * open))
+                FX.fx("ring", p[1], p[2], p[3], 1.3, { 90, 140, 255 }, 0.75 + 0.08 * math.sin(clock * 3), math.floor(160 * open))
+                local age = clock - (t.born or -10)
+                if age < OPENING * 1.6 and age > OPENING * 0.5 then
+                    local w = (age - OPENING * 0.5) / (OPENING * 1.1)
+                    FX.fx("ring", p[1], p[2] + 0.05, p[3], HALF * 2.6, { 120, 190, 255 }, w)
+                    FX.fx("sparks", p[1], y, p[3], HALF * 0.9, { 180, 225, 255 }, w)
+                end
+            end
+        end
+        for _, t in C.portals do
+            local age = clock - (t.born or -10)
+            rift(t, 0.5 * math.min(age / OPENING, 1), math.min(age / OPENING, 1))
+        end
+        for i = #C.shutting, 1, -1 do
+            local t = C.shutting[i]
+            local k = (clock - t.shut) / CLOSING
+            if k >= 1 then
+                table.remove(C.shutting, i)
+            else
+                rift(t, 0.5 + 0.5 * k, 1 - k)
             end
         end
         local mx, my, mz = core.player_pos(C.me)

@@ -120,10 +120,10 @@ di creare l'esplosivo più forte del mondo, fallendo ogni volta. **Bruno**, gran
 aiuta e gli dice sempre "Ti farai male, Pepe." "Questa volta no!"
 
 - **Il primo incontro** (fatto il 14 dicembre 2026, `incontro` fra gli add-on): nella sandbox, venti
-  secondi dopo la pagina del risveglio, annunciati dal botto, una volta per giocatore. Arrivano discutendo di una bomba
+  secondi dopo la pagina del risveglio, annunciati dal botto, una volta per giocatore. Escono da uno squarcio aperto nell'aria, nel fumo di una bomba, e arrivano discutendo di una bomba
   appena fallita in mano a Pepe, si accorgono del giocatore e parlano; Pepe vuole rimettere insieme
-  il mondo con un botto più grosso e non dice perché ci tiene tanto; se ne vanno da un portale che
-  Bruno apre con il congegno al polso. `/incontro` lo rifà; le battute sono in `incontro/scene.luau`.
+  il mondo con un botto più grosso e non dice perché ci tiene tanto; se ne vanno da uno squarcio che
+  Bruno apre con il congegno al polso pochi passi più in là, e che si richiude dietro di loro. `/incontro` lo rifà; le battute sono in `incontro/scene.luau`.
 - Li si incontra più volte, ogni volta con una nuova bomba fallita: fuliggine che li annerisce, un
   cratere minuscolo, un fiore, una bomba che rimbalza via, una che esplode al contrario e risucchia
   i blocchi.

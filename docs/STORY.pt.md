@@ -118,10 +118,10 @@ criar o explosivo mais forte do mundo, falhando toda vez. **Bruno**, grandão e 
 sempre diz "Você vai se machucar, Pepe." "Desta vez não!"
 
 - **O primeiro encontro** (feito em 14 de dezembro de 2026, `incontro` entre os add-ons): na sandbox,
-  vinte segundos depois da página do despertar, anunciados pelo estouro, uma vez por jogador. Chegam discutindo sobre uma bomba
+  vinte segundos depois da página do despertar, anunciados pelo estouro, uma vez por jogador. Saem de um rasgo aberto no ar, na fumaça de uma bomba, e chegam discutindo sobre uma bomba
   que acabou de falhar na mão de Pepe, percebem o jogador e conversam; Pepe quer juntar o mundo de
-  novo com uma explosão maior e não diz por que isso lhe importa tanto; vão embora por um portal que
-  Bruno abre com o aparelho no pulso. `/incontro` o repete; as falas estão em `incontro/scene.luau`.
+  novo com uma explosão maior e não diz por que isso lhe importa tanto; vão embora por um rasgo que
+  Bruno abre com o aparelho no pulso alguns passos adiante, e que se fecha atrás deles. `/incontro` o repete; as falas estão em `incontro/scene.luau`.
 - Encontrados várias vezes, cada vez com uma nova bomba que falha: fuligem que os deixa pretos, uma
   cratera minúscula, uma flor, uma bomba que sai quicando, uma que explode para dentro e puxa os
   blocos.

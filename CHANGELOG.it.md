@@ -7,6 +7,8 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
 ## Non ancora rilasciato
 
+- **Il portale cittadino dell'arpg** è uno squarcio nell'aria a entrambi i capi: una crepa di luce che si apre in un
+  ovale con un tunnel di stelle dietro, un'onda d'urto quando si apre, e si richiude quando torni.
 - **I suoni dell'arpg**: colpi, frecce, le magie dello stregone, il grido e il salto del guerriero, pozioni, oro e
   oggetti raccolti o che cadono (uno unico o di un set suona come una campanella), un nuovo livello, una missione
   consegnata, il portale cittadino, le trappole. Con la visuale dall'alto i suoni si sentono dal personaggio e non
@@ -41,7 +43,7 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   qualcuno ci entri: quello che disegna nell'apertura si vede anche in un mondo mai visitato.
   `core.play_sound("core:face_<espressione>", x, y, z)` fa fare una faccia al corpo più vicino a un punto.
 - **Gli add-on della storia** (in un [repository](https://github.com/giacomo986/CubesAndPortals-addons) a parte): il primo incontro
-  con Pepe e Bruno, con risposte da scegliere (in italiano); personaggi con facce che cambiano; un equipaggio che
+  con Pepe e Bruno, con risposte da scegliere (in italiano), che arrivano e se ne vanno da squarci aperti nell'aria; personaggi con facce che cambiano; un equipaggio che
   passeggia sulla Morsalto e sulla zattera, con Vela al timone.
 
 ## 0.24.0-alpha.1 — 2026-12-13

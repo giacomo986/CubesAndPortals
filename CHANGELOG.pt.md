@@ -7,6 +7,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
 ## Ainda não lançado
 
+- **O portal da cidade do arpg** é um rasgo no ar nas duas pontas: uma fenda de luz que se abre num oval com um
+  túnel de estrelas atrás, uma onda de choque quando se abre, e se fecha de novo quando você volta.
 - **Os sons do arpg**: golpes, flechas, os feitiços do feiticeiro, o grito e o salto do guerreiro, poções, ouro e
   coisas apanhadas ou que caem (uma única ou de um conjunto toca como um sino), um novo nível, uma missão entregue, o
   portal da cidade, as armadilhas. Vista de cima, os sons ouvem-se agora a partir da personagem e não da câmara
@@ -41,7 +43,7 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   entre: o que ele desenha na abertura aparece mesmo num mundo nunca visitado.
   `core.play_sound("core:face_<expressão>", x, y, z)` faz o corpo mais próximo de um ponto mostrar um rosto.
 - **Os add-ons da história** (num [repositório](https://github.com/giacomo986/CubesAndPortals-addons) à parte): o primeiro encontro
-  com Pepe e Bruno, com respostas a escolher (em italiano); personagens com rostos que mudam; uma tripulação que
+  com Pepe e Bruno, com respostas a escolher (em italiano), que chegam e vão embora por rasgos abertos no ar; personagens com rostos que mudam; uma tripulação que
   passeia pelo Morsalto e pela jangada, com Vela ao leme.
 
 ## 0.24.0-alpha.1 — 2026-12-13

@@ -906,7 +906,13 @@ laid on the ground), `"frost"` (ice shards on the ground), `"bolt"` (lightning f
 star, its tail at `x, y, z` and its head at `x2, y2, z2`) or `"aurora"` (a curtain of light `size`
 tall standing on the line from `x, y, z` to `x2, y2, z2`, rays drifting across it, violet at its top) -- or `"aura"`
 (flames climbing round a standing body `size` half its height, hollow where the body is, mixed over
-what is behind so red stays red against a bright sky: the fire of `games/platformer`) or `"smoke"`, the one
+what is behind so red stays red against a bright sky: the fire of `games/platformer`) -- or `"rift"`
+(a door torn in the air, upright and turned to the eye only about the vertical, `size` half its
+height and its middle at `x, y, z`: a seam of light tears down, opens to an oval with a tunnel
+behind its rim, wound about the middle, stars streaming out of it, the rim trembling and throwing
+arcs; mixed over what is behind, so it hides what it stands in front of; its `t` is 0 to 0.5 tearing
+open, 0.5 held as long as it stays open, 0.5 to 1 shutting, with a flash wide open and one shut:
+`mods/incontro`'s, Pepe and Bruno coming and going, and the town portals of `games/arpg`) or `"smoke"`, the one
 that is not light: a puff that swells and thins as `t` goes, mixed over what is behind in its own colour
 (grey smoke darkens and hides; `mods/bees`' smoker). `size` is the radius in
 nodes (for the bolt its width), `t` how much of its life has passed, 0 to 1: the shader grows,

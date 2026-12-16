@@ -7,6 +7,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
 ## Not released yet
 
+- **The arpg's town portal** is a rift torn in the air at both ends: a seam of light that opens to an oval with a
+  tunnel of stars behind it, a shock wave as it opens, and it shuts again when you come back.
 - **The arpg's sounds**: blows, arrows, the sorcerer's spells, the warrior's cry and leap, potions, gold and things
   picked up or falling (a unique or set one rings), a new level, a quest handed in, a town portal, traps. Seen from
   above, sounds are now heard from the character and not from the far-off camera: the creatures' voices and blows
@@ -40,7 +42,7 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   anyone walks in: what it draws in the opening is drawn even in a world never visited.
   `core.play_sound("core:face_<look>", x, y, z)` has the body nearest to a place pull a face.
 - **The story's add-ons** (a [repository](https://github.com/giacomo986/CubesAndPortals-addons) of their own): the first meeting with
-  Pepe and Bruno, with answers to choose (in Italian); characters whose faces change; a crew that walks about the
+  Pepe and Bruno, with answers to choose (in Italian), who come and go through rifts torn in the air; characters whose faces change; a crew that walks about the
   Morsalto and the raft, with Vela at the wheel.
 
 ## 0.24.0-alpha.1 — 2026-12-13

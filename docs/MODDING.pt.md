@@ -908,7 +908,14 @@ nitro dos karts), `"streak"` (uma estrela cadente, a cauda em `x, y, z` e a cabe
 ou `"aurora"` (uma cortina de luz de altura `size` em pé sobre a linha de `x, y, z` até `x2, y2, z2`,
 com raios correndo por ela, violeta no alto) -- ou `"aura"` (chamas subindo em volta de um corpo em
 pé, `size` metade da sua altura, ocas onde está o corpo, misturadas por cima do que está atrás para
-que o vermelho continue vermelho contra um céu claro: o fogo de `games/platformer`) ou `"smoke"`, o
+que o vermelho continue vermelho contra um céu claro: o fogo de `games/platformer`) -- ou `"rift"`
+(um rasgo no ar, em pé como uma porta e virado para o olho só em volta da vertical, `size` metade
+da sua altura e o meio em `x, y, z`: uma fenda de luz se rasga de cima a baixo e se abre num oval,
+atrás da borda um túnel enrolado em volta do meio de onde saem estrelas, a borda treme e solta
+arcos; misturado por cima do que está atrás, então esconde o que fica na frente dele; o seu `t` vai
+de 0 a 0.5 enquanto se abre, fica em 0.5 enquanto está aberto, de 0.5 a 1 enquanto se fecha, com um
+clarão quando está escancarado e outro quando se fecha: o de `mods/incontro`, Pepe e Bruno chegando
+e indo embora, e os portais da cidade de `games/arpg`) ou `"smoke"`, o
 único que não é luz: uma baforada que incha e se dissipa conforme `t` passa, misturada por cima do
 que está atrás na sua própria cor (fumaça cinza escurece e esconde; o fumigador de `mods/bees`).
 `size` é o raio em nós (para o raio, a sua largura), `t` quanto da sua vida já passou, de 0 a 1: o

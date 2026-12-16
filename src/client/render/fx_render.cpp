@@ -45,6 +45,13 @@ void main()
         vec3 axis = E - C;
         vec3 side = normalize(cross(axis, eye - mid) + vec3(1e-5));
         p = mid + side * aCorner.x * uSize;
+    } else if (uKind == 13) {
+        // A rift stands upright as a door does, turned to the eye only about
+        // the vertical: seen from above it is still a door, not a disc.
+        vec3 eye   = (inverse(uView) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        vec3 level = vec3(eye.x - C.x, 0.0, eye.z - C.z);
+        vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), level + vec3(1e-4, 0.0, 0.0)));
+        p = C + (right * aCorner.x * 0.75 + vec3(0.0, aCorner.y, 0.0)) * uSize;
     } else {
         vec3 right = vec3(uView[0][0], uView[1][0], uView[2][0]);
         vec3 up    = vec3(uView[0][1], uView[1][1], uView[2][1]);
@@ -96,6 +103,7 @@ void main()
     float fade = 1.0 - uT;
     float b    = 0.0;      // brightness
     float hot  = 0.0;      // how much of it is white
+    vec3  own  = vec3(0.0);   // a kind that paints its own colours (the rift)
 
     if (uKind == 0) {            // glow
         b   = exp(-r * r * 5.0) * fade;
@@ -184,6 +192,60 @@ void main()
         float pulse = 0.85 + 0.15 * sin(uTime * 5.0);
         b   = band * (0.45 + 0.75 * n) * pulse * smoothstep(1.0, 0.82, r) * fade;
         hot = smoothstep(rim - 0.05, 0.45, r) * n;        // brighter against the body
+    } else if (uKind == 13) {    // rift: torn open, held, closed -- t 0..0.4 opening, 0.5 open, 0.6..1 closing
+        // First a seam of light tears down the air, then it opens to an
+        // oval; behind its rim a tunnel runs away, wound about the middle,
+        // stars streaming out of it towards the eye; the rim trembles and
+        // throws arcs. A flash when it is wide open and one when it shuts.
+        float tall = smoothstep(0.0, 0.14, uT) * (1.0 - smoothstep(0.86, 0.97, uT));
+        float wide = smoothstep(0.08, 0.38, uT) * (1.0 - smoothstep(0.58, 0.88, uT));
+        vec2  p    = vec2(uv.x * 0.75, uv.y);   // square in the effect's size
+        vec2  q    = vec2(p.x / (0.55 * wide + 0.012), p.y / (0.88 * tall + 0.01));
+        float qa   = atan(q.y, q.x);
+        float wob  = (fbm(vec2(qa * 2.5 + uTime * 0.7, uTime * 1.3)) - 0.5) * 0.16 * wide;
+        float d    = length(q) + wob;
+        float inside = smoothstep(1.0, 0.93, d);
+
+        // The tunnel: depth grows towards the middle and runs on with time.
+        float z    = 0.32 / max(d, 0.03) + uTime * 1.4;
+        float tw   = qa + z * 0.85 + uTime * 0.5;
+        float sw   = fbm(vec2(cos(tw), sin(tw)) * 2.2 + vec2(z * 0.7, uTime * 0.2));
+        float arms = pow(0.5 + 0.5 * sin(tw * 3.0 + sw * 5.0), 3.0);
+        vec2  sc   = vec2((qa + PI) / (2.0 * PI) * 28.0, z * 3.0);
+        vec2  sf   = fract(sc) - 0.5;
+        float star = step(0.88, hash(floor(sc))) * exp(-dot(sf, sf) * 70.0) * smoothstep(0.15, 0.7, d);
+        float core = exp(-d * d * 7.0);
+        vec3  deep = mix(uColor.rgb, vec3(0.5, 0.22, 0.95), 0.55);
+        vec3  rc   = deep * (0.10 + 1.1 * arms * sw) + mix(uColor.rgb, vec3(1.0), 0.6) * core * 0.9
+                   + vec3(1.0) * star;
+        float ra   = inside * 0.96;
+
+        // The rim, flickering; arcs leaping off it now and then.
+        float fl   = 0.7 + 0.3 * noise(vec2(qa * 9.0, uTime * 22.0));
+        float band = exp(-pow((d - 1.0) * 13.0, 2.0)) * fl;
+        float jump = floor(uTime * 12.0);
+        float arcd = 1.0 + 0.06 + 0.18 * noise(vec2(qa * 4.0, jump));
+        float arc  = exp(-pow((d - arcd) * 55.0, 2.0)) * step(0.62, noise(vec2(qa * 2.2, jump + 9.0)))
+                   * smoothstep(1.0, 1.04, d) * wide;
+        float halo = exp(-max(d - 1.0, 0.0) * 4.5) * (1.0 - inside) * 0.45;
+        vec3  rim  = mix(uColor.rgb, vec3(1.0), clamp(band * band, 0.0, 1.0) * 0.85);
+        rc = mix(rc, uColor.rgb * 1.2, halo * (1.0 - ra));
+        ra = max(ra, halo);
+        rc = mix(rc, rim, clamp(band, 0.0, 1.0));
+        ra = max(ra, clamp(band, 0.0, 1.0));
+        rc = mix(rc, vec3(0.85, 0.95, 1.0), clamp(arc, 0.0, 1.0));
+        ra = max(ra, clamp(arc, 0.0, 1.0));
+
+        // Flashes: opened wide, and shut.
+        float flash = exp(-pow((uT - 0.37) * 22.0, 2.0)) * 0.8 + exp(-pow((uT - 0.95) * 20.0, 2.0));
+        float bloom = flash * exp(-dot(p, p) * 2.5);
+        rc = mix(rc, vec3(1.0), clamp(bloom, 0.0, 1.0));
+        ra = max(ra, clamp(bloom, 0.0, 1.0));
+
+        b   = ra * step(0.001, tall);
+        hot = 0.0;
+        uv  = vec2(0.0);
+        own = rc;
     } else {                     // vortex: arms wound about the middle
         float arms = 0.5 + 0.5 * sin(ang * 3.0 + r * 9.0 - uTime * 6.0);
         float n    = fbm(vec2(ang * 2.0 + uTime, r * 4.0));
@@ -198,6 +260,7 @@ void main()
     if (uKind == 11) col = uColor.rgb * (0.8 + 0.3 * noise(vUV * 3.0 + uTime * 0.2));   // lit unevenly
     if (uKind == 12) col = mix(uColor.rgb, vec3(1.0, 0.72, 0.25), clamp(hot, 0.0, 1.0) * 0.7);   // red to amber, never white
     if (uKind == 10) col = mix(uColor.rgb, vec3(0.62, 0.32, 0.88), smoothstep(0.35, 0.9, uv.y));
+    if (uKind == 13) col = own;
     fragColor = vec4(col, clamp(b, 0.0, 1.0));
 }
 )";
@@ -241,7 +304,7 @@ void main()
 int fx_kind_named(const char *name)
 {
     static const char *const kNames[] = {"glow", "flame", "ring", "frost", "bolt", "slash", "sparks", "vortex", "jet",
-                                         "streak", "aurora", "smoke", "aura"};
+                                         "streak", "aurora", "smoke", "aura", "rift"};
     for (int k = 0; k < (int)FxKind::Count; ++k)
         if (name && std::strcmp(name, kNames[k]) == 0) return k;
     return -1;
@@ -314,7 +377,7 @@ void FxRenderer::draw(FxKind kind, Vec3 at, Vec3 to, float size, const float rgb
     gfx_state state   = gfx_state_default();
     state.cull        = GFX_CULL_NONE;
     state.depth_write = false;
-    state.blend       = kind == FxKind::Smoke || kind == FxKind::Aura ? GFX_BLEND_ALPHA : GFX_BLEND_ADD;
+    state.blend       = kind == FxKind::Smoke || kind == FxKind::Aura || kind == FxKind::Rift ? GFX_BLEND_ALPHA : GFX_BLEND_ADD;
     gfx_state_set(&state);
     gfx_draw(m_mesh, 6, 0);
     state = gfx_state_default();
