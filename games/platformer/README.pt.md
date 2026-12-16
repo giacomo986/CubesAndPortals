@@ -35,7 +35,7 @@ ela rola suave; um pulo a move menos que uma queda. As teclas são as de um jogo
 | tecla | |
 |---|---|
 | A, D | andar para a esquerda e para a direita |
-| W ou espaço | pular (2,4 para cima; 4,4 para a frente andando, 7,2 correndo) |
+| W ou espaço | pular (3,5 para cima; 5,3 para a frente andando, 8,7 correndo) |
 | S | agachar; em cima do cano alto da 1-1, descer por ele |
 | Shift | correr |
 | F ou botão esquerdo | lançar uma bola de fogo, com a flor |

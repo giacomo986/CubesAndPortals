@@ -1,7 +1,7 @@
 --!strict
 -- platformer_core: the body a player has in the platform world -- the
--- sandbox's robot (mods/robot, linked here) -- and how it moves: a jump 2.4
--- nodes high that a run carries 7 along, which is what the level's pits and
+-- sandbox's robot (mods/robot, linked here) -- and how it moves: a jump 3.5
+-- nodes high that a run carries 8.7 along, which is what the level's pits and
 -- steps are measured against (games/platformer/mods/platformer), and no
 -- flying. The level's pipes and creatures are here too (below).
 core.player_model(core.register_model("platformer_core:robot", "robot.gltf"))
@@ -33,6 +33,6 @@ for _, m in { "pipe_body", "pipe_top", "pipe_hang", "pipe_side", "mushroom", "fl
     core.register_model(`platformer_core:{m}`, `{m}.gltf`)
 end
 core.eye_height(1.5)
--- walk, sprint, fly, jump, gravity: the top of a jump is 12^2 / (2 * 30) = 2.4
--- up and 0.8 s long -- 4.4 nodes at a walk, 7.2 at a run.
-core.movement(5.5, 9, 0, 12, -30)
+-- walk, sprint, fly, jump, gravity: the top of a jump is 14.5^2 / (2 * 30) = 3.5
+-- up and about 1 s long -- 5.3 nodes at a walk, 8.7 at a run.
+core.movement(5.5, 9, 0, 14.5, -30)

@@ -33,7 +33,7 @@ morbida; un salto la muove meno di una caduta. I tasti sono quelli di un gioco a
 | tasto | |
 |---|---|
 | A, D | cammina a sinistra e a destra |
-| W o spazio | salta (2,4 in alto; 4,4 in lungo camminando, 7,2 correndo) |
+| W o spazio | salta (3,5 in alto; 5,3 in lungo camminando, 8,7 correndo) |
 | S | si accuccia; in cima al tubo alto dell'1-1, ci scende dentro |
 | Shift | corre |
 | F o tasto sinistro | lancia una palla di fuoco, con il fiore |

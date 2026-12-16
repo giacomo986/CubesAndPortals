@@ -33,7 +33,7 @@ jump moves it less than a fall. The keys are a platform game's:
 | key | |
 |---|---|
 | A, D | walk left and right |
-| W or space | jump (2.4 up; 4.4 along at a walk, 7.2 at a run) |
+| W or space | jump (3.5 up; 5.3 along at a walk, 8.7 at a run) |
 | S | crouch; on top of the tall pipe of 1-1, go down it |
 | Shift | run |
 | F or left button | throw a fireball, with the flower |

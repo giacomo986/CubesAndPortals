@@ -48,7 +48,7 @@
 --   fireball at any time, it loses heat; put out, the gate behind it opens
 --
 -- Everything is measured against platformer_core's body at full size: a jump
--- is 2.4 up and 4.4 along at a walk, 7.2 at a run. A small body (scale 0.5,
+-- is 3.5 up and 5.3 along at a walk, 8.7 at a run. A small body (scale 0.5,
 -- core.body_scale) is given numbers twice as big (core.body_movement), which
 -- shrink with it, so it runs and jumps the same. The levels lie on the plane
 -- z = 0.5 (the cells z -1 .. 1; prize blocks, coins and pipe shafts in the
@@ -660,7 +660,7 @@ if serving then
         -- small already, and saying it again there put it back where the
         -- server last had it, in the hole.
         if math.abs(core.body_size(p) - scale) > 0.001 then core.body_scale(p, scale) end
-        core.body_movement(p, 5.5 / scale, 9 / scale, 0, 12 / scale, -30 / scale)
+        core.body_movement(p, 5.5 / scale, 9 / scale, 0, 14.5 / scale, -30 / scale)
         if r then r.scale = scale end
     end
     -- Growing and shrinking as the old consoles did: a few flickers between
