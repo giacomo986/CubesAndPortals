@@ -1974,7 +1974,9 @@ void ServerSessions::aim_windows(Session &s, Vec3 feet) const
         const int radius = m_portal[i].view == 1
                                ? (int)std::ceil(std::max(m_portal[j].half_w, m_portal[j].half_h) / (float)kChunkSize)
                                : 0;
-        windows.push_back(PlayerInterest::Window{far.x, far.y, far.z, d, radius});
+        // And who is by it: a window's whole picture was already that.
+        windows.push_back(PlayerInterest::Window{far.x, far.y, far.z, d, radius,
+                                                 m_portal[i].view == 1 ? 0.0f : kWindowBodies});
     }
     // A travel they asked for: where they are going, as near and as wide as
     // where they stand, so it is sent before anything further off.
@@ -4928,7 +4930,17 @@ std::vector<EntityState> ServerSessions::entities_for(PeerId peer, float radius)
     // something to draw and taken off when there is not, and this asks for the
     // tag. Anything else somebody adds to this world is streamed by the same
     // code with no change to it.
-    const MovementState &here   = me->authority();
+    // Near what. A body is where it is; an observer is where it claims, the
+    // far end of the opening it looks out of -- its avatar never moves, and
+    // measured from there a window anywhere but by the spawn showed nobody.
+    struct { double x, y, z; } here;
+    if (me->scope == Scope::Observe) {
+        me->interest.position(here.x, here.y, here.z);
+        radius = std::min(radius, kWindowBodies);
+    } else {
+        const MovementState &at = me->authority();
+        here = {at.x, at.y, at.z};
+    }
     const flecs::entity_t self  = me->avatar.id();
 
     m_ecs.each([&](flecs::entity e, const ecs::Position &p, const ecs::Look &look, ecs::Body) {
@@ -4943,9 +4955,13 @@ std::vector<EntityState> ServerSessions::entities_for(PeerId peer, float radius)
         if (dx * dx + dy * dy + dz * dz > radius * radius) {
             // Too far to meet, but on show in a window (Portal::view).
             bool shown = false;
-            for (const PlayerInterest::Window &w : me->interest.windows())
+            for (const PlayerInterest::Window &w : me->interest.windows()) {
                 shown = shown || (w.radius > 0 && std::fabs(p.x - w.x) <= (float)(w.radius * kChunkSize) &&
                                   std::fabs(p.z - w.z) <= (float)(w.radius * kChunkSize));
+                // Somebody by the other mouth of an opening near them.
+                const double wx = p.x - w.x, wy = p.y - w.y, wz = p.z - w.z;
+                shown = shown || wx * wx + wy * wy + wz * wz <= w.bodies * w.bodies;
+            }
             if (!shown) return;
         }
 

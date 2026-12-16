@@ -7,6 +7,9 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
 ## Non ancora rilasciato
 
+- **Attraverso un portale si vede chi sta dall'altra parte**: giocatori, mostri, personaggi e oggetti entro 24
+  blocchi dalla bocca lontana, in un altro mondo o su un altro server come nello stesso mondo lontano. Prima un
+  portale verso un altro mondo non mostrava nessuno, a meno che la sua bocca fosse vicino allo spawn di quel mondo.
 - **Il portale cittadino dell'arpg** è uno squarcio nell'aria a entrambi i capi: una crepa di luce che si apre in un
   ovale con un tunnel di stelle dietro, un'onda d'urto quando si apre, e si richiude quando torni.
 - **I suoni dell'arpg**: colpi, frecce, le magie dello stregone, il grido e il salto del guerriero, pozioni, oro e

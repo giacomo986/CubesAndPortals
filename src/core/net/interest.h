@@ -118,9 +118,18 @@ public:
         double x = 0.0, y = 0.0, z = 0.0;     // the far end
         float reach = 0.0f;                    // blocks from the player to the near end
         int   radius = 0;                      // chunks round the far end; 0 is window_radius
+        // Blocks round the far end whose bodies are sent through it -- who
+        // stands by the other mouth, not everybody its chunks hold: those are
+        // a quarter of the cost of a player's own, every tick (entities_for).
+        float bodies = 0.0f;
     };
     void set_windows(std::vector<Window> windows) { m_windows = std::move(windows); }
     const std::vector<Window> &windows() const { return m_windows; }
+
+    // Where the owner of this interest last said it was. For a window onto
+    // this world (an observer) it is the only place it has: the far end of
+    // the opening it looks out of.
+    void position(double &x, double &y, double &z) const { x = m_x; y = m_y; z = m_z; }
 
     // Which way the owner of this interest last said it was facing, as the
     // vector it sent (ecs::Look keeps it as yaw and pitch).

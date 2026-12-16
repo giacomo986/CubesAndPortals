@@ -66,6 +66,30 @@ SessionAction join(ServerSessions &s, PeerId peer, const std::string &name, doub
     return s.on_message(peer, (uint8_t)Channel::Handshake, buf.data(), buf.size(), now + 0.01);
 }
 
+// A claim: from a body "I am here", from a window "keep me what is here".
+void claim(ServerSessions &s, PeerId peer, Vec3 at, double now, Scope scope = Scope::Enter)
+{
+    Move m;
+    m.seq   = (uint32_t)(now * 100.0);
+    m.x     = at.x, m.y = at.y, m.z = at.z;
+    m.scope = (uint8_t)scope;
+    if (const Session *me = s.find(peer)) m.epoch = me->epoch;
+    const auto buf = m.encode();
+    s.on_message(peer, (uint8_t)Channel::Entity, buf.data(), buf.size(), now);
+    // With no world to check it against a body's claim moves nothing but its
+    // interest: the server puts it there too, as it would have agreed.
+    if (scope == Scope::Enter) s.teleport(peer, at.x, at.y, at.z, now, "test");
+}
+
+bool sees(const ServerSessions &s, PeerId who, PeerId whom)
+{
+    const Session *other = s.find(whom);
+    if (!other) return false;
+    for (const EntityState &e : s.entities_for(who, 128.0f))
+        if (e.id == other->avatar.id()) return true;
+    return false;
+}
+
 bool contains(const std::vector<PeerId> &v, PeerId p)
 {
     for (PeerId q : v)
@@ -390,6 +414,35 @@ int main()
         check(s.free_openings() == 0, "every opening can be used");
         check(s.open_portal(make_portal(PortalAxis::XY, Vec3{0.0f, 0.0f, -500.0f})) == -1,
               "and one more is refused");
+    }
+
+    // Who is seen through an opening (2026-12-16). A window onto this world
+    // is near where it looks out of, not near its avatar, which never moves;
+    // and a player is shown who stands by the other mouth of an opening near
+    // them -- by it, not anywhere its chunks reach.
+    std::printf("\nbodies through an opening\n");
+    {
+        ServerSessions s(make_server(), spawn);
+        join(s, 1, "alice", 0.0);
+        join(s, 2, "bob", 0.0);
+        join(s, 3, "window", 0.0, Scope::Observe);
+
+        claim(s, 1, Vec3{1000.0f, 40.0f, 0.0f}, 0.1);
+        claim(s, 3, Vec3{1010.0f, 40.0f, 0.0f}, 0.1, Scope::Observe);
+        check(sees(s, 3, 1), "a window sees who stands by where it looks out");
+        claim(s, 3, Vec3{1100.0f, 40.0f, 0.0f}, 0.2, Scope::Observe);
+        check(!sees(s, 3, 1), "and not who is in its chunks but away from it");
+
+        const int ia = s.open_portal(make_portal(PortalAxis::XY, Vec3{0.0f, 40.0f, 0.0f}));
+        const int ib = s.open_portal(make_portal(PortalAxis::XY, Vec3{1005.0f, 40.0f, 0.0f}));
+        check(ia >= 0 && ib >= 0 && s.has_portals(), "a pair from the spawn to alice");
+        claim(s, 2, Vec3{3.0f, 40.0f, 4.0f}, 0.3);
+        check(sees(s, 2, 1), "bob sees alice through it, a thousand blocks off");
+        claim(s, 1, Vec3{1100.0f, 40.0f, 0.0f}, 0.4);
+        check(!sees(s, 2, 1), "but not once she has walked away from the far mouth");
+        claim(s, 2, Vec3{300.0f, 40.0f, 0.0f}, 0.5);
+        claim(s, 1, Vec3{1000.0f, 40.0f, 0.0f}, 0.6);
+        check(!sees(s, 2, 1), "nor when he is too far from the near one to be looking through it");
     }
 
     std::printf("\n%s\n", g_failures == 0 ? "all session checks passed" : "SESSION CHECKS FAILED");

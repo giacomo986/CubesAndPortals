@@ -7,6 +7,9 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
 ## Ainda não lançado
 
+- **Através de um portal vê-se quem está do outro lado**: jogadores, monstros, personagens e objetos a até 24
+  blocos da boca distante, em outro mundo ou outro servidor, como no mesmo mundo longe. Antes um portal para outro
+  mundo não mostrava ninguém, a menos que sua boca ficasse perto do spawn daquele mundo.
 - **O portal da cidade do arpg** é um rasgo no ar nas duas pontas: uma fenda de luz que se abre num oval com um
   túnel de estrelas atrás, uma onda de choque quando se abre, e se fecha de novo quando você volta.
 - **Os sons do arpg**: golpes, flechas, os feitiços do feiticeiro, o grito e o salto do guerreiro, poções, ouro e

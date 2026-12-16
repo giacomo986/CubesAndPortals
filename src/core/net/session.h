@@ -1431,7 +1431,13 @@ public:
     // message will carry them. Here rather than in the server loop because the
     // loopback test needs the same answer and two copies of "who can see whom"
     // is two things to get wrong.
+    //
+    // An observer has no body, so "near" is near where it looks out: the far
+    // end of its opening, within kWindowBodies. And a player is sent, as well,
+    // who stands within kWindowBodies of the far end of an opening near them
+    // -- the people, monsters and things seen through it.
     std::vector<EntityState> entities_for(PeerId peer, float radius) const;
+    static constexpr float kWindowBodies = 24.0f;
 
     // Moves a player because the SERVER decided to, and grants the grace that
     // makes the next second of their movement legal.
