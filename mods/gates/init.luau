@@ -405,8 +405,12 @@ if PLAZA then
         local tree = TREE or tree_blocks()
         TREE = tree
         local done, gone = true, 0
-        for x = hx - 8, hx + 8 do
-            for z = hz - 10, hz + 10 do
+        -- The gate's own ground and a node round it, not more: the widest
+        -- theme reaches 5 either side, and further out stand other mods'
+        -- builds of leaves -- the garden's hedge (mods/garden, x 29..33),
+        -- three nodes from the track's gate's +-8, lost its right half.
+        for x = hx - 6, hx + 6 do
+            for z = hz - 6, hz + 6 do
                 if core.get_block(x, y0, z) == nil then
                     done = false
                     continue
