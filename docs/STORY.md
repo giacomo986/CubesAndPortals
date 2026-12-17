@@ -57,7 +57,8 @@ Text for now: pages, notices, the engineer's own comments. Short animated scenes
 
 Already in the game (`mods/keys`, 2026-12-11):
 
-- **Waking**: a page the first time a player is in the sandbox.
+- **Waking**: the first time a player is in the sandbox, a line ("and who am I?"); the whole page is shown by a
+  gold question mark floating beside the spawn, to whoever walks into it.
 - **Memories**: each key's page is a memory in the first person, shown when the key is taken and
   read again with `/journal`; with all seven, the last memory tells the accident.
 - **First steps**: a line in the first person the first time a player comes into each themed world

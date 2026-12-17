@@ -7,6 +7,12 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
 ## Non ancora rilasciato
 
+- **Il risveglio** non apre più una pagina appena entri: il personaggio dice una battuta, come entrando negli altri
+  mondi, e accanto a dove ti svegli fluttua un punto di domanda d'oro a cubetti; passandoci dentro si legge la
+  pagina intera, quante volte vuoi.
+- **La porticina del giardino** sulla piazza non perde più mezza siepe: la porta della pista, a ogni avvio, toglieva
+  gli alberi cresciuti fino a otto blocchi intorno e si portava via anche le foglie della siepe; ora toglie solo
+  quelli sulla porta stessa.
 - **Il gioco a piattaforme**: una creatura nuova, la **sputatrice**, una pianta in tre tubi dell'1-1 e dell'1-2 che ogni
   tanto sale e sputa due semi al giocatore più vicino (è un colpo; solo il fuoco la spegne; resta giù finché stai
   accanto al tubo), con un suono suo. Germoglio, riccio, ronzone e la fornace del castello sono rifatti in cubi, da

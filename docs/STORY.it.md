@@ -57,7 +57,8 @@ Per ora testo: pagine, avvisi, i commenti dell'ingegnere stesso. Brevi scene ani
 
 Già nel gioco (`mods/keys`, 11 dicembre 2026):
 
-- **Il risveglio**: una pagina la prima volta che un giocatore è nel sandbox.
+- **Il risveglio**: la prima volta che un giocatore è nel sandbox, una battuta ("e io chi sono?"); la pagina
+  intera la mostra un punto di domanda d'oro che fluttua accanto allo spawn, a chi ci passa dentro.
 - **I ricordi**: la pagina di ogni chiave è un ricordo in prima persona, mostrato quando la chiave
   si prende e riletto con `/journal`; con tutte e sette, l'ultimo ricordo racconta l'incidente.
 - **I primi passi**: una frase in prima persona la prima volta che un giocatore entra in ogni mondo

@@ -57,7 +57,8 @@ mais tarde.
 
 Já no jogo (`mods/keys`, 11 de dezembro de 2026):
 
-- **O despertar**: uma página na primeira vez que um jogador está no sandbox.
+- **O despertar**: na primeira vez que um jogador está no sandbox, uma frase ("e eu, quem sou?"); a página
+  inteira é mostrada por um ponto de interrogação dourado que flutua ao lado do spawn, a quem entra nele.
 - **As lembranças**: a página de cada chave é uma lembrança em primeira pessoa, mostrada quando a
   chave é pega e relida com `/journal`; com as sete, a última lembrança conta o acidente.
 - **Os primeiros passos**: uma frase em primeira pessoa na primeira vez que um jogador entra em

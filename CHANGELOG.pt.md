@@ -7,6 +7,11 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
 ## Ainda não lançado
 
+- **O despertar** não abre mais uma página logo que você chega: o personagem diz uma frase, como ao entrar nos
+  outros mundos, e ao lado de onde você acorda flutua um ponto de interrogação dourado de cubinhos; entrando nele
+  se lê a página inteira, quantas vezes quiser.
+- **A portinha do jardim** na praça não perde mais metade da sebe: o portão da pista, a cada início, tirava as
+  árvores até oito blocos em volta e levava junto as folhas da sebe; agora só as que estão no próprio portão.
 - **O jogo de plataforma**: uma criatura nova, a **cuspideira**, uma planta em três canos do 1-1 e do 1-2 que de vez
   em quando sobe e cospe duas sementes no jogador mais próximo (é um golpe; só o fogo a apaga; fica embaixo enquanto
   você está junto ao cano), com um som próprio. O broto, o casco de espinhos, o zumbidor e a fornalha do castelo

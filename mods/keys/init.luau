@@ -12,7 +12,8 @@
 -- key held. A world's trial says it is passed (event keys:earned) and its key
 -- waits on an altar by the way out; taking it shows its memory.
 --
--- In the sandbox it also wakes each player the first time (the opening page),
+-- In the sandbox it also wakes each player the first time (a line; the opening
+-- page waits in a question mark by the spawn),
 -- and in each themed world says a line the first time a player comes in.
 local WORLDS = { "pista", "inferno", "arena", "arpg", "chambers", "backrooms", "parkour" }
 
@@ -74,6 +75,9 @@ local WAKE = "Ti svegli sull'erba, la testa vuota. Non sai come ti chiami ne' co
     .. "voce: ritrova le chiavi, ritrova te stesso."
 local WAKE_OTHERS = "Se incontri qualcuno con il tuo stesso sguardo, non e' un sogno. Quando "
     .. "il mondo si e' spezzato, ti sei spezzato anche tu."
+-- What a player says on waking, as on coming into a themed world (FIRST): the
+-- page itself waits in the question mark beside them (below).
+local WAKE_LINE = "Erba, cielo, archi di pietra... e io chi sono? Non ricordo nemmeno il mio nome."
 
 -- A line the first time a player comes into each themed world: something
 -- comes back before the memory does. Notices, so translated whole.
@@ -86,6 +90,11 @@ local FIRST: { [string]: string } = {
     backrooms = "Il ronzio delle lampade. Ci sono gia' stato, e non volevo tornarci.",
     parkour = "Guardare in basso mi fa girare la testa. Sono gia' caduto, qui.",
 }
+
+-- The question mark over the spawn (tools/make_keys_question.py): only ever on
+-- show, nobody holds it.
+core.register_item("keys:question", 1, "", 0, 1.0, "")
+core.register_model("keys:question_held", "question_held.gltf")
 
 for _, w in WORLDS do
     core.register_item(`keys:{w}`, 1, "", 0, 1.0, "")
@@ -664,7 +673,7 @@ if HUB or FIRST[HERE] then
                 if core.shared_storage_get(key) == "" then
                     core.shared_storage_set(key, "1")
                     if HUB then
-                        show_pages(p, "Il risveglio", { { "", WAKE }, { "", WAKE_OTHERS } })
+                        core.notice(p, WAKE_LINE)
                     else
                         core.notice(p, FIRST[HERE])
                     end
@@ -672,6 +681,41 @@ if HUB or FIRST[HERE] then
             end
         end
         since = now
+    end)
+end
+
+-- The opening page, kept in a question mark of cubes hanging beside the spawn
+-- (core.show_item: gold, bobbing, turning). Whoever walks into it reads the
+-- whole page; once more only after stepping out of it. Shown again every
+-- start, as a pedestal's item is: core.show_item is not saved.
+if HUB then
+    local at: { number }? = nil
+    local inside: { [number]: boolean } = {}
+    core.event.on("core:tick", function(_)
+        if at == nil then
+            local sx, sy, sz = core.world_spawn()
+            if sx == nil then return end
+            -- Two nodes ahead and two to the left of where a player stands up
+            -- (facing the first gate, -z), at eye height: seen on waking over
+            -- what stands on the ground, off the walk in, walked under.
+            local q = { math.floor(sx :: number) - 2, math.floor(sy :: number) + 1, math.floor(sz :: number) - 2 }
+            if not core.show_item(q[1], q[2], q[3], core.item_id("keys:question")) then return end
+            at = q
+            core.log(`keys: the opening page waits at {q[1]} {q[2]} {q[3]}`)
+        end
+        local q = at :: { number }
+        local now: { [number]: boolean } = {}
+        for _, p in core.players() do
+            local x, y, z = core.player_pos(p)
+            if x == nil then continue end
+            local by = (x - q[1] - 0.5) ^ 2 + ((z :: number) - q[3] - 0.5) ^ 2 < 0.8 * 0.8
+                and (y :: number) > q[2] - 2 and (y :: number) < q[2] + 1
+            if by then
+                now[p] = true
+                if not inside[p] then show_pages(p, "Il risveglio", { { "", WAKE }, { "", WAKE_OTHERS } }) end
+            end
+        end
+        inside = now
     end)
 end
 

@@ -7,6 +7,11 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
 ## Not released yet
 
+- **Waking** no longer opens a page as you arrive: the engineer says a line, as on coming into the other worlds,
+  and a gold question mark of cubes floats beside where you wake; walk into it to read the whole page, as often
+  as you like.
+- **The garden's little door** on the plaza no longer loses half its hedge: the track's gate, at every start,
+  cleared trees up to eight blocks round it and took the hedge's leaves with them; now only those on the gate.
 - **The platform game**: a new creature, the **spitter**, a plant in three of the pipes of 1-1 and 1-2 that comes up
   now and then and spits two seeds at the nearest player (a hit; only fire puts it out; it stays down while you stand
   by its pipe), with a sound of its own. The sprout, the spikeshell, the buzzer and the castle's furnace are made
