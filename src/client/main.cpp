@@ -8980,11 +8980,37 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
     // The light of the cell its middle is in, the way a block-model is lit: a
     // creature in a dark cave is dark.
     // And a hand's light, when one is carried near (update_hand_light).
-    const float light = std::max(w.world_render.cell_light(w.world.get_light((int)std::floor(place.at(0, 3)),
-                                                                             (int)std::floor(place.at(1, 3) + 0.5f),
-                                                                             (int)std::floor(place.at(2, 3))),
-                                                           true),
-                                 w.world_render.hand_light_at(place.at(0, 3), place.at(1, 3) + 0.5f, place.at(2, 3)));
+    // A model whose middle is inside a block -- a ship's keel sunk in the floor
+    // of the room its bow has smashed into (incontro_vela) -- would be black,
+    // a block's inside having no light; and one far bigger than a cell is
+    // seen by its near side, not its middle out of sight. Those take the
+    // brighter of their middle's cell and the cell of their extent nearest
+    // the eye, which is what is seen of them.
+    int lx = (int)std::floor(place.at(0, 3)), ly = (int)std::floor(place.at(1, 3) + 0.5f),
+        lz = (int)std::floor(place.at(2, 3));
+    const Vec3  span = e->model.max - e->model.min;
+    float       seen_light = 0.0f;
+    if (w.registry.is_solid(w.world.get_block(lx, ly, lz)) || std::max({span.x, span.y, span.z}) > 4.0f) {
+        const Mat4 cam = mat4_invert(view);
+        const Vec3 eye{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)};
+        Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+        for (int k = 0; k < 8; ++k) {
+            const Vec3 p = mat4_transform_point(place, Vec3{k & 1 ? e->model.max.x : e->model.min.x,
+                                                            k & 2 ? e->model.max.y : e->model.min.y,
+                                                            k & 4 ? e->model.max.z : e->model.min.z});
+            lo = Vec3{std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)};
+            hi = Vec3{std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
+        }
+        // Its nearest point, and half a node on towards the eye: out of the face.
+        Vec3 seen{std::clamp(eye.x, lo.x, hi.x), std::clamp(eye.y, lo.y, hi.y), std::clamp(eye.z, lo.z, hi.z)};
+        const Vec3 to = eye - seen;
+        const float d = length(to);
+        if (d > 0.5f) seen = seen + to * (0.5f / d);
+        seen_light = w.world_render.cell_light(
+            w.world.get_light((int)std::floor(seen.x), (int)std::floor(seen.y), (int)std::floor(seen.z)), true);
+    }
+    const float light = std::max({w.world_render.cell_light(w.world.get_light(lx, ly, lz), true), seen_light,
+                                 w.world_render.hand_light_at(place.at(0, 3), place.at(1, 3) + 0.5f, place.at(2, 3))});
     const LampTintHere lit_by(w, Vec3{place.at(0, 3), place.at(1, 3) + 0.5f, place.at(2, 3)});
     const WornLit      worn_lit(light, b.alpha);
 
