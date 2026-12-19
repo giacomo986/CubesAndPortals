@@ -36,7 +36,7 @@ Formato `chiave = valore`, righe che iniziano con `#` sono commenti.
 | `depends` | vuoto | mod che devono essere caricati prima, con o senza versione |
 | `memory_kb` | 32768 | tetto dell'heap della VM |
 | `interrupt_budget` | 2000000 | safepoint per singola chiamata |
-| `rooms` | — | `all`: un mod del giocatore dato a una stanza di un server si carica anche in tutte le altre (vedi sotto) |
+| `rooms` | — | `all`: un mod del giocatore dato a una stanza di un server si carica anche in tutte le altre; oppure un elenco di nomi di stanze, `backrooms, pocket`: anche in quelle (vedi sotto) |
 
 **Una chiave sconosciuta è un errore di caricamento, non un avviso.** Scritto
 `capabilties = os` per sbaglio, il mod non parte: un manifest che si legge come
@@ -52,6 +52,11 @@ disegnata in ogni mondo in cui il giocatore entra -- il server lo carica anche i
 stanze, quel mod soltanto (`--add-mod DIR`, che scrive da sé): il resto della cartella resta dove è
 stato dato, e un mod che il mondo spegne (`--no-mod`) non viene portato. Il log dice
 `server: mod 'lizard' in every room (rooms = all)`.
+
+Un elenco di nomi al posto di `all` (`rooms = backrooms` o `rooms = backrooms, sandbox`, i nomi che
+dà `core.room()`) porta il mod solo nelle stanze nominate, avviate ora o dopo; il log dice
+`server: mod 'incontro_vela' in the rooms backrooms as well`. Un nome vuoto, o `all` dentro un
+elenco, è un errore del manifest.
 
 ---
 

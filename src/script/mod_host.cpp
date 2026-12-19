@@ -496,9 +496,24 @@ bool mod_manifest_parse(const std::string &text, ModManifest &out, std::string &
         else if (key == "memory_kb")   out.memory_limit_bytes = (size_t)std::strtoul(val.c_str(), nullptr, 10) * 1024u;
         else if (key == "interrupt_budget") out.interrupt_budget = (unsigned)std::strtoul(val.c_str(), nullptr, 10);
         else if (key == "rooms") {
+            // all, or the names of rooms, by commas
+            out.rooms.clear();
             if (val != "all") {
-                error = "line " + std::to_string(lineno) + ": rooms is all, or say nothing, not '" + val + "'";
-                return false;
+                size_t from = 0;
+                while (from <= val.size()) {
+                    size_t end = val.find(',', from);
+                    if (end == std::string::npos) end = val.size();
+                    std::string one = val.substr(from, end - from);
+                    while (!one.empty() && (one.front() == ' ' || one.front() == '\t')) one.erase(0, 1);
+                    while (!one.empty() && (one.back() == ' ' || one.back() == '\t')) one.pop_back();
+                    if (one.empty() || one == "all") {
+                        error = "line " + std::to_string(lineno) + ": rooms is all, or names of rooms by commas, not '" +
+                                val + "'";
+                        return false;
+                    }
+                    out.rooms.push_back(one);
+                    from = end + 1;
+                }
             }
             out.every_room = true;
         }

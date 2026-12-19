@@ -123,6 +123,10 @@ struct ModManifest {
     // the player picked is drawn in every world they walk into. Without it a
     // player's mod stays in the rooms it was given to.
     bool every_room = false;
+    // `rooms = backrooms, arena`: the same, into the rooms of those names
+    // only -- a scene of the story that happens in one world. every_room is
+    // set too, and `rooms` says which; empty is all.
+    std::vector<std::string> rooms;
 };
 
 // Whether a folder in a mods folder is meant as a mod: a mod.conf, or code

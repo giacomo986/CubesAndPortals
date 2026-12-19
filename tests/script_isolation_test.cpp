@@ -160,7 +160,13 @@ void test_manifest_parsing()
     check(mod_manifest_parse("name = a\nrooms = all\n", every, err) && every.every_room,
           "reads rooms = all");
     check(!m.every_room, "a mod that says nothing about rooms stays where it is given");
-    check(!mod_manifest_parse("name = a\nrooms = some\n", bad, err), "refuses rooms that is not all");
+    check(every.rooms.empty(), "rooms = all names no room in particular");
+    ModManifest named;
+    check(mod_manifest_parse("name = a\nrooms = backrooms, \tpocket\n", named, err) && named.every_room &&
+              named.rooms.size() == 2 && named.rooms[0] == "backrooms" && named.rooms[1] == "pocket",
+          "reads a list of room names");
+    check(!mod_manifest_parse("name = a\nrooms = backrooms,,pocket\n", bad, err), "refuses an empty room name");
+    check(!mod_manifest_parse("name = a\nrooms = backrooms, all\n", bad, err), "refuses all inside a list");
 
     std::vector<std::string> keep;
     check(mod_capability_globals({"os"}, keep, err) && keep.size() == 1, "grants os");

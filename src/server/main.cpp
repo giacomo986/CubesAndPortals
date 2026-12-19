@@ -5855,8 +5855,9 @@ struct HotRooms {
     std::vector<std::pair<std::string, std::vector<std::string>>> defs;   // name, its flags
     std::vector<std::string>                                      base;   // the program and every room's flags
     // A player's mod that says `rooms = all` (its directory), given to a room the
-    // server started with: a room started later gets it too, as those did.
-    std::vector<std::string>                                      every_room;
+    // server started with: a room started later gets it too, as those did --
+    // or, with `rooms = <names>`, only one of those (the second: empty is all).
+    std::vector<std::pair<std::string, std::vector<std::string>>> every_room;
     std::atomic<bool>   running[kRoomSlots] = {};
     std::atomic<bool>   stop[kRoomSlots]    = {};
     bool                hot[kRoomSlots]     = {};
@@ -11632,7 +11633,8 @@ std::string start_room(const std::string &name)
     g_router.restores[i].clear();
     std::vector<std::string> args = g_hot.base;
     args.insert(args.end(), def->begin(), def->end());
-    for (const std::string &d : g_hot.every_room) {
+    for (const auto &[d, only] : g_hot.every_room) {
+        if (!only.empty() && std::find(only.begin(), only.end(), name) == only.end()) continue;
         const std::string root = std::filesystem::path(d).parent_path().string();
         bool has = false;   // the whole folder given to this room already
         for (size_t k = 0; k + 1 < def->size(); ++k)
@@ -11822,6 +11824,7 @@ int main(int argc, char **argv)
         };
         std::vector<std::pair<std::string, std::string>> everywhere;   // (name, its directory)
         std::vector<size_t>                               from;         // the room it was given to
+        std::vector<std::vector<std::string>>             only;         // its rooms = names, empty for all
         for (size_t r = 0; r < rooms.size(); ++r) {
             const std::vector<std::string> off = values(rooms[r].second, "--no-mod");
             for (const std::string &root : values(rooms[r].second, "--user-mods")) {
@@ -11843,6 +11846,7 @@ int main(int argc, char **argv)
                         continue;
                     everywhere.push_back({m.name, d.string()});
                     from.push_back(r);
+                    only.push_back(m.rooms);
                 }
             }
         }
@@ -11850,13 +11854,21 @@ int main(int argc, char **argv)
             const std::string root = std::filesystem::path(everywhere[k].second).parent_path().string();
             for (size_t r = 0; r < rooms.size(); ++r) {
                 if (r == from[k]) continue;
+                if (!only[k].empty() && std::find(only[k].begin(), only[k].end(), rooms[r].first) == only[k].end())
+                    continue;
                 const std::vector<std::string> has = values(rooms[r].second, "--user-mods");
                 if (std::find(has.begin(), has.end(), root) != has.end()) continue;   // the whole folder
                 rooms[r].second.push_back("--add-mod");
                 rooms[r].second.push_back(everywhere[k].second);
             }
-            std::printf("server: mod '%s' in every room (rooms = all)\n", everywhere[k].first.c_str());
-            g_hot.every_room.push_back(everywhere[k].second);
+            if (only[k].empty()) {
+                std::printf("server: mod '%s' in every room (rooms = all)\n", everywhere[k].first.c_str());
+            } else {
+                std::string names;
+                for (const std::string &n : only[k]) names += (names.empty() ? "" : ", ") + n;
+                std::printf("server: mod '%s' in the rooms %s as well\n", everywhere[k].first.c_str(), names.c_str());
+            }
+            g_hot.every_room.push_back({everywhere[k].second, only[k]});
         }
     }
 

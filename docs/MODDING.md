@@ -36,7 +36,7 @@ turns types on, but it is not required (DESIGN.md §5.5).
 | `depends` | empty | mods that must be loaded first, with or without a version |
 | `memory_kb` | 32768 | the ceiling of the VM's heap |
 | `interrupt_budget` | 2000000 | safepoints a single call |
-| `rooms` | — | `all`: a player's mod given to one room of a server is loaded in every other room too (see below) |
+| `rooms` | — | `all`: a player's mod given to one room of a server is loaded in every other room too; or a list of room names, `backrooms, pocket`: in those rooms too (see below) |
 
 **An unknown key is a load error, not a warning.** With `capabilties = os` written by mistake, the
 mod does not start: a manifest that reads as "no capabilities" because of a typo is exactly how a
@@ -51,6 +51,11 @@ which has to be drawn in every world the player walks into -- the server loads i
 as well, that mod alone (`--add-mod DIR`, which it writes itself): the rest of the folder stays where
 it was given, and a mod the world turned off (`--no-mod`) is not carried. The log says
 `server: mod 'lizard' in every room (rooms = all)`.
+
+A list of names instead of `all` (`rooms = backrooms` or `rooms = backrooms, sandbox`, the names
+`core.room()` gives) carries the mod only to the rooms named, started now or later; the log says
+`server: mod 'incontro_vela' in the rooms backrooms as well`. An empty name, or `all` inside a list,
+is an error in the manifest.
 
 ---
 
