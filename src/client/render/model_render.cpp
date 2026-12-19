@@ -36,6 +36,18 @@ bool read_file(const std::string &path, std::vector<uint8_t> &out)
 constexpr size_t kMaxCasters  = 256;
 constexpr float  kCasterReach = 48.0f;
 
+const ModelRenderer::Slice *ModelRenderer::slice_at(const double place[3])
+{
+    for (const Slice &s : slices) {
+        if (s.world != slice_world) continue;
+        const double d[3]  = {place[0] - s.c[0], place[1] - s.c[1], place[2] - s.c[2]};
+        const double along = d[0] * s.n[0] + d[1] * s.n[1] + d[2] * s.n[2];
+        const double side2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] - along * along;
+        if (along >= -2.0 * s.radius && along <= s.depth && side2 <= (double)s.radius * s.radius) return &s;
+    }
+    return nullptr;
+}
+
 bool ModelRenderer::init()
 {
     m_shader = gfx_shader_create(shaders::kModelVS, shaders::kModelFS);
@@ -51,6 +63,9 @@ bool ModelRenderer::init()
     m_loc_dissolve = gfx_uniform_location(m_shader, "uDissolve");
     m_loc_lamp_tint = gfx_uniform_location(m_shader, "uLampTint");
     m_loc_dissolve_red = gfx_uniform_location(m_shader, "uDissolveRed");
+    m_loc_slice     = gfx_uniform_location(m_shader, "uSlice");
+    m_loc_slice_on  = gfx_uniform_location(m_shader, "uSliceOn");
+    m_loc_slice_rgb = gfx_uniform_location(m_shader, "uSliceRgb");
     m_loc_sun_on  = gfx_uniform_location(m_shader, "uSunOn");
     m_loc_sun_dir = gfx_uniform_location(m_shader, "uSunDir");
     m_loc_place   = gfx_uniform_location(m_shader, "uPlace");
@@ -322,7 +337,24 @@ void ModelRenderer::draw(const Mat4 &projection, const Mat4 &view, const Mat4 &m
         gfx_texture_bind(sun.map, 3);
         gfx_uniform_set_int(m_loc_shadow, 3);
     }
-    if (recording && sunlit && alpha >= 1.0f && dissolve <= 0.0f && caster_count < kMaxCasters &&
+    // Through a breach: the part still in the other world is not drawn. The
+    // plane keeps the side away from `n`, given round the view's own origin
+    // as the point the shader gets back from uInvViewProj is.
+    const double place[3] = {model.tx(0), model.tx(1), model.tx(2)};
+    const Slice *slice    = (!slices.empty() && std::memcmp(view.m, no_view.m, sizeof view.m) != 0)
+                                ? slice_at(place) : nullptr;
+    if (m_loc_slice_on >= 0) gfx_uniform_set_f(m_loc_slice_on, slice ? 1.0f : 0.0f);
+    if (slice) {
+        const float  k[3] = {-slice->n[0], -slice->n[1], -slice->n[2]};
+        const double w    = -(k[0] * (slice->c[0] - rel.o[0]) + k[1] * (slice->c[1] - rel.o[1]) +
+                           k[2] * (slice->c[2] - rel.o[2]));
+        const float  plane[4] = {k[0], k[1], k[2], (float)w};
+        gfx_uniform_set_v4(m_loc_slice, plane, 1);
+        gfx_uniform_set_v3(m_loc_slice_rgb, slice->rgb);
+        if (!sunlit) gfx_uniform_set_mat4(m_loc_inv_vp, mat4_invert(mat4_multiply(projection, rel.view)).m);
+    }
+    // Half through a breach it casts no shadow: the half in the other world would.
+    if (recording && sunlit && !slice && alpha >= 1.0f && dissolve <= 0.0f && caster_count < kMaxCasters &&
         length_sq(Vec3{model.m[12], model.m[13], model.m[14]} - caster_eye) < kCasterReach * kCasterReach) {
         if (casters.size() <= caster_count) casters.emplace_back();
         Caster &c = casters[caster_count++];

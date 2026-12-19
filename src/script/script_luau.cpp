@@ -925,6 +925,26 @@ int l_render_camera_drop(lua_State *L)
     return 1;
 }
 
+// core.render.slice(id, x, y, z, nx, ny, nz, radius, r?, g?, b?, depth?), or (id) to take it away
+int l_render_slice(lua_State *L)
+{
+    VmState  *vm = host_of(L);
+    const int id = (int)luaL_checkinteger(L, 1);
+    const int on = lua_isnoneornil(L, 2) ? 0 : 1;
+    double    v[7] = {0, 0, 0, 0, 0, 0, 0};
+    if (on)
+        for (int k = 0; k < 7; ++k) v[k] = luaL_checknumber(L, 2 + k);
+    const int r  = (int)luaL_optinteger(L, 9, 255);
+    const int g  = (int)luaL_optinteger(L, 10, 255);
+    const int b  = (int)luaL_optinteger(L, 11, 255);
+    const double depth = luaL_optnumber(L, 12, 0.0);
+    const int ok = (vm && vm->host.render_slice)
+                       ? vm->host.render_slice(vm->host.ud, id, on, v[0], v[1], v[2], v[3], v[4], v[5], v[6], r, g, b, depth)
+                       : 0;
+    lua_pushboolean(L, ok);
+    return 1;
+}
+
 // core.render.screen(id, x, y, z, yaw?, w?, h?, plain?)
 int l_render_screen(lua_State *L)
 {
@@ -1309,6 +1329,8 @@ void register_api(lua_State *L)
     lua_setfield(L, -2, "camera");
     lua_pushcfunction(L, l_render_camera_drop, "core.render.camera_drop");
     lua_setfield(L, -2, "camera_drop");
+    lua_pushcfunction(L, l_render_slice, "core.render.slice");
+    lua_setfield(L, -2, "slice");
     lua_pushcfunction(L, l_render_screen, "core.render.screen");
     lua_setfield(L, -2, "screen");
     lua_pushcfunction(L, l_render_mirror, "core.render.mirror");

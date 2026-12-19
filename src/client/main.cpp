@@ -2578,6 +2578,39 @@ int host_render_camera_drop(void *ud, int id)
     return 0;
 }
 
+// core.render.slice: a breach a ship or a body passes through (ModelRenderer::Slice).
+int host_render_slice(void *ud, int id, int on, double x, double y, double z, double nx, double ny,
+                      double nz, double radius, int r, int g, int b, double depth)
+{
+    Scene      *s     = static_cast<Scene *>(ud);
+    const void *world = &s->act();
+    const void *vm    = mod_host_current_vm();
+    auto       &all   = ModelRenderer::slices;
+    for (size_t i = 0; i < all.size(); ++i) {
+        if (all[i].world == world && all[i].vm == vm && all[i].id == id) {
+            all.erase(all.begin() + (long)i);
+            break;
+        }
+    }
+    if (!on) return 1;
+    const double l = std::sqrt(nx * nx + ny * ny + nz * nz);
+    for (const double v : {x, y, z, radius})
+        if (!std::isfinite(v)) return 0;
+    if (!std::isfinite(l) || l < 1e-6 || !(radius > 0.0) || all.size() >= 64) return 0;
+    ModelRenderer::Slice c;
+    c.world  = world;
+    c.vm     = vm;
+    c.id     = id;
+    c.c[0] = x, c.c[1] = y, c.c[2] = z;
+    c.n[0] = (float)(nx / l), c.n[1] = (float)(ny / l), c.n[2] = (float)(nz / l);
+    c.radius = (float)std::min(radius, 128.0);
+    c.depth  = std::isfinite(depth) && depth > 0.0 ? (float)std::min(depth, 1024.0) : 2.0f * c.radius;
+    c.rgb[0] = std::clamp(r, 0, 255) / 255.0f, c.rgb[1] = std::clamp(g, 0, 255) / 255.0f,
+    c.rgb[2] = std::clamp(b, 0, 255) / 255.0f;
+    all.push_back(c);
+    return 1;
+}
+
 int host_render_screen(void *ud, int id, double x, double y, double z, double yaw, double w, double h, int plain)
 {
     Scene *s = static_cast<Scene *>(ud);
@@ -14531,6 +14564,7 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         // core.view_cut: this view, and not an opening's -- and only in the
         // world whose code asked for it.
         ModelRenderer::cut_now = ModelRenderer::cut_owner == &s.act();
+        ModelRenderer::slice_world = &s.act();
         s.act().world_render.draw(projection, view);
     }
 
@@ -18079,6 +18113,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
     // A cut asked for by the last server's world is not this one's.
     ModelRenderer::view_cut[3] = 0.0f;
     ModelRenderer::cut_owner   = nullptr;
+    ModelRenderer::slices.clear();   // and its breaches
     double      world_code_stepped   = 0.0;
     int         media_atlas_rebuilds = 0;
 
@@ -24302,6 +24337,7 @@ script_host make_client_host(Scene &scene)
     host.render_fx     = host_render_fx;
     host.render_camera      = host_render_camera;
     host.render_camera_drop = host_render_camera_drop;
+    host.render_slice       = host_render_slice;
     host.render_mirror      = host_render_mirror;
     host.render_screen      = host_render_screen;
     host.render_text        = host_render_text;

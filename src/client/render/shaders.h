@@ -1330,6 +1330,11 @@ uniform mat4            uShadowVP;
 uniform sampler2DShadow uShadow;
 uniform float           uShadowOn;
 uniform float           uShadowTexel;
+// core.render.slice: a plane round the view's origin, as uInvViewProj gives
+// points back; what is on its negative side is in the other world, not here.
+uniform vec4 uSlice;
+uniform float uSliceOn;
+uniform vec3 uSliceRgb;   // the breach's light along the cut
 
 out vec4 fragColour;
 )" CNP_WATER_GLSL CNP_SUN_GLSL R"(
@@ -1356,6 +1361,13 @@ float dissolve_noise(vec3 p)
 }
 void main()
 {
+    float sliced = 0.0;
+    if (uSliceOn > 0.5) {
+        vec4 w = uInvViewProj * vClip;
+        float d = dot(uSlice.xyz, w.xyz / w.w) + uSlice.w;
+        if (d < 0.0) discard;
+        sliced = 1.0 - smoothstep(0.0, 0.18, d);
+    }
     float burn = 0.0;
     if (uDissolve > 0.0) {
         float n = dissolve_noise(vObj * 6.0);
@@ -1386,6 +1398,7 @@ void main()
     vec3 edge = mix(vec3(0.6, 0.85, 1.0), vec3(1.0, 0.16, 0.08), uDissolveRed);
     rgb = mix(rgb, rgb * tint, clamp(uDissolve * 1.6, 0.0, 1.0));
     rgb = mix(rgb, edge * 2.2, burn);
+    rgb = mix(rgb, uSliceRgb * 1.6, sliced);
     fragColour = vec4(water_fade(rgb, vClip), uAlpha * uColour.a);
 }
 )";

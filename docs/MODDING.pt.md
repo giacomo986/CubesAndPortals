@@ -688,6 +688,7 @@ core.render.model(id, x, y, z, yaw?, scale?, pitch?, roll?, dissolve?, alpha?, t
 core.render.fx(kind, x, y, z, size?, r?, g?, b?, a?, t?, x2?, y2?, z2?)   -- um efeito de luz, só dentro de um pass
 core.render.camera(id, x, y, z, yaw?, pitch?, fov?, still?)   -- a imagem de uma câmera, desenhada de vez em quando (still: uma vez)
 core.render.camera_drop(id)                      -- e esquecida
+core.render.slice(id, x, y, z, nx, ny, nz, radius, r?, g?, b?, depth?)   -- modelos no meio de uma fenda: não desenhados além dela; (id) sozinho a tira
 core.render.screen(id, x, y, z, yaw?, w?, h?, plain?)   -- a imagem de uma câmera num retângulo, só dentro de um pass
 core.render.mirror(x, y, z, yaw?, w?, h?)                -- um espelho, só dentro de um pass
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- palavras no mundo, só dentro de um pass
@@ -925,6 +926,14 @@ que está atrás na sua própria cor (fumaça cinza escurece e esconde; o fumiga
 `size` é o raio em nós (para o raio, a sua largura), `t` quanto da sua vida já passou, de 0 a 1: o
 shader cresce, varre e se apaga com ele, e o mod só conta o tempo. Devolve false para um tipo que
 não existe.
+
+**Fendas.** `core.render.slice(id, x, y, z, nx, ny, nz, radius, r, g, b, depth)` -- a qualquer momento, não só
+num pass -- é uma fenda no céu em `x, y, z` por onde as coisas passam, um navio ou um corpo: um modelo
+que está a menos de `radius` da reta que a atravessa ao longo de `nx, ny, nz`, e a menos do dobro antes
+e de `depth` depois dela (o dobro de `radius` se não for dito: um navio que entrou some de vez com mais), não é desenhado do lado para onde `n` aponta -- o outro mundo, de onde ainda não saiu ou
+onde já entrou -- e brilha `r, g, b` ao longo do corte. Chamada de novo com o mesmo `id`, ela a move;
+`core.render.slice(id)` a tira. Enquanto está cortado não faz sombra. Só corta no mundo cujo código a
+criou.
 
 **Câmeras e telas.** `core.render.camera(id, x, y, z, yaw, pitch, fov)` -- a qualquer momento, não
 só num pass -- põe uma câmera em `x, y, z` olhando ao longo de `yaw` (0 para -z, como o de um corpo)

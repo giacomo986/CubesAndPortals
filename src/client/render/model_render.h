@@ -116,6 +116,26 @@ public:
     static inline const void *cut_owner = nullptr;
     // The uniforms for it, from a view matrix: (x, y, z, r) and the eye.
     static void cut_uniforms(const Mat4 &view, float cut[4], float eye[3]);
+    // core.render.slice: breaches in the sky that a ship or a body comes out
+    // of or goes into. A model whose place is near one (within `radius` of
+    // its line, `2 * radius` before or beyond it) is not drawn on the side
+    // `n` points to -- the other world, which it is not yet out of or is
+    // already in -- and glows `rgb` along the cut. Kept by the world (its
+    // Session) and the mod that made them; only `slice_world`'s are used.
+    struct Slice {
+        const void *world = nullptr;
+        const void *vm    = nullptr;
+        int         id    = 0;
+        double      c[3]  = {0.0, 0.0, 0.0};
+        float       n[3]  = {0.0f, 0.0f, 1.0f};
+        float       radius = 1.0f;
+        float       depth  = 2.0f;   // how far beyond it (2 * radius before it)
+        float       rgb[3] = {1.0f, 1.0f, 1.0f};
+    };
+    static inline std::vector<Slice> slices;
+    static inline const void        *slice_world = nullptr;   // the world being drawn
+    // The slice `place` (a model's exact place) is in, or none.
+    static const Slice *slice_at(const double place[3]);
     // Drawing through a mirror (a thing in the left hand, made for the right):
     // the triangles wind the other way, so the other side is culled.
     static inline bool mirrored = false;
@@ -244,6 +264,7 @@ private:
     int m_loc_dissolve = -1;
     int m_loc_lamp_tint = -1;
     int m_loc_dissolve_red = -1;
+    int m_loc_slice = -1, m_loc_slice_on = -1, m_loc_slice_rgb = -1;
     int m_loc_sun_on = -1, m_loc_sun_dir = -1, m_loc_place = -1, m_loc_inv_vp = -1;
     int m_loc_shadow_vp = -1, m_loc_shadow = -1, m_loc_shadow_on = -1, m_loc_shadow_texel = -1;
     WaterUniforms m_water;

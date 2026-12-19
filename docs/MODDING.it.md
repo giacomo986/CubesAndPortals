@@ -740,6 +740,7 @@ core.render.model(id, x, y, z, yaw?, scala?, pitch?, roll?, dissolve?, alpha?, t
 core.render.fx(tipo, x, y, z, misura?, r?, g?, b?, a?, t?, x2?, y2?, z2?)   -- un effetto di luce, solo dentro un pass
 core.render.camera(id, x, y, z, yaw?, pitch?, fov?, still?)   -- l'immagine di una telecamera, disegnata ogni tanto (still: una volta)
 core.render.camera_drop(id)                      -- e dimenticata
+core.render.slice(id, x, y, z, nx, ny, nz, radius, r?, g?, b?, depth?)   -- modelli a metà in uno squarcio: non disegnati oltre; (id) da solo lo toglie
 core.render.screen(id, x, y, z, yaw?, w?, h?, plain?)   -- l'immagine di una telecamera su un rettangolo, solo dentro un pass
 core.render.mirror(x, y, z, yaw?, w?, h?)                -- uno specchio, solo dentro un pass
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- scritte nel mondo, solo dentro un pass
@@ -1007,6 +1008,14 @@ copre; l'affumicatore di `mods/bees`). `misura` è il raggio in
 nodi (per il fulmine la sua larghezza), `t` quanto della sua vita è passato, da 0
 a 1: lo shader cresce, spazza e sfuma con quello, e il mod conta solo il tempo.
 Restituisce false per un tipo che non c'è.
+
+**Squarci.** `core.render.slice(id, x, y, z, nx, ny, nz, radius, r, g, b, depth)` -- in ogni momento, non solo
+in una passata -- è uno squarcio nel cielo in `x, y, z` attraverso cui passano le cose, una nave o un
+corpo: un modello che sta entro `radius` dalla retta che lo attraversa lungo `nx, ny, nz`, ed entro il
+doppio prima e `depth` dopo (il doppio di `radius` se non detto: una nave entrata resta sparita con di più), non è disegnato dalla parte verso cui punta `n` -- l'altro mondo, da cui non è
+ancora uscito o in cui è già entrato -- e lungo il taglio brilla di `r, g, b`. Richiamato con lo stesso
+`id` lo sposta; `core.render.slice(id)` lo toglie. Mentre è tagliato non fa ombra. Taglia solo nel mondo
+il cui codice l'ha creato.
 
 **Telecamere e schermi.** `core.render.camera(id, x, y, z, yaw, pitch, fov)` -- in qualsiasi momento,
 non solo in una passata -- mette una telecamera in `x, y, z` che guarda lungo `yaw` (0 verso -z, come un

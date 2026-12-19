@@ -687,6 +687,7 @@ core.render.model(id, x, y, z, yaw?, scale?, pitch?, roll?, dissolve?, alpha?, t
 core.render.fx(kind, x, y, z, size?, r?, g?, b?, a?, t?, x2?, y2?, z2?)   -- a light effect, only inside a pass
 core.render.camera(id, x, y, z, yaw?, pitch?, fov?, still?)   -- a camera's picture, drawn now and then (still: once)
 core.render.camera_drop(id)                      -- and forgotten
+core.render.slice(id, x, y, z, nx, ny, nz, radius, r?, g?, b?, depth?)   -- models half through a breach: not drawn beyond it; (id) alone takes it away
 core.render.screen(id, x, y, z, yaw?, w?, h?, plain?)   -- a camera's picture on a rectangle, only inside a pass
 core.render.mirror(x, y, z, yaw?, w?, h?)                -- a mirror, only inside a pass
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- words in the world, only inside a pass
@@ -922,6 +923,14 @@ that is not light: a puff that swells and thins as `t` goes, mixed over what is 
 nodes (for the bolt its width), `t` how much of its life has passed, 0 to 1: the shader grows,
 sweeps and fades with it, and the mod only counts time. Returns false for a kind that does not
 exist.
+
+**Breaches.** `core.render.slice(id, x, y, z, nx, ny, nz, radius, r, g, b, depth)` -- any time, not only in a
+pass -- is a breach in the sky at `x, y, z` that things pass through, a ship or a body: a model whose
+place is within `radius` of the line through it along `nx, ny, nz`, and within twice that before it
+and `depth` beyond it (twice `radius` if not said: a ship that went in stays gone with more), is not drawn on the side `n` points to -- the other world, which it is not yet out of or is
+already in -- and glows `r, g, b` along the cut. Called again with the same `id` it moves it;
+`core.render.slice(id)` takes it away. It casts no shadow while it is cut. Only the world whose code made
+it is cut by it.
 
 **Cameras and screens.** `core.render.camera(id, x, y, z, yaw, pitch, fov)` -- any time, not only in a
 pass -- puts a camera at `x, y, z` looking along `yaw` (0 towards -z, as a body's) and `pitch` (up

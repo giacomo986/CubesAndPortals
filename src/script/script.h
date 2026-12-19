@@ -781,6 +781,15 @@ typedef struct script_host {
     int (*render_camera)(void *ud, int id, double x, double y, double z, double yaw, double pitch,
                          double fov, int still);
     int (*render_camera_drop)(void *ud, int id);
+    // A slice (core.render.slice): models passing through a breach in the
+    // sky, a ship or a body, are not drawn on its far side -- the side `n`
+    // points to -- while their place is within `radius` of the line through
+    // (x, y, z) along `n`, and within twice that of the breach before or
+    // beyond it (`depth` beyond it, when > 0: a ship gone in stays gone); a
+    // rim of (r, g, b) where they are cut. `on` 0 takes slice `id` away (and
+    // the rest are ignored).
+    int (*render_slice)(void *ud, int id, int on, double x, double y, double z, double nx, double ny,
+                        double nz, double radius, int r, int g, int b, double depth);
     int (*render_screen)(void *ud, int id, double x, double y, double z, double yaw, double w, double h,
                          int plain);
     // A mirror (core.render.mirror), inside a pass: an upright rectangle about
