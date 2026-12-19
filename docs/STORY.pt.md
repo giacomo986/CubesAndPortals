@@ -80,9 +80,15 @@ sentinela (ainda não construída) levou sua família e a deixou à beira da mor
 partidas do engenheiro a salvou, e ela se sente em dívida. Atravessa os mundos lutando sua
 própria guerra.
 
-- **Primeiro encontro**, nas backrooms: um canhão ao longe, depois o navio atravessa uma parede.
-  Ela confunde você com a cópia que a salvou: "Você! Eu te devo a vida." Não era você, e ela não
-  sabe. Essa dúvida atravessa todo o enredo.
+- **Primeiro encontro**, nas backrooms: um assobio ao longe cresce até virar o grito dela, que
+  afina o tecido entre os mundos; uma fenda se abre numa parede e a proa do Morsalto a atravessa e
+  fica presa. Ela pula e confunde você com a cópia que a salvou: "Você! Eu te devo a vida." Não era
+  você, e ela não sabe. Essa dúvida atravessa todo o enredo. A dívida ela paga na hora: segura
+  você, grita de novo e você está na saída, diante do portal de casa ("Estamos quites. Aquela é a
+  sua porta.").
+- **"Você era mais alto"** (um fio aberto): no primeiro encontro escapa dela "...Você era mais
+  alto, porém. Ou talvez não." Ninguém responde ali. Volta mais adiante: a cópia que a salvou era
+  outra fratura do engenheiro, e essa diferença é a primeira pista.
 - **Seu papel**: leva você aonde os portais não chegam (pedaços soltos, ilhas entre os mundos) e é
   a chave desses caminhos; conhece as sentinelas e mapeou seus ninhos, então indica as peças da
   máquina; descobre que a cópia que a salvou está morta (ou é você, de outra fratura) e fica mesmo
@@ -160,4 +166,5 @@ sempre diz "Você vai se machucar, Pepe." "Desta vez não!"
 
 - A entidade: sua forma, suas fases, por quais mundos passa a luta final.
 - A sentinela de Vela.
+- Quem era a cópia mais alta, e quando volta o "você era mais alto" de Vela.
 - O cemitério e a terra devastada em detalhe (as propostas acima).

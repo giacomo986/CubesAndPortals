@@ -79,9 +79,15 @@ A pirate captain on a flying ship, **La Morsalto**, named after the family she l
 (not built yet) took her family and left her dying; one of the engineer's split copies saved her,
 and she feels in his debt. She crosses the worlds fighting her own war.
 
-- **First meeting**, in the backrooms: a cannon far off, then the ship breaks through a wall. She
-  takes you for the copy that saved her: "You! I owe you my life." It was not you, and she does
-  not know. That doubt runs through the plot.
+- **First meeting**, in the backrooms: a whistle far off grows into her scream, which wears thin
+  the fabric between the worlds; a breach tears open on a wall and the Morsalto's bow smashes
+  through it and sticks. She jumps down and takes you for the copy that saved her: "You! I owe you
+  my life." It was not you, and she does not know. That doubt runs through the plot. The debt she
+  pays at once: she takes hold of you, screams again, and you are at the way out, by the portal
+  home ("We're even. That's your door.").
+- **"You were taller"** (an open thread): in the first meeting she lets slip "...You were taller,
+  though. Or maybe not." Nobody answers it then. It comes back later: the copy that saved her was
+  another fracture of the engineer, and the difference is the first clue.
 - **Her part**: she carries you where portals do not reach (pieces cut off, islands between the
   worlds) and is the key to those ways; she knows the sentinels and has mapped their nests, so she
   points to the machine's parts; she learns the copy that saved her is dead (or is you, from
@@ -89,7 +95,7 @@ and she feels in his debt. She crosses the worlds fighting her own war.
   the debt is paid and she chooses to come to the final fight.
 - **Built as prototypes** (2026-12, the add-ons' `vela` and `morsalto`): she and her flying ship, called by
   command. Aboard she keeps the wheel and steps aside for a player who takes it; the story's other
-  characters can come along. None of her part in the plot is built yet.
+  characters can come along. The first meeting in the backrooms is built (`incontro_vela`).
 
 ### Tobia and Lisandra, the cursed newlyweds
 
@@ -156,4 +162,5 @@ helps him and always says "You'll get hurt, Pepe." "Not this time!"
 
 - The entity: its shape, its phases, which worlds the final fight crosses.
 - Vela's sentinel.
+- Who the taller copy was, and when Vela's "you were taller" comes back.
 - The graveyard and the wasteland in detail (the proposals above).

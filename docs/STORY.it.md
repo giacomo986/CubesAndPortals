@@ -80,9 +80,15 @@ Una sentinella (non ancora costruita) le ha strappato la famiglia e l'ha lasciat
 una delle copie spezzate dell'ingegnere l'ha salvata, e lei si sente in debito. Attraversa i mondi
 combattendo la sua guerra personale.
 
-- **Primo incontro**, nelle backrooms: un cannone in lontananza, poi la nave sfonda un muro. Ti
-  scambia per la copia che l'ha salvata: "Tu! Ti devo la vita." Non eri tu, e lei non lo sa.
-  Quel dubbio attraversa tutta la trama.
+- **Primo incontro**, nelle backrooms: un sibilo lontano cresce fino a diventare il suo urlo, che
+  assottiglia il tessuto fra i mondi; uno squarcio si apre su un muro e la prua della Morsalto lo
+  sfonda e ci resta incastrata. Lei salta giù e ti scambia per la copia che l'ha salvata: "Tu! Ti
+  devo la vita." Non eri tu, e lei non lo sa. Quel dubbio attraversa tutta la trama. Il debito lo
+  paga subito: ti afferra, urla di nuovo e ti ritrovi all'uscita, davanti al portale di casa
+  ("Siamo pari. Quella è la tua porta.").
+- **"Eri più alto"** (un filo aperto): nel primo incontro le scappa "...Eri più alto, però. O
+  forse no." Lì nessuno risponde. Torna più avanti: la copia che l'ha salvata era un'altra frattura
+  dell'ingegnere, e quella differenza è il primo indizio.
 - **Il suo ruolo**: ti porta dove i portali non arrivano (pezzi staccati, isole fra i mondi) ed è
   la chiave di quei percorsi; conosce le sentinelle e ha mappato i loro nidi, quindi indica dove
   sono i pezzi della macchina; scopre che la copia che l'ha salvata è morta (o sei tu, da un'altra
@@ -90,7 +96,7 @@ combattendo la sua guerra personale.
   debito è saldato e lei sceglie di venire allo scontro finale.
 - **Costruiti come prototipi** (dicembre 2026, `vela` e `morsalto` fra gli add-on): lei e la sua nave volante,
   chiamate con un comando. A bordo tiene il timone e si sposta se lo prende un giocatore; gli altri
-  personaggi della storia possono venire con lei. Della sua parte nella trama non c'è ancora niente.
+  personaggi della storia possono venire con lei. Il primo incontro nelle backrooms è costruito (`incontro_vela`).
 
 ### Tobia e Lisandra, gli sposi maledetti
 
@@ -161,4 +167,5 @@ aiuta e gli dice sempre "Ti farai male, Pepe." "Questa volta no!"
 
 - L'entità: la sua forma, le sue fasi, quali mondi attraversa lo scontro finale.
 - La sentinella di Vela.
+- Chi era la copia più alta, e quando torna l'"eri più alto" di Vela.
 - Il cimitero e la wasteland nel dettaglio (le proposte qui sopra).
