@@ -915,7 +915,11 @@ atrás da borda um túnel enrolado em volta do meio de onde saem estrelas, a bor
 arcos; misturado por cima do que está atrás, então esconde o que fica na frente dele; o seu `t` vai
 de 0 a 0.5 enquanto se abre, fica em 0.5 enquanto está aberto, de 0.5 a 1 enquanto se fecha, com um
 clarão quando está escancarado e outro quando se fecha: o de `mods/incontro`, Pepe e Bruno chegando
-e indo embora, e os portais da cidade de `games/arpg`) ou `"smoke"`, o
+e indo embora, e os portais da cidade de `games/arpg`) ou `"breach"` (um disco no plano voltado para `x2, y2, z2`,
+`size` o raio do buraco: a borda acende dando a volta, rachaduras de luz o atravessam, ele se rasga num redemoinho
+do vazio com um coração que pulsa e faíscas saindo, arcos saltando da borda para dentro, um clarão em `t` 0.48, e se
+fecha num ponto com um último clarão em 0.95; misturado por cima do que está atrás: o Ospite saindo do anel de
+`games/lab`, com `t` correndo em seis segundos) ou `"smoke"`, o
 único que não é luz: uma baforada que incha e se dissipa conforme `t` passa, misturada por cima do
 que está atrás na sua própria cor (fumaça cinza escurece e esconde; o fumigador de `mods/bees`).
 `size` é o raio em nós (para o raio, a sua largura), `t` quanto da sua vida já passou, de 0 a 1: o
@@ -2017,7 +2021,12 @@ a pé e entra num kart estacionado: `games/track`.
      gerado (`posed`, em que `held` dá o ângulo do que a mão direita segura). As cores vão numa só imagem, `NOME_cubes.png`: uma draw call para o corpo e uma para o que brilha.
      Uma criatura que um mod move inteira (as do jogo de plataforma) não tem um modelo de partida: `rigid` faz um
      sem ossos, `loop` um com ossos próprios (pivôs em cubos) e um clipe em loop, tocado com todo nome que o jogo
-     escolhe pelo movimento (tools/creatures_platformer.py).
+     escolhe pelo movimento (tools/creatures_platformer.py). `anim` faz um com ossos próprios e todos os clipes que
+     precisar, cada um uma função dos segundos que dá a pose inteira, e ossos que crescem e se achatam (um olho que
+     se fecha, um corpo que respira): assim é feito o Ospite (tools/ospite_clips.py), sem Blender. Um osso chamado
+     `gaze` ou `gaze_<qualquer coisa>`, sem ossos abaixo dele, é um olho que segue: cada cliente o vira, depois do seu
+     clipe, para a própria câmera, até 60 graus de onde o pai o aponta (a linha do pivô do pai até o seu), assim os
+     catorze olhos do Ospite olham todos para quem está olhando para eles.
   5. *As verificações.* Faz-se o render de frente, três quartos, lado, três quartos de trás e de trás, e olha-se cada um:
      nenhum lado pode ficar vazio. Depois no jogo: andar, golpe e morte. Um arquivo acima de 1 MiB não é servido (a
      ferramenta continua em `NOME_2.bin`), uma malha tem no máximo 65535 vértices, e `tests/mods_smoke.sh` tem de passar.

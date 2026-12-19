@@ -997,7 +997,11 @@ basso e si apre in un ovale, dietro il bordo un tunnel avvolto intorno al centro
 stelle, il bordo trema e lancia archi; mescolato sopra ciò che sta dietro, quindi copre quello che
 ha davanti; il suo `t` va da 0 a 0.5 mentre si apre, resta a 0.5 finché sta aperto, da 0.5 a 1
 mentre si chiude, con un lampo quando è spalancato e uno quando si chiude: quello di
-`mods/incontro`, Pepe e Bruno che arrivano e se ne vanno, e i portali cittadini di `games/arpg`) o `"smoke"`, l'unico che non è luce: uno sbuffo che si gonfia e si dirada
+`mods/incontro`, Pepe e Bruno che arrivano e se ne vanno, e i portali cittadini di `games/arpg`) o `"breach"` (un disco
+nel piano rivolto a `x2, y2, z2`, `size` il raggio del buco: il bordo si accende facendo il giro, crepe di luce lo
+attraversano, si squarcia su un vortice di vuoto con un cuore che pulsa e scintille che ne escono, archi che saltano
+dentro dal bordo, un lampo a `t` 0.48, e si chiude in un punto con un ultimo lampo a 0.95; mescolato su ciò che c'è
+dietro: l'Ospite che esce dall'anello di `games/lab`, con `t` che scorre in sei secondi) o `"smoke"`, l'unico che non è luce: uno sbuffo che si gonfia e si dirada
 col passare di `t`, mescolato sopra ciò che sta dietro nel suo colore (il fumo grigio scurisce e
 copre; l'affumicatore di `mods/bees`). `misura` è il raggio in
 nodi (per il fulmine la sua larghezza), `t` quanto della sua vita è passato, da 0
@@ -2219,7 +2223,12 @@ mondo in cui si arriva a piedi e si sale su un kart parcheggiato: `games/track`.
      call per il corpo e una per ciò che brilla.
      Una creatura che un mod muove intera (quelle del gioco a piattaforme) non ha un modello da cui partire: `rigid`
      ne fa uno senza ossa, `loop` uno con ossa sue (perni in cubi) e una clip in loop, suonata con ogni nome che il
-     gioco sceglie dal movimento (tools/creatures_platformer.py).
+     gioco sceglie dal movimento (tools/creatures_platformer.py). `anim` ne fa uno con ossa sue e tutte le clip che
+     servono, ognuna una funzione dei secondi che dà la posa intera, e ossa che crescono e si schiacciano (un occhio
+     che si chiude, un corpo che respira): così è fatto l'Ospite (tools/ospite_clips.py), senza Blender. Un osso che
+     si chiama `gaze` o `gaze_<qualcosa>`, senza ossa sotto, è un occhio che segue: ogni client lo gira, dopo la sua
+     clip, verso la propria telecamera, fino a 60 gradi da dove lo punta il genitore (la linea dal perno del genitore
+     al suo), così i quattordici occhi dell'Ospite guardano tutti chi li sta guardando.
   5. *I controlli.* Si fa il render da davanti, tre quarti, lato, tre quarti dietro e dietro, e si guardano tutti:
      nessun lato può essere vuoto. Poi nel gioco: camminata, colpo e morte. Un file oltre 1 MiB non viene servito
      (l'attrezzo prosegue in `NOME_2.bin`), una mesh ha al più 65535 vertici, e `tests/mods_smoke.sh` deve passare.

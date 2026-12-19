@@ -7,6 +7,26 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
 ## Not released yet
 
+- **L'Ospite remade** on a new skeleton: tentacles of five links instead of three, each of its fourteen eyes on a
+  bone of its own, a body that breathes and swells. The eyes look about and blink; shut, they leave a violet socket.
+  Every clip is new: at rest it hangs with a wave running down each tentacle; on the move it swims like a squid,
+  bent forward, and in the chase (its last form) the tentacles stream behind it, the maw open and the eyes narrowed;
+  the laser charges with a tremble that grows and the great eye swelling, and kicks as it fires; the summoning
+  curls it up tight with its eyes shut, then throws it open like a flower; it flinches when hit, and its death is
+  longer: it writhes, its eyes go out one by one, it slumps. **All its eyes follow whoever looks at it**, the ones
+  on its sides and behind straining round too; its body turns to you slowly, so the great eye, now with a slit
+  pupil, follows you round before it does. New colours: deep violet, lit from above and dark under, with veins,
+  suckers and a line down each tentacle that shine, so it shows in the laboratory's dark. **The orb** it spits is
+  remade in cubes: a cracked violet shell on a white-hot heart, two rings of shards turning, a glow and a trail of
+  light and sparks; striking a wall or somebody it **bursts in a splash**: a flash, a ring, sparks, a violet mist
+  and drops thrown out that fall. Throw and splash have sounds of their own. **Its arrival** is a scene: the
+  laboratory's lamps flicker and die, the breach's rim lights going round, cracks of light run across it and it
+  tears open on a maelstrom of the void with a heart that beats (a new shader of the engine's,
+  `core.render.fx("breach", ...)`), while arcs leap over the ring and motes are drawn in; a point at its middle
+  swells, turning, and at the flash l'Ospite bursts out, throws itself open, its eyes opening one after another,
+  and roars, a shock wave over the floor and the lamps back on; then the breach shuts to a point. It has a sound of
+  its own, from the rumble rising to the boom.
+
 - **Waking** no longer opens a page as you arrive: the engineer says a line, as on coming into the other worlds,
   and a gold question mark of cubes floats beside where you wake; walk into it to read the whole page, as often
   as you like.

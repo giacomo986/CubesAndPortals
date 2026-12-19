@@ -912,7 +912,11 @@ height and its middle at `x, y, z`: a seam of light tears down, opens to an oval
 behind its rim, wound about the middle, stars streaming out of it, the rim trembling and throwing
 arcs; mixed over what is behind, so it hides what it stands in front of; its `t` is 0 to 0.5 tearing
 open, 0.5 held as long as it stays open, 0.5 to 1 shutting, with a flash wide open and one shut:
-`mods/incontro`'s, Pepe and Bruno coming and going, and the town portals of `games/arpg`) or `"smoke"`, the one
+`mods/incontro`'s, Pepe and Bruno coming and going, and the town portals of `games/arpg`) or `"breach"` (a disc in
+the plane facing `x2, y2, z2`, `size` its hole's radius: its rim lights going round, cracks of light run across it, it
+tears open on a maelstrom of the void with a heart that beats and motes streaming out, arcs leaping in off the rim,
+flashes at `t` 0.48, and shuts to a point with a last flash at 0.95; mixed over what is behind: l'Ospite coming out of
+the ring of `games/lab`, `t` running over six seconds) or `"smoke"`, the one
 that is not light: a puff that swells and thins as `t` goes, mixed over what is behind in its own colour
 (grey smoke darkens and hides; `mods/bees`' smoker). `size` is the radius in
 nodes (for the bolt its width), `t` how much of its life has passed, 0 to 1: the shader grows,
@@ -1981,7 +1985,12 @@ on foot and get into a parked kart: `games/track`.
      skeleton (`posed`, where `held` gives the angle of what the right hand holds). The colours go in one picture, `NAME_cubes.png`: one draw call for the body and one for what glows.
      A creature a mod moves whole (the platform game's) has no model to start from: `rigid` makes one with no
      bones, `loop` one on bones of its own (pivots in cubes) with one clip that loops, played under every name the
-     game picks from movement (tools/creatures_platformer.py).
+     game picks from movement (tools/creatures_platformer.py). `anim` makes one on bones of its own with as many clips
+     as it needs, each a function of the seconds giving the whole pose, and bones that grow and shrink (an eye squashed
+     shut, a body that breathes): l'Ospite is made so (tools/ospite_clips.py), with no Blender. A bone named `gaze`
+     or `gaze_<anything>`, with no bones under it, is an eye that follows: every client turns it, after its clip,
+     towards its own camera, up to 60 degrees from where its parent points it (the line from the parent's pivot to
+     its own), so l'Ospite's fourteen eyes all look at whoever is looking at them.
   5. *The checks.* Render it from ahead, three quarters, the side, three quarters behind and behind, and look at each:
      no side may be blank. Then in the game: walk, blow and death. A file over 1 MiB is not served (the tool goes on in
      `NAME_2.bin`), a mesh has 65535 vertices at most, and `tests/mods_smoke.sh` must pass.

@@ -7,6 +7,26 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
 ## Ainda não lançado
 
+- **O Ospite refeito**, com um esqueleto novo: tentáculos de cinco partes em vez de três, cada um dos catorze olhos
+  num osso próprio, o corpo que respira e incha. Os olhos olham em volta e piscam; fechados, deixam uma órbita
+  violeta. Todas as animações são novas: parado, flutua com uma onda descendo cada tentáculo; em movimento nada
+  como uma lula, inclinado para a frente, e na perseguição (a última fase) os tentáculos vão atrás dele, a boca
+  aberta e os olhos apertados; o laser carrega tremendo cada vez mais, com o olho grande inchando, e dá um coice
+  ao disparar; a invocação o fecha numa bola de olhos fechados e depois o abre como uma flor; ele estremece quando
+  é atingido, e a morte dura mais: ele se contorce, os olhos se apagam um a um, ele desaba. **Todos os olhos dele
+  seguem quem olha para ele**, até os dos lados e de trás, que se esforçam para virar; o corpo se vira para você
+  devagar, assim o olho grande, agora com a pupila em fenda, te segue antes dele. Cores novas: violeta escuro,
+  iluminado de cima e sombrio embaixo, com veias, ventosas e uma linha em cada tentáculo que brilham, assim ele
+  aparece no escuro do laboratório. **O orbe** que ele cospe é refeito em cubos: uma casca violeta rachada sobre um
+  coração branco incandescente, dois anéis de lascas girando, um brilho e um rastro de luz e faíscas; ao atingir
+  uma parede ou alguém ele **estoura num splash**: um clarão, uma onda, faíscas, uma névoa violeta e gotas que
+  voam e caem. Lançamento e splash têm sons próprios. **A chegada dele** é uma cena: as luzes do laboratório piscam
+  e morrem, a borda da brecha acende dando a volta, rachaduras de luz a atravessam e ela se rasga num redemoinho do
+  vazio com um coração que pulsa (um shader novo do motor, `core.render.fx("breach", ...)`), enquanto raios saltam
+  no anel e faíscas são sugadas para dentro; do centro um ponto incha girando, e no clarão o Ospite irrompe, se
+  abre, abre os olhos um depois do outro e ruge, com uma onda de choque no chão e as luzes voltando; depois a brecha
+  se fecha num ponto. Tem um som próprio, do estrondo que sobe à explosão.
+
 - **O despertar** não abre mais uma página logo que você chega: o personagem diz uma frase, como ao entrar nos
   outros mundos, e ao lado de onde você acorda flutua um ponto de interrogação dourado de cubinhos; entrando nele
   se lê a página inteira, quantas vezes quiser.

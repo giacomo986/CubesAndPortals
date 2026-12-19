@@ -3,6 +3,7 @@ bones, at their places, in cubes of the size its entry says."""
 import math
 
 from creature_cubes import Body
+from ospite_clips import rig as ospite_rig
 from species_cubes import noise
 
 
@@ -217,57 +218,124 @@ def cinder(king=False):
 
 
 def ospite():
-    f = Body({"void": "17121f", "void_dark": "0d0a13", "void_light": "2a2138", "violet": "7a35c8", "violet_dark": "4d1f86", "violet_light": "b67bff", "white": "ece7f2", "vein": "a58bc4",
-              "iris": "c24bff", "pupil": "09060d", "glint": "ffffff", "gum": "3a1140", "gap": "0b0410", "tooth": "e4d9bd", "tooth_dark": "b3a584"},
-             ("white",), ("violet_light", "iris"), seed=66)
-    c = (0, 0, 50)
-    f.ball("body", "void", c, (23.6, 23.6, 22))
-    f.cut("body", lambda i, j, k: j > 8 and abs(i + .5) < 11 and 38 <= k < 44)           # the mouth, under the great eye
-    f.ball("body", "gap", (0, 11, 41), (10.6, 8, 5))
+    """l'Ospite, at the end of the laboratory: a dark mass with a maw and eyes all over it, seven tentacles under it.
+    Its bones and clips are ospite_clips.py's: the mass on `core`, the jaw, each eye on a bone of its own (shut, it
+    leaves a violet socket), five links to a tentacle."""
+    from ospite_clips import C, GREAT, LINKS, RADII, SMALL, TENTACLES, angle, eye_at, tentacle, unit
+    # Deep violet, lit from above and dark under, so it reads in the laboratory's dark; what shines -- veins, suckers,
+    # the barbs, the irises, the throat -- shows where it is even with no light on it.
+    f = Body({"void": "2b1a3d", "void_dark": "1b1027", "void_light": "432a5f", "void_top": "5a3a7c", "violet": "7a35c8",
+              "violet_dark": "4d1f86", "violet_light": "c58cff", "vein": "9b4dff", "white": "ece4f8", "iris": "d45cff",
+              "iris_ring": "ff9be6", "pupil": "09060d", "glint": "ffffff", "gum": "5a1660", "gap": "12061c",
+              "tooth": "e8dcbc", "tooth_dark": "b3a584", "throat": "f0c4ff", "socket": "3a1466", "sucker": "8a46e6",
+              "tip": "a86bff"},
+             ("white",), ("violet_light", "vein", "iris", "iris_ring", "throat", "sucker", "glint"), seed=66)
+    f.ball("core", "void", C, (23.6, 23.6, 22))
+    f.cut("core", lambda i, j, k: j > 8 and abs(i + .5) < 11 and 38 <= k < 44)           # the mouth, under the great eye
+    f.ball("core", "gap", (0, 11, 41), (10.6, 8, 5))
+    f.cut("core", lambda i, j, k: j > 13 and abs(i + .5) < 8 and 39 <= k < 43)            # deep enough to see in when it gapes
+    f.ball("core", "throat", (0, 12, 41), (4, 2, 1.6))                                     # the light it is made of, inside
     f.ball("jaw", "void", (0, 14, 38), (12, 9.6, 5), power=2.4, where=lambda i, j, k: k < 39)
     f.over(("jaw",), "gum", lambda i, j, k: k == 38 and j > 14)
     for n in range(-5, 6):
         a = n * .2
-        f.tuft("tooth", (11 * math.sin(a), 8.6 + 12.4 * math.cos(a), 44), (0, 0, -1), 4 if n % 2 else 2.6, 2.4, "body", curl=0)
+        f.tuft("tooth", (11 * math.sin(a), 8.6 + 12.4 * math.cos(a), 44), (0, 0, -1), 4 if n % 2 else 2.6, 2.4, "core", curl=0)
         f.tuft("tooth", (10.4 * math.sin(a + .1), 9.4 + 12.4 * math.cos(a + .1), 38), (0, 0, 1), 3 if n % 2 == 0 else 2, 2.4, "jaw", curl=0)
-    # Eyes over the whole of it, ahead, at the sides and behind, no two alike.
-    def eye(d, r):
-        n = math.sqrt(sum(v * v for v in d))
-        d = [v / n for v in d]
-        at = [p + q * s for p, q, s in zip(c, d, (22, 22, 20.6))]
-        f.ball("body", "violet_dark", [p - q * 1.8 for p, q in zip(at, d)], (r + 1.2,) * 3)
-        f.ball("body", "white", at, (r,) * 3)
-        for i, j, k in [c for c in f.bones["body"] if f.bones["body"][c] == "white" and math.dist(c, at) < r + 1]:
-            v = (i + .5 - at[0], j + .5 - at[1], k + .5 - at[2])
+    f.dye(("core", "jaw"), "tooth_dark", lambda i, j, k: noise(i, j, k) < .3, ("tooth",))
+
+    # Eyes over the whole of it, ahead, at the sides and behind, no two alike, each on its own bone.
+    def eye(bone, d, r):
+        d = unit(d)
+        at = eye_at(d)
+        f.ball("core", "violet_dark", [p - q * 1.8 for p, q in zip(at, d)], (r + 1.2,) * 3)
+        f.dye(("core",), "socket", lambda i, j, k: math.dist((i + .5, j + .5, k + .5), at) < r + .4)
+        f.ball(bone, "white", at, (r,) * 3)
+        # Across and up on its face, to draw the great one's pupil as an upright slit: where it looks reads at once.
+        side = unit((d[1], -d[0], 0)) if abs(d[2]) < .9 else (1, 0, 0)
+        rise = (side[1] * d[2] - side[2] * d[1], side[2] * d[0] - side[0] * d[2], side[0] * d[1] - side[1] * d[0])
+        great = r > 5
+        for c in f.bones[bone]:
+            v = (c[0] + .5 - at[0], c[1] + .5 - at[1], c[2] + .5 - at[2])
             far = sum(p * q for p, q in zip(v, d))
             off = math.sqrt(max(0, sum(p * p for p in v) - far * far))
-            if far > 0 and off < r * .62:
-                f.put("body", "pupil" if off < r * .3 else "iris", (i, j, k))
-    eye((0, 1, .28), 7)
-    for d, r in (((.75, .62, .5), 3.4), ((-.8, .6, .42), 3), ((.95, .3, -.1), 2.6), ((-.95, .25, -.15), 3.2), ((.3, .75, .85), 2.4), ((-.4, .7, .9), 2.8),
-                 ((1, -.4, .4), 3.4), ((-1, -.5, .3), 2.6), ((.3, -1, .4), 4), ((-.55, -.9, -.1), 3), ((.7, -.8, -.3), 2.6), ((0, -.5, 1), 3), ((-.1, -1, -.4), 2.2)):
-        eye(d, r)
-    f.dye(("body",), "violet", lambda i, j, k: abs(math.sin(i * .28 + 2 * math.sin(k * .16)) + math.cos(j * .3 + k * .12)) < .09, ("void",))      # veins
+            if far > 0 and off < r * (.78 if great else .62):
+                u, w = abs(sum(p * q for p, q in zip(v, side))), abs(sum(p * q for p, q in zip(v, rise)))
+                slit = u < r * .13 + .5 * max(0, 1 - w / (r * .62)) and w < r * .62 if great else off < r * .32
+                f.put(bone, "pupil" if slit else "iris" if off < r * (.66 if great else .5) else "iris_ring", c)
+        f.dye((bone,), "vein", lambda i, j, k: noise(i, j, k) < .05 and math.dist((i, j, k), at) > r - 1.5, ("white",))
+        if r > 5:                                                                           # a glint on the great one
+            g = [p + q * r * .8 + o for p, q, o in zip(at, d, (-2, 0, 2))]
+            f.put(bone, "glint", tuple(math.floor(v) for v in g))
+    eye("gaze", *GREAT)
+    for n, (d, r) in enumerate(SMALL):
+        eye(f"gaze_{n}", d, r)
+    f.dye(("core",), "void_dark", lambda i, j, k: k < C[2] - 8 + 4 * noise(i // 3, j // 3, 1), ("void",))           # dark under
+    f.dye(("core",), "void_light", lambda i, j, k: k > C[2] + 6 + 4 * noise(i // 3, j // 3, 2), ("void",))          # lit above
+    f.dye(("core",), "void_top", lambda i, j, k: k > C[2] + 16 + 3 * noise(i // 2, j // 2, 3), ("void_light",))
+    f.dye(("core",), "vein", lambda i, j, k: abs(math.sin(i * .28 + 2 * math.sin(k * .16)) + math.cos(j * .3 + k * .12)) < .07,
+          ("void", "void_dark", "void_light", "void_top"))      # veins that shine
     for n in range(13):                  # thorns
         a, p = n * 2.4, -.6 + n * .13
         d = (math.cos(a) * math.cos(p), math.sin(a) * math.cos(p), math.sin(p))
         if d[1] < .55:
-            f.tuft("void_light", [p0 + q * s for p0, q, s in zip(c, d, (22, 22, 20.6))], d, 6 + n % 3, 4, "body", tip="violet_light", curl=.6)
-    f.stains("void", "void_light", 60, 2.2)
+            f.tuft("void_light", [p0 + q * s for p0, q, s in zip(C, d, (22, 22, 20.6))], d, 6 + n % 3, 4, "core", tip="violet_light", curl=.6)
+    f.stains("void", "void_light", 40, 2.2)
     f.stains("void", "void_dark", 50, 2.2)
-    # Seven tentacles of three links, suckers within, a violet barb at the end.
-    joints = {0: ((.55, 0), (.74, .09), (.87, .21)), 1: ((.34, .43), (.39, .64), (.38, .82)), 2: ((-.12, .54), (-.25, .71), (-.4, .8)), 3: ((-.5, .24), (-.71, .24), (-.88, .19)),
-              4: ((-.5, -.24), (-.63, -.4), (-.69, -.57)), 5: ((-.12, -.54), (-.08, -.75), (.01, -.9)), 6: ((.34, -.43), (.53, -.53), (.71, -.55))}
-    for t, at in joints.items():
-        p = [(x / .04, y / .04, z / .04) for (x, y), z in zip(at, (1.25, .85, .45))]
-        p.append(tuple(2 * a - b for a, b in zip(p[2], p[1])))
-        for n, (r0, r1) in enumerate(((4.4, 3.5), (3.6, 2.7), (2.8, 1.6))):
+    f.stains("void_light", "void_top", 20, 1.8)
+
+    # Seven tentacles of five links, rows of suckers on the side under the mass, a violet barb at the end.
+    for t in range(TENTACLES):
+        p = tentacle(t)
+        a = angle(t)
+        for n in range(LINKS):
             b = f"t{t}_{n + 1}"
-            f.limb(b, "void", p[n], p[n + 1], r0, r1)
-            f.dye((b,), "violet_dark", lambda i, j, k: k % 4 == 0 and i * at[0][0] + j * at[0][1] < (p[n][0] * at[0][0] + p[n][1] * at[0][1]) - .2)
-            f.dye((b,), "void_light", lambda i, j, k: noise(i // 2, j // 2, k // 2) < .25, ("void",))
-        f.tuft("violet", p[3], (0, 0, -1), 6, 4, f"t{t}_3", tip="violet_light", curl=0)
+            f.limb(b, "void", p[n], p[n + 1], *RADII[n])
+
+            def inside(i, j, k, n=n):
+                x = min(1, max(0, (k + .5 - p[n][2]) / (p[n + 1][2] - p[n][2])))
+                axis = math.hypot(*(u + (v - u) * x for u, v in zip(p[n][:2], p[n + 1][:2])))
+                return math.hypot(i + .5, j + .5) < axis - RADII[n][0] * .35
+            f.dye((b,), "void_light", lambda i, j, k, inside=inside: inside(i, j, k))
+            f.dye((b,), "void_top", lambda i, j, k, inside=inside: not inside(i, j, k) and noise(i, j // 2, k) < .12)
+            f.dye((b,), "sucker", lambda i, j, k, inside=inside: inside(i, j, k) and k % 3 == 0 and (i + j) % 2 == 0)
+            f.dye((b,), "void_dark", lambda i, j, k: noise(i // 2, j // 2, k // 2) < .22, ("void",))
+            if n >= 2:          # violet creeping down towards the tip
+                f.dye((b,), "violet_dark", lambda i, j, k, n=n: noise(i // 2, j // 2, k // 2 + 7) < .15 * (n - 1), ("void", "void_dark"))
+            if n == LINKS - 1:
+                f.dye((b,), "tip", lambda i, j, k: k % 4 == 0, ("void", "void_dark", "violet_dark"))
+            f.dye((b,), "vein", lambda i, j, k, a=a: abs(math.sin(math.atan2(j + .5, i + .5) - a)) < .12 and k % 5 < 2
+                  and noise(i, j, k) < .5, ("void", "void_dark", "void_top"))           # a line that shines down its back
+        f.tuft("violet", p[LINKS], (0, 0, -1), 6, 4, f"t{t}_{LINKS}", tip="violet_light", curl=0)
     return f
+
+
+def ospite_orb():
+    """The sphere of its own energy l'Ospite throws: a violet shell cracked open on a white-hot heart, two rings of
+    shards about it, each turning its own way (ORB_LOOP). Cubes of 2 cm, its middle 30 cm over its origin."""
+    f = Body({"hot": "fff0ff", "orb": "b847ff", "orb_dark": "7a22d6", "orb_light": "e0a8ff", "shard": "c98cff",
+              "shard_tip": "ffd6ff"}, (), ("hot", "orb", "orb_dark", "orb_light", "shard", "shard_tip"), seed=71)
+    c = (0, 0, 15)
+    f.ball("core", "orb", c, (9.5, 9.5, 9.5))
+    f.dye(("core",), "orb_dark", lambda i, j, k: noise(i // 2, j // 2, k // 2) < .3)
+    f.dye(("core",), "orb_light", lambda i, j, k: noise(i // 2, j // 2, k // 2 + 5) < .2)
+    f.dye(("core",), "hot", lambda i, j, k: abs(math.sin(i * .5 + 1.7 * math.sin(k * .4)) + math.cos(j * .45 + k * .3)) < .16)   # cracks
+    for n in range(8):              # the flat ring, eight shards leaning the way it turns
+        a = n * math.pi / 4
+        at = (12.5 * math.cos(a), 12.5 * math.sin(a), 15)
+        f.tuft("shard", at, (math.cos(a) - .5 * math.sin(a), math.sin(a) + .5 * math.cos(a), 0), 4, 3, "ring_a", tip="shard_tip", curl=0)
+    for n in range(6):              # the upright one, six
+        a = n * math.pi / 3
+        at = (11.5 * math.cos(a), 0, 15 + 11.5 * math.sin(a))
+        f.tuft("shard", at, (math.cos(a), 0, math.sin(a)), 3.5, 2.6, "ring_b", tip="shard_tip", curl=0)
+    return f
+
+
+ORB_LOOP = {"joints": [("root", None, (0, 0, 0)), ("core", "root", (0, 0, 15)), ("ring_a", "root", (0, 0, 15)),
+                       ("ring_b", "root", (0, 0, 15))],
+            "length": .8,
+            "keys": {"core": lambda x: ([((1, 1, 0), 360 * x)], (0, 0, 0), (1 + .1 * math.sin(4 * math.pi * x),) * 3),
+                     "ring_a": lambda x: ([((0, 0, 1), 45 * x)], (0, 0, 0)),
+                     "ring_b": lambda x: ([((0, 1, 0), -60 * x)], (0, 0, 0))}}
 
 
 def squall():
@@ -437,7 +505,8 @@ BEASTS = {
     "wraith": {"make": wraith, "model": "games/inferno/mods/inferno/wraith", "size": .03},
     "cinder": {"make": cinder(), "model": "games/inferno/mods/inferno/cinder"},
     "cinder_guardian": {"make": cinder(king=True), "model": "games/inferno/mods/inferno_heart/cinder_guardian", "size": .034},
-    "ospite": {"make": ospite, "model": "games/lab/mods/lab_core/ospite", "size": .04},
+    "ospite": {"make": ospite, "model": "games/lab/mods/lab_core/ospite", "size": .04, "anim": ospite_rig},
+    "ospite_orb": {"make": ospite_orb, "model": "games/lab/mods/lab_core/ospite_orb", "loop": ORB_LOOP},
     "squall": {"make": squall, "model": "games/skies/mods/skies/squall"},
     "manta": {"make": manta, "model": "games/skies/mods/skies/manta", "size": .08},
     "ghost": {"make": ghost, "model": "mods/ghost/ghost"},

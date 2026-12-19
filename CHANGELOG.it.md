@@ -7,6 +7,27 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
 ## Non ancora rilasciato
 
+- **L'Ospite rifatto**, con uno scheletro nuovo: tentacoli di cinque pezzi invece di tre, ognuno dei quattordici
+  occhi su un osso suo, il corpo che respira e si gonfia. Gli occhi si guardano intorno e sbattono le palpebre;
+  chiusi lasciano un'orbita viola. Tutte le animazioni sono nuove: fermo fluttua con un'onda che scende lungo ogni
+  tentacolo; quando si muove nuota come un calamaro, piegato in avanti, e in corsa (l'ultima fase) i tentacoli gli
+  filano dietro, la bocca aperta e gli occhi stretti; il laser si carica tremando sempre di più, con l'occhio grande
+  che si gonfia, e al colpo dà un contraccolpo; l'evocazione lo vede chiudersi a palla a occhi chiusi e poi
+  spalancarsi come un fiore; quando lo colpisci sussulta, e la morte dura di più: si contorce, gli occhi si
+  spengono uno alla volta, si accascia. **Tutti i suoi occhi seguono chi lo guarda**, anche quelli sui fianchi e
+  dietro, che si sforzano di girarsi; il corpo si volta verso di te lentamente, così l'occhio grande, ora con la
+  pupilla a fessura, ti segue prima di lui. I colori sono nuovi: viola scuro, illuminato dall'alto e cupo sotto, con vene,
+  ventose e una linea lungo ogni tentacolo che brillano, così si vede anche al buio del laboratorio. **L'orbe** che
+  sputa è rifatto in cubi: un guscio viola incrinato su un cuore bianco incandescente, due anelli di schegge che
+  girano, un bagliore e una scia di luce e scintille; quando colpisce un muro o qualcuno **esplode in uno splash**:
+  un lampo, un'onda, scintille, una nebbia viola e gocce che schizzano e ricadono. Lancio e splash hanno un suono
+  loro. **Il suo arrivo** è una scena: le luci del laboratorio tremolano e muoiono, il bordo della breccia si accende
+  facendo il giro, crepe di luce la attraversano e si squarcia su un vortice di vuoto con un cuore che pulsa (uno
+  shader nuovo del motore, `core.render.fx("breach", ...)`), mentre fulmini saltano sull'anello e scintille vengono
+  risucchiate dentro; dal centro un punto si gonfia girando su se stesso, e al lampo l'Ospite irrompe, si spalanca,
+  apre gli occhi uno dopo l'altro e ruggisce, con un'onda d'urto sul pavimento e le luci che tornano; poi la breccia
+  si richiude in un punto. Ha un suono suo, dal rombo che sale al boato.
+
 - **Il risveglio** non apre più una pagina appena entri: il personaggio dice una battuta, come entrando negli altri
   mondi, e accanto a dove ti svegli fluttua un punto di domanda d'oro a cubetti; passandoci dentro si legge la
   pagina intera, quante volte vuoi.

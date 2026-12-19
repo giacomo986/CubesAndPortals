@@ -34,6 +34,7 @@ enum class FxKind : int {
     Smoke,    // a puff of smoke, swelling and thinning: mixed over what is behind, not added
     Aura,     // flames licking up round a standing body, hollow where the body is
     Rift,     // a door torn in the air, upright, a tunnel of light behind it: mixed over what is behind
+    Breach,   // a ring's hole torn open on the void, a disc facing `to`: l'Ospite's arrival, mixed over what is behind
     Count,
 };
 

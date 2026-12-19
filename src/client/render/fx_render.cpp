@@ -52,6 +52,14 @@ void main()
         vec3 level = vec3(eye.x - C.x, 0.0, eye.z - C.z);
         vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), level + vec3(1e-4, 0.0, 0.0)));
         p = C + (right * aCorner.x * 0.75 + vec3(0.0, aCorner.y, 0.0)) * uSize;
+    } else if (uKind == 14) {
+        // A breach is a disc in a plane of its own, facing the end, its
+        // halo a third wider than its hole (the size).
+        vec3 n     = normalize(E - C + vec3(1e-5));
+        vec3 up0   = abs(n.y) > 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+        vec3 right = normalize(cross(up0, n));
+        vec3 up    = cross(n, right);
+        p = C + (right * aCorner.x + up * aCorner.y) * uSize * 1.3;
     } else {
         vec3 right = vec3(uView[0][0], uView[1][0], uView[2][0]);
         vec3 up    = vec3(uView[0][1], uView[1][1], uView[2][1]);
@@ -246,6 +254,80 @@ void main()
         hot = 0.0;
         uv  = vec2(0.0);
         own = rc;
+    } else if (uKind == 14) {    // breach: l'Ospite coming through a ring -- t 0..1 over its whole arrival
+        // The ring wakes, its rim lit going round (to .12); cracks of light
+        // run out from the middle across a membrane (.08 to .3); it tears
+        // open on a maelstrom of the void between the worlds, wound tighter
+        // towards a heart that beats, motes streaming out of it, arcs
+        // leaping in off the rim (.12 to .8); a flash as the thing comes
+        // through (.48); it closes to a point (.8 to .95) with a last flash.
+        vec2  w     = vUV * 1.3;                 // 1 the hole's edge, the halo out to 1.3
+        float R     = length(w);
+        float A     = atan(w.y, w.x);
+        float T     = uT;
+        float alive = smoothstep(0.0, 0.03, T) * (1.0 - smoothstep(0.93, 0.995, T));
+        float sweep = smoothstep(0.0, 0.12, T) * 1.05;
+        float a01   = (A + PI) / (2.0 * PI);
+        float lit   = smoothstep(a01 - 0.03, a01, sweep);
+        float open  = smoothstep(0.12, 0.32, T) * (1.0 - smoothstep(0.80, 0.95, T));
+
+        // The rim, trembling and flickering.
+        float rn   = fbm(vec2(A * 3.0, uTime * 2.5));
+        float shut = smoothstep(0.84, 0.95, T);   // the rim drawn in to a point
+        float rr   = (0.97 + (rn - 0.5) * 0.08) * mix(1.0, 0.08, shut);
+        float band = exp(-pow((R - rr) * 22.0, 2.0)) * (0.65 + 0.35 * noise(vec2(A * 14.0, uTime * 30.0)))
+                   * lit * alive;
+        float halo = exp(-max(R - rr, 0.0) * 7.0) * step(rr, R) * (0.35 + 0.4 * open) * lit * alive;
+
+        // The hole and what is in it.
+        float hole   = rr * open * (1.0 + (fbm(vec2(A * 2.0 + uTime, uTime * 0.7)) - 0.5) * 0.3 * open);
+        float inside = smoothstep(hole + 0.02, hole - 0.05, R) * step(0.001, open);
+        float tw     = A + 2.4 / (R + 0.18) - uTime * 2.2;
+        float sw     = fbm(vec2(cos(tw), sin(tw)) * 2.0 + vec2(R * 3.0 + uTime * 1.5, uTime * 0.3));
+        float arms   = pow(0.5 + 0.5 * sin(tw * 3.0 + sw * 6.0), 4.0);
+        float beat   = 0.55 + 0.45 * pow(abs(sin(uTime * 3.4)), 12.0);
+        vec3  deep   = vec3(0.035, 0.008, 0.07);
+        vec3  heart  = mix(uColor.rgb, vec3(1.0), 0.55) * exp(-R * R * 16.0) * beat * 1.6;
+        vec2  sc     = vec2(a01 * 40.0, log(R + 0.02) * 5.0 - uTime * 2.6);
+        vec2  sf     = fract(sc) - 0.5;
+        float mote   = step(0.86, hash(floor(sc))) * exp(-dot(sf, sf) * 60.0) * smoothstep(0.1, 0.6, R);
+        vec3  rc     = deep + uColor.rgb * arms * (0.2 + 1.0 * sw) + heart + mix(uColor.rgb, vec3(1.0), 0.7) * mote;
+        float ra     = inside * 0.97;
+
+        // Before it opens: cracks of light across a dark membrane.
+        float reach = smoothstep(0.06, 0.28, T);
+        float ca    = A * 4.0 + (fbm(vec2(R * 5.0, 1.7)) - 0.5) * 4.0;
+        float early = 1.0 - step(0.5, T);          // the membrane is only there before it opens
+        float crack = pow(abs(sin(ca)), 70.0) * step(R, reach) * (1.0 - open) * alive * early;
+        float skin  = smoothstep(0.05, 0.15, T) * (1.0 - open) * step(R, 0.97) * 0.55 * early;
+        rc = mix(rc, deep * 2.5 + uColor.rgb * 0.15 * fbm(w * 4.0 + uTime * 0.4), clamp(skin * (1.0 - ra), 0.0, 1.0));
+        ra = max(ra, skin);
+        rc = mix(rc, mix(uColor.rgb, vec3(1.0), 0.75), clamp(crack, 0.0, 1.0));
+        ra = max(ra, clamp(crack, 0.0, 1.0));
+
+        // Arcs leaping in off the rim while it is open.
+        float jump = floor(uTime * 11.0);
+        float arcr = rr - 0.12 - 0.25 * noise(vec2(A * 3.0, jump));
+        float arc  = exp(-pow((R - arcr) * 50.0, 2.0)) * step(0.66, noise(vec2(A * 2.5, jump + 5.0)))
+                   * step(arcr, R) * open;
+        vec3 rim = mix(uColor.rgb, vec3(1.0), clamp(band * band, 0.0, 1.0) * 0.8);
+        rc = mix(rc, uColor.rgb * 1.2, clamp(halo * (1.0 - ra), 0.0, 1.0));
+        ra = max(ra, halo);
+        rc = mix(rc, rim, clamp(band, 0.0, 1.0));
+        ra = max(ra, clamp(band, 0.0, 1.0));
+        rc = mix(rc, vec3(0.92, 0.85, 1.0), clamp(arc, 0.0, 1.0));
+        ra = max(ra, clamp(arc, 0.0, 1.0));
+
+        // The flashes: the thing through, and the hole shut.
+        float flash = exp(-pow((T - 0.483) * 26.0, 2.0)) * 1.3 + exp(-pow((T - 0.95) * 30.0, 2.0)) * 0.8;
+        float bloom = flash * exp(-R * R * 1.4) + shut * (1.0 - smoothstep(0.95, 0.995, T)) * exp(-R * R * 30.0) * 1.5;
+        rc = mix(rc, vec3(1.0, 0.94, 1.0), clamp(bloom, 0.0, 1.0));
+        ra = max(ra, clamp(bloom, 0.0, 1.0));
+
+        b   = ra * step(R, 1.3);
+        hot = 0.0;
+        uv  = vec2(0.0);
+        own = rc;
     } else {                     // vortex: arms wound about the middle
         float arms = 0.5 + 0.5 * sin(ang * 3.0 + r * 9.0 - uTime * 6.0);
         float n    = fbm(vec2(ang * 2.0 + uTime, r * 4.0));
@@ -260,7 +342,7 @@ void main()
     if (uKind == 11) col = uColor.rgb * (0.8 + 0.3 * noise(vUV * 3.0 + uTime * 0.2));   // lit unevenly
     if (uKind == 12) col = mix(uColor.rgb, vec3(1.0, 0.72, 0.25), clamp(hot, 0.0, 1.0) * 0.7);   // red to amber, never white
     if (uKind == 10) col = mix(uColor.rgb, vec3(0.62, 0.32, 0.88), smoothstep(0.35, 0.9, uv.y));
-    if (uKind == 13) col = own;
+    if (uKind == 13 || uKind == 14) col = own;
     fragColor = vec4(col, clamp(b, 0.0, 1.0));
 }
 )";
@@ -304,7 +386,7 @@ void main()
 int fx_kind_named(const char *name)
 {
     static const char *const kNames[] = {"glow", "flame", "ring", "frost", "bolt", "slash", "sparks", "vortex", "jet",
-                                         "streak", "aurora", "smoke", "aura", "rift"};
+                                         "streak", "aurora", "smoke", "aura", "rift", "breach"};
     for (int k = 0; k < (int)FxKind::Count; ++k)
         if (name && std::strcmp(name, kNames[k]) == 0) return k;
     return -1;
@@ -377,7 +459,8 @@ void FxRenderer::draw(FxKind kind, Vec3 at, Vec3 to, float size, const float rgb
     gfx_state state   = gfx_state_default();
     state.cull        = GFX_CULL_NONE;
     state.depth_write = false;
-    state.blend       = kind == FxKind::Smoke || kind == FxKind::Aura || kind == FxKind::Rift ? GFX_BLEND_ALPHA : GFX_BLEND_ADD;
+    state.blend       = kind == FxKind::Smoke || kind == FxKind::Aura || kind == FxKind::Rift || kind == FxKind::Breach
+                            ? GFX_BLEND_ALPHA : GFX_BLEND_ADD;
     gfx_state_set(&state);
     gfx_draw(m_mesh, 6, 0);
     state = gfx_state_default();

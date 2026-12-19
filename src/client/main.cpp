@@ -7926,6 +7926,77 @@ std::vector<int8_t> tools_shown(const SkinnedModel &m, const std::string &hand)
     return show;
 }
 
+// A joint named "gaze" or "gaze_<anything>" looks at whoever is watching: each
+// machine turns it towards its own camera, after the clip has posed it -- a
+// blink or a dart of the clip's stays on top. It turns about where it stands,
+// from where its parent points it (the line from the parent's pivot to its
+// own: an eye on the surface of a ball looks out of it) towards the eye, as
+// far as kReach and no further, so an eye at the back strains round and does
+// not look through the body. It must have no children: they are not moved
+// with it. l'Ospite's fourteen eyes (tools/ospite_clips.py).
+void gaze_at(const SkinnedModel &m, const Mat4 &place, const Mat4 &view, std::vector<float> &out)
+{
+    constexpr float kReach = 1.05f;      // 60 degrees
+    static float    seen[3] = {0.0f, 0.0f, 0.0f};
+    static bool     known   = false;
+    bool any = false;
+    for (const std::string &n : m.joint_names)
+        if (n == "gaze" || n.rfind("gaze_", 0) == 0) {
+            any = true;
+            break;
+        }
+    if (!any || out.size() < (size_t)m.joint_count * 12) return;
+    // A shadow's pass draws from the light: there the eyes keep looking where
+    // they looked in the last frame drawn for the eye.
+    if (!ModelRenderer::recording) {
+        const Mat4 cam = mat4_invert(view);
+        seen[0] = cam.at(0, 3), seen[1] = cam.at(1, 3), seen[2] = cam.at(2, 3);
+        known = true;
+    }
+    if (!known) return;
+    const Mat4 inv = mat4_invert(place);
+    float c[3];
+    for (int r = 0; r < 3; ++r)
+        c[r] = inv.at(r, 0) * seen[0] + inv.at(r, 1) * seen[1] + inv.at(r, 2) * seen[2] + inv.at(r, 3);
+    for (int j = 0; j < m.joint_count; ++j) {
+        const std::string &name = m.joint_names[(size_t)j];
+        if (name != "gaze" && name.rfind("gaze_", 0) != 0) continue;
+        const int p = m.joint_parent[(size_t)j];
+        if (p < 0) continue;
+        float      *S    = &out[(size_t)j * 12];
+        const float *P   = &out[(size_t)p * 12];
+        const Vec3  rest = m.joint_rest[(size_t)j], up = m.joint_rest[(size_t)p];
+        const float rx = (float)rest.x, ry = (float)rest.y, rz = (float)rest.z;
+        const float ox = rx - (float)up.x, oy = ry - (float)up.y, oz = rz - (float)up.z;
+        float at[3], f[3], t[3];
+        for (int r = 0; r < 3; ++r) {
+            at[r] = P[r * 4] * rx + P[r * 4 + 1] * ry + P[r * 4 + 2] * rz + P[r * 4 + 3];
+            f[r]  = P[r * 4] * ox + P[r * 4 + 1] * oy + P[r * 4 + 2] * oz;
+            t[r]  = c[r] - at[r];
+        }
+        const float fl = std::sqrt(f[0] * f[0] + f[1] * f[1] + f[2] * f[2]);
+        const float tl = std::sqrt(t[0] * t[0] + t[1] * t[1] + t[2] * t[2]);
+        if (fl < 1e-6f || tl < 1e-6f) continue;
+        for (int r = 0; r < 3; ++r) f[r] /= fl, t[r] /= tl;
+        float a[3] = {f[1] * t[2] - f[2] * t[1], f[2] * t[0] - f[0] * t[2], f[0] * t[1] - f[1] * t[0]};
+        const float sn = std::sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+        if (sn < 1e-5f) continue;
+        for (float &v : a) v /= sn;
+        const float turn = std::min(std::atan2(sn, f[0] * t[0] + f[1] * t[1] + f[2] * t[2]), kReach);
+        const float cs = std::cos(turn), si = std::sin(turn), k = 1.0f - cs;
+        const float R[3][3] = {{cs + a[0] * a[0] * k, a[0] * a[1] * k - a[2] * si, a[0] * a[2] * k + a[1] * si},
+                               {a[1] * a[0] * k + a[2] * si, cs + a[1] * a[1] * k, a[1] * a[2] * k - a[0] * si},
+                               {a[2] * a[0] * k - a[1] * si, a[2] * a[1] * k + a[0] * si, cs + a[2] * a[2] * k}};
+        // Turned about `at`: R * S, and its place moved so that `at` stays.
+        float N[12];
+        for (int r = 0; r < 3; ++r)
+            for (int col = 0; col < 4; ++col)
+                N[r * 4 + col] = R[r][0] * S[col] + R[r][1] * S[4 + col] + R[r][2] * S[8 + col];
+        for (int r = 0; r < 3; ++r) N[r * 4 + 3] += at[r] - (R[r][0] * at[0] + R[r][1] * at[1] + R[r][2] * at[2]);
+        std::copy(N, N + 12, S);
+    }
+}
+
 void wheel_pose(const SkinnedModel &m, const Body &b, std::vector<float> &out)
 {
     constexpr float kLock = 0.52f;   // 30 degrees, the wheels at full lock
@@ -8985,6 +9056,7 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
         if (b.sliding || w.mark_last.count(b.id)) leave_marks(w, e->model, b, place);
     } else if (e->model.skinned()) {
         wheel_pose(e->model, b, posed);
+        gaze_at(e->model, place, view, posed);
         // The rim first, writing no depth, and the model over it: what the
         // model covers of it is gone, so only the rim round the whole body
         // is left -- not one round each of its pieces.

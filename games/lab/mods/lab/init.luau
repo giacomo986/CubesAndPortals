@@ -467,6 +467,9 @@ if serving then
             core.ecs.health(ospite, OSPITE_HP)
             core.ecs.box(ospite, 1.1, 3.2)   -- the whole of it, not its tentacles' tips
         end
+    end
+
+    local function spawn_shield()
         shield = core.ecs.spawn(SHIELD, ox, oy, oz) or 0
         if shield ~= 0 then
             core.ecs.visible(shield, true)
@@ -478,6 +481,7 @@ if serving then
         phase, phase_at = name, clock
         core.log(`lab: phase {name}`)
         local say = {
+            arrivo = "La breccia si apre. Qualcosa passa da un mondo all'altro.",
             scudo = "L'Ospite si leva dalla breccia, chiuso in una gabbia di luce. Due generatori la alimentano, dietro il vetro.",
             assedio = "La gabbia si spegne. Ora le armi lo feriscono.",
             vetta = "Il pavimento cede! Sali sulla galleria: i camini ai lati, o la corda alla trave. Dalla fossa, un percorso: camino a sud, corsa sul muro, camino a est.",
@@ -494,11 +498,17 @@ if serving then
 
     -- Its health: the engine's on the entity, which a shot or a blow takes
     -- points off; put back while it may not be hurt, and read otherwise.
+    -- A blow that hurts it makes it flinch (its "hurt" clip), once in a while
+    -- and only between its other clips: step_ospite plays it.
+    local flinch = false
     local function guard(hurtable: boolean)
         if ospite == 0 then return end
         if hurtable then
             local h = core.ecs.health(ospite)
-            if h ~= nil then hp = h end
+            if h ~= nil then
+                if h < hp then flinch = true end
+                hp = h
+            end
         end
         core.ecs.health(ospite, math.max(1, hp))
     end
@@ -529,9 +539,12 @@ if serving then
         core.ecs.set(o, "vy", dy / l * speed)
         core.ecs.set(o, "vz", dz / l * speed)
         core.ecs.set(o, "t", 0)
-        core.ecs.visible(o, true)
-        core.ecs.model(o, core.model_id("lab_core:ospite_orb"))
         orbs[o] = true
+        -- Not sent as a body: each client draws it itself, from this line on, with its trail
+        -- (lab:orbs below), so the trail is never ahead of it or behind it.
+        tell(0, string.format("orb %.0f %.2f %.2f %.2f %.3f %.3f %.3f", o, ox, cy, oz,
+                              dx / l * speed, dy / l * speed, dz / l * speed))
+        core.play_sound("lab_core:ospite_throw", ox, cy, oz)
     end
 
     local function step_orbs(dt: number)
@@ -557,6 +570,15 @@ if serving then
             if hit or wall ~= nil or t > 5 then
                 orbs[o] = nil
                 core.ecs.kill(o)
+                if hit or wall ~= nil then
+                    -- It bursts where it struck: on the wall, or on whoever it hit.
+                    local d = if wall ~= nil and not hit then wall else 0
+                    local sx, sy, sz = x + vx / l * d, y + vy / l * d, z + vz / l * d
+                    tell(0, string.format("splash %.0f %.2f %.2f %.2f", o, sx, sy, sz))
+                    core.play_sound("lab_core:ospite_splash", sx, sy, sz)
+                else
+                    tell(0, string.format("orb_end %.0f", o))
+                end
             else
                 core.ecs.set(o, "x", x + vx * dt)
                 core.ecs.set(o, "y", y + vy * dt)
@@ -666,6 +688,7 @@ if serving then
     local laser = { on = false, t0 = 0, tx = 0, ty = 0, tz = 0, fired = false }
     local next_laser = 0
     local clip_until, clip_now = 0, ""
+    local next_flinch = 0
 
     local function play_clip(name: string, seconds: number)
         if ospite == 0 then return end
@@ -684,7 +707,7 @@ if serving then
 
     local function step_laser()
         if not laser.on then
-            if clock < next_laser or phase == "scudo" or phase == "corsa" or phase == "morte"
+            if clock < next_laser or phase == "scudo" or phase == "arrivo" or phase == "corsa" or phase == "morte"
                 or clip_now == "summon" then return end
             local p, px, py, pz = nearest_player()
             if p == nil then return end
@@ -733,8 +756,16 @@ if serving then
     -- Where it goes: a drift round the breach, rising to the gallery and
     -- sinking to the floor and back; into the lava while it heals there;
     -- after the nearest player in its last two forms. Still while it aims.
+    local facing = 0       -- where its body looks, turned a little each step
     local function step_ospite(dt: number)
         if ospite == 0 or phase == "morte" then return end
+        if phase == "arrivo" then      -- held in the breach's middle while it comes through
+            if clock > clip_until and clip_until > 0 then
+                clip_until, clip_now = 0, ""
+                core.ecs.clip(ospite, "")
+            end
+            return
+        end
         local swing = 0.5 + 0.5 * math.sin(clock * 0.25)
         local tx, ty, tz = math.sin(clock * 0.3) * 6, FL + 3 + (GY + 4 - (FL + 3)) * swing, 4 + math.cos(clock * 0.3) * 6
         if phase == "fuoco" and valves_open() > 0 then ty = GY - 3 end
@@ -754,12 +785,22 @@ if serving then
         core.ecs.set(ospite, "x", ox)
         core.ecs.set(ospite, "y", oy)
         core.ecs.set(ospite, "z", oz)
-        -- It faces whoever it aims at, or the nearest player.
+        -- It faces whoever it aims at, at once; else it turns to the nearest
+        -- player slowly, and its eyes, which every client turns to whoever
+        -- looks (the "gaze" bones), get there first: the great eye follows
+        -- you round before the body does.
         if laser.on then
-            core.ecs.set(ospite, "yaw", yaw_to(laser.tx, laser.tz))
+            facing = yaw_to(laser.tx, laser.tz)
+            core.ecs.set(ospite, "yaw", facing)
         else
             local p, px, _, pz = nearest_player()
-            if p then core.ecs.set(ospite, "yaw", yaw_to(px, pz)) end
+            if p then
+                local d = yaw_to(px, pz) - facing
+                d = (d + math.pi) % (2 * math.pi) - math.pi
+                local most = (if phase == "gelo" then 2.6 else 1.1) * dt
+                facing += math.clamp(d, -most, most)
+                core.ecs.set(ospite, "yaw", facing)
+            end
         end
         if shield ~= 0 then
             core.ecs.set(shield, "x", ox)
@@ -780,8 +821,15 @@ if serving then
             clip_until, clip_now = 0, ""
             core.ecs.clip(ospite, "")
         end
+        if flinch then
+            flinch = false
+            if clip_now == "" and clock >= next_flinch then
+                next_flinch = clock + 1.5
+                play_clip("hurt", 0.5)
+            end
+        end
         -- Its creatures, every sixteen seconds while fewer than five stand.
-        if phase ~= "scudo" and clock >= next_summon and not laser.on and count_minions() < 5 then
+        if phase ~= "scudo" and phase ~= "arrivo" and clock >= next_summon and not laser.on and count_minions() < 5 then
             next_summon = clock + 16
             summon_at = clock + 0.6
             play_clip("summon", 1.4)
@@ -799,7 +847,7 @@ if serving then
                 end
             end
         end
-        if clock >= next_orb and phase ~= "corsa" and not laser.on then
+        if clock >= next_orb and phase ~= "corsa" and phase ~= "arrivo" and not laser.on then
             local p, px, py, pz = nearest_player()
             if p then
                 throw_orb(px, py, pz, if phase == "gelo" then 12 else 8)
@@ -985,11 +1033,51 @@ if serving then
         end
     end
 
+    -- The arrival's beats, in seconds from the breach tearing (the breach's
+    -- shader and the "arrive" clip are drawn to them: tools/ospite_clips.py).
+    local ARRIVE, ARRIVE_IN, ARRIVE_FLASH, ARRIVE_CLIP = 6.0, 1.9, 2.9, 2.55
+    local BREACH_AT = { 0.5, FL + 5.5, 6.5 }   -- the middle of the ring of breach
+    local flicker_at, lit = 0, true
+
     local function step_phase(dt: number)
         if phase == "wait" then
-            if clock - arrived_at > 6 then
+            if clock - arrived_at > 3 then
+                -- Its arrival: the breach tears open (every client draws it,
+                -- fx "breach", ARRIVE seconds), the lamps flicker and die; at
+                -- ARRIVE_IN it is put in the hole's middle, a point that swells
+                -- (its "arrive" clip); at ARRIVE_FLASH it comes through, the
+                -- lamps come back; at the end its cage of light.
+                ox, oy, oz = BREACH_AT[1], BREACH_AT[2] - 2, BREACH_AT[3]   -- its middle is 2 over its origin
+                tell(0, string.format("arrive %.2f %.2f %.2f", BREACH_AT[1], BREACH_AT[2], BREACH_AT[3]))
+                core.play_sound("lab_core:ospite_arrive", BREACH_AT[1], BREACH_AT[2], BREACH_AT[3])
+                lamps(false)
+                flicker_at, lit = clock + 0.4, false
+                set_phase("arrivo")
+            end
+        elseif phase == "arrivo" then
+            local t = clock - phase_at
+            if not lit then
+                if t >= ARRIVE_FLASH then
+                    lit = true
+                    lamps(true)
+                elseif clock >= flicker_at then
+                    flicker_at = clock + 0.25 + math.random() * 0.35
+                    lamps(math.random() < 0.35)
+                end
+            end
+            if ospite == 0 and t >= ARRIVE_IN then
                 spawn_ospite()
-                next_laser, next_summon = clock + 12, clock + 20
+                local p, px, _, pz = nearest_player()
+                if p then facing = yaw_to(px, pz) end
+                if ospite ~= 0 then core.ecs.set(ospite, "yaw", facing) end
+                -- Its clip once (2.6 s; a mod's clip other than death plays
+                -- again from the start when it ends), then hanging as it does.
+                play_clip("arrive", ARRIVE_CLIP)
+            end
+            guard(false)
+            if t >= ARRIVE then
+                spawn_shield()
+                next_laser, next_summon, next_orb = clock + 12, clock + 20, clock + 2
                 set_phase("scudo")
             end
         elseif phase == "scudo" then
@@ -1062,8 +1150,9 @@ if serving then
         elseif phase == "gelo" then
             guard(true)
             if hp <= 1 then
-                -- Its death plays out (core.ecs.clip): the tentacles curl up,
-                -- the maw falls open, it sinks; then it is gone.
+                -- Its death plays out (core.ecs.clip, 2.2 s): it convulses,
+                -- its eyes go out one by one, the tentacles curl up under it,
+                -- it slumps and sinks; then it is gone.
                 core.ecs.clip(ospite, "death")
                 tell(0, "hp -1 1")   -- its bar goes
                 for o in orbs do core.ecs.kill(o) end
@@ -1077,7 +1166,7 @@ if serving then
             end
         elseif phase == "morte" then
             guard(false)
-            if clock - phase_at > 1.7 then
+            if clock - phase_at > 2.3 then
                 core.ecs.kill(ospite)
                 ospite = 0
                 orbs = {}
@@ -1298,6 +1387,9 @@ if drawing then
     local gates: { { number } } = {}
     local torches: { { number } } = {}   -- x y z, look, time left: a beam of light
     local rims: { [string]: { number } } = {}   -- x y z axis sign blue, by "player colour"
+    local flying: { [string]: { number } } = {}   -- its orbs, by id: x y z, vx vy vz, time
+    local splashes: { { number } } = {}           -- x y z, time, then the drops' velocities
+    local arrival: { number }? = nil              -- x y z of the breach's middle, and the time since it tore
 
     heard = function(text: string)
         local w = string.split(text, " ")
@@ -1337,6 +1429,25 @@ if drawing then
             for i = 2, 7 do t[i - 1] = tonumber(w[i]) or 0 end
             t[7] = 0.5
             table.insert(torches, t)
+        elseif w[1] == "orb" then
+            local v = {}
+            for i = 3, 8 do v[i - 2] = tonumber(w[i]) or 0 end
+            v[7] = 0
+            flying[w[2]] = v
+        elseif w[1] == "arrive" then
+            arrival = { tonumber(w[2]) or 0, tonumber(w[3]) or 0, tonumber(w[4]) or 0, 0 }
+        elseif w[1] == "orb_end" then
+            flying[w[2]] = nil
+        elseif w[1] == "splash" then
+            flying[w[2]] = nil
+            local v = { tonumber(w[3]) or 0, tonumber(w[4]) or 0, tonumber(w[5]) or 0, 0 }
+            for _ = 1, 18 do      -- the drops: out all round and up, each its own way
+                local a, out = math.random() * 2 * math.pi, 1.2 + math.random() * 3.2
+                table.insert(v, math.cos(a) * out)
+                table.insert(v, 1.5 + math.random() * 3.5)
+                table.insert(v, math.sin(a) * out)
+            end
+            table.insert(splashes, v)
         elseif w[1] == "gate" then
             table.insert(gates, { tonumber(w[2]) or 0, tonumber(w[3]) or 0, tonumber(w[4]) or 0, 0.7 })
         elseif w[1] == "credits" then
@@ -1460,6 +1571,99 @@ if drawing then
         end
     end)
 
+    -- Its orbs, drawn here on the line the server threw them along (the model's
+    -- middle is 0.3 over its feet): the model turning (its clip), a glow round
+    -- it and a trail of light and of sparks behind. Then the splash where one
+    -- bursts: a flash, a ring, sparks and a violet mist, and drops of it
+    -- thrown out that fall.
+    local orb_model = 0    -- looked up when first drawn: the world's model table comes after the mod loads
+    core.render.pass("lab:orbs", 100, function()
+        if orb_model == 0 and next(flying) ~= nil then orb_model = core.model_id("lab_core:ospite_orb") or 0 end
+        for _, v in flying do
+            local t = v[7]
+            local x, y, z = v[1] + v[4] * t, v[2] + v[5] * t, v[3] + v[6] * t
+            local sp = math.sqrt(v[4] * v[4] + v[5] * v[5] + v[6] * v[6])
+            local ux, uy, uz = v[4] / sp, v[5] / sp, v[6] / sp
+            local back = math.min(1.8, sp * t)    -- no trail behind where it was thrown from
+            if orb_model ~= 0 then core.render.model(orb_model, x, y, z, t * 2, 1, 0, 0, 0, 1, 0, "idle", t % 0.8) end
+            local cy = y + 0.3
+            core.render.fx("glow", x, cy, z, 0.8 + 0.1 * math.sin(t * 25), 200, 90, 255, 170, 0.5)
+            if back > 0.1 then
+                core.render.fx("streak", x - ux * back, cy - uy * back, z - uz * back, 0.22, 190, 80, 255, 200, 0.5,
+                               x - ux * 0.2, cy - uy * 0.2, z - uz * 0.2)
+            end
+            for k = 1, 7 do       -- sparks it sheds, falling behind and fading
+                local d = k * 0.26
+                if d > back then break end
+                local j = (k * 7.3 + t * 40) % (2 * math.pi)
+                local r = 0.05 + 0.03 * k
+                local s = 0.09 * (1 - k / 9)
+                core.render.box(x - ux * d + math.cos(j) * r, cy - uy * d + math.sin(j * 1.3) * r - 0.02 * k * k,
+                                z - uz * d + math.sin(j) * r, s, s, s, 225, 150, 255, math.floor(230 * (1 - k / 8)))
+            end
+        end
+        for _, v in splashes do
+            local x, y, z, t = v[1], v[2], v[3], v[4]
+            local k = t / 0.7
+            core.render.fx("glow", x, y, z, 1.5 * (1 - 0.4 * k), 230, 140, 255, math.floor(230 * (1 - k)), k)
+            core.render.fx("ring", x, y, z, 0.4 + 2.4 * k, 190, 70, 255, 255, k)
+            core.render.fx("sparks", x, y, z, 1.1, 235, 160, 255, 255, k)
+            core.render.fx("smoke", x, y, z, 0.9, 110, 40, 170, 150, k)
+            local s = 0.16 * (1 - k) + 0.04
+            local g = math.floor(200 * (1 - k))
+            for i = 5, #v, 3 do
+                local dx, dy, dz = v[i] * t, v[i + 1] * t - 4.9 * t * t, v[i + 2] * t
+                core.render.box(x + dx, y + dy, z + dz, s, s, s, 150 + math.floor(g * 0.4), 50 + g // 2, 235, math.floor(255 * (1 - k * k)))
+            end
+        end
+    end)
+
+    -- Its arrival out of the breach (6 s, its beats as the server's ARRIVE):
+    -- the engine's own "breach" light in the ring's hole, which wakes, cracks,
+    -- tears open on the void and shuts; while it tears, motes drawn in from
+    -- all round and arcs across the ring; at 2.9 s the flash as it comes
+    -- through, a shock wave over the floor, sparks, and motes thrown out.
+    core.render.pass("lab:arrive", 100, function()
+        local a = arrival
+        if a == nil then return end
+        local x, y, z, t = a[1], a[2], a[3], a[4]
+        local flash = 2.9
+        core.render.fx("breach", x, y, z, 3.3, 175, 80, 255, 255, math.min(t / 6, 1), x, y, z + 1)
+        if t < flash + 0.1 then                    -- drawn in, spiralling to the middle
+            for k = 0, 39 do
+                local f = ((t * 0.55 + k * 0.6180339) % 1)
+                local r = 5.5 * (1 - f) ^ 1.5 + 0.1
+                local ang = k * 2.39996 + f * 5
+                local s = 0.05 + 0.08 * (1 - f)
+                core.render.box(x + math.cos(ang) * r, y + math.sin(ang) * r * 0.9, z + math.sin(k * 1.7) * (1 - f) * 1.5,
+                                s, s, s, 200 + (k % 3) * 25, 120 + (k % 4) * 30, 255, math.floor(255 * math.min(1, f * 3)))
+            end
+        end
+        if t > 0.6 and t < 5.4 then                -- arcs across the ring, a new pair ten times a second
+            local beat = math.floor(t * 10)
+            for n = 0, 1 do
+                local a1 = (beat * 2.3 + n * 3.1) % (2 * math.pi)
+                local a2 = a1 + 1.2 + ((beat * 1.7 + n) % 2.4)
+                core.render.fx("bolt", x + math.cos(a1) * 3.2, y + math.sin(a1) * 3.2, z, 0.05, 200, 150, 255, 220,
+                               (t * 10) % 1, x + math.cos(a2) * 3.2, y + math.sin(a2) * 3.2, z)
+            end
+        end
+        if t >= flash and t < flash + 1.2 then     -- through
+            local k = (t - flash) / 1.2
+            core.render.fx("glow", x, y, z, 6 * (1 - 0.5 * k), 235, 190, 255, math.floor(255 * (1 - k)), k)
+            core.render.fx("ring", x, y - 4.5, z, 14, 190, 90, 255, 255, k)
+            core.render.fx("sparks", x, y, z, 5, 230, 170, 255, 255, k)
+            for q = 0, 29 do                       -- motes thrown out of the hole, falling
+                local ang = q * 2.39996
+                local sp = 4 + (q % 5)
+                local d = sp * (t - flash)
+                local s = 0.12 * (1 - k) + 0.03
+                core.render.box(x + math.cos(ang) * d, y + math.sin(ang) * d - 3 * (t - flash) ^ 2,
+                                z + (q % 2 * 2 - 1) * d * 0.4, s, s, s, 230, 160, 255, math.floor(255 * (1 - k)))
+            end
+        end
+    end)
+
     -- Where it calls a creature up: a violet ring spreading on the floor.
     core.render.pass("lab:gates", 100, function()
         for _, g in gates do
@@ -1551,6 +1755,18 @@ if drawing then
         for i = #torches, 1, -1 do
             torches[i][7] -= dt
             if torches[i][7] <= 0 then table.remove(torches, i) end
+        end
+        if arrival then
+            arrival[4] += dt
+            if arrival[4] > 6.2 then arrival = nil end
+        end
+        for id, v in flying do
+            v[7] += dt
+            if v[7] > 6 then flying[id] = nil end
+        end
+        for i = #splashes, 1, -1 do
+            splashes[i][4] += dt
+            if splashes[i][4] >= 0.7 then table.remove(splashes, i) end
         end
         for i = #gates, 1, -1 do
             gates[i][4] -= dt
