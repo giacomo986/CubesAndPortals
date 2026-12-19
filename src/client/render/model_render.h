@@ -136,6 +136,19 @@ public:
     static inline const void        *slice_world = nullptr;   // the world being drawn
     // The slice `place` (a model's exact place) is in, or none.
     static const Slice *slice_at(const double place[3]);
+    // A portal's cut on what is drawn next, before any slice (draw_bodies):
+    // the side of the plane through `at` that `n` points to is kept, and the
+    // rest is not drawn -- a body half through an opening, drawn once where it
+    // is and once, as a copy, at the other end. No rim: the two halves meet.
+    struct Keep {
+        bool   on;
+        float  n[3];
+        double at[3];
+    };
+    static inline Keep keep = {false, {0.0f, 1.0f, 0.0f}, {0.0, 0.0, 0.0}};
+    // And the portal's map from here to there, for the copy: put before every
+    // model's place while it is set.
+    static inline const Mat4 *carry = nullptr;
     // Drawing through a mirror (a thing in the left hand, made for the right):
     // the triangles wind the other way, so the other side is culled.
     static inline bool mirrored = false;
@@ -264,7 +277,7 @@ private:
     int m_loc_dissolve = -1;
     int m_loc_lamp_tint = -1;
     int m_loc_dissolve_red = -1;
-    int m_loc_slice = -1, m_loc_slice_on = -1, m_loc_slice_rgb = -1;
+    int m_loc_slice = -1, m_loc_slice_on = -1, m_loc_slice_rgb = -1, m_loc_slice_glow = -1;
     int m_loc_sun_on = -1, m_loc_sun_dir = -1, m_loc_place = -1, m_loc_inv_vp = -1;
     int m_loc_shadow_vp = -1, m_loc_shadow = -1, m_loc_shadow_on = -1, m_loc_shadow_texel = -1;
     WaterUniforms m_water;

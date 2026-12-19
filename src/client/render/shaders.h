@@ -1335,6 +1335,7 @@ uniform float           uShadowTexel;
 uniform vec4 uSlice;
 uniform float uSliceOn;
 uniform vec3 uSliceRgb;   // the breach's light along the cut
+uniform float uSliceGlow; // 1 for a breach's, 0 for a portal's: its halves meet
 
 out vec4 fragColour;
 )" CNP_WATER_GLSL CNP_SUN_GLSL R"(
@@ -1366,7 +1367,7 @@ void main()
         vec4 w = uInvViewProj * vClip;
         float d = dot(uSlice.xyz, w.xyz / w.w) + uSlice.w;
         if (d < 0.0) discard;
-        sliced = 1.0 - smoothstep(0.0, 0.18, d);
+        sliced = (1.0 - smoothstep(0.0, 0.18, d)) * uSliceGlow;
     }
     float burn = 0.0;
     if (uDissolve > 0.0) {

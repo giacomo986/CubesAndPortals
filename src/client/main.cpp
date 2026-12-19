@@ -7927,12 +7927,8 @@ void shot_write(const char *name)
 // the body, so the box loops below can leave it alone: a character with a crate
 // inside it is what drawing both looks like.
 //
-// NOT CUT AT A PORTAL, and that is a limit and not an oversight. The box is cut
-// with a clip plane the body shader knows about (render/body_render.h) and the
-// model shader has no such plane, so a character standing half way through an
-// opening is drawn whole. The alternative -- a character that turns back into a
-// crate the moment it nears a portal -- is a bigger lie than an uncut one, and
-// the honest fix is a clip plane in the model shader. TODO.md OPEN-29.
+// Cut at a portal by draw_bodies, which calls it twice for a body half through
+// one, with ModelRenderer::keep set (the model shader's plane, kModelFS).
 // A model posed: its clips (animate_body), and its wheels by the names its
 // bones go by: steer_* turn about their
 // upright, wheel_* roll about their axle and steering_wheel about its column --
@@ -9347,7 +9343,32 @@ void draw_bodies(Scene &s, Session &w, const Mat4 &projection, const Mat4 &view)
                w.models.entry(b.model) == nullptr;
     };
 
-    if (!w.portals || !s.cut_bodies) {
+    // Every opening a body can be half through. A pair of this world's own
+    // (link_ab and link_ba with no mouths, the rest, a mouth world's pairs)
+    // carries it here: what has gone through is drawn as a copy at the other
+    // end. A mouth onto another world carries it there, and here it is only
+    // cut: the part through is in that world, not floating out the back of
+    // the opening. The same openings hear_in listens through.
+    struct Way {
+        const PortalLink *link;
+        bool              copy;
+    };
+    std::vector<Way> ways;
+    if (s.cut_bodies) {
+        if (w.link_session < 0 && w.portals) {
+            ways.push_back({&w.link_ab, true});
+            if (w.link_count >= 2) ways.push_back({&w.link_ba, true});
+            for (const PortalLink &l : w.more_links) ways.push_back({&l, true});
+        }
+        for (const PortalLink &l : w.local_links) ways.push_back({&l, true});
+        for (int m = 0; m < net::kMaxMouths; ++m) {
+            const int shows = (m == 1 && w.link_session_b < 0) ? (w.link_count >= 2 ? w.link_session : -1)
+                                                                : mouth_world(w, m);
+            if (shows >= 0) ways.push_back({&mouth_link(w, m), false});
+        }
+    }
+
+    if (ways.empty()) {
         for (const Body &b : w.bodies) {
             if (draw_body_model(s, w, b, projection, view) || coming(b)) continue;
             s.body_render.draw(b, projection, view);
@@ -9355,20 +9376,54 @@ void draw_bodies(Scene &s, Session &w, const Mat4 &projection, const Mat4 &view)
         return;
     }
 
-    const PortalLink *links[2] = {&w.link_ab, &w.link_ba};
-
     for (const Body &b : w.bodies) {
-        if (draw_body_model(s, w, b, projection, view) || coming(b)) continue;
-
-        const AABB box = b.bounds();
+        // What it fills: a model's own extent where it stands, when it has
+        // one -- a ship's keel is a box a hand wide and its bow is far off.
+        AABB box = b.bounds();
+        if (b.model != 0 && !b.dropped && b.as_block == kAir) {
+            if (const ModelStore::Entry *e = w.models.entry(b.model)) {
+                const Mat4 place = body_place(b);
+                const Vec3 lo = e->model.min, hi = e->model.max;
+                for (int k = 0; k < 8; ++k) {
+                    const Vec3 p = mat4_transform_point(place, Vec3{k & 1 ? hi.x : lo.x, k & 2 ? hi.y : lo.y,
+                                                                     k & 4 ? hi.z : lo.z});
+                    box.min = Vec3{std::min(box.min.x, p.x), std::min(box.min.y, p.y), std::min(box.min.z, p.z)};
+                    box.max = Vec3{std::max(box.max.x, p.x), std::max(box.max.y, p.y), std::max(box.max.z, p.z)};
+                }
+            }
+        }
 
         PortalCut cut;
-        for (const PortalLink *l : links) {
-            const PortalCut c = portal_cut(l->src, l->dst, box);
+        bool      copy = false;
+        for (const Way &way : ways) {
+            const PortalCut c = portal_cut(way.link->src, way.link->dst, box);
             if (c.cut) {
-                cut = c;
+                cut  = c;
+                copy = way.copy;
                 break;
             }
+        }
+
+        // A model is cut as the box is (OPEN-29): the part not yet through
+        // where it is, the rest as a copy at the other end, the portal's map
+        // put before every place it is drawn at (ModelRenderer::carry).
+        if (cut.cut) {
+            ModelRenderer::Keep &k = ModelRenderer::keep;
+            k.on = true;
+            k.n[0] = cut.keep_here.x, k.n[1] = cut.keep_here.y, k.n[2] = cut.keep_here.z;
+            k.at[0] = cut.here_at.x, k.at[1] = cut.here_at.y, k.at[2] = cut.here_at.z;
+            const bool drawn = draw_body_model(s, w, b, projection, view);
+            if (drawn && copy) {
+                k.n[0] = cut.keep_there.x, k.n[1] = cut.keep_there.y, k.n[2] = cut.keep_there.z;
+                k.at[0] = cut.there_at.x, k.at[1] = cut.there_at.y, k.at[2] = cut.there_at.z;
+                ModelRenderer::carry = &cut.clone_transform;
+                draw_body_model(s, w, b, projection, view);
+                ModelRenderer::carry = nullptr;
+            }
+            k.on = false;
+            if (drawn || coming(b)) continue;
+        } else if (draw_body_model(s, w, b, projection, view) || coming(b)) {
+            continue;
         }
 
         if (!cut.cut) {
@@ -9377,7 +9432,7 @@ void draw_bodies(Scene &s, Session &w, const Mat4 &projection, const Mat4 &view)
         }
 
         s.body_render.draw_clipped(b, cut.keep_here, cut.here_at, mat4_identity(), projection, view);
-        s.body_render.draw_clipped(b, cut.keep_there, cut.there_at, cut.clone_transform, projection, view);
+        if (copy) s.body_render.draw_clipped(b, cut.keep_there, cut.there_at, cut.clone_transform, projection, view);
     }
 }
 

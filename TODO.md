@@ -1187,8 +1187,10 @@ Mods:
 - OPEN-46: a claim whose path turns back on an axis is refused.
 - OPEN-47: the kart's server copy is bit for bit on one build only; no modified
   client was run against it.
-- OPEN-29: a model block and a robot are not cut at a portal. A fifth opening in
-  sight is not drawn. Floor to floor is a somersault.
+- OPEN-29: a model block is not cut at a portal (bodies with models are, since
+  2026-12-19, and so is a mod entity: kModelFS); a body through a mouth onto
+  another world is cut here but not drawn there. A fifth opening in sight is
+  not drawn. Floor to floor is a somersault.
 - OPEN-37: single-pixel pinholes at one exact pose.
 - OPEN-20: visible mod entities collide with nothing.
 - OPEN-42: one Lua call per ABM cell, no batching.

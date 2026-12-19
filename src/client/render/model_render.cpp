@@ -66,6 +66,7 @@ bool ModelRenderer::init()
     m_loc_slice     = gfx_uniform_location(m_shader, "uSlice");
     m_loc_slice_on  = gfx_uniform_location(m_shader, "uSliceOn");
     m_loc_slice_rgb = gfx_uniform_location(m_shader, "uSliceRgb");
+    m_loc_slice_glow = gfx_uniform_location(m_shader, "uSliceGlow");
     m_loc_sun_on  = gfx_uniform_location(m_shader, "uSunOn");
     m_loc_sun_dir = gfx_uniform_location(m_shader, "uSunDir");
     m_loc_place   = gfx_uniform_location(m_shader, "uPlace");
@@ -306,10 +307,12 @@ void ModelRenderer::draw_casters(const Mat4 &vp, const double o[3])
     }
 }
 
-void ModelRenderer::draw(const Mat4 &projection, const Mat4 &view, const Mat4 &model,
+void ModelRenderer::draw(const Mat4 &projection, const Mat4 &view, const Mat4 &placed,
                          const std::vector<float> &bones, gfx_texture texture, float light,
                          float alpha, uint32_t tag, float dissolve, bool dissolve_red)
 {
+    // Carried through a portal: the copy at the other end (draw_bodies).
+    const Mat4 model = carry ? mat4_multiply(*carry, placed) : placed;
     if (m_index_count == 0 || m_shader.id == 0) return;
 
     gfx_shader_bind(m_shader);
@@ -340,21 +343,26 @@ void ModelRenderer::draw(const Mat4 &projection, const Mat4 &view, const Mat4 &m
     // Through a breach: the part still in the other world is not drawn. The
     // plane keeps the side away from `n`, given round the view's own origin
     // as the point the shader gets back from uInvViewProj is.
+    // Or by a portal it is half through (keep), which comes first.
+    const bool   in_world = std::memcmp(view.m, no_view.m, sizeof view.m) != 0;
     const double place[3] = {model.tx(0), model.tx(1), model.tx(2)};
-    const Slice *slice    = (!slices.empty() && std::memcmp(view.m, no_view.m, sizeof view.m) != 0)
-                                ? slice_at(place) : nullptr;
-    if (m_loc_slice_on >= 0) gfx_uniform_set_f(m_loc_slice_on, slice ? 1.0f : 0.0f);
-    if (slice) {
-        const float  k[3] = {-slice->n[0], -slice->n[1], -slice->n[2]};
-        const double w    = -(k[0] * (slice->c[0] - rel.o[0]) + k[1] * (slice->c[1] - rel.o[1]) +
-                           k[2] * (slice->c[2] - rel.o[2]));
-        const float  plane[4] = {k[0], k[1], k[2], (float)w};
+    const Slice *slice    = (!keep.on && !slices.empty() && in_world) ? slice_at(place) : nullptr;
+    const bool   cut      = slice || (keep.on && in_world);
+    if (m_loc_slice_on >= 0) gfx_uniform_set_f(m_loc_slice_on, cut ? 1.0f : 0.0f);
+    if (cut) {
+        const float   k[3] = {slice ? -slice->n[0] : keep.n[0], slice ? -slice->n[1] : keep.n[1],
+                              slice ? -slice->n[2] : keep.n[2]};
+        const double *at   = slice ? slice->c : keep.at;
+        const double  w    = -(k[0] * (at[0] - rel.o[0]) + k[1] * (at[1] - rel.o[1]) + k[2] * (at[2] - rel.o[2]));
+        const float   plane[4] = {k[0], k[1], k[2], (float)w};
         gfx_uniform_set_v4(m_loc_slice, plane, 1);
-        gfx_uniform_set_v3(m_loc_slice_rgb, slice->rgb);
+        if (slice) gfx_uniform_set_v3(m_loc_slice_rgb, slice->rgb);
+        gfx_uniform_set_f(m_loc_slice_glow, slice ? 1.0f : 0.0f);
         if (!sunlit) gfx_uniform_set_mat4(m_loc_inv_vp, mat4_invert(mat4_multiply(projection, rel.view)).m);
     }
     // Half through a breach it casts no shadow: the half in the other world would.
-    if (recording && sunlit && !slice && alpha >= 1.0f && dissolve <= 0.0f && caster_count < kMaxCasters &&
+    // Nor half through a portal: the copy is drawn with the portal's map in the view.
+    if (recording && sunlit && !cut && alpha >= 1.0f && dissolve <= 0.0f && caster_count < kMaxCasters &&
         length_sq(Vec3{model.m[12], model.m[13], model.m[14]} - caster_eye) < kCasterReach * kCasterReach) {
         if (casters.size() <= caster_count) casters.emplace_back();
         Caster &c = casters[caster_count++];
