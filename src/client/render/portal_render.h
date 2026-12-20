@@ -192,6 +192,12 @@ public:
         m_extra    = fn;
         m_extra_ud = ud;
     }
+    // And what goes over the openings this image holds: light that writes
+    // no depth (core.render.fx), which an opening drawn after it covered --
+    // a field about a cube held up to a portal had a hole where a portal
+    // stood behind it in the picture (2026-12-20). With the image's clip
+    // planes, as its bodies had them. Same ud as the first.
+    void set_after_openings(ExtraDraw fn) { m_after = fn; }
 
     // How many target passes the last render_recursive did. One per portal per
     // depth if nothing was skipped, and the number that says whether the cost
@@ -258,6 +264,7 @@ private:
     WaterUniforms m_water;
 
     ExtraDraw m_extra    = nullptr;
+    ExtraDraw m_after    = nullptr;
     void     *m_extra_ud = nullptr;
 
     std::vector<gfx_rt> m_pool;         // link_count * max_depth, depths 1..max

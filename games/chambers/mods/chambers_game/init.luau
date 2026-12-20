@@ -87,16 +87,20 @@ local function held_point(ox: number, oy: number, oz: number, dx: number, dy: nu
         -- The leg out of the far end, back from where it stopped.
         local left = reach + 0.5 - at
         local sx, sy, sz = ex - fx * left, (ey :: number) - fy * left, (ez :: number) - fz * left
-        local _, _, _, wall2 = core.raycast(sx, sy, sz, fx, fy, fz, left)
+        -- From a hair out of the far face: from on it, the ray could meet the
+        -- wall the face is of, at nothing.
+        local _, _, _, wall2 = core.raycast(sx + fx * 0.02, sy + fy * 0.02, sz + fz * 0.02, fx, fy, fz, left)
         local total = reach
         if wall2 ~= nil then
-            total = math.min(total, at + wall2 - 0.5)
+            total = math.min(total, at + 0.02 + wall2 - 0.5)
         end
-        if total > at then
-            local k = total - at
-            return sx + fx * k, sy + fy * k, sz + fz * k, fx, fy, fz, total, true
-        end
-        reach = math.max(0.4, total)
+        -- Through, it stays through, however little room is out there: the
+        -- blocks it is in are its holder's to push it out of (clear_of_blocks).
+        -- Brought back to this side, it came at the eye as the eye came at
+        -- the opening -- a huge cube against the wall for the frames before
+        -- the crossing (reported from play, 2026-12-20).
+        local k = math.max(total - at, 0.05)
+        return sx + fx * k, sy + fy * k, sz + fz * k, fx, fy, fz, at + k, true
     elseif wall ~= nil then
         reach = math.max(0.4, wall - 0.5)
     end

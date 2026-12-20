@@ -1881,11 +1881,16 @@ struct Scene {
     SelectionRenderer selection;
     BodyRenderer      body_render;
     FxRenderer        fx_render;   // core.render.fx, made at its first use
-    // Light round something at an opening (a field, an aura), drawn in the
-    // eye's own pass after the openings: it writes no depth, and the picture
-    // drawn after it covered it wherever it lay over the hole, the half in
-    // front of the face too -- a held cube's field with a bite out of it
-    // (2026-12-20). fx_later is set while the eye's mod passes run.
+    // Light (core.render.fx), drawn in a pass after that pass's openings: it
+    // writes no depth, and an opening's picture drawn after it covered it
+    // wherever the two met on the screen -- a held cube's field with a bite
+    // out of it, before a portal or half through one (2026-12-20). So every
+    // pass is: world, bodies, mods' models, translucent, openings, light --
+    // the eye's (render_frame) and every opening's picture alike
+    // (draw_bodies_cb, then draw_light_cb after its own openings). fx_later
+    // is set while a pass's mod passes run and the list is drawn and emptied
+    // after its openings; a pass with no openings (a mirror, a camera's
+    // screen) draws at once.
     struct LaterFx {
         int             kind;
         Vec3            at, to;
@@ -2627,7 +2632,7 @@ int host_render_fx(void *ud, const char *kind, double x, double y, double z, dou
     // other end, the two meeting (FxRenderer::Cut). Not a beam or anything
     // drawn between two points: a mod that draws one through a portal draws
     // both legs.
-    if ((FxKind)k == FxKind::Field || (FxKind)k == FxKind::Aura) {
+    if (((FxKind)k == FxKind::Field || (FxKind)k == FxKind::Aura) && !s->mirroring && s->feeding == nullptr) {
         const Vec3       half{size, size, size};
         bool             copy = false;
         PortalCut        cut;
@@ -2670,6 +2675,11 @@ int host_render_fx(void *ud, const char *kind, double x, double y, double z, dou
                     cut.keep_there, cut.there_at);
             return 1;
         }
+    }
+    if (s->fx_later) {
+        s->later_fx.push_back({k, at, to, (float)size, {rgba[0], rgba[1], rgba[2], rgba[3]},
+                               (float)std::clamp(t, 0.0, 1.0), FxRenderer::Cut{}});
+        return 1;
     }
     draw(at, to);
     return 1;
@@ -9885,6 +9895,7 @@ void draw_bodies_cb(void *ud, const Mat4 &projection, const Mat4 &view)
 {
     Scene &s = *(Scene *)ud;
     Session &ws = s.at(s.portal_shown);
+    s.later_fx.clear();
     // Through an opening onto this same world, the player sees themself, in
     // first person too: their own body is not among the bodies then.
     const bool own = s.portal_shown == s.active && s.own_seen.has_value() &&
@@ -9892,7 +9903,27 @@ void draw_bodies_cb(void *ud, const Mat4 &projection, const Mat4 &view)
     if (own) ws.bodies.push_back(*s.own_seen), s.own_part = 1;
     draw_bodies(s, ws, projection, view);
     if (own) ws.bodies.pop_back(), s.own_part = 0;
+    s.fx_later = true;   // the light after this picture's openings (draw_light_cb)
     draw_mod_passes(s, s.portal_shown, projection, view);
+    s.fx_later = false;
+}
+
+// Light held back from the mods' passes (Scene::later_fx), over what was
+// drawn so far: in an opening's picture after the openings in it, and in the
+// eye's view after the eye's openings.
+void draw_light(Scene &s, const Mat4 &projection, const Mat4 &view)
+{
+    for (const Scene::LaterFx &f : s.later_fx) {
+        s.fx_render.cut = f.cut;
+        s.fx_render.draw((FxKind)f.kind, f.at, f.to, f.size, f.rgba, f.t, (float)std::fmod(plat_time(), 3600.0),
+                         projection, view);
+    }
+    s.fx_render.cut.on = false;
+    s.later_fx.clear();
+}
+void draw_light_cb(void *ud, const Mat4 &projection, const Mat4 &view)
+{
+    draw_light(*(Scene *)ud, projection, view);
 }
 
 // What this player is aiming at, of the bodies the server has told them about.
@@ -15221,13 +15252,7 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
     }
     // The light held back from the mods' pass (Scene::later_fx), over the
     // pictures: what of it is behind a face is behind that picture's depth.
-    for (const Scene::LaterFx &f : s.later_fx) {
-        s.fx_render.cut = f.cut;
-        s.fx_render.draw((FxKind)f.kind, f.at, f.to, f.size, f.rgba, f.t, (float)std::fmod(plat_time(), 3600.0),
-                         projection, view);
-    }
-    s.fx_render.cut.on = false;
-    s.later_fx.clear();
+    draw_light(s, projection, view);
     if ((hud || s.play_arms) && !s.hide_hud && (s.act().view_distance <= 0.0f || at_fixed_eye(s.act())) &&
         !s.driving_view && !s.seat_view)
         draw_arms(s, projection);
@@ -26194,6 +26219,7 @@ int client_main(int argc, char **argv)
 
         // So that a body halfway through a portal appears inside the portal too.
         scene.portal_render.set_extra_draw(draw_bodies_cb, &scene);
+        scene.portal_render.set_after_openings(draw_light_cb);
     }
 
     // ------------------------------------------------------------- scripting

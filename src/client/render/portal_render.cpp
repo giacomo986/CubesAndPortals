@@ -687,6 +687,11 @@ bool PortalRenderer::render_into(WorldRenderer &world_render, const PortalLink *
         else
             draw_opening_terminal(links[j], vcam.pos, projection, view);
     }
+    if (m_after) {
+        if (applied_clip) gfx_clip_planes_set_at(&clip.local[0].x, clip.count, &clip.anchor.x);
+        m_after(m_extra_ud, projection, view);
+        gfx_clip_planes_set(nullptr, 0);
+    }
     world_render.set_water(false);
 
     if (cropped) gfx_scissor_off();
