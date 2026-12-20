@@ -2072,6 +2072,19 @@ size_t ServerSessions::floor_exemptions(SolidExemption *out) const
         e.max_z = p.center.z + ez;
         e.min_y = p.center.y - 0.5f;
         e.max_y = p.center.y + 0.5f;
+        // A flat floor is crossed by the eye (portal_crossing_point): the feet
+        // go a node and a half under its face first, through the floor's
+        // node and into the one below, and a claim there was refused as
+        // inside it. Two more under the opening, for that and a claim late.
+        // The box's top stays the face: nothing above the floor is let in.
+        // And the ring round it, under the face only, as a wall opening's
+        // wall round it: the funnel steering a faller to the middle carried
+        // the box a hair past the hole's edge as it sank, into the floor
+        // beside it, and the claim was refused there.
+        if (p.flat && p.normal().y > 0.0f) {
+            e.min_y = p.center.y - 2.5f;
+            e.min_x -= 1.0f, e.max_x += 1.0f, e.min_z -= 1.0f, e.max_z += 1.0f;
+        }
     }
 
     return n;

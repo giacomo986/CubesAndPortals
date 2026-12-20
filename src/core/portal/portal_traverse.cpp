@@ -323,9 +323,20 @@ bool past_trigger(const Portal &p, Vec3 eye)
 // is there 1.6 nodes before the feet, and measured at the feet the camera went
 // that far into the block above before anything happened: the view looked
 // out of the wrong side of the opening (reported from play, 2026-11-02).
+//
+// Except into a flat floor (Portal::flat): the eye there too, so that the
+// view goes through when it reaches the picture and not a body's height
+// before -- by the feet the crossing came as they touched the face, the eye
+// still a node and a half up, and the picture jumped that far (reported from
+// play, 2026-12-20). The face is the node's top, the eye 1.5 under it is a
+// shift of 1.6, inside kMaxFloorShift: the box can sink that far.
+Vec3 portal_crossing_point(const Portal &p, Vec3 feet, Vec3 eye)
+{
+    return p.horizontal() && p.normal().y > 0.0f && !p.flat ? feet : eye;
+}
 static Vec3 crossing_point(const Portal &p, Vec3 feet, Vec3 eye)
 {
-    return p.horizontal() && p.normal().y > 0.0f ? feet : eye;
+    return portal_crossing_point(p, feet, eye);
 }
 
 bool portal_step_trigger(const Portal &p, PortalTriggerState &state, Vec3 feet, Vec3 eye,
@@ -505,7 +516,11 @@ float portal_floor_shift(const Portal &p, Vec3 feet, Vec3 velocity, float dt, fl
     const Vec3  r    = p.right();
     const Vec3  u    = p.up();
     const Vec3  rel  = feet - p.center;
-    const float edge = half_width - 1e-3f;
+    // Under the server's own skin (kBoxSkin), though: a millimetre over the
+    // edge was a box in the floor beside the hole to its check, and sinking a
+    // node and a half into a flat floor (portal_crossing_point) it said so --
+    // corrected back up in the middle of the fall (2026-12-20).
+    const float edge = half_width - 0.5f * kBoxSkin;
     if (std::fabs(dot(rel, r)) + edge > p.half_w) return 0.0f;
     if (std::fabs(dot(rel, u)) + edge > p.half_h) return 0.0f;
 
@@ -808,8 +823,29 @@ Traversal portal_traverse(const Portal &src, const Portal &dst, Vec3 feet, Vec3 
     // where the opening showed it, and the box is let through the floor
     // until the body is up out of the hole (the crossing gives it the speed).
     const bool from_floor = n_d.y > 0.5f;
+    // Out of a flat wall opening the box may be in the wall round the hole,
+    // as it may going in: the server lets the wall's own layer, a cell out
+    // every way, be stood in there (ServerSessions::floor_exemptions), and
+    // the client fits the box into the hole. Counted as solid, a crossing
+    // near the edge of one pushed the body a box's width forward clear of
+    // the wall -- a jump as it came out (reported from play, 2026-12-20).
+    SolidExemption ring[1];
+    size_t         rings = 0;
+    if (portal_is_flat(sd) && !dst.horizontal()) {
+        Vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
+        for (int a = -1; a <= 1; a += 2)
+            for (int b = -1; b <= 1; b += 2)
+                for (const float d : {-0.65f, 0.45f}) {
+                    const Vec3 c = dst.center + r_d * ((float)a * (dst.half_w + 1.0f)) +
+                                   u_d * ((float)b * (dst.half_h + 1.0f)) + n_d * d;
+                    lo = Vec3{std::min(lo.x, c.x), std::min(lo.y, c.y), std::min(lo.z, c.z)};
+                    hi = Vec3{std::max(hi.x, c.x), std::max(hi.y, c.y), std::max(hi.z, c.z)};
+                }
+        ring[0] = SolidExemption{lo.x, lo.y, lo.z, hi.x, hi.y, hi.z};
+        rings   = 1;
+    }
     if (!from_floor && world && registry && inside_solid(*world, *registry, out.feet.x, out.feet.y,
-                                          out.feet.z, nullptr, 0, half_width)) {
+                                          out.feet.z, ring, rings, half_width)) {
         // How far forward the box has to go to leave the destination's block:
         // its near face sits at exit_depth - half a box from the node centre,
         // and the block's own face is at half a node. A hair more, so the
@@ -837,7 +873,7 @@ Traversal portal_traverse(const Portal &src, const Portal &dst, Vec3 feet, Vec3 
                 for (int push = 0; push <= 1 && !found; ++push) {
                     const Vec3 cand = Vec3{from.x + n_d.x * clear * (float)push, y,
                                            from.z + n_d.z * clear * (float)push};
-                    if (inside_solid(*world, *registry, cand.x, cand.y, cand.z, nullptr, 0, half_width))
+                    if (inside_solid(*world, *registry, cand.x, cand.y, cand.z, ring, rings, half_width))
                         continue;
                     out.feet = cand;
                     found    = true;

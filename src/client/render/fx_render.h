@@ -51,6 +51,23 @@ public:
     void draw(FxKind kind, Vec3 at, Vec3 to, float size, const float rgba[4], float t, float time,
               const Mat4 &projection, const Mat4 &view);
 
+    // A cut on what is drawn next, as a model's (ModelRenderer::Keep): the
+    // side of the plane through `at` that `n` points to is kept. Worked out
+    // on the ball the light is about (a field, an aura half through an opening).
+    // Only within the opening, though: beside it the face is wall, and the
+    // part of the ball in that wall is left as it is drawn (a field about a
+    // cube held to a wall is whole). The copy keeps only what came through
+    // the hole: `copy`, and the hole is the far end's.
+    struct Cut {
+        bool   on = false, copy = false;
+        float  n[3]{0.0f, 1.0f, 0.0f};
+        double at[3]{};
+        double hole[3]{};                       // the opening's middle
+        float  right[3]{1.0f, 0.0f, 0.0f}, up[3]{0.0f, 1.0f, 0.0f};
+        float  half_w = 0.0f, half_h = 0.0f;
+    };
+    Cut cut;
+
     // Dark marks on the ground (a kart's tyres sliding): triangles, four
     // floats a corner -- x, y, z and the time it was left -- uploaded only
     // when `changed`; each fades out over `life` seconds and is gone after.
@@ -63,7 +80,8 @@ private:
     gfx_buffer m_vb{};
     gfx_mesh   m_mesh{};
     int m_loc_kind = -1, m_loc_center = -1, m_loc_end = -1, m_loc_size = -1, m_loc_color = -1,
-        m_loc_t = -1, m_loc_time = -1;
+        m_loc_t = -1, m_loc_time = -1, m_loc_cut = -1, m_loc_cut_on = -1, m_loc_hole = -1, m_loc_hole_r = -1,
+        m_loc_hole_u = -1, m_loc_hole_half = -1;
 
     gfx_shader m_mark_shader{};
     gfx_buffer m_mark_vb{};

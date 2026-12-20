@@ -1881,6 +1881,19 @@ struct Scene {
     SelectionRenderer selection;
     BodyRenderer      body_render;
     FxRenderer        fx_render;   // core.render.fx, made at its first use
+    // Light round something at an opening (a field, an aura), drawn in the
+    // eye's own pass after the openings: it writes no depth, and the picture
+    // drawn after it covered it wherever it lay over the hole, the half in
+    // front of the face too -- a held cube's field with a bite out of it
+    // (2026-12-20). fx_later is set while the eye's mod passes run.
+    struct LaterFx {
+        int             kind;
+        Vec3            at, to;
+        float           size, rgba[4], t;
+        FxRenderer::Cut cut;
+    };
+    std::vector<LaterFx> later_fx;
+    bool                 fx_later = false;
     int               fx_ready = 0;   // 0 not tried, 1 made, -1 failed
 
     // Cameras (core.render.camera), each drawn into a small picture of its own
@@ -1958,6 +1971,15 @@ struct Scene {
     // out of the far end; 2 in the player's own view, the copy alone: an arm
     // put into one opening is seen coming out of the other (2026-12-20).
     int  own_part = 0;
+    // The eye drawn at the far end before the server's crossing came
+    // (through_before_told): the body's copy there would be round the camera.
+    bool eye_through = false;
+    // And where the body is then, as the crossing will put it, and where it
+    // looks: what this machine's world code is told of its player meanwhile
+    // (host_player_pos, host_player_look) -- a cube held up before the eye
+    // was worked out from the real one, behind the face, and drawn at the
+    // camera, huge, for the frames before the crossing (2026-12-20).
+    Vec3 through_feet{}, through_look{};
     RaycastHit target;
 
     // The dig in progress and how full its bar is. On the Scene and not in the
@@ -2600,19 +2622,56 @@ int host_render_fx(void *ud, const char *kind, double x, double y, double z, dou
                           (float)std::fmod(plat_time(), 3600.0), s->pass_projection, s->pass_view);
     };
     const Vec3 at{x, y, z}, to{x2, y2, z2};
-    draw(at, to);
-    // Light round a body (a field, an aura) half through an opening comes out
-    // of the other end with it, whole: what of either is past its face is
-    // behind the opening's own picture, which shows the other one. Not a beam
-    // or anything drawn between two points: a mod that draws one through a
-    // portal draws both legs.
+    // Light round a body (a field, an aura) half through an opening is cut at
+    // its face as the body is: the part not through here, the rest out of the
+    // other end, the two meeting (FxRenderer::Cut). Not a beam or anything
+    // drawn between two points: a mod that draws one through a portal draws
+    // both legs.
     if ((FxKind)k == FxKind::Field || (FxKind)k == FxKind::Aura) {
-        const Vec3 half{size, size, size};
-        bool            copy = false;
-        const PortalCut cut  = body_cut(body_ways(*s, s->act()), AABB{at - half, at + half}, copy);
-        if (cut.cut && copy)
-            draw(mat4_transform_point(cut.clone_transform, at), mat4_transform_point(cut.clone_transform, to));
+        const Vec3       half{size, size, size};
+        bool             copy = false;
+        PortalCut        cut;
+        const PortalLink *way = nullptr;
+        for (const BodyWay &bw : body_ways(*s, s->act())) {
+            cut = portal_cut(bw.link->src, bw.link->dst, AABB{at - half, at + half});
+            if (cut.cut) {
+                copy = bw.copy, way = bw.link;
+                break;
+            }
+        }
+        if (cut.cut && way != nullptr) {
+            const auto put = [&](Vec3 from, Vec3 end, const Plane &n, Vec3 on) {
+                FxRenderer::Cut c;
+                c.on   = true;
+                c.copy = &n == &cut.keep_there;
+                const PortalSurface &hole = c.copy ? way->dst : way->src;
+                const Vec3 hr = normalize(cross(hole.up, hole.normal));
+                c.hole[0] = hole.center.x, c.hole[1] = hole.center.y, c.hole[2] = hole.center.z;
+                c.right[0] = (float)hr.x, c.right[1] = (float)hr.y, c.right[2] = (float)hr.z;
+                c.up[0] = (float)hole.up.x, c.up[1] = (float)hole.up.y, c.up[2] = (float)hole.up.z;
+                c.half_w = hole.half_w, c.half_h = hole.half_h;
+                c.n[0] = (float)n.x, c.n[1] = (float)n.y, c.n[2] = (float)n.z;
+                c.at[0] = on.x, c.at[1] = on.y, c.at[2] = on.z;
+                // In the eye's own pass, after the openings: it writes no
+                // depth, and a picture drawn after it covered it wherever it
+                // lay over the hole (Scene::later_fx).
+                if (s->fx_later) {
+                    s->later_fx.push_back({k, from, end, (float)size, {rgba[0], rgba[1], rgba[2], rgba[3]},
+                                           (float)std::clamp(t, 0.0, 1.0), c});
+                    return;
+                }
+                s->fx_render.cut = c;
+                draw(from, end);
+                s->fx_render.cut.on = false;
+            };
+            put(at, to, cut.keep_here, cut.here_at);
+            if (copy)
+                put(mat4_transform_point(cut.clone_transform, at), mat4_transform_point(cut.clone_transform, to),
+                    cut.keep_there, cut.there_at);
+            return 1;
+        }
     }
+    draw(at, to);
     return 1;
 }
 
@@ -3119,7 +3178,7 @@ int host_player_look(void *ud, int player, float *x, float *y, float *z)
     if (!x || !y || !z || s->player == nullptr) return 0;
     if ((ui::PlayerId)player != ui::kLocalPlayer) return 0;
 
-    const Vec3 f = s->player->forward();
+    const Vec3 f = s->eye_through ? s->through_look : s->player->forward();
     *x = f.x;
     *y = f.y;
     *z = f.z;
@@ -3879,9 +3938,10 @@ int host_player_pos(void *ud, int player, double *x, double *y, double *z)
     // on top of it. Two engines answering the same question differently is two
     // games, and this is the pair that decides whether somebody is standing on
     // a pad.
-    *x = s->player->pos.x;
-    *y = s->player->pos.y;
-    *z = s->player->pos.z;
+    const Vec3 at = s->eye_through ? s->through_feet : s->player->pos;
+    *x = at.x;
+    *y = at.y;
+    *z = at.z;
     return 1;
 }
 
@@ -14904,7 +14964,7 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         // In first person the player's own body is not drawn here, but what
         // of it has gone into an opening comes out of the other (own_part).
         Session   &ws  = s.act();
-        const bool own = s.own_seen.has_value() &&
+        const bool own = s.own_seen.has_value() && !s.eye_through &&
                          std::none_of(ws.bodies.begin(), ws.bodies.end(), [](const Body &b) { return b.id == kOwnBody; });
         if (own) ws.bodies.push_back(*s.own_seen), s.own_part = 2;
         draw_bodies(s, ws, projection, view);
@@ -14926,7 +14986,10 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
     // belongs in that image too or a hologram is missing through every opening.
     {
         diag::ProfScope _("mods");
+        s.later_fx.clear();
+        s.fx_later = true;
         draw_mod_passes(s, s.active, projection, view);
+        s.fx_later = false;
     }
 
     // Around the BOXES of what is aimed at, and not around its cell. A slab
@@ -15156,6 +15219,15 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
                                         k * k * (3.0f - 2.0f * k));
         }
     }
+    // The light held back from the mods' pass (Scene::later_fx), over the
+    // pictures: what of it is behind a face is behind that picture's depth.
+    for (const Scene::LaterFx &f : s.later_fx) {
+        s.fx_render.cut = f.cut;
+        s.fx_render.draw((FxKind)f.kind, f.at, f.to, f.size, f.rgba, f.t, (float)std::fmod(plat_time(), 3600.0),
+                         projection, view);
+    }
+    s.fx_render.cut.on = false;
+    s.later_fx.clear();
     if ((hud || s.play_arms) && !s.hide_hud && (s.act().view_distance <= 0.0f || at_fixed_eye(s.act())) &&
         !s.driving_view && !s.seat_view)
         draw_arms(s, projection);
@@ -16806,13 +16878,50 @@ void ahead_of_crossing(Scene &s, Player &player, Vec3 eye_before, Vec3 look_befo
     const float room = portal_depth_scale(dst.scales, dst.half_h);
     if (scaling && std::fabs(feet.y - player.pos.y) < 0.01f * room) feet.y = player.pos.y;
     if (length(feet - player.pos) > 0.75f * room) return;
-    if (box_hits_world(w.world, w.registry,
-                       body_box(feet, w.movement.width * 0.5f, 0.0f, kPlayerHeight * w.movement.scale))) return;
+    // Out of a flat wall opening near its edge the box is in the wall round
+    // the hole, as the server lets it be there (portal_traverse): the image's
+    // place stands, or the eye jumped from it to the server's.
+    const bool ring = dst.flat && !dst.horizontal();
+    if (!ring && box_hits_world(w.world, w.registry,
+                                body_box(feet, w.movement.width * 0.5f, 0.0f, kPlayerHeight * w.movement.scale))) return;
     std::printf("portal: %.2f ahead of where the server put us\n", (double)length(feet - player.pos));
     player.pos = feet;
     const Vec3 look = portal_carry_look(src, dst, look_before);
     player.yaw      = std::atan2(look.x, -look.z);
     player.pitch    = std::asin(std::clamp(look.y, -1.0, 1.0));
+}
+
+// The eye gone into an opening the server has still to send it through: drawn
+// from where the opening's image had it, as the crossing will put it. The
+// server hears of the step a claim later, and its answer takes as long again:
+// a body walking on into a flat opening was a quarter node inside the wall by
+// then, and for those frames the picture was the inside of the panel; then
+// the crossing put the eye out of the far end -- a lurch forward (reported from
+// play, 2026-12-20). First person only, and an opening onto this same world:
+// the picture is drawn of the world stood in.
+void through_before_told(Scene &s, const Player &player, Vec3 &eye, Vec3 &forward, Vec3 &up)
+{
+    s.eye_through = false;
+    const Session &w = s.act();
+    if (w.view_distance > 0.0f || w.links_elsewhere() || iso_engaged(w)) return;
+    for (size_t k = 0; k < w.linked_openings.size() && k < w.linked_to.size(); ++k) {
+        const Portal &src = w.linked_openings[k], &dst = w.linked_to[k];
+        if (src.scales || dst.scales) continue;
+        // The point that crosses, as the server has it.
+        const Vec3          at    = portal_crossing_point(src, player.pos, eye);
+        const float         d     = portal_depth(src, at);
+        const float         trig  = portal_tuning_of(portal_surface(src)).trigger_depth();
+        if (d >= trig || d < trig - 0.7f * kNodeSize) continue;
+        const Vec3 rel = at - src.center;
+        if (std::fabs(dot(rel, src.right())) > src.half_w || std::fabs(dot(rel, src.up())) > src.half_h) continue;
+        s.through_feet = portal_shown_pos(src, dst, player.eye()) - Vec3{0.0f, player.eye_height, 0.0f};
+        s.through_look = normalize(portal_transform_dir(src, dst, player.forward()));
+        eye     = portal_shown_pos(src, dst, eye);
+        forward = normalize(portal_transform_dir(src, dst, forward));
+        up      = normalize(portal_transform_dir(src, dst, up));
+        s.eye_through = true;
+        return;
+    }
 }
 
 void aim_after_crossing(Scene &s, const Player &player)
@@ -22340,8 +22449,9 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         }
 
         camera_follow(s, player, dt);
-        const Vec3 cam = camera_eye(s, player);
-        render_frame(s, cam, camera_forward(s, player, cam), camera_up(s, player), show_debug,
+        Vec3 cam = camera_eye(s, player), cam_fwd = camera_forward(s, player, cam), cam_up = camera_up(s, player);
+        through_before_told(s, player, cam, cam_fwd, cam_up);
+        render_frame(s, cam, cam_fwd, cam_up, show_debug,
                      lang::tr("{key:w} {key:a} {key:s} {key:d} move  {key:f} fly  LMB break  RMB place  1-9 slot  {key:e} bag  "
                      "{key:esc} pause  {key:f3} hud  {key:f6} profiler  {key:v} view  {key:z}/{key:x} turn piece"));
 

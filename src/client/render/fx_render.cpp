@@ -23,8 +23,12 @@ uniform int   uKind;
 uniform vec3  uCenter;
 uniform vec3  uEnd;
 uniform float uSize;
+uniform vec4  uCut;
+uniform int   uCutOn;
 
 out vec2 vUV;
+out vec3 vWorld;        // the quad's point, for a cut at an opening (uCut)
+flat out vec3 vC, vEye;
 out float gl_ClipDistance[5];
 
 void main()
@@ -68,6 +72,20 @@ void main()
         vec3  to    = eye - C;
         float dist  = max(length(to), 1e-3);
         float pull  = min(uSize, dist * 0.6);
+        // Cut at an opening (uCut), never brought past its face: seen from
+        // the far end's picture, whose camera stands behind that face, a
+        // radius towards the eye was behind the picture's near plane, and
+        // the part of the field over the hole was not there (2026-12-20).
+        // The cut itself is the fragment shader's, on the ball.
+        if (uCutOn != 0) {
+            float dC   = dot(vec4(C, 1.0), uCut);
+            float rate = dot(to / dist, uCut.xyz);
+            if (abs(rate) > 1e-4) {
+                float need = (0.02 - dC) / rate;
+                pull = rate > 0.0 ? max(pull, need) : min(pull, need);
+            }
+            pull = clamp(pull, -uSize, dist * 0.9);
+        }
         vec3  right = vec3(uView[0][0], uView[1][0], uView[2][0]);
         vec3  up    = vec3(uView[0][1], uView[1][1], uView[2][1]);
         p = C + to / dist * pull + (right * aCorner.x + up * aCorner.y) * uSize * 1.18 * (dist - pull) / dist;
@@ -77,7 +95,10 @@ void main()
         // An aura is a body's shape: taller than it is wide.
         p = C + (right * aCorner.x * (uKind == 12 ? 0.6 : 1.0) + up * aCorner.y) * uSize;
     }
-    vUV = aCorner;
+    vUV    = aCorner;
+    vWorld = p;
+    vC     = C;
+    vEye   = (inverse(uView) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
     for (int k = 0; k < 5; ++k)
         gl_ClipDistance[k] = (k < uClipCount) ? dot(vec4(p, 1.0), uClipPlanes[k]) : 1.0;
     gl_Position = uProjection * uView * vec4(p, 1.0);
@@ -91,9 +112,16 @@ void main()
 // An aura is mixed too: added to a bright sky its red would be pink.
 const char *const kFxFS = R"(#version 330 core
 in vec2 vUV;
+in vec3 vWorld;
+flat in vec3 vC, vEye;
 out vec4 fragColor;
 
 uniform int   uKind;
+uniform float uSize;
+uniform vec4  uCut;     // keep where the point of the ball seen here is on its side
+uniform int   uCutOn;   // 1 the part not through, 2 the copy of the part through
+uniform vec3  uHole, uHoleR, uHoleU;   // the opening: its middle and its axes
+uniform vec2  uHoleHalf;
 uniform vec4  uColor;
 uniform float uT;      // 0 just made .. 1 gone
 uniform float uTime;   // seconds, for what flickers
@@ -116,6 +144,23 @@ float fbm(vec2 p)
 
 void main()
 {
+    // Cut at an opening: the light about something half through is a ball,
+    // and what is kept is the part of it whose surface, where this pixel
+    // sees it, is on this side of the face -- the rest is drawn by its copy
+    // at the other end, and the two meet. Off the ball (its halo), the point
+    // of the line nearest the middle.
+    if (uCutOn != 0) {
+        float rad = uSize;
+        if (uKind == 16) rad *= mix(0.55, 1.0, smoothstep(0.0, 0.3, uT)) * mix(1.0, 1.3, smoothstep(0.5, 1.0, uT));
+        vec3  d  = normalize(vWorld - vEye);
+        vec3  oc = vEye - vC;
+        float bq = dot(oc, d), h = bq * bq - (dot(oc, oc) - rad * rad);
+        vec3  P  = vEye + d * (h >= 0.0 ? -bq - sqrt(h) : -bq);
+        vec3  q  = P - uHole;
+        bool  inHole = abs(dot(q, uHoleR)) <= uHoleHalf.x && abs(dot(q, uHoleU)) <= uHoleHalf.y;
+        bool  kept   = dot(vec4(P, 1.0), uCut) >= 0.0;
+        if (uCutOn == 2 ? !(kept && inHole) : (!kept && inHole)) discard;
+    }
     vec2  uv   = vUV;
     float r    = length(uv);
     float ang  = atan(uv.y, uv.x);
@@ -470,6 +515,12 @@ bool FxRenderer::init()
     m_loc_color  = gfx_uniform_location(m_shader, "uColor");
     m_loc_t      = gfx_uniform_location(m_shader, "uT");
     m_loc_time   = gfx_uniform_location(m_shader, "uTime");
+    m_loc_cut    = gfx_uniform_location(m_shader, "uCut");
+    m_loc_cut_on = gfx_uniform_location(m_shader, "uCutOn");
+    m_loc_hole      = gfx_uniform_location(m_shader, "uHole");
+    m_loc_hole_r    = gfx_uniform_location(m_shader, "uHoleR");
+    m_loc_hole_u    = gfx_uniform_location(m_shader, "uHoleU");
+    m_loc_hole_half = gfx_uniform_location(m_shader, "uHoleHalf");
 
     m_vb = gfx_buffer_create(kQuad, (int)sizeof(kQuad), false, false);
     gfx_vertexlayout layout{};
@@ -519,6 +570,19 @@ void FxRenderer::draw(FxKind kind, Vec3 at, Vec3 to, float size, const float rgb
     gfx_uniform_set_v4(m_loc_color, rgba, 1);
     gfx_uniform_set_f(m_loc_t, t);
     gfx_uniform_set_f(m_loc_time, time);
+    gfx_uniform_set_int(m_loc_cut_on, cut.on ? (cut.copy ? 2 : 1) : 0);
+    if (cut.on) {
+        const float plane[4] = {cut.n[0], cut.n[1], cut.n[2],
+                                (float)-(cut.n[0] * (cut.at[0] - o[0]) + cut.n[1] * (cut.at[1] - o[1]) +
+                                         cut.n[2] * (cut.at[2] - o[2]))};
+        gfx_uniform_set_v4(m_loc_cut, plane, 1);
+        const float hole[3] = {(float)(cut.hole[0] - o[0]), (float)(cut.hole[1] - o[1]), (float)(cut.hole[2] - o[2])};
+        const float half[2] = {cut.half_w, cut.half_h};
+        gfx_uniform_set_v3(m_loc_hole, hole);
+        gfx_uniform_set_v3(m_loc_hole_r, cut.right);
+        gfx_uniform_set_v3(m_loc_hole_u, cut.up);
+        gfx_uniform_set_v2(m_loc_hole_half, half);
+    }
 
     gfx_state state   = gfx_state_default();
     state.cull        = GFX_CULL_NONE;

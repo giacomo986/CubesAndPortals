@@ -227,6 +227,9 @@ PortalRay portal_ray(const PortalSurface *src, const PortalSurface *dst, int cou
 
 // Signed distance from the plane of the opening, along the front normal.
 float portal_depth(const Portal &p, Vec3 pos);
+// The point of a body that crosses an opening: the feet into a floor, the eye
+// into anything else and into a flat floor.
+Vec3 portal_crossing_point(const Portal &p, Vec3 feet, Vec3 eye);
 
 // Inside the box around the opening. Frame portals get loose bounds because the
 // wall around them blocks a sideways approach and looseness helps a player who
