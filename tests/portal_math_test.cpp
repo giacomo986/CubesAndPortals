@@ -378,6 +378,14 @@ static void test_flat()
     check_near((float)cut.here_at.z, 0.0f, 1e-5f, "here, on the blue face");
     check_near((float)cut.there_at.z, 0.0f, 1e-5f, "there, on the orange face");
 
+    // Resting against the face is not going through: a cube sunk 2 cm into
+    // the wall's plane, in the hole or beside it, is not cut -- beside it, the
+    // sliver came out of the other end on the wall (2026-12-20).
+    check(!portal_cut(b, o, AABB{Vec3{73.14, 20.0, -0.02}, Vec3{73.86, 20.72, 0.70}}).cut,
+          "2 cm into the face: not cut");
+    check(!portal_cut(b, o, AABB{Vec3{74.2, 20.0, -0.3}, Vec3{75.0, 21.8, 0.4}}).cut,
+          "its middle beside the rim: not cut");
+
     // The body through: the eye 5 cm past the blue face comes out 5 cm out
     // of the orange one, the mirror, no setting in between.
     const Traversal t = portal_traverse(blue, orange, Vec3{73.5, 20.0, -0.05}, Vec3{0.0f, 0.0f, -1.0f},

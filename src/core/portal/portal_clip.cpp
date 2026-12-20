@@ -15,6 +15,16 @@ namespace {
 // the one that keeps a body that is mostly through the hole looking right.
 constexpr float kLateralSlack = 0.5f;
 
+// A flat opening (Portal::flat) is a hole in a wall that bodies collide with,
+// so what goes through it is inside its rim -- its middle is -- and what only
+// touches its face has not gone in: a cube resting on the floor beside a floor
+// portal sinks a physics tolerance into the floor (0.02 measured), and was
+// cut, the sliver drawn out of the other end beside it, on the wall there, as
+// a cube's face stuck to it (2026-12-20). How far past the face counts, and
+// how far past the rim a middle may be.
+constexpr float kFlatRestSlop = 0.05f;
+constexpr float kFlatRimSlack = 0.1f;
+
 // Round a point of the plane, so the big numbers cancel in doubles.
 double plane_eval(const Plane &pl, Vec3 at, Vec3 p) { return dot(Vec3{pl.x, pl.y, pl.z}, p - at); }
 
@@ -78,6 +88,10 @@ PortalCut portal_cut(const PortalSurface &src, const PortalSurface &dst, const A
     const float lat_u = std::fabs(dot(rel, u));
     if (lat_r > src.half_w + extent_along(r) + kLateralSlack) return out;
     if (lat_u > src.half_h + extent_along(u) + kLateralSlack) return out;
+    if (portal_is_flat(src)) {
+        if (depth_h - depth < kFlatRestSlop) return out;   // in front but for a sinking
+        if (lat_r > src.half_w + kFlatRimSlack || lat_u > src.half_h + kFlatRimSlack) return out;
+    }
 
     out.cut             = true;
     out.keep_here       = portal_plane(src);

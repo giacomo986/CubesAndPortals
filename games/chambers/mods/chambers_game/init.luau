@@ -103,6 +103,24 @@ local function held_point(ox: number, oy: number, oz: number, dx: number, dy: nu
     return ox + dx * reach, oy + dy * reach, oz + dz * reach, dx, dy, dz, reach, false
 end
 
+-- A cube held with its middle at x, y, z, moved out of the blocks round it:
+-- along each axis, as far as a block is nearer than its half. Held through a
+-- portal nothing else keeps it out of the floor at the other end -- put down
+-- by a floor portal it lay half in the floor and showed out of the wall at the
+-- other end (2026-12-20). Gives its feet.
+local CUBE_HALF = 0.36
+local function clear_of_blocks(x: number, y: number, z: number): (number, number, number)
+    local AXES = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } }
+    for _, a in AXES do
+        local _, _, _, d = core.raycast(x, y, z, a[1], a[2], a[3], CUBE_HALF + 0.01)
+        if d ~= nil then
+            local back = CUBE_HALF + 0.01 - d
+            x, y, z = x - a[1] * back, y - a[2] * back, z - a[3] * back
+        end
+    end
+    return x, y - CUBE_HALF, z
+end
+
 local heard: (string) -> () = function(_) end
 local heard_click: (number, string) -> () = function(_, _) end
 local function tell(player: number, text: string)
@@ -230,7 +248,13 @@ if serving then
     -- column not taking writes yet holds them back, and a turn applied before
     -- its block is refused -- a shell left facing the wrong way stood in
     -- front of its portal in a world built again at its start.
-    local turned_later: { { number } } = {}
+    -- By cell: the LAST block and turn written there. A door stepping through
+    -- its frames writes its cell every tick; kept as a list, an older frame's
+    -- entry found the newer block, wrote its own back -- and set_block turns
+    -- a cell to 0 -- so in a column holding writes back (a door shutting
+    -- rooms behind) the entries fought and the last one written could leave
+    -- the door turned a quarter (2026-12-20).
+    local turned_later: { [string]: { number } } = {}
     local function put_turned(x: number, y: number, z: number, b: number, f: number)
         x += OFF
         if MIR then
@@ -248,20 +272,20 @@ if serving then
         end
         core.set_block(x, y, z, b)
         core.set_facing(x, y, z, f)
-        table.insert(turned_later, { x, y, z, b, f })
+        turned_later[`{x},{y},{z}`] = { x, y, z, b, f }
     end
     function step_turned()
-        local left = {}
-        for _, w in turned_later do
+        for k, w in turned_later do
             if core.get_block(w[1], w[2], w[3]) ~= w[4] then
+                -- The block and its turn together: set_block alone is turn 0.
                 core.set_block(w[1], w[2], w[3], w[4])
-                table.insert(left, w)
+                core.set_facing(w[1], w[2], w[3], w[5])
             elseif core.get_facing(w[1], w[2], w[3]) ~= w[5] then
                 core.set_facing(w[1], w[2], w[3], w[5])
-                table.insert(left, w)
+            else
+                turned_later[k] = nil
             end
         end
-        turned_later = left
     end
 
     local function fill(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, b: number)
@@ -1337,6 +1361,20 @@ if serving then
         local len = math.sqrt(dx * dx + dy * dy + dz * dz)
         dx, dy, dz = dx / len, dy / len, dz / len
         local ox, oy, oz = x, y + EYE, z
+        local REACH = 2.8
+        -- The line of sight, and on through a portal it meets before a wall
+        -- (core.portal_ray): a cube on the far side is picked up through it.
+        -- Each leg: from, the way it runs, and how far along it counts.
+        local legs = { { ox, oy, oz, dx, dy, dz, REACH } }
+        local _, _, _, wall = core.raycast(ox, oy, oz, dx, dy, dz, REACH)
+        local ex, ey, ez, fx, fy, fz, through, at = core.portal_ray(ox, oy, oz, dx, dy, dz, REACH)
+        if ex ~= nil and ey ~= nil and ez ~= nil and fx ~= nil and fy ~= nil and fz ~= nil and through ~= nil
+            and at ~= nil and through > 0 and (wall == nil or at < wall) then
+            local left = REACH - at
+            -- Here up to the face, and a cube's half past it (one half in).
+            legs[1][7] = at + CUBE_HALF
+            table.insert(legs, { ex - fx * left, ey - fy * left, ez - fz * left, fx, fy, fz, left })
+        end
         local best, which = 0.6, 0
         local things = table.clone(cubes)
         for _, t in TURRETS do
@@ -1345,13 +1383,15 @@ if serving then
         for c in things do
             local cx, cy, cz = core.mob_pos(c)
             if cx ~= nil then
-                local vx, vy, vz = cx - ox, cy + 0.35 - oy, cz - oz
-                local along = vx * dx + vy * dy + vz * dz
-                if along > 0 and along < 2.8 then
-                    local ex, ey, ez = vx - dx * along, vy - dy * along, vz - dz * along
-                    local off = math.sqrt(ex * ex + ey * ey + ez * ez)
-                    if off < best then
-                        best, which = off, c
+                for _, l in legs do
+                    local vx, vy, vz = cx - l[1], cy + 0.35 - l[2], cz - l[3]
+                    local along = vx * l[4] + vy * l[5] + vz * l[6]
+                    if along > 0 and along < l[7] then
+                        local qx, qy, qz = vx - l[4] * along, vy - l[5] * along, vz - l[6] * along
+                        local off = math.sqrt(qx * qx + qy * qy + qz * qz)
+                        if off < best then
+                            best, which = off, c
+                        end
                     end
                 end
             end
@@ -1370,8 +1410,8 @@ if serving then
         local hx, hy, hz, _, _, _, _, through = held_point(x, y + EYE, z, dx, dy, dz, 1.6)
         if through then
             -- Out of the other end of a portal (held_point): as low under
-            -- the line there as here.
-            return hx, hy - 0.35, hz
+            -- the line there as here, and not into the blocks there.
+            return clear_of_blocks(hx, hy - 0.35 + CUBE_HALF, hz)
         end
         -- Held at least half a node up: a cube in the hands is not dropped
         -- into a portal in the floor by looking down at it.
@@ -3120,8 +3160,10 @@ if drawing then
         dx, dy, dz = dx / len, dy / len, dz / len
         local hx, hy, hz, fx, _, fz, reach, through = held_point(x, y + EYE, z, dx, dy, dz, 1.6)
         if through then
-            -- Out of the other end of a portal, turned as the line is there.
-            return hx, hy - 0.35, hz, math.atan2(fx, fz)
+            -- Out of the other end of a portal, turned as the line is there,
+            -- out of the blocks as the server keeps it (carry_point).
+            local cx, cy, cz = clear_of_blocks(hx, hy - 0.35 + CUBE_HALF, hz)
+            return cx, cy, cz, math.atan2(fx, fz)
         end
         -- Brought in that close it goes down too, under the eye: else the
         -- eye is inside it.

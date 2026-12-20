@@ -1952,6 +1952,12 @@ struct Scene {
 
     bool cut_bodies = true;
     int  portal_shown = 0;   // the session a portal pass is drawing, for draw_bodies_cb
+    // This machine's own body in first person, put among the bodies for a
+    // picture that can see it (own_seen): 1 in a portal's picture, drawn but
+    // for its copy, which is where that picture's camera is -- the eye looks
+    // out of the far end; 2 in the player's own view, the copy alone: an arm
+    // put into one opening is seen coming out of the other (2026-12-20).
+    int  own_part = 0;
     RaycastHit target;
 
     // The dig in progress and how full its bar is. On the Scene and not in the
@@ -9507,6 +9513,7 @@ void draw_bodies(Scene &s, Session &w, const Mat4 &projection, const Mat4 &view)
 
     if (ways.empty()) {
         for (const Body &b : w.bodies) {
+            if (b.id == kOwnBody && s.own_part == 2) continue;   // only a copy, and there is none
             if (draw_body_model(s, w, b, projection, view) || coming(b)) continue;
             s.body_render.draw(b, projection, view);
         }
@@ -9532,6 +9539,34 @@ void draw_bodies(Scene &s, Session &w, const Mat4 &projection, const Mat4 &view)
 
         bool            copy = false;
         const PortalCut cut  = body_cut(ways, box, copy);
+
+        // This machine's own body in first person (Scene::own_part): one half.
+        if (b.id == kOwnBody && s.own_part != 0) {
+            const bool here = s.own_part == 1, there = s.own_part == 2 && cut.cut && copy;
+            if (!cut.cut) {
+                if (here && !draw_body_model(s, w, b, projection, view) && !coming(b))
+                    s.body_render.draw(b, projection, view);
+                continue;
+            }
+            ModelRenderer::Keep &k = ModelRenderer::keep;
+            k.on = true;
+            if (here) {
+                k.n[0] = cut.keep_here.x, k.n[1] = cut.keep_here.y, k.n[2] = cut.keep_here.z;
+                k.at[0] = cut.here_at.x, k.at[1] = cut.here_at.y, k.at[2] = cut.here_at.z;
+                if (!draw_body_model(s, w, b, projection, view) && !coming(b))
+                    s.body_render.draw_clipped(b, cut.keep_here, cut.here_at, mat4_identity(), projection, view);
+            } else if (there) {
+                k.n[0] = cut.keep_there.x, k.n[1] = cut.keep_there.y, k.n[2] = cut.keep_there.z;
+                k.at[0] = cut.there_at.x, k.at[1] = cut.there_at.y, k.at[2] = cut.there_at.z;
+                ModelRenderer::carry = &cut.clone_transform;
+                const bool drawn = draw_body_model(s, w, b, projection, view);
+                ModelRenderer::carry = nullptr;
+                if (!drawn && !coming(b))
+                    s.body_render.draw_clipped(b, cut.keep_there, cut.there_at, cut.clone_transform, projection, view);
+            }
+            k.on = false;
+            continue;
+        }
 
         // A model is cut as the box is (OPEN-29): the part not yet through
         // where it is, the rest as a copy at the other end, the portal's map
@@ -9789,7 +9824,14 @@ void render_mirrors(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, float aspect, flo
 void draw_bodies_cb(void *ud, const Mat4 &projection, const Mat4 &view)
 {
     Scene &s = *(Scene *)ud;
-    draw_bodies(s, s.at(s.portal_shown), projection, view);
+    Session &ws = s.at(s.portal_shown);
+    // Through an opening onto this same world, the player sees themself, in
+    // first person too: their own body is not among the bodies then.
+    const bool own = s.portal_shown == s.active && s.own_seen.has_value() &&
+                     std::none_of(ws.bodies.begin(), ws.bodies.end(), [](const Body &b) { return b.id == kOwnBody; });
+    if (own) ws.bodies.push_back(*s.own_seen), s.own_part = 1;
+    draw_bodies(s, ws, projection, view);
+    if (own) ws.bodies.pop_back(), s.own_part = 0;
     draw_mod_passes(s, s.portal_shown, projection, view);
 }
 
@@ -14859,7 +14901,14 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
     // and an opening drawn first would be occluded by a crate standing in it.
     {
         diag::ProfScope _("bodies");
-        draw_bodies(s, s.act(), projection, view);
+        // In first person the player's own body is not drawn here, but what
+        // of it has gone into an opening comes out of the other (own_part).
+        Session   &ws  = s.act();
+        const bool own = s.own_seen.has_value() &&
+                         std::none_of(ws.bodies.begin(), ws.bodies.end(), [](const Body &b) { return b.id == kOwnBody; });
+        if (own) ws.bodies.push_back(*s.own_seen), s.own_part = 2;
+        draw_bodies(s, ws, projection, view);
+        if (own) ws.bodies.pop_back(), s.own_part = 0;
     }
     // Glass and water over them: a body behind a crystal is seen through it.
     s.act().world_render.draw_translucent(projection, view);

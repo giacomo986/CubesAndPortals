@@ -119,7 +119,13 @@ floor since it was made: it now lies on it. Open:
 2026-12-20, portals that cut (asked by Giacomo; docs/ARCHITECTURE.md "A portal gun's
 opening is flat"): chambers' gun and fixed portals are flat (`core.portal_flat`), a
 body, a cube held or pushed is cut at the face and comes out of the other one;
-`core.portal_ray` holds the cube through a portal. Checked by script in chambers 04:
+`core.portal_ray` holds the cube through a portal, and picks it up through
+one (2026-12-20: the aim follows the line of sight on through the opening; held
+through one, the cube is kept out of the blocks at the far end -- put down by a
+floor portal it lay half in the floor and showed out of the wall). The player sees themself
+through an opening onto the same world in first person too, and what of them is
+through one comes out of the other in their own view (Scene::own_part); checked by
+script with a wall and a floor portal, not yet by hand. Checked by script in chambers 04:
 a walk through both ways (with and without the cube), the eye 4 cm from the face, a
 cube held through the blue shown at the orange, one pushed in coming out, one left
 half in resting on both floors; tests/portal_math_test "flat openings". Not seen
