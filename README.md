@@ -195,8 +195,10 @@ By contributing you agree that your contribution is distributed under the projec
 Skins, player species and other mods made outside the game live in their own repository,
 **[CubesAndPortals-addons](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/README.md)**, with ready examples to copy: a species, a world,
 blocks, a creature, an item, a minigame, a texture pack, a kart part, a sound and a room.
-The launcher fetches them all: **Mods > Get the add-ons** downloads the repository and loads it
-in every world (again for the newest).
+The launcher fetches them by itself when it starts, and again when there are newer ones, and loads them in
+every world: the species and the story's characters, not the examples. **Mods > Get the add-ons, examples
+too** fetches those as well. Any of them is turned off on the Mods page; their folder taken away on Paths,
+they stay away (the button brings them back).
 
 **[The add-on guide](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/GUIDE.md)** explains what you need (the game, an editor for Luau,
 Blender, an image editor), what an add-on is (`mod.conf`, names, events, saved data), the steps

@@ -5,8 +5,13 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
-## Not released yet
+## 0.24.0-alpha.2 — 2026-12-20
 
+- The protocol is still 137, but update both client and server: the worlds draw with functions only this version's
+  client has. Worlds are read as they are.
+- **The launcher fetches the add-ons by itself** when it starts, and the newer ones as they come: the fox, the lizard,
+  the story's characters and their scenes, loaded in every world. Not the examples, which the button on the Mods page
+  still brings. Each can be turned off on the Mods page, or all of them by taking their folder off Paths.
 - **L'Ospite remade** on a new skeleton: tentacles of five links instead of three, each of its fourteen eyes on a
   bone of its own, a body that breathes and swells. The eyes look about and blink; shut, they leave a violet socket.
   Every clip is new: at rest it hangs with a wave running down each tentacle; on the move it swims like a squid,
@@ -81,6 +86,11 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   a portal now hears what its server says (`core:net_message`), without ticking, and its code is loaded before
   anyone walks in: what it draws in the opening is drawn even in a world never visited.
   `core.play_sound("core:face_<look>", x, y, z)` has the body nearest to a place pull a face.
+  `core.render.slice` cuts a model where it passes through a breach in the sky, and `rooms` in a mod's manifest can
+  name the rooms a player's mod is carried to, not only `all`.
+- **Half through a portal**, a character, a creature or a ship is cut at the opening and the rest of it comes out of
+  the other side, as it already was for bodies made of boxes; into another world it is only cut.
+- **Light**: a big model, such as a ship, with its middle inside a block is no longer drawn black.
 - **The story's add-ons** (a [repository](https://github.com/giacomo986/CubesAndPortals-addons) of their own): the first meeting with
   Pepe and Bruno, with answers to choose (in Italian), who come and go through rifts torn in the air; characters whose faces change; a crew that walks about the
   Morsalto and the raft, with Vela at the wheel.

@@ -22,7 +22,8 @@ namespace fs = std::filesystem;
 
 std::string g_download_base = std::string(kReleasesPage) + "/download";
 std::string g_releases_api  = "https://api.github.com/repos/giacomo986/CubesAndPortals/releases?per_page=30";
-std::string g_addons_archive = std::string(kAddonsRepo) + "/archive/refs/heads/main.tar.gz";
+std::string g_addons_archive = std::string(kAddonsRepo) + "/archive/";
+std::string g_addons_api     = "https://api.github.com/repos/giacomo986/CubesAndPortals-addons/commits/main";
 
 namespace {
 
@@ -226,33 +227,106 @@ void opened_with(const std::string &name, const std::string &version)
     if (was.empty() || update::compare(version, was) > 0) std::ofstream(p) << version << "\n";
 }
 
-std::string get_addons()
+namespace {
+
+fs::path addons_dir() { return fs::path(user_data_dir()) / "addons"; }
+fs::path addons_stage() { return fs::path(user_data_dir()) / ".fetch-addons"; }
+
+// Beside the mods in <data>/addons: the commit they are, and that the examples
+// were asked for (the Mods page's button), which an update then keeps.
+constexpr const char *kAddonsCommit = ".commit";
+constexpr const char *kAddonsAll    = ".all";
+
+// The add-ons' newest commit, or empty when GitHub could not be asked.
+std::string addons_commit()
+{
+    std::string sha;
+    if (run_shell("curl -fsSL --max-time 8 -H \"Accept: application/vnd.github.sha\" " + in_quotes(g_addons_api) +
+                      " 2>" + kNull,
+                  &sha) != 0)
+        return "";
+    while (!sha.empty() && std::isspace((unsigned char)sha.back())) sha.pop_back();
+    const bool hex = sha.size() == 40 &&
+                     std::all_of(sha.begin(), sha.end(), [](unsigned char c) { return std::isxdigit(c) != 0; });
+    return hex ? sha : "";
+}
+
+} // namespace
+
+std::string fetch_addons(bool examples)
 {
     // Not signed as a release is: each mod still shows what it asks for
     // (capabilities) on the Mods page before it is played.
-    std::error_code ec;
-    const fs::path  data  = user_data_dir();
-    const fs::path  stage = data / ".fetch-addons";
-    const fs::path  final = data / "addons";
+    std::error_code   ec;
+    const fs::path    final  = addons_dir();
+    const fs::path    stage  = addons_stage();
+    const std::string commit = addons_commit();
+    const bool        here   = fs::is_directory(final, ec);
+    if (!examples) {
+        if (commit.empty()) return "";   // offline: what is here is played
+        if (here) {
+            // Taken off the Paths page: not wanted, not brought back.
+            const std::vector<std::string> paths = read_mod_paths();
+            const std::string              abs   = fs::weakly_canonical(final, ec).string();
+            if (std::find(paths.begin(), paths.end(), abs) == paths.end()) return "";
+            std::ifstream in(final / kAddonsCommit);
+            std::string   was;
+            if (std::getline(in, was) && was == commit) return "";
+            // Without a commit it came from a launcher that fetched everything:
+            // a world may have an example's blocks in it.
+            examples = was.empty() || fs::exists(final / kAddonsAll, ec);
+        }
+    }
     fs::remove_all(stage, ec);
     fs::create_directories(stage, ec);
-    struct Clean {
-        fs::path p;
-        ~Clean() { std::error_code e; fs::remove_all(p, e); }
-    } clean{stage};
-    const fs::path archive = stage / "addons.tar.gz";
-    if (!fetch_to(g_addons_archive, archive.string())) return "the download of the add-ons failed";
-    if (!run("tar -xzf " + in_quotes(archive.string()) + " -C " + in_quotes(stage.string()) + " 2>" + kNull))
-        return "could not unpack the add-ons";
+    const auto fail = [&](const char *why) {
+        fs::remove_all(stage, ec);
+        return std::string(why);
+    };
+    const fs::path archive = stage / "addons.tar.gz", out = stage / "out";
+    fs::create_directories(out, ec);
+    const std::string url = g_addons_archive + (commit.empty() ? "refs/heads/main" : commit) + ".tar.gz";
+    if (!fetch_to(url, archive.string())) return fail("the download of the add-ons failed");
+    if (!run("tar -xzf " + in_quotes(archive.string()) + " -C " + in_quotes(out.string()) + " 2>" + kNull))
+        return fail("could not unpack the add-ons");
     fs::path top;
-    for (const fs::directory_entry &e : fs::directory_iterator(stage, ec))
+    for (const fs::directory_entry &e : fs::directory_iterator(out, ec))
         if (e.is_directory(ec)) top = e.path();
-    if (top.empty()) return "the add-ons archive holds no folder";
+    if (top.empty()) return fail("the add-ons archive holds no folder");
+    if (examples) {
+        std::ofstream(top / kAddonsAll) << "\n";
+    } else {
+        // `examples`, at the repository's root: the folders made to be copied
+        // or to try something, one a line, `#` a comment.
+        std::ifstream in(top / "examples");
+        for (std::string line; std::getline(in, line);) {
+            while (!line.empty() && std::isspace((unsigned char)line.back())) line.pop_back();
+            if (line.empty() || line[0] == '.' || line.find_first_of("#/\\:") != std::string::npos) continue;
+            fs::remove_all(top / line, ec);
+        }
+    }
+    if (!commit.empty()) std::ofstream(top / kAddonsCommit) << commit << "\n";
+    // Whole from here on: what place_addons looks for.
+    fs::rename(top, stage / "ready", ec);
+    return ec ? fail("could not unpack the add-ons") : "";
+}
+
+bool place_addons(std::string &err)
+{
+    err.clear();
+    std::error_code ec;
+    const fs::path  final = addons_dir(), stage = addons_stage();
+    if (!fs::is_directory(stage / "ready", ec)) return false;
     fs::remove_all(final, ec);
-    fs::rename(top, final, ec);
-    if (ec) return "cannot move them into " + final.string();
-    const std::string err = add_mod_path(final.string());
-    return err == "that folder is here already" ? "" : err;
+    fs::rename(stage / "ready", final, ec);
+    if (ec) {
+        err = "cannot move them into " + final.string();
+        return false;
+    }
+    fs::remove_all(stage, ec);
+    err = add_mod_path(final.string());
+    if (err == "that folder is here already") err.clear();
+    return err.empty();
 }
 
 std::string remove(const std::string &version)

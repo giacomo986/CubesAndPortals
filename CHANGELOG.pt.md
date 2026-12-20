@@ -5,8 +5,13 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
-## Ainda não lançado
+## 0.24.0-alpha.2 — 2026-12-20
 
+- O protocolo continua o 137, mas atualizem cliente e servidor: os mundos desenham com funções que só o cliente
+  desta versão tem. Os mundos são lidos como estão.
+- **O launcher baixa sozinho os add-ons** quando abre, e os mais novos quando saem: a raposa, o lagarto, os
+  personagens da história e as suas cenas, carregados em todos os mundos. Não os exemplos, que o botão da página Mods
+  ainda traz. Cada um se desliga na página Mods, ou todos tirando a pasta deles em Caminhos.
 - **O Ospite refeito**, com um esqueleto novo: tentáculos de cinco partes em vez de três, cada um dos catorze olhos
   num osso próprio, o corpo que respira e incha. Os olhos olham em volta e piscam; fechados, deixam uma órbita
   violeta. Todas as animações são novas: parado, flutua com uma onda descendo cada tentáculo; em movimento nada
@@ -83,6 +88,11 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   recebe o que o seu servidor diz (`core:net_message`), sem ticks, e o seu código é carregado antes que alguém
   entre: o que ele desenha na abertura aparece mesmo num mundo nunca visitado.
   `core.play_sound("core:face_<expressão>", x, y, z)` faz o corpo mais próximo de um ponto mostrar um rosto.
+  `core.render.slice` corta um modelo onde ele atravessa um rasgo no céu, e `rooms` no manifesto de um mod pode
+  dizer a quais salas levar o mod de um jogador, não só `all`.
+- **No meio de um portal**, um personagem, uma criatura ou um navio é cortado na abertura e o resto sai do outro
+  lado, como já acontecia com os corpos feitos de caixas; para outro mundo é só cortado.
+- **Luz**: um modelo grande, como um navio, com o centro dentro de um bloco não é mais desenhado preto.
 - **Os add-ons da história** (num [repositório](https://github.com/giacomo986/CubesAndPortals-addons) à parte): o primeiro encontro
   com Pepe e Bruno, com respostas a escolher (em italiano), que chegam e vão embora por rasgos abertos no ar; personagens com rostos que mudam; uma tripulação que
   passeia pelo Morsalto e pela jangada, com Vela ao leme.

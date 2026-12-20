@@ -196,8 +196,10 @@ Chi contribuisce accetta che il suo contributo sia distribuito con la licenza de
 Skin, specie per il giocatore e altre mod fatte fuori dal gioco stanno in un repository a parte,
 **[CubesAndPortals-addons](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/README.it.md)**, con esempi pronti da copiare: una specie, un mondo,
 blocchi, una creatura, un oggetto, un minigioco, un texture pack, un pezzo di kart, un suono e una stanza.
-Il launcher li scarica tutti: **Mod > Scarica gli add-on** prende il repository e lo carica
-in ogni mondo (di nuovo per avere i più nuovi).
+Il launcher li scarica da solo quando parte, e di nuovo quando ce ne sono di più nuovi, e li carica in ogni
+mondo: le specie e i personaggi della storia, non gli esempi. **Mod > Scarica gli add-on, anche gli esempi**
+prende anche quelli. Ognuno si spegne dalla pagina Mod; se togliete la loro cartella da Percorsi non
+tornano più (il pulsante li riporta).
 
 **[La guida agli add-on](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/GUIDE.it.md)** spiega cosa serve (il gioco, un editor per Luau,
 Blender, un editor di immagini), cos'è un add-on (`mod.conf`, nomi, eventi, dati salvati), i passi

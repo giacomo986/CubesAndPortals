@@ -64,11 +64,22 @@ std::string backup_world(const std::string &name, const std::string &tag);
 // than what the file said.
 void opened_with(const std::string &name, const std::string &version);
 
-// The add-ons repository (skins, species, examples: kAddonsRepo) fetched as it
-// is now into <data>/addons, the old copy replaced, and that folder added to
-// the Paths page's, so its mods load everywhere. Empty on success.
-extern std::string g_addons_archive;
-std::string get_addons();
+// The add-ons repository (kAddonsRepo: skins, species, the story's characters),
+// in two halves: fetched and unpacked beside <data>/addons, off the screen's
+// thread; then put in its place and on the Paths page, so its mods load
+// everywhere -- by whoever knows no game is running on the old ones.
+//
+// With `examples`, all of it, whatever is here (the Mods page's button).
+// Without, as every launcher start does: nothing when what is here is the
+// newest, when GitHub does not answer, or when the folder was taken off the
+// Paths page; and the folders its `examples` file names are left out, unless
+// they had been asked for before. Empty on success, also for nothing to do.
+extern std::string g_addons_archive;   // + a commit + ".tar.gz"
+extern std::string g_addons_api;
+std::string fetch_addons(bool examples);
+
+// True when something fetched was put in place; `err` says why not, if it failed.
+bool place_addons(std::string &err);
 
 // Takes <data>/versions/<version> away. Empty on success.
 std::string remove(const std::string &version);

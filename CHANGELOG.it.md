@@ -5,8 +5,13 @@
 Una voce per ogni alpha consegnata, la più recente in cima. Come si numerano e come si fa
 un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
-## Non ancora rilasciato
+## 0.24.0-alpha.2 — 2026-12-20
 
+- Il protocollo resta il 137, ma aggiornate sia client sia server: i mondi disegnano con funzioni che ha solo il
+  client di questa versione. I mondi si leggono come sono.
+- **Il launcher scarica da solo gli add-on** quando parte, e i più nuovi quando escono: la volpe, la lucertola, i
+  personaggi della storia e le loro scene, caricati in ogni mondo. Non gli esempi, che prende ancora il pulsante della
+  pagina Mod. Ognuno si spegne dalla pagina Mod, o tutti togliendo la loro cartella da Percorsi.
 - **L'Ospite rifatto**, con uno scheletro nuovo: tentacoli di cinque pezzi invece di tre, ognuno dei quattordici
   occhi su un osso suo, il corpo che respira e si gonfia. Gli occhi si guardano intorno e sbattono le palpebre;
   chiusi lasciano un'orbita viola. Tutte le animazioni sono nuove: fermo fluttua con un'onda che scende lungo ogni
@@ -85,6 +90,11 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   riceve quello che dice il suo server (`core:net_message`), senza tick, e il suo codice viene caricato prima che
   qualcuno ci entri: quello che disegna nell'apertura si vede anche in un mondo mai visitato.
   `core.play_sound("core:face_<espressione>", x, y, z)` fa fare una faccia al corpo più vicino a un punto.
+  `core.render.slice` taglia un modello dove attraversa uno squarcio nel cielo, e `rooms` nel manifest di una mod può
+  dire in quali stanze portare la mod di un giocatore, non solo `all`.
+- **A metà di un portale**, un personaggio, una creatura o una nave è tagliato sull'apertura e il resto esce
+  dall'altra parte, come già succedeva ai corpi fatti di scatole; verso un altro mondo è solo tagliato.
+- **Luce**: un modello grande, come una nave, con il centro dentro un blocco non è più disegnato nero.
 - **Gli add-on della storia** (in un [repository](https://github.com/giacomo986/CubesAndPortals-addons) a parte): il primo incontro
   con Pepe e Bruno, con risposte da scegliere (in italiano), che arrivano e se ne vanno da squarci aperti nell'aria; personaggi con facce che cambiano; un equipaggio che
   passeggia sulla Morsalto e sulla zattera, con Vela al timone.

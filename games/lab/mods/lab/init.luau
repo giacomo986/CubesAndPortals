@@ -829,7 +829,7 @@ if serving then
             end
         end
         -- Its creatures, every sixteen seconds while fewer than five stand.
-        if phase ~= "scudo" and phase ~= "arrivo" and clock >= next_summon and not laser.on and count_minions() < 5 then
+        if phase ~= "scudo" and clock >= next_summon and not laser.on and count_minions() < 5 then
             next_summon = clock + 16
             summon_at = clock + 0.6
             play_clip("summon", 1.4)
@@ -847,7 +847,7 @@ if serving then
                 end
             end
         end
-        if clock >= next_orb and phase ~= "corsa" and phase ~= "arrivo" and not laser.on then
+        if clock >= next_orb and phase ~= "corsa" and not laser.on then
             local p, px, py, pz = nearest_player()
             if p then
                 throw_orb(px, py, pz, if phase == "gelo" then 12 else 8)

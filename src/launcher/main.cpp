@@ -200,9 +200,9 @@ float mods_panel(ui::Panel &p, Page page, const ModsView &v, float y)
         y += 0.1f;
         panel_label(p, "Drop a mod folder or a .cnpmod on this window to add it", 0.5f, y);
         y += kLine + 0.1f;
-        // The add-ons repository (skins, species, examples): fetched whole,
-        // its folder added to the Paths page's. Again: the newest replaces it.
-        panel_button(p, "addons", "Get the add-ons (skins, species, examples)", 0.5f, y, kWide - 4.2f);
+        // The add-ons repository comes by itself but for its examples; this
+        // fetches it whole, and the newest again.
+        panel_button(p, "addons", "Get the add-ons, examples too", 0.5f, y, kWide - 4.2f);
         panel_button(p, "addons_page", "Page", kWide - 3.5f, y, 3.0f);
         y += kRow + 0.1f;
         if (v.first > 0) panel_button(p, "mods_prev", "<", 0.5f, y, 1.2f);
@@ -416,6 +416,7 @@ int main(int argc, char **argv)
     bool        headless = false;
     std::string install_v, remove_v, add_mod, mods_world, add_path, remove_path;
     bool        list_mods = false, list_paths = false, replace = false;
+    bool        get_addons = false, get_examples = false;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
         if (a == "--releases-from" && i + 1 < argc) launcher::g_download_base = argv[++i];
@@ -424,6 +425,8 @@ int main(int argc, char **argv)
         else if (a == "--remove" && i + 1 < argc) remove_v = argv[++i], headless = true;
         else if (a == "--list") headless = true;
         else if (a == "--add-mod" && i + 1 < argc) add_mod = argv[++i], headless = list_mods = true;
+        else if (a == "--get-addons") headless = list_mods = get_addons = true;
+        else if (a == "--get-examples") headless = list_mods = get_addons = get_examples = true;
         else if (a == "--mods") headless = list_mods = true;
         else if (a == "--world" && i + 1 < argc) mods_world = argv[++i];
         else if (a == "--paths") headless = list_paths = true;
@@ -434,6 +437,7 @@ int main(int argc, char **argv)
             std::fprintf(stderr, "usage: cnp_launcher [--releases-from URL] [--releases-api URL]\n"
                                  "                    [--list | --install VERSION | --remove VERSION]\n"
                                  "                    [--mods | --add-mod PATH [--replace]] [--world NAME]\n"
+                                 "                    [--get-addons | --get-examples]\n"
                                  "                    [--paths | --add-path DIR | --remove-path DIR]\n");
             return 2;
         }
@@ -453,6 +457,15 @@ int main(int argc, char **argv)
         return 0;
     }
     if (headless && list_mods) {
+        // The add-ons first, as every start fetches them, or as the button does.
+        if (get_addons) {
+            std::string err = launcher::fetch_addons(get_examples);
+            if (err.empty()) launcher::place_addons(err);
+            if (!err.empty()) {
+                std::fprintf(stderr, "cnp_launcher: %s\n", err.c_str());
+                return 1;
+            }
+        }
         // The mods of the packaged build's view, as the mods page shows them.
         const std::vector<Build> all = find_builds();
         const auto b = std::find_if(all.begin(), all.end(), [](const Build &x) { return x.bundled; });
@@ -517,6 +530,17 @@ int main(int argc, char **argv)
     // that version (installed first if it is not here) on that server.
     std::string follow_server, follow_version;
 
+    // The add-ons but their examples, at every start: new ones only, and put in
+    // place between games, never under one that is running. Said only when
+    // something came; a failure only when the button asked.
+    std::future<std::string> getting_addons = std::async(std::launch::async, launcher::fetch_addons, false);
+    bool                     addons_asked   = false;
+    // One still coming as the launcher ends is waited for and put in place.
+    const auto settle_addons = [&] {
+        std::string err;
+        if (getting_addons.valid() && getting_addons.get().empty()) launcher::place_addons(err);
+    };
+
     for (;;) {
         builds = find_builds();
         for (size_t i = 0; i < builds.size(); ++i)
@@ -543,7 +567,7 @@ int main(int argc, char **argv)
 
         std::vector<std::string>              remote;
         std::future<std::vector<std::string>> asking;
-        std::future<std::string>              installing, getting_addons;
+        std::future<std::string>              installing;
         std::string                           installing_v, confirm;
         bool                                  getting_addons_done = false;
         launcher::Progress                    progress;
@@ -569,8 +593,11 @@ int main(int argc, char **argv)
                 }
             }
             if (getting_addons.valid() && getting_addons.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
-                const std::string err = getting_addons.get();
-                error = err.empty() ? std::string(lang::tr("add-ons ready, in every world")) : err;
+                std::string err    = getting_addons.get();
+                const bool  placed = err.empty() && launcher::place_addons(err);
+                if (placed) error = lang::tr("add-ons ready, in every world");
+                else if (addons_asked) error = err;
+                addons_asked        = false;
                 getting_addons_done = true;
             }
             // Following a server: its version if it is here, else fetched first.
@@ -645,7 +672,7 @@ int main(int argc, char **argv)
             if (!id.empty() && id.rfind("remove:", 0) != 0 && id.rfind("world:", 0) != 0 && id != "mod_remove" &&
                 id.rfind("unpath:", 0) != 0) {
                 confirm.clear();
-                if (!installing.valid() && !getting_addons.valid()) error.clear();
+                if (!installing.valid() && !addons_asked) error.clear();
             }
             if (id == "quit") break;
             if (id == "builds") page = Page::Builds;
@@ -697,9 +724,15 @@ int main(int argc, char **argv)
                 reload_mods();
                 page = Page::Mods;
             }
-            if (id == "addons" && !getting_addons.valid()) {
-                getting_addons = std::async(std::launch::async, launcher::get_addons);
-                error          = lang::tr("downloading the add-ons");
+            if (id == "addons" && !addons_asked) {
+                // The start's own fetch still going: it ends first, its result
+                // written over by this one.
+                getting_addons = std::async(std::launch::async, [before = getting_addons.share()] {
+                    if (before.valid()) before.wait();
+                    return launcher::fetch_addons(true);
+                });
+                addons_asked = true;
+                error        = lang::tr("downloading the add-ons");
             }
             if (id == "addons_page") gfx_open_url(kAddonsRepo);
             if (getting_addons_done) {
@@ -828,6 +861,7 @@ int main(int argc, char **argv)
 
         if (start == nullptr) {
             gfx_shutdown();
+            settle_addons();
             return 0;
         }
 
@@ -843,7 +877,10 @@ int main(int argc, char **argv)
         }
         std::printf("cnp_launcher: started %s (%s)\n", start->version.c_str(), start->client.c_str());
         while (!game.exited()) std::this_thread::sleep_for(std::chrono::milliseconds(200));
-        if (game.exit_code != kExitWantsVersion) return 0;
+        if (game.exit_code != kExitWantsVersion) {
+            settle_addons();
+            return 0;
+        }
 
         // The game met a server wanting another version: what it wrote, read once.
         std::ifstream in(launcher_request_path());
