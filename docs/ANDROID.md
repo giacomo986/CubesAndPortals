@@ -126,4 +126,15 @@ else a finger is a mouse, which is what the menus want.
   is left. The chat's line rises above it (Android 11 and up).
 - **The hotbar:** touching a slot selects it.
 - **Look speed** is the Options page's mouse sensitivity.
-- **Later:** an editor to move the buttons, as Luanti added in 5.11.
+- **The catalogue and the camera** (added 2026-12-20, asked for on the forum): two buttons in the row under
+  the top one, a grid of four squares for the catalogue (C, where the world allows it) and a camera for third
+  person (V).
+- **Options > Touch buttons** (only on a phone): each button one at a time, `<` and `>` to go from one to the
+  next, with what it does (the same keys as the Controls page: Drop, Swap hands, Backpack, Sprint, Use / place,
+  Hide the HUD... or None, which takes it away), the shape it is drawn as ("Its own" follows what it does), its
+  size (50 to 200%) and its opacity (10 to 100%), and "Same size and opacity for all". While the page is open
+  every button is drawn, the one being changed ringed in yellow, so each change is seen as it is made. Two
+  places are left empty for buttons of one's own. A button's place stays where it is, and it shows only where
+  its action does something (a nitro waits for a kart, wherever it is). Kept in the options file as
+  `touch.<n>.action`, `.icon`, `.size`, `.alpha`; "Default buttons" puts them back.
+- **Later:** moving the buttons, as Luanti added in 5.11.

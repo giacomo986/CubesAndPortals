@@ -125,4 +125,16 @@ mouse, che è quello che serve nei menu.
   quando lo si lascia. La riga della chat sale sopra di lei (da Android 11).
 - **La hotbar:** toccare uno slot lo seleziona.
 - **La velocità della visuale** è la sensibilità del mouse nella pagina Opzioni.
-- **Più avanti:** un editor per spostare i pulsanti, come quello aggiunto da Luanti nella 5.11.
+- **Il catalogo e la camera** (aggiunti il 2026-12-20, chiesti sul forum): due pulsanti nella fila sotto quella
+  in alto, una griglia di quattro quadrati per il catalogo (C, dove il mondo lo permette) e una fotocamera per la
+  terza persona (V).
+- **Opzioni > Pulsanti touch** (solo sul telefono): un pulsante alla volta, `<` e `>` per passare da uno
+  all'altro, con cosa fa (gli stessi tasti della pagina Comandi: Butta, Scambia le mani, Zaino, Corsa, Usa /
+  piazza, Nascondi l'HUD... oppure Nessuna, che lo toglie), la forma con cui è disegnato ("La sua" segue cosa
+  fa), la dimensione (dal 50 al 200%) e l'opacità (dal 10 al 100%), più "Stessa dimensione e opacità per
+  tutti". Mentre la pagina è aperta tutti i pulsanti sono disegnati, quello che si sta cambiando cerchiato di
+  giallo, così ogni modifica si vede subito. Due posti restano vuoti per pulsanti propri. Il posto di un
+  pulsante resta quello, e compare solo dove la sua azione fa qualcosa (un nitro aspetta un kart, ovunque sia).
+  Salvati nel file delle opzioni come `touch.<n>.action`, `.icon`, `.size`, `.alpha`; "Pulsanti predefiniti" li
+  rimette com'erano.
+- **Più avanti:** spostare i pulsanti, come ha aggiunto Luanti nella 5.11.

@@ -122,4 +122,15 @@ um mouse, que é o que os menus querem.
   sai dele. A linha do chat sobe acima dele (Android 11 em diante).
 - **A barra de atalhos:** tocar num espaço o seleciona.
 - **A velocidade da visão** é a sensibilidade do mouse na página Opções.
-- **Mais tarde:** um editor para mudar os botões de lugar, como o Luanti acrescentou na 5.11.
+- **O catálogo e a câmera** (acrescentados em 2026-12-20, pedidos no fórum): dois botões na fileira abaixo da
+  de cima, uma grade de quatro quadrados para o catálogo (C, onde o mundo permite) e uma câmera para a terceira
+  pessoa (V).
+- **Opções > Botões de toque** (só no celular): um botão de cada vez, `<` e `>` para passar de um ao outro, com o
+  que ele faz (as mesmas teclas da página Controles: Largar, Trocar de mão, Mochila, Correr, Usar / colocar,
+  Esconder o HUD... ou Nenhuma, que o tira), a forma com que é desenhado ("O próprio" segue o que ele faz), o
+  tamanho (de 50 a 200%) e a opacidade (de 10 a 100%), e "Mesmo tamanho e opacidade para todos". Enquanto a
+  página está aberta todos os botões são desenhados, o que está sendo mudado com um anel amarelo, então cada
+  mudança aparece na hora. Dois lugares ficam vazios para botões próprios. O lugar de um botão continua o mesmo,
+  e ele só aparece onde a sua ação faz algo (um nitro espera um kart, onde quer que esteja). Guardados no
+  arquivo de opções como `touch.<n>.action`, `.icon`, `.size`, `.alpha`; "Botões padrão" os devolve.
+- **Mais tarde:** mudar os botões de lugar, como o Luanti acrescentou na 5.11.

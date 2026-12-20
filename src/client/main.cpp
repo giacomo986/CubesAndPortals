@@ -21,6 +21,7 @@
 #include "core/audio/attenuation.h"
 #include "core/audio/tone.h"
 #include "client/gfx/platform.h"
+#include "client/gfx/touch.h"
 #include "core/physics/player.h"
 #include "core/physics/craft.h"
 #include "core/physics/rigid.h"
@@ -560,6 +561,10 @@ bool  g_video_page    = false;   // the options panel is on its video page
 bool  g_controls_page = false;   // ... or on its keys
 int   g_controls_from = 0;       // the first of the keys shown there
 int   g_capture       = -1;      // the key waiting for a press to put in it; -1 none
+#ifdef __ANDROID__
+bool  g_touch_page    = false;   // ... or on the touch buttons (touch.h)
+int   g_touch_slot    = 0;       // the button being changed there
+#endif
 
 // The game's keys a player may move, in the order the Controls page lists
 // them. Each is a slot (plat_key) named after the key it starts as; what a mod
@@ -769,6 +774,9 @@ void load_options(bool &debug)
                     plat_bind_key((plat_key)slot, (int)value);
             }
         }
+#ifdef __ANDROID__
+        else if (touch_option(key.c_str(), value)) {}   // a touch button changed: "touch.<n>.<what>"
+#endif
         else if (key == "look_scale") g_look_scale = std::clamp(value, 0.2f, 3.0f);
         else if (key == "volume") g_volume = std::clamp(value, 0.0f, 1.0f);
         else if (key == "music") g_music = std::clamp(value, 0.0f, 1.0f);   // 0 or 1 before it was a volume
@@ -825,6 +833,13 @@ void save_options(bool debug)
         if (plat_key_code((plat_key)k) != plat_key_default((plat_key)k))
             out << "bind." << k << " " << plat_key_code((plat_key)k) << "\n";
     for (const auto &[name, code] : g_mod_key_saved) out << "bind.mod." << name << " " << code << "\n";
+#ifdef __ANDROID__
+    {   // the touch buttons changed, also "key number" lines
+        char touch[4096];
+        touch_options(touch, (int)sizeof(touch));
+        out << touch;
+    }
+#endif
     out << "lang " << lang::current() << "\n";
     if (!g_addon_species.empty()) out << "addon_species " << g_addon_species << "\n";   // after lang: a word stops an older build's reading
     if (!out) std::fprintf(stderr, "could not save the options to %s\n", path.c_str());
@@ -12291,10 +12306,96 @@ bool controls_capture(bool debug)
     return true;
 }
 
+#ifdef __ANDROID__
+// The touch buttons, one at a time (touch.h): what it does, its shape, its
+// size and opacity. Every button is drawn while this is open, the one being
+// changed ringed, so a change is seen as it is made.
+ui::Panel touch_panel()
+{
+    const int n  = touch_slot_count();
+    g_touch_slot = std::clamp(g_touch_slot, 0, n - 1);
+    touch_editing(g_touch_slot);
+    const TouchSlot t = touch_slot_get(g_touch_slot);
+    char which[32], size[32], alpha[32];
+    std::snprintf(which, sizeof(which), "Button %d/%d", g_touch_slot + 1, n);
+    std::snprintf(size, sizeof(size), "Size %d%%", (int)std::lround(t.size * 100.0f));
+    std::snprintf(alpha, sizeof(alpha), "Opacity %d%%", (int)std::lround(t.alpha * 100.0f));
+
+    ui::Panel p;
+    p.w = 9.0f;
+    panel_label(p, "Touch buttons", 0.5f, 0.0f);
+    panel_button(p, "back", "Back", 4.6f, 0.0f, 3.9f);
+    float y = 1.2f;
+    panel_button(p, "touch_prev", "<", 0.5f, y, 1.2f);
+    panel_label(p, which, 2.3f, y);
+    panel_button(p, "touch_next", ">", 7.3f, y, 1.2f);
+    y += 1.3f;
+    // The action's and the shape's names put in the language here, as the
+    // whole line is matched as "Action: {}".
+    panel_button(p, "touch_action_prev", "<", 0.5f, y, 1.2f);
+    panel_button(p, "touch_action", std::string("Action: ") + lang::tr(touch_action_label(t.action)), 1.9f, y, 5.2f);
+    panel_button(p, "touch_action_next", ">", 7.3f, y, 1.2f);
+    y += 1.3f;
+    panel_button(p, "touch_icon_prev", "<", 0.5f, y, 1.2f);
+    panel_button(p, "touch_icon", std::string("Icon: ") + lang::tr(touch_icon_label(t.icon)), 1.9f, y, 5.2f);
+    panel_button(p, "touch_icon_next", ">", 7.3f, y, 1.2f);
+    y += 1.3f;
+    panel_label(p, size, 0.5f, y);
+    panel_button(p, "touch_smaller", "-", 5.8f, y, 1.2f);
+    panel_button(p, "touch_bigger", "+", 7.3f, y, 1.2f);
+    y += 1.3f;
+    panel_label(p, alpha, 0.5f, y);
+    panel_button(p, "touch_fainter", "-", 5.8f, y, 1.2f);
+    panel_button(p, "touch_bolder", "+", 7.3f, y, 1.2f);
+    y += 1.3f;
+    panel_button(p, "touch_all", "Same size and opacity for all", 0.5f, y, 8.0f);
+    y += 1.3f;
+    panel_button(p, "touch_reset", "Default buttons", 0.5f, y, 3.9f);
+    p.h = y + 1.3f;
+    return p;
+}
+
+// A click on the touch buttons page; false for an id not its own.
+bool touch_click(const std::string &id)
+{
+    const int n = touch_slot_count();
+    TouchSlot t = touch_slot_get(g_touch_slot);
+    auto step = [](int v, int d, int count) { return ((v + d) % count + count) % count; };
+    if (id == "touch_prev") g_touch_slot = step(g_touch_slot, -1, n);
+    else if (id == "touch_next") g_touch_slot = step(g_touch_slot, 1, n);
+    else if (id == "touch_action" || id == "touch_action_next") t.action = step(t.action, 1, touch_action_count());
+    else if (id == "touch_action_prev") t.action = step(t.action, -1, touch_action_count());
+    else if (id == "touch_icon" || id == "touch_icon_next") t.icon = step(t.icon, 1, touch_icon_count());
+    else if (id == "touch_icon_prev") t.icon = step(t.icon, -1, touch_icon_count());
+    else if (id == "touch_smaller" || id == "touch_bigger")
+        t.size = std::clamp(std::round(t.size * 10.0f + (id == "touch_bigger" ? 1.0f : -1.0f)) / 10.0f, 0.5f, 2.0f);
+    else if (id == "touch_fainter" || id == "touch_bolder")
+        t.alpha = std::clamp(std::round(t.alpha * 10.0f + (id == "touch_bolder" ? 1.0f : -1.0f)) / 10.0f, 0.1f, 1.0f);
+    else if (id == "touch_all") {
+        for (int i = 0; i < n; ++i) {
+            TouchSlot o = touch_slot_get(i);
+            o.size = t.size, o.alpha = t.alpha;
+            touch_slot_set(i, o);
+        }
+        return true;
+    }
+    else if (id == "touch_reset") {
+        touch_slots_reset();
+        return true;
+    }
+    else return false;
+    if (id != "touch_prev" && id != "touch_next") touch_slot_set(g_touch_slot, t);
+    return true;
+}
+#endif
+
 ui::Panel options_panel(bool debug, const Session *world)
 {
     if (g_video_page) return video_panel();
     if (g_controls_page) return controls_panel();
+#ifdef __ANDROID__
+    if (g_touch_page) return touch_panel();
+#endif
     char sens[48];
     std::snprintf(sens, sizeof(sens), "Mouse sensitivity %d%%", (int)std::lround(g_look_scale * 100.0f));
 
@@ -12338,6 +12439,9 @@ ui::Panel options_panel(bool debug, const Session *world)
     panel_button(p, "updates", g_update_check ? "Updates: on" : "Updates: off", 4.6f, y, 3.9f);
     y += 1.3f;
     panel_button(p, "controls", "Controls", 0.5f, y, 3.9f);
+#ifdef __ANDROID__
+    panel_button(p, "touch", "Touch buttons", 4.6f, y, 3.9f);
+#endif
     return p;
 }
 
@@ -12749,6 +12853,11 @@ bool options_click(const std::string &id, bool &debug)
         g_controls_from += 2 * kControlsPerColumn;
         if (g_controls_from >= control_rows()) g_controls_from = 0;
     }
+#ifdef __ANDROID__
+    else if (id == "touch") g_touch_page = true, g_touch_slot = 0;
+    else if (id == "back" && g_touch_page) g_touch_page = false;
+    else if (g_touch_page && touch_click(id)) save_options(debug);
+#endif
     else if (id == "display") g_display = (g_display + 1) % 3;
     else if (id == "resolution") {
         const auto all = video_sizes();
@@ -12874,6 +12983,9 @@ bool pause_frame(Scene &s, LookSettle &settle, bool &debug, bool esc, bool inter
     if (esc) {
         if (g_video_page) g_video_page = false;
         else if (g_controls_page) g_controls_page = false;
+#ifdef __ANDROID__
+        else if (g_touch_page) g_touch_page = false;
+#endif
         else if (s.pause.options || s.pause.look) s.pause.options = s.pause.look = false;
         else resume();
         return false;
@@ -12898,6 +13010,9 @@ bool pause_frame(Scene &s, LookSettle &settle, bool &debug, bool esc, bool inter
     }
     else if (id == "back" && g_video_page) g_video_page = false;
     else if (id == "back" && g_controls_page) g_controls_page = false, g_capture = -1;
+#ifdef __ANDROID__
+    else if (id == "back" && g_touch_page) g_touch_page = false;
+#endif
     else if (id == "back") s.pause.options = s.pause.look = false;
     else if (s.pause.look && look_click(id, world_addons(s))) {
         // Seen at once here, and by everybody else as soon as the server hears.
@@ -13755,6 +13870,9 @@ MenuChoice title_menu(Scene &s, TitleMenu &m, bool &debug)
                 save_options(debug);
                 if (g_video_page) g_video_page = false;
                 else if (g_controls_page) g_controls_page = false;
+#ifdef __ANDROID__
+                else if (g_touch_page) g_touch_page = false;
+#endif
                 else m.page = MenuPage::Title;
             } else m.page = MenuPage::Title;
         }

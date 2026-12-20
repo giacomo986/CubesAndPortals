@@ -30,6 +30,32 @@ bool touch_owns_left(void);
 
 void touch_cursor(bool grabbed, bool free);
 
+// The buttons a player may change (Options > Touch buttons, asked for on the
+// forum on 2026-12-20): each one's place is fixed, what it does, the shape it
+// is drawn as, its size and how see-through it is are the player's. Kept in
+// the options file as "touch.<n>.<what> <number>" lines (touch_options).
+struct TouchSlot {
+    int   action = 0;     // one of touch_action_label's; 0 none: not drawn
+    int   icon   = 0;     // one of touch_icon_label's; 0 the action's own
+    float size   = 1.0f;  // times the button's own size, 0.5 to 2
+    float alpha  = 1.0f;  // times its usual opacity, 0.1 to 1
+};
+int         touch_slot_count(void);
+TouchSlot   touch_slot_get(int slot);
+void        touch_slot_set(int slot, TouchSlot t);
+void        touch_slots_reset(void);
+int         touch_action_count(void);
+const char *touch_action_label(int action);   // English, translated where drawn
+int         touch_icon_count(void);
+const char *touch_icon_label(int icon);
+// One line of the options file read ("touch.3.size", 1.2): false for a key not
+// its own. And every slot changed from its default, as those lines.
+bool        touch_option(const char *key, float value);
+void        touch_options(char *out, int size);
+// While the Touch buttons page is open: every button drawn, wherever the game
+// is, that one ringed; -1 when it closes.
+void        touch_editing(int slot);
+
 // keyboard_android.cpp: the on-screen keyboard, shown while plat_typing is
 // called, and the characters its keys typed, oldest first, 0 when none.
 void keyboard_update(void);   // once a frame, with touch_update
