@@ -894,7 +894,8 @@ a de uma arma de portais, com o nó atrás da face oco (node boxes, como as casc
   dela sem clarão (a imagem é uma caixa rasa atrás da face);
 - o **corte**: um corpo, um modelo que um pass desenha (`core.render.model`) ou uma criatura pela
   metade é desenhado até a face aqui e o resto sai da outra face, no seu lugar; um `"field"` ou uma
-  `"aura"` em volta é desenhado de novo na outra ponta;
+  `"aura"` em volta também é cortado na face, pixel a pixel na sua esfera: a parte que não passou
+  aqui e o resto saindo da outra ponta, as duas se encontrando;
 - a **travessia**: um jogador quando o olho passa a face, saindo tanto quanto entrou (sem salto);
   uma caixa que tomba (`core.mob_tumble`) quando o seu meio passa, virada e em movimento como
   estava;
@@ -967,7 +968,7 @@ da sua largura: dois filamentos enrolados num núcleo branco atrás de uma cabe�
 consumido a partir do começo; as armas de `games/chambers`, com um `"sparks"` e um `"glow"` onde acerta) ou `"field"` (uma bolha de força de raio `size` em volta de
 algo erguido, voltada para o olho pela frente: uma treliça de hexágonos girando sobre ela, células que acendem, uma
 faixa que a percorre, brilhante na borda; com `t` de 0 a 0.5 se forma com um clarão, em 0.5 fica, de 0.5 a 1 incha e
-solta: o cubo nas mãos de um jogador em `games/chambers`; pela metade numa abertura ele, e uma `"aura"`, é desenhado de novo inteiro na outra ponta) ou `"smoke"`, o
+solta: o cubo nas mãos de um jogador em `games/chambers`; pela metade numa abertura ele, e uma `"aura"`, é cortado na face e o resto desenhado saindo da outra ponta, as metades se encontrando) ou `"smoke"`, o
 único que não é luz: uma baforada que incha e se dissipa conforme `t` passa, misturada por cima do
 que está atrás na sua própria cor (fumaça cinza escurece e esconde; o fumigador de `mods/bees`).
 `size` é o raio em nós (para o raio, a sua largura), `t` quanto da sua vida já passou, de 0 a 1: o

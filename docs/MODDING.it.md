@@ -971,7 +971,8 @@ estremità:
   attraverso senza lampi (l'immagine è una scatola sottile dietro la faccia);
 - il **taglio**: un corpo, un modello disegnato da un pass (`core.render.model`) o una creatura a
   metà è disegnato fino alla faccia qui e il resto esce dall'altra faccia, al suo posto; un
-  `"field"` o un'`"aura"` attorno è ridisegnato all'altra estremità;
+  `"field"` o un'`"aura"` attorno è tagliato anch'esso alla faccia, pixel per pixel sulla sua
+  sfera: la parte non passata qui e il resto fuori dall'altra estremità, le due che combaciano;
 - il **passaggio**: un giocatore quando l'occhio passa la faccia, fuori di quanto era entrato
   (nessuno scatto); una scatola che rotola (`core.mob_tumble`) quando ci passa il suo centro,
   girata e in moto come era;
@@ -1050,7 +1051,7 @@ della sua larghezza: due filamenti avvolti attorno a un nucleo bianco dietro una
 poi consumato a partire dall'inizio; le pistole di `games/chambers`, con uno `"sparks"` e un `"glow"` dove colpisce) o `"field"` (una bolla di forza di raggio `size` attorno
 a qualcosa tenuto sollevato, rivolta all'occhio da davanti: un reticolo di esagoni che le gira sopra, celle che si
 accendono, una fascia che la percorre, luminosa sul bordo; con `t` da 0 a 0.5 si forma con un lampo, a 0.5 resta, da
-0.5 a 1 si gonfia e lascia andare: il cubo in mano a un giocatore in `games/chambers`; a metà in un'apertura esso, e un'`"aura"`, è ridisegnato intero all'altra estremità) o `"smoke"`, l'unico che non è luce: uno sbuffo che si gonfia e si dirada
+0.5 a 1 si gonfia e lascia andare: il cubo in mano a un giocatore in `games/chambers`; a metà in un'apertura esso, e un'`"aura"`, è tagliato alla faccia e il resto disegnato fuori dall'altra estremità, le metà che combaciano) o `"smoke"`, l'unico che non è luce: uno sbuffo che si gonfia e si dirada
 col passare di `t`, mescolato sopra ciò che sta dietro nel suo colore (il fumo grigio scurisce e
 copre; l'affumicatore di `mods/bees`). `misura` è il raggio in
 nodi (per il fulmine la sua larghezza), `t` quanto della sua vita è passato, da 0

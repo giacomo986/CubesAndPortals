@@ -893,7 +893,8 @@ at both ends:
   without a flash (the picture is a shallow box behind the face);
 - the **cut**: a body, a model a pass draws (`core.render.model`) or a creature half through is
   drawn up to the face here and the rest comes out of the other face, in its place; a `"field"` or
-  an `"aura"` about it is drawn again at the other end;
+  an `"aura"` about it is cut at the face too, pixel by pixel on its sphere, the part not through
+  here and the rest out of the other end, the two meeting;
 - the **crossing**: a player when the eye passes the face, out as far as it went in (no jump); a
   box that tumbles (`core.mob_tumble`) when its middle does, turned and moving as it was;
 - the **physics** of a tumbling box: near the opening the hole is not in its ground and the floor in
@@ -962,7 +963,7 @@ width: two strands wound round a white core behind a head that reaches the end a
 the start; the guns of `games/chambers`, with a `"sparks"` and a `"glow"` where it hits) or `"field"` (a bubble of force `size` in radius about
 something held up, facing the eye from in front of it: a lattice of hexagons turning over it, cells lighting up, a band
 passing over it, bright at its rim; `t` 0 to 0.5 it forms with a flash, 0.5 held, 0.5 to 1 it swells and lets go:
-the cube in a player's hands in `games/chambers`; half through an opening it, and an `"aura"`, is drawn again whole at the other end) or `"smoke"`, the one
+the cube in a player's hands in `games/chambers`; half through an opening it, and an `"aura"`, is cut at the face and the rest drawn out of the other end, the halves meeting) or `"smoke"`, the one
 that is not light: a puff that swells and thins as `t` goes, mixed over what is behind in its own colour
 (grey smoke darkens and hides; `mods/bees`' smoker). `size` is the radius in
 nodes (for the bolt its width), `t` how much of its life has passed, 0 to 1: the shader grows,

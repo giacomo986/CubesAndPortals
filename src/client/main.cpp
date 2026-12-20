@@ -16922,13 +16922,18 @@ void ahead_of_crossing(Scene &s, Player &player, Vec3 eye_before, Vec3 look_befo
 // a body walking on into a flat opening was a quarter node inside the wall by
 // then, and for those frames the picture was the inside of the panel; then
 // the crossing put the eye out of the far end -- a lurch forward (reported from
-// play, 2026-12-20). First person only, and an opening onto this same world:
-// the picture is drawn of the world stood in.
+// play, 2026-12-20). First person only; a linked opening is one onto this
+// same world, so the picture is drawn of the world stood in.
 void through_before_told(Scene &s, const Player &player, Vec3 &eye, Vec3 &forward, Vec3 &up)
 {
     s.eye_through = false;
     const Session &w = s.act();
-    if (w.view_distance > 0.0f || w.links_elsewhere() || iso_engaged(w)) return;
+    // Not "no mouth onto another world": a linked opening is one onto this
+    // world whatever else the world has, and a room the track's doors lead
+    // out of has them -- there the eye went into the panel with a held cube
+    // at it for the frames before the crossing (reported from play, chambers
+    // under tools/track.sh, 2026-12-20).
+    if (w.view_distance > 0.0f || iso_engaged(w)) return;
     for (size_t k = 0; k < w.linked_openings.size() && k < w.linked_to.size(); ++k) {
         const Portal &src = w.linked_openings[k], &dst = w.linked_to[k];
         if (src.scales || dst.scales) continue;

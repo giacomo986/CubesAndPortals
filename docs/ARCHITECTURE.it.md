@@ -307,7 +307,7 @@ di tornare. Quando una modifica tocca una di queste, va verificata come dice la 
   altrimenti il frame prima del passaggio mostrava il nodo vuoto. Ognuna è la faccia del nodo in cui
   sta il suo centro, sul lato davanti: i portali della pistola di chambers stanno 0,4 dentro il muro,
   quindi la faccia è quella del muro. Ciò che disegna un pass è tagliato e portato come un corpo
-  (`core.render.model`; un `"field"` o un'`"aura"` è ridisegnato intero all'altra estremità), e a
+  (`core.render.model`; un `"field"` o un'`"aura"` è tagliato anch'esso alla faccia, vedi sotto), e a
   una scatola vicina a una di esse viene tolto il foro dal terreno e messo dietro questa faccia, con
   la mappa, il terreno davanti alla faccia lontana (`RigidHole`, come Portal di Valve costruisce un
   ambiente del portale in `CPortalSimulator`); ogni scatola urta solo il proprio terreno
@@ -317,6 +317,28 @@ di tornare. Quando una modifica tocca una di queste, va verificata come dice la 
   `tests/portal_math_test` "flat openings"; in chambers 04 un cubo spinto nel blu esce
   dall'arancione, uno lasciato a metà resta con una metà fuori da ciascuno, e un cubo tenuto
   davanti al blu è tenuto fuori dall'arancione (`core.portal_ray`).
+- **Visto attraverso un'apertura piatta prima che lo dica il server, e nell'ordine giusto**
+  (2026-12-20). Il server decide un passaggio una richiesta dopo il passo e risponde altrettanto
+  tardi: per quei frame l'occhio stava un quarto di nodo dentro il pannello, poi scattava avanti.
+  `through_before_told` (client) disegna il frame da dove l'immagine dell'apertura ha l'occhio
+  appena il punto che passa (`portal_crossing_point`: l'occhio, e per un pavimento piatto ancora
+  l'occhio, non i piedi) supera il trigger dentro il foro; i mod che chiedono dov'è il giocatore
+  in quei frame (`core.player_pos`/`player_look`) hanno il posto mappato (`Scene::eye_through`),
+  così un cubo tenuto non è disegnato al vecchio occhio. Vale qualunque altro mondo raggiungano le
+  bocche della stanza: una condizione su `links_elsewhere()` lo spegneva in ogni stanza da cui
+  escono le porte della pista, il flash di un cubo enorme a ogni passaggio in gioco e in nessun
+  test. All'arrivo `ahead_of_crossing` tiene il posto dell'immagine, anche nel muro attorno a un
+  foro piatto a parete, che `portal_traverse` permette (un anello di `SolidExemption`); le
+  `floor_exemptions` del server arrivano a 2,5 sotto un pavimento piatto. Ogni pass, quello
+  dell'occhio (`render_frame`) e l'immagine di ogni apertura (`render_into`): mondo, corpi,
+  modelli dei mod, traslucidi, aperture, **poi la luce** (`core.render.fx`, `Scene::later_fx`,
+  `PortalRenderer::set_after_openings`): la luce non scrive profondità, e un'apertura disegnata
+  dopo la copriva. Un campo a metà è tagliato per pixel sulla sua sfera solo dentro il foro
+  (`FxRenderer::Cut`), e il suo billboard è tirato verso la camera non oltre il lato tenuto,
+  altrimenti il near plane dell'immagine lo mangiava. Il corpo del giocatore si vede attraverso
+  le aperture (`Scene::own_part`), mai la sua copia attorno all'occhio. Verifica: chambers 04 con
+  la pistola, entrando nell'arancione con un cubo tenuto, sotto `tools/track.sh`: nessun frame col
+  cubo sull'occhio; il campo intero davanti a un portale, a metà e nell'immagine.
 - **I corpi piccoli tengono la scatola sotto i piedi.** `body_box` alza la scatola al massimo di
   `altezza - min(0.1, altezza/2)`; il vecchio "altezza - 0.1" sotto i 0.2 di altezza diventava
   negativo e appendeva la scatola 8 cm sotto i piedi. Una creatura non è mai meno di 0.01 × 0.01

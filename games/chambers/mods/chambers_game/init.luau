@@ -83,7 +83,7 @@ local function held_point(ox: number, oy: number, oz: number, dx: number, dy: nu
     local _, _, _, wall = core.raycast(ox, oy, oz, dx, dy, dz, reach + 0.5)
     local ex, ey, ez, fx, fy, fz, through, at = core.portal_ray(ox, oy, oz, dx, dy, dz, reach + 0.5)
     if ex ~= nil and fx ~= nil and fy ~= nil and fz ~= nil and through ~= nil and at ~= nil and through > 0
-        and (wall == nil or at < wall) then
+        and at < reach and (wall == nil or at < wall) then
         -- The leg out of the far end, back from where it stopped.
         local left = reach + 0.5 - at
         local sx, sy, sz = ex - fx * left, (ey :: number) - fy * left, (ez :: number) - fz * left
@@ -94,11 +94,10 @@ local function held_point(ox: number, oy: number, oz: number, dx: number, dy: nu
         if wall2 ~= nil then
             total = math.min(total, at + 0.02 + wall2 - 0.5)
         end
-        -- Through, it stays through, however little room is out there: the
-        -- blocks it is in are its holder's to push it out of (clear_of_blocks).
-        -- Brought back to this side, it came at the eye as the eye came at
-        -- the opening -- a huge cube against the wall for the frames before
-        -- the crossing (reported from play, 2026-12-20).
+        -- Through (the opening within reach), it stays through, however
+        -- little room is out there: the blocks it is in are its holder's to
+        -- push it out of (clear_of_blocks). Brought back to this side, it came
+        -- at the eye as the eye came at the opening.
         local k = math.max(total - at, 0.05)
         return sx + fx * k, sy + fy * k, sz + fz * k, fx, fy, fz, at + k, true
     elseif wall ~= nil then

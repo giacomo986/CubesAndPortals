@@ -306,7 +306,7 @@ Quando uma mudança mexe numa delas, confira do jeito que a linha diz.
   grossa" de Lague); senão o quadro antes de uma travessia mostrava o nó oco. Cada uma é a face do
   nó em que está o seu centro, do lado da frente: os portais da arma de chambers ficam 0,4 dentro
   da parede, então a face é a da parede. O que um pass desenha é cortado e levado como um corpo
-  (`core.render.model`; um `"field"` ou uma `"aura"` é desenhado de novo inteiro na outra ponta), e
+  (`core.render.model`; um `"field"` ou uma `"aura"` também é cortado na face, ver abaixo), e
   uma caixa perto de uma delas tem o buraco tirado do seu chão e o chão na frente da face distante
   posto atrás desta pelo mapa (`RigidHole`, como o Portal da Valve monta um ambiente do portal em
   `CPortalSimulator`); cada caixa encontra só o seu chão (`OwnGround`, um group filter do Jolt; por
@@ -315,6 +315,28 @@ Quando uma mudança mexe numa delas, confira do jeito que a linha diz.
   lá (os "shadow clones" da Valve). Conferir: `tests/portal_math_test` "flat openings"; em chambers
   04 um cubo empurrado no azul sai do laranja, um deixado pela metade fica com uma metade fora de
   cada um, e um cubo segurado diante do azul é segurado fora do laranja (`core.portal_ray`).
+- **Visto através de uma abertura plana antes de o servidor dizer, e na ordem certa**
+  (2026-12-20). O servidor decide uma travessia um pedido depois do passo e responde tão tarde
+  quanto: nesses quadros o olho estava um quarto de nó dentro do painel, depois dava um tranco
+  para frente. `through_before_told` (cliente) desenha o quadro de onde a imagem da abertura tem
+  o olho assim que o ponto que atravessa (`portal_crossing_point`: o olho, e num chão plano também
+  o olho, não os pés) passa do gatilho dentro do buraco; mods que perguntam onde está o jogador
+  nesses quadros (`core.player_pos`/`player_look`) recebem o lugar mapeado
+  (`Scene::eye_through`), então um cubo segurado não é desenhado no olho antigo. Vale seja qual
+  for o outro mundo a que as bocas da sala levam: uma condição em `links_elsewhere()` o desligava
+  em toda sala de onde saem as portas da pista, o clarão de um cubo enorme a cada travessia no
+  jogo e em nenhum teste. Na chegada `ahead_of_crossing` mantém o lugar da imagem, mesmo na parede
+  em volta de um buraco plano de parede, que `portal_traverse` permite (um anel de
+  `SolidExemption`); as `floor_exemptions` do servidor vão a 2,5 abaixo de um chão plano. Todo
+  pass, o do olho (`render_frame`) e a imagem de cada abertura (`render_into`): mundo, corpos,
+  modelos dos mods, translúcidos, aberturas, **depois a luz** (`core.render.fx`,
+  `Scene::later_fx`, `PortalRenderer::set_after_openings`): a luz não escreve profundidade, e uma
+  abertura desenhada depois a cobria. Um campo pela metade é cortado por pixel na sua esfera só
+  dentro do buraco (`FxRenderer::Cut`), e o seu billboard é puxado para a câmera não além do lado
+  mantido, senão o near plane da imagem o comia. O corpo do jogador aparece através das aberturas
+  (`Scene::own_part`), nunca a sua cópia em volta do olho. Conferir: chambers 04 com a arma,
+  entrando no laranja com um cubo segurado, sob `tools/track.sh`: nenhum quadro com o cubo no
+  olho; o campo inteiro diante de um portal, pela metade e na imagem.
 - **Corpos pequenos mantêm a caixa sob os pés.** `body_box` levanta a caixa no máximo
   `altura - min(0.1, altura/2)`; o antigo "altura - 0.1" ficava negativo abaixo de 0.2 de altura e
   pendurava a caixa 8 cm abaixo dos pés. Uma criatura nunca é menor que 0.01 × 0.01

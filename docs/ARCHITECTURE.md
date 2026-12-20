@@ -295,7 +295,7 @@ When a change touches one of them, check it the way the line says.
   (`build_opening`, Lague's thick screen); else the frame before a crossing showed the hollow node.
   Each is the face of the node its centre is in, on its front side: chambers' gun portals stand
   0.4 into the wall, so the face is the wall's. What a pass draws is cut and carried like a body
-  (`core.render.model`; a `"field"` or `"aura"` is drawn again whole at the other end), and a box
+  (`core.render.model`; a `"field"` or `"aura"` is cut at the face as well, see below), and a box
   near one has the hole taken out of its ground and the far side's ground, in front of the far
   face, put behind this one by the map (`RigidHole`, as Valve's Portal builds a portal environment
   in `CPortalSimulator`); each box meets only its own ground (`OwnGround`, a Jolt group filter; so
@@ -304,6 +304,27 @@ When a change touches one of them, check it the way the line says.
   there (Valve's shadow clones). Check: `tests/portal_math_test` "flat openings"; in chambers 04 a
   cube pushed into the blue comes out of the orange, one left half in rests with a half out of each,
   and a cube held up to the blue is held out of the orange (`core.portal_ray`).
+- **Seen through a flat opening before the server says so, and in the right order** (2026-12-20).
+  The server decides a crossing a claim after the step and answers as late again: for those
+  frames the eye was a quarter node inside the panel, then lurched forward. `through_before_told`
+  (client) draws the frame from where the opening's image has the eye as soon as the point that
+  crosses (`portal_crossing_point`: the eye, and for a flat floor the eye too, not the feet) is
+  past the trigger inside the hole; mods asking where the player is in those frames
+  (`core.player_pos`/`player_look`) get the mapped place (`Scene::eye_through`), so a held cube is
+  not drawn at the old eye. It holds whatever other worlds the room's mouths lead to: a guard on
+  `links_elsewhere()` left it off in every room the track's doors lead out of, the flash of a huge
+  cube at every crossing in play and in no test. On arrival `ahead_of_crossing` keeps the
+  image's place, even in the wall round a flat wall hole, which `portal_traverse` allows (a ring
+  of `SolidExemption`); the server's `floor_exemptions` reach 2.5 under a flat floor. Every pass,
+  the eye's (`render_frame`) and each opening's picture (`render_into`): world, bodies, mods'
+  models, translucent, openings, **then light** (`core.render.fx`, `Scene::later_fx`,
+  `PortalRenderer::set_after_openings`): light writes no depth, and an opening drawn after it
+  covered it. A field half through is cut per pixel on its sphere inside the hole only
+  (`FxRenderer::Cut`), and its billboard is pulled toward the camera no further than the kept
+  side, or the picture's near plane ate it. The player's own body shows through openings
+  (`Scene::own_part`), never its copy round the eye. Check: chambers 04 with the gun, walking
+  into the orange with a cube held, under `tools/track.sh`: no frame with the cube at the eye;
+  the field whole before a portal, half through and in the picture.
 - **Small bodies keep their box under the feet.** `body_box` lifts the box by at most
   `height - min(0.1, height/2)`; the old "height - 0.1" went negative under 0.2 high and hung the
   box 8 cm below the feet. A creature is never under 0.01 × 0.01 (`size_mob_kind`, the client's aim

@@ -132,7 +132,12 @@ half in resting on both floors; tests/portal_math_test "flat openings". Not seen
 with a player: carrying through a floor portal, gel levels, two players. Missing:
 what sticks out of the far end pushes no other box or player there (Valve's shadow
 clones); a cube turned wider than the hole jams on the jambs; the lab's gun portals
-are still doorways; of the fx only `"field"` and `"aura"` are drawn again at the far end.
+are still doorways; of the fx only `"field"` and `"aura"` are cut and carried to the far end.
+Later the same day (docs/ARCHITECTURE.md "Seen through a flat opening before the server
+says so"): the eye drawn through before the server's crossing (no lurch, no huge held
+cube: confirmed by Giacomo in play under tools/track.sh), flat floors crossed by the eye,
+no push at a flat wall hole's edge, light drawn after the openings in every pass and the
+field cut per pixel at the face (confirmed in play).
 
 2026-12-09, the progression (docs/PROGRESSION.md), asked by Giacomo: copper tier,
 gold level 2, obsidian from lava + water and level 3, monsters by ring, mining XP,
