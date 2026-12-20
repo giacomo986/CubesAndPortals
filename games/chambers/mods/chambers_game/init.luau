@@ -70,6 +70,39 @@ local EYE = 1.5   -- chambers_core's eye height
 
 local clock = 0.0
 
+-- Where a thing held `reach` along a line of sight from ox, oy, oz goes, the
+-- server's (carry_point) and the holder's drawing of it (in_hands) alike: no
+-- nearer a wall than half a node, and through a portal when the line goes
+-- through one before any wall (core.portal_ray) -- on out of the other end,
+-- held as far again, and no nearer a wall there either. Not yet past the
+-- portal's face, it is here, half in it: the engine draws what has gone in
+-- out of the other end (core.portal_flat). Gives the place, the way the line
+-- runs there, how far along it, and whether it is through.
+local function held_point(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number,
+                          reach: number): (number, number, number, number, number, number, number, boolean)
+    local _, _, _, wall = core.raycast(ox, oy, oz, dx, dy, dz, reach + 0.5)
+    local ex, ey, ez, fx, fy, fz, through, at = core.portal_ray(ox, oy, oz, dx, dy, dz, reach + 0.5)
+    if ex ~= nil and fx ~= nil and fy ~= nil and fz ~= nil and through ~= nil and at ~= nil and through > 0
+        and (wall == nil or at < wall) then
+        -- The leg out of the far end, back from where it stopped.
+        local left = reach + 0.5 - at
+        local sx, sy, sz = ex - fx * left, (ey :: number) - fy * left, (ez :: number) - fz * left
+        local _, _, _, wall2 = core.raycast(sx, sy, sz, fx, fy, fz, left)
+        local total = reach
+        if wall2 ~= nil then
+            total = math.min(total, at + wall2 - 0.5)
+        end
+        if total > at then
+            local k = total - at
+            return sx + fx * k, sy + fy * k, sz + fz * k, fx, fy, fz, total, true
+        end
+        reach = math.max(0.4, total)
+    elseif wall ~= nil then
+        reach = math.max(0.4, wall - 0.5)
+    end
+    return ox + dx * reach, oy + dy * reach, oz + dz * reach, dx, dy, dz, reach, false
+end
+
 local heard: (string) -> () = function(_) end
 local heard_click: (number, string) -> () = function(_, _) end
 local function tell(player: number, text: string)
@@ -112,9 +145,14 @@ if serving then
         id("pedestal")
     local RIM_BLUE, RIM_ORANGE = id("rim_blue"), id("rim_orange")
     local PLATE_PART, BUTTON_PART = id("plate_part"), id("button_part")
-    -- A door's lower-left cell from shut to open (chambers_core's door_1..4
-    -- between): a block's model does not move, so a door is stepped through.
-    local DOOR_FRAMES = { DOOR, id("door_1"), id("door_2"), id("door_3"), id("door_4"), DOOR_OPEN }
+    -- A door's lower-left cell from shut to open (chambers_core's door_1..12
+    -- between, eased): a block's model does not move, so a door is stepped
+    -- through, a frame a server tick.
+    local DOOR_FRAMES = { DOOR }
+    for k = 1, 12 do
+        table.insert(DOOR_FRAMES, id(`door_{k}`))
+    end
+    table.insert(DOOR_FRAMES, DOOR_OPEN)
     local SHELL_LOW, SHELL_HIGH, SHELL_ONE = id("shell_low"), id("shell_high"), id("shell_one")
     local SHELL_FLAT = id("shell_flat")
     local EMITTER, TARGET = id("emitter"), id("target")
@@ -277,7 +315,7 @@ if serving then
     -- the model first, the way they face, its middle, and whether it opens as
     -- somebody comes up to it; the chambers' doors stand at DZ0 on the floor.
     type Door = { x: number, open: boolean, want: boolean, frame: number, next: number,
-                  cells: { { number } }?, f: number?, mid: { number }?, near: boolean? }
+                  cells: { { number } }?, f: number?, mid: { number }?, near: boolean?, going: number? }
     local doors: { [number]: Door } = {}   -- by the room it lets out of
     -- A door's four cells, shut or open: the lower one at DZ0 wears the
     -- model, turned so its two cells run along +Z (upright 3).
@@ -290,7 +328,7 @@ if serving then
             end
         end
     end
-    -- Opened and shut a frame at a time, 0.06 s each: the leaves slide into
+    -- Opened and shut a frame at a time, a tick each: the leaves slide into
     -- the wall and out (step_door_frames). Shut to a body until open.
     local function set_door(k: number, open: boolean)
         local d = doors[k]
@@ -301,10 +339,22 @@ if serving then
     function step_door_frames()
         for _, d in doors do
             local want = if d.open then #DOOR_FRAMES - 1 else 0
-            if d.frame ~= want and clock >= d.next then
+            if d.frame == want then
+                d.going = nil
+            elseif clock >= d.next then
                 local was_open = d.frame == #DOOR_FRAMES - 1
-                d.frame += if want > d.frame then 1 else -1
-                d.next = clock + 0.06
+                local dir = if want > d.frame then 1 else -1
+                -- One sound a run, as it starts or turns back: the frames are
+                -- silent (the engine plays nothing for a model turned into
+                -- another), so a door no longer clicks twelve times.
+                if d.going ~= dir then
+                    d.going = dir
+                    local m = d.mid
+                    local sx, sy, sz = if m then m[1] else d.x + 0.5, if m then m[2] + 1 else FL + 1, if m then m[3] else DZ0 + 1
+                    core.play_sound(if dir > 0 then "chambers_game:door_open" else "chambers_game:door_shut", sx, sy, sz)
+                end
+                d.frame += dir
+                d.next = clock + 0.04
                 local open = d.frame == #DOOR_FRAMES - 1
                 local cells, f = d.cells, d.f or 3
                 if cells ~= nil then
@@ -1138,10 +1188,38 @@ if serving then
         end
         keep_shells()
     end
+    -- Whoever is in a shell as it becomes a panel again (a portal shot
+    -- elsewhere while they stood in its mouth) is put out of it on the side
+    -- it was open to: else they are walled in (2026-12-20).
+    local HALF, TALL = 0.3, 1.8   -- a body's half width and height, with a little over
+    local function out_of(at: Aim)
+        for p in players do
+            local x, y, z = core.player_pos(p)
+            if x == nil or y == nil or z == nil then continue end
+            for _, c in at.cells do
+                if x + HALF > c[1] and x - HALF < c[1] + 1 and z + HALF > c[3] and z - HALF < c[3] + 1
+                    and y + TALL > c[2] and y < c[2] + 1 then
+                    if at.axis == 0 then        -- a wall facing z
+                        z = if at.sign > 0 then c[3] + 1 + HALF + 0.02 else c[3] - HALF - 0.02
+                    elseif at.axis == 1 then    -- a wall facing x
+                        x = if at.sign > 0 then c[1] + 1 + HALF + 0.02 else c[1] - HALF - 0.02
+                    elseif at.sign > 0 then     -- a floor: up onto it
+                        y = c[2] + 1.01
+                    else                        -- a ceiling: down from it
+                        y = c[2] - TALL - 0.02
+                    end
+                    local dx, dy, dz = core.player_look(p)
+                    core.player_place(p, x, y, z, dx, dy, dz)
+                    break
+                end
+            end
+        end
+    end
     local function close_shot(sh: Shot?)
         if sh ~= nil then
             core.portal_close(sh.x, sh.y, sh.z)
             D.closed(sh.idx)
+            out_of(sh.at)
             for _, c in sh.at.cells do
                 core.set_block(c[1], c[2], c[3], PANEL)
                 shells[`{c[1]},{c[2]},{c[3]}`] = nil
@@ -1150,11 +1228,43 @@ if serving then
         end
     end
 
+    -- The shot itself, whether a portal opens or not: the shooter's arms kick
+    -- and their beam runs from their gun (`fired`), everybody else sees it
+    -- leave the gun of the body that shot (`beam`), to the first block on
+    -- the line from the eye.
+    local function fired(p: number, colour: string)
+        local x, y, z = core.player_pos(p)
+        local dx, dy, dz = core.player_look(p)
+        if x == nil or y == nil or z == nil or dx == nil or dy == nil or dz == nil then
+            return
+        end
+        local len = math.sqrt(dx * dx + dy * dy + dz * dz)
+        if len < 1e-6 then
+            return
+        end
+        dx, dy, dz = dx / len, dy / len, dz / len
+        local ox, oy, oz = x, y + EYE, z
+        local cx, _, _, t = core.raycast(ox, oy, oz, dx, dy, dz, 80)
+        local far = if cx == nil then 80 else t
+        local hx, hy, hz = ox + dx * far, oy + dy * far, oz + dz * far
+        tell(p, string.format("fired %s %.2f %.2f %.2f", colour, hx, hy, hz))
+        -- From the others' sight of the gun: before the chest, on the right.
+        local rx, rz = -dz, dx
+        local rl = math.sqrt(rx * rx + rz * rz)
+        if rl > 1e-6 then rx, rz = rx / rl, rz / rl end
+        local text = string.format("beam %s %.2f %.2f %.2f %.2f %.2f %.2f", colour, ox + dx * 0.6 + rx * 0.3,
+                                   oy - 0.35 + dy * 0.6, oz + dz * 0.6 + rz * 0.3, hx, hy, hz)
+        for q in players do
+            if q ~= p then tell(q, text) end
+        end
+    end
+
     local function shoot(p: number, colour: string)
         local s = players[p]
         if s == nil then
             return
         end
+        fired(p, colour)
         local at, why = aim(p)
         if at == nil then
             if why then
@@ -1174,6 +1284,9 @@ if serving then
             tell(p, "fizzle")
             return
         end
+        -- The face of the wall, not a doorway into it: a cube pushed a hand
+        -- into one shows a hand out of the other (core.portal_flat).
+        core.portal_flat(idx)
         hollow(at)
         -- Where it is for a beam or a stream to meet it: its cells, the way it faces.
         D.opened(idx, at.cells, if at.axis == 1 then at.sign else 0, if at.axis == 2 then at.sign else 0,
@@ -1186,7 +1299,6 @@ if serving then
         end
         rim_told(p, colour, at)
         link_pair(p)
-        tell(p, `shot {colour}`)
         crosshair(p)
     end
 
@@ -1255,15 +1367,15 @@ if serving then
         end
         local len = math.sqrt(dx * dx + dy * dy + dz * dz)
         dx, dy, dz = dx / len, dy / len, dz / len
-        local ox, oy, oz = x, y + EYE, z
-        local reach = 1.6
-        local _, _, _, wall = core.raycast(ox, oy, oz, dx, dy, dz, reach + 0.5)
-        if wall ~= nil then
-            reach = math.max(0.4, wall - 0.5)
+        local hx, hy, hz, _, _, _, _, through = held_point(x, y + EYE, z, dx, dy, dz, 1.6)
+        if through then
+            -- Out of the other end of a portal (held_point): as low under
+            -- the line there as here.
+            return hx, hy - 0.35, hz
         end
         -- Held at least half a node up: a cube in the hands is not dropped
         -- into a portal in the floor by looking down at it.
-        return ox + dx * reach, math.max(y + 0.6, oy + dy * reach - 0.35), oz + dz * reach
+        return hx, math.max(y + 0.6, hy - 0.35), hz
     end
 
     local function drop(p: number, throw: boolean)
@@ -1670,7 +1782,10 @@ if serving then
                 -- Drawn by their own client at their eye, not trailing it:
                 -- left out of their world while it is in their hands.
                 core.mob_unseen(c, p)
-                tell(p, if t then "hold turret_down" else "hold cube")
+                -- "gun" when it is held by the portal gun's field, not by hand:
+                -- only then the client draws the field and turns the cube.
+                local by_gun = if has_blue then " gun" else ""
+                tell(p, (if t then "hold turret_down" else "hold cube") .. by_gun)
                 return
             end
             if has_orange then
@@ -1715,6 +1830,7 @@ if serving then
                 if f.idx < 0 then
                     all = false
                 else
+                    core.portal_flat(f.idx)   -- as a gun's (shoot)
                     -- Its two cells in the wall, under its middle and over.
                     local cx, cz = math.floor(f.x), math.floor(f.z)
                     D.opened(f.idx, { { cx, f.y - 1, cz }, { cx, f.y, cz } }, if f.axis == 1 then f.sign else 0, 0,
@@ -2657,10 +2773,81 @@ if serving then
         end
     end
 
+    -- Nobody is ever left inside a wall. Whatever put them there -- a panel
+    -- put back over a shell they stood in, a world saved with them in one --
+    -- a body that has been inside a whole block of wall, floor or glass for
+    -- half a second without moving (one crossing a portal moves) is put in
+    -- the nearest place it fits, said in the log (2026-12-20).
+    local WALLS = { [PANEL] = true, [METAL] = true, [FLOOR] = true, [LIGHT] = true, [GLASS] = true }
+    local walled: { [number]: { t: number, x: number, y: number, z: number } } = {}
+    local function box_hits(x: number, y: number, z: number, any_solid: boolean, IN: number): boolean
+        -- Into a block by more than IN (negative: within -IN of one). Being in
+        -- a wall is more than 1 cm into it -- the engine never lets a body
+        -- leaning on one in at all; a place to put one out at keeps 2 cm clear.
+        -- It was 5 cm both ways, and a body put 4 cm into a wall (z 0.26 by
+        -- one at 0) stayed stuck there and was never in it enough to be
+        -- moved again (2026-12-20, carrying a cube between two portals).
+        for bx = math.floor(x - HALF + IN), math.floor(x + HALF - IN) do
+            for by = math.floor(y + math.max(IN, 0.01)), -- standing on a floor is not in it
+                   math.floor(y + TALL - IN) do
+                for bz = math.floor(z - HALF + IN), math.floor(z + HALF - IN) do
+                    local k = core.get_block(bx, by, bz)
+                    if k ~= nil and (if any_solid then solid(bx, by, bz) else WALLS[k] == true) then
+                        return true
+                    end
+                end
+            end
+        end
+        return false
+    end
+    local function unwall(dt: number)
+        for p in players do
+            local x, y, z = core.player_pos(p)
+            if x == nil or y == nil or z == nil then
+                walled[p] = nil
+                continue
+            end
+            if not box_hits(x, y, z, false, 0.01) then
+                walled[p] = nil
+                continue
+            end
+            local w = walled[p]
+            if w == nil or math.abs(w.x - x) + math.abs(w.y - y) + math.abs(w.z - z) > 0.05 then
+                walled[p] = { t = 0, x = x, y = y, z = z }
+                continue
+            end
+            w.t += dt
+            if w.t < 0.5 then continue end
+            walled[p] = nil
+            -- Out from where it is, a tenth of a node at a time in sixteen
+            -- ways, then a node up: the first place clear of everything solid.
+            local done = false
+            for up = 0, 1 do
+                for r = 1, 20 do
+                    for k = 0, 15 do
+                        local a = k * math.pi / 8
+                        local nx, nz = x + math.cos(a) * r * 0.1, z + math.sin(a) * r * 0.1
+                        if not box_hits(nx, y + up, nz, true, -0.02) then
+                            local lx, ly, lz = core.player_look(p)
+                            core.player_place(p, nx, y + up, nz, lx, ly, lz)
+                            core.log(string.format("chambers_game: %s was inside a wall at %.2f %.2f %.2f, put at %.2f %.2f %.2f",
+                                                   core.player_name(p), x, y, z, nx, y + up, nz))
+                            done = true
+                            break
+                        end
+                    end
+                    if done then break end
+                end
+                if done then break end
+            end
+        end
+    end
+
     function server_step(dt: number)
         if not fixed_open then
             open_fixed()
         end
+        unwall(dt)
         -- Who is here, who has gone: a player who leaves takes their portals.
         local here = {}
         for _, p in core.players() do
@@ -2744,10 +2931,24 @@ if drawing then
     if core.world_glow then core.world_glow(0.11, 0.11, 0.12) end
     local blue_up, orange_up = false, false
     local holding = ""   -- the model of what this player carries, or ""
+    -- The field that holds it up (fx "field", 2026-12-20): forming from
+    -- when it was picked up, where it was last drawn, and letting go there.
+    local held_at = 0.0
+    local by_gun = false         -- held by the gun's field; by hand: no field, no turning
+    local field_at: { number }? = nil
+    local let_go: { at: number, x: number, y: number, z: number }? = nil
+    local FIELD = 0.62           -- its radius: round a cube 0.7 across, corners and all
+    local FIELD_FORM = 0.4       -- seconds to form
+    local FIELD_GO = 0.35        -- and to let go
     -- Turrets' aim lines (by creature, until when), their shots (fading),
     -- and the dissolving fields.
     local aims: { [string]: { number } } = {}
     local shots: { { number } } = {}
+    -- The portal guns' shots: from x, y, z (none for this player's own: from
+    -- their gun, where it is each frame) to where it hits, when, blue or not.
+    type Beam = { own: boolean, x: number, y: number, z: number, hx: number, hy: number, hz: number,
+                  at: number, blue: boolean }
+    local beams: { Beam } = {}
     local fields: { [string]: { number } } = {}
     local now = 0.0
     local clock_left = 0.0
@@ -2759,6 +2960,7 @@ if drawing then
     type Dying = { model: string, at: number, hand: boolean, x: number, y: number, z: number }
     local dying: { Dying } = {}
     local DYING = 0.9
+    local BEAM = 0.45   -- a portal gun's beam, out and gone
     local devices = Devices.client()
     heard = function(text: string)
         local w = string.split(text, " ")
@@ -2773,7 +2975,25 @@ if drawing then
             table.insert(dying, { model = "chambers_game:" .. w[2], at = now, hand = false,
                                   x = tonumber(w[3]) or 0, y = tonumber(w[4]) or 0, z = tonumber(w[5]) or 0 })
         elseif w[1] == "hold" then
+            local was = holding
             holding = if w[2] == "-" then "" else "chambers_game:" .. w[2]
+            if holding ~= "" then by_gun = w[3] == "gun" end
+            if was == "" and holding ~= "" then
+                held_at = now
+            elseif was ~= "" and holding == "" and field_at ~= nil then
+                let_go = { at = now, x = field_at[1], y = field_at[2], z = field_at[3] }
+            end
+        elseif w[1] == "fired" then
+            -- This player's shot: the arms kick (chambers_core's robot_arms,
+            -- tools/make_portal_gun.py) and the beam leaves their gun.
+            local held = core.held_item(1)
+            core.arms_clip(`fire_{string.match(held, ":(.+)$") or held}`)
+            table.insert(beams, { own = true, x = 0, y = 0, z = 0, hx = tonumber(w[3]) or 0, hy = tonumber(w[4]) or 0,
+                                  hz = tonumber(w[5]) or 0, at = now, blue = w[2] == "blue" })
+        elseif w[1] == "beam" then
+            table.insert(beams, { own = false, x = tonumber(w[3]) or 0, y = tonumber(w[4]) or 0, z = tonumber(w[5]) or 0,
+                                  hx = tonumber(w[6]) or 0, hy = tonumber(w[7]) or 0, hz = tonumber(w[8]) or 0,
+                                  at = now, blue = w[2] == "blue" })
         elseif w[1] == "aim" or w[1] == "shot" then
             local v = {}
             for i = 1, 6 do
@@ -2890,8 +3110,43 @@ if drawing then
         if x == nil or y == nil or z == nil or dx == nil or dy == nil or dz == nil then
             return nil, 0, 0, 0
         end
-        local cy = math.max(y + 0.95, y + EYE + dy * 1.6)
-        return x + dx * 1.6, cy - 0.35, z + dz * 1.6, math.atan2(dx, dz)
+        -- As the server holds it (carry_point): nearer before a wall, or it
+        -- was drawn inside it -- gone, its field cut in half, after a portal
+        -- put the player out facing a wall.
+        local len = math.sqrt(dx * dx + dy * dy + dz * dz)
+        if len < 1e-6 then
+            return nil, 0, 0, 0
+        end
+        dx, dy, dz = dx / len, dy / len, dz / len
+        local hx, hy, hz, fx, _, fz, reach, through = held_point(x, y + EYE, z, dx, dy, dz, 1.6)
+        if through then
+            -- Out of the other end of a portal, turned as the line is there.
+            return hx, hy - 0.35, hz, math.atan2(fx, fz)
+        end
+        -- Brought in that close it goes down too, under the eye: else the
+        -- eye is inside it.
+        local near = math.clamp((0.8 - reach) / 0.4, 0, 1)
+        local cy = math.max(y + 0.95, hy) - near * 0.5
+        return hx, cy - 0.35, hz, math.atan2(dx, dz)
+    end
+    -- Where this player's gun's tip is: ahead of the eye, low and on the
+    -- right, where robot_arms holds it.
+    local function muzzle(): (number?, number, number)
+        local me = core.players()[1]
+        if me == nil then
+            return nil, 0, 0
+        end
+        local x, y, z = core.player_pos(me)
+        local dx, dy, dz = core.player_look(me)
+        if x == nil or y == nil or z == nil or dx == nil or dy == nil or dz == nil then
+            return nil, 0, 0
+        end
+        local rx, rz = -dz, dx
+        local rl = math.sqrt(rx * rx + rz * rz)
+        if rl > 1e-6 then rx, rz = rx / rl, rz / rl end
+        -- the view's up: across the look and the right
+        local ux, uy, uz = -rz * dy, rz * dx - rx * dz, rx * dy
+        return x + dx * 0.8 + rx * 0.2 - ux * 0.17, y + EYE + dy * 0.8 - uy * 0.17, z + dz * 0.8 + rz * 0.2 - uz * 0.17
     end
     -- Where a dying thing is this frame, and how far through (0..1).
     local function dying_at(d: Dying): (number?, number, number, number, number)
@@ -2921,6 +3176,33 @@ if drawing then
             end
         end
         shots = left
+        -- The portal guns' beams: wound strands out to the wall (fx "beam"),
+        -- a flare at the gun and, as the head arrives, a splash of the
+        -- portal's colour where it hits.
+        local kept: { Beam } = {}
+        for _, v in beams do
+            local k = (now - v.at) / BEAM
+            if k < 1 then
+                table.insert(kept, v)
+                local r, g, b = if v.blue then 40 else 255, if v.blue then 130 else 140, if v.blue then 255 else 20
+                local x, y, z = v.x, v.y, v.z
+                if v.own then
+                    local mx, my, mz = muzzle()
+                    if mx == nil then continue end
+                    x, y, z = mx :: number, my :: number, mz :: number
+                end
+                core.render.fx("beam", x, y, z, 0.09, r, g, b, 255, k, v.hx, v.hy, v.hz)
+                if k < 0.35 then
+                    core.render.fx("glow", x, y, z, 0.22, r, g, b, 255, k / 0.35)
+                end
+                local hit = (k - 0.3) / 0.7
+                if hit >= 0 then
+                    core.render.fx("sparks", v.hx, v.hy, v.hz, 0.7, r, g, b, 255, hit)
+                    core.render.fx("glow", v.hx, v.hy, v.hz, 0.6, r, g, b, math.floor(230 * (1 - hit)), hit)
+                end
+            end
+        end
+        beams = kept
         -- Lightning crawling over whatever a field is taking apart, sparks
         -- off it, and a blue glow that goes out with it.
         for _, d in dying do
@@ -2963,12 +3245,83 @@ if drawing then
         end
         return drawn_ids[name]
     end
+    -- How a cube held by the gun turns: about all three axes, each at a speed
+    -- that wanders -- a new speed every 1.2 to 3.2 seconds, eased into, so it
+    -- tumbles one way, slows, rolls the other, never the same twice. Worked
+    -- from the clock and not per call: a pass runs once per camera, and every
+    -- portal in view is one more.
+    local tumble = { a = { 0, 0, 0 }, v = { 0, 0, 0 }, goal = { 0, 0, 0 }, next = 0, last = 0, from = -1 }
+    local TUMBLE_TOP = { 1.1, 0.8, 0.8 }   -- yaw, pitch, roll: the fastest each may go, rad/s
+    local function tumble_step(since: number): (number, number, number)
+        local tb = tumble
+        if tb.from ~= held_at then
+            -- Picked up again: from square, still, a first speed picked now.
+            tb.from, tb.last, tb.next = held_at, now, now
+            tb.a = { 0, 0, 0 }
+            tb.v = { 0, 0, 0 }
+        end
+        if now >= tb.next then
+            for i = 1, 3 do
+                local sign = if math.random() < 0.5 then -1 else 1
+                tb.goal[i] = sign * TUMBLE_TOP[i] * (0.25 + 0.75 * math.random())
+            end
+            tb.next = now + 1.2 + 2.0 * math.random()
+        end
+        local dt = math.clamp(now - tb.last, 0, 0.1)
+        tb.last = now
+        -- Still while the field forms, then free.
+        local free = math.clamp(since / FIELD_FORM, 0, 1)
+        local ease = math.min(1, dt * 1.5)
+        for i = 1, 3 do
+            tb.v[i] += (tb.goal[i] * free - tb.v[i]) * ease
+            tb.a[i] += tb.v[i] * dt
+        end
+        return tb.a[1], tb.a[2], tb.a[3]
+    end
+
     core.render.pass("chambers_game:held_cube", 100, function()
         if holding ~= "" then
             local x, y, z, yaw = in_hands()
-            -- The cube's own model (Blender), its feet half its height down,
-            -- turned with the view.
-            if x ~= nil then core.render.model(model_of(holding), x, y, z, yaw) end
+            -- The cube's own model, its feet half its height down, turned
+            -- with the view; held by the gun, a cube tumbles slowly every way (tumble_step) and rides
+            -- up and down a little in the field holding it (a turret held
+            -- keeps facing away).
+            if x ~= nil then
+                local since = now - held_at
+                if by_gun then
+                    local bob = 0.025 * math.sin(since * 1.8)
+                    local cy = y + 0.35 + bob
+                    if holding == "chambers_game:cube" then
+                        -- Turned about its middle, cy: the model turns about
+                        -- its feet, so they go where the turn puts them.
+                        local sy, sp, sr = tumble_step(since)
+                        local ty, tp, tr = yaw + sy, sp, sr
+                        local h = 0.35
+                        local ox, oy, oz = -h * math.sin(tr), h * math.cos(tr) * math.cos(tp), h * math.cos(tr) * math.sin(tp)
+                        local wx = ox * math.cos(ty) + oz * math.sin(ty)
+                        local wz = -ox * math.sin(ty) + oz * math.cos(ty)
+                        core.render.model(model_of(holding), x - wx, cy - oy, z - wz, ty, 1, tp, tr)
+                    else
+                        core.render.model(model_of(holding), x, y + bob, z, yaw)
+                    end
+                    field_at = { x, cy, z }
+                    core.render.fx("field", x, cy, z, FIELD, 120, 200, 255, 210, math.min(0.5, since / FIELD_FORM * 0.5))
+                else
+                    core.render.model(model_of(holding), x, y, z, yaw)
+                    field_at = nil
+                end
+            end
+        else
+            field_at = nil
+        end
+        local g = let_go
+        if g ~= nil then
+            local k = (now - g.at) / FIELD_GO
+            if k >= 1 then
+                let_go = nil
+            else
+                core.render.fx("field", g.x, g.y, g.z, FIELD, 120, 200, 255, 210, 0.5 + k * 0.5)
+            end
         end
         -- Coming apart: eaten in patches by the model's dissolve shader,
         -- shaking as the current goes through it.

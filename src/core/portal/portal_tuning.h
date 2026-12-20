@@ -3,6 +3,7 @@
 #include "core/portal/portal_math.h"
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 
 // The shape of a portal, as six numbers a person can change without a
@@ -231,14 +232,102 @@ bool portal_tuning_load_default(std::string &err);
 inline float portal_depth_scale(bool scales, float half_h) { return scales ? std::min(1.0f, half_h) : 1.0f; }
 inline float portal_depth_scale(const PortalSurface &s) { return portal_depth_scale(s.scales, s.half_h); }
 
+// ---------------------------------------------------------------- a flat opening
+//
+// An opening can instead be FLAT (Portal::flat, core.portal_flat): the face of
+// the node it stands in, on its front side, and nothing behind it -- what a
+// portal gun makes in a wall. The doorway above is a fine thing to walk
+// through and a poor thing to push a box through, and that is not tuning, it
+// is the geometry. The doorway glues the two ends a node apart from where it
+// draws them: what is seen through it starts `view` out from the far face,
+// and the node of space in front of the far opening is never in the picture.
+// A body halfway into one was cut at the image, at the back of the doorway,
+// where it never got to, and its other half was due a node out in front of the
+// other end, where nothing showed it. Reported from play as the cube that goes
+// in whole and comes out whole, 2026-12-20.
+//
+// A flat opening puts all of them on the face: the image, the plane the two
+// ends are glued along (the map), the cut and the copy (portal_clip), where
+// the eye crosses and where it comes out. It is the same six numbers, worked
+// out from where the face is (portal_tuning_of), so every formula in this file
+// and its callers stays the one it was:
+//
+//     plane   = 0.5 - f       the image on the face, f nodes out of the centre
+//     tunnel  = plane         no doorway in front of it
+//     trigger = 0.5 - f       the eye crosses on the face
+//     exit    = 0.5 + f       and comes out on the far face
+//     view    = 2 f           so the map glues face to face (the two depths
+//                             cancel: portal_shown_depth)
+//     clip    = 0             the far place drawn from its face
+//
+// Nothing stands between a camera and the image, so a camera at the face is
+// a near plane away from cutting it open: the image is drawn as a shallow box
+// behind the face, the far place on all of its faces (Lague's "thick screen";
+// build_opening in portal_render.cpp).
+
+// How far the face of the node `center` is in, on the side `normal` points
+// to, in nodes: 0..1, and 0 on a node boundary. For an opening in a plane.
+inline float portal_face_depth(Vec3 center, Vec3 normal)
+{
+    const double n[3] = {normal.x, normal.y, normal.z};
+    const double c[3] = {center.x, center.y, center.z};
+    int k = 0;
+    for (int i = 1; i < 3; ++i)
+        if (std::fabs(n[i]) > std::fabs(n[k])) k = i;
+    const double a = c[k] / kNodeSize;
+    const double f = n[k] > 0.0 ? std::ceil(a) - a : a - std::floor(a);
+    return f > 1e-4 && f < 1.0 - 1e-4 ? (float)f * kNodeSize : 0.0f;
+}
+
+// Whether an opening is drawn and crossed flat: asked for, in a plane (its
+// normal along an axis) and not scaling.
+inline bool portal_is_flat(const PortalSurface &s)
+{
+    return s.flat && !s.scales &&
+           std::max({std::fabs(s.normal.x), std::fabs(s.normal.y), std::fabs(s.normal.z)}) > 0.999f;
+}
+
+// The numbers a flat opening is worked out with, its face f nodes out of its
+// centre; the rest (one_way) as config/portal.cfg has it.
+inline PortalTuning portal_tuning_flat(float f)
+{
+    PortalTuning t  = portal_tuning();
+    t.plane         = 0.5f - f;
+    t.tunnel_start  = t.plane;
+    t.trigger       = 0.5f - f;
+    t.exit          = 0.5f + f;
+    t.view          = 2.0f * f;
+    t.clip          = 0.0f;
+    t.sides         = 1.0f;
+    return t;
+}
+
+// The numbers THIS opening is worked out with: config/portal.cfg's, or a flat
+// one's. Every depth below reads them through this.
+inline PortalTuning portal_tuning_of(const PortalSurface &s)
+{
+    if (!portal_is_flat(s)) return portal_tuning();
+    return portal_tuning_flat((s.face_at >= 0.0f ? s.face_at : portal_face_depth(s.center, s.normal)) / kNodeSize);
+}
+
+// The same opening with its centre at the origin, for offsets from it worked
+// in floats a million nodes out; its face kept from where it really is.
+inline PortalSurface portal_at_origin(const PortalSurface &s)
+{
+    PortalSurface o = s;
+    if (portal_is_flat(s) && o.face_at < 0.0f) o.face_at = portal_face_depth(s.center, s.normal);
+    o.center = Vec3{0.0f, 0.0f, 0.0f};
+    return o;
+}
+
 inline Vec3 portal_plane_in(const PortalSurface &s)
 {
-    return s.center + s.normal * (portal_tuning().plane_depth() * portal_depth_scale(s));
+    return s.center + s.normal * (portal_tuning_of(s).plane_depth() * portal_depth_scale(s));
 }
 
 inline Vec3 portal_plane_out(const PortalSurface &s)
 {
-    return s.center - s.normal * (portal_tuning().plane_depth() * portal_depth_scale(s));
+    return s.center - s.normal * (portal_tuning_of(s).plane_depth() * portal_depth_scale(s));
 }
 
 // Where the destination is LOOKED FROM, and where a body's copy is cut against:
@@ -255,7 +344,7 @@ inline Vec3 portal_plane_out(const PortalSurface &s)
 // it a block, and the half that is kept is the wrong half.
 inline Vec3 portal_view_origin(const PortalSurface &s)
 {
-    return portal_plane_out(s) + s.normal * (portal_tuning().view_depth() * portal_depth_scale(s));
+    return portal_plane_out(s) + s.normal * (portal_tuning_of(s).view_depth() * portal_depth_scale(s));
 }
 
 // Where the image puts the eye, as a depth at the DESTINATION, for an eye
@@ -272,6 +361,21 @@ inline Vec3 portal_view_origin(const PortalSurface &s)
 inline float portal_shown_depth(float in_depth)
 {
     return portal_tuning().view_depth() - in_depth;
+}
+
+// The same for a pair: where the map puts a point `in_depth` in front of the
+// source's centre, as a depth at the destination, each end with its own
+// numbers (portal_tuning_of). With two ends of config/portal.cfg the planes
+// cancel and this is portal_shown_depth; two flat ones glue face to face.
+inline float portal_pair_shift(const PortalSurface &src, const PortalSurface &dst)
+{
+    const PortalTuning a = portal_tuning_of(src), b = portal_tuning_of(dst);
+    return a.plane_depth() * portal_depth_scale(src) +
+           (b.view_depth() - b.plane_depth()) * portal_depth_scale(dst);
+}
+inline float portal_shown_depth(const PortalSurface &src, const PortalSurface &dst, float in_depth)
+{
+    return portal_pair_shift(src, dst) - in_depth;
 }
 
 // Where the destination's geometry starts being drawn: `clip` blocks behind
@@ -298,7 +402,7 @@ inline float portal_shown_depth(float in_depth)
 // destination's own block, which is where it has always been.
 inline Vec3 portal_clip_point(const PortalSurface &s)
 {
-    return portal_view_origin(s) - s.normal * (portal_tuning().clip_depth() * portal_depth_scale(s));
+    return portal_view_origin(s) - s.normal * (portal_tuning_of(s).clip_depth() * portal_depth_scale(s));
 }
 
 } // namespace cnp

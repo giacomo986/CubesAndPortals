@@ -99,8 +99,7 @@ VirtualCamera portal_virtual_camera(const PortalSurface &src, const PortalSurfac
     // through t's own translation, a million nodes out, the camera behind the
     // far end was off by up to a 16th and the picture in the opening slid
     // against the world round it.
-    PortalSurface s0 = src, d0 = dst;
-    s0.center = d0.center = Vec3{0.0f, 0.0f, 0.0f};
+    const PortalSurface s0 = portal_at_origin(src), d0 = portal_at_origin(dst);
     const Vec3 in  = portal_plane_in(s0);
     const Vec3 out = portal_view_origin(d0);
     const double l[3] = {(double)cam_pos.x - src.center.x - in.x, (double)cam_pos.y - src.center.y - in.y,
@@ -119,8 +118,7 @@ bool portal_oblique_near(const Mat4 &proj, const Mat4 &view, const PortalSurface
 {
     // Guard 1: only clip when the virtual camera is genuinely behind the
     // destination. See the header for why the black-portal case lives here.
-    PortalSurface at_zero = dst;   // offsets from the centre, exact far out too
-    at_zero.center        = Vec3{0.0f, 0.0f, 0.0f};
+    const PortalSurface at_zero = portal_at_origin(dst);   // offsets from the centre, exact far out too
     const float side = dot((vcam_pos - dst.center) - portal_clip_point(at_zero), dst.normal);
     if (side >= -0.001f * kNodeSize) return false;
     // Guard 1b: nor when it is nearer the plane than its own near plane. All
@@ -191,8 +189,7 @@ bool portal_clip_planes(const PortalSurface &dst, const double vcam_pos[3], Port
     // (gfx_clip_planes_set_at) and in the world (`planes`).
     // The opening's centre is a whole or half node: exact in a float as far
     // out as there is a world. Everything else is an offset from it.
-    PortalSurface at_zero = dst;
-    at_zero.center        = Vec3{0.0f, 0.0f, 0.0f};
+    const PortalSurface at_zero = portal_at_origin(dst);
     const Vec3  anchor     = dst.center;
     const Vec3  pc         = portal_plane_out(at_zero);
     const Vec3  clip_point = portal_clip_point(at_zero);
@@ -234,7 +231,7 @@ bool portal_clip_planes(const PortalSurface &dst, const double vcam_pos[3], Port
     // angle. That was NOT true while the image sat at the node centre, where
     // half the destination's block stood in front of the clip plane -- which is
     // why these four were written in the first place.
-    if (portal_tuning().sides_are_window()) {
+    if (portal_tuning_of(dst).sides_are_window()) {
         out->local[0] = plane_from_point_normal(clip_point, bn);
         out->count    = 1;
         out->to_world();

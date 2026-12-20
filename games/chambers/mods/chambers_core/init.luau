@@ -35,10 +35,11 @@ local SHUT, OPEN = core.register_model("chambers_core:door_shut", "door_shut.glt
     core.register_model("chambers_core:door_open", "door_open.gltf")
 core.node_door(door("door", SHUT, false), door("door_open", OPEN, true))
 core.node_door(door("door_part", HIDDEN, false), door("door_open_part", HIDDEN, true))
--- And between, the leaves a fifth, two, three and four fifths into the wall:
+-- And between, twelve with the leaves eased into the wall (slow away, quick,
+-- slow to a stop):
 -- a block's model does not move, so chambers_game steps a door's lower-left
 -- cell through these. Shut to a body until it is open.
-for k = 1, 4 do
+for k = 1, 12 do
     door(`door_{k}`, core.register_model(`chambers_core:door_{k}`, `door_{k}.gltf`), false)
 end
 
@@ -183,6 +184,9 @@ for _, extra in {"cap", "tophat", "headphones", "scarf", "bowtie", "medal",
                   "frog_cap", "frog_tophat", "frog_headphones", "frog_scarf", "frog_bowtie", "frog_medal"} do
     core.register_model("chambers_core:robot_" .. extra, "robot_" .. extra .. ".gltf")
 end
+-- The arms in first person carry the portal guns themselves, with a shot of
+-- their own (tools/make_portal_gun.py): the sandbox's arms dug with them.
+core.register_model("chambers_core:robot_arms_hands", "robot_arms_hands.gltf")   -- for a species' arms (tools/make_front_hands.py)
 core.register_model("chambers_core:robot_arms", "robot_arms.gltf")
 core.eye_height(1.5)
 

@@ -617,6 +617,8 @@ core.body_scale(player, s?) -> bool  -- um corpo 1/32..4 vezes maior: caixa, deg
 core.body_size(player) -> s         -- o tamanho dele agora (body_scale, um portal que escala); 0 para ninguém
 core.portal_link(a, b) -> bool       -- a e b levam uma à outra; b = -1 desliga a
 core.portal_window(a, b) -> bool     -- uma janela, de mão única, só para os olhos: a mostra o que b encara, b não é desenhada em lugar nenhum, nada atravessa nenhuma das duas (com portal_scale nas duas: uma miniatura)
+core.portal_flat(id, on?) -> bool    -- um portal numa parede: imagem, corte, cópia e travessia na face do seu nó (as duas pontas; veja abaixo)
+core.portal_ray(x, y, z, dx, dy, dz, len) -> (x, y, z, dx, dy, dz, through, at)  -- uma linha de visão que segue através das aberturas que encontra
 core.log(message)
 core.play_sound("mod:thing", x, y, z) -> bool  -- para todos no mundo; arquivo mods/<mod>/<thing>.ogg no cliente
 core.sound_loop("mod:thing", x, y, z, range?, gain?) -> id|0  -- tocando sem parar até ser parado; quem chega depois também ouve; ouvido através de portais e janelas como core.play_sound; parado para todos quando o mod que o iniciou dá erro, é recarregado ou fecha
@@ -878,6 +880,39 @@ Do lado do cliente o número é **o do servidor**: `core.net.open` não responde
 conexão, e um mod do cliente não precisa dele -- envia com `core.net.send` e ouve com
 `core:net_message`. `player` é ignorado desse lado, porque um cliente fala com o servidor e só.
 
+### Um portal numa parede: `core.portal_flat`
+
+Por padrão uma abertura é um **vão** de um nó de fundo (`config/portal.cfg`): a imagem no fundo, a
+travessia um décimo dentro, e a ponta distante olhada de um nó na frente da sua face. Bom para
+atravessar andando e ruim para empurrar uma caixa por ela: o nó na frente da ponta distante nunca
+está na imagem, então o que está pela metade não pode ser mostrado saindo. `core.portal_flat(id)`
+torna uma abertura **plana**: a face do nó em que está o seu centro, do lado para onde ela olha --
+a de uma arma de portais, com o nó atrás da face oco (node boxes, como as cascas de
+`games/chambers`). Nessa única face, nas duas pontas:
+
+- a **imagem**, e o outro lugar desenhado a partir da face distante: uma câmera na face vê através
+  dela sem clarão (a imagem é uma caixa rasa atrás da face);
+- o **corte**: um corpo, um modelo que um pass desenha (`core.render.model`) ou uma criatura pela
+  metade é desenhado até a face aqui e o resto sai da outra face, no seu lugar; um `"field"` ou uma
+  `"aura"` em volta é desenhado de novo na outra ponta;
+- a **travessia**: um jogador quando o olho passa a face, saindo tanto quanto entrou (sem salto);
+  uma caixa que tomba (`core.mob_tumble`) quando o seu meio passa, virada e em movimento como
+  estava;
+- a **física** de uma caixa que tomba: perto da abertura o buraco não está no seu chão e o piso na
+  frente da face distante está, atrás desta -- ela desliza para dentro, fica pela metade nos dois
+  pisos, e a parede em volta do buraco ainda para uma virada mais larga que ele.
+
+Dê o mesmo às duas pontas de um par; nunca a uma virada livremente ou que escala.
+`core.portal_open` de novo no mesmo centro a torna um vão. O que sai da outra ponta (ainda) não
+empurra outra caixa lá.
+
+`core.portal_ray(x, y, z, dx, dy, dz, len)` segue uma linha de visão através das aberturas que
+encontra (num servidor os seus portais, na máquina de um jogador as que ela vê através): onde
+termina e para onde corre lá, quantas atravessou e a que distância encontrou a primeira. Os blocos
+são do mod (`core.raycast` ao longo de cada trecho). `games/chambers` segura um cubo com ela: a
+linha do olho através de um portal põe o cubo fora da outra ponta, tão longe quanto, e não mais
+perto de uma parede lá.
+
 ### Desenhar: `core.render`
 
 ```lua
@@ -902,7 +937,9 @@ fixo no modelo, com as bordas queimando em azul elétrico e o que sobra ficando 
 aparecendo pelos buracos -- o mod conta o tempo, como para `t` abaixo (um cubo que um campo desfaz
 em `games/chambers`). `alpha` abaixo de 1 o desenha transparente (nunca abaixo de 0.05), e `tint`
 são as suas três cores de tinta como as de uma peça vestida (`core.player_wear`): o kart fantasma
-de `games/track`. Devolve false para um modelo que este cliente não tem.
+de `games/track`. Devolve false para um modelo que este cliente não tem. Pela metade numa abertura
+é cortado e levado como um corpo: a parte que não passou onde está, o resto fora da outra ponta (um
+cubo segurado diante de um portal, `core.portal_flat`).
 
 `core.render.fx(kind, x, y, z, size, r, g, b, a, t)` desenha um **efeito de luz** com os shaders do
 motor (`src/client/render/fx_render.cpp`): ele se soma ao que está atrás, as paredes o cobrem e ele
@@ -925,7 +962,12 @@ e indo embora, e os portais da cidade de `games/arpg`) ou `"breach"` (um disco n
 `size` o raio do buraco: a borda acende dando a volta, rachaduras de luz o atravessam, ele se rasga num redemoinho
 do vazio com um coração que pulsa e faíscas saindo, arcos saltando da borda para dentro, um clarão em `t` 0.48, e se
 fecha num ponto com um último clarão em 0.95; misturado por cima do que está atrás: o Ospite saindo do anel de
-`games/lab`, com `t` correndo em seis segundos) ou `"smoke"`, o
+`games/lab`, com `t` correndo em seis segundos) ou `"beam"` (o tiro de uma arma de portais de `x, y, z` a `x2, y2, z2`, `size` metade
+da sua largura: dois filamentos enrolados num núcleo branco atrás de uma cabeça que chega ao fim em `t` 0.3, depois
+consumido a partir do começo; as armas de `games/chambers`, com um `"sparks"` e um `"glow"` onde acerta) ou `"field"` (uma bolha de força de raio `size` em volta de
+algo erguido, voltada para o olho pela frente: uma treliça de hexágonos girando sobre ela, células que acendem, uma
+faixa que a percorre, brilhante na borda; com `t` de 0 a 0.5 se forma com um clarão, em 0.5 fica, de 0.5 a 1 incha e
+solta: o cubo nas mãos de um jogador em `games/chambers`; pela metade numa abertura ele, e uma `"aura"`, é desenhado de novo inteiro na outra ponta) ou `"smoke"`, o
 único que não é luz: uma baforada que incha e se dissipa conforme `t` passa, misturada por cima do
 que está atrás na sua própria cor (fumaça cinza escurece e esconde; o fumigador de `mods/bees`).
 `size` é o raio em nós (para o raio, a sua largura), `t` quanto da sua vida já passou, de 0 a 1: o
@@ -1538,6 +1580,11 @@ de UM mesmo chunk você mudou naquele tick:
 * poucas -- uma por uma, nove bytes mais o motivo, por sessão;
 * mais de 150 -- o chunk é tirado do que aquela sessão tem e o streamer o envia de novo inteiro,
   calculado a partir do mundo como ele está agora.
+
+Uma célula escrita uma por uma é ouvida onde está: o som de um bloco colocado, ou de um quebrado
+quando vira ar. Não quando um bloco com um modelo (`core.node_model`) vira outro bloco com um modelo:
+é um mod passando algo pelos seus quadros -- as portas de chambers são doze -- e ele toca com
+`core.play_sound` o único som que quer.
 
 Não há nada para escolher: o resultado é o mesmo mundo nos dois casos. Medido: 640 células de um
 chunk são 640 mensagens contra 1 chunk, e quatrocentas células custam 6834 bytes como células e 233

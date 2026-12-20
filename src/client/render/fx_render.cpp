@@ -38,7 +38,7 @@ void main()
     } else if (uKind == 10) {
         // A curtain standing on the line from the centre to the end, size tall.
         p = mix(C, E, aCorner.x * 0.5 + 0.5) + vec3(0.0, (aCorner.y * 0.5 + 0.5) * uSize, 0.0);
-    } else if (uKind == 4 || uKind == 8 || uKind == 9) {
+    } else if (uKind == 4 || uKind == 8 || uKind == 9 || uKind == 15) {
         // A ribbon from the centre to the end, turned to the eye about its length.
         vec3 eye  = (inverse(uView) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
         vec3 mid  = mix(C, E, aCorner.y * 0.5 + 0.5);
@@ -60,6 +60,17 @@ void main()
         vec3 right = normalize(cross(up0, n));
         vec3 up    = cross(n, right);
         p = C + (right * aCorner.x + up * aCorner.y) * uSize * 1.3;
+    } else if (uKind == 16) {
+        // A field faces the eye from in front of what it holds -- brought a
+        // radius nearer and shrunk to look as wide -- so its lattice is seen
+        // over the thing and not hidden behind it; a sixth wider for its halo.
+        vec3  eye   = (inverse(uView) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        vec3  to    = eye - C;
+        float dist  = max(length(to), 1e-3);
+        float pull  = min(uSize, dist * 0.6);
+        vec3  right = vec3(uView[0][0], uView[1][0], uView[2][0]);
+        vec3  up    = vec3(uView[0][1], uView[1][1], uView[2][1]);
+        p = C + to / dist * pull + (right * aCorner.x + up * aCorner.y) * uSize * 1.18 * (dist - pull) / dist;
     } else {
         vec3 right = vec3(uView[0][0], uView[1][0], uView[2][0]);
         vec3 up    = vec3(uView[0][1], uView[1][1], uView[2][1]);
@@ -176,6 +187,23 @@ void main()
         float head  = exp(-(pow((1.0 - along) * 9.0, 2.0) + d * d * 18.0));
         b   = (tail * 0.9 + head * 1.4) * fade;
         hot = head;
+    } else if (uKind == 15) {    // beam: its head runs out to the end by t 0.3, two strands wound
+                                 // round a white core behind it, the whole thinning away after
+        float along = uv.y * 0.5 + 0.5;
+        float head  = smoothstep(0.0, 0.3, uT);
+        float gone  = smoothstep(0.25, 1.0, uT);              // eaten from the muzzle on
+        float on    = step(along, head) * step(gone, along);
+        float wind  = along * 46.0 - uTime * 30.0;
+        float wide  = 0.55 * (1.0 - 0.5 * along) * (1.0 - gone);
+        float d1    = abs(uv.x - wide * sin(wind));
+        float d2    = abs(uv.x + wide * sin(wind));
+        float back  = 0.5 + 0.5 * cos(wind);                  // the strand going behind the core is dimmer
+        float strands = exp(-d1 * d1 * 140.0) * (0.45 + 0.55 * back) + exp(-d2 * d2 * 140.0) * (1.0 - 0.55 * back);
+        float core  = exp(-uv.x * uv.x * 70.0) * (0.55 + 0.45 * noise(vec2(along * 30.0 - uTime * 40.0, 0.0)));
+        float tail  = smoothstep(gone, gone + 0.35, along);    // brighter towards the head
+        float tip   = exp(-(pow((along - head) * 14.0, 2.0) + uv.x * uv.x * 6.0)) * (1.0 - smoothstep(0.3, 0.55, uT));
+        b   = (strands * 0.9 + core * 0.8) * on * (0.35 + 0.65 * tail) * (1.0 - gone * 0.6) + tip * 1.8;
+        hot = core * on * 0.7 + tip;
     } else if (uKind == 10) {    // aurora: rays across a curtain, sharp at its foot, fading up
         float u  = uv.x * 0.5 + 0.5;
         float h  = uv.y * 0.5 + 0.5;
@@ -328,6 +356,42 @@ void main()
         hot = 0.0;
         uv  = vec2(0.0);
         own = rc;
+    } else if (uKind == 16) {    // field: a bubble of force about something held up. t 0 to 0.5
+                                 // it forms, 0.5 held, 0.5 to 1 it lets go and is gone
+        float form  = smoothstep(0.0, 0.3, uT);
+        float go    = smoothstep(0.5, 1.0, uT);
+        vec2  q     = uv * 1.18 / (mix(0.55, 1.0, form) * mix(1.0, 1.3, go));
+        float R     = length(q);
+        float z     = sqrt(max(0.0, 1.0 - R * R));
+        // The shell's own point, turning slowly about the vertical and tipped
+        // a little, so the lattice runs over it instead of sitting on the screen.
+        vec3  n     = vec3(q, z);
+        float a1    = uTime * 0.45, a2 = 0.35 + 0.15 * sin(uTime * 0.3);
+        n = vec3(n.x * cos(a1) + n.z * sin(a1), n.y, -n.x * sin(a1) + n.z * cos(a1));
+        n = vec3(n.x, n.y * cos(a2) - n.z * sin(a2), n.y * sin(a2) + n.z * cos(a2));
+        vec2  hp    = vec2(atan(n.z, n.x) * 2.6, asin(clamp(n.y, -1.0, 1.0)) * 3.1);
+        // Hexagons: the nearer of two staggered grids' centres.
+        const vec2 S = vec2(1.0, 1.7320508);
+        vec4  hc    = floor(vec4(hp, hp - vec2(0.5, 1.0)) / S.xyxy) + 0.5;
+        vec4  hh    = vec4(hp - hc.xy * S, hp - (hc.zw + 0.5) * S);
+        bool  first = dot(hh.xy, hh.xy) < dot(hh.zw, hh.zw);
+        vec2  g     = first ? hh.xy : hh.zw;
+        vec2  id    = first ? hc.xy : hc.zw + 0.5;
+        float edge  = 0.5 - max(dot(abs(g), S * 0.5), abs(g.x));
+        // Gone towards the poles, where the hexagons crowd into a star.
+        float lines = exp(-edge * edge * 900.0) * smoothstep(0.93, 0.75, abs(n.y));
+        float cell  = pow(0.5 + 0.5 * sin(uTime * 2.2 + hash(id) * 6.283), 6.0) * 0.5;   // cells that light up
+        float rim   = pow(1.0 - z, 2.4);
+        float sweep = exp(-pow((n.y - sin(uTime * 1.3) * 1.1) * 7.0, 2.0));              // a band passing over it
+        float shell = step(R, 1.0);
+        float halo  = exp(-pow(max(R - 1.0, 0.0) * 14.0, 2.0)) * (1.0 - shell);
+        float shim  = 0.8 + 0.2 * noise(vec2(uTime * 9.0, R * 6.0));
+        float lit   = form * (1.0 - go);
+        float flash = exp(-pow((uT - 0.22) * 12.0, 2.0)) + exp(-pow((uT - 0.6) * 12.0, 2.0)) * 0.7;
+        b   = ((lines * (0.15 + 0.8 * rim) + cell * (0.05 + 0.25 * rim) + sweep * (0.06 + 0.5 * lines)) * shell
+               + rim * shell * 0.75 + halo * 0.5) * shim * lit
+            + flash * (shell * (0.25 + rim) + halo) * 0.9;
+        hot = rim * 0.35 + lines * sweep * 0.6 + flash * 0.8;
     } else {                     // vortex: arms wound about the middle
         float arms = 0.5 + 0.5 * sin(ang * 3.0 + r * 9.0 - uTime * 6.0);
         float n    = fbm(vec2(ang * 2.0 + uTime, r * 4.0));
@@ -386,7 +450,7 @@ void main()
 int fx_kind_named(const char *name)
 {
     static const char *const kNames[] = {"glow", "flame", "ring", "frost", "bolt", "slash", "sparks", "vortex", "jet",
-                                         "streak", "aurora", "smoke", "aura", "rift", "breach"};
+                                         "streak", "aurora", "smoke", "aura", "rift", "breach", "beam", "field"};
     for (int k = 0; k < (int)FxKind::Count; ++k)
         if (name && std::strcmp(name, kNames[k]) == 0) return k;
     return -1;

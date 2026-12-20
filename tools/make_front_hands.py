@@ -49,10 +49,12 @@ import numpy as np
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 # Every robot_arms that carries guns: the front's (the assault's is a link to
-# it) and yafps's (the lab's is a link to that). A file's guns are its tool_*
+# it), yafps's (the lab's is a link to that) and the chambers' portal guns
+# (tools/make_portal_gun.py). A file's guns are its tool_*
 # bones.
 WHERE = [os.path.join(ROOT, "games", "front", "mods", "front_core"),
-         os.path.join(ROOT, "games", "yafps", "mods", "yafps_core")]
+         os.path.join(ROOT, "games", "yafps", "mods", "yafps_core"),
+         os.path.join(ROOT, "games", "chambers", "mods", "chambers_core")]
 K = 1.26                              # the guns' size in the hand (tools/make_fps_models.py)
 GRIP = (0.0, -0.01, -0.055)           # the middle of a gun's grip, in the gun's frame
 GRIP_AT = 0.046                       # the point a hand holds by, along its bone (tool_* in the sandbox's arms)

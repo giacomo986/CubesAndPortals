@@ -33,6 +33,13 @@ struct PortalSurface {
     float half_w = 0.5f;
     float half_h = 1.0f;
     bool  scales = false;   // Portal::scales: a pair of two such is seen through at its scale
+    bool  flat   = false;   // Portal::flat: the opening is the face of its node, no doorway
+    // A flat opening's face, nodes out of `center`, when known; < 0 works it out
+    // from where `center` is in its node. Set before a copy has its centre
+    // moved to the origin (portal_at_origin): there it would be worked out from
+    // 0,0,0 and come out a whole node wrong -- the picture of chambers' gun
+    // portals stood a node back from their faces (2026-12-20).
+    float face_at = -1.0f;
 
     Vec3 right() const { return normalize(cross(up, normal)); }
     Vec3 face()  const { return center + normal * (0.5f * kNodeSize); }

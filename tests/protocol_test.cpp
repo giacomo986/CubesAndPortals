@@ -890,6 +890,18 @@ int main()
               "and it is still the second one, facing the way it faced");
         check(!psout.complete(), "and it is not a pair anybody can walk through");
 
+        // A flat one (138, Portal::flat): its bit comes back, beside a window's
+        // view, and neither is taken for the other.
+        Portals flat_one = ps;
+        flat_one.opening[1].flat = 1;
+        flat_one.opening[1].view = 2;
+        const auto  flbuf = flat_one.encode();
+        Portals     flout;
+        ByteReader  flr(flbuf);
+        check(Portals::decode(flr, flout) && flout.opening[1].flat == 1 && flout.opening[1].view == 2 &&
+                  flout.opening[1].free == 0 && flout.opening[1].scales == 0,
+              "a flat opening is still flat after a round trip (protocol 138)");
+
         // Every field here lands in the renderer's basis or the body's
         // transform. An axis of 7 indexes off the end of the three that exist.
         Portals bad_axis = ps;

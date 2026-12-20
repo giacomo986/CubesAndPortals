@@ -669,6 +669,8 @@ core.body_scale(player, s?) -> bool  -- un corpo grande 1/32..4: riquadro, gradi
 core.body_size(player) -> s         -- quanto è grande ora (body_scale, un portale che scala); 0 per nessuno
 core.portal_link(a, b) -> bool       -- a e b portano l'una all'altra; b = -1 scollega a
 core.portal_window(a, b) -> bool     -- una finestra, a senso unico e solo per gli occhi: a mostra ciò che b guarda, b non si disegna da nessuna parte, non si attraversa nessuna delle due (con portal_scale su entrambe: una miniatura)
+core.portal_flat(id, on?) -> bool    -- un portale in un muro: immagine, taglio, copia e passaggio sulla faccia del suo nodo (entrambe le estremità; vedi sotto)
+core.portal_ray(x, y, z, dx, dy, dz, len) -> (x, y, z, dx, dy, dz, through, at)  -- una linea di vista che prosegue attraverso le aperture che incontra
 core.log(messaggio)
 core.play_sound("mod:cosa", x, y, z) -> bool  -- a tutti nel mondo; file mods/<mod>/<cosa>.ogg sul client
 core.sound_loop("mod:cosa", x, y, z, range?, gain?) -> id|0  -- in loop finché non lo si ferma; lo sente anche chi entra dopo; si sente attraverso portali e finestre come core.play_sound; si ferma per tutti quando il mod che l'ha avviato va in errore, viene ricaricato o chiude
@@ -954,6 +956,40 @@ finché non c'è una connessione, e un mod client non ne ha bisogno — manda co
 `core.net.send` e sente con `core:net_message`. Il `player` è ignorato da quella
 parte, perché un client parla al server e basta.
 
+### Un portale in un muro: `core.portal_flat`
+
+Per default un'apertura è un **vano** profondo un nodo (`config/portal.cfg`): l'immagine in fondo,
+il passaggio un decimo dentro, e l'estremità lontana guardata da un nodo davanti alla sua faccia.
+Va bene per camminarci attraverso e male per spingerci dentro una scatola: il nodo davanti
+all'estremità lontana non è mai nell'immagine, quindi ciò che è a metà non si può mostrare mentre
+esce. `core.portal_flat(id)` rende un'apertura **piatta**: la faccia del nodo in cui sta il suo
+centro, dal lato verso cui guarda -- quella di una pistola dei portali, con il nodo dietro la
+faccia vuoto (node box, come i gusci di `games/chambers`). Su quell'unica faccia, a entrambe le
+estremità:
+
+- l'**immagine**, e l'altro luogo disegnato dalla faccia lontana: una camera sulla faccia ci vede
+  attraverso senza lampi (l'immagine è una scatola sottile dietro la faccia);
+- il **taglio**: un corpo, un modello disegnato da un pass (`core.render.model`) o una creatura a
+  metà è disegnato fino alla faccia qui e il resto esce dall'altra faccia, al suo posto; un
+  `"field"` o un'`"aura"` attorno è ridisegnato all'altra estremità;
+- il **passaggio**: un giocatore quando l'occhio passa la faccia, fuori di quanto era entrato
+  (nessuno scatto); una scatola che rotola (`core.mob_tumble`) quando ci passa il suo centro,
+  girata e in moto come era;
+- la **fisica** di una scatola che rotola: vicino all'apertura il foro non è nel suo terreno e il
+  pavimento davanti alla faccia lontana sì, dietro questa -- ci scivola dentro, sta a metà su
+  entrambi i pavimenti, e il muro attorno al foro ferma ancora una girata più larga del foro.
+
+Dai lo stesso alle due estremità di una coppia; mai a una girata liberamente o che scala.
+`core.portal_open` di nuovo allo stesso centro la rende un vano. Ciò che esce dall'altra estremità
+non spinge (ancora) un'altra scatola lì.
+
+`core.portal_ray(x, y, z, dx, dy, dz, len)` segue una linea di vista attraverso le aperture che
+incontra (su un server i suoi portali, sulla macchina di un giocatore quelle attraverso cui vede):
+dove finisce e come corre lì, quante ne ha attraversate e a che distanza ha incontrato la prima. I
+blocchi sono del mod (`core.raycast` lungo ogni tratto). `games/chambers` ci tiene un cubo: la linea
+dall'occhio attraverso un portale mette il cubo fuori dall'altra estremità, altrettanto lontano, e
+non più vicino a un muro di là.
+
 ### Disegnare: `core.render`
 
 ```lua
@@ -982,7 +1018,9 @@ resta che vira al blu, l'interno visibile dai buchi -- il tempo lo conta il mod,
 per `t` sotto (un cubo che un campo disintegra in `games/chambers`). `alpha` sotto 1
 lo disegna trasparente (mai sotto 0.05), e `tint` sono i suoi tre colori di tinta come
 quelli di un pezzo indossato (`core.player_wear`): il kart fantasma di `games/track`.
-Restituisce false per un modello che questo client non ha.
+Restituisce false per un modello che questo client non ha. A metà in un'apertura è tagliato e
+portato come un corpo: la parte non passata dov'è, il resto fuori dall'altra estremità (un cubo
+tenuto davanti a un portale, `core.portal_flat`).
 
 `core.render.fx(tipo, x, y, z, misura, r, g, b, a, t)` disegna un **effetto di
 luce** con gli shader del motore (`src/client/render/fx_render.cpp`): si somma a
@@ -1007,7 +1045,12 @@ mentre si chiude, con un lampo quando è spalancato e uno quando si chiude: quel
 nel piano rivolto a `x2, y2, z2`, `size` il raggio del buco: il bordo si accende facendo il giro, crepe di luce lo
 attraversano, si squarcia su un vortice di vuoto con un cuore che pulsa e scintille che ne escono, archi che saltano
 dentro dal bordo, un lampo a `t` 0.48, e si chiude in un punto con un ultimo lampo a 0.95; mescolato su ciò che c'è
-dietro: l'Ospite che esce dall'anello di `games/lab`, con `t` che scorre in sei secondi) o `"smoke"`, l'unico che non è luce: uno sbuffo che si gonfia e si dirada
+dietro: l'Ospite che esce dall'anello di `games/lab`, con `t` che scorre in sei secondi) o `"beam"` (il colpo di una pistola a portali da `x, y, z` a `x2, y2, z2`, `size` metà
+della sua larghezza: due filamenti avvolti attorno a un nucleo bianco dietro una testa che arriva in fondo a `t` 0.3,
+poi consumato a partire dall'inizio; le pistole di `games/chambers`, con uno `"sparks"` e un `"glow"` dove colpisce) o `"field"` (una bolla di forza di raggio `size` attorno
+a qualcosa tenuto sollevato, rivolta all'occhio da davanti: un reticolo di esagoni che le gira sopra, celle che si
+accendono, una fascia che la percorre, luminosa sul bordo; con `t` da 0 a 0.5 si forma con un lampo, a 0.5 resta, da
+0.5 a 1 si gonfia e lascia andare: il cubo in mano a un giocatore in `games/chambers`; a metà in un'apertura esso, e un'`"aura"`, è ridisegnato intero all'altra estremità) o `"smoke"`, l'unico che non è luce: uno sbuffo che si gonfia e si dirada
 col passare di `t`, mescolato sopra ciò che sta dietro nel suo colore (il fumo grigio scurisce e
 copre; l'affumicatore di `mods/bees`). `misura` è il raggio in
 nodi (per il fulmine la sua larghezza), `t` quanto della sua vita è passato, da 0
@@ -1676,6 +1719,12 @@ dipende da quante celle di UNO stesso chunk hai cambiato in quel tick:
 * poche — una per una, nove byte più il motivo, per sessione;
 * più di 150 — il chunk viene tolto da quello che quella sessione ha e lo
   streamer glielo rimanda intero, calcolato dal mondo com'è adesso.
+
+Una cella scritta una per una si sente dov'è: il suono di un blocco messo giù,
+o di uno rotto quando diventa aria. Non quando un blocco con un modello
+(`core.node_model`) diventa un altro blocco con un modello: è una mod che fa
+passare qualcosa per i suoi fotogrammi — le porte di chambers sono dodici — e
+suona con `core.play_sound` l'unico suono che vuole.
 
 Non c'è niente da scegliere: il risultato è lo stesso mondo in tutti e due i
 casi. Misurato: 640 celle di un chunk sono 640 messaggi contro 1 chunk, e

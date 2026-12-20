@@ -616,6 +616,8 @@ core.body_scale(player, s?) -> bool  -- a body 1/32..4 as big: box, steps, eye, 
 core.body_size(player) -> s         -- how big it is now (body_scale, a scaling portal); 0 for nobody
 core.portal_link(a, b) -> bool       -- a and b lead to each other; b = -1 unlinks a
 core.portal_window(a, b) -> bool     -- a window, one way, for the eyes: a shows what b faces, b is drawn from nowhere, nothing crosses either (with portal_scale on both: a miniature)
+core.portal_flat(id, on?) -> bool    -- a portal in a wall: picture, cut, copy and crossing on the face of its node (both ends; see below)
+core.portal_ray(x, y, z, dx, dy, dz, len) -> (x, y, z, dx, dy, dz, through, at)  -- a line of sight on through the openings it meets
 core.log(message)
 core.play_sound("mod:thing", x, y, z) -> bool  -- to everybody in the world; file mods/<mod>/<thing>.ogg on the client
 core.sound_loop("mod:thing", x, y, z, range?, gain?) -> id|0  -- going round until stopped; late joiners hear it too; heard through portals and windows the way core.play_sound is; stopped for everybody when the mod that started it errors, is reloaded or closes
@@ -877,6 +879,37 @@ connection, and a client mod does not need it -- it sends with `core.net.send` a
 `core:net_message`. `player` is ignored on that side, because a client talks to the server and
 that is all.
 
+### A portal in a wall: `core.portal_flat`
+
+An opening is a **doorway** a node deep by default (`config/portal.cfg`): the picture at its back,
+the crossing a tenth into it, and the far end looked out of a node in front of its face. That is
+good for walking through and poor for pushing a box through: the node in front of the far end is
+never in the picture, so what is half through cannot be shown coming out. `core.portal_flat(id)`
+makes an opening **flat**: the face of the node its centre is in, on the side it faces -- a portal
+gun's, its node behind the face hollow (node boxes, as `games/chambers`' shells). On that one face,
+at both ends:
+
+- the **picture**, and the far place drawn from the far face: a camera at the face sees through it
+  without a flash (the picture is a shallow box behind the face);
+- the **cut**: a body, a model a pass draws (`core.render.model`) or a creature half through is
+  drawn up to the face here and the rest comes out of the other face, in its place; a `"field"` or
+  an `"aura"` about it is drawn again at the other end;
+- the **crossing**: a player when the eye passes the face, out as far as it went in (no jump); a
+  box that tumbles (`core.mob_tumble`) when its middle does, turned and moving as it was;
+- the **physics** of a tumbling box: near the opening the hole is not in its ground and the floor in
+  front of the far face is, behind this one -- it slides in, rests half through on both floors, and
+  the wall round the hole still stops one turned wider than it.
+
+Give both ends of a pair the same; never one turned freely or that scales. `core.portal_open` at
+the same centre again makes it a doorway. What comes out of the far end does not push another box
+there (yet).
+
+`core.portal_ray(x, y, z, dx, dy, dz, len)` follows a line of sight through the openings it meets
+(on a server its portals, on a player's machine the ones it sees through): where it ends and the
+way it runs there, how many it went through and how far along it met the first. Blocks are the
+mod's (`core.raycast` along each leg). `games/chambers` holds a cube with it: the line from the eye
+through a portal puts the cube out of the other end, as far again, and no nearer a wall there.
+
 ### Drawing: `core.render`
 
 ```lua
@@ -901,7 +934,9 @@ noise fixed on the model, the edges burning electric blue and what is left turni
 inside showing through the holes -- the mod counts the time, as for `t` below (a cube a field takes
 apart in `games/chambers`). `alpha` under 1 draws it seen through (never under 0.05), and `tint`
 is its three tint colours as a worn piece's (`core.player_wear`): the ghost kart of `games/track`.
-Returns false for a model this client does not have.
+Returns false for a model this client does not have. Half through an opening it is cut and carried
+as a body is: the part not through where it is, the rest out of the other end (a cube held up to a
+portal, `core.portal_flat`).
 
 `core.render.fx(kind, x, y, z, size, r, g, b, a, t)` draws a **light effect** with the engine's
 shaders (`src/client/render/fx_render.cpp`): it adds to what is behind, walls cover it and it does
@@ -922,7 +957,12 @@ open, 0.5 held as long as it stays open, 0.5 to 1 shutting, with a flash wide op
 the plane facing `x2, y2, z2`, `size` its hole's radius: its rim lights going round, cracks of light run across it, it
 tears open on a maelstrom of the void with a heart that beats and motes streaming out, arcs leaping in off the rim,
 flashes at `t` 0.48, and shuts to a point with a last flash at 0.95; mixed over what is behind: l'Ospite coming out of
-the ring of `games/lab`, `t` running over six seconds) or `"smoke"`, the one
+the ring of `games/lab`, `t` running over six seconds) or `"beam"` (a portal gun's shot from `x, y, z` to `x2, y2, z2`, `size` half its
+width: two strands wound round a white core behind a head that reaches the end at `t` 0.3, then eaten away from
+the start; the guns of `games/chambers`, with a `"sparks"` and a `"glow"` where it hits) or `"field"` (a bubble of force `size` in radius about
+something held up, facing the eye from in front of it: a lattice of hexagons turning over it, cells lighting up, a band
+passing over it, bright at its rim; `t` 0 to 0.5 it forms with a flash, 0.5 held, 0.5 to 1 it swells and lets go:
+the cube in a player's hands in `games/chambers`; half through an opening it, and an `"aura"`, is drawn again whole at the other end) or `"smoke"`, the one
 that is not light: a puff that swells and thins as `t` goes, mixed over what is behind in its own colour
 (grey smoke darkens and hides; `mods/bees`' smoker). `size` is the radius in
 nodes (for the bolt its width), `t` how much of its life has passed, 0 to 1: the shader grows,
@@ -1523,6 +1563,11 @@ cells of ONE chunk you changed in that tick:
 * few -- one by one, nine bytes plus the reason, per session;
 * more than 150 -- the chunk is taken out of what that session has and the streamer sends it again
   whole, computed from the world as it is now.
+
+A cell written one by one is heard where it is: the sound of a block put down, or of one broken when
+it becomes air. Not when a block wearing a model (`core.node_model`) becomes another one wearing a
+model: that is a mod stepping something through its frames -- chambers' doors are twelve -- and it
+plays with `core.play_sound` the one sound it wants.
 
 There is nothing to choose: the result is the same world in both cases. Measured: 640 cells of one
 chunk are 640 messages against 1 chunk, and four hundred cells cost 6834 bytes as cells and 233 as a

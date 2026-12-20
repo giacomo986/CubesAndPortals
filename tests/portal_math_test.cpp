@@ -12,6 +12,7 @@
 #include "core/portal/portal_clip.h"
 #include "core/portal/portal_math.h"
 
+#include "core/portal/portal_traverse.h"
 #include "core/portal/portal_tuning.h"
 
 #include <string>
@@ -330,8 +331,90 @@ void test_cut_far_out()
 
 } // namespace
 
+// A flat opening (Portal::flat, core.portal_flat): image, glue, cut, ray and
+// crossing all on the face of its node -- chambers' blue and orange, a
+// portal gun's pair in a wall facing +z, their centres 0.4 into it.
+static void test_flat()
+{
+    std::printf("flat openings\n");
+    Portal blue, orange;
+    blue.center   = Vec3{73.5, 21.0, -0.4};
+    orange.center = Vec3{77.5, 21.0, -0.4};
+    for (Portal *p : {&blue, &orange}) {
+        p->axis        = PortalAxis::XY;
+        p->normal_sign = 1;
+        p->flat        = true;
+    }
+    const PortalSurface b = portal_surface(blue), o = portal_surface(orange);
+    check(portal_is_flat(b) && portal_is_flat(o), "both ends are flat");
+    check_near(portal_face_depth(b.center, b.normal), 0.4f, 1e-5f, "the face is 0.4 out of the centre");
+    check_near((float)portal_plane_in(b).z, 0.0f, 1e-5f, "the picture is on the face");
+    check_near((float)portal_view_origin(o).z, 0.0f, 1e-5f, "the far end is looked out of from its face");
+    check_near((float)portal_clip_point(o).z, 0.0f, 1e-5f, "the far place is drawn from its face");
+    check_near(portal_pair_shift(b, o), 0.8f, 1e-5f, "the pair glues face to face (shift 2 x 0.4)");
+
+    // The map: 0.3 past the blue face comes 0.3 out of the orange one,
+    // across mirrored; and back again by the other way's map.
+    const Mat4 m  = portal_transform(b, o);
+    const Vec3 in = mat4_transform_point(m, Vec3{73.7, 21.2, -0.3});
+    check_near((float)in.x, 77.3f, 1e-4f, "across, mirrored");
+    check_near((float)in.y, 21.2f, 1e-4f, "up, kept");
+    check_near((float)in.z, 0.3f, 1e-4f, "as far out of the far face as in this one");
+    const Vec3 back = mat4_transform_point(portal_transform(o, b), in);
+    check_near((float)length(back - Vec3{73.7, 21.2, -0.3}), 0.0f, 1e-4f, "and back where it was");
+
+    // The camera behind the far end goes where the map puts a point: worked
+    // from the centres at the origin, it had the face of a node at 0,0,0 and
+    // stood a node back -- the picture a node behind the face (2026-12-20).
+    const Vec3 eye = Vec3{74.9, 21.4, 1.7};
+    const VirtualCamera vc = portal_virtual_camera(b, o, eye, Vec3{0.0f, 0.0f, -1.0f}, Vec3{0.0f, 1.0f, 0.0f});
+    check_near((float)length(vc.pos - mat4_transform_point(m, eye)), 0.0f, 1e-3f,
+               "the camera behind the orange is where the map puts the eye");
+    check_near((float)vc.pos.z, -1.7f, 1e-3f, "as far behind the orange face as the eye is out of the blue");
+
+    // The cut, on the same faces.
+    const PortalCut cut = portal_cut(b, o, AABB{Vec3{73.14, 20.0, -0.3}, Vec3{73.86, 20.72, 0.42}});
+    check(cut.cut, "a box half into the blue face is cut");
+    check_near((float)cut.here_at.z, 0.0f, 1e-5f, "here, on the blue face");
+    check_near((float)cut.there_at.z, 0.0f, 1e-5f, "there, on the orange face");
+
+    // The body through: the eye 5 cm past the blue face comes out 5 cm out
+    // of the orange one, the mirror, no setting in between.
+    const Traversal t = portal_traverse(blue, orange, Vec3{73.5, 20.0, -0.05}, Vec3{0.0f, 0.0f, -1.0f},
+                                        Vec3{0.0f, 0.0f, -4.0f}, nullptr, nullptr, 1.5f, 0.3f);
+    check_near((float)t.feet.z, 0.05f, 1e-3f, "crossed: out as far as it went in");
+    check_near((float)t.feet.x, 77.5f, 1e-3f, "crossed: in the middle of the far hole");
+
+    // A line of sight through it: met at the face, on out of the other.
+    const PortalSurface from[2] = {b, o}, to[2] = {o, b};
+    const PortalRay r = portal_ray(from, to, 2, Vec3{73.5, 21.5, 1.2}, Vec3{0.0f, 0.0f, -1.0f}, 2.0f);
+    check(r.through == 1 && r.first == 0, "the ray goes through the blue, once");
+    check_near(r.at, 1.2f, 1e-4f, "met at the face");
+    check_near((float)r.end.z, 0.8f, 1e-4f, "and goes on 0.8 out of the orange");
+    check_near((float)r.end.x, 77.5f, 1e-4f, "out of the middle of it");
+    check_near((float)r.dir.z, 1.0f, 1e-4f, "turned round with it");
+    const PortalRay miss = portal_ray(from, to, 2, Vec3{75.5, 21.5, 1.2}, Vec3{0.0f, 0.0f, -1.0f}, 2.0f);
+    check(miss.through == 0 && miss.at == 2.0f, "beside both, it goes straight on");
+
+    // Not flat: the doorway of config/portal.cfg, as every opening had.
+    Portal plain = blue;
+    plain.flat   = false;
+    check(!portal_is_flat(portal_surface(plain)), "a doorway is not flat");
+    check_near((float)portal_plane_in(portal_surface(plain)).z,
+               (float)(plain.center.z + portal_tuning().plane_depth()), 1e-5f, "a doorway's picture where it was");
+
+    // A floor's, its centre in the middle of its node: the face is the top.
+    Portal floor;
+    floor.center      = Vec3{5.5, 19.5, 5.5};
+    floor.axis        = PortalAxis::XZ;
+    floor.normal_sign = 1;
+    floor.flat        = true;
+    check_near((float)portal_plane_in(portal_surface(floor)).y, 20.0f, 1e-5f, "a floor's on its top face");
+}
+
 int main()
 {
+    test_flat();
     test_matrix_convention();
     test_portal_transform();
     test_oblique_near();

@@ -55,8 +55,8 @@ cnp_server ─── cnp_script, cnp_net, cnp_core      (no GPU, no window)
 | `worldgen/` | `worldgen` (stages in order, a column of chunks at a time; `world_hash`), `biome`, `noise`, `spawn` (in front of an opening, on the plaza, or on dry land for a survival world) |
 | `world/` | `columns` (which columns are in memory: blocks, then light, then let go), `daylight` (the world's clock; `sky_light_at`: sun and moon for drawing), `modifiers` (ABM/LBM), `node_meta` (what a cell remembers) |
 | `registry/` | `node_registry` (blocks), `node_shape` (a block's boxes, turned), `core_nodes` (the engine's blocks), `model_registry` |
-| `physics/` | `aabb` (the player's box against the world), `movement` (limits and validation), `fall`, `rigid` (boxes that tumble: one Jolt world per ECS world, the blocks round each box as static ground; `core.mob_tumble`) |
-| `portal/` | `portal_math` (oblique near plane, clip plane), `portal_traverse` (where a body comes out, facing which way), `portal_clip` (cutting the solids), `portal_tuning` (the six numbers of `config/portal.cfg`) |
+| `physics/` | `aabb` (the player's box against the world), `movement` (limits and validation), `fall`, `rigid` (boxes that tumble: one Jolt world per ECS world, the blocks round each box as static ground, each box meeting only its own; near a flat portal the hole taken out and the far side's ground put in, `RigidHole`; `core.mob_tumble`) |
+| `portal/` | `portal_math` (oblique near plane, clip plane), `portal_traverse` (where a body comes out, facing which way), `portal_clip` (cutting the solids), `portal_tuning` (the six numbers of `config/portal.cfg`, and a flat opening's own, `portal_tuning_of`); `portal_ray` (a line of sight through openings) |
 | `item/` | `item_registry`, `inventory`, `container` (chests), `recipe`, `craft_grid`, `item_codec` (on disk) |
 | `ecs/` | `components` (Flecs), `health`, `drop`, `mob`, `lua_ecs` (the mods' components and systems) |
 | `media/` | `content_hash`, `media_set` (server side), `media_cache` (client side), `png`, `gltf`, `texture_pack`, `face_tiles`, `tile_bake` |
@@ -282,6 +282,28 @@ When a change touches one of them, check it the way the line says.
   wide as (`PlayerInterest::Window::radius`, and the bodies in `entities_for`); the client gives a
   window a `PortalLink` and no place in `linked_openings`. Check: from under the far end of the
   front's miniature the sky is empty, and standing on the gallery's glass over it holds the body up.
+- **A portal gun's opening is flat** (`Portal::flat`, `core.portal_flat`, protocol 138). The
+  doorway of `config/portal.cfg` glues its two ends `view` (a node) apart from where it draws them,
+  so the node of space in front of the far end is never in the picture, and a body was cut at the
+  back of the doorway, where it never got to: a cube pushed into a portal went in whole and came
+  out whole (2026-12-20). A flat opening has image, map, cut, copy, crossing and exit on one face
+  at both ends: `portal_tuning_of` works its six numbers out of where the face is (`plane` and
+  `trigger` 0.5 - f, `exit` 0.5 + f, `view` 2f, `clip` 0) and every formula stays the same; the
+  exit out of one is the map's mirror (`portal_traverse`), and so is a tumbling box's
+  (`cross_mobs`, when its middle passes the face). Nothing stands between a camera and the image
+  any more, so the image is a box 0.25 deep behind the face, the far place on all its faces
+  (`build_opening`, Lague's thick screen); else the frame before a crossing showed the hollow node.
+  Each is the face of the node its centre is in, on its front side: chambers' gun portals stand
+  0.4 into the wall, so the face is the wall's. What a pass draws is cut and carried like a body
+  (`core.render.model`; a `"field"` or `"aura"` is drawn again whole at the other end), and a box
+  near one has the hole taken out of its ground and the far side's ground, in front of the far
+  face, put behind this one by the map (`RigidHole`, as Valve's Portal builds a portal environment
+  in `CPortalSimulator`); each box meets only its own ground (`OwnGround`, a Jolt group filter; so
+  `rigid.cpp` is built without RTTI, as Jolt is), and slides over the joins
+  (`mEnhancedInternalEdgeRemoval`). Not done: what comes out of the far end pushes no other box
+  there (Valve's shadow clones). Check: `tests/portal_math_test` "flat openings"; in chambers 04 a
+  cube pushed into the blue comes out of the orange, one left half in rests with a half out of each,
+  and a cube held up to the blue is held out of the orange (`core.portal_ray`).
 - **Small bodies keep their box under the feet.** `body_box` lifts the box by at most
   `height - min(0.1, height/2)`; the old "height - 0.1" went negative under 0.2 high and hung the
   box 8 cm below the feet. A creature is never under 0.01 × 0.01 (`size_mob_kind`, the client's aim

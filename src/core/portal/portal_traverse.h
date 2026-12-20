@@ -118,6 +118,17 @@ struct Portal {
     // rules; and its slack and depths shrink with it when it is small.
     bool scales = false;
 
+    // FLAT (core.portal_flat): the opening is the face of the node it stands
+    // in, on its front side, and not a doorway a node deep. The image, the
+    // plane the two places are glued along, the cut of a body halfway through
+    // and the crossing are all on that one face, at both ends, so what is
+    // pushed into one comes out of the other exactly as far, and is seen to
+    // (portal_tuning_of). For an opening in a wall a body walks into -- a
+    // portal gun's, whose node behind the face is hollow. Off, the doorway of
+    // config/portal.cfg, as every opening had. Only an opening in a plane: one
+    // turned freely or that scales is never flat.
+    bool flat = false;
+
     Vec3 normal() const;
     Vec3 right() const;
     Vec3 up() const;
@@ -183,6 +194,34 @@ Vec3 portal_carry_look(const Portal &src, const Portal &dst, Vec3 look);
 // back relative to the destination's. The depth clamp above is applied here and
 // not in the direction form.
 Vec3 portal_transform_pos(const Portal &src, const Portal &dst, Vec3 pos);
+
+// The opening as the renderer and portal_tuning.h see it: centre, normal, up,
+// size, and whether it scales or is flat.
+PortalSurface portal_surface(const Portal &p);
+
+// Where the map puts `pos`, as the opening's image shows it: the mirror of
+// portal_transform_pos, moved out along the far end's normal by what the
+// pair's own numbers glue a node apart (portal_pair_shift; config/portal.cfg's
+// `view`, or face to face for two flat ones). The place a body seen through the
+// opening IS, at the far end -- where its copy is drawn and where it comes out.
+Vec3 portal_shown_pos(const Portal &src, const Portal &dst, Vec3 pos);
+
+// A ray that goes on through openings (core.portal_ray): from `from` along
+// unit `dir` for `len`, and whenever it meets one of the `count` pairs
+// src[i] -> dst[i] -- on the face of the picture, from the front, within it --
+// on out of the other end, by the same map the picture is drawn with
+// (portal_transform), at most `bends` times. Blocks are not looked at: that is
+// a raycast's, along each leg. What a cube held up to a portal is carried
+// by: the hands are here and the cube is wherever the line of sight goes.
+struct PortalRay {
+    Vec3  end;          // where it stopped, `len` along the bent line
+    Vec3  dir;          // the way it runs there
+    int   through = 0;  // how many openings it went through
+    int   first   = -1; // the index of the first, or -1
+    float at      = 0;  // how far along it met the first (len for none)
+};
+PortalRay portal_ray(const PortalSurface *src, const PortalSurface *dst, int count, Vec3 from, Vec3 dir,
+                     float len, int bends = 4);
 
 // ------------------------------------------------------------------ predicates
 

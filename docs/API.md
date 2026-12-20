@@ -216,6 +216,39 @@ Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 | `id` | number | — | A portal, as portal_open returned it. |
 | `on` | boolean | `true` | false: a hole of its own size again. |
 
+## `core.portal_flat`
+
+```luau
+core.portal_flat(id: number, on: boolean?) -> boolean
+```
+
+Makes an open portal FLAT, on a server: the face of the node its centre is in, on the side it faces, and not a doorway a node deep -- a portal gun's opening, its node behind the face hollow (node boxes). The picture, the cut of whatever is halfway through and where it comes out are all on that face at both ends: a box pushed a hand into one shows a hand out of the other, a body is put through when its middle passes the face, and a box that tumbles is let into the hole for real (the wall round it still stops it). Give both ends of a pair the same. Never one turned freely or that scales. core.portal_open at its centre again makes it a doorway. Returns 1, or 0 for no such portal or no server.
+
+Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `id` | number | — | A portal, as portal_open returned it. |
+| `on` | boolean | `true` | false: the doorway again. |
+
+## `core.portal_ray`
+
+```luau
+core.portal_ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, len: number) -> (number?, number, number, number, number, number, number, number)
+```
+
+A line that goes on through the open portals it meets: from x, y, z along dx, dy, dz for `len`, and at an opening's picture, met from the front, on out of the other end as what is seen through it is (up to four times). Returns where it ends and the way it runs there, how many openings it went through, and how far along it met the first (`len` for none). Blocks are not looked at: core.raycast along each leg -- the first from x, y, z for that far, the last back from the end. What a thing held up to a portal is carried by: the hands are here, the thing wherever the line of sight goes. On a server its portals (core.portal_open, linked); on a player's machine the openings of its world it sees through.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `x` | number | — |  |
+| `y` | number | — |  |
+| `z` | number | — |  |
+| `dx` | number | — |  |
+| `dy` | number | — |  |
+| `dz` | number | — | The direction; it need not be of length 1. |
+| `len` | number | — | How far it goes, along the line bent by every opening. |
+
 ## `core.portal_window`
 
 ```luau
@@ -2456,7 +2489,7 @@ Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 core.mob_unseen(id: number, player: number) -> boolean
 ```
 
-Leaves a worker out of one player's world: everybody else sees it, that player's client is told it is held and draws nothing for it (protocol 91) -- a thing they carry, which the world's code on their machine draws where their eye is, so it does not trail behind their view; held and not gone, so no death plays where it was picked up. Returns 1, or 0 for one that is gone or not a worker.
+Leaves a worker out of one player's world: everybody else sees it, that player's client is told it is held and draws nothing for it (protocol 91) -- a thing they carry, which the world's code on their machine draws where their eye is, so it does not trail behind their view; held and not gone, so no death plays where it was picked up. Nor does it stand in that player's way: a tumbling one (core.mob_tumble) held up close is no wall to them and never knocks them, however fast the mod moves it. Returns 1, or 0 for one that is gone or not a worker.
 
 Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 

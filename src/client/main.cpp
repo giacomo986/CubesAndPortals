@@ -861,6 +861,7 @@ PortalSurface surface_from_portal(const Portal &p)
     surf.half_w = p.half_w;
     surf.half_h = p.half_h;
     surf.scales = p.scales;
+    surf.flat   = p.flat && !p.free;
     return surf;
 }
 
@@ -2468,6 +2469,37 @@ int host_render_box(void *ud, double x, double y, double z, double w, double h, 
     return 1;
 }
 
+// The openings a body can be half through, and the one it is (draw_bodies).
+struct BodyWay {
+    const PortalLink *link;
+    bool              copy;
+};
+std::vector<BodyWay> body_ways(Scene &s, Session &w);
+PortalCut            body_cut(const std::vector<BodyWay> &ways, const AABB &box, bool &copy);
+
+// core.portal_ray: through the openings of this world a body is carried
+// through (body_ways): what a pass draws held up to one goes where it does.
+int host_portal_ray(void *ud, double x, double y, double z, float dx, float dy, float dz, float len, double *ox,
+                    double *oy, double *oz, float *odx, float *ody, float *odz, int *through, float *at)
+{
+    Scene *s = static_cast<Scene *>(ud);
+    if (!std::isfinite(x + y + z) || !std::isfinite(dx + dy + dz) || !(len >= 0.0f) || len > 256.0f ||
+        dx * dx + dy * dy + dz * dz < 1e-12f)
+        return 0;
+    std::vector<PortalSurface> from, to;
+    for (const BodyWay &w : body_ways(*s, s->act())) {
+        if (!w.copy) continue;
+        from.push_back(w.link->src);
+        to.push_back(w.link->dst);
+    }
+    const PortalRay r = portal_ray(from.data(), to.data(), (int)from.size(), Vec3{x, y, z}, Vec3{dx, dy, dz}, len);
+    *ox = r.end.x, *oy = r.end.y, *oz = r.end.z;
+    *odx = (float)r.dir.x, *ody = (float)r.dir.y, *odz = (float)r.dir.z;
+    *through = r.through;
+    *at      = r.at;
+    return 1;
+}
+
 // core.render.model: one of the world's models at rest, inside a pass, as a
 // block's model is drawn (wire_model_draw) -- or posed by one of its clips.
 int host_render_model(void *ud, int model, double x, double y, double z, double yaw, double scale,
@@ -2501,9 +2533,42 @@ int host_render_model(void *ud, int model, double x, double y, double z, double 
                                      mat4_scale(Vec3{(float)scale, (float)scale, (float)scale}));
     // Seen through at under 1 (a kart's ghost), and never quite gone: a
     // model drawn at 0 is one a mod meant to stop drawing.
-    e->renderer.draw(s->pass_projection, s->pass_view, place, c >= 0 ? bones : m.bind_pose, gfx_texture{0}, 1.0f,
-                     (float)std::clamp(alpha, 0.05, 1.0), (uint32_t)std::max(tint, 0),
-                     (float)std::clamp(dissolve, 0.0, 1.0));
+    const auto draw = [&] {
+        e->renderer.draw(s->pass_projection, s->pass_view, place, c >= 0 ? bones : m.bind_pose, gfx_texture{0},
+                         1.0f, (float)std::clamp(alpha, 0.05, 1.0), (uint32_t)std::max(tint, 0),
+                         (float)std::clamp(dissolve, 0.0, 1.0));
+    };
+    // Half through an opening, it is cut and carried as a body is
+    // (draw_bodies): the part not yet through here, the rest out of the other
+    // end. A cube held up to a portal is drawn by its holder's own pass
+    // (core.mob_unseen), and was whole in the wall and nowhere at the other
+    // end (2026-12-20). Its box is the model's own, placed.
+    AABB box{Vec3{x, y, z}, Vec3{x, y, z}};
+    for (int k = 0; k < 8; ++k) {
+        const Vec3 lo = m.min, hi = m.max;
+        const Vec3 p  = mat4_transform_point(place, Vec3{k & 1 ? hi.x : lo.x, k & 2 ? hi.y : lo.y, k & 4 ? hi.z : lo.z});
+        box.min = Vec3{std::min(box.min.x, p.x), std::min(box.min.y, p.y), std::min(box.min.z, p.z)};
+        box.max = Vec3{std::max(box.max.x, p.x), std::max(box.max.y, p.y), std::max(box.max.z, p.z)};
+    }
+    bool            copy = false;
+    const PortalCut cut  = body_cut(body_ways(*s, s->act()), box, copy);
+    if (!cut.cut) {
+        draw();
+        return 1;
+    }
+    ModelRenderer::Keep &k = ModelRenderer::keep;
+    k.on = true;
+    k.n[0] = cut.keep_here.x, k.n[1] = cut.keep_here.y, k.n[2] = cut.keep_here.z;
+    k.at[0] = cut.here_at.x, k.at[1] = cut.here_at.y, k.at[2] = cut.here_at.z;
+    draw();
+    if (copy) {
+        k.n[0] = cut.keep_there.x, k.n[1] = cut.keep_there.y, k.n[2] = cut.keep_there.z;
+        k.at[0] = cut.there_at.x, k.at[1] = cut.there_at.y, k.at[2] = cut.there_at.z;
+        ModelRenderer::carry = &cut.clone_transform;
+        draw();
+        ModelRenderer::carry = nullptr;
+    }
+    k.on = false;
     return 1;
 }
 
@@ -2524,9 +2589,24 @@ int host_render_fx(void *ud, const char *kind, double x, double y, double z, dou
     if (s->fx_ready < 0) return 0;
     const float rgba[4] = {std::clamp(r, 0, 255) / 255.0f, std::clamp(g, 0, 255) / 255.0f,
                            std::clamp(b, 0, 255) / 255.0f, std::clamp(a, 0, 255) / 255.0f};
-    s->fx_render.draw((FxKind)k, Vec3{(float)x, (float)y, (float)z}, Vec3{(float)x2, (float)y2, (float)z2},
-                      (float)size, rgba, (float)std::clamp(t, 0.0, 1.0), (float)std::fmod(plat_time(), 3600.0),
-                      s->pass_projection, s->pass_view);
+    const auto draw = [&](Vec3 at, Vec3 to) {
+        s->fx_render.draw((FxKind)k, at, to, (float)size, rgba, (float)std::clamp(t, 0.0, 1.0),
+                          (float)std::fmod(plat_time(), 3600.0), s->pass_projection, s->pass_view);
+    };
+    const Vec3 at{x, y, z}, to{x2, y2, z2};
+    draw(at, to);
+    // Light round a body (a field, an aura) half through an opening comes out
+    // of the other end with it, whole: what of either is past its face is
+    // behind the opening's own picture, which shows the other one. Not a beam
+    // or anything drawn between two points: a mod that draws one through a
+    // portal draws both legs.
+    if ((FxKind)k == FxKind::Field || (FxKind)k == FxKind::Aura) {
+        const Vec3 half{size, size, size};
+        bool            copy = false;
+        const PortalCut cut  = body_cut(body_ways(*s, s->act()), AABB{at - half, at + half}, copy);
+        if (cut.cut && copy)
+            draw(mat4_transform_point(cut.clone_transform, at), mat4_transform_point(cut.clone_transform, to));
+    }
     return 1;
 }
 
@@ -9370,6 +9450,45 @@ void draw_kart_fx(Scene &s, Session &w, const Mat4 &projection, const Mat4 &view
     s.kart_flames.clear();
 }
 
+// Every opening a body can be half through. A pair of this world's own
+// (link_ab and link_ba with no mouths, the rest, a mouth world's pairs)
+// carries it here: what has gone through is drawn as a copy at the other
+// end. A mouth onto another world carries it there, and here it is only
+// cut: the part through is in that world, not floating out the back of
+// the opening. The same openings hear_in listens through.
+std::vector<BodyWay> body_ways(Scene &s, Session &w)
+{
+    std::vector<BodyWay> ways;
+    if (s.cut_bodies) {
+        if (w.link_session < 0 && w.portals) {
+            ways.push_back({&w.link_ab, true});
+            if (w.link_count >= 2) ways.push_back({&w.link_ba, true});
+            for (const PortalLink &l : w.more_links) ways.push_back({&l, true});
+        }
+        for (const PortalLink &l : w.local_links) ways.push_back({&l, true});
+        for (int m = 0; m < net::kMaxMouths; ++m) {
+            const int shows = (m == 1 && w.link_session_b < 0) ? (w.link_count >= 2 ? w.link_session : -1)
+                                                                : mouth_world(w, m);
+            if (shows >= 0) ways.push_back({&mouth_link(w, m), false});
+        }
+    }
+    return ways;
+}
+
+// The first of them `box` is half through, and whether it is carried there.
+PortalCut body_cut(const std::vector<BodyWay> &ways, const AABB &box, bool &copy)
+{
+    copy = false;
+    for (const BodyWay &way : ways) {
+        const PortalCut c = portal_cut(way.link->src, way.link->dst, box);
+        if (c.cut) {
+            copy = way.copy;
+            return c;
+        }
+    }
+    return PortalCut{};
+}
+
 void draw_bodies(Scene &s, Session &w, const Mat4 &projection, const Mat4 &view)
 {
     struct After {   // the karts' marks and flames once the bodies are down, whichever way out
@@ -9384,30 +9503,7 @@ void draw_bodies(Scene &s, Session &w, const Mat4 &projection, const Mat4 &view)
                w.models.entry(b.model) == nullptr;
     };
 
-    // Every opening a body can be half through. A pair of this world's own
-    // (link_ab and link_ba with no mouths, the rest, a mouth world's pairs)
-    // carries it here: what has gone through is drawn as a copy at the other
-    // end. A mouth onto another world carries it there, and here it is only
-    // cut: the part through is in that world, not floating out the back of
-    // the opening. The same openings hear_in listens through.
-    struct Way {
-        const PortalLink *link;
-        bool              copy;
-    };
-    std::vector<Way> ways;
-    if (s.cut_bodies) {
-        if (w.link_session < 0 && w.portals) {
-            ways.push_back({&w.link_ab, true});
-            if (w.link_count >= 2) ways.push_back({&w.link_ba, true});
-            for (const PortalLink &l : w.more_links) ways.push_back({&l, true});
-        }
-        for (const PortalLink &l : w.local_links) ways.push_back({&l, true});
-        for (int m = 0; m < net::kMaxMouths; ++m) {
-            const int shows = (m == 1 && w.link_session_b < 0) ? (w.link_count >= 2 ? w.link_session : -1)
-                                                                : mouth_world(w, m);
-            if (shows >= 0) ways.push_back({&mouth_link(w, m), false});
-        }
-    }
+    const std::vector<BodyWay> ways = body_ways(s, w);
 
     if (ways.empty()) {
         for (const Body &b : w.bodies) {
@@ -9434,16 +9530,8 @@ void draw_bodies(Scene &s, Session &w, const Mat4 &projection, const Mat4 &view)
             }
         }
 
-        PortalCut cut;
-        bool      copy = false;
-        for (const Way &way : ways) {
-            const PortalCut c = portal_cut(way.link->src, way.link->dst, box);
-            if (c.cut) {
-                cut  = c;
-                copy = way.copy;
-                break;
-            }
-        }
+        bool            copy = false;
+        const PortalCut cut  = body_cut(ways, box, copy);
 
         // A model is cut as the box is (OPEN-29): the part not yet through
         // where it is, the rest as a copy at the other end, the portal's map
@@ -16637,7 +16725,7 @@ void settle_roll(Scene &s, float dt)
 // it stands throws the view back by what it ran meanwhile -- a small jolt at
 // every crossing, larger the faster (reported from play, 2026-10-05). Where
 // the opening's image had the eye now is the same map applied to the eye as it
-// is (portal_shown_depth: the map's depth, plus `view`); the body goes there,
+// is (portal_shown_pos: the map's depth, plus `view`); the body goes there,
 // and looks where the map sends its own look, when that is a place a body fits
 // and not far from the server's. The server's grace window takes the rest.
 void ahead_of_crossing(Scene &s, Player &player, Vec3 eye_before, Vec3 look_before, Vec3 feet_before)
@@ -16662,7 +16750,7 @@ void ahead_of_crossing(Scene &s, Player &player, Vec3 eye_before, Vec3 look_befo
     if (scaling) eye_before = feet_before + Vec3{0.0f, w.movement.eye / portal_pair_scale(src, dst), 0.0f};
     const Vec3 eye = scaling ? portal_virtual_camera(surface_from_portal(src), surface_from_portal(dst), eye_before,
                                                      Vec3{0.0f, 0.0f, 1.0f}, Vec3{0.0f, 1.0f, 0.0f}).pos
-                             : portal_transform_pos(src, dst, eye_before) + dst.normal() * portal_tuning().view_depth();
+                             : portal_shown_pos(src, dst, eye_before);
     Vec3 feet = eye - Vec3{0.0f, scaling ? w.movement.eye : player.eye_height, 0.0f};
     // Growing multiplies the rounding too: feet a hair under the floor the
     // server's stand on would read as walled in.
@@ -17500,6 +17588,7 @@ Portal portal_from_desc(const net::PortalDesc &d)
     p.free        = d.free != 0;
     p.scales      = d.scales != 0;
     p.view        = d.view;
+    p.flat        = d.flat != 0;
     p.fn          = Vec3{d.nx, d.ny, d.nz};
     p.fu          = Vec3{d.ux, d.uy, d.uz};
     p.spin        = Vec3{d.wx, d.wy, d.wz};
@@ -17526,6 +17615,7 @@ net::PortalDesc desc_from_portal(const Portal &p)
     d.free        = p.free ? 1 : 0;
     d.scales      = p.scales ? 1 : 0;
     d.view        = p.view;
+    d.flat        = p.flat ? 1 : 0;
     d.nx = p.fn.x, d.ny = p.fn.y, d.nz = p.fn.z;
     d.ux = p.fu.x, d.uy = p.fu.y, d.uz = p.fu.z;
     d.wx = p.spin.x, d.wy = p.spin.y, d.wz = p.spin.z;
@@ -19930,7 +20020,16 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                     relight.add(bc.x, bc.y, bc.z);
                 ++blocks_changed;
 
-                if (changed_world >= 0 && bc.why.empty()) {
+                // A block wearing a model turning into another one wearing a
+                // model is a mod stepping something through its frames -- a
+                // chambers door is twelve of them each way -- and not a block
+                // put down: it makes no sound of its own, the mod plays the one
+                // it wants (2026-12-20, a door that clicked twelve times).
+                const NodeRegistry &reg = w->registry();
+                const bool frame = bc.had != kAir && bc.id != kAir &&
+                                   reg.get((BlockId)bc.had).model != kNoModel &&
+                                   reg.get((BlockId)bc.id).model != kNoModel;
+                if (changed_world >= 0 && bc.why.empty() && !frame) {
                     const Vec3 at{(double)bc.x + 0.5f, (double)bc.y + 0.5f, (double)bc.z + 0.5f};
                     play_at(s, (bc.id == kAir) ? s.sounds.broke.any() : s.sounds.placed.any(), at,
                             changed_world);
@@ -20097,7 +20196,11 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         for (const net::RemotePlayer &sent : conn->players()) {
             if (sent.hull_w <= 0.0f && !conn->grid_of(sent.id)) continue;
             const net::RemotePlayer p = drawn_now(sent);
-            if ((p.kind == net::EntityKind::Thing || p.kind == net::EntityKind::Mob) && p.hull_w > 0.0f) {
+            // Not what is in this player's own hands (sent held, 91): a box
+            // carried before the eye, brought in close by a wall or a portal's
+            // mouth, was a wall of their own in front of them -- a cube carried
+            // into a portal face first never got through (chambers, 2026-12-20).
+            if ((p.kind == net::EntityKind::Thing || p.kind == net::EntityKind::Mob) && p.hull_w > 0.0f && !p.held) {
                 // Tipped to its side, it is as high as it is under this player,
                 // the only body that stands on it here: carried up and down by
                 // it as they cross it.
@@ -24543,6 +24646,7 @@ script_host make_client_host(Scene &scene)
     host.render_camera_read = host_render_camera_read;
     host.render_photo       = host_render_photo;
     host.render_model  = host_render_model;
+    host.portal_ray    = host_portal_ray;
     host.hud_pass      = host_hud_pass;
     host.hud_text      = host_hud_text;
     host.hud_rect      = host_hud_rect;

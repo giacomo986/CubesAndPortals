@@ -35,6 +35,8 @@ enum class FxKind : int {
     Aura,     // flames licking up round a standing body, hollow where the body is
     Rift,     // a door torn in the air, upright, a tunnel of light behind it: mixed over what is behind
     Breach,   // a ring's hole torn open on the void, a disc facing `to`: l'Ospite's arrival, mixed over what is behind
+    Beam,     // a portal gun's shot: two strands wound round a core, running from the point to `to`
+    Field,    // a bubble of force about a thing held up: a turning lattice, bright at its rim
     Count,
 };
 

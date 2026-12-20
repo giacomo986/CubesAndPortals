@@ -2144,6 +2144,7 @@ Portals ServerSessions::portals_message() const
         d.free        = p.free ? 1 : 0;
         d.scales      = p.scales ? 1 : 0;
         d.view        = p.view;
+        d.flat        = p.flat ? 1 : 0;
         d.nx = p.fn.x, d.ny = p.fn.y, d.nz = p.fn.z;
         d.ux = p.fu.x, d.uy = p.fu.y, d.uz = p.fu.z;
         d.wx = p.spin.x, d.wy = p.spin.y, d.wz = p.spin.z;
@@ -2419,9 +2420,13 @@ int ServerSessions::cross_mobs(double now)
                     now_at.y = o.center.y - 0.3f;
                     vel.y    = std::min(vel.y, -3.0);
                 }
-            } else if (!o.horizontal()) {
+            } else if (!o.horizontal() && !(o.flat && e.has<ecs::Tumbling>())) {
                 // And against a wall's, across it and within its height,
                 // moving at it: in, as a body's box is let into the hole.
+                // Not a box that tumbles into a flat one (Portal::flat): it
+                // goes in for real (rigid_portals lets it into the hole) and
+                // crosses when its middle passes the face, below, as it is
+                // seen to.
                 const Vec3  n   = o.normal();
                 const Vec3  rel = now_at - o.center;
                 const float depth = dot(rel, n);
@@ -2449,9 +2454,15 @@ int ServerSessions::cross_mobs(double now)
             const Portal &d  = m_portal[j];
             const Vec3    dn = d.normal();
             Vec3          feet{d.center.x, d.center.y, d.center.z};
+            // Through a flat one, where the image had it (portal_shown_pos):
+            // its middle as far out of the far face as it went into this one,
+            // so its copy (portal_clip) becomes it without a jump.
+            const bool flat = (m_portal[i].flat || d.flat) && e.has<ecs::Tumbling>();
             // A small scaling opening's node is as much smaller (slack).
             const float sl = d.scales ? std::min(1.0f, d.half_h) : 1.0f;
-            if (!d.horizontal())
+            if (flat)
+                feet = portal_shown_pos(m_portal[i], d, now_at + Vec3{0.0f, eye, 0.0f}) - Vec3{0.0f, eye, 0.0f};
+            else if (!d.horizontal())
                 feet = Vec3{d.center.x + dn.x * (b.half + 0.1f * sl), d.center.y - d.half_h + 0.01f * sl,
                             d.center.z + dn.z * (b.half + 0.1f * sl)};
             else if (dn.y > 0.0f)

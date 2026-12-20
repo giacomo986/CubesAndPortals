@@ -1,165 +1,130 @@
-# The two portal guns of games/chambers, held and as pictures, modelled in
-# Blender: the gun that shoots blue (chambers_game:gun_blue) and the whole one
-# (chambers_game:gun). A white shell over the back half, a black core and
-# barrel, three black prongs opening round a glowing tip, the grip under it;
-# a light strip down each side, blue on the first gun, blue and orange on the
-# second.
+# The two portal guns of games/chambers, in cubes of a centimetre as the other
+# worlds' guns are (Parts' cube in tools/make_fps_models.py): the gun that
+# shoots blue (chambers_game:gun_blue) and the whole one (chambers_game:gun).
+# A white shell over the back, out over the forearm; a black core and a grey
+# barrel out of its front, three black prongs opening round a glowing tip;
+# the grip under the shell; a light strip down each flank, blue on the first
+# gun, blue and orange on the second.
 #
-#   flatpak run org.blender.Blender --background --python tools/make_portal_gun.py
+#   flatpak run org.blender.Blender --background --python "$PWD/tools/make_portal_gun.py"
 #
-# Held as tools/make_held_models.py holds things: the origin is the middle of
-# the fist, +Y the way the gun points, +Z the side seen in first person; sizes
-# in metres of the robot, scaled by its forearm. Also writes each gun's 32x32
-# picture into games/chambers/textures, and leaves the work in
-# assets/blender/portal_gun.blend.
+# and then, for every species' hands and the size a server hands out:
+#
+#   python3 tools/make_front_hands.py
+#   python3 tools/gltf_compact.py games/chambers/mods/chambers_core/robot_arms.gltf \
+#       games/chambers/mods/chambers_core/robot_arms_hands.gltf
+#
+# Writes
+#   robot_arms        (into chambers_core, where it was a link to the sandbox's
+#                     arms) the arms in first person holding the guns, a bone
+#                     tool_gun_blue and tool_gun: clips idle_, raise_ and
+#                     fire_<gun> -- a short kick up and back, the tip
+#                     flaring -- played by chambers_game with core.arms_clip.
+#                     No swing: the sandbox's arms dug with the gun.
+#   <gun>_held        each gun on its own about its grip, barrel +Y: in a hand
+#                     seen by others, and over its pedestal.
+#   chambers_game_<gun>.png, 32x32, its picture in the bag.
+# Leaves the work in assets/blender/portal_gun.blend.
 import math
 import os
 import sys
 
-import bmesh
 import bpy
 import numpy as np
-from mathutils import Euler, Matrix, Vector
+from mathutils import Vector
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import make_fps_models as d  # noqa: E402
+
+ROOT = d.ROOT
 MOD = os.path.join(ROOT, "games", "chambers", "mods", "chambers_game")
+CORE = os.path.join(ROOT, "games", "chambers", "mods", "chambers_core")
 TEXTURES = os.path.join(ROOT, "games", "chambers", "textures")
-BLEND = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "blender", "portal_gun.blend")
+BLEND = os.path.join(ROOT, "assets", "blender", "portal_gun.blend")
+
+STRIPS = {"gun_blue": ["pg_blue"], "gun": ["pg_blue", "pg_orange"]}
 
 
-def material(name, rgb, metal=0.0, rough=0.6, glow=0.0):
-    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
-    m.use_nodes = True
-    bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
-    bsdf.inputs["Metallic"].default_value = metal
-    bsdf.inputs["Roughness"].default_value = rough
-    if glow > 0:
-        bsdf.inputs["Emission Color"].default_value = (*rgb, 1.0)
-        bsdf.inputs["Emission Strength"].default_value = glow
-    m.diffuse_color = (*rgb, 1.0)
-    return m
+SIZE = 0.85   # of the sizes below: at the rifle's size it filled a third of the view
 
 
-def placed(bm, at=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):
-    m = Matrix.Translation(at) @ Euler([math.radians(a) for a in rot]).to_matrix().to_4x4()
-    m = m @ Matrix.Diagonal((*scale, 1.0))
-    bmesh.ops.transform(bm, matrix=m, verts=bm.verts)
-    return bm
+class Scaled:
+    """Parts with every length times `s` (turns kept)."""
+
+    def __init__(self, p, s):
+        self.p, self.s = p, s
+
+    def _v(self, v):
+        return tuple(x * self.s for x in v)
+
+    def box(self, b, mat, at, size, rot=(0, 0, 0)):
+        self.p.box(b, mat, self._v(at), self._v(size), rot)
+
+    def cyl(self, b, mat, at, r, depth, axis="Z", r2=None):
+        self.p.cyl(b, mat, self._v(at), r * self.s, depth * self.s, axis, None if r2 is None else r2 * self.s)
+
+    def ball(self, b, mat, at, r, squash=(1, 1, 1), sub=2):
+        self.p.ball(b, mat, self._v(at), r * self.s, squash, sub)
+
+    def limb(self, b, mat, a, z, w, h=None):
+        self.p.limb(b, mat, self._v(a), self._v(z), w * self.s, None if h is None else h * self.s)
 
 
-def box(size, bevel=0.0, **kw):
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0)
-    bmesh.ops.scale(bm, vec=size, verts=bm.verts)
-    if bevel > 0:
-        bmesh.ops.bevel(bm, geom=bm.edges[:] + bm.verts[:], offset=bevel, segments=3,
-                        affect="EDGES", profile=0.5)
-    return placed(bm, **kw)
-
-
-def cyl(r, length, segs=16, r2=None, cap=True, **kw):
-    """Along +Y, from y = 0 to `length`; r2 the far end's radius (a cone)."""
-    bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=cap, segments=segs, radius1=r,
-                          radius2=r if r2 is None else r2, depth=length)
-    bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(-90), 3, "X"))
-    bmesh.ops.translate(bm, verts=bm.verts, vec=(0, length / 2, 0))
-    return placed(bm, **kw)
-
-
-def ball(r, segs=16, rings=10, **kw):
-    bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=segs, v_segments=rings, radius=r)
-    return placed(bm, **kw)
-
-
-def shell(**kw):
-    """The white back: a capsule, flattened under, wider at the back."""
-    bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=1.0)
-    for v in bm.verts:
-        # Long along Y, the back (low y) fuller than the front.
-        t = (v.co.y + 1) / 2                       # 0 at the back, 1 at the front
-        w = 1.0 - 0.35 * t
-        v.co.x *= 0.062 * w
-        v.co.z *= 0.068 * w
-        v.co.y *= 0.15
-        if v.co.z < -0.02:                          # flat under, where the grip is
-            v.co.z = -0.02 + (v.co.z + 0.02) * 0.4
-    return placed(bm, **kw)
-
-
-def build(name, strips):
-    mats = {
-        "white": material("PG White", (0.92, 0.93, 0.94), rough=0.35),
-        "black": material("PG Black", (0.07, 0.07, 0.08), metal=0.6, rough=0.4),
-        "grey": material("PG Grey", (0.42, 0.44, 0.47), metal=0.5, rough=0.45),
-        "tip": material("PG Tip", (0.85, 0.95, 1.0), glow=3.0),
-        "blue": material("PG Blue", (0.16, 0.51, 1.0), glow=2.5),
-        "orange": material("PG Orange", (1.0, 0.55, 0.08), glow=2.5),
-    }
-    parts = [
-        (shell(at=(0, 0.02, 0.035)), "white"),
-        # The grip under the shell, where the fist is, raked back.
-        (box((0.034, 0.05, 0.11), bevel=0.008, at=(0, -0.01, -0.035), rot=(-12, 0, 0)), "black"),
-        # The core, out of the shell's front, and the barrel round it.
-        (cyl(0.034, 0.12, at=(0, 0.11, 0.035)), "black"),
-        (cyl(0.042, 0.035, at=(0, 0.13, 0.035)), "grey"),
-        (cyl(0.026, 0.06, r2=0.02, at=(0, 0.23, 0.035)), "grey"),
-        # The tip, glowing.
-        (ball(0.022, at=(0, 0.29, 0.035)), "tip"),
-        # A collar between the shell and the core.
-        (cyl(0.05, 0.012, at=(0, 0.115, 0.035)), "grey"),
-    ]
-    # Three prongs round the tip, opening outwards.
+def gun(p, b, strips, flash=None):
+    """In the gun's frame: origin at the top of the grip, +Y the barrel, +Z up."""
+    p = Scaled(p, SIZE)
+    # The shell: long, fuller at the back, its belly over the grip.
+    p.ball(b, "pg_white", (0, -0.03, 0.055), 0.07, (0.86, 2.05, 0.92), 2)
+    p.box(b, "pg_grey", (0, -0.03, 0.118), (0.022, 0.15, 0.012))          # a grey ridge along its top
+    p.box(b, "pg_black", (0, -0.165, 0.055), (0.07, 0.02, 0.07))          # its back plate
+    # The grip, raked back, and the trigger guard before it.
+    p.box(b, "pg_black", (0, -0.005, -0.05), (0.034, 0.045, 0.1), (-0.25, 0, 0))
+    p.box(b, "pg_grey", (0, 0.04, -0.03), (0.012, 0.04, 0.012))
+    # The core out of the shell's front, a collar where it leaves it, the
+    # barrel narrowing to the tip.
+    p.cyl(b, "pg_grey", (0, 0.105, 0.055), 0.052, 0.016, "Y")
+    p.cyl(b, "pg_black", (0, 0.155, 0.055), 0.036, 0.09, "Y")
+    p.cyl(b, "pg_grey", (0, 0.225, 0.055), 0.026, 0.06, "Y", r2=0.019)
+    p.ball(b, "pg_tip", (0, 0.27, 0.055), 0.02)
+    # Three prongs round the tip, opening outwards, one on top.
     for k in range(3):
         a = math.radians(90 + 120 * k)
-        cx, cz = math.cos(a) * 0.052, math.sin(a) * 0.052
-        parts.append((box((0.012, 0.11, 0.016), bevel=0.003, at=(cx, 0.25, 0.035 + cz),
-                          rot=(math.sin(a) * 15, 0, -math.cos(a) * 15)), "black"))
-    # The light strips down each side of the shell.
+        cx, cz = math.cos(a), math.sin(a)
+        p.limb(b, "pg_black", (cx * 0.038, 0.175, 0.055 + cz * 0.038), (cx * 0.058, 0.3, 0.055 + cz * 0.058), 0.014)
+    # The light strips down each flank, where the shell is 6 cm out.
     for i, colour in enumerate(strips):
         for side in (-1, 1):
-            # On the shell's flank, where it is 0.054 wide each way.
-            parts.append((box((0.006, 0.12, 0.008), at=(side * 0.052, -0.02, 0.042 - i * 0.016)), colour))
-
-    meshes = []
-    for bm, mat in parts:
-        me = bpy.data.meshes.new(f"{name}_part")
-        bm.to_mesh(me)
-        bm.free()
-        me.materials.append(mats[mat])
-        meshes.append(me)
-    objs = []
-    for me in meshes:
-        o = bpy.data.objects.new(name + "_p", me)
-        bpy.context.scene.collection.objects.link(o)
-        objs.append(o)
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in objs:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.object.join()
-    obj = bpy.context.view_layer.objects.active
-    obj.name = name
-    bpy.ops.object.shade_smooth()
-    return obj
+            p.box(b, colour, (side * 0.056, -0.04, 0.068 - i * 0.02), (0.012, 0.13, 0.012))
+    if flash:
+        p.ball(flash, "pg_flash", (0, 0.285, 0.055), 0.026, (1, 1.3, 1), 1)
 
 
-def export(obj, name):
-    bpy.ops.object.select_all(action="DESELECT")
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
-    # Pointed into the screen, not up it as a tool is: the barrel (+Y) laid
-    # forward, away from the eye (-Z), a little up; the grip down.
-    # And swung right about the screen's up, so it points along the view and
-    # not across it from the right hand.
-    obj.rotation_euler = (math.radians(-80), math.radians(-20), 0)
-    bpy.ops.export_scene.gltf(filepath=os.path.join(MOD, f"{name}_held.gltf"),
-                              export_format="GLTF_SEPARATE", use_selection=True,
-                              export_animations=False, export_yup=True, export_materials="EXPORT",
-                              export_image_format="NONE", export_skins=False)
+d.GUNS = {
+    # Held low and out as the rifle is, both hands on it: the left under the
+    # core, before the collar.
+    "gun_blue": {"at": (0.21, 0.48, -0.25), "left": (None, (0, 0.15 * SIZE, 0.0))},
+    "gun":      {"at": (0.21, 0.48, -0.25), "left": (None, (0, 0.15 * SIZE, 0.0))},
+}
+d.PARTS = {
+    "flash_gun_blue": ("tool_gun_blue", (0, 0.285 * SIZE, 0.055 * SIZE)),
+    "flash_gun": ("tool_gun", (0, 0.285 * SIZE, 0.055 * SIZE)),
+}
+d.ARMS_OUT = CORE
+
+
+def guns(p):
+    for g, strips in STRIPS.items():
+        gun(p, f"tool_{g}", strips, f"flash_{g}")
+
+
+def clips(capture, moved, flash, sub_matrix, free_left, Q_R):
+    curve, Z3 = d.curve, (0, 0, 0)
+    for g in STRIPS:
+        # A shot: a short kick up and back, the tip flaring, and back by 0.4 s.
+        capture(f"fire_{g}", 0.4, lambda t, g=g: moved(
+            g, t, curve(t, [(0, Z3), (0.05, (0, -0.045, 0.012)), (0.4, Z3)]),
+            curve(t, [(0, Z3), (0.05, (0.16, 0, 0.03)), (0.4, Z3)]),
+            flash(f"flash_{g}", t, 0, 0.08)))
 
 
 def render(obj, out, turn, size):
@@ -169,9 +134,8 @@ def render(obj, out, turn, size):
     except TypeError as e:
         print("workbench:", e)
     scene.display.shading.light = "STUDIO"
-    scene.display.shading.show_cavity = True
-    scene.display.shading.cavity_type = "BOTH"
-    scene.display.shading.color_type = "MATERIAL"
+    scene.display.shading.show_cavity = False
+    scene.display.shading.color_type = "TEXTURE"
     scene.render.film_transparent = True
     scene.render.resolution_x = scene.render.resolution_y = size
     scene.render.image_settings.file_format = "PNG"
@@ -194,6 +158,7 @@ def render(obj, out, turn, size):
     scene.camera = cam
     scene.render.filepath = out
     bpy.ops.render.render(write_still=True)
+    obj.rotation_euler = (0, 0, 0)
 
 
 def icon(obj, out):
@@ -215,17 +180,36 @@ def icon(obj, out):
     img.save()
 
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
-guns = {"gun_blue": build("gun_blue", ["blue"]), "gun": build("gun", ["blue", "orange"])}
-for name, obj in guns.items():
-    export(obj, name)
-    obj.rotation_euler = (0, 0, 0)
-    icon(obj, os.path.join(TEXTURES, f"chambers_game_{name}.png"))
+if __name__ == "__main__":
+    bpy.ops.wm.read_homefile(use_empty=True)
+    bpy.context.scene.render.fps = d.FPS
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+    d.mats()
+    for name, rgb, kw in [("pg_white", (0.90, 0.91, 0.92), {}), ("pg_black", (0.08, 0.08, 0.09), {}),
+                          ("pg_grey", (0.40, 0.42, 0.45), {"metal": 0.5}),
+                          ("pg_tip", (0.80, 0.93, 1.00), {"glow": True}),
+                          ("pg_blue", (0.16, 0.51, 1.00), {"glow": True}),
+                          ("pg_orange", (1.00, 0.55, 0.08), {"glow": True}),
+                          ("pg_flash", (0.85, 0.95, 1.00), {"glow": True})]:
+        d.M[name] = d.material(name, rgb, **kw)
+    # The chambers' arms were a link to the sandbox's: written through, they
+    # would be every world's.
+    for end in (".gltf", ".bin"):
+        f = os.path.join(CORE, "robot_arms" + end)
+        if os.path.islink(f):
+            os.remove(f)
+    d.fp_arms(guns, clips)
     preview = os.environ.get("PREVIEW")
-    if preview:
-        render(obj, os.path.join(preview, f"{name}_side.png"), (0, 0, -90), 512)
-        render(obj, os.path.join(preview, f"{name}_three.png"), (-60, 0, -130), 512)
-    obj.rotation_euler = (0, 0, 0)
-os.makedirs(os.path.dirname(BLEND), exist_ok=True)
-bpy.ops.wm.save_as_mainfile(filepath=BLEND)
-print("portal guns:", ", ".join(guns))
+    for g, strips in STRIPS.items():
+        p = d.Parts(cube=d.GUN_CUBE)
+        gun(p, None, strips)
+        obj = p.build(f"{g}_held")
+        d.export([obj], os.path.join(MOD, f"{g}_held.gltf"), False)
+        icon(obj, os.path.join(TEXTURES, f"chambers_game_{g}.png"))
+        if preview:
+            render(obj, os.path.join(preview, f"{g}_side.png"), (0, 0, -90), 512)
+            render(obj, os.path.join(preview, f"{g}_three.png"), (-60, 0, -130), 512)
+        d.put_aside([obj], -4.0 - len(g) * 0.3)
+    os.makedirs(os.path.dirname(BLEND), exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=BLEND)
+    print("portal guns:", ", ".join(STRIPS))

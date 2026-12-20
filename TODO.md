@@ -116,6 +116,18 @@ floor since it was made: it now lies on it. Open:
 
 ## To play by hand (built, checked by script only)
 
+2026-12-20, portals that cut (asked by Giacomo; docs/ARCHITECTURE.md "A portal gun's
+opening is flat"): chambers' gun and fixed portals are flat (`core.portal_flat`), a
+body, a cube held or pushed is cut at the face and comes out of the other one;
+`core.portal_ray` holds the cube through a portal. Checked by script in chambers 04:
+a walk through both ways (with and without the cube), the eye 4 cm from the face, a
+cube held through the blue shown at the orange, one pushed in coming out, one left
+half in resting on both floors; tests/portal_math_test "flat openings". Not seen
+with a player: carrying through a floor portal, gel levels, two players. Missing:
+what sticks out of the far end pushes no other box or player there (Valve's shadow
+clones); a cube turned wider than the hole jams on the jambs; the lab's gun portals
+are still doorways; of the fx only `"field"` and `"aura"` are drawn again at the far end.
+
 2026-12-09, the progression (docs/PROGRESSION.md), asked by Giacomo: copper tier,
 gold level 2, obsidian from lava + water and level 3, monsters by ring, mining XP,
 the enchanting table's Repair, the jetpack's fuel, mods/oil, the worlds' gifts,

@@ -11,6 +11,7 @@
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayerInterfaceTable.h>
 #include <Jolt/Physics/Collision/BroadPhase/ObjectVsBroadPhaseLayerFilterTable.h>
+#include <Jolt/Physics/Collision/GroupFilter.h>
 #include <Jolt/Physics/Collision/ObjectLayerPairFilterTable.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
@@ -59,6 +60,26 @@ const LayerTables &layer_tables()
     return tables;
 }
 
+// Each box meets its OWN ground and no other's, and every other box. The
+// ground round a box is read for it, and near an opening it is not the
+// world's (RigidHole): the cells behind the face taken out, the far side's
+// put in. Another box's ground there is the wall still standing, and a box
+// half through a portal was held in the hole by the ground of the box beside
+// it. The group is the box's id; a ground is sub-group 1.
+class OwnGround final : public JPH::GroupFilter {
+public:
+    bool CanCollide(const JPH::CollisionGroup &a, const JPH::CollisionGroup &b) const override
+    {
+        if (a.GetSubGroupID() == 0 && b.GetSubGroupID() == 0) return true;   // box on box
+        return a.GetGroupID() == b.GetGroupID();
+    }
+};
+JPH::GroupFilter *own_ground()
+{
+    static const JPH::Ref<JPH::GroupFilter> filter = new OwnGround;
+    return filter.GetPtr();
+}
+
 // Three axes as Jolt's rotation, made orthonormal on the way: a portal's map
 // may hand back a mirror (a floor's basis is), which is no rotation at all.
 JPH::Quat quat_of(const Vec3 axis[3])
@@ -78,6 +99,8 @@ struct Box {
     JPH::BodyID ground;
     Vec3        ground_centre;
     uint64_t    ground_hash  = 0;
+    uint64_t    hole_key     = 0;   // the openings its ground was read round (holes_near)
+    JPH::CollisionGroup::GroupID group = 0;   // its own id: it and its ground (OwnGround)
     float       since_ground = 1e9f;
     float       impact       = 0.0f;
     JPH::Vec3   before;   // the velocity at the start of a step
@@ -93,6 +116,7 @@ struct RigidSpace {
     JPH::PhysicsSystem           physics;
 
     std::unordered_map<RigidId, Box> boxes;
+    std::vector<RigidHole>           holes;   // rigid_holes
     RigidId                          next        = 1;
     float                            accumulator = 0.0f;
 
@@ -115,18 +139,69 @@ Vec3 centre_of(const RigidSpace &sp, const Box &b)
     return rv(sp.physics.GetBodyInterface().GetPosition(b.body));
 }
 
+// The openings (RigidHole) a box this big with its middle at `centre` may be
+// in, or about to be: as bits, the first 64 of them.
+uint64_t holes_near(const RigidSpace &sp, const RigidSpec &spec, Vec3 centre)
+{
+    const float reach = std::max({spec.half.x, spec.half.y, spec.half.z}) * 1.75f + 0.25f;
+    uint64_t    key   = 0;
+    for (size_t i = 0; i < sp.holes.size() && i < 64; ++i) {
+        const RigidHole &h = sp.holes[i];
+        if (h.other < 0 || h.other >= (int)sp.holes.size()) continue;
+        const Vec3  rel = centre - h.face;
+        const float d = dot(rel, h.n), a = dot(rel, h.r), b = dot(rel, h.u);
+        if (d > -reach && d < reach && std::fabs(a) < h.half_w + reach && std::fabs(b) < h.half_h + reach)
+            key |= 1ull << i;
+    }
+    return key;
+}
+
+// Whether the cell at x, y, z is in one of the openings in `key`: behind its
+// face and inside its rim -- the hole a box goes into, its shells and all.
+bool in_hole(const RigidSpace &sp, uint64_t key, int x, int y, int z)
+{
+    const Vec3 c{x + 0.5, y + 0.5, z + 0.5};
+    for (size_t i = 0; key != 0 && i < sp.holes.size() && i < 64; ++i) {
+        if (!(key >> i & 1)) continue;
+        const RigidHole &h   = sp.holes[i];
+        const Vec3       rel = c - h.face;
+        if (dot(rel, h.n) < 0.0f && std::fabs(dot(rel, h.r)) < h.half_w && std::fabs(dot(rel, h.u)) < h.half_h)
+            return true;
+    }
+    return false;
+}
+
 // Every solid block within reach of the box, as boxes: runs of whole cubes as
 // one, a block with a shape as its own (a portal's shell, a button, a plate).
 // Read again only when what is there changed, so a box asleep on the floor is
 // not woken every quarter second for nothing.
+//
+// Near an opening (holes_near), the blocks of the hole are left out and the
+// ground in front of the other end is put behind it (RigidHole).
 void build_ground(RigidSpace &sp, Box &bx, const World &world, const NodeRegistry &reg, Vec3 centre)
 {
     bx.since_ground = 0.0f;
     const int cx = (int)std::floor(centre.x), cy = (int)std::floor(centre.y), cz = (int)std::floor(centre.z);
     const int reach = (int)std::ceil(std::max({bx.spec.half.x, bx.spec.half.y, bx.spec.half.z})) + 3;
+    const uint64_t key = holes_near(sp, bx.spec, centre);
+    bx.hole_key        = key;
 
     uint64_t hash = 1469598103934665603ull ^ ((uint64_t)(uint32_t)cx << 1) ^ ((uint64_t)(uint32_t)cy << 21) ^
                     ((uint64_t)(uint32_t)cz << 41);
+    hash = (hash ^ key) * 1099511628211ull;
+    // The far side's blocks, when it reaches into one: a block put there or
+    // taken away is ground changed here too.
+    for (size_t i = 0; key != 0 && i < sp.holes.size() && i < 64; ++i) {
+        if (!(key >> i & 1)) continue;
+        const Vec3 far = mat4_transform_point(sp.holes[i].to, centre);
+        const int  fx = (int)std::floor(far.x), fy = (int)std::floor(far.y), fz = (int)std::floor(far.z);
+        for (int y = fy - reach; y <= fy + reach; ++y)
+            for (int z = fz - reach; z <= fz + reach; ++z)
+                for (int x = fx - reach; x <= fx + reach; ++x) {
+                    const BlockId id = world.get_block(x, y, z);
+                    hash = (hash ^ ((uint64_t)id << 8 | world.get_facing(x, y, z))) * 1099511628211ull;
+                }
+    }
     for (int y = cy - reach; y <= cy + reach; ++y)
         for (int z = cz - reach; z <= cz + reach; ++z)
             for (int x = cx - reach; x <= cx + reach; ++x) {
@@ -158,7 +233,7 @@ void build_ground(RigidSpace &sp, Box &bx, const World &world, const NodeRegistr
         for (int z = cz - reach; z <= cz + reach; ++z) {
             int run = 0;
             for (int x = cx - reach; x <= cx + reach + 1; ++x) {
-                const BlockId  id    = x <= cx + reach ? world.get_block(x, y, z) : kAir;
+                const BlockId  id    = x <= cx + reach && !in_hole(sp, key, x, y, z) ? world.get_block(x, y, z) : kAir;
                 const NodeDef *def   = reg.is_solid(id) ? &reg.get(id) : nullptr;
                 const bool     solid = def && def->turn != NodeTurn::Height;
                 const bool     cube  = solid && !node_has_shape(*def);
@@ -179,6 +254,47 @@ void build_ground(RigidSpace &sp, Box &bx, const World &world, const NodeRegistr
                 }
             }
         }
+    // The other end's ground, in front of its face, put behind this one by
+    // the map back (the other end's own `to`): what a box half through
+    // stands on beyond the face. A portal's map turns by quarter turns, so a
+    // block is a box again; one that is not wholly in front of the far face
+    // is the far wall's, and stays out.
+    for (size_t i = 0; key != 0 && i < sp.holes.size() && i < 64; ++i) {
+        if (!(key >> i & 1)) continue;
+        const RigidHole &here  = sp.holes[i];
+        const RigidHole &there = sp.holes[(size_t)here.other];
+        const Vec3       far   = mat4_transform_point(here.to, centre);
+        const int        fx = (int)std::floor(far.x), fy = (int)std::floor(far.y), fz = (int)std::floor(far.z);
+        const auto bring = [&](double x0, double y0, double z0, double x1, double y1, double z1) {
+            const Vec3 lo{x0, y0, z0}, hi{x1, y1, z1};
+            Vec3 a{1e30, 1e30, 1e30}, b{-1e30, -1e30, -1e30};
+            for (int k = 0; k < 8; ++k) {
+                const Vec3 corner{k & 1 ? hi.x : lo.x, k & 2 ? hi.y : lo.y, k & 4 ? hi.z : lo.z};
+                if (dot(corner - there.face, there.n) < -1e-3f) return;   // the far wall's
+                const Vec3 p = mat4_transform_point(there.to, corner);
+                a = Vec3{std::min(a.x, p.x), std::min(a.y, p.y), std::min(a.z, p.z)};
+                b = Vec3{std::max(b.x, p.x), std::max(b.y, p.y), std::max(b.z, p.z)};
+            }
+            add(a.x, a.y, a.z, b.x, b.y, b.z);
+        };
+        for (int y = fy - reach; y <= fy + reach; ++y)
+            for (int z = fz - reach; z <= fz + reach; ++z)
+                for (int x = fx - reach; x <= fx + reach; ++x) {
+                    const BlockId id = world.get_block(x, y, z);
+                    if (!reg.is_solid(id)) continue;
+                    const NodeDef &def = reg.get(id);
+                    if (def.turn == NodeTurn::Height) continue;
+                    if (!node_has_shape(def)) {
+                        bring(x, y, z, x + 1, y + 1, z + 1);
+                        continue;
+                    }
+                    const uint8_t facing = world.get_facing(x, y, z);
+                    for (int k = 0; k < node_shape_count(def); ++k) {
+                        const NodeBox nb = node_shape_box(def, facing, k, x, y, z);
+                        bring(nb.min[0], nb.min[1], nb.min[2], nb.max[0], nb.max[1], nb.max[2]);
+                    }
+                }
+    }
     if (count > 0) {
         JPH::ShapeSettings::ShapeResult shape = compound.Create();
         if (!shape.HasError()) {
@@ -186,6 +302,7 @@ void build_ground(RigidSpace &sp, Box &bx, const World &world, const NodeRegistr
                                                JPH::EMotionType::Static, Layers::kStill);
             settings.mFriction    = 0.8f;
             settings.mRestitution = 0.1f;
+            settings.mCollisionGroup = JPH::CollisionGroup(own_ground(), bx.group, 1);
             bx.ground = bodies.CreateAndAddBody(settings, JPH::EActivation::DontActivate);
         }
     }
@@ -240,12 +357,19 @@ RigidId rigid_add(RigidSpace &sp, const RigidSpec &spec, const RigidState &state
     body.mAngularDamping               = 0.08f;
     // Thrown at speed it must not pass through a wall between two steps.
     body.mMotionQuality   = JPH::EMotionQuality::LinearCast;
+    // Slid over the joins of the ground, which is boxes side by side, not
+    // caught on them: its leading edge met the next box's and it stopped dead
+    // -- on the line of a portal's face, where the ground in the hole joins
+    // the floor in front, every time (2026-12-20).
+    body.mEnhancedInternalEdgeRemoval = true;
     body.mLinearVelocity  = jv(state.velocity);
     body.mAngularVelocity = jv(state.spin);
+    const RigidId id = sp.next;
+    b.group          = id;
+    body.mCollisionGroup = JPH::CollisionGroup(own_ground(), id, 0);
     b.body = sp.physics.GetBodyInterface().CreateAndAddBody(body, JPH::EActivation::Activate);
     if (b.body.IsInvalid()) return 0;
-
-    const RigidId id = sp.next++;
+    ++sp.next;
     Box          &in = sp.boxes.emplace(id, b).first->second;
     build_ground(sp, in, world, reg, state.centre);
     return id;
@@ -271,7 +395,8 @@ void rigid_step(RigidSpace &sp, const World &world, const NodeRegistry &reg, flo
     for (auto &[id, b] : sp.boxes) {
         b.since_ground += std::max(dt, 0.0f);
         const Vec3 here = centre_of(sp, b);
-        if (b.since_ground >= kRebuildEvery || length(here - b.ground_centre) > kRebuildAfter)
+        if (b.since_ground >= kRebuildEvery || length(here - b.ground_centre) > kRebuildAfter ||
+            holes_near(sp, b.spec, here) != b.hole_key)
             build_ground(sp, b, world, reg, here);
     }
 
@@ -286,6 +411,11 @@ void rigid_step(RigidSpace &sp, const World &world, const NodeRegistry &reg, flo
             b.impact = std::max(b.impact, (bodies.GetLinearVelocity(b.body) - b.before - fall).Length());
     }
     sp.accumulator = std::min(sp.accumulator, kStep);
+}
+
+void rigid_holes(RigidSpace &sp, const std::vector<RigidHole> &holes)
+{
+    sp.holes = holes;
 }
 
 RigidState rigid_state(const RigidSpace &sp, RigidId id)

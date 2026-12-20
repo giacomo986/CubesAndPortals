@@ -1625,6 +1625,44 @@ int host_portal_scale(void *ud, int id, bool on)
     return 1;
 }
 
+// A portal gun's opening: the face of its node (Portal::flat). Kept as the
+// opening is reshaped by core.portal_move; core.portal_open at its centre
+// again makes it a doorway, as it makes a scaling one a plain hole.
+int host_portal_flat(void *ud, int id, bool on)
+{
+    ServerState *s = static_cast<ServerState *>(ud);
+    auto        &v = s->vportals;
+    if (!s->sessions || id < 0 || id >= (int)v.size() || !v[id].alive) return 0;
+    v[id].p.flat = on;
+    if (v[id].slot >= 0) s->sessions->open_portal(v[id].p);   // reshaped where it stands
+    return 1;
+}
+
+// core.portal_ray: through the mod's own openings, each linked one that is
+// crossed (not a window).
+int host_portal_ray(void *ud, double x, double y, double z, float dx, float dy, float dz, float len, double *ox,
+                    double *oy, double *oz, float *odx, float *ody, float *odz, int *through, float *at)
+{
+    ServerState *s = static_cast<ServerState *>(ud);
+    if (!std::isfinite(x + y + z) || !std::isfinite(dx + dy + dz) || !(len >= 0.0f) || len > 256.0f ||
+        dx * dx + dy * dy + dz * dz < 1e-12f)
+        return 0;
+    std::vector<PortalSurface> from, to;
+    const auto &v = s->vportals;
+    for (const auto &one : v) {
+        if (!one.alive || one.link < 0 || one.link >= (int)v.size() || !v[one.link].alive) continue;
+        if (one.p.view || v[one.link].p.view || v[one.link].link < 0) continue;
+        from.push_back(portal_surface(one.p));
+        to.push_back(portal_surface(v[one.link].p));
+    }
+    const PortalRay r = portal_ray(from.data(), to.data(), (int)from.size(), Vec3{x, y, z}, Vec3{dx, dy, dz}, len);
+    *ox = r.end.x, *oy = r.end.y, *oz = r.end.z;
+    *odx = (float)r.dir.x, *ody = (float)r.dir.y, *odz = (float)r.dir.z;
+    *through = r.through;
+    *at      = r.at;
+    return 1;
+}
+
 int host_portal_close(void *ud, double x, double y, double z)
 {
     ServerState *s = static_cast<ServerState *>(ud);
@@ -8088,6 +8126,8 @@ int serve_room(int argc, char **argv)
         host.body_scale    = host_body_scale;
         host.body_size     = host_body_size;
         host.portal_scale  = host_portal_scale;
+        host.portal_flat   = host_portal_flat;
+        host.portal_ray    = host_portal_ray;
         host.portal_window = host_portal_window;
         host.portal_seal   = host_portal_seal;
         host.room_access       = host_room_access;
@@ -10406,6 +10446,37 @@ int serve_room(int argc, char **argv)
                                                                 write_block(s, bx, by, bz, b, f);
                                                             });
                                     });
+                // The flat openings they may go into (RigidHole): both ends of
+                // each linked pair of two flat ones, each with the map to the
+                // other.
+                {
+                    const auto &v    = s.vportals;
+                    const auto  flat = [&](size_t i) {
+                        const auto &one = v[i];
+                        return one.alive && one.p.flat && !one.p.free && !one.p.scales && !one.p.view;
+                    };
+                    std::vector<RigidHole> holes;
+                    std::vector<int>       at(v.size(), -1);
+                    for (size_t i = 0; i < v.size(); ++i) {
+                        const int j = v[i].link;
+                        if (!flat(i) || j < 0 || j >= (int)v.size() || !flat((size_t)j) || v[(size_t)j].link != (int)i)
+                            continue;
+                        const PortalSurface here = portal_surface(v[i].p), there = portal_surface(v[(size_t)j].p);
+                        RigidHole h;
+                        h.face   = portal_plane_in(here);
+                        h.n      = here.normal;
+                        h.r      = here.right();
+                        h.u      = here.up;
+                        h.half_w = here.half_w;
+                        h.half_h = here.half_h;
+                        h.to     = portal_transform(here, there);
+                        at[i]    = (int)holes.size();
+                        holes.push_back(h);
+                    }
+                    for (size_t i = 0; i < v.size(); ++i)
+                        if (at[i] >= 0) holes[(size_t)at[i]].other = at[(size_t)v[i].link];
+                    cnp::ecs::tumbling_holes(sessions.ecs(), holes);
+                }
                 // And the boxes that tumble (core.mob_tumble), after the walk:
                 // their own Jolt, shoved by whoever walks into them.
                 cnp::ecs::step_tumbling(sessions.ecs(), s.world, s.registry, targets, (float)kTickSeconds,

@@ -5,6 +5,9 @@
   turret_spot    two rising beeps, the turret having seen somebody
   turret_tip     a falling chirp, the turret knocked over and switched off
   field_fizzle   a sizzle: high noise swelling and dying, a portal dissolved
+  door_open      a door's leaves sliding into the wall: a pneumatic hiss over
+                 a low motor, as long as the twelve frames (about 0.65 s)
+  door_shut      the same run the other way, ending on a soft thud
 
 Pure Python to a .wav, then ffmpeg to a mono .ogg at 44.1 kHz. Seeded, so a
 rerun writes the same files.
@@ -85,3 +88,24 @@ for i in range(n):
     t = i / n
     fizz.append(0.5 * hp * math.sin(math.pi * t) ** 0.7 * (1 + 0.5 * math.sin(i / RATE * 2 * math.pi * 31)))
 write("field_fizzle", fizz)
+
+
+# The doors (2026-12-20): one sound per opening or shutting, played by
+# chambers_game when a door starts moving -- the frames themselves are silent.
+def slide(length, seed):
+    r = random.Random(seed)
+    n = int(length * RATE)
+    out, lp, ph = [], 0.0, 0.0
+    for i in range(n):
+        t = i / n
+        lp += 0.08 * (r.uniform(-1, 1) - lp)          # soft, airy noise
+        env = math.sin(math.pi * min(1.0, t * 1.15)) ** 0.8 if t < 0.87 else 0.0
+        ph += 2 * math.pi * (70 + 40 * math.sin(math.pi * t)) / RATE
+        out.append(env * (0.9 * lp + 0.18 * math.tanh(2 * math.sin(ph))))
+    return out
+
+
+write("door_open", slide(0.7, 31))
+thud_src = [rng.uniform(-1, 1) * math.exp(-i / RATE * 45) for i in range(int(0.18 * RATE))]
+thud = [0.02 * a for a in resonate(thud_src, 95, 0.997)]
+write("door_shut", slide(0.6, 32) + thud)

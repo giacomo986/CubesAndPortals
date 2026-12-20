@@ -1,16 +1,20 @@
 # The models of games/chambers besides the guns (tools/make_portal_gun.py),
 # made in Blender:
 #
-#   cube.gltf        the storage cube in the manner of the storage cube: a
-#                    worker creature 0.7 across, its feet at 0, skinned to one
+#   cube.gltf        the storage cube, a worker creature 0.68 across, its
+#                    feet at 0, in cubes of 2 cm: dark rails lit pink along
+#                    its edges, capped corners, a pale octagonal plate on each
+#                    face with a pink heart standing out of it; skinned to one
 #                    bone that its "death" clip shrinks to nothing (every
 #                    creature has one: it fizzles).
 #   door_shut.gltf   the automatic door, two cells wide, two tall and one deep,
-#   door_open.gltf   drawn from its lower-left cell: two leaves meeting in the
-#                    middle in a frame, and open only the frame, the leaves
-#                    gone into the wall.
-#   door_1..4.gltf   the door between the two, its leaves a fifth, two, three
-#                    and four fifths of the way into the wall: the frames
+#   door_open.gltf   drawn from its lower-left cell, in cubes of 2 cm: two
+#                    white leaves meeting on a toothed edge in a dark frame
+#                    with cut corners, a ring split between them lit orange,
+#                    and open only the frame, its lamp blue, the leaves gone
+#                    into the wall.
+#   door_1..12.gltf  the door between the two, its leaves eased into the wall
+#                    (slow away, quick, slow to a stop): the frames
 #                    chambers_game steps through as a door opens and shuts (a
 #                    block's model does not move).
 #   button_up.gltf   the floor button, up and pressed: two cells by two, drawn
@@ -28,6 +32,8 @@
 #                    a bit into the room, open at the bottom.
 #
 #   flatpak run org.blender.Blender --background --python "$PWD/tools/make_chambers_models.py"
+#   ONLY=door ... makes only the doors, ONLY=cube only the cube (and leaves the
+#   work file as it was).
 #
 # A block's model is authored in its cell, 0..1 each way with its feet at 0
 # (glTF's x, y up, z); a creature's about its middle, its feet at 0. Blender is
@@ -37,9 +43,13 @@ import json
 import math
 import os
 
+import sys
+
 import bmesh
 import bpy
 from mathutils import Euler, Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 CORE = os.path.join(ROOT, "games", "chambers", "mods", "chambers_core")
@@ -179,112 +189,198 @@ def mats():
 
 # ------------------------------------------------------------------ the cube
 
-def cube():
-    m = mats()
-    S = 0.35
-    parts = [(box((-S + 0.03, -S + 0.03, 0.03), (S - 0.03, S - 0.03, 2 * S - 0.03), bevel=0.035, segs=3),
-              "grey")]
-    # The eight corners, capped dark.
-    c = 0.13
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            for sz in (0, 1):
-                x0 = -S if sx < 0 else S - c
-                y0 = -S if sy < 0 else S - c
-                z0 = 0 if sz == 0 else 2 * S - c
-                parts.append((box((x0, y0, z0), (x0 + c, y0 + c, z0 + c), bevel=0.02), "dark"))
-    # A pale round plate on each face, a pink heart on it, upright: on a side
-    # its top towards the cube's top, on the top and the bottom along +Y.
-    def on_face(bm, n, out):
-        z = Vector(n)
-        y = Vector((0, 0, 1)) if abs(z.z) < 0.5 else Vector((0, 1, 0))
-        x = y.cross(z)
-        basis = Matrix((x, y, z)).transposed().to_4x4()
-        bmesh.ops.transform(bm, matrix=Matrix.Translation(Vector((0, 0, S)) + z * out) @ basis, verts=bm.verts)
-        return bm
-    for n in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
-        parts.append((on_face(disc(0.15, 0.02), n, S - 0.005), "light"))
-        parts.append((on_face(heart(0.16, 0.012), n, S + 0.012), "pink"))
-    obj = mesh_object("cube", parts, m)
-    bpy.ops.object.shade_smooth()
+CUBE = 0.02   # the cube in cubes of 2 cm, as the doors and the guns (2026-12-20)
 
-    # One bone, every vertex on it; "death" scales it to nothing in 0.4 s.
-    arm_data = bpy.data.armatures.new("cube_rig")
-    arm = bpy.data.objects.new("cube_rig", arm_data)
-    bpy.context.scene.collection.objects.link(arm)
-    bpy.context.view_layer.objects.active = arm
-    bpy.ops.object.mode_set(mode="EDIT")
-    b = arm_data.edit_bones.new("root")
-    b.head = (0, 0, 0)
-    b.tail = (0, 0, 0.35)
-    bpy.ops.object.mode_set(mode="OBJECT")
-    vg = obj.vertex_groups.new(name="root")
-    vg.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
-    obj.parent = arm
-    mod = obj.modifiers.new("rig", "ARMATURE")
-    mod.object = arm
-    scene = bpy.context.scene
-    scene.render.fps = 24
-    arm.animation_data_create()
-    act = bpy.data.actions.new("death")
-    arm.animation_data.action = act
-    pb = arm.pose.bones["root"]
-    pb.scale = (1, 1, 1)
-    pb.keyframe_insert("scale", frame=1)
-    pb.scale = (0.01, 0.01, 0.01)
-    pb.keyframe_insert("scale", frame=1 + round(0.4 * 24))
-    pb.scale = (1, 1, 1)
-    path = os.path.join(GAME, "cube.gltf")
-    export([arm, obj], path, anims=True, skins=True)
-    # The clip by the name the engine plays it by.
-    g = json.load(open(path))
-    for a in g.get("animations", []):
-        a["name"] = "death"
-    json.dump(g, open(path, "w"), separators=(",", ":"))
+# Its heart, a row a line from the top, 12 cubes wide.
+HEART = [
+    ".XXXX..XXXX.",
+    "XXhhXXXXXXXX",
+    "XhhXXXXXXXXX",
+    "XXXXXXXXXXXX",
+    "XXXXXXXXXXXX",
+    ".XXXXXXXXXX.",
+    "..XXXXXXXX..",
+    "...XXXXXX...",
+    "....XXXX....",
+    ".....XX.....",
+]
+
+
+def cube():
+    """The storage cube, 0.68 across, its feet at 0, in cubes of 2 cm: a grey
+    body framed by dark rails, its twelve edges lit pink along their length and
+    its corners capped; on each face a pale octagonal plate held by four bolts,
+    a pink heart standing out of it. One bone, every cube on it; "death"
+    shrinks it to nothing in 0.4 s (every creature has one: it fizzles)."""
+    import make_fps_models as d
+    for k, m in mats().items():
+        d.M[k] = m
+    d.M["seam"] = material("AP Seam", (1.0, 0.45, 0.72), glow=1.5)
+    d.M["shine"] = material("AP Heart Shine", (1.0, 0.80, 0.90), glow=0.6)
+    p = d.Parts(cube=CUBE)
+    H = 0.34          # half its side
+    MID = H           # its middle's height
+    R = 0.08          # a rail's thickness
+    C = 0.12          # a corner cap's side
+
+    def world(axis, sign, u, v, n):
+        """A face's own (u across, v up, n out from the middle) in Blender's frame:
+        on a side v is up, on the top and the bottom it is +Y."""
+        if axis == 2:
+            return (u, v * sign, MID + sign * n)
+        if axis == 0:
+            return (sign * n, -u * sign, MID + v)
+        return (u * sign, sign * n, MID + v)
+
+    def fbox(axis, sign, mat, u0, u1, v0, v1, n0, n1):
+        a, b = world(axis, sign, u0, v0, n0), world(axis, sign, u1, v1, n1)
+        lo = [min(a[k], b[k]) for k in range(3)]
+        hi = [max(a[k], b[k]) for k in range(3)]
+        p.box("root", mat, tuple((lo[k] + hi[k]) / 2 for k in range(3)), tuple(hi[k] - lo[k] for k in range(3)))
+
+    FACES = [(a, s) for a in range(3) for s in (1, -1)]
+    # The body, a cube in from the rails' faces.
+    p.box("root", "grey", (0, 0, MID), (2 * H - 0.04, 2 * H - 0.04, 2 * H - 0.04))
+    # The twelve rails, and down the outer edge of each a seam of light.
+    for e in range(3):
+        for s1 in (1, -1):
+            for s2 in (1, -1):
+                o = [0.0, 0.0, 0.0]
+                o[(e + 1) % 3] = s1 * (H - R / 2)
+                o[(e + 2) % 3] = s2 * (H - R / 2)
+                o[2] += MID
+                size = [R, R, R]
+                size[e] = 2 * H - 2 * C
+                p.box("root", "dark", tuple(o), tuple(size))
+                o2 = [0.0, 0.0, 0.0]
+                o2[(e + 1) % 3] = s1 * (H - CUBE / 2)
+                o2[(e + 2) % 3] = s2 * (H - CUBE / 2)
+                o2[2] += MID
+                size2 = [CUBE, CUBE, CUBE]
+                size2[e] = 2 * H - 2 * C
+                p.box("root", "seam", tuple(o2), tuple(size2))
+    # The eight caps, a cube proud of the rails.
+    for sx in (1, -1):
+        for sy in (1, -1):
+            for sz in (1, -1):
+                p.box("root", "dark", (sx * (H - C / 2 + 0.01), sy * (H - C / 2 + 0.01), MID + sz * (H - C / 2 + 0.01)),
+                      (C, C, C))
+    for axis, sign in FACES:
+        # The plate: an octagon 44 cm across, flush with the rails.
+        P = 0.22
+        for i in range(-11, 11):
+            for j in range(-11, 11):
+                u, v = (i + 0.5) * CUBE, (j + 0.5) * CUBE
+                if abs(u) + abs(v) <= 2 * P - 0.1:
+                    fbox(axis, sign, "light", u - CUBE / 2, u + CUBE / 2, v - CUBE / 2, v + CUBE / 2, H - R, H)
+        # Its bolts, two cubes square, standing out a cube.
+        for bu in (1, -1):
+            for bv in (1, -1):
+                c = 0.16
+                fbox(axis, sign, "dark", bu * c - CUBE, bu * c + CUBE, bv * c - CUBE, bv * c + CUBE, H - R, H + CUBE)
+        # The heart, standing out a cube, its middle a little over the plate's.
+        rows = len(HEART)
+        for r, line in enumerate(HEART):
+            for q, ch in enumerate(line):
+                if ch == ".":
+                    continue
+                u = (q - 6 + 0.5) * CUBE
+                v = (rows / 2 - r - 0.5) * CUBE   # on the grid's cells: half a cube off, rows went missing
+                fbox(axis, sign, "shine" if ch == "h" else "pink",
+                     u - CUBE / 2, u + CUBE / 2, v - CUBE / 2, v + CUBE / 2, H - R, H + CUBE)
+    obj = p.build("cube")
+    arm = d.rig("cube_rig", [("root", None, (0, 0, 0))])
+    d.skin(obj, arm)
+    d.clip(arm, "death", 0.4, {"root": [(0.0, {}), (1.0, {"s": 0.01})]})
+    d.export([arm, obj], os.path.join(GAME, "cube.gltf"), True)
     return [arm, obj]
 
 
 # ------------------------------------------------------------------ the door
-# In Blender: x 0..2 across, z 0..2 up, y 0..-1 deep (glTF z 0..1).
+# In Blender: x 0..2 across, z 0..2 up, y 0..-1 deep (glTF z 0..1). In cubes of
+# 2 cm, coloured cube by cube out of one picture as the bodies and the guns
+# are (Parts' cube, tools/make_fps_models.py): a dark metal frame lining the
+# doorway, its top corners cut off; two white leaves meeting in the middle of
+# the depth on a toothed edge, a grey border and a dark kick plate on each,
+# and a ring split between them, lit with the door's state -- orange shut,
+# blue while it moves -- as is a lamp across the lintel on both faces.
 
-DOOR_FRAMES = 4   # between shut and open
+DOOR_FRAMES = 12   # between shut and open: one a server tick, 0.65 s from shut to open
+
+
+def door_eased(k):
+    """How far open frame k of DOOR_FRAMES + 1 is: slow away, quick, slow to a stop."""
+    u = k / (DOOR_FRAMES + 1)
+    return u * u * (3 - 2 * u)
+DOOR_CUBE = 0.02
 
 
 def door(f, name):
     """`f` 0 shut .. 1 open: the leaves gone that far into the wall."""
-    m = mats()
-    parts = []
-    t = 0.12   # the frame's thickness, lining the doorway
-    parts += [(box((0, -1, 0), (t, 0, 2)), "dark"), (box((2 - t, -1, 0), (2, 0, 2)), "dark"),
-              (box((0, -1, 2 - t), (2, 0, 2)), "dark"), (box((0, -1, 0), (2, 0, 0.04)), "dark")]
-    # A white trim round the frame's mouth on both faces.
-    for y in (-0.02, -0.98):
-        parts += [(box((t, y - 0.02, 2 - t - 0.06), (2 - t, y + 0.02, 2 - t)), "white"),
-                  (box((t, y - 0.02, 0.04), (t + 0.06, y + 0.02, 2 - t)), "white"),
-                  (box((2 - t - 0.06, y - 0.02, 0.04), (2 - t, y + 0.02, 2 - t)), "white")]
+    import make_fps_models as d
+    for k, m in mats().items():
+        d.M[k] = m
+    d.M["lamp_shut"] = material("AP Lamp Shut", (1.0, 0.50, 0.08), glow=1.5)
+    d.M["lamp_open"] = material("AP Lamp Open", (0.20, 0.58, 1.0), glow=1.5)
+    lamp = "lamp_shut" if f == 0 else "lamp_open"
+    p = d.Parts(cube=DOOR_CUBE)
+    t = 0.16   # the frame's thickness, lining the doorway
+    slide = f * (1.0 - t)   # how far each leaf has gone into the wall
+
+    def leaf_box(side, mat, x0, x1, y0, y1, z0, z1):
+        """A box of a leaf, given shut, moved with it, cut at the doorway."""
+        d_ = -slide if side == 0 else slide
+        x0, x1 = max(x0 + d_, t), min(x1 + d_, 2 - t)
+        if x1 - x0 > DOOR_CUBE * 0.5:
+            p.box(None, mat, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0))
+
     if f < 1:
-        slide = f * (1.0 - t)   # how far each leaf has gone into the wall
+        top = 2 - t
         for side in (0, 1):
-            # The leaf where it is, cut at the frame: what is in the wall is
-            # not drawn.
-            d = -slide if side == 0 else slide
-            x0, x1 = (t + d, 1.0 + d) if side == 0 else (1.0 + d, 2 - t + d)
-            v0, v1 = max(x0, t), min(x1, 2 - t)
-            parts.append((box((v0, -0.56, 0.04), (v1, -0.44, 2 - t), bevel=0.01), "grey"))
-            # A black and orange band across, a round window above it.
-            parts.append((box((v0, -0.58, 0.85), (v1, -0.42, 1.0)), "black"))
-            parts.append((box((v0, -0.585, 0.9), (v1, -0.415, 0.95)), "orange"))
-            cx = (x0 + x1) / 2
-            if t + 0.18 <= cx <= 2 - t - 0.18:
-                for y, rot in ((-0.565, 90), (-0.435, 90)):
-                    parts.append((disc(0.18, 0.02, at=(cx, y, 1.42), rot=(rot, 0, 0)), "dark"))
-                    parts.append((disc(0.13, 0.025, at=(cx, y, 1.42), rot=(rot, 0, 0)), "glass"))
-            # The leaf's edge, where they meet when shut.
-            e = x1 if side == 0 else x0
-            if t < e < 2 - t:
-                parts.append((box((e - 0.015, -0.58, 0.04), (e + 0.015, -0.42, 2 - t)), "dark"))
-    obj = mesh_object(name, parts, m)
-    export([obj], os.path.join(CORE, name + ".gltf"))
+            x0, x1 = (t, 0.96) if side == 0 else (1.04, 2 - t)
+            leaf_box(side, "white", x0, x1, -0.56, -0.44, 0.04, top)
+            # A grey border on both faces, a dark kick plate at the foot.
+            for y0, y1 in ((-0.58, -0.56), (-0.44, -0.42)):
+                leaf_box(side, "grey", x0, x1, y0, y1, top - 0.06, top)
+                leaf_box(side, "grey", x0, x1, y0, y1, 0.04, 0.1)
+                outer = (x0, x0 + 0.06) if side == 0 else (x1 - 0.06, x1)
+                leaf_box(side, "grey", outer[0], outer[1], y0, y1, 0.04, top)
+                leaf_box(side, "dark", x0 + 0.06, x1 - 0.06, y0, y1, 0.1, 0.26)
+        # The toothed edge: the middle 8 cm in bands of 24 cm, every other
+        # one the left leaf's.
+        z, i = 0.04, 0
+        while z < 2 - t:
+            z1 = min(z + 0.24, 2 - t)
+            leaf_box(i % 2, "white", 0.96, 1.04, -0.56, -0.44, z, z1)
+            z, i = z1, i + 1
+        # The ring, half on each leaf, round a dark disc.
+        cz, R = 1.12, 0.25
+        n = 120
+        for k in range(n):
+            a = 2 * math.pi * (k + 0.5) / n
+            x, zz = 1 + R * math.cos(a), cz + R * math.sin(a)
+            side = 0 if x < 1 else 1
+            leaf_box(side, lamp, x - 0.025, x + 0.025, -0.6, -0.4, zz - 0.025, zz + 0.025)
+        for i in range(-10, 10):
+            for j in range(-10, 10):
+                x, zz = 1 + (i + 0.5) * DOOR_CUBE, cz + (j + 0.5) * DOOR_CUBE
+                if (x - 1) ** 2 + (zz - cz) ** 2 < (R - 0.035) ** 2:
+                    leaf_box(0 if x < 1 else 1, "black", x - 0.01, x + 0.01, -0.58, -0.42, zz - 0.01, zz + 0.01)
+    # The frame, over whatever of a leaf is in it: two jambs, the lintel, the
+    # sill, the top corners cut off at 45 degrees, and the lamp across the
+    # lintel on both faces.
+    p.box(None, "dark", (t / 2, -0.5, 1), (t, 1, 2))
+    p.box(None, "dark", (2 - t / 2, -0.5, 1), (t, 1, 2))
+    p.box(None, "dark", (1, -0.5, 2 - t / 2), (2, 1, t))
+    p.box(None, "dark", (1, -0.5, 0.02), (2, 1, 0.04))
+    for x in (t, 2 - t):
+        # a square on its corner, small enough to stay inside the door's cells
+        p.box(None, "dark", (x, -0.5, 2 - t), (0.22, 1, 0.22), (0, math.pi / 4, 0))
+    for y in (-0.01, -0.99):
+        p.box(None, "grey", (1, y, 2 - t - 0.01), (2 - 2 * t, 0.02, 0.02))
+        p.box(None, lamp, (1, y + (0.02 if y > -0.5 else -0.02), 2 - t / 2), (0.7, 0.02, 0.06))
+    obj = p.build(name)
+    d.export([obj], os.path.join(CORE, name + ".gltf"), False)
     return obj
 
 
@@ -403,12 +499,20 @@ def vent():
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-made = cube() + [door(0.0, "door_shut"), door(1.0, "door_open")]
-made += [door(k / (DOOR_FRAMES + 1), f"door_{k}") for k in range(1, DOOR_FRAMES + 1)]
-made += [button(False), button(True), pushbutton(), plate(), hidden(), vent()]
+# ONLY=door: the doors alone (tools/make_portal_gun.py's way of saying it).
+ONLY = os.environ.get("ONLY", "")
+made = []
+if ONLY in ("", "door"):
+    made += [door(0.0, "door_shut"), door(1.0, "door_open")]
+    made += [door(door_eased(k), f"door_{k}") for k in range(1, DOOR_FRAMES + 1)]
+if ONLY == "cube":
+    made += cube()
+if not ONLY:
+    made = cube() + made + [button(False), button(True), pushbutton(), plate(), hidden(), vent()]
 # Laid out apart in the work file.
 for i, o in enumerate(o for o in made if o.parent is None):
     o.location.x += i * 3
-os.makedirs(os.path.dirname(BLEND), exist_ok=True)
-bpy.ops.wm.save_as_mainfile(filepath=BLEND)
+if not ONLY:   # the work file has everything or is left as it was
+    os.makedirs(os.path.dirname(BLEND), exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=BLEND)
 print("chambers models:", ", ".join(o.name for o in made))

@@ -2493,6 +2493,11 @@ bool tumble_box(flecs::entity e, RigidState &state, RigidSpec &spec)
     return true;
 }
 
+void tumbling_holes(flecs::world &w, const std::vector<RigidHole> &holes)
+{
+    if (w.has<TumbleSpace>()) rigid_holes(*w.get<TumbleSpace>().space, holes);
+}
+
 void tumble_through(flecs::entity e, const Portal &src, const Portal &dst)
 {
     Tumbling  *t = e.try_get_mut<Tumbling>();
@@ -2601,8 +2606,16 @@ void step_tumbling(flecs::world &w, const World &world, const NodeRegistry &reg,
         const RigidSpec spec = rigid_spec(*space, id);
         RigidState      st   = rigid_state(*space, id);
         const Vec3      ext  = rigid_extent(spec, st);
+        // Never the one carrying it (core.mob_unseen): a mod puts a box in
+        // hand where the eye is every tick, and a reach cut short -- the ray
+        // stopping at the back of a portal's mouth, the box gone through and
+        // back -- moves it at them at once. Taken for a knock, it threw them
+        // back and up out of the mouth they were walking into: a cube carried
+        // into a portal face first never got through (chambers, 2026-12-20).
+        const UnseenBy *carried = e.try_get<UnseenBy>();
         for (const Target &tg : targets) {
             if (tg.peer == 0) continue;
+            if (carried && carried->peer == tg.peer) continue;
             const float lo = st.centre.y - ext.y, hi = st.centre.y + ext.y;
             if (tg.y >= hi - 0.05f || tg.y + kPlayerHeight * tg.scale <= lo) continue;   // stood on, or passed under
             const float dx = tg.x - st.centre.x, dz = tg.z - st.centre.z, pw = kPlayerHalfWidth * tg.scale;

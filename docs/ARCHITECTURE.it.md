@@ -54,8 +54,8 @@ cnp_server ─── cnp_script, cnp_net, cnp_core      (nessuna GPU, nessuna fi
 | `worldgen/` | `worldgen` (stage in ordine, una colonna di chunk alla volta; `world_hash`), `biome`, `noise`, `spawn` (davanti a un'apertura, sulla piazza, o su terra asciutta per un mondo survival) |
 | `world/` | `columns` (quali colonne sono in memoria: blocchi, poi luce, poi lasciate), `daylight` (orologio del mondo; `sky_light_at`: sole e luna per il disegno), `modifiers` (ABM/LBM), `node_meta` (cosa ricorda una cella) |
 | `registry/` | `node_registry` (blocchi), `node_shape` (scatole di un blocco, ruotate), `core_nodes` (i blocchi del motore), `model_registry` |
-| `physics/` | `aabb` (box del giocatore contro il mondo), `movement` (limiti e validazione), `fall`, `rigid` (scatole che rotolano: un mondo Jolt per mondo ECS, i blocchi attorno a ogni scatola come terreno statico; `core.mob_tumble`) |
-| `portal/` | `portal_math` (near plane obliquo, clip plane), `portal_traverse` (dove esce un corpo, orientato come), `portal_clip` (taglio dei solidi), `portal_tuning` (i sei numeri di `config/portal.cfg`) |
+| `physics/` | `aabb` (box del giocatore contro il mondo), `movement` (limiti e validazione), `fall`, `rigid` (scatole che rotolano: un mondo Jolt per mondo ECS, i blocchi attorno a ogni scatola come terreno statico, ognuna urta solo il proprio; vicino a un portale piatto il foro tolto e il terreno dell'altro lato aggiunto, `RigidHole`; `core.mob_tumble`) |
+| `portal/` | `portal_math` (near plane obliquo, clip plane), `portal_traverse` (dove esce un corpo, orientato come), `portal_clip` (taglio dei solidi), `portal_tuning` (i sei numeri di `config/portal.cfg`, e quelli propri di un'apertura piatta, `portal_tuning_of`); `portal_ray` (una linea di vista attraverso le aperture) |
 | `item/` | `item_registry`, `inventory`, `container` (casse), `recipe`, `craft_grid`, `item_codec` (su disco) |
 | `ecs/` | `components` (Flecs), `health`, `drop`, `mob`, `lua_ecs` (componenti e sistemi dei mod) |
 | `media/` | `content_hash`, `media_set` (lato server), `media_cache` (lato client), `png`, `gltf`, `texture_pack`, `face_tiles`, `tile_bake` |
@@ -293,6 +293,30 @@ di tornare. Quando una modifica tocca una di queste, va verificata come dice la 
   in `entities_for`); il client dà alla finestra un `PortalLink` e nessun posto in
   `linked_openings`. Verifica: sotto l'estremità lontana della miniatura del fronte il cielo è vuoto,
   e il vetro della tribuna sopra di essa tiene su il corpo.
+- **L'apertura di una pistola dei portali è piatta** (`Portal::flat`, `core.portal_flat`,
+  protocollo 138). Il vano di `config/portal.cfg` incolla le sue due estremità a `view` (un nodo)
+  da dove le disegna, così il nodo di spazio davanti all'estremità lontana non è mai nell'immagine,
+  e un corpo veniva tagliato in fondo al vano, dove non arrivava mai: un cubo spinto in un portale
+  entrava intero e usciva intero (2026-12-20). Un'apertura piatta ha immagine, mappa, taglio, copia,
+  passaggio e uscita su una sola faccia, a entrambe le estremità: `portal_tuning_of` ricava i suoi
+  sei numeri da dove sta la faccia (`plane` e `trigger` 0.5 - f, `exit` 0.5 + f, `view` 2f, `clip`
+  0) e ogni formula resta quella; l'uscita è lo specchio della mappa (`portal_traverse`), e così
+  quella di una scatola che rotola (`cross_mobs`, quando il suo centro passa la faccia). Tra una
+  camera e l'immagine non c'è più niente, quindi l'immagine è una scatola profonda 0,25 dietro la
+  faccia, con l'altro luogo su tutte le sue facce (`build_opening`, lo "schermo spesso" di Lague);
+  altrimenti il frame prima del passaggio mostrava il nodo vuoto. Ognuna è la faccia del nodo in cui
+  sta il suo centro, sul lato davanti: i portali della pistola di chambers stanno 0,4 dentro il muro,
+  quindi la faccia è quella del muro. Ciò che disegna un pass è tagliato e portato come un corpo
+  (`core.render.model`; un `"field"` o un'`"aura"` è ridisegnato intero all'altra estremità), e a
+  una scatola vicina a una di esse viene tolto il foro dal terreno e messo dietro questa faccia, con
+  la mappa, il terreno davanti alla faccia lontana (`RigidHole`, come Portal di Valve costruisce un
+  ambiente del portale in `CPortalSimulator`); ogni scatola urta solo il proprio terreno
+  (`OwnGround`, un group filter di Jolt; perciò `rigid.cpp` è compilato senza RTTI, come Jolt), e
+  scivola sulle giunture (`mEnhancedInternalEdgeRemoval`). Non fatto: ciò che esce dall'altra
+  estremità non spinge le altre scatole lì (i "shadow clone" di Valve). Verifica:
+  `tests/portal_math_test` "flat openings"; in chambers 04 un cubo spinto nel blu esce
+  dall'arancione, uno lasciato a metà resta con una metà fuori da ciascuno, e un cubo tenuto
+  davanti al blu è tenuto fuori dall'arancione (`core.portal_ray`).
 - **I corpi piccoli tengono la scatola sotto i piedi.** `body_box` alza la scatola al massimo di
   `altezza - min(0.1, altezza/2)`; il vecchio "altezza - 0.1" sotto i 0.2 di altezza diventava
   negativo e appendeva la scatola 8 cm sotto i piedi. Una creatura non è mai meno di 0.01 × 0.01

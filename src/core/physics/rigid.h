@@ -1,10 +1,12 @@
 #pragma once
 
+#include "core/math/mat4.h"
 #include "core/math/vec.h"
 #include "core/physics/movement.h"
 
 #include <cstdint>
 #include <memory>
+#include <vector>
 
 // Boxes that tumble (core.mob_tumble): a creature's body handed to Jolt as a
 // rigid box, so that it slides, tips over an edge, rolls, bounces and is
@@ -63,6 +65,31 @@ RigidSpec rigid_spec(const RigidSpace &sp, RigidId id);
 // How far the box reaches from its middle along the world's x, y and z, as it
 // is turned now.
 Vec3 rigid_extent(const RigidSpec &spec, const RigidState &s);
+
+// An opening a box may go INTO (a flat portal, Portal::flat, linked): one end
+// of a pair, as the map that carries what goes in out of the other end sees
+// it. A box near one gets, round it, the ground of both sides glued along the
+// face, as Valve's Portal builds a "portal environment" for what touches a
+// portal (CPortalSimulator, game/shared/portal/PortalSimulation.cpp in its
+// published source): the cells behind the face within the hole are taken out
+// -- the wall still stands round it, and stops a box wider than the hole --
+// and the other end's ground in front of its face is put behind this one, by
+// the map. So a box half through rests on the floor beyond the far face as
+// well as on this one, tips as it would there, and slides through; it is put
+// out of the other end when its middle passes the face (cross_mobs).
+//
+// Not done: a box out of the far end does not push what is there (Valve's
+// shadow clones). It is met by the ground there, never by a box.
+struct RigidHole {
+    Vec3  face;              // the middle of the face
+    Vec3  n, r, u;           // out of it, across it, up it
+    float half_w = 0.5f, half_h = 1.0f;
+    int   other  = -1;       // the index of the other end in the same list
+    Mat4  to;                // the map from this end to the other (portal_transform)
+};
+// The openings, every tick (step_tumbling's caller): the list replaces the
+// last one, and a box whose openings changed reads its ground again.
+void rigid_holes(RigidSpace &sp, const std::vector<RigidHole> &holes);
 
 // The axes as the yaw, pitch and roll a body's model is placed by: the model
 // turned by Ry(-yaw) Rx(pitch) Rz(-roll).

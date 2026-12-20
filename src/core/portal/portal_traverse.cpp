@@ -193,7 +193,70 @@ Vec3 portal_transform_pos(const Portal &src, const Portal &dst, Vec3 pos)
 
 Vec3 Portal::plane_point() const
 {
-    return center + normal() * (portal_tuning().plane_depth() * portal_depth_scale(scales, half_h));
+    return portal_plane_in(portal_surface(*this));
+}
+
+PortalSurface portal_surface(const Portal &p)
+{
+    PortalSurface s;
+    s.center = p.center;
+    s.normal = p.normal();
+    s.up     = p.up();
+    s.half_w = p.half_w;
+    s.half_h = p.half_h;
+    s.scales = p.scales;
+    s.flat   = p.flat && !p.free;
+    return s;
+}
+
+PortalRay portal_ray(const PortalSurface *src, const PortalSurface *dst, int count, Vec3 from, Vec3 dir,
+                     float len, int bends)
+{
+    PortalRay out;
+    out.at = len;
+    dir    = normalize(dir);
+    float left = std::max(0.0f, len);
+    int   came = -1;   // the end it last came out of: not met again on the way out
+    for (int bend = 0; bend <= bends; ++bend) {
+        int   best = -1;
+        float near = left;
+        Vec3  hit;
+        for (int i = 0; i < count; ++i) {
+            if (i == came) continue;
+            const PortalSurface &p = src[i];
+            const Vec3  n     = p.normal;
+            const float along = dot(dir, n);
+            if (along >= -1e-4f) continue;   // from the front only, into it
+            const Vec3  plane = portal_plane_in(p);
+            const float t     = dot(plane - from, n) / along;
+            if (!(t >= 0.0f) || t > near) continue;
+            const Vec3 q   = from + dir * t;
+            const Vec3 rel = q - plane;
+            if (std::fabs(dot(rel, p.right())) > p.half_w || std::fabs(dot(rel, p.up)) > p.half_h) continue;
+            best = i, near = t, hit = q;
+        }
+        if (best < 0 || bend == bends) break;
+        if (out.through == 0) out.first = best, out.at = (len - left) + near;
+        ++out.through;
+        const Mat4 m = portal_transform(src[best], dst[best]);
+        from = mat4_transform_point(m, hit);
+        dir  = normalize(mat4_transform_dir(m, dir));
+        left -= near;
+        // Out of the far end, which is another index's src when the pair
+        // links both ways: not met again on the way out of it.
+        came = -1;
+        for (int i = 0; i < count; ++i)
+            if (length_sq(src[i].center - dst[best].center) < 1e-6f) came = i;
+    }
+    out.end = from + dir * left;
+    out.dir = dir;
+    return out;
+}
+
+Vec3 portal_shown_pos(const Portal &src, const Portal &dst, Vec3 pos)
+{
+    const Vec3 off = apply_map(src, dst, pos - src.center) * portal_pair_scale(src, dst);
+    return dst.center + off + dst.normal() * portal_pair_shift(portal_surface(src), portal_surface(dst));
 }
 
 
@@ -251,7 +314,7 @@ bool in_portal_bounds(const Portal &p, Vec3 pos)
 
 bool past_trigger(const Portal &p, Vec3 eye)
 {
-    return portal_depth(p, eye) < portal_tuning().trigger_depth() * slack_of(p);
+    return portal_depth(p, eye) < portal_tuning_of(portal_surface(p)).trigger_depth() * slack_of(p);
 }
 
 // The point of the body that crosses: the first to reach the plane. Through a
@@ -294,7 +357,7 @@ bool portal_step_trigger(const Portal &p, PortalTriggerState &state, Vec3 feet, 
         state.in_bounds = true;
 
         // Front entry in the ordinary sense: still on the front side.
-        state.entered_from_front = depth >= portal_tuning().trigger_depth() * slack_of(p);
+        state.entered_from_front = depth >= portal_tuning_of(portal_surface(p)).trigger_depth() * slack_of(p);
 
         // Border entry. A fast faller is already past the plane on the very
         // first sample where they are in bounds -- the frame in which they were
@@ -643,7 +706,22 @@ Traversal portal_traverse(const Portal &src, const Portal &dst, Vec3 feet, Vec3 
     // exit that makes the view before a crossing and the view after it the same
     // picture. Anything else is a jump the size of the difference, and the
     // dual-session gate measures it rather than leaving it to be noticed.
-    float want = portal_tuning().exit_depth();
+    const PortalSurface ss = portal_surface(src), sd = portal_surface(dst);
+    const PortalTuning  tune = portal_tuning_of(sd);
+    float want = tune.exit_depth();
+
+    // Out of a flat opening (Portal::flat) the normal component IS the map's:
+    // the eye where the image had it, as far out of the far face as it had
+    // gone into this one. The image and the crossing are on the same face
+    // there, so nothing is left for a setting to decide, and a fixed depth
+    // would only be a jump of whatever the step took it past the face. Never
+    // short of the face, though (a hair out, as kDepthClamp), and never more
+    // than a node out of it: a claim that leapt a long way is not a mirror
+    // worth keeping.
+    if (portal_is_flat(ss) || portal_is_flat(sd)) {
+        const float shown = dot(off, n_d) + portal_pair_shift(ss, sd);
+        want              = std::clamp(shown, want + 1e-3f, want + kNodeSize);
+    }
 
     // Out of a floor into a wall the crossing went by the FEET (crossing_point),
     // with the eye still its height above the plane: the image was showing it
@@ -655,7 +733,7 @@ Traversal portal_traverse(const Portal &src, const Portal &dst, Vec3 feet, Vec3 
     // (a shell's plate is there in the test chambers). What is left is the
     // part of the jump that is wall.
     if (src.horizontal() && !dst.horizontal()) {
-        const float shown = dot(off, n_d) + portal_tuning().view_depth();
+        const float shown = dot(off, n_d) + portal_pair_shift(ss, sd);
         const float least = -0.5f * kNodeSize + half_width + 0.1f;
         want              = std::min(want, std::max(shown, least));
     }
@@ -736,8 +814,10 @@ Traversal portal_traverse(const Portal &src, const Portal &dst, Vec3 feet, Vec3 
         // its near face sits at exit_depth - half a box from the node centre,
         // and the block's own face is at half a node. A hair more, so the
         // faces do not land on each other.
-        const float clear = std::max(0.0f, 0.5f * kNodeSize + half_width -
-                                               portal_tuning().exit_depth()) + 1e-3f;
+        // A flat opening's face is where its centre's node ends, not half a
+        // node out (portal_face_depth).
+        const float face  = portal_is_flat(sd) ? portal_face_depth(sd.center, sd.normal) : 0.5f * kNodeSize;
+        const float clear = std::max(0.0f, face + half_width - want) + 1e-3f;
 
         const Vec3  start = out.feet;
         bool        found = false;

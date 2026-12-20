@@ -177,6 +177,50 @@ int l_portal_scale(lua_State *L)
     return 1;
 }
 
+// core.portal_flat(id: number, on: boolean?) -> boolean
+int l_portal_flat(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int id = (int)luaL_checkinteger(L, 1);
+    const int on = lua_isnoneornil(L, 2) ? 1 : (lua_toboolean(L, 2) ? 1 : 0);
+    const int result = (vm && vm->host.portal_flat) ? vm->host.portal_flat(vm->host.ud, id, on) : (int)0;
+    if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
+    else lua_pushinteger(L, result);
+    return 1;
+}
+
+// core.portal_ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, len: number) -> (number?, number, number, number, number, number, number, number)
+int l_portal_ray(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const double x = (double)luaL_checknumber(L, 1);
+    const double y = (double)luaL_checknumber(L, 2);
+    const double z = (double)luaL_checknumber(L, 3);
+    const float dx = (float)luaL_checknumber(L, 4);
+    const float dy = (float)luaL_checknumber(L, 5);
+    const float dz = (float)luaL_checknumber(L, 6);
+    const float len = (float)luaL_checknumber(L, 7);
+    double out1 = (double)0;
+    double out2 = (double)0;
+    double out3 = (double)0;
+    float out4 = (float)0;
+    float out5 = (float)0;
+    float out6 = (float)0;
+    int out7 = (int)0;
+    float out8 = (float)0;
+    const int answered = (vm && vm->host.portal_ray) ? vm->host.portal_ray(vm->host.ud, x, y, z, dx, dy, dz, len, &out1, &out2, &out3, &out4, &out5, &out6, &out7, &out8) : 0;
+    if (!answered) return 0;
+    lua_pushnumber(L, out1);
+    lua_pushnumber(L, out2);
+    lua_pushnumber(L, out3);
+    lua_pushnumber(L, out4);
+    lua_pushnumber(L, out5);
+    lua_pushnumber(L, out6);
+    lua_pushinteger(L, out7);
+    lua_pushnumber(L, out8);
+    return 8;
+}
+
 // core.portal_window(a: number, b: number) -> boolean
 int l_portal_window(lua_State *L)
 {
@@ -4011,6 +4055,10 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "portal_move");
     lua_pushcfunction(L, l_portal_scale, "core.portal_scale");
     lua_setfield(L, -2, "portal_scale");
+    lua_pushcfunction(L, l_portal_flat, "core.portal_flat");
+    lua_setfield(L, -2, "portal_flat");
+    lua_pushcfunction(L, l_portal_ray, "core.portal_ray");
+    lua_setfield(L, -2, "portal_ray");
     lua_pushcfunction(L, l_portal_window, "core.portal_window");
     lua_setfield(L, -2, "portal_window");
     lua_pushcfunction(L, l_portal_close, "core.portal_close");

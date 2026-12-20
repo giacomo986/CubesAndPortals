@@ -123,6 +123,11 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
                                 COMPILE_OPTIONS -fno-tree-slp-vectorize)
 endif()
 
+# rigid.cpp subclasses one of Jolt's own classes (its GroupFilter), and Jolt is
+# built without RTTI: with it, the subclass asks the link for a typeinfo Jolt
+# never made. Nothing in that file asks a type its name.
+set_property(SOURCE physics/rigid.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-rtti)
+
 # The transport is a separate library on purpose. Everything cnp_core knows
 # about the network -- the wire format, the version rules, the session state
 # machine -- is tested by a binary that links no socket library at all, and the

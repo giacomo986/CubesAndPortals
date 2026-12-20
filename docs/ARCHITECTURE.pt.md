@@ -56,8 +56,8 @@ cnp_server ─── cnp_script, cnp_net, cnp_core      (sem GPU, sem janela)
 | `worldgen/` | `worldgen` (etapas em ordem, uma coluna de chunks por vez; `world_hash`), `biome`, `noise`, `spawn` (na frente de uma abertura, na praça, ou em terra firme num mundo de sobrevivência) |
 | `world/` | `columns` (quais colunas estão na memória: blocos, depois luz, depois liberadas), `daylight` (o relógio do mundo; `sky_light_at`: sol e lua para desenhar), `modifiers` (ABM/LBM), `node_meta` (o que uma célula lembra) |
 | `registry/` | `node_registry` (blocos), `node_shape` (as caixas de um bloco, giradas), `core_nodes` (os blocos do motor), `model_registry` |
-| `physics/` | `aabb` (a caixa do jogador contra o mundo), `movement` (limites e validação), `fall`, `rigid` (caixas que tombam: um mundo Jolt por mundo ECS, os blocos em volta de cada caixa como chão estático; `core.mob_tumble`) |
-| `portal/` | `portal_math` (near plane oblíquo, plano de corte), `portal_traverse` (onde um corpo sai, virado para onde), `portal_clip` (o corte dos sólidos), `portal_tuning` (os seis números de `config/portal.cfg`) |
+| `physics/` | `aabb` (a caixa do jogador contra o mundo), `movement` (limites e validação), `fall`, `rigid` (caixas que tombam: um mundo Jolt por mundo ECS, os blocos em volta de cada caixa como chão estático, cada caixa encontra só o seu; perto de um portal plano o buraco tirado e o chão do outro lado posto, `RigidHole`; `core.mob_tumble`) |
+| `portal/` | `portal_math` (near plane oblíquo, plano de corte), `portal_traverse` (onde um corpo sai, virado para onde), `portal_clip` (o corte dos sólidos), `portal_tuning` (os seis números de `config/portal.cfg`, e os de uma abertura plana, `portal_tuning_of`); `portal_ray` (uma linha de visão através das aberturas) |
 | `item/` | `item_registry`, `inventory`, `container` (baús), `recipe`, `craft_grid`, `item_codec` (no disco) |
 | `ecs/` | `components` (Flecs), `health`, `drop`, `mob`, `lua_ecs` (os componentes e sistemas dos mods) |
 | `media/` | `content_hash`, `media_set` (lado do servidor), `media_cache` (lado do cliente), `png`, `gltf`, `texture_pack`, `face_tiles`, `tile_bake` |
@@ -293,6 +293,28 @@ Quando uma mudança mexe numa delas, confira do jeito que a linha diz.
   `entities_for`); o cliente dá à janela um `PortalLink` e nenhum lugar em `linked_openings`.
   Conferir: debaixo da ponta distante da miniatura do front o céu está vazio, e o vidro da galeria
   em cima dela segura o corpo.
+- **A abertura de uma arma de portais é plana** (`Portal::flat`, `core.portal_flat`, protocolo
+  138). O vão de `config/portal.cfg` cola as suas duas pontas a `view` (um nó) de onde as desenha,
+  então o nó de espaço na frente da ponta distante nunca está na imagem, e um corpo era cortado no
+  fundo do vão, onde nunca chegava: um cubo empurrado num portal entrava inteiro e saía inteiro
+  (2026-12-20). Uma abertura plana tem imagem, mapa, corte, cópia, travessia e saída numa só face,
+  nas duas pontas: `portal_tuning_of` tira os seus seis números de onde está a face (`plane` e
+  `trigger` 0.5 - f, `exit` 0.5 + f, `view` 2f, `clip` 0) e cada fórmula continua a mesma; a saída
+  é o espelho do mapa (`portal_traverse`), e assim a de uma caixa que tomba (`cross_mobs`, quando o
+  seu meio passa a face). Entre uma câmera e a imagem não há mais nada, então a imagem é uma caixa
+  de 0,25 de fundo atrás da face, o outro lugar em todas as suas faces (`build_opening`, a "tela
+  grossa" de Lague); senão o quadro antes de uma travessia mostrava o nó oco. Cada uma é a face do
+  nó em que está o seu centro, do lado da frente: os portais da arma de chambers ficam 0,4 dentro
+  da parede, então a face é a da parede. O que um pass desenha é cortado e levado como um corpo
+  (`core.render.model`; um `"field"` ou uma `"aura"` é desenhado de novo inteiro na outra ponta), e
+  uma caixa perto de uma delas tem o buraco tirado do seu chão e o chão na frente da face distante
+  posto atrás desta pelo mapa (`RigidHole`, como o Portal da Valve monta um ambiente do portal em
+  `CPortalSimulator`); cada caixa encontra só o seu chão (`OwnGround`, um group filter do Jolt; por
+  isso `rigid.cpp` é compilado sem RTTI, como o Jolt), e desliza sobre as junções
+  (`mEnhancedInternalEdgeRemoval`). Não feito: o que sai da outra ponta não empurra outras caixas
+  lá (os "shadow clones" da Valve). Conferir: `tests/portal_math_test` "flat openings"; em chambers
+  04 um cubo empurrado no azul sai do laranja, um deixado pela metade fica com uma metade fora de
+  cada um, e um cubo segurado diante do azul é segurado fora do laranja (`core.portal_ray`).
 - **Corpos pequenos mantêm a caixa sob os pés.** `body_box` levanta a caixa no máximo
   `altura - min(0.1, altura/2)`; o antigo "altura - 0.1" ficava negativo abaixo de 0.2 de altura e
   pendurava a caixa 8 cm abaixo dos pés. Uma criatura nunca é menor que 0.01 × 0.01

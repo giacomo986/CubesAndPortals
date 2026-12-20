@@ -77,6 +77,12 @@ constexpr float kEdgeInset = 0.005f * kNodeSize;
 // from play against the exit wall.
 constexpr float kExitSeamInset = 0.001f * kNodeSize;
 
+// How deep behind its face a flat opening's image box goes (build_opening):
+// past the corner of the nearest near plane (0.05 at a field of view up to
+// 120 degrees across is under 0.1), and past what a step carries the eye
+// beyond the face before the crossing fires.
+constexpr float kFlatScreenDepth = 0.25f * kNodeSize;
+
 void push_quad(PortalVertex *out, int &n, Vec3 a, Vec3 b, Vec3 c, Vec3 d)
 {
     auto put = [&](Vec3 v) { out[n++] = PortalVertex{(float)v.x, (float)v.y, (float)v.z}; };
@@ -115,7 +121,7 @@ float entrance_depth(const PortalSurface &s, float side_sign)
     // A scaling opening smaller than a door has a tunnel that small too, as its
     // crossing has (slack_of in portal_traverse): half a node in front of one an
     // eighth high was a tube the shrunk eye stood inside after coming out.
-    const float tunnel = portal_tuning().tunnel_depth() * portal_depth_scale(s);
+    const float tunnel = portal_tuning_of(s).tunnel_depth() * portal_depth_scale(s);
     // On a node boundary there is no node to stand in: the tuning as it was.
     return face > 1e-3f ? std::min(tunnel, face * kNodeSize) : tunnel;
 }
@@ -142,8 +148,32 @@ int build_opening(const PortalSurface &s, float side_sign, PortalVertex *out, in
     // 1039 pixels of a crate's far half behind them.
     // Round the centre (the caller's model puts it there): exact far out too.
     // The tunnel's depth still reads where the centre is in its node.
-    PortalSurface at_zero = s;
-    at_zero.center        = Vec3{0.0, 0.0, 0.0};
+    const PortalSurface at_zero = portal_at_origin(s);
+
+    // A flat opening (Portal::flat): no doorway in front of the image, which
+    // is on the face -- and so nothing between a camera and it once the
+    // camera is at the face, a near plane short of crossing. Drawn as it is
+    // there, the image was cut open by the near plane and the frame before a
+    // crossing showed the hollow node behind it. So it is a shallow box BEHIND
+    // the face, open on the face, the far place on all five of its inner
+    // faces (sides_are_window: the same screen-space lookup as the image, so
+    // they read as one picture): a near plane that cuts the face still meets
+    // the box. Lague's "thick screen" (github.com/SebLague/Portals,
+    // ProtectScreenFromClipping). Behind the face there is nothing of this
+    // place to hide -- the node is hollow and a body is cut on the face.
+    if (portal_is_flat(s)) {
+        const Vec3  face = portal_plane_in(at_zero);
+        const Vec3  back = face - n * (side_sign * kFlatScreenDepth);
+        const float hw   = s.half_w - kEdgeInset;
+        const float hh   = s.half_h - kEdgeInset;
+        int count = 0;
+        push_ring(out, count, r, u, face, back, hw, hh);
+        painted = count;
+        push_quad(out, count, back - r * s.half_w - u * s.half_h, back + r * s.half_w - u * s.half_h,
+                              back + r * s.half_w + u * s.half_h, back - r * s.half_w + u * s.half_h);
+        return count;
+    }
+
     const Vec3 wf  = n * (side_sign * entrance_depth(s, side_sign));
     const Vec3 mid = portal_plane_in(at_zero);
 
@@ -378,7 +408,7 @@ void PortalRenderer::draw_opening_from(const PortalLink &link, gfx_rt source, Ve
         // screen-space lookup -- and what they show is whatever stands beside
         // the destination's opening. The clip planes were widened to the
         // doorway's mouth so that there is something there to show.
-        const bool window = portal_tuning().sides_are_window();
+        const bool window = portal_tuning_of(link.src).sides_are_window();
         gfx_uniform_set_int(m_loc_tunnel, window ? 0 : 1);
         if (!window) gfx_uniform_set_v4(m_loc_tunnel_color, kTunnelColour, 1);
         gfx_draw(m_mesh, tunnel_verts, 0);

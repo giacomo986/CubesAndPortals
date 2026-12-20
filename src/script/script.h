@@ -108,6 +108,10 @@ typedef struct script_host {
     int (*body_scale)(void *ud, int player, double scale);
     float (*body_size)(void *ud, int player);   // 0 for nobody
     int (*portal_scale)(void *ud, int id, bool on);
+    int (*portal_flat)(void *ud, int id, bool on);
+    int (*portal_ray)(void *ud, double x, double y, double z, float dx, float dy, float dz, float len,
+                      double *ox, double *oy, double *oz, float *odx, float *ody, float *odz, int *through,
+                      float *at);
     int (*portal_window)(void *ud, int a, int b);
     int (*portal_move)(void *ud, int id, double x, double y, double z, int axis, int sign, int rot,
                        float nx, float ny, float nz, float ux, float uy, float uz);
@@ -767,7 +771,7 @@ typedef struct script_host {
                         int tint, const char *clip, double time);
     // And an effect of light (core.render.fx): a kind by name ("glow", "flame",
     // "ring", "frost", "bolt", "slash", "sparks", "vortex", "jet", "streak",
-    // "aurora", "smoke", "aura", "rift", "breach"), where and how big, its colour, how far through its life it is
+    // "aurora", "smoke", "aura", "rift", "breach", "beam", "field"), where and how big, its colour, how far through its life it is
     // (0..1), and for a bolt, a jet, a streak or an aurora where it ends.
     int (*render_fx)(void *ud, const char *kind, double x, double y, double z, double size, int r,
                      int g, int b, int a, double t, double x2, double y2, double z2);

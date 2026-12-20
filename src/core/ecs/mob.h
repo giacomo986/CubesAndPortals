@@ -342,6 +342,9 @@ int mob_tumble(flecs::world &w, uint32_t id, bool on, const World &world, const 
 void step_tumbling(flecs::world &w, const World &world, const NodeRegistry &reg,
                    const std::vector<Target> &targets, float dt,
                    const std::function<void(uint32_t peer, Vec3 push)> &hit);
+// The openings a tumbling box may go into (flat portals, linked), every tick
+// before step_tumbling: see RigidHole.
+void tumbling_holes(flecs::world &w, const std::vector<RigidHole> &holes);
 // A tumbling body crossing from `src` to `dst`: its turn and its spin mapped
 // as a direction is, for the move cross_mobs makes of it.
 void tumble_through(flecs::entity e, const Portal &src, const Portal &dst);
