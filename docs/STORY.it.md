@@ -81,9 +81,9 @@ una delle copie spezzate dell'ingegnere l'ha salvata, e lei si sente in debito. 
 combattendo la sua guerra personale.
 
 - **Primo incontro**, nelle backrooms: un sibilo lontano cresce fino a diventare il suo urlo, che
-  assottiglia il tessuto fra i mondi; uno squarcio si apre su un muro e la prua della Morsalto lo
-  sfonda e ci resta incastrata. Lei salta giù e ti scambia per la copia che l'ha salvata: "Tu! Ti
-  devo la vita." Non eri tu, e lei non lo sa. Quel dubbio attraversa tutta la trama. Il debito lo
+  assottiglia il tessuto fra i mondi; in uno stanzone di Level 0, alto abbastanza per una nave, uno
+  squarcio si apre in fondo e la Morsalto ne esce navigando sotto il soffitto. Lei scende con una
+  cima e ti scambia per la copia che l'ha salvata: "Tu! Ti devo la vita." Non eri tu, e lei non lo sa. Quel dubbio attraversa tutta la trama. Il debito lo
   paga subito: ti afferra, urla di nuovo e ti ritrovi all'uscita, davanti al portale di casa
   ("Siamo pari. Quella è la tua porta.").
 - **"Eri più alto"** (un filo aperto): nel primo incontro le scappa "...Eri più alto, però. O

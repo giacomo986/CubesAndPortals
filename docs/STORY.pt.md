@@ -81,8 +81,9 @@ partidas do engenheiro a salvou, e ela se sente em dívida. Atravessa os mundos 
 própria guerra.
 
 - **Primeiro encontro**, nas backrooms: um assobio ao longe cresce até virar o grito dela, que
-  afina o tecido entre os mundos; uma fenda se abre numa parede e a proa do Morsalto a atravessa e
-  fica presa. Ela pula e confunde você com a cópia que a salvou: "Você! Eu te devo a vida." Não era
+  afina o tecido entre os mundos; num salão enorme do Level 0, alto o bastante para um navio, uma
+  fenda se abre no fundo e o Morsalto sai navegando sob o teto. Ela desce por uma corda e confunde
+  você com a cópia que a salvou: "Você! Eu te devo a vida." Não era
   você, e ela não sabe. Essa dúvida atravessa todo o enredo. A dívida ela paga na hora: segura
   você, grita de novo e você está na saída, diante do portal de casa ("Estamos quites. Aquela é a
   sua porta.").

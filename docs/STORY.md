@@ -80,9 +80,9 @@ A pirate captain on a flying ship, **La Morsalto**, named after the family she l
 and she feels in his debt. She crosses the worlds fighting her own war.
 
 - **First meeting**, in the backrooms: a whistle far off grows into her scream, which wears thin
-  the fabric between the worlds; a breach tears open on a wall and the Morsalto's bow smashes
-  through it and sticks. She jumps down and takes you for the copy that saved her: "You! I owe you
-  my life." It was not you, and she does not know. That doubt runs through the plot. The debt she
+  the fabric between the worlds; in a great hall of Level 0, tall enough for a ship, a breach tears
+  open at its far end and the Morsalto sails out under its ceiling. She swings down on a rope and
+  takes you for the copy that saved her: "You! I owe you my life." It was not you, and she does not know. That doubt runs through the plot. The debt she
   pays at once: she takes hold of you, screams again, and you are at the way out, by the portal
   home ("We're even. That's your door.").
 - **"You were taller"** (an open thread): in the first meeting she lets slip "...You were taller,
