@@ -5,7 +5,7 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
-## 0.24.0-alpha.2 — 2026-12-20
+## 0.24.0-alpha.3 — 2026-12-20
 
 - O protocolo continua o 137, mas atualizem cliente e servidor: os mundos desenham com funções que só o cliente
   desta versão tem. Os mundos são lidos como estão.

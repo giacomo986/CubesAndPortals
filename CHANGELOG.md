@@ -5,7 +5,7 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
-## 0.24.0-alpha.2 — 2026-12-20
+## 0.24.0-alpha.3 — 2026-12-20
 
 - The protocol is still 137, but update both client and server: the worlds draw with functions only this version's
   client has. Worlds are read as they are.

@@ -21,7 +21,7 @@ what is built, and three or four structural fixes that each close many entries.
 
 ## Suggested order
 
-1. Packages: 0.24.0-alpha.2 is tagged (2026-12-20, protocol 137: Android APK
+1. Packages: 0.24.0-alpha.3 is tagged (2026-12-20; alpha.2 was never released, its CI failed at the last step; protocol 137: Android APK
    attached to the release by hand; CI builds only the desktop). The next one
    gets a new version, changelog entry and tag first.
 2. The test rig (section below): done 2026-11-20 for the five left-click cases.
