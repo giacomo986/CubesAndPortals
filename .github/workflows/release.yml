@@ -71,7 +71,7 @@ jobs:
           tar -xJf zig.tar.xz -C "$RUNNER_TEMP/zig" --strip-components=1
           rm zig.tar.xz
           echo "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
-      - run: sudo apt-get install -y ninja-build
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
       - run: tools/dist/package-windows.sh
       - uses: actions/upload-artifact@v7
         with: {name: windows, path: build-win/dist/*.zip}
@@ -114,6 +114,7 @@ jobs:
           [ -n "$KEY" ] || { echo "no RELEASE_SIGN_KEY secret: the launcher would refuse this release"; exit 1; }
           # The Pages site's artifact comes down with the packages: not one.
           rm -f packages/artifact.tar
+          sudo apt-get update
           sudo apt-get install -y ninja-build libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev
           cmake -G Ninja -B build-rel -DCMAKE_BUILD_TYPE=Release
           cmake --build build-rel --target cnp_release
