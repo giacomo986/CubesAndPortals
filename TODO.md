@@ -80,24 +80,30 @@ floor since it was made: it now lies on it. Open:
   of the 58 with no wall between hit it (the 3 as he is thrown back in the roar, 90 off), and he
   reels. Not heard; his death and the blast seen in renders only.
 
-## L'orco che balla (2026-12-21)
+## L'orco che balla e Borgo Campana (2026-12-21)
 
-The sandbox's boss (docs/SPOSI_E_ORCO.it.md): his body in cubes (tools/creatures_ogre.py, 10 cm
-cubes, 10 m tall, 11376 faces) on bones of his own with six clips (tools/ogre_clips.py: idle,
-walk, valzer, tarantella, inchino, stordito), and mods/ogre with `/orco` (admin) to see him dance.
-Seen in a client against a server (all six clips: facing the player, shadow); typecheck
-and tests/mods_smoke.sh pass. Open:
+The sandbox's boss and his village (docs/SPOSI_E_ORCO.it.md, sections 3 and 4).
+- mods/ogre: his body, 13 clips, the statuette, his sounds (tools/make_ogre_sounds.py), and the fight on the beat:
+  three phases, the bow, the bell, the contrattempo, the HUD bar and beat track, the surrender and the choice.
+- mods/villages: Borgo Campana in ruins, one a world.
+- mods/borgo: its mayor rebuilds it site by site, with taxes and ordinances.
+- Seen in a client against a server (tools/borgo_shot.sh). Typecheck, tests/mods_smoke.sh and ctest pass. The
+  engine has 64 channels now (protocol 139): the ogre was the 27th mod with one. Open:
 
-- No `death` clip, no `run`, no statuette (tools/make_statuettes.py), no sounds (the music his
-  dances are timed to, the stamps, the bell).
-- All six clips seen in a client: tools/ogre_shot.sh [clip] [seconds] takes the picture again
-  (a server and a client with a copy of the mod; worlds/ogre_shot/<clip>.png).
-- The fight (on the beat: BEATS in ogre_clips.py), the ruined village and the mayor are not built.
+- Not heard: every sound of the ogre (the test client looks a sound up before the world's media arrive and keeps it
+  missing; that is so for every mod's sounds there -- worth its own entry).
+- Not seen: the rings drawn, the bell struck by an arrow, the contrattempo, a family moving into a rebuilt house, the
+  feast at dusk, taxes at dawn. The balance (600 health, the damage numbers) is a guess: to be played by hand.
+- Without the bell his head is flat and square (lavoro, festa, the end of resa); the statuette's stand is gold
+  (make_statuettes.py gives a model named on the command line a person's stand).
+- Not built: the board's problems (short errands), trust, the watch and the market as buildings with an effect of
+  their own, the curfew.
 - Decided (21 December): the newlyweds are "alive" by a pact with Death; their worlds' sentinels are
   the Celebrant (graveyard) and the Road Eater (wasteland); after them the newlyweds help against the
   entity and are together again only when it is beaten, fighting from opposite sides to reach each
   other; whether they then stay alive or go together is the player's choice, two alternative endings.
-  Waiting for Giacomo: the pact's terms and how the player chooses the ending (docs/STORY*.md and the doc).
+- Waiting for Giacomo: the pact's terms and how the player chooses the ending (docs/STORY*.md and the doc).
+
 ## Test rig (closes many entries below)
 
 - Left click: done 2026-11-19. `--click-at x,y,z[,s]` walks up to a block,

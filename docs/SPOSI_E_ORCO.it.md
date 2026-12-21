@@ -331,21 +331,95 @@ Battuto, l'orco si siede fra le macerie, si toglie la campana e la porge al gioc
   - `tarantella` (4 s, i pestoni a 1,5 e 3,5 s: le onde d'urto, in `BEATS`);
   - `inchino` (3 s, una volta, con la campana che gli scivola sugli occhi);
   - `stordito` (2 s, con la campana che vibra).
-- **La mod** `mods/ogre`: `/orco` (solo admin) lo mette 14 blocchi davanti a te. Balla il suo giro
-  (tarantella, inchino, valzer, inchino); `/orco valzer` e simili ripetono un ballo solo,
-  `/orco via` lo toglie.
-- **Visto nel gioco**: tutti e sei i clip, con un server e un client di prova. L'orco guarda il
-  giocatore e fa ombra. Il typecheck e `tests/mods_smoke.sh` passano.
-- **Per rifare la prova**: `tools/ogre_shot.sh [clip] [secondo]` avvia un server e un client di
-  prova con una copia della mod che mette il giocatore nella piazza e l'orco 24 nodi davanti a lui
-  con quel clip, scatta una foto e la salva in `worlds/ogre_shot/<clip>.png`. Con `XEPHYR=1` gira
-  in una finestra Xephyr a parte. Il client da solo (`--quick`) non va bene, perché lì l'orco si
-  vede come una scatola.
-- **Le anteprime animate** dei balli (GIF fatte con Blender dal glTF) erano solo una prova e non
-  sono nel repository: si rifanno importando `mods/ogre/ogre.gltf` in Blender.
-- **Manca**: la busta-statuetta (`tools/make_statuettes.py`), la morte, un `run`, i suoni (la
-  musica dei balli, i pestoni, la campana). Poi il combattimento, il villaggio in rovina e il
-  sindaco.
+- **Le animazioni aggiunte il 21 dicembre** (sera):
+  - `breakdance` (8 s, 120 bpm, i colpi a terra a 1,5, 3,5, 5,5 e 7,5 s): cade, gira sulla campana, tre capriole
+    e si rialza in una posa ferma;
+  - `run` (1,2 s);
+  - `resa` (4 s): si siede e porge la campana;
+  - `seduto` (4 s): resta seduto con la campana tesa;
+  - `lavoro` (2 s): pianta un palo a pugni, senza campana;
+  - `festa` (4 s): un ballo allegro, senza campana;
+  - `death` (3 s, cade all'indietro).
+
+  Per un'entità il motore tiene ferma sull'ultima posa solo `death`, quindi è la mod a passare da `resa` a
+  `seduto`.
+- **La statuetta**: `ogre:statuette_ogre` (`tools/make_statuettes.py`, icona
+  `assets/textures/ogre_statuette_ogre.png`). Usata su un blocco fa comparire l'orco lì, già in combattimento. È una
+  prova: non cambia la storia del mondo.
+- **I suoni**: `tools/make_ogre_sounds.py`, in Python puro, come gli altri.
+  - Le musiche dei balli sono loop lunghi esattamente quanto i balli, che ripartono con loro: `valzer` (12 s),
+    `tarantella` (8 s, colpo di grancassa e campana sui pestoni), `breakdance` (8 s), `festa` (8 s) e `tamburi`
+    (4 s, quello che si sente da lontano prima di vederlo).
+  - I colpi: `pestone`, `onda`, `campana`, `spazzata`, `rotola`, `crollo`.
+  - La voce: `risata`, `ahi`, `sospiro`.
+  - Giudicati solo sui numeri: vanno ascoltati.
+
+### Fatto (21 dicembre 2026): il combattimento
+
+Deciso da Giacomo il 21 dicembre: i nomi restano **L'Orco Tarantolone** e **Borgo Campana**; c'è **un orco e un
+borgo per mondo**; le **fasi sono tre**, con la break dance; battuto, **il giocatore sceglie** se perdonarlo o
+cacciarlo.
+
+`mods/ogre` (`side = both`): il server tiene il tempo dei balli e manda ai giocatori vicini il ballo, la vita e gli
+attacchi; il client disegna.
+
+- **Si sveglia** quando un giocatore gli arriva a 28 nodi. Con nessuno entro 72 nodi per 12 secondi torna a ballare
+  da solo, con tutta la vita. La vita è 600 per un giocatore, +60% per ogni giocatore in più.
+- **Le fasi**: valzer e inchino; poi tarantella, inchino, valzer, inchino (sotto i due terzi della vita); poi break
+  dance, inchino, tarantella, inchino (sotto un terzo). La fase cambia all'inchino.
+- **Gli attacchi, sul tempo**:
+  - nel valzer, una spazzata attorno a lui (8,5 nodi) ogni due battute: 3 danni e uno spintone;
+  - nella tarantella, un pestone sul quarto tempo di ogni battuta: un anello corre a terra fino a 22 nodi, 5 danni a
+    chi lo prende con i piedi per terra;
+  - nella break dance gira sul posto (4 danni a chi gli sta addosso), poi rotola verso un giocatore (6 danni) e butta
+    giù le rovine che incontra, ma solo vicino al borgo e mai casse, letti, tavoli, forni o porte; ai colpi a terra
+    parte un anello più corto (13 nodi). Se il rotolamento lo porta lontano dalla piazza, ci torna ballando.
+- **Il contrattempo**: un attacco che passa sotto un giocatore in aria (un salto sopra l'anello o sopra la spazzata)
+  rende il suo colpo successivo più forte del 50%.
+- **L'inchino**: i colpi valgono il doppio. Fuori dall'inchino ne passa poco: il 40% di un colpo di mano, il 60% di
+  una freccia.
+- **La campana**: un colpo dato in aria, o una freccia tirata da chi ha un arco e la sta guardando, lo stordisce per
+  una battuta (`stordito`, i colpi valgono una volta e mezza). Poi per 10 secondi la campana non lo stordisce più.
+- **Nell'HUD**: la barra della vita con il nome e la fase in alto. Sopra le barre del giocatore, la traccia delle
+  battute: i pallini arrivano al cerchio, quello giallo è il tempo forte.
+- **La resa**: a vita zero si siede (`resa`, poi `seduto`). A chi ha dato l'ultimo colpo si apre la pagina "L'Orco
+  Tarantolone" con le due scelte.
+  - Chi sceglie riceve la campana (`ogre:campana`, un blocco).
+  - **Perdonato**, l'orco resta in piazza a lavorare (`lavoro`) e la sera guida la festa (`festa`, con la sua
+    musica).
+  - **Cacciato**, se ne va camminando e non torna.
+  - In tutti e due i casi `ogre:beaten` lo dice alle altre mod, con chi ha combattuto (il consiglio).
+- Lo stato (selvaggio, battuto, perdonato, cacciato) e la sua casa restano nel salvataggio del mondo.
+- **Per provarlo**:
+  - `/orco` (solo admin): `lotta`, `fase2`, `fase3`, `resa`, `perdona`, `caccia`, `casa`, `nuovo`, `via` o il nome
+    di un'animazione;
+  - `tools/borgo_shot.sh`: un server e un client su un mondo nuovo, con la foto del borgo. `BACK=20` fa cominciare il
+    combattimento; `STEPS="25:resa;31:perdona;33:rebuild 2"` dà gli stessi comandi a tempo, attraverso l'evento
+    `ogre:test`.
+- **Visto in gioco** (server e client di prova, Xephyr):
+  - le rovine;
+  - l'orco che balla in piazza e si sveglia;
+  - la barra e la traccia delle battute;
+  - valzer, tarantella e break dance, con i colpi che arrivano (vita del giocatore da 20 a 16) e lo spintone;
+  - la resa, la pagina, il perdono con la campana nella barra del giocatore;
+  - pozzo, municipio, case, fucina, fattoria e lampioni ricostruiti.
+- **Non visto**: gli anelli disegnati (la foto non è mai capitata nel momento giusto), la campana colpita da una
+  freccia, il contrattempo. I suoni non sono ancora stati ascoltati: nel client di prova i file arrivano dopo che i
+  suoni sono già stati cercati, e questo vale per tutte le mod, non solo per l'orco.
+- **Il motore**: la mod dell'orco era la ventisettesima con un canale di rete, e il protocollo ne aveva 26 (32 canali
+  in tutto). Ora i canali sono 64 e il protocollo è il 139.
+
+### Borgo Campana (fatto il 21 dicembre 2026)
+
+`mods/villages` sceglie una volta per tutte Borgo Campana: il villaggio (non una cittadina, non una città) più vicino
+a dove arrivano i giocatori, la cui regione non è ancora stata costruita. Così in un mondo vecchio non butta giù un
+villaggio già in piedi. Lo sceglie quando legge il salvataggio e lo dice (`villages:borgo`) a ogni avvio.
+
+Com'è in rovina:
+- ogni colonna di muro è spezzata a un'altezza sua, quindi niente galleggia;
+- i tetti non ci sono più e molti muri sono anneriti (ardesia profonda);
+- niente letti, tavoli, porte, vetri, torce né campana del municipio, quindi non ci abita nessuno;
+- il pozzo è rotto e asciutto, dei lampioni resta un moncone, i campi sono vuoti.
 
 ---
 
@@ -358,6 +432,33 @@ la ricostruzione. Gran parte esiste già in `mods/villagers`: il sindaco e il co
 pannelli, la cassa del villaggio, i lotti, la fiducia, gli assedi, le feste, le carovane, il museo.
 Quello che manca è soprattutto il **ruolo del giocatore come sindaco** e il **punto di partenza in
 rovina**.
+
+### Fatto (21 dicembre 2026): `mods/borgo`
+
+- **Il sindaco** è chi ha dato l'ultimo colpo all'orco; chi ha combattuto con lui (vicino all'orco durante il
+  combattimento) è nel **consiglio**. Il sindaco può passare la fascia a un consigliere presente.
+- **La bacheca** (`borgo:board`) sta sul lato ovest della piazza, al posto di quella delle commissioni, e se sparisce
+  torna. Con un clic destro apre la pagina del borgo.
+- **I cantieri** sono uno per edificio in rovina, più il pozzo e i lampioni (`villages:borgo_site`). Il sindaco ne
+  tiene aperti due alla volta; sindaco e consiglieri portano i materiali (il pulsante prende dalla borsa quello che
+  serve). Esempi:
+  - casa: 32 assi, 8 tronchi, 12 di ciottolato e 4 di vetro;
+  - pozzo: 20 di ciottolato e 2 di ferro;
+  - **il municipio chiede la campana dell'orco**.
+- **La ricostruzione**: con tutto il materiale, l'edificio torna intero dov'era (`villages:rebuild`, lo stesso
+  codice che lo genera) subito se l'orco è stato perdonato ("porta lui le travi"), altrimenti all'alba. Una casa
+  rifatta ha di nuovo il suo letto, e una famiglia ci torna (`mods/villagers` trova le case dai letti).
+- **I livelli**: Rovine, Borgo (un quarto ricostruito e il pozzo), Paese (più di metà e il municipio), Città (tutto).
+  Ogni livello oltre Rovine apre un posto per un'ordinanza.
+- **Le tasse**: ogni alba un rubino per ogni casa abitata, per 1, 2 o 3 secondo il livello. Il sindaco le ritira
+  dalla bacheca.
+- **Le ordinanze**:
+  - mercato del sabato: tasse +50%;
+  - lanterne in piazza: i lampioni riaccesi, gratis;
+  - festa del patrono: ogni sette albe tasse ×3, e `borgo:feast`;
+  - tassa leggera: tasse dimezzate, ogni cantiere chiede un quarto in meno.
+- **Non fatto**: la bacheca dei problemi (le missioni brevi), la fiducia, le guardie e il mercato come edifici con un
+  effetto loro, e il coprifuoco.
 
 ### Chi è il sindaco
 
@@ -431,6 +532,4 @@ rubini).
 - Come gli sposi combattono nella battaglia finale (la proposta qui sopra), quando ci sarà l'entità.
 - La strada per la wasteland (le tre sopra).
 - Se il cimitero si gioca con la telecamera in terza persona del sandbox o con una sua.
-- Il nome dell'orco e del villaggio.
-- Un villaggio-orco per mondo o uno per giocatore.
 - Se il voto di fine missione del cimitero va nella bacheca dei trofei e in classifica.

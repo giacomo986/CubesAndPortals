@@ -20,6 +20,20 @@ shockwaves.
               shaking; on the fourth beat of each bar (1.5 s and 3.5 s) he stamps both feet: the shockwave.
   inchino     3 s, once: the bow at the end of a dance, low and held, the bell sliding over his eyes. The weak point.
   stordito    2 s: stunned when the bell is struck, the bell ringing on his head, his eyes rolling.
+  breakdance  8 s, 120 bpm in 4/4: the third dance. Bars 1-2 he kicks up onto his head and spins on the bell, legs
+              scissoring; bars 3-4 he tumbles forward, rolling in place (the mod slides him across the plaza), and
+              kips up into a freeze. A heavy hit on the ground on every bar's fourth beat (1.5, 3.5, 5.5, 7.5 s).
+  run         1.2 s: a heavy charge, low, fists pumping, the belly bouncing.
+  resa        4 s, once: beaten, he sits down among the rubble, takes the bell off his head and holds it out to
+              you, head bowed. It ends in that pose, which seduto goes on from.
+  seduto      4 s: sitting, the bell held out, breathing, sniffling, ears drooping.
+  lavoro      2 s: forgiven, the village's labourer: fists brought down on a post ahead of him (the blows at .7 and
+              1.7 s). No bell: he gave it away.
+  festa       4 s, 120 bpm: a happy dance for the village's feasts, a hop on every beat, arms waving. No bell.
+  death       3 s, once: he sits down hard, topples over backwards and lies on his back.
+
+The clips that leave the ground (breakdance, resa, death, ...) are put on it by ground(): the turns first, then the
+whole of him lifted or dropped so that his lowest cube touches it. hull() finds that cube from the body itself.
 
 Turns are in degrees about an axis in cubes (I to his right, J ahead, K up). About I a positive turn raises what
 hangs towards ahead (a thigh lifted, a forearm bent up); about J a positive turn tips the top towards his right
@@ -66,7 +80,8 @@ def joints():
 
 
 # The beats the fight listens to: clip -> seconds of the strong beats (a stamp, a dip).
-BEATS = {"valzer": (0.0, 2.0, 4.0), "tarantella": (1.5, 3.5), "idle": (0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5)}
+BEATS = {"valzer": (0.0, 2.0, 4.0), "tarantella": (1.5, 3.5), "idle": (0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5),
+         "breakdance": (1.5, 3.5, 5.5, 7.5), "lavoro": (0.7, 1.7)}
 
 
 # ---------------------------------------------------------------- easing
@@ -148,6 +163,128 @@ class Pose(dict):
 
     def done(self):
         return {b: (tuple(v[0]), tuple(v[1]), tuple(v[2])) for b, v in self.items()}
+
+
+# ---------------------------------------------------------------- where his cubes are
+
+def _turned(axis, deg):
+    """The 3x3 matrix of a turn of `deg` about `axis` (right-handed, as the model's)."""
+    n = math.sqrt(sum(v * v for v in axis))
+    x, y, z = (v / n for v in axis)
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    t = 1 - c
+    return ((t * x * x + c, t * x * y - s * z, t * x * z + s * y),
+            (t * x * y + s * z, t * y * y + c, t * y * z - s * x),
+            (t * x * z - s * y, t * y * z + s * x, t * z * z + c))
+
+
+def _mm(a, b):
+    return tuple(tuple(sum(a[r][n] * b[n][c] for n in range(3)) for c in range(3)) for r in range(3))
+
+
+def _mv(a, v):
+    return tuple(sum(a[r][n] * v[n] for n in range(3)) for r in range(3))
+
+
+def _inverse(a):
+    (p, q, r), (s, t, u), (v, w, x) = a
+    d = p * (t * x - u * w) - q * (s * x - u * v) + r * (s * w - t * v)
+    return ((t * x - u * w) / d, (r * w - q * x) / d, (q * u - r * t) / d), \
+           ((u * v - s * x) / d, (p * x - r * v) / d, (r * s - p * u) / d), \
+           ((s * w - t * v) / d, (q * v - p * w) / d, (p * t - q * s) / d)
+
+
+def placed(p):
+    """Where every bone is in pose p: bone -> (matrix, offset); a cube at x (at rest) on it is at matrix (x - its
+    pivot) + offset. The engine's sum: a bone turned, then grown, about its pivot, moved in its parent's frame."""
+    out = {}
+    for b in ORDER:
+        turns, move, grow = p[b] if b in p else ((), (0, 0, 0), (1, 1, 1))
+        m = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
+        for axis, deg in turns:
+            m = _mm(m, _turned(axis, deg))
+        m = tuple(tuple(m[r][c] * grow[c] for c in range(3)) for r in range(3))
+        up = PARENT[b]
+        off = tuple(PIVOTS[b][n] - (PIVOTS[up][n] if up else 0) + move[n] for n in range(3))
+        if up:
+            a, t = out[up]
+            out[b] = (_mm(a, m), tuple(u + v for u, v in zip(_mv(a, off), t)))
+        else:
+            out[b] = (m, off)
+    return out
+
+
+def at(where, bone, x):
+    """Where the point x (at rest) on `bone` is, given placed()'s `where`."""
+    m, t = where[bone]
+    return tuple(u + v for u, v in zip(_mv(m, tuple(x[n] - PIVOTS[bone][n] for n in range(3))), t))
+
+
+_HULL = {}
+
+
+def hull():
+    """The outermost corners of each bone's cubes, a few dozen ways round: what can touch the ground."""
+    if not _HULL:
+        from creatures_ogre import ogre      # here, not above: that module imports this one
+        bones, _ = ogre().done()
+        ways = []
+        for n in range(60):                  # a Fibonacci sphere of ways
+            z = 1 - 2 * (n + .5) / 60
+            r, a = math.sqrt(1 - z * z), n * math.pi * (3 - math.sqrt(5))
+            ways.append((r * math.cos(a), r * math.sin(a), z))
+        for b, cubes in bones.items():
+            skin = [c for c in cubes if any((c[0] + d[0], c[1] + d[1], c[2] + d[2]) not in cubes
+                                            for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)))]
+            got = set()
+            for w in ways:
+                c = max(skin, key=lambda c: c[0] * w[0] + c[1] * w[1] + c[2] * w[2])
+                got.add(tuple(c[n] + (w[n] > 0) for n in range(3)))
+            _HULL[b] = sorted(got)
+    return _HULL
+
+
+def lowest(p):
+    """The height of his lowest cube in pose p."""
+    where = placed(p)
+    return min(at(where, b, x)[2] for b, xs in hull().items() for x in xs)
+
+
+def ground(p, above=0.0):
+    """Lifts or drops the whole of him so that his lowest cube touches the ground (or is `above` it): for a pose
+    on his head, his back or his bum, where no foot is on the ground."""
+    p.move("root", dk=above - lowest(p))
+
+
+def keep(p, bone, x, i=0.0, j=0.0):
+    """Moves the whole of him along the ground so that the point x on `bone` is over (i, j): the point he turns
+    or rolls about stays put."""
+    w = at(placed(p), bone, x)
+    p.move("root", di=i - w[0], dj=j - w[1])
+
+
+def hold(p, bone, x, there, much=1.0):
+    """Moves `bone` so that its point x is `much` of the way to `there` (where its parent is now placed): the
+    bell taken off his head into his hands."""
+    where = placed(p)
+    now = at(where, bone, x)
+    d = tuple((u - v) * much for u, v in zip(there, now))
+    a = where[PARENT[bone]][0]
+    p.move(bone, *_mv(_inverse(a), d))
+
+
+def upright(p, bone, much=1.0):
+    """Turns `bone` so that it stands as at rest, whatever its parents' turns (`much` of the way): the bell held
+    out level in his hands."""
+    a = placed(p)[PARENT[bone]][0]
+    # the parent's turn alone, its growth taken out of it
+    a = tuple(tuple(a[r][c] / math.sqrt(sum(a[n][c] ** 2 for n in range(3))) for c in range(3)) for r in range(3))
+    back = tuple(tuple(a[c][r] for c in range(3)) for r in range(3))          # its inverse
+    cos = max(-1.0, min(1.0, (back[0][0] + back[1][1] + back[2][2] - 1) / 2))
+    deg = math.degrees(math.acos(cos))
+    axis = (back[2][1] - back[1][2], back[0][2] - back[2][0], back[1][0] - back[0][1])
+    if deg > .01 and any(abs(v) > 1e-9 for v in axis):
+        p.turn(bone, axis, deg * much)
 
 
 def squat(p, depth):
@@ -370,9 +507,326 @@ def stordito(s):
     return p.done()
 
 
+# ---------------------------------------------------------------- the third dance, and after the fight
+
+def shape(p, q):
+    """A pose from a table of angles (what pose() and blend() work on): the squat, the trunk's bend, the head, each
+    arm (arm()'s, `in` the arm swung in across him) and each leg (leg()'s), the shoulders shrugged, the loincloth
+    and the ears (`droop`)."""
+    g = q.get
+    squat(p, g("squat", 0))
+    p.turn("hips", I, g("hips", 0))
+    p.turn("belly", I, g("belly", 0))
+    p.turn("chest", I, g("chest", 0))
+    p.turn("chest", J, g("chest_J", 0))
+    p.turn("chest", K, g("chest_K", 0))
+    p.turn("head", I, g("head", 0))
+    p.turn("head", J, g("head_J", 0))
+    p.turn("head", K, g("head_K", 0))
+    for s, w in (("R", 1), ("L", -1)):
+        p.turn("upper_arm_" + s, K, w * g("in_" + s, 0))        # outermost: the arm swung in across him
+        p.arm(s, up=g("up_" + s, 0), out=g("out_" + s, 0), fore=g("fore_" + s, 0), twist=g("twist_" + s, 0),
+              high=g("high_" + s, 0), bend=g("bend_" + s, 0))
+        p.move("upper_arm_" + s, dk=g("shrug", 0))
+        p.leg(s, lift=g("lift_" + s, 0), knee=g("knee_" + s, 0), out=g("spread_" + s, 0), foot=g("foot_" + s, 0))
+        p.turn("ear_" + s, J, w * g("droop", 0))
+    p.turn("cloth_F", I, g("cloth_F", 0))
+    p.turn("cloth_B", I, g("cloth_B", 0))
+
+
+def both(**q):
+    """A pose's table with the same arm and leg on both sides: up=40 is up_R=40 and up_L=40."""
+    out = {}
+    for k, v in q.items():
+        if k in ("up", "out", "fore", "twist", "high", "bend", "in", "lift", "knee", "spread", "foot"):
+            out[k + "_R"] = out[k + "_L"] = v
+        else:
+            out[k] = v
+    return out
+
+
+def blend(s, keys):
+    """[(seconds, table or function of the seconds giving one)], eased from key to key as track() does."""
+    def got(k):
+        return k(s) if callable(k) else k
+    if s <= keys[0][0]:
+        return got(keys[0][1])
+    for (a, u), (b, v) in zip(keys, keys[1:]):
+        if s <= b:
+            u, v, w = got(u), got(v), smooth((s - a) / (b - a))
+            return {k: u.get(k, 0) * (1 - w) + v.get(k, 0) * w for k in set(u) | set(v)}
+    return got(keys[-1][1])
+
+
+def jolt(p, x, much=1.0):
+    """A heavy landing at x = 0 (in beats): the belly squashed and wobbling, the ears flung, the bell knocked."""
+    if x < 0 or x > 1:
+        return
+    j = .08 * much * math.exp(-4 * x) * math.cos(3 * math.pi * x)
+    p.grow("belly", 1 + j, 1 + j, 1 - 1.4 * j)
+    for s, w in (("R", 1), ("L", -1)):
+        p.turn("ear_" + s, J, -w * 30 * much * thump(x, .6))
+    p.turn("bell", J, 8 * much * math.exp(-3 * x) * math.sin(6 * math.pi * x))
+
+
+BREAK = 8.0
+BELL_TOP = (0, 8, 106)          # where he spins, on his head
+MIDDLE = (0, 4, 45)             # the middle of him curled up, which he rolls about
+
+# The b-boy's stance he ends on: feet wide, arms folded high, chin up, looking aside.
+FREEZE = both(squat=3, chest=5, head=12, head_K=22, head_J=-6, spread=12, foot=-4,
+              up_R=62, in_R=58, fore_R=96, twist_R=-10, up_L=56, in_L=62, fore_L=90, twist_L=-10)
+# Down on his haunches, hands on the floor ahead of him, about to kick up.
+DROP = both(squat=9, hips=-18, belly=-8, chest=-22, head=18, up=58, out=8, fore=6, spread=8, cloth_F=20)
+# Flat on his back after the headspin, legs up, arms flung out.
+BACK = both(lift=55, knee=30, spread=18, up=20, out=75, fore=20, chest=-8, head=-12, cloth_F=40, cloth_B=-60)
+# Halfway through the kip-up: his knees by his ears, his hands by his head on the floor, ready to spring.
+KIP = both(lift=125, knee=70, spread=10, foot=20, up=150, out=20, fore=70, chest=-22, belly=-10, head=-20,
+           cloth_F=60, cloth_B=-40)
+# Landing from it, low on both feet, arms flung wide.
+LAND = both(squat=9, chest=-10, head=6, spread=14, out=75, high=30, fore=20, foot=-4)
+
+
+def headspin(s):
+    """Upside down on his head: the legs open in a V, scissoring on every beat; the hands by his head, on the
+    floor."""
+    b = s / .5
+    sc = math.sin(math.pi * b)
+    q = both(out=150, up=12, fore=12, twist=0, shrug=4, head=12, spread=30, foot=25, cloth_F=-20, cloth_B=20)
+    q["lift_R"], q["lift_L"] = 28 * sc, -28 * sc
+    q["spread_R"] = q["spread_L"] = 34 + 12 * math.cos(2 * math.pi * b)
+    q["knee_R"], q["knee_L"] = 10 * max(0.0, sc), 10 * max(0.0, -sc)
+    return q
+
+
+def tumble(s):
+    """Rolled up and rolling: knees to his chest, arms and legs flailing."""
+    a = 2 * math.pi * s * 2
+    q = both(hips=-12, belly=-14, chest=-24, head=-26, spread=14, foot=15, cloth_F=60, cloth_B=-30)
+    for side, ph in (("R", 0), ("L", 2.2)):
+        q["lift_" + side] = 100 + 28 * math.sin(a + ph)
+        q["knee_" + side] = 95 + 35 * math.sin(a + ph + 1.3)
+        q["up_" + side] = 70 + 60 * math.sin(a * 1.5 + ph)
+        q["out_" + side] = 45 + 40 * math.cos(a * 1.5 + ph)
+        q["fore_" + side] = 40 + 35 * math.sin(a + ph + 2)
+    return q
+
+
+def breakdance(s):
+    """The third dance, four bars of 4/4 at 120 bpm (beat .5 s, bar 2 s). He drops to his haunches and kicks up
+    onto his head, the bell on the floor, and lands there on bar 1's fourth beat; spins on it through bar 2, legs
+    open and scissoring, three whole turns; topples onto his back on its fourth beat. Bars 3 and 4: a tumble
+    forward, three rolls in place (the mod slides him across the plaza), arms and legs flailing, his back slammed on
+    bar 3's fourth beat; then a kip-up, and he lands on both feet in a freeze, arms folded, chin up, on the last
+    fourth beat. Each of the four is a heavy hit on the ground (BEATS)."""
+    p = Pose()
+    q = blend(s, [(0, FREEZE), (.15, FREEZE), (.55, DROP), (1.1, headspin), (3.05, headspin), (3.5, BACK),
+                  (3.8, tumble), (6.35, tumble), (6.85, KIP), (7.25, both(squat=0, spread=10, out=50, high=20)),
+                  (7.5, LAND), (7.85, FREEZE)])
+    shape(p, q)
+    # The whole of him: three turns about the vertical while on his head, and over and over forward.
+    if s < 1.5:
+        tip = track(s, [(0, 0), (.15, 0), (.55, -35)]) if s < .55 else -35 - 145 * ((s - .55) / .95) ** 1.6
+    elif s < 3.0:
+        tip = -180.0
+    elif s < 3.5:
+        tip = -180 - 90 * ((s - 3.0) / .5) ** 2
+    elif s < 6.5:
+        # curled up, his trunk is bent 50 degrees ahead of his hips: turned 50 less, it is his back that lands
+        tip = -270 - 360 * (s - 3.5) + 50 * smooth((s - 3.5) / .3)
+    else:
+        tip = track(s, [(6.5, -1300), (6.85, -1320), (7.35, -1446), (7.6, -1440)])
+    u = min(1.0, max(0.0, (s - 1.4) / 1.8))
+    p.turn("root", K, 1080 * (u - math.sin(2 * math.pi * u) / (2 * math.pi)))
+    p.turn("root", I, tip)
+    middle = [track(s, [(0, 0), (.55, MIDDLE[n] * .5), (1.4, BELL_TOP[n]), (3.0, BELL_TOP[n]), (3.5, MIDDLE[n]),
+                        (6.5, MIDDLE[n]), (7.4, 0)]) for n in range(3)]
+    # The hits: the bell on the floor, his back, his back, his feet.
+    for n, t in enumerate((1.5, 3.5, 5.5, 7.5)):
+        jolt(p, (s - t) / .5, 1.3 if n == 3 else 1.0)
+    if 1.5 <= s < 3.0:                          # the bell grinds round on the floor
+        p.turn("bell", J, 4 * math.sin(2 * math.pi * s * 3))
+    keep(p, "root", middle)
+    air = track(s, [(6.85, 0), (7.1, 7), (7.35, 1), (7.45, 0)])
+    ground(p, air)
+    return p.done()
+
+
+def run(s):
+    """A heavy charge, 1.2 s for two strides: low and leaning into it, head down behind the bell, a bound off
+    each foot and a thud onto the other, the belly bouncing a beat behind, fists pumping."""
+    p, x = Pose(), s / 1.2
+    w = 2 * math.pi * x
+    step = (2 * x) % 1                          # 0 at each foot's landing
+    q = both(squat=5, hips=-10, belly=-4, chest=-14, head=14, spread=4)
+    shape(p, q)
+    for side, ph in (("R", 0), ("L", math.pi)):
+        stride = math.cos(w + ph)               # 1: the leg out ahead, -1: behind
+        lift = max(0.0, math.sin(w + ph))       # off the ground, swinging through
+        p.leg(side, lift=34 * stride + 18 * lift, knee=20 + 55 * lift, out=2, foot=-14 * stride * (stride < 0))
+        p.arm(side, up=-45 * stride + 12, out=12, fore=80 - 15 * stride, twist=15)
+    p.turn("hips", K, 9 * math.cos(w))
+    p.turn("chest", K, -12 * math.cos(w))
+    p.turn("chest", J, 3 * math.sin(w))
+    land = thump(step, .35)
+    j = .06 * thump(step - .12, .5) if step > .12 else 0.0
+    p.grow("belly", 1 + j, 1 + j, 1 - 1.5 * j)
+    p.turn("bell", I, -8 * land)
+    p.move("bell", dk=1.5 * math.sin(math.pi * step))
+    for side, w2 in (("R", 1), ("L", -1)):
+        p.turn("ear_" + side, J, -w2 * 14 * thump(step - .05, .5) + w2 * 6)
+    p.turn("cloth_F", I, 22 + 10 * math.cos(w))
+    p.turn("cloth_B", I, -14 * abs(math.cos(w)))
+    ground(p, 2.6 * math.sin(math.pi * step) ** 2)
+    return p.done()
+
+
+PALM = {"R": (28.6, 3, 20), "L": (-29.6, 3, 20)}      # the middle of each hand's grip
+BELL = (0, 8, 92)                                    # the middle of the bell
+# Sitting on the ground, legs out ahead and apart, leaning back a little.
+SIT = both(lift=78, knee=14, spread=16, foot=-12, hips=4, belly=-2, chest=-4, cloth_F=72, cloth_B=-82)
+# Both hands up at the bell's sides, on his head.
+AT_BELL = dict(up_R=120, out_R=52, fore_R=86, twist_R=0, up_L=120, out_L=52, fore_L=86, twist_L=0)
+# The bell held up off his head.
+LIFT = dict(up_R=142, out_R=42, fore_R=60, twist_R=0, up_L=142, out_L=42, fore_L=60, twist_L=0, head=6)
+# Held out ahead of him at the height of his chest, head bowed, ears drooping: the offering.
+OFFER = dict(up_R=88, in_R=20, fore_R=8, twist_R=-40, up_L=88, in_L=20, fore_L=8, twist_L=-40, head=-16,
+             head_J=-4, droop=34, chest=-14, belly=-6)
+
+
+def sitting(p, q, shake=0.0):
+    """Sat on the ground in pose q, the bell in his hands as far as q["bell"] says (0 on his head, 1 held)."""
+    shape(p, q)
+    p.turn("head", J, shake)
+    b = q.get("bell", 0)
+    if b > 0:
+        where = placed(p)
+        mid = tuple((u + v) / 2 for u, v in zip(at(where, "hand_R", PALM["R"]), at(where, "hand_L", PALM["L"])))
+        upright(p, "bell", b)
+        hold(p, "bell", BELL, mid, b)
+    keep(p, "hips", (0, 0, 30))
+    ground(p)
+
+
+def resa(s):
+    """Beaten, 4 s, once: he totters, sits down heavily among the rubble, bum on the ground and legs out (the
+    thud at 1 s); reaches up, takes the bell off his head with both hands and brings it down ahead of him, held
+    out to you, head bowed, ears drooping. It ends there, held: seduto goes on from it."""
+    p = Pose()
+    stand = both(squat=2, chest=-6, head=-10, up=10, out=14, fore=12)
+    low = both(squat=12, hips=-10, chest=-14, head=-8, up=30, out=30, fore=20, spread=10)
+    sat = {**SIT, **both(up=10, out=30, fore=30), "head": -10}
+    q = blend(s, [(0, stand), (.4, stand), (.8, low), (1.0, sat), (1.4, sat), (2.0, {**SIT, **AT_BELL}),
+                  (2.15, {**SIT, **AT_BELL, "bell": 1}), (2.55, {**SIT, **LIFT, "bell": 1}),
+                  (3.35, {**SIT, **OFFER, "bell": 1}), (4.0, {**SIT, **OFFER, "bell": 1, "head": -21, "droop": 40})])
+    if s < .5:                                  # tottering, stunned still
+        p.turn("chest", J, 6 * math.sin(2 * math.pi * s * 2))
+        p.turn("head", J, 10 * math.sin(2 * math.pi * s * 2 + .6))
+    jolt(p, (s - 1.0) / .6)
+    sitting(p, q)
+    p.breathe(min(s, 4.0) / 4.0, 1.5)
+    return p.done()
+
+
+def seduto(s):
+    """Sat among the rubble holding out the bell (the end of resa), 4 s: breathing slow, sniffling -- two little
+    shakes of the head with a heave of the chest -- ears drooping and twitching."""
+    p, x = Pose(), s / 4.0
+    q = {**SIT, **OFFER, "bell": 1, "head": -21, "droop": 40}
+    sob = thump((s - .9) / 1.0, .5) if s >= .9 else 0.0
+    sob += thump((s - 2.9) / 1.0, .5) if s >= 2.9 else 0.0
+    q["chest"] = q["chest"] + 3 * sob - 1.5 * math.sin(2 * math.pi * x)
+    q["head"] = q["head"] + 4 * sob
+    q["droop"] = q["droop"] + 5 * math.sin(2 * math.pi * x * 2)
+    shake = 0.0
+    for t in (.9, 2.9):
+        if 0 <= s - t < .6:
+            shake = 7 * math.sin(2 * math.pi * (s - t) * 3.3) * (1 - (s - t) / .6)
+    sitting(p, q, shake)
+    p.breathe(x, 1.5 + sob)
+    return p.done()
+
+
+NO_BELL = .001        # the bell he gave away, grown to nothing
+
+
+def lavoro(s):
+    """Forgiven, the village's labourer, 2 s: fists locked together raised over his head and brought down on the
+    top of a post ahead of him (2.5 m out, 2.5 m up), once a second, the blow at .7 s and 1.7 s; no bell, he gave
+    it away."""
+    p, x = Pose(), (s % 1.0)
+    blow = track(x, [(0, 0), (.55, 1), (.7, 0), (.82, .08), (1, 0)])
+    hit = thump((x - .7) / .3, .5) if x >= .7 else 0.0
+    q = both(squat=4 + 3 * hit - 1.5 * blow, spread=12, foot=-4, hips=-6 + 4 * blow, chest=-16 + 22 * blow,
+             head=-6 + 10 * blow, cloth_F=6)
+    q.update(up_R=50 + 120 * blow, in_R=30 - 18 * blow, fore_R=20 + 20 * blow, twist_R=-20,
+             up_L=50 + 120 * blow, in_L=30 - 18 * blow, fore_L=20 + 20 * blow, twist_L=-20)
+    shape(p, q)
+    j = .05 * hit
+    p.grow("belly", 1 + j, 1 + j, 1 - 1.4 * j)
+    for side, w in (("R", 1), ("L", -1)):
+        p.turn("ear_" + side, J, -w * 18 * hit)
+    p.breathe(s / 2.0, 1.5)
+    p.grow("bell", NO_BELL, NO_BELL, NO_BELL)
+    ground(p)
+    return p.done()
+
+
+def festa(s):
+    """For the village's feasts, 4 s at 120 bpm: a gentle, happy dance, a little hop on every beat, swaying from
+    side to side a bar at a time and half turning with it, arms up and waving over his head, one then the other;
+    no bell."""
+    p = Pose()
+    beat = s / .5
+    bar = s / 2.0
+    sway = math.sin(math.pi * bar)               # one way on bar 1, the other on bar 2
+    wave = math.sin(2 * math.pi * beat / 2)
+    q = both(squat=2 + 2 * thump(beat, .3), spread=6, head=-8, cloth_F=0)
+    q.update(chest_J=6 * sway, head_J=10 * sway + 6 * wave, chest_K=8 * sway,
+             up_R=10, out_R=135 + 20 * wave, high_R=20 + 15 * wave, fore_R=20, twist_R=0,
+             up_L=10, out_L=135 - 20 * wave, high_L=20 - 15 * wave, fore_L=20, twist_L=0)
+    shape(p, q)
+    side = "R" if int(beat) % 2 == 0 else "L"   # the foot he hops off, the other kicked a little
+    k = math.sin(math.pi * (beat % 1))
+    p.leg(side, lift=18 * k, knee=30 * k)
+    p.turn("root", K, 22 * sway)
+    p.turn("hips", J, -4 * sway)
+    p.breathe(s / 2.0)
+    j = .03 * thump(beat, .3)
+    p.grow("belly", 1 + j, 1 + j, 1 - j)
+    for side, w in (("R", 1), ("L", -1)):
+        p.turn("ear_" + side, J, w * 8 * math.sin(2 * math.pi * beat + w))
+    p.turn("cloth_F", I, -10 * k)
+    p.grow("bell", NO_BELL, NO_BELL, NO_BELL)
+    ground(p, 2.2 * hop(beat))
+    return p.done()
+
+
+def death(s):
+    """Killed, 3 s, once: he staggers back, arms flung up, and sits down hard on his bum (1.1 s), wobbles there,
+    then topples over backwards and lies flat on his back, arms out, head rolled to one side."""
+    p = Pose()
+    stand = both(squat=2, chest=6, head=14, up=40, out=50, fore=30)
+    reel = both(squat=8, hips=10, chest=14, head=20, up=90, out=60, fore=10, spread=10)
+    sat = {**SIT, **both(up=60, out=60, fore=20), "head": -6, "chest": -10}
+    lying = both(lift=4, knee=10, spread=18, foot=-10, up=10, out=84, fore=12, head=4, head_K=34,
+                 droop=20)
+    q = blend(s, [(0, stand), (.5, reel), (1.1, sat), (1.5, sat), (2.3, lying), (3.0, lying)])
+    shape(p, q)
+    back = track(s, [(1.5, 0), (2.2, 90), (2.4, 86), (2.55, 90)])
+    p.turn("root", I, back)
+    jolt(p, (s - 1.1) / .6)
+    jolt(p, (s - 2.2) / .6, .8)
+    keep(p, "hips", (0, 0, 30), j=-2 * smooth(s / 1.1))
+    ground(p)
+    return p.done()
+
+
 CLIPS = [("idle", 4.0, True, idle), ("walk", 2.0, True, walk), ("valzer", VALZER, True, valzer),
          ("tarantella", TARANTELLA, True, tarantella), ("inchino", 3.0, False, inchino),
-         ("stordito", 2.0, True, stordito)]
+         ("stordito", 2.0, True, stordito), ("breakdance", BREAK, True, breakdance), ("run", 1.2, True, run),
+         ("resa", 4.0, False, resa), ("seduto", 4.0, True, seduto), ("lavoro", 2.0, True, lavoro),
+         ("festa", 4.0, True, festa), ("death", 3.0, False, death)]
 
 
 def rig():

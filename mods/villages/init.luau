@@ -247,6 +247,67 @@ local function village_of(rx: number, rz: number, seed: number): Village?
     return v
 end
 
+-- ------------------------------------------------------------ Borgo Campana
+
+-- One village a world is Borgo Campana, in ruins: the village l'Orco Tarantolone danced flat
+-- (docs/SPOSI_E_ORCO.it.md; mods/ogre). It is the village -- not a town, not a city -- nearest
+-- where players arrive whose region nobody has seen built yet, chosen once and kept: in a world
+-- made before it, a village already standing is never knocked down. Its houses stand roofless with
+-- burnt walls and no beds (nobody lives there until the mayor rebuilds it, mods/villagers), the
+-- well broken, the lamps out, the hall's bell gone. Its square is told to mods/ogre (villages:borgo).
+core.event.define("villages:borgo", {
+    fields = { x = "number", y = "number", z = "number", rx = "number", rz = "number" },
+    cancellable = false,
+})
+local BORGO: { rx: number, rz: number }? = nil
+local VILLAGE_NONE: Village = { x = 0, z = 0, y = 0, town = true, desert = false, cold = false, h = 0, rx = 0, rz = 0 }
+local borgo_told = false
+local tell_sites: () -> () = function() end   -- below, once plans and buildings are known
+local function tell_borgo(seed: number)
+    if BORGO == nil or borgo_told then
+        return
+    end
+    local v = village_of(BORGO.rx, BORGO.rz, seed)
+    if v then
+        borgo_told = true
+        core.event.emit("villages:borgo", { x = v.x, y = v.y, z = v.z, rx = v.rx, rz = v.rz })
+        tell_sites()
+    end
+end
+local function is_borgo(v: Village, seed: number, ready_now: boolean): boolean
+    if BORGO == nil then
+        local kept = core.storage_get("borgo")
+        local rx, rz = string.match(kept, "^(-?%d+),(-?%d+)$")
+        if rx then
+            BORGO = { rx = tonumber(rx) :: number, rz = tonumber(rz) :: number }
+        elseif ready_now then
+            -- Chosen once the storage is read: the regions already planned are known then.
+            local sx, _, sz = core.world_spawn()
+            local cx, cz = math.floor((sx or 0) / REGION), math.floor((sz or 0) / REGION)
+            local seen = `;{core.storage_get("extents")};`
+            local best, bd = nil, math.huge
+            for dz = -8, 8 do
+                for dx = -8, 8 do
+                    local c = village_of(cx + dx, cz + dz, seed)
+                    if c and not c.town and not c.city and not string.find(seen, `;{c.rx},{c.rz};`, 1, true) then
+                        local d = (c.x - (sx or 0)) ^ 2 + (c.z - (sz or 0)) ^ 2
+                        if d < bd then
+                            best, bd = c, d
+                        end
+                    end
+                end
+            end
+            if best then
+                BORGO = { rx = best.rx, rz = best.rz }
+                core.storage_set("borgo", `{best.rx},{best.rz}`)
+                core.log(`villages: Borgo Campana at {best.x} {best.y} {best.z}`)
+            end
+        end
+        tell_borgo(seed)
+    end
+    return BORGO ~= nil and v.rx == BORGO.rx and v.rz == BORGO.rz and not v.town and not v.city
+end
+
 -- ------------------------------------------------------------ plans
 
 type Rect = { x0: number, z0: number, x1: number, z1: number, h0: number?, h1: number?, along_x: boolean? }
@@ -675,7 +736,7 @@ local function plan_of(v: Village, seed: number): Plan
                 if ok and floor > SEA then
                     table.insert(plan.buildings, { kind = kind, x0 = rect.x0, z0 = rect.z0, w = w, d = d,
                                                    t = turn_of(-px, -pz), floor = floor, h = r, ver = ver,
-                                                   mark = mark })
+                                                   mark = mark } :: Building)
                     if mark ~= nil then
                         table.remove(homes, 1)
                     end
@@ -1860,10 +1921,49 @@ core.event.on("core:world_ready", function()
         stock_once(c[1], c[2], c[3], c[4])
     end
     waiting = {}
+    -- Borgo Campana: chosen now if it was not, and told (mods/ogre, mods/borgo) in every session.
+    is_borgo(VILLAGE_NONE, core.seed(), true)
+    tell_borgo(core.seed())
 end)
 
-local function build(ctx, v: Village, b: Building)
+-- Borgo Campana's buildings as the ogre left them (is_borgo): what is put goes through this. Nothing to live
+-- in -- no bed, no table, no lamp, no door, no glass -- and the walls fall away as they rise: whole at the floor,
+-- a third left by the third row, the roof all but gone; what stands is often burnt black.
+local function ruined(b: Building, put: Put, s: Stuff, top: number): Put
+    local gone = { [id("bed:bed")] = true, [id("bed:bed_head")] = true, [id("craft:table")] = true,
+                   [id("torches:torch")] = true, [id("doors:door")] = true, [id("doors:door_top")] = true,
+                   [id("building:glass_pane_3")] = true, [id("building:glass_pane_12")] = true,
+                   [BELL] = true, [BANNER] = true, [SCALES] = true, [PLANS] = true, [id("timber:rungs")] = true,
+                   [id("farm:wheat_3")] = true }
+    local burnt, mossy = id("rocks:deepslate"), id("timber:mossy_log")
+    return function(lx: number, y: number, lz: number, block: number, facing: number?)
+        if gone[block] then
+            return
+        end
+        local x, z = at(b, lx, lz)
+        local k = y - b.floor
+        -- Each column of wall broken off at a height of its own, so that nothing hangs in the air: one in ten
+        -- down to the floor, most at one to three rows, a few up to the eaves; an upper floor fallen in.
+        local cut = ({ 0, 1, 1, 1, 2, 2, 2, 3, 3, 5 })[hash(x, z, 0xB0461) % 10 + 1]
+        if b.kind == "tower" or b.kind == "tall" then cut *= 2 end
+        if y > top or (k >= 0 and k >= cut) or (k > 0 and block == s.floor) then
+            return
+        end
+        local roll = hash(x * 7 + y, z * 13 - y, 0xB0460) % 100
+        if block == s.wall or block == s.floor or block == s.ridge then
+            if roll % 3 == 0 then block = burnt end
+        elseif block == s.corner and roll % 4 == 0 then
+            block = mossy
+        end
+        put(lx, y, lz, block, facing)
+    end
+end
+
+local function build(ctx, v: Village, b: Building, ruin: boolean?)
     local put = putter(ctx, b)
+    if ruin then
+        put = ruined(b, put, stuff_of(v, b), b.floor + (if b.kind == "tower" then 12 elseif b.kind == "tall" then 8 else 4))
+    end
     local s = stuff_of(v, b)
     local F = b.floor
 
@@ -2181,6 +2281,125 @@ local function build(ctx, v: Village, b: Building)
     end
 end
 
+-- The well in the middle of a square, its floor at wy: whole, or as Borgo Campana's is until it is rebuilt.
+local function well(ctx, v: Village, wy: number, ruin: boolean)
+for dz = -1, 1 do
+    for dx = -1, 1 do
+        local x, z = v.x + dx, v.z + dz
+        if owns(ctx, x, z) then
+            local centre = dx == 0 and dz == 0
+            if ruin then
+                -- Broken: dry, its stones scattered, one post standing.
+                for y = wy - 5, wy - 2 do
+                    core.set_block(x, y, z, id("rocks:cobblestone"))
+                end
+                core.set_block(x, wy - 1, z, if centre then id("gravel:gravel") else id("rocks:mossy_cobblestone"))
+                core.set_block(x, wy, z, if (dx + 2 * dz) % 3 == 0 and not centre then id("rocks:cobblestone") else 0)
+                core.set_block(x, wy + 1, z, if dx == 1 and dz == -1 then fence(0) else 0)
+                core.set_block(x, wy + 2, z, 0)
+                core.set_block(x, wy + 3, z, 0)
+                continue
+            end
+            for y = wy - 5, wy - 1 do
+                core.set_block(x, y, z, if centre and y > wy - 5 then id("lakes:water") else id("rocks:cobblestone"))
+            end
+            core.set_block(x, wy, z, if centre then 0 else id("rocks:cobblestone"))
+            local post = dx ~= 0 and dz ~= 0
+            core.set_block(x, wy + 1, z, if post then fence(0) else 0)
+            core.set_block(x, wy + 2, z, if post then fence(0) else 0)
+            core.set_block(x, wy + 3, z, id("steps:slab"))
+        end
+    end
+end
+end
+
+-- The lamps along the streets: posts with a torch, or Borgo Campana's stumps.
+local function lamps(ctx, plan: Plan, ruin: boolean)
+for _, l in plan.lamps do
+    if owns(ctx, l[1], l[2]) then
+        local g = core.terrain_height(l[1], l[2])
+        if g > SEA and not wet(l[1], l[2]) then
+            core.set_block(l[1], g, l[2], fence(0))
+            if not ruin then   -- Borgo Campana's lamps: a stump each
+                core.set_block(l[1], g + 1, l[2], fence(0))
+                core.set_block(l[1], g + 2, l[2], id("torches:torch"))
+            end
+        end
+    end
+end
+end
+
+-- ------------------------------------------------------------ rebuilding Borgo Campana
+
+-- mods/borgo rebuilds the borgo a building at a time, as its mayor orders: villages:borgo_site tells it every
+-- one (index 0 the well, -1 the lamps) once the borgo is known, villages:rebuild asks for one to be built whole
+-- again where it stands -- its columns loaded -- and villages:rebuilt says it is done (or not, `done` false, when
+-- a column of it is not in memory: ask again later).
+core.event.define("villages:borgo_site", {
+    fields = { index = "number", kind = "string", x = "number", y = "number", z = "number", w = "number", d = "number" },
+    cancellable = false,
+})
+core.event.define("villages:rebuild", { fields = { index = "number" }, cancellable = false })
+core.event.define("villages:rebuilt", { fields = { index = "number", kind = "string", done = "boolean" }, cancellable = false })
+
+local EVERYWHERE = { min_x = -math.huge, max_x = math.huge, min_z = -math.huge, max_z = math.huge }
+
+local function borgo_plan(): Plan?
+    if BORGO == nil then
+        return nil
+    end
+    local seed = SEED or core.seed()
+    local v = village_of(BORGO.rx, BORGO.rz, seed)
+    return if v then plan_of(v, seed) else nil
+end
+
+tell_sites = function()
+    local plan = borgo_plan()
+    if plan == nil then
+        return
+    end
+    local v = plan.v
+    core.event.emit("villages:borgo_site", { index = 0, kind = "well", x = v.x - 1, y = plan.square or v.y, z = v.z - 1,
+                                              w = 3, d = 3 })
+    core.event.emit("villages:borgo_site", { index = -1, kind = "lamps", x = v.x, y = v.y, z = v.z, w = 0, d = 0 })
+    for i, b in plan.buildings do
+        local wide = b.t % 2 == 0
+        core.event.emit("villages:borgo_site", { index = i, kind = b.kind, x = b.x0, y = b.floor, z = b.z0,
+                                                  w = if wide then b.w else b.d, d = if wide then b.d else b.w })
+    end
+end
+
+core.event.on("villages:rebuild", function(ev)
+    local plan = borgo_plan()
+    local i = ev.index :: number
+    if plan == nil then
+        return
+    end
+    local v = plan.v
+    local function loaded(x0: number, z0: number, x1: number, z1: number): boolean
+        for _, c in { { x0, z0 }, { x1, z0 }, { x0, z1 }, { x1, z1 } } do
+            if not core.loaded(c[1], v.y, c[2]) then
+                return false
+            end
+        end
+        return true
+    end
+    if i == 0 then
+        local ok = loaded(v.x - 1, v.z - 1, v.x + 1, v.z + 1)
+        if ok then well(EVERYWHERE, v, plan.square or core.terrain_height(v.x, v.z), false) end
+        core.event.emit("villages:rebuilt", { index = 0, kind = "well", done = ok })
+    elseif i == -1 then
+        lamps(EVERYWHERE, plan, false)
+        core.event.emit("villages:rebuilt", { index = -1, kind = "lamps", done = true })
+    elseif plan.buildings[i] then
+        local b = plan.buildings[i]
+        local wide = b.t % 2 == 0
+        local ok = loaded(b.x0, b.z0, b.x0 + (if wide then b.w else b.d) - 1, b.z0 + (if wide then b.d else b.w) - 1)
+        if ok then build(EVERYWHERE, v, b, false) end
+        core.event.emit("villages:rebuilt", { index = i, kind = b.kind, done = ok })
+    end
+end)
+
 -- ------------------------------------------------------------ the stage
 
 -- What a tree is made of, which the village clears from round its streets and
@@ -2293,6 +2512,10 @@ core.register_mapgen("villages:build", function(ctx)
     end
     local seed = ctx.seed
     SEED = seed
+    if ready and not borgo_told then
+        is_borgo(VILLAGE_NONE, seed, true)
+        tell_borgo(seed)
+    end
     local rx, rz = math.floor(ctx.min_x / REGION), math.floor(ctx.min_z / REGION)
 
     -- Paths first, then the streets over them, then the buildings over both.
@@ -2490,29 +2713,14 @@ core.register_mapgen("villages:build", function(ctx)
         end
     end
 
+    local ruin = ready and is_borgo(v, seed, true)
     local paved = if v.city then city_cells(plan, ctx) else plan.paved
     for _, c in paved do
         pave(ctx, c[1], c[2], road, c[3], paved)
     end
 
     -- The well in the middle of the square.
-    local wy = plan.square or core.terrain_height(v.x, v.z)
-    for dz = -1, 1 do
-        for dx = -1, 1 do
-            local x, z = v.x + dx, v.z + dz
-            if owns(ctx, x, z) then
-                local centre = dx == 0 and dz == 0
-                for y = wy - 5, wy - 1 do
-                    core.set_block(x, y, z, if centre and y > wy - 5 then id("lakes:water") else id("rocks:cobblestone"))
-                end
-                core.set_block(x, wy, z, if centre then 0 else id("rocks:cobblestone"))
-                local post = dx ~= 0 and dz ~= 0
-                core.set_block(x, wy + 1, z, if post then fence(0) else 0)
-                core.set_block(x, wy + 2, z, if post then fence(0) else 0)
-                core.set_block(x, wy + 3, z, id("steps:slab"))
-            end
-        end
-    end
+    well(ctx, v, plan.square or core.terrain_height(v.x, v.z), ruin)
     -- And a waystone (mods/travel) beside it, on the square's east side.
     -- (Where a lamp would stand: on the ground, over the sea and dry.)
     if owns(ctx, v.x + 3, v.z) then
@@ -2522,30 +2730,21 @@ core.register_mapgen("villages:build", function(ctx)
         end
     end
     -- And the notice board of its errands (mods/villagers) on the west side.
-    if owns(ctx, v.x - 3, v.z) and id("villagers:board") ~= 0 then
+    if not ruin and owns(ctx, v.x - 3, v.z) and id("villagers:board") ~= 0 then
         local g = plan.square or core.terrain_height(v.x - 3, v.z)
         if g > SEA and not wet(v.x - 3, v.z) then
             core.set_block(v.x - 3, g, v.z, id("villagers:board"))
         end
     end
 
-    for _, l in plan.lamps do
-        if owns(ctx, l[1], l[2]) then
-            local g = core.terrain_height(l[1], l[2])
-            if g > SEA and not wet(l[1], l[2]) then
-                core.set_block(l[1], g, l[2], fence(0))
-                core.set_block(l[1], g + 1, l[2], fence(0))
-                core.set_block(l[1], g + 2, l[2], id("torches:torch"))
-            end
-        end
-    end
+    lamps(ctx, plan, ruin)
 
     for _, b in plan.buildings do
         local wide = b.t % 2 == 0
         local x1 = b.x0 + (if wide then b.w else b.d) - 1
         local z1 = b.z0 + (if wide then b.d else b.w) - 1
         if x1 + 1 >= ctx.min_x and b.x0 - 1 <= ctx.max_x and z1 + 1 >= ctx.min_z and b.z0 - 1 <= ctx.max_z then
-            build(ctx, v, b)
+            build(ctx, v, b, ruin)
         end
     end
 end)
