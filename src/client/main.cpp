@@ -1451,9 +1451,15 @@ struct SoundBank {
 
     // A mod's sound by name (core.play_sound): mods/<mod>/<thing>.ogg or .wav,
     // then assets/sounds/<mod>_<thing>.ogg. Looked for once; a name with no
-    // file is remembered as silent rather than looked for on every play.
+    // file is remembered as silent rather than looked for on every play --
+    // but one a world may still send (a media source was given) is looked for
+    // again a second later: a world's sounds arrive with its media, after the
+    // first plays and loops have asked for them, and a creature's voice or a
+    // dance's music asked for in that moment stayed silent for the session
+    // (the ogre's music, every animal's voice in a test client, 2026-12-21).
     std::string                                mods_dir;
     std::unordered_map<std::string, snd_sound> by_name;
+    std::unordered_map<std::string, double>    missed_at;   // name -> when it was last looked for in vain
     // The same files loaded again for core.sound_loop: a voice of their own,
     // so a bell rung where the same bell is going round does not cut it off.
     std::unordered_map<std::string, snd_sound> looped;
@@ -1468,7 +1474,14 @@ struct SoundBank {
         if (!net::sound_name_ok(name)) return snd_sound{0};
         auto      &cache = loop ? looped : by_name;
         const auto it    = cache.find(name);
-        if (it != cache.end()) return it->second;
+        const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        const std::string missed_key = (loop ? "L" : "S") + name;
+        if (it != cache.end()) {
+            if (it->second.id != 0 || !media) return it->second;
+            const auto m = missed_at.find(missed_key);
+            if (m != missed_at.end() && now - m->second < 1.0) return it->second;
+            quiet = true;   // said once already
+        }
 
         const size_t      at    = name.find(':');
         const std::string mod   = name.substr(0, at);
@@ -1485,6 +1498,8 @@ struct SoundBank {
               g_sounds_dir + "/" + mod + "_" + thing + ".ogg"})
             if (got.id == 0) got = snd_load(path.c_str());
         if (got.id == 0 && !quiet) std::printf("audio: no file for sound '%s'\n", name.c_str());
+        if (got.id == 0) missed_at[missed_key] = now;
+        else missed_at.erase(missed_key);
         return cache[name] = got;
     }
 };

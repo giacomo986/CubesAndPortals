@@ -7,9 +7,13 @@
 #   tools/borgo_shot.sh 55                  # the picture at 55 s
 #   BACK=20 UP=2 tools/borgo_shot.sh 50
 #   XEPHYR=1 tools/borgo_shot.sh            # in a Xephyr window of its own
+#   STEPS="3:resa;4:perdona;6:borgo problema well;7:give gravel:gravel 8;9:time 0.9"
+#                                           # a step is an ogre:test word, "rebuild N" (villages:rebuild),
+#                                           # "borgo WORDS" (borgo:test), "time T" or "give ITEM N"
 #   USE_AT=405,24,-356 PLACE=12 tools/borgo_shot.sh
 #                                           # a right click on that block (the client walks up to it),
 #                                           # put near the borgo only at 12 s (3 by default)
+#   AUDIO=/tmp/borgo.wav tools/borgo_shot.sh # and what the client heard, recorded (--record-audio)
 #   STEPS="25:resa;31:perdona;33:rebuild 3" tools/borgo_shot.sh 45
 #                                           # at those seconds: what /orco does (ogre:test), or a
 #                                           # building of the borgo rebuilt (villages:rebuild)
@@ -79,8 +83,18 @@ core.event.on("core:tick", function(ev)
         if s[1] and t >= s[1] then
             s[1] = nil
             local n = string.match(s[2], "^rebuild (-?%d+)$")
+            local borgo = string.match(s[2], "^borgo (.+)$")
+            local tod = string.match(s[2], "^time ([%d.]+)$")
+            local give = string.match(s[2], "^give (%S+ %d+)$")
             if n then
                 core.event.emit("villages:rebuild", { index = tonumber(n) :: number })
+            elseif borgo then
+                core.event.emit("borgo:test", { player = ps[1], what = borgo })
+            elseif tod then
+                core.set_time(tonumber(tod) :: number)
+            elseif give then
+                local item, count = string.match(give, "^(%S+) (%d+)$")
+                core.give_item(ps[1], item :: string, tonumber(count) :: number)
             else
                 core.event.emit("ogre:test", { player = ps[1], what = s[2] })
             end
@@ -108,7 +122,7 @@ grep -q "listening on UDP" "$T/server.log" || { echo "borgo_shot.sh: the server 
 
 cd "$T/run"
 timeout $((AT + 60)) "$BUILD/src/client/cnp_client" --connect 127.0.0.1 --port "$PORT" --name borgo_shot \
-    --player-key "$T/player.key" ${USE_AT:+--use-at "$USE_AT"} --shot "$AT" --play-seconds "$(awk "BEGIN{print $AT + 3}")" > "$T/client.log" 2>&1 || true
+    --player-key "$T/player.key" ${USE_AT:+--use-at "$USE_AT"} ${AUDIO:+--record-audio "$AUDIO"} --shot "$AT" --play-seconds "$(awk "BEGIN{print $AT + 3}")" > "$T/client.log" 2>&1 || true
 cp "$T/server.log" "$T/client.log" "$OUT/"
 grep -q "borgo_shot: placed" "$T/server.log" || { echo "borgo_shot.sh: never placed:"; grep -iE "borgo|ogre|error" "$T/server.log" | tail; exit 1; }
 [ -f bench/play.png ] || { echo "borgo_shot.sh: no picture:"; tail -20 "$T/client.log"; exit 1; }

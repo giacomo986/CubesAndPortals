@@ -90,14 +90,16 @@ The sandbox's boss and his village (docs/SPOSI_E_ORCO.it.md, sections 3 and 4).
 - Seen in a client against a server (tools/borgo_shot.sh). Typecheck, tests/mods_smoke.sh and ctest pass. The
   engine has 64 channels now (protocol 139): the ogre was the 27th mod with one. Open:
 
-- Not heard: every sound of the ogre (the test client looks a sound up before the world's media arrive and keeps it
-  missing; that is so for every mod's sounds there -- worth its own entry).
-- Not seen: the rings drawn, the bell struck by an arrow, the contrattempo, a family moving into a rebuilt house, the
-  feast at dusk, taxes at dawn. The balance (600 health, the damage numbers) is a guess: to be played by hand.
-- Without the bell his head is flat and square (lavoro, festa, the end of resa); the statuette's stand is gold
-  (make_statuettes.py gives a model named on the command line a person's stand).
-- Not built: the board's problems (short errands), trust, the watch and the market as buildings with an effect of
-  their own, the curfew.
+- Done later the same day: the test client's sounds (a world's sound looked for before its media arrived is looked
+  for again a second later; the ogre's drums found in a recording, tools/borgo_shot.sh AUDIO=); mods/music fades
+  the land's tune near a mod's own music (music:quiet, which the ogre says while he dances: 0.3 down to 0.03 at
+  40 nodes, seen in the server); his scalp under the bell and the red stand of his statuette (make_statuettes.py
+  `enemy`, and CLIP@S for a bust in a pose); the bow's bell slides less (it showed his head); the board's problems
+  (seven, at dawn, three dawns to see to them), trust, families leaving and coming back, the curfew, the watch.
+  Seen in the server: a problem handed over, prowlers called by night and struck down, a siege, a family leaving.
+- Not seen: the rings drawn, the bell struck by an arrow, the contrattempo, the feast at dusk, the wall problem's
+  blocks counted, the board's new section on screen. Not heard by ear: any of his sounds. The balance (600 health,
+  the damage numbers, trust's steps) is a guess: to be played by hand.
 - Decided (21 December): the newlyweds are "alive" by a pact with Death; their worlds' sentinels are
   the Celebrant (graveyard) and the Road Eater (wasteland); after them the newlyweds help against the
   entity and are together again only when it is beaten, fighting from opposite sides to reach each

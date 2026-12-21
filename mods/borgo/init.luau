@@ -24,7 +24,7 @@
 local BOARD = core.register_node("borgo:board", 120, 84, 48, true, 0, "facedir", 0, 1.0, "wood")
 core.node_box(BOARD, 0.1, 0.0, 0.4, 0.9, 1.0, 0.6)
 core.page_register("borgo", "Borgo Campana")
-core.command("borgo", "[sindaco|via] -- Borgo Campana: where it is, who its mayor is (admin: sindaco makes you mayor)")
+core.command("borgo", "[sindaco|problema <kind>|via] -- Borgo Campana: where it is, who its mayor is (admin: tests)")
 
 local OPEN = 2
 local LEVELS = { "Rovine", "Borgo", "Paese", "Citta'" }
@@ -35,6 +35,7 @@ local LAWS: { Law } = {
     { key = "lanterns", name = "Lanterns in the square", says = "the lamps lit, for free" },
     { key = "feast", name = "The patron's feast", says = "every seventh dawn the taxes three times over" },
     { key = "light", name = "Light tax", says = "taxes halved, every site asks a quarter less" },
+    { key = "curfew", name = "Curfew", says = "no creature of the night in the borgo, but taxes a quarter less (none with a watch)" },
 }
 
 -- What a building site asks for, by kind: item, how many.
@@ -146,6 +147,19 @@ local function houses_built(): number
     return n
 end
 
+-- A rebuilt barracks: the watch keeps the curfew, and it costs no taxes.
+local function watch(): boolean
+    for _, i in order do
+        if sites[i].kind == "barracks" and built(i) then return true end
+    end
+    return false
+end
+
+-- The houses rebuilt less those whose family left for want of trust.
+local function lived(): number
+    return math.max(0, houses_built() - (tonumber(get("empty")) or 0))
+end
+
 -- ------------------------------------------------------------ who is who
 
 local function key_of(p: number): string return core.player_key(p) end
@@ -167,6 +181,181 @@ local function tell_council(text: string)
         if p then core.notice(p, text) end
     end
 end
+
+-- ------------------------------------------------------------ problems and trust
+
+-- The board's PROBLEMS: short errands that come at dawn, at most two at a time, and are due three dawns later.
+-- Solved, the village trusts its mayor more (TRUST 0-100, 50 when the mayor is made); left to go bad, less.
+-- Trust is the taxes' share -- half under 30, a quarter more over 75 -- and the families: under 20 one leaves at
+-- every dawn (its house stands empty and pays nothing), from 50 up one comes back.
+--
+--   prowlers  at night three runners come out by the farm (or the square): strike them down.
+--   siege     at dusk the dead come at the borgo, six zombies and two skeletons: none left by dawn.
+--   well      the well is muddy: eight gravel to filter it (a rebuilt well only).
+--   drought   the fields are dry: four buckets of water (a rebuilt farm only).
+--   wall      two neighbours quarrel over a wall: eight blocks of cobblestone or bricks laid in the borgo.
+--   merchant  a merchant cheats with his weights: three iron for honest ones (from the level Borgo).
+--   feast     the ogre wants a feast (forgiven only): six loaves; the feast is that evening.
+-- The curfew keeps the prowlers and the sieges away, and every creature of the night out of the borgo (CURFEW_R
+-- round its square). A peaceful world has none of them either.
+type Problem = { kind: string, due: number, done: number }
+type Kind = { says: string, item: string?, want: number, fight: boolean? }
+local PROBLEMS: { [string]: Kind } = {
+    prowlers = { says = "Prowlers at the farm by night: strike them down.", want = 3, fight = true },
+    siege = { says = "A siege is announced for tonight: let none of the dead stand at dawn.", want = 8, fight = true },
+    well = { says = "The well is muddy: bring gravel to filter it.", item = "gravel:gravel", want = 8 },
+    drought = { says = "The fields are dry: bring buckets of water.", item = "lakes:bucket_water", want = 4 },
+    wall = { says = "Two neighbours quarrel over a wall: lay cobblestone or bricks in the borgo.", want = 8 },
+    merchant = { says = "A merchant cheats with his weights: bring iron for honest ones.", item = "ore:iron", want = 3 },
+    feast = { says = "The ogre wants a feast: bring bread, and it is tonight.", item = "farm:bread", want = 6 },
+}
+local PROBLEM_ORDER = { "prowlers", "well", "wall", "siege", "drought", "merchant", "feast" }
+
+local function trust(): number return tonumber(get("trust")) or 50 end
+local function add_trust(d: number)
+    set("trust", tostring(math.clamp(trust() + d, 0, 100)))
+end
+
+local function problems(): { Problem }
+    local out = {}
+    for part in string.gmatch(get("problems"), "[^;]+") do
+        local k, due, done = string.match(part, "^(%a+):(%d+):(%d+)$")
+        if k and PROBLEMS[k] then
+            table.insert(out, { kind = k, due = tonumber(due) :: number, done = tonumber(done) :: number })
+        end
+    end
+    return out
+end
+local function save_problems(list: { Problem })
+    local parts = {}
+    for _, pr in list do table.insert(parts, `{pr.kind}:{pr.due}:{pr.done}`) end
+    set("problems", table.concat(parts, ";"))
+end
+
+-- The creatures a fight problem called, while they live: kind -> ids. Not kept: after a restart they are called
+-- again the next night (those of before stay, as any creature of the night).
+local called: { [string]: { number } } = {}
+
+local function solved(kind: string)
+    local list = problems()
+    for i, pr in list do
+        if pr.kind == kind then
+            table.remove(list, i)
+            break
+        end
+    end
+    save_problems(list)
+    called[kind] = nil
+    add_trust(if kind == "feast" then 15 else 10)
+    tell_council(`Borgo Campana: solved -- {PROBLEMS[kind].says}`)
+    if kind == "feast" then core.event.emit("borgo:feast", { day = tonumber(get("day")) or 0 }) end
+end
+
+local function progress(kind: string, n: number)
+    local list = problems()
+    for _, pr in list do
+        if pr.kind == kind then
+            pr.done = math.min(PROBLEMS[kind].want, pr.done + n)
+            save_problems(list)
+            if pr.done >= PROBLEMS[kind].want then solved(kind) end
+            return
+        end
+    end
+end
+
+
+-- The fight problems at their hour: called once, then counted as they fall.
+local function active(kind: string): boolean
+    for _, pr in problems() do
+        if pr.kind == kind then return true end
+    end
+    return false
+end
+
+-- The creatures a problem calls are made a little sturdier, to MARK: a dead one's id goes to the next creature
+-- that comes to be, in the same tick (a runner at the other end of the borgo), and that one has the health it was
+-- born with. Crossed out (0) once found not ours. mob_life, not mob_pos, which still finds one dying.
+local MARK = 23
+local function ours(id: number): boolean
+    local life, whole = core.mob_life(id)
+    return life ~= nil and whole == MARK
+end
+
+local function call(kind: string, tod: number)
+    if square == nil then return end
+    local sq = square :: { number }
+    local night = tod > 0.8 or tod < 0.2
+    local dusk = tod > 0.74 or tod < 0.2
+    local ids = called[kind]
+    if ids == nil then
+        if (kind == "prowlers" and not night) or (kind == "siege" and not dusk) then return end
+        local cx, cz, r = sq[1], sq[3], 6
+        local who = { "mobs:runner", "mobs:runner", "mobs:runner" }
+        if kind == "prowlers" then
+            for _, i in order do
+                if sites[i].kind == "farm" then cx, cz = sites[i].x + sites[i].w // 2, sites[i].z + sites[i].d // 2 end
+            end
+        else
+            -- From one side of the borgo, 30 out.
+            local a = math.random() * 2 * math.pi
+            cx, cz, r = sq[1] + math.floor(math.cos(a) * 30), sq[3] + math.floor(math.sin(a) * 30), 5
+            who = { "mobs:zombie", "mobs:zombie", "mobs:zombie", "mobs:zombie", "mobs:zombie", "mobs:zombie",
+                    "mobs:skeleton", "mobs:skeleton" }
+        end
+        if not core.loaded(cx, sq[2], cz) then return end
+        ids = {}
+        for n, name in who do
+            local x, z = cx + (n % 3 - 1) * r // 2, cz + (n // 3 - 1) * r // 2
+            local id = core.spawn_mob(name, x + 0.5, core.terrain_height(x, z), z + 0.5)
+            if id ~= 0 then
+                core.mob_health(id, MARK)
+                table.insert(ids :: { number }, id)
+            end
+        end
+        if #(ids :: { number }) == 0 then return end
+        called[kind] = ids
+        tell_council(if kind == "siege" then "Borgo Campana: the dead are at the gates!"
+            else "Borgo Campana: prowlers at the farm!")
+        return
+    end
+    local alive = 0
+    local list = ids :: { number }
+    for n, id in list do
+        if id ~= 0 and not ours(id) then list[n] = 0 end
+        if list[n] ~= 0 then alive += 1 end
+    end
+    local want = PROBLEMS[kind].want
+    local fallen = want - math.min(want, alive)
+    for _, pr in problems() do
+        if pr.kind == kind and fallen > pr.done then progress(kind, fallen - pr.done) end
+    end
+end
+
+-- What a problem asks for, out of a player's bag: what the page says after.
+local function hand_over(p: number, kind: string): string?
+    local k = PROBLEMS[kind]
+    if k == nil or k.item == nil then return nil end
+    for _, pr in problems() do
+        if pr.kind == kind then
+            local took = core.take_item(p, k.item :: string, k.want - pr.done)
+            if took == 0 then return "You have nothing of what it wants." end
+            progress(kind, took)
+            return `You hand over {took}.`
+        end
+    end
+    return nil
+end
+
+-- A wall laid in the borgo: what the neighbours want.
+local CURFEW_R = 40
+local NIGHT = { ["mobs:zombie"] = true, ["mobs:skeleton"] = true, ["mobs:runner"] = true }
+local WALL = { ["rocks:cobblestone"] = true, ["rocks:mossy_cobblestone"] = true, ["rocks:brick"] = true }
+core.event.on("core:placed", function(ev)
+    if square == nil or not WALL[core.node_name(ev.id :: number)] then return end
+    local sq = square :: { number }
+    if ((ev.x :: number) - sq[1]) ^ 2 + ((ev.z :: number) - sq[3]) ^ 2 > 50 * 50 then return end
+    if active("wall") then progress("wall", 1) end
+end)
 
 -- ------------------------------------------------------------ the board
 
@@ -233,9 +422,24 @@ local function show(p: number, told: string?)
     end
 
     table.insert(page, "")
+    table.insert(page, "## Problems")
+    local tr = trust()
+    table.insert(page, `Trust: {tr} of 100` .. (if tr < 20 then " -- families are leaving" elseif tr < 30
+        then " -- taxes come in at half" elseif tr > 75 then " -- taxes come in a quarter more" else ""))
+    local list = problems()
+    if #list == 0 then table.insert(page, "Nothing troubles the borgo today.") end
+    local day = tonumber(get("day")) or 0
+    for _, pr in list do
+        local k = PROBLEMS[pr.kind]
+        local left = pr.due - day
+        table.insert(page, `* {k.says} {pr.done}/{k.want}, ` .. (if left <= 1 then "due at the next dawn" else `{left} dawns left`))
+        if k.item and helps then table.insert(page, `  [Hand over what I have](act:solve {pr.kind})`) end
+    end
+
+    table.insert(page, "")
     table.insert(page, "## Taxes")
     local cash = tonumber(get("taxes")) or 0
-    table.insert(page, `{houses_built()} houses lived in; {cash} rubies in the coffer.`)
+    table.insert(page, `{lived()} houses lived in; {cash} rubies in the coffer.`)
     if mine and cash > 0 then table.insert(page, "[Collect the taxes](act:collect)") end
 
     table.insert(page, "")
@@ -336,10 +540,77 @@ local function dawn()
     if mayor() == "" then return end
     local day = (tonumber(get("day")) or 0) + 1
     set("day", tostring(day))
+    -- A siege with the dead still standing at dawn went bad, whatever its due day.
+    if called.siege then
+        local alive = 0
+        for _, id in called.siege do
+            if id ~= 0 and ours(id) then alive += 1 end
+        end
+        if alive > 0 then
+            local l = problems()
+            for _, pr in l do
+                if pr.kind == "siege" then pr.due = day end
+            end
+            save_problems(l)
+        end
+    end
+    -- The problems due today went bad.
+    local list = problems()
+    local kept = {}
+    for _, pr in list do
+        if pr.due <= day then
+            add_trust(-15)
+            called[pr.kind] = nil
+            tell_council(`Borgo Campana: nobody saw to it -- {PROBLEMS[pr.kind].says}`)
+        else
+            table.insert(kept, pr)
+        end
+    end
+    -- And maybe a new one: the first in turn that may come and is not there.
+    if #kept < 2 and math.random() < 0.6 then
+        local have = {}
+        for _, pr in kept do have[pr.kind] = true end
+        local start = day % #PROBLEM_ORDER
+        for k = 0, #PROBLEM_ORDER - 1 do
+            local kind = PROBLEM_ORDER[(start + k) % #PROBLEM_ORDER + 1]
+            local fits = not have[kind]
+            if PROBLEMS[kind].fight and (law_on("curfew") or core.peaceful()) then fits = false end
+            if kind == "well" and not built(0) then fits = false end
+            if kind == "merchant" and level() < 2 then fits = false end
+            if kind == "feast" and get("ogre") ~= "forgiven" then fits = false end
+            if kind == "drought" then
+                local farm = false
+                for _, i in order do
+                    if sites[i].kind == "farm" and built(i) then farm = true end
+                end
+                fits = fits and farm
+            end
+            if fits then
+                table.insert(kept, { kind = kind, due = day + 3, done = 0 })
+                tell_council(`A new problem in Borgo Campana -- {PROBLEMS[kind].says}`)
+                break
+            end
+        end
+    end
+    save_problems(kept)
+    -- The families, by trust.
+    local empty = tonumber(get("empty")) or 0
+    local tr = trust()
+    if tr < 20 and empty < houses_built() then
+        empty += 1
+        tell_council("Borgo Campana: a family leaves; their house stands empty.")
+    elseif tr >= 50 and empty > 0 then
+        empty -= 1
+        tell_council("Borgo Campana: a family comes back.")
+    end
+    set("empty", tostring(empty))
+
     local lv = level()
-    local t = houses_built() * LEVEL_TAX[lv]
+    local t = lived() * LEVEL_TAX[lv]
     if law_on("market") then t = math.floor(t * 1.5) end
     if law_on("light") then t = math.floor(t / 2) end
+    if law_on("curfew") and not watch() then t = math.floor(t * 0.75) end
+    if tr < 30 then t = math.floor(t / 2) elseif tr > 75 then t = math.floor(t * 1.25) end
     if law_on("feast") and day % 7 == 0 then
         t *= 3
         tell_council("Borgo Campana keeps the patron's feast today: the coffer fills.")
@@ -370,6 +641,7 @@ core.event.on("ogre:beaten", function(ev)
     set("mayor", key_of(p))
     set("mayor name", core.player_name(p))
     set("ogre", if ev.forgiven then "forgiven" else "gone")
+    set("trust", "50")
     local c: { [string]: string } = {}
     for k in string.gmatch(ev.council :: string, "[^;]+") do
         if k ~= key_of(p) then
@@ -413,6 +685,8 @@ core.event.on("core:page_action", function(ev)
             set(`open {i}`, "1")
             told = "The site is open."
         end
+    elseif verb == "solve" and on_council(p) then
+        told = hand_over(p, arg)
     elseif verb == "collect" and is_mayor(p) then
         local cash = tonumber(get("taxes")) or 0
         if cash > 0 then
@@ -452,6 +726,39 @@ core.event.on("core:page_action", function(ev)
     show(p, told)
 end)
 
+-- What tools/borgo_shot.sh asks for a test, as an admin's /borgo would: "problema <kind>", "alba" (a dawn now),
+-- "fiducia <n>", "legge <key>" (decreed), "consegna <kind>" (the player's bag handed over as the page's button
+-- does), "uccidi" (every creature a problem called struck down), "stato" (all that in the log).
+core.event.define("borgo:test", { fields = { player = "number", what = "string" }, cancellable = false })
+local function test(p: number, words: string)
+    local what, found = string.match(words, "^(%S+)%s*(.*)$")
+    local rest: string = found or ""
+    if what == "problema" and PROBLEMS[rest] then
+        local list = problems()
+        table.insert(list, { kind = rest, due = (tonumber(get("day")) or 0) + 3, done = 0 })
+        save_problems(list)
+    elseif what == "consegna" then
+        hand_over(p, rest)
+    elseif what == "uccidi" then
+        for _, ids in called do
+            for _, id in ids do
+                if id ~= 0 then core.mob_hurt(id, 1000, 0, 0) end
+            end
+        end
+    elseif what == "alba" then
+        dawn()
+    elseif what == "fiducia" and tonumber(rest) then
+        set("trust", rest)
+    elseif what == "legge" then
+        set("laws", if get("laws") == "" then rest else `{get("laws")};{rest}`)
+    end
+    core.log(`borgo: test {words}: day {get("day")}, trust {trust()}, problems "{get("problems")}", `
+        .. `empty {get("empty")}, taxes {get("taxes")}, laws "{get("laws")}"`)
+end
+core.event.on("borgo:test", function(ev)
+    test(ev.player :: number, ev.what :: string)
+end)
+
 core.event.on("core:command", function(ev)
     if ev.name ~= "borgo" then return end
     local p = ev.player :: number
@@ -462,8 +769,20 @@ core.event.on("core:command", function(ev)
         core.chat(p, "You are the mayor of Borgo Campana (for a test).")
         return
     end
+    if what == "problema" and core.has_perm(p, "admin") then
+        local kind = string.match(ev.args or "", "%S+%s+(%a+)") or ""
+        if PROBLEMS[kind] then
+            test(p, `problema {kind}`)
+            core.chat(p, `A problem for Borgo Campana: {kind}.`)
+        else
+            core.chat(p, "Problems: prowlers, siege, well, drought, wall, merchant, feast.")
+        end
+        return
+    end
     if what == "via" and core.has_perm(p, "admin") then
-        for _, k in { "mayor", "mayor name", "council", "laws", "taxes", "day", "ogre" } do set(k, "") end
+        for _, k in { "mayor", "mayor name", "council", "laws", "taxes", "day", "ogre", "trust", "problems", "empty" } do
+            set(k, "")
+        end
         for _, i in order do
             set(`built {i}`, "")
             set(`open {i}`, "")
@@ -488,6 +807,17 @@ core.event.on("core:tick", function(ev)
     local tod = core.time_of_day()
     if last_tod >= 0 and last_tod < 0.25 and tod >= 0.25 then dawn() end
     last_tod = tod
+    if mayor() ~= "" then
+        for _, kind in { "prowlers", "siege" } do
+            if active(kind) then call(kind, tod) end
+        end
+        if law_on("curfew") and square and math.floor(clock) % 2 == 0 then
+            local sq = square :: { number }
+            for _, id in core.mob_ids(sq[1], sq[2], sq[3], CURFEW_R) do
+                if NIGHT[core.mob_kind(id)] then core.mob_remove(id) end
+            end
+        end
+    end
     if square and math.floor(clock) % 5 == 0 then
         local sq = square :: { number }
         local x, z = sq[1] - 3, sq[3]

@@ -105,6 +105,7 @@ if serving then
     local dance, dance_t0 = "idle", 0.0
     local fixed: string? = nil          -- a dance asked for by /orco, on and on
     local music = 0                     -- the sound loop
+    local music_range = 0               -- how far it is heard, for mods/music's music:quiet
     local alone_since = 0.0
     local target: number? = nil         -- whom the break dance rolls at
     local roll_dx, roll_dz = 0.0, 0.0
@@ -191,7 +192,8 @@ if serving then
         stop_music()
         local d = DANCES[name]
         if d and d.music then
-            music = core.sound_loop(d.music, ox, oy + 5, oz, if name == "idle" then 110 else 80, 1.0)
+            music_range = if name == "idle" then 110 else 80
+            music = core.sound_loop(d.music, ox, oy + 5, oz, music_range, 1.0)
         end
         if d then to_near(`dance {name} {d.len}`) end
     end
@@ -501,7 +503,8 @@ if serving then
                 play(want)
                 if want == "festa" then
                     stop_music()
-                    music = core.sound_loop("ogre:festa", ox, oy + 5, oz, 60, 0.8)
+                    music_range = 60
+                    music = core.sound_loop("ogre:festa", ox, oy + 5, oz, music_range, 0.8)
                 end
             end
             return
@@ -665,9 +668,16 @@ if serving then
     end)
 
     local every = 0.0
+    local hush = 0.0
     core.event.on("core:tick", function(ev)
         local dt = ev.dt :: number
         clock += dt
+        -- His music over the land's: mods/music fades its tune near him.
+        hush += dt
+        if music ~= 0 and hush >= 1 then
+            hush = 0
+            core.event.emit("music:quiet", { key = "ogre", x = ox, y = oy + 5, z = oz, range = music_range })
+        end
         if ogre ~= 0 then
             step(dt)
         else

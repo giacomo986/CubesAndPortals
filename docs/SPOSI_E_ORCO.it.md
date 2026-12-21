@@ -460,6 +460,24 @@ rovina**.
 - **Non fatto**: la bacheca dei problemi (le missioni brevi), la fiducia, le guardie e il mercato come edifici con un
   effetto loro, e il coprifuoco.
 
+### Fatto (21 dicembre 2026, sera): problemi, fiducia, coprifuoco
+
+- **La bacheca dei problemi**: all'alba ne arriva uno (al massimo due insieme), e ci sono tre albe per risolverlo:
+  - predoni alla fattoria di notte (tre corridori);
+  - un assedio al tramonto (sei zombie e due scheletri, nessuno in piedi all'alba);
+  - il pozzo torbido (otto ghiaie);
+  - la siccità (quattro secchi d'acqua);
+  - due vicini che litigano per un muro (otto blocchi di pietrisco o mattoni posati nel borgo);
+  - un mercante con i pesi truccati (tre ferri);
+  - la festa che vuole l'orco perdonato (sei pani; la festa è quella sera).
+  Si consegna dalla pagina della bacheca.
+- **La fiducia**, 0-100, parte da 50:
+  - un problema risolto la alza di 10, la festa di 15; uno lasciato marcire la abbassa di 15;
+  - sotto 30 le tasse si dimezzano, sopra 75 salgono di un quarto;
+  - sotto 20 a ogni alba se ne va una famiglia (la casa resta vuota e non paga), da 50 in su ne torna una.
+- **Il coprifuoco** (quinta ordinanza): niente predoni né assedi, e nessuna creatura della notte entro 40 dalla piazza. Costa un quarto delle tasse, a meno che la caserma non sia ricostruita (ci pensano le guardie).
+- **La musica**: vicino all'orco che balla la musica del paesaggio sfuma fino quasi a sparire (`music:quiet`), così si sente la sua.
+
 ### Chi è il sindaco
 
 - In singolo: chi lo batte. In multiplayer: tutti quelli che hanno combattuto entrano nel

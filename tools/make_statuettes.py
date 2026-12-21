@@ -6,9 +6,11 @@
 #
 # makes the game's (ALL; only those NAMEd, if any). For an add-on's creature:
 #
-#   ... --python "$PWD/tools/make_statuettes.py" -- MODEL.gltf HELD.gltf ICON.png [whole] [fine]
+#   ... --python "$PWD/tools/make_statuettes.py" -- MODEL.gltf HELD.gltf ICON.png [whole] [fine] [enemy] [CLIP@S]
 #
-# (A.gltf+B.gltf for one in two files; "fine" is twice the cubes.)
+# (A.gltf+B.gltf for one in two files; "fine" is twice the cubes; "enemy" puts it
+# on the red stand, else it is a person's gold one; CLIP@S, as tarantella@1.6,
+# makes it from the model's clip at that second instead of at rest.)
 #
 # Every cell of a coarse grid over the model takes the colour of the skin
 # nearest to it; "whole" keeps all of the body, for what has no head and
@@ -54,11 +56,21 @@ ARPG = [("zombie", "arpg_core/zombie", True), ("skeleton", "arpg_core/skeleton",
 LORDS = ("grave_lord", "ember_wing", "butcher", "custode")
 
 
-def skin(path):
-    """The model at rest: its faces' corners and each one's colour, sRGB."""
+def skin(path, pose=None):
+    """The model at rest, or as its clip has it `pose` (clip, seconds): its faces' corners and each one's colour,
+    sRGB."""
     bpy.ops.wm.read_homefile(use_empty=True)
     for part in path.split("+"):
         bpy.ops.import_scene.gltf(filepath=part)
+    if pose:
+        clip, at = pose
+        rig = next(o for o in bpy.context.scene.objects if o.type == "ARMATURE")
+        act = bpy.data.actions[clip]
+        rig.animation_data.action = act
+        rig.animation_data.action_slot = act.slots[0]
+        scene = bpy.context.scene
+        scene.frame_set(round(act.frame_range[0] + at * scene.render.fps / scene.render.fps_base))
+    depsgraph = bpy.context.evaluated_depsgraph_get()
     verts, tris, colours = [], [], []
     # The importer's own ball that stands for a bone is no part of it.
     for ob in [o for o in bpy.context.scene.objects if o.type == "MESH" and "Icosphere" not in o.name]:
@@ -79,7 +91,8 @@ def skin(path):
                 paint.append(tuple(base.default_value[:3]))
         uv = me.uv_layers.active
         first = len(verts)
-        verts += [ob.matrix_world @ v.co for v in me.vertices]
+        where = ob.evaluated_get(depsgraph).to_mesh() if pose else me      # the same vertices, posed
+        verts += [ob.matrix_world @ v.co for v in where.vertices]
         for t in me.loop_triangles:
             if any(g.group in tools and g.weight > 0.5 for g in me.vertices[t.vertices[0]].groups):
                 continue
@@ -92,9 +105,9 @@ def skin(path):
     return verts, tris, colours
 
 
-def statuette(path, enemy, whole=False, lord=False, across=ACROSS):
+def statuette(path, enemy, whole=False, lord=False, across=ACROSS, pose=None):
     """Its cubes: the bust facing -y on a stand, and their colours."""
-    verts, tris, colours = skin(path)
+    verts, tris, colours = skin(path, pose)
     used = [verts[n] for t in tris for n in t]
     low, high = min(v.z for v in used), max(v.z for v in used)
     cut = low if whole else low + (high - low) * 0.56
@@ -138,8 +151,8 @@ def statuette(path, enemy, whole=False, lord=False, across=ACROSS):
     return cells, {**tints, **trim}, (mx, my)
 
 
-def make(path, enemy, held=None, icon=None, size=32, whole=False, lord=False, across=ACROSS):
-    cells, tints, (mx, my) = statuette(path, enemy, whole, lord, across)
+def make(path, enemy, held=None, icon=None, size=32, whole=False, lord=False, across=ACROSS, pose=None):
+    cells, tints, (mx, my) = statuette(path, enemy, whole, lord, across, pose)
     for ob in list(bpy.data.objects):
         bpy.data.objects.remove(ob)
     f = cubes.Figure()
@@ -165,7 +178,9 @@ def make(path, enemy, held=None, icon=None, size=32, whole=False, lord=False, ac
 def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if args and ".gltf" in args[0]:
-        make(args[0], False, args[1], args[2], whole="whole" in args, across=ACROSS * (2 if "fine" in args else 1))
+        pose = next(((a.split("@")[0], float(a.split("@")[1])) for a in args[3:] if "@" in a), None)
+        make(args[0], "enemy" in args, args[1], args[2], whole="whole" in args, across=ACROSS * (2 if "fine" in args else 1),
+             pose=pose)
         return
     for folder, kinds, enemy, whole in ALL:
         mod = os.path.basename(folder)

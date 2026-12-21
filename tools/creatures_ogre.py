@@ -16,7 +16,8 @@ def ogre():
               "wart": "4a6c22", "nail": "e0d3a6", "tooth": "f1ead2", "tooth_dark": "c9bd96", "mouth": "4a1a14",
               "tongue": "b84a50", "eye": "1c140a", "glint": "ffffff", "brow": "3e5a1c", "cloth": "7a5530",
               "cloth_dark": "5a3c20", "cloth_light": "94693c", "rope": "b8955c", "rope_dark": "8a6c3c",
-              "bronze": "b8772e", "bronze_dark": "84521c", "bronze_light": "e0a34a", "crack": "3a2410", "gold": "d9a531"},
+              "bronze": "b8772e", "bronze_dark": "84521c", "bronze_light": "e0a34a", "crack": "3a2410", "gold": "d9a531",
+              "stubble": "4b5a2a", "hair": "2a2416", "hair_tip": "45392a", "scar": "c8c690", "scar_dark": "6a4a32"},
              ("eye", "glint", "mouth", "crack"), (), seed=86)
     S = "skin"
 
@@ -87,6 +88,25 @@ def ogre():
     f.box("ear_R", "gold", (12, 13), (8, 10), (70, 71))
     f.box("ear_R", "gold", (12, 13), (7, 8), (71, 73))
     f.box("ear_R", "gold", (12, 13), (10, 11), (71, 73))
+
+    # ---- the scalp under the bell, seen when he takes it off (resa, seduto, lavoro, festa): a bald dome, a fringe
+    # of dark stubble round the back, four coarse tufts on top, a bump on the right and an old scar on the left.
+    # All of it on the head and well inside the bell (its inside is 12 cubes across at k 86, 9.5 at k 95).
+    f.ball("head", S, (0, 7.8, 84.5), (10.2, 9.3, 8.6), power=2.1, where=lambda i, j, k: k >= 85)
+    f.ball("head", S, (3.5, 10.5, 92), (2.6, 2.6, 2.4), where=lambda i, j, k: k >= 91)            # the bump
+    f.dye(("head",), "skin_light", lambda i, j, k: k >= 94 and 2 <= i <= 5 and 9 <= j <= 12, (S,))
+    f.dye(("head",), "stubble", lambda i, j, k: 84 <= k <= 87 + (j < 4) and j < 11 and noise(i, j, k, 3) < .6, (S,))
+    f.dye(("head",), "skin_light", lambda i, j, k: k >= 90 and abs(i + 3) + abs(j - 12) < 4, (S,))  # the shine
+    for t in range(11):                                      # the scar, slanting back over the left of his crown
+        x, y = -8.8 + t * .6, 15.5 - t * 1.05
+        f.dye(("head",), "scar", lambda i, j, k, x=x, y=y: abs(i + .5 - x) < .9 and abs(j + .5 - y) < .7 and k >= 86,
+              ("skin", "skin_dark", "skin_light", "stubble"))
+    for x, y in ((-7.5, 13.4), (-6.3, 11.3), (-5.1, 9.2), (-3.9, 7.1)):   # its stitches, across it
+        f.dye(("head",), "scar_dark", lambda i, j, k, x=x, y=y: abs(j + .5 - y) < .6 and abs(i + .5 - x) < 1.6 and k >= 86,
+              ("skin", "skin_dark", "skin_light", "stubble", "scar"))
+    for base, step, length in (((-1.5, 10, 93), (-.35, .45, 1), 3), ((1, 6.5, 93.5), (.25, -.1, 1), 3.4),
+                               ((-2.5, 5, 93), (-.4, -.4, 1), 2.6), ((.5, 2.5, 92.5), (.1, -.6, 1), 2.6)):
+        f.tuft("hair", base, step, length, 2.6, "head", tip="hair_tip", curl=.6)
 
     # ---- the bell: cracked bronze, its lip resting on his brow, the clapper's knob on his forehead
     B0 = 83
