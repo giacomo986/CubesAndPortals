@@ -85,12 +85,13 @@ floor since it was made: it now lies on it. Open:
 The sandbox's boss (docs/SPOSI_E_ORCO.it.md): his body in cubes (tools/creatures_ogre.py, 10 cm
 cubes, 10 m tall, 11376 faces) on bones of his own with six clips (tools/ogre_clips.py: idle,
 walk, valzer, tarantella, inchino, stordito), and mods/ogre with `/orco` (admin) to see him dance.
-Seen in a client against a server (tarantella, valzer, inchino: facing the player, shadow); typecheck
+Seen in a client against a server (all six clips: facing the player, shadow); typecheck
 and tests/mods_smoke.sh pass. Open:
 
 - No `death` clip, no `run`, no statuette (tools/make_statuettes.py), no sounds (the music his
   dances are timed to, the stamps, the bell).
-- Not seen in a client: walk, idle, stordito.
+- All six clips seen in a client: tools/ogre_shot.sh [clip] [seconds] takes the picture again
+  (a server and a client with a copy of the mod; worlds/ogre_shot/<clip>.png).
 - The fight (on the beat: BEATS in ogre_clips.py), the ruined village and the mayor are not built.
 - Decided (21 December): the newlyweds are "alive" by a pact with Death; their worlds' sentinels are
   the Celebrant (graveyard) and the Road Eater (wasteland); after them the newlyweds help against the

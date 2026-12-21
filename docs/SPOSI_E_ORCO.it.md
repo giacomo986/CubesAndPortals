@@ -1,10 +1,12 @@
 # I mondi degli sposi e l'orco che balla
 
 Proposta del 20 dicembre 2026, aggiornata il 21 (gli sposi sono "vivi" per un patto con la Morte;
-i due atti per mondo; le sentinelle scelte; il ricongiungimento dopo l'entità; l'orco fatto). Quello che è solo proposto lo dice. Allarga la sezione "Tobia e Lisandra" di
+i due atti per mondo; le sentinelle scelte; il ricongiungimento dopo l'entità; i due finali; l'orco
+fatto). Quello che è solo proposto lo dice. Allarga la sezione "Tobia e Lisandra" di
 [STORY.it.md](STORY.it.md) e aggiunge un boss al sandbox. Le immagini in `docs/img/sposi/` sono
 concept fatti con Gemini e un mockup dell'HUD disegnato sopra: indicano un'atmosfera e delle
-regole, non sono asset del gioco.
+regole, non sono asset del gioco. I prompt di Gemini sono in
+`../CubesAndPortals-extra/concepts/sposi_concepts.txt` e `ogre_turnaround.txt`, con le immagini.
 
 ## Il patto con la Morte
 
@@ -332,8 +334,15 @@ Battuto, l'orco si siede fra le macerie, si toglie la campana e la porge al gioc
 - **La mod** `mods/ogre`: `/orco` (solo admin) lo mette 14 blocchi davanti a te. Balla il suo giro
   (tarantella, inchino, valzer, inchino); `/orco valzer` e simili ripetono un ballo solo,
   `/orco via` lo toglie.
-- **Visto nel gioco**: un server e un client di prova, con la tarantella, il valzer e l'inchino.
-  L'orco guarda il giocatore e fa ombra. Il typecheck e `tests/mods_smoke.sh` passano.
+- **Visto nel gioco**: tutti e sei i clip, con un server e un client di prova. L'orco guarda il
+  giocatore e fa ombra. Il typecheck e `tests/mods_smoke.sh` passano.
+- **Per rifare la prova**: `tools/ogre_shot.sh [clip] [secondo]` avvia un server e un client di
+  prova con una copia della mod che mette il giocatore nella piazza e l'orco 24 nodi davanti a lui
+  con quel clip, scatta una foto e la salva in `worlds/ogre_shot/<clip>.png`. Con `XEPHYR=1` gira
+  in una finestra Xephyr a parte. Il client da solo (`--quick`) non va bene, perché lì l'orco si
+  vede come una scatola.
+- **Le anteprime animate** dei balli (GIF fatte con Blender dal glTF) erano solo una prova e non
+  sono nel repository: si rifanno importando `mods/ogre/ogre.gltf` in Blender.
 - **Manca**: la busta-statuetta (`tools/make_statuettes.py`), la morte, un `run`, i suoni (la
   musica dei balli, i pestoni, la campana). Poi il combattimento, il villaggio in rovina e il
   sindaco.
