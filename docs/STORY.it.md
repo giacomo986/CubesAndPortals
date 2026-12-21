@@ -36,10 +36,11 @@ mondo; prenderla restituisce un ricordo.
 ## Le sentinelle e l'entità
 
 - I boss che il gioco ha oggi (l'Ospite nel laboratorio, il Custode nella cripta, l'ultima ondata
-  dell'arena) sono le **sentinelle** dell'entità.
+  dell'arena) sono le **sentinelle** dell'entità. Ne verranno altre due nei mondi degli sposi: il
+  Celebrante nel cimitero e il Divoratore di strade nella wasteland.
 - L'**entità** non è ancora nel gioco. È un mutaforma della quarta dimensione, visto come la
   sezione 3D di un corpo 4D che cambia continuamente senza muoversi, e si combatte attraverso più
-  mondi, uno dopo l'altro.
+  mondi, uno dopo l'altro. Gli sposi combattono con il giocatore, da lati opposti.
 
 ## Multiplayer
 
@@ -100,9 +101,10 @@ combattendo la sua guerra personale.
 
 ### Tobia e Lisandra, gli sposi maledetti
 
-La frattura li ha colpiti durante il matrimonio e li ha gettati in mondi diversi. Si cercano sotto
-una maledizione, e le maledizioni sono speculari: lui non può morire, lei non può smettere di
-portare la morte.
+La frattura li ha colpiti durante il matrimonio e li ha gettati in mondi diversi. Sono "vivi" per
+un **patto con la Morte** (deciso da Giacomo il 21 dicembre 2026), e si cercano sotto il prezzo di
+quel patto. Le maledizioni sono speculari: lui non può morire, lei non può smettere di portare la
+morte.
 
 - **Tobia** è immortale. Ogni colpo lascia a terra una sua copia morente, che si muove e può agire
   (colpire, afferrare, strisciare) per qualche secondo prima di morire, e più viene colpito più
@@ -110,15 +112,54 @@ portare la morte.
   moltiplica.
 - **Lisandra** è una strega con la falce, circondata da non morti e spettri.
 - **I loro mondi**: quello di Lisandra è un **cimitero**, quello di Tobia una **wasteland
-  post-apocalittica**. Si incontrano in uno dei mondi della battaglia finale, e lì la maledizione
-  si scioglie.
-- Proposte, non ancora approvate:
-  - Il cimitero: una notte che non finisce, nebbia bassa, cripte e mausolei come dungeon, i suoi
-    non morti come creature del mondo, spettri che attraversano i muri; Lisandra non si combatte
-    ma si libera (ritrovando la sua fede nuziale, dicendo il suo nome).
-  - La wasteland: deserto, fortini di rottami, inseguimenti su veicoli armati, il carburante come
-    risorsa scarsa (le taniche della mod oil); Tobia guida una banda di predoni che venera l'uomo
-    che non muore.
+  post-apocalittica**. Il mondo di Lisandra è un **hack & slash** nello stile di Devil May Cry
+  (deciso il 20 dicembre 2026).
+- **Due atti per ogni mondo** (decisi il 21 dicembre 2026): nella prima parte lo sposo è il
+  cattivo del suo mondo; nella seconda diventa un alleato e si va insieme a battere la
+  **sentinella** di quel mondo.
+- **Le sentinelle** (scelte il 21 dicembre 2026): nel cimitero **il Celebrante**, la sentinella
+  che ha preso il posto del prete sull'altare e ha ucciso la sposa durante le nozze (un boss in tre
+  fasi nella cattedrale); nella wasteland **il Divoratore di strade**, un serpentone di camion e
+  cisterne che beve il petrolio e ha inghiottito la carovana degli invitati con Tobia (un
+  boss-inseguimento sul buggy).
+- **Dopo le sentinelle** (deciso il 21 dicembre 2026): battute le sentinelle dei loro mondi, gli
+  sposi non possono ancora ricongiungersi. Possono solo aiutare il giocatore a sconfiggere
+  l'entità finale. Nella battaglia finale si vedono da lati opposti e combattono con furia per
+  raggiungersi; solo con l'entità sconfitta si ricongiungono, e lì la maledizione si scioglie.
+- **Due finali** (deciso il 21 dicembre 2026): se dopo gli sposi restano vivi o se ne vanno
+  insieme dipende dal giocatore. Sono due finali alternativi.
+- Proposte, non ancora approvate (il dettaglio, le regole e i concept sono in
+  [SPOSI_E_ORCO.it.md](SPOSI_E_ORCO.it.md)):
+  - **Il patto.** La frattura e le sentinelle che ne sono uscite li hanno uccisi il giorno delle
+    nozze: lei sull'altare, lui con la carovana degli invitati. La Morte ha offerto a entrambi di
+    tornare per ritrovarsi, e ogni patto ha un prezzo. Tobia non può morire, perché la sua morte
+    resta nella clessidra della Morte finché il debito non è pagato. Lisandra deve portare alla
+    Morte le vite che lui non le dà, e per questo non può smettere di mietere. Sono "vivi" fra
+    virgolette: tornati, non salvi.
+  - **Perché la Morte vuole le sentinelle.** Le sentinelle servono l'entità che divora i mondi, e
+    chi viene divorato non muore: sparisce, perso anche per la Morte. Battere la sentinella del
+    proprio mondo è la prima parte del prezzo che la Morte chiede agli sposi, ed è per questo che
+    nell'atto II si alleano con il giocatore. L'ultima parte è l'entità: finché c'è, il debito non
+    è pagato e il patto non li lascia toccarsi.
+  - **La fine dell'atto I.** Lo sposo si calma (Lisandra con la fede e il suo nome, Tobia
+    trascinato alla chiesetta davanti al velo di lei), e la Morte si fa vedere per la prima volta,
+    con la clessidra in mano, a ricordare il prezzo: "Ogni patto ha un prezzo."
+  - **Le regole che si rovesciano.** Nell'atto I il cimitero chiede di colpire sempre (se ti fermi,
+    "la falce ha fame") e nella wasteland non si colpisce mai Tobia. Nell'atto II la maledizione
+    diventa un'arma: Lisandra falcia ogni nemico che il giocatore lancia in aria, e Tobia si fa
+    colpire apposta dalla sentinella perché le sue copie morenti la sabotino da dentro.
+  - **Il cimitero**: una notte che non finisce, nebbia bassa, cripte e mausolei come dungeon, i
+    suoi non morti come creature del mondo, spettri che attraversano i muri; stile, combo e lumini;
+    Lisandra non si combatte ma si libera (ritrovando la sua fede nuziale, dicendo il suo nome).
+  - **La wasteland**: combattimento su veicoli: deserto, fortini di rottami, inseguimenti, il
+    carburante come risorsa scarsa (le taniche della mod oil); Tobia guida una banda di predoni,
+    i Moltiplicati, che venera l'uomo che non muore.
+
+### La Morte
+
+Uno scheletro in un saio nero con il cappuccio, con una clessidra appesa alla mano: è lei che fa i
+patti ("Ogni patto ha un prezzo."). Il patto con gli sposi è suo. Esiste come prototipo fra gli
+add-on (`morte`, `/morte`), con i volti e la voce come gli altri personaggi.
 
 ### Pepe "Miccia" e Bruno
 
@@ -168,4 +209,8 @@ aiuta e gli dice sempre "Ti farai male, Pepe." "Questa volta no!"
 - L'entità: la sua forma, le sue fasi, quali mondi attraversa lo scontro finale.
 - La sentinella di Vela.
 - Chi era la copia più alta, e quando torna l'"eri più alto" di Vela.
-- Il cimitero e la wasteland nel dettaglio (le proposte qui sopra).
+- Il cimitero e la wasteland nel dettaglio (le proposte qui sopra e in SPOSI_E_ORCO.it.md).
+- Il patto con la Morte: i suoi termini (la proposta qui sopra), e che cosa del giocatore decide
+  quale dei due finali tocca agli sposi.
+- Come gli sposi combattono nella battaglia finale: da lati opposti dell'entità, ognuno con il
+  suo stile, e quale fase li avvicina.

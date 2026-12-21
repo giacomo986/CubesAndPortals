@@ -36,10 +36,11 @@ taking it gives a memory back.
 ## The sentinels and the entity
 
 - The bosses in the game now (l'Ospite in the laboratory, the Custode in the crypt, the arena's
-  last wave) are the entity's **sentinels**.
+  last wave) are the entity's **sentinels**. Two more will come in the newlyweds' worlds: the
+  Celebrant in the graveyard and the Road Eater in the wasteland.
 - The **entity** is not in the game yet. It is a shape-shifter from the fourth dimension, seen as
   the 3D cross-section of a 4D body that keeps changing without moving, and it is fought across
-  several worlds in turn.
+  several worlds in turn. The newlyweds fight it with the player, from opposite sides.
 
 ## Multiplayer
 
@@ -99,8 +100,9 @@ and she feels in his debt. She crosses the worlds fighting her own war.
 
 ### Tobia and Lisandra, the cursed newlyweds
 
-The fracture struck during their wedding and threw them into different worlds. They look for each
-other under a curse, and the curses mirror: he cannot die, she cannot stop bringing death.
+The fracture struck during their wedding and threw them into different worlds. They are "alive"
+through a **pact with Death** (decided by Giacomo, 21 December 2026), and they look for each other
+under that pact's price. The curses mirror: he cannot die, she cannot stop bringing death.
 
 - **Tobia** is immortal. Every blow leaves a dying copy of him on the ground, which moves and can
   act (strike, grab, crawl) for a few seconds before it dies, and the more he is hit the madder he
@@ -108,13 +110,53 @@ other under a curse, and the curses mirror: he cannot die, she cannot stop bring
   him.
 - **Lisandra** is a witch with a scythe, among undead and ghosts.
 - **Their worlds**: Lisandra's is a **graveyard**, Tobia's a **post-apocalyptic wasteland**.
-  They meet in one of the worlds of the final battle, and the curse breaks there.
-- Proposed, not agreed:
-  - The graveyard: a night that never ends, low fog, crypts and mausoleums as dungeons, her undead
-    as the world's creatures, ghosts that pass through walls; Lisandra is not fought but freed
-    (her wedding ring found, her name said).
-  - The wasteland: desert, scrap forts, chases on armed vehicles, fuel as the scarce thing (the
-    oil mod's canisters); Tobia leads a raider band that worships the man who cannot die.
+  Lisandra's world is a **hack and slash** in the manner of Devil May Cry (decided 20 December
+  2026).
+- **Two acts in each world** (decided 21 December 2026): in the first, the newlywed is the
+  villain of their world; in the second, they become an ally and the player goes with them to beat
+  that world's **sentinel**.
+- **The sentinels** (chosen 21 December 2026): in the graveyard **the Celebrant**, the sentinel
+  that took the priest's place at the altar and killed the bride during the wedding (a boss in
+  three phases in the cathedral); in the wasteland **the Road Eater**, a great serpent of trucks and
+  tankers that drinks the oil and swallowed the guests' caravan with Tobia (a chase boss from the
+  buggy).
+- **After the sentinels** (decided 21 December 2026): with their worlds' sentinels beaten, the
+  newlyweds still cannot be together. All they can do is help the player beat the final entity.
+  In the final battle they see each other from opposite sides and fight in a fury to reach each
+  other; only with the entity beaten are they together again, and there the curse breaks.
+- **Two endings** (decided 21 December 2026): whether the newlyweds then stay alive or go away
+  together is up to the player. They are two alternative endings.
+- Proposed, not agreed (the details, the rules and the concepts are in
+  [SPOSI_E_ORCO.it.md](SPOSI_E_ORCO.it.md), in Italian):
+  - **The pact.** The fracture and the sentinels that came out of it killed them on their wedding
+    day: her at the altar, him with the wedding guests' caravan. Death offered them both a way back
+    to find each other, and every pact has a price. Tobia cannot die, because his death stays in
+    Death's hourglass until the debt is paid. Lisandra must bring Death the lives he does not give
+    it, and so she cannot stop reaping. They are "alive" in quotes: back, not saved.
+  - **Why Death wants the sentinels.** The sentinels serve the entity that eats worlds, and what is
+    eaten does not die: it vanishes, lost to Death too. Beating their own world's sentinel is the
+    first part of the price Death asks of the newlyweds, and that is why they side with the player
+    in the second act. The last part is the entity: while it lives, the debt is not paid and the
+    pact will not let them touch.
+  - **The end of the first act.** The newlywed calms down (Lisandra with her ring and her name,
+    Tobia dragged to the little church before her veil), and Death shows itself for the first
+    time, hourglass in hand, to remind them of the price: "Every pact has a price."
+  - **The rules turn round.** In the first act the graveyard asks you to keep striking (stop, and
+    "the scythe is hungry") and in the wasteland Tobia is never struck. In the second the curse
+    becomes a weapon: Lisandra reaps every enemy the player launches into the air, and Tobia lets
+    the sentinel strike him on purpose so that his dying copies wreck it from inside.
+  - **The graveyard**: a night that never ends, low fog, crypts and mausoleums as dungeons, her
+    undead as the world's creatures, ghosts that pass through walls; style, combos and grave
+    candles; Lisandra is not fought but freed (her wedding ring found, her name said).
+  - **The wasteland**: vehicle combat: desert, scrap forts, chases, fuel as the scarce thing (the
+    oil mod's canisters); Tobia leads a raider band, the Multiplied, that worships the man who
+    cannot die.
+
+### Death
+
+A skeleton in a hooded black robe, an hourglass hanging from its hand: it is Death who makes the
+pacts ("Every pact has a price."). The newlyweds' pact is its own. It exists as a prototype among
+the add-ons (`morte`, `/morte`), with faces and a voice like the other characters.
 
 ### Pepe "Miccia" and Bruno
 
@@ -163,4 +205,8 @@ helps him and always says "You'll get hurt, Pepe." "Not this time!"
 - The entity: its shape, its phases, which worlds the final fight crosses.
 - Vela's sentinel.
 - Who the taller copy was, and when Vela's "you were taller" comes back.
-- The graveyard and the wasteland in detail (the proposals above).
+- The graveyard and the wasteland in detail (the proposals above and in SPOSI_E_ORCO.it.md).
+- The pact with Death: its terms (the proposal above), and what of the player's decides which of
+  the two endings the newlyweds get.
+- How the newlyweds fight in the final battle: from opposite sides of the entity, each in their own
+  style, and which phase brings them closer.

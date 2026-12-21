@@ -35,9 +35,11 @@ mundo; pegá-la devolve uma lembrança.
 ## As sentinelas e a entidade
 
 - Os chefes que o jogo tem hoje (l'Ospite no laboratório, o Custode na cripta, a última onda da
-  arena) são as **sentinelas** da entidade.
+  arena) são as **sentinelas** da entidade. Virão mais duas nos mundos dos noivos: o Celebrante no
+  cemitério e o Devorador de estradas na terra devastada.
 - A **entidade** ainda não está no jogo. É um metamorfo da quarta dimensão, visto como a seção 3D
-  de um corpo 4D que muda sem se mover, e é enfrentada em vários mundos, um após o outro.
+  de um corpo 4D que muda sem se mover, e é enfrentada em vários mundos, um após o outro. Os noivos
+  lutam contra ela com o jogador, de lados opostos.
 
 ## Multijogador
 
@@ -101,23 +103,63 @@ própria guerra.
 
 ### Tobia e Lisandra, os noivos amaldiçoados
 
-A fratura os atingiu durante o casamento e os jogou em mundos diferentes. Procuram um ao outro sob
-uma maldição, e as maldições se espelham: ele não pode morrer, ela não pode parar de trazer a morte.
+A fratura os atingiu durante o casamento e os jogou em mundos diferentes. Estão "vivos" por um
+**pacto com a Morte** (decidido por Giacomo em 21 de dezembro de 2026), e procuram um ao outro sob
+o preço desse pacto. As maldições se espelham: ele não pode morrer, ela não pode parar de trazer a
+morte.
 
 - **Tobia** é imortal. Cada golpe deixa no chão uma cópia dele morrendo, que se move e pode agir
   (bater, agarrar, rastejar) por alguns segundos antes de morrer, e quanto mais apanha mais ri como
   um louco. É vencido sem golpeá-lo (empurrado, amarrado, preso), pois cada golpe o multiplica.
 - **Lisandra** é uma bruxa com uma foice, cercada de mortos-vivos e espectros.
 - **Seus mundos**: o de Lisandra é um **cemitério**, o de Tobia uma **terra devastada
-  pós-apocalíptica**. Eles se encontram num dos mundos da batalha final, e ali a maldição se
-  desfaz.
-- Propostas, ainda não aprovadas:
-  - O cemitério: uma noite que não acaba, neblina baixa, criptas e mausoléus como masmorras, seus
-    mortos-vivos como as criaturas do mundo, espectros que atravessam paredes; Lisandra não é
-    combatida mas libertada (a aliança encontrada, o nome dito).
-  - A terra devastada: deserto, fortes de sucata, perseguições em veículos armados, o combustível
-    como recurso escasso (os galões do mod oil); Tobia lidera um bando de saqueadores que venera o
-    homem que não morre.
+  pós-apocalíptica**. O mundo de Lisandra é um **hack and slash** no estilo de Devil May Cry
+  (decidido em 20 de dezembro de 2026).
+- **Dois atos em cada mundo** (decididos em 21 de dezembro de 2026): no primeiro, o noivo é o vilão
+  do seu mundo; no segundo, torna-se um aliado e o jogador vai com ele derrotar a **sentinela**
+  daquele mundo.
+- **As sentinelas** (escolhidas em 21 de dezembro de 2026): no cemitério **o Celebrante**, a
+  sentinela que tomou o lugar do padre no altar e matou a noiva durante o casamento (um chefe em
+  três fases na catedral); na terra devastada **o Devorador de estradas**, uma serpente enorme de
+  caminhões e tanques que bebe o petróleo e engoliu a caravana dos convidados com Tobia (um chefe
+  de perseguição a bordo do buggy).
+- **Depois das sentinelas** (decidido em 21 de dezembro de 2026): derrotadas as sentinelas dos seus
+  mundos, os noivos ainda não podem se reunir. Só podem ajudar o jogador a derrotar a entidade
+  final. Na batalha final eles se veem de lados opostos e lutam com fúria para se alcançar; só com
+  a entidade derrotada se reúnem, e ali a maldição se desfaz.
+- **Dois finais** (decidido em 21 de dezembro de 2026): se depois os noivos continuam vivos ou
+  partem juntos depende do jogador. São dois finais alternativos.
+- Propostas, ainda não aprovadas (os detalhes, as regras e os conceitos estão em
+  [SPOSI_E_ORCO.it.md](SPOSI_E_ORCO.it.md), em italiano):
+  - **O pacto.** A fratura e as sentinelas que saíram dela os mataram no dia do casamento: ela no
+    altar, ele com a caravana dos convidados. A Morte ofereceu aos dois voltar para se
+    reencontrarem, e todo pacto tem um preço. Tobia não pode morrer, porque a morte dele fica na
+    ampulheta da Morte até a dívida ser paga. Lisandra tem de levar à Morte as vidas que ele não
+    lhe dá, e por isso não pode parar de ceifar. Estão "vivos" entre aspas: de volta, não salvos.
+  - **Por que a Morte quer as sentinelas.** As sentinelas servem a entidade que devora os mundos, e
+    o que é devorado não morre: desaparece, perdido também para a Morte. Derrotar a sentinela do
+    próprio mundo é a primeira parte do preço que a Morte pede aos noivos, e é por isso que no
+    segundo ato eles se aliam ao jogador. A última parte é a entidade: enquanto ela existir, a
+    dívida não está paga e o pacto não os deixa se tocar.
+  - **O fim do primeiro ato.** O noivo se acalma (Lisandra com a aliança e o seu nome, Tobia
+    arrastado até a capelinha diante do véu dela), e a Morte aparece pela primeira vez, com a
+    ampulheta na mão, para lembrar o preço: "Todo pacto tem um preço."
+  - **As regras se invertem.** No primeiro ato o cemitério pede para bater sempre (se você para,
+    "a foice tem fome") e na terra devastada nunca se bate em Tobia. No segundo a maldição vira uma
+    arma: Lisandra ceifa cada inimigo que o jogador lança no ar, e Tobia se deixa golpear de
+    propósito pela sentinela para que suas cópias morrendo a sabotem por dentro.
+  - **O cemitério**: uma noite que não acaba, neblina baixa, criptas e mausoléus como masmorras,
+    seus mortos-vivos como as criaturas do mundo, espectros que atravessam paredes; estilo, combos
+    e lamparinas; Lisandra não é combatida mas libertada (a aliança encontrada, o nome dito).
+  - **A terra devastada**: combate em veículos: deserto, fortes de sucata, perseguições, o
+    combustível como recurso escasso (os galões do mod oil); Tobia lidera um bando de saqueadores,
+    os Multiplicados, que venera o homem que não morre.
+
+### A Morte
+
+Um esqueleto num hábito preto com capuz, uma ampulheta pendurada na mão: é a Morte que faz os
+pactos ("Todo pacto tem um preço."). O pacto dos noivos é dela. Existe como protótipo entre os
+add-ons (`morte`, `/morte`), com rostos e voz como os outros personagens.
 
 ### Pepe "Miccia" e Bruno
 
@@ -168,4 +210,8 @@ sempre diz "Você vai se machucar, Pepe." "Desta vez não!"
 - A entidade: sua forma, suas fases, por quais mundos passa a luta final.
 - A sentinela de Vela.
 - Quem era a cópia mais alta, e quando volta o "você era mais alto" de Vela.
-- O cemitério e a terra devastada em detalhe (as propostas acima).
+- O cemitério e a terra devastada em detalhe (as propostas acima e em SPOSI_E_ORCO.it.md).
+- O pacto com a Morte: os seus termos (a proposta acima), e o que do jogador decide qual dos dois
+  finais os noivos têm.
+- Como os noivos lutam na batalha final: de lados opostos da entidade, cada um no seu estilo, e
+  qual fase os aproxima.

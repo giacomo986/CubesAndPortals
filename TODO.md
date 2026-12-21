@@ -80,6 +80,23 @@ floor since it was made: it now lies on it. Open:
   of the 58 with no wall between hit it (the 3 as he is thrown back in the roar, 90 off), and he
   reels. Not heard; his death and the blast seen in renders only.
 
+## L'orco che balla (2026-12-21)
+
+The sandbox's boss (docs/SPOSI_E_ORCO.it.md): his body in cubes (tools/creatures_ogre.py, 10 cm
+cubes, 10 m tall, 11376 faces) on bones of his own with six clips (tools/ogre_clips.py: idle,
+walk, valzer, tarantella, inchino, stordito), and mods/ogre with `/orco` (admin) to see him dance.
+Seen in a client against a server (tarantella, valzer, inchino: facing the player, shadow); typecheck
+and tests/mods_smoke.sh pass. Open:
+
+- No `death` clip, no `run`, no statuette (tools/make_statuettes.py), no sounds (the music his
+  dances are timed to, the stamps, the bell).
+- Not seen in a client: walk, idle, stordito.
+- The fight (on the beat: BEATS in ogre_clips.py), the ruined village and the mayor are not built.
+- Decided (21 December): the newlyweds are "alive" by a pact with Death; their worlds' sentinels are
+  the Celebrant (graveyard) and the Road Eater (wasteland); after them the newlyweds help against the
+  entity and are together again only when it is beaten, fighting from opposite sides to reach each
+  other; whether they then stay alive or go together is the player's choice, two alternative endings.
+  Waiting for Giacomo: the pact's terms and how the player chooses the ending (docs/STORY*.md and the doc).
 ## Test rig (closes many entries below)
 
 - Left click: done 2026-11-19. `--click-at x,y,z[,s]` walks up to a block,

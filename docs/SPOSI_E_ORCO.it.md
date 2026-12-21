@@ -1,9 +1,36 @@
 # I mondi degli sposi e l'orco che balla
 
-Proposta del 20 dicembre 2026, da approvare. Allarga la sezione "Tobia e Lisandra" di
+Proposta del 20 dicembre 2026, aggiornata il 21 (gli sposi sono "vivi" per un patto con la Morte;
+i due atti per mondo; le sentinelle scelte; il ricongiungimento dopo l'entità; l'orco fatto). Quello che è solo proposto lo dice. Allarga la sezione "Tobia e Lisandra" di
 [STORY.it.md](STORY.it.md) e aggiunge un boss al sandbox. Le immagini in `docs/img/sposi/` sono
 concept fatti con Gemini e un mockup dell'HUD disegnato sopra: indicano un'atmosfera e delle
 regole, non sono asset del gioco.
+
+## Il patto con la Morte
+
+Deciso da Giacomo (21 dicembre 2026): gli sposi sono **"vivi" per un patto con la Morte**, il
+personaggio che fa i patti ("Ogni patto ha un prezzo.", prototipo `morte` fra gli add-on, con la
+clessidra in mano). Le loro maledizioni sono il prezzo di quel patto.
+
+Proposta, da approvare, per i termini del patto:
+
+- **Come sono morti.** La frattura e le sentinelle che ne sono uscite li hanno uccisi il giorno
+  delle nozze: Lisandra sull'altare, per mano del Celebrante (la sentinella del cimitero); Tobia
+  con tutta la carovana degli invitati, inghiottita dal Divoratore di strade (la sentinella della
+  wasteland).
+- **Il prezzo.** La Morte ha offerto a entrambi di tornare per ritrovarsi. Tobia non può morire,
+  perché la sua morte resta nella clessidra della Morte finché il debito non è pagato. Lisandra
+  deve portare alla Morte le vite che lui non le dà, e per questo non può smettere di mietere.
+  Sono "vivi" fra virgolette: tornati, non salvi.
+- **Che cosa vuole la Morte.** Le sentinelle servono l'entità che divora i mondi, e chi viene
+  divorato non muore: sparisce, perso anche per la Morte. Battere la sentinella del proprio mondo
+  è la prima parte del prezzo che la Morte chiede agli sposi, ed è per questo che nell'atto II si
+  alleano con il giocatore. L'ultima parte è l'entità: finché c'è, il debito non è pagato e il
+  patto non li lascia toccarsi. La Morte non è un nemico, ma nemmeno un amico: è il creditore.
+- **Come finisce.** Con l'entità sconfitta gli sposi si ritrovano e la Morte gira la clessidra: il
+  debito è pagato e la maledizione si scioglie. Se restano vivi davvero o se ne vanno insieme
+  **dipende dal giocatore** (deciso il 21 dicembre 2026): sono due finali alternativi (vedi "I due
+  finali" più sotto).
 
 ## L'idea che lega i due mondi: regole speculari
 
@@ -23,6 +50,117 @@ allagata del cimitero, e serve a calmare Tobia; la **fede nuziale di Lisandra** 
 collo, e serve a liberare lei. L'ordine viene da sé: la cripta (velo), poi la fine della wasteland
 (fede), poi la fine del cimitero. Gli sposi si ritrovano nella battaglia finale, dove la
 maledizione si scioglie.
+
+## Due atti per ogni mondo (aggiunto il 21 dicembre 2026)
+
+Deciso da Giacomo: nella **prima parte** di ogni mondo lo sposo è il cattivo; nella **seconda
+parte** diventa un alleato e si va insieme a battere la **sentinella** di quel mondo. Le due
+sentinelle qui sotto sono **scelte** (21 dicembre 2026): il Celebrante (il "cerimoniere") per il
+cimitero e il Divoratore di strade (il "serpentone") per la wasteland. Le fasi dei combattimenti
+restano una proposta.
+
+**Atto I, lo sposo contro di te.** È quello già descritto nelle sezioni 1 e 2: Lisandra guida i
+suoi non morti contro il giocatore, Tobia guida i Moltiplicati. L'atto finisce quando lo sposo si
+calma (Lisandra con la fede e il suo nome, Tobia trascinato alla chiesetta davanti al velo). In
+quel momento si fa vedere per la prima volta la Morte, con la clessidra in mano, e ricorda il
+prezzo del patto: "Ogni patto ha un prezzo." La sentinella che li ha uccisi il giorno delle nozze
+si nasconde nel cuore di quel mondo, e batterla è il prezzo da pagare.
+
+**Atto II, lo sposo con te.** Le regole dell'atto I **si rovesciano**, e la maledizione che prima
+era un ostacolo diventa un'arma: è il momento in cui il giocatore capisce perché il mondo aveva
+quelle regole.
+
+- Nel cimitero, Lisandra combatte al tuo fianco: la sua "fame della falce" ora è sua e non tua,
+  e ogni nemico che lanci in aria lei lo falcia (un attacco di coppia).
+- Nella wasteland, Tobia sale sulla sentinella e si lascia colpire apposta: ogni colpo che prende
+  lascia una copia morente, e le copie strisciano dentro la sentinella e la sabotano. Quello che
+  nell'atto I faceva perdere ora fa vincere.
+
+### La sentinella del cimitero: il Celebrante (scelta)
+
+Il prete che doveva sposarli. Durante la frattura la sentinella ha preso il suo posto sull'altare,
+ha pronunciato la benedizione al contrario e ha ucciso la sposa. Lisandra è tornata solo per il
+patto con la Morte, e la sua falce porta alla Morte le vite che il patto chiede. Una figura alta tre
+piani di paramenti neri e cera di candela colata, un turibolo a catena come arma, un'aureola di
+candele accese.
+
+Adatto allo stile Devil May Cry: un boss grande, in più fasi, in un'arena verticale.
+
+- **La messa.** Nella navata il Celebrante legge i voti nuziali al contrario. Ogni voto è uno
+  scudo, e si rompe solo tenendo lo stile sopra A per qualche secondo. Lisandra falcia gli spettri
+  del coro che lui chiama.
+- **La processione.** Carica lungo la navata con il turibolo, e le colonne crollano. Si combatte
+  saltando fra le macerie, e i colpi in aria contano doppio.
+- **La benedizione inversa.** La cattedrale si capovolge (un assaggio della quarta dimensione
+  dell'entità) e si combatte sulle volte, a testa in giù, con il rosone sotto i piedi.
+- Battuto, lascia la chiave del mondo e il ricordo.
+
+### La sentinella della wasteland: il Divoratore di strade (scelta)
+
+Un verme colossale fatto di camion, cisterne e autobus fusi insieme, lungo centinaia di blocchi,
+che scava sotto la sabbia e **beve il petrolio**: è per lui che nella wasteland il carburante non
+basta mai. La frattura ha gettato Tobia nella wasteland insieme alla carovana degli invitati, e il
+Divoratore l'ha inghiottita tutta. Tobia è tornato solo per il patto con la Morte, ed è per il
+patto che da allora non può morire.
+
+Adatto al combattimento su veicoli: un inseguimento-boss come le battaglie contro i giganti in
+movimento.
+
+- **La caccia.** Il verme emerge e si immerge davanti al buggy. Lo si segue dalle tracce nella
+  sabbia, e quando esce gli si arpionano le cisterne della schiena per strappargliele via.
+- **L'arrembaggio.** Tobia si fa trascinare sul dorso del verme e si fa colpire dalle sue
+  difese. Le copie morenti entrano nelle bocche dei motori, e il giocatore deve tenere il buggy
+  accanto al verme per proteggerle.
+- **La bocca.** Il verme si gira contro il giocatore e lo insegue. Si scappa verso un canyon
+  stretto, e lì la bocca resta incastrata: è il momento dei colpi finali.
+- Battuto, la sabbia restituisce il petrolio (i fortini dell'atto I diventano stazioni di
+  rifornimento), e lascia la chiave del mondo e il ricordo.
+
+Scartate le alternative (la Cattedrale vivente, il Re dei motori).
+
+## Dopo le sentinelle: l'entità e il ricongiungimento
+
+Deciso da Giacomo (21 dicembre 2026): finite le sentinelle dei loro mondi, gli sposi **non possono
+ancora ricongiungersi**. Possono solo aiutare il giocatore a sconfiggere **l'entità finale**.
+Nella battaglia finale **si vedono da lati opposti** e **combattono con furia** per potersi
+raggiungere; si ricongiungono solo quando l'entità è sconfitta.
+
+Proposta, da approvare, per come si gioca:
+
+- **Due lati.** L'arena dell'entità è divisa in due dalla sua sezione 4D, che cambia di continuo e
+  si mette sempre fra loro. Lisandra combatte da un lato, con la falce e i suoi non morti; Tobia
+  dall'altro, con i Moltiplicati e i loro veicoli. Il giocatore (e gli altri giocatori) passa da
+  un lato all'altro attraverso i portali che si aprono nell'entità.
+- **La furia.** Più si avvicinano, più combattono forte: lo stile di Lisandra e la risata di Tobia
+  si alzano insieme, e i loro colpi fanno sempre più danno. Si vedono, si chiamano per nome, non
+  riescono a toccarsi.
+- **Ogni fase li avvicina.** Ogni fase dell'entità battuta toglie un pezzo di quello che li divide,
+  e i due lati dell'arena si stringono.
+- **L'ultimo colpo.** Nell'ultima fase la sezione fra loro è sottile come un velo. Il colpo che la
+  rompe lo danno insieme: la falce di lei e una copia morente di lui che si lancia dentro.
+- **Dopo.** Si prendono per mano, arriva la Morte e gira la clessidra: "Il prezzo è pagato." Poi
+  uno dei due finali.
+
+### I due finali
+
+Deciso da Giacomo (21 dicembre 2026): il destino degli sposi **dipende dal giocatore**, con due
+finali alternativi.
+
+- **Restano vivi.** La clessidra si riempie di nuovo: tornano vivi davvero, senza maledizione.
+  Restano nel mondo ricomposto, e si possono ritrovare dopo i titoli di coda (nel cimitero, nella
+  wasteland, magari al villaggio dell'orco).
+- **Se ne vanno insieme.** La clessidra si svuota: il patto è chiuso e la Morte li porta via
+  insieme, mano nella mano. Nel mondo resta qualcosa di loro (la falce, il velo, la fede).
+
+Proposta, da approvare, per come decide il giocatore (non si escludono a vicenda):
+
+- **Una scelta alla fine.** La Morte chiede al giocatore, non agli sposi, che cosa fare della
+  clessidra: girarla per lasciarli vivere o lasciarla scorrere per lasciarli andare. È il modo più
+  chiaro.
+- **Il peso del viaggio.** Contano le scelte fatte lungo i due mondi: per esempio quanti predoni
+  sono stati neutralizzati invece che uccisi, se Lisandra è stata liberata col suo nome giusto al
+  primo colpo, se il giocatore ha riportato la fede e il velo di persona. Il viaggio decide quale
+  risposta la Morte si aspetta, ma l'ultima parola resta al giocatore.
 
 ---
 
@@ -74,10 +212,11 @@ giocatore diventa spettrale, più veloce, cura sé stesso con ogni colpo e attra
   lame, colpo dall'alto), per la vita massima e per tacche di Veglia.
 - **Armi** del mondo: spada (quella del gioco), guanti da pugile di pietra tombale, una catena
   con il turibolo. La falce di Lisandra è il premio finale.
-- **Il finale del mondo**: Lisandra non si combatte. Nell'ultima missione la si raggiunge mentre i
+- **La fine dell'atto I**: Lisandra non si combatte. Nell'ultima missione la si raggiunge mentre i
   suoi non morti la difendono; serve la **fede** portata dalla wasteland e il suo **nome**, che si
-  ricostruisce leggendo gli epitaffi lungo le missioni (un piccolo enigma). Lei si calma, la
-  maledizione si incrina, e lascia la chiave e il ricordo.
+  ricostruisce leggendo gli epitaffi lungo le missioni (un piccolo enigma). Lei si calma e arriva
+  la Morte a ricordare il patto; da lì comincia l'atto II contro il Celebrante, che lascia la
+  chiave e il ricordo.
 
 ### Nemici
 
@@ -133,10 +272,11 @@ prima.
 - **Fortini** da prendere (ogni fortino: ruba le taniche, lega il capo, apri il cancello); un
   fortino preso diventa un rifugio con carburante e un portale per tornare.
 - **Carovane** da assaltare e **corse** fra predoni (la pista dei kart nel deserto).
-- **Il finale del mondo**: un lungo inseguimento dietro al camion-altare dove Tobia si fa portare
+- **La fine dell'atto I**: un lungo inseguimento dietro al camion-altare dove Tobia si fa portare
   in processione. Lo si aggancia con tre arpioni e lo si trascina fino alla chiesetta dove si
   doveva sposare; lì gli si mostra il **velo** di Lisandra preso nella cripta. Smette di ridere per
-  la prima volta, e consegna la **fede** (che serve nel cimitero) e la chiave del mondo.
+  la prima volta, consegna la **fede** (che serve nel cimitero) e arriva la Morte a ricordare il
+  patto; da lì comincia l'atto II contro il Divoratore di strade, che lascia la chiave del mondo.
 
 ---
 
@@ -172,6 +312,31 @@ lui. Battuto, smette di ballare, e chiede scusa.
   d'urto, veloce), Break dance (gira sulla testa e rotola per la piazza, distrugge le rovine).
 
 Battuto, l'orco si siede fra le macerie, si toglie la campana e la porge al giocatore.
+
+### Fatto (21 dicembre 2026): il modello e i primi balli
+
+![L'orco nel gioco](img/sposi/orco_in_gioco.png)
+
+- **Il concept**: `img/sposi/orco_turnaround_gemini.png` (Gemini: davanti, di lato, dietro, tre
+  quarti), con il prompt in `../CubesAndPortals-extra/concepts/ogre_turnaround.txt`.
+- **Il corpo** è fatto di cubi in codice, come gli altri personaggi (`tools/creatures_ogre.py`,
+  `tools/creature_cubes.py ogre`). Cubi da 10 cm, alto 10 m, 11376 facce su 22 ossa. Ha ossa
+  apposta per la campana, le orecchie e i due lembi del perizoma, che ballano per conto loro.
+- **Le ossa e i clip** sono in `tools/ogre_clips.py`, come per l'Ospite (Python, senza Blender):
+  - `idle` (4 s, 120 bpm);
+  - `walk` (2 s);
+  - `valzer` (6 s in 3/4, un giro completo su se stesso);
+  - `tarantella` (4 s, i pestoni a 1,5 e 3,5 s: le onde d'urto, in `BEATS`);
+  - `inchino` (3 s, una volta, con la campana che gli scivola sugli occhi);
+  - `stordito` (2 s, con la campana che vibra).
+- **La mod** `mods/ogre`: `/orco` (solo admin) lo mette 14 blocchi davanti a te. Balla il suo giro
+  (tarantella, inchino, valzer, inchino); `/orco valzer` e simili ripetono un ballo solo,
+  `/orco via` lo toglie.
+- **Visto nel gioco**: un server e un client di prova, con la tarantella, il valzer e l'inchino.
+  L'orco guarda il giocatore e fa ombra. Il typecheck e `tests/mods_smoke.sh` passano.
+- **Manca**: la busta-statuetta (`tools/make_statuettes.py`), la morte, un `run`, i suoni (la
+  musica dei balli, i pestoni, la campana). Poi il combattimento, il villaggio in rovina e il
+  sindaco.
 
 ---
 
@@ -252,6 +417,9 @@ rubini).
 
 ## Da decidere
 
+- I termini del patto con la Morte (la proposta in cima), e come il giocatore sceglie fra i due
+  finali (la proposta in "I due finali").
+- Come gli sposi combattono nella battaglia finale (la proposta qui sopra), quando ci sarà l'entità.
 - La strada per la wasteland (le tre sopra).
 - Se il cimitero si gioca con la telecamera in terza persona del sandbox o con una sua.
 - Il nome dell'orco e del villaggio.
