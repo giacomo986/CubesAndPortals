@@ -5,6 +5,12 @@
 Una voce per ogni alpha consegnata, la più recente in cima. Come si numerano e come si fa
 un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
+## 0.24.0-alpha.4 — 2026-12-21
+
+- **Windows: Gioca avvia di nuovo i mondi.** Il menù cercava `cnp_server` accanto a sé, ma il pacchetto Windows
+  contiene `cnp_server.exe`, quindi ogni mondo si fermava su "nessun cnp_server accanto a questo programma". Stesso
+  protocollo (137) e stessi mondi della 0.24.0-alpha.3.
+
 ## 0.24.0-alpha.3 — 2026-12-20
 
 - Il protocollo resta il 137, ma aggiornate sia client sia server: i mondi disegnano con funzioni che ha solo il

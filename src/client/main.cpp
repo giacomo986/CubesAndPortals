@@ -13472,8 +13472,13 @@ std::string server_program()
     const std::string here = exe_dir();
     if (here.empty()) return "";
     std::error_code ec;
-    for (const fs::path &p : {fs::path(here) / "cnp_server",
-                             fs::path(here).parent_path() / "server" / "cnp_server",
+#ifdef _WIN32
+    const char *const name = "cnp_server.exe";
+#else
+    const char *const name = "cnp_server";
+#endif
+    for (const fs::path &p : {fs::path(here) / name,
+                             fs::path(here).parent_path() / "server" / name,
                              // An APK installs only lib*.so, so the server
                              // travels as one (docs/ANDROID.md).
                              fs::path(here) / "libcnp_server.so"})
