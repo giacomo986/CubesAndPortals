@@ -211,7 +211,7 @@ public:
     ~SecureChannel();
 
 private:
-    static constexpr size_t kChannels = 32;   // kMaxChannels in protocol.h
+    static constexpr size_t kChannels = 64;   // kMaxChannels in protocol.h
 
     void derive(const uint8_t *ephemeral_secret, const uint8_t *client_eph_pub,
                 const uint8_t *server_eph_pub, const uint8_t *server_static_pub);

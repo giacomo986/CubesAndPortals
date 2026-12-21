@@ -46,7 +46,7 @@ inline constexpr uint32_t kMagic = 0x31504E43u;
 // Bumped when the wire format changes in a way an older parser gets wrong.
 // kMinProtocol is how far back we still speak: a range, not a number, because
 // "versioned" means nothing if the only accepted version is today's.
-inline constexpr uint16_t kProtocol    = 138; // 138 a flat opening (Portal::flat, bit 16 of a PortalDesc's how byte); 137 Grid, the blocks a machine is made of (core.craft.blocks), 255 species in a livery, and Move::on, the machine a body stands on; 136 kMaxModelTable 4096; 135 positions on the wire are doubles (Move, Correct, Teleport, ChangeScope, PortalDesc centres, EntityState, Sound, SoundLoop, Lie, Ride, Rope, a drive event's pos), exact far from the origin; 134 ChatWords::help, what each command does; 133 a thing's livery (core.ecs.livery, EntityState::livery for a Thing); 132 a sound loop's pitch (core.sound_loop_pitch); 131 a creature dressed (core.mob_wear, EntityState::dress for a Mob); 130 a container's tabs (core.container_tabs); 129 ChatWords, what Tab finishes in the chat; 128 a block's light_tint is white unless it gives light or colours it (stained glass); 127 a room of several entered with a ticket signed for it; 126 world code may be api 2 (yes/no calls answer true/false); 125 kSpawnOpening, arriving at a room's spawn; 124 a person's left hand (EntityState::off_item); 123 kMaxNodeShapes 2048; 122 Slain, a block's selection boxes and the colour of its light; 121 Welcome::world_depth; 120 windows: Portal::view
+inline constexpr uint16_t kProtocol    = 139; // 139 kMaxChannels 64, room for 58 mod channels (the ogre was the 27th); 138 a flat opening (Portal::flat, bit 16 of a PortalDesc's how byte); 137 Grid, the blocks a machine is made of (core.craft.blocks), 255 species in a livery, and Move::on, the machine a body stands on; 136 kMaxModelTable 4096; 135 positions on the wire are doubles (Move, Correct, Teleport, ChangeScope, PortalDesc centres, EntityState, Sound, SoundLoop, Lie, Ride, Rope, a drive event's pos), exact far from the origin; 134 ChatWords::help, what each command does; 133 a thing's livery (core.ecs.livery, EntityState::livery for a Thing); 132 a sound loop's pitch (core.sound_loop_pitch); 131 a creature dressed (core.mob_wear, EntityState::dress for a Mob); 130 a container's tabs (core.container_tabs); 129 ChatWords, what Tab finishes in the chat; 128 a block's light_tint is white unless it gives light or colours it (stained glass); 127 a room of several entered with a ticket signed for it; 126 world code may be api 2 (yes/no calls answer true/false); 125 kSpawnOpening, arriving at a room's spawn; 124 a person's left hand (EntityState::off_item); 123 kMaxNodeShapes 2048; 122 Slain, a block's selection boxes and the colour of its light; 121 Welcome::world_depth; 120 windows: Portal::view
 //
 // And 24 is also as far back as this build speaks, which is the honest answer
 // rather than a range this code cannot keep. 22 grew every body on the Entity
@@ -540,7 +540,7 @@ enum class Channel : uint8_t {
 };
 
 inline constexpr uint8_t kModChannelBase = 6;
-inline constexpr uint8_t kMaxChannels    = 32;   // our cap, well under ENet's 255
+inline constexpr uint8_t kMaxChannels    = 64;   // our cap, well under ENet's 255 (32 until protocol 139: the sandbox had 26 mods with a channel)
 
 enum class MsgType : uint8_t {
     Invalid = 0,

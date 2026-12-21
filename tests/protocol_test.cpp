@@ -481,7 +481,8 @@ int main()
 
         ServerConfig too_many = make_server();
         too_many.mod_channels.clear();
-        for (int i = 0; i < 40; ++i) too_many.mod_channels.push_back("mod" + std::to_string(i));
+        for (int i = 0; i < kMaxChannels - kModChannelBase + 1; ++i)   // one past the cap
+            too_many.mod_channels.push_back("mod" + std::to_string(i));
         const HandshakeResult r2 = negotiate(make_hello(), too_many);
         check(!r2.accepted,
               "more mod channels than the protocol has is refused, not truncated");
