@@ -126,21 +126,21 @@ morte.
   sposi non possono ancora ricongiungersi. Possono solo aiutare il giocatore a sconfiggere
   l'entità finale. Nella battaglia finale si vedono da lati opposti e combattono con furia per
   raggiungersi; solo con l'entità sconfitta si ricongiungono, e lì la maledizione si scioglie.
-- **Due finali** (deciso il 21 dicembre 2026): se dopo gli sposi restano vivi o se ne vanno
-  insieme dipende dal giocatore. Sono due finali alternativi.
+- **Il patto** (deciso il 22 dicembre 2026): gli sposi devono mettere ordine nelle anime perse,
+  quelle di chi è morto il giorno della frattura e non è mai arrivato dalla Morte. Nel cimitero si
+  **recuperano**; nella wasteland si **eliminano**, perché sono corrotte per sempre. Li hanno uccisi
+  le sentinelle il giorno delle nozze, lei sull'altare, lui con la carovana degli invitati. Il
+  patto è di Lisandra e vale per tutti e due; la morte di Tobia è il pegno, chiusa nella clessidra.
+  Le sentinelle rubano le anime per darle all'entità: è per questo che la Morte le vuole battute, e
+  che gli sposi si alleano con il giocatore. Finché c'è l'entità il patto non li lascia toccarsi.
+- **Le missioni delle anime** (approvate il 22 dicembre 2026): cinque missioni secondarie per mondo,
+  quattro anime l'una, più dieci per ogni sentinella, 60 in tutto. Sono descritte in
+  [SPOSI_E_ORCO.it.md](SPOSI_E_ORCO.it.md).
+- **Due finali** (decisi il 21 e il 22 dicembre 2026): li decide il numero di anime rimesse in
+  ordine, senza una scelta alla fine. Con 40 o più gli sposi restano vivi, con meno se ne vanno
+  insieme. Prima della battaglia finale la Morte dice quante ne mancano.
 - Proposte, non ancora approvate (il dettaglio, le regole e i concept sono in
   [SPOSI_E_ORCO.it.md](SPOSI_E_ORCO.it.md)):
-  - **Il patto.** La frattura e le sentinelle che ne sono uscite li hanno uccisi il giorno delle
-    nozze: lei sull'altare, lui con la carovana degli invitati. La Morte ha offerto a entrambi di
-    tornare per ritrovarsi, e ogni patto ha un prezzo. Tobia non può morire, perché la sua morte
-    resta nella clessidra della Morte finché il debito non è pagato. Lisandra deve portare alla
-    Morte le vite che lui non le dà, e per questo non può smettere di mietere. Sono "vivi" fra
-    virgolette: tornati, non salvi.
-  - **Perché la Morte vuole le sentinelle.** Le sentinelle servono l'entità che divora i mondi, e
-    chi viene divorato non muore: sparisce, perso anche per la Morte. Battere la sentinella del
-    proprio mondo è la prima parte del prezzo che la Morte chiede agli sposi, ed è per questo che
-    nell'atto II si alleano con il giocatore. L'ultima parte è l'entità: finché c'è, il debito non
-    è pagato e il patto non li lascia toccarsi.
   - **La fine dell'atto I.** Lo sposo si calma (Lisandra con la fede e il suo nome, Tobia
     trascinato alla chiesetta davanti al velo di lei), e la Morte si fa vedere per la prima volta,
     con la clessidra in mano, a ricordare il prezzo: "Ogni patto ha un prezzo."
@@ -210,7 +210,5 @@ aiuta e gli dice sempre "Ti farai male, Pepe." "Questa volta no!"
 - La sentinella di Vela.
 - Chi era la copia più alta, e quando torna l'"eri più alto" di Vela.
 - Il cimitero e la wasteland nel dettaglio (le proposte qui sopra e in SPOSI_E_ORCO.it.md).
-- Il patto con la Morte: i suoi termini (la proposta qui sopra), e che cosa del giocatore decide
-  quale dei due finali tocca agli sposi.
 - Come gli sposi combattono nella battaglia finale: da lati opposti dell'entità, ognuno con il
   suo stile, e quale fase li avvicina.

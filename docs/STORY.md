@@ -124,20 +124,21 @@ under that pact's price. The curses mirror: he cannot die, she cannot stop bring
   newlyweds still cannot be together. All they can do is help the player beat the final entity.
   In the final battle they see each other from opposite sides and fight in a fury to reach each
   other; only with the entity beaten are they together again, and there the curse breaks.
-- **Two endings** (decided 21 December 2026): whether the newlyweds then stay alive or go away
-  together is up to the player. They are two alternative endings.
+- **The pact** (decided 22 December 2026): the newlyweds must put the lost souls in order, those of
+  everyone who died on the day of the fracture and never reached Death. In the graveyard they are
+  **recovered**; in the wasteland they are **destroyed**, being corrupted for good. The sentinels
+  killed the two on their wedding day, her at the altar, him with the guests' caravan. The pact is
+  Lisandra's and holds for both; Tobia's death is the pledge, shut in the hourglass. The sentinels
+  steal the souls to feed the entity: that is why Death wants them beaten, and why the newlyweds
+  side with the player. While the entity lives, the pact will not let them touch.
+- **The soul missions** (agreed 22 December 2026): five side missions in each world, four souls
+  each, plus ten for each sentinel, 60 in all. They are described in
+  [SPOSI_E_ORCO.it.md](SPOSI_E_ORCO.it.md), in Italian.
+- **Two endings** (decided 21 and 22 December 2026): the number of souls put in order decides, with
+  no choice at the end. With 40 or more the newlyweds stay alive, with fewer they go away together.
+  Before the final battle Death says how many are missing.
 - Proposed, not agreed (the details, the rules and the concepts are in
   [SPOSI_E_ORCO.it.md](SPOSI_E_ORCO.it.md), in Italian):
-  - **The pact.** The fracture and the sentinels that came out of it killed them on their wedding
-    day: her at the altar, him with the wedding guests' caravan. Death offered them both a way back
-    to find each other, and every pact has a price. Tobia cannot die, because his death stays in
-    Death's hourglass until the debt is paid. Lisandra must bring Death the lives he does not give
-    it, and so she cannot stop reaping. They are "alive" in quotes: back, not saved.
-  - **Why Death wants the sentinels.** The sentinels serve the entity that eats worlds, and what is
-    eaten does not die: it vanishes, lost to Death too. Beating their own world's sentinel is the
-    first part of the price Death asks of the newlyweds, and that is why they side with the player
-    in the second act. The last part is the entity: while it lives, the debt is not paid and the
-    pact will not let them touch.
   - **The end of the first act.** The newlywed calms down (Lisandra with her ring and her name,
     Tobia dragged to the little church before her veil), and Death shows itself for the first
     time, hourglass in hand, to remind them of the price: "Every pact has a price."
@@ -206,7 +207,5 @@ helps him and always says "You'll get hurt, Pepe." "Not this time!"
 - Vela's sentinel.
 - Who the taller copy was, and when Vela's "you were taller" comes back.
 - The graveyard and the wasteland in detail (the proposals above and in SPOSI_E_ORCO.it.md).
-- The pact with Death: its terms (the proposal above), and what of the player's decides which of
-  the two endings the newlyweds get.
 - How the newlyweds fight in the final battle: from opposite sides of the entity, each in their own
   style, and which phase brings them closer.

@@ -107,8 +107,10 @@ The sandbox's boss and his village (docs/SPOSI_E_ORCO.it.md, sections 3 and 4).
 - Decided (21 December): the newlyweds are "alive" by a pact with Death; their worlds' sentinels are
   the Celebrant (graveyard) and the Road Eater (wasteland); after them the newlyweds help against the
   entity and are together again only when it is beaten, fighting from opposite sides to reach each
-  other; whether they then stay alive or go together is the player's choice, two alternative endings.
-- Waiting for Giacomo: the pact's terms and how the player chooses the ending (docs/STORY*.md and the doc).
+  other; whether they then stay alive or go together is up to the player, two alternative endings.
+- Decided (22 December): the pact is to put the lost souls in order, recovered in the graveyard and destroyed in the
+  wasteland (corrupted for good); ten side missions, five a world; the count of souls alone picks the ending (40 of
+  60 and they live). Written in docs/STORY*.md and the doc ("Le missioni delle anime"); nothing of it built.
 
 ## Test rig (closes many entries below)
 

@@ -127,20 +127,21 @@ morte.
   mundos, os noivos ainda não podem se reunir. Só podem ajudar o jogador a derrotar a entidade
   final. Na batalha final eles se veem de lados opostos e lutam com fúria para se alcançar; só com
   a entidade derrotada se reúnem, e ali a maldição se desfaz.
-- **Dois finais** (decidido em 21 de dezembro de 2026): se depois os noivos continuam vivos ou
-  partem juntos depende do jogador. São dois finais alternativos.
+- **O pacto** (decidido em 22 de dezembro de 2026): os noivos precisam pôr em ordem as almas
+  perdidas, as de quem morreu no dia da fratura e nunca chegou à Morte. No cemitério elas são
+  **recuperadas**; na terra devastada são **eliminadas**, porque estão corrompidas para sempre. As
+  sentinelas mataram os dois no dia do casamento, ela no altar, ele com a caravana dos convidados.
+  O pacto é de Lisandra e vale para os dois; a morte de Tobia é o penhor, fechada na ampulheta. As
+  sentinelas roubam as almas para dá-las à entidade: é por isso que a Morte as quer derrotadas, e
+  que os noivos se aliam ao jogador. Enquanto a entidade existir, o pacto não os deixa se tocar.
+- **As missões das almas** (aprovadas em 22 de dezembro de 2026): cinco missões secundárias em cada
+  mundo, quatro almas cada uma, mais dez por sentinela, 60 ao todo. Estão descritas em
+  [SPOSI_E_ORCO.it.md](SPOSI_E_ORCO.it.md), em italiano.
+- **Dois finais** (decididos em 21 e 22 de dezembro de 2026): quem decide é o número de almas postas
+  em ordem, sem uma escolha no fim. Com 40 ou mais os noivos continuam vivos, com menos partem
+  juntos. Antes da batalha final a Morte diz quantas faltam.
 - Propostas, ainda não aprovadas (os detalhes, as regras e os conceitos estão em
   [SPOSI_E_ORCO.it.md](SPOSI_E_ORCO.it.md), em italiano):
-  - **O pacto.** A fratura e as sentinelas que saíram dela os mataram no dia do casamento: ela no
-    altar, ele com a caravana dos convidados. A Morte ofereceu aos dois voltar para se
-    reencontrarem, e todo pacto tem um preço. Tobia não pode morrer, porque a morte dele fica na
-    ampulheta da Morte até a dívida ser paga. Lisandra tem de levar à Morte as vidas que ele não
-    lhe dá, e por isso não pode parar de ceifar. Estão "vivos" entre aspas: de volta, não salvos.
-  - **Por que a Morte quer as sentinelas.** As sentinelas servem a entidade que devora os mundos, e
-    o que é devorado não morre: desaparece, perdido também para a Morte. Derrotar a sentinela do
-    próprio mundo é a primeira parte do preço que a Morte pede aos noivos, e é por isso que no
-    segundo ato eles se aliam ao jogador. A última parte é a entidade: enquanto ela existir, a
-    dívida não está paga e o pacto não os deixa se tocar.
   - **O fim do primeiro ato.** O noivo se acalma (Lisandra com a aliança e o seu nome, Tobia
     arrastado até a capelinha diante do véu dela), e a Morte aparece pela primeira vez, com a
     ampulheta na mão, para lembrar o preço: "Todo pacto tem um preço."
@@ -211,7 +212,5 @@ sempre diz "Você vai se machucar, Pepe." "Desta vez não!"
 - A sentinela de Vela.
 - Quem era a cópia mais alta, e quando volta o "você era mais alto" de Vela.
 - O cemitério e a terra devastada em detalhe (as propostas acima e em SPOSI_E_ORCO.it.md).
-- O pacto com a Morte: os seus termos (a proposta acima), e o que do jogador decide qual dos dois
-  finais os noivos têm.
 - Como os noivos lutam na batalha final: de lados opostos da entidade, cada um no seu estilo, e
   qual fase os aproxima.

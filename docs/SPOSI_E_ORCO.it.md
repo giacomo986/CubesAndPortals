@@ -1,7 +1,7 @@
 # I mondi degli sposi e l'orco che balla
 
-Proposta del 20 dicembre 2026, aggiornata il 21 (gli sposi sono "vivi" per un patto con la Morte;
-i due atti per mondo; le sentinelle scelte; il ricongiungimento dopo l'entità; i due finali; l'orco
+Proposta del 20 dicembre 2026, aggiornata il 21 e il 22 (gli sposi sono "vivi" per un patto con la Morte;
+i due atti per mondo; le sentinelle scelte; il ricongiungimento dopo l'entità; i due finali; le missioni delle anime; l'orco
 fatto). Quello che è solo proposto lo dice. Allarga la sezione "Tobia e Lisandra" di
 [STORY.it.md](STORY.it.md) e aggiunge un boss al sandbox. Le immagini in `docs/img/sposi/` sono
 concept fatti con Gemini e un mockup dell'HUD disegnato sopra: indicano un'atmosfera e delle
@@ -14,25 +14,35 @@ Deciso da Giacomo (21 dicembre 2026): gli sposi sono **"vivi" per un patto con l
 personaggio che fa i patti ("Ogni patto ha un prezzo.", prototipo `morte` fra gli add-on, con la
 clessidra in mano). Le loro maledizioni sono il prezzo di quel patto.
 
-Proposta, da approvare, per i termini del patto:
+Deciso da Giacomo (22 dicembre 2026): in cambio gli sposi devono **mettere ordine nelle anime
+perse** e sistemarne abbastanza da accontentare la Morte. Nel cimitero le anime **si recuperano**;
+nella wasteland **si eliminano**, perché sono corrotte per sempre. Servono missioni secondarie in
+tutti e due i mondi (vedi "Le missioni delle anime").
+
+I termini, approvati il 22 dicembre 2026:
 
 - **Come sono morti.** La frattura e le sentinelle che ne sono uscite li hanno uccisi il giorno
   delle nozze: Lisandra sull'altare, per mano del Celebrante (la sentinella del cimitero); Tobia
   con tutta la carovana degli invitati, inghiottita dal Divoratore di strade (la sentinella della
   wasteland).
-- **Il prezzo.** La Morte ha offerto a entrambi di tornare per ritrovarsi. Tobia non può morire,
-  perché la sua morte resta nella clessidra della Morte finché il debito non è pagato. Lisandra
-  deve portare alla Morte le vite che lui non le dà, e per questo non può smettere di mietere.
-  Sono "vivi" fra virgolette: tornati, non salvi.
-- **Che cosa vuole la Morte.** Le sentinelle servono l'entità che divora i mondi, e chi viene
-  divorato non muore: sparisce, perso anche per la Morte. Battere la sentinella del proprio mondo
-  è la prima parte del prezzo che la Morte chiede agli sposi, ed è per questo che nell'atto II si
-  alleano con il giocatore. L'ultima parte è l'entità: finché c'è, il debito non è pagato e il
-  patto non li lascia toccarsi. La Morte non è un nemico, ma nemmeno un amico: è il creditore.
-- **Come finisce.** Con l'entità sconfitta gli sposi si ritrovano e la Morte gira la clessidra: il
-  debito è pagato e la maledizione si scioglie. Se restano vivi davvero o se ne vanno insieme
-  **dipende dal giocatore** (deciso il 21 dicembre 2026): sono due finali alternativi (vedi "I due
-  finali" più sotto).
+- **Chi ha firmato.** Il patto è di Lisandra, per non separarsi dallo sposo, e vale per tutti e
+  due. Tobia lo scopre solo quando si calma. Sono "vivi" fra virgolette: tornati, non salvi.
+- **Chi sono le anime perse.** Chi è morto il giorno della frattura non è arrivato dalla Morte: è
+  rimasto sparso fra i pezzi del mondo, e le sentinelle lo raccolgono per darlo all'entità.
+  Un'anima arrivata all'entità è persa per sempre, anche per la Morte.
+- **Il compito di Lisandra.** La falce serve a raccogliere le anime, ma lei non riesce più a
+  fermarsi, e ha mietuto anche chi non doveva.
+- **Il compito di Tobia.** La sua morte è il pegno, chiusa nella clessidra finché il debito non è
+  pagato: per questo non può morire. Nessuno gli ha spiegato il debito, e vaga ridendo in mezzo ai
+  suoi invitati corrotti senza riconoscerli.
+- **Che cosa vuole la Morte.** Le anime in ordine: chi si può salvare portato dove deve riposare,
+  chi è corrotto eliminato prima che finisca all'entità. E le sentinelle battute, perché sono loro
+  a rubargliele: è per questo che nell'atto II gli sposi si alleano con il giocatore. Finché c'è
+  l'entità il patto non li lascia toccarsi. La Morte non è un nemico, ma nemmeno un amico: è il
+  creditore.
+- **Come finisce.** Con l'entità sconfitta gli sposi si ritrovano, la maledizione si scioglie e la
+  Morte guarda la clessidra: il numero di anime rimesse in ordine decide se restano vivi o se ne
+  vanno insieme (vedi "I due finali").
 
 ## L'idea che lega i due mondi: regole speculari
 
@@ -46,6 +56,8 @@ Le maledizioni degli sposi sono speculari, e così le regole dei loro mondi:
 | Si vince | con lo stile | con l'ingegno (arpione, corde, trappole) |
 | Moneta | lumini (le candele delle tombe) | taniche di carburante e rottami |
 | Il personaggio | non si combatte: si libera | non si colpisce: si cattura |
+| Le anime perse | si recuperano | si eliminano: sono corrotte |
+| Che cosa impara lo sposo | lei, che non sa smettere di uccidere, a salvare | lui, che non può morire, a lasciar morire chi amava |
 
 Ogni mondo custodisce la chiave dell'altro. Il **velo di Lisandra** è sepolto nella cripta
 allagata del cimitero, e serve a calmare Tobia; la **fede nuziale di Lisandra** ce l'ha Tobia al
@@ -140,29 +152,23 @@ Proposta, da approvare, per come si gioca:
   e i due lati dell'arena si stringono.
 - **L'ultimo colpo.** Nell'ultima fase la sezione fra loro è sottile come un velo. Il colpo che la
   rompe lo danno insieme: la falce di lei e una copia morente di lui che si lancia dentro.
-- **Dopo.** Si prendono per mano, arriva la Morte e gira la clessidra: "Il prezzo è pagato." Poi
-  uno dei due finali.
+- **Dopo.** Si prendono per mano, arriva la Morte e guarda la clessidra. Poi uno dei due finali.
 
 ### I due finali
 
 Deciso da Giacomo (21 dicembre 2026): il destino degli sposi **dipende dal giocatore**, con due
-finali alternativi.
+finali alternativi. Deciso il 22 dicembre: lo decide **il numero di anime rimesse in ordine**, senza
+una scelta alla fine.
 
-- **Restano vivi.** La clessidra si riempie di nuovo: tornano vivi davvero, senza maledizione.
+- **Restano vivi** (40 anime o più). Il prezzo è pagato e la clessidra si riempie di nuovo: tornano vivi davvero, senza maledizione.
   Restano nel mondo ricomposto, e si possono ritrovare dopo i titoli di coda (nel cimitero, nella
   wasteland, magari al villaggio dell'orco).
-- **Se ne vanno insieme.** La clessidra si svuota: il patto è chiuso e la Morte li porta via
+- **Se ne vanno insieme** (meno di 40 anime). La clessidra si svuota: il patto è chiuso e la Morte li porta via
   insieme, mano nella mano. Nel mondo resta qualcosa di loro (la falce, il velo, la fede).
 
-Proposta, da approvare, per come decide il giocatore (non si escludono a vicenda):
-
-- **Una scelta alla fine.** La Morte chiede al giocatore, non agli sposi, che cosa fare della
-  clessidra: girarla per lasciarli vivere o lasciarla scorrere per lasciarli andare. È il modo più
-  chiaro.
-- **Il peso del viaggio.** Contano le scelte fatte lungo i due mondi: per esempio quanti predoni
-  sono stati neutralizzati invece che uccisi, se Lisandra è stata liberata col suo nome giusto al
-  primo colpo, se il giocatore ha riportato la fede e il velo di persona. Il viaggio decide quale
-  risposta la Morte si aspetta, ma l'ultima parola resta al giocatore.
+Andarsene insieme deve restare un finale dolce, non una punizione. Prima della battaglia finale la
+Morte dice quante anime mancano, e si può ancora tornare indietro: "Ne mancano otto. Io ho tempo.
+Loro no."
 
 ---
 
@@ -279,6 +285,113 @@ prima.
   doveva sposare; lì gli si mostra il **velo** di Lisandra preso nella cripta. Smette di ridere per
   la prima volta, consegna la **fede** (che serve nel cimitero) e arriva la Morte a ricordare il
   patto; da lì comincia l'atto II contro il Divoratore di strade, che lascia la chiave del mondo.
+
+---
+
+## Le missioni delle anime
+
+Approvate da Giacomo il 22 dicembre 2026. Sono le missioni secondarie dei due mondi, cinque per
+mondo, e pagano il patto con la Morte. Nessuna è ancora nel gioco.
+
+### Quante anime bastano
+
+La Morte ne vuole **40 su 60**. Un'anima eliminata nella wasteland vale quanto una recuperata nel
+cimitero. Le due sentinelle ne valgono 20, quindi servono almeno cinque missioni secondarie su
+dieci, in qualunque mondo.
+
+| Da dove vengono | Cimitero (recuperate) | Wasteland (eliminate) | Totale |
+|---|---|---|---|
+| Missioni secondarie (4 anime l'una) | 20 | 20 | 40 |
+| Sentinella battuta (obbligatoria) | 10 | 10 | 20 |
+| **Totale** | **30** | **30** | **60** |
+
+- Il conto è unico per i due mondi e, in multiplayer, comune a tutti i giocatori.
+- Tre missioni per mondo si aprono nell'atto I, quando nessuno ha ancora parlato del patto. Alla
+  fine dell'atto la Morte appare e conta le anime: "Dodici. Qualcuno ha cominciato a pagare senza
+  chiedere il prezzo." Da lì il numero si vede nella clessidra.
+- Il conto non blocca mai la storia principale: pesa solo sul finale degli sposi.
+
+### Nel cimitero
+
+Le prime tre le affida il Becchino; nelle ultime due Lisandra è già un'alleata.
+
+1. **Le lapidi scambiate** (atto I, viale dei cipressi). Il Celebrante ha scambiato le lapidi, e
+   quattro fiammelle non sanno più dove riposare. Ognuna ricorda un dettaglio della propria vita:
+   si leggono gli epitaffi, si capisce chi è chi e la si accompagna alla sua tomba.
+   - In gioco: la fiammella resta accesa finché lo stile non scende sotto C.
+   - Lascia: un indizio sul nome di Lisandra.
+   - "Qui c'è scritto 'moglie devota'. Io ero un fabbro."
+2. **La banda del funerale** (atto I, ossario). Quattro musicisti scheletrici suonano ognuno un
+   pezzo diverso, e finché stonano non possono andarsene. Vanno colpiti a tempo finché non
+   riprendono la stessa marcia.
+   - In gioco: la traccia delle battute dell'orco; ogni musicista accordato aggiunge il suo
+     strumento.
+   - Lascia: una nuova mossa a tempo.
+   - "Era un funerale così bello. Poi è morto il direttore."
+3. **La veglia di nessuno** (atto I, mausoleo dei senza nome). Quattro morti che nessuno ha mai
+   pianto chiedono qualcuno che resti con loro fino all'ultimo rintocco. È l'unica missione del
+   cimitero in cui **non si deve colpire**.
+   - In gioco: la fame della falce si riempie e gli spettri si alzano, ma se il giocatore resta
+     fermo si siedono a vegliare anche loro. Un solo colpo fa ricominciare la veglia.
+   - Lascia: una tacca di Veglia in più. Prepara l'idea che Lisandra va calmata, non combattuta.
+4. **Quelli che non dovevo prendere** (atto II, cripta). Lisandra riconosce quattro anime mietute
+   per sbaglio, furiose con lei. Il giocatore le lancia in aria e lei, invece di falciarle, le
+   prende al volo.
+   - In gioco: l'attacco di coppia rovesciato; bisogna lanciarle senza abbatterle.
+   - Lascia: l'attacco di coppia potenziato contro il Celebrante.
+   - Lisandra: "Non vi chiedo di perdonarmi. Vi chiedo di smettere di aspettare qui."
+5. **L'ultima campana** (atto II, campanile). Lisandra suona la campana per chiamare i ritardatari,
+   e il giocatore difende il corteo fino ai cancelli. Una delle quattro anime è la sua testimone di
+   nozze, che prima di riposare le chiede di scrivere a Tobia.
+   - In gioco: una difesa a ondate; il corteo avanza a ogni ondata finita.
+   - Lascia: la lettera di Lisandra per Tobia, che apre la missione 10.
+
+### Nella wasteland
+
+Ogni anima è un invitato corrotto. Il Divoratore li ha inghiottiti e risputati insieme al petrolio:
+di loro restano un gesto e una frase ripetuta. Hanno gli occhi neri e perdono olio, così si
+distinguono dai predoni, che sono vivi. Le regole sono tre: i corrotti si eliminano, i predoni
+conviene legarli, Tobia non si colpisce.
+
+Le prime tre missioni le affida il Meccanico; nelle ultime due Tobia è già un alleato.
+
+6. **La lista degli invitati** (atto I, strada sepolta). In un autobus mezzo sepolto si trova la
+   lista delle nozze. Quattro invitati sono ancora seduti nei relitti lì attorno: vanno eliminati e
+   cancellati dalla lista, uno per uno.
+   - In gioco: chiamato con il nome giusto, un corrotto si ferma per un attimo e resta scoperto. Gli
+     indizi sono negli oggetti dei relitti.
+   - Lascia: la chiesetta segnata sulla mappa.
+   - "Siamo in ritardo? Il traffico. Il traffico. Il traffico."
+7. **La foto di gruppo** (atto I, fortino). Il fotografo delle nozze, corrotto, scatta ancora. Tre
+   anime corrotte si nascondono dentro tre predoni, e solo il suo flash le fa uscire. I predoni
+   vanno portati davanti all'obiettivo **vivi**, le anime che ne escono eliminate. L'ultimo è il
+   fotografo.
+   - In gioco: insegna a distinguere chi si lega da chi si elimina, con gli attrezzi che servono
+     con Tobia (arpione, rete, corde).
+   - Lascia: la rete migliorata e la foto, da appendere nel sandbox.
+   - "Quello legato, un po' più a sinistra. Sorrida."
+8. **L'autista che non frena** (atto I, tempesta). Un autobus corre da solo nella tempesta. L'autista
+   non frena da quel giorno, perché dietro c'era il Divoratore, e ormai è fuso con il volante. A
+   bordo ci sono altri tre corrotti.
+   - In gioco: un inseguimento con le armi del buggy. Eliminati i tre passeggeri, si aggancia
+     l'autobus con l'arpione e lo si manda a schiantarsi nel canyon.
+   - Lascia: un serbatoio più grande e il primo racconto su come attacca il Divoratore.
+   - "Guardi lei nello specchietto. Io non ce la faccio."
+9. **Quattro colpi esatti** (atto II, pozzo di petrolio). Quattro invitati corrotti si sono annidati
+   nella risata di Tobia. Ogni colpo che prende ne fa uscire uno, dentro una copia morente. Chiede
+   al giocatore di colpirlo **quattro volte, non cinque**.
+   - In gioco: l'unica missione in cui si colpisce Tobia. Ogni copia corrotta va eliminata in pochi
+     secondi, prima che strisci di nuovo dentro di lui. Al quinto colpo la risata va fuori controllo
+     e si combatte.
+   - Lascia: copie morenti più resistenti contro il Divoratore.
+   - Tobia: "Conta bene. Io, quando rido, perdo il conto."
+10. **Il posto vuoto** (atto II, chiesetta; si apre dopo la missione 5). Alla tavola delle nozze
+    siedono i quattro invitati più cari a Tobia, corrotti come gli altri. Lui spera ancora di
+    salvarli. Il giocatore gli legge la lettera di Lisandra, e Tobia li saluta per nome, uno alla
+    volta. Poi tocca al giocatore. Alla fine la tavola è vuota, compresi i due posti degli sposi.
+    - In gioco: quattro duelli brevi; ognuno comincia solo dopo il saluto di Tobia.
+    - Lascia: la risposta di Tobia da riportare a Lisandra. Gli sposi si parlano per la prima volta,
+      ma solo attraverso il giocatore.
 
 ---
 
@@ -565,8 +678,6 @@ rubini).
 
 ## Da decidere
 
-- I termini del patto con la Morte (la proposta in cima), e come il giocatore sceglie fra i due
-  finali (la proposta in "I due finali").
 - Come gli sposi combattono nella battaglia finale (la proposta qui sopra), quando ci sarà l'entità.
 - La strada per la wasteland (le tre sopra).
 - Se il cimitero si gioca con la telecamera in terza persona del sandbox o con una sua.
