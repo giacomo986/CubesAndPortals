@@ -17,6 +17,9 @@
 -- off and holds it out: whoever dealt the last blow chooses to forgive him (he stays, the village's labourer) or
 -- to send him away. ogre:beaten tells the other mods.
 --
+-- He is ten nodes tall, and a tree in his way does not stop him: he knocks it over (topple). It comes down away from
+-- him, drawn by the players' machines while it falls, and its trunk is left lying on the ground.
+--
 -- Where he is: the square of Borgo Campana, one ruined village a world (mods/villages tells where, villages:borgo).
 -- Before that is known, or for a test, /orco puts him in front of an admin. His model: tools/creature_cubes.py
 -- `ogre` (creatures_ogre.py, ogre_clips.py, whose BEATS are copied below). His sounds: tools/make_ogre_sounds.py.
@@ -58,11 +61,26 @@ local SMALL_REACH = 13.0                                     -- the break dance'
 local SWEEP_R = 8.5                                          -- the valzer's arms
 local ROLL_SPEED, ROLL_R = 7.5, 4.5                          -- the break dance's roll
 
+-- He goes ahead in the dances of this pace, in nodes a second: the clip of that name with "_passi" after it, whose
+-- feet stay on the ground at just this speed (tools/ogre_clips.py DANCED), and WALK for the walk.
+local PACE: { [string]: number } = { valzer = 1.2, tarantella = 1.2 }
+local PACE_EVERY: { [string]: number } = { valzer = 6.0, tarantella = 4.0 }    -- he goes or stays for this long: whole turns, whole bars
+local WALK = 2.2
+
+-- The trees he knocks over: tools/make_tree_cubes.py draws "ogre:<wood>_log" and "ogre:<wood>_leaves".
+local WOODS = { "oak", "birch", "spruce", "jungle", "acacia", "dark_oak" }
+local FALL = 1.3          -- seconds a tree takes to come down
+local WAYS: { { number } } = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+
 local heard: (string) -> () = function(_) end
 
 if serving then
     local MODEL = core.register_model("ogre:ogre", "ogre.gltf")
     core.register_model("ogre:statuette_ogre_held", "statuette_ogre_held.gltf")
+    for _, w in WOODS do
+        core.register_model(`ogre:{w}_log`, `{w}_log.gltf`)
+        core.register_model(`ogre:{w}_leaves`, `{w}_leaves.gltf`)
+    end
     core.register_item("ogre:statuette_ogre", 16)
     local KIND = "ogre:ogre"
     core.ecs.component(KIND, { "hp" })
@@ -120,6 +138,9 @@ if serving then
     local hit_seen = 0                              -- blows core:hit reported since the last tick
     local beats_done = 0                            -- strong beats of this dance already acted on
     local sat_until = 0.0
+    local going = false                             -- the dance's "_passi" clip: he goes ahead
+    local paced = 0                                 -- how many of its PACE_EVERY have been decided
+    local felt_x, felt_z = math.huge, math.huge     -- where he last looked for trees
 
     local function save()
         if test then return end
@@ -139,6 +160,12 @@ if serving then
             end
         end
         return y
+    end
+
+    -- Up and down with the ground, not in jumps of a node.
+    local function settle(dt: number)
+        local d = floor_at(ox, oy, oz) - oy
+        oy += math.clamp(d, -8 * dt, 5 * dt)
     end
 
     local function airborne(p: number): boolean
@@ -188,6 +215,7 @@ if serving then
 
     local function play(name: string)
         dance, dance_t0, beats_done = name, clock, 0
+        going, paced = false, 0
         if ogre ~= 0 then core.ecs.clip(ogre, name) end
         stop_music()
         local d = DANCES[name]
@@ -219,6 +247,7 @@ if serving then
     local function spawn(x: number, y: number, z: number)
         remove()
         ox, oy, oz = x, y, z
+        felt_x, felt_z = math.huge, math.huge
         ogre = core.ecs.spawn(KIND, x, y, z) or 0
         if ogre == 0 then return end
         core.ecs.visible(ogre, true)
@@ -302,6 +331,195 @@ if serving then
                 core.player_launch(p, dx / l * push, 5.0, dz / l * push, 0.4)
             end
         end
+    end
+
+    -- ------------------------------------------------------------ the trees in his way
+
+    local LOG: { [number]: number } = {}            -- a tree's log -> its wood in WOODS
+    local LEAF: { [number]: number } = {}
+    local EARTH: { [number]: boolean } = {}         -- what a tree stands on, or against
+    local VINE = 0
+    local known = false
+    local function know()                           -- once every mod has its blocks
+        known = true
+        for i, w in WOODS do
+            local log = core.node_id(if w == "oak" then "trees:trunk" else `woods:{w}_log`)
+            local leaf = core.node_id(if w == "oak" then "trees:leaves" else `woods:{w}_leaves`)
+            if log ~= 0 and leaf ~= 0 then LOG[log], LEAF[leaf] = i, i end
+        end
+        for _, n in { "core:grass", "core:dirt", "core:sand", "core:snow", "core:stone", "rocks:podzol", "rocks:red_sand",
+                      "rocks:clay", "rocks:andesite", "rocks:diorite", "rocks:granite", "gravel:gravel" } do
+            local id = core.node_id(n)
+            if id ~= 0 then EARTH[id] = true end
+        end
+        VINE = core.node_id("plants:vine")
+    end
+
+    -- Trees on their way down: when each lands, the log it is of, and where every one of its logs comes to lie
+    -- (x, the highest y it may stop at, z).
+    local coming: { { at: number, log: number, x: number, y: number, z: number, lie: { { number } } } } = {}
+
+    -- The log at x, y, z, if it is a tree's, goes over with the rest of its tree, away from him. A tree is a trunk
+    -- three logs up from the earth with leaves about it and nothing built against it: a house's corner is logs too,
+    -- and so is a trunk already lying there.
+    local function topple(x: number, y: number, z: number, log: number): boolean
+        local wood = LOG[log]
+        while core.get_block(x, y - 1, z) == log do y -= 1 end
+        if not EARTH[core.get_block(x, y - 1, z) or 0] then return false end
+        local tall = 1
+        while core.get_block(x, y + tall, z) == log do tall += 1 end
+        if tall < 3 then return false end
+        for up = 0, tall - 1 do
+            for _, d in WAYS do
+                local b = core.get_block(x + d[1], y + up, z + d[2])
+                if b == nil then return false end
+                if core.node_solid(b) and not LOG[b] and not LEAF[b] and not EARTH[b] then return false end
+            end
+        end
+        -- Its logs: whatever touches the trunk, a corner too (an acacia leans, a dark oak is two by two).
+        local logs: { { number } } = { { x, y, z } }
+        local seen: { [string]: boolean } = { [`{x},{y},{z}`] = true }
+        local i = 1
+        while i <= #logs and #logs < 64 do
+            local c = logs[i]
+            for dx = -1, 1 do
+                for dy = -1, 1 do
+                    for dz = -1, 1 do
+                        local nx, ny, nz = c[1] + dx, c[2] + dy, c[3] + dz
+                        local key = `{nx},{ny},{nz}`
+                        if not seen[key] and ny >= y and math.abs(nx - x) <= 3 and math.abs(nz - z) <= 3
+                            and core.get_block(nx, ny, nz) == log then
+                            seen[key] = true
+                            table.insert(logs, { nx, ny, nz })
+                        end
+                    end
+                end
+            end
+            i += 1
+        end
+        local leaves: { { number } }, vines: { { number } } = {}, {}
+        for _, c in logs do
+            for dx = -3, 3 do
+                for dy = -1, 2 do
+                    for dz = -3, 3 do
+                        local nx, ny, nz = c[1] + dx, c[2] + dy, c[3] + dz
+                        local key = `{nx},{ny},{nz}`
+                        if not seen[key] then
+                            seen[key] = true
+                            local b = core.get_block(nx, ny, nz)
+                            if b ~= nil and LEAF[b] == wood then
+                                table.insert(leaves, { nx, ny, nz })
+                            elseif b ~= nil and b ~= 0 and b == VINE then
+                                table.insert(vines, { nx, ny, nz })
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        if #leaves < 4 then return false end
+
+        -- Which way: from him to it, on one of the four ways the blocks lie.
+        local ax, az = x + 0.5 - ox, z + 0.5 - oz
+        local way = if math.abs(ax) > math.abs(az) then (if ax > 0 then 1 else 2) else (if az > 0 then 3 else 4)
+        local d = WAYS[way]
+        local edge = 0                              -- it turns over the far foot of its trunk
+        for _, c in logs do
+            if c[2] == y then edge = math.max(edge, (c[1] - x) * d[1] + (c[3] - z) * d[2]) end
+        end
+        -- To the players' machines, three letters a cube: across, up (from two under the foot) and across, the first
+        -- small for a log. A leaf with leaves all round it is not seen; what does not fit one message is left out.
+        local out = {}
+        for n, list in { logs, leaves } do
+            for _, c in list do
+                local hidden = n == 2
+                if hidden then
+                    for _, e in { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } } do
+                        if not LEAF[core.get_block(c[1] + e[1], c[2] + e[2], c[3] + e[3]) or 0] then hidden = false end
+                    end
+                end
+                if not hidden and #out < 150 then
+                    table.insert(out, string.char((if n == 1 then 97 else 65) + c[1] - x + 8, 65 + c[2] - y + 2,
+                                                  65 + c[3] - z + 8))
+                end
+            end
+        end
+        to_near(`tree {wood} {x} {y} {z} {way} {edge} {table.concat(out)}`)
+
+        local lie: { { number } } = {}
+        for _, c in logs do
+            local along = (c[1] - x) * d[1] + (c[3] - z) * d[2]
+            local far = edge + 1 + c[2] - y
+            table.insert(lie, { if d[1] ~= 0 then x + d[1] * far else c[1], y + math.max(0, edge - along),
+                                if d[2] ~= 0 then z + d[2] * far else c[3] })
+        end
+        table.sort(lie, function(a: { number }, b: { number }) return a[2] < b[2] end)      -- the lowest first: the others lie on them
+        for _, list in { logs, leaves, vines } do
+            for _, c in list do core.set_block(c[1], c[2], c[3], 0) end
+        end
+        table.insert(coming, { at = clock + FALL, log = log, x = x, y = y, z = z, lie = lie })
+        core.play_sound("ogre:rotola", x + 0.5, y + 2, z + 0.5)
+        return true
+    end
+
+    -- A tree down: each of its logs on the ground under where it fell, or left as an item where there is no room for
+    -- it or somebody stands there.
+    local function landed(t)
+        core.play_sound("ogre:crollo", t.x + 0.5, t.y + 1, t.z + 0.5)
+        local item = core.item_id(core.node_name(t.log))
+        for _, c in t.lie do
+            local x, z = c[1], c[3]
+            local at: number? = nil
+            for y = c[2] + 3, c[2] - 8, -1 do
+                local b, under = core.get_block(x, y, z), core.get_block(x, y - 1, z)
+                if b == nil or under == nil then break end
+                if core.node_solid(under) and not LEAF[under] then
+                    if b == 0 or string.sub(core.node_name(b), 1, 7) == "plants:" then at = y end
+                    break
+                end
+            end
+            if at then
+                for _, p in core.players() do
+                    local px, py, pz = core.player_pos(p)
+                    if px ~= nil and math.abs(px - x - 0.5) < 1 and math.abs((pz :: number) - z - 0.5) < 1
+                        and (py :: number) > at - 2 and (py :: number) < at + 1 then
+                        at = nil
+                        break
+                    end
+                end
+            end
+            if at then
+                core.set_block(x, at, z, t.log)
+            else
+                core.drop_item(x, c[2] + 1, z, item, 1)
+            end
+        end
+        if LOG[t.log] == 1 and math.random() < 0.5 then
+            local sapling = core.item_id("trees:sapling")
+            if sapling ~= 0 then core.drop_item(t.x, t.y, t.z, sapling, 1) end
+        end
+    end
+
+    -- Every tree whose trunk he touches: looked for again each half node he goes, three trees a tick at most.
+    local function trees()
+        if (ox - felt_x) ^ 2 + (oz - felt_z) ^ 2 < 0.25 then return end
+        if not known then know() end
+        local down = 0
+        for x = math.floor(ox - 4), math.floor(ox + 4) do
+            for z = math.floor(oz - 4), math.floor(oz + 4) do
+                if (x + 0.5 - ox) ^ 2 + (z + 0.5 - oz) ^ 2 < 4.2 * 4.2 then
+                    for y = math.floor(oy) - 2, math.floor(oy) + 4 do
+                        local b = core.get_block(x, y, z)
+                        if b ~= nil and LOG[b] then
+                            if topple(x, y, z, b) then down += 1 end
+                            break
+                        end
+                    end
+                    if down >= 3 then return end
+                end
+            end
+        end
+        felt_x, felt_z = ox, oz
     end
 
     -- The roll goes through what is left of the houses: a corridor 3 wide and 5 high is knocked down where he
@@ -476,6 +694,7 @@ if serving then
         end
         hit_seen = 0
         core.ecs.health(ogre, BIG)
+        trees()
 
         local t = clock - dance_t0
         local d = DANCES[dance]
@@ -489,9 +708,9 @@ if serving then
         elseif state == "gone" then
             -- Walking off; gone from sight after a while.
             facing = math.atan2(-(ox - (home and home[1] or ox) + 0.001), -(oz - (home and home[3] or oz) + 1))
-            ox += -math.sin(facing) * 2.2 * dt
-            oz += -math.cos(facing) * 2.2 * dt
-            oy = floor_at(ox, oy, oz)
+            ox += -math.sin(facing) * WALK * dt
+            oz += -math.cos(facing) * WALK * dt
+            settle(dt)
             place()
             if clock >= sat_until then remove() end
             return
@@ -554,11 +773,14 @@ if serving then
             end
         end
 
-        -- Where he goes: after the nearest player, round his home, slowly in the valzer and the tarantella; the
-        -- break dance's roll in its second half, straight on through whatever is in the way.
+        -- Where he goes: after the nearest player, round his home, a step to every beat of the valzer and the
+        -- tarantella; the break dance's roll in its second half, straight on through whatever is in the way.
         if fighting then
             local p, px, pz = nearest(FAR)
-            local speed = if dance == "valzer" then 1.6 elseif dance == "tarantella" then 1.2 else 0.0
+            -- Past his leash (the roll took him there) he dances back towards his square first.
+            if home and (ox - home[1]) ^ 2 + (oz - home[3]) ^ 2 > LEASH * LEASH then px, pz = home[1], home[3] end
+            local off = (yaw_to(px, pz) - facing + math.pi) % (2 * math.pi) - math.pi
+            local pace = PACE[dance]
             if dance == "breakdance" and t >= 4.0 and t < 7.5 then
                 local nx, nz = ox + roll_dx * ROLL_SPEED * dt, oz + roll_dz * ROLL_SPEED * dt
                 if home == nil or (nx - home[1]) ^ 2 + (nz - home[3]) ^ 2 < LEASH * LEASH * 1.5 then
@@ -569,28 +791,33 @@ if serving then
                 if math.floor(t * 2) ~= math.floor((t - dt) * 2) then core.play_sound("ogre:rotola", ox, oy, oz) end
             elseif dance == "breakdance" and t < 4.0 then
                 for _, q in near_players(ROLL_R) do attack(q, 4, 10, ox, oz) end
-            elseif p and speed > 0 then
-                -- Past his leash (the roll took him there) he dances back towards his square first.
-                if home and (ox - home[1]) ^ 2 + (oz - home[3]) ^ 2 > LEASH * LEASH then
-                    px, pz = home[1], home[3]
+            elseif p and pace then
+                -- He goes, or dances where he is, for whole turns and bars: the two are clips of their own, and his
+                -- feet stay on the ground in both only if he goes the way he faces.
+                local every = PACE_EVERY[dance]
+                if t >= paced * every then
+                    paced += 1
+                    local go = math.abs(off) < 0.6 and (px - ox) ^ 2 + (pz - oz) ^ 2 > (7 + pace * every / 2) ^ 2
+                    if go ~= going then
+                        going = go
+                        core.ecs.clip(ogre, if go then dance .. "_passi" else dance)
+                    end
                 end
-                local dx, dz = px - ox, pz - oz
-                local l = math.sqrt(dx * dx + dz * dz)
-                if l > 7 then
-                    local nx, nz = ox + dx / l * speed * dt, oz + dz / l * speed * dt
+                if going then
+                    local nx, nz = ox - math.sin(facing) * pace * dt, oz - math.cos(facing) * pace * dt
                     local was = if home then (ox - home[1]) ^ 2 + (oz - home[3]) ^ 2 else 0
                     local now = if home then (nx - home[1]) ^ 2 + (nz - home[3]) ^ 2 else 0
                     if home == nil or now < LEASH * LEASH or now < was then ox, oz = nx, nz end
                 end
             end
-            if p and dance ~= "valzer" and dance ~= "breakdance" then
-                local want = yaw_to(px, pz)
-                local dd = (want - facing + math.pi) % (2 * math.pi) - math.pi
-                facing += math.clamp(dd, -1.5 * dt, 1.5 * dt)
-            elseif p and dance == "breakdance" and t >= 4.0 then
-                facing = math.atan2(-roll_dx, -roll_dz)
+            if dance == "breakdance" then
+                if t >= 4.0 then facing = math.atan2(-roll_dx, -roll_dz) end
+            elseif p then
+                -- Slowly while he goes, so that his feet do not turn on the ground.
+                local most = (if going then 0.25 else 1.5) * dt
+                facing += math.clamp(off, -most, most)
             end
-            oy = floor_at(ox, oy, oz)
+            settle(dt)
             place()
         end
 
@@ -672,6 +899,13 @@ if serving then
     core.event.on("core:tick", function(ev)
         local dt = ev.dt :: number
         clock += dt
+        for i = #coming, 1, -1 do
+            if clock >= coming[i].at then
+                local tree = coming[i]
+                table.remove(coming, i)
+                landed(tree)
+            end
+        end
         -- His music over the land's: mods/music fades its tune near him.
         hush += dt
         if music ~= 0 and hush >= 1 then
@@ -785,7 +1019,7 @@ if serving then
         elseif what == "resa" then
             if not fighting then start_fight() end
             hp = 0
-        elseif DANCES[what] or what == "walk" or what == "run" or what == "seduto" or what == "lavoro"
+        elseif DANCES[what] or string.find(what, "_passi$") or what == "walk" or what == "run" or what == "seduto" or what == "lavoro"
             or what == "festa" or what == "death" then
             fixed = what
             fighting = false
@@ -818,6 +1052,9 @@ if drawing then
     local waves: { { number } } = {}      -- x, y, z, t0, reach
     local sweeps: { { number } } = {}     -- x, y, z, t0
     local stuns: { { number } } = {}      -- x, y, z, t0
+    -- Trees coming down: the foot of the trunk, which of WAYS, the edge it turns over, and its cubes (from the foot).
+    local falling: { { t0: number, gone: boolean, x: number, y: number, z: number, way: number, edge: number, log: number, leaf: number,
+                       cubes: { { number } } } } = {}
 
     heard = function(text: string)
         local w = string.split(text, " ")
@@ -831,6 +1068,20 @@ if drawing then
                                   tonumber(w[5]) or WAVE_REACH })
         elseif w[1] == "sweep" then
             table.insert(sweeps, { tonumber(w[2]) or 0, tonumber(w[3]) or 0, tonumber(w[4]) or 0, clock })
+        elseif w[1] == "tree" and w[8] then
+            local wood = WOODS[tonumber(w[2]) or 0]
+            local way = tonumber(w[6]) or 0
+            if wood == nil or WAYS[way] == nil then return end
+            local cubes: { { number } } = {}
+            for i = 1, #w[8] - 2, 3 do
+                local a, b, c = string.byte(w[8], i, i + 2)
+                local log = a >= 97
+                table.insert(cubes, { a - (if log then 97 else 65) - 8, b - 67, c - 73, if log then 1 else 0 })
+            end
+            table.insert(falling, { t0 = clock, gone = false, x = tonumber(w[3]) or 0.0, y = tonumber(w[4]) or 0.0,
+                                    z = tonumber(w[5]) or 0.0, way = way, edge = tonumber(w[7]) or 0.0,
+                                    log = core.model_id(`ogre:{wood}_log`) :: number,
+                                    leaf = core.model_id(`ogre:{wood}_leaves`) :: number, cubes = cubes })
         elseif w[1] == "stun" then
             table.insert(stuns, { tonumber(w[2]) or 0, tonumber(w[3]) or 0, tonumber(w[4]) or 0, clock })
         end
@@ -838,7 +1089,43 @@ if drawing then
     if not serving then
         core.event.on("core:net_message", function(ev) heard(ev.text :: string) end)
     end
-    core.event.on("core:tick", function(ev) clock += ev.dt :: number end)
+    core.event.on("core:tick", function(ev)
+        clock += ev.dt :: number
+        -- The word that a tree falls may come before its blocks are gone here (a chunk on its way holds them back, half
+        -- a second at most): until then it stands, or there would be two of it.
+        for _, f in falling do
+            if not f.gone then
+                f.gone = core.get_block(f.x, f.y, f.z) == 0 or clock - f.t0 > 0.7
+                if f.gone then f.t0 = clock end
+            end
+        end
+    end)
+
+    -- ponytail: a draw a cube, some 100 a tree for a second; one mesh a tree if a wood coming down is ever slow.
+    core.render.pass("ogre:trees", 90, function()
+        local left = {}
+        for _, f in falling do
+            local t = clock - f.t0
+            local d = WAYS[f.way]
+            if not f.gone or t < FALL + 0.6 then table.insert(left, f) end
+            local a = math.pi / 2 * math.min(1, t / FALL) ^ 2.4       -- slowly at first, then all at once
+            local sin, cos = math.sin(a), math.cos(a)
+            for i, c in if f.gone then f.cubes else {} do
+                -- u along the way it falls, from the edge it turns over; v up; s to the side
+                local u = c[1] * d[1] + c[3] * d[2] - f.edge - 0.5
+                local v = c[2] + 0.5
+                local along, up = u * cos + v * sin + f.edge + 0.5, v * cos - u * sin
+                local x = f.x + 0.5 + (if d[1] ~= 0 then along * d[1] else c[1])
+                local z = f.z + 0.5 + (if d[2] ~= 0 then along * d[2] else c[3])
+                if t < FALL then
+                    core.render.model(if c[4] == 1 then f.log else f.leaf, x, f.y + up, z, 0, 1, a * d[2], -a * d[1])
+                elseif i % 5 == 0 then                                -- the crown gone in a puff of dust and leaves
+                    core.render.fx("smoke", x, f.y + math.max(0.5, up), z, 1.6, 110, 130, 80, 170, (t - FALL) / 0.6)
+                end
+            end
+        end
+        falling = left
+    end)
 
     core.render.pass("ogre:waves", 100, function()
         local left = {}

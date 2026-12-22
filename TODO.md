@@ -97,6 +97,10 @@ The sandbox's boss and his village (docs/SPOSI_E_ORCO.it.md, sections 3 and 4).
   `enemy`, and CLIP@S for a bust in a pose); the bow's bell slides less (it showed his head); the board's problems
   (seven, at dawn, three dawns to see to them), trust, families leaving and coming back, the curfew, the watch.
   Seen in the server: a problem handed over, prowlers called by night and struck down, a siege, a family leaving.
+- 22 December: the ogre knocks over the trees he touches (tools/make_tree_cubes.py draws them falling) and his feet
+  stay on the ground as he goes (tools/ogre_clips.py, which checks it when run). Seen in a client drawn in software at
+  6 frames a second: there the standing blocks of a big tree took some 3 s to be redrawn after it had begun to fall
+  (their data had come within a frame). To be looked at on a real screen.
 - Not seen: the rings drawn, the bell struck by an arrow, the contrattempo, the feast at dusk, the wall problem's
   blocks counted, the board's new section on screen. Not heard by ear: any of his sounds. The balance (600 health,
   the damage numbers, trust's steps) is a guess: to be played by hand.

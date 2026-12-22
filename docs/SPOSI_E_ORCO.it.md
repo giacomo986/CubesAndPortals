@@ -327,8 +327,9 @@ Battuto, l'orco si siede fra le macerie, si toglie la campana e la porge al gioc
 - **Le ossa e i clip** sono in `tools/ogre_clips.py`, come per l'Ospite (Python, senza Blender):
   - `idle` (4 s, 120 bpm);
   - `walk` (2 s);
-  - `valzer` (6 s in 3/4, un giro completo su se stesso);
+  - `valzer` (12 s in 3/4, due giri completi su se stesso, un passo per ogni tempo);
   - `tarantella` (4 s, i pestoni a 1,5 e 3,5 s: le onde d'urto, in `BEATS`);
+  - `valzer_passi` e `tarantella_passi`: gli stessi due mentre avanza;
   - `inchino` (3 s, una volta, con la campana che gli scivola sugli occhi);
   - `stordito` (2 s, con la campana che vibra).
 - **Le animazioni aggiunte il 21 dicembre** (sera):
@@ -353,6 +354,25 @@ Battuto, l'orco si siede fra le macerie, si toglie la campana e la porge al gioc
   - I colpi: `pestone`, `onda`, `campana`, `spazzata`, `rotola`, `crollo`.
   - La voce: `risata`, `ahi`, `sospiro`.
   - Giudicati solo sui numeri: vanno ascoltati.
+
+### Fatto (22 dicembre 2026): gli alberi e i passi
+
+- **Butta giù gli alberi** che tocca (tronco entro circa 4 nodi da lui), in ogni momento: quando compare, mentre
+  combatte, mentre rotola, mentre se ne va. L'albero cade dalla parte opposta a lui in 1,3 s, ruotando sul piede del
+  tronco; poi il tronco resta steso a terra, in blocchi da raccogliere, e la chioma sparisce in una nuvola. Un tronco
+  che cadrebbe su un giocatore o su qualcosa di costruito diventa un oggetto a terra. Una quercia lascia un alberello
+  una volta su due.
+- **Che cos'è un albero**: almeno tre tronchi in piedi sulla terra, con foglie intorno e niente di costruito
+  appoggiato. Gli angoli di legno delle case non contano.
+- **Come si disegna**: il server toglie i blocchi e manda ai giocatori vicini un messaggio `tree`; ogni client disegna
+  la caduta con i cubi di `tools/make_tree_cubes.py`.
+- **I passi**: un piede a terra resta fermo dov'è mentre il corpo gli passa sopra, e si stacca dalla punta (`plant()` e
+  `tread()` in `tools/ogre_clips.py`). Prima i balli lo facevano scivolare. Rifatti `walk`, `valzer`, `tarantella`;
+  piedi fermi anche in `idle`, `inchino` e `stordito`. Il pestone della tarantella ora tocca terra sul tempo
+  dell'onda (prima un quarto di secondo dopo).
+- **Le velocità sono legate ai clip**: 1,2 nodi al secondo nei balli (il valzer ne faceva 1,6) e 2,2 nella camminata. Se
+  si cambiano in `mods/ogre`, vanno cambiate anche `DANCED` e `WALK` in `tools/ogre_clips.py`.
+- **Controllo**: `python3 tools/ogre_clips.py` misura quanto scivola un piede a terra.
 
 ### Fatto (21 dicembre 2026): il combattimento
 

@@ -13,11 +13,12 @@ here is a whole number of bars, and its strong beats fall at known seconds (BEAT
 shockwaves.
 
   idle        4 s, 120 bpm: he waits for the music, swaying from foot to foot, belly and bell bobbing on the beat.
-  walk        2 s: a heavy waddle, the belly swinging.
-  valzer      6 s, 90 bpm in 3/4 (beat 2/3 s, bar 2 s): three bars, one whole turn about himself, arms held up
-              round an invisible partner, a deep dip on each bar's first beat.
+  walk        2 s: a heavy waddle, the belly swinging, going ahead 2.2 nodes a second.
+  valzer      12 s, 90 bpm in 3/4 (beat 2/3 s, bar 2 s): six bars, two whole turns about himself, a step on every
+              beat, arms held up round an invisible partner, a deep dip on each bar's first beat.
   tarantella  4 s, 120 bpm in 4/4 (beat .5 s): two bars of hops from foot to foot with high kicks, fists up and
-              shaking; on the fourth beat of each bar (1.5 s and 3.5 s) he stamps both feet: the shockwave.
+              shaking; on the fourth beat of each bar (1.5 s and 3.5 s) he lands on both feet: the shockwave.
+  valzer_passi, tarantella_passi   the same two going ahead 1.2 nodes a second, his feet staying where they come down.
   inchino     3 s, once: the bow at the end of a dance, low and held, the bell sliding over his eyes. The weak point.
   stordito    2 s: stunned when the bell is struck, the bell ringing on his head, his eyes rolling.
   breakdance  8 s, 120 bpm in 4/4: the third dance. Bars 1-2 he kicks up onto his head and spins on the bell, legs
@@ -80,7 +81,7 @@ def joints():
 
 
 # The beats the fight listens to: clip -> seconds of the strong beats (a stamp, a dip).
-BEATS = {"valzer": (0.0, 2.0, 4.0), "tarantella": (1.5, 3.5), "idle": (0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5),
+BEATS = {"valzer": (0.0, 2.0, 4.0, 6.0, 8.0, 10.0), "tarantella": (1.5, 3.5), "idle": (0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5),
          "breakdance": (1.5, 3.5, 5.5, 7.5), "lavoro": (0.7, 1.7)}
 
 
@@ -304,6 +305,119 @@ def squat(p, depth):
         p.turn("foot_" + side, I, b)
 
 
+# ---------------------------------------------------------------- his feet on the ground
+
+ANKLE = {"R": PIVOTS["foot_R"], "L": PIVOTS["foot_L"]}
+TOE, HEEL = 11, -8              # the ends of his sole, ahead of the ankle
+
+
+def _dot(a, b):
+    return sum(u * v for u, v in zip(a, b))
+
+
+def _unit(a):
+    n = math.sqrt(_dot(a, a))
+    return tuple(v / n for v in a)
+
+
+def _frame(down, ahead):
+    """Three unit vectors, as columns: `down`, `ahead` squared to it, and the one across them."""
+    d = _unit(down)
+    a = _unit(tuple(v - _dot(ahead, d) * w for v, w in zip(ahead, d)))
+    c = (d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0])
+    return tuple((d[n], a[n], c[n]) for n in range(3))
+
+
+def _across(a):
+    return tuple(tuple(a[c][r] for c in range(3)) for r in range(3))
+
+
+def _turn_to(p, bone, m):
+    """Turns `bone` by the turn whose matrix is m."""
+    q = (m[2][1] - m[1][2], m[0][2] - m[2][0], m[1][0] - m[0][1])
+    n = math.sqrt(_dot(q, q))
+    if n > 1e-9:
+        p.turn(bone, q, math.degrees(math.atan2(n, m[0][0] + m[1][1] + m[2][2] - 1)))
+
+
+def plant(p, side, i, j, yaw=0.0, lift=0.0, pitch=0.0):
+    """The leg on `side` bent so that its foot stands with the ankle's place at (i, j) on the ground, turned `yaw` to
+    his left, `lift` over it, and tipped by `pitch`: up on its toes (over 0) or on its heel (under 0), the toes or
+    the heel staying where they were. The rest of the pose first: this reads where his hips are."""
+    thigh, shin, foot = "thigh_" + side, "shin_" + side, "foot_" + side
+    for b in (thigh, shin, foot):
+        p.pop(b, None)
+    end = TOE if pitch > 0 else HEEL
+    c, s = math.cos(math.radians(pitch)), math.sin(math.radians(pitch))
+    high = ANKLE[side][2]
+    ahead = end - end * c + high * s
+    y = math.radians(yaw)
+    want = (i - math.sin(y) * ahead, j + math.cos(y) * ahead, lift + high * c + end * s)
+    m, _ = where = placed(p)["hips"]
+    hip = at({"hips": where}, "hips", PIVOTS[thigh])
+    back = _across(m)                                        # the hips only turn: their inverse
+    d = _mv(back, tuple(u - v for u, v in zip(want, hip)))
+    a = tuple(u - v for u, v in zip(PIVOTS[shin], PIVOTS[thigh]))
+    b = tuple(u - v for u, v in zip(PIVOTS[foot], PIVOTS[shin]))
+
+    def reach(knee):
+        return tuple(u + v for u, v in zip(a, _mv(_turned(I, -knee), b)))
+    far, lo, hi = math.sqrt(_dot(d, d)), 0.0, 150.0
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        w = reach(mid)
+        lo, hi = (mid, hi) if _dot(w, w) > far * far else (lo, mid)
+    knee = (lo + hi) / 2
+    to = _frame(d, _mv(back, (-math.sin(y), math.cos(y), 0)))
+    r = _mm(to, _across(_frame(reach(knee), J)))
+    _turn_to(p, thigh, r)
+    p.turn(shin, I, -knee)
+    leg = _mm(m, _mm(r, _turned(I, -knee)))
+    _turn_to(p, foot, _mm(_across(leg), _mm(_turned(K, yaw), _turned(I, -pitch))))
+
+
+def stand(p):
+    """Both feet flat where they are at rest, whatever the hips do over them."""
+    for side in "RL":
+        plant(p, side, *ANKLE[side][:2])
+
+
+def tread(p, side, s, length, steps, speed, heading=lambda s: 0.0, high=5.0, off_floor=0.0, toes=0.0, kick=(15, 13)):
+    """The foot on `side` of a clip that goes ahead at `speed` cubes a second: while it is down it stays on one place
+    of the ground, which goes back under him, and it swings to the next. steps: (down, up, kick) in seconds of the
+    clip, `up` past `length` where it goes round; kick: None, or how far through the swing after it (0..1) the
+    foot is flung out ahead. heading(s): how far he is turned to his left; off_floor: how high his body has hopped;
+    toes: how far up on his toes a foot that is down is."""
+    x, _, _ = ANKLE[side]
+
+    def spot(n, s):          # where step n's place is at s, and the way the foot points on it
+        down, up, _ = steps[n % len(steps)]
+        lap = length * (n // len(steps))
+        mid = (down + up) / 2 + lap
+        a = math.radians(heading(mid))
+        return x * math.cos(a), x * math.sin(a) - speed * (s - mid), heading(mid), down + lap, up + lap
+    n = max(n for n in range(-len(steps), len(steps)) if spot(n, s)[3] <= s)
+    i, j, yaw, down, up = spot(n, s)
+    if s <= up:
+        x = (s - down) / (up - down)
+        roll = track(x, [(0, -10), (.18, 0), (.72, 0), (1, 24)]) if speed and not toes else 0.0
+        plant(p, side, i, j, yaw, pitch=roll + toes)
+        return
+    i0, j0, yaw0, _, _ = spot(n, up)
+    i1, j1, yaw1, down1, _ = spot(n + 1, spot(n + 1, 0)[3])
+    x = (s - up) / (down1 - up)
+    e = smooth(x)
+    peak = steps[n % len(steps)][2]
+    lift, out = high * math.sin(math.pi * x), 0.0
+    if peak:
+        k = math.sin(math.pi * x ** (math.log(.5) / math.log(peak)))
+        lift, out = kick[1] * k, kick[0] * k
+    ends = (24, -10) if speed and not toes else (toes, toes)
+    a = math.radians(heading(s))
+    plant(p, side, i0 + (i1 - i0) * e - math.sin(a) * out, j0 + (j1 - j0) * e + math.cos(a) * out,
+          yaw0 + (yaw1 - yaw0) * e, lift + off_floor, ends[0] * (1 - e) + ends[1] * e - (20 * k if peak else 0))
+
+
 # ---------------------------------------------------------------- the clips
 
 def idle(s):
@@ -313,7 +427,7 @@ def idle(s):
     sway = math.sin(2 * math.pi * x * 2)              # one side per bar
     beat = s / .5
     dip = .8 * (1 - math.cos(2 * math.pi * beat)) / 2
-    squat(p, 1.0 + dip)
+    p.move("hips", dk=-1.6 - dip)
     p.move("root", di=1.2 * sway)
     p.turn("hips", J, -3 * sway)
     p.turn("belly", J, 2 * sway)
@@ -330,59 +444,66 @@ def idle(s):
         p.arm(side, up=12, out=4, fore=62 + 8 * thump(beat + (0 if w > 0 else .5), .2), twist=38)
         p.turn("ear_" + side, J, w * 5 * math.sin(2 * math.pi * beat + w))
     p.turn("cloth_F", I, 4 * sway)
+    stand(p)
     return p.done()
+
+
+WALK = 22.0                    # cubes a second: mods/ogre moves him 2.2 nodes a second while it plays
 
 
 def walk(s):
-    """A heavy waddle, 2 s for two steps: the whole of him rolls from side to side over the foot he stands on, the
-    belly swinging the other way, the arms hanging and swinging."""
+    """A heavy waddle, 2 s for two steps, going ahead at WALK: each foot comes down on its heel, stays where it is on
+    the ground while he passes over it and leaves it by the toes. The whole of him sinks on each landing and rolls
+    over the foot he stands on, the belly a moment behind, the arms swinging against the legs."""
     p, x = Pose(), s / 2.0
-    w = 2 * math.pi * x
-    squat(p, 1.5)
-    p.move("root", di=1.6 * math.sin(w), dk=.8 * abs(math.cos(w)))
-    p.turn("hips", J, -6 * math.sin(w))
-    p.turn("hips", K, 6 * math.cos(w))
-    p.turn("belly", J, 4 * math.sin(w - .6))
-    p.turn("chest", J, 3 * math.sin(w))
-    p.turn("chest", K, -8 * math.cos(w))
-    p.turn("head", K, 5 * math.cos(w))
+    w = 2 * math.pi * (x - .3)                  # sin(w): 1 over the middle of nothing but the right foot
+    over = math.cos(w)                          # 1 when he stands on the right foot alone, -1 on the left
+    land = (2 * x) % 1                          # 0 at each foot's landing
+    sink = math.sin(math.pi * min(1.0, land / .4)) ** 2
+    p.move("root", di=2.4 * over)
+    p.move("hips", dk=-4.6 - 1.2 * sink + 1.2 * (1 - math.cos(4 * math.pi * x - .4)) / 2)
+    p.turn("hips", K, 7 * math.cos(2 * math.pi * x + math.pi))
+    p.turn("hips", J, 4 * over)
+    p.turn("belly", J, 3 * math.cos(w - .7))
+    p.turn("chest", J, -5 * over)
+    p.turn("chest", I, -5 - 3 * sink)
+    p.turn("chest", K, -12 * math.cos(2 * math.pi * x + math.pi))
+    p.turn("head", K, 5 * math.cos(2 * math.pi * x + math.pi))
+    p.turn("head", I, 4 + 3 * sink)
     p.breathe(x * 2, 1.5)
+    jolt(p, land / .6, .7)
+    tread(p, "R", s, 2.0, [(0.0, 1.2, None)], WALK)
+    tread(p, "L", s, 2.0, [(1.0, 2.2, None)], WALK)
     for side, ph in (("R", 0), ("L", math.pi)):
-        stride = math.cos(w + ph)
-        lift = max(0.0, math.sin(w + ph))
-        p.leg(side, lift=22 * stride + 10 * lift, knee=28 * lift, out=3, foot=-12 * stride * (stride < 0))
-        p.arm(side, up=-16 * stride, out=6, fore=14 + 8 * max(0.0, -stride))
-    p.turn("bell", J, 5 * math.sin(w - 1))
-    p.turn("cloth_F", I, 10 * math.cos(w))
-    p.turn("cloth_B", I, -8 * math.cos(w))
+        swing = -math.cos(2 * math.pi * x + ph)              # back as its own foot lands ahead
+        p.arm(side, up=6 + 22 * swing, out=8, fore=18 + 12 * max(0.0, swing))
+    p.turn("cloth_F", I, 10 * math.cos(2 * math.pi * x))
+    p.turn("cloth_B", I, -8 * math.cos(2 * math.pi * x))
     return p.done()
 
 
-VALZER = 6.0
+VALZER = 12.0
 VBEAT = 2 / 3
+DANCED = 12.0                  # cubes a second he goes ahead in valzer_passi and tarantella_passi (mods/ogre: 1.2 nodes)
 
 
-def valzer(s):
-    """Three bars of 3/4 at 90 bpm (beat 2/3 s), one whole turn about himself: on each bar's first beat a deep dip on
-    the leading foot, the other two light steps up on his toes; the arms held up round an invisible partner, the
-    right hand high, the left at her waist; his head tilted dreamily, eyes on her."""
+def valzer(s, speed=0.0):
+    """Six bars of 3/4 at 90 bpm (beat 2/3 s), two whole turns about himself: a step on every beat, one foot and then
+    the other, a deep dip on each bar's first beat and up on his toes on the other two; the arms held up round an
+    invisible partner, the right hand high, the left at her waist; his head tilted dreamily, eyes on her. Each foot
+    stays where it came down while he turns over it, and while he goes ahead (`speed`, valzer_passi)."""
     p = Pose()
     bar = (s / 2.0) % 1                        # 0..1 through the bar
     beat = s / VBEAT
     n = int(beat) % 3                          # 0, 1, 2: which beat of the bar
     within = beat % 1
-    p.turn("root", K, -360 * s / VALZER)         # a whole turn to his right over the clip
+
+    def heading(s):
+        return -60.0 * s                       # to his right
+    p.turn("root", K, heading(s))
     # Down on one, up on two and three.
-    rise = track(bar, [(0, -1), (.2, -1.2), (.33, .3), (.55, .8), (.8, .6), (1, -1)])
-    squat(p, max(0.0, 2.2 - 2.2 * rise) if rise < 0 else 0.6)
-    p.move("root", dk=.9 * max(0.0, rise))
-    # The leading foot steps out on one, the other closes on two and three.
-    lead = "R" if int(s / 2.0) % 2 == 0 else "L"
-    other = "L" if lead == "R" else "R"
-    step = math.sin(math.pi * min(1, bar / .33))
-    p.leg(lead, lift=14 * step, knee=18 * step, out=8 * step)
-    close = math.sin(math.pi * max(0.0, (bar - .33) / .67)) if bar > .33 else 0.0
-    p.leg(other, lift=8 * close, knee=16 * close, out=-3 * close, foot=10 * max(0.0, rise))
+    rise = track(bar, [(0, -.6), (.12, -1), (.33, .3), (.55, .8), (.8, .6), (1, -.6)])
+    p.move("hips", dk=-3.4 + (1.9 if rise > 0 else 2.6) * rise)
     # The body swings into the step and leans back proudly.
     sw = math.sin(2 * math.pi * s / 4.0)
     p.turn("hips", J, 5 * sw)
@@ -403,6 +524,9 @@ def valzer(s):
     p.turn("cloth_F", J, 8 * sw)
     for side, w in (("R", 1), ("L", -1)):
         p.turn("ear_" + side, J, -w * 8 * thump(within if n == 0 else 1, .4))
+    for side, first in (("R", 0), ("L", 1)):
+        tread(p, side, s, VALZER, [((first + 2 * k) * VBEAT, (first + 2 * k + 1.4) * VBEAT, None) for k in range(9)],
+              speed, heading, high=3.5, toes=14 * max(0.0, rise))
     return p.done()
 
 
@@ -410,26 +534,27 @@ TARANTELLA = 4.0
 TBEAT = .5
 
 
-def tarantella(s):
+def tarantella(s, speed=0.0):
     """Two bars of 4/4 at 120 bpm: on beats one to three he hops from foot to foot, the free leg kicked high ahead,
-    fists up and shaking a tambourine that is not there, head thrown back laughing; on four he leaps and lands on
-    both feet with a stamp, belly and bell jolted: the shockwave (BEATS)."""
+    fists up and shaking a tambourine that is not there, head thrown back laughing; off the third he leaps, and on
+    four lands on both feet with a stamp, belly and bell jolted: the shockwave (BEATS). A foot that is down stays
+    where it is, also while he goes ahead (`speed`, tarantella_passi)."""
     p = Pose()
     beat = s / TBEAT
     n = int(beat) % 4                           # 0..3 in the bar
     x = beat % 1
+    push = .35                                  # through the beat: off the ground
+    air = math.sin(math.pi * (x - push) / (1 - push)) if x > push and n < 3 else 0.0
+    up = (7.0 if n == 2 else 3.0) * air
     if n < 3:
-        side = "R" if (int(beat) % 2 == 0) else "L"       # the kicking leg
-        stand = "L" if side == "R" else "R"
-        h = hop(x)
-        p.move("root", dk=3.0 * h)
-        squat(p, 2.5 * (1 - h))
         kick = math.sin(math.pi * x)
-        p.leg(side, lift=70 * kick, knee=60 * (1 - kick) + 10, foot=30 * kick)
-        p.leg(stand, lift=-6 * h, knee=10 * h, foot=15 * h)
-        lean = 1 if side == "R" else -1
-        p.turn("hips", J, 6 * lean)
-        p.turn("chest", J, -9 * lean)
+        lean = 1 if n % 2 == 0 else -1          # the right leg kicks on one and three
+        if n == 2:
+            kick *= .5
+        p.move("root", dk=up, di=-2 * lean * math.sin(math.pi * x))
+        p.move("hips", dk=-3.2 - 1.8 * math.sin(math.pi * min(1.0, x / push)) * (1.5 if n == 2 else 1))
+        p.turn("hips", J, 5 * lean * math.sin(math.pi * x))
+        p.turn("chest", J, -8 * lean * math.sin(math.pi * x))
         p.turn("chest", I, -8 * kick)
         p.turn("head", I, -12 - 6 * kick)
         shake = math.sin(2 * math.pi * beat * 2)
@@ -437,29 +562,39 @@ def tarantella(s):
             p.arm(arm, up=12, out=100 + 6 * shake * w, high=75 + 12 * shake, fore=8)
         j = .05 * thump(x, .2)
         p.grow("belly", 1 + j, 1 + j, 1 - 1.2 * j)
-        p.turn("bell", J, 10 * math.sin(2 * math.pi * beat + 1))
+        p.turn("bell", J, 10 * math.sin(2 * math.pi * beat + 1) * (1 if n < 2 else 1 - x))
         p.turn("bell", I, -6 * thump(x, .3))
     else:
-        # The stamp: up on the first half of the beat, down hard at its middle (the strong beat), then a deep squat.
-        up = track(x, [(0, 0), (.25, 1), (.42, .2), (.5, 0)])
-        down = track(x, [(.42, 0), (.5, 1), (.7, .8), (1, 0)])
-        p.move("root", dk=5 * up)
-        squat(p, 2.5 + 5.5 * down)
-        for side in "RL":
-            p.leg(side, lift=25 * up, knee=40 * up, out=10 * up)
-        p.turn("chest", I, 14 * down - 6 * up)
-        p.turn("head", I, 10 * down - 15 * up)
+        # The stamp: both feet on the ground on the beat, a deep squat, up again for the next bar.
+        down = track(x, [(0, .35), (.12, 1), (.45, .8), (1, 0)])
+        p.move("hips", dk=-3.2 - 6.5 * down)
+        p.turn("chest", I, 14 * down)
+        p.turn("head", I, 10 * down - 12 * (1 - down))
         for arm, w in (("R", 1), ("L", -1)):
             p.arm(arm, up=12 + 18 * down, out=100 - 30 * down, high=75 * (1 - down), fore=8 + 30 * down)
-        j = .09 * thump(x - .5, .35) if x >= .5 else 0.0
+        j = .09 * thump(x, .5)
         p.grow("belly", 1 + j, 1 + j, 1 - 1.5 * j)
-        p.move("bell", dk=4 * up - 2 * thump(x - .5, .3))
-        p.turn("bell", I, -12 * thump(x - .5, .4))
+        p.move("bell", dk=-2 * thump(x, .3))
+        p.turn("bell", I, -12 * thump(x, .5))
         for side, w in (("R", 1), ("L", -1)):
-            p.turn("ear_" + side, J, -w * 25 * thump(x - .5, .5))
-    p.turn("cloth_F", I, -18 * math.sin(math.pi * (beat % 1)))
-    p.turn("cloth_B", I, 14 * math.sin(math.pi * (beat % 1)))
+            p.turn("ear_" + side, J, -w * 25 * thump(x, .6))
+    p.turn("cloth_F", I, -18 * math.sin(math.pi * x))
+    p.turn("cloth_B", I, 14 * math.sin(math.pi * x))
+    steps = {"R": [(1, 1 + push, .667), (3, 4, .45)], "L": [(2, 2 + push, None), (3, 4 + push, .667)]}
+    for side, got in steps.items():
+        tread(p, side, s, TARANTELLA, [((d + 4 * k) * TBEAT, (u + 4 * k) * TBEAT, q) for k in (0, 1) for d, u, q in got],
+              speed, high=2.0, off_floor=up)
     return p.done()
+
+
+def valzer_passi(s):
+    """The valzer going ahead at DANCED."""
+    return valzer(s, DANCED)
+
+
+def tarantella_passi(s):
+    """The tarantella going ahead at DANCED."""
+    return tarantella(s, DANCED)
 
 
 def inchino(s):
@@ -471,9 +606,7 @@ def inchino(s):
     p.turn("belly", I, -14 * down)
     p.turn("chest", I, -14 * down)
     p.turn("head", I, -8 * down)
-    squat(p, 2 * down)
-    p.leg("L", lift=12 * down - 12 * down, knee=6 * down)          # the hips' bow undone on the legs, the left back
-    p.leg("R", lift=12 * down + 10 * down, knee=10 * down)
+    p.move("hips", dk=-1.2 - 2.2 * down, dj=-3 * down)              # his bum back as he bows
     p.arm("R", up=40 * down, out=-5, fore=95 * down, twist=-30 * down)
     p.arm("L", up=30 * down, out=70 * down, fore=10)
     slide = track(s, [(0, 0), (.6, 0), (1.0, 1), (2.2, 1), (2.7, 0)])
@@ -481,6 +614,7 @@ def inchino(s):
     p.turn("bell", I, -8 * slide)
     p.breathe(s / 1.5, 1.5)
     p.turn("cloth_F", I, 15 * down)
+    stand(p)
     return p.done()
 
 
@@ -492,8 +626,8 @@ def stordito(s):
     p.turn("bell", J, 10 * ring)
     p.turn("bell", I, 6 * ring)
     w = 2 * math.pi * x
-    squat(p, 2.5)
     p.move("root", di=1.5 * math.sin(w), dj=1.5 * math.cos(w))
+    p.move("hips", dk=-3)
     p.turn("hips", J, 5 * math.sin(w))
     p.turn("chest", J, -8 * math.sin(w))
     p.turn("chest", I, -6)
@@ -502,8 +636,7 @@ def stordito(s):
     for side, ph in (("R", 0), ("L", math.pi)):
         p.arm(side, up=10 * math.sin(w + ph), out=15 + 8 * math.cos(w + ph), fore=10)
         p.turn("ear_" + side, J, (1 if side == "R" else -1) * 15 * ring)
-    p.leg("R", lift=6 * math.sin(w), knee=8 * max(0.0, math.sin(w)))
-    p.leg("L", lift=-6 * math.sin(w), knee=8 * max(0.0, -math.sin(w)))
+    stand(p)
     return p.done()
 
 
@@ -823,7 +956,8 @@ def death(s):
 
 
 CLIPS = [("idle", 4.0, True, idle), ("walk", 2.0, True, walk), ("valzer", VALZER, True, valzer),
-         ("tarantella", TARANTELLA, True, tarantella), ("inchino", 3.0, False, inchino),
+         ("valzer_passi", VALZER, True, valzer_passi), ("tarantella", TARANTELLA, True, tarantella),
+         ("tarantella_passi", TARANTELLA, True, tarantella_passi), ("inchino", 3.0, False, inchino),
          ("stordito", 2.0, True, stordito), ("breakdance", BREAK, True, breakdance), ("run", 1.2, True, run),
          ("resa", 4.0, False, resa), ("seduto", 4.0, True, seduto), ("lavoro", 2.0, True, lavoro),
          ("festa", 4.0, True, festa), ("death", 3.0, False, death)]
@@ -831,3 +965,36 @@ CLIPS = [("idle", 4.0, True, idle), ("walk", 2.0, True, walk), ("valzer", VALZER
 
 def rig():
     return {"joints": joints(), "clips": CLIPS, "ahead": -1, "fps": 24}
+
+
+def check():
+    """In the clips on his feet, a foot that is down stays on its place of the ground (which goes back under him at
+    the clip's speed) and nothing of him goes into it. python3 tools/ogre_clips.py"""
+    ok = True
+    for name, secs, speed in (("idle", 4.0, 0), ("walk", 2.0, WALK), ("valzer", VALZER, 0), ("inchino", 3.0, 0),
+                              ("valzer_passi", VALZER, DANCED), ("tarantella", TARANTELLA, 0), ("stordito", 2.0, 0),
+                              ("tarantella_passi", TARANTELLA, DANCED)):
+        clip, was, slid, low = globals()[name], {}, 0.0, 9.0
+        for f in range(round(secs * 48) + 1):
+            s = f / 48
+            p = Pose({b: v for b, v in clip(s % secs).items()})
+            where = placed(p)
+            low = min(low, lowest(p))
+            for side in "RL":
+                x, y, _ = ANKLE[side]
+                for end in (TOE, HEEL):
+                    q = at(where, "foot_" + side, (x, y + end, 0))
+                    q = (q[0], q[1] + speed * s, q[2])
+                    old = was.get((side, end))
+                    if old and q[2] < .05 and old[2] < .05:
+                        slid = max(slid, math.hypot(q[0] - old[0], q[1] - old[1]) * 48)
+                    was[side, end] = q
+        good = slid < 4 and low > -1.5
+        ok = ok and good
+        print(f"{name:17} a foot on the ground slides {slid:5.2f} cubes/s at most, lowest cube {low:5.2f}"
+              f"{'' if good else '   WRONG'}")
+    return ok
+
+
+if __name__ == "__main__":
+    raise SystemExit(0 if check() else 1)
