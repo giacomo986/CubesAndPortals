@@ -2723,3 +2723,15 @@ The fields are dry: bring buckets of water. = I campi sono secchi: portate secch
 Two neighbours quarrel over a wall: lay cobblestone or bricks in the borgo. = Due vicini litigano per un muro: posate pietrisco o mattoni nel borgo.
 A merchant cheats with his weights: bring iron for honest ones. = Un mercante imbroglia sui pesi: portate ferro per pesi onesti.
 The ogre wants a feast: bring bread, and it is tonight. = L'orco vuole una festa: portate pane, ed è stasera.
+
+# --- The newlyweds' worlds (games/cimitero, games/wasteland) ---
+/cimitero becchino | anima N | lapide N | novelli | guanto | capo = /cimitero becchino | anima N | lapide N | novelli | guanto | capo
+/wasteland meccanico | autobus | ospite N | forte | chiesa | capo = /wasteland meccanico | autobus | ospite N | forte | chiesa | capo
+Cartellino = Cartellino
+Fede = Fede
+Lista invitati = Lista invitati
+Pala = Pala
+Pala affilata = Pala affilata
+Schivata = Schivata
+{} lumini = {} lumini
+{} rottami = {} rottami
