@@ -6,15 +6,21 @@
 -- alight, an ossuary and a flooded crypt under it, and hills of graves beyond
 -- the wall that never end (layout.luau).
 --
--- monsters.luau: the dead that fight. anime.luau: the gravedigger, the souls
--- and the first mission. stile.luau: how well a player fights, tolled by a
--- bell. On a player's machine only hud.luau and screen.luau run.
+-- One comes in from a crypt below the gate, seen from the eyes, and out of its
+-- door the camera steps back: from there it is a stage's (regia.luau) and the
+-- fight a performance (duello.luau).
+--
+-- monsters.luau: the dead that fight; lottatori.luau: those that do it by
+-- turns. anime.luau: the gravedigger, the souls and the first mission.
+-- stile.luau: how well a player fights, tolled by a bell. On a player's
+-- machine only hud.luau, regia.luau and screen.luau run.
 --
 -- Nobody digs or builds here: it is hallowed ground.
 if core.side() == "client" then
     core.world_glow(0.40, 0.35, 0.52)
     require("@self/screen")
     require("@self/hud")
+    require("@self/regia")
     return
 end
 
@@ -117,10 +123,10 @@ L.build(B)
 core.event.on("core:pre_break", function(ev) ev.cancel = true end)
 core.event.on("core:pre_place", function(ev) ev.cancel = true end)
 
--- The way home stands in the gate, facing down the avenue. Started from the
+-- The way home stands at the crypt's far end, facing its stairs. Started from the
 -- game's rooms file it is said to the other rooms as "door", which the gate on
 -- the sandbox's plaza links to (mods/gates), as the sky islands do.
-local X, Y, Z = L.AX + 0.5, L.G + 2, L.DOOR_Z + 0.5
+local X, Y, Z = L.AX + 0.5, L.CRIPTA_Y + 2, L.DOOR_Z + 0.5
 core.set_portal(0, X, Y, Z + 0.1)
 local door_said = false
 core.event.on("core:tick", function(_)
@@ -138,5 +144,42 @@ end)
 
 local stile = require("@self/stile")
 local monsters = require("@self/monsters")
-monsters.on_struck(stile.struck)
+local duello = require("@self/duello")
+local lottatori = require("@self/lottatori")
+duello.start(stile, lottatori)
+lottatori.start(duello)
+monsters.on_blow(duello.reaches)
 require("@self/anime")(B, stile, monsters)
+
+-- Whoever is born here opens their eyes in the crypt. Whoever falls gets up at
+-- the last place on the way they had come to, not back at the beginning.
+local PLACES = { 42, 76, 144 }        -- past the crypt's door, before the lady, before the cathedral's
+local here: { [number]: boolean } = {}
+local reached: { [number]: number } = {}
+local fell: { [number]: number } = {}
+core.event.on("core:died", function(ev)
+    local p = ev.player :: number
+    local z = reached[p]               -- where they were: by now the body is up again elsewhere
+    fell[p] = PLACES[1]
+    for _, at in PLACES do if z and z > at + 4 then fell[p] = at end end
+end)
+core.event.on("core:tick", function(_)
+    local now: { [number]: boolean } = {}
+    for _, p in core.players() do
+        local x, y, z = core.player_pos(p)
+        if x == nil then
+            now[p] = here[p]
+            continue
+        end
+        now[p] = true
+        if fell[p] and core.health(p) > 0 then
+            core.player_place(p, L.AX + 0.5, L.G + 1, fell[p] + 0.5, 0, 0, 1)
+            fell[p] = nil
+        elseif not here[p] and not L.in_crypt(x, y, z) then
+            core.player_place(p, X, L.CRIPTA_Y + 1, L.DOOR_Z + 2, 0, 0, 1)
+        else
+            reached[p] = z
+        end
+    end
+    here = now
+end)

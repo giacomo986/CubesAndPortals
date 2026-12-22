@@ -9,6 +9,7 @@
 --
 -- What is done is the world's, not a player's, and kept in its file. The souls
 -- brought back are counted under `anime`, for the pact with Death.
+local foes = require("./lottatori")
 local L = require("./layout")
 local T = require("./talk")
 local F = require("./faces")
@@ -217,7 +218,7 @@ return function(B: { [string]: number }, stile: any, monsters: any)
                 elseif now - g.told > 12 then
                     g.told = now
                     local near = 0
-                    for _, id in core.mob_ids(px, py, pz, 18) do if core.mob_kind(id) == "cimitero:scheletro" then near += 1 end end
+                    for _, id in core.mob_ids(px, py, pz, 18, true) do if core.mob_kind(id) == "cimitero:scheletro" then near += 1 end end
                     for _ = near + 1, 3 do monsters.near("scheletro", px, py, pz, 9) end
                     core.notice(p, "La fiamma trema e non prende. Colpisci, cambia arma, non farti toccare.")
                 end
@@ -330,7 +331,7 @@ return function(B: { [string]: number }, stile: any, monsters: any)
 
     core.event.on("core:used_mob", function(ev)
         local p, id = ev.player :: number, ev.target :: number
-        if T.of(p) then return end
+        if T.of(p) or foes.count(p, 10) > 0 then return end       -- not with the dead at one's throat
         if id == bec then return becchino_talk(p) end
         for i, g in souls do
             if g.id == id and g.rising == nil and not lit(i) then return talk_to(p, i) end

@@ -3,12 +3,16 @@
 -- Inside the wall everything is laid by hand, once, as the mod loads, into
 -- squares of 16 by 16 that the mapgen stage copies; outside it an endless field
 -- of graves rolls away, by a hash of the place. u is x - AX, so the avenue and
--- the cathedral's nave run along u 0, from the gate (z 28) to the altar.
+-- the cathedral's nave run along u 0, from the crypt in the gate (z 28) to the altar.
 local L = {}
 
 L.G = 16              -- the ground's top block, inside the wall
 L.AX = 32             -- the avenue's middle
-L.DOOR_Z = 28
+L.DOOR_Z = 4          -- the way home, at the far end of the crypt one comes in by
+L.CRIPTA_Y = L.G - 7  -- that crypt's floor
+L.PORTA_Z = 38.6      -- past here one is out of it
+L.ALTARE = { x = L.AX, y = L.CRIPTA_Y + 1, z = 11 }     -- where the blade waits
+local GATE_Z = 28
 L.U = 58              -- half the width inside the wall
 L.V0, L.V1 = 22, 232  -- and from where to where it goes
 local G, AX = L.G, L.AX
@@ -19,6 +23,13 @@ L.GRAVES = {
     { u = -10, z = 48 }, { u = 10, z = 62 }, { u = -10, z = 110 }, { u = 10, z = 124 },
 }
 L.BECCHINO = { x = AX + 15, z = 41 }
+-- In the crypt below the gate, or on its stairs, or in its porch.
+function L.in_crypt(x: number, y: number, z: number): boolean
+    return z < 38.4 and z > 0 and math.abs(x - L.AX - 0.5) < 8 and (y < L.G - 0.5 or z > 26 and math.abs(x - L.AX - 0.5) < 3 and y < L.G + 6)
+end
+function L.at_becchino(x: number, z: number): boolean
+    return math.abs(x - L.BECCHINO.x) < 13 and math.abs(z - L.BECCHINO.z) < 9
+end
 L.BRIDES = { { x = AX - 38, z = 128 }, { x = AX + 41, z = 104 }, { x = AX + 5, z = 178 } }
 L.TOWERS = { { x = AX - 15, y = G + 41, z = 150 }, { x = AX + 15, y = G + 26, z = 150 } }
 
@@ -155,7 +166,7 @@ function L.build(B: { [string]: number })
         local h = hash(u, z, 9) % 10
         return if h == 0 then B.erba elseif h < 3 then B.ghiaia else B.lastra
     end
-    for z = L.DOOR_Z - 4, 149 do
+    for z = GATE_Z + 4, 149 do
         for u = -3, 3 do put(u, G, z, if math.abs(u) == 3 and hash(u, z, 11) % 2 == 0 then B.erba else paved(u, z)) end
     end
     for u = -48, 48 do
@@ -184,26 +195,87 @@ function L.build(B: { [string]: number })
             if pillar then put(u, G + 6, z, B.croce) else for y = G + 3, G + 4 do put(u, y, z, B.ringhiera_z) end end
         end
     end
-    -- The gate: two great pillars, an iron arch between them, and in it the way
-    -- home, two high and one wide between leaves of wrought iron.
+    -- The gate: two great pillars, and between them, where the leaves would be,
+    -- the porch of the crypt one comes up from.
     for _, s in { -1, 1 } do
-        box(s * 5 - 1, s * 5 + 1, G + 1, G + 9, L.DOOR_Z - 1, L.DOOR_Z + 1, B.mattoni)
-        box(s * 5 - 1, s * 5 + 1, G + 10, G + 10, L.DOOR_Z - 1, L.DOOR_Z + 1, B.marmo)
-        put(s * 5, G + 11, L.DOOR_Z, B.lanterna)
-        put(s * 5, G + 5, L.DOOR_Z + 2, B.teschio)
+        box(s * 5 - 1, s * 5 + 1, G + 1, G + 9, GATE_Z - 1, GATE_Z + 1, B.mattoni)
+        box(s * 5 - 1, s * 5 + 1, G + 10, G + 10, GATE_Z - 1, GATE_Z + 1, B.marmo)
+        put(s * 5, G + 11, GATE_Z, B.lanterna)
+        put(s * 5, G + 5, GATE_Z + 2, B.teschio)
         for u = 6, 14 do
-            for y = G + 1, G + 5 do put(s * u, y, L.DOOR_Z, if y < G + 2 then B.pietra else B.ringhiera_x) end
+            for y = G + 1, G + 5 do put(s * u, y, GATE_Z, if y < G + 2 then B.pietra else B.ringhiera_x) end
         end
     end
-    for u = -3, 3 do
-        local top = 8 - math.floor(u * u / 5)
-        for y = G + 1, G + top do
-            if not (u == 0 and y <= G + 2) then
-                put(u, y, L.DOOR_Z, if math.abs(u) <= 1 and y <= G + 3 or y == G + top then B.ferro else B.ringhiera_x)
+    do
+        local C = L.CRIPTA_Y
+        local function old(u: number, y: number, z: number): number return if hash(u * 7 + y, z, 41) % 5 == 0 then B.mattoni_rotti else B.mattoni end
+        -- The hall: a barrel of brick on two rows of pillars, the dead in their niches.
+        box(-8, 8, C - 1, C + 8, 2, 18, B.pietra_scura)
+        box(-7, 7, C, C + 7, 3, 17, old)
+        box(-6, 6, C, C, 4, 17, function(u: number, _: number, z: number) return if (u + z) % 2 == 0 then B.lastra else B.lastra_scura end)
+        for z = 4, 16 do
+            for u = -6, 6 do
+                local top = if math.abs(u) < 3 then 6 elseif math.abs(u) < 5 then 5 else 4
+                for y = C + 1, C + top do put(u, y, z, 0) end
             end
         end
+        box(-1, 1, C, C, 4, 17, B.tappeto)
+        for _, z in { 6, 10, 14 } do
+            for _, s in { -1, 1 } do
+                box(s * 3, s * 3, C + 1, C + 5, z, z, B.marmo_scuro)
+                put(s * 3, C + 4, z, B.lanterna_piccola)
+            end
+        end
+        for _, z in { 4, 8, 12, 16 } do
+            for _, s in { -1, 1 } do
+                -- A niche: a coffin on its shelf, a skull over it.
+                box(math.min(s * 6, s * 7), math.max(s * 6, s * 7), C + 1, C + 1, z, z, B.pietra)
+                put(s * 6, C + 2, z, B.bara)
+                put(s * 7, C + 2, z, B.bara)
+                put(s * 7, C + 3, z, 0)
+                put(s * 6, C + 4, z, B.teschio)
+                put(s * 5, C + 1, z, if z % 8 == 0 then B.candela else 0)
+            end
+        end
+        -- The altar with the blade, and a way round it.
+        box(-1, 1, C + 1, C + 1, L.ALTARE.z - 1, L.ALTARE.z + 1, B.gradino)
+        box(-1, 1, C + 1, C + 1, L.ALTARE.z, L.ALTARE.z, B.marmo)
+        for _, u in { -1, 1 } do put(u, C + 2, L.ALTARE.z, B.candela) end
+        -- The way home: an iron frame in the end wall.
+        for u = -2, 2 do for y = C + 1, C + 5 do put(u, y, 3, if math.abs(u) == 2 or y == C + 5 then B.marmo_scuro else B.ferro) end end
+        put(-2, C + 1, 5, B.fiamma)
+        put(2, C + 1, 5, B.fiamma)
+        box(-1, 1, C + 1, C + 4, 17, 17, 0)
+        box(-1, 1, C, C, 17, 17, B.lastra_scura)
+        -- The stairs, half a block a step, and the porch over their head.
+        box(-3, 3, G + 1, G + 6, 26, 38, B.mattoni)
+        for z = 26, 38 do
+            for k = 0, 3 do box(-3 + k, 3 - k, G + 7 + k, G + 7 + k, z, z, if k == 3 then B.marmo_scuro else B.ardesia) end
+        end
+        for i = 1, 20 do
+            local z = 17 + i
+            local low = C + math.min(i, 14) / 2
+            local top = math.floor(low)
+            box(-2, 2, math.max(C - 1, top - 2), if z > 26 then G else top + 5, z, z, old)
+            for y = top, math.max(top + 4, if z > 26 then G + 4 else 0) do
+                for u = -1, 1 do put(u, y, z, if y > top then 0 else B.lastra_scura) end
+            end
+            if low > top then for u = -1, 1 do put(u, top + 1, z, B.gradino) end end
+            if i % 5 == 0 and i < 16 then for _, s in { -1, 1 } do put(s * 2, top + 3, z, B.lanterna_piccola) end end
+        end
+        -- The door, its two columns, and over it what is written on every such door.
+        box(-1, 1, G + 1, G + 4, 38, 38, 0)
+        box(0, 0, G + 5, G + 5, 38, 38, 0)
+        for _, s in { -1, 1 } do
+            box(s * 3, s * 3, G + 1, G + 6, 39, 39, B.marmo)
+            put(s * 3, G + 7, 39, B.lanterna)
+            put(s * 2, G + 1, 39, B.fiamma)
+        end
+        put(0, G + 6, 39, B.teschio)
+        put(0, G + 8, 38, B.vetro_viola)
+        put(0, G + 11, 38, B.croce)
+        for u = -3, 3 do put(u, G, 39, B.marmo_scuro) end
     end
-    put(0, G + 9, L.DOOR_Z, B.teschio)
 
     -- ------------------------------------------------ the avenue
     for i = 0, 14 do

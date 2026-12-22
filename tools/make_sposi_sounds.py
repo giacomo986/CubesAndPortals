@@ -112,6 +112,15 @@ def cimitero():
         "gargoyle_shoot": mix((scrape(r, .3, 300), 1), (hiss(r, .3, 300, 2500, fade(.3, 9)), .6)),
         "becchino_say": say(r, "moamuoem", 92, 1.1, breath=.16, wobble=6, slide=-.1),
         "anima_say": echo(say(r, "umoiua", 230, .8, breath=.32, wobble=5), .09, .5),
+        # The fight's: the blade through the air, on bone, on a coffin's lid; what is thrown; the glint before a blow.
+        "spada": mix((hiss(r, .26, 900, 7500, lambda t: math.sin(math.pi * min(1, t / .22)) ** 3), 1), (tones(.4, ((1870, .3, .1), (2790, .2, .07))), .22, .05)),
+        "spada_forte": mix((hiss(r, .5, 260, 5200, lambda t: math.sin(math.pi * min(1, t / .4)) ** 2), 1), (bell(330, 1.0), .22, .12)),
+        "colpo": mix((hiss(r, .16, 200, 3800, fade(.16, 20)), 1), (tones(.22, ((150, 1, .06), (420, .6, .03), (980, .4, .02))), 1)),
+        "parata": mix((tones(.5, ((410, .8, .08), (1230, .7, .12), (2210, .4, .1))), 1), (hiss(r, .08, 1500, 8000, fade(.08, 40)), .8)),
+        "lume": mix((tones(.3, ((1320, .6, .07), (1980, .4, .05))), .7), (hiss(r, .14, 1200, 6000, fade(.14, 22)), .5)),
+        "lampo": tones(.45, ((2637, .6, .12), (3951, .4, .1), (5274, .2, .07)), .002),
+        "passo": mix((tones(.2, ((190, 1, .05), (330, .5, .04))), 1), (hiss(r, .2, 400, 3000, fade(.2, 14)), .5)),
+        "salto": hiss(r, .3, 500, 4200, lambda t: math.sin(math.pi * min(1, t / .28)) ** 2),
     }
 
 

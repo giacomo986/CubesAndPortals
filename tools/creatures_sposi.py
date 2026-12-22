@@ -389,6 +389,12 @@ def meccanico():
     return f
 
 
+def in_fist(f):
+    """Made standing, its length up: laid along the way a tool leaves the fist (-z of a held model), k to -ahead."""
+    f.bones = {b: {(i, -k - 1, j): v for (i, j, k), v in cells.items()} for b, cells in f.bones.items()}
+    return f
+
+
 def chiave():
     """The spanner, held."""
     f = Body({"steel": "a8a294", "steel_dark": "7a7468", "red": "a83c2c", "red_dark": "7d2b20"}, (), (), seed=233)
@@ -399,11 +405,11 @@ def chiave():
             r = math.hypot(i + .5, k - 30.5)
             if r < 6 and not (abs(i + .5) < 2.4 and k > 30):
                 f.box("a", "steel_dark" if r > 5 else "steel", (i, i + 1), (-1, 2), (k, k + 1))
-    return f
+    return in_fist(f)
 
 
 def pala(blade, edge):
-    """The gravedigger's shovel, as it is held: the origin in the fist, its length up."""
+    """The gravedigger's shovel, as it is held: the origin in the fist."""
     def make():
         f = Body({"wood": "7a5a48", "wood_dark": "5c4236", "iron": blade, "edge": edge, "earth": "4b3b3f"}, (), (), seed=221)
         f.box("a", lambda i, j, k: "wood_dark" if noise(i, j, k // 3) < .3 else "wood", (-1, 1), (-1, 1), (-14, 26))
@@ -415,8 +421,35 @@ def pala(blade, edge):
                 if abs(i + .5) < half:
                     f.put("a", "edge" if abs(i + .5) > half - 1.2 or k > 42 else "iron", (i, 1 if abs(i + .5) > 3 else 0, k))
         f.stains("iron", "earth", 3, 1.8)
-        return f
+        return in_fist(f)
     return make
+
+
+def promessa():
+    """The bride's greatsword: a long pale blade, for a guard two hands that nearly meet, a wedding ring where they
+    would, and the strip of a veil knotted under the pommel."""
+    f = Body({"steel": "b4aec6", "edge": "ece6ff", "fuller": "5b5276", "gold": "d6ac60", "gold_dark": "96713a", "grip": "5c283e",
+              "grip_dark": "431c2d", "veil": "e6deea"}, (), (), seed=240)
+    f.box("a", lambda i, j, k: "grip_dark" if (k + i) % 4 == 0 else "grip", (-1, 1), (-1, 1), (-12, 8))
+    f.box("a", "gold", (-2, 2), (-2, 2), (-15, -12))
+    for k in range(-24, -15):
+        f.put("a", "veil", (round(1.5 * math.sin(k * .7)), 0, k))
+        f.put("a", "veil", (round(1.5 * math.sin(k * .7)) - 1, 0, k))
+    for i in range(-11, 11):
+        lift = round((abs(i + .5) / 11) ** 2 * 4)
+        f.box("a", "gold" if abs(i + .5) < 8 else "gold_dark", (i, i + 1), (-1, 1), (8 + lift, 11 + lift))
+    for i in range(-4, 4):
+        for k in range(10, 18):
+            if 2.4 < math.hypot(i + .5, k - 13.5) < 4:
+                f.box("a", "gold", (i, i + 1), (-2, 2), (k, k + 1))
+    for k in range(12, 68):
+        half = 4.0 if k < 20 else 3.4 if k < 58 else 3.4 * (68 - k) / 10
+        for i in range(-4, 4):
+            if abs(i + .5) < half + .3:
+                f.put("a", "fuller" if abs(i + .5) < 1 and 18 < k < 50 else "edge" if abs(i + .5) > half - 1 else "steel", (i, 0, k))
+                if abs(i + .5) < half - 1:
+                    f.put("a", "fuller" if abs(i + .5) < 1 and 18 < k < 50 else "steel", (i, -1, k))
+    return in_fist(f)
 
 
 def sasso():
@@ -440,6 +473,7 @@ SPOSI = {
     "sposi_becchino": {"make": becchino, "model": at("cimitero", "becchino"), "keep": TOOLS, "size": .0205},
     "sposi_pala": {"make": pala("6f6a7c", "a5a0b4"), "model": at("cimitero", "pala_held"), "rigid": True},
     "sposi_pala_affilata": {"make": pala("8f8aa8", "d8b8ff"), "model": at("cimitero", "pala_affilata_held"), "rigid": True},
+    "sposi_promessa": {"make": promessa, "model": at("cimitero", "promessa_held"), "rigid": True},
     "sposi_sasso": {"make": sasso, "model": at("cimitero", "sasso"), "rigid": True},
     "sposi_fabbro": {"make": anima("fabbro", "86c8ff", 211, apron=True, hat="beard"), "model": at("cimitero", "anima_fabbro"), "keep": TOOLS},
     "sposi_moglie": {"make": anima("moglie", "a8d8ff", 212, True, hat="veil"), "model": at("cimitero", "anima_moglie"), "keep": TOOLS},

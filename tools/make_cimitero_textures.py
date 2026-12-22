@@ -222,7 +222,16 @@ def main():
     for x, y in ((7, 3), (8, 2), (9, 1), (10, 1), (11, 2)):
         im.putpixel((x, y), (190, 60, 90, 255))
     im.resize((32, 32), Image.NEAREST).save(os.path.join(OUT, "cimitero_cartellino.png"))
-    print(len(t) + 3, "pictures in", os.path.relpath(OUT))
+    im = Image.new("RGBA", (N, N))
+    for i in range(10):
+        for k, c in ((0, (232, 226, 240)), (1, (150, 144, 172))):
+            im.putpixel((5 + i, 10 - i + k), (*c, 255))
+    for x, y in ((3, 9), (4, 10), (5, 12), (6, 13), (4, 11)):
+        im.putpixel((x, y), (214, 172, 96, 255))
+    for x, y in ((3, 12), (2, 13), (1, 14)):
+        im.putpixel((x, y), (92, 40, 62, 255))
+    im.resize((32, 32), Image.NEAREST).save(os.path.join(OUT, "cimitero_promessa.png"))
+    print(len(t) + 4, "pictures in", os.path.relpath(OUT))
 
 
 if __name__ == "__main__":

@@ -4,12 +4,38 @@
 
 Il mondo della sposa maledetta (`docs/SPOSI_E_ORCO.it.md`): un cimitero sotto una notte viola che non
 passa. Una mod, `mods/cimitero`: `layout.luau` il luogo, `monsters.luau` i morti, `stile.luau` il
-grado del combattimento, `anime.luau` il Becchino e la prima missione, `hud.luau` lo schermo.
+grado del combattimento, `duello.luau` le mosse del giocatore, `lottatori.luau` come combattono gli
+scheletri, `regia.luau` la telecamera e i tasti, `anime.luau` il Becchino e la prima missione, `hud.luau` lo schermo.
 
 ## Come arrivarci
 
 Il suo cancello è sulla piazza, a 90.5 21 41.5: pietra scura fra due lapidi. Oppure
 `tools/cimitero.sh`, che apre un sandbox con il portale davanti a dove si nasce.
+
+Si arriva in una **cripta**, in prima persona. Sull'altare c'è **La Promessa**, la spada; una scala porta su,
+e passata la porta la telecamera esce dagli occhi e diventa quella di una regia.
+
+## Come si combatte
+
+Da qui in poi è un gioco d'azione in terza persona: la telecamera sceglie l'inquadratura di ogni luogo e il
+mouse la inclina appena.
+
+| Tasti | Mossa |
+|---|---|
+| WASD | muoversi, secondo l'inquadratura |
+| Clic sinistro | tre colpi in fila; in aria, fino a quattro |
+| Maiusc tenuto, X | mirare a un nemico, passare a un altro |
+| Mira + W + clic | affondo, rompe la guardia |
+| Mira + S + clic | montante, lancia in aria (tenuto: si sale con lui) |
+| In aria, mira + S + clic | campana a morto, giù di schianto |
+| Spazio | salto, doppio salto, rimbalzo sulla testa di un nemico |
+| Mira + A, D o S + spazio | schivata: al momento giusto vale stile |
+| Clic destro tenuto | lumi da lontano |
+| G | provocare |
+
+I nemici attaccano al massimo in due, uno per volta, e mai da fuori dell'inquadratura; un bagliore rosso
+annuncia il colpo. Il coperchio dello scudiero para tutto da davanti, tranne affondo e campana a morto.
+Chi cade si rialza all'ultimo dei tre punti raggiunti: la porta della cripta, la dama, la cattedrale.
 
 ## Cosa c'è
 
@@ -29,4 +55,4 @@ Qui non si scava né si costruisce. `/cimitero becchino | anima N | lapide N | c
 
 ## Cosa manca
 
-Il boss (il Celebrante), Lisandra, le altre quattro missioni, i combattimenti in aria.
+Il boss (il Celebrante), Lisandra, le altre quattro missioni, i nemici nuovi (per ora scheletri, scudieri, spettri e gargoyle).

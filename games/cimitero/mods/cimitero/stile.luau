@@ -15,8 +15,9 @@ local AT = { 1, 20, 40, 60, 80, 100, 120 }   -- the points each degree begins at
 local TOP = 135
 local HOLD, FALL = 2.5, 5.0                  -- seconds before it runs out, and points a second after
 S.C = 2
+local clock = 0.0
 
-type State = { points: number, rank: number, quiet: number, last: { string }, hunger: number, lumi: number, sent: string }
+type State = { points: number, rank: number, quiet: number, last: { string }, hunger: number, lumi: number, sent: string, swung: number }
 local all: { [number]: State } = {}
 S.spared = {} :: { [number]: boolean }       -- creatures that are nobody's enemy: a blow at them is worth nothing
 
@@ -28,7 +29,7 @@ end
 local function of(p: number): State
     local s = all[p]
     if s == nil then
-        s = { points = 0, rank = 0, quiet = 0, last = {}, hunger = 0, lumi = tonumber(core.storage_get(key(p))) or 0, sent = "" }
+        s = { points = 0, rank = 0, quiet = 0, last = {}, hunger = 0, lumi = tonumber(core.storage_get(key(p))) or 0, sent = "", swung = -1 }
         all[p] = s
     end
     return s
@@ -72,17 +73,22 @@ local WORTH: { [string]: number } = {
     ["cimitero:scudiero"] = 3, ["cimitero:spettro"] = 3, ["cimitero:gargoyle"] = 5, ["cimitero:sposa_pietra"] = 8,
 }
 
-core.event.on("core:hit", function(ev)
-    local p, target = ev.player :: number, ev.target :: number
+-- A blow landed: `what` it was dealt with, a move's name or the thing in the hand.
+function S.hit(p: number, what: string, target: number, killed: boolean)
     if S.spared[target] then return end
     local s = of(p)
-    local held = core.held_item(p)
+    -- One swing through many counts once, and a little for each of the others.
+    local same = clock - s.swung < 0.06
+    s.swung = clock
+    if same then gain(p, 1) end
     local again = 0
-    for _, h in s.last do if h == held then again += 1 end end
-    table.insert(s.last, 1, held)
-    s.last[6] = nil
-    gain(p, 9 - again * 0.9)
-    if s.hunger >= 100 then
+    for _, h in s.last do if h == what then again += 1 end end
+    if not same then
+        table.insert(s.last, 1, what)
+        s.last[6] = nil
+        gain(p, math.max(0.3, (if what == "lumi" then 0.8 else 5) * (1 - again * 0.19)))
+    end
+    if s.hunger >= 100 and what ~= "lumi" then
         s.hunger = 0
         local x, y, z = core.player_pos(p)
         if x then
@@ -92,11 +98,23 @@ core.event.on("core:hit", function(ev)
             core.net.send(0, string.format("falce\t%.2f\t%.2f\t%.2f", x, y + 1, z))
         end
     end
-    if ev.killed then
-        gain(p, 8)
+    if killed then
+        gain(p, 4)
         s.hunger = math.min(100, s.hunger + 14)
         S.pay(p, WORTH[core.mob_kind(target)] or 1)
     end
+end
+S.gain = gain
+-- Beckoning is worth something only with somebody there to see it, and not twice in a row.
+local beckoned: { [number]: number } = {}
+function S.taunt(p: number, seen: number)
+    if seen == 0 or clock < (beckoned[p] or 0) then return end
+    beckoned[p] = clock + 6
+    gain(p, 10)
+end
+core.event.on("core:hit", function(ev)
+    local p = ev.player :: number
+    S.hit(p, core.held_item(p), ev.target :: number, ev.killed == true)
 end)
 core.event.on("core:hurt", function(ev) S.struck(ev.player :: number) end)
 core.event.on("core:died", function(ev)
@@ -105,6 +123,7 @@ core.event.on("core:died", function(ev)
 end)
 
 core.event.on("core:tick", function(ev)
+    clock += ev.dt
     for _, p in core.players() do
         local s = of(p)
         s.quiet += ev.dt

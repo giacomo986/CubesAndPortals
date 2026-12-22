@@ -1,12 +1,13 @@
 --!strict
 -- The dead that fight, all in cubes (tools/creatures_sposi.py):
---   scheletro      a dead man in his burial suit; out of the dark everywhere
---   scudiero       behind a coffin's lid: slower, sturdy, its blows go through armour in part
+--   scheletro      a dead man in his burial suit; two or three at a time, wherever somebody goes
+--   scudiero       behind a coffin's lid: slower, sturdy
 --   spettro        an empty shroud that comes through the walls, and draws back once it has touched somebody
 --   gargoyle       from the cathedral's towers: hovers and throws stones
 --   sposa di pietra  a statue that walks only while nobody looks at her
--- The first two are the engine's creatures. The rest are moved from here.
+-- The first two are moved by lottatori.luau, the gargoyle by the engine, the rest from here.
 local L = require("./layout")
+local F = require("./lottatori")
 local M = {}
 
 local function kind(name: string, health: number, speed: number, fight: string, damage: number, reach: number, every: number,
@@ -16,14 +17,12 @@ local function kind(name: string, health: number, speed: number, fight: string, 
 end
 local NEVER = "mod:never"
 local SASSO = core.register_model("cimitero:sasso", "sasso.gltf")
-kind("scheletro", 16, 2.7, "melee", 3, 1.6, 1.1)
-kind("scudiero", 34, 1.7, "melee", 5, 1.8, 1.6)
+kind("scheletro", 22, 3.6, "worker", 0, 1, 1)
+kind("scudiero", 40, 2.6, "worker", 0, 1, 1)
 kind("gargoyle", 26, 3.0, "archer", 4, 20, 2.6, SASSO, 5, NEVER)
 kind("spettro", 14, 2.4, "worker", 0, 1, 1)
 kind("sposa_pietra", 60, 5.2, "worker", 0, 1, 1)
-core.mob_share("cimitero:scudiero", 0.35)
 for _, m in { "mobs:zombie", "mobs:skeleton", "mobs:runner" } do core.mob_share(m, 0.001) end
-core.mob_lunge("cimitero:scheletro", 4)
 for _, m in { "scheletro", "scudiero" } do core.mob_voice("cimitero:" .. m, "mobs:skeleton") end
 
 -- The nearest player to a place within r, whether they may be hurt or not.
@@ -42,8 +41,9 @@ end
 -- ------------------------------------------------------------ the spectres
 type Ghost = { id: number, x: number, y: number, z: number, away: number, blows: number, t: number, hunts: number }
 local ghosts: { Ghost } = {}
-local struck: (number) -> () = function(_) end
-function M.on_struck(fn: (number) -> ()) struck = fn end
+-- A blow of one of these: the damage, and which way it comes. duello.luau says whether it reaches.
+local reaches: (number, number, number, number) -> boolean = function(p, damage) return core.damage(p, damage) ~= nil end
+function M.on_blow(fn: (number, number, number, number) -> boolean) reaches = fn end
 
 function M.ghost(x: number, y: number, z: number): number
     local id = core.spawn_mob("cimitero:spettro", x, y, z)
@@ -79,8 +79,7 @@ local function ghosts_move(dt: number)
             speed = 2.6
             g.hunts += dt
             if d < 1.15 and math.abs(py - g.y) < 1.8 then
-                core.damage(p, 3)
-                struck(p)
+                reaches(p, 3, dx / d, dz / d)
                 core.play_sound("cimitero:spettro_attack", g.x, g.y + 1, g.z)
                 g.away = 2.0
             end
@@ -145,8 +144,7 @@ local function brides_move(dt: number)
                 if far < 16 then core.play_sound("cimitero:pietra", x, y + 1, z) end
             end
         elseif far < 1.7 then
-            core.damage(p, 6)
-            struck(p)
+            reaches(p, 6, (px - x) / math.max(far, 0.1), (pz - z) / math.max(far, 0.1))
             core.play_sound("cimitero:sposa_pietra_attack", x, y + 1, z)
             b.rests, b.walks = 3, true
         elseif far < 40 then
@@ -178,10 +176,27 @@ function M.near(name: string, x: number, y: number, z: number, r: number): numbe
         local h = floor_near(ax, y, az)
         if h then
             core.net.send(0, string.format("terra\t%.2f\t%.2f\t%.2f", ax, h, az))
-            return core.spawn_mob("cimitero:" .. name, ax // 1 + 0.5, h, az // 1 + 0.5)
+            local id = core.spawn_mob("cimitero:" .. name, ax // 1 + 0.5, h, az // 1 + 0.5)
+            F.add(id)
+            return id
         end
     end
     return 0
+end
+
+-- The dead come in companies, and the next is not due before the last is nearly done with.
+local due: { [number]: number } = {}
+local function company(p: number, x: number, y: number, z: number)
+    local there = F.count(p, 30)
+    if there > 1 or L.in_crypt(x, y, z) or L.at_becchino(x, z) or z < 46 then return end
+    due[p] = (due[p] or 3) - 2
+    if (due[p] :: number) > 0 then return end
+    due[p] = 9 + math.random() * 7
+    local n = math.random(2, 4) - there
+    for i = 1, n do
+        M.near(if i == 1 and z > 80 and math.random() < 0.45 then "scudiero" else "scheletro", x, y, z, 7 + math.random() * 4)
+    end
+    core.play_sound("mobs:skeleton_say", x, y + 1, z)
 end
 
 local function who_comes(dt: number)
@@ -195,11 +210,12 @@ local function who_comes(dt: number)
         local x, y, z = core.player_pos(p)
         if x == nil then continue end
         local u = x - L.AX
+        company(p, x, y, z)
         -- Spectres: among the mausoleums, in the cathedral and below; never at the gate.
         local mine = 0
         for _, g in ghosts do if (g.x - x) ^ 2 + (g.z - z) ^ 2 < 50 * 50 then mine += 1 end end
         local haunted = (math.abs(u) > 18 or z > 145 or y < L.G - 1) and z > 56
-        if haunted and mine < 2 and math.random() < 0.25 then
+        if haunted and mine < 2 and F.count(p, 24) < 3 and math.random() < 0.25 then
             local a = math.random() * math.pi * 2
             M.ghost(x + math.cos(a) * 20, y + 1, z + math.sin(a) * 20)
         end

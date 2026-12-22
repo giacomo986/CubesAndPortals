@@ -4,12 +4,37 @@
 
 The cursed bride's world (`docs/SPOSI_E_ORCO.it.md`, in Italian): a cemetery under a violet night that
 never ends. One mod, `mods/cimitero`: `layout.luau` the place, `monsters.luau` the dead, `stile.luau`
-the fight's degree, `anime.luau` the gravedigger and the first mission, `hud.luau` the screen.
+the fight's degree, `duello.luau` the player's moves, `lottatori.luau` how the skeletons fight,
+`regia.luau` the camera and the keys, `anime.luau` the gravedigger and the first mission, `hud.luau` the screen.
 
 ## Getting there
 
 Its gate is on the plaza, at 90.5 21 41.5: dark stone between two tombstones. Or
 `tools/cimitero.sh`, a sandbox with the portal in front of the spawn.
+
+You arrive in a **crypt**, in first person. On its altar lies **La Promessa** (The Promise), the sword; stairs
+lead up, and past the door the camera leaves your eyes and becomes a stage's.
+
+## Fighting
+
+From there it is a third person action game: the camera picks each place's shot and the mouse only leans it.
+
+| Keys | Move |
+|---|---|
+| WASD | move, as the camera sees it |
+| Left click | three cuts in a row; up to four in the air |
+| Shift held, X | aim at an enemy, switch to another |
+| Aim + W + click | thrust, breaks a guard |
+| Aim + S + click | launcher (held: you rise with them) |
+| In the air, aim + S + click | the death knell, straight down |
+| Space | jump, double jump, a bounce off an enemy's head |
+| Aim + A, D or S + space | dodge: in the nick of time it is worth style |
+| Right click held | lights thrown from afar |
+| G | taunt |
+
+At most two enemies attack at once, one after the other, and never from outside the picture; a red glint tells
+a blow. The squire's lid stops everything from the front but the thrust and the death knell. Whoever falls gets
+up at the last of three places reached: the crypt's door, the lady, the cathedral.
 
 ## What is there
 
@@ -28,4 +53,4 @@ No digging or building here. `/cimitero becchino | anima N | lapide N | capo` (a
 
 ## Missing
 
-The boss (the Celebrant), Lisandra herself, the other four missions, fighting in the air.
+The boss (the Celebrant), Lisandra herself, the other four missions, the new enemies (for now skeletons, squires, spectres and gargoyles).

@@ -4,12 +4,38 @@
 
 O mundo da noiva amaldiçoada (`docs/SPOSI_E_ORCO.it.md`, em italiano): um cemitério sob uma noite
 violeta que não acaba. Um mod, `mods/cimitero`: `layout.luau` o lugar, `monsters.luau` os mortos,
-`stile.luau` o grau do combate, `anime.luau` o coveiro e a primeira missão, `hud.luau` a tela.
+`stile.luau` o grau do combate, `duello.luau` os golpes do jogador, `lottatori.luau` como lutam os
+esqueletos, `regia.luau` a câmera e as teclas, `anime.luau` o coveiro e a primeira missão, `hud.luau` a tela.
 
 ## Como chegar
 
 O portão fica na praça, em 90.5 21 41.5: pedra escura entre duas lápides. Ou `tools/cimitero.sh`,
 um sandbox com o portal em frente ao ponto de partida.
+
+Chega-se a uma **cripta**, em primeira pessoa. No altar está **La Promessa** (A Promessa), a espada; uma escada
+leva para cima, e depois da porta a câmera sai dos olhos e passa a ser a de um palco.
+
+## Como se luta
+
+Dali em diante é um jogo de ação em terceira pessoa: a câmera escolhe o enquadramento de cada lugar e o mouse
+só a inclina.
+
+| Teclas | Golpe |
+|---|---|
+| WASD | mover-se, conforme a câmera |
+| Clique esquerdo | três cortes seguidos; no ar, até quatro |
+| Shift segurado, X | mirar num inimigo, passar a outro |
+| Mira + W + clique | estocada, quebra a guarda |
+| Mira + S + clique | lança para o alto (segurado: sobe-se junto) |
+| No ar, mira + S + clique | dobre de finados, direto para baixo |
+| Espaço | pulo, pulo duplo, impulso na cabeça de um inimigo |
+| Mira + A, D ou S + espaço | esquiva: na hora certa vale estilo |
+| Clique direito segurado | luzes à distância |
+| G | provocar |
+
+No máximo dois inimigos atacam, um de cada vez, e nunca de fora do enquadramento; um brilho vermelho anuncia o
+golpe. A tampa do escudeiro defende tudo pela frente, menos a estocada e o dobre de finados. Quem cai se levanta
+no último de três pontos alcançados: a porta da cripta, a dama, a catedral.
 
 ## O que há
 
@@ -28,4 +54,4 @@ Aqui não se cava nem se constrói. `/cimitero becchino | anima N | lapide N | c
 
 ## O que falta
 
-O chefe (o Celebrante), Lisandra, as outras quatro missões, os combates no ar.
+O chefe (o Celebrante), Lisandra, as outras quatro missões, os inimigos novos (por ora esqueletos, escudeiros, espectros e gárgulas).
