@@ -701,9 +701,10 @@ def pick(head):
 
 
 def axe(head):
+    # The bit to -Z, the way the blow falls: a hoe's blade and a spade's edge too.
     if head == "wood":
-        return handle(head) + [(box((0.04, 0.11, 0.1), at=(0, 0.4, 0.06)), "wood"),
-                               (box((0.03, 0.05, 0.04), at=(0, 0.4, -0.03)), "wood")]
+        return handle(head) + [(box((0.04, 0.11, 0.1), at=(0, 0.4, -0.06)), "wood"),
+                               (box((0.03, 0.05, 0.04), at=(0, 0.4, 0.03)), "wood")]
     if head == "iron":
         return handle(head) + [side([(0.0, -0.04), (0.06, -0.05), (0.12, -0.08), (0.13, 0.06), (0.06, 0.04),
                                      (0.0, 0.04)], 0.025, 0.39, head)]
@@ -759,9 +760,9 @@ def sword(head):
 def hoe(head):
     if head == "wood":
         return handle(head) + [(box((0.045, 0.05, 0.05), at=(0, 0.43, 0)), "wood"),
-                               (box((0.04, 0.02, 0.1), at=(0, 0.415, 0.065)), "wood")]
+                               (box((0.04, 0.02, 0.1), at=(0, 0.415, -0.065)), "wood")]
     if head == "stone":   # a knapped blade lashed on
-        return handle(head) + [(lump(0.045, 7, rough=0.2, at=(0, 0.42, 0.05), scale=(0.5, 0.6, 1.6)), "stone")]
+        return handle(head) + [(lump(0.045, 7, rough=0.2, at=(0, 0.42, -0.05), scale=(0.5, 0.6, 1.6)), "stone")]
     thick = {"iron": 0.02, "gold": 0.014, "diamond": 0.022}[head]
     blade = {"iron": [(-0.02, -0.02), (0.11, -0.03), (0.12, 0.0), (0.0, 0.025), (-0.02, 0.02)],
              "gold": [(-0.02, -0.015), (0.08, -0.02), (0.13, -0.06), (0.12, 0.0), (0.0, 0.02), (-0.02, 0.015)],
