@@ -52,6 +52,23 @@ if ss -uln 2>/dev/null | grep -q ":$PORT "; then
     exit 1
 fi
 
+# Un mondo salvato tiene i blocchi com'erano: se il luogo è cambiato da allora si
+# rifà da capo (qui nessuno costruisce). Borsa, monete e missioni restano.
+PLACE="$(cat "$ROOT/games/wasteland/mods/wasteland/layout.luau" | sha1sum | cut -c1-40)"
+if [ -f "$HERE/wasteland.world" ] && [ "$(cat "$HERE/wasteland.place" 2>/dev/null)" != "$PLACE" ]; then
+    echo "== il luogo è cambiato: lo rifaccio, tenendo borsa e missioni"
+    python3 - "$HERE/wasteland.world" <<'PY' || { echo "wasteland.sh: non riesco ad aggiornare il mondo; prova --fresh"; exit 1; }
+import sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+with db:
+    for table in ("chunks", "node_meta", "containers", "players"):
+        db.execute(f"DELETE FROM {table}")
+db.close()
+PY
+fi
+
+echo "$PLACE" > "$HERE/wasteland.place"
+
 SERVER=""
 # SIGTERM fa salvare e chiudere: aspetta, così i file restano interi.
 stop_server() {

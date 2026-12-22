@@ -379,5 +379,12 @@ return function(B: { [string]: number }, stile: any, monsters: any)
         souls_move(ev.dt)
         ticks += 1
         if ticks % 10 == 0 then becchino_moves() end
+        -- A place made anew has its braziers spent: those already won are lit again.
+        if ticks % 40 == 0 then
+            for i = 1, 4 do
+                local x, y, z = brazier(i)
+                if lit(i) and core.get_block(x, y, z) == B.braciere then core.set_block(x, y, z, B.braciere_acceso) end
+            end
+        end
     end)
 end
