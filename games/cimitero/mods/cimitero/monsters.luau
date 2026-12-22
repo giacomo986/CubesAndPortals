@@ -3,11 +3,13 @@
 --   scheletro      a dead man in his burial suit; two or three at a time, wherever somebody goes
 --   scudiero       behind a coffin's lid: slower, sturdy
 --   spettro        an empty shroud that comes through the walls, and draws back once it has touched somebody
+--   novelli        a dead pair that waltzes; first met alone on the avenue (novelli.luau)
 --   gargoyle       from the cathedral's towers: hovers and throws stones
 --   sposa di pietra  a statue that walks only while nobody looks at her
 -- The first two are moved by lottatori.luau, the gargoyle by the engine, the rest from here.
 local L = require("./layout")
 local F = require("./lottatori")
+local N = require("./novelli")
 local M = {}
 
 local function kind(name: string, health: number, speed: number, fight: string, damage: number, reach: number, every: number,
@@ -168,6 +170,11 @@ local function floor_near(x: number, y: number, z: number): number?
     return nil
 end
 
+M.floor_near = floor_near
+-- Another mod, or /cimitero novelli, may call the pair there.
+core.event.define("cimitero:novelli", { fields = { x = "number", y = "number", z = "number" } })
+core.event.on("cimitero:novelli", function(ev) N.add(ev.x :: number, ev.y :: number, ev.z :: number) end)
+
 -- One of a kind on the ground, r away from there or thereabouts. 0 where there is no room.
 function M.near(name: string, x: number, y: number, z: number, r: number): number
     for _ = 1, 10 do
@@ -186,12 +193,29 @@ end
 
 -- The dead come in companies, and the next is not due before the last is nearly done with.
 local due: { [number]: number } = {}
+local danced: { [number]: boolean } = {}      -- who has met the Novelli
 local function company(p: number, x: number, y: number, z: number)
     local there = F.count(p, 30)
     if there > 1 or L.in_crypt(x, y, z) or L.at_becchino(x, z) or z < 46 then return end
     due[p] = (due[p] or 3) - 2
     if (due[p] :: number) > 0 then return end
     due[p] = 9 + math.random() * 7
+    -- The Novelli: the first time alone, up the avenue; then now and again, with two to go round them.
+    local again = danced[p] and z > 80 and math.random() < 0.22
+    if there == 0 and y > L.G and (again or not danced[p] and z > 54) then
+        local came = false
+        if not danced[p] and math.abs(x - L.AX) < 12 and z < 90 then came = N.add(L.AX + 0.5, y, z + 12) else
+            for _ = 1, 8 do
+                local a = math.random() * math.pi * 2
+                came = came or N.add(x + math.cos(a) * 10, y, z + math.sin(a) * 10)
+            end
+        end
+        if came then
+            if again then for _ = 1, 2 do M.near("scheletro", x, y, z, 8) end end
+            danced[p] = true
+            return
+        end
+    end
     local n = math.random(2, 4) - there
     for i = 1, n do
         M.near(if i == 1 and z > 80 and math.random() < 0.45 then "scudiero" else "scheletro", x, y, z, 7 + math.random() * 4)

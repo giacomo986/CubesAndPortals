@@ -53,6 +53,16 @@ Chi cade si rialza all'ultimo dei tre punti raggiunti: la porta della cripta, la
 
 Qui non si scava né si costruisce. `/cimitero becchino | anima N | lapide N | capo` (admin).
 
+## I Novelli
+
+Due sposi scheletrici che ballano il valzer fra le tombe (`novelli.luau`). La prima volta arrivano da soli sul viale.
+Per i primi due tempi quello che ti dà la schiena è scoperto (un bagliore d'oro fra le spalle); sul terzo girano, le
+lame rimbalzano, e la schiena è dell'altro. Quando lui la piega in un casqué, al terzo tempo la lancia di tacco:
+schivala, e finché non torna sono scoperti tutti e due. L'affondo sul primo tempo (il cerchio a terra) li separa. Chi
+finisce in ginocchio ci resta poco più di tre secondi: se cade anche l'altro finiscono il giro, si inchinano e si
+sbriciolano insieme, e i lumini sono di più; se no chi resta raccoglie il braccio dell'altro e combatte con quello.
+`/cimitero novelli` (admin) li chiama lì davanti.
+
 ## Cosa manca
 
-Il boss (il Celebrante), Lisandra, le altre quattro missioni, i nemici nuovi (per ora scheletri, scudieri, spettri e gargoyle).
+Il boss (il Celebrante), Lisandra, le altre quattro missioni, gli altri nemici nuovi (per ora solo i Novelli).

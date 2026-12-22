@@ -52,6 +52,15 @@ no último de três pontos alcançados: a porta da cripta, a dama, a catedral.
 
 Aqui não se cava nem se constrói. `/cimitero becchino | anima N | lapide N | capo` (admin).
 
+## Os Novelli
+
+Um casal de noivos esqueletos que dança valsa entre os túmulos (`novelli.luau`). Na primeira vez vêm sozinhos, na alameda.
+Nos dois primeiros tempos quem está de costas para você fica exposto (um brilho dourado entre os ombros); no terceiro eles
+giram, as lâminas resvalam, e as costas são do outro. Quando ele a inclina, no terceiro tempo ele a lança de salto:
+esquive, e até ela voltar os dois estão expostos. A estocada no primeiro tempo (o círculo no chão) os separa. Quem cai de
+joelhos fica assim pouco mais de três segundos: se o outro cair também, terminam o giro, fazem a reverência e se desfazem
+juntos, com mais lumini; senão, quem resta pega o braço do outro e luta com ele. `/cimitero novelli` (admin) os chama.
+
 ## O que falta
 
-O chefe (o Celebrante), Lisandra, as outras quatro missões, os inimigos novos (por ora esqueletos, escudeiros, espectros e gárgulas).
+O chefe (o Celebrante), Lisandra, as outras quatro missões, os outros inimigos novos (por ora só os Novelli).

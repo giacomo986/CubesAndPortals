@@ -2,7 +2,7 @@
 """The sounds of the two worlds of the bride and the groom (games/cimitero, games/wasteland), synthesised: pure
 Python to a .wav, then ffmpeg to a mono .ogg, as tools/make_weather_sounds.py. Seeded.
 
-    tools/make_sposi_sounds.py [cimitero|wasteland]
+    tools/make_sposi_sounds.py [cimitero|novelli|wasteland]
 """
 import math
 import os
@@ -147,9 +147,42 @@ def wasteland():
     return out
 
 
-GAMES = {"cimitero": cimitero, "wasteland": wasteland}
+def carillon(notes, bass=None, long=1.1):
+    """A music box that has been under the ground: a few teeth of its comb a little flat."""
+    parts = []
+    for n, (f, at) in enumerate(notes):
+        f *= 1 - .006 * (n % 2)
+        parts.append((tones(long, ((f, 1, .34), (f * 2.01, .35, .16), (f * 3.98, .16, .07), (f * 5.4, .06, .03)), .002), .8, at))
+    if bass:
+        parts.append((tones(long, ((bass, 1, .3), (bass * 2, .45, .2), (bass * 3, .12, .1)), .012), 1.1))
+    return mix(*parts)
+
+
+def novelli():
+    """The waltz the dead pair turns to, a sound to a beat, and what becomes of them."""
+    r = random.Random(1412)
+    fade = lambda k: (lambda t: math.exp(-t * k))                                       # noqa: E731
+    e, a, c, d, b, g = 659.3, 440.0, 523.3, 587.3, 493.9, 415.3
+    bones = lambda n, gap: mix(*((tones(.16, ((f, 1, .022), (f * 2.7, .5, .012), (f * 5.1, .3, .006)), .001), .7, k * gap * (.7 + .6 * r.random())) for k, f in ((k, 420 + 380 * r.random()) for k in range(n))))  # noqa: E731
+    return {
+        "valzer_1": carillon([(e, 0), (a * 2, .25)], 110),
+        "valzer_2": carillon([(d * 2, 0), (c * 2, .25)], 73.4),
+        "valzer_3": carillon([(b * 2, 0), (g * 2, .25)], 82.4),
+        "valzer_4": carillon([(a * 2, 0), (e, .25)], 110),
+        "valzer_p": carillon([(a, 0), (c, .012), (e, .02)], None, .5),
+        "novelli_lancio": mix((hiss(r, .5, 700, 5000, lambda t: math.sin(math.pi * min(1, t / .5)) ** 2), .9), (carillon([(e * 2, 0), (a * 4, .07)]), .4)),
+        "novelli_divisi": mix((carillon([(e, 0), (d * 1.03, .03), (g, .05)]), .8), (bones(4, .06), .7), (hiss(r, .4, 300, 3000, fade(9)), .5)),
+        "novelli_insieme": carillon([(a, 0), (c, .09), (e, .18), (a * 2, .27)]),
+        "novelli_crepa": mix((bones(5, .035), .9), (hiss(r, .3, 1500, 7000, fade(18)), .5)),
+        "novelli_ginocchio": mix((bones(3, .08), .8), (carillon([(e, .1), (d, .4), (c * .99, .75)], None, 1.3), .7)),
+        "novelli_grido": mix((echo(say(r, "aiaea", 240, 1.0, breath=.7, wobble=17, slide=.3), .09), 1), (bell(98, 1.4), .3)),
+        "novelli_fine": mix(*((carillon([(f, 0)], bs, 1.6), .8, k * .5) for k, (f, bs) in enumerate(((e, None), (a * 2, 110), (g * 2, None), (b * 2, 82.4), (a * 2, None), (a * 2, 110))))),
+    }
+
+
+GAMES = {"cimitero": cimitero, "novelli": novelli, "wasteland": wasteland}
 
 if __name__ == "__main__":
     for game in sys.argv[1:] or GAMES:
         for name, samples in GAMES[game]().items():
-            write(samples, os.path.join(ROOT, "games", game, "mods", game, name + ".ogg"))
+            write(samples, os.path.join(ROOT, "games", *(("cimitero", "mods", "cimitero") if game == "novelli" else (game, "mods", game)), name + ".ogg"))

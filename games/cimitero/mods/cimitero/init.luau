@@ -11,7 +11,7 @@
 -- fight a performance (duello.luau).
 --
 -- monsters.luau: the dead that fight; lottatori.luau: those that do it by
--- turns. anime.luau: the gravedigger, the souls and the first mission.
+-- turns; novelli.luau: the pair that waltzes. anime.luau: the gravedigger, the souls and the first mission.
 -- stile.luau: how well a player fights, tolled by a bell. On a player's
 -- machine only hud.luau, regia.luau and screen.luau run.
 --
@@ -148,6 +148,7 @@ local duello = require("@self/duello")
 local lottatori = require("@self/lottatori")
 duello.start(stile, lottatori)
 lottatori.start(duello)
+require("@self/novelli").start(lottatori, duello, stile, monsters.floor_near)
 monsters.on_blow(duello.reaches)
 require("@self/anime")(B, stile, monsters)
 

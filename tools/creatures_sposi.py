@@ -460,6 +460,129 @@ def sasso():
     return f
 
 
+# --- the Novelli
+# What shows on them once they are half undone: the colours a sound one has in the same places. The two
+# bodies are cube for cube the same, so the wounded one is only another picture (tools/make_fight_clips.py).
+CRACKS = {"crack": "cfc8c4", "crack_deep": "ece8ea"}
+
+
+def novello(broken=False):
+    """The groom of the dead pair: tails, an ivory waistcoat, a tall hat that has lost its lid."""
+    def make():
+        f = Body({**BONES, "coat": "3d3950", "coat_dark": "2b2839", "coat_light": "625c7c", "vest": "d9cfbd", "vest_dark": "b3a893",
+                  "gold": "d6ac60", "tie": "f0ebe2", "band": "7c2440", "rose": "c23a5c", "leaf": "5d7a58", "trouser": "625d74",
+                  "trouser_dark": "4b475b", **({"crack": "a040ff", "crack_deep": "e2b8ff", "tear": "a040ff"} if broken else {**CRACKS, "tear": "3d3950"})},
+                 ("eye", "glint"), ("eye", "glint"), seed=251)
+        bone_body(f)
+        coat = (lambda i, j, k: "tear" if noise(i // 2, k // 3, 31) < .13 else "coat_dark" if noise(i // 2, j // 2, k // 4) < .25 else "coat")
+        front = lambda i, j, k: j > 0 and abs(i + .5) < 1.6 + (66 - k) * .22                  # noqa: E731
+        f.tube("chest", coat, (54, 66), (0, -.4, 11, 7.2), (0, -.4, 8.6, 5.8), where=lambda i, j, k: not front(i, j, k))
+        f.tube("spine", coat, (43, 55), (0, -.4, 9.2, 6.4), (0, -.4, 10.6, 7), where=lambda i, j, k: not front(i, j, k))
+        f.tube("chest", "vest", (55, 63), (0, 0, 9, 6.6), (0, 0, 7.4, 5.4), where=lambda i, j, k: front(i, j, k) and noise(i // 2, k // 2, 7) < .9)
+        f.tube("spine", "vest", (43, 55), (0, 0, 8.2, 6), (0, 0, 9, 6.6), where=lambda i, j, k: front(i, j, k) and noise(i // 2, k // 2, 8) < .86)
+        for k in (46, 50, 54):
+            f.on_front("spine", "gold", (0, k), out=1)
+        for s in (1, -1):                                                     # lapels
+            f.on_front("chest", "coat_light", *((f.side(s, x), k) for k in range(55, 65) for x in range(2 + (64 - k) // 4, 5 + (64 - k) // 3)), out=1)
+        f.on_front("chest", "tie", *((x, k) for x in (-4, -3, 2, 3) for k in (63, 64, 65)), *((x, 64) for x in (-2, -1, 0, 1)), out=2)
+        f.on_front("chest", "rose", *((x, k) for x in (-8, -7) for k in (59, 60)), (-6, 60), out=2)
+        f.on_front("chest", "leaf", (-7, 58), (-8, 58), out=2)
+        for s, x in (("R", 13), ("L", -13)):
+            f.tube("upper_arm_" + s, coat, (46, 63), (x, 0, 3.5, 3.7), (x, 0, 3.9, 4.2))
+        f.tube("forearm_R", coat, (37, 48), (13, 0, 3.3, 3.5), (13, 0, 3.5, 3.7))
+        f.tube("forearm_R", "tie", (35, 37), (13, 0, 3.2, 3.4))
+        f.ragged("upper_arm_L", 46, 6, ("coat", "coat_dark", "tear"))          # that sleeve is gone
+        f.tube("hips", "trouser", (36, 44), (0, 0, 9.4, 6.2), (0, 0, 9, 6))
+        for s, x in (("R", 5), ("L", -5)):
+            stripe = (lambda i, j, k: "trouser_dark" if i % 3 == 0 else "trouser")
+            f.tube("thigh_" + s, stripe, (20, 38), (x, 0, 3.6, 3.8), (x, 0, 4.4, 4.8))
+        f.tube("shin_R", stripe, (6, 21), (5, 0, 3.4, 3.6), (5, 0, 3.6, 3.8))
+        f.ragged("thigh_L", 20, 6, ("trouser", "trouser_dark"))
+        f.skirt(coat, (12, 44), (0, -3, 9, 7), (0, -.4, 9.8, 6.6), thin=1.6, where=lambda i, j, k: j < -1 and abs(i + .5) > (44 - k) * .06)
+        for s in "RL":
+            f.ragged("thigh_" + s, 12, 8, ("coat", "coat_dark"))
+        skull(f, "bone", "bone_dark", "bone_light", "eye", "glint")
+        f.tube("head", "coat", (86, 88), (1, -.6, 12, 11.6), power=2.4)                     # the hat, a little over one eye
+        f.tube("head", "coat", (88, 103), (1, -.6, 7.8, 7.8), (1.6, -.6, 8.6, 8.6), power=2.4,
+               where=lambda i, j, k: k < 98 + 5 * noise(i // 2, j // 2, 5) and math.hypot(i - .5, j + .1) > 6)
+        f.tube("head", "coat_dark", (88, 90), (1, -.6, 7, 7), power=2.4)
+        f.tube("head", "band", (88, 91), (1, -.6, 8.4, 8.4), power=2.4)
+        f.stains("bone", "crack", 16, 1.5)
+        f.stains("bone_light", "crack_deep", 10, 1.2)
+        f.stains("bone", "bone_dark", 24, 1.3)
+        claws(f, "bone_dark", 2)
+        return f
+    make.__name__ = "novello"
+    return make
+
+
+def novella(broken=False):
+    """The bride of the dead pair: a wide gown gone to rags at the hem, a crown of dry roses, the veil down her back."""
+    def make():
+        f = Body({**BONES, "gown": "d8cfd2", "gown_dark": "b3a7b2", "gown_light": "f2ecec", "lace": "fbf7f4", "sash": "8f3a5c",
+                  "sash_dark": "6b2843", "rose": "b8476a", "rose_dark": "7d2c48", "leaf": "5d7a58", "veil": "ddd8ee", "veil_dark": "b9b3d4",
+                  "pearl": "fffaf2", **({"crack": "a040ff", "crack_deep": "e2b8ff", "tear": "2a1838"} if broken else {**CRACKS, "tear": "c9bfc6"})},
+                 ("eye", "glint"), ("eye", "glint"), seed=252)
+        bone_body(f, k=.9)
+        cloth = (lambda i, j, k: "tear" if noise(i // 2, j // 2, k // 4) < .11 else "gown_dark" if i % 5 == 0 else
+                 "gown_light" if i % 5 == 2 and noise(i, j) < .6 else "gown")
+        f.tube("spine", cloth, (43, 55), (0, 0, 7.4, 5.6), (0, 0, 8.6, 6.2), where=lambda i, j, k: noise(i // 2, k // 2, 12) < .93)
+        f.tube("chest", cloth, (54, 62), (0, 0, 9, 6.6), (0, 0, 8.6, 5.8), where=lambda i, j, k: k < 60 - abs(abs(i + .5) - 4) * -.3 and noise(i // 2, k // 2, 13) < .95)
+        for s in (1, -1):
+            f.on_front("chest", "lace", *((f.side(s, x), 60 + (x == 4)) for x in range(1, 8)), out=1)
+            f.on_front("chest", "pearl", *((f.side(s, x), 63 - (x < 3) - (x < 2)) for x in (1, 3, 5)), out=1)
+        f.skirt(cloth, (4, 45), (0, -.5, 16.5, 15), (0, 0, 7.8, 5.8), thin=2.4, fold=1.0)
+        for s in "RL":
+            f.ragged("thigh_" + s, 4, 15, ("gown", "gown_dark", "tear"))
+        f.over(("hips", "spine"), "sash", lambda i, j, k: 42 <= k < 46)
+        for i, k in ((-3, 0), (-2, 1), (-1, 0), (1, 0), (2, 1), (3, 0)):                      # the bow behind
+            f.box("hips", "sash", (i, i + 1), (-9, -7), (41 + k, 45 + k))
+        f.box("hips", "sash_dark", (-2, 0), (-10, -8), (26, 42))
+        f.box("hips", "sash", (1, 3), (-10, -8), (30, 42))
+        for s, x in (("R", 13), ("L", -13)):
+            f.ball("upper_arm_" + s, cloth, (x, 0, 59), (4.6, 4.8, 4.4))
+        f.tube("forearm_R", "lace", (33, 46), (13.4, 0, 2.7, 2.7), (13.2, 0, 3, 3))           # one long glove left
+        f.box("hand_R", "lace", (12, 16), (-2, 3), (30, 34))
+        f.box("hand_L", "sash", (-14, -13), (-1, 0), (27, 28))
+        skull(f, "bone", "bone_dark", "bone_light", "eye", "glint", rx=7.6)
+        f.tube("head", "veil_dark", (80, 88), (0, -2, 9.4, 8.8), (0, -2, 7.4, 7), power=2.4, where=lambda i, j, k: j < 0)
+        veil = (lambda i, j, k: "veil_dark" if i % 4 == 0 else "veil")
+        f.ball("head", veil, (0, -2.4, 79), (10.4, 10, 11.4), power=2.5, where=lambda i, j, k: j < -2 or k > 87 and j < 3)
+        f.tube("chest", veil, (44, 68), (0, -9, 11.4, 2.2), (0, -7.6, 9.4, 2.8), where=lambda i, j, k: noise(i // 2, k // 5, 3) < .9)
+        f.tube("spine", veil, (34, 45), (0, -10.4, 12.4, 1.8), (0, -9, 11.4, 2.2), where=lambda i, j, k: k > 34 + 8 * noise(i // 2, 1, 4))
+        for n in range(13):
+            a = math.pi * (n / 12) - .0
+            x, y = 8.4 * math.cos(a), 7.6 * math.sin(a) - .6
+            f.ball("head", "rose" if n % 3 == 0 else "leaf" if n % 3 == 1 else "rose_dark", (x, y, 87.4 + (n % 3 == 0) * .6), (1.9, 1.9, 1.8))
+        f.stains("bone", "crack", 16, 1.5)
+        f.stains("bone_light", "crack_deep", 10, 1.2)
+        f.stains("bone", "bone_dark", 20, 1.3)
+        claws(f, "bone_dark", 2)
+        return f
+    make.__name__ = "novella"
+    return make
+
+
+def mano():
+    """What the one left alone fights with: the other's arm, the hand open and the ring still on it."""
+    f = Body({**BONES, "gold": "ffcf6a", "soul": "b46cff"}, ("gold", "soul"), ("gold", "soul"), seed=253)
+    f.box("a", "bone", (-1, 1), (0, 2), (-6, 26))
+    f.box("a", "bone_dark", (0, 1), (-2, -1), (-5, 26))
+    f.ball("a", "bone_light", (0, 0, -7), (2.6, 2.6, 2.4))
+    f.ball("a", "bone_light", (0, 0, 26), (2.4, 2.4, 2))
+    f.box("a", "bone", (-3, 3), (-1, 1), (27, 34))
+    for i, high in ((-3, 41), (-1, 44), (1, 43), (3, 40)):
+        f.box("a", "bone_light", (i - 1, i), (-1, 1), (34, high))
+        f.box("a", "bone_dark", (i - 1, i), (-1, 1), (37, 38))
+        f.box("a", "bone_dark", (i - 1, i), (0, 2), (high - 2, high))
+    f.box("a", "bone_light", (3, 6), (-1, 1), (29, 31))
+    f.box("a", "bone_light", (5, 6), (-1, 1), (31, 34))
+    f.box("a", "gold", (0, 1), (-2, 2), (35, 37))
+    f.box("a", "gold", (-1, 2), (1, 2), (35, 37))
+    f.stains("bone", "soul", 5, 1.2)
+    return in_fist(f)
+
+
 def at(game, name):
     return f"games/{game}/mods/{game}/{name}"
 
@@ -467,6 +590,11 @@ def at(game, name):
 SPOSI = {
     "sposi_scheletro": {"make": scheletro, "model": at("cimitero", "scheletro")},
     "sposi_scudiero": {"make": scudiero, "model": at("cimitero", "scudiero"), "size": .0215},
+    "sposi_novello": {"make": novello(), "model": at("cimitero", "novello")},
+    "sposi_novello_rotto": {"make": novello(True), "model": at("cimitero", "novello_rotto")},
+    "sposi_novella": {"make": novella(), "model": at("cimitero", "novella"), "size": .0192},
+    "sposi_novella_rotta": {"make": novella(True), "model": at("cimitero", "novella_rotta"), "size": .0192},
+    "sposi_mano": {"make": mano, "model": at("cimitero", "mano_held"), "rigid": True},
     "sposi_spettro": {"make": spettro, "model": at("cimitero", "spettro")},
     "sposi_gargoyle": {"make": gargoyle, "model": at("cimitero", "gargoyle")},
     "sposi_sposa": {"make": sposa_pietra, "model": at("cimitero", "sposa_pietra")},

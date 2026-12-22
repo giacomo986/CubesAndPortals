@@ -695,7 +695,7 @@ otto missioni. Le battute, i nomi degli invitati e delle anime e i prezzi sono u
 - Nel cimitero si entra da una cripta; all'uscita la telecamera passa in terza persona, una sua, con
   movimenti e combattimento nello stile di Devil May Cry. È nel gioco (`games/cimitero/README.it.md`).
 - I nemici dei due mondi non sono rifacimenti di quelli del sandbox: ognuno ha una sfida e delle animazioni
-  sue. Il piano (dodici nemici) è una proposta da approvare.
+  sue. Il piano (dodici nemici) è una proposta da approvare; il primo, i Novelli del cimitero, è fatto e da provare.
 
 ## Da decidere
 

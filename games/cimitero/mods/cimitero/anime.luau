@@ -348,7 +348,7 @@ return function(B: { [string]: number }, stile: any, monsters: any)
     core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
 
     -- For trying it out: /cimitero becchino | anima N | lapide N | da capo
-    core.command("cimitero", "-- becchino | anima N | lapide N | capo: to the gravedigger, a soul, a stone; the mission over again", "admin")
+    core.command("cimitero", "-- becchino | anima N | lapide N | novelli | capo: to the gravedigger, a soul, a stone; the waltzing pair, there; the mission over again", "admin")
     core.event.on("core:command", function(ev)
         if ev.name ~= "cimitero" then return end
         local p = ev.player :: number
@@ -359,6 +359,10 @@ return function(B: { [string]: number }, stile: any, monsters: any)
         elseif what == "anima" or what == "lapide" then
             local x, z = before(if what == "anima" then SOULS[i].waits else i)
             core.player_place(p, x, G + 1, z - 3, 0, -0.1, 1)
+        elseif what == "novelli" then
+            local x, y, z = core.player_pos(p)
+            local a, _, c = core.player_look(p)
+            if x and y and z then core.event.emit("cimitero:novelli", { x = x + (a or 0) * 8, y = y, z = z + (c or 1) * 8 }) end
         elseif what == "capo" then
             for k = 1, 4 do
                 core.storage_set("lapidi:" .. k, "")
@@ -368,7 +372,7 @@ return function(B: { [string]: number }, stile: any, monsters: any)
             core.storage_set("anime", "0")
             table.clear(met)
         else
-            core.chat(p, "/cimitero becchino | anima N | lapide N | capo")
+            core.chat(p, "/cimitero becchino | anima N | lapide N | novelli | capo")
         end
     end)
 

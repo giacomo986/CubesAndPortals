@@ -51,6 +51,15 @@ up at the last of three places reached: the crypt's door, the lady, the cathedra
 
 No digging or building here. `/cimitero becchino | anima N | lapide N | capo` (admin).
 
+## The Novelli
+
+A skeleton bride and groom who waltz among the graves (`novelli.luau`). The first time they come alone, on the avenue. For
+two beats the one with its back to you is open (a golden glow between its shoulders); on the third they turn, blades glance
+off, and the back is the other's. When he dips her, the third beat throws her at you heel first: dodge, and until she is
+back both are open. A thrust on the first beat (the ring on the ground) parts them. One brought to its knee stays there
+a little over three seconds: bring down the other and they finish their turn, bow and crumble together, for more lumini;
+else the one that is left picks up the other's arm and fights with it. `/cimitero novelli` (admin) calls them there.
+
 ## Missing
 
-The boss (the Celebrant), Lisandra herself, the other four missions, the new enemies (for now skeletons, squires, spectres and gargoyles).
+The boss (the Celebrant), Lisandra herself, the other four missions, the other new enemies (only the Novelli so far).

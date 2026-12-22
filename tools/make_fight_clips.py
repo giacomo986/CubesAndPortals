@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The moves of a stylish fight: written into the robot's skeleton and the graveyard's.
 
-    tools/make_fight_clips.py            (needs nothing but Python)
+    tools/make_fight_clips.py [novelli]          (needs nothing but Python; "novelli": those two alone)
 
 Poses by hand, a few to a move, and the turns between them left to the
 engine. A pose says how each bone is turned from the way it hangs at rest, in
@@ -185,6 +185,111 @@ DEAD = {
               (1.2, {SPINE: (-14,), CHEST: (-6,), HEAD: (10,), AR: (44, 0, -8), FR: (46,), AL: (36, 0, 8), FL: (56,)})],
 }
 
+# ------------------------------------------------------------- the Novelli's
+# A dead pair that waltzes (games/cimitero, novelli.luau). Face to face, his left and her right hand together out to the
+# side, his right behind her, hers on his shoulder; three beats of half a second, and down on the first of them.
+HOLD_HIM = {AR: (56, 6), FR: (22, 34), HR: (0,), AL: (84, 54), FL: (8,), SPINE: (4,), CHEST: (4,), HEAD: (4, 26)}
+HOLD_HER = {AL: (80, 4), FL: (12, -14), HL: (-20,), AR: (84, -54), FR: (8,), SPINE: (12,), CHEST: (8,), HEAD: (14, 30)}
+KNEEL = {TR: (86,), SR: (-86,), TL: (4,), SL: (-104,), "low": .36}
+
+
+def waltz(hold, first):
+    """Two bars: ahead with one foot, beside with the other, together; then the other way about."""
+    k = []
+    for bar in (0, 1):
+        s = first if bar == 0 else -first
+        for beat, (r, l, low, side) in enumerate(((26 * s, -22 * s, .12, 0), (8 * s, 10 * s, .01, .05 * s), (-6 * s, 4 * s, -.02, .03 * s))):
+            lean = {2: 0, 1: 4 * s, 0: 6 * s}[beat]
+            p = pose(legs(r, l, low), hold, side=side)
+            p[SPINE] = (hold[SPINE][0], 0, lean)
+            k.append(((bar * 3 + beat) * .5, p))
+    return k + [(3.0, k[0][1])]
+
+
+def spun(turns, long, arms, n=6, start=0.0):
+    """Round and round on one foot."""
+    return [(start + long * i / n, pose({TL: (0,), TR: (48,), SR: (-86,), SL: (0,)}, {HIPS: (0, 360 * turns * i / n)}, arms)) for i in range(n + 1)]
+
+
+UP = {AR: (150, 0, -24), FR: (36,), AL: (150, 0, 24), FL: (36,), HEAD: (12,)}
+BOTH = {
+    **{k: DEAD[k] for k in ("stagger", "airborne", "down", "rise")},
+    # Apart, and each with its arms open for the other. Over the walk's legs.
+    "cerca": [(0, {SPINE: (-10,), HEAD: (6, 24), AR: (84, -24), FR: (6,), AL: (78, 30), FL: (14,)}),
+              (.8, {SPINE: (-14,), HEAD: (6, -26), AR: (76, -34), FR: (16,), AL: (88, 22), FL: (4,)}),
+              (1.6, {SPINE: (-10,), HEAD: (6, 24), AR: (84, -24), FR: (6,), AL: (78, 30), FL: (14,)})],
+    # On a knee, nearly undone, a hand out to the other.
+    "finito": [(0, pose(KNEEL, {SPINE: (-26,), HEAD: (24,), AL: (92, 6), FL: (4,), AR: (30, 10), FR: (20,)})),
+               (.4, pose(KNEEL, {SPINE: (-32,), HEAD: (30,), AL: (100, 2), FL: (0,), AR: (26, 10), FR: (24,)})),
+               (.8, pose(KNEEL, {SPINE: (-26,), HEAD: (24,), AL: (92, 6), FL: (4,), AR: (30, 10), FR: (20,)}))],
+    # The last one: down for what is left of the other, up with it, a long look, and then the head turns.
+    "raccoglie": [(0, pose(legs(6, -6), {SPINE: (-10,), HEAD: (-20,)})),
+                  (.35, pose(KNEEL, {SPINE: (-58,), HEAD: (-6,), AR: (62,), FR: (4,), AL: (10,), FL: (40,)})),
+                  (.55, pose(KNEEL, {SPINE: (-58,), HEAD: (-6,), AR: (62,), FR: (4,), AL: (10,), FL: (40,)})),
+                  (.95, pose(legs(4, -4, .04), {SPINE: (-6,), HEAD: (-26, 10), AR: (54, 24), FR: (66,), AL: (50, -24), FL: (70,)})),
+                  (1.5, pose(legs(4, -4, .04), {SPINE: (-8,), HEAD: (-30, 10), AR: (56, 24), FR: (68,), AL: (52, -24), FL: (72,)})),
+                  (1.7, pose(legs(-24, 26, .10), {SPINE: (22,), CHEST: (12,), HEAD: (26,), AR: (30, 0, -70), FR: (10,), AL: (30, 0, 70), FL: (10,)})),
+                  (2.2, pose(legs(-24, 26, .10), {SPINE: (26,), CHEST: (14,), HEAD: (32,), AR: (34, 0, -76), FR: (10,), AL: (34, 0, 76), FL: (10,)}))],
+    # Running with it: bent low, the arm trailing.
+    "furia": [(0, {SPINE: (-34,), CHEST: (-8,), HEAD: (34,), AR: (-40, 0, -24), FR: (14,), HR: (-30,), AL: (66, 10), FL: (40,)}),
+              (.3, {SPINE: (-38,), CHEST: (-8,), HEAD: (38,), AR: (-50, 0, -30), FR: (10,), HR: (-30,), AL: (50, 0), FL: (60,)}),
+              (.6, {SPINE: (-34,), CHEST: (-8,), HEAD: (34,), AR: (-40, 0, -24), FR: (14,), HR: (-30,), AL: (66, 10), FL: (40,)})],
+    "furia_alza": [(0, pose(legs(-14, 16, .06), {SPINE: (-10, -20), AR: (60, -30), FR: (40,)})),
+                   (.22, pose(legs(-36, 34, .12), {SPINE: (16, -52), CHEST: (4, -18), HEAD: (0, 56), AR: (140, -56), FR: (56,), HR: (10,), AL: (80, 0), FL: (20,)})),
+                   (.50, pose(legs(-38, 36, .14), {SPINE: (20, -58), CHEST: (6, -20), HEAD: (0, 62), AR: (148, -60), FR: (64,), HR: (16,), AL: (84, 0), FL: (14,)}))],
+    # Across, and back across higher, without a pause.
+    "furia_colpo": [(0, pose(legs(-38, 36, .14), {SPINE: (20, -58), CHEST: (6, -20), HEAD: (0, 62), AR: (148, -60), FR: (64,), HR: (16,), AL: (84, 0), FL: (14,)})),
+                    (.14, pose(legs(44, -38, .18), {SPINE: (-26, 40), CHEST: (-6, 18), HEAD: (20, -40), AR: (72, 38), FR: (4,), HR: (-50,), AL: (-30, 0, 40), FL: (20,)})),
+                    (.32, pose(legs(44, -38, .18), {SPINE: (-24, 54), CHEST: (-6, 22), HEAD: (20, -52), AR: (66, 60), FR: (24,), HR: (-50,), AL: (-40, 0, 44), FL: (20,)})),
+                    (.46, pose(legs(-40, 44, .16), {SPINE: (-10, -34), CHEST: (0, -18), HEAD: (10, 40), AR: (112, -46), FR: (4,), HR: (-50,), AL: (60, 0, 40), FL: (30,)})),
+                    (.68, pose(legs(-40, 44, .16), {SPINE: (-8, -46), CHEST: (0, -22), HEAD: (10, 50), AR: (120, -66), FR: (14,), HR: (-40,), AL: (66, 0, 44), FL: (30,)})),
+                    (.90, pose(legs(-8, 10, .04), {SPINE: (-14,), AR: (30,), FR: (40,), AL: (20,), FL: (30,)}))],
+    # Out of breath it has not got, and its eyes on the hand: the time to strike.
+    "guarda": [(0, pose(legs(6, -6, .06), {SPINE: (-20,), HEAD: (-24, 8), AR: (56, 22), FR: (62,), AL: (46, -20), FL: (74,)})),
+               (.5, pose(legs(6, -6, .10), {SPINE: (-26,), HEAD: (-28, 8), AR: (52, 22), FR: (66,), AL: (42, -20), FL: (78,)})),
+               (1.0, pose(legs(6, -6, .06), {SPINE: (-20,), HEAD: (-24, 8), AR: (56, 22), FR: (62,), AL: (46, -20), FL: (74,)}))],
+}
+NOVELLI = {
+    "novello": {**BOTH,
+        "valzer": waltz(HOLD_HIM, 1),
+        # Down she goes over his knee.
+        "casque": [(0, pose(legs(10, -10, .06), HOLD_HIM)),
+                   (.35, pose(legs(-44, 52, .20), {SPINE: (-40, 14), CHEST: (-8,), HEAD: (4, 0), AR: (72, 8), FR: (10, 20), AL: (74, 44), FL: (10,)})),
+                   (1.0, pose(legs(-46, 54, .24), {SPINE: (-46, 16), CHEST: (-8,), HEAD: (6, 0), AR: (70, 8), FR: (10, 20), AL: (70, 44), FL: (10,)}))],
+        # And out, his arm after her.
+        "lancio": [(0, pose(legs(-46, 54, .24), {SPINE: (-20, -30), AR: (60, 10), FR: (40,), AL: (60, -10), FL: (50,)})),
+                   (.14, pose(legs(-40, 48, .18), {SPINE: (-8, -34), CHEST: (0, -16), HEAD: (6, 40), AL: (94, -8), FL: (0,), HL: (0,), AR: (-20, 0, -56), FR: (20,)})),
+                   (1.1, pose(legs(-42, 50, .20), {SPINE: (-10, -36), CHEST: (0, -18), HEAD: (6, 42), AL: (96, -8), FL: (0,), AR: (-24, 0, -62), FR: (16,)}))],
+        "ritorno": [(0, pose(legs(-42, 50, .20), {SPINE: (-10, -36), CHEST: (0, -18), HEAD: (6, 42), AL: (96, -8), FL: (0,), AR: (-24, 0, -62), FR: (16,)})),
+                    (.35, pose(legs(-20, 24, .08), {SPINE: (6, -10), AL: (130, 20), FL: (40,), AR: (30, 0, -30), FR: (40,)})),
+                    (.60, pose(legs(10, -10, .06), HOLD_HIM))],
+        # A hand on the heart, one foot behind.
+        "inchino": [(0, pose(legs(0, 0))),
+                    (.45, pose(legs(22, -20, .06), {SPINE: (-46,), CHEST: (-10,), HEAD: (-14,), AR: (46, 52), FR: (84,), AL: (-14, 0, 56), FL: (10,)})),
+                    (1.15, pose(legs(22, -20, .06), {SPINE: (-50,), CHEST: (-10,), HEAD: (-16,), AR: (46, 52), FR: (84,), AL: (-16, 0, 60), FL: (10,)})),
+                    (1.6, pose(legs(4, -4), {SPINE: (0,), AR: (70, 10), FR: (10,), AL: (60, 40), FL: (10,)}))],
+    },
+    "novella": {**BOTH,
+        "valzer": waltz(HOLD_HER, -1),
+        "casque": [(0, pose(legs(-10, 10, .06), HOLD_HER)),
+                   (.35, pose({HIPS: (46,), TL: (-34,), SL: (-22,), TR: (52,), SR: (-60,), "low": .16}, {SPINE: (22,), CHEST: (10,), HEAD: (34,), AL: (74, 0), FL: (10,), AR: (120, 0, -50), FR: (10,)})),
+                   (1.0, pose({HIPS: (54,), TL: (-40,), SL: (-24,), TR: (62,), SR: (-40,), "low": .22}, {SPINE: (26,), CHEST: (12,), HEAD: (40,), AL: (70, 0), FL: (10,), AR: (140, 0, -56), FR: (6,)}))],
+        # Round once with her arms in, and then the heel.
+        "lancio": spun(1, .24, {AR: (60, 40), FR: (80,), AL: (60, -40), FL: (80,)}, 4) +
+                  [(.30, pose({HIPS: (34, 360), TR: (72,), SR: (0,), TL: (-34,), SL: (-10,), "low": .06}, {SPINE: (6,), HEAD: (-26,), AR: (40, 0, -76), FR: (4,), AL: (40, 0, 76), FL: (4,)})),
+                   (.62, pose({HIPS: (36, 360), TR: (74,), SR: (0,), TL: (-36,), SL: (-10,), "low": .08}, {SPINE: (6,), HEAD: (-28,), AR: (34, 0, -80), FR: (4,), AL: (34, 0, 80), FL: (4,)})),
+                   (.85, pose(legs(30, -26, .16), {HIPS: (0, 360), SPINE: (-18,), AR: (20, 0, -50), FR: (20,), AL: (20, 0, 50), FL: (20,)})),
+                   (1.1, pose(legs(20, -18, .12), {HIPS: (0, 360), SPINE: (-22,), HEAD: (-8,), AR: (14, 0, -40), FR: (24,), AL: (14, 0, 40), FL: (24,)}))],
+        "ritorno": spun(-2, .60, UP, 12),
+        # A knee behind the other and the gown held out.
+        "inchino": [(0, pose(legs(0, 0))),
+                    (.45, pose({TR: (52,), SR: (-74,), TL: (-6,), SL: (-70,), "low": .20}, {SPINE: (-22,), HEAD: (-22,), AR: (14, 0, -48), FR: (24,), AL: (14, 0, 48), FL: (24,)})),
+                    (1.15, pose({TR: (56,), SR: (-80,), TL: (-6,), SL: (-76,), "low": .23}, {SPINE: (-26,), HEAD: (-26,), AR: (14, 0, -50), FR: (24,), AL: (14, 0, 50), FL: (24,)})),
+                    (1.6, pose(legs(4, -4), {AL: (74, 10), FL: (10,), AR: (60, -40), FR: (10,)}))],
+    },
+}
+OVER_WALK = {"prowl", "cerca", "furia"}        # the legs are the walk's own
+
 
 class Rig(Model):
     def __init__(self, path):
@@ -260,7 +365,31 @@ ARM_BONES = [AR, FR, HR, AL, FL, HL]
 ALL = [HIPS, SPINE, CHEST, HEAD, "head", *ARM_BONES, TR, SR, "foot_R", TL, SL, "foot_L"]
 
 
+def dead(m, clips):
+    for name, keys in clips.items():
+        m.clip(name, keys, ARM_BONES + [SPINE, CHEST, HEAD] if name in OVER_WALK else ALL, name not in OVER_WALK)
+    m.save()
+
+
+def novelli():
+    """The pair's clips; and the same two when they are half undone: their own cubes, painted otherwise."""
+    at = f"{ROOT}/games/cimitero/mods/cimitero/"
+    for kind, broken in (("novello", "novello_rotto"), ("novella", "novella_rotta")):
+        m = Rig(f"{at}{kind}.gltf")
+        dead(m, NOVELLI[kind])
+        print(kind, [len(b) for b in m.bins])
+        with open(f"{at}{kind}.gltf") as f:
+            whole = f.read()
+        with open(f"{at}{broken}.gltf", "w") as f:
+            f.write(whole.replace(f"{kind}_cubes.png", f"{broken}_cubes.png"))
+        for b in (f"{at}{broken}.bin", f"{at}{broken}_2.bin"):
+            if os.path.exists(b):
+                os.remove(b)
+
+
 def main():
+    if sys.argv[1:] == ["novelli"]:
+        return novelli()
     r = Rig(os.path.realpath(f"{ROOT}/mods/robot/robot.gltf"))
     for name, keys in {**ARMS, "duel_shots": PLAYER["duel_shots"]}.items():
         r.clip(name, keys, ARM_BONES, False)
@@ -277,11 +406,9 @@ def main():
     print("robot", len(r.bins[0]))
     for kind in ("scheletro", "scudiero"):
         m = Rig(f"{ROOT}/games/cimitero/mods/cimitero/{kind}.gltf")
-        for name, keys in DEAD.items():
-            # The prowl's legs are the walk's own.
-            m.clip(name, keys, ARM_BONES + [SPINE, CHEST, HEAD] if name == "prowl" else ALL, name != "prowl")
-        m.save()
+        dead(m, DEAD)
         print(kind, [len(b) for b in m.bins])
+    novelli()
 
 
 if __name__ == "__main__":

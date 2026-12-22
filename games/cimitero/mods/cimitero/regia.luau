@@ -26,6 +26,7 @@ local card, dodge = 0.0, 0.0
 local lx, lz, moving = 0.0, 0.0, 0.0
 local ox, oz = 0.0, 0.0
 local cut_r = 0.0
+local beside = 1.0                         -- which side of whoever it aims at the lens keeps to
 
 core.register_key("bersaglio", "X", "Cimitero: altro bersaglio")
 core.register_key("provoca", "G", "Cimitero: provoca")
@@ -75,7 +76,8 @@ local function frame()
     local now = clock
     local dt = math.clamp(now - last, 0, 0.1)
     last = now
-    card = if on and card > 0 then math.max(card - dt, 0.001) else card
+    -- What the keys do steps aside as soon as there is somebody to see.
+    card = if on and card > 0 then math.max(card - dt * (if foes_by or target ~= 0 then 7 else 1), 0.001) else card
     dodge = math.max(0, dodge - dt)
     local x, y, z = core.player_pos(1)
     if x == nil then return end
@@ -105,9 +107,17 @@ local function frame()
     elseif tx and ty and tz then
         local dx, dz = tx - x, tz - z
         local flat = math.sqrt(dx * dx + dz * dz)
-        want = if flat > 1.2 then math.deg(math.atan2(dx, -dz)) else nil
-        up = math.clamp(19 - (ty - y) * 3, 10, 34)
-        far = math.clamp(6.5 + flat * 0.45, 7, 13)
+        -- From beside the line between the two, on the side it is already, or whoever aims hides whom they aim at.
+        if flat > 1.2 then
+            local line = math.deg(math.atan2(dx, -dz))
+            local off = near(seen_yaw, line)
+            if math.abs(off) > 8 then beside = math.sign(off) end
+            want = line + beside * math.clamp(44 - flat * 3, 14, 36)
+        else
+            want = nil
+        end
+        up = math.clamp(21 - (ty - y) * 3, 10, 34)
+        far = math.clamp(5.6 + flat * 0.45, 6, 13)
         rate = 3.6
         core.outline(target, 235, 70, 100, 3, 255)
     elseif want == nil and moving > 0.3 then
@@ -117,6 +127,7 @@ local function frame()
         if math.abs(off) < 150 then want = seen_yaw + off * math.cos(math.rad(off / 2)) end
         rate = 0.9 * moving
     end
+    if target == 0 and foes_by and opening <= 0 then up = math.max(up, 24) end          -- over their shoulder, to see who is ahead
     if want then seen_yaw += near(want, seen_yaw) * (1 - math.exp(-dt * rate)) end
     pitch += (up - pitch) * (1 - math.exp(-dt * 2.5))
 
@@ -243,6 +254,9 @@ core.event.on("core:net_message", function(ev)
     elseif w[1] == "lume" then add("lume", 0.22, n(2), n(3), n(4), n(5), n(6), n(7))
     elseif w[1] == "anello" then add("anello", 0.4, n(2), n(3), n(4))
     elseif w[1] == "botto" then add("botto", 0.6, n(2), n(3), n(4))
+    elseif w[1] == "spezza" then add("spezza", 0.5, n(2), n(3), n(4))
+    elseif w[1] == "battuta" then add("battuta", 0.7, n(2), n(3), n(4))
+    elseif w[1] == "schiena" then add("schiena", 0.95, 0, 0, 0, n(3), 0, 0, n(2))
     elseif w[1] == "lampo" then add("lampo", 0.5, 0, 0, 0, 0, 0, 0, n(2))
     elseif w[1] == "scia" then add(w[3], 0.34, 0, 0, 0, n(4), 0, n(5), n(2)) end
 end)
@@ -266,6 +280,24 @@ core.render.pass("cimitero:duello", 72, function()
         elseif s.kind == "botto" then
             fx("ring", s.x, s.y + 0.1, s.z, 3.6, 255, 150, 190, 255, t)
             fx("smoke", s.x, s.y + 0.4, s.z, 1.6, 96, 80, 100, 170, t)
+        elseif s.kind == "spezza" then
+            fx("sparks", s.x, s.y, s.z, 1.6, 190, 110, 255, 255, t)
+            fx("ring", s.x, s.y - 1.1, s.z, 2.2, 190, 110, 255, 220, t)
+        elseif s.kind == "battuta" then
+            -- The first beat of the bar, on the ground round them.
+            fx("ring", s.x, s.y + 0.08, s.z, 1.5, 255, 214, 150, 200, t)
+            fx("glow", s.x, s.y + 0.9, s.z, 1.5 * (1 - t), 200, 170, 255, 60, t)
+        elseif s.kind == "schiena" then
+            -- Between the shoulders of the one whose turn it is, away from the one it holds.
+            local x, y, z = core.mob_pos(s.n)
+            local ox, _, oz = core.mob_pos(s.x2)
+            if x and y and z and ox and oz then
+                local dx, dz = x - ox, z - oz
+                local l = math.max(math.sqrt(dx * dx + dz * dz), 0.01)
+                local k = math.sin(math.min(1, t * 1.05) * math.pi) ^ 0.5
+                fx("glow", x + dx / l * 0.34, y + 1.15, z + dz / l * 0.34, 0.42 * k, 255, 190, 90, 255 * k // 1, 0.2)
+                fx("glow", x + dx / l * 0.36, y + 1.15, z + dz / l * 0.36, 0.16 * k, 255, 250, 220, 255 * k // 1, 0.2)
+            end
         elseif s.kind == "lampo" then
             -- The glint that says a blow is coming.
             local x, y, z = core.mob_pos(s.n)

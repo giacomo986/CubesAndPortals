@@ -7,11 +7,13 @@
 --
 -- The squire is behind a coffin's lid: from the front blows glance off it, and
 -- an "affondo" breaks it open, or one goes round.
+local N = require("./novelli")
 local F = {}
 
 local FIGHTS = {
     ["cimitero:scheletro"] = true, ["cimitero:scudiero"] = true, ["cimitero:spettro"] = true, ["cimitero:gargoyle"] = true,
-    ["cimitero:sposa_pietra"] = true, ["mobs:zombie"] = true, ["mobs:skeleton"] = true, ["mobs:runner"] = true,
+    ["cimitero:sposa_pietra"] = true, ["cimitero:novello"] = true, ["cimitero:novella"] = true, ["cimitero:novello_rotto"] = true,
+    ["cimitero:novella_rotta"] = true, ["mobs:zombie"] = true, ["mobs:skeleton"] = true, ["mobs:runner"] = true,
 }
 function F.fights(id: number): boolean return FIGHTS[core.mob_kind(id)] == true end
 
@@ -43,8 +45,10 @@ local function now_does(f: Dead, what: string, clip: string)
     act(f, clip)
 end
 
--- What a blow of a player's is worth on one of them, before it lands; and how it takes it, after.
-function F.struck(id: number, m: any, fx: number, fz: number, air: boolean): (number, boolean)
+-- What a blow of a player's is worth on one of them, before it lands (under 0: it is not that one it finds); and how it
+-- takes it, after.
+function F.struck(id: number, m: any, fx: number, fz: number, p: number): (number, boolean)
+    if N.has(id) then return N.struck(id, m, fx, fz, p) end
     local f = all[id]
     if f == nil then return m.damage, false end
     local flying = f.does == "fly"
@@ -87,11 +91,14 @@ function F.struck(id: number, m: any, fx: number, fz: number, air: boolean): (nu
     end
     return m.damage, false
 end
+function F.shut(id: number, p: number): boolean return N.has(id) and N.shut(id, p) end
 function F.grazed(id: number)
+    if N.has(id) then return N.grazed(id) end
     local f = all[id]
     if f and f.does == "fly" then f.after = function() core.mob_velocity(id, 0, 1.6, 0) end end
 end
 function F.thrown(id: number)
+    if N.has(id) then return N.thrown(id) end
     local f = all[id]
     if f == nil then return end
     local after = f.after
@@ -103,6 +110,7 @@ function F.thrown(id: number)
     if after then after() end
 end
 function F.stepped(id: number)
+    if N.has(id) then return N.stepped(id) end
     local f = all[id]
     if f == nil then return end
     if f.does == "fly" then core.mob_velocity(id, 0, -4, 0) else
@@ -120,6 +128,13 @@ function F.taunted(x: number, y: number, z: number): number
             f.rests = 0
         end
     end
+    for _, id in N.ids() do
+        local mx, _, mz = core.mob_pos(id)
+        if mx and mz and (mx - x) ^ 2 + (mz - z) ^ 2 < 14 * 14 then
+            n += 1
+            N.taunted()
+        end
+    end
     for p in turn do turn[p] = 0 end
     return n
 end
@@ -132,6 +147,10 @@ function F.count(p: number, r: number): number
         local mx, _, mz = core.mob_pos(f.id)
         if mx and mz and (mx - x) ^ 2 + (mz - z) ^ 2 < r * r then n += 1 end
     end
+    for _, id in N.ids() do
+        local mx, _, mz = core.mob_pos(id)
+        if mx and mz and (mx - x) ^ 2 + (mz - z) ^ 2 < r * r then n += 1 end
+    end
     return n
 end
 
@@ -142,7 +161,17 @@ local function on_screen(p: number, dx: number, dz: number, far: number): boolea
     return (dx * math.sin(a) - dz * math.cos(a)) / far > -0.45
 end
 
-local function step(f: Dead, dt: number, busy: { [number]: number })
+-- Whether one may go for that player now; dx, dz is the way from the player to it. And that it does.
+local busy: { [number]: number } = {}
+function F.may(p: number, dx: number, dz: number, far: number): boolean
+    return (busy[p] or 0) < 2 and clock >= (turn[p] or 0) and on_screen(p, dx, dz, far)
+end
+function F.takes(p: number)
+    busy[p] = (busy[p] or 0) + 1
+    turn[p] = clock + 0.9
+end
+
+local function step(f: Dead, dt: number)
     local x, y, z = core.mob_pos(f.id)
     if x == nil or y == nil or z == nil or core.mob_life(f.id) == nil then
         all[f.id] = nil
@@ -209,10 +238,9 @@ local function step(f: Dead, dt: number, busy: { [number]: number })
     else
         f.rests -= dt
         if f.t < 0.35 then return end
-        local mine = flat < 4.6 and math.abs(py - y) < 2 and f.rests <= 0 and (busy[p] or 0) < 2 and clock >= (turn[p] or 0)
-        if mine and on_screen(p, -dx, -dz, flat) then
-            busy[p] = (busy[p] or 0) + 1
-            turn[p] = clock + 0.9
+        local mine = flat < 4.6 and math.abs(py - y) < 2 and f.rests <= 0
+        if mine and F.may(p, -dx, -dz, flat) then
+            F.takes(p)
             core.mob_place(f.id, x, y, z)
             core.mob_face(f.id, px, pz)
             now_does(f, "tell", "tell")
@@ -246,9 +274,11 @@ function F.start(the_duel: any)
     duello = the_duel
     core.event.on("core:tick", function(ev)
         clock += ev.dt
-        local busy: { [number]: number } = {}
+        busy = {}
         for _, f in all do if f.does == "tell" or f.does == "strike" then busy[f.p] = (busy[f.p] or 0) + 1 end end
-        for _, f in all do step(f, ev.dt, busy) end
+        N.busy(busy)
+        for _, f in all do step(f, ev.dt) end
+        N.step(ev.dt)
     end)
 end
 

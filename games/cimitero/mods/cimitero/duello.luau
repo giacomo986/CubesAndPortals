@@ -167,9 +167,10 @@ local function cut(p: number, d: Duel, m: Move, x: number, y: number, z: number)
         if far > m.reach or math.abs(my - y) > m.high then continue end
         if far > 0.6 and (dx * d.fx + dz * d.fz) / far < m.wide then continue end
         if m.clip ~= "duel_air2" then d.struck[id] = true end
+        local full, guarded = foes.struck(id, m, d.fx, d.fz, p)
+        if full < 0 then continue end
         any = true
-        local full, guarded = foes.struck(id, m, d.fx, d.fz, not d.ground)
-        local r = core.mob_hurt(id, full, x, z)
+        local r = if full > 0 then core.mob_hurt(id, full, x, z) else 1
         foes.thrown(id)
         tell(0, string.format("urto\t%.2f\t%.2f\t%.2f\t%d", mx, my + 1.1, mz, if guarded then 1 else 0))
         sound(if guarded then "parata" else "colpo", mx, my + 1, mz)
@@ -213,7 +214,9 @@ local function light(p: number, d: Duel)
     if not d.ground and d.vy < 0 then core.player_launch(p, 0, 0.8, 0, 0.4, false) end
     sound("lume", x, y + 1.4, z)
     tell(0, string.format("lume\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f", x + lx * 0.5, y + 1.4, z + lz * 0.5, ex, ey, ez))
-    if id ~= 0 then
+    if id ~= 0 and foes.shut(id, p) then
+        tell(0, string.format("urto\t%.2f\t%.2f\t%.2f\t1", ex, ey, ez))
+    elseif id ~= 0 then
         foes.grazed(id)
         local r = core.mob_hurt(id, 1, x, z)
         foes.thrown(id)
