@@ -1,0 +1,203 @@
+--!strict
+-- A dialogue with the story's characters, for any scene: copy this file and
+-- screen.luau with faces.luau into the scene's mod. This half runs on the
+-- server and plays a scene to one player, line by line: the face and the
+-- murmur of whoever speaks, and what to write on that player's screen, sent on
+-- the mod's own channel. screen.luau draws it there and sends back "next" (a
+-- click: the line is read) or "pick <n>" (an answer chosen).
+--
+-- A scene is a list of steps, one after the other:
+--   { who = "pepe", look = "happy", say = "..." }   a line, with the face it is said with;
+--                                                   to = "bruno" is said to him, half turned,
+--                                                   and to = "away" looking aside until their next line
+--   { ask = { { "an answer", { steps } }, ... } }   the player chooses, up to four; then those steps
+--     silent = { steps }                            and if a minute goes by with no answer: these, then
+--                                                   on with the scene (without it the first answer is taken)
+--   { wait = 30 }                                   nothing said for that many ticks; with who and look, a face only
+--   { run = function(scene) ... end }               anything else: a puff of smoke, a walk
+local F = require("./faces")
+
+local CHARS = 1.1        -- letters said in a tick (20 a second)
+local READ = 22          -- ticks a line stays after it is said, and
+local READ_CHAR = 0.5    -- for each of its letters
+local FAR, GONE = 7, 24  -- nodes: past the first the next line waits, past the second the scene ends
+local ANSWER_FOR = 1200  -- ticks an answer is waited for; then `silent`, or the first one
+
+-- `beat`: how many ticks the voice's sound lasts, `up`: how high the mouth is.
+-- `lines`: recorded lines by their text; a line found there is played once, whole,
+-- instead of the murmur, and the mouth moves as long as it lasts.
+export type Line = { sound: string, ticks: number }
+export type Actor = {
+    id: number, name: string, colour: string, voice: string, beat: number, up: number, face: F.Face,
+    lines: { [string]: Line }?,
+}
+export type Step = {
+    who: string?, to: string?, look: string?, say: string?, wait: number?,
+    ask: { { any } }?, silent: { Step }?, run: ((Scene) -> ())?,
+}
+export type Scene = {
+    player: number, actors: { [string]: Actor },
+    todo: { Step },                -- what is left, the next one first
+    ends: number, reads: number,   -- when this step is over, and when a click may end it
+    ask: { { any } }?, silent: { Step }?,
+    speaker: string, to: string?, away: string?, murmurs: number, murmur_at: number,
+    done: (Scene, boolean) -> (),  -- once, at the end: true if it was played to the last line
+}
+
+local T = {}
+local playing: { [number]: Scene } = {}   -- by player
+local now = 0
+
+local function send(s: Scene, ...: string)
+    core.net.send(s.player, table.concat({ ... }, "\t"))
+end
+
+local function close(s: Scene, whole: boolean)
+    if playing[s.player] ~= s then return end
+    playing[s.player] = nil
+    send(s, "end")
+    s.done(s, whole)
+end
+
+function T.start(player: number, actors: { [string]: Actor }, steps: { Step }, done: (Scene, boolean) -> ())
+    local old = playing[player]
+    if old then close(old, false) end
+    playing[player] = {
+        player = player, actors = actors, todo = table.clone(steps), ends = 0, reads = 0,
+        speaker = "", murmurs = 0, murmur_at = 0, done = done,
+    }
+end
+
+function T.stop(player: number)
+    local s = playing[player]
+    if s then close(s, false) end
+end
+
+function T.of(player: number): Scene?
+    return playing[player]
+end
+
+-- Answer n, or with none the silence's steps; then the rest of the scene.
+local function take(s: Scene, n: number?)
+    local steps = if n then (s.ask :: { { any } })[n][2] else s.silent :: { Step }
+    s.ask, s.silent = nil, nil
+    s.ends = now
+    local rest = s.todo
+    s.todo = table.clone(steps)
+    for _, step in rest do table.insert(s.todo, step) end
+    if n == nil then send(s, "hush") end   -- the answers off the screen
+end
+
+local function begin(s: Scene, step: Step)
+    s.ends, s.reads, s.to = now, now, step.to
+    if step.to == "away" then
+        s.away = step.who
+    elseif step.who and step.who == s.away then
+        s.away = nil
+    end
+    local a = if step.who then s.actors[step.who] else nil
+    if a and step.look then F.feel(a.face, step.look, 0) end
+    if a and step.say then
+        local letters = utf8.len(step.say) or #step.say
+        local said = math.ceil(letters / CHARS)
+        local line = if a.lines then a.lines[step.say] else nil
+        local voiced: number
+        if line then
+            -- The recorded line, once; the words on the screen keep pace with it.
+            said = line.ticks
+            s.speaker, s.murmurs = step.who :: string, 0
+            local x, y, z = core.mob_pos(a.id)
+            if x then core.play_sound(line.sound, x, y + a.up, z) end
+            voiced = line.ticks
+        else
+            -- Whole murmurs, so that the mouth and the voice stop together.
+            local n = math.max(1, math.ceil(letters / CHARS / a.beat))
+            s.speaker, s.murmurs, s.murmur_at = step.who :: string, n, now
+            voiced = n * a.beat
+        end
+        F.talk(a.face, voiced)
+        s.reads = now + 4
+        s.ends = now + math.max(said, voiced) + READ + math.floor(letters * READ_CHAR)
+        send(s, "say", a.name, a.colour, tostring(said), step.say)
+    elseif step.ask then
+        s.ask, s.silent = step.ask, step.silent
+        s.ends = now + ANSWER_FOR
+        local texts = {}
+        for _, answer in step.ask do table.insert(texts, answer[1]) end
+        send(s, "ask", table.unpack(texts))
+    elseif step.wait then
+        s.speaker, s.murmurs = step.who or "", 0
+        s.ends, s.reads = now + step.wait, now + step.wait
+        send(s, "hush")
+    end
+    if step.run then step.run(s) end
+end
+
+-- What a player's screen says: theirs to make up, so only these two words.
+function T.heard(player: number, text: string)
+    local s = playing[player]
+    if s == nil then return end
+    if text == "next" then
+        if s.ask == nil and now >= s.reads and now < s.ends then
+            s.ends = now
+            s.murmurs = 0
+            local a = s.actors[s.speaker]
+            if a then F.talk(a.face, 0) end
+        end
+        return
+    end
+    local n = tonumber(string.match(text, "^pick ([1-4])$") or "")
+    if n and s.ask and s.ask[n] then take(s, n) end
+end
+
+-- Everybody looks at the player; who speaks to another, at between the two.
+local function look_about(s: Scene, px: number, pz: number)
+    for who, a in s.actors do
+        local x, z = px, pz
+        local other = if who == s.speaker and s.to then s.actors[s.to] else nil
+        if other then
+            local ox, _, oz = core.mob_pos(other.id)
+            if ox then x, z = (px + ox) / 2, (pz + oz) / 2 end
+        elseif who == s.away then
+            local ax, _, az = core.mob_pos(a.id)
+            if ax then x, z = ax - (pz - az), az + (px - ax) end   -- a quarter turn from the player
+        end
+        if not core.mob_going(a.id) then core.mob_face(a.id, x, z) end
+    end
+end
+
+-- Every tick. The faces are ticked by the scene's mod, with any others it has.
+function T.tick()
+    now += 1
+    for player, s in table.clone(playing) do
+        local px, py, pz = core.player_pos(player)
+        local near = math.huge
+        for _, a in s.actors do
+            local x, y, z = core.mob_pos(a.id)
+            if x == nil then
+                near = -1   -- one of them is no more
+                break
+            end
+            if px then near = math.min(near, math.sqrt((x - px) ^ 2 + (y - py) ^ 2 + (z - pz) ^ 2)) end
+        end
+        if px == nil or near < 0 or near > GONE then
+            close(s, false)
+            continue
+        end
+        local a = s.actors[s.speaker]
+        if a and s.murmurs > 0 and now >= s.murmur_at then
+            s.murmurs -= 1
+            s.murmur_at = now + a.beat
+            local x, y, z = core.mob_pos(a.id)
+            if x then core.play_sound(a.voice, x, y + a.up, z) end
+        end
+        if now % 10 == 0 then look_about(s, px, pz) end
+        if now < s.ends then continue end
+        if s.ask then take(s, if s.silent then nil else 1) end
+        if near > FAR then continue end   -- walked off: said when they are back
+        local step = table.remove(s.todo, 1)
+        if step then begin(s, step) else close(s, true) end
+    end
+end
+
+return T

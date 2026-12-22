@@ -269,6 +269,11 @@ with turrets made of what you mined (`games/defense`), and the cloud world, isla
 villages and, at the end of the sky road, the Cloud Manta, which gives the storm glider
 (`games/skies`).
 
+And the two worlds of the story's newlyweds, just begun, in the rooms `cimitero` and `wasteland`:
+Lisandra's cemetery, with its gravedigger and four souls under the wrong tombstone
+([`games/cimitero`](games/cimitero/README.md)), and Tobia's wasteland, a half-buried road with the
+mechanic, the raiders and the guests who never arrived ([`games/wasteland`](games/wasteland/README.md)).
+
 **A house bigger inside** (`mods/pocket`). A pocket door (a door and a ruby in a ring of portal
 frames) put down in a wall becomes a doorway onto a hall of your own, fifteen by fifteen and six
 tall: build a hut of three by three round it and it is bigger inside than out. The halls are in a

@@ -1,0 +1,31 @@
+# Lisandra's cemetery
+
+*[Leggi in italiano](README.it.md) · [Leia em português](README.pt.md)*
+
+The cursed bride's world (`docs/SPOSI_E_ORCO.it.md`, in Italian): a cemetery under a violet night that
+never ends. One mod, `mods/cimitero`: `layout.luau` the place, `monsters.luau` the dead, `stile.luau`
+the fight's degree, `anime.luau` the gravedigger and the first mission, `hud.luau` the screen.
+
+## Getting there
+
+Its gate is on the plaza, at 90.5 21 41.5: dark stone between two tombstones. Or
+`tools/cimitero.sh`, a sandbox with the portal in front of the spawn.
+
+## What is there
+
+* The avenue of cypresses, the square with the veiled lady, four mausoleums, the **gravedigger's** hut
+  (left of the avenue), the cathedral with its ossuary and flooded crypt; round them, graves for ever.
+* **The dead**: the skeleton in its burial suit and the squire with a coffin's lid, everywhere in the
+  dark; spectres, which come through walls, among the mausoleums and in the church; gargoyles, down from
+  the towers on whoever comes to the great door; the **stone brides**, who walk only while nobody looks.
+* **The degree**: fighting without being hit raises it, from D to SSS. The violet bar is the scythe's
+  hunger: full, the next blow hurts everything round you.
+* **Lumini**, the coin the dead leave: the gravedigger sells ointment (10) and a sharpened shovel (25).
+* **The swapped tombstones**, the first mission: four souls under the wrong stone. Right click to talk,
+  lead them to their own, and fight well there (C or better) for the brazier to light.
+
+No digging or building here. `/cimitero becchino | anima N | lapide N | capo` (admin).
+
+## Missing
+
+The boss (the Celebrant), Lisandra herself, the other four missions, fighting in the air.

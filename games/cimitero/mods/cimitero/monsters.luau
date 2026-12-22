@@ -1,0 +1,223 @@
+--!strict
+-- The dead that fight, all in cubes (tools/creatures_sposi.py):
+--   scheletro      a dead man in his burial suit; out of the dark everywhere
+--   scudiero       behind a coffin's lid: slower, sturdy, its blows go through armour in part
+--   spettro        an empty shroud that comes through the walls, and draws back once it has touched somebody
+--   gargoyle       from the cathedral's towers: hovers and throws stones
+--   sposa di pietra  a statue that walks only while nobody looks at her
+-- The first two are the engine's creatures. The rest are moved from here.
+local L = require("./layout")
+local M = {}
+
+local function kind(name: string, health: number, speed: number, fight: string, damage: number, reach: number, every: number,
+                    shot: number?, hover: number?, spawn_on: string?)
+    core.register_mob("cimitero:" .. name, core.register_model("cimitero:" .. name, name .. ".gltf"), health, speed, fight, damage,
+                      reach, every, if name == "scheletro" then "mobs:bone" else "", 1, shot, false, hover, false, spawn_on)
+end
+local NEVER = "mod:never"
+local SASSO = core.register_model("cimitero:sasso", "sasso.gltf")
+kind("scheletro", 16, 2.7, "melee", 3, 1.6, 1.1)
+kind("scudiero", 34, 1.7, "melee", 5, 1.8, 1.6)
+kind("gargoyle", 26, 3.0, "archer", 4, 20, 2.6, SASSO, 5, NEVER)
+kind("spettro", 14, 2.4, "worker", 0, 1, 1)
+kind("sposa_pietra", 60, 5.2, "worker", 0, 1, 1)
+core.mob_share("cimitero:scudiero", 0.35)
+for _, m in { "mobs:zombie", "mobs:skeleton", "mobs:runner" } do core.mob_share(m, 0.001) end
+core.mob_lunge("cimitero:scheletro", 4)
+for _, m in { "scheletro", "scudiero" } do core.mob_voice("cimitero:" .. m, "mobs:skeleton") end
+
+-- The nearest player to a place within r, whether they may be hurt or not.
+local function nearest(x: number, y: number, z: number, r: number): (number?, number)
+    local best: number?, far = nil, r
+    for _, p in core.players() do
+        local px, py, pz = core.player_pos(p)
+        if px then
+            local d = math.sqrt((px - x) ^ 2 + (py - y) ^ 2 + (pz - z) ^ 2)
+            if d < far then best, far = p, d end
+        end
+    end
+    return best, far
+end
+
+-- ------------------------------------------------------------ the spectres
+type Ghost = { id: number, x: number, y: number, z: number, away: number, blows: number, t: number, hunts: number }
+local ghosts: { Ghost } = {}
+local struck: (number) -> () = function(_) end
+function M.on_struck(fn: (number) -> ()) struck = fn end
+
+function M.ghost(x: number, y: number, z: number): number
+    local id = core.spawn_mob("cimitero:spettro", x, y, z)
+    if id ~= 0 then table.insert(ghosts, { id = id, x = x, y = y, z = z, away = 0, blows = 0, t = math.random() * 9, hunts = 0 }) end
+    return id
+end
+
+local function ghosts_move(dt: number)
+    for i = #ghosts, 1, -1 do
+        local g = ghosts[i]
+        if core.mob_life(g.id) == nil then
+            table.remove(ghosts, i)
+            continue
+        end
+        g.t += dt
+        local p, far = nearest(g.x, g.y, g.z, 70)
+        if p == nil then
+            core.mob_remove(g.id)
+            table.remove(ghosts, i)
+            continue
+        end
+        local px, py, pz = core.player_pos(p)
+        if px == nil then continue end
+        local blows = core.mob_blows(g.id)
+        if blows > g.blows then g.blows, g.away = blows, 0.9 end
+        local dx, dz = px - g.x, pz - g.z
+        local d = math.max(math.sqrt(dx * dx + dz * dz), 0.01)
+        local speed = 0.0
+        if g.away > 0 then
+            g.away -= dt
+            speed = -4.0
+        elseif far < 50 then
+            speed = 2.6
+            g.hunts += dt
+            if d < 1.15 and math.abs(py - g.y) < 1.8 then
+                core.damage(p, 3)
+                struck(p)
+                core.play_sound("cimitero:spettro_attack", g.x, g.y + 1, g.z)
+                g.away = 2.0
+            end
+        end
+        -- Sideways a little as it comes, and up and down on the air.
+        local side = math.sin(g.t * 1.3) * 1.1
+        g.x += (dx / d * speed - dz / d * side) * dt
+        g.z += (dz / d * speed + dx / d * side) * dt
+        g.y += math.clamp(py + 0.25 + math.sin(g.t * 2) * 0.2 - g.y, -2 * dt, 2 * dt)
+        core.mob_place(g.id, g.x, g.y, g.z)
+        core.mob_face(g.id, px, pz)
+    end
+end
+
+-- ------------------------------------------------------------ the stone brides
+type Bride = { id: number, home: { x: number, z: number }, again: number, walks: boolean, rests: number }
+local brides: { Bride } = {}
+for _, h in L.BRIDES do table.insert(brides, { id = 0, home = h, again = 0, walks = false, rests = 0 }) end
+
+local function looked_at(x: number, y: number, z: number): boolean
+    for _, p in core.players() do
+        local px, py, pz = core.player_pos(p)
+        local lx, ly, lz = core.player_look(p)
+        if px == nil or lx == nil then continue end
+        local ey = py + 1.5
+        local dx, dy, dz = x - px, y + 1.1 - ey, z - pz
+        local d = math.sqrt(dx * dx + dy * dy + dz * dz)
+        if d > 60 then continue end
+        if d < 0.6 then return true end
+        dx, dy, dz = dx / d, dy / d, dz / d
+        if dx * lx + dy * ly + dz * lz < 0.6 then continue end
+        local _, _, _, wall = core.raycast(px, ey, pz, dx, dy, dz, d)
+        if wall == nil or wall > d - 1 then return true end
+    end
+    return false
+end
+
+local function brides_move(dt: number)
+    for _, b in brides do
+        local hx, hy, hz = b.home.x + 0.5, L.G + 1, b.home.z + 0.5
+        if b.id ~= 0 and core.mob_life(b.id) == nil then b.id, b.again = 0, 180 end
+        if b.id == 0 then
+            b.again -= dt
+            local p = nearest(hx, hy, hz, 44)
+            if p and b.again <= 0 and not looked_at(hx, hy, hz) then b.id = core.spawn_mob("cimitero:sposa_pietra", hx, hy, hz) end
+            continue
+        end
+        local x, y, z = core.mob_pos(b.id)
+        if x == nil then continue end
+        local p, far = nearest(x, y, z, 60)
+        if p == nil then
+            core.mob_remove(b.id)
+            b.id, b.again = 0, 0
+            continue
+        end
+        local px, py, pz = core.player_pos(p)
+        b.rests -= dt
+        if looked_at(x, y, z) or b.rests > 0 or px == nil then
+            if b.walks then
+                b.walks = false
+                core.mob_place(b.id, x, y, z)
+                if far < 16 then core.play_sound("cimitero:pietra", x, y + 1, z) end
+            end
+        elseif far < 1.7 then
+            core.damage(p, 6)
+            struck(p)
+            core.play_sound("cimitero:sposa_pietra_attack", x, y + 1, z)
+            b.rests, b.walks = 3, true
+        elseif far < 40 then
+            b.walks = true
+            core.mob_goto(b.id, px // 1, (py + 0.01) // 1, pz // 1)
+        end
+    end
+end
+
+-- ------------------------------------------------------------ who comes, and where
+local gargoyles: { number } = {}
+local owed = 0.0
+local function floor_near(x: number, y: number, z: number): number?
+    for _, d in { 0, 1, -1, 2, -2, 3, -3, 4 } do
+        local h = y // 1 + d
+        if core.node_solid(core.get_block(x // 1, h - 1, z // 1)) and not core.node_solid(core.get_block(x // 1, h, z // 1))
+            and not core.node_solid(core.get_block(x // 1, h + 1, z // 1)) then
+            return h
+        end
+    end
+    return nil
+end
+
+-- One of a kind on the ground, r away from there or thereabouts. 0 where there is no room.
+function M.near(name: string, x: number, y: number, z: number, r: number): number
+    for _ = 1, 10 do
+        local a = math.random() * math.pi * 2
+        local ax, az = x + math.cos(a) * r, z + math.sin(a) * r
+        local h = floor_near(ax, y, az)
+        if h then
+            core.net.send(0, string.format("terra\t%.2f\t%.2f\t%.2f", ax, h, az))
+            return core.spawn_mob("cimitero:" .. name, ax // 1 + 0.5, h, az // 1 + 0.5)
+        end
+    end
+    return 0
+end
+
+local function who_comes(dt: number)
+    owed += dt
+    if owed < 2 then return end
+    owed = 0
+    for i = #gargoyles, 1, -1 do
+        if core.mob_life(gargoyles[i]) == nil then table.remove(gargoyles, i) end
+    end
+    for _, p in core.players() do
+        local x, y, z = core.player_pos(p)
+        if x == nil then continue end
+        local u = x - L.AX
+        -- Spectres: among the mausoleums, in the cathedral and below; never at the gate.
+        local mine = 0
+        for _, g in ghosts do if (g.x - x) ^ 2 + (g.z - z) ^ 2 < 50 * 50 then mine += 1 end end
+        local haunted = (math.abs(u) > 18 or z > 145 or y < L.G - 1) and z > 56
+        if haunted and mine < 2 and math.random() < 0.25 then
+            local a = math.random() * math.pi * 2
+            M.ghost(x + math.cos(a) * 20, y + 1, z + math.sin(a) * 20)
+        end
+        -- Gargoyles: down from the towers on whoever comes up to the great door.
+        if #gargoyles == 0 and y > L.G - 1 and math.abs(u) < 26 and z > 118 and z < 149 and math.random() < 0.2 then
+            for _, t in L.TOWERS do
+                local id = core.spawn_mob("cimitero:gargoyle", L.AX + (t.x - L.AX) * 0.6, L.G + 8, t.z - 9)
+                if id ~= 0 then table.insert(gargoyles, id) end
+            end
+            core.play_sound("cimitero:gargoyle_say", L.AX, L.G + 14, 144)
+        end
+    end
+end
+
+core.event.on("core:tick", function(ev)
+    ghosts_move(ev.dt)
+    brides_move(ev.dt)
+    who_comes(ev.dt)
+end)
+
+return M

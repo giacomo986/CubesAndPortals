@@ -1,0 +1,382 @@
+--!strict
+-- The gravedigger, the souls and the first mission, "Le lapidi scambiate"
+-- (docs/SPOSI_E_ORCO.it.md): the fracture has shuffled the stones along the
+-- avenue, and four souls stand each before another's grave. The player reads
+-- the epitaphs, listens to who each soul was, walks it to its own stone and
+-- fights off what comes for it: the brazier takes the soul's flame only from
+-- somebody who fights well enough (stile.luau, Crudele or better). The last
+-- of what the seamstress says is a name: Lisandra.
+--
+-- What is done is the world's, not a player's, and kept in its file. The souls
+-- brought back are counted under `anime`, for the pact with Death.
+local L = require("./layout")
+local T = require("./talk")
+local F = require("./faces")
+type Steps = { T.Step }
+
+local EPITAPHS = {
+    "Anselmo, fabbro. Il ferro lo ascoltava.",
+    "Caterina, moglie devota. Ha aspettato fino in fondo.",
+    "Ulisse, campanaro. Ha suonato per tutti, una volta anche per sé.",
+    "Norina, sarta. L'ultimo abito non l'ha consegnato.",
+}
+
+-- `waits`: the grave it is found at. Its own is the one of its number.
+type Soul = { kind: string, colour: string, waits: number, up: number, who: string, first: Steps, wrong: string, home: Steps }
+local SOULS: { Soul } = {
+    { kind = "anima_fabbro", colour = "134,200,255", waits = 2, up = 1.5, who = "Un'anima dalle mani grandi", first = {
+        { who = "anima", say = "Qui c'è scritto \"moglie devota\". Io ero un fabbro." },
+        { who = "anima", say = "Non mi offendo. Ma mia moglie, se lo legge, ride per l'eternità." },
+    }, wrong = "Non è questa. Qui sotto non sento odore di ferro.", home = {
+        { who = "anima", say = "Fabbro. Ecco. Una parola sola, e ci sto dentro tutto." },
+        { who = "anima", say = "Se passi dal cancello, guardalo bene: l'ho fatto io. Cigola apposta." },
+    } },
+    { kind = "anima_moglie", colour = "168,216,255", waits = 3, up = 1.45, who = "Un'anima col velo", first = {
+        { who = "anima", say = "Mi hanno messa sotto un campanaro. Io le campane le ho solo aspettate." },
+        { who = "anima", say = "Mio marito tornava quando suonavano. Una sera hanno suonato, e basta." },
+    }, wrong = "No. Questa parla di qualcun altro. Io aspettavo, e nient'altro.", home = {
+        { who = "anima", say = "\"Ha aspettato fino in fondo.\" Sì. E adesso so dov'è il fondo." },
+        { who = "anima", say = "C'è una sposa, qui, che aspetta peggio di me. Quando passa, le campane si vergognano." },
+    } },
+    { kind = "anima_campanaro", colour = "144,184,255", waits = 4, up = 1.5, who = "Un'anima un po' sorda", first = {
+        { who = "anima", say = "Come? Parla forte. Quarant'anni di campane." },
+        { who = "anima", say = "Sulla pietra c'è un ago e un filo. Io in vita mia ho tirato solo corde." },
+    }, wrong = "Come? No, no. Qui è troppo silenzioso per me.", home = {
+        { who = "anima", say = "Una volta anche per me. Me la ricordo, quella. Stonata." },
+        { who = "anima", say = "Se senti battere un rintocco mentre combatti, sono io. Vuol dire che stai andando bene." },
+    } },
+    { kind = "anima_sarta", colour = "184,200,255", waits = 1, up = 1.45, who = "Un'anima con le dita punte", first = {
+        { who = "anima", say = "Fabbro, dice qui. Ho avuto un ditale, al massimo." },
+        { who = "anima", say = "Portami via, per favore. Ho un lavoro lasciato a metà e questa pietra mi confonde." },
+    }, wrong = "Non è la mia. La mia ha un debito scritto sopra.", home = {
+        { who = "anima", say = "\"L'ultimo abito non l'ha consegnato.\" Hanno dovuto scriverlo proprio." },
+        { who = "anima", say = "Era un abito da sposa. Bianco. Lei è venuta a prenderselo da sola, quella notte, e non mi ha pagata." },
+        { who = "anima", say = "Il cartellino però l'ho tenuto io. Tieni. C'è il nome: Lisandra." },
+    } },
+}
+
+core.register_item("cimitero:pala", 1, "", 1, 4.0, "soil", 5, "", 0, 0)
+core.register_model("cimitero:pala_held", "pala_held.gltf")
+core.register_item("cimitero:pala_affilata", 1, "", 1, 5.0, "soil", 8, "", 0, 0)
+core.register_model("cimitero:pala_affilata_held", "pala_affilata_held.gltf")
+core.register_item("cimitero:cartellino", 1)
+
+for _, k in { "becchino", "anima_fabbro", "anima_moglie", "anima_campanaro", "anima_sarta" } do
+    core.register_mob("cimitero:" .. k, core.register_model("cimitero:" .. k, k .. ".gltf"), 20, 3.2, "worker", 0, 1, 1)
+end
+
+return function(B: { [string]: number }, stile: any, monsters: any)
+    local G, AX = L.G, L.AX
+    local now = 0.0
+
+    local function lit(i: number): boolean return core.storage_get("lapidi:" .. i) == "1" end
+    local function brought(): number
+        local n = 0
+        for i = 1, 4 do if lit(i) then n += 1 end end
+        return n
+    end
+
+    local function brazier(i: number): (number, number, number)
+        local g = L.GRAVES[i]
+        return AX + g.u + (if g.u < 0 then 1 else -1), G + 1, g.z - 2
+    end
+    local function before(i: number): (number, number)   -- where one stands to read that stone
+        local g = L.GRAVES[i]
+        return AX + g.u + 0.5, g.z - 0.5
+    end
+
+    -- ---------------------------------------------------------- the souls
+    type Ghost = { id: number, follows: number?, flame: number, waves: number, rising: number?, told: number, x: number, z: number }
+    local souls: { Ghost } = {}
+    for i = 1, 4 do
+        local x, z = before(SOULS[i].waits)
+        souls[i] = { id = 0, flame = 0, waves = 0, told = 0, x = x, z = z }
+    end
+
+    local function actor(id: number, name: string, colour: string, voice: string, beat: number, up: number): T.Actor
+        return { id = id, name = name, colour = colour, voice = voice, beat = beat, up = up, face = F.new(id) }
+    end
+
+    local function talk_to(p: number, i: number)
+        local s, g = SOULS[i], souls[i]
+        local steps: Steps
+        if g.follows == p then
+            steps = { { who = "anima", say = "Ti seguo. Leggi le pietre: la mia dice chi ero." },
+                      { ask = { { "Andiamo.", {} }, { "Aspettami qui.", { { run = function() g.follows = nil end } } } } } }
+        else
+            steps = table.clone(s.first)
+            table.insert(steps, { ask = {
+                { "Vieni con me, cerchiamo la tua pietra.", {
+                    { who = "anima", say = "Vengo. Ma non sarò l'unica cosa a seguirti.", run = function()
+                        g.follows = p
+                        g.waves = 2
+                    end } } },
+                { "Torno dopo.", { { who = "anima", say = "Dopo. Qui è sempre dopo." } } },
+            } })
+        end
+        T.start(p, { anima = actor(g.id, s.who, s.colour, "cimitero:anima_say", 16, s.up) }, steps, function() end)
+    end
+
+    local function flame_up(i: number, p: number)
+        local s, g = SOULS[i], souls[i]
+        local x, y, z = brazier(i)
+        core.set_block(x, y, z, B.braciere_acceso)
+        core.storage_set("lapidi:" .. i, "1")
+        core.storage_set("anime", tostring((tonumber(core.storage_get("anime")) or 0) + 1))
+        core.play_sound("cimitero:fiamma", x, y, z)
+        core.net.send(0, string.format("fiamma\t%.2f\t%.2f\t%.2f", x + 0.5, y + 1, z + 0.5))
+        g.follows = nil
+        T.start(p, { anima = actor(g.id, s.who, s.colour, "cimitero:anima_say", 16, s.up) }, s.home, function()
+            g.rising = 0
+            if i == 4 then core.give_item(p, "cimitero:cartellino", 1) end
+            local n = brought()
+            core.notice(p, if n < 4 then `Un'anima al suo posto. Lapidi rimesse in ordine: {n} su 4.`
+                else "Le quattro lapidi sono in ordine. Torna dal Becchino.")
+        end)
+    end
+
+    local function souls_move(dt: number)
+        for i, g in souls do
+            if lit(i) and g.rising == nil and g.id == 0 then continue end
+            local ox, oz = before(SOULS[i].waits)
+            if g.id == 0 then
+                for _, p in core.players() do
+                    local px, _, pz = core.player_pos(p)
+                    if px and (px - ox) ^ 2 + (pz - oz) ^ 2 < 60 * 60 then
+                        g.x, g.z = ox, oz
+                        g.id = core.spawn_mob("cimitero:" .. SOULS[i].kind, ox, G + 1, oz)
+                        if g.id ~= 0 then
+                            core.mob_undying(g.id)
+                            stile.spared[g.id] = true
+                        end
+                        break
+                    end
+                end
+                continue
+            end
+            local x, y, z = core.mob_pos(g.id)
+            if x == nil then
+                g.id, g.follows = 0, nil
+                continue
+            end
+            if g.rising then                      -- home: up, and out
+                g.rising += dt
+                core.mob_place(g.id, x, y + dt * 1.6, z)
+                if g.rising > 4 then
+                    core.mob_remove(g.id)
+                    g.id, g.rising = 0, nil
+                end
+                continue
+            end
+            local p = g.follows
+            if p == nil then                      -- waiting: a blow that moved it is forgotten
+                if (x - g.x) ^ 2 + (z - g.z) ^ 2 > 1 then core.mob_goto(g.id, g.x // 1, G + 1, g.z // 1) end
+                continue
+            end
+            g.x, g.z = x, z
+            local px, py, pz = core.player_pos(p)
+            if px == nil then
+                g.follows = nil
+                continue
+            end
+            local far = math.sqrt((px - x) ^ 2 + (py - y) ^ 2 + (pz - z) ^ 2)
+            local talking = T.of(p) ~= nil
+            if far > 26 then
+                core.mob_place(g.id, px, py, pz)
+            elseif far > 3.2 and not talking then
+                core.mob_goto(g.id, px // 1, (py + 0.01) // 1, pz // 1)
+            elseif core.mob_going(g.id) then
+                core.mob_place(g.id, x, y, z)
+            end
+            -- What follows a soul about: two at a time, a little behind.
+            if g.waves > 0 and not talking then
+                g.waves -= 1
+                monsters.near("scheletro", px, py, pz, 11)
+            end
+            -- At a stone.
+            for k = 1, 4 do
+                local sx, sz = before(k)
+                if (x - sx) ^ 2 + (z - sz) ^ 2 > 3.2 ^ 2 or talking then continue end
+                if k ~= i then
+                    if now - g.told > 8 and k ~= SOULS[i].waits then
+                        g.told = now
+                        T.start(p, { anima = actor(g.id, SOULS[i].who, SOULS[i].colour, "cimitero:anima_say", 16, SOULS[i].up) },
+                                { { who = "anima", say = SOULS[i].wrong } }, function() end)
+                    end
+                    continue
+                end
+                if g.flame == 0 then
+                    core.notice(p, "È la sua pietra! Combatti bene: la fiamma si accende da Crudele (C) in su.")
+                    for _ = 1, 3 do monsters.near("scheletro", px, py, pz, 9) end
+                    g.told = now
+                    g.flame = 0.01
+                end
+                if stile.rank(p) >= stile.C then
+                    g.flame += dt
+                    if g.flame > 4 then flame_up(i, p) end
+                elseif now - g.told > 12 then
+                    g.told = now
+                    local near = 0
+                    for _, id in core.mob_ids(px, py, pz, 18) do if core.mob_kind(id) == "cimitero:scheletro" then near += 1 end end
+                    for _ = near + 1, 3 do monsters.near("scheletro", px, py, pz, 9) end
+                    core.notice(p, "La fiamma trema e non prende. Colpisci, cambia arma, non farti toccare.")
+                end
+            end
+        end
+    end
+
+    -- ---------------------------------------------------------- the gravedigger
+    local bec = 0
+    local met: { [number]: boolean } = {}
+    local function becchino_talk(p: number)
+        local a = { becchino = actor(bec, "Il Becchino", "214,190,160", "cimitero:becchino_say", 22, 1.6) }
+        local function shop(): Steps
+            local function sells(price: number, what: string): () -> ()
+                return function()
+                    if not stile.pay(p, -price) then
+                        core.notice(p, `Ti servono {price} lumini. Ne hai {stile.lumi(p)}.`)
+                    elseif what == "" then
+                        core.heal(p, 100)
+                        core.notice(p, "L'unguento brucia, poi non fa male più niente.")
+                    else
+                        core.give_item(p, what, 1)
+                    end
+                end
+            end
+            return { { who = "becchino", say = `Pago e mi faccio pagare in lumini. Ne hai {stile.lumi(p)}.` },
+                { ask = {
+                    { "Unguento per le ferite (10 lumini)", { { run = sells(10, "") } } },
+                    { "Pala affilata (25 lumini)", { { run = sells(25, "cimitero:pala_affilata") } } },
+                    { "Niente, grazie.", {} },
+                } } }
+        end
+        local n = brought()
+        local steps: Steps
+        if not met[p] and n == 0 then
+            steps = {
+                { who = "becchino", say = "Attento a dove metti i piedi. Quella l'ho appena scavata e non so per chi." },
+                { who = "becchino", say = "Io scavo, loro escono, io riscavo. È un mestiere sicuro." },
+                { ask = {
+                    { "Cos'è successo qui?", {
+                        { who = "becchino", say = "Un botto. Il cielo si è crepato come un piatto, e le lapidi del viale si sono mescolate." },
+                        { who = "becchino", say = "Adesso quattro anime stanno sotto il nome di un altro. E un'anima col nome sbagliato non dorme: gira." } } },
+                    { "Ho visto una sposa.", {
+                        { who = "becchino", say = "Tu non hai visto nessuna sposa. E lei non ha visto te. Conviene a tutti e due." },
+                        { who = "becchino", say = "Se vuoi il suo nome, chiedilo alle anime del viale. A me l'ha detto una volta sola, e piangeva." } } },
+                } },
+                { who = "becchino", say = "Leggi le pietre, ascolta chi erano, e riportali a casa. I cadaveri di queste parti non gradiranno." },
+                { who = "becchino", say = "Tieni la pala vecchia. Dal lato piatto è un attrezzo, dall'altro è un argomento.",
+                  run = function()
+                      if not met[p] then core.give_item(p, "cimitero:pala", 1) end
+                      met[p] = true
+                  end },
+            }
+        elseif n < 4 then
+            steps = { { who = "becchino", say = if n == 0 then "Il viale è là. Quattro pietre bianche col braciere davanti, due per lato."
+                else `{n} su quattro. Dormono già meglio, si sente dal silenzio.` },
+                { ask = { { "Cosa vendi?", shop() }, { "Vado.", {} } } } }
+        else
+            steps = {
+                { who = "becchino", say = "Quattro su quattro. Era un pezzo che non sentivo il viale respirare." },
+                { who = "becchino", say = "Lisandra, dunque. Adesso lo sai anche tu. Vedi di usarlo con garbo: è l'unica cosa intera che le resta." },
+                { ask = { { "Cosa vendi?", shop() }, { "Grazie.", {} } } },
+            }
+        end
+        T.start(p, a, steps, function() end)
+    end
+
+    local worked = -1
+    local function becchino_moves()
+        local hx, hz = L.BECCHINO.x + 0.5, L.BECCHINO.z + 0.5
+        if bec == 0 or core.mob_pos(bec) == nil then
+            bec = 0
+            for _, p in core.players() do
+                local x, _, z = core.player_pos(p)
+                if x and (x - hx) ^ 2 + (z - hz) ^ 2 < 70 * 70 then
+                    bec = core.spawn_mob("cimitero:becchino", hx, G + 1, hz)
+                    if bec ~= 0 then
+                        core.mob_undying(bec)
+                        stile.spared[bec] = true
+                        worked = -1
+                    end
+                    break
+                end
+            end
+            return
+        end
+        local bx, _, bz = core.mob_pos(bec)
+        if bx and (bx - hx) ^ 2 + (bz - hz) ^ 2 > 1 then
+            core.mob_goto(bec, hx // 1, G + 1, hz // 1)   -- pushed off by a blow: back to work
+            return
+        end
+        -- Digs, until somebody comes up: then he leans on it and looks at them.
+        local near: number? = nil
+        for _, p in core.players() do
+            local x, _, z = core.player_pos(p)
+            if x and (x - hx) ^ 2 + (z - hz) ^ 2 < 6 * 6 then near = p end
+        end
+        local w = if near then 1 else 0
+        if w ~= worked then
+            worked = w
+            core.mob_act(bec, if near then "" else "dig", "cimitero:pala")
+        end
+        if near and T.of(near) == nil then
+            local x, _, z = core.player_pos(near)
+            if x then core.mob_face(bec, x, z :: number) end
+        elseif near == nil then
+            core.mob_face(bec, hx - 2, hz + 7)
+        end
+    end
+
+    core.event.on("core:used_mob", function(ev)
+        local p, id = ev.player :: number, ev.target :: number
+        if T.of(p) then return end
+        if id == bec then return becchino_talk(p) end
+        for i, g in souls do
+            if g.id == id and g.rising == nil and not lit(i) then return talk_to(p, i) end
+        end
+    end)
+
+    core.event.on("core:used", function(ev)
+        if ev.id ~= B.stele then return end
+        ev.cancel = true
+        for i, g in L.GRAVES do
+            if AX + g.u == ev.x and g.z + 1 == ev.z then core.notice(ev.player :: number, EPITAPHS[i]) end
+        end
+    end)
+    core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
+
+    -- For trying it out: /cimitero becchino | anima N | lapide N | da capo
+    core.command("cimitero", "-- becchino | anima N | lapide N | capo: to the gravedigger, a soul, a stone; the mission over again", "admin")
+    core.event.on("core:command", function(ev)
+        if ev.name ~= "cimitero" then return end
+        local p = ev.player :: number
+        local what, n = string.match(ev.args :: string, "^(%a+)%s*(%d*)$")
+        local i = math.clamp(tonumber(n or "") or 1, 1, 4)
+        if what == "becchino" then
+            core.player_place(p, L.BECCHINO.x - 2.5, G + 1, L.BECCHINO.z + 0.5, 1, 0, 0)
+        elseif what == "anima" or what == "lapide" then
+            local x, z = before(if what == "anima" then SOULS[i].waits else i)
+            core.player_place(p, x, G + 1, z - 3, 0, -0.1, 1)
+        elseif what == "capo" then
+            for k = 1, 4 do
+                core.storage_set("lapidi:" .. k, "")
+                core.set_block(({ brazier(k) })[1], G + 1, L.GRAVES[k].z - 2, B.braciere)
+                souls[k].flame = 0
+            end
+            core.storage_set("anime", "0")
+            table.clear(met)
+        else
+            core.chat(p, "/cimitero becchino | anima N | lapide N | capo")
+        end
+    end)
+
+    local ticks = 0
+    core.event.on("core:tick", function(ev)
+        now += ev.dt
+        T.tick()
+        souls_move(ev.dt)
+        ticks += 1
+        if ticks % 10 == 0 then becchino_moves() end
+    end)
+end

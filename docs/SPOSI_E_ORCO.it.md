@@ -667,6 +667,15 @@ rubini).
 
 ---
 
+## Cosa c'è già nel gioco
+
+Dal 2026-12-22 i due mondi si visitano: `games/cimitero` e `games/wasteland`, con i loro cancelli sulla
+piazza. Ci sono i luoghi, i mostri comuni, il Becchino e il Meccanico, e la prima missione di ognuno
+("Le lapidi scambiate", "La lista degli invitati"). Mancano i due boss, gli sposi, i veicoli e le altre
+otto missioni. Le battute, i nomi degli invitati e delle anime e i prezzi sono una proposta.
+
+---
+
 ## Cosa manca nel motore e nelle mod
 
 - **Hack & slash**: telecamera stretta con aggancio, catene di attacchi con finestre di input,

@@ -106,7 +106,7 @@ CLI="$BUILD/src/client/cnp_client"
 mkdir -p "$HERE"
 if [ "$FRESH" = 1 ]; then
     rm -f "$HERE"/sandbox.world* "$HERE"/pista.world* "$HERE"/inferno.world* \
-          "$HERE"/arena.world* "$HERE"/arpg.world* "$HERE"/chambers.world* "$HERE"/backrooms.world* "$HERE"/backrooms_deep.world* "$HERE"/parkour.world* "$HERE"/laboratorio.world* "$HERE"/front.world* "$HERE"/platformer.world* "$HERE"/shmup.world* "$HERE"/defense.world* "$HERE"/skies.world* \
+          "$HERE"/arena.world* "$HERE"/arpg.world* "$HERE"/chambers.world* "$HERE"/backrooms.world* "$HERE"/backrooms_deep.world* "$HERE"/parkour.world* "$HERE"/laboratorio.world* "$HERE"/front.world* "$HERE"/platformer.world* "$HERE"/shmup.world* "$HERE"/defense.world* "$HERE"/skies.world* "$HERE"/cimitero.world* "$HERE"/wasteland.world* \
           "$HERE"/home-*.world* "$HERE"/workshop-*.world* "$HERE"/rooms.conf
     echo "== mondi salvati cancellati"
     # Proprietario del server: il permesso creative (moderatore in su) apre il
@@ -176,20 +176,21 @@ if [ ! -f "$HERE/rooms.conf" ]; then
     } > "$HERE/rooms.conf"
 fi
 
-# Il gioco a piattaforme, lo sparatutto da sala giochi, il tower defense e le
-# isole sospese (games/platformer, shmup, defense, skies) non partono col
+# Il gioco a piattaforme, lo sparatutto da sala giochi, il tower defense, le
+# isole sospese, il cimitero della sposa e la wasteland dello sposo
+# (games/platformer, shmup, defense, skies, cimitero, wasteland) non partono col
 # server: stanno nel file delle stanze, e ognuno si avvia quando qualcuno si
 # avvicina al suo cancello sulla piazza (mods/gates) e si ferma un minuto dopo
-# che l'ultimo se n'è andato. Gli ultimi due caricano le mod del sandbox, e ne
+# che l'ultimo se n'è andato. Gli ultimi quattro caricano le mod del sandbox, e ne
 # prendono anche le texture.
-for g in platformer shmup defense skies; do
+for g in platformer shmup defense skies cimitero wasteland; do
     grep -q "^\[room $g\]" "$HERE/rooms.conf" || {
         echo ""
         echo "[room $g]"
         echo "world-file $HERE/$g.world"
         echo "mods $ROOT/games/$g/mods"
         echo "textures $ROOT/games/$g/textures"
-        case $g in defense|skies) echo "fallback-textures $ROOT/assets/textures" ;; esac
+        case $g in defense|skies|cimitero|wasteland) echo "fallback-textures $ROOT/assets/textures" ;; esac
     } >> "$HERE/rooms.conf"
 done
 
