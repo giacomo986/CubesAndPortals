@@ -48,14 +48,15 @@ I, J, K = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 
 # Pivots, in cubes.
 HIP_X, SHOULDER_X = 10, 22
+NECK = 6                        # how far his head stands out of his shoulders: the chin clear of the chest
 PIVOTS = {
     "root": (0, 0, 0),
     "hips": (0, 0, 33),
     "belly": (0, 2, 41),
     "chest": (0, -2, 55),
-    "head": (0, 6, 60),
-    "ear_R": (11, 8, 75), "ear_L": (-12, 8, 75),
-    "bell": (0, 8, 84),
+    "head": (0, 6, 60 + NECK),
+    "ear_R": (11, 8, 75 + NECK), "ear_L": (-12, 8, 75 + NECK),
+    "bell": (0, 8, 84 + NECK),
     "upper_arm_R": (SHOULDER_X, -1, 62), "upper_arm_L": (-SHOULDER_X - 1, -1, 62),
     "forearm_R": (26, 0, 41), "forearm_L": (-27, 0, 41),
     "hand_R": (28, 2, 26), "hand_L": (-29, 2, 26),
@@ -516,7 +517,7 @@ def valzer(s, speed=0.0):
     p.breathe(s / 2.0)
     # Arms: the right raised high holding her hand, the left round her waist.
     p.arm("R", up=60 + 5 * sw, out=70, fore=70, twist=-20, bend=-20)
-    p.arm("L", up=55, out=35, fore=95, twist=40)
+    p.arm("L", up=42, out=35, fore=95, twist=40)
     p.turn("bell", J, -8 * sw)
     p.turn("bell", K, 6 * math.sin(2 * math.pi * s / 2.0))
     p.turn("cloth_F", I, -10 + 6 * math.sin(2 * math.pi * bar))        # flung out by the turn
@@ -632,7 +633,7 @@ def stordito(s):
     p.turn("chest", J, -8 * math.sin(w))
     p.turn("chest", I, -6)
     p.turn("head", J, 18 * math.sin(w + .5))
-    p.turn("head", I, -8 + 6 * math.cos(w))
+    p.turn("head", I, -2 + 6 * math.cos(w))
     for side, ph in (("R", 0), ("L", math.pi)):
         p.arm(side, up=10 * math.sin(w + ph), out=15 + 8 * math.cos(w + ph), fore=10)
         p.turn("ear_" + side, J, (1 if side == "R" else -1) * 15 * ring)
@@ -703,18 +704,18 @@ def jolt(p, x, much=1.0):
 
 
 BREAK = 8.0
-BELL_TOP = (0, 8, 106)          # where he spins, on his head
+BELL_TOP = (0, 8, 106 + NECK)   # where he spins, on his head
 MIDDLE = (0, 4, 45)             # the middle of him curled up, which he rolls about
 
 # The b-boy's stance he ends on: feet wide, arms folded high, chin up, looking aside.
 FREEZE = both(squat=3, chest=5, head=12, head_K=22, head_J=-6, spread=12, foot=-4,
-              up_R=62, in_R=58, fore_R=96, twist_R=-10, up_L=56, in_L=62, fore_L=90, twist_L=-10)
+              up_R=40, in_R=58, fore_R=96, twist_R=-10, up_L=34, in_L=62, fore_L=90, twist_L=-10)
 # Down on his haunches, hands on the floor ahead of him, about to kick up.
 DROP = both(squat=9, hips=-18, belly=-8, chest=-22, head=18, up=58, out=8, fore=6, spread=8, cloth_F=20)
 # Flat on his back after the headspin, legs up, arms flung out.
 BACK = both(lift=55, knee=30, spread=18, up=20, out=75, fore=20, chest=-8, head=-12, cloth_F=40, cloth_B=-60)
 # Halfway through the kip-up: his knees by his ears, his hands by his head on the floor, ready to spring.
-KIP = both(lift=125, knee=70, spread=10, foot=20, up=150, out=20, fore=70, chest=-22, belly=-10, head=-20,
+KIP = both(lift=125, knee=70, spread=10, foot=20, up=150, out=20, fore=70, chest=-22, belly=-10, head=-6,
            cloth_F=60, cloth_B=-40)
 # Landing from it, low on both feet, arms flung wide.
 LAND = both(squat=9, chest=-10, head=6, spread=14, out=75, high=30, fore=20, foot=-4)
@@ -735,7 +736,7 @@ def headspin(s):
 def tumble(s):
     """Rolled up and rolling: knees to his chest, arms and legs flailing."""
     a = 2 * math.pi * s * 2
-    q = both(hips=-12, belly=-14, chest=-24, head=-26, spread=14, foot=15, cloth_F=60, cloth_B=-30)
+    q = both(hips=-12, belly=-14, chest=-24, head=-6, spread=14, foot=15, cloth_F=60, cloth_B=-30)
     for side, ph in (("R", 0), ("L", 2.2)):
         q["lift_" + side] = 100 + 28 * math.sin(a + ph)
         q["knee_" + side] = 95 + 35 * math.sin(a + ph + 1.3)
@@ -815,15 +816,15 @@ def run(s):
 
 
 PALM = {"R": (28.6, 3, 20), "L": (-29.6, 3, 20)}      # the middle of each hand's grip
-BELL = (0, 8, 92)                                    # the middle of the bell
+BELL = (0, 8, 92 + NECK)                             # the middle of the bell
 # Sitting on the ground, legs out ahead and apart, leaning back a little.
 SIT = both(lift=78, knee=14, spread=16, foot=-12, hips=4, belly=-2, chest=-4, cloth_F=72, cloth_B=-82)
 # Both hands up at the bell's sides, on his head.
-AT_BELL = dict(up_R=120, out_R=52, fore_R=86, twist_R=0, up_L=120, out_L=52, fore_L=86, twist_L=0)
+AT_BELL = dict(up_R=130, out_R=34, fore_R=68, twist_R=0, up_L=130, out_L=34, fore_L=68, twist_L=0)
 # The bell held up off his head.
-LIFT = dict(up_R=142, out_R=42, fore_R=60, twist_R=0, up_L=142, out_L=42, fore_L=60, twist_L=0, head=6)
+LIFT = dict(up_R=150, out_R=30, fore_R=32, twist_R=0, up_L=150, out_L=30, fore_L=32, twist_L=0, head=6)
 # Held out ahead of him at the height of his chest, head bowed, ears drooping: the offering.
-OFFER = dict(up_R=88, in_R=20, fore_R=8, twist_R=-40, up_L=88, in_L=20, fore_L=8, twist_L=-40, head=-16,
+OFFER = dict(up_R=88, in_R=20, fore_R=8, twist_R=-40, up_L=88, in_L=20, fore_L=8, twist_L=-40, head=-3,
              head_J=-4, droop=34, chest=-14, belly=-6)
 
 
@@ -851,7 +852,7 @@ def resa(s):
     sat = {**SIT, **both(up=10, out=30, fore=30), "head": -10}
     q = blend(s, [(0, stand), (.4, stand), (.8, low), (1.0, sat), (1.4, sat), (2.0, {**SIT, **AT_BELL}),
                   (2.15, {**SIT, **AT_BELL, "bell": 1}), (2.55, {**SIT, **LIFT, "bell": 1}),
-                  (3.35, {**SIT, **OFFER, "bell": 1}), (4.0, {**SIT, **OFFER, "bell": 1, "head": -21, "droop": 40})])
+                  (3.35, {**SIT, **OFFER, "bell": 1}), (4.0, {**SIT, **OFFER, "bell": 1, "head": -6, "droop": 40})])
     if s < .5:                                  # tottering, stunned still
         p.turn("chest", J, 6 * math.sin(2 * math.pi * s * 2))
         p.turn("head", J, 10 * math.sin(2 * math.pi * s * 2 + .6))
@@ -865,7 +866,7 @@ def seduto(s):
     """Sat among the rubble holding out the bell (the end of resa), 4 s: breathing slow, sniffling -- two little
     shakes of the head with a heave of the chest -- ears drooping and twitching."""
     p, x = Pose(), s / 4.0
-    q = {**SIT, **OFFER, "bell": 1, "head": -21, "droop": 40}
+    q = {**SIT, **OFFER, "bell": 1, "head": -6, "droop": 40}
     sob = thump((s - .9) / 1.0, .5) if s >= .9 else 0.0
     sob += thump((s - 2.9) / 1.0, .5) if s >= 2.9 else 0.0
     q["chest"] = q["chest"] + 3 * sob - 1.5 * math.sin(2 * math.pi * x)
@@ -914,7 +915,7 @@ def festa(s):
     bar = s / 2.0
     sway = math.sin(math.pi * bar)               # one way on bar 1, the other on bar 2
     wave = math.sin(2 * math.pi * beat / 2)
-    q = both(squat=2 + 2 * thump(beat, .3), spread=6, head=-8, cloth_F=0)
+    q = both(squat=2 + 2 * thump(beat, .3), spread=6, head=-2, cloth_F=0)
     q.update(chest_J=6 * sway, head_J=10 * sway + 6 * wave, chest_K=8 * sway,
              up_R=10, out_R=135 + 20 * wave, high_R=20 + 15 * wave, fore_R=20, twist_R=0,
              up_L=10, out_L=135 - 20 * wave, high_L=20 - 15 * wave, fore_L=20, twist_L=0)
@@ -942,7 +943,7 @@ def death(s):
     stand = both(squat=2, chest=6, head=14, up=40, out=50, fore=30)
     reel = both(squat=8, hips=10, chest=14, head=20, up=90, out=60, fore=10, spread=10)
     sat = {**SIT, **both(up=60, out=60, fore=20), "head": -6, "chest": -10}
-    lying = both(lift=4, knee=10, spread=18, foot=-10, up=10, out=84, fore=12, head=4, head_K=34,
+    lying = both(lift=4, knee=10, spread=18, foot=-10, up=10, out=84, fore=12, head=12, head_K=34,
                  droop=20)
     q = blend(s, [(0, stand), (.5, reel), (1.1, sat), (1.5, sat), (2.3, lying), (3.0, lying)])
     shape(p, q)
@@ -993,6 +994,26 @@ def check():
         ok = ok and good
         print(f"{name:17} a foot on the ground slides {slid:5.2f} cubes/s at most, lowest cube {low:5.2f}"
               f"{'' if good else '   WRONG'}")
+    # And his chin stays out of his chest and his belly: how much of the jaw's skin is inside them, at the worst.
+    from creatures_ogre import ogre          # as in hull()
+    bones, _ = ogre().done()
+    head = bones["head"]
+    jaw = [c for c in head if c[2] < 67 + NECK and c[1] > 9
+           and any((c[0] + i, c[1] + j, c[2] + k) not in head for i, j, k in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, 0, -1)))]
+    for name, secs, _, clip in CLIPS:
+        worst = 0
+        for f in range(round(secs * 6)):
+            where = placed(Pose(clip(f / 6)))
+            back = [(bones[b], PIVOTS[b], _inverse(where[b][0]), where[b][1]) for b in ("belly", "chest")]
+            sunk = 0
+            for c in jaw:
+                q = at(where, "head", tuple(v + .5 for v in c))
+                sunk += any(tuple(math.floor(v + w) for v, w in zip(_mv(m, tuple(v - w for v, w in zip(q, t))), pivot)) in cubes
+                            for cubes, pivot, m, t in back)
+            worst = max(worst, sunk / len(jaw))
+        good = worst < .1
+        ok = ok and good
+        print(f"{name:17} {worst:4.0%} of the jaw inside the body at most{'' if good else '   WRONG'}")
     return ok
 
 

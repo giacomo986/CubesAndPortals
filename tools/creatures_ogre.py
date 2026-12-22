@@ -4,7 +4,7 @@ the side, behind, three quarters). Cubes of 10 cm, about 100 to his height: 10 m
 import math
 
 from creature_cubes import Body
-from ogre_clips import PIVOTS, rig as ogre_rig
+from ogre_clips import NECK, PIVOTS, rig as ogre_rig
 from species_cubes import noise
 
 
@@ -34,7 +34,7 @@ def ogre():
 
     # ---- the trunk: hips, the great belly, the chest and the hump of the back
     f.ball("hips", S, (0, 0, 34), (17, 12, 8))
-    f.ball("belly", "belly", (0, 8, 46), (17.6, 17.5, 14), power=2.1)
+    f.ball("belly", "belly", (0, 8, 44), (17.6, 17.5, 12.5), power=2.1)
     f.dye(("belly",), S, lambda i, j, k: j < 9 or abs(i + .5) > 14)      # the sides and the back skin, the front paler
     f.dye(("belly",), "belly_light", lambda i, j, k: j > 17 and 44 < k < 54 and abs(i + .5) < 9 and noise(i // 2, k // 2, 4) < .5, ("belly",))
     f.box("belly", "skin_dark", (-1, 1), (24, 26), (43, 45))       # the navel
@@ -74,6 +74,7 @@ def ogre():
         f.box("head", "skin_light", (x - 1, x + 4), (18, 19), (73, 74))
         f.box("head", "glint", (x + (2 if x > 0 else 0), x + (3 if x > 0 else 1)), (18, 19), (75, 76))
     # The grin: wide open, a row of teeth on top, the tongue at the bottom, two tusks rising out of it.
+    f.tube("head", "skin_light", (57, 60), (0, 10.4, 9, 10.4), power=4.4, where=lambda i, j, k: j > 15)    # the chin
     f.cut("head", lambda i, j, k: j > 15 and 60 <= k < 66 and abs(i + .5) < 8 - (k < 61) * 2)
     f.box("head", "mouth", (-8, 8), (14, 17), (60, 66))
     f.box("head", "tongue", (-5, 5), (16, 18), (60, 62))
@@ -127,6 +128,12 @@ def ogre():
     f.dye(("bell",), "crack", lambda i, j, k: j > 14 and k in zig and i == zig[k])
     f.dye(("bell",), "crack", lambda i, j, k: j > 14 and (k, i) in ((B0 + 7, 4), (B0 + 7, 5), (B0 + 6, 6)))
     f.ball("bell", "bronze", (0, 19, B0 - .6), (1.8, 1.4, 1.8))                       # the clapper's knob, on his forehead
+
+    # All of the head was drawn NECK cubes too low, the chin inside the chest: up it goes, on a thick short neck.
+    for b in ("head", "ear_R", "bell"):
+        f.bones[b] = {(i, j, k + NECK): c for (i, j, k), c in f.bones[b].items()}
+    f.tube("chest", S, (64, 68 + NECK), (0, 1, 11.5, 9), (0, 3, 10, 8), power=2.8)
+    f.dye(("chest",), "skin_dark", lambda i, j, k: j > 2 and k >= 59 and abs(i + .5) < 12)    # in the chin's shadow
 
     # ---- the loincloth: a rope round the hips, a ragged flap ahead and a bigger one behind
     def ring(bone, colour, z, cx, cy, rx, ry, thin, where):

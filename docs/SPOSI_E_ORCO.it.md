@@ -491,6 +491,11 @@ Battuto, l'orco si siede fra le macerie, si toglie la campana e la porge al gioc
 - **Le velocità sono legate ai clip**: 1,2 nodi al secondo nei balli (il valzer ne faceva 1,6) e 2,2 nella camminata. Se
   si cambiano in `mods/ogre`, vanno cambiate anche `DANCED` e `WALK` in `tools/ogre_clips.py`.
 - **Controllo**: `python3 tools/ogre_clips.py` misura quanto scivola un piede a terra.
+- **Il mento fuori dal petto**: la testa stava 6 cubi troppo in basso e il mento entrava nel petto e nella pancia in ogni
+  animazione. Ora sta su un collo corto (`NECK` in `tools/ogre_clips.py`), la pancia è un po' più bassa e l'orco è alto
+  circa 11 m con la campana. Lo stesso controllo dei piedi misura anche quanto mento finisce dentro il corpo.
+- **La spada lo raggiunge**: si colpisce su tutto il corpo, fino a circa 9 nodi dal suo centro. Prima il bersaglio era
+  una scatola grande come una persona, in mezzo ai suoi piedi.
 
 ### Fatto (21 dicembre 2026): il combattimento
 

@@ -101,6 +101,10 @@ The sandbox's boss and his village (docs/SPOSI_E_ORCO.it.md, sections 3 and 4).
   stay on the ground as he goes (tools/ogre_clips.py, which checks it when run). Seen in a client drawn in software at
   6 frames a second: there the standing blocks of a big tree took some 3 s to be redrawn after it had begun to fall
   (their data had come within a frame). To be looked at on a real screen.
+- 22 December: a sword reaches the ogre. A mod's thing was aimed at in a person's box at its feet, whatever its model,
+  and the server measured to that box's middle: now the client aims at the model's box and the server measures to the
+  nearest of core.ecs.box. Seen: 23 blows of 23 landed, from 3 to 9.6 nodes off his middle. That is past the valzer's
+  sweep (8.5): whether it makes the first dance too easy is to be played by hand.
 - Not seen: the rings drawn, the bell struck by an arrow, the contrattempo, the feast at dusk, the wall problem's
   blocks counted, the board's new section on screen. Not heard by ear: any of his sounds. The balance (600 health,
   the damage numbers, trust's steps) is a guess: to be played by hand.

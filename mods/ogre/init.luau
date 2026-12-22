@@ -252,7 +252,7 @@ if serving then
         if ogre == 0 then return end
         core.ecs.visible(ogre, true)
         core.ecs.model(ogre, MODEL)
-        core.ecs.box(ogre, 3.0, 10.0)
+        core.ecs.box(ogre, 3.0, 10.6)
         core.ecs.health(ogre, BIG)
         place()
         if state == "beaten" then
@@ -641,8 +641,8 @@ if serving then
         -- A blow from the air reaches the bell.
         if airborne(p) and clock >= bell_ready and dance ~= "inchino" then
             stunned_until, bell_ready = clock + 2.0, clock + 10.0
-            core.play_sound("ogre:campana", ox, oy + 8.6, oz)
-            to_near(string.format("stun %.1f %.1f %.1f", ox, oy + 8.6, oz))
+            core.play_sound("ogre:campana", ox, oy + 9.2, oz)
+            to_near(string.format("stun %.1f %.1f %.1f", ox, oy + 9.2, oz))
             core.notice(p, "You rang his bell!")
             play("stordito")
         end
@@ -650,7 +650,7 @@ if serving then
 
     -- An arrow at the bell: whoever holds a bow and looks at it when he is struck by something that is not a blow.
     local function arrow_struck(d: number)
-        local by = oy + 8.6
+        local by = oy + 9.2
         for _, p in near_players(FAR) do
             if string.find(core.held_item(p), "bow") then
                 local x, y, z = core.player_pos(p)

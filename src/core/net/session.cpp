@@ -4241,7 +4241,14 @@ bool ServerSessions::in_reach(Session &s, flecs::entity e, const ecs::Position &
     if (m_registry) ecs::disguised_box(*m_registry, e, p->x, p->y, p->z, box);
     const MovementState &at     = s.authority();
     const Vec3           eye{at.x, at.y + eye_of(s), at.z};
-    const Vec3           middle = (box.min + box.max) * 0.5f;
+    Vec3                 middle = (box.min + box.max) * 0.5f;
+    // A mod's thing by the box it was given (core.ecs.box), and to the nearest
+    // of it: the middle of a boss ten nodes tall is out of anybody's reach.
+    if (const ecs::ThingBox *t = e.try_get<ecs::ThingBox>()) {
+        box    = AABB{Vec3{p->x - t->half, p->y, p->z - t->half}, Vec3{p->x + t->half, p->y + t->height, p->z + t->half}};
+        middle = Vec3{std::clamp(eye.x, box.min.x, box.max.x), std::clamp(eye.y, box.min.y, box.max.y),
+                      std::clamp(eye.z, box.min.z, box.max.z)};
+    }
     const float          away = length(middle - eye);
     if (away > m_limits.place_reach) {
         char buf[96];

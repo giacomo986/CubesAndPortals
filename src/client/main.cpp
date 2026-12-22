@@ -9981,12 +9981,19 @@ uint64_t aimed_body(const net::ClientSession &conn, const ModelStore &models, co
 
         // A person drawn as a block (116) is aimed at in that block, as the
         // server strikes them (ecs::disguised_box): not in the air over it.
-        const AABB box = (p.kind == net::EntityKind::Mob) ? creature_box(models, p.model, Vec3{p.x, p.y, p.z}, p.scale)
+        // A mod's thing by its model too, a machine with a chassis apart: a boss
+        // ten nodes tall was struck only in a person's box between its feet.
+        const bool thing = p.kind == net::EntityKind::Thing && p.model != 0 && !p.chassis && p.hull_w <= 0.0f;
+        const AABB box = (p.kind == net::EntityKind::Mob || thing)
+                             ? creature_box(models, p.model, Vec3{p.x, p.y, p.z}, thing ? 1.0f : p.scale)
                          : p.as_block != kAir ? ecs::disguised_box(reg, p.as_block, p.x, p.y, p.z)
                                               : body_box(Vec3{p.x, p.y, p.z}, conn.welcome().movement.width * 0.5f);
 
         float t = 0.0f;
         if (!ray_hits_box(box, eye, fwd, reach, t)) continue;
+        // From inside a thing's box (under a boss's arms, in a dome) it is what
+        // is aimed at only when nothing else is.
+        if (thing && t <= 0.0f) t = reach;
         if (t > best_t) continue;
 
         best   = p.id;
