@@ -22186,7 +22186,12 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             }
             if (mo.ticket_asked && !mo.ticket_settled) {
                 net::Ticket answer;
-                if (conn->take_ticket(answer)) {
+                // An answer does not say which opening it is for, and one given
+                // up on after the second below still comes: taken as the next
+                // opening's, that one held a ticket for another room, was
+                // refused, and stayed shut for good. The signature tells.
+                if (conn->take_ticket(answer) &&
+                    (!answer.granted || net::ticket_signed_by_issuer(answer.ticket, away.room))) {
                     mo.ticket_settled = true;
                     mo.ticket_renew   = false;
                     ticket_in_flight  = false;
