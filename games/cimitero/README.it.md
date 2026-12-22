@@ -15,6 +15,8 @@ Il suo cancello è sulla piazza, a 90.5 21 41.5: pietra scura fra due lapidi. Op
 Si arriva in una **cripta**, in prima persona. Sull'altare c'è **La Promessa**, la spada; una scala porta su,
 e passata la porta la telecamera esce dagli occhi e diventa quella di una regia.
 
+All'uscita dalla cripta la telecamera esce dagli occhi e si alza alle spalle in un movimento solo; rientrando fa il contrario.
+
 ## Come si combatte
 
 Da qui in poi è un gioco d'azione in terza persona: la telecamera sceglie l'inquadratura di ogni luogo e il
@@ -29,9 +31,11 @@ mouse la inclina appena.
 | Mira + S + clic | montante, lancia in aria (tenuto: si sale con lui) |
 | In aria, S + clic | campana a morto, giù di schianto |
 | Spazio | salto, doppio salto, rimbalzo sulla testa di un nemico |
+| Ctrl | scatto dove si tiene il tasto, anche in aria (una volta per salto); non protegge, quello lo fa la schivata |
 | Mira + A, D o S + spazio | schivata: al momento giusto vale stile |
 | Clic destro tenuto | lumi da lontano |
 | G | provocare |
+| C, con W, S, A, D | il guanto demoniaco, per chi l'ha trovato (sotto) |
 
 Il primo colpo è sempre lo stesso; il tasto tenuto mentre si continua decide il secondo e il terzo, e si possono
 mescolare. Un tasto premuto un attimo dopo il clic vale ancora. Una serie diversa dalle ultime tre vale stile in più.
@@ -45,6 +49,20 @@ mescolare. Un tasto premuto un attimo dopo il clic vale ancora. Una serie divers
 
 In aria il primo colpo è il volo; un quarto clic è la campana a morto. Finché si colpisce si resta sospesi, e così il
 nemico. Dopo il rilancio la serie ricomincia da capo.
+
+**Il guanto demoniaco** si infila sulla mano sinistra appena lo si prende. Per toglierlo, o rimetterlo: guanto in mano e
+tasto destro. Per ora è nella cripta, sulla via d'uscita, solo per provarlo: il posto è `L.GUANTO` in `layout.luau`, da
+spostare più avanti nel mondo. I suoi colpi non contano fra i tre della serie: si mettono fra uno e l'altro, o dopo
+l'ultimo, e la serie va avanti.
+Il guanto è su misura per ogni corpo: `tools/make_guanto.py` li rifà tutti da come sono fatte le loro mani.
+
+| C con | A terra | In aria |
+|---|---|---|
+| niente, lontano da tutti | presa: una mano di luce tira il nemico da te; chi è troppo pesante tira te da lui | presa, e la serie in aria ricomincia (una volta per salto) |
+| niente, da vicino | schianto: lo alza sopra la testa e lo batte a terra | meteora: giù con lui sotto |
+| W | spinta: lo scaglia sugli altri | spinta |
+| S | gancio: su tutti e due | meteora |
+| A, D | frusta: lo fa girare addosso agli altri e lo lascia | frusta |
 
 I nemici attaccano al massimo in due, uno per volta, e mai da fuori dell'inquadratura; un bagliore rosso
 annuncia il colpo. Il coperchio dello scudiero para tutto da davanti, tranne affondo e campana a morto.
@@ -64,7 +82,7 @@ Chi cade si rialza all'ultimo dei tre punti raggiunti: la porta della cripta, la
 * **Le lapidi scambiate**, la prima missione: quattro anime sotto la pietra sbagliata. Clic destro per
   parlarle, portarle alla loro, e lì combattere bene (da Crudele, C, in su) perché il braciere si accenda.
 
-Qui non si scava né si costruisce. `/cimitero becchino | anima N | lapide N | capo` (admin).
+Qui non si scava né si costruisce. `/cimitero becchino | anima N | lapide N | guanto | capo` (admin).
 
 ## I Novelli
 

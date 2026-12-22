@@ -20,6 +20,7 @@ function F.fights(id: number): boolean return FIGHTS[core.mob_kind(id)] == true 
 type Dead = {
     id: number, squire: boolean, does: string, t: number, p: number, side: number, clip: string, y: number, still: number,
     up: number, out: number, after: (() -> ())?, open: number, hit: boolean, rests: number, bowls: number, hangs: number,
+    by: number, how: string, fx: number, fz: number, high: boolean,
 }
 local all: { [number]: Dead } = {}
 local clock = 0.0
@@ -31,7 +32,7 @@ function F.add(id: number)
     local kind = core.mob_kind(id)
     if kind ~= "cimitero:scheletro" and kind ~= "cimitero:scudiero" then return end
     all[id] = { id = id, squire = kind == "cimitero:scudiero", does = "rise", t = 0, p = 0, side = if math.random() < 0.5 then -1 else 1, clip = "",
-                y = 0, still = 0, up = 0, out = 0, after = nil, open = 0, hit = false, rests = 0.5 + math.random(), bowls = 0, hangs = 0 }
+                y = 0, still = 0, up = 0, out = 0, after = nil, open = 0, hit = false, rests = 0.5 + math.random(), bowls = 0, hangs = 0, by = 0, how = "", fx = 0, fz = 1, high = false }
 end
 
 local function act(f: Dead, clip: string)
@@ -82,7 +83,7 @@ function F.struck(id: number, m: any, fx: number, fz: number, p: number): (numbe
     if N.has(id) then return N.struck(id, m, fx, fz, p) end
     local f = all[id]
     if f == nil then return m.damage, false end
-    local flying = f.does == "fly"
+    local flying = f.does == "fly" or f.does == "held" and f.high
     if f.squire and not flying and f.open < clock then
         if m.breaks then
             f.open = clock + 3.5
@@ -109,6 +110,31 @@ function F.struck(id: number, m: any, fx: number, fz: number, p: number): (numbe
     end
     return m.damage, false
 end
+-- The glove (duello.luau). Whether that is one it can lift; to have it come, to have it in the hand -- "bust": over the head
+-- and down, "whip": round at arm's length, "plunge": under whoever falls on it -- and to let go.
+function F.light(id: number): boolean return all[id] ~= nil end
+function F.pull(id: number, p: number, fx: number, fz: number, high: boolean)
+    local f = all[id]
+    if f == nil then return end
+    now_does(f, "drawn", "airborne")
+    f.by, f.fx, f.fz, f.high = p, fx, fz, high
+    if f.squire then f.open = clock + 4 end
+end
+function F.hold(id: number, p: number, how: string, fx: number, fz: number)
+    local f = all[id]
+    if f == nil then return end
+    now_does(f, "held", "airborne")
+    f.by, f.how, f.fx, f.fz, f.high = p, how, fx, fz, how ~= "bust"
+    if f.squire then f.open = clock + 4 end
+end
+function F.let_go(id: number)
+    local f = all[id]
+    if f == nil or f.does ~= "held" then return end
+    now_does(f, "fly", "airborne")
+    f.hangs, f.bowls = 0, 0
+    core.mob_velocity(id, 0, -1, 0)
+end
+
 function F.shut(id: number, p: number): boolean return N.has(id) and N.shut(id, p) end
 function F.grazed(id: number)
     if N.has(id) then return N.grazed(id) end
@@ -219,11 +245,50 @@ local function step(f: Dead, dt: number)
     local flat = math.max(math.sqrt(dx * dx + dz * dz), 0.01)
     dx, dz = dx / flat, dz / flat
     local reach = if f.squire then 2.5 else 2.2
-    if f.does == "fly" then
+    if f.does == "drawn" or f.does == "held" then
+        local hx, hy, hz = core.player_pos(f.by)
+        if hx == nil or f.t > 1.6 then return F.let_go(f.id) end
+        if f.does == "drawn" then
+            -- A moment for the hand to get there, then along with it.
+            if f.t < 0.12 then return end
+            local gx, gy, gz = hx + f.fx * 1.7 - x, hy + (if f.high then 0 else 0.25) - y, hz + f.fz * 1.7 - z
+            local l = math.sqrt(gx * gx + gy * gy + gz * gz)
+            if l < 0.7 or f.t > 0.75 then
+                core.mob_velocity(f.id, 0, if f.high then 2 else 0, 0)
+                now_does(f, if f.high then "fly" else "stagger", if f.high then "airborne" else "stagger")
+                f.out, f.hangs, f.bowls = 1.1, clock + 0.9, 0
+                return
+            end
+            local v = math.min(l * 11, 30) / l
+            core.mob_velocity(f.id, gx * v, gy * v + 1.2, gz * v)
+            return
+        end
+        local out, up, a = 1.4, 0.0, math.atan2(f.fz, f.fx)
+        if f.how == "bust" then
+            local k = if f.t < 0.34 then math.clamp((f.t - 0.08) / 0.26, 0, 1) * 105 else 105 - math.clamp((f.t - 0.34) / 0.12, 0, 1) * 105
+            out, up = 1.5 * math.cos(math.rad(k)), 0.2 + 2.0 * math.sin(math.rad(k))
+        elseif f.how == "whip" then
+            out, up = 2.0, 0.5
+            a += math.clamp(f.t / 0.54, 0, 1) * 6.28
+        else
+            out, up = 0.9, -0.3
+        end
+        local gx, gy, gz = hx + math.cos(a) * out, hy + up, hz + math.sin(a) * out
+        if f.how == "plunge" then gy = math.max(gy, hy - 0.3) end
+        if not core.node_solid(core.get_block(gx // 1, (gy + 0.5) // 1, gz // 1)) then
+            if core.node_solid(core.get_block(gx // 1, gy // 1, gz // 1)) then gy = gy // 1 + 1.02 end
+            core.mob_place(f.id, gx, gy, gz)
+        end
+        core.mob_face(f.id, hx, hz)
+        if f.how ~= "whip" then return end
+        x, y, z = gx, gy, gz
+        f.bowls = 1
+    end
+    if f.does == "fly" or f.does == "held" then
         -- Thrown at the others, it takes them down with it.
         if f.bowls > 0 then
             for _, o in all do
-                if o == f or o.does == "fly" or o.does == "down" then continue end
+                if o == f or o.does == "fly" or o.does == "down" or o.does == "held" then continue end
                 local ox, oy, oz = core.mob_pos(o.id)
                 if ox and oy and oz and (ox - x) ^ 2 + (oz - z) ^ 2 < 1.4 and math.abs(oy - y) < 1.8 then
                     core.mob_hurt(o.id, 4, x, z)
@@ -233,6 +298,7 @@ local function step(f: Dead, dt: number)
                 end
             end
         end
+        if f.does == "held" then return end
         if clock < f.hangs then
             if falls and f.t > 0.12 then core.mob_velocity(f.id, 0, 0.3, 0) end
         elseif f.t > 0.25 and f.still > 0.1 then

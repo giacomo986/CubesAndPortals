@@ -15,6 +15,8 @@ um sandbox com o portal em frente ao ponto de partida.
 Chega-se a uma **cripta**, em primeira pessoa. No altar está **La Promessa** (A Promessa), a espada; uma escada
 leva para cima, e depois da porta a câmera sai dos olhos e passa a ser a de um palco.
 
+Ao sair da cripta a câmara deixa os olhos e sobe para trás dos ombros num só movimento; ao voltar a entrar faz o contrário.
+
 ## Como se luta
 
 Dali em diante é um jogo de ação em terceira pessoa: a câmera escolhe o enquadramento de cada lugar e o mouse
@@ -29,9 +31,11 @@ só a inclina.
 | Mira + S + clique | lança para o alto (segurado: sobe-se junto) |
 | No ar, S + clique | dobre de finados, direto para baixo |
 | Espaço | pulo, pulo duplo, impulso na cabeça de um inimigo |
+| Ctrl | arrancada para onde se segura a tecla, no ar também (uma vez por pulo); não protege, isso é da esquiva |
 | Mira + A, D ou S + espaço | esquiva: na hora certa vale estilo |
 | Clique direito segurado | luzes à distância |
 | G | provocar |
+| C, com W, S, A, D | a manopla demoníaca, para quem a encontrou (abaixo) |
 
 O primeiro golpe é sempre o mesmo; a tecla segurada enquanto se continua decide o segundo e o terceiro, e dá para
 misturar. Uma tecla apertada logo depois do clique ainda vale. Uma série diferente das últimas três vale mais estilo.
@@ -45,6 +49,20 @@ misturar. Uma tecla apertada logo depois do clique ainda vale. Uma série difere
 
 No ar o primeiro golpe é um corte simples e um quarto clique é o dobre de finados. Enquanto se golpeia fica-se suspenso, e
 o inimigo também. Depois do relançamento a série recomeça.
+
+**A manopla demoníaca** entra na mão esquerda assim que se pega. Para tirá-la, ou pô-la de novo: manopla na mão e botão
+direito. Por enquanto está na cripta, no caminho da saída, só para testar: o lugar é `L.GUANTO` em `layout.luau`, a mudar
+para mais adiante no mundo. Os golpes dela não contam entre os três da série: entram no meio, ou depois do último, e a
+série continua.
+A luva é feita à medida de cada corpo: `tools/make_guanto.py` refá-las todas a partir da forma das mãos.
+
+| C com | No chão | No ar |
+|---|---|---|
+| nada, longe de todos | agarre: uma mão de luz puxa o inimigo até você; quem pesa demais puxa você até ele | agarre, e a série no ar recomeça (uma vez por pulo) |
+| nada, de perto | impacto: ergue-o acima da cabeça e bate no chão | meteoro: para baixo com ele embaixo |
+| W | empurrão: arremessa-o nos outros | empurrão |
+| S | gancho: os dois para cima | meteoro |
+| A, D | chicote: gira-o contra os outros e solta | chicote |
 
 No máximo dois inimigos atacam, um de cada vez, e nunca de fora do enquadramento; um brilho vermelho anuncia o
 golpe. A tampa do escudeiro defende tudo pela frente, menos a estocada e o dobre de finados. Quem cai se levanta
@@ -63,7 +81,7 @@ no último de três pontos alcançados: a porta da cripta, a dama, a catedral.
 * **As lápides trocadas**, a primeira missão: quatro almas sob a pedra errada. Clique direito para
   falar, leve-as à sua e lute bem ali (C ou mais) para o braseiro acender.
 
-Aqui não se cava nem se constrói. `/cimitero becchino | anima N | lapide N | capo` (admin).
+Aqui não se cava nem se constrói. `/cimitero becchino | anima N | lapide N | guanto | capo` (admin).
 
 ## Os Novelli
 

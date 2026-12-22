@@ -15,19 +15,36 @@
 --   verso DIR             the stick, moved with a blow still waiting its turn
 --   su 0|1                the blade held: as a lift ends, go up with them
 --   luce                  a light thrown
---   salto DIR             the jump key
+--   salto DIR             the jump key, a second time in the air too
+--   scatto DIR            a dash, on the ground or once a leap in the air
+--   guanto DIR            the demon's glove, on the left hand, for who has found it
 --   provoca               the beckoning hand
 local D = {}
 
 local SPADA = "cimitero:promessa"
 core.register_item(SPADA, 1, "", 1, 4.0, "", 6, "", 0, 0)
 core.register_model("cimitero:promessa_held", "promessa_held.gltf")
+-- A demon's glove for the left hand (tools/make_guanto.py): worn as long as it is in the bag. Where it lies: L.GUANTO, layout.luau.
+local GUANTO = "cimitero:guanto"
+local RUSH = 15.9                       -- metres a second of a dash
+local WORN = 7                          -- of core.player_wear's ten: mods/glider has 8
+core.register_item(GUANTO, 1)
+core.register_model("cimitero:guanto_held", "guanto_held.gltf")
+core.register_model("cimitero:guanto_arms", "guanto_arms.gltf")           -- on the arms seen in first person
+for _, body in { "human", "woman", "mole", "frog", "fox", "lizard" } do   -- each body its own fit: the client picks it by the name
+    core.register_model(`cimitero:guanto_{body}`, `guanto_{body}.gltf`)
+    core.register_model(`cimitero:guanto_{body}_arms`, `guanto_{body}_arms.gltf`)
+end
+local GUANTO_WORN = core.register_model("cimitero:guanto", "guanto.gltf")
+core.register_model("cimitero:mano_aperta", "mano_aperta.gltf")
+core.register_model("cimitero:mano_chiusa", "mano_chiusa.gltf")
 
 type Move = { clip: string, long: number, free: number, hits: { number }, damage: number, reach: number, wide: number, high: number,
-              step: number, stop: number, name: string, does: string, breaks: boolean?, up: number?, side: number? }
+              step: number, stop: number, name: string, does: string, breaks: boolean?, up: number?, side: number?, falls: boolean? }
 -- long: the clip; free: when the next may begin; hits: when it cuts, each time anew; wide: the least cosine it reaches to; stop: how
 -- long the struck are held; does: what it makes of them (lottatori.luau, F.sent); breaks: a guard does not stop it; up: how it
--- holds or lifts whoever deals it in the air; side: how fast it goes the way the stick is held.
+-- holds or lifts whoever deals it in the air; side: how fast it goes the way the stick is held; falls: down until the ground, and
+-- it strikes there.
 local MOVES: { [string]: Move } = {
     cut1 = { clip = "duel_cut1", long = 0.5, free = 0.32, hits = { 0.18 }, damage = 4, reach = 2.9, wide = 0.0, high = 2.0, step = 5, stop = 0.45, name = "taglio", does = "hold" },
     cut2 = { clip = "duel_cut2", long = 0.5, free = 0.32, hits = { 0.16 }, damage = 4, reach = 2.9, wide = 0.0, high = 2.0, step = 5, stop = 0.45, name = "rovescio", does = "hold" },
@@ -46,10 +63,21 @@ local MOVES: { [string]: Move } = {
     slam = { clip = "duel_air_slam", long = 0.56, free = 0.44, hits = { 0.2 }, damage = 7, reach = 3.3, wide = 0.0, high = 3.2, step = 4, stop = 1, name = "a piombo", does = "spike", up = 4.0 },
     hurl = { clip = "duel_air_hurl", long = 0.52, free = 0.42, hits = { 0.2 }, damage = 6, reach = 3.3, wide = -0.3, high = 3.2, step = 4, stop = 1, name = "cometa", does = "hurl", up = 3.6 },
     again = { clip = "duel_air_lift", long = 0.44, free = 0.34, hits = { 0.1 }, damage = 3, reach = 3.4, wide = -0.2, high = 3.4, step = 3, stop = 0.6, name = "rilancio", does = "again", up = 8.6 },
-    drop = { clip = "duel_drop", long = 0.9, free = 0.9, hits = {}, damage = 8, reach = 3.4, wide = -1, high = 2.5, step = 0, stop = 1, name = "campana a morto", does = "slam", breaks = true },
+    drop = { clip = "duel_drop", long = 0.9, free = 0.9, hits = {}, damage = 8, reach = 3.4, wide = -1, high = 2.5, step = 0, stop = 1, name = "campana a morto", does = "slam", breaks = true, falls = true },
+    -- The glove's. "grab" throws nobody by itself: who is caught comes along (lottatori.luau, F.pull and F.hold).
+    grab = { clip = "duel_grab", long = 0.52, free = 0.4, hits = {}, damage = 0, reach = 12, wide = 0, high = 9, step = 0, stop = 0, name = "presa", does = "", up = 2.6 },
+    bust = { clip = "duel_bust", long = 0.8, free = 0.6, hits = { 0.46 }, damage = 10, reach = 3.2, wide = -1, high = 2.6, step = 0, stop = 1, name = "schianto", does = "slam", breaks = true },
+    hook = { clip = "duel_hook", long = 0.56, free = 0.34, hits = { 0.17 }, damage = 5, reach = 3.4, wide = 0.1, high = 2.8, step = 9, stop = 0.5, name = "gancio", does = "lift", breaks = true },
+    shove = { clip = "duel_shove", long = 0.56, free = 0.42, hits = { 0.18 }, damage = 7, reach = 5.4, wide = 0.6, high = 2.6, step = 5, stop = 1, name = "spinta", does = "hurl", breaks = true, up = 3.4 },
+    whip = { clip = "duel_whip", long = 0.72, free = 0.58, hits = { 0.54 }, damage = 7, reach = 3.4, wide = 0.2, high = 3.0, step = 0, stop = 1, name = "frusta", does = "hurl", breaks = true, up = 5.0 },
+    plunge = { clip = "duel_bust", long = 0.9, free = 0.9, hits = {}, damage = 11, reach = 3.6, wide = -1, high = 2.8, step = 0, stop = 1, name = "meteora", does = "slam", breaks = true, falls = true },
     land = { clip = "duel_land", long = 0.42, free = 0.26, hits = {}, damage = 0, reach = 0, wide = 0, high = 0, step = 0, stop = 0, name = "", does = "" },
 }
 MOVES.wheel_r = MOVES.wheel_l
+-- The glove's, by the stick; whoever is too far off for them is fetched instead. None of them is one of the three: they go in
+-- between, and the run goes on after.
+local GLOVE: { [string]: string } = { ["-"] = "bust", f = "shove", b = "hook", l = "whip", r = "whip" }
+local GLOVE_AIR: { [string]: string } = { ["-"] = "plunge", f = "shove", b = "plunge", l = "whip", r = "whip" }
 -- A run of blows is three: the first is always the same, and the stick held while it goes on says what the second and the third are.
 local GROUND: { { [string]: string } } = {
     { ["-"] = "cut2", f = "flurry", b = "sweep", l = "spin_l", r = "spin_r" },
@@ -65,6 +93,7 @@ type Duel = {
     fx: number, fz: number, combo: number, since: number, next: string?, clip: string, leave: number, y: number, vy: number,
     ground: boolean, foes: boolean, still: number, jumps: number, cuts: number, safe: number, light: number, saved: number, goes: boolean,
     held: boolean, again: boolean, run: string, runs: { string }, float: number, low: boolean,
+    glove: boolean, bare: boolean, don: number, what: string, lx: number, lz: number, shows: boolean, caught: number, dashes: number, dash: number, rush: number, pulls: number, had: number, had_t: number, sure: number,
 }
 local all: { [number]: Duel } = {}
 local clock = 0.0
@@ -76,7 +105,8 @@ local function of(p: number): Duel
     if d == nil then
         local new: Duel = { on = false, yaw = 180, aim = false, target = 0, move = nil, t = 0, done = 0, struck = {}, fx = 0, fz = 1, combo = 0, since = 9,
               next = nil, clip = "", leave = 0, y = 0, vy = 0, ground = true, foes = false, still = 0, jumps = 0, cuts = 0, safe = 0, light = 0,
-              saved = 0, goes = false, held = false, again = false, run = "", runs = {}, float = 0, low = false }
+              saved = 0, goes = false, held = false, again = false, run = "", runs = {}, float = 0, low = false,
+              glove = false, bare = false, don = 0, what = "", lx = 0, lz = 1, shows = false, caught = 0, dashes = 0, dash = 0, rush = 0, pulls = 0, had = 0, had_t = 0, sure = 0 }
         all[p] = new
         return new
     end
@@ -116,6 +146,13 @@ local function seek(p: number, d: Duel, x: number, y: number, z: number, r: numb
     return best
 end
 
+-- With the stick let go, whoever the glove has just fetched, and is still here, comes before anybody else.
+local function fetched(d: Duel, dir: string, x: number, z: number): number
+    if dir ~= "-" or d.had == 0 or clock > d.had_t or d.aim and d.target ~= 0 then return 0 end
+    local mx, _, mz = core.mob_pos(d.had)
+    return if mx and (mx - x) ^ 2 + (mz :: number - z) ^ 2 < 4.5 ^ 2 then d.had else 0
+end
+
 local function face(p: number, d: Duel, id: number, x: number, z: number, lx: number, lz: number)
     local tx, _, tz = core.mob_pos(id)
     if id ~= 0 and tx then lx, lz = tx - x, tz :: number - z end
@@ -149,7 +186,7 @@ local function begin(p: number, d: Duel, which: string, x: number, y: number, z:
     core.player_factors(p, 0.25, 1, 1, 1, "duello")
     if which ~= "land" then
         sound(if m.damage >= 6 then "spada_forte" else "spada", x, y + 1, z)
-        tell(p, `mossa\t{m.name}\t{if dir == "-" then "" else dir}\t{if d.ground then d.combo else d.cuts}`)
+        if #dir < 2 then tell(p, `mossa\t{m.name}\t{if dir == "-" then "" else dir}\t{if d.ground then d.combo else d.cuts}`) end
     end
     tell(0, string.format("scia\t%d\t%s\t%.3f\t%.3f", p, which, d.fx, d.fz))
     if m.step > 0 then
@@ -171,7 +208,163 @@ local function begin(p: number, d: Duel, which: string, x: number, y: number, z:
     end
 end
 
-local function blow(p: number, d: Duel, dir: string)
+-- Whoever the glove has is let go of, wherever that is.
+local function drops(d: Duel)
+    if d.caught ~= 0 then foes.let_go(d.caught) end
+    d.caught = 0
+end
+
+-- What is found is taken with a gesture, and looked at: the glove that seizes the hand held up to it (and so every other time it
+-- is put on), the blade drawn off its altar and raised. `at`: when it is theirs. The lens is regia.luau's.
+local SCENES: { [string]: { clip: string, long: number, at: number, kind: string } } = {
+    [GUANTO] = { clip = "duel_don", long = 2.0, at = 0.68, kind = "guanto" },
+    [SPADA] = { clip = "duel_draw", long = 2.4, at = 0.5, kind = "spada" },
+}
+local function scene(p: number, d: Duel, what: string, tx: number?, tz: number?)
+    local x, y, z = core.player_pos(p)
+    local s = SCENES[what]
+    if x == nil or d.don > 0 then return end
+    drops(d)
+    d.move, d.next = nil, nil
+    local a, _, c = core.player_look(p)
+    d.lx, d.lz = a or 0, c or 1
+    local fx, fz = d.lx, d.lz
+    if tx and tz then fx, fz = tx - x, tz - z end
+    local l = math.sqrt(fx * fx + fz * fz)
+    if (not d.on or tx) and l > 0.01 then d.fx, d.fz = fx / l, fz / l end
+    d.what, d.don = what, clock + s.at
+    plays(p, d, s.clip, s.long, true)
+    if what == GUANTO then
+        d.bare = false
+        core.play_sound("cimitero:guanto_presa", x, y + 1, z)
+    end
+    tell(0, string.format("trova\t%d\t%.3f\t%.3f\t%s", p, d.fx, d.fz, s.kind))
+    tell(p, string.format("guarda\t%.3f\t%.3f\t%.2f", d.fx, d.fz, s.long))
+end
+-- The moment it is theirs.
+local function takes(p: number, d: Duel, x: number, y: number, z: number)
+    d.don = 0
+    if d.what == GUANTO then
+        d.shows, d.glove = true, true
+        core.player_wear(p, WORN, GUANTO_WORN)
+        core.play_sound("cimitero:guanto", x, y + 1, z)
+        tell(p, "guanto\t1")
+        tell(p, "scossa\t3")
+    elseif core.bag_count(p, SPADA) == 0 and core.give_item(p, SPADA, 1) > 0 then
+        core.play_sound("cimitero:spada_forte", x, y + 1, z)
+        core.play_sound("cimitero:lampo", x, y + 2, z)
+    end
+end
+
+-- The glove. On whom it can lift it does what the stick says; from far, it fetches them. Whom it cannot move, it goes to.
+local function glove(p: number, d: Duel, dir: string)
+    local x, y, z = core.player_pos(p)
+    if x == nil or not d.glove then return end
+    drops(d)
+    local lx, lz = way(d, dir)
+    if lx == 0 and lz == 0 then lx, lz = d.fx, d.fz end
+    if not d.aim then d.target = 0 end
+    local id = fetched(d, dir, x, z)
+    if id == 0 then id = seek(p, d, x, y, z, 12, lx, lz, if d.aim then -1 else 0.35) end
+    if id == 0 then id = seek(p, d, x, y, z, 5, lx, lz, -1) end
+    face(p, d, id, x, z, lx, lz)
+    local mx, my, mz = core.mob_pos(id)
+    local far = math.huge
+    if id ~= 0 and mx and my and mz then far = math.sqrt((mx - x) ^ 2 + (mz - z) ^ 2) + math.max(0, math.abs(my - y) - 1.5) end
+    if d.ground and d.since >= 0.7 then
+        d.combo = 0
+        d.run = ""
+    end
+    if d.ground then d.cuts = 0 end
+    local which = (if d.ground then GLOVE else GLOVE_AIR)[dir]
+    local light_one = id ~= 0 and foes.light(id)
+    local near = far < (if which == "shove" then 5 else 3.3)
+    if not near or not light_one and (which == "bust" or which == "whip" or which == "plunge") then which = "grab" end
+    if which == "grab" and not d.ground and d.pulls > 0 and near then which = "shove" end
+    if which == "grab" and far <= 12.5 then
+        local _, _, _, wall = core.raycast(x, y + 1.3, z, (mx :: number - x) / far, (my :: number - y) / far, (mz :: number - z) / far, far)
+        if wall and wall < far - 1 then id, far = 0, math.huge end
+    end
+    local kept = d.target
+    if which ~= "grab" and which ~= "plunge" then d.target = id end
+    d.run ..= "g"
+    local fresh = d.combo == 0 and d.ground
+    begin(p, d, which, x, y, z, "g" .. dir)
+    d.target = kept
+    tell(p, `mossa\t{MOVES[which].name}\tg{dir}\t{if fresh then 1 else 9}`)
+    tell(0, string.format("mano\t%d\t%s\t%d\t%.3f\t%.3f", p, which, if far <= 12.5 then id else 0, d.fx, d.fz))
+    sound(if which == "grab" then "guanto_presa" else "guanto", x, y + 1, z)
+    if not d.ground and which == "grab" then
+        d.pulls += 1
+        if d.pulls <= 1 then d.cuts = 0 end
+        core.player_launch(p, 0, 2.4, 0, 0.8)
+        d.vy = 0
+        d.float = clock + 0.9
+        floats(p, d)
+    end
+    if which == "grab" and id ~= 0 and far <= 12.5 then
+        d.had, d.had_t = id, clock + 1.7
+        if light_one then
+            foes.pull(id, p, d.fx, d.fz, not d.ground)
+        else
+            -- Heavier than whoever pulls: they are the one who goes.
+            local go = math.clamp((far - 1.8) * 4, 0, 15.9)
+            core.player_launch(p, d.fx * go, math.clamp((my :: number - y) * 3 + 4, 3, 12), d.fz * go, 1.2)
+        end
+    elseif which == "bust" or which == "whip" or which == "plunge" then
+        d.caught = id
+        foes.hold(id, p, which, d.fx, d.fz)
+        d.sure = clock + (if which == "plunge" then 1.4 else MOVES[which].hits[1] + 0.1)
+        if which == "plunge" then
+            d.float = 0
+            floats(p, d)
+            core.player_launch(p, 0, -15, 0, 1.5)
+        end
+    elseif which == "hook" and d.ground then
+        d.held = true                       -- up with them, always
+    end
+end
+
+-- A dash, whichever way: quicker than legs and nothing more -- it is the roll that nobody touches.
+local function dashes(p: number, d: Duel, dir: string)
+    local x, y, z = core.player_pos(p)
+    if x == nil or clock < d.dash then return end
+    if d.move and (d.move.falls or #d.move.hits > 0 and d.done == 0 and d.t > 0.05) then return end     -- not out of a blow about to land
+    if not d.ground then
+        if d.dashes > 0 then return end
+        d.dashes += 1
+    end
+    drops(d)
+    local wx, wz = way(d, dir)
+    if wx == 0 and wz == 0 then
+        local a, _, c = core.player_look(p)
+        wx, wz = a or d.fx, c or d.fz
+        local l = math.max(math.sqrt(wx * wx + wz * wz), 0.01)
+        wx, wz = wx / l, wz / l
+    end
+    d.fx, d.fz = wx, wz
+    d.move, d.next = nil, nil
+    d.since = math.min(d.since, 0) - 0.24                 -- the run goes on after it
+    d.dash = clock + 0.5
+    core.player_factors(p, 1, 1, 1, 1, "duello")
+    plays(p, d, "duel_dash", 0.3, true)
+    d.rush = clock + 0.28
+    if not d.ground then
+        d.vy, d.float = 0, clock + 0.5
+        floats(p, d)
+    end
+    sound("scatto", x, y, z)
+    tell(0, string.format("scatto\t%d\t%.3f\t%.3f", p, wx, wz))
+end
+
+-- A blow that waited its turn: the blade's, or the glove's ("g" before the way).
+local blow: (number, Duel, string) -> ()
+local function goes_on(p: number, d: Duel, dir: string)
+    if #dir == 2 then glove(p, d, string.sub(dir, 2)) else blow(p, d, dir) end
+end
+
+function blow(p: number, d: Duel, dir: string)
+    drops(d)
     local x, y, z = core.player_pos(p)
     if x == nil then return end
     if core.held_item(p) == "" then
@@ -184,7 +377,8 @@ local function blow(p: number, d: Duel, dir: string)
         lx, lz = a or 0, c or 1
     end
     if not d.aim then d.target = 0 end
-    local id = seek(p, d, x, y, z, 7, lx, lz, 0.1)
+    local id = fetched(d, dir, x, z)
+    if id == 0 then id = seek(p, d, x, y, z, 7, lx, lz, 0.1) end
     local kept = d.target
     if kept == 0 then d.target = id end
     face(p, d, id, x, z, lx, lz)
@@ -332,7 +526,8 @@ local function jump(p: number, d: Duel, dir: string)
     for _, id in core.mob_ids(x, y, z, 3, true) do
         local mx, my, mz = core.mob_pos(id)
         if mx and my and mz and foes.fights(id) and (mx - x) ^ 2 + (mz - z) ^ 2 < 1.9 ^ 2 and my < y + 1.2 then
-            d.move, d.jumps, d.cuts = nil, 0, 0
+            d.move, d.jumps, d.cuts, d.dashes, d.pulls = nil, 0, 0, 0, 0
+            drops(d)
             face(p, d, id, x, z, d.fx, d.fz)
             plays(p, d, "duel_step", 0.36, true)
             local wx, wz = way(d, dir)
@@ -346,7 +541,10 @@ local function jump(p: number, d: Duel, dir: string)
     end
     if d.jumps < 1 then
         d.jumps += 1
+        d.rush = 0
         d.move, d.cuts = nil, 0
+        drops(d)
+        plays(p, d, "duel_flip", 0.46, false)
         local wx, wz = way(d, dir)
         core.player_launch(p, wx * 6.5, 8.8, wz * 6.5, 1.2)
         sound("salto", x, y, z)
@@ -365,10 +563,12 @@ function D.reaches(p: number, damage: number, fx: number, fz: number): boolean
         end
         return false
     end
+    if d.on and clock < d.sure then return false end          -- with somebody in the glove, it is them the blow meets
     core.damage(p, damage)
     stile.struck(p)
     if d.on then
         d.move, d.next, d.combo = nil, nil, 0
+        drops(d)
         d.fx, d.fz = -fx, -fz
         plays(p, d, "duel_hurt", 0.36, true)
         core.player_launch(p, fx * 5, 1.5, fz * 5, 0.5)
@@ -398,6 +598,23 @@ local function heard(p: number, w: { string })
         if w[2] == "1" and at_door and core.bag_count(p, SPADA) == 0 then core.give_item(p, SPADA, 1) end
         return begin_duel(p, d, w[2] == "1")
     end
+    if w[1] == "infila" then
+        -- With it in the right hand, the other button puts it on, or takes it off.
+        local x, y, z = core.player_pos(p)
+        if x == nil or core.held_item(p) ~= GUANTO or d.don > 0 or clock < d.leave then return end
+        if d.bare then scene(p, d, GUANTO) else
+            drops(d)
+            d.bare = true
+            core.play_sound("cimitero:guanto", x, y + 1, z)
+        end
+        return
+    elseif w[1] == "visto" then
+        -- The eyes were turned with the lens: back the way they looked.
+        local x, y, z = core.player_pos(p)
+        if x and not d.on and d.what ~= "" then core.player_place(p, x, y, z, d.lx, 0, d.lz) end
+        d.what = ""
+        return
+    end
     if not d.on then return end
     local dir = if w[2] and #w[2] == 1 then w[2] else "-"
     if w[1] == "regia" then
@@ -421,11 +638,15 @@ local function heard(p: number, w: { string })
         if #list > 0 then d.target = list[first % #list + 1] end
         tell(p, `mira\t{d.target}`)
     elseif w[1] == "colpo" then
-        if d.move and d.t < d.move.free or clock < d.safe - 0.1 then d.next = dir else blow(p, d, dir) end
+        if d.move and d.t < d.move.free or clock < math.max(d.safe - 0.1, d.rush) then d.next = dir else blow(p, d, dir) end
     elseif w[1] == "verso" then
         -- The stick a moment behind the click still counts, while the blow waits its turn.
-        if d.next == "-" then d.next = dir end
+        if d.next == "-" then d.next = dir elseif d.next == "g-" then d.next = "g" .. dir end
     elseif w[1] == "su" then d.held = w[2] == "1"
+    elseif w[1] == "guanto" then
+        if not d.glove then return end
+        if d.move and d.t < d.move.free or clock < math.max(d.safe - 0.1, d.rush) then d.next = "g" .. dir else glove(p, d, dir) end
+    elseif w[1] == "scatto" then dashes(p, d, dir)
     elseif w[1] == "luce" then light(p, d)
     elseif w[1] == "salto" then jump(p, d, dir)
     elseif w[1] == "provoca" and d.move == nil and d.ground and d.clip ~= "duel_taunt" then
@@ -462,15 +683,24 @@ local function step(p: number, d: Duel, dt: number)
     local under = core.get_block(x // 1, (y - 0.15) // 1, z // 1)
     local was = d.ground
     d.ground = math.abs(d.vy) < 3.2 and (under ~= nil and core.node_solid(under) or d.still > (if d.low then 0.3 else 0.12))
-    if not d.on then return end
+    if d.don > 0 and clock >= d.don then takes(p, d, x, y, z) end
+    if not d.on then
+        if (d.clip == "duel_don" or d.clip == "duel_draw") and clock >= d.leave then
+            d.clip = ""
+            core.player_clip(p, "")
+        end
+        return
+    end
     floats(p, d)
     d.t += dt
     d.since += dt
     if d.ground and not was then
-        d.jumps, d.cuts, d.again = 0, 0, false
-        if d.move == MOVES.drop then
+        d.jumps, d.cuts, d.again, d.dashes, d.pulls = 0, 0, false, 0, 0
+        if d.move and d.move.falls then
+            local fell = d.move
+            drops(d)
             begin(p, d, "land", x, y, z, "-")
-            cut(p, d, MOVES.drop, x, y, z)
+            cut(p, d, fell, x, y, z)
             sound("spada_forte", x, y, z)
             tell(0, string.format("botto\t%.2f\t%.2f\t%.2f", x, y, z))
             tell(p, "scossa\t4")
@@ -478,8 +708,15 @@ local function step(p: number, d: Duel, dt: number)
             d.move, d.leave = nil, 0
         end
     end
+    -- A dash lasts as long as it is pushed: the engine takes no more than 16 m/s at once, and legs would stop it.
+    if clock < d.rush then
+        core.player_launch(p, d.fx * RUSH, if d.ground then 0 else 0.6, d.fz * RUSH, 0.12)
+    elseif d.rush > 0 then
+        d.rush = 0
+        if not d.ground then core.player_launch(p, d.fx * 4, 0, d.fz * 4, 0.1) end       -- in the air nothing else would
+    end
     local m = d.move
-    if m and m == MOVES.lift and d.held and not d.goes and d.t > 0.2 and d.ground then
+    if m and (m == MOVES.lift or m == MOVES.hook) and d.held and not d.goes and d.t > 0.2 and d.ground then
         d.goes, d.float = true, clock + 1.1
         core.player_launch(p, d.fx * 0.5, 9.4, d.fz * 0.5, 1.4)
     end
@@ -487,21 +724,30 @@ local function step(p: number, d: Duel, dt: number)
         while d.done < #m.hits and d.t >= m.hits[d.done + 1] do
             d.done += 1
             if m.name ~= "affondo" then d.struck = {} end
+            if d.caught ~= 0 then
+                drops(d)
+                d.sure = 0
+                if m == MOVES.bust then
+                    sound("spada_forte", x, y, z)
+                    tell(0, string.format("botto\t%.2f\t%.2f\t%.2f", x + d.fx * 1.5, y, z + d.fz * 1.5))
+                    tell(p, "scossa\t3")
+                end
+            end
             cut(p, d, m, x, y, z)
         end
         if d.t >= m.free and d.next then
             local dir = d.next
             d.move, d.next, d.since = nil, nil, 0
-            return blow(p, d, dir)
+            return goes_on(p, d, dir)
         end
         if d.t >= m.long then
             d.move, d.since = nil, 0
             core.player_factors(p, 1, 1, 1, 1, "duello")
         end
-    elseif d.next and clock >= d.safe - 0.1 then
+    elseif d.next and clock >= math.max(d.safe - 0.1, d.rush) then
         local dir = d.next
         d.next = nil
-        return blow(p, d, dir)
+        return goes_on(p, d, dir)
     end
     if d.target ~= 0 and core.mob_life(d.target) == nil then
         d.target = if d.aim then seek(p, d, x, y, z, 16, d.fx, d.fz, -1) else 0
@@ -527,7 +773,15 @@ function D.start(the_stile: any, the_foes: any)
     stile, foes = the_stile, the_foes
     -- The blade waits on the altar in the crypt, and goes to whoever comes up to it without one.
     local L = require("./layout")
-    local shown, again = false, 0.0
+    local again = 0.0
+    -- What lies in the world for whoever has not got it: over a stone, turning, and theirs when they come up to it.
+    type Gift = { at: { x: number, y: number, z: number }, item: string, says: string, shown: boolean }
+    local GIFTS: { Gift } = {
+        { at = { x = L.ALTARE.x, y = L.ALTARE.y + 1, z = L.ALTARE.z }, item = SPADA, shown = false,
+          says = "La Promessa. Sul filo c'è inciso: «finché morte non ci riunisca»." },
+        { at = L.GUANTO, item = GUANTO, shown = false,
+          says = "Il guanto demoniaco. Si chiude da solo sulla mano sinistra: all'anulare ha già una fede.  (C)" },
+    }
     core.event.on("core:tick", function(ev)
         clock += ev.dt
         for _, p in core.players() do step(p, of(p), ev.dt) end
@@ -542,15 +796,38 @@ function D.start(the_stile: any, the_foes: any)
                 tell(p, if near then "vicini\t1" else "vicini\t0")
             end
         end
-        local ax, ay, az = L.ALTARE.x, L.ALTARE.y, L.ALTARE.z
         for _, p in core.players() do
+            local d = of(p)
+            local has = core.bag_count(p, GUANTO) > 0
+            if not has then d.bare = false end
+            -- Already theirs when they come in: it is on them, with no gesture made of it.
+            local on = has and not d.bare and not (d.don > 0 and d.what == GUANTO)
+            if on ~= d.shows then
+                d.shows, d.glove = on, on
+                core.player_wear(p, WORN, if on then GUANTO_WORN else 0)
+                tell(p, if on then "guanto\t1" else "guanto\t0")
+            end
             local x, y, z = core.player_pos(p)
-            if x == nil or (x - ax - 0.5) ^ 2 + (z - az - 0.5) ^ 2 > 30 * 30 then continue end
-            if not shown then shown = core.show_item(ax, ay + 1, az, core.item_id(SPADA)) end
-            if (x - ax - 0.5) ^ 2 + (z - az - 0.5) ^ 2 < 2.6 ^ 2 and math.abs(y - ay) < 3 and core.bag_count(p, SPADA) == 0 then
-                if core.give_item(p, SPADA, 1) > 0 then
-                    core.play_sound("cimitero:spada_forte", x, y + 1, z)
-                    core.notice(p, "La Promessa. Sul filo c'è inciso: «finché morte non ci riunisca».")
+            if x == nil then continue end
+            for _, g in GIFTS do
+                local a = g.at
+                local near2 = (x - a.x - 0.5) ^ 2 + (z - a.z - 0.5) ^ 2
+                if near2 > 30 * 30 then continue end
+                if not g.shown then g.shown = core.show_item(a.x, a.y, a.z, core.item_id(g.item)) end
+                if near2 < 2.6 ^ 2 and math.abs(y - a.y) < 3 and core.bag_count(p, g.item) == 0 and d.don == 0 and clock >= d.leave then
+                    if g.item == GUANTO and core.give_item(p, GUANTO, 1) > 0 then
+                        scene(p, d, GUANTO)
+                        core.notice(p, g.says)
+                    elseif g.item == SPADA then
+                        -- With their hands full it is only given: there is nothing to raise.
+                        if core.held_item(p) == "" then
+                            scene(p, d, SPADA, a.x + 0.5, a.z + 0.5)
+                            core.notice(p, g.says)
+                        elseif core.give_item(p, SPADA, 1) > 0 then
+                            core.play_sound("cimitero:spada_forte", x, y + 1, z)
+                            core.notice(p, g.says)
+                        end
+                    end
                 end
             end
         end

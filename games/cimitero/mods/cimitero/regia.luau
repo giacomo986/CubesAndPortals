@@ -23,13 +23,19 @@ local shake, shake_t = 0.0, 0.0
 local told_yaw, told_at = 999.0, 0.0
 local shot_again, held_blade = 0.0, -1.0
 local card, dodge = 0.0, 0.0
+local RISE = 1.7                           -- seconds the lens takes out of the eyes and up behind them, and back
+local rising = 0.0                         -- of them, left
 local lx, lz, moving = 0.0, 0.0, 0.0
 local ox, oz = 0.0, 0.0
 local cut_r = 0.0
+local don_side = 0                         -- the side it goes round by, 1 or -1; 0: not chosen yet
+local don, dfx, dfz, don_all = 0.0, 0.0, 1.0, 2.0         -- something found: seconds left of its shot, and which way they face
 local beside = 1.0                         -- which side of whoever it aims at the lens keeps to
 
 core.register_key("bersaglio", "X", "Cimitero: altro bersaglio")
 core.register_key("provoca", "G", "Cimitero: provoca")
+core.register_key("guanto", "C", "Cimitero: guanto demoniaco")
+core.register_key("scatto", "CTRL", "Cimitero: scatto")
 
 local function near(a: number, b: number): number return (a - b + 540) % 360 - 180 end
 local function say(text: string) core.net.send(0, text) end
@@ -57,13 +63,16 @@ local function set(want: boolean)
     target = 0
     core.outline(0)
     if on then
-        opening = if card == 0 then 3 else 0.6
-        -- It lets go of their shoulder and rises: never from ahead, or the key they hold would walk them back in.
-        yaw, seen_yaw, pitch, dist = 180, 180, 10, 2.4
+        opening = if card == 0 then 3.4 else RISE
+        -- Out of their eyes, the way they look, over the shoulder and up: one move, with no cut. Never from ahead, or the
+        -- key they hold would walk them back in.
+        local vx, _, vz = core.player_look(1)
+        yaw = if vx then 180 + math.clamp(near(math.deg(math.atan2(vx, -vz)), 180), -50, 50) else 180
+        seen_yaw, pitch, dist, rising = yaw, 10, 2.4, RISE + 0.3
         if card == 0 then card = 14 end
         say("duello\t1")
     else
-        core.iso_view(0, seen_yaw, 14, 60, 0.6)
+        core.iso_view(0, seen_yaw, 14, 60, RISE * 0.8)                     -- and back down into them
         core.view_cut()
         say("duello\t0")
     end
@@ -83,6 +92,33 @@ local function frame()
     if x == nil then return end
     local inside = L.in_crypt(x, y, z)
     if inside then set(false) elseif not on and z > L.PORTA_Z then set(true) end
+    -- Something is found: from the eyes the lens comes round in front to see it, and goes back.
+    if don > 0 then
+        don -= dt
+        local front = math.deg(math.atan2(-dfx, dfz))
+        if not on then
+            if don > 0 then
+                -- Round the side with more room, and as near as the whole of its way there asks: no lamp comes before it.
+                local function room(side: number): number
+                    local least = 5.0
+                    for a = 16, 56, 8 do
+                        local r = math.rad(front + side * a)
+                        for _, up in { 0.17, 0 } do
+                            local _, _, _, wall = core.raycast(x, y + 1.6, z, -math.sin(r) * 0.98, up, math.cos(r) * 0.98, 5)
+                            least = math.min(least, wall or 5)
+                        end
+                    end
+                    return least
+                end
+                if don_side == 0 then don_side = if room(1) >= math.min(room(-1), 4.4) then 1 else -1 end
+                core.iso_view(math.clamp(room(don_side) - 0.4, 1.4, if don_all > 2.2 then 4.4 else 2.5),
+                    front + don_side * (28 + (1 - don / don_all) * 16), 10, 55, 0.5)
+            else
+                core.iso_view(0, math.deg(math.atan2(dfx, -dfz)), 10, 60, 0.8)
+                say("visto")
+            end
+        end
+    end
     if not on then return end
 
     -- Where they are going, as long as they are.
@@ -100,7 +136,9 @@ local function frame()
     local rate = 1.1
     local tx, ty, tz
     if target ~= 0 then tx, ty, tz = core.mob_pos(target) end
-    if opening > 0 then
+    if don > 0 then
+        want, up, far, rate = math.deg(math.atan2(-dfx, dfz)) + 28, 10, 3, 7
+    elseif opening > 0 then
         opening -= dt
         want = 180
         up, far = 11, if opening > 2 then 4 else 9
@@ -182,7 +220,8 @@ local function frame()
     shake = math.max(0, shake - dt * 14)
     shake_t += dt
     local s = shake * 0.35
-    core.iso_view(dist * (1 - s * 0.02), yaw + math.sin(shake_t * 71) * s, math.max(10, p + math.sin(shake_t * 93) * s), 55, 0)
+    core.iso_view(dist * (1 - s * 0.02), yaw + math.sin(shake_t * 71) * s, math.max(10, p + math.sin(shake_t * 93) * s), 55, if rising > 0 then RISE else 0)
+    rising -= dt
 
     if math.abs(near(seen_yaw, told_yaw)) > 3 and now - told_at > 0.08 then
         told_yaw, told_at = seen_yaw, now
@@ -212,6 +251,11 @@ core.event.on("core:input", function(ev)
         return
     end
     down[a] = true
+    if a == "mouse_right" and core.held_item(1) == "cimitero:guanto" then
+        ev.cancel = true
+        say("infila")
+        return
+    end
     if not on then return end
     if a == "key_w" or a == "key_a" or a == "key_s" or a == "key_d" then say("verso\t" .. stick()) end
     if a == "mouse_left" then
@@ -231,15 +275,20 @@ core.event.on("core:input", function(ev)
     elseif a == "key_shift" then
         say(string.format("regia\t%.0f", yaw))
         say("mira\t1")
+    elseif a == "key_guanto" or a == "key_scatto" then
+        say(string.format("regia\t%.0f", yaw))
+        say((if a == "key_guanto" then "guanto\t" else "scatto\t") .. stick())
     elseif a == "key_bersaglio" then say("altro")
     elseif a == "key_provoca" then say("provoca") end
 end)
 
 -- ---------------------------------------------------------------- what flies about
-type Spark = { kind: string, x: number, y: number, z: number, t: number, long: number, x2: number, y2: number, z2: number, n: number }
+local gloved = false
+local APERTA, CHIUSA = 0, 0
+type Spark = { how: string, kind: string, x: number, y: number, z: number, t: number, long: number, x2: number, y2: number, z2: number, n: number }
 local sparks: { Spark } = {}
-local function add(kind: string, long: number, x: number, y: number, z: number, x2: number?, y2: number?, z2: number?, n: number?)
-    table.insert(sparks, { kind = kind, x = x, y = y, z = z, t = 0, long = long, x2 = x2 or 0, y2 = y2 or 0, z2 = z2 or 0, n = n or 0 })
+local function add(kind: string, long: number, x: number, y: number, z: number, x2: number?, y2: number?, z2: number?, n: number?, how: string?)
+    table.insert(sparks, { kind = kind, x = x, y = y, z = z, t = 0, long = long, x2 = x2 or 0, y2 = y2 or 0, z2 = z2 or 0, n = n or 0, how = how or "" })
 end
 local SWEEP = { cut1 = 1, cut2 = -1, air1 = 1, air2 = 2, cut3 = 3, drop = 3, lift = 4, thrust = 5, flurry = 5, sweep = 6, spin_l = 2, spin_r = 2,
                 moon = 2, arrow = 5, wheel_l = 7, wheel_r = 7, slam = 3, hurl = 2, again = 4 }
@@ -255,10 +304,22 @@ core.event.on("core:net_message", function(ev)
         target = n(2)
         core.outline(0)
     elseif w[1] == "mossa" then
-        if n(4) <= 1 and #run > 0 and w[2] ~= "rilancio" or #run >= 6 then run = {} end
-        local made = KEYS[w[3] or ""] or ""
+        if n(4) <= 1 and #run > 0 and w[2] ~= "rilancio" or #run >= 8 or run_t > 2 then run = {} end
+        local with = w[3] or ""
+        local made = KEYS[string.sub(with, -1)] or ""
+        if #with == 2 then made = if made == "" then "C" else made .. " C" end
         table.insert(run, { made, w[2] or "" })
         run_t = 0
+    elseif w[1] == "mano" then
+        add("mano", if w[3] == "plunge" then 0.7 elseif w[3] == "whip" then 0.62 elseif w[3] == "bust" then 0.6 else 0.46, 0, 0, 0, n(5), n(4), n(6), n(2), w[3])
+    elseif w[1] == "scatto" then
+        local x, y, z = core.player_pos(n(2))
+        if x then add("scatto", 0.36, x, y, z, n(3), 0, n(4), n(2)) end
+    elseif w[1] == "trova" then add(if w[5] == "spada" then "alza" else "infila", if w[5] == "spada" then 1.7 else 1.0, 0, 0, 0, n(3), 0, n(4), n(2))
+    elseif w[1] == "guarda" then dfx, dfz, don, don_all, don_side = n(2), n(3), n(4), n(4), 0
+    elseif w[1] == "guanto" then
+        gloved = w[2] == "1"
+        if gloved and on then card = math.max(card, 8) end
     elseif w[1] == "vicini" then foes_by = w[2] == "1"
     elseif w[1] == "scossa" then shake = math.max(shake, n(2) * 1.6)
     elseif w[1] == "schivata" then dodge = 0.9
@@ -272,6 +333,50 @@ core.event.on("core:net_message", function(ev)
     elseif w[1] == "lampo" then add("lampo", 0.5, 0, 0, 0, 0, 0, 0, n(2))
     elseif w[1] == "scia" then add(w[3], 0.34, 0, 0, 0, n(4), 0, n(5), n(2)) end
 end)
+
+-- The great hand of light that comes out of the glove: where it is, which way it points, what is between it and the arm.
+local function the_hand(s: Spark, t: number)
+    local x, y, z = core.player_pos(s.n)
+    if x == nil then return end
+    if APERTA == 0 then APERTA, CHIUSA = core.model_id("cimitero:mano_aperta"), core.model_id("cimitero:mano_chiusa") end
+    local fx, sec = core.render.fx, s.t
+    -- Out of the left shoulder.
+    local ax, ay, az = x + s.x2 * 0.35 + s.z2 * 0.3, y + 1.25, z + s.z2 * 0.35 - s.x2 * 0.3
+    local bx, by, bz, shut, size = ax, ay, az, false, 1.0
+    local mx, my, mz
+    if s.y2 ~= 0 then mx, my, mz = core.mob_pos(s.y2) end
+    if s.how == "grab" then
+        local gx, gy, gz = x + s.x2 * 9, y + 1.2, z + s.z2 * 9
+        if mx and my and mz then gx, gy, gz = mx, my + 0.9, mz end
+        local k = if sec < 0.13 then sec / 0.13 elseif mx then 1 else math.max(0, 1 - (sec - 0.13) / 0.3)
+        bx, by, bz = ax + (gx - ax) * k, ay + (gy - ay) * k, az + (gz - az) * k
+        shut = sec > 0.13
+    elseif s.how == "shove" then
+        local k = math.clamp((sec - 0.1) / 0.1, 0, 1)
+        bx, by, bz, size = ax + s.x2 * 3.6 * k, ay, az + s.z2 * 3.6 * k, 1 + 0.5 * k
+    elseif s.how == "hook" then
+        local k = math.clamp((sec - 0.08) / 0.16, 0, 1)
+        local o = math.rad(-50 + 130 * k)
+        bx, by, bz, shut, size = x + s.x2 * 1.7 * math.cos(o), y + 1 + 1.9 * math.sin(o), z + s.z2 * 1.7 * math.cos(o), true, 1.1
+    elseif mx and my and mz then
+        bx, by, bz, shut = mx, my + 1.0, mz, true
+    end
+    local dx, dy, dz = bx - ax, by - ay, bz - az
+    local flat = math.sqrt(dx * dx + dz * dz)
+    if flat < 0.05 then dx, dz, flat = s.x2 * 0.05, s.z2 * 0.05, 0.05 end
+    local fade = math.clamp((1 - t) * 4, 0, 1)
+    -- The model points along -z about its wrist: the palm is where it is wanted, the wrist behind it.
+    local l = math.max(math.sqrt(dx * dx + dy * dy + dz * dz), 0.05)
+    local back = math.min(0.6 * size, l)
+    core.render.model(if shut then CHIUSA else APERTA, bx - dx / l * back, by - dy / l * back, bz - dz / l * back, math.atan2(-dx, -dz), size, math.atan2(dy, flat), 0, 0, 0.85 * fade)
+    for j = 0, 8 do
+        local q = j / 8
+        local w = math.sin(q * 9 + sec * 30) * 0.09
+        fx("glow", ax + dx * q * 0.85, ay + dy * q * 0.85 + w, az + dz * q * 0.85, 0.2 + 0.12 * q, 180, 90, 255, 170 * fade // 1, 0.25)
+    end
+    fx("streak", ax, ay, az, 0.12, 225, 170, 255, 220 * fade // 1, 0.3, bx - dx / l * back, by - dy / l * back, bz - dz / l * back)
+    fx("glow", bx, by, bz, 1.1 * size, 190, 90, 255, 90 * fade // 1, 0.2)
+end
 
 core.render.pass("cimitero:duello", 72, function()
     for i = #sparks, 1, -1 do
@@ -310,6 +415,57 @@ core.render.pass("cimitero:duello", 72, function()
                 fx("glow", x + dx / l * 0.34, y + 1.15, z + dz / l * 0.34, 0.42 * k, 255, 190, 90, 255 * k // 1, 0.2)
                 fx("glow", x + dx / l * 0.36, y + 1.15, z + dz / l * 0.36, 0.16 * k, 255, 250, 220, 255 * k // 1, 0.2)
             end
+        elseif s.kind == "scatto" then
+            local x, y, z = core.player_pos(s.n)
+            if x then
+                for j = 0, 9 do
+                    local q = j / 9
+                    fx("glow", s.x + (x - s.x) * q, s.y + (y - s.y) * q + 0.5 + (j % 3) * 0.45, s.z + (z - s.z) * q, 0.34 * (1 - t), 170, 120, 255, 110 * (1 - t) // 1, 0.25)
+                end
+                fx("streak", s.x, s.y + 1, s.z, 0.16 * (1 - t), 220, 190, 255, 160 * (1 - t) // 1, 0.3, x, y + 1, z)
+            end
+        elseif s.kind == "infila" then
+            -- Sparks drawn in round the hand held up, tighter and tighter; then it bursts.
+            local x, y, z = core.player_pos(s.n)
+            if x then
+                local hx, hy, hz = x + s.x2 * 0.42 + s.z2 * 0.24, y + 1.3, z + s.z2 * 0.42 - s.x2 * 0.24
+                local k = math.min(s.t / 0.68, 1)
+                if k < 1 then
+                    for j = 0, 13 do
+                        local o = j * 0.9 + s.t * 11
+                        local r = (1 - k) * (0.9 + (j % 3) * 0.25) + 0.1
+                        fx("glow", hx + math.cos(o) * r, hy + math.sin(o * 1.3) * r * 0.7, hz + math.sin(o) * r, 0.1 + 0.08 * k, 190, 80, 255, (60 + 180 * k) // 1, 0.4)
+                    end
+                else
+                    local b = (s.t - 0.68) / 0.32
+                    fx("glow", hx, hy, hz, 0.5 + 1.4 * b, 225, 150, 255, 230 * (1 - b) // 1, 0.4)
+                    fx("ring", x, y + 0.08, z, 2.2, 190, 90, 255, 220, b)
+                end
+            end
+        elseif s.kind == "alza" then
+            -- Out of the stone with sparks; and once it is up, light runs along it and bursts at the point.
+            local x, y, z = core.player_pos(s.n)
+            if x then
+                local hx, hz = x - s.z2 * 0.3, z + s.x2 * 0.3
+                if s.t > 0.5 and s.t < 1.05 then
+                    local k = (s.t - 0.5) / 0.55
+                    for j = 0, 9 do
+                        fx("glow", hx + s.x2 * 0.7 * (1 - k) + math.cos(j * 2.4) * 0.3, y + 0.9 + k * (0.6 + j * 0.16), hz + s.z2 * 0.7 * (1 - k) + math.sin(j * 2.4) * 0.3, 0.1, 255, 225, 170, 200 * (1 - k) // 1, 0.4)
+                    end
+                elseif s.t >= 1.05 then
+                    local k = (s.t - 1.05) / 0.65
+                    local up = math.min(k * 2.5, 1)
+                    fx("glow", hx, y + 2.1 + 1.1 * up, hz, 0.35 + 0.5 * k, 255, 240, 210, 230 * (1 - k) // 1, 0.4)
+                    if up == 1 then
+                        for j = 0, 7 do
+                            local a, r = j * math.pi / 4 + 0.3, 1.3 * (k - 0.4) / 0.6
+                            fx("streak", hx + s.z2 * math.cos(a) * r * 0.4, y + 3.2 + math.sin(a) * r * 0.4, hz - s.x2 * math.cos(a) * r * 0.4, 0.05 * (1 - k), 255, 225, 170, 220 * (1 - k) // 1, 0.35, hx + s.z2 * math.cos(a) * r, y + 3.2 + math.sin(a) * r, hz - s.x2 * math.cos(a) * r)
+                        end
+                    end
+                    fx("ring", x, y + 0.08, z, 2.6, 255, 215, 160, 170, k)
+                end
+            end
+        elseif s.kind == "mano" then the_hand(s, t)
         elseif s.kind == "lampo" then
             -- The glint that says a blow is coming.
             local x, y, z = core.mob_pos(s.n)
@@ -369,10 +525,12 @@ local CARD = {
     { "Mira + W + clic", "affondo: rompe la guardia" },
     { "Mira + S + clic", "montante (tieni: sali con lui)" },
     { "In aria, S + clic", "campana a morto, di schianto" },
-    { "Spazio", "salto, doppio, rimbalzo sui nemici" },
+    { "Spazio", "salto; di nuovo in aria: doppio salto" },
+    { "Ctrl", "scatto, anche in aria" },
     { "Mira + A, D, S + spazio", "schivata" },
     { "Clic destro (tieni)", "lancia lumi da lontano" },
     { "G", "provoca" },
+    { "C, con W S A D", "guanto demoniaco (quando lo trovi)" },
 }
 core.hud.pass("cimitero:regia", 40, function()
     frame()
@@ -380,7 +538,7 @@ core.hud.pass("cimitero:regia", 40, function()
     if card > 0.01 and opening <= 0 then
         local a = math.clamp(card * 1.5, 0, 1)
         local w = math.max(core.hud.aspect(), 0.1)
-        core.hud.rect(0.03 + 0.38 / w, 0.44, 0.82, 0.47, 8, 5, 14, 170 * a // 1)
+        core.hud.rect(0.03 + 0.38 / w, 0.475, 0.82, 0.54, 8, 5, 14, 170 * a // 1)
         for i, c in CARD do
             core.hud.text(0.03 + 0.01 / w, 0.215 + i * 0.038, c[1], 0.024, 0, 255, 190, 120, 255 * a // 1)
             core.hud.text(0.03 + 0.37 / w, 0.215 + i * 0.038, c[2], 0.022, 0, 235, 228, 245, 255 * a // 1)

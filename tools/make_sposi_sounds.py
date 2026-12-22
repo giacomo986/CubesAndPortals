@@ -121,6 +121,12 @@ def cimitero():
         "lampo": tones(.45, ((2637, .6, .12), (3951, .4, .1), (5274, .2, .07)), .002),
         "passo": mix((tones(.2, ((190, 1, .05), (330, .5, .04))), 1), (hiss(r, .2, 400, 3000, fade(.2, 14)), .5)),
         "salto": hiss(r, .3, 500, 4200, lambda t: math.sin(math.pi * min(1, t / .28)) ** 2),
+        # The glove: a rush of air with something growling in it; and a hand of light going out, and shutting.
+        "guanto": mix((hiss(r, .45, 120, 2600, lambda t: math.sin(math.pi * min(1, t / .4)) ** 2), 1), (say(r, "uo", 62, .42, breath=.5, wobble=27, slide=-.3), .9),
+                      (tones(.4, ((55, 1, .16), (110, .5, .1))), .8, .1)),
+        "guanto_presa": mix((hiss(r, .3, 700, 6000, lambda t: math.sin(math.pi * min(1, t / .24)) ** 3), .8), (tones(.5, ((233, .6, .16), (349, .5, .14), (466, .3, .1), (739, .25, .08))), .6),
+                            (say(r, "oa", 70, .4, breath=.5, wobble=25, slide=.4), .7, .1), (hiss(r, .1, 200, 3000, fade(.1, 34)), 1, .16)),
+        "scatto": mix((hiss(r, .28, 300, 6500, lambda t: min(1, t / .03) * math.exp(-t * 11)), 1), (tones(.2, ((90, 1, .05), (180, .4, .03))), .6)),
     }
 
 

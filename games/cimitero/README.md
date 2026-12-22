@@ -15,6 +15,8 @@ Its gate is on the plaza, at 90.5 21 41.5: dark stone between two tombstones. Or
 You arrive in a **crypt**, in first person. On its altar lies **La Promessa** (The Promise), the sword; stairs
 lead up, and past the door the camera leaves your eyes and becomes a stage's.
 
+Out of the crypt the camera leaves the eyes and rises behind the shoulders in one move; going back in it does the opposite.
+
 ## Fighting
 
 From there it is a third person action game: the camera picks each place's shot and the mouse only leans it.
@@ -28,9 +30,11 @@ From there it is a third person action game: the camera picks each place's shot 
 | Aim + S + click | launcher (held: you rise with them) |
 | In the air, S + click | the death knell, straight down |
 | Space | jump, double jump, a bounce off an enemy's head |
+| Ctrl | a dash the way the key is held, in the air too (once a leap); it keeps nobody safe, the dodge does |
 | Aim + A, D or S + space | dodge: in the nick of time it is worth style |
 | Right click held | lights thrown from afar |
 | G | taunt |
+| C, with W, S, A, D | the demon's glove, for who has found it (below) |
 
 The first blow is always the same; the key held while you go on says what the second and the third are, and they mix.
 A key pressed just after the click still counts. A run unlike the last three is worth more style.
@@ -44,6 +48,20 @@ A key pressed just after the click still counts. A run unlike the last three is 
 
 In the air the first blow is a plain cut and a fourth click is the death knell. While you strike you hang there, and so
 does the enemy. After the relaunch the run starts over.
+
+**The demon's glove** goes on the left hand as soon as it is picked up. To take it off, or put it on again: glove in
+hand and right click. For now it lies in the crypt, on the way out, only to try it: the place is `L.GUANTO` in
+`layout.luau`, to be moved further on in the world. Its blows are none of the run's three: they go in between, or after
+the last, and the run goes on.
+The glove is fitted to each body: `tools/make_guanto.py` makes them all again from the shape of their hands.
+
+| C with | On the ground | In the air |
+|---|---|---|
+| nothing, far from everyone | grab: a hand of light pulls the enemy to you; one too heavy pulls you to it | grab, and the run in the air starts over (once a leap) |
+| nothing, close | smash: up over your head and down on the ground | meteor: down with it under you |
+| W | shove: hurls it at the others | shove |
+| S | hook: up, both of you | meteor |
+| A, D | whip: round into the others, and let go | whip |
 
 At most two enemies attack at once, one after the other, and never from outside the picture; a red glint tells
 a blow. The squire's lid stops everything from the front but the thrust and the death knell. Whoever falls gets
@@ -62,7 +80,7 @@ up at the last of three places reached: the crypt's door, the lady, the cathedra
 * **The swapped tombstones**, the first mission: four souls under the wrong stone. Right click to talk,
   lead them to their own, and fight well there (C or better) for the brazier to light.
 
-No digging or building here. `/cimitero becchino | anima N | lapide N | capo` (admin).
+No digging or building here. `/cimitero becchino | anima N | lapide N | guanto | capo` (admin).
 
 ## The Novelli
 

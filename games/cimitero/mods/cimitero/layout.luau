@@ -12,6 +12,9 @@ L.DOOR_Z = 4          -- the way home, at the far end of the crypt one comes in 
 L.CRIPTA_Y = L.G - 7  -- that crypt's floor
 L.PORTA_Z = 38.6      -- past here one is out of it
 L.ALTARE = { x = L.AX, y = L.CRIPTA_Y + 1, z = 11 }     -- where the blade waits
+-- Where the demon's glove lies, in the air of that cell. HERE ONLY TO TRY IT, by the way out of the crypt: it is meant for
+-- further on in the world, and this line is all there is to move.
+L.GUANTO = { x = L.AX, y = L.CRIPTA_Y + 1, z = 15 }
 local GATE_Z = 28
 L.U = 58              -- half the width inside the wall
 L.V0, L.V1 = 22, 232  -- and from where to where it goes
