@@ -9,7 +9,13 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
 - **Windows: Jogar volta a abrir os mundos.** O menu procurava `cnp_server` ao seu lado, mas o pacote Windows traz
   `cnp_server.exe`, então todo mundo parava em "não há cnp_server ao lado deste programa". O protocolo é o 138
-  (a 0.24.0-alpha.3 tinha o 137); mesmos mundos da 0.24.0-alpha.3.
+  (a 0.24.0-alpha.3 tinha o 137).
+- **Câmaras de teste: portais que cortam.** Os portais, os da arma e os fixos, são planos na parede: um corpo ou um
+  cubo que os atravessa é cortado na face e o resto sai do outro lado, e através deles você se vê. Um cubo pode ser
+  pego e segurado através de um portal, ou empurrado para dentro para sair do outro. O cubo, a arma, os braços e as
+  portas foram refeitos.
+- **Android: botões de toque do seu jeito.** O catálogo e a terceira pessoa têm um botão à direita. Opções > Botões
+  de toque muda a ação, a forma, o tamanho e a opacidade de cada botão, e tem dois lugares livres para mais.
 
 ## 0.24.0-alpha.3 — 2026-12-20
 
