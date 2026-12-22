@@ -136,6 +136,8 @@ under that pact's price. The curses mirror: he cannot die, she cannot stop bring
   [SPOSI_E_ORCO.it.md](SPOSI_E_ORCO.it.md), in Italian.
 - **Two endings** (decided 21 and 22 December 2026): the number of souls put in order decides, with
   no choice at the end. With 40 or more the newlyweds stay alive, with fewer they go away together.
+  Death always grants the wedding, in the sandbox after the credits; if the souls fall short, it
+  takes them away after the feast.
   Before the final battle Death says how many are missing.
 - Proposed, not agreed (the details, the rules and the concepts are in
   [SPOSI_E_ORCO.it.md](SPOSI_E_ORCO.it.md), in Italian):

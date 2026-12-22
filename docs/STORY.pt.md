@@ -139,7 +139,8 @@ morte.
   [SPOSI_E_ORCO.it.md](SPOSI_E_ORCO.it.md), em italiano.
 - **Dois finais** (decididos em 21 e 22 de dezembro de 2026): quem decide é o número de almas postas
   em ordem, sem uma escolha no fim. Com 40 ou mais os noivos continuam vivos, com menos partem
-  juntos. Antes da batalha final a Morte diz quantas faltam.
+  juntos. A Morte sempre concede o casamento, no sandbox depois dos créditos; se as almas não
+  bastam, leva os dois depois da festa. Antes da batalha final a Morte diz quantas faltam.
 - Propostas, ainda não aprovadas (os detalhes, as regras e os conceitos estão em
   [SPOSI_E_ORCO.it.md](SPOSI_E_ORCO.it.md), em italiano):
   - **O fim do primeiro ato.** O noivo se acalma (Lisandra com a aliança e o seu nome, Tobia

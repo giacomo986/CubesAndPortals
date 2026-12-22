@@ -138,7 +138,8 @@ morte.
   [SPOSI_E_ORCO.it.md](SPOSI_E_ORCO.it.md).
 - **Due finali** (decisi il 21 e il 22 dicembre 2026): li decide il numero di anime rimesse in
   ordine, senza una scelta alla fine. Con 40 o più gli sposi restano vivi, con meno se ne vanno
-  insieme. Prima della battaglia finale la Morte dice quante ne mancano.
+  insieme. La Morte concede sempre le nozze, nel sandbox dopo i titoli di coda; se le anime non
+  bastano, li porta via dopo la festa. Prima della battaglia finale la Morte dice quante ne mancano.
 - Proposte, non ancora approvate (il dettaglio, le regole e i concept sono in
   [SPOSI_E_ORCO.it.md](SPOSI_E_ORCO.it.md)):
   - **La fine dell'atto I.** Lo sposo si calma (Lisandra con la fede e il suo nome, Tobia

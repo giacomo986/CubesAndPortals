@@ -152,7 +152,8 @@ Proposta, da approvare, per come si gioca:
   e i due lati dell'arena si stringono.
 - **L'ultimo colpo.** Nell'ultima fase la sezione fra loro è sottile come un velo. Il colpo che la
   rompe lo danno insieme: la falce di lei e una copia morente di lui che si lancia dentro.
-- **Dopo.** Si prendono per mano, arriva la Morte e guarda la clessidra. Poi uno dei due finali.
+- **Dopo.** Si prendono per mano, arriva la Morte e concede loro le nozze. Poi
+  guarda la clessidra: uno dei due finali.
 
 ### I due finali
 
@@ -160,11 +161,15 @@ Deciso da Giacomo (21 dicembre 2026): il destino degli sposi **dipende dal gioca
 finali alternativi. Deciso il 22 dicembre: lo decide **il numero di anime rimesse in ordine**, senza
 una scelta alla fine.
 
+Deciso il 22 dicembre 2026: **la Morte concede sempre le nozze**. Gli sposi si sposano nel sandbox,
+dopo i titoli di coda, in tutti e due i finali. Se le anime non bastano, finita la festa la Morte se
+li porta via.
+
 - **Restano vivi** (40 anime o più). Il prezzo è pagato e la clessidra si riempie di nuovo: tornano vivi davvero, senza maledizione.
   Restano nel mondo ricomposto, e si possono ritrovare dopo i titoli di coda (nel cimitero, nella
   wasteland, magari al villaggio dell'orco).
-- **Se ne vanno insieme** (meno di 40 anime). La clessidra si svuota: il patto è chiuso e la Morte li porta via
-  insieme, mano nella mano. Nel mondo resta qualcosa di loro (la falce, il velo, la fede).
+- **Se ne vanno insieme** (meno di 40 anime). La clessidra si svuota: il patto è chiuso e, dopo le nozze,
+  la Morte li porta via insieme, mano nella mano. Nel mondo resta qualcosa di loro (la falce, il velo, la fede).
 
 Andarsene insieme deve restare un finale dolce, non una punizione. Prima della battaglia finale la
 Morte dice quante anime mancano, e si può ancora tornare indietro: "Ne mancano otto. Io ho tempo.
