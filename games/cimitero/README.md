@@ -1,0 +1,96 @@
+# Lisandra's cemetery
+
+*[Leggi in italiano](README.it.md) · [Leia em português](README.pt.md)*
+
+The cursed bride's world (`docs/SPOSI_E_ORCO.it.md`, in Italian): a cemetery under a violet night that
+never ends. One mod, `mods/cimitero`: `layout.luau` the place, `monsters.luau` the dead, `stile.luau`
+the fight's degree, `duello.luau` the player's moves, `lottatori.luau` how the skeletons fight,
+`regia.luau` the camera and the keys, `anime.luau` the gravedigger and the first mission, `hud.luau` the screen.
+
+## Getting there
+
+Its gate is on the plaza, at 90.5 21 41.5: dark stone between two tombstones. Or
+`tools/cimitero.sh`, a sandbox with the portal in front of the spawn.
+
+You arrive in a **crypt**, in first person. On its altar lies **La Promessa** (The Promise), the sword; stairs
+lead up, and past the door the camera leaves your eyes and becomes a stage's.
+
+Out of the crypt the camera leaves the eyes and rises behind the shoulders in one move; going back in it does the opposite.
+
+## Fighting
+
+From there it is a third person action game: the camera picks each place's shot and the mouse only leans it.
+
+| Keys | Move |
+|---|---|
+| WASD | move, as the camera sees it |
+| Left click | three blows in a row, on the ground and in the air; W, S, A, D held meanwhile change them (below) |
+| Shift held, X | aim at an enemy, switch to another |
+| Aim + W + click | thrust, breaks a guard |
+| Aim + S + click | launcher (held: you rise with them) |
+| In the air, S + click | the death knell, straight down |
+| Space | jump, double jump, a bounce off an enemy's head |
+| Ctrl | a dash the way the key is held, in the air too (once a leap); it keeps nobody safe, the dodge does |
+| Aim + A, D or S + space | dodge: in the nick of time it is worth style |
+| Right click held | lights thrown from afar |
+| G | taunt |
+| C, with W, S, A, D | the demon's glove, for who has found it (below) |
+
+The first blow is always the same; the key held while you go on says what the second and the third are, and they mix.
+A key pressed just after the click still counts. A run unlike the last three is worth more style.
+
+| Key | Ground, 2nd | Ground, 3rd | Air, 2nd | Air, 3rd |
+|---|---|---|---|---|
+| none | backhand | stonebreaker, pushes back | whirl, all round | plumb, nails it to the ground |
+| W | flurry, four stabs | thrust, breaks a guard | arrow, carries it along | comet, hurls it at the others |
+| S | sweep, knocks them down | launcher | death knell | death knell |
+| A, D | spin, moving sideways | half moon, throws them off | wheel, four cuts | relaunch, up again both of you (once a leap) |
+
+In the air the first blow is a plain cut and a fourth click is the death knell. While you strike you hang there, and so
+does the enemy. After the relaunch the run starts over.
+
+**The demon's glove** goes on the left hand as soon as it is picked up. To take it off, or put it on again: glove in
+hand and right click. For now it lies in the crypt, on the way out, only to try it: the place is `L.GUANTO` in
+`layout.luau`, to be moved further on in the world. Its blows are none of the run's three: they go in between, or after
+the last, and the run goes on.
+The glove is fitted to each body: `tools/make_guanto.py` makes them all again from the shape of their hands.
+
+| C with | On the ground | In the air |
+|---|---|---|
+| nothing, far from everyone | grab: a hand of light pulls the enemy to you; one too heavy pulls you to it | grab, and the run in the air starts over (once a leap) |
+| nothing, close | smash: up over your head and down on the ground | meteor: down with it under you |
+| W | shove: hurls it at the others | shove |
+| S | hook: up, both of you | meteor |
+| A, D | whip: round into the others, and let go | whip |
+
+At most two enemies attack at once, one after the other, and never from outside the picture; a red glint tells
+a blow. The squire's lid stops everything from the front but the thrust and the death knell. Whoever falls gets
+up at the last of three places reached: the crypt's door, the lady, the cathedral.
+
+## What is there
+
+* The avenue of cypresses, the square with the veiled lady, four mausoleums, the **gravedigger's** hut
+  (left of the avenue), the cathedral with its ossuary and flooded crypt; round them, graves for ever.
+* **The dead**: the skeleton in its burial suit and the squire with a coffin's lid, everywhere in the
+  dark; spectres, which come through walls, among the mausoleums and in the church; gargoyles, down from
+  the towers on whoever comes to the great door; the **stone brides**, who walk only while nobody looks.
+* **The degree**: fighting without being hit raises it, from D to SSS. The violet bar is the scythe's
+  hunger: full, the next blow hurts everything round you.
+* **Lumini**, the coin the dead leave: the gravedigger sells ointment (10) and a sharpened shovel (25).
+* **The swapped tombstones**, the first mission: four souls under the wrong stone. Right click to talk,
+  lead them to their own, and fight well there (C or better) for the brazier to light.
+
+No digging or building here. `/cimitero becchino | anima N | lapide N | guanto | capo` (admin).
+
+## The Novelli
+
+A skeleton bride and groom who waltz among the graves (`novelli.luau`). The first time they come alone, on the avenue. For
+two beats the one with its back to you is open (a golden glow between its shoulders); on the third they turn, blades glance
+off, and the back is the other's. When he dips her, the third beat throws her at you heel first: dodge, and until she is
+back both are open. A thrust on the first beat (the ring on the ground) parts them. One brought to its knee stays there
+a little over three seconds: bring down the other and they finish their turn, bow and crumble together, for more lumini;
+else the one that is left picks up the other's arm and fights with it. `/cimitero novelli` (admin) calls them there.
+
+## Missing
+
+The boss (the Celebrant), Lisandra herself, the other four missions, the other new enemies (only the Novelli so far).

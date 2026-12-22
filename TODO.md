@@ -657,6 +657,14 @@ From docs/IDEE.it.md (2026-11-24), each checked by script on tools/track.sh:
 - Tower defense aim modes: in a wave, each of the six modes' pick logged
   against the seven monsters in reach (distance, progress, health): all
   right. The panel's buttons not clicked by hand.
+- The newlyweds' worlds (games/cimitero, games/wasteland, 2026-12-22): checked
+  with a client in Xephyr: every place seen; both gates on the plaza opened
+  and walked through; the gravedigger's and the mechanic's talk; one soul led
+  home (degree C, brazier lit); the list read, one guest named and killed; the
+  fort's raiders attacking, beaten, running; spectres, gargoyles and stone
+  brides coming. Not tried by hand: the shops, the scythe's blow, a wrong name,
+  either mission to its end, two players at once, the balance of any fight.
+  To do: the two bosses, the newlyweds themselves, vehicles, eight missions.
 - The cloud world (games/skies, 2026-11-24 evening): islands without end, the
   sky road, villages, updrafts, the Manta at z 420. Checked with a client in
   Xephyr and scratch test blocks: shots of the road and of a village; the sea

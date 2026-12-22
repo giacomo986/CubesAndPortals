@@ -9,7 +9,13 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
 - **Windows: Play starts a world again.** The title screen looked for `cnp_server` beside it and the Windows
   package carries `cnp_server.exe`, so every world stopped at "no cnp_server beside this program". The
-  protocol is 138 (0.24.0-alpha.3 had 137); same worlds as 0.24.0-alpha.3.
+  protocol is 138 (0.24.0-alpha.3 had 137).
+- **Test chambers: portals that cut.** The portals, the gun's and the fixed ones, are flat on the wall: a body or a
+  cube going through is cut at the face and the rest comes out of the other end, and you see yourself through them.
+  A cube can be picked up and held through a portal, or pushed in to come out of the other one. The cube, the gun,
+  the arms and the doors are remade.
+- **Android: touch buttons of your own.** The catalogue and the third person have a button on the right. Options >
+  Touch buttons changes each button's action, shape, size and opacity, and has two spare places for more.
 
 ## 0.24.0-alpha.3 — 2026-12-20
 

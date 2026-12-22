@@ -1,0 +1,99 @@
+# Il cimitero di Lisandra
+
+*[Read in English](README.md) · [Leia em português](README.pt.md)*
+
+Il mondo della sposa maledetta (`docs/SPOSI_E_ORCO.it.md`): un cimitero sotto una notte viola che non
+passa. Una mod, `mods/cimitero`: `layout.luau` il luogo, `monsters.luau` i morti, `stile.luau` il
+grado del combattimento, `duello.luau` le mosse del giocatore, `lottatori.luau` come combattono gli
+scheletri, `regia.luau` la telecamera e i tasti, `anime.luau` il Becchino e la prima missione, `hud.luau` lo schermo.
+
+## Come arrivarci
+
+Il suo cancello è sulla piazza, a 90.5 21 41.5: pietra scura fra due lapidi. Oppure
+`tools/cimitero.sh`, che apre un sandbox con il portale davanti a dove si nasce.
+
+Si arriva in una **cripta**, in prima persona. Sull'altare c'è **La Promessa**, la spada; una scala porta su,
+e passata la porta la telecamera esce dagli occhi e diventa quella di una regia.
+
+All'uscita dalla cripta la telecamera esce dagli occhi e si alza alle spalle in un movimento solo; rientrando fa il contrario.
+
+## Come si combatte
+
+Da qui in poi è un gioco d'azione in terza persona: la telecamera sceglie l'inquadratura di ogni luogo e il
+mouse la inclina appena.
+
+| Tasti | Mossa |
+|---|---|
+| WASD | muoversi, secondo l'inquadratura |
+| Clic sinistro | tre colpi in fila, a terra e in aria; W, S, A, D tenuti durante i colpi li cambiano (sotto) |
+| Maiusc tenuto, X | mirare a un nemico, passare a un altro |
+| Mira + W + clic | affondo, rompe la guardia |
+| Mira + S + clic | montante, lancia in aria (tenuto: si sale con lui) |
+| In aria, S + clic | campana a morto, giù di schianto |
+| Spazio | salto, doppio salto, rimbalzo sulla testa di un nemico |
+| Ctrl | scatto dove si tiene il tasto, anche in aria (una volta per salto); non protegge, quello lo fa la schivata |
+| Mira + A, D o S + spazio | schivata: al momento giusto vale stile |
+| Clic destro tenuto | lumi da lontano |
+| G | provocare |
+| C, con W, S, A, D | il guanto demoniaco, per chi l'ha trovato (sotto) |
+
+Il primo colpo è sempre lo stesso; il tasto tenuto mentre si continua decide il secondo e il terzo, e si possono
+mescolare. Un tasto premuto un attimo dopo il clic vale ancora. Una serie diversa dalle ultime tre vale stile in più.
+
+| Tasto | A terra, 2° colpo | A terra, 3° colpo | In aria, 2° colpo | In aria, 3° colpo |
+|---|---|---|---|---|
+| nessuno | rovescio | spaccapietra, respinge | vortice, tutto intorno | a piombo, lo pianta a terra |
+| W | raffica, quattro punte | affondo, rompe la guardia | freccia, lo porta con sé | cometa, lo scaglia sugli altri |
+| S | falciata, li atterra | montante, lancia in aria | campana a morto | campana a morto |
+| A, D | mulinello, spostandosi di lato | mezzaluna, li sbalza via | ruota, quattro tagli | rilancio, di nuovo su tutti e due (una volta per salto) |
+
+In aria il primo colpo è il volo; un quarto clic è la campana a morto. Finché si colpisce si resta sospesi, e così il
+nemico. Dopo il rilancio la serie ricomincia da capo.
+
+**Il guanto demoniaco** si infila sulla mano sinistra appena lo si prende. Per toglierlo, o rimetterlo: guanto in mano e
+tasto destro. Per ora è nella cripta, sulla via d'uscita, solo per provarlo: il posto è `L.GUANTO` in `layout.luau`, da
+spostare più avanti nel mondo. I suoi colpi non contano fra i tre della serie: si mettono fra uno e l'altro, o dopo
+l'ultimo, e la serie va avanti.
+Il guanto è su misura per ogni corpo: `tools/make_guanto.py` li rifà tutti da come sono fatte le loro mani.
+
+| C con | A terra | In aria |
+|---|---|---|
+| niente, lontano da tutti | presa: una mano di luce tira il nemico da te; chi è troppo pesante tira te da lui | presa, e la serie in aria ricomincia (una volta per salto) |
+| niente, da vicino | schianto: lo alza sopra la testa e lo batte a terra | meteora: giù con lui sotto |
+| W | spinta: lo scaglia sugli altri | spinta |
+| S | gancio: su tutti e due | meteora |
+| A, D | frusta: lo fa girare addosso agli altri e lo lascia | frusta |
+
+I nemici attaccano al massimo in due, uno per volta, e mai da fuori dell'inquadratura; un bagliore rosso
+annuncia il colpo. Il coperchio dello scudiero para tutto da davanti, tranne affondo e campana a morto.
+Chi cade si rialza all'ultimo dei tre punti raggiunti: la porta della cripta, la dama, la cattedrale.
+
+## Cosa c'è
+
+* Il viale con i cipressi, la piazza con la dama velata, quattro mausolei, la capanna del
+  **Becchino** (a sinistra del viale), la cattedrale con l'ossario e la cripta allagata; intorno,
+  tombe senza fine.
+* **I morti**: lo scheletro in abito da sepoltura e lo scudiero col coperchio di bara, dappertutto al
+  buio; gli spettri, che passano i muri, fra i mausolei e in chiesa; i gargoyle, che scendono dalle
+  torri su chi arriva al portone; le **spose di pietra**, che camminano solo quando non le guardi.
+* **Il grado**: combattere senza farsi colpire lo alza, da Dolente (D) a Santo Macabro (SSS). La
+  barra viola è la fame della falce: piena, il colpo dopo fa male a tutti quelli intorno.
+* **I lumini**, la moneta, che lasciano i morti: il Becchino vende l'unguento (10) e la pala affilata (25).
+* **Le lapidi scambiate**, la prima missione: quattro anime sotto la pietra sbagliata. Clic destro per
+  parlarle, portarle alla loro, e lì combattere bene (da Crudele, C, in su) perché il braciere si accenda.
+
+Qui non si scava né si costruisce. `/cimitero becchino | anima N | lapide N | guanto | capo` (admin).
+
+## I Novelli
+
+Due sposi scheletrici che ballano il valzer fra le tombe (`novelli.luau`). La prima volta arrivano da soli sul viale.
+Per i primi due tempi quello che ti dà la schiena è scoperto (un bagliore d'oro fra le spalle); sul terzo girano, le
+lame rimbalzano, e la schiena è dell'altro. Quando lui la piega in un casqué, al terzo tempo la lancia di tacco:
+schivala, e finché non torna sono scoperti tutti e due. L'affondo sul primo tempo (il cerchio a terra) li separa. Chi
+finisce in ginocchio ci resta poco più di tre secondi: se cade anche l'altro finiscono il giro, si inchinano e si
+sbriciolano insieme, e i lumini sono di più; se no chi resta raccoglie il braccio dell'altro e combatte con quello.
+`/cimitero novelli` (admin) li chiama lì davanti.
+
+## Cosa manca
+
+Il boss (il Celebrante), Lisandra, le altre quattro missioni, gli altri nemici nuovi (per ora solo i Novelli).

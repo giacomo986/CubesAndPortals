@@ -1,0 +1,132 @@
+--!strict
+-- The Moltiplicati: raiders, every one the same man, whom the fracture copied
+-- on his way to the wedding. They are alive and know it: struck down to a
+-- quarter of their health they throw down what they carry and run, and are
+-- worth as much as killed ones (docs/SPOSI_E_ORCO.it.md asks no more of a
+-- player than that). They hold the fort and come along the road by twos.
+--
+-- Workers to the engine, so that the day does not burn them: sent after the
+-- players from here (core.mob_hunt).
+local L = require("./layout")
+local M = {}
+local G, FORT = L.G, L.PLACES.fort
+
+core.register_mob("wasteland:moltiplicato", core.register_model("wasteland:moltiplicato", "moltiplicato.gltf"), 22, 3.3, "worker", 3, 1.7, 1.0)
+
+type Raider = { id: number, home: { number }?, flees: number, after: number?, calls: number }
+local all: { Raider } = {}
+local beaten: (number, number, number, number) -> () = function(_, _, _, _) end
+-- fn(player, x, y, z): one gave up or fell near that player.
+function M.on_beaten(fn: (number, number, number, number) -> ()) beaten = fn end
+
+local function floor_near(x: number, y: number, z: number): number?
+    for _, d in { 0, 1, -1, 2, -2, 3, -3, 4, -4, 5, 6 } do
+        local h = y // 1 + d
+        if core.node_solid(core.get_block(x // 1, h - 1, z // 1)) and not core.node_solid(core.get_block(x // 1, h, z // 1))
+            and not core.node_solid(core.get_block(x // 1, h + 1, z // 1)) then
+            return h
+        end
+    end
+    return nil
+end
+M.floor_near = floor_near
+
+local function nearest(x: number, z: number, r: number): (number?, number)
+    local best: number?, far = nil, r
+    for _, p in core.players() do
+        local px, _, pz = core.player_pos(p)
+        if px then
+            local d = math.sqrt((px - x) ^ 2 + (pz - z) ^ 2)
+            if d < far then best, far = p, d end
+        end
+    end
+    return best, far
+end
+
+function M.come(x: number, y: number, z: number, home: { number }?): number
+    local h = floor_near(x, y, z)
+    if h == nil then return 0 end
+    local id = core.spawn_mob("wasteland:moltiplicato", x // 1 + 0.5, h, z // 1 + 0.5)
+    if id ~= 0 then table.insert(all, { id = id, home = home, flees = 0, calls = math.random() * 4 }) end
+    return id
+end
+
+local POSTS = { { -17, 0 }, { -12, 5 }, { 3, -8 }, { 6, 4 }, { -3, 13 }, { 11, 9 } }
+local posts_again: { number } = {}
+local owed = 0.0
+core.event.on("core:tick", function(ev)
+    local dt = ev.dt :: number
+    for i = #all, 1, -1 do
+        local r = all[i]
+        local hp, whole = core.mob_life(r.id)
+        local x, y, z = core.mob_pos(r.id)
+        if hp == nil or x == nil then
+            table.remove(all, i)
+            continue
+        end
+        local p, far = nearest(x, z, 90)
+        if p == nil then
+            core.mob_remove(r.id)
+            table.remove(all, i)
+            continue
+        end
+        if r.flees > 0 then
+            r.flees -= dt
+            if r.flees <= 0 or far > 45 then
+                core.mob_remove(r.id)
+                table.remove(all, i)
+            end
+            continue
+        end
+        if hp <= whole / 4 then
+            r.flees = 7
+            core.mob_undying(r.id)
+            core.mob_hunt(r.id, 0)
+            local px, _, pz = core.player_pos(p)
+            if px then
+                local d = math.max(math.sqrt((x - px) ^ 2 + (z - pz) ^ 2), 0.1)
+                core.mob_goto(r.id, (x + (x - px) / d * 40) // 1, y // 1, (z + (z - pz) / d * 40) // 1)
+            end
+            core.play_sound("wasteland:resa", x, y + 1.5, z)
+            beaten(p, x, y, z)
+            continue
+        end
+        r.calls -= dt
+        local sees = far < (if r.home then 22 else 40)
+        if sees and r.after ~= p then
+            r.after = p
+            core.mob_hunt(r.id, p)
+            core.play_sound("wasteland:moltiplicato_say", x, y + 1.5, z)
+        elseif not sees and r.after then
+            r.after = nil
+            core.mob_hunt(r.id, 0)
+            if r.home then core.mob_goto(r.id, r.home[1], r.home[2], r.home[3]) end
+        elseif r.after and r.calls <= 0 then
+            r.calls = 5 + math.random() * 5
+            core.play_sound("wasteland:moltiplicato_say", x, y + 1.5, z)
+        end
+    end
+    owed += dt
+    if owed < 2 then return end
+    owed = 0
+    for _, p in core.players() do
+        local x, y, z = core.player_pos(p)
+        if x == nil then continue end
+        if (x - FORT.x) ^ 2 + (z - FORT.z) ^ 2 < 70 * 70 then            -- the fort's own
+            for k, at in POSTS do
+                local held = false
+                local hx, hz = FORT.x + at[1], FORT.z + at[2]
+                for _, r in all do if r.home and r.home[1] == hx and r.home[3] == hz then held = true end end
+                posts_again[k] = (posts_again[k] or 0) - 2
+                if not held and posts_again[k] <= 0 and (x - hx) ^ 2 + (z - hz) ^ 2 > 24 * 24 then
+                    if M.come(hx, G + 1, hz, { hx, G + 1, hz }) ~= 0 then posts_again[k] = 180 end
+                end
+            end
+        elseif z > 110 and #all < 4 and math.random() < 0.03 then         -- two, from over a dune
+            local a = math.random() * math.pi * 2
+            for k = 0, 1 do M.come(x + math.cos(a + k * 0.1) * 30, y, z + math.sin(a + k * 0.1) * 30, nil) end
+        end
+    end
+end)
+
+return M

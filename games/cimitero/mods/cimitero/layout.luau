@@ -1,0 +1,689 @@
+--!strict
+-- The cemetery's shape: what stands where, and what is made up beyond its wall.
+-- Inside the wall everything is laid by hand, once, as the mod loads, into
+-- squares of 16 by 16 that the mapgen stage copies; outside it an endless field
+-- of graves rolls away, by a hash of the place. u is x - AX, so the avenue and
+-- the cathedral's nave run along u 0, from the crypt in the gate (z 28) to the altar.
+local L = {}
+
+L.G = 16              -- the ground's top block, inside the wall
+L.AX = 32             -- the avenue's middle
+L.DOOR_Z = 4          -- the way home, at the far end of the crypt one comes in by
+L.CRIPTA_Y = L.G - 7  -- that crypt's floor
+L.PORTA_Z = 38.6      -- past here one is out of it
+L.ALTARE = { x = L.AX, y = L.CRIPTA_Y + 1, z = 11 }     -- where the blade waits
+-- Where the demon's glove lies, in the air of that cell. HERE ONLY TO TRY IT, by the way out of the crypt: it is meant for
+-- further on in the world, and this line is all there is to move.
+L.GUANTO = { x = L.AX, y = L.CRIPTA_Y + 1, z = 15 }
+local GATE_Z = 28
+L.U = 58              -- half the width inside the wall
+L.V0, L.V1 = 22, 232  -- and from where to where it goes
+local G, AX = L.G, L.AX
+
+-- The four graves of the first mission, each with its stele, its brazier and
+-- where its soul waits at first (in front of another's).
+L.GRAVES = {
+    { u = -10, z = 48 }, { u = 10, z = 62 }, { u = -10, z = 110 }, { u = 10, z = 124 },
+}
+L.BECCHINO = { x = AX + 15, z = 41 }
+-- In the crypt below the gate, or on its stairs, or in its porch.
+function L.in_crypt(x: number, y: number, z: number): boolean
+    return z < 38.4 and z > 0 and math.abs(x - L.AX - 0.5) < 8 and (y < L.G - 0.5 or z > 26 and math.abs(x - L.AX - 0.5) < 3 and y < L.G + 6)
+end
+function L.at_becchino(x: number, z: number): boolean
+    return math.abs(x - L.BECCHINO.x) < 13 and math.abs(z - L.BECCHINO.z) < 9
+end
+L.BRIDES = { { x = AX - 38, z = 128 }, { x = AX + 41, z = 104 }, { x = AX + 5, z = 178 } }
+L.TOWERS = { { x = AX - 15, y = G + 41, z = 150 }, { x = AX + 15, y = G + 26, z = 150 } }
+
+type Square = { [number]: number }
+local squares: { [number]: Square } = {}
+
+local function key(x: number, z: number): number
+    return (x // 16 + 4096) * 8192 + (z // 16 + 4096)
+end
+
+local function put(u: number, y: number, z: number, id: number)
+    if y < 1 or y > 62 then return end
+    local x = u + AX
+    local k = key(x, z)
+    local s = squares[k]
+    if s == nil then
+        s = {}
+        squares[k] = s
+    end
+    s[(y * 16 + x % 16) * 16 + z % 16] = id
+end
+
+local function at(u: number, y: number, z: number): number?
+    local s = squares[key(u + AX, z)]
+    return if s then s[(y * 16 + (u + AX) % 16) * 16 + z % 16] else nil
+end
+
+local function box(u0: number, u1: number, y0: number, y1: number, z0: number, z1: number, id: number | (number, number, number) -> number)
+    for u = u0, u1 do
+        for y = y0, y1 do
+            for z = z0, z1 do
+                put(u, y, z, if type(id) == "function" then id(u, y, z) else id :: number)
+            end
+        end
+    end
+end
+
+local function mul32(a: number, b: number): number
+    return ((math.floor(a / 65536) * b) % 65536 * 65536 + (a % 65536) * b) % 4294967296
+end
+
+local function hash(x: number, z: number, salt: number): number
+    local h = mul32(x + 0x9E3779B9, 374761393)
+    h = bit32.bxor(h, mul32(z + 0x85EBCA6B, 668265263))
+    h = bit32.bxor(h, mul32(salt % 4294967296, 2246822519))
+    h = bit32.bxor(h, bit32.rshift(h, 13))
+    h = mul32(h, 1274126177)
+    return bit32.bxor(h, bit32.rshift(h, 16))
+end
+L.hash = hash
+
+local function unit(x: number, z: number, salt: number): number
+    return hash(x, z, salt) / 4294967296
+end
+
+local function noise(x: number, z: number, l: number, salt: number): number
+    local fx, fz = x / l, z / l
+    local ix, iz = math.floor(fx), math.floor(fz)
+    local tx, tz = fx - ix, fz - iz
+    tx, tz = tx * tx * (3 - 2 * tx), tz * tz * (3 - 2 * tz)
+    local a = unit(ix, iz, salt) + (unit(ix + 1, iz, salt) - unit(ix, iz, salt)) * tx
+    local b = unit(ix, iz + 1, salt) + (unit(ix + 1, iz + 1, salt) - unit(ix, iz + 1, salt)) * tx
+    return a + (b - a) * tz
+end
+
+-- The ground's height: flat inside the wall, hills that grow with the distance outside.
+function L.ground(x: number, z: number): number
+    local u = x - AX
+    local out = math.max(math.abs(u) - L.U, L.V0 - z, z - L.V1, 0)
+    if out <= 2 then return G end
+    local lift = math.min((out - 2) / 30, 1)
+    return G + math.floor(lift * (noise(x, z, 34, 3) * 13 + noise(x, z, 11, 5) * 3 - 4) + 0.5)
+end
+
+local function inside(x: number, z: number): boolean
+    return math.abs(x - AX) <= L.U + 2 and z >= L.V0 - 2 and z <= L.V1 + 2
+end
+L.inside = inside
+
+function L.build(B: { [string]: number })
+    local AIR = 0
+
+    -- A cypress: a dark flame of leaves on a short trunk. `set` is where it goes.
+    local function cypress(set: (number, number, number, number) -> (), u: number, y: number, z: number, h: number)
+        for k = 1, h do
+            local r = if k < 2 then 0 elseif k < h * 0.65 then 1.5 elseif k < h - 1 then 1.1 else 0
+            for a = -1, 1 do
+                for b = -1, 1 do
+                    if a * a + b * b <= r * r then set(u + a, y + k, z + b, B.cipresso) end
+                end
+            end
+            if k < h - 1 then set(u, y + k, z, B.tronco) end
+        end
+    end
+    local function dead_tree(set: (number, number, number, number) -> (), u: number, y: number, z: number, h: number)
+        for k = 1, h do set(u, y + k, z, B.tronco) end
+        local a = if h % 2 == 0 then 1 else -1
+        set(u + a, y + h - 1, z, B.tronco)
+        set(u + a * 2, y + h, z, B.tronco)
+        set(u - a, y + h - 2, z, B.tronco)
+        set(u, y + h - 2, z + a, B.tronco)
+        set(u, y + h - 1, z + a * 2, B.tronco)
+        set(u, y + h + 1, z - a, B.tronco)
+    end
+    local function grave(set: (number, number, number, number) -> (), u: number, y: number, z: number, h: number)
+        local kind = h % 12
+        if kind < 5 then
+            set(u, y + 1, z, B.lapide)
+        elseif kind < 8 then
+            set(u, y + 1, z, B.croce)
+        elseif kind == 8 then
+            set(u, y + 1, z, B.pietra)
+            set(u, y + 2, z, B.croce)
+        elseif kind == 9 then
+            set(u, y + 1, z, B.lapide_rotta)
+        else
+            return
+        end
+        set(u, y, z - 1, B.terra)
+        if kind ~= 9 then set(u, y, z - 2, B.terra) end
+        if kind == 3 then set(u, y + 1, z - 1, B.candela) end
+        if kind == 6 then set(u, y + 1, z - 1, B.fiore) end
+    end
+
+    local function lamp_post(u: number, z: number)
+        put(u, G + 1, z, B.pietra_scura)
+        put(u, G + 2, z, B.palo)
+        put(u, G + 3, z, B.palo)
+        put(u, G + 4, z, B.lanterna)
+    end
+
+    -- ------------------------------------------------ paths and the plaza
+    local function paved(u: number, z: number): number
+        local h = hash(u, z, 9) % 10
+        return if h == 0 then B.erba elseif h < 3 then B.ghiaia else B.lastra
+    end
+    for z = GATE_Z + 4, 149 do
+        for u = -3, 3 do put(u, G, z, if math.abs(u) == 3 and hash(u, z, 11) % 2 == 0 then B.erba else paved(u, z)) end
+    end
+    for u = -48, 48 do
+        for z = 88, 92 do put(u, G, z, paved(u, z)) end
+    end
+    for u = 3, 17 do for z = 41, 43 do put(u, G, z, paved(u, z)) end end
+    for u = -11, 11 do
+        for z = 79, 101 do
+            local d = math.sqrt(u * u + (z - 90) ^ 2)
+            if d < 11.4 then put(u, G, z, if d > 10.2 then B.pietra_scura elseif (u + z) % 2 == 0 then B.lastra else B.lastra_scura) end
+        end
+    end
+
+    -- ------------------------------------------------ the wall and the gate
+    for u = -L.U, L.U do
+        for _, z in { L.V0, L.V1 } do
+            local pillar = u % 8 == 0
+            for y = G + 1, G + (if pillar then 5 else 2) do put(u, y, z, if pillar then B.mattoni else B.pietra) end
+            if pillar then put(u, G + 6, z, B.croce) else for y = G + 3, G + 4 do put(u, y, z, B.ringhiera_x) end end
+        end
+    end
+    for z = L.V0, L.V1 do
+        for _, u in { -L.U, L.U } do
+            local pillar = z % 8 == 0
+            for y = G + 1, G + (if pillar then 5 else 2) do put(u, y, z, if pillar then B.mattoni else B.pietra) end
+            if pillar then put(u, G + 6, z, B.croce) else for y = G + 3, G + 4 do put(u, y, z, B.ringhiera_z) end end
+        end
+    end
+    -- The gate: two great pillars, and between them, where the leaves would be,
+    -- the porch of the crypt one comes up from.
+    for _, s in { -1, 1 } do
+        box(s * 5 - 1, s * 5 + 1, G + 1, G + 9, GATE_Z - 1, GATE_Z + 1, B.mattoni)
+        box(s * 5 - 1, s * 5 + 1, G + 10, G + 10, GATE_Z - 1, GATE_Z + 1, B.marmo)
+        put(s * 5, G + 11, GATE_Z, B.lanterna)
+        put(s * 5, G + 5, GATE_Z + 2, B.teschio)
+        for u = 6, 14 do
+            for y = G + 1, G + 5 do put(s * u, y, GATE_Z, if y < G + 2 then B.pietra else B.ringhiera_x) end
+        end
+    end
+    do
+        local C = L.CRIPTA_Y
+        local function old(u: number, y: number, z: number): number return if hash(u * 7 + y, z, 41) % 5 == 0 then B.mattoni_rotti else B.mattoni end
+        -- The hall: a barrel of brick on two rows of pillars, the dead in their niches.
+        box(-8, 8, C - 1, C + 8, 2, 18, B.pietra_scura)
+        box(-7, 7, C, C + 7, 3, 17, old)
+        box(-6, 6, C, C, 4, 17, function(u: number, _: number, z: number) return if (u + z) % 2 == 0 then B.lastra else B.lastra_scura end)
+        for z = 4, 16 do
+            for u = -6, 6 do
+                local top = if math.abs(u) < 3 then 6 elseif math.abs(u) < 5 then 5 else 4
+                for y = C + 1, C + top do put(u, y, z, 0) end
+            end
+        end
+        box(-1, 1, C, C, 4, 17, B.tappeto)
+        for _, z in { 6, 10, 14 } do
+            for _, s in { -1, 1 } do
+                box(s * 3, s * 3, C + 1, C + 5, z, z, B.marmo_scuro)
+                put(s * 3, C + 4, z, B.lanterna_piccola)
+            end
+        end
+        for _, z in { 4, 8, 12, 16 } do
+            for _, s in { -1, 1 } do
+                -- A niche: a coffin on its shelf, a skull over it.
+                box(math.min(s * 6, s * 7), math.max(s * 6, s * 7), C + 1, C + 1, z, z, B.pietra)
+                put(s * 6, C + 2, z, B.bara)
+                put(s * 7, C + 2, z, B.bara)
+                put(s * 7, C + 3, z, 0)
+                put(s * 6, C + 4, z, B.teschio)
+                put(s * 5, C + 1, z, if z % 8 == 0 then B.candela else 0)
+            end
+        end
+        -- The altar with the blade, and a way round it.
+        box(-1, 1, C + 1, C + 1, L.ALTARE.z - 1, L.ALTARE.z + 1, B.gradino)
+        box(-1, 1, C + 1, C + 1, L.ALTARE.z, L.ALTARE.z, B.marmo)
+        for _, u in { -1, 1 } do put(u, C + 2, L.ALTARE.z, B.candela) end
+        -- The way home: an iron frame in the end wall.
+        for u = -2, 2 do for y = C + 1, C + 5 do put(u, y, 3, if math.abs(u) == 2 or y == C + 5 then B.marmo_scuro else B.ferro) end end
+        put(-2, C + 1, 5, B.fiamma)
+        put(2, C + 1, 5, B.fiamma)
+        box(-1, 1, C + 1, C + 4, 17, 17, 0)
+        box(-1, 1, C, C, 17, 17, B.lastra_scura)
+        -- The stairs, half a block a step, and the porch over their head.
+        box(-3, 3, G + 1, G + 6, 26, 38, B.mattoni)
+        for z = 26, 38 do
+            for k = 0, 3 do box(-3 + k, 3 - k, G + 7 + k, G + 7 + k, z, z, if k == 3 then B.marmo_scuro else B.ardesia) end
+        end
+        for i = 1, 20 do
+            local z = 17 + i
+            local low = C + math.min(i, 14) / 2
+            local top = math.floor(low)
+            box(-2, 2, math.max(C - 1, top - 2), if z > 26 then G else top + 5, z, z, old)
+            for y = top, math.max(top + 4, if z > 26 then G + 4 else 0) do
+                for u = -1, 1 do put(u, y, z, if y > top then 0 else B.lastra_scura) end
+            end
+            if low > top then for u = -1, 1 do put(u, top + 1, z, B.gradino) end end
+            if i % 5 == 0 and i < 16 then for _, s in { -1, 1 } do put(s * 2, top + 3, z, B.lanterna_piccola) end end
+        end
+        -- The door, its two columns, and over it what is written on every such door.
+        box(-1, 1, G + 1, G + 4, 38, 38, 0)
+        box(0, 0, G + 5, G + 5, 38, 38, 0)
+        for _, s in { -1, 1 } do
+            box(s * 3, s * 3, G + 1, G + 6, 39, 39, B.marmo)
+            put(s * 3, G + 7, 39, B.lanterna)
+            put(s * 2, G + 1, 39, B.fiamma)
+        end
+        put(0, G + 6, 39, B.teschio)
+        put(0, G + 8, 38, B.vetro_viola)
+        put(0, G + 11, 38, B.croce)
+        for u = -3, 3 do put(u, G, 39, B.marmo_scuro) end
+    end
+
+    -- ------------------------------------------------ the avenue
+    for i = 0, 14 do
+        local z = 36 + i * 8
+        if math.abs(z - 90) > 11 then
+            for _, s in { -1, 1 } do cypress(put, s * 6, G, z, 9 + hash(z, s, 21) % 4) end
+        end
+        if i % 2 == 0 and math.abs(z - 90) > 11 then
+            lamp_post(-4, z + 4)
+            lamp_post(4, z + 4)
+        end
+    end
+    for _, s in { -1, 1 } do
+        lamp_post(s * 9, 82)
+        lamp_post(s * 9, 98)
+        lamp_post(s * 26, 87)
+        lamp_post(s * 26, 93)
+        lamp_post(s * 44, 87)
+    end
+    lamp_post(-7, 141)
+    lamp_post(7, 141)
+
+    -- In the plaza's middle, a hooded lady in marble with her scythe: whoever
+    -- carved her had met her.
+    box(-3, 3, G + 1, G + 1, 87, 93, B.pietra_scura)
+    box(-2, 2, G + 2, G + 3, 88, 92, B.marmo)
+    for y = G + 4, G + 9 do
+        local r = if y < G + 7 then 1 else 0
+        for u = -1, 1 do for z = 89, 91 do
+            if math.abs(u) + math.abs(z - 90) <= r + 1 then put(u, y, z, B.marmo) end
+        end end
+    end
+    box(-1, 1, G + 10, G + 12, 89, 91, B.marmo)
+    put(0, G + 11, 89, B.vetro_viola)       -- the dark of the hood, a light in it
+    put(0, G + 10, 89, B.pietra_scura)
+    put(0, G + 13, 91, B.marmo)
+    for y = G + 4, G + 15 do put(2, y, 89, B.palo) end
+    for u = -2, 2 do put(u, G + 15 + (if u < 0 then -1 else 0), 89, B.ferro) end
+    put(-3, G + 13, 89, B.ferro)
+    for _, c in { { -3, 87 }, { 3, 87 }, { -3, 93 }, { 3, 93 } } do put(c[1], G + 2, c[2], B.candela) end
+
+    -- ------------------------------------------------ what is kept clear of graves
+    local function clear(u: number, z: number): boolean
+        if math.abs(u) < 8 or z < 34 or z > 142 then return false end
+        if math.abs(z - 90) < 6 or u * u + (z - 90) ^ 2 < 170 then return false end
+        if u > 8 and u < 32 and z < 54 then return false end                       -- the gravedigger's
+        for _, s in { -1, 1 } do                                                    -- the mausoleums
+            for _, m in { 68, 112 } do
+                if math.abs(u - s * 31) < 9 and math.abs(z - m) < 9 then return false end
+            end
+        end
+        for _, g in L.GRAVES do
+            if math.abs(u - g.u) < 4 and math.abs(z - g.z) < 5 then return false end
+        end
+        return true
+    end
+    for u = -54, 54, 4 do
+        for z = 36, 140, 5 do
+            local h = hash(u, z, 31)
+            if clear(u, z) then
+                if h % 23 == 0 then dead_tree(put, u, G, z, 4 + h % 3)
+                elseif h % 29 == 1 then cypress(put, u, G, z, 7 + h % 4)
+                else grave(put, u + h % 2, G, z, h // 64) end
+            end
+        end
+    end
+    for z = 150, 226, 6 do                    -- beside the cathedral
+        for _, s in { -1, 1 } do
+            for u = 28, 52, 6 do
+                local h = hash(u * s, z, 33)
+                if h % 7 == 0 then cypress(put, u * s, G, z, 8 + h % 4) else grave(put, u * s, G, z, h // 64) end
+            end
+        end
+    end
+
+    -- ------------------------------------------------ the four graves of the mission
+    for _, g in L.GRAVES do
+        local s = if g.u < 0 then -1 else 1
+        box(g.u - 1, g.u + 1, G, G, g.z - 2, g.z + 2, B.lastra_scura)
+        box(g.u - 1, g.u + 1, G + 1, G + 1, g.z + 1, g.z + 1, B.marmo)
+        box(g.u, g.u, G + 1, G + 3, g.z + 1, g.z + 1, B.marmo)
+        put(g.u, G + 2, g.z + 1, B.stele)
+        put(g.u, G + 4, g.z + 1, B.croce)
+        put(g.u - s, G + 1, g.z - 2, B.braciere)
+        for k = 1, math.abs(g.u) - 4 do
+            put(s * (3 + k), G, g.z, B.ghiaia)
+            put(s * (3 + k), G, g.z - 1, B.ghiaia)
+        end
+    end
+
+    -- ------------------------------------------------ the gravedigger's: a hut, coffins, a fresh grave
+    box(20, 27, G + 1, G + 4, 37, 46, B.assi)
+    box(21, 26, G + 1, G + 4, 38, 45, AIR)
+    box(20, 27, G, G, 37, 46, B.assi)
+    for z = 36, 47 do
+        for i = 0, 4 do
+            put(19 + i, G + 5 + i, z, B.ardesia)
+            put(28 - i, G + 5 + i, z, B.ardesia)
+            if z == 37 or z == 46 then for u = 20 + i, 27 - i do put(u, G + 5 + i, z, B.assi) end end
+        end
+    end
+    for _, c in { { 20, 37 }, { 27, 37 }, { 20, 46 }, { 27, 46 } } do box(c[1], c[1], G + 1, G + 4, c[2], c[2], B.tronco) end
+    box(20, 20, G + 1, G + 3, 41, 42, AIR)
+    put(20, G + 3, 44, B.vetro_oro)
+    put(24, G + 3, 37, B.vetro_oro)
+    put(24, G + 4, 42, B.lanterna)
+    put(26, G + 1, 44, B.bara)
+    box(23, 25, G + 1, G + 1, 39, 39, B.bara)
+    put(19, G + 3, 40, B.lanterna)
+    for _, z in { 48, 50 } do for u = 21, 23 do put(u, G + 1, z, B.bara) end end
+    put(22, G + 2, 48, B.bara)
+    box(11, 12, G - 1, G, 47, 49, AIR)         -- a fresh one, open
+    box(13, 14, G + 1, G + 1, 47, 49, B.terra)
+    put(13, G + 2, 48, B.terra)
+    put(11, G + 1, 50, B.lapide)
+    lamp_post(12, 38)
+
+    -- ------------------------------------------------ four mausoleums along the plaza's arms
+    for _, s in { -1, 1 } do
+        for _, m in { 68, 112 } do
+            local c = s * 31
+            local function mu(d: number): number return c - s * d end     -- d: from its middle towards the avenue
+            box(math.min(mu(-6), mu(6)), math.max(mu(-6), mu(6)), G, G, m - 5, m + 5, B.lastra_scura)
+            box(math.min(mu(-6), mu(3)), math.max(mu(-6), mu(3)), G + 1, G + 6, m - 4, m + 4, B.marmo_scuro)
+            box(math.min(mu(-5), mu(2)), math.max(mu(-5), mu(2)), G + 1, G + 6, m - 3, m + 3, AIR)
+            box(math.min(mu(3), mu(3)), math.max(mu(3), mu(3)), G + 1, G + 3, m - 1, m + 1, AIR)
+            put(mu(3), G + 4, m, AIR)
+            put(mu(3), G + 5, m, B.teschio)
+            for _, dz in { -4, -2, 2, 4 } do
+                for y = G + 1, G + 6 do put(mu(6), y, m + dz, B.marmo) end
+            end
+            for i = 0, 4 do                      -- its gable
+                for d = -7, 7 do
+                    put(mu(d), G + 7 + i, m - 5 + i, B.ardesia)
+                    put(mu(d), G + 7 + i, m + 5 - i, B.ardesia)
+                    if d == 6 or d == -6 then for z = m - 4 + i, m + 4 - i do put(mu(d), G + 7 + i, z, B.marmo) end end
+                end
+            end
+            box(math.min(mu(6), mu(-6)), math.max(mu(6), mu(-6)), G + 12, G + 12, m, m, B.ardesia)
+            put(mu(6), G + 9, m, B.vetro_viola)
+            box(math.min(mu(-4), mu(-2)), math.max(mu(-4), mu(-2)), G + 1, G + 1, m - 1, m + 1, B.marmo)   -- who lies here
+            put(mu(-3), G + 2, m, B.bara)
+            put(mu(-5), G + 3, m, B.vetro_viola)
+            put(mu(-5), G + 1, m - 3, B.candela)
+            put(mu(-5), G + 1, m + 3, B.candela)
+            for k = 7, math.abs(c) - 22 + 12 do
+                if math.abs(mu(k)) > 3 then put(mu(k), G, m, B.ghiaia); put(mu(k), G, m + 1, B.ghiaia) end
+            end
+        end
+    end
+
+    -- ------------------------------------------------ the cathedral
+    local C0, C1 = 150, 214
+    local function glass(u: number, y: number): number
+        return ({ B.vetro_viola, B.vetro_blu, B.vetro_rosso, B.vetro_oro })[(math.abs(u) + y // 2) % 4 + 1]
+    end
+    local function gone(u: number, y: number, z: number): boolean   -- what time took: the east side past the middle, from above
+        local hole = 15 - math.sqrt((u - 9) ^ 2 * 0.7 + (z - 190) ^ 2 * 0.5)
+        return hole > 0 and y > G + 30 - hole * 1.6 + (hash(u, z, y) % 100) / 25
+    end
+    local function wall(u: number, y: number, z: number, id: number)
+        if not gone(u, y, z) then put(u, y, z, id) end
+    end
+    local function stone(u: number, y: number, z: number): number
+        local h = hash(u * 7 + z, y, 41) % 9
+        return if h == 0 then B.mattoni_rotti elseif h == 1 then B.pietra else B.mattoni
+    end
+    box(-19, 19, G, G, C0, C1, function(u, _, z)
+        return if math.abs(u) <= 1 then B.tappeto elseif (u // 2 + z // 2) % 2 == 0 then B.lastra else B.lastra_scura
+    end)
+    for z = C0, C1 do
+        local d = z % 8                        -- a bay is eight long, a column where d is 0
+        for _, s in { -1, 1 } do
+            for y = G + 1, G + 14 do           -- the aisles' outer walls and their lancets
+                local w = (d == 3 or d == 4 or d == 5) and y >= G + 4 and y <= G + (if d == 4 then 11 else 10)
+                wall(s * 18, y, z, if w then (if d == 4 then glass(4, y) else glass(1, y)) else stone(s * 18, y, z))
+            end
+            if d == 0 then                      -- buttresses
+                for y = G + 1, G + 11 do put(s * 19, y, z, B.pietra_scura) end
+                for y = G + 1, G + 7 do put(s * 20, y, z, B.pietra_scura) end
+                put(s * 19, G + 12, z, B.croce)
+            end
+            for i = 0, 9 do wall(s * (18 - i), G + 15 + i // 3, z, B.ardesia) end
+            if d == 0 then                      -- the arcade's columns
+                for y = G + 1, G + 26 do put(s * 8, y, z, if y == G + 1 or y == G + 9 then B.marmo else B.pietra_scura) end
+                put(s * 7, G + 1, z, B.marmo)
+                put(s * 9, G + 1, z, B.marmo)
+                put(s * 7, G + 5, z, B.candela)
+                put(s * 7, G + 4, z, B.marmo)
+            else
+                local arch = G + 13 - math.floor(math.abs(d - 4) ^ 1.6 * 0.6)
+                for y = arch, G + 26 do
+                    local w = (d == 3 or d == 4 or d == 5) and y >= G + 19 and y <= G + 23
+                    wall(s * 8, y, z, if w then glass(d, y) else stone(s * 8, y, z))
+                end
+            end
+            for i = 0, 9 do                     -- the nave's roof
+                wall(s * (9 - i), G + 27 + i, z, B.ardesia)
+                if i > 0 and z < C1 then wall(s * (9 - i), G + 26 + i, z, B.assi) end
+            end
+            if d == 0 then                      -- ribs across the nave
+                for i = 0, 7 do
+                    local y = G + 26 + math.floor(math.sqrt(64 - (7 - i) ^ 2) * 0.9)
+                    for t = 0, 1 do if not gone(s * (7 - i), y, z) then put(s * (7 - i), math.min(y + t, G + 26 + i + 1), z, B.pietra_scura) end end
+                end
+            end
+        end
+    end
+    -- The far wall: three tall windows over the altar.
+    for u = -18, 18 do
+        local top = if math.abs(u) <= 8 then G + 35 - math.abs(u) else G + 14 + (18 - math.abs(u)) // 3
+        for y = G + 1, top do
+            local a = math.abs(u)
+            local w = (a <= 1 and y >= G + 7 and y <= G + 24 - a) or ((a == 4 or a == 5) and y >= G + 7 and y <= G + 20)
+                or ((a == 13 or a == 14) and y >= G + 4 and y <= G + 10)
+            put(u, y, C1, if w then glass(u, y) else stone(u, y, C1))
+        end
+    end
+    -- The front: a gable between two towers, the rose, the great door.
+    local ROSE = G + 20
+    for u = -12, 12 do
+        local a = math.abs(u)
+        for y = G + 1, G + 36 - math.max(0, a - 1) do
+            local r = math.sqrt(u * u + (y - ROSE) ^ 2)
+            local id: number? = stone(u, y, C0)
+            if r < 6.6 then
+                local spoke = math.floor((math.atan2(y - ROSE, u) / math.pi + 1) * 8 + 0.5) % 2 == 0
+                id = if r > 5.8 then B.marmo elseif r < 1.6 then B.vetro_oro elseif r < 3.4 then (if spoke then B.vetro_rosso else B.vetro_viola)
+                    elseif r < 3.9 then B.marmo else (if spoke then B.vetro_blu else B.vetro_rosso)
+            end
+            local door = a <= 3 and y <= G + 8 - math.floor(a * a / 3)
+            if door then id = nil end
+            if id then
+                put(u, y, C0, id)
+                if r >= 6.6 then put(u, y, C0 + 1, stone(u, y, C0 + 1)) end
+            end
+            if not door and a <= 5 and y <= G + 10 - math.floor(a * a / 4) then put(u, y, C0 - 1, B.marmo_scuro) end
+        end
+    end
+    put(0, G + 37, C0, B.pietra)
+    put(0, G + 38, C0, B.croce)
+    for _, s in { -1, 1 } do
+        local high = if s < 0 then 38 else 24
+        for u = 11, 19 do
+            for z = C0 - 4, C0 + 4 do
+                local rim = u == 11 or u == 19 or z == C0 - 4 or z == C0 + 4
+                local corner = (u == 11 or u == 19) and (z == C0 - 4 or z == C0 + 4)
+                local top = G + high - (if s > 0 then hash(u, z, 51) % 5 + (u - 11) // 3 else 0)
+                for y = G + 1, top do
+                    local mid = (u == 15 or z == C0) and rim
+                    local slit = mid and (y - G) % 9 >= 4 and (y - G) % 9 <= 7
+                    local belfry = s < 0 and y >= G + 30 and y <= G + 36
+                    if belfry and not corner then
+                        put(s * u, y, z, AIR)
+                    elseif rim then
+                        put(s * u, y, z, if slit then B.vetro_viola elseif corner then B.pietra_scura else stone(s * u, y, z))
+                    elseif y == G + 1 then
+                        put(s * u, G + 1, z, AIR)
+                    end
+                end
+                if s < 0 then
+                    put(s * u, G + 29, z, B.lastra_scura)
+                    for i = 0, 4 do if math.max(math.abs(u - 15), math.abs(z - C0)) == 4 - i then
+                        put(s * u, G + 39 + i, z, B.ardesia)
+                    end end
+                end
+            end
+        end
+    end
+    -- The bell, in the tower that still stands.
+    box(-15, -15, G + 35, G + 38, C0, C0, B.palo)
+    box(-16, -14, G + 33, G + 34, C0 - 1, C0 + 1, B.bronzo)
+    box(-17, -13, G + 32, G + 32, C0 - 2, C0 + 2, B.bronzo)
+    put(-15, G + 32, C0, B.palo)
+    put(-15, G + 31, C0, B.lanterna)
+
+    for z = 158, 194, 3 do                      -- pews, some missing
+        for _, s in { -1, 1 } do
+            if hash(z, s, 61) % 5 ~= 0 then
+                for u = 3, 6 do put(s * u, G + 1, z, B.panca) end
+            end
+        end
+    end
+    box(-6, 6, G + 1, G + 1, 203, 212, B.lastra_scura)     -- the altar, two steps up
+    box(-6, 6, G + 1, G + 1, 202, 202, B.gradino)
+    box(-2, 2, G + 2, G + 2, 207, 208, B.marmo)
+    box(-1, 1, G + 2, G + 2, 207, 208, B.marmo_scuro)
+    for _, u in { -2, 2 } do put(u, G + 3, 207, B.candela) end
+    put(0, G + 3, 208, B.teschio)
+    for _, u in { -5, 5 } do
+        put(u, G + 2, 205, B.pietra_scura)
+        put(u, G + 3, 205, B.fiamma)
+    end
+    for z = 154, 210, 8 do                      -- lamps hung in the aisles
+        for _, s in { -1, 1 } do
+            put(s * 13, G + 13, z, B.palo)
+            put(s * 13, G + 12, z, B.palo)
+            put(s * 13, G + 11, z, B.lanterna)
+        end
+    end
+
+    -- ------------------------------------------------ under it: the ossuary, then the flooded crypt
+    local F = G - 11                             -- its floor
+    local function bones(u: number, y: number, z: number): number
+        local h = hash(u + z * 3, y, 71) % 8
+        return if h == 0 then B.teschio elseif h < 4 then B.ossa else B.pietra_scura
+    end
+    box(-15, 15, F, F + 7, 162, 204, bones)
+    box(-14, 14, F + 1, F + 6, 163, 203, AIR)
+    for z = 168, 198, 6 do
+        for _, u in { -7, 7 } do
+            box(u, u, F + 1, F + 6, z, z, B.ossa)
+            put(u, F + 4, z, B.teschio)
+            put(u + (if u < 0 then 1 else -1), F + 3, z, B.candela)
+        end
+        for _, s in { -1, 1 } do
+            box(s * 14, s * 14, F + 1, F + 3, z + 2, z + 4, function(_, y, zz) return if (y + zz) % 2 == 0 then B.teschio else B.ossa end)
+        end
+    end
+    for _, s in { -1, 1 } do                     -- down from the aisles, half a block a step
+        for i = 0, 21 do
+            local z = 208 - i
+            local top = G - i * 0.5
+            local y = math.floor(top)
+            for u = 15, 16 do
+                for h = y + 1, math.min(y + 5, G + 1) do put(s * u, h, z, AIR) end
+                put(s * u, y, z, B.lastra)
+                if top ~= y then put(s * u, y + 1, z, B.mezza) end
+                put(s * u, y - 1, z, B.pietra_scura)
+            end
+            for h = y - 1, G do
+                if h > F + 7 or z > 203 then put(s * 17, h, z, B.pietra_scura) end
+                if z > 204 then put(s * 14, h, z, if h == G then B.lastra else B.pietra_scura) end
+            end
+        end
+        for u = 13, 16 do for y = F + 1, F + 4 do for z = 184, 187 do put(s * u, y, z, AIR) end end end
+        for u = 13, 16 do for z = 184, 187 do put(s * u, F, z, B.pietra_scura) end end
+        for z = 183, 188 do for y = F + 1, F + 5 do put(s * 17, y, z, B.pietra_scura) end end
+        for u = 15, 16 do for y = F + 1, F + 5 do put(s * u, y, 183, B.pietra_scura) end end
+        put(s * 13, G + 1, 209, B.candela)
+    end
+    -- The crypt: arches over black water, sarcophagi on islands, a walk down the middle.
+    box(-13, 13, F - 1, F + 7, 120, 162, B.pietra_scura)
+    box(-12, 12, F + 1, F + 5, 121, 162, AIR)
+    box(-12, 12, F, F, 121, 160, B.acqua)
+    box(-1, 1, F, F, 121, 162, B.lastra)
+    box(-2, 2, F + 1, F + 4, 162, 162, AIR)
+    for z = 126, 156, 6 do
+        for _, s in { -1, 1 } do
+            box(s * 4, s * 4, F, F + 5, z, z, B.mattoni)
+            put(s * 3, F + 5, z, B.mattoni)
+            put(s * 5, F + 5, z, B.mattoni)
+            put(s * 3, F + 4, z, B.lanterna_piccola)
+            box(s * 8 - 1, s * 8 + 1, F, F, z + 2, z + 4, B.pietra)
+            put(s * 8, F + 1, z + 2, B.bara)
+            put(s * 8, F + 1, z + 3, B.bara)
+            put(s * 8, F + 1, z + 4, B.candela)
+        end
+    end
+    put(0, F + 1, 122, B.fiamma)
+
+    -- ------------------------------------------------ beyond the wall
+    local function outside(ctx: any)
+        for cx = ctx.min_x // 8, ctx.max_x // 8 do
+            for cz = ctx.min_z // 8, ctx.max_z // 8 do
+                local h = hash(cx, cz, 81)
+                local x, z = cx * 8 + 3 + h % 3, cz * 8 + 3 + (h // 8) % 3
+                if not inside(x, z) then
+                    local y = L.ground(x, z)
+                    local k = (h // 64) % 20
+                    if k < 9 then grave(core.set_block, x, y, z, h // 2048)
+                    elseif k < 12 then cypress(core.set_block, x, y, z, 6 + (h // 2048) % 5)
+                    elseif k < 14 then dead_tree(core.set_block, x, y, z, 4 + (h // 2048) % 3)
+                    elseif k == 14 then
+                        core.set_block(x, y + 1, z, B.palo)
+                        core.set_block(x, y + 2, z, B.lanterna_piccola)
+                    end
+                end
+            end
+        end
+    end
+
+    core.register_mapgen("cimitero:campo", function(ctx)
+        for x = ctx.min_x, ctx.max_x do
+            for z = ctx.min_z, ctx.max_z do
+                local h = L.ground(x, z)
+                core.set_block(x, 0, z, B.fondo)
+                for y = 1, h - 4 do core.set_block(x, y, z, B.pietra_scura) end
+                for y = math.max(h - 3, 1), h - 1 do core.set_block(x, y, z, B.terra) end
+                core.set_block(x, h, z, if noise(x, z, 9, 91) > 0.72 then B.terra else B.erba)
+                if hash(x, z, 93) % 47 == 0 and at(x - AX, h, z) == nil and at(x - AX, h + 1, z) == nil then core.set_block(x, h + 1, z, B.fiore) end
+            end
+        end
+        outside(ctx)
+        for sx = ctx.min_x // 16, ctx.max_x // 16 do
+            for sz = ctx.min_z // 16, ctx.max_z // 16 do
+                local s = squares[key(sx * 16, sz * 16)]
+                if s then
+                    for c, id in s do
+                        core.set_block(sx * 16 + (c // 16) % 16, c // 256, sz * 16 + c % 16, id)
+                    end
+                end
+            end
+        end
+    end)
+end
+
+return L

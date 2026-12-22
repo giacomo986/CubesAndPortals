@@ -672,6 +672,15 @@ rubini).
 
 ---
 
+## Cosa c'è già nel gioco
+
+Dal 2026-12-22 i due mondi si visitano: `games/cimitero` e `games/wasteland`, con i loro cancelli sulla
+piazza. Ci sono i luoghi, i mostri comuni, il Becchino e il Meccanico, e la prima missione di ognuno
+("Le lapidi scambiate", "La lista degli invitati"). Mancano i due boss, gli sposi, i veicoli e le altre
+otto missioni. Le battute, i nomi degli invitati e delle anime e i prezzi sono una proposta.
+
+---
+
 ## Cosa manca nel motore e nelle mod
 
 - **Hack & slash**: telecamera stretta con aggancio, catene di attacchi con finestre di input,
@@ -686,9 +695,15 @@ rubini).
 - **Sindaco**: un villaggio che nasce in rovina, il giocatore come sindaco (oggi il sindaco è un
   abitante), cantieri a materiali, livelli del villaggio, la bacheca dei problemi, le ordinanze.
 
+## Deciso il 22 dicembre 2026
+
+- Nel cimitero si entra da una cripta; all'uscita la telecamera passa in terza persona, una sua, con
+  movimenti e combattimento nello stile di Devil May Cry. È nel gioco (`games/cimitero/README.it.md`).
+- I nemici dei due mondi non sono rifacimenti di quelli del sandbox: ognuno ha una sfida e delle animazioni
+  sue. Il piano (dodici nemici) è una proposta da approvare; il primo, i Novelli del cimitero, è fatto e da provare.
+
 ## Da decidere
 
 - Come gli sposi combattono nella battaglia finale (la proposta qui sopra), quando ci sarà l'entità.
 - La strada per la wasteland (le tre sopra).
-- Se il cimitero si gioca con la telecamera in terza persona del sandbox o con una sua.
 - Se il voto di fine missione del cimitero va nella bacheca dei trofei e in classifica.

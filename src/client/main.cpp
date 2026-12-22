@@ -1113,6 +1113,7 @@ struct Session {
     float iso_t     = 0.0f;
     float iso_secs  = 0.0f;
     Vec3  iso_from{0.0f, 0.0f, -1.0f};
+    float iso_swing = 0.0f;   // on the way back, how far round it has to turn to the body's own look
     bool  iso_drawn = false;   // the body is drawn for it (view_distance)
     // Held on a point instead of the head (core.fixed_view): the body stands
     // still while it is there.
@@ -10737,6 +10738,14 @@ void camera_follow(Scene &s, const Player &player, float dt)
             const float step = w.iso_secs > 0.0f ? dt / w.iso_secs : 1.0f;
             w.iso_t = goal > w.iso_t ? std::min(goal, w.iso_t + step) : std::max(goal, w.iso_t - step);
         }
+        // The short way round, and the same way all along: with the body
+        // facing the camera the two are as long, and each frame chose anew.
+        if (w.iso_on) {
+            w.iso_swing = 0.0f;
+        } else if (w.iso_t > 0.0f) {
+            const float turn = std::remainder(player.yaw - w.iso_yaw, 6.2831853f);
+            w.iso_swing      = turn + 6.2831853f * std::round((w.iso_swing - turn) / 6.2831853f);
+        }
         static bool fov_ours = false;
         if (iso_engaged(w)) {
             const float t = std::clamp(w.iso_t, 0.0f, 1.0f), k = t * t * (3.0f - 2.0f * t);
@@ -10965,6 +10974,12 @@ Vec3 camera_forward(const Scene &s, const Player &player, Vec3 eye)
         // Held on a point, the same slide ends at the point.
         const Vec3  from = w.iso_on ? w.iso_from : player.forward();
         const float k    = iso_mix(w);
+        // Back from the head, it turns evenly to where the body looks: by the
+        // sliding point a camera facing the body swung round in a few frames,
+        // as it went through the head.
+        if (!w.iso_on && !w.iso_fixed && !w.iso_hold && w.iso_keys == 0)
+            return dir_from_angles(w.iso_yaw + w.iso_swing * (1.0f - k),
+                                   -w.iso_pitch + (player.pitch + w.iso_pitch) * (1.0f - k));
         const Vec3  head = eye_of(s, player);
         const Vec3  dir  = head + from * 2.0f + (iso_center(w, head) - head - from * 2.0f) * k - eye;
         return length(dir) > 1e-4f ? normalize(dir) : iso_look(w);
@@ -12102,6 +12117,19 @@ void draw_arms(Scene &s, const Mat4 &projection)
         draw_held_block(s.held_off, w, arms->model, posed, s.off_hand, s.off_block, proj, mat4_identity(),
                         bob, "", s.off_tag, light, nullptr, true);
 
+    // What a mod dresses this body in (core.player_wear), on these arms too: its "<model>_arms", when the world has
+    // one, bone by bone as on the body, and refitted to their species as there ("<model>_<species>_arms").
+    const std::string whose = arms->name.substr(0, arms->name.rfind("_arms"));
+    for (int k = 0; k < 10; ++k) {
+        const bool     server = s.own_dress[k] == 0 && s.conn != nullptr;
+        const uint16_t model  = server ? s.conn->own_pose().model[k] : s.own_dress[k];
+        const ModelStore::Entry *worn = model != 0 ? w.models.entry(model) : nullptr;
+        if (worn == nullptr) continue;
+        const WornLit lit(light, 1.0f);
+        draw_worn(w.models, arms->model, posed, fitted_piece(w.models, whose, worn->name) + "_arms", proj, mat4_identity(), bob,
+                  server ? s.conn->own_pose().tint[k] : s.own_dress_tint[k]);
+    }
+
     // The back piece's own arms in first person, "<piece>_arms" (mods/armpack:
     // its claws at the top corners of the view), with what they hold -- the
     // first-person arms' tools moved into them.
@@ -12378,6 +12406,12 @@ void add_own_body(Scene &s, const Player &player, uint16_t model)
     // Looking at a point (core.fixed_view) the camera can pass through the
     // head on its way: the body is left out of this machine's picture.
     if (s.act().iso_fixed && iso_engaged(s.act())) return;
+    // And the camera from above, in the first steps of its way out of the eye
+    // and the last of its way in (core.iso_view's seconds): inside the head,
+    // it would show a hat from within.
+    if (iso_engaged(s.act()) &&
+        length(camera_eye(s, player) - eye_of(s, player)) < 0.6f * s.act().movement.scale)
+        return;
     s.act().bodies.push_back(b);
 }
 
@@ -14581,18 +14615,19 @@ bool serve_world(Scene &s, TitleMenu &m, LocalServer &srv, const std::string &di
     const std::vector<std::string> mod_flags = world_mod_flags(dir);
     if (rooms) {
         write_home_template(rooms_file, dir, survival, depth_s, top_s, mod_flags, games, sandbox_tex);
-        // The platform game, the arcade shooter, the tower defense and the sky
-        // islands are rooms of that file too, not of the command line: each
-        // starts when somebody comes near its gate on the plaza (mods/gates, a
-        // portal between rooms) and stops a minute after the last one left. The
-        // sandbox has no mouth to spare. The last two load the sandbox's mods,
-        // so they draw its blocks and items with its textures.
-        for (const char *g : {"platformer", "shmup", "defense", "skies"}) {
+        // The platform game, the arcade shooter, the tower defense, the sky
+        // islands, the bride's cemetery and the groom's wasteland are rooms of
+        // that file too, not of the command line: each starts when somebody
+        // comes near its gate on the plaza (mods/gates, a portal between rooms)
+        // and stops a minute after the last one left. The sandbox has no mouth
+        // to spare. The last four load the sandbox's mods, so they draw its
+        // blocks and items with its textures.
+        for (const char *g : {"platformer", "shmup", "defense", "skies", "cimitero", "wasteland"}) {
             const std::string at = games + "/" + g;
             if (!std::filesystem::is_directory(at + "/mods", ec)) continue;
             std::vector<std::string> lines = {"world-file " + dir + "/" + g + ".db", "mods " + at + "/mods",
                                               "textures " + at + "/textures"};
-            if (std::strcmp(g, "defense") == 0 || std::strcmp(g, "skies") == 0)
+            if (std::strcmp(g, "platformer") != 0 && std::strcmp(g, "shmup") != 0)
                 lines.push_back("fallback-textures " + sandbox_tex);
             write_room_section(rooms_file, std::string("[room ") + g + "]", lines);
         }
@@ -22158,7 +22193,12 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             }
             if (mo.ticket_asked && !mo.ticket_settled) {
                 net::Ticket answer;
-                if (conn->take_ticket(answer)) {
+                // An answer does not say which opening it is for, and one given
+                // up on after the second below still comes: taken as the next
+                // opening's, that one held a ticket for another room, was
+                // refused, and stayed shut for good. The signature tells.
+                if (conn->take_ticket(answer) &&
+                    (!answer.granted || net::ticket_signed_by_issuer(answer.ticket, away.room))) {
                     mo.ticket_settled = true;
                     mo.ticket_renew   = false;
                     ticket_in_flight  = false;

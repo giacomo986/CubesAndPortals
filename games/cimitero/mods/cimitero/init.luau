@@ -1,0 +1,186 @@
+--!strict
+-- cimitero: the world of Lisandra, the cursed bride (docs/SPOSI_E_ORCO.it.md).
+-- A graveyard where it is always night, under a low violet sky: a gate of
+-- wrought iron, an avenue of cypresses, a plaza with a hooded lady in marble,
+-- mausoleums, the gravedigger's hut, a ruined cathedral with its rose window
+-- alight, an ossuary and a flooded crypt under it, and hills of graves beyond
+-- the wall that never end (layout.luau).
+--
+-- One comes in from a crypt below the gate, seen from the eyes, and out of its
+-- door the camera steps back: from there it is a stage's (regia.luau) and the
+-- fight a performance (duello.luau).
+--
+-- monsters.luau: the dead that fight; lottatori.luau: those that do it by
+-- turns; novelli.luau: the pair that waltzes. anime.luau: the gravedigger, the souls and the first mission.
+-- stile.luau: how well a player fights, tolled by a bell. On a player's
+-- machine only hud.luau, regia.luau and screen.luau run.
+--
+-- Nobody digs or builds here: it is hallowed ground.
+if core.side() == "client" then
+    core.world_glow(0.40, 0.35, 0.52)
+    require("@self/screen")
+    require("@self/hud")
+    require("@self/regia")
+    return
+end
+
+core.net.open()
+core.world_sky(30, 19, 46)
+core.mapgen_core(false)
+core.mapgen_only("cimitero")
+
+local L = require("@self/layout")
+
+local B: { [string]: number } = { fondo = core.node_id("core:bedrock") }
+local function node(name: string, r: number, g: number, b: number, solid: boolean?, light: number?, material: string?): number
+    -- Read by the light of lamps far apart: the colours are kept a little lighter than they are meant to look.
+    local k = if light then 1 else 1.4
+    r, g, b = math.min(255, r * k // 1), math.min(255, g * k // 1), math.min(255, b * k // 1)
+    local id = core.register_node("cimitero:" .. name, r, g, b, solid ~= false, light or 0, "", 0, 999, material or "stone")
+    B[name] = id
+    return id
+end
+type Box = { number }
+local function shape(name: string, boxes: { Box })
+    core.node_glass(B[name])
+    for _, b in boxes do core.node_box(B[name], b[1], b[2], b[3], b[4], b[5], b[6]) end
+end
+
+node("erba", 62, 60, 74, true, nil, "soil")
+node("terra", 54, 42, 46, true, nil, "soil")
+node("ghiaia", 92, 88, 98, true, nil, "gravel")
+node("lastra", 104, 100, 114)
+node("lastra_scura", 74, 70, 86)
+node("pietra", 88, 86, 100)
+node("pietra_scura", 58, 56, 70)
+node("mattoni", 90, 86, 102)
+node("mattoni_rotti", 76, 74, 90)
+node("marmo", 190, 186, 200)
+node("marmo_scuro", 112, 106, 126)
+node("ossa", 196, 186, 160)
+node("teschio", 206, 198, 172)
+node("ardesia", 48, 46, 66)
+node("assi", 84, 62, 56, true, nil, "wood")
+node("tronco", 66, 54, 56, true, nil, "wood")
+node("cipresso", 30, 52, 50, true, nil, "leaves")
+node("tappeto", 110, 28, 52, true, nil, "wool")
+node("bronzo", 150, 106, 60, true, nil, "metal")
+node("ferro", 40, 38, 48, true, nil, "metal")
+node("vetro_viola", 150, 80, 220, true, 9, "glass")
+node("vetro_blu", 70, 110, 230, true, 9, "glass")
+node("vetro_rosso", 220, 50, 80, true, 9, "glass")
+node("vetro_oro", 250, 190, 90, true, 11, "glass")
+node("lanterna", 200, 175, 255, true, 15, "glass")
+node("lanterna_piccola", 170, 150, 240, true, 11, "glass")
+
+local bars_x: { Box }, bars_z: { Box } = {}, {}
+for i = 0, 2 do
+    local a = 0.1 + i * 0.33
+    table.insert(bars_x, { a, 0, 0.45, a + 0.1, 1, 0.55 })
+    table.insert(bars_z, { 0.45, 0, a, 0.55, 1, a + 0.1 })
+end
+table.insert(bars_x, { 0, 0.7, 0.46, 1, 0.78, 0.54 })
+table.insert(bars_z, { 0.46, 0.7, 0, 0.54, 0.78, 1 })
+node("ringhiera_x", 40, 38, 48, true, nil, "metal")
+shape("ringhiera_x", bars_x)
+node("ringhiera_z", 40, 38, 48, true, nil, "metal")
+shape("ringhiera_z", bars_z)
+node("palo", 44, 42, 54, true, nil, "metal")
+shape("palo", { { 0.4, 0, 0.4, 0.6, 1, 0.6 } })
+node("lapide", 120, 116, 130)
+shape("lapide", { { 0.15, 0, 0.4, 0.85, 0.75, 0.6 }, { 0.25, 0.75, 0.4, 0.75, 0.9, 0.6 } })
+node("lapide_rotta", 104, 100, 116)
+shape("lapide_rotta", { { 0.15, 0, 0.4, 0.85, 0.3, 0.6 }, { 0.15, 0.3, 0.4, 0.5, 0.55, 0.6 } })
+node("croce", 128, 124, 138)
+shape("croce", { { 0.42, 0, 0.42, 0.58, 1, 0.58 }, { 0.2, 0.55, 0.42, 0.8, 0.7, 0.58 } })
+node("stele", 206, 202, 216)
+shape("stele", { { 0.0, 0, 0.2, 1, 1, 0.8 } })
+node("mezza", 104, 100, 114)
+core.node_box(B.mezza, 0, 0, 0, 1, 0.5, 1)
+node("gradino", 74, 70, 86)
+core.node_box(B.gradino, 0, 0, 0, 1, 0.5, 1)
+node("panca", 78, 56, 52, true, nil, "wood")
+core.node_box(B.panca, 0, 0, 0.1, 1, 0.45, 0.8)
+core.node_box(B.panca, 0, 0.45, 0.65, 1, 1, 0.8)
+node("bara", 88, 58, 48, true, nil, "wood")
+core.node_box(B.bara, 0, 0, 0.0, 1, 0.55, 1)
+node("candela", 255, 214, 150, false, 9, "")
+shape("candela", { { 0.42, 0, 0.42, 0.58, 0.4, 0.58 } })
+node("fiamma", 180, 130, 255, false, 14, "")
+shape("fiamma", { { 0.3, 0, 0.3, 0.7, 0.5, 0.7 }, { 0.4, 0.5, 0.4, 0.6, 0.85, 0.6 } })
+-- The mission's braziers: spent, and with a soul's flame.
+node("braciere", 52, 48, 60, true, nil, "metal")
+shape("braciere", { { 0.4, 0, 0.4, 0.6, 0.5, 0.6 }, { 0.2, 0.5, 0.2, 0.8, 0.75, 0.8 } })
+node("braciere_acceso", 150, 220, 255, true, 14, "metal")
+shape("braciere_acceso", { { 0.4, 0, 0.4, 0.6, 0.5, 0.6 }, { 0.2, 0.5, 0.2, 0.8, 0.75, 0.8 }, { 0.35, 0.75, 0.35, 0.65, 1, 0.65 } })
+node("fiore", 150, 110, 200, false, nil, "leaves")
+shape("fiore", { { 0.46, 0, 0.46, 0.54, 0.3, 0.54 }, { 0.36, 0.3, 0.36, 0.64, 0.45, 0.64 } })
+node("acqua", 24, 26, 44, false, nil, "")
+core.node_liquid(B.acqua, 190)
+
+L.build(B)
+
+core.event.on("core:pre_break", function(ev) ev.cancel = true end)
+core.event.on("core:pre_place", function(ev) ev.cancel = true end)
+
+-- The way home stands at the crypt's far end, facing its stairs. Started from the
+-- game's rooms file it is said to the other rooms as "door", which the gate on
+-- the sandbox's plaza links to (mods/gates), as the sky islands do.
+local X, Y, Z = L.AX + 0.5, L.CRIPTA_Y + 2, L.DOOR_Z + 0.5
+core.set_portal(0, X, Y, Z + 0.1)
+local door_said = false
+core.event.on("core:tick", function(_)
+    if door_said then return end
+    door_said = true
+    core.set_day_cycle(false)
+    core.set_time(0)
+    for k = 0, 1 do
+        if core.portal_room(k) == "" then core.portal_park(k) end
+    end
+    if core.portal_room(0) == "" then
+        door_said = core.room_portal_set("door", X, Y, Z, 0, 1, 0.5, 1.0)
+    end
+end)
+
+local stile = require("@self/stile")
+local monsters = require("@self/monsters")
+local duello = require("@self/duello")
+local lottatori = require("@self/lottatori")
+duello.start(stile, lottatori)
+lottatori.start(duello)
+require("@self/novelli").start(lottatori, duello, stile, monsters.floor_near)
+monsters.on_blow(duello.reaches)
+require("@self/anime")(B, stile, monsters)
+
+-- Whoever is born here opens their eyes in the crypt. Whoever falls gets up at
+-- the last place on the way they had come to, not back at the beginning.
+local PLACES = { 42, 76, 144 }        -- past the crypt's door, before the lady, before the cathedral's
+local here: { [number]: boolean } = {}
+local reached: { [number]: number } = {}
+local fell: { [number]: number } = {}
+core.event.on("core:died", function(ev)
+    local p = ev.player :: number
+    local z = reached[p]               -- where they were: by now the body is up again elsewhere
+    fell[p] = PLACES[1]
+    for _, at in PLACES do if z and z > at + 4 then fell[p] = at end end
+end)
+core.event.on("core:tick", function(_)
+    local now: { [number]: boolean } = {}
+    for _, p in core.players() do
+        local x, y, z = core.player_pos(p)
+        if x == nil then
+            now[p] = here[p]
+            continue
+        end
+        now[p] = true
+        if fell[p] and core.health(p) > 0 then
+            core.player_place(p, L.AX + 0.5, L.G + 1, fell[p] + 0.5, 0, 0, 1)
+            fell[p] = nil
+        elseif not here[p] and not L.in_crypt(x, y, z) then
+            core.player_place(p, X, L.CRIPTA_Y + 1, L.DOOR_Z + 2, 0, 0, 1)
+        else
+            reached[p] = z
+        end
+    end
+    here = now
+end)

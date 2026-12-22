@@ -8,7 +8,9 @@
 -- steel with seven pedestals for the laboratory, a sandbagged bunker door
 -- under a red and a blue flag for the front, a black basalt gate with
 -- violet embers for the assault, a green pipe in a brick wall under a prize
--- block for the platform game, an arcade cabinet for the shooter.
+-- block for the platform game, an arcade cabinet for the shooter, a wrought
+-- gate between two tombstones for the bride's cemetery, scrap and tyres for
+-- the groom's wasteland.
 --
 -- Which world an opening leads to is the room it names (core.portal_room), so
 -- a sandbox started with the arena as its first opening gets the arena's gate
@@ -324,6 +326,49 @@ local THEMES: { [string]: (Put) -> () } = {
         end
     end,
 
+    -- The bride's cemetery: dark stone under a pointed arch, a violet light at
+    -- its top, a tombstone either side, a path of slabs in bare earth.
+    cimitero = function(put)
+        local VIOLET = id("colors:purple_concrete")
+        frame(put, function() return DEEPSLATE end)
+        for v = 0, 3 do
+            for _, u in { -2, 2 } do put(u, v, 0, if v % 2 == 0 then DEEPSLATE else BRICKS) end
+        end
+        for u = -1, 1 do put(u, 3, 0, DEEPSLATE) end
+        put(0, 4, 0, LAMP)
+        put(0, 5, 0, VIOLET)
+        for _, u in { -4, 4 } do
+            put(u, 0, 1, SMOOTH)
+            put(u, 1, 1, SMOOTH)
+            put(u, 2, 1, MOSSY)
+        end
+        for w = -4, 4 do
+            for u = -3, 3 do
+                if w ~= 0 or math.abs(u) >= 2 then put(u, -1, w, if math.abs(u) <= 1 then SMOOTH else COARSE) end
+            end
+        end
+    end,
+
+    -- The groom's wasteland: sheets of rust, red and yellow bolted into a
+    -- gate, tyres stacked beside it, a road's yellow line running in.
+    wasteland = function(put)
+        frame(put, function(u, v) return if (u + v) % 2 == 0 then BROWN else ORANGE end)
+        for v = -1, 4 do
+            put(-2, v, 0, if v % 3 == 0 then YELLOW else BROWN)
+            put(2, v, 0, if v % 3 == 1 then RED else BROWN)
+        end
+        for u = -3, 3 do put(u, 5, 0, if u % 2 == 0 then RED_TERRA else BROWN) end
+        put(0, 3, 0, RED)
+        put(0, 4, 0, LAMP)
+        for v = 0, 2 do put(-4, v, 1, BLACK) end
+        for v = 0, 1 do put(4, v, 1, BLACK) end
+        for w = -4, 4 do
+            for u = -2, 2 do
+                if w ~= 0 or math.abs(u) == 2 then put(u, -1, w, if u == 0 and w % 3 ~= 0 then YELLOW else GRAY) end
+            end
+        end
+    end,
+
     -- The arcade shooter: a cabinet -- black sides, a light blue marquee with
     -- a lamp in it, a yellow stripe down each side, a chequered floor.
     shmup = function(put)
@@ -500,7 +545,8 @@ if PLAZA then
     -- The platform game's and the shooter's gates (below) are portals between
     -- rooms, not mouths: one built is listed here, so going through it counts too.
     local HOT = { { "platformer", 40.5, 26.5 }, { "shmup", 56.5, 26.5 },
-                  { "defense", 25.5, 26.5 }, { "skies", 69.5, 26.5 } }
+                  { "defense", 25.5, 26.5 }, { "skies", 69.5, 26.5 },
+                  { "wasteland", 90.5, 26.5 }, { "cimitero", 90.5, 41.5 } }
     local hot_built: { [string]: boolean } = {}
     local by_mouth: { [string]: string } = {}   -- by name: the room of the mouth they stand at
     local away_to: { [string]: string } = {}    -- by name: the room they went to
