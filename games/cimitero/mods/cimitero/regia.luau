@@ -194,7 +194,7 @@ local function frame()
     end
     if held_blade >= 0 and now - held_blade > 0.22 then
         held_blade = -1
-        if down.mouse_left then say("su") end
+        if down.mouse_left then say("su\t1") end
     end
 end
 
@@ -203,6 +203,7 @@ core.event.on("core:input", function(ev)
     if string.sub(a, -3) == "_up" then
         local k = string.sub(a, 1, -4)
         down[k] = nil
+        if on and k == "mouse_left" then say("su\t0") end
         if on and k == "key_shift" then
             target = 0
             core.outline(0)
@@ -212,6 +213,7 @@ core.event.on("core:input", function(ev)
     end
     down[a] = true
     if not on then return end
+    if a == "key_w" or a == "key_a" or a == "key_s" or a == "key_d" then say("verso\t" .. stick()) end
     if a == "mouse_left" then
         ev.cancel = true
         say(string.format("regia\t%.0f", yaw))
@@ -239,7 +241,12 @@ local sparks: { Spark } = {}
 local function add(kind: string, long: number, x: number, y: number, z: number, x2: number?, y2: number?, z2: number?, n: number?)
     table.insert(sparks, { kind = kind, x = x, y = y, z = z, t = 0, long = long, x2 = x2 or 0, y2 = y2 or 0, z2 = z2 or 0, n = n or 0 })
 end
-local SWEEP = { cut1 = 1, cut2 = -1, air1 = 1, air2 = 2, cut3 = 3, drop = 3, lift = 4, thrust = 5 }
+local SWEEP = { cut1 = 1, cut2 = -1, air1 = 1, air2 = 2, cut3 = 3, drop = 3, lift = 4, thrust = 5, flurry = 5, sweep = 6, spin_l = 2, spin_r = 2,
+                moon = 2, arrow = 5, wheel_l = 7, wheel_r = 7, slam = 3, hurl = 2, again = 4 }
+-- The run of blows as it goes, by name, with the key that made each what it is.
+local run: { { string } } = {}
+local run_t = 9.0
+local KEYS: { [string]: string } = { f = "W", b = "S", l = "A", r = "D" }
 
 core.event.on("core:net_message", function(ev)
     local w = string.split(ev.text :: string, "\t")
@@ -247,6 +254,11 @@ core.event.on("core:net_message", function(ev)
     if w[1] == "mira" then
         target = n(2)
         core.outline(0)
+    elseif w[1] == "mossa" then
+        if n(4) <= 1 and #run > 0 and w[2] ~= "rilancio" or #run >= 6 then run = {} end
+        local made = KEYS[w[3] or ""] or ""
+        table.insert(run, { made, w[2] or "" })
+        run_t = 0
     elseif w[1] == "vicini" then foes_by = w[2] == "1"
     elseif w[1] == "scossa" then shake = math.max(shake, n(2) * 1.6)
     elseif w[1] == "schivata" then dodge = 0.9
@@ -318,7 +330,13 @@ core.render.pass("cimitero:duello", 72, function()
                     local q = j / 30
                     if q > k * 1.8 then break end
                     local px, py, pz
-                    if how == 5 then
+                    if how == 7 then
+                        local b = q * 6.28
+                        px, py, pz = x + s.x2 * math.cos(b) * 1.9, y + 1 + math.sin(b) * 1.9, z + s.z2 * math.cos(b) * 1.9
+                    elseif how == 6 then
+                        local b = a + q * 6.28
+                        px, py, pz = x + math.cos(b) * 2.2, y + 0.3, z + math.sin(b) * 2.2
+                    elseif how == 5 then
                         local r = 1 + q * 2.2
                         px, py, pz = x + s.x2 * r, y + 1.15, z + s.z2 * r
                     elseif how >= 3 then
@@ -336,6 +354,7 @@ core.render.pass("cimitero:duello", 72, function()
 end)
 core.event.on("core:tick", function(ev)
     clock += ev.dt
+    run_t += ev.dt
     for i = #sparks, 1, -1 do
         sparks[i].t += ev.dt
         if sparks[i].t >= sparks[i].long then table.remove(sparks, i) end
@@ -344,11 +363,12 @@ end)
 
 local CARD = {
     { "WASD", "muoviti" },
-    { "Clic sinistro", "colpi di spada, a terra e in aria" },
+    { "Clic, clic, clic", "tre colpi di spada, a terra o in aria" },
+    { "... con W, S, A o D", "il secondo e il terzo cambiano" },
     { "Maiusc (tieni)", "mira a un nemico;  X  passa a un altro" },
     { "Mira + W + clic", "affondo: rompe la guardia" },
     { "Mira + S + clic", "montante (tieni: sali con lui)" },
-    { "In aria, mira + S + clic", "campana a morto, di schianto" },
+    { "In aria, S + clic", "campana a morto, di schianto" },
     { "Spazio", "salto, doppio, rimbalzo sui nemici" },
     { "Mira + A, D, S + spazio", "schivata" },
     { "Clic destro (tieni)", "lancia lumi da lontano" },
@@ -360,10 +380,20 @@ core.hud.pass("cimitero:regia", 40, function()
     if card > 0.01 and opening <= 0 then
         local a = math.clamp(card * 1.5, 0, 1)
         local w = math.max(core.hud.aspect(), 0.1)
-        core.hud.rect(0.03 + 0.38 / w, 0.42, 0.82, 0.43, 8, 5, 14, 170 * a // 1)
+        core.hud.rect(0.03 + 0.38 / w, 0.44, 0.82, 0.47, 8, 5, 14, 170 * a // 1)
         for i, c in CARD do
             core.hud.text(0.03 + 0.01 / w, 0.215 + i * 0.038, c[1], 0.024, 0, 255, 190, 120, 255 * a // 1)
             core.hud.text(0.03 + 0.37 / w, 0.215 + i * 0.038, c[2], 0.022, 0, 235, 228, 245, 255 * a // 1)
+        end
+    end
+    if run_t < 1.6 then
+        local w = math.max(core.hud.aspect(), 0.1)
+        local a = math.clamp((1.6 - run_t) * 3, 0, 1)
+        for i, m in run do
+            local last_one = i == #run
+            local size = if last_one then 0.032 + 0.012 * math.max(0, 1 - run_t * 6) else 0.026
+            core.hud.text(1 - 0.05 / w, 0.47 + i * 0.036, m[2], size, 2, if last_one then 255 else 200, if last_one then 235 else 185, if last_one then 200 else 225, 255 * a // 1)
+            if m[1] ~= "" then core.hud.text(1 - 0.30 / w, 0.47 + i * 0.036, m[1], 0.026, 2, 255, 180, 100, 255 * a // 1) end
         end
     end
     if dodge > 0 then

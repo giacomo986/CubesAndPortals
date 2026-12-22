@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The moves of a stylish fight: written into the robot's skeleton and the graveyard's.
 
-    tools/make_fight_clips.py [novelli]          (needs nothing but Python; "novelli": those two alone)
+    tools/make_fight_clips.py [robot|novelli]    (needs nothing but Python; with a name, that one alone)
 
 Poses by hand, a few to a move, and the turns between them left to the
 engine. A pose says how each bone is turned from the way it hangs at rest, in
@@ -88,6 +88,18 @@ ROLL = [(0, pose(legs(20, 20, .1), {AR: (40,), AL: (40,), FR: (60,), FL: (60,), 
                                AR: (50,), AL: (50,), FR: (70,), FL: (70,), HR: (-60,)})),
         (.42, pose(legs(34, 8, .16), {HIPS: (0, 0, -360), AR: (20,), AL: (20,), FR: (40,), FL: (40,), HR: (-40,)})),
         (.50, pose(legs(6, -4), {HIPS: (0, 0, -360), FR: (20,), FL: (20,)}))]
+
+
+def whirl(way):
+    """Twice round on the ball of a foot, the blade at arm's length."""
+    k = []
+    for n in range(13):
+        up = {TR: (40,), SR: (-80,), TL: (0,), SL: (-8,)} if n % 6 < 3 else {TL: (40,), SL: (-80,), TR: (0,), SR: (-8,)}
+        arm = {AR: (86, -64), HR: (-82,)} if way < 0 else {AR: (82, 30), HR: (-84,)}
+        k.append((round(n * .042, 3), pose(up, {HIPS: (0, way * 60 * n), SPINE: (-6, -way * 10), FR: (2,), AL: (70, 0, 70), FL: (6,), "low": .05}, arm)))
+    return k + [(.64, pose(legs(12, -10, .06), {HIPS: (0, way * 720), AR: (56, 20), FR: (40,), HR: (-60,), AL: (10, 0, 20), FL: (24,)}))]
+
+
 PLAYER = {
     # Right to left, level; back again, rising; both hands, down.
     "duel_cut1": [(0, pose(LUNGE, {SPINE: (0, -38), AR: (82, -62), FR: (12,), HR: (-70,), AL: (30, 0, 25), FL: (40,)})),
@@ -134,6 +146,49 @@ PLAYER = {
     "duel_land": [(0, pose({TR: (86,), SR: (-86,), TL: (4,), SL: (-104,), "low": .36}, {SPINE: (-40,), HEAD: (30,), AR: (66, 10), FR: (0,), HR: (-90,), AL: (30, 0, 30), FL: (30,)})),
                   (.22, pose({TR: (86,), SR: (-86,), TL: (4,), SL: (-104,), "low": .36}, {SPINE: (-36,), HEAD: (32,), AR: (66, 10), FR: (0,), HR: (-90,), AL: (36, 0, 30), FL: (30,)})),
                   (.42, pose(legs(10, -8, .04), {AR: (30,), FR: (40,), HR: (-40,), FL: (20,)}))],
+    # What the direction held turns the second and third blows into. Four stabs, quicker than one can count.
+    "duel_flurry": [(0, pose(LUNGE_R, {SPINE: (-10, -30), AR: (44, -16), FR: (94,), HR: (-132,), AL: (50, 14), FL: (20,)}))] +
+                   [k for n, (yaw, up) in enumerate(((6, 0), (-10, 14), (12, -12), (0, 4))) for k in (
+                       (.08 + n * .12, pose(LUNGE_R, {SPINE: (-20, 30), CHEST: (0, 14), HEAD: (12, -34), AR: (92 + up, yaw - 6), FR: (0,), HR: (-80,), AL: (-40, 0, 36), FL: (20,)})),
+                       (.14 + n * .12, pose(LUNGE_R, {SPINE: (-14, -8), CHEST: (0, -4), HEAD: (10, 0), AR: (54, yaw - 12), FR: (72,), HR: (-122,), AL: (0, 0, 26), FL: (30,)})))] +
+                   [(.66, pose(legs(12, -10, .04), {AR: (40,), FR: (50,), HR: (-60,), AL: (6,), FL: (26,)}))],
+    # Down on one knee and right round, the blade at their ankles.
+    "duel_sweep": [(t, pose({TR: (88,), SR: (-116,), TL: (34,), SL: (-104,), "low": .40}, {HIPS: (0, y), SPINE: (-24, s), HEAD: (16, -s), AR: (48, a), FR: (4,), HR: (-50,), AL: (40, 0, 50), FL: (30,)}))
+                   for t, y, s, a in ((0, 0, -40, -60), (.10, -30, -46, -70), (.17, 60, 0, -20), (.24, 170, 20, 20), (.32, 280, 30, 40), (.42, 352, 34, 50))] +
+                  [(.58, pose(legs(12, -10, .06), {HIPS: (0, 360), AR: (40, 20), FR: (40,), HR: (-60,), AL: (10,), FL: (26,)}))],
+    "duel_spin_l": whirl(1), "duel_spin_r": whirl(-1),
+    # A leap and the widest cut there is.
+    "duel_moon": [(0, pose(legs(30, 16, .20), {SPINE: (-10, -44), AR: (70, -60), FR: (30,), HR: (-70,), AL: (40, 0, 30), FL: (40,)})),
+                  (.14, pose(legs(36, 20, .24), {SPINE: (-14, -54), CHEST: (0, -16), HEAD: (6, 50), AR: (92, -76), FR: (26,), HR: (-54,), AL: (60, 0, 40), FL: (30,)})),
+                  (.24, pose({TR: (60,), SR: (-80,), TL: (-20,), SL: (-40,)}, {HIPS: (0, 60), SPINE: (-6, -10), AR: (86, -30), FR: (0,), HR: (-84,), AL: (10, 0, 60), FL: (10,)})),
+                  (.32, pose({TR: (50,), SR: (-70,), TL: (-24,), SL: (-40,)}, {HIPS: (0, 180), SPINE: (-6, 20), AR: (84, 10), FR: (0,), HR: (-86,), AL: (-20, 0, 70), FL: (10,)})),
+                  (.40, pose(LUNGE_R, {HIPS: (0, 300), SPINE: (-16, 40), AR: (78, 40), FR: (0,), HR: (-86,), AL: (-30, 0, 60), FL: (10,)})),
+                  (.50, pose(legs(52, -46, .24), {HIPS: (0, 360), SPINE: (-24, 50), HEAD: (14, -40), AR: (70, 60), FR: (6,), HR: (-84,), AL: (-40, 0, 50), FL: (10,)})),
+                  (.76, pose(legs(14, -12, .04), {HIPS: (0, 360), SPINE: (0, 16), AR: (46, 30), FR: (44,), HR: (-60,), AL: (-8, 0, 16), FL: (22,)}))],
+    # In the air. Flat behind the point of the blade; head over heels with it held out; both hands down;
+    # round and away; and from below, over backwards.
+    "duel_air_thrust": [(0, pose(AIRY, {SPINE: (0, -40), AR: (44, -20), FR: (94,), HR: (-130,), AL: (50, 14), FL: (20,)})),
+                        (.08, pose({TR: (-10,), SR: (-14,), TL: (10,), SL: (-50,)}, {HIPS: (-56,), SPINE: (-6, 24), HEAD: (40, -20), AR: (150, -6), FR: (0,), HR: (-88,), AL: (-20, 0, 40), FL: (6,)})),
+                        (.34, pose({TR: (-14,), SR: (-10,), TL: (6,), SL: (-44,)}, {HIPS: (-60,), SPINE: (-6, 26), HEAD: (44, -22), AR: (152, -6), FR: (0,), HR: (-86,), AL: (-26, 0, 44), FL: (6,)})),
+                        (.48, pose(AIRY, {AR: (70, 0), FR: (30,), HR: (-60,), AL: (10, 0, 30), FL: (20,)}))],
+    "duel_air_wheel": [(.06 * n, pose({TR: (84,), SR: (-100,), TL: (70,), SL: (-96,)}, {HIPS: (-90 * n,), SPINE: (-20,), HEAD: (-10,), AR: (96, 8), FR: (0,), HR: (-74,), AL: (84, -16), FL: (30,)})) for n in range(9)] +
+                      [(.62, pose(AIRY, {HIPS: (-720,), AR: (60, 0), FR: (40,), HR: (-60,), AL: (20, 0, 30), FL: (30,)}))],
+    "duel_air_slam": [(0, pose(AIRY, {SPINE: (14,), AR: (140, 14), FR: (40,), HR: (0,), AL: (140, -20), FL: (44,)})),
+                      (.12, pose({TR: (-30,), SR: (-80,), TL: (-20,), SL: (-90,)}, {SPINE: (30,), CHEST: (14,), HEAD: (-10,), AR: (178, 12), FR: (56,), HR: (14,), AL: (178, -20), FL: (60,)})),
+                      (.22, pose({TR: (60,), SR: (-60,), TL: (50,), SL: (-70,)}, {SPINE: (-44,), CHEST: (-14,), HEAD: (20,), AR: (70, 14), FR: (0,), HR: (-66,), AL: (70, -22), FL: (4,)})),
+                      (.40, pose({TR: (66,), SR: (-60,), TL: (56,), SL: (-70,)}, {SPINE: (-50,), CHEST: (-14,), HEAD: (24,), AR: (56, 14), FR: (0,), HR: (-70,), AL: (56, -22), FL: (4,)})),
+                      (.56, pose(AIRY, {AR: (50,), FR: (40,), HR: (-50,), AL: (20,), FL: (30,)}))],
+    "duel_air_hurl": [(0, pose(AIRY, {SPINE: (0, -50), CHEST: (0, -16), HEAD: (0, 50), AR: (90, -74), FR: (24,), HR: (-90,), AL: (84, -54), FL: (30,)})),
+                      (.12, pose(AIRY, {SPINE: (4, -58), CHEST: (0, -20), HEAD: (0, 56), AR: (94, -80), FR: (30,), HR: (-96,), AL: (88, -60), FL: (34,)})),
+                      (.20, pose(AIRY, {HIPS: (0, 70), SPINE: (-10, 0), AR: (84, -10), FR: (0,), HR: (-84,), AL: (80, -40), FL: (10,)})),
+                      (.28, pose(AIRY, {HIPS: (0, 180), SPINE: (-14, 40), AR: (80, 40), FR: (0,), HR: (-84,), AL: (30, 0, 50), FL: (10,)})),
+                      (.38, pose(AIRY, {HIPS: (0, 300), SPINE: (-10, 50), AR: (76, 60), FR: (10,), HR: (-80,), AL: (-20, 0, 60), FL: (10,)})),
+                      (.52, pose(AIRY, {HIPS: (0, 360), SPINE: (0, 20), AR: (60, 20), FR: (40,), HR: (-60,), AL: (0, 0, 30), FL: (20,)}))],
+    "duel_air_lift": [(0, pose(AIRY, {SPINE: (-30, -20), AR: (-30, -10), FR: (10,), HR: (-70,), AL: (30, 0, 30), FL: (40,)})),
+                      (.10, pose({TR: (50,), SR: (-30,), TL: (0,), SL: (-60,)}, {HIPS: (40,), SPINE: (-10,), AR: (80, -4), FR: (0,), HR: (-76,), AL: (0, 0, 50), FL: (20,)})),
+                      (.20, pose({TR: (90,), SR: (-10,), TL: (30,), SL: (-60,)}, {HIPS: (140,), SPINE: (10,), AR: (160, -4), FR: (0,), HR: (-70,), AL: (0, 0, 60), FL: (20,)})),
+                      (.32, pose({TR: (80,), SR: (-70,), TL: (60,), SL: (-80,)}, {HIPS: (260,), SPINE: (-10,), AR: (130, -4), FR: (30,), HR: (-60,), AL: (10, 0, 50), FL: (20,)})),
+                      (.44, pose(AIRY, {HIPS: (360,), AR: (80, 0), FR: (40,), HR: (-50,), AL: (10, 0, 30), FL: (20,)}))],
     "duel_roll_r": ROLL,
     "duel_roll_l": mirrored(ROLL),
     # Off somebody's head: knees up, then stretched.
@@ -404,6 +459,8 @@ def main():
                 a["channels"].append({"sampler": len(a["samplers"]) - 1, "target": {"node": r.node["jet_flame"], "path": "scale"}})
     r.save()
     print("robot", len(r.bins[0]))
+    if sys.argv[1:] == ["robot"]:
+        return
     for kind in ("scheletro", "scudiero"):
         m = Rig(f"{ROOT}/games/cimitero/mods/cimitero/{kind}.gltf")
         dead(m, DEAD)

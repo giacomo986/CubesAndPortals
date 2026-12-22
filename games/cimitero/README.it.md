@@ -23,15 +23,28 @@ mouse la inclina appena.
 | Tasti | Mossa |
 |---|---|
 | WASD | muoversi, secondo l'inquadratura |
-| Clic sinistro | tre colpi in fila; in aria, fino a quattro |
+| Clic sinistro | tre colpi in fila, a terra e in aria; W, S, A, D tenuti durante i colpi li cambiano (sotto) |
 | Maiusc tenuto, X | mirare a un nemico, passare a un altro |
 | Mira + W + clic | affondo, rompe la guardia |
 | Mira + S + clic | montante, lancia in aria (tenuto: si sale con lui) |
-| In aria, mira + S + clic | campana a morto, giù di schianto |
+| In aria, S + clic | campana a morto, giù di schianto |
 | Spazio | salto, doppio salto, rimbalzo sulla testa di un nemico |
 | Mira + A, D o S + spazio | schivata: al momento giusto vale stile |
 | Clic destro tenuto | lumi da lontano |
 | G | provocare |
+
+Il primo colpo è sempre lo stesso; il tasto tenuto mentre si continua decide il secondo e il terzo, e si possono
+mescolare. Un tasto premuto un attimo dopo il clic vale ancora. Una serie diversa dalle ultime tre vale stile in più.
+
+| Tasto | A terra, 2° colpo | A terra, 3° colpo | In aria, 2° colpo | In aria, 3° colpo |
+|---|---|---|---|---|
+| nessuno | rovescio | spaccapietra, respinge | vortice, tutto intorno | a piombo, lo pianta a terra |
+| W | raffica, quattro punte | affondo, rompe la guardia | freccia, lo porta con sé | cometa, lo scaglia sugli altri |
+| S | falciata, li atterra | montante, lancia in aria | campana a morto | campana a morto |
+| A, D | mulinello, spostandosi di lato | mezzaluna, li sbalza via | ruota, quattro tagli | rilancio, di nuovo su tutti e due (una volta per salto) |
+
+In aria il primo colpo è il volo; un quarto clic è la campana a morto. Finché si colpisce si resta sospesi, e così il
+nemico. Dopo il rilancio la serie ricomincia da capo.
 
 I nemici attaccano al massimo in due, uno per volta, e mai da fuori dell'inquadratura; un bagliore rosso
 annuncia il colpo. Il coperchio dello scudiero para tutto da davanti, tranne affondo e campana a morto.

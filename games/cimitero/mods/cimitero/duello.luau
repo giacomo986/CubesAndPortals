@@ -12,7 +12,8 @@
 --   regia YAW             which way the camera looks, degrees
 --   mira 0|1, altro       aiming held or let go; at the next one
 --   colpo DIR             the blade; DIR f b l r or - : the stick, seen from the camera
---   su                    the blade still held as the lift ends: go up with them
+--   verso DIR             the stick, moved with a blow still waiting its turn
+--   su 0|1                the blade held: as a lift ends, go up with them
 --   luce                  a light thrown
 --   salto DIR             the jump key
 --   provoca               the beckoning hand
@@ -23,24 +24,47 @@ core.register_item(SPADA, 1, "", 1, 4.0, "", 6, "", 0, 0)
 core.register_model("cimitero:promessa_held", "promessa_held.gltf")
 
 type Move = { clip: string, long: number, free: number, hits: { number }, damage: number, reach: number, wide: number, high: number,
-              step: number, stop: number, name: string }
--- long: the clip; free: when the next may begin; hits: when it cuts; wide: the least cosine it reaches to; stop: how the struck are held.
+              step: number, stop: number, name: string, does: string, breaks: boolean?, up: number?, side: number? }
+-- long: the clip; free: when the next may begin; hits: when it cuts, each time anew; wide: the least cosine it reaches to; stop: how
+-- long the struck are held; does: what it makes of them (lottatori.luau, F.sent); breaks: a guard does not stop it; up: how it
+-- holds or lifts whoever deals it in the air; side: how fast it goes the way the stick is held.
 local MOVES: { [string]: Move } = {
-    cut1 = { clip = "duel_cut1", long = 0.5, free = 0.32, hits = { 0.18 }, damage = 4, reach = 2.9, wide = 0.0, high = 2.0, step = 5, stop = 0.45, name = "taglio" },
-    cut2 = { clip = "duel_cut2", long = 0.5, free = 0.32, hits = { 0.16 }, damage = 4, reach = 2.9, wide = 0.0, high = 2.0, step = 5, stop = 0.45, name = "rovescio" },
-    cut3 = { clip = "duel_cut3", long = 0.74, free = 0.56, hits = { 0.27 }, damage = 9, reach = 3.1, wide = 0.3, high = 2.0, step = 6, stop = 0.8, name = "spaccapietra" },
-    thrust = { clip = "duel_thrust", long = 0.6, free = 0.46, hits = { 0.12, 0.2, 0.28, 0.36 }, damage = 7, reach = 2.7, wide = 0.55, high = 2.0, step = 15.5, stop = 0.9, name = "affondo" },
-    lift = { clip = "duel_lift", long = 0.6, free = 0.36, hits = { 0.18 }, damage = 4, reach = 3.2, wide = 0.2, high = 2.6, step = 12, stop = 0.5, name = "montante" },
-    air1 = { clip = "duel_air1", long = 0.36, free = 0.24, hits = { 0.12 }, damage = 3, reach = 3.2, wide = -0.2, high = 3.0, step = 2, stop = 0.5, name = "volo" },
-    air2 = { clip = "duel_air2", long = 0.42, free = 0.28, hits = { 0.08, 0.2 }, damage = 2, reach = 3.2, wide = -1, high = 3.0, step = 2, stop = 0.5, name = "vortice" },
-    drop = { clip = "duel_drop", long = 0.9, free = 0.9, hits = {}, damage = 8, reach = 3.4, wide = -1, high = 2.5, step = 0, stop = 1, name = "campana a morto" },
-    land = { clip = "duel_land", long = 0.42, free = 0.26, hits = {}, damage = 0, reach = 0, wide = 0, high = 0, step = 0, stop = 0, name = "" },
+    cut1 = { clip = "duel_cut1", long = 0.5, free = 0.32, hits = { 0.18 }, damage = 4, reach = 2.9, wide = 0.0, high = 2.0, step = 5, stop = 0.45, name = "taglio", does = "hold" },
+    cut2 = { clip = "duel_cut2", long = 0.5, free = 0.32, hits = { 0.16 }, damage = 4, reach = 2.9, wide = 0.0, high = 2.0, step = 5, stop = 0.45, name = "rovescio", does = "hold" },
+    cut3 = { clip = "duel_cut3", long = 0.74, free = 0.56, hits = { 0.27 }, damage = 9, reach = 3.1, wide = 0.3, high = 2.0, step = 6, stop = 0.8, name = "spaccapietra", does = "push" },
+    flurry = { clip = "duel_flurry", long = 0.66, free = 0.48, hits = { 0.08, 0.2, 0.32, 0.44 }, damage = 2, reach = 3.1, wide = 0.5, high = 2.0, step = 7, stop = 0.5, name = "raffica", does = "hold" },
+    sweep = { clip = "duel_sweep", long = 0.58, free = 0.4, hits = { 0.2 }, damage = 4, reach = 3.0, wide = -0.3, high = 1.4, step = 4, stop = 0.7, name = "falciata", does = "floor" },
+    spin_l = { clip = "duel_spin_l", long = 0.64, free = 0.46, hits = { 0.12, 0.36 }, damage = 3, reach = 3.0, wide = -1, high = 2.0, step = 2, stop = 0.5, name = "mulinello", does = "hold", side = 5 },
+    spin_r = { clip = "duel_spin_r", long = 0.64, free = 0.46, hits = { 0.12, 0.36 }, damage = 3, reach = 3.0, wide = -1, high = 2.0, step = 2, stop = 0.5, name = "mulinello", does = "hold", side = 5 },
+    moon = { clip = "duel_moon", long = 0.76, free = 0.6, hits = { 0.32 }, damage = 8, reach = 3.5, wide = -0.5, high = 2.2, step = 6, stop = 0.9, name = "mezzaluna", does = "toss", side = 3 },
+    thrust = { clip = "duel_thrust", long = 0.6, free = 0.46, hits = { 0.12, 0.2, 0.28, 0.36 }, damage = 7, reach = 2.7, wide = 0.55, high = 2.0, step = 15.5, stop = 0.9, name = "affondo", does = "push", breaks = true },
+    lift = { clip = "duel_lift", long = 0.6, free = 0.36, hits = { 0.18 }, damage = 4, reach = 3.2, wide = 0.2, high = 2.6, step = 12, stop = 0.5, name = "montante", does = "lift" },
+    air1 = { clip = "duel_air1", long = 0.36, free = 0.24, hits = { 0.12 }, damage = 3, reach = 3.2, wide = -0.2, high = 3.0, step = 5, stop = 0.5, name = "volo", does = "hold", up = 3.0 },
+    air2 = { clip = "duel_air2", long = 0.42, free = 0.28, hits = { 0.08, 0.2 }, damage = 2, reach = 3.2, wide = -1, high = 3.0, step = 5, stop = 0.5, name = "vortice", does = "hold", up = 3.0 },
+    arrow = { clip = "duel_air_thrust", long = 0.48, free = 0.34, hits = { 0.08, 0.18, 0.28 }, damage = 2, reach = 3.0, wide = 0.3, high = 3.0, step = 13, stop = 0.5, name = "freccia", does = "carry", up = 2.4 },
+    wheel_l = { clip = "duel_air_wheel", long = 0.62, free = 0.46, hits = { 0.1, 0.22, 0.34, 0.46 }, damage = 2, reach = 3.0, wide = -1, high = 3.2, step = 5, stop = 0.5, name = "ruota", does = "hold", up = 4.2 },
+    slam = { clip = "duel_air_slam", long = 0.56, free = 0.44, hits = { 0.2 }, damage = 7, reach = 3.3, wide = 0.0, high = 3.2, step = 4, stop = 1, name = "a piombo", does = "spike", up = 4.0 },
+    hurl = { clip = "duel_air_hurl", long = 0.52, free = 0.42, hits = { 0.2 }, damage = 6, reach = 3.3, wide = -0.3, high = 3.2, step = 4, stop = 1, name = "cometa", does = "hurl", up = 3.6 },
+    again = { clip = "duel_air_lift", long = 0.44, free = 0.34, hits = { 0.1 }, damage = 3, reach = 3.4, wide = -0.2, high = 3.4, step = 3, stop = 0.6, name = "rilancio", does = "again", up = 8.6 },
+    drop = { clip = "duel_drop", long = 0.9, free = 0.9, hits = {}, damage = 8, reach = 3.4, wide = -1, high = 2.5, step = 0, stop = 1, name = "campana a morto", does = "slam", breaks = true },
+    land = { clip = "duel_land", long = 0.42, free = 0.26, hits = {}, damage = 0, reach = 0, wide = 0, high = 0, step = 0, stop = 0, name = "", does = "" },
+}
+MOVES.wheel_r = MOVES.wheel_l
+-- A run of blows is three: the first is always the same, and the stick held while it goes on says what the second and the third are.
+local GROUND: { { [string]: string } } = {
+    { ["-"] = "cut2", f = "flurry", b = "sweep", l = "spin_l", r = "spin_r" },
+    { ["-"] = "cut3", f = "thrust", b = "lift", l = "moon", r = "moon" },
+}
+local AIR: { { [string]: string } } = {
+    { ["-"] = "air2", f = "arrow", b = "drop", l = "wheel_l", r = "wheel_r" },
+    { ["-"] = "slam", f = "hurl", b = "drop", l = "again", r = "again" },
 }
 
 type Duel = {
     on: boolean, yaw: number, aim: boolean, target: number, move: Move?, t: number, done: number, struck: { [number]: boolean },
     fx: number, fz: number, combo: number, since: number, next: string?, clip: string, leave: number, y: number, vy: number,
     ground: boolean, foes: boolean, still: number, jumps: number, cuts: number, safe: number, light: number, saved: number, goes: boolean,
+    held: boolean, again: boolean, run: string, runs: { string }, float: number, low: boolean,
 }
 local all: { [number]: Duel } = {}
 local clock = 0.0
@@ -52,7 +76,7 @@ local function of(p: number): Duel
     if d == nil then
         local new: Duel = { on = false, yaw = 180, aim = false, target = 0, move = nil, t = 0, done = 0, struck = {}, fx = 0, fz = 1, combo = 0, since = 9,
               next = nil, clip = "", leave = 0, y = 0, vy = 0, ground = true, foes = false, still = 0, jumps = 0, cuts = 0, safe = 0, light = 0,
-              saved = 0, goes = false }
+              saved = 0, goes = false, held = false, again = false, run = "", runs = {}, float = 0, low = false }
         all[p] = new
         return new
     end
@@ -101,22 +125,48 @@ end
 
 local function sound(name: string, x: number, y: number, z: number) core.play_sound("cimitero:" .. name, x, y, z) end
 
-local function begin(p: number, d: Duel, which: string, x: number, y: number, z: number)
+-- Whether that run of three is one they have not just done: worth something.
+local function ran(p: number, d: Duel)
+    for _, r in d.runs do if r == d.run then return end end
+    table.insert(d.runs, 1, d.run)
+    d.runs[4] = nil
+    stile.gain(p, 4)
+end
+
+-- Blows given in the air hold up whoever gives them: until `float` they fall slowly, so that a run has the time to be one.
+local function floats(p: number, d: Duel)
+    local low = not d.ground and clock < d.float and d.vy < 2.5
+    if low == d.low then return end
+    d.low = low
+    core.body_movement(p, 6.4, 6.4, 14, 8, if low then -10 else -25)
+end
+
+local function begin(p: number, d: Duel, which: string, x: number, y: number, z: number, dir: string)
     local m = MOVES[which]
     d.move, d.t, d.done, d.struck, d.next, d.goes = m, 0, 0, {}, nil, false
+    d.since = -m.long         -- counted from the end of the clip, so a click that comes in its tail still goes on with the run
     plays(p, d, m.clip, m.long, true)
     core.player_factors(p, 0.25, 1, 1, 1, "duello")
-    if which ~= "land" then sound(if which == "cut3" or which == "drop" then "spada_forte" else "spada", x, y + 1, z) end
+    if which ~= "land" then
+        sound(if m.damage >= 6 then "spada_forte" else "spada", x, y + 1, z)
+        tell(p, `mossa\t{m.name}\t{if dir == "-" then "" else dir}\t{if d.ground then d.combo else d.cuts}`)
+    end
     tell(0, string.format("scia\t%d\t%s\t%.3f\t%.3f", p, which, d.fx, d.fz))
     if m.step > 0 then
         -- Up to whom it is for and not through them.
         local tx, _, tz = core.mob_pos(d.target)
         local s = m.step
-        if tx then s = math.clamp((math.sqrt((tx - x) ^ 2 + (tz :: number - z) ^ 2) - 1.5) * (if which == "thrust" then 4 else 7), 0, m.step) end
+        if tx then s = math.clamp((math.sqrt((tx - x) ^ 2 + (tz :: number - z) ^ 2) - 1.5) * (if which == "thrust" or which == "arrow" then 4 else 7), 0, m.step) end
+        local wx, wz = 0, 0
+        if m.side then wx, wz = way(d, dir) end
+        local vx, vz = d.fx * s + wx * (m.side or 0), d.fz * s + wz * (m.side or 0)
         if d.ground then
-            if s > 0.3 then core.player_launch(p, d.fx * s, 0, d.fz * s, 0.5) end
+            if vx * vx + vz * vz > 0.1 then core.player_launch(p, vx, 0, vz, 0.5) end
         else
-            core.player_launch(p, d.fx * s, 3.0, d.fz * s, 0.6)     -- held up by its own cuts
+            core.player_launch(p, vx, m.up or 3, vz, 0.8)     -- held up by its own cuts
+            d.float = clock + (if which == "again" then 1.1 else m.long + 0.25)
+            if which ~= "again" then d.vy = 0 end
+            floats(p, d)
         end
     end
 end
@@ -140,18 +190,36 @@ local function blow(p: number, d: Duel, dir: string)
     face(p, d, id, x, z, lx, lz)
     if d.ground then
         d.cuts = 0
-        if d.aim and dir == "f" then begin(p, d, "thrust", x, y, z)
-        elseif d.aim and dir == "b" then begin(p, d, "lift", x, y, z)
+        d.combo = if d.since < 0.7 then d.combo % 3 + 1 else 1
+        if d.combo == 1 then
+            d.run = ""
+            -- Aimed, a run may open with the rush or the lift, and that is all of it.
+            if d.aim and (dir == "f" or dir == "b") then
+                begin(p, d, if dir == "f" then "thrust" else "lift", x, y, z, dir)
+                d.combo = 3
+            else
+                begin(p, d, "cut1", x, y, z, "-")
+            end
         else
-            d.combo = if d.since < 0.7 then d.combo % 3 + 1 else 1
-            begin(p, d, "cut" .. d.combo, x, y, z)
+            d.run ..= dir
+            begin(p, d, GROUND[d.combo - 1][dir], x, y, z, dir)
         end
-    elseif d.aim and dir == "b" or d.cuts >= 4 then
-        begin(p, d, "drop", x, y, z)
-        core.player_launch(p, 0, -15, 0, 1.5)
     else
+        local which = "air1"
+        if d.cuts >= 3 or d.aim and dir == "b" then which = "drop"
+        elseif d.cuts > 0 then
+            which = AIR[d.cuts][dir]
+            if which == "again" and d.again then which = "hurl" end       -- up again once a leap
+        end
+        d.run = if d.cuts == 0 then "^" else d.run .. dir
         d.cuts += 1
-        begin(p, d, if d.cuts % 2 == 1 then "air1" else "air2", x, y, z)
+        begin(p, d, which, x, y, z, if d.cuts == 1 and which ~= "drop" then "-" else dir)
+        if which == "again" then d.cuts, d.again = 0, true end
+        if which == "drop" then
+            d.float = 0
+            floats(p, d)
+            core.player_launch(p, 0, -15, 0, 1.5)
+        end
     end
     d.target = kept
 end
@@ -166,8 +234,11 @@ local function cut(p: number, d: Duel, m: Move, x: number, y: number, z: number)
         local far = math.sqrt(dx * dx + dz * dz)
         if far > m.reach or math.abs(my - y) > m.high then continue end
         if far > 0.6 and (dx * d.fx + dz * d.fz) / far < m.wide then continue end
-        if m.clip ~= "duel_air2" then d.struck[id] = true end
-        local full, guarded = foes.struck(id, m, d.fx, d.fz, p)
+        d.struck[id] = true
+        -- What goes all round throws each its own way.
+        local ax, az = d.fx, d.fz
+        if m.wide < 0 and far > 0.3 and m.does ~= "hold" then ax, az = dx / far, dz / far end
+        local full, guarded = foes.struck(id, m, ax, az, p)
         if full < 0 then continue end
         any = true
         local r = if full > 0 then core.mob_hurt(id, full, x, z) else 1
@@ -175,6 +246,10 @@ local function cut(p: number, d: Duel, m: Move, x: number, y: number, z: number)
         tell(0, string.format("urto\t%.2f\t%.2f\t%.2f\t%d", mx, my + 1.1, mz, if guarded then 1 else 0))
         sound(if guarded then "parata" else "colpo", mx, my + 1, mz)
         if not guarded then stile.hit(p, m.name, id, r == 2) end
+    end
+    if any and #d.run >= 2 and (m.does ~= "hold" or m.name == "ruota") then
+        ran(p, d)
+        d.run = ""
     end
     if any then tell(p, `scossa\t{if m.damage > 6 then 3 else 1}`) end
 end
@@ -227,6 +302,7 @@ end
 local function jump(p: number, d: Duel, dir: string)
     local x, y, z = core.player_pos(p)
     if x == nil then return end
+    d.float = 0
     if d.ground then
         if d.aim and dir ~= "-" and dir ~= "f" then
             -- The roll: nobody touches who is in it.
@@ -305,7 +381,7 @@ function D.yaw(p: number): number return of(p).yaw end
 
 local function begin_duel(p: number, d: Duel, on: boolean)
     if d.on == on then return end
-    d.on = on
+    d.on, d.float, d.low = on, 0, false
     d.move, d.aim, d.target, d.next, d.clip = nil, false, 0, nil, ""
     core.player_clip(p, "")
     core.player_factors(p, 1, 1, 1, 1, "duello")
@@ -346,11 +422,10 @@ local function heard(p: number, w: { string })
         tell(p, `mira\t{d.target}`)
     elseif w[1] == "colpo" then
         if d.move and d.t < d.move.free or clock < d.safe - 0.1 then d.next = dir else blow(p, d, dir) end
-    elseif w[1] == "su" then
-        if d.move == MOVES.lift and d.ground then
-            d.goes = true
-            core.player_launch(p, d.fx * 0.5, 9.4, d.fz * 0.5, 1.4)
-        end
+    elseif w[1] == "verso" then
+        -- The stick a moment behind the click still counts, while the blow waits its turn.
+        if d.next == "-" then d.next = dir end
+    elseif w[1] == "su" then d.held = w[2] == "1"
     elseif w[1] == "luce" then light(p, d)
     elseif w[1] == "salto" then jump(p, d, dir)
     elseif w[1] == "provoca" and d.move == nil and d.ground and d.clip ~= "duel_taunt" then
@@ -386,26 +461,32 @@ local function step(p: number, d: Duel, dt: number)
     d.still = if math.abs(d.vy) < 0.3 then d.still + dt else 0
     local under = core.get_block(x // 1, (y - 0.15) // 1, z // 1)
     local was = d.ground
-    d.ground = math.abs(d.vy) < 3.2 and (under ~= nil and core.node_solid(under) or d.still > 0.12)
+    d.ground = math.abs(d.vy) < 3.2 and (under ~= nil and core.node_solid(under) or d.still > (if d.low then 0.3 else 0.12))
     if not d.on then return end
+    floats(p, d)
     d.t += dt
     d.since += dt
     if d.ground and not was then
-        d.jumps, d.cuts = 0, 0
+        d.jumps, d.cuts, d.again = 0, 0, false
         if d.move == MOVES.drop then
-            begin(p, d, "land", x, y, z)
+            begin(p, d, "land", x, y, z, "-")
             cut(p, d, MOVES.drop, x, y, z)
             sound("spada_forte", x, y, z)
             tell(0, string.format("botto\t%.2f\t%.2f\t%.2f", x, y, z))
             tell(p, "scossa\t4")
-        elseif d.move and (d.move == MOVES.air1 or d.move == MOVES.air2) then
+        elseif d.move and d.move.up then
             d.move, d.leave = nil, 0
         end
     end
     local m = d.move
+    if m and m == MOVES.lift and d.held and not d.goes and d.t > 0.2 and d.ground then
+        d.goes, d.float = true, clock + 1.1
+        core.player_launch(p, d.fx * 0.5, 9.4, d.fz * 0.5, 1.4)
+    end
     if m then
         while d.done < #m.hits and d.t >= m.hits[d.done + 1] do
             d.done += 1
+            if m.name ~= "affondo" then d.struck = {} end
             cut(p, d, m, x, y, z)
         end
         if d.t >= m.free and d.next then

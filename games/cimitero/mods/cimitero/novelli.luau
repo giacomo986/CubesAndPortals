@@ -140,16 +140,16 @@ function N.struck(id: number, m: any, fx: number, fz: number, p: number): (numbe
     if c.does == "waltz" or c.does == "dips" then
         if px and pz and exposed(c, px, pz) ~= b then return -1, false end
         if c.does == "waltz" and c.beat % 3 == 2 then return 0, true end
-        if m.name == "affondo" and (c.does == "dips" or c.beat % 3 == 0) then
+        if m.does == "push" and m.breaks and (c.does == "dips" or c.beat % 3 == 0) then
             b.after = function() part(c, fx, fz) end
         end
         return m.damage, false
     end
     if c.does == "throws" or c.does == "back" then
-        if m.name == "affondo" or m.name == "montante" then
+        if m.breaks or m.does == "lift" then
             b.after = function()
                 part(c, fx, fz)
-                if m.name == "montante" then
+                if m.does == "lift" then
                     now_does(b, "fly", "airborne")
                     core.mob_velocity(id, fx * 0.6, 9.0, fz * 0.6)
                 end
@@ -160,22 +160,12 @@ function N.struck(id: number, m: any, fx: number, fz: number, p: number): (numbe
     -- On its own.
     local flying = b.does == "fly"
     b.after = function()
-        if m.name == "montante" then
-            now_does(b, "fly", "airborne")
-            core.mob_velocity(id, fx * 0.6, 9.0, fz * 0.6)
-        elseif m.name == "campana a morto" then
-            now_does(b, "fly", "airborne")
-            core.mob_velocity(id, fx * 3, if flying then -10 else 5, fz * 3)
-        elseif flying then
-            b.t = 0
-            core.mob_velocity(id, fx * 0.8, 3.4, fz * 0.8)
-        elseif m.name == "affondo" or m.name == "spaccapietra" or b.does == "seeks" or b.does == "stagger" or b.does == "looks" then
-            -- The last one does not flinch at a light blow while it runs or strikes.
-            now_does(b, "stagger", "stagger")
-            b.out = m.stop
-            local k = if m.stop > 0.6 then 6 else 2.4
-            core.mob_velocity(id, fx * k, k * 0.3, fz * k)
-        end
+        -- The last one does not flinch at a light blow while it runs or strikes.
+        local soft = b.does == "seeks" and c.does ~= "alone" or b.does == "stagger" or b.does == "looks" or flying
+        if m.does == "hold" and not soft then return end
+        local what = F.sent(id, m, fx, fz, flying, 1)
+        now_does(b, what, if what == "fly" then "airborne" else what)
+        b.out = m.stop
     end
     return m.damage, false
 end

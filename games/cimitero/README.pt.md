@@ -23,15 +23,28 @@ só a inclina.
 | Teclas | Golpe |
 |---|---|
 | WASD | mover-se, conforme a câmera |
-| Clique esquerdo | três cortes seguidos; no ar, até quatro |
+| Clique esquerdo | três golpes seguidos, no chão e no ar; W, S, A, D segurados durante os golpes os mudam (abaixo) |
 | Shift segurado, X | mirar num inimigo, passar a outro |
 | Mira + W + clique | estocada, quebra a guarda |
 | Mira + S + clique | lança para o alto (segurado: sobe-se junto) |
-| No ar, mira + S + clique | dobre de finados, direto para baixo |
+| No ar, S + clique | dobre de finados, direto para baixo |
 | Espaço | pulo, pulo duplo, impulso na cabeça de um inimigo |
 | Mira + A, D ou S + espaço | esquiva: na hora certa vale estilo |
 | Clique direito segurado | luzes à distância |
 | G | provocar |
+
+O primeiro golpe é sempre o mesmo; a tecla segurada enquanto se continua decide o segundo e o terceiro, e dá para
+misturar. Uma tecla apertada logo depois do clique ainda vale. Uma série diferente das últimas três vale mais estilo.
+
+| Tecla | Chão, 2º golpe | Chão, 3º golpe | Ar, 2º golpe | Ar, 3º golpe |
+|---|---|---|---|---|
+| nenhuma | revés | quebra-pedra, empurra | vórtice, em volta | a prumo, crava no chão |
+| W | rajada, quatro pontas | estocada, quebra a guarda | flecha, leva-o junto | cometa, arremessa nos outros |
+| S | ceifada, derruba | lança para o alto | dobre de finados | dobre de finados |
+| A, D | molinete, indo de lado | meia-lua, joga longe | roda, quatro cortes | relançamento, os dois de novo para cima (uma vez por pulo) |
+
+No ar o primeiro golpe é um corte simples e um quarto clique é o dobre de finados. Enquanto se golpeia fica-se suspenso, e
+o inimigo também. Depois do relançamento a série recomeça.
 
 No máximo dois inimigos atacam, um de cada vez, e nunca de fora do enquadramento; um brilho vermelho anuncia o
 golpe. A tampa do escudeiro defende tudo pela frente, menos a estocada e o dobre de finados. Quem cai se levanta

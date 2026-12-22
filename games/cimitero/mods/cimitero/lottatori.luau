@@ -19,7 +19,7 @@ function F.fights(id: number): boolean return FIGHTS[core.mob_kind(id)] == true 
 
 type Dead = {
     id: number, squire: boolean, does: string, t: number, p: number, side: number, clip: string, y: number, still: number,
-    up: number, out: number, after: (() -> ())?, open: number, hit: boolean, rests: number,
+    up: number, out: number, after: (() -> ())?, open: number, hit: boolean, rests: number, bowls: number, hangs: number,
 }
 local all: { [number]: Dead } = {}
 local clock = 0.0
@@ -31,7 +31,7 @@ function F.add(id: number)
     local kind = core.mob_kind(id)
     if kind ~= "cimitero:scheletro" and kind ~= "cimitero:scudiero" then return end
     all[id] = { id = id, squire = kind == "cimitero:scudiero", does = "rise", t = 0, p = 0, side = if math.random() < 0.5 then -1 else 1, clip = "",
-                y = 0, still = 0, up = 0, out = 0, after = nil, open = 0, hit = false, rests = 0.5 + math.random() }
+                y = 0, still = 0, up = 0, out = 0, after = nil, open = 0, hit = false, rests = 0.5 + math.random(), bowls = 0, hangs = 0 }
 end
 
 local function act(f: Dead, clip: string)
@@ -45,6 +45,37 @@ local function now_does(f: Dead, what: string, clip: string)
     act(f, clip)
 end
 
+-- Where a blow sends one of them, by what the move does (duello.luau), and what it does from then on: "fly", "down" or
+-- "stagger". `light` is under 1 for the heavy.
+function F.sent(id: number, m: any, fx: number, fz: number, flying: boolean, light: number): string
+    local does = m.does
+    if does == "lift" or does == "again" then
+        core.mob_velocity(id, fx * 0.6, (if does == "again" then 8.4 else 9.2) * light, fz * 0.6)
+        return "fly"
+    elseif does == "slam" then
+        core.mob_velocity(id, fx * 3, if flying then -10 else 5, fz * 3)
+        return "fly"
+    elseif does == "spike" then
+        core.mob_velocity(id, fx * 1.5, if flying then -17 else 4, fz * 1.5)
+        return "fly"
+    elseif does == "hurl" or does == "toss" then
+        local k = if does == "hurl" then 13 else 8
+        core.mob_velocity(id, fx * k * light, if flying then 2.5 else 4.6, fz * k * light)
+        return "fly"
+    elseif flying then
+        if does == "carry" then core.mob_velocity(id, fx * 10, 2.8, fz * 10) else core.mob_velocity(id, fx * 0.8, if m.up then 3.4 else 4.5, fz * 0.8) end
+        return "fly"
+    elseif does == "floor" then
+        core.mob_velocity(id, fx * 2, 2, fz * 2)
+        return "down"
+    elseif does == "push" or does == "carry" then
+        core.mob_velocity(id, fx * 7, 2.5, fz * 7)
+        return "stagger"
+    end
+    core.mob_velocity(id, fx * 2.4, 0.5, fz * 2.4)
+    return "stagger"
+end
+
 -- What a blow of a player's is worth on one of them, before it lands (under 0: it is not that one it finds); and how it
 -- takes it, after.
 function F.struck(id: number, m: any, fx: number, fz: number, p: number): (number, boolean)
@@ -53,7 +84,7 @@ function F.struck(id: number, m: any, fx: number, fz: number, p: number): (numbe
     if f == nil then return m.damage, false end
     local flying = f.does == "fly"
     if f.squire and not flying and f.open < clock then
-        if m.name == "affondo" or m.name == "campana a morto" then
+        if m.breaks then
             f.open = clock + 3.5
         else
             local x, _, z = core.mob_pos(id)
@@ -69,25 +100,12 @@ function F.struck(id: number, m: any, fx: number, fz: number, p: number): (numbe
         end
     end
     f.after = function()
-        if m.name == "montante" then
-            now_does(f, "fly", "airborne")
-            f.up = 0
-            core.mob_velocity(id, fx * 0.6, if f.squire then 7.6 else 9.2, fz * 0.6)
-        elseif m.name == "campana a morto" then
-            now_does(f, "fly", "airborne")
-            core.mob_velocity(id, fx * 3, if flying then -10 else 5, fz * 3)
-        elseif flying then
-            f.t = 0
-            core.mob_velocity(id, fx * 0.8, 3.4, fz * 0.8)
-        elseif m.name == "affondo" or m.name == "spaccapietra" then
-            now_does(f, "stagger", "stagger")
-            f.out = m.stop
-            core.mob_velocity(id, fx * 7, 2.5, fz * 7)
-        else
-            now_does(f, "stagger", "stagger")
-            f.out = m.stop
-            core.mob_velocity(id, fx * 2.4, 0.5, fz * 2.4)
-        end
+        local what = F.sent(id, m, fx, fz, flying, if f.squire then 0.82 else 1)
+        now_does(f, what, if what == "fly" then "airborne" else what)
+        f.up, f.out = 0, m.stop
+        -- Up there it stays while there is somebody to go on with it (step, below).
+        f.hangs = if m.does == "lift" or m.does == "again" then clock + 0.95 elseif what == "fly" and m.up and (m.does == "hold" or m.does == "carry") then clock + 0.6 else 0
+        f.bowls = if m.does == "hurl" or m.does == "toss" then 1 else 0
     end
     return m.damage, false
 end
@@ -178,6 +196,7 @@ local function step(f: Dead, dt: number)
         return
     end
     f.t += dt
+    local falls = y < f.y - 0.01
     f.still = if math.abs(y - f.y) < 0.004 then f.still + dt else 0
     f.y = y
     local far, p = math.huge, 0
@@ -201,7 +220,22 @@ local function step(f: Dead, dt: number)
     dx, dz = dx / flat, dz / flat
     local reach = if f.squire then 2.5 else 2.2
     if f.does == "fly" then
-        if f.t > 0.25 and f.still > 0.1 then
+        -- Thrown at the others, it takes them down with it.
+        if f.bowls > 0 then
+            for _, o in all do
+                if o == f or o.does == "fly" or o.does == "down" then continue end
+                local ox, oy, oz = core.mob_pos(o.id)
+                if ox and oy and oz and (ox - x) ^ 2 + (oz - z) ^ 2 < 1.4 and math.abs(oy - y) < 1.8 then
+                    core.mob_hurt(o.id, 4, x, z)
+                    core.net.send(0, string.format("urto\t%.2f\t%.2f\t%.2f\t0", ox, oy + 1.1, oz))
+                    core.play_sound("cimitero:colpo", ox, oy + 1, oz)
+                    if core.mob_life(o.id) ~= nil then now_does(o, "down", "down") end
+                end
+            end
+        end
+        if clock < f.hangs then
+            if falls and f.t > 0.12 then core.mob_velocity(f.id, 0, 0.3, 0) end
+        elseif f.t > 0.25 and f.still > 0.1 then
             now_does(f, "down", "down")
             core.net.send(0, string.format("terra\t%.2f\t%.2f\t%.2f", x, y, z))
         end

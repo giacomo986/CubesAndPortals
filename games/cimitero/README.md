@@ -22,15 +22,28 @@ From there it is a third person action game: the camera picks each place's shot 
 | Keys | Move |
 |---|---|
 | WASD | move, as the camera sees it |
-| Left click | three cuts in a row; up to four in the air |
+| Left click | three blows in a row, on the ground and in the air; W, S, A, D held meanwhile change them (below) |
 | Shift held, X | aim at an enemy, switch to another |
 | Aim + W + click | thrust, breaks a guard |
 | Aim + S + click | launcher (held: you rise with them) |
-| In the air, aim + S + click | the death knell, straight down |
+| In the air, S + click | the death knell, straight down |
 | Space | jump, double jump, a bounce off an enemy's head |
 | Aim + A, D or S + space | dodge: in the nick of time it is worth style |
 | Right click held | lights thrown from afar |
 | G | taunt |
+
+The first blow is always the same; the key held while you go on says what the second and the third are, and they mix.
+A key pressed just after the click still counts. A run unlike the last three is worth more style.
+
+| Key | Ground, 2nd | Ground, 3rd | Air, 2nd | Air, 3rd |
+|---|---|---|---|---|
+| none | backhand | stonebreaker, pushes back | whirl, all round | plumb, nails it to the ground |
+| W | flurry, four stabs | thrust, breaks a guard | arrow, carries it along | comet, hurls it at the others |
+| S | sweep, knocks them down | launcher | death knell | death knell |
+| A, D | spin, moving sideways | half moon, throws them off | wheel, four cuts | relaunch, up again both of you (once a leap) |
+
+In the air the first blow is a plain cut and a fourth click is the death knell. While you strike you hang there, and so
+does the enemy. After the relaunch the run starts over.
 
 At most two enemies attack at once, one after the other, and never from outside the picture; a red glint tells
 a blow. The squire's lid stops everything from the front but the thrust and the death knell. Whoever falls gets
