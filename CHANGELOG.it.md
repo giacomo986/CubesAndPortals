@@ -9,7 +9,14 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
 - **Windows: Gioca avvia di nuovo i mondi.** Il menù cercava `cnp_server` accanto a sé, ma il pacchetto Windows
   contiene `cnp_server.exe`, quindi ogni mondo si fermava su "nessun cnp_server accanto a questo programma". Il
-  protocollo è il 138 (la 0.24.0-alpha.3 aveva il 137); stessi mondi della 0.24.0-alpha.3.
+  protocollo è il 138 (la 0.24.0-alpha.3 aveva il 137).
+- **Camere di prova: portali che tagliano.** I portali, quelli della pistola e quelli fissi, sono piatti sul muro: un
+  corpo o un cubo che li attraversa è tagliato sulla faccia e il resto esce dall'altra parte, e attraverso ci vedi te
+  stesso. Un cubo si può prendere e tenere attraverso un portale, o spingerlo dentro per farlo uscire dall'altro. Il
+  cubo, la pistola, le braccia e le porte sono rifatti.
+- **Android: pulsanti touch su misura.** Il catalogo e la terza persona hanno un pulsante sulla destra. Opzioni >
+  Pulsanti touch cambia di ogni pulsante l'azione, la forma, la dimensione e l'opacità, e ha due posti liberi per
+  aggiungerne.
 
 ## 0.24.0-alpha.3 — 2026-12-20
 
