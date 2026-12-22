@@ -8,8 +8,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 ## 0.24.0-alpha.4 — 2026-12-21
 
 - **Windows: Play starts a world again.** The title screen looked for `cnp_server` beside it and the Windows
-  package carries `cnp_server.exe`, so every world stopped at "no cnp_server beside this program". Same protocol
-  (137) and same worlds as 0.24.0-alpha.3.
+  package carries `cnp_server.exe`, so every world stopped at "no cnp_server beside this program". The
+  protocol is 138 (0.24.0-alpha.3 had 137); same worlds as 0.24.0-alpha.3.
 
 ## 0.24.0-alpha.3 — 2026-12-20
 

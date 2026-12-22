@@ -8,8 +8,8 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 ## 0.24.0-alpha.4 — 2026-12-21
 
 - **Windows: Gioca avvia di nuovo i mondi.** Il menù cercava `cnp_server` accanto a sé, ma il pacchetto Windows
-  contiene `cnp_server.exe`, quindi ogni mondo si fermava su "nessun cnp_server accanto a questo programma". Stesso
-  protocollo (137) e stessi mondi della 0.24.0-alpha.3.
+  contiene `cnp_server.exe`, quindi ogni mondo si fermava su "nessun cnp_server accanto a questo programma". Il
+  protocollo è il 138 (la 0.24.0-alpha.3 aveva il 137); stessi mondi della 0.24.0-alpha.3.
 
 ## 0.24.0-alpha.3 — 2026-12-20
 
