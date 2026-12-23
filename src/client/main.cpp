@@ -730,6 +730,14 @@ void tune_frame()
 }
 #endif
 
+// The PC's test of its graphics settings (Options > Video > "Test this PC",
+// and by itself on the first run: pc_test_frame, further down). Whether it has
+// been run or offered is an option of its own: a file that does not say is
+// from before the test, and its owner has chosen already.
+bool g_pc_tested = true;
+bool pc_test_measuring();
+void pc_test_cancel();
+
 void load_options(bool &debug)
 {
     std::ifstream in(options_path());
@@ -737,6 +745,9 @@ void load_options(bool &debug)
     // (F3) start hidden for them, as the game and not its workings is what
     // they came for. Once saved, the options say.
     if (!in.is_open()) debug = false;
+#ifndef __ANDROID__
+    if (!in.is_open()) g_pc_tested = false;
+#endif
 #ifdef __ANDROID__
     // A phone's first run starts at the second of the tiers below and the
     // first world it enters measures its way to the right one (tune_frame).
@@ -799,6 +810,7 @@ void load_options(bool &debug)
         else if (key == "fov") g_fov_y = g_fov_base = std::clamp(value, 60.0f, 110.0f) * kPi / 180.0f;
         else if (key == "portal_detail") g_portal_scale = std::clamp(value, 0.1f, 1.0f);
         else if (key == "update_check") g_update_check = value != 0.0f;
+        else if (key == "pc_tested") g_pc_tested = value != 0.0f;
         else if (key == "ui_size") g_ui_size = std::clamp((int)value, 0, 3);
         // Read whole: past 2^24 a float drops its low bits, the first colour's.
         else if (key == "livery" && livery < net::kLiveryMax) net::g_client_livery = livery;
@@ -813,6 +825,7 @@ void save_options(bool debug)
 {
     const std::string path = options_path();
     if (path.empty()) return;
+    pc_test_cancel();   // what it is trying is nobody's choice
     std::error_code ec;
     std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);
     if (g_display == 0 && !g_window_measured) plat_window_size(&g_win_w, &g_win_h);
@@ -825,7 +838,7 @@ void save_options(bool debug)
         << "\nplain_storm " << (WorldRenderer::plain_storm ? 1 : 0) << "\nclouds " << (g_clouds ? 1 : 0)
         << "\nfov " << std::lround(g_fov_base * 180.0f / kPi)
         << "\nportal_detail " << g_portal_scale << "\nupdate_check " << (g_update_check ? 1 : 0)
-        << "\nui_size " << g_ui_size
+        << "\nui_size " << g_ui_size << "\npc_tested " << (g_pc_tested ? 1 : 0)
         << "\nlivery " << net::g_client_livery << "\n";
     // Only the keys moved, each a number, before the words: an older build
     // skips a line it does not know as long as it is "key number".
@@ -12500,6 +12513,9 @@ ui::Panel video_panel()
     panel_button(p, "outline", g_outline ? "Block outline: on" : "Block outline: off", 4.6f, y, 3.9f);
     y += 1.2f;
     panel_button(p, "clouds", g_clouds ? "Clouds: on" : "Clouds: off", 0.5f, y, 3.9f);
+#ifndef __ANDROID__
+    panel_button(p, "pc_test", "Test this PC", 4.6f, y, 3.9f);
+#endif
     return p;
 }
 
@@ -13090,7 +13106,7 @@ void window_keys(bool debug)
     static bool placed = false;
     if (!placed && g_display == 0 && g_win_w >= 320 && g_win_h >= 200) plat_set_window_size(g_win_w, g_win_h);
     placed = true;
-    if (plat_key_pressed(PLAT_KEY_F11)) {
+    if (plat_key_pressed(PLAT_KEY_F11) && !pc_test_measuring()) {
         g_display = g_display == 0 ? 1 : 0;
         save_options(debug);
     }
@@ -13099,6 +13115,8 @@ void window_keys(bool debug)
     plat_set_vsync(g_vsync);
     plat_set_fps_limit(g_fps_limit);
 }
+
+void pc_test_start(bool debug);
 
 bool options_click(const std::string &id, bool &debug)
 {
@@ -13147,7 +13165,7 @@ bool options_click(const std::string &id, bool &debug)
     else if (id == "fps") g_fps_limit = g_fps_limit == 0 ? 30 : g_fps_limit == 30 ? 60 : g_fps_limit == 60 ? 120 : g_fps_limit == 120 ? 144 : 0;
     else if (id == "view") {
         float &v = WorldRenderer::view_limit;
-        v = v >= 512.0f ? 64.0f : v * 2.0f;
+        v = v >= 512.0f ? 64.0f : std::min(v * 2.0f, 512.0f);
     }
     else if (id == "fov") {
         const int d = (int)std::lround(g_fov_base * 180.0f / kPi);
@@ -13159,6 +13177,7 @@ bool options_click(const std::string &id, bool &debug)
     }
     else if (id == "storm") WorldRenderer::plain_storm = !WorldRenderer::plain_storm;
     else if (id == "clouds") g_clouds = !g_clouds;
+    else if (id == "pc_test") pc_test_start(debug);
     else if (id == "ui_size") g_ui_size = (g_ui_size + 1) % 4;
     else if (id == "darker" || id == "brighter")
         g_brightness = std::clamp(std::round(g_brightness * 10.0f + (id == "brighter" ? 1.0f : -1.0f)) / 10.0f, 0.0f, 1.0f);
@@ -13183,8 +13202,12 @@ bool options_click(const std::string &id, bool &debug)
 // code, so the engine's own menu cannot drift from what a mod's looks like.
 // Built when it is needed rather than kept, because the labels carry the
 // settings, and a kept copy is one that shows the old value.
+ui::Panel pc_test_panel();
+bool      pc_test_scene(const Scene &s);
+
 ui::Panel pause_panel(const Scene &s, bool debug)
 {
+    if (pc_test_scene(s)) return pc_test_panel();
     if (s.pause.options) return options_panel(debug, &s.act());
     if (s.pause.look) return look_panel(world_addons(s));
 
@@ -13232,8 +13255,11 @@ ui::Panel pause_panel(const Scene &s, bool debug)
 // `esc` is ESC this frame, unless something else (the bag) spent it. Buttons
 // fire on RELEASE: a Resume that fired on the press would grab with the button
 // still down, and the world would read the rest of that click as a dig.
+bool pc_test_on();
+
 bool pause_frame(Scene &s, LookSettle &settle, bool &debug, bool esc, bool interactive)
 {
+    if (pc_test_on()) return false;   // its own panel is up (pc_test_frame)
     if (s.pause.up && controls_capture(debug)) return false;
     const auto resume = [&] {
         s.pause = {};
@@ -14108,9 +14134,14 @@ void draw_title(Scene &s, const TitleMenu &m, const ui::Panel &p)
 
 // The title screen, until something is chosen: a world of this machine's (its
 // directory and seed in `m`), a server to join (its host and port), or quitting.
+void pc_test_frame(bool debug);
+
 MenuChoice title_menu(Scene &s, TitleMenu &m, bool &debug)
 {
     plat_cursor_grab(false);
+    // The first run, before anything is chosen. Not in front of a server being
+    // joined again: the next time the title is up, then.
+    if (!g_pc_tested && m.rejoin.empty() && m.error.empty()) pc_test_start(debug);
     ServerProbe probe;
 
     // A click is a press and a release the MENU saw, not a release on its own.
@@ -14121,6 +14152,11 @@ MenuChoice title_menu(Scene &s, TitleMenu &m, bool &debug)
 
     while (!plat_should_close()) {
         window_keys(debug);
+        if (pc_test_on()) {
+            pc_test_frame(debug);
+            pressed_here = false;
+            continue;
+        }
         if (m.page == MenuPage::Server) probe.step(m.servers);
         else probe.reset();
 
@@ -18293,6 +18329,449 @@ bool resize_screen_targets(Scene &s, int width, int height)
     const int links = std::max(2, s.portal_render.pool_links());
     s.portal_render.shutdown_recursion();
     return s.portal_render.init_recursion(links, g_recursion_depth, w, h);
+}
+
+// ------------------------------------------------------- the test of this PC
+//
+// Finds the video settings this machine keeps a steady 60 frames a second at,
+// by drawing with them rather than by looking its parts up in a list: a list
+// is out of date the day it ships, and says nothing of a hot laptop.
+//
+// The same made-up world and the same turn of the camera every time, so two
+// runs agree and every tier is asked the same question: as much land round the
+// eye as a server ever sends (net::InterestConfig), hills, trees that cast
+// shadows, glass, and an opening with that world drawn again inside it. Drawn
+// in place of the title screen or of the world being played, one frame a call,
+// so a connection is kept meanwhile.
+//
+// What counts is the slowest twentieth of the frames, GPU waited for
+// (gfx_frame_cost_ms), and it has to fit in kPcBudgetMs and not in the whole
+// 16.7 ms: creatures, a crowd and the world's own code need the rest. On a
+// Radeon RX 5700 at 1920x1080 the plaza took 3.7 ms a frame where this scene
+// took 1.9 (2026-12-23), so half a frame is what the test may use. A window
+// at the screen's own resolution is what looks best, so the resolution is the
+// last thing given up.
+//
+// Left alone, being taste and not speed: the display mode, vsync, the FPS
+// limit, the field of view, brightness, gamma.
+struct PcTier {
+    const char *name;
+    float       res, view;
+    int         shadows;
+    float       portal;
+    bool        clouds, plain_storm;
+};
+constexpr PcTier kPcTiers[] = {
+    {"minimum settings", 0.5f, 64.0f, 0, 0.5f, false, true},   {"low settings", 0.67f, 96.0f, 0, 0.5f, false, true},
+    {"medium settings", 1.0f, 128.0f, 0, 0.75f, false, true},  {"high settings", 1.0f, 256.0f, 1024, 0.75f, true, true},
+    {"highest settings", 1.0f, 512.0f, 2048, 1.0f, true, false},
+};
+constexpr int    kPcTierCount  = (int)(sizeof kPcTiers / sizeof kPcTiers[0]);
+constexpr int    kPcFirstTier  = 3;      // most PCs are done in two tiers from here
+constexpr double kPcBudgetMs   = 8.0;
+constexpr double kPcSettle     = 0.7;    // targets made, shaders compiled, the GPU's clock up
+constexpr double kPcMeasure    = 3.0;    // one whole turn of the camera
+constexpr int    kPcMinFrames  = 12;     // of a PC too slow to draw more in that time
+constexpr int    kPcExtent     = (2 * net::InterestConfig{}.radius + 1) * kChunkSize;
+
+struct VideoChoice {
+    int   res_w = 0, res_h = 0, shadows = 0;
+    float portal = 1.0f, view = 512.0f;
+    bool  clouds = true, plain_storm = false;
+};
+
+VideoChoice video_now()
+{
+    return {g_res_w, g_res_h, g_shadow_size, g_portal_scale, WorldRenderer::view_limit, g_clouds,
+            WorldRenderer::plain_storm};
+}
+
+void video_set(const VideoChoice &v)
+{
+    g_res_w                    = v.res_w;
+    g_res_h                    = v.res_h;
+    g_shadow_size              = v.shadows;
+    g_portal_scale             = v.portal;
+    g_clouds                   = v.clouds;
+    WorldRenderer::view_limit  = v.view;
+    WorldRenderer::plain_storm = v.plain_storm;
+    g_portal_detail_changed    = true;
+}
+
+VideoChoice video_of(const PcTier &t)
+{
+    VideoChoice v;
+    v.shadows     = t.shadows;
+    v.portal      = t.portal;
+    v.view        = t.view;
+    v.clouds      = t.clouds;
+    v.plain_storm = t.plain_storm;
+    if (t.res < 1.0f) {
+        // The window's shape, at the nearest of the heights the Resolution
+        // button offers.
+        int w = 0, h = 0;
+        plat_window_size(&w, &h);
+        int best = 360;
+        for (const int k : {360, 540, 720, 900, 1080, 1440})
+            if (std::fabs((float)k - (float)h * t.res) < std::fabs((float)best - (float)h * t.res)) best = k;
+        if (best < h) {
+            v.res_h = best;
+            v.res_w = (int)std::lround((double)w * best / h / 2.0) * 2;
+        }
+    }
+    return v;
+}
+
+struct PcTest {
+    enum class Step { Off, Make, Mesh, Settle, Measure, Done };
+    Step                   step = Step::Off;
+    std::unique_ptr<Scene> scene;
+    std::future<void>      making;     // the world, off the frame thread
+    Vec3                   centre;     // what the camera goes round
+    VideoChoice            before;     // the player's own
+    bool                   before_vsync = false, first = false, pressed = false, debug = false;
+    int                    before_fps = 0;
+    int                    tier = 0, tried = 0, meshed = 0;
+    int                    good = -1, good_fps = 0, good_low = 0;   // the best tier that fitted
+    int                    fps = 0, low = 0;                        // the last one tried
+    int                    sized_w = 0, sized_h = 0;                // the openings' targets are for
+    float                  sized_k = 0.0f;
+    double                 since = 0.0;
+    std::vector<double>    costs;
+};
+PcTest g_pc;
+
+bool pc_test_on() { return g_pc.step != PcTest::Step::Off; }
+bool pc_test_measuring() { return pc_test_on() && g_pc.step != PcTest::Step::Done; }
+bool pc_test_scene(const Scene &s) { return pc_test_on() && g_pc.scene.get() == &s; }
+
+// Only the session's own world and blocks are touched: this runs on a thread.
+void pc_test_world(Session &w, PortalSurface &here, PortalSurface &there, Vec3 &centre)
+{
+    const CoreNodes ids = register_core_nodes(w.registry);
+    Mapgen          mapgen;
+    mapgen.generate(w.world, w.registry, 1, kPcExtent, kWorldHeight);
+    MapgenContext ctx = mapgen_make_context(w.world, w.registry, mapgen.biomes(), 1, kWorldHeight);
+    ctx.min_x = ctx.min_z = 0;
+    ctx.max_x = ctx.max_z = kPcExtent - 1;   // all of it, and not a column
+
+    const auto top = [&](int x, int z) {   // the first free cell over the ground
+        int y = kWorldHeight - 1;
+        while (y > 0 && w.world.get_block(x, y - 1, z) == kAir) --y;
+        return y;
+    };
+    for (int cz = 4; cz < kPcExtent - 4; cz += 9)
+        for (int cx = 4; cx < kPcExtent - 4; cx += 9) {
+            const uint32_t h = ((uint32_t)cx * 73856093u ^ (uint32_t)cz * 19349663u) >> 4;
+            const int      x = cx + (int)(h % 5) - 2, z = cz + (int)(h / 5 % 5) - 2, y = top(x, z);
+            if (y > kWorldHeight - 12) continue;
+            if (h % 7 == 0) {   // a pane, something seen through
+                for (int dy = 0; dy < 4; ++dy)
+                    for (int dx = -1; dx <= 1; ++dx) ctx.set_block(x + dx, y + dy, z, ids.glass);
+                continue;
+            }
+            const int tall = 4 + (int)(h % 3);
+            for (int dy = 0; dy < 3; ++dy)
+                for (int dz = -2; dz <= 2; ++dz)
+                    for (int dx = -2; dx <= 2; ++dx)
+                        if (std::abs(dx) + std::abs(dz) + dy < 5) ctx.set_block(x + dx, y + tall - 1 + dy, z + dz, ids.grass);
+            for (int dy = 0; dy < tall; ++dy) ctx.set_block(x, y + dy, z, ids.dirt);
+        }
+
+    // A clear yard in the middle, with the opening on one side of it.
+    const int mid = kPcExtent / 2;
+    int       floor = 0;
+    for (int z = mid - 10; z <= mid + 10; ++z)
+        for (int x = mid - 10; x <= mid + 10; ++x)
+            floor = std::max(floor, std::min(mapgen_terrain_height(ctx, x, z), kWorldHeight - 24));
+    const auto yard = [&](int x0, int z0, int half, int y) {
+        for (int z = z0 - half; z <= z0 + half; ++z)
+            for (int x = x0 - half; x <= x0 + half; ++x)
+                for (int k = 1; k < kWorldHeight; ++k)
+                    ctx.set_block(x, k, z, k < y - 1 ? ids.stone : k == y - 1 ? ids.grass : kAir);
+    };
+    yard(mid, mid, 10, floor);
+    here.center = Vec3{mid + 0.5f, (float)floor + 1.0f, mid - 8.5f};
+    here.normal = Vec3{0.0f, 0.0f, 1.0f};
+    here.up     = Vec3{0.0f, 1.0f, 0.0f};
+    here.half_w = 0.5f;
+    here.half_h = 1.0f;
+    build_slab_with_opening(ctx, here, 3, 3, ids.frame);
+
+    there        = here;   // out on the plaza, which is flat
+    there.center = Vec3{60.5f, (float)kGroundTop + 1.0f, 60.5f};
+    yard(60, 64, 6, kGroundTop);
+    build_slab_with_opening(ctx, there, 3, 3, ids.frame);
+
+    compute_lighting(w.world, w.registry, 0, 0, 0, kPcExtent - 1, kWorldHeight - 1, kPcExtent - 1);
+    w.world.mark_all_dirty();
+    centre = Vec3{mid + 0.5f, (float)floor + 3.0f, mid - 1.5f};
+}
+
+void pc_test_scene_free()
+{
+    if (g_pc.making.valid()) g_pc.making.wait();
+    g_pc.making = {};
+    if (!g_pc.scene) return;
+    Scene &s = *g_pc.scene;
+    for (int i = 0; i < s.count(); ++i) {
+        if (s.at(i).link_ab.rt.id) gfx_rt_destroy(s.at(i).link_ab.rt);
+        s.at(i).world_render.shutdown();
+    }
+    s.body_render.shutdown();
+    s.selection.shutdown();
+    s.portal_render.shutdown_recursion();
+    s.portal_render.shutdown();
+    g_pc.scene.reset();
+}
+
+void pc_test_close()
+{
+    gfx_measure_frames(false);
+    if (pc_test_measuring()) g_vsync = g_pc.before_vsync, g_fps_limit = g_pc.before_fps;
+    pc_test_scene_free();
+    g_pc.step = PcTest::Step::Off;
+}
+
+// Stopped before it had an answer: everything as it was.
+void pc_test_cancel()
+{
+    if (!pc_test_measuring()) return;
+    video_set(g_pc.before);
+    pc_test_close();
+}
+
+void pc_test_try(int tier)
+{
+    g_pc.tier = tier;
+    ++g_pc.tried;
+    video_set(video_of(kPcTiers[tier]));
+    g_pc.costs.clear();
+    g_pc.since = 0.0;
+    g_pc.step  = PcTest::Step::Settle;
+}
+
+void pc_test_start(bool debug)
+{
+    if (pc_test_on()) return;
+    // Written before the first frame of it: a driver that falls over on the
+    // test must not be put through it again at every start.
+    const bool first = !g_pc_tested;
+    g_pc_tested      = true;
+    save_options(debug);
+
+    g_pc              = PcTest{};
+    g_pc.first        = first;
+    g_pc.debug        = debug;
+    g_pc.before       = video_now();
+    g_pc.before_vsync = g_vsync;
+    g_pc.before_fps   = g_fps_limit;
+    g_vsync           = false;   // window_keys puts these in force
+    g_fps_limit       = 0;
+    g_pc.scene        = std::make_unique<Scene>();
+    g_pc.scene->reset(1);
+    Session &w     = g_pc.scene->act();
+    g_pc.making    = std::async(std::launch::async, [&w] {
+        PortalSurface here, there;
+        pc_test_world(w, here, there, g_pc.centre);
+        w.link_ab = PortalLink{here, there, gfx_rt{0}};
+    });
+    g_pc.step = PcTest::Step::Make;
+    std::printf("graphics test: started\n");
+}
+
+// The world made: what it is drawn with. False when a renderer would not start.
+bool pc_test_renderers()
+{
+    Scene   &s = *g_pc.scene;
+    Session &w = s.act();
+    const int pw = portal_rt_dim(gfx_screen_width()), ph = portal_rt_dim(gfx_screen_height());
+    w.link_ab.rt       = gfx_rt_create(pw, ph, true);
+    w.link_count       = 1;
+    w.link_session     = -1;   // the same world again, from the other end
+    w.portals          = true;
+    w.view_range       = kActiveViewRange;
+    w.time_of_day      = 0.40;   // morning: long enough shadows
+    w.draws_own_avatar = false;
+    s.pause.up         = true;   // its panel is pc_test_panel (pause_panel)
+    return w.world_render.init(w.registry, read_texture_file) && s.portal_render.init() &&
+           s.selection.init() && s.body_render.init() && w.link_ab.rt.id != 0 &&
+           s.portal_render.init_recursion(2, g_recursion_depth, pw, ph);
+}
+
+// The tier measured last has its answer: the next one to try, or the end.
+void pc_test_judge()
+{
+    std::vector<double> &c = g_pc.costs;
+    std::sort(c.begin(), c.end());
+    const double median = c[c.size() / 2], slow = c[(c.size() - 1) * 95 / 100];
+    g_pc.fps = (int)std::lround(1000.0 / std::max(median, 0.01));
+    g_pc.low = (int)std::lround(1000.0 / std::max(slow, 0.01));
+    const bool fits = slow <= kPcBudgetMs;
+    std::printf("graphics test: %s, %zu frames at %dx%d, median %.2f ms, slowest twentieth %.2f ms: %s\n",
+                kPcTiers[g_pc.tier].name, c.size(), g_pc.sized_w, g_pc.sized_h, median, slow,
+                fits ? "fits" : "too slow");
+    if (fits && g_pc.tier > g_pc.good) g_pc.good = g_pc.tier, g_pc.good_fps = g_pc.fps, g_pc.good_low = g_pc.low;
+
+    const bool up = fits && g_pc.tier >= kPcFirstTier && g_pc.tier + 1 < kPcTierCount;
+    if (up) return pc_test_try(g_pc.tier + 1);
+    if (!fits && g_pc.good < 0 && g_pc.tier > 0) return pc_test_try(g_pc.tier - 1);
+
+    if (g_pc.good < 0) g_pc.good = 0, g_pc.good_fps = g_pc.fps, g_pc.good_low = g_pc.low;
+    gfx_measure_frames(false);
+    g_vsync     = g_pc.before_vsync;
+    g_fps_limit = g_pc.before_fps;
+    video_set(video_of(kPcTiers[g_pc.good]));
+    g_pc.since = 0.0;
+    g_pc.step  = PcTest::Step::Done;
+    std::printf("graphics test: %s suit this PC\n", kPcTiers[g_pc.good].name);
+    if (g_pc.first) save_options(g_pc.debug);   // nobody's choice to ask about, and the window may just be closed
+}
+
+ui::Panel pc_test_panel()
+{
+    ui::Panel p;
+    p.name = "pc_test";
+    p.w    = 13.0f;
+    if (g_pc.step != PcTest::Step::Done) {
+        p.h = 5.0f;
+        panel_label(p, "Finding the best settings for this PC", 0.5f, 0.0f);
+        float done = 0.05f;
+        std::string doing = "Making the test world";
+        if (g_pc.step == PcTest::Step::Mesh) {
+            const size_t all = g_pc.scene->act().world.chunk_count();
+            done = 0.05f + 0.15f * std::min(1.0f, (float)g_pc.meshed / (float)std::max<size_t>(all, 1));
+        } else if (g_pc.step == PcTest::Step::Settle || g_pc.step == PcTest::Step::Measure) {
+            // Up from the first tier there is one more; down, as many as it takes.
+            const int   runs = g_pc.tier >= kPcFirstTier ? kPcTierCount - kPcFirstTier : g_pc.tried + 1;
+            const float part = g_pc.step == PcTest::Step::Measure
+                                   ? std::min(1.0f, (float)((plat_time() - g_pc.since) / kPcMeasure))
+                                   : 0.0f;
+            done  = 0.2f + 0.8f * ((float)(g_pc.tried - 1) + part) / (float)runs;
+            doing = std::string("Trying: ") + lang::tr(kPcTiers[g_pc.tier].name);
+        }
+        panel_add(p, ui::ElemKind::Box, "", "", 0.5f, 1.3f, 12.0f);
+        p.elements.back().r = 30, p.elements.back().g = 32, p.elements.back().b = 38;
+        panel_add(p, ui::ElemKind::Box, "", "", 0.5f, 1.3f, 12.0f * std::min(done, 1.0f));
+        p.elements.back().r = 70, p.elements.back().g = 170, p.elements.back().b = 90;
+        panel_label(p, doing, 0.5f, 2.4f);
+        panel_button(p, "stop", g_pc.first ? "Skip" : "Stop", 0.5f, 3.6f, 12.0f);
+        return p;
+    }
+
+    const PcTier &t = kPcTiers[g_pc.good];
+    char          res[48], view[32], fps[96];
+    if (g_res_w > 0) std::snprintf(res, sizeof(res), "Resolution: %dx%d", g_res_w, g_res_h);
+    else std::snprintf(res, sizeof(res), "Resolution: auto");
+    std::snprintf(view, sizeof(view), "View distance: %d", (int)t.view);
+    std::snprintf(fps, sizeof(fps), "In the test: %d FPS, %d at the slowest", g_pc.good_fps, g_pc.good_low);
+    panel_label(p, std::string("Best for this PC: ") + lang::tr(t.name), 0.5f, 0.0f);
+    panel_label(p, fps, 0.5f, 1.1f);
+    panel_label(p, res, 0.5f, 2.4f);
+    panel_label(p, view, 6.8f, 2.4f);
+    panel_label(p, t.shadows >= 2048 ? "Shadows: high" : t.shadows > 0 ? "Shadows: low" : "Shadows: off", 0.5f, 3.4f);
+    panel_label(p, t.portal >= 0.99f ? "Portals: high" : t.portal >= 0.7f ? "Portals: medium" : "Portals: low", 6.8f, 3.4f);
+    panel_label(p, t.clouds ? "Clouds: on" : "Clouds: off", 0.5f, 4.4f);
+    panel_label(p, t.plain_storm ? "Storm sky: plain" : "Storm sky: whirling", 6.8f, 4.4f);
+    panel_button(p, "keep", "Use these", 0.5f, 5.8f, 5.8f);
+    panel_button(p, "undo", "Leave mine as they were", 6.7f, 5.8f, 5.8f);
+    panel_label(p, "Options, Video has each of them, and this test again", 0.5f, 7.1f);
+    p.h = 8.2f;
+    return p;
+}
+
+// One frame of it, in place of the caller's own.
+void pc_test_frame(bool debug)
+{
+    using Step       = PcTest::Step;
+    const double now = plat_time();
+
+    // Its panel's clicks, and ESC: stops it, or answers it the careful way --
+    // nobody's own choice is written over, and a first run has none.
+    std::string              id;
+    const ui::Panel          p  = pc_test_panel();
+    const ui::PanelPlacement at = ui::place_panel(p, gfx_screen_width(), gfx_screen_height());
+    float                    mx = 0.0f, my = 0.0f;
+    plat_mouse_position(&mx, &my);
+    if (plat_mouse_pressed(PLAT_MOUSE_LEFT)) g_pc.pressed = true;
+    if (g_pc.pressed && plat_mouse_released(PLAT_MOUSE_LEFT)) {
+        g_pc.pressed  = false;
+        const int hit = at.button_at(p, mx, my);
+        if (hit >= 0) id = p.elements[(size_t)hit].id;
+    }
+    if (plat_key_pressed(PLAT_KEY_ESC)) id = g_pc.step != Step::Done ? "stop" : g_pc.first ? "keep" : "undo";
+    if (id == "stop") {
+        std::printf("graphics test: stopped\n");
+        pc_test_cancel();
+        return;
+    }
+    if (id == "keep" || id == "undo") {
+        if (id == "undo") video_set(g_pc.before);
+        std::printf("graphics test: %s\n", id == "undo" ? "the settings left as they were" : "settings kept");
+        pc_test_close();
+        save_options(debug);
+        return;
+    }
+
+    if (g_pc.step == Step::Make && g_pc.making.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        g_pc.making.get();
+        if (!pc_test_renderers()) {
+            std::fprintf(stderr, "graphics test: a renderer would not start\n");
+            pc_test_cancel();
+            return;
+        }
+        g_pc.step = Step::Mesh;
+    }
+    if (g_pc.step == Step::Mesh) {
+        Session &w = g_pc.scene->act();
+        w.world_render.sync(w.world, w.registry, 64, 8.0);
+        g_pc.meshed += w.world_render.last_meshed();
+        if (w.world_render.last_meshed() == 0 && w.world_render.last_queued() == 0 && !w.world_render.catching_up())
+            pc_test_try(kPcFirstTier);
+    }
+
+    if (g_pc.step == Step::Make || g_pc.step == Step::Mesh) {
+        gfx_begin_frame();
+        gfx_ui_native();
+        refresh_ui_size();
+        gfx_clear(0.0f, 0.0f, 0.0f, 1.0f, true);
+        gfx_2d_begin(gfx_screen_width(), gfx_screen_height());
+        draw_title_backdrop();
+        ui::draw_mod_panel(p, at, at.button_at(p, mx, my), gfx_screen_width(), gfx_screen_height());
+        gfx_2d_end();
+        gfx_end_frame();
+        return;
+    }
+
+    // The openings' targets, once a frame at the new resolution has been drawn
+    // and the size is known. Done draws at the settings chosen.
+    if (g_pc.since == 0.0) {
+        g_pc.since = now;
+        gfx_measure_frames(g_pc.step != Step::Done);
+    }
+    const int sw = g_res_w > 0 ? g_res_w : gfx_screen_width(), sh = g_res_h > 0 ? g_res_h : gfx_screen_height();
+    if (sw != g_pc.sized_w || sh != g_pc.sized_h || g_portal_scale != g_pc.sized_k) {
+        g_pc.sized_w = sw, g_pc.sized_h = sh, g_pc.sized_k = g_portal_scale;
+        if (!resize_screen_targets(*g_pc.scene, sw, sh)) {
+            pc_test_cancel();
+            return;
+        }
+    }
+
+    if (g_pc.step == Step::Settle && now - g_pc.since >= kPcSettle) {
+        g_pc.step  = Step::Measure;
+        g_pc.since = now;
+    }
+    // Once round in kPcMeasure, starting on the opening; slowly behind the answer.
+    const double secs = now - g_pc.since;
+    const float  turn = 2.0f * kPi * (float)(g_pc.step == Step::Measure ? secs / kPcMeasure
+                                             : g_pc.step == Step::Done  ? secs / 40.0 : 0.0);
+    const Vec3   eye  = g_pc.centre + Vec3{4.0f * std::sin(turn), 0.0f, 4.0f - 4.0f * std::cos(turn)};
+    render_frame(*g_pc.scene, eye, dir_from_angles(turn, -0.05f), Vec3{0.0f, 1.0f, 0.0f}, false, nullptr);
+
+    if (g_pc.step != Step::Measure) return;
+    if (gfx_frame_cost_ms() > 0.0) g_pc.costs.push_back(gfx_frame_cost_ms());
+    if (secs >= kPcMeasure && (int)g_pc.costs.size() >= kPcMinFrames) pc_test_judge();
 }
 
 // The screen-shaped targets, kept in step with a window somebody is dragging.
@@ -22548,6 +23027,10 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         camera_follow(s, player, dt);
         Vec3 cam = camera_eye(s, player), cam_fwd = camera_forward(s, player, cam), cam_up = camera_up(s, player);
         through_before_told(s, player, cam, cam_fwd, cam_up);
+        if (pc_test_on()) {   // drawn in the world's place; the world goes on
+            pc_test_frame(show_debug);
+            continue;
+        }
         render_frame(s, cam, cam_fwd, cam_up, show_debug,
                      lang::tr("{key:w} {key:a} {key:s} {key:d} move  {key:f} fly  LMB break  RMB place  1-9 slot  {key:e} bag  "
                      "{key:esc} pause  {key:f3} hud  {key:f6} profiler  {key:v} view  {key:z}/{key:x} turn piece"));
@@ -24743,6 +25226,10 @@ int run_interactive(Scene &s, double seconds)
 
         camera_follow(s, player, dt);
         const Vec3 cam = camera_eye(s, player);
+        if (pc_test_on()) {
+            pc_test_frame(show_debug);
+            continue;
+        }
         render_frame(s, cam, camera_forward(s, player, cam), camera_up(s, player), show_debug,
                      lang::tr("{key:w} {key:a} {key:s} {key:d} move  {key:f} fly  LMB break  RMB place  1-9 slot  {key:e} bag  {key:esc} pause  "
                      "{key:f3} hud  {key:f6} profiler  "

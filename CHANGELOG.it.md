@@ -5,6 +5,12 @@
 Una voce per ogni alpha consegnata, la più recente in cima. Come si numerano e come si fa
 un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
+## Non ancora uscito
+
+- **Il gioco trova le impostazioni video migliori per il PC.** Una prova di 10-20 secondi parte da sola al primo avvio,
+  e Opzioni > Video > "Prova questo PC" la rifà quando si vuole, anche durante una partita. Prova al massimo cinque
+  livelli, mostra il migliore che tiene 60 FPS e chiede prima di cambiare ciò che avevi scelto.
+
 ## 0.24.0-alpha.4 — 2026-12-21
 
 - **Windows: Gioca avvia di nuovo i mondi.** Il menù cercava `cnp_server` accanto a sé, ma il pacchetto Windows

@@ -5,6 +5,12 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
+## Ainda não lançado
+
+- **O jogo encontra as melhores configurações de vídeo para o PC.** Um teste de 10 a 20 segundos começa sozinho na
+  primeira execução, e Opções > Vídeo > "Testar este PC" o refaz quando quiser, também durante uma partida. Testa até
+  cinco níveis, mostra o melhor que mantém 60 FPS e pergunta antes de mudar o que você tinha escolhido.
+
 ## 0.24.0-alpha.4 — 2026-12-21
 
 - **Windows: Jogar volta a abrir os mundos.** O menu procurava `cnp_server` ao seu lado, mas o pacote Windows traz

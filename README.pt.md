@@ -789,6 +789,13 @@ do jogo (independente do tamanho da janela, em todos os modos; a imagem é escal
 VSync, limite de FPS, distância de visão, campo de visão, luz, sombras, detalhe dos portais, um céu
 de tempestade simples (sem redemoinhos, para PCs fracos) brilho para o escuro e gama (mais alta clareia as sombras e deixa como está o que é iluminado; 1.5 no celular).
 
+**Testar este PC** (Opções > Vídeo) encontra as configurações com que o computador mantém 60 FPS
+estáveis, em 10 a 20 segundos: desenha um pequeno mundo próprio em até cinco níveis de qualidade,
+mostra o melhor que cabe e pergunta se deve usá-lo. Começa sozinho na primeira execução e pode ser
+refeito quando quiser, na tela inicial ou durante uma partida (que continua enquanto isso: fique num
+lugar seguro). ESC para o teste e deixa tudo como estava. Como ele escolhe:
+[docs/ARCHITECTURE.pt.md](docs/ARCHITECTURE.pt.md#como-se-escolhem-as-configurações-de-vídeo).
+
 **As traduções** são `assets/lang/<código>.txt`, uma linha `texto como está escrito = tradução`
 com `{}` para as partes que variam. Valem para tudo o que o cliente desenha: menus, painéis e
 avisos dos mods, chat e texto do HUD, e nomes dos itens. Uma linha que falta deixa o texto como
