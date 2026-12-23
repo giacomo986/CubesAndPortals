@@ -19,7 +19,7 @@ from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 MOD = os.path.join(ROOT, "games/cimitero/mods/cimitero")
-COLOURS = {"plate": "544468", "plate_dark": "3a2f4a", "plate_light": "8673a4", "hide": "6a2a4c", "hide_dark": "471b37", "bone": "d9ccb4",
+COLOURS = {"plate": "6a5686", "plate_dark": "47395c", "plate_light": "a992cc", "hide": "6a2a4c", "hide_dark": "471b37", "bone": "d9ccb4",
            "bone_dark": "a89a85", "gold": "ffc860", "vein": "ff3fa4", "vein_light": "ffb0e0", "light": "b45cff", "light_pale": "e6c4ff",
            "light_deep": "7a2be0"}
 GLOWS = {"vein", "vein_light", "light", "light_pale", "light_deep"}
@@ -147,11 +147,14 @@ def sleeve(flesh_):
         c.box("bone", (out - 1, out), (lo, lo + 1), (mid - 1, mid + 1))                # a short spine of bone on each
         c.box("bone_dark", (out - 2, out - 1), (lo - 1, lo), (mid - 1, mid + 1))
     zig = (2, 2, 1, 1, 2, 2, 1, 1, 0, 0, 1, 1)
-    for n, b in enumerate(range(2, last)):                                             # what runs in it: outside, and before
+    for n, b in enumerate(range(2, last)):                                             # what runs in it: outside, before and behind
         a = back(c.at, b, zig[n % 12] - 2)
         front = max((x[2] for x in c.at if x[:2] == (zig[n % 12] - 2, b)), default=None)
         if a is not None and "bone" not in c.at[a, b, zig[n % 12] - 2]: c.at[a, b, zig[n % 12] - 2] = "vein_light" if n % 4 == 0 else "vein"
         if front is not None: c.at[zig[n % 12] - 2, b, front] = "vein_light" if n % 4 == 2 else "vein"
+        # And behind: that is the side the lens is on, over the shoulder.
+        behind = min((x[2] for x in c.at if x[:2] == (-zig[n % 12], b)), default=None)
+        if behind is not None: c.at[-zig[n % 12], b, behind] = "vein_light" if n % 4 == 1 else "vein"
     return c
 
 
@@ -301,7 +304,7 @@ def moved(scale, x=0.0, y=0.0, z=0.0, turn=None):
 
 
 def joints(path, *names):
-    """Where those bones of a model are at rest, each a 4x4."""
+    """Where those bones of a model are at rest, each a 4x4. The bodies' root is grown (its scale), and so is all that is under it."""
     rig = json.load(open(path))
     node = {n.get("name"): i for i, n in enumerate(rig["nodes"])}
     up = {c: i for i, n in enumerate(rig["nodes"]) for c in n.get("children", [])}
@@ -312,6 +315,7 @@ def joints(path, *names):
         m = np.eye(4)
         m[:3, :3] = [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
                      [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]
+        m[:3, :3] *= n.get("scale", (1, 1, 1))
         m[:3, 3] = n.get("translation", (0, 0, 0))
         return world(up[i]) @ m if i in up else m
     return [world(node[n]) for n in names]
@@ -345,7 +349,8 @@ def main():
         fits[body] = sleeve(flesh(path, "forearm_L")), palm(flesh(path, "hand_L"))
         for tail in ("", "_arms"):
             arm, wrist = joints(path + tail + ".gltf", "forearm_L", "hand_L")
-            nodes = [{"name": "forearm_L", "children": [1], "rotation": quaternion(arm[:3, :3]), "translation": arm[:3, 3].tolist()},
+            grown = np.linalg.norm(arm[:3, 0])
+            nodes = [{"name": "forearm_L", "children": [1], "rotation": quaternion(arm[:3, :3] / grown), "translation": arm[:3, 3].tolist(), "scale": [grown] * 3},
                      {"name": "hand_L", "translation": (np.linalg.inv(arm) @ wrist)[:3, 3].tolist()}]
             bind = [np.linalg.inv(arm), np.linalg.inv(wrist)]
             name = "guanto" + (body and "_" + body) + tail

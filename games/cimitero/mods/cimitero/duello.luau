@@ -40,11 +40,11 @@ core.register_model("cimitero:mano_aperta", "mano_aperta.gltf")
 core.register_model("cimitero:mano_chiusa", "mano_chiusa.gltf")
 
 type Move = { clip: string, long: number, free: number, hits: { number }, damage: number, reach: number, wide: number, high: number,
-              step: number, stop: number, name: string, does: string, breaks: boolean?, up: number?, side: number?, falls: boolean? }
+              step: number, stop: number, name: string, does: string, breaks: boolean?, up: number?, side: number?, falls: boolean?, claws: string? }
 -- long: the clip; free: when the next may begin; hits: when it cuts, each time anew; wide: the least cosine it reaches to; stop: how
 -- long the struck are held; does: what it makes of them (lottatori.luau, F.sent); breaks: a guard does not stop it; up: how it
 -- holds or lifts whoever deals it in the air; side: how fast it goes the way the stick is held; falls: down until the ground, and
--- it strikes there.
+-- it strikes there; claws: dealt with the glove, and which way its fingers go (regia.luau, "graffio").
 local MOVES: { [string]: Move } = {
     cut1 = { clip = "duel_cut1", long = 0.5, free = 0.32, hits = { 0.18 }, damage = 4, reach = 2.9, wide = 0.0, high = 2.0, step = 5, stop = 0.45, name = "taglio", does = "hold" },
     cut2 = { clip = "duel_cut2", long = 0.5, free = 0.32, hits = { 0.16 }, damage = 4, reach = 2.9, wide = 0.0, high = 2.0, step = 5, stop = 0.45, name = "rovescio", does = "hold" },
@@ -66,11 +66,11 @@ local MOVES: { [string]: Move } = {
     drop = { clip = "duel_drop", long = 0.9, free = 0.9, hits = {}, damage = 8, reach = 3.4, wide = -1, high = 2.5, step = 0, stop = 1, name = "campana a morto", does = "slam", breaks = true, falls = true },
     -- The glove's. "grab" throws nobody by itself: who is caught comes along (lottatori.luau, F.pull and F.hold).
     grab = { clip = "duel_grab", long = 0.52, free = 0.4, hits = {}, damage = 0, reach = 12, wide = 0, high = 9, step = 0, stop = 0, name = "presa", does = "", up = 2.6 },
-    bust = { clip = "duel_bust", long = 0.8, free = 0.6, hits = { 0.46 }, damage = 10, reach = 3.2, wide = -1, high = 2.6, step = 0, stop = 1, name = "schianto", does = "slam", breaks = true },
-    hook = { clip = "duel_hook", long = 0.56, free = 0.34, hits = { 0.17 }, damage = 5, reach = 3.4, wide = 0.1, high = 2.8, step = 9, stop = 0.5, name = "gancio", does = "lift", breaks = true },
-    shove = { clip = "duel_shove", long = 0.56, free = 0.42, hits = { 0.18 }, damage = 7, reach = 5.4, wide = 0.6, high = 2.6, step = 5, stop = 1, name = "spinta", does = "hurl", breaks = true, up = 3.4 },
-    whip = { clip = "duel_whip", long = 0.72, free = 0.58, hits = { 0.54 }, damage = 7, reach = 3.4, wide = 0.2, high = 3.0, step = 0, stop = 1, name = "frusta", does = "hurl", breaks = true, up = 5.0 },
-    plunge = { clip = "duel_bust", long = 0.9, free = 0.9, hits = {}, damage = 11, reach = 3.6, wide = -1, high = 2.8, step = 0, stop = 1, name = "meteora", does = "slam", breaks = true, falls = true },
+    bust = { clip = "duel_bust", long = 0.8, free = 0.6, hits = { 0.46 }, damage = 10, reach = 3.2, wide = -1, high = 2.6, step = 0, stop = 1, name = "schianto", does = "slam", breaks = true, claws = "down" },
+    hook = { clip = "duel_hook", long = 0.56, free = 0.34, hits = { 0.17 }, damage = 5, reach = 3.4, wide = 0.1, high = 2.8, step = 9, stop = 0.5, name = "gancio", does = "lift", breaks = true, claws = "up" },
+    shove = { clip = "duel_shove", long = 0.56, free = 0.42, hits = { 0.18 }, damage = 7, reach = 5.4, wide = 0.6, high = 2.6, step = 5, stop = 1, name = "spinta", does = "hurl", breaks = true, up = 3.4, claws = "out" },
+    whip = { clip = "duel_whip", long = 0.72, free = 0.58, hits = { 0.54 }, damage = 7, reach = 3.4, wide = 0.2, high = 3.0, step = 0, stop = 1, name = "frusta", does = "hurl", breaks = true, up = 5.0, claws = "side" },
+    plunge = { clip = "duel_bust", long = 0.9, free = 0.9, hits = {}, damage = 11, reach = 3.6, wide = -1, high = 2.8, step = 0, stop = 1, name = "meteora", does = "slam", breaks = true, falls = true, claws = "down" },
     land = { clip = "duel_land", long = 0.42, free = 0.26, hits = {}, damage = 0, reach = 0, wide = 0, high = 0, step = 0, stop = 0, name = "", does = "" },
 }
 MOVES.wheel_r = MOVES.wheel_l
@@ -114,6 +114,15 @@ local function of(p: number): Duel
 end
 
 local function tell(p: number, text: string) core.net.send(p, text) end
+-- What is drawn round somebody. Their own machine knows them as 1, whatever their number is here (come through a portal it is
+-- not 1), and nobody else's machine can be asked where they are: so with it goes where they stand.
+local function round(p: number, kind: string, rest: string)
+    local x, y, z = core.player_pos(p)
+    if x == nil then return end
+    for _, q in core.players() do
+        tell(q, string.format("%s\t%d\t%s\t%.2f\t%.2f\t%.2f", kind, if q == p then 1 else 0, rest, x, y, z))
+    end
+end
 local function plays(p: number, d: Duel, clip: string, seconds: number, faced: boolean?)
     d.clip, d.leave = clip, clock + seconds
     if faced then core.player_clip(p, clip, d.fx, d.fz) else core.player_clip(p, clip) end
@@ -188,7 +197,7 @@ local function begin(p: number, d: Duel, which: string, x: number, y: number, z:
         sound(if m.damage >= 6 then "spada_forte" else "spada", x, y + 1, z)
         if #dir < 2 then tell(p, `mossa\t{m.name}\t{if dir == "-" then "" else dir}\t{if d.ground then d.combo else d.cuts}`) end
     end
-    tell(0, string.format("scia\t%d\t%s\t%.3f\t%.3f", p, which, d.fx, d.fz))
+    round(p, "scia", string.format("%s\t%.3f\t%.3f", which, d.fx, d.fz))
     if m.step > 0 then
         -- Up to whom it is for and not through them.
         local tx, _, tz = core.mob_pos(d.target)
@@ -238,7 +247,7 @@ local function scene(p: number, d: Duel, what: string, tx: number?, tz: number?)
         d.bare = false
         core.play_sound("cimitero:guanto_presa", x, y + 1, z)
     end
-    tell(0, string.format("trova\t%d\t%.3f\t%.3f\t%s", p, d.fx, d.fz, s.kind))
+    round(p, "trova", string.format("%.3f\t%.3f\t%s", d.fx, d.fz, s.kind))
     tell(p, string.format("guarda\t%.3f\t%.3f\t%.2f", d.fx, d.fz, s.long))
 end
 -- The moment it is theirs.
@@ -279,7 +288,8 @@ local function glove(p: number, d: Duel, dir: string)
     local which = (if d.ground then GLOVE else GLOVE_AIR)[dir]
     local light_one = id ~= 0 and foes.light(id)
     local near = far < (if which == "shove" then 5 else 3.3)
-    if not near or not light_one and (which == "bust" or which == "whip" or which == "plunge") then which = "grab" end
+    if not near then which = "grab"
+    elseif not light_one and (which == "bust" or which == "whip" or which == "plunge") then which = "shove" end    -- too heavy to lift: struck
     if which == "grab" and not d.ground and d.pulls > 0 and near then which = "shove" end
     if which == "grab" and far <= 12.5 then
         local _, _, _, wall = core.raycast(x, y + 1.3, z, (mx :: number - x) / far, (my :: number - y) / far, (mz :: number - z) / far, far)
@@ -292,7 +302,7 @@ local function glove(p: number, d: Duel, dir: string)
     begin(p, d, which, x, y, z, "g" .. dir)
     d.target = kept
     tell(p, `mossa\t{MOVES[which].name}\tg{dir}\t{if fresh then 1 else 9}`)
-    tell(0, string.format("mano\t%d\t%s\t%d\t%.3f\t%.3f", p, which, if far <= 12.5 then id else 0, d.fx, d.fz))
+    round(p, "mano", string.format("%s\t%d\t%.3f\t%.3f", which, if far <= 12.5 then id else 0, d.fx, d.fz))
     sound(if which == "grab" then "guanto_presa" else "guanto", x, y + 1, z)
     if not d.ground and which == "grab" then
         d.pulls += 1
@@ -354,7 +364,7 @@ local function dashes(p: number, d: Duel, dir: string)
         floats(p, d)
     end
     sound("scatto", x, y, z)
-    tell(0, string.format("scatto\t%d\t%.3f\t%.3f", p, wx, wz))
+    round(p, "scatto", string.format("%.3f\t%.3f", wx, wz))
 end
 
 -- A blow that waited its turn: the blade's, or the glove's ("g" before the way).
@@ -438,6 +448,8 @@ local function cut(p: number, d: Duel, m: Move, x: number, y: number, z: number)
         local r = if full > 0 then core.mob_hurt(id, full, x, z) else 1
         foes.thrown(id)
         tell(0, string.format("urto\t%.2f\t%.2f\t%.2f\t%d", mx, my + 1.1, mz, if guarded then 1 else 0))
+        -- The demon's fingers leave their mark, whatever it was they did.
+        if m.claws then tell(0, string.format("graffio\t%.2f\t%.2f\t%.2f\t%.3f\t%.3f\t%s", mx, my + 1.1, mz, ax, az, m.claws)) end
         sound(if guarded then "parata" else "colpo", mx, my + 1, mz)
         if not guarded then stile.hit(p, m.name, id, r == 2) end
     end

@@ -58,7 +58,7 @@ The glove is fitted to each body: `tools/make_guanto.py` makes them all again fr
 | C with | On the ground | In the air |
 |---|---|---|
 | nothing, far from everyone | grab: a hand of light pulls the enemy to you; one too heavy pulls you to it | grab, and the run in the air starts over (once a leap) |
-| nothing, close | smash: up over your head and down on the ground | meteor: down with it under you |
+| nothing, close | smash: up over your head and down on the ground; one too heavy is shoved | meteor: down with it under you |
 | W | shove: hurls it at the others | shove |
 | S | hook: up, both of you | meteor |
 | A, D | whip: round into the others, and let go | whip |

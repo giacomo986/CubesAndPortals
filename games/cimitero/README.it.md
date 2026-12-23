@@ -59,7 +59,7 @@ Il guanto è su misura per ogni corpo: `tools/make_guanto.py` li rifà tutti da 
 | C con | A terra | In aria |
 |---|---|---|
 | niente, lontano da tutti | presa: una mano di luce tira il nemico da te; chi è troppo pesante tira te da lui | presa, e la serie in aria ricomincia (una volta per salto) |
-| niente, da vicino | schianto: lo alza sopra la testa e lo batte a terra | meteora: giù con lui sotto |
+| niente, da vicino | schianto: lo alza sopra la testa e lo batte a terra; chi è troppo pesante prende la spinta | meteora: giù con lui sotto |
 | W | spinta: lo scaglia sugli altri | spinta |
 | S | gancio: su tutti e due | meteora |
 | A, D | frusta: lo fa girare addosso agli altri e lo lascia | frusta |

@@ -59,7 +59,7 @@ A luva é feita à medida de cada corpo: `tools/make_guanto.py` refá-las todas 
 | C com | No chão | No ar |
 |---|---|---|
 | nada, longe de todos | agarre: uma mão de luz puxa o inimigo até você; quem pesa demais puxa você até ele | agarre, e a série no ar recomeça (uma vez por pulo) |
-| nada, de perto | impacto: ergue-o acima da cabeça e bate no chão | meteoro: para baixo com ele embaixo |
+| nada, de perto | impacto: ergue-o acima da cabeça e bate no chão; quem pesa demais leva o empurrão | meteoro: para baixo com ele embaixo |
 | W | empurrão: arremessa-o nos outros | empurrão |
 | S | gancho: os dois para cima | meteoro |
 | A, D | chicote: gira-o contra os outros e solta | chicote |
