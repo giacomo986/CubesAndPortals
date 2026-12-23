@@ -912,6 +912,8 @@ local function actor(id: number, name: string, colour: string, voice: string, up
 end
 
 local death = 0
+-- Death goes as it came, with no fall: under the floor first, and only there is it no more.
+local leaves, leaves_t, leaves_x, leaves_z = 0, 0.0, 0.0, 0.0
 local function names(b: Body, p: number)
     goes("scena")
     core.net.send(p, "nozze\tscena\t" .. b.id)
@@ -971,8 +973,7 @@ local function names(b: Body, p: number)
                         say("morte", at(x, y, z))
                         sound("morte", x, y, z)
                         actors.morte = nil :: any
-                        core.mob_place(death, x, y - 8, z)            -- gone, not fallen
-                        core.mob_remove(death)
+                        leaves, leaves_t, leaves_x, leaves_z = death, 0.6, x, z
                     end
                     death = 0
                 end },
@@ -1091,6 +1092,14 @@ end
 T.step = function(dt: number)
     stage_t += dt
     rung -= dt
+    if leaves ~= 0 then
+        leaves_t -= dt
+        core.mob_place(leaves, leaves_x, COURT.y - 8, leaves_z)
+        if leaves_t <= 0 then
+            core.mob_remove(leaves)
+            leaves = 0
+        end
+    end
     local b, f = bride, falce
     if b then b.t += dt end
     if f then f.t += dt end
