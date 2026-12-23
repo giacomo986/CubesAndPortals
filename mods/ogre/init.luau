@@ -229,16 +229,17 @@ if serving then
         music = 0
     end
 
-    local function play(name: string)
+    local function play(name: string, song: string?)       -- `song`: in place of the dance's own music
         dance, dance_t0, beats_done = name, clock, 0
         going, paced = false, 0
         shown, beats_shown, roll_left = {}, 0, -1
         if ogre ~= 0 then core.ecs.clip(ogre, name) end
         stop_music()
         local d = DANCES[name]
-        if d and d.music then
+        local tune = song or (d and d.music)
+        if tune then
             music_range = if name == "idle" then 110 else 80
-            music = core.sound_loop(d.music, ox, oy + 5, oz, music_range, 1.0)
+            music = core.sound_loop(tune, ox, oy + 5, oz, music_range, 1.0)
         end
         if d then to_near(`dance {name} {d.len}`) end
     end
@@ -760,7 +761,7 @@ if serving then
         d.rest, d.t0, d.got = false, clock, {}
         d.keys, d.his = ballo.chart(d.n, core.difficulty(), function() return math.random() end)
         local r = ballo.ROUNDS[d.n]
-        play(r.dance)
+        play(r.dance, r.song)
         core.player_clip(d.p, r.clip, ox - d.x, oz - d.z)
         tell(d.p, string.format("ballo round %d %d %d %.1f %.1f %.1f %.1f %.1f %.1f %s %s", d.n, d.mine, d.theirs, ox, oy, oz,
                                 d.x, d.y, d.z, d.keys, d.his))

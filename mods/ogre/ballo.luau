@@ -1,24 +1,30 @@
 --!strict
 -- The dance-off with the ogre: the other way to beat him (docs/SPOSI_E_ORCO.it.md, section 3).
 --
--- Three rounds, one a dance. Keys come along four rows to a line, in time with his music: pressed on the line they
+-- Three rounds, one a dance. Keys come along four rows to a line, on the notes of the song: pressed on the line they
 -- are worth 100, near it 50, and one pressed for nothing takes 25 off. He dances the same keys in his half of the
 -- screen. Whoever has more points at the end has won. init.luau keeps the time and counts the points; here are the
 -- rounds, and what the player who dances sees.
 
+local songs = require("./ballo_songs")
+
 local M = {}
 
-export type Round = { dance: string, clip: string, slot: number, on: number, off: number, len: number }
--- A round's dance of his (init.luau DANCES) and of the player's (tools/make_ballo_clips.py), the seconds between two
--- places a key may come at, and how often one does: on the beat, and between two (the odd places).
+export type Round = { dance: string, clip: string, song: string, slot: number, beat: number, keys: string, len: number }
+local function round(dance: string, clip: string, song: { slot: number, beat: number, keys: string }): Round
+    return { dance = dance, clip = clip, song = "ogre:" .. clip, slot = song.slot, beat = song.beat, keys = song.keys, len = 24 }
+end
+-- A round's dance of his (init.luau DANCES) and of the player's (tools/make_ballo_clips.py), and its song
+-- (tools/make_ballo_songs.py): a key for a note of the tune, `slot` seconds between two places one may come at.
 M.ROUNDS = {
-    { dance = "valzer", clip = "ballo_valzer", slot = 2 / 3, on = 0.75, off = 0.65, len = 24 },
-    { dance = "tarantella", clip = "ballo_tarantella", slot = 0.25, on = 0.75, off = 0.12, len = 24 },
-    { dance = "breakdance", clip = "ballo_break", slot = 0.25, on = 0.85, off = 0.3, len = 24 },
-} :: { Round }
+    round("valzer", "ballo_valzer", songs.ballo_valzer),
+    round("tarantella", "ballo_tarantella", songs.ballo_tarantella),
+    round("breakdance", "ballo_break", songs.ballo_break),
+}
 M.NAMES = { "Valzer", "Tarantella", "Break dance" }
 M.QUIET = 3.0             -- seconds of music before the first key
 M.REST = 5.0              -- between two rounds, and at the end: the points
+M.SOUND = 0.08            -- from the word to play to the song in the speakers, as recorded: the keys wait for it
 M.PERFECT, M.GOOD = 0.08, 0.17      -- seconds off the line
 M.POINTS = { [0] = 0, 50, 100 }
 M.WRONG = 25
@@ -27,17 +33,15 @@ local LANES = { "w", "a", "s", "d" }
 -- How well he dances: how often he is on the line, and near it.
 local SKILL: { [string]: { number } } = { easy = { 0.30, 0.40 }, normal = { 0.45, 0.35 }, hard = { 0.65, 0.25 } }
 
--- A round's keys, a letter a place ("." for none), and how he does each: 0 missed, 1 near, 2 on the line.
+-- A round's keys, a letter a place ("." for none; an easy world has only those on the beat), and how he does each: 0 missed, 1 near, 2 on the line.
 function M.chart(n: number, difficulty: string, random: () -> number): (string, string)
     local r = M.ROUNDS[n]
     local skill = SKILL[difficulty] or SKILL.normal
     local keys, his = {}, {}
     for i = 0, math.floor(r.len / r.slot + 0.5) - 1 do
         local t = i * r.slot
-        local key = "."
-        if t >= M.QUIET and t <= r.len - 1 and random() < (if i % 2 == 0 then r.on else r.off) then
-            key = LANES[1 + math.floor(random() * 4) % 4]
-        end
+        local key = string.sub(r.keys, i + 1, i + 1)
+        if t > r.len - 0.99 or (difficulty == "easy" and i % r.beat ~= 0) then key = "." end
         local luck = random()
         table.insert(keys, key)
         table.insert(his, if key == "." then "." elseif luck < skill[1] then "2" elseif luck < skill[1] + skill[2] then "1" else "0")
@@ -100,7 +104,7 @@ function M.screen(say: (string) -> ())
             local dx, dz = px - ox, pz - oz
             local l = math.max(0.1, math.sqrt(dx * dx + dz * dz))
             dx, dz = dx / l, dz / l
-            v = { stage = "round", n = num(3), t = 0, keys = w[12] or "", his = w[13] or "", mine0 = num(4), his0 = num(5),
+            v = { stage = "round", n = num(3), t = -M.SOUND, keys = w[12] or "", his = w[13] or "", mine0 = num(4), his0 = num(5),
                   mine = num(4), got = {}, word = "", word_at = -9, ogre = { ox, oy, oz }, me = { px, py, pz },
                   cams = { stand(ox, oy + 5.2, oz, dx, dz, 16), stand(px, py + 1.0, pz, -dx, -dz, 3.6) } }
             -- The body stands and the cursor is free; the eye looks at the ground between the two, a picture that is
@@ -231,7 +235,7 @@ function M.screen(say: (string) -> ())
                               math.floor(255 * fade))
             end
             if view.t < M.QUIET then
-                core.hud.text(0.5, 0.34, tostring(math.ceil(M.QUIET - view.t)), 0.16, 1, 255, 255, 255, 255)
+                core.hud.text(0.5, 0.34, tostring(math.ceil(M.QUIET - math.max(0, view.t))), 0.16, 1, 255, 255, 255, 255)
                 core.hud.text(0.5, 0.46, "Press each key when it reaches the line", 0.036, 1, 255, 255, 255, 255)
                 core.hud.text(0.5, 0.51, "{key:ogre:ballo}: give up", 0.028, 1, 255, 255, 255, 200)
             end
