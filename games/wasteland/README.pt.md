@@ -26,7 +26,23 @@ portal em frente ao ponto de partida.
   quatro, uma luz marca a igreja.
 
 Aqui não se cava nem se constrói.
-`/wasteland meccanico | autobus | ospite N | forte | chiesa | capo` (admin).
+`/wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | capo` (admin).
+
+## As companhias da estrada
+
+Seis inimigos, cada um com o seu desafio (`banda.luau` é a parte comum, `incontri.luau` onde se encontram). Na primeira vez o primeiro
+dos dois vem sozinho, depois com o que o complica. Os vivos se rendem, os corrompidos são eliminados; todos deixam sucata.
+
+* **Lo Spurgo** (estrada soterrada, corrompido) cospe óleo onde você está. Numa poça velha ele também escorrega, e é a hora de bater. A
+  chave inglesa batida no chão (botão direito) faz faísca. Eliminado sem fogo, deixa um **galão** para despejar.
+* **La Fila** (estrada soterrada, corrompida): bancos de ônibus que andam. Desmonta-se pela cauda; um banco atingido fora de ordem pula
+  para a frente e a acelera. O botão de parada fica no último (botão direito). O fogo leva o que toca.
+* **Il Palo** (forte, vivo): um reflexo atravessa a areia, para em você e vem o tiro. Na sombra não acha ninguém. Com dois cabos de três
+  cortados, cai. Sem companheiros, rende-se sozinho.
+* **Il Tamburino** (forte, vivo): enquanto toca, os Moltiplicati atacam todos juntos, na batida. Calado, ficam perdidos.
+* **I Trainati** (estrada aberta, vivos): duas motos e uma corrente esticada. Agache, pule, ou ponha um poste no meio.
+* **Il Casellante** (estrada aberta, corrompido): cancela baixa para pular, alta para agachar, verde para passar. A lataria não sente
+  nada: pague (uma sucata, botão direito) e a janela se abre. Uma corrente nas pernas também o abre.
 
 ## O que falta
 

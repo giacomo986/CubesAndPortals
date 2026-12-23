@@ -92,6 +92,24 @@ esquive, e até ela voltar os dois estão expostos. A estocada no primeiro tempo
 joelhos fica assim pouco mais de três segundos: se o outro cair também, terminam o giro, fazem a reverência e se desfazem
 juntos, com mais lumini; senão, quem resta pega o braço do outro e luta com ele. `/cimitero novelli` (admin) os chama.
 
+## As outras companhias
+
+Cada uma tem o seu desafio (`compagnia.luau` é a parte comum). Na primeira vez vêm sozinhas, depois com a que as complica. Fora do
+quadro ninguém ataca, e um brilho vermelho anuncia cada golpe.
+
+* **As Prefiche** (entre os mausoléus): três carpideiras de véu ligadas por um lenço. Enquanto choram, os mortos em volta se
+  levantam. Atingir uma quando as três tomam fôlego sufoca todas; cortar o lenço as dispersa.
+* **Os Portatori** (com elas): quatro coveiros sem cabeça e um caixão. Batem o pé duas vezes e avançam. Cada um que cai o inclina; a
+  tampa é um trampolim; se cai, abre, a não ser que os quatro caiam depressa.
+* **O Cerimoniere** (catedral), de cera: aceso é mole e prende a espada. Cinco luzinhas o apagam: duro, quebra, e fica mais baixo a
+  cada vez. Chama branca é um jato de cera.
+* **O Campanaro** (com ele): pendurado numa corda, alcança-se com o salto duplo. O toque do sino se pula. Com a corda cortada, no
+  chão não sabe fazer nada, até achar outra.
+* **O Velo** (cripta): pousa nos mortos e os deixa rápidos, com uma defesa para cada golpe. O golpe para cima o arranca. Se pegar
+  você, esquive.
+
+`/cimitero prefiche | portatori | cerimoniere | campanaro | velo` (admin) as chama ali na frente.
+
 ## O que falta
 
-O chefe (o Celebrante), Lisandra, as outras quatro missões, os outros inimigos novos (por ora só os Novelli).
+O chefe (o Celebrante), Lisandra, as outras quatro missões.

@@ -2741,8 +2741,6 @@ A merchant cheats with his weights: bring iron for honest ones. = Un mercante im
 The ogre wants a feast: bring bread, and it is tonight. = L'orco vuole una festa: portate pane, ed è stasera.
 
 # --- The newlyweds' worlds (games/cimitero, games/wasteland) ---
-/cimitero becchino | anima N | lapide N | novelli | guanto | capo = /cimitero becchino | anima N | lapide N | novelli | guanto | capo
-/wasteland meccanico | autobus | ospite N | forte | chiesa | capo = /wasteland meccanico | autobus | ospite N | forte | chiesa | capo
 Cartellino = Cartellino
 Fede = Fede
 Lista invitati = Lista invitati
@@ -2751,3 +2749,7 @@ Pala affilata = Pala affilata
 Schivata = Schivata
 {} lumini = {} lumini
 {} rottami = {} rottami
+/cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | guanto | capo = /cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | guanto | capo
+/wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | capo = /wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | capo
+Fucile = Fucile
+Tanica = Tanica

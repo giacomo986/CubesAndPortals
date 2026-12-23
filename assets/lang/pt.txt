@@ -2888,8 +2888,6 @@ A merchant cheats with his weights: bring iron for honest ones. = Um mercador tr
 The ogre wants a feast: bring bread, and it is tonight. = O ogro quer uma festa: tragam pão, e é esta noite.
 
 # --- The newlyweds' worlds (games/cimitero, games/wasteland) ---
-/cimitero becchino | anima N | lapide N | novelli | guanto | capo = /cimitero becchino | anima N | lapide N | novelli | guanto | capo
-/wasteland meccanico | autobus | ospite N | forte | chiesa | capo = /wasteland meccanico | autobus | ospite N | forte | chiesa | capo
 Cartellino = Etiqueta
 Fede = Aliança
 Lista invitati = Lista de convidados
@@ -2913,3 +2911,15 @@ Ti servono {} rottami. Ne hai {}. = Você precisa de {} sucatas. Você tem {}.
 Un'anima al suo posto. Lapidi rimesse in ordine: {} su 4. = Uma alma em seu lugar. Lápides postas em ordem: {} de 4.
 {} non aspetta più nessuno. Spuntati dalla lista: {} su 4. = {} não espera mais ninguém. Riscados da lista: {} de 4.
 È la sua pietra! Combatti bene: la fiamma si accende da Crudele (C) in su. = É a pedra dela! Lute bem: a chama se acende de Cruel (C) para cima.
+/cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | guanto | capo = /cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | guanto | capo
+/wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | capo = /wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | capo
+Fucile = Fuzil
+Il Tamburino è legato. Con i piedi batte ancora, e indica i barattoli. = O Tamborileiro está amarrado. Com os pés ainda bate, e aponta para as latas.
+Il Velo ti è addosso! Schiva per liberarti. = O Véu está em cima de você! Esquive para se soltar.
+La lamiera non sente niente. Sopra la vaschetta c'è scritto: PAGARE QUI. = A lataria não sente nada. Acima da bandeja está escrito: PAGUE AQUI.
+Non hai neanche un rottame. Aspetta il verde, o qualcosa che gli prenda le gambe. = Você não tem nem uma sucata. Espere o verde, ou algo que prenda as pernas dele.
+Prossima fermata. Si voltano tutti verso l'uscita. = Próxima parada. Todos se viram para a saída.
+Qui non c'è posto. = Aqui não há espaço.
+Tanica = Galão
+Un rottame nella vaschetta. La finestra si apre. = Uma sucata na bandeja. A janela se abre.
+Una tanica piena. Versala per terra (tasto destro): si scivola, e con una scintilla brucia. = Um galão cheio. Despeje no chão (botão direito): escorrega, e com uma faísca pega fogo.

@@ -91,6 +91,23 @@ back both are open. A thrust on the first beat (the ring on the ground) parts th
 a little over three seconds: bring down the other and they finish their turn, bow and crumble together, for more lumini;
 else the one that is left picks up the other's arm and fights with it. `/cimitero novelli` (admin) calls them there.
 
+## The other companies
+
+Each has a challenge of its own (`compagnia.luau` is what they share). The first time one is met alone, then with the one that
+makes it harder. Nobody out of the frame strikes, and a red glint announces every blow.
+
+* **The Prefiche** (among the mausoleums): three veiled mourners tied by a handkerchief. While they weep the dead around get up
+  again. Struck as all three breathe in, they choke; with the handkerchief cut they scatter.
+* **The Portatori** (with them): four headless gravediggers and a coffin. They stamp twice and charge. Each that falls tilts it; the
+  lid is a trampoline; dropped, it opens, unless all four go down quickly.
+* **The Cerimoniere** (cathedral), of wax: lit he is soft and holds the blade. Five lights put him out: hard, he breaks, and is
+  shorter each time. A white flame means a spray of wax.
+* **The Campanaro** (with him): hangs from a rope, reached with the second leap. His toll is to be jumped. With the rope cut he
+  can do nothing on the ground, until he finds another.
+* **The Velo** (crypt): settles on the dead and makes them quick, with a parry for every blow. The lift tears it off. On you, dodge.
+
+`/cimitero prefiche | portatori | cerimoniere | campanaro | velo` (admin) calls them there.
+
 ## Missing
 
-The boss (the Celebrant), Lisandra herself, the other four missions, the other new enemies (only the Novelli so far).
+The boss (the Celebrant), Lisandra herself, the other four missions.

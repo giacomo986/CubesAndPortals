@@ -6,11 +6,15 @@
 -- should have been (layout.luau).
 --
 -- predoni.luau: the raiders. invitati.luau: the mechanic, the guests and the
--- first mission. On a player's machine only hud.luau and screen.luau run.
+-- first mission. spurgo, fila, palo, tamburino, trainati, casellante.luau: the
+-- companies met along the road (incontri.luau says where), which have
+-- banda.luau in common, and cose.luau for what they carry. On a player's
+-- machine only hud.luau, scena.luau and screen.luau run.
 if core.side() == "client" then
     core.world_glow(0.34, 0.27, 0.20)
     require("@self/screen")("wasteland:lines")
     require("@self/hud")
+    require("@self/scena")("wasteland:scena")
     return
 end
 
@@ -135,4 +139,10 @@ core.event.on("core:tick", function(_)
     end
 end)
 
-require("@self/invitati")(B, require("@self/predoni"))
+local predoni = require("@self/predoni")
+local meetings = require("@self/incontri")
+for _, name in { "spurgo", "fila", "palo", "tamburino", "trainati", "casellante" } do meetings.companies[name] = (require(`@self/{name}`) :: any).add end
+local drum = require("@self/tamburino")
+predoni.led = drum.says
+require("@self/palo").friends = function(x: number, z: number): boolean return predoni.near(x, z, 45) > 0 end
+require("@self/invitati")(B, predoni)

@@ -94,6 +94,24 @@ finisce in ginocchio ci resta poco più di tre secondi: se cade anche l'altro fi
 sbriciolano insieme, e i lumini sono di più; se no chi resta raccoglie il braccio dell'altro e combatte con quello.
 `/cimitero novelli` (admin) li chiama lì davanti.
 
+## Le altre compagnie
+
+Ognuna ha la sua sfida (`compagnia.luau` la parte in comune). La prima volta si incontrano da sole, poi con quella che le complica.
+Fuori dall'inquadratura nessuno colpisce, e ogni colpo è annunciato da un lampo rosso.
+
+* **Le Prefiche** (fra i mausolei): tre donne velate legate da un fazzoletto. Finché piangono i morti attorno si rialzano. Colpirne
+  una mentre tutte e tre prendono fiato le soffoca; tagliare il fazzoletto le disperde.
+* **I Portatori** (con le Prefiche): quattro becchini senza testa e una bara. Pestano due volte e caricano. Ognuno che cade la fa
+  pendere; il coperchio è un trampolino; se cade si apre, a meno di abbatterli tutti in fretta.
+* **Il Cerimoniere di cera** (cattedrale): acceso è molle e la spada resta dentro. Cinque lumi lo spengono: indurito si spezza, e
+  ogni volta è più basso. La fiamma bianca è uno schizzo di cera.
+* **Il Campanaro** (con il Cerimoniere): appeso a una corda, si raggiunge col doppio salto. Il rintocco si salta. Tagliata la corda,
+  a terra non sa fare niente, finché non ne trova un'altra.
+* **Il Velo** (cripta): si posa sui morti e li rende veloci, con una parata per ogni colpo. Il montante lo strappa via. Se prende
+  te, liberati schivando.
+
+`/cimitero prefiche | portatori | cerimoniere | campanaro | velo` (admin) le chiama lì davanti.
+
 ## Cosa manca
 
-Il boss (il Celebrante), Lisandra, le altre quattro missioni, gli altri nemici nuovi (per ora solo i Novelli).
+Il boss (il Celebrante), Lisandra, le altre quattro missioni.

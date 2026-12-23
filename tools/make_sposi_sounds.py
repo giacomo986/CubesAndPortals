@@ -2,7 +2,7 @@
 """The sounds of the two worlds of the bride and the groom (games/cimitero, games/wasteland), synthesised: pure
 Python to a .wav, then ffmpeg to a mono .ogg, as tools/make_weather_sounds.py. Seeded.
 
-    tools/make_sposi_sounds.py [cimitero|novelli|wasteland]
+    tools/make_sposi_sounds.py [cimitero|novelli|compagnie|wasteland|predoni]
 """
 import math
 import os
@@ -186,9 +186,105 @@ def novelli():
     }
 
 
-GAMES = {"cimitero": cimitero, "novelli": novelli, "wasteland": wasteland}
+def compagnie():
+    """Those of the cemetery that come after the pair: mourners, bearers, wax, the ringer, the veil."""
+    r = random.Random(1501)
+    fade = lambda k: (lambda t: math.exp(-t * k))                                       # noqa: E731
+    puff = lambda n: (lambda t: math.sin(math.pi * min(1, t / n)) ** 2)                 # noqa: E731
+    wood = lambda f: tones(.35, ((f, 1, .07), (f * 1.6, .6, .05), (f * 2.7, .35, .03)), .001)      # noqa: E731
+    creak = lambda n, f: tones_bend(r, n, f)                                            # noqa: E731
+    three = lambda word, n, breath, slide, gap: mix(*((echo(say(r, word, f, n, breath=breath, wobble=6, slide=slide), .11), .55, k * gap) for k, f in enumerate((294, 262, 349))))   # noqa: E731
+    stamp = mix((tones(.4, ((62, 1, .09), (110, .6, .05))), 1.2), (hiss(r, .3, 80, 900, fade(12)), .8))
+    out = {
+        "prefica_piange": three("uou", .7, .5, -.2, .34),
+        "prefica_respira": mix((hiss(r, 1.2, 900, 6000, lambda t: (t / 1.2) ** 2), 1), (hiss(r, 1.2, 300, 2200, lambda t: (t / 1.2) ** 3), .7)),
+        "prefica_lamento": three("aeoau", 2.0, .4, .18, .07),
+        "prefica_soffoca": mix(*((say(r, "ei", 330 - k * 40, .22, breath=.9, wobble=30, slide=-.3), .8, k * .19) for k in range(4))),
+        "prefica_stoffa": mix((hiss(r, .35, 1200, 7000, lambda t: abs(math.sin(TAU * 31 * t)) * math.exp(-t * 7)), 1), (hiss(r, .1, 300, 2500, fade(30)), .7)),
+        "prefica_hurt": echo(say(r, "ai", 340, .3, breath=.6, slide=-.2), .08), "prefica_death": three("aou", 1.6, .6, -.6, .1),
+        "portatori_passo": mix((stamp, .7), (wood(150), .3, .05)),
+        "portatori_pesta": mix((stamp, 1, .24), (stamp, 1.25, .68), (wood(190), .5, .27), (wood(170), .6, .71)),
+        "portatori_carica": mix(*((stamp, .6, k * .13) for k in range(6)), (say(r, "ooa", 66, .9, breath=.8, wobble=19, slide=.4), .9)),
+        "portatori_colpo": mix((wood(120), 1.2), (wood(210), .7, .06), (stamp, 1), (hiss(r, .5, 200, 2600, fade(9)), .5)),
+        "portatori_coperchio": mix((wood(240), 1), (tones(.6, ((180, 1, .2), (270, .4, .14))), .9), (hiss(r, .3, 500, 4000, puff(.3)), .5, .05)),
+        "portatori_aperta": mix((wood(130), 1.2), (creak(.8, 260), .6, .1), (say(r, "aoo", 80, .8, breath=.7, wobble=17), .8, .3)),
+        "cerimoniere_accende": mix((hiss(r, .7, 300, 4200, lambda t: min(1, t / .05) * math.exp(-t * 5)), 1), (say(r, "aom", 98, 1.2, breath=.3, wobble=4), .7, .15)),
+        "cerimoniere_molle": mix((hiss(r, .3, 80, 900, lambda t: abs(math.sin(TAU * 9 * t)) * math.exp(-t * 7)), 1.3), (tones(.2, ((130, 1, .05),)), .5)),
+        "cerimoniere_indurisce": mix(*((tones(.12, ((1400 + 300 * r.random(), .6, .03), (2900, .3, .02)), .001), .8, k * .05 * (1 + r.random())) for k in range(9)), (hiss(r, .5, 2000, 8000, fade(8)), .5)),
+        "cerimoniere_rompe": mix((scrape(r, .6, 420), 1), *((tones(.15, ((900 + 700 * r.random(), .8, .04),), .001), .7, .04 * k) for k in range(8)), (stamp, .8)),
+        "cerimoniere_braccio": mix((hiss(r, .45, 150, 1600, puff(.45)), 1.2), (hiss(r, .2, 100, 900, fade(12)), 1, .16)),
+        "cerimoniere_spruzzo": hiss(r, .8, 200, 3000, lambda t: min(1, t / .05) * (1 - t / .8) * (.6 + .4 * math.sin(TAU * 19 * t))),
+        "cerimoniere_cade": mix((say(r, "aoum", 110, 1.8, breath=.4, wobble=5, slide=-.6), 1), (hiss(r, 1.4, 60, 700, lambda t: abs(math.sin(TAU * 5 * t)) * math.exp(-t * 2)), 1.2, .3)),
+        "cerimoniere_hurt": hiss(r, .2, 100, 1200, fade(14)), "cerimoniere_death": say(r, "oum", 90, 1.2, breath=.5, slide=-.5),
+        "campanaro_fune": creak(.45, 410), "campanaro_cade": mix((say(r, "aiao", 210, .8, breath=.5, wobble=13, slide=-.6), 1), (stamp, .9, .6)),
+        "campanaro_hurt": say(r, "ae", 190, .3, breath=.5, wobble=15), "campanaro_death": mix((say(r, "aeou", 180, 1.3, breath=.5, wobble=11, slide=-.6), 1), (bell(196, 1.8), .5, .7)),
+        "velo_fruscio": hiss(r, .5, 1500, 7000, lambda t: puff(.5)(t) * (.6 + .4 * math.sin(TAU * 11 * t))),
+        "velo_gonfia": mix((hiss(r, 1.1, 600, 4200, lambda t: (t / 1.1) ** 1.5), 1), (echo(say(r, "au", 392, 1.0, breath=.7, slide=.3)), .6, .1)),
+        "velo_tuffo": mix((hiss(r, .5, 700, 6500, puff(.45)), 1.1), (say(r, "ia", 494, .4, breath=.8, slide=-.3), .5)),
+        "velo_avvolge": mix((hiss(r, .4, 900, 5000, fade(8)), .9), (carillon([(659.3, 0), (622.3, .12)], None, .8), .6)),
+        "velo_strappo": mix((hiss(r, .5, 1800, 9000, lambda t: abs(math.sin(TAU * 43 * t)) * math.exp(-t * 5)), 1.2), (echo(say(r, "ei", 523, .4, breath=.7, slide=-.4)), .5)),
+        "velo_hurt": hiss(r, .2, 1500, 8000, fade(16)), "velo_death": mix((hiss(r, 1.2, 1200, 6000, lambda t: puff(1.2)(t)), .9), (echo(say(r, "aeu", 440, 1.1, breath=.7, slide=-.5)), .7)),
+    }
+    return out
+
+
+def tones_bend(rng, length, f):
+    """A creak: a rasp whose pitch goes up and comes back."""
+    out, ph = [], 0.0
+    for i in range(int(length * RATE)):
+        t = i / RATE
+        ph += f * (.7 + .5 * math.sin(math.pi * t / length)) * (1 + .05 * rng.uniform(-1, 1)) / RATE
+        saw = (ph % 1) * 2 - 1
+        out.append(saw * (.4 + .6 * (math.sin(TAU * 26 * t) > -.2)) * math.sin(math.pi * t / length) * .7)
+    return out
+
+
+def predoni():
+    """The wasteland's six: chains, a toll's bell, seats, a rifle far off, drums, and oil."""
+    r = random.Random(1977)
+    fade = lambda k: (lambda t: math.exp(-t * k))                                       # noqa: E731
+    clank = lambda f: tones(.5, ((f, 1, .09), (f * 2.76, .6, .06), (f * 5.4, .35, .03), (f * 1.5, .3, .12)), .001)      # noqa: E731
+    skin = lambda f, n=.4: mix((tones(n, ((f, 1, .12), (f * 1.6, .5, .06), (f * 2.3, .25, .04)), .001), 1), (hiss(r, .06, 400, 5000, fade(50)), .5))      # noqa: E731
+
+    def engine(length, low, high):
+        out, ph = [], 0.0
+        for i in range(int(length * RATE)):
+            t = i / RATE
+            ph += (low + (high - low) * t / length) / RATE
+            out.append((((ph % 1) * 2 - 1) * .6 + math.sin(TAU * ph * .5) * .6 + rng_() * .2) * min(1, t / .05, (length - t) / .1) * .6)
+        return out
+
+    def rng_():
+        return r.uniform(-1, 1)
+    gulp = hiss(r, .5, 70, 700, lambda t: abs(math.sin(TAU * 8 * t)) * math.exp(-t * 4))
+    return {
+        "trainati_motore": engine(1.0, 48, 60), "trainati_accelera": mix((engine(1.2, 50, 150), 1), *((clank(900 + 90 * k), .25, .1 * k) for k in range(8))),
+        "trainati_catena": mix((hiss(r, .7, 1500, 8000, lambda t: math.sin(math.pi * t / .7) ** 2), .8), *((clank(1100 + 200 * r.random()), .3, .05 * k) for k in range(10))),
+        "trainati_groviglio": mix((clank(300), 1), (clank(420), .8, .1), (clank(250), .9, .23), *((clank(900 + 300 * r.random()), .35, .3 + .06 * k) for k in range(8)), (say(r, "oao", 150, .6, breath=.4), .8, .2)),
+        "casellante_campana": mix(*((bell(880, .6), .6, k * .28) for k in range(4))),
+        "casellante_passo": mix((clank(170), .8), (tones_bend(r, .3, 300), .3, .05)), "casellante_sbarra": mix((hiss(r, .6, 300, 3000, lambda t: math.sin(math.pi * t / .6) ** 2), 1), (clank(220), .5, .5)),
+        "casellante_paga": mix((clank(1500), .6), (bell(1318, .8), .5, .12), (tones_bend(r, .4, 500), .4, .3)),
+        "casellante_scontrino": mix(*((hiss(r, .05, 1800, 7000, fade(30)), .8, k * .06) for k in range(12))),
+        "casellante_say": say(r, "oeaeio", 108, 1.0, breath=.4, wobble=9), "casellante_cade": mix((clank(130), 1.2), (clank(190), 1, .2), (clank(90), 1.2, .5), (hiss(r, 1.0, 100, 2000, fade(4)), .8, .3)),
+        "esattore_hurt": say(r, "ae", 118, .3, breath=.7, wobble=21, slide=-.3), "esattore_death": mix((say(r, "aeoum", 104, 1.4, breath=.6, wobble=11, slide=-.6), 1), (gulp, 1.2, .5)),
+        "fila_passo": mix((clank(240), .4), (clank(310), .3, .12), (hiss(r, .3, 200, 1500, fade(9)), .5)),
+        "fila_parola": say(r, "ei", 190, .2, breath=.9), "fila_morde": mix((clank(520), .9), (say(r, "ao", 90, .4, breath=.8, wobble=23), 1)),
+        "fila_stacca": mix((clank(360), 1), (clank(200), .7, .1), (say(r, "aou", 140, .6, breath=.6, slide=-.4), .8, .05)), "fila_attacca": mix((clank(420), .8), (clank(560), .8, .08), (clank(740), .8, .16)),
+        "fila_fermata": mix((bell(988, .7), .8), (bell(784, .9), .8, .3)),
+        "palo_specchio": tones(.7, ((1975, .5, .2), (2960, .35, .16), (3951, .2, .1)), .05), "palo_sparo": echo(mix((hiss(r, .5, 200, 7000, fade(13)), 1.2), (tones(.4, ((70, 1, .08), (140, .5, .05))), 1)), .24, .4, 4),
+        "palo_cavo": mix((tones(.9, ((130, 1, .3), (262, .6, .2), (530, .4, .1)), .002), 1), (hiss(r, .3, 900, 7000, fade(14)), .8)), "palo_cade": mix((tones_bend(r, 1.2, 160), .8), (clank(110), 1.3, 1.0), (clank(170), 1, 1.15), (hiss(r, 1.0, 100, 1600, fade(4)), 1, 1.0)),
+        "tamburo_grave": skin(74, .5), "tamburo_medio": skin(128), "tamburo_piatto": mix((hiss(r, .6, 3000, 9000, fade(8)), .7), (clank(1700), .3)), "tamburo_clic": tones(.09, ((1650, 1, .02), (2900, .5, .012)), .001),
+        "tamburo_muto": mix((skin(60, .5), .8), (say(r, "uo", 140, .5, breath=.4), .8, .1), (clank(300), .4, .05)),
+        "spurgo_passo": mix((gulp, .7), (tones(.2, ((58, 1, .07),)), .9)), "spurgo_conato": mix((say(r, "uou", 72, .9, breath=.7, wobble=17), 1), (gulp, 1.3, .2), (gulp, 1.2, .55)),
+        "spurgo_getto": hiss(r, .9, 90, 1500, lambda t: min(1, t / .05) * (1 - t / .9) * (.6 + .4 * math.sin(TAU * 14 * t))), "spurgo_scivola": mix((hiss(r, .7, 200, 1800, lambda t: math.sin(math.pi * t / .7)), .9), (say(r, "aea", 130, .6, breath=.4, slide=.4), .8)),
+        "spurgo_fuoco": hiss(r, 1.4, 150, 2600, lambda t: min(1, t / .06) * math.exp(-t * 2)), "spurgo_sgonfia": mix((tones_bend(r, 1.4, 190), .5), (hiss(r, 1.6, 300, 3000, fade(1.8)), 1), (gulp, 1, 1.0)),
+    }
+
+
+GAMES = {"cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "wasteland": wasteland, "predoni": predoni}
 
 if __name__ == "__main__":
     for game in sys.argv[1:] or GAMES:
+        home = {"novelli": "cimitero", "compagnie": "cimitero", "predoni": "wasteland"}.get(game, game)
         for name, samples in GAMES[game]().items():
-            write(samples, os.path.join(ROOT, "games", *(("cimitero", "mods", "cimitero") if game == "novelli" else (game, "mods", game)), name + ".ogg"))
+            write(samples, os.path.join(ROOT, "games", *((home, "mods", home)), name + ".ogg"))

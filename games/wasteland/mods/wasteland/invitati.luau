@@ -12,6 +12,8 @@
 local L = require("./layout")
 local T = require("./talk")
 local F = require("./faces")
+local W = require("./banda")
+local meetings = require("./incontri")
 type Steps = { T.Step }
 
 type Guest = { kind: string, name: string, line: string, voice: string, last: string }
@@ -57,10 +59,12 @@ return function(B: { [string]: number }, predoni: any)
         core.net.send(p, "rottami\t" .. left)
         return true
     end
-    predoni.on_beaten(function(p: number, x: number, y: number, z: number)
+    local function beaten(p: number, x: number, y: number, z: number)
         pay(p, 4)
         core.net.send(0, string.format("ferro\t%.2f\t%.2f\t%.2f", x, y, z))
-    end)
+    end
+    predoni.on_beaten(beaten)
+    W.beaten, W.scrap, W.floor = beaten, pay, predoni.floor_near
 
     local function gone(i: number): boolean return core.storage_get("invitato:" .. i) == "1" end
     local function count(): number
@@ -274,6 +278,7 @@ return function(B: { [string]: number }, predoni: any)
     core.event.on("core:used_mob", function(ev)
         local p, id = ev.player :: number, ev.target :: number
         if T.of(p) then return end
+        for _, fn in W.used do if fn(p, id) then return end end
         if id == mec then return meccanico_talk(p) end
         for i, b in bodies do if b.id == id and b.awake == nil and not gone(i) then return talk_to(p, i) end end
     end)
@@ -290,7 +295,7 @@ return function(B: { [string]: number }, predoni: any)
     end)
     core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
 
-    core.command("wasteland", "-- meccanico | autobus | ospite N | forte | chiesa | capo: to each of them; the mission over again", "admin")
+    core.command("wasteland", "-- meccanico | autobus | ospite N | forte | chiesa | spurgo, fila, palo, tamburino, trainati, casellante | rottami | capo: to each of them; one of the companies, there; some scrap; the mission over again", "admin")
     core.event.on("core:command", function(ev)
         if ev.name ~= "wasteland" then return end
         local p = ev.player :: number
@@ -302,18 +307,26 @@ return function(B: { [string]: number }, predoni: any)
         elseif what == "ospite" then core.player_place(p, bodies[i].x - 4, G + 1, bodies[i].z, 1, 0, 0)
         elseif what == "forte" then core.player_place(p, P.fort.x - 34, G + 1, P.fort.z, 1, 0, 0)
         elseif what == "chiesa" then core.player_place(p, P.church.x + 0.5, G + 1, P.church.z - 26, 0, 0.1, 1)
+        elseif what and meetings.companies[what] then
+            if what == "tamburino" then
+                local x, y, z = core.player_pos(p)
+                if x then for k = 0, 2 do predoni.come(x + 10, y, z - 4 + k * 4, nil) end end
+            end
+            if not meetings.calls(what, p) then core.chat(p, "Qui non c'è posto.") end
+        elseif what == "rottami" then pay(p, 10)
         elseif what == "capo" then
             for k = 1, 4 do core.storage_set("invitato:" .. k, "") end
             core.storage_set("lista", "")
             core.storage_set("anime", "0")
             table.clear(met)
-        else core.chat(p, "/wasteland meccanico | autobus | ospite N | forte | chiesa | capo") end
+        else core.chat(p, "/wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | capo") end
     end)
 
     local ticks = 0
     local told: { [number]: boolean } = {}
     core.event.on("core:tick", function(ev)
         T.tick()
+        W.step(ev.dt)
         guests_move(ev.dt)
         ticks += 1
         if ticks % 10 ~= 0 then return end

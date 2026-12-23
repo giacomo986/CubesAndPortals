@@ -25,7 +25,24 @@ with the portal in front of the spawn.
   done, a light marks the church.
 
 No digging or building here.
-`/wasteland meccanico | autobus | ospite N | forte | chiesa | capo` (admin).
+`/wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | capo` (admin).
+
+## The companies of the road
+
+Six enemies, each with a challenge of its own (`banda.luau` is what they share, `incontri.luau` where they are met). The first of each
+two comes alone the first time, then with the one that makes it harder. The living surrender, the corrupted are put an end to; all leave
+scrap.
+
+* **Lo Spurgo** (the buried road, corrupted) spits oil where you stand. On an old pool he slips too, and that is when to strike. The
+  spanner struck on the ground (right click) makes a spark. Ended without fire he leaves a **can** to pour.
+* **La Fila** (the buried road, corrupted): bus seats that walk. It comes apart from the tail; a seat struck out of turn leaps to the
+  front and makes it faster. The stop button is on the last (right click). Fire takes what it touches.
+* **Il Palo** (the fort, alive): a patch of sun crosses the sand, stops on you, and the shot follows. In the shade it finds nothing. Two
+  cables of three cut, and it comes down. With no companions left the lookout surrenders.
+* **Il Tamburino** (the fort, alive): while the drums go the Moltiplicati strike all together, on the beat. Silenced, they are lost.
+* **I Trainati** (the open road, alive): two motorcycles and a taut chain. Crouch, jump, or put a post in between.
+* **Il Casellante** (the open road, corrupted): a low bar to jump, a high one to duck, green to go by. The metal feels nothing: pay (a
+  piece of scrap, right click) and the window opens. A chain round its legs opens it too.
 
 ## Missing
 

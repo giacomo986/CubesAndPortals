@@ -11,9 +11,12 @@
 -- fight a performance (duello.luau).
 --
 -- monsters.luau: the dead that fight; lottatori.luau: those that do it by
--- turns; novelli.luau: the pair that waltzes. anime.luau: the gravedigger, the souls and the first mission.
+-- turns; novelli.luau: the pair that waltzes; prefiche, portatori, cerimoniere,
+-- campanaro, velo.luau: the companies met further on, which have compagnia.luau
+-- in common, and cose.luau (scena.luau on a player's machine) for what they
+-- carry. anime.luau: the gravedigger, the souls and the first mission.
 -- stile.luau: how well a player fights, tolled by a bell. On a player's
--- machine only hud.luau, regia.luau and screen.luau run.
+-- machine only hud.luau, regia.luau, scena.luau and screen.luau run.
 --
 -- Nobody digs or builds here: it is hallowed ground.
 if core.side() == "client" then
@@ -21,6 +24,7 @@ if core.side() == "client" then
     require("@self/screen")("cimitero:lines")
     require("@self/hud")
     require("@self/regia")
+    require("@self/scena")("cimitero:scena")
     return
 end
 
@@ -149,6 +153,10 @@ local lottatori = require("@self/lottatori")
 duello.start(stile, lottatori)
 lottatori.start(duello)
 require("@self/novelli").start(lottatori, duello, stile, monsters.floor_near)
+-- The companies: what each of them is, is in its own file.
+local K = require("@self/compagnia")
+K.F, K.duello, K.stile, K.floor, K.near = lottatori, duello, stile, monsters.floor_near, monsters.near
+for _, name in { "prefiche", "portatori", "cerimoniere", "campanaro", "velo" } do monsters.company(name, (require(`@self/{name}`) :: any).add) end
 monsters.on_blow(duello.reaches)
 require("@self/anime")(B, stile, monsters)
 

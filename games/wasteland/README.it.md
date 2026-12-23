@@ -26,7 +26,23 @@ che apre un sandbox con il portale davanti a dove si nasce.
   predoni. Finiti tutti e quattro, una luce segna la chiesa.
 
 Qui non si scava né si costruisce.
-`/wasteland meccanico | autobus | ospite N | forte | chiesa | capo` (admin).
+`/wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | capo` (admin).
+
+## Le compagnie della strada
+
+Sei nemici con una sfida propria (`banda.luau` la parte in comune, `incontri.luau` dove si incontrano). La prima volta il primo dei due
+è solo, poi arriva quello che lo complica. I vivi si arrendono, i corrotti si eliminano; tutti lasciano rottami.
+
+* **Lo Spurgo** (strada sepolta, corrotto): sputa olio dove stai. Su una pozza vecchia scivola anche lui, ed è il momento di
+  colpirlo. La chiave inglese battuta a terra (clic destro) fa una scintilla. Finito senza fuoco lascia una **tanica** da versare.
+* **La Fila** (strada sepolta, corrotta): sedili d'autobus che camminano. Si smonta dalla coda; un sedile colpito fuori ordine salta in
+  testa e la fa correre. Il pulsante della fermata è sull'ultimo (clic destro). Il fuoco la prende dove tocca.
+* **Il Palo** (forte, vivo): un riflesso attraversa la sabbia, si ferma su di te e parte lo sparo. All'ombra non ti trova. Due cavi
+  tagliati su tre e viene giù. Se resta senza compagni si arrende da solo.
+* **Il Tamburino** (forte, vivo): finché suona, i Moltiplicati attaccano tutti insieme sul colpo. Zittito, non sanno che fare.
+* **I Trainati** (strada aperta, vivi): due moto e una catena tesa. Accucciati, salta, o mettici in mezzo un palo.
+* **Il Casellante** (strada aperta, corrotto): sbarra bassa da saltare, alta da schivare accucciati, verde per passare. La lamiera non
+  sente niente: pagalo (un rottame, clic destro) e apre la finestra. Anche una catena fra le gambe lo apre.
 
 ## Cosa manca
 

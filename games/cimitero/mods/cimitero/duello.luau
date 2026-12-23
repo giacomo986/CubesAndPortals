@@ -93,7 +93,7 @@ type Duel = {
     fx: number, fz: number, combo: number, since: number, next: string?, clip: string, leave: number, y: number, vy: number,
     ground: boolean, foes: boolean, still: number, jumps: number, cuts: number, safe: number, light: number, saved: number, goes: boolean,
     held: boolean, again: boolean, run: string, runs: { string }, float: number, low: boolean,
-    glove: boolean, bare: boolean, don: number, what: string, lx: number, lz: number, shows: boolean, caught: number, dashes: number, dash: number, rush: number, pulls: number, had: number, had_t: number, sure: number,
+    glove: boolean, bare: boolean, don: number, what: string, lx: number, lz: number, shows: boolean, caught: number, dashes: number, dash: number, rush: number, stuck: number, pulls: number, had: number, had_t: number, sure: number,
 }
 local all: { [number]: Duel } = {}
 local clock = 0.0
@@ -106,7 +106,7 @@ local function of(p: number): Duel
         local new: Duel = { on = false, yaw = 180, aim = false, target = 0, move = nil, t = 0, done = 0, struck = {}, fx = 0, fz = 1, combo = 0, since = 9,
               next = nil, clip = "", leave = 0, y = 0, vy = 0, ground = true, foes = false, still = 0, jumps = 0, cuts = 0, safe = 0, light = 0,
               saved = 0, goes = false, held = false, again = false, run = "", runs = {}, float = 0, low = false,
-              glove = false, bare = false, don = 0, what = "", lx = 0, lz = 1, shows = false, caught = 0, dashes = 0, dash = 0, rush = 0, pulls = 0, had = 0, had_t = 0, sure = 0 }
+              glove = false, bare = false, don = 0, what = "", lx = 0, lz = 1, shows = false, caught = 0, dashes = 0, dash = 0, rush = 0, stuck = 0, pulls = 0, had = 0, had_t = 0, sure = 0 }
         all[p] = new
         return new
     end
@@ -441,6 +441,10 @@ local function cut(p: number, d: Duel, m: Move, x: number, y: number, z: number)
         sound(if guarded then "parata" else "colpo", mx, my + 1, mz)
         if not guarded then stile.hit(p, m.name, id, r == 2) end
     end
+    if foes.slashed(p, x, y, z, m, d.fx, d.fz) then
+        any = true
+        tell(p, "scossa\t1")
+    end
     if any and #d.run >= 2 and (m.does ~= "hold" or m.name == "ruota") then
         ran(p, d)
         d.run = ""
@@ -576,6 +580,16 @@ function D.reaches(p: number, damage: number, fx: number, fz: number): boolean
     end
     return true
 end
+-- The blade is in something that does not let go of it at once.
+function D.sticks(p: number, seconds: number)
+    local d = of(p)
+    d.stuck = clock + seconds
+    d.next = nil
+end
+function D.dodging(p: number): boolean
+    local d = of(p)
+    return clock < math.max(d.safe, d.rush)
+end
 function D.on(p: number): boolean return of(p).on end
 function D.yaw(p: number): number return of(p).yaw end
 
@@ -638,14 +652,14 @@ local function heard(p: number, w: { string })
         if #list > 0 then d.target = list[first % #list + 1] end
         tell(p, `mira\t{d.target}`)
     elseif w[1] == "colpo" then
-        if d.move and d.t < d.move.free or clock < math.max(d.safe - 0.1, d.rush) then d.next = dir else blow(p, d, dir) end
+        if d.move and d.t < d.move.free or clock < math.max(d.safe - 0.1, d.rush, d.stuck) then d.next = dir else blow(p, d, dir) end
     elseif w[1] == "verso" then
         -- The stick a moment behind the click still counts, while the blow waits its turn.
         if d.next == "-" then d.next = dir elseif d.next == "g-" then d.next = "g" .. dir end
     elseif w[1] == "su" then d.held = w[2] == "1"
     elseif w[1] == "guanto" then
         if not d.glove then return end
-        if d.move and d.t < d.move.free or clock < math.max(d.safe - 0.1, d.rush) then d.next = "g" .. dir else glove(p, d, dir) end
+        if d.move and d.t < d.move.free or clock < math.max(d.safe - 0.1, d.rush, d.stuck) then d.next = "g" .. dir else glove(p, d, dir) end
     elseif w[1] == "scatto" then dashes(p, d, dir)
     elseif w[1] == "luce" then light(p, d)
     elseif w[1] == "salto" then jump(p, d, dir)
@@ -735,7 +749,7 @@ local function step(p: number, d: Duel, dt: number)
             end
             cut(p, d, m, x, y, z)
         end
-        if d.t >= m.free and d.next then
+        if d.t >= m.free and d.next and clock >= d.stuck then
             local dir = d.next
             d.move, d.next, d.since = nil, nil, 0
             return goes_on(p, d, dir)
@@ -744,7 +758,7 @@ local function step(p: number, d: Duel, dt: number)
             d.move, d.since = nil, 0
             core.player_factors(p, 1, 1, 1, 1, "duello")
         end
-    elseif d.next and clock >= math.max(d.safe - 0.1, d.rush) then
+    elseif d.next and clock >= math.max(d.safe - 0.1, d.rush, d.stuck) then
         local dir = d.next
         d.next = nil
         return goes_on(p, d, dir)

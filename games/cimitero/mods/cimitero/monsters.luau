@@ -4,6 +4,9 @@
 --   scudiero       behind a coffin's lid: slower, sturdy
 --   spettro        an empty shroud that comes through the walls, and draws back once it has touched somebody
 --   novelli        a dead pair that waltzes; first met alone on the avenue (novelli.luau)
+--   prefiche, portatori    among the mausoleums (prefiche.luau, portatori.luau)
+--   cerimoniere, campanaro in the cathedral (cerimoniere.luau, campanaro.luau)
+--   velo           in the crypts, for the Novelli to wear (velo.luau)
 --   gargoyle       from the cathedral's towers: hovers and throws stones
 --   sposa di pietra  a statue that walks only while nobody looks at her
 -- The first two are moved by lottatori.luau, the gargoyle by the engine, the rest from here.
@@ -171,6 +174,14 @@ local function floor_near(x: number, y: number, z: number): number?
 end
 
 M.floor_near = floor_near
+local companies: { [string]: (number, number, number) -> boolean } = { novelli = N.add }
+function M.company(name: string, add: (number, number, number) -> boolean) companies[name] = add end
+-- Any of them, there: for another mod, and /cimitero.
+core.event.define("cimitero:compagnia", { fields = { name = "string", x = "number", y = "number", z = "number" } })
+core.event.on("cimitero:compagnia", function(ev)
+    local add = companies[ev.name :: string]
+    if add then add(ev.x :: number, ev.y :: number, ev.z :: number) end
+end)
 -- Another mod, or /cimitero novelli, may call the pair there.
 core.event.define("cimitero:novelli", { fields = { x = "number", y = "number", z = "number" } })
 core.event.on("cimitero:novelli", function(ev) N.add(ev.x :: number, ev.y :: number, ev.z :: number) end)
@@ -194,12 +205,62 @@ end
 -- The dead come in companies, and the next is not due before the last is nearly done with.
 local due: { [number]: number } = {}
 local danced: { [number]: boolean } = {}      -- who has met the Novelli
+-- Off the avenue each place has its own two: the first met alone, then the other to make it harder, then as it comes.
+type Place = { name: string, first: string, second: string, alone: number }
+local PLACES: { Place } = {
+    { name = "mausolei", first = "prefiche", second = "portatori", alone = 0.6 },
+    { name = "cattedrale", first = "cerimoniere", second = "campanaro", alone = 0.6 },
+    { name = "cripta", first = "velo", second = "novelli", alone = 0.3 },
+}
+local met: { [number]: { [string]: number } } = {}
+local function place_of(x: number, y: number, z: number): Place?
+    local u = math.abs(x - L.AX)
+    if y < L.G - 1 then return PLACES[3] end
+    if z > 151 and z < 214 and u < 16 then return PLACES[2] end
+    if u > 16 and z > 56 and z < 150 then return PLACES[1] end
+    return nil
+end
+-- One of a company, as near as there is room for it. In sight, if it can be, and never on top of anybody.
+local function calls(name: string, p: number, x: number, y: number, z: number): boolean
+    local a, _, c = core.player_look(p)
+    local look = math.atan2(c or 1, a or 0)
+    for i = 0, 11 do
+        local o = look + (if i % 2 == 0 then 1 else -1) * (i // 2) * 0.5
+        for _, r in { 9, 6 } do
+            local ax, az = x + math.cos(o) * r, z + math.sin(o) * r
+            local h = floor_near(ax, y, az)
+            if h == nil or math.abs(h - y) > 2 then continue end
+            local _, _, _, wall = core.raycast(x, y + 1.4, z, math.cos(o), 0, math.sin(o), r)
+            if (wall == nil or wall >= r) and companies[name](ax, h, az) then return true end
+        end
+    end
+    return false
+end
+local function whose(p: number, place: Place, x: number, y: number, z: number)
+    local seen = met[p] or {}
+    met[p] = seen
+    local n = seen[place.name] or 0
+    local first = n == 0 or n > 1 and math.random() < 0.75
+    local second = n == 1 or n > 1 and (not first or math.random() > place.alone)
+    local came = false
+    if first then came = calls(place.first, p, x, y, z) end
+    if second then came = calls(place.second, p, x, y, z) or came end
+    if came then seen[place.name] = n + 1 end
+end
 local function company(p: number, x: number, y: number, z: number)
     local there = F.count(p, 30)
     if there > 1 or L.in_crypt(x, y, z) or L.at_becchino(x, z) or z < 46 then return end
     due[p] = (due[p] or 3) - 2
     if (due[p] :: number) > 0 then return end
     due[p] = 9 + math.random() * 7
+    local place = place_of(x, y, z)
+    if place then
+        if there == 0 then
+            due[p] = 16 + math.random() * 10
+            whose(p, place, x, y, z)
+        end
+        return
+    end
     -- The Novelli: the first time alone, up the avenue; then now and again, with two to go round them.
     local again = danced[p] and z > 80 and math.random() < 0.22
     if there == 0 and y > L.G and (again or not danced[p] and z > 54) then

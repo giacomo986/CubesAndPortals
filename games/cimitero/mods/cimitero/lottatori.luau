@@ -8,19 +8,25 @@
 -- The squire is behind a coffin's lid: from the front blows glance off it, and
 -- an "affondo" breaks it open, or one goes round.
 local N = require("./novelli")
+local K = require("./compagnia")
+local VELO = require("./velo")
+local C = require("./cose")
 local F = {}
 
 local FIGHTS = {
     ["cimitero:scheletro"] = true, ["cimitero:scudiero"] = true, ["cimitero:spettro"] = true, ["cimitero:gargoyle"] = true,
     ["cimitero:sposa_pietra"] = true, ["cimitero:novello"] = true, ["cimitero:novella"] = true, ["cimitero:novello_rotto"] = true,
-    ["cimitero:novella_rotta"] = true, ["mobs:zombie"] = true, ["mobs:skeleton"] = true, ["mobs:runner"] = true,
+    ["cimitero:novella_rotta"] = true, ["cimitero:portatore"] = true, ["cimitero:portatore_rotto"] = true, ["cimitero:prefica"] = true,
+    ["cimitero:prefica_rotta"] = true, ["cimitero:cerimoniere"] = true, ["cimitero:cerimoniere_2"] = true, ["cimitero:cerimoniere_3"] = true,
+    ["cimitero:cerimoniere_duro"] = true, ["cimitero:cerimoniere_2_duro"] = true, ["cimitero:cerimoniere_3_duro"] = true,
+    ["cimitero:campanaro"] = true, ["cimitero:campanaro_rotto"] = true, ["cimitero:velo"] = true, ["mobs:zombie"] = true, ["mobs:skeleton"] = true, ["mobs:runner"] = true,
 }
 function F.fights(id: number): boolean return FIGHTS[core.mob_kind(id)] == true end
 
 type Dead = {
-    id: number, squire: boolean, does: string, t: number, p: number, side: number, clip: string, y: number, still: number,
+    id: number, squire: boolean, does: string, t: number, p: number, side: number, clip: string, x: number, y: number, z: number, still: number,
     up: number, out: number, after: (() -> ())?, open: number, hit: boolean, rests: number, bowls: number, hangs: number,
-    by: number, how: string, fx: number, fz: number, high: boolean,
+    by: number, how: string, fx: number, fz: number, high: boolean, quick: boolean,
 }
 local all: { [number]: Dead } = {}
 local clock = 0.0
@@ -32,7 +38,7 @@ function F.add(id: number)
     local kind = core.mob_kind(id)
     if kind ~= "cimitero:scheletro" and kind ~= "cimitero:scudiero" then return end
     all[id] = { id = id, squire = kind == "cimitero:scudiero", does = "rise", t = 0, p = 0, side = if math.random() < 0.5 then -1 else 1, clip = "",
-                y = 0, still = 0, up = 0, out = 0, after = nil, open = 0, hit = false, rests = 0.5 + math.random(), bowls = 0, hangs = 0, by = 0, how = "", fx = 0, fz = 1, high = false }
+                x = 0, y = 0, z = 0, still = 0, up = 0, out = 0, after = nil, open = 0, hit = false, rests = 0.5 + math.random(), bowls = 0, hangs = 0, by = 0, how = "", fx = 0, fz = 1, high = false, quick = false }
 end
 
 local function act(f: Dead, clip: string)
@@ -44,6 +50,41 @@ end
 local function now_does(f: Dead, what: string, clip: string)
     f.does, f.t, f.hit = what, 0, false
     act(f, clip)
+end
+
+-- Those that have fallen, and where: they can be wept back on to their feet (prefiche.luau).
+type Fallen = { x: number, y: number, z: number, kind: string, t: number }
+local fallen: { Fallen } = {}
+function F.remember(x: number, y: number, z: number, kind: string)
+    table.insert(fallen, { x = x, y = y, z = z, kind = kind, t = clock })
+    if #fallen > 14 then table.remove(fallen, 1) end
+end
+-- Up again, `most` of them, within r of there. How many.
+function F.raise(x: number, y: number, z: number, r: number, most: number): number
+    local n = 0
+    for i = #fallen, 1, -1 do
+        local d = fallen[i]
+        if clock - d.t > 70 then table.remove(fallen, i) elseif n < most and (d.x - x) ^ 2 + (d.z - z) ^ 2 < r * r and math.abs(d.y - y) < 5 then
+            table.remove(fallen, i)
+            local id = core.spawn_mob("cimitero:" .. d.kind, d.x, d.y, d.z)
+            if id ~= 0 then
+                n += 1
+                F.add(id)
+                core.net.send(0, string.format("colpo_\tanima\t%.2f\t%.2f\t%.2f\t0\t0\t0", d.x, d.y, d.z))
+            end
+        end
+    end
+    return n
+end
+-- Who might wear the Velo (velo.luau); and what it does to them.
+function F.wearers(): { number }
+    local ids = N.ids()
+    for id, f in all do if f.does ~= "held" and f.does ~= "drawn" and f.does ~= "fly" then table.insert(ids, id) end end
+    return ids
+end
+function F.quickens(id: number)
+    local f = all[id]
+    if f then f.quick, f.rests = true, 0 end
 end
 
 -- Where a blow sends one of them, by what the move does (duello.luau), and what it does from then on: "fly", "down" or
@@ -80,7 +121,15 @@ end
 -- What a blow of a player's is worth on one of them, before it lands (under 0: it is not that one it finds); and how it
 -- takes it, after.
 function F.struck(id: number, m: any, fx: number, fz: number, p: number): (number, boolean)
+    local veiled, off = VELO.over(id, m, p)
+    if veiled then return veiled, off end
     if N.has(id) then return N.struck(id, m, fx, fz, p) end
+    local t, b = K.whose(id)
+    if t and b then
+        b.p = p
+        if b.spent then return -1, false end
+        return t.hit(b, m, fx, fz, p)
+    end
     local f = all[id]
     if f == nil then return m.damage, false end
     local flying = f.does == "fly" or f.does == "held" and f.high
@@ -135,19 +184,40 @@ function F.let_go(id: number)
     core.mob_velocity(id, 0, -1, 0)
 end
 
-function F.shut(id: number, p: number): boolean return N.has(id) and N.shut(id, p) end
+function F.shut(id: number, p: number): boolean
+    if VELO.worn[id] then return true end
+    local t, b = K.whose(id)
+    if t and b then return t.shut(b, p) end
+    return N.has(id) and N.shut(id, p)
+end
+-- A cut that may find what is no creature: a handkerchief, a rope. Whether it did.
+function F.slashed(p: number, x: number, y: number, z: number, m: any, fx: number, fz: number): boolean
+    local any = false
+    for _, t in K.all do any = t.slashed(p, x, y, z, m, fx, fz) or any end
+    return any
+end
 function F.grazed(id: number)
     if N.has(id) then return N.grazed(id) end
+    local t, b = K.whose(id)
+    if t and b then return t.grazed(b) end
     local f = all[id]
     if f and f.does == "fly" then f.after = function() core.mob_velocity(id, 0, 1.6, 0) end end
 end
 function F.thrown(id: number)
     if N.has(id) then return N.thrown(id) end
+    local t, b = K.whose(id)
+    if t and b then
+        local then_ = b.after
+        b.after = nil
+        if then_ then then_() end
+        return
+    end
     local f = all[id]
     if f == nil then return end
     local after = f.after
     f.after = nil
     if core.mob_life(id) == nil then
+        F.remember(f.x, f.y, f.z, if f.squire then "scudiero" else "scheletro")
         all[id] = nil
         return
     end
@@ -155,6 +225,8 @@ function F.thrown(id: number)
 end
 function F.stepped(id: number)
     if N.has(id) then return N.stepped(id) end
+    local t, b = K.whose(id)
+    if t and b then return t.stepped(b) end
     local f = all[id]
     if f == nil then return end
     if f.does == "fly" then core.mob_velocity(id, 0, -4, 0) else
@@ -179,6 +251,13 @@ function F.taunted(x: number, y: number, z: number): number
             N.taunted()
         end
     end
+    for _, t in K.all do
+        for id in t.bodies do
+            local mx, _, mz = core.mob_pos(id)
+            if mx and mz and (mx - x) ^ 2 + (mz - z) ^ 2 < 14 * 14 then n += 1 end
+        end
+        t.taunted()
+    end
     for p in turn do turn[p] = 0 end
     return n
 end
@@ -194,6 +273,12 @@ function F.count(p: number, r: number): number
     for _, id in N.ids() do
         local mx, _, mz = core.mob_pos(id)
         if mx and mz and (mx - x) ^ 2 + (mz - z) ^ 2 < r * r then n += 1 end
+    end
+    for _, t in K.all do
+        for id in t.bodies do
+            local mx, _, mz = core.mob_pos(id)
+            if mx and mz and (mx - x) ^ 2 + (mz - z) ^ 2 < r * r then n += 1 end
+        end
     end
     return n
 end
@@ -221,6 +306,8 @@ local function step(f: Dead, dt: number)
         all[f.id] = nil
         return
     end
+    f.x, f.z = x, z
+    if f.quick and VELO.worn[f.id] == nil then f.quick = false end
     f.t += dt
     local falls = y < f.y - 0.01
     f.still = if math.abs(y - f.y) < 0.004 then f.still + dt else 0
@@ -317,7 +404,7 @@ local function step(f: Dead, dt: number)
         end
     elseif f.does == "tell" then
         core.mob_face(f.id, px, pz)
-        if f.t > (if f.squire then 0.8 else 0.6) then
+        if f.t > (if f.squire then 0.8 elseif f.quick then 0.42 else 0.6) then
             now_does(f, "strike", "strike")
             local leap = math.clamp((flat - 1.2) * 4, 0, 7)
             core.mob_velocity(f.id, dx * leap, 1.6, dz * leap)
@@ -333,7 +420,7 @@ local function step(f: Dead, dt: number)
         end
         if f.t > 0.6 then
             now_does(f, "come", "")
-            f.rests = 1.6 + math.random() * 1.6
+            f.rests = (1.6 + math.random() * 1.6) * (if f.quick then 0.3 else 1)
         end
     else
         f.rests -= dt
@@ -349,6 +436,16 @@ local function step(f: Dead, dt: number)
             return
         end
         f.t = 0
+        if f.quick and flat > 2.6 and flat < 12 then
+            -- Not walking any more: made to go, by leaps.
+            act(f, "strike")
+            f.t = -0.25
+            core.mob_place(f.id, x, y, z)
+            core.mob_face(f.id, px, pz)
+            core.mob_velocity(f.id, dx * 7 - dz * 2.5 * f.side, 3.2, dz * 7 + dx * 2.5 * f.side)
+            f.side = -f.side
+            return
+        end
         if flat > 6 then
             act(f, "")
             core.mob_goto(f.id, px // 1, (py + 0.01) // 1, pz // 1)
@@ -377,8 +474,12 @@ function F.start(the_duel: any)
         busy = {}
         for _, f in all do if f.does == "tell" or f.does == "strike" then busy[f.p] = (busy[f.p] or 0) + 1 end end
         N.busy(busy)
+        K.clock += ev.dt
+        for _, t in K.all do t.busy(busy) end
         for _, f in all do step(f, ev.dt) end
         N.step(ev.dt)
+        for _, t in K.all do t.step(ev.dt) end
+        C.step(ev.dt)
     end)
 end
 

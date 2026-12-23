@@ -1,0 +1,354 @@
+"""How the enemies of the two worlds of the bride and the groom move (tools/make_nemici.py): poses by hand, as those of
+tools/make_fight_clips.py and in its terms. A clip that goes round ends as it begins."""
+import math
+
+from make_fight_clips import AL, AR, CHEST, DEAD, FL, FR, HEAD, HIPS, HL, HR, SL, SPINE, SR, TL, TR, legs, pose
+
+FALLS = {k: DEAD[k] for k in ("stagger", "airborne", "down", "rise")}
+KNEEL = {TR: (86,), SR: (-86,), TL: (4,), SL: (-104,), "low": .36}
+KNEES = {TR: (10,), SR: (-100,), TL: (10,), SL: (-100,), "low": .38}
+
+
+def loop(long, poses):
+    """Those poses, evenly, and the first again."""
+    poses = [*poses, poses[0]]
+    return [(round(long * n / (len(poses) - 1), 3), p) for n, p in enumerate(poses)]
+
+
+def step(long, arms, wide=26, low=.03, bob=.04, **more):
+    """A pace with each foot, the body lowest as the foot comes down."""
+    return loop(long, [pose(legs(wide, -wide, low + bob), arms, **more), pose({TR: (4,), SR: (-6,), TL: (14,), SL: (-52,), "low": low}, arms, **more),
+                       pose(legs(-wide, wide, low + bob), arms, **more), pose({TL: (4,), SL: (-6,), TR: (14,), SR: (-52,), "low": low}, arms, **more)])
+
+
+def falls(low, last, long=.7, **more):
+    """An end of one's own: down, and there it stays."""
+    return [(0, pose(legs(6, -6))), (long * .45, pose(KNEES, last, **more)), (long, pose({TR: (30,), SR: (-60,), TL: (24,), SL: (-70,), "low": low}, last, **more)),
+            (long + .9, pose({TR: (30,), SR: (-60,), TL: (24,), SL: (-70,), "low": low}, last, **more))]
+
+
+FACE_DOWN = {HIPS: (-84,), HEAD: (20,), AR: (120, 0, 30), AL: (130, 0, -36), FR: (30,), FL: (20,)}
+
+# ------------------------------------------------------------- the cemetery
+LOAD = {AR: (128, 0, 16), FR: (48,), AL: (128, 0, -16), FL: (48,), SPINE: (-4,)}
+HEAVE = {AR: (166, 0, 10), FR: (10,), AL: (166, 0, -10), FL: (10,), SPINE: (8,)}
+PORTATORE = {
+    **FALLS,
+    "porta": loop(2.0, [pose(legs(4, -4, .04), LOAD), pose(legs(4, -4, .07), LOAD, side=.02)]),
+    "passo": step(1.2, LOAD, 24),
+    # Twice, all four together; and off.
+    "pesta": [(0, pose(legs(4, -4, .04), LOAD)), (.16, pose({TR: (74,), SR: (-84,), TL: (0,), SL: (-4,), "low": .02}, LOAD, {SPINE: (6,)})),
+              (.28, pose(legs(10, -8, .16), LOAD, {SPINE: (-12,)})), (.46, pose(legs(4, -4, .04), LOAD)),
+              (.60, pose({TL: (74,), SL: (-84,), TR: (0,), SR: (-4,), "low": .02}, LOAD, {SPINE: (6,)})), (.72, pose(legs(-8, 10, .18), LOAD, {SPINE: (-14,)})),
+              (.95, pose(legs(-20, 26, .16), LOAD, {SPINE: (-20,)}))],
+    "carica": step(.44, {**LOAD, SPINE: (-24,), CHEST: (-6,)}, 46, .08, .06),
+    # One side is gone and the weight comes over on him.
+    "inciampa": loop(.8, [pose(legs(30, -20, .12), LOAD, {SPINE: (-10, 0, 16)}, side=.05), pose(legs(-14, 34, .20), LOAD, {SPINE: (-20, 0, -8)}, side=-.04),
+                          pose(legs(20, 20, .10), LOAD, {SPINE: (4, 0, 18)}, side=.06)]),
+    # Two are left: bent under one end of it, going backwards.
+    "trascina": step(1.0, {AR: (54, 0, 4), FR: (4,), AL: (54, 0, -4), FL: (4,), SPINE: (22,), CHEST: (8,)}, -30, .12, .05),
+    "solleva": [(0, pose(legs(10, -8, .20), LOAD, {SPINE: (-26,)})), (.2, pose(legs(6, -6), HEAVE)), (.5, pose(legs(6, -6), HEAVE)), (.8, pose(legs(4, -4, .04), LOAD))],
+    # On his own, his hands for what he has not got any more.
+    "cerca": [(0, {AR: (70, -20), FR: (40,), AL: (62, 20), FL: (50,), SPINE: (-14,)}), (.6, {AR: (58, -30), FR: (60,), AL: (74, 10), FL: (30,), SPINE: (-18,)}),
+              (1.2, {AR: (70, -20), FR: (40,), AL: (62, 20), FL: (50,), SPINE: (-14,)})],
+    "tell": DEAD["tell"], "strike": DEAD["strike"],
+    "death": falls(.60, FACE_DOWN),
+}
+
+HANDS = {AR: (62, 24), FR: (96, 0, 6), AL: (62, -24), FL: (96, 0, -6)}           # at the mouth, the handkerchief between them
+PREFICA = {
+    **FALLS,
+    # The sob runs from one to the next: three quick ones, and a long way over to a side.
+    "piange": loop(3.0, [pose(legs(3, -3, .02), HANDS, {SPINE: (-14, 0, 5), HEAD: (-16, 0, 4)}), pose(legs(3, -3, .05), HANDS, {SPINE: (-22, 0, 6), HEAD: (-22,)}),
+                         pose(legs(3, -3, .02), HANDS, {SPINE: (-13, 0, 2), HEAD: (-14,)}), pose(legs(3, -3, .05), HANDS, {SPINE: (-22, 0, -4), HEAD: (-22,)}),
+                         pose(legs(-3, 3, .02), HANDS, {SPINE: (-12, 0, -6), HEAD: (-14, 0, -4)}), pose(legs(-3, 3, .05), HANDS, {SPINE: (-20, 0, -5), HEAD: (-20,)})]),
+    # In with the breath, all three: up on the toes, shoulders back, the veil on the face.
+    "respira": [(0, pose(legs(3, -3, .04), HANDS, {SPINE: (-18,), HEAD: (-18,)})),
+                (.5, pose(legs(-6, 8), {SPINE: (12,), CHEST: (10,), HEAD: (14,), AR: (20, 0, 40), FR: (60,), AL: (20, 0, -40), FL: (60,)})),
+                (1.3, pose(legs(-8, 10), {SPINE: (18,), CHEST: (14,), HEAD: (24,), AR: (10, 0, 56), FR: (70,), AL: (10, 0, -56), FL: (70,)}))],
+    "lamento": loop(1.2, [pose(legs(-8, 10), {SPINE: (20,), CHEST: (14,), HEAD: (38,), AR: (142, 0, 26), FR: (20,), AL: (142, 0, -26), FL: (20,)}),
+                          pose(legs(-8, 10, .03), {SPINE: (16, 0, 6), CHEST: (12,), HEAD: (32, 10), AR: (150, 0, 34), FR: (34,), AL: (136, 0, -22), FL: (14,)}),
+                          pose(legs(-8, 10, .03), {SPINE: (16, 0, -6), CHEST: (12,), HEAD: (32, -10), AR: (136, 0, 22), FR: (14,), AL: (150, 0, -34), FL: (34,)})]),
+    "soffoca": loop(.7, [pose(legs(16, -10, .14), {SPINE: (-40, 6), HEAD: (-10,), AR: (58, 20), FR: (124,), AL: (58, -20), FL: (124,)}),
+                         pose(legs(16, -10, .20), {SPINE: (-52, -4), HEAD: (14,), AR: (62, 20), FR: (120,), AL: (62, -20), FL: (120,)})]),
+    # Off, the skirts in both hands.
+    "fuga": step(.5, {SPINE: (-20,), HEAD: (10, 20), AR: (14, 0, 22), FR: (66,), AL: (14, 0, -22), FL: (66,)}, 36, .02, .05),
+    "strappa": [(0, pose(legs(6, -6), HANDS)), (.18, pose(legs(-26, 30, .08), {SPINE: (20, 30), HEAD: (-20,), AR: (80, 0, 60), FR: (10,), AL: (80, 0, -60), FL: (10,)})),
+                (.6, pose(legs(-10, 14, .04), {SPINE: (4, 10), HEAD: (-20,), AR: (50, 0, 50), FR: (20,), AL: (50, 0, -50), FL: (20,)}))],
+    # Down in a heap of black, the hands still up.
+    "death": [(0, pose(legs(4, -4), HANDS)), (.4, pose(KNEES, {SPINE: (14,), HEAD: (30,), AR: (130, 0, 20), AL: (130, 0, -20), FR: (20,), FL: (20,)})),
+              (.8, pose(KNEES, {SPINE: (-70,), CHEST: (-16,), HEAD: (-20,), AR: (120, 0, 10), AL: (120, 0, -10), FR: (10,), FL: (10,), "low": .56})),
+              (1.7, pose(KNEES, {SPINE: (-74,), CHEST: (-18,), HEAD: (-20,), AR: (124, 0, 10), AL: (124, 0, -10), FR: (6,), FL: (6,), "low": .60}))],
+}
+
+BLESS = {AR: (70, 0, 12), FR: (62,), AL: (24, 0, -14), FL: (40,)}
+CERIMONIERE = {
+    "fermo": loop(2.4, [pose(legs(3, -3, .02), BLESS, {SPINE: (-4, 0, 2)}), pose(legs(3, -3, .06), {AR: (64, 0, 16), FR: (72,), AL: (30, 0, -16), FL: (48,), SPINE: (-8, 0, -2), HEAD: (-6,)})]),
+    # Each foot has to come away from the ground.
+    "passo": loop(1.9, [pose(legs(20, -18, .10), {SPINE: (-12, 6, 5), HEAD: (-6,), AR: (30, 0, 18), FR: (36,), AL: (10, 0, -20), FL: (20,)}),
+                        pose({TR: (6,), SR: (-8,), TL: (36,), SL: (-66,), "low": .02}, {SPINE: (-4, 0, 8), HEAD: (4,), AR: (18, 0, 20), FR: (30,), AL: (24, 0, -22), FL: (34,)}),
+                        pose(legs(-18, 20, .10), {SPINE: (-12, -6, -5), HEAD: (-6,), AR: (10, 0, 20), FR: (20,), AL: (30, 0, -18), FL: (36,)}),
+                        pose({TL: (6,), SL: (-8,), TR: (36,), SR: (-66,), "low": .02}, {SPINE: (-4, 0, -8), HEAD: (4,), AR: (24, 0, 22), FR: (34,), AL: (18, 0, -20), FL: (30,)})]),
+    # The arm that lengthens: back over the shoulder, and thrown.
+    "alza": [(0, pose(legs(4, -4, .03), BLESS)), (.4, pose(legs(-22, 24, .08), {SPINE: (14, -40), CHEST: (6, -12), HEAD: (0, 44), AR: (150, 0, 24), FR: (70,), AL: (60, 10), FL: (10,)})),
+             (.75, pose(legs(-24, 26, .10), {SPINE: (18, -48), CHEST: (8, -14), HEAD: (0, 52), AR: (164, 0, 26), FR: (84,), AL: (66, 10), FL: (4,)}))],
+    "braccio": [(0, pose(legs(-24, 26, .10), {SPINE: (18, -48), CHEST: (8, -14), AR: (164, 0, 26), FR: (84,), AL: (66, 10), FL: (4,)})),
+                (.16, pose(legs(34, -30, .16), {SPINE: (-22, 36), CHEST: (-6, 14), HEAD: (12, -36), AR: (98, 8), FR: (0,), HR: (0,), AL: (-20, 0, -30), FL: (20,)})),
+                (.6, pose(legs(36, -32, .18), {SPINE: (-26, 40), CHEST: (-6, 16), HEAD: (14, -40), AR: (86, 10), FR: (2,), AL: (-24, 0, -30), FL: (20,)})),
+                (1.0, pose(legs(6, -6, .04), BLESS))],
+    # The flame goes white and he fills up with it.
+    "gonfia": [(0, pose(legs(3, -3, .03), BLESS)), (.5, pose(legs(-10, 12, .02), {SPINE: (10,), CHEST: (6,), HEAD: (18,), AR: (30, 0, 60), FR: (30,), AL: (30, 0, -60), FL: (30,)})),
+               (.95, pose(legs(-12, 14), {SPINE: (14,), CHEST: (8,), HEAD: (24,), AR: (36, 0, 74), FR: (24,), AL: (36, 0, -74), FL: (24,)}))],
+    "spruzzo": [(0, pose(legs(-12, 14), {SPINE: (14,), CHEST: (8,), HEAD: (24,), AR: (36, 0, 74), FR: (24,), AL: (36, 0, -74), FL: (24,)})),
+                (.14, pose(legs(26, -22, .16), {SPINE: (-40, -20), CHEST: (-10,), HEAD: (0, -14), AR: (-20, 0, 40), FR: (20,), AL: (-20, 0, -40), FL: (20,)})),
+                (.7, pose(legs(26, -22, .16), {SPINE: (-40, 24), CHEST: (-10,), HEAD: (0, 16), AR: (-20, 0, 40), FR: (20,), AL: (-20, 0, -40), FL: (20,)})),
+                (1.1, pose(legs(4, -4, .04), BLESS))],
+    # Set, a joint at a time, in whatever he was doing.
+    "indurisce": [(0, pose(legs(10, -10, .06), {SPINE: (-20,), HEAD: (-20,), AR: (60, 0, 20), FR: (30,), AL: (50, 0, -20), FL: (30,)})),
+                  (.12, pose(legs(14, -8, .08), {SPINE: (-14, 12), HEAD: (-10, 20), AR: (76, 0, 30), FR: (60,), AL: (40, 0, -30), FL: (50,)})),
+                  (.24, pose(legs(14, -8, .08), {SPINE: (-14, 12), HEAD: (-4, 26), AR: (76, 0, 30), FR: (60,), AL: (64, 0, -34), FL: (72,)})),
+                  (.40, pose(legs(14, -8, .08), {SPINE: (-12, 14), HEAD: (0, 28), AR: (90, 0, 32), FR: (76,), AL: (70, 0, -36), FL: (80,)}))],
+    "duro": [(0, pose(legs(14, -8, .08), {SPINE: (-12, 14), HEAD: (0, 28), AR: (90, 0, 32), FR: (76,), AL: (70, 0, -36), FL: (80,)})),
+             (1.0, pose(legs(14, -8, .08), {SPINE: (-12, 14), HEAD: (0, 28), AR: (90, 0, 32), FR: (76,), AL: (70, 0, -36), FL: (80,)}))],
+    "crepa": [(.05 * n, pose(legs(14, -8, .08), {SPINE: (-12 + 3 * (-1) ** n, 14 - n), HEAD: (3 * (-1) ** n, 28), AR: (90, 0, 32), FR: (76,), AL: (70, 0, -36), FL: (80,)}, side=.015 * (-1) ** n)) for n in range(9)],
+    # A hand round what is left of the wick, the other to it.
+    "riaccende": [(0, pose(legs(14, -8, .08), {SPINE: (-12, 14), AR: (90, 0, 32), FR: (76,), AL: (70, 0, -36), FL: (80,)})),
+                  (.5, pose(KNEEL, {SPINE: (-30,), HEAD: (-16,), AR: (92, 30), FR: (100,), AL: (88, -30), FL: (100,)})),
+                  (1.0, pose(KNEEL, {SPINE: (-34,), HEAD: (-20,), AR: (96, 32), FR: (102,), AL: (92, -32), FL: (104,)})),
+                  (1.5, pose(legs(4, -4, .04), {SPINE: (4,), HEAD: (10,), AR: (120, 0, 24), FR: (40,), AL: (120, 0, -24), FL: (40,)})), (1.8, pose(legs(3, -3, .02), BLESS))],
+    "stagger": DEAD["stagger"],
+    # Into his own pool.
+    "death": [(0, pose(legs(4, -4), BLESS)), (.35, pose(legs(30, -30, .3), {SPINE: (-10, 0, 14), HEAD: (20,), AR: (60, 0, 60), AL: (60, 0, -60)})),
+              (.9, pose(KNEES, {SPINE: (-20, 0, 20), HEAD: (30,), AR: (40, 0, 80), AL: (40, 0, -80), "low": .9})),
+              (1.8, pose(KNEES, {SPINE: (-40, 0, 24), HEAD: (40,), AR: (20, 0, 88), AL: (20, 0, -88), "low": 1.35}))],
+}
+
+ROPE = {AR: (174, 0, 6), FR: (8,)}
+CAMPANARO = {
+    **FALLS,
+    # By one hand, the rope between the feet; slow, one way and the other.
+    "dondola": loop(2.2, [pose({HIPS: (14, 0, 6), TR: (26,), SR: (-50,), TL: (10,), SL: (-60,)}, ROPE, {AL: (20, 0, -40), FL: (20,), SPINE: (8,), HEAD: (-30, 20)}),
+                          pose({HIPS: (-12, 0, -6), TR: (40,), SR: (-60,), TL: (30,), SL: (-40,)}, ROPE, {AL: (40, 0, -30), FL: (40,), SPINE: (-4,), HEAD: (-20, -20)})]),
+    # The rope pulled to him, twice: it creaks.
+    "tira": [(0, pose({TR: (26,), SR: (-50,), TL: (10,), SL: (-60,)}, ROPE, {AL: (120,), FL: (40,)}))] +
+            [k for n in (0, 1) for k in ((.14 + n * .38, pose({TR: (90,), SR: (-110,), TL: (84,), SL: (-110,)}, {AR: (120, 0, 6), FR: (96,), AL: (120, 0, -6), FL: (96,), SPINE: (-20,), HEAD: (10,)})),
+                                         (.34 + n * .38, pose({TR: (40,), SR: (-60,), TL: (30,), SL: (-60,)}, {AR: (172, 0, 6), FR: (10,), AL: (168, 0, -6), FL: (14,), HEAD: (10,)})))] +
+            [(.95, pose({HIPS: (-30,), TR: (60,), SR: (-110,), TL: (56,), SL: (-110,)}, {AR: (170, 0, 6), FR: (16,), AL: (166, 0, -6), FL: (20,), HEAD: (30,)}))],
+    # Both feet first.
+    "calcio": [(0, pose({HIPS: (-30,), TR: (60,), SR: (-110,), TL: (56,), SL: (-110,)}, {AR: (170, 0, 6), FR: (16,), AL: (166, 0, -6), FL: (20,)})),
+               (.35, pose({HIPS: (40,), TR: (74,), SR: (-90,), TL: (70,), SL: (-90,)}, {AR: (150, 0, 6), FR: (20,), AL: (146, 0, -6), FL: (24,), HEAD: (-30,)})),
+               (.5, pose({HIPS: (56,), TR: (44,), SR: (0,), TL: (40,), SL: (0,)}, {AR: (124, 0, 6), FR: (10,), AL: (120, 0, -6), FL: (14,), HEAD: (-40,)})),
+               (.9, pose({HIPS: (50,), TR: (40,), SR: (-4,), TL: (36,), SL: (-8,)}, {AR: (130, 0, 6), FR: (10,), AL: (126, 0, -6), FL: (14,), HEAD: (-36,)})),
+               (1.3, pose({HIPS: (6,), TR: (26,), SR: (-50,), TL: (10,), SL: (-60,)}, ROPE, {AL: (60,), FL: (40,)}))],
+    # Up, feet first, like a spider.
+    "sale": loop(.7, [pose({HIPS: (168,), TR: (30,), SR: (-30,), TL: (70,), SL: (-100,)}, {AR: (30, 0, 6), FR: (20,), AL: (70, 0, -6), FL: (70,), HEAD: (40,)}),
+                      pose({HIPS: (176,), TR: (70,), SR: (-100,), TL: (30,), SL: (-30,)}, {AR: (70, 0, 6), FR: (70,), AL: (30, 0, -6), FL: (20,), HEAD: (40,)})]),
+    # Hanging by the knees, the bell between his hands: back, and the forehead.
+    "alza_testa": [(0, pose({TR: (90,), SR: (-100,), TL: (90,), SL: (-100,)}, {AR: (80, 20), FR: (30,), AL: (80, -20), FL: (30,)})),
+                   (.5, pose({TR: (96,), SR: (-110,), TL: (96,), SL: (-110,)}, {SPINE: (26,), CHEST: (12,), HEAD: (40,), AR: (76, 20), FR: (10,), AL: (76, -20), FL: (10,)})),
+                   (.7, pose({TR: (96,), SR: (-110,), TL: (96,), SL: (-110,)}, {SPINE: (30,), CHEST: (14,), HEAD: (46,), AR: (76, 20), FR: (8,), AL: (76, -20), FL: (8,)}))],
+    "rintocco": [(0, pose({TR: (96,), SR: (-110,), TL: (96,), SL: (-110,)}, {SPINE: (30,), CHEST: (14,), HEAD: (46,), AR: (76, 20), FR: (8,), AL: (76, -20), FL: (8,)})),
+                 (.10, pose({TR: (90,), SR: (-100,), TL: (90,), SL: (-100,)}, {SPINE: (-34,), CHEST: (-14,), HEAD: (-40,), AR: (110, 20), FR: (40,), AL: (110, -20), FL: (40,)})),
+                 (.24, pose({TR: (90,), SR: (-100,), TL: (90,), SL: (-100,)}, {SPINE: (-20,), HEAD: (0,), AR: (96, 20), FR: (30,), AL: (96, -20), FL: (30,)})),
+                 (.8, pose({TR: (40,), SR: (-60,), TL: (30,), SL: (-60,)}, ROPE, {AL: (60,), FL: (40,), HEAD: (-10, 30)}))],
+    # On the ground, where he has not been for a hundred years: on his knuckles, going round.
+    "goffo": loop(1.4, [pose(legs(30, 10, .30), {SPINE: (-50, 20), HEAD: (40, 10), AR: (70, 0, 20), FR: (6,), AL: (40, 0, -30), FL: (10,)}, side=.06),
+                        pose(legs(10, 30, .34), {SPINE: (-54, -20), HEAD: (44, -10), AR: (40, 0, 30), FR: (10,), AL: (70, 0, -20), FL: (6,)}, side=-.06)]),
+    # Not the face.
+    "implora": loop(1.0, [pose(KNEEL, {SPINE: (-20,), HEAD: (-10,), AR: (110, 20), FR: (70,), AL: (110, -20), FL: (70,)}), pose(KNEEL, {SPINE: (-26,), HEAD: (-20,), AR: (118, 24), FR: (80,), AL: (118, -24), FL: (80,)})]),
+    "death": falls(.58, {HIPS: (80,), AR: (40, 0, 70), AL: (40, 0, -70), HEAD: (20,)}),
+}
+
+VELO = {
+    # Flat, in folds that run along it.
+    "striscia": loop(.9, [pose({HIPS: (-74,), TR: (10,), SR: (-10,), TL: (10,), SL: (-10,), "low": .92 + a}, {SPINE: (s,), CHEST: (-s,), HEAD: (h,), AR: (150, 0, 20 + s), AL: (150, 0, -20 + s)})
+                          for a, s, h in ((0, 24, 20), (-.10, -6, 40), (.02, -24, 30), (-.06, 8, 10))]),
+    # As if there were a woman in it again.
+    "gonfia": [(0, pose({HIPS: (-74,), "low": .9}, {SPINE: (10,), AR: (150, 0, 20), AL: (150, 0, -20)})),
+               (.5, pose({HIPS: (-20,), "low": .2}, {SPINE: (-20,), HEAD: (-20,), AR: (30, 0, 40), AL: (30, 0, -40)})),
+               (.8, pose({HIPS: (8,), "low": -.15}, {SPINE: (12,), CHEST: (10,), HEAD: (14,), AR: (50, 0, 96), AL: (50, 0, -96)})),
+               (1.1, pose({HIPS: (10,), "low": -.22}, {SPINE: (14,), CHEST: (12,), HEAD: (18,), AR: (60, 0, 104), AL: (60, 0, -104)}))],
+    "tuffo": [(0, pose({HIPS: (10,), "low": -.2}, {SPINE: (14,), AR: (60, 0, 104), AL: (60, 0, -104)})), (.2, pose({HIPS: (-60,), "low": .1}, {SPINE: (-20,), HEAD: (30,), AR: (160, 0, 30), AL: (160, 0, -30), TR: (-20,), TL: (-24,)})),
+              (.6, pose({HIPS: (-72,), "low": .3}, {SPINE: (-10,), HEAD: (30,), AR: (166, 0, 24), AL: (166, 0, -24), TR: (-24,), TL: (-20,)}))],
+    # On somebody: his head in it, his arms worked by it.
+    "avvolge": loop(1.0, [pose({TR: (4,), TL: (-4,)}, {SPINE: (-6,), HEAD: (-10, 6), AR: (30, 0, 30), AL: (30, 0, -30)}), pose({TR: (-4,), TL: (4,)}, {SPINE: (2,), HEAD: (4, -6), AR: (44, 0, 40), AL: (44, 0, -40)})]),
+    "burattina": [(0, pose({"low": -.05}, {AR: (60, 0, 40), AL: (60, 0, -40)})), (.12, pose({"low": -.25}, {SPINE: (10,), HEAD: (20,), AR: (168, 0, 30), AL: (120, 0, -40)})),
+                  (.24, pose({"low": .02}, {SPINE: (-10,), HEAD: (-10,), AR: (70, 0, 30), AL: (168, 0, -30)})), (.4, pose({"low": -.05}, {AR: (60, 0, 40), AL: (60, 0, -40)}))],
+    # Torn off: it hangs there, and does not know.
+    "appeso": loop(2.0, [pose({HIPS: (4, 0, 6), "low": -.1}, {SPINE: (-14,), HEAD: (-50,), AR: (0, 0, 8), AL: (0, 0, -8), TR: (6,), TL: (2,)}), pose({HIPS: (-4, 0, -6), "low": -.06}, {SPINE: (-20,), HEAD: (-56,), AR: (8, 0, 12), AL: (8, 0, -12), TR: (2,), TL: (6,)})]),
+    "stagger": DEAD["stagger"],
+    "death": [(0, pose({"low": -.1}, {HEAD: (-40,)})), (.3, pose({HIPS: (20, 90, 10), "low": .1}, {SPINE: (20,), HEAD: (40,), AR: (100, 0, 90), AL: (60, 0, -100)})),
+              (.8, pose({HIPS: (60, 200, 30), "low": .8, TR: (40,), TL: (-20,)}, {SPINE: (-20,), HEAD: (-30,), AR: (40, 0, 100), AL: (120, 0, -60)})),
+              (1.6, pose({HIPS: (86, 240, 10), "low": 1.02, TR: (10,), TL: (-6,)}, {HEAD: (0,), AR: (30, 0, 88), AL: (50, 0, -88)}))],
+}
+
+# ------------------------------------------------------------ the wasteland
+BARS = {AR: (44, 4), FR: (28,), AL: (44, -4), FL: (28,)}
+PEGS = {TR: (16,), SR: (-28,), TL: (16,), SL: (-28,)}
+TRAINATO = {
+    **FALLS,
+    # Up on the pegs, the machine under him; the arm of the chain's side a little out.
+    "guida": loop(.5, [pose(PEGS, BARS, {SPINE: (-26,), HEAD: (20,)}, low=-.02), pose(PEGS, BARS, {SPINE: (-29,), HEAD: (22,)}, low=.02)]),
+    "moto": loop(.24, [pose(PEGS, BARS, {SPINE: (-10,), HEAD: (6,)}, low=0), pose(PEGS, BARS, {SPINE: (-11,), HEAD: (6,)}, low=.012)]),
+    # Together: the front wheels up.
+    "impenna": [(0, pose(PEGS, BARS, {SPINE: (-20,)})), (.25, pose(PEGS, BARS, {HIPS: (-6,), SPINE: (-34,), HEAD: (26,)}, low=.05)), (.55, pose(PEGS, BARS, {HIPS: (30,), SPINE: (-30,), HEAD: (0,)}, low=-.16)),
+                (.95, pose(PEGS, BARS, {HIPS: (26,), SPINE: (-34,), HEAD: (4,)}, low=-.14))],
+    "strappo": [(0, pose(PEGS, BARS, {SPINE: (-26,)})), (.14, pose(PEGS, {HIPS: (0, 0, 24), SPINE: (6, 30, 20), HEAD: (0, 30), AR: (40, 0, 70), FR: (4,), AL: (50, -4), FL: (30,)}, low=.04)),
+                (.5, pose(PEGS, BARS, {HIPS: (0, 0, -8), SPINE: (-20, 0, -8)}))],
+    # Round the front wheel like a compass.
+    "sbanda": [(.12 * n, pose(PEGS, BARS, {HIPS: (0, 60 * n, 34), SPINE: (-10, 0, -20), HEAD: (0, 20)}, low=.10)) for n in range(7)],
+    "impiglia": [(0, pose(PEGS, BARS, {HIPS: (0, 0, 30)})), (.2, pose({HIPS: (-40, 0, 60), "low": .3}, PEGS, {SPINE: (-40,), AR: (150, 0, 50), AL: (140, 0, -40)})),
+                 (.5, pose({HIPS: (-20, 0, 86), "low": .42}, PEGS, {SPINE: (-30,), AR: (110, 0, 30), AL: (120, 0, -30), HEAD: (-20,)})),
+                 (1.4, pose({HIPS: (-20, 0, 86), "low": .42}, PEGS, {SPINE: (-34,), AR: (104, 0, 26), AL: (114, 0, -26), HEAD: (-24,)}))],
+    "arrende": loop(1.6, [pose(KNEES, {SPINE: (-8,), HEAD: (-8, 8), AR: (80, 26), FR: (6,), AL: (80, -26), FL: (6,)}), pose(KNEES, {SPINE: (-12,), HEAD: (-14, -8), AR: (86, 26), FR: (6,), AL: (86, -26), FL: (6,)})]),
+    "death": falls(.6, FACE_DOWN),
+}
+
+
+def rails(a, b, c, d, low=0.0, **more):
+    """The booth's four legs: right and left ahead (thighs), right and left behind (arms)."""
+    return pose({TR: (a,), SR: (-a * 1.6 if a > 0 else -a * .3,), TL: (b,), SL: (-b * 1.6 if b > 0 else -b * .3,), AR: (c,), FR: (-c * 1.2,), AL: (d,), FL: (-d * 1.2,), "low": low}, **more)
+
+
+CASELLANTE = {
+    "fermo": loop(3.0, [rails(0, 0, 0, 0), rails(2, 2, -2, -2, .03)]),
+    # Two and two, across, as a spider goes.
+    "cammina": loop(1.0, [rails(24, -16, -14, 20, .03, spine=(0, 0, 3)), rails(4, 4, 4, 4, 0), rails(-16, 24, 20, -14, .03, spine=(0, 0, -3)), rails(4, 4, 4, 4, 0)]),
+    "pianta": [(0, rails(0, 0, 0, 0)), (.2, rails(34, 34, 24, 24, -.10)), (.34, rails(-6, -6, 10, 10, .14)), (.7, rails(-4, -4, 8, 8, .10))],
+    # The bell going: it trembles on its legs.
+    "trema": [(.06 * n, rails(-4, -4, 8, 8, .10 - .02 * (n % 2), spine=(0, 0, 1.5 * (-1) ** n))) for n in range(13)],
+    "spazza": [(0, rails(-4, -4, 8, 8, .10, spine=(0, 20, 0))), (.5, rails(-4, -4, 8, 8, .16, spine=(-3, 0, 0))), (1.0, rails(-4, -4, 8, 8, .10, spine=(0, -20, 0)))],
+    # The window: up it goes.
+    "apre": [(0, rails(0, 0, 0, 0)), (.3, rails(4, 4, -4, -4, .10, neck=(96,))), (.7, rails(4, 4, -4, -4, .08, neck=(92,)))],
+    "aperto": loop(1.2, [rails(4, 4, -4, -4, .08, neck=(92,)), rails(4, 4, -4, -4, .11, neck=(92,))]),
+    # Paper, and more paper.
+    "scontrino": [(.07 * n, rails(2, 2, -2, -2, .05 + .03 * (n % 2), neck=(4 * (n % 2),))) for n in range(9)],
+    "vacilla": [(0, rails(10, -10, 10, -10, .05, spine=(8, 0, 10))), (.3, rails(-10, 10, -10, 10, .10, spine=(-6, 0, -12))), (.7, rails(0, 0, 0, 0))],
+    "death": [(0, rails(0, 0, 0, 0)), (.3, rails(30, -20, 20, -30, .2, spine=(6, 0, 8))), (.7, rails(86, 60, -70, -80, 1.1, spine=(-8, 0, 14))), (1.8, rails(88, 64, -74, -84, 1.2, spine=(-10, 0, 16)))],
+}
+ESATTORE = {
+    "sporge": loop(1.4, [pose({SPINE: (-26, 10), HEAD: (14, -8), AR: (84, 0), FR: (4,), AL: (40, 0, -10), FL: (70,)}), pose({SPINE: (-32, -6), HEAD: (20, 8), AR: (76, 10), FR: (20,), AL: (50, 0, -14), FL: (60,)})]),
+    "afferra": [(0, pose({SPINE: (-20,), AR: (100,), FR: (30,)})), (.15, pose({SPINE: (-50,), HEAD: (40,), AR: (70,), FR: (0,), AL: (70,), FL: (0,)})), (.5, pose({SPINE: (0,), AR: (60, 30), FR: (110,), AL: (50, -20), FL: (90,)}))],
+    "stagger": [(0, pose({SPINE: (20, 20), HEAD: (20,), AR: (60, 0, 50), AL: (60, 0, -50)})), (.15, pose({SPINE: (30, 24), HEAD: (26,), AR: (90, 0, 60), AL: (90, 0, -60)})), (.4, pose({SPINE: (-20,), AR: (70,), AL: (50,)}))],
+    "rientra": [(0, pose({SPINE: (-26,), AR: (84,)})), (.4, pose({SPINE: (10,), HEAD: (-20,), AR: (120, 30), FR: (90,), AL: (120, -30), FL: (90,), "low": .5}))],
+    "death": [(0, pose({SPINE: (10,)})), (.3, pose({SPINE: (-70,), CHEST: (-20,), HEAD: (-20,), AR: (100,), AL: (110,)})), (1.6, pose({SPINE: (-84,), CHEST: (-24,), HEAD: (-24,), AR: (96,), AL: (104,)}))],
+}
+
+
+def seat(tilt=0, low=0.0, roll=0, **more):
+    return pose({HIPS: (tilt, 0, roll), TR: (0,), TL: (0,), "low": low}, **more)
+
+
+LAP = {AR: (34, 6), FR: (50,), AL: (34, -6), FL: (50,)}
+FILA = {
+    "siede": loop(2.0, [seat(0, 0, 0, **LAP, neck=(-10, 14)), seat(0, .02, 0, **LAP, neck=(-14, -14))]),
+    # The wave: the feet of one seat up while the next one's are down (each starts it a moment after the one ahead).
+    "striscia": loop(.8, [seat(6, -.12, 3, **LAP, neck=(-10, 6)), seat(-8, .06, 0, **LAP, neck=(10,)), seat(-4, .10, -3, **LAP, neck=(4, -6)), seat(8, -.04, 0, **LAP, neck=(-14,))]),
+    "arrampica": loop(.6, [seat(34, -.2, 5, **LAP, neck=(-20,)), seat(26, -.05, -5, **LAP, neck=(-30,))]),
+    # The word: into the ear of the one ahead.
+    "parola": [(0, seat(0, 0, 0, **LAP)), (.12, seat(-14, 0, 0, spine=(-24,), neck=(-6, 20), upper_arm_R=(96, 20), forearm_R=(70,), upper_arm_L=(34, -6), forearm_L=(50,))),
+               (.34, seat(-14, 0, 0, spine=(-26,), neck=(-6, 20), upper_arm_R=(98, 20), forearm_R=(74,), upper_arm_L=(34, -6), forearm_L=(50,))), (.5, seat(0, 0, 0, **LAP))],
+    # Reared up, and down with the jaw.
+    "impenna": [(0, seat(0, 0, 0, **LAP)), (.35, seat(40, -.5, 0, spine=(14,), neck=(-10,), upper_arm_R=(120, 0, 40), upper_arm_L=(120, 0, -40))), (.6, seat(44, -.55, 0, spine=(16,), neck=(-6,), upper_arm_R=(130, 0, 46), upper_arm_L=(130, 0, -46)))],
+    "morde": [(0, seat(44, -.55, 0, spine=(16,), upper_arm_R=(130, 0, 46), upper_arm_L=(130, 0, -46))), (.12, seat(-30, .10, 0, spine=(-40,), neck=(30,), upper_arm_R=(80, 0, 20), upper_arm_L=(80, 0, -20))),
+              (.5, seat(-26, .08, 0, spine=(-36,), neck=(26,), upper_arm_R=(76, 0, 20), upper_arm_L=(76, 0, -20))), (.8, seat(0, 0, 0, **LAP))],
+    # The seat belts, whirled.
+    "frusta": [(0, seat(0, 0, 0, spine=(0, -40), upper_arm_R=(150, 0, 40), upper_arm_L=(40, 0, -40))), (.25, seat(0, 0, 10, spine=(0, 40), upper_arm_R=(80, 0, 20), upper_arm_L=(150, 0, -40))), (.5, seat(0, 0, -10, spine=(0, -40), upper_arm_R=(150, 0, 40), upper_arm_L=(80, 0, -20))), (.8, seat(0, 0, 0, **LAP))],
+    # Next stop: all of them to the door, a hand already up for the rail.
+    "fermata": loop(1.2, [seat(0, 0, 0, spine=(-10, -60), neck=(0, -30), upper_arm_R=(150, 0, 16), forearm_R=(20,), upper_arm_L=(34, -6), forearm_L=(50,)), seat(0, .02, 0, spine=(-12, -64), neck=(-10, -30), upper_arm_R=(154, 0, 16), forearm_R=(14,), upper_arm_L=(34, -6), forearm_L=(50,))]),
+    "balza": [(0, seat(0, 0, 0, **LAP)), (.2, seat(30, -.9, 0, upper_arm_R=(160, 0, 40), upper_arm_L=(160, 0, -40))), (.5, seat(-10, .1, 0, **LAP)), (.7, seat(0, 0, 0, **LAP))],
+    "stagger": [(0, seat(10, 0, 10, **LAP, neck=(20,))), (.14, seat(18, -.05, 18, upper_arm_R=(90, 0, 60), upper_arm_L=(90, 0, -60), neck=(30,))), (.4, seat(0, 0, 0, **LAP))],
+    "death": [(0, seat(0, 0, 0, **LAP)), (.35, seat(10, .1, 50, upper_arm_R=(110, 0, 60), upper_arm_L=(110, 0, -60))), (.6, seat(10, .30, 88, upper_arm_R=(60, 0, 40), upper_arm_L=(90, 0, -60), neck=(20,))), (1.6, seat(10, .30, 88, upper_arm_R=(50, 0, 30), upper_arm_L=(84, 0, -50), neck=(10,)))],
+}
+
+GUN = {SPINE: (-6, -34), HEAD: (0, 34), AR: (74, -8), FR: (14,), HR: (-88,), AL: (84, 34), FL: (18,)}
+VEDETTA = {
+    **FALLS,
+    # A hand over the eyes, far off to one side and to the other, with the mast going under him.
+    "scruta": loop(4.0, [pose(legs(8, -8, .04), {SPINE: (-6, 40), HEAD: (0, 20), AR: (10, 0, 14), FR: (20,), HR: (-60,), AL: (96, -30), FL: (112,)}), pose(legs(6, -10, .06), {SPINE: (-8, 0, 5), HEAD: (0, 0), AR: (10, 0, 14), FR: (20,), HR: (-60,), AL: (96, -30), FL: (112,)}),
+                          pose(legs(-8, 8, .04), {SPINE: (-6, -40), HEAD: (0, -20), AR: (10, 0, 14), FR: (20,), HR: (-60,), AL: (96, -30), FL: (112,)}), pose(legs(-6, 10, .06), {SPINE: (-8, 0, -5), HEAD: (0, 0), AR: (10, 0, 14), FR: (20,), HR: (-60,), AL: (96, -30), FL: (112,)})]),
+    "mira": loop(1.6, [pose({TR: (86,), SR: (-86,), TL: (4,), SL: (-104,), "low": .36}, GUN), pose({TR: (86,), SR: (-86,), TL: (4,), SL: (-104,), "low": .38}, GUN, {SPINE: (-8, -34)})]),
+    "spara": [(0, pose(KNEEL, GUN)), (.06, pose(KNEEL, GUN, {SPINE: (12, -34), AR: (90, -8), FR: (30,)})), (.3, pose(KNEEL, GUN, {SPINE: (0, -34)})), (.6, pose(KNEEL, GUN))],
+    # The arms like a mill's.
+    "barcolla": loop(.6, [pose(legs(20, -10, .06), {SPINE: (20, 0, 14), HEAD: (-10,), AR: (170, 0, 40), AL: (20, 0, -80)}), pose(legs(-10, 20, .06), {SPINE: (-16, 0, -14), HEAD: (10,), AR: (90, 0, 90), AL: (100, 0, -90)}), pose(legs(10, 10, .06), {SPINE: (14, 0, -10), HEAD: (-10,), AR: (20, 0, 80), AL: (170, 0, -40)})]),
+    # Down the pole, round it with everything he has.
+    "scivola": loop(.5, [pose({TR: (74,), SR: (-90,), TL: (70,), SL: (-86,)}, {SPINE: (-6,), HEAD: (20,), AR: (120, 8), FR: (50,), AL: (110, -8), FL: (60,)}), pose({TR: (70,), SR: (-86,), TL: (74,), SL: (-90,)}, {SPINE: (-8,), HEAD: (24, 10), AR: (112, 8), FR: (58,), AL: (118, -8), FL: (52,)})]),
+    "arrende": loop(2.0, [pose(KNEES, {SPINE: (-4,), HEAD: (-10,), AR: (160, 0, 26), FR: (30,), AL: (160, 0, -26), FL: (30,)}), pose(KNEES, {SPINE: (-8,), HEAD: (-20,), AR: (152, 0, 30), FR: (40,), AL: (152, 0, -30), FL: (40,)})]),
+    "death": falls(.6, FACE_DOWN),
+}
+
+SIT = {TR: (80,), SR: (-80,), TL: (80,), SL: (-80,), "low": .42}
+
+
+def beats(long, hits):
+    """Sitting at it. `hits`: when, and which stick comes down: R, L or B."""
+    k = []
+    up = {"R": {AR: (104, 6), FR: (60,), HR: (20,)}, "L": {AL: (104, -6), FL: (60,), HL: (20,)}}
+    dn = {"R": {AR: (52, 6), FR: (30,), HR: (-20,)}, "L": {AL: (52, -6), FL: (30,), HL: (-20,)}}
+    now = {**up["R"], **up["L"]}
+    for t, which in hits:
+        for w in "RL" if which == "B" else which:
+            now = {**now, **up[w]}
+        k.append((max(t - .10, 0) if k else 0, pose(SIT, now, {SPINE: (-4,), HEAD: (6, 10 if which == "R" else -10)})))
+        for w in "RL" if which == "B" else which:
+            now = {**now, **dn[w]}
+        k.append((t, pose(SIT, now, {SPINE: (-14,), HEAD: (-14, 6 if which == "R" else -6)})))
+        for w in "RL" if which == "B" else which:
+            now = {**now, **up[w]}
+    k.append((long, k[0][1]))
+    out = []
+    for t, p in k:
+        if out and t <= out[-1][0]:
+            t = out[-1][0] + .02
+        out.append((round(t, 3), p))
+    return out
+
+
+TAMBURINO = {
+    **FALLS,
+    # Three rhythms, two seconds each: a march, a gallop, and both hands as fast as they go.
+    "ritmo_1": beats(2.0, [(.12, "R"), (.5, "L"), (1.0, "R"), (1.5, "L"), (1.75, "R")]),
+    "ritmo_2": beats(2.0, [(.12, "B"), (.38, "R"), (.5, "L"), (.75, "B"), (1.0, "B"), (1.25, "R"), (1.5, "L"), (1.75, "B")]),
+    "ritmo_3": beats(2.0, [(.125 + n * .25, "RL"[n % 2]) for n in range(7)] + [(1.87, "B")]),
+    # The sticks over his head: click, click.
+    "segnale": [(0, pose(SIT, {AR: (104, 6), FR: (60,), AL: (104, -6), FL: (60,)})), (.2, pose(SIT, {SPINE: (10,), HEAD: (20,), AR: (160, 0, 20), FR: (30,), AL: (160, 0, -20), FL: (30,)})),
+                (.35, pose(SIT, {SPINE: (10,), HEAD: (20,), AR: (166, 14), FR: (30,), AL: (166, -14), FL: (30,)})), (.5, pose(SIT, {SPINE: (10,), HEAD: (20,), AR: (160, 0, 20), FR: (30,), AL: (160, 0, -20), FL: (30,)})),
+                (.65, pose(SIT, {SPINE: (10,), HEAD: (20,), AR: (166, 14), FR: (30,), AL: (166, -14), FL: (30,)})), (1.0, pose(SIT, {AR: (104, 6), FR: (60,), AL: (104, -6), FL: (60,)}))],
+    # One thrown up, looked at, caught behind.
+    "lancia": [(0, pose(SIT, {AR: (60, 6), FR: (40,), AL: (60, -6), FL: (40,)})), (.18, pose(SIT, {SPINE: (12,), HEAD: (40,), AR: (170, 0, 10), FR: (0,), HR: (60,), AL: (40, -6), FL: (60,)})),
+               (.7, pose(SIT, {SPINE: (14,), HEAD: (44,), AR: (110, 0, 40), FR: (40,), AL: (40, -6), FL: (60,)})), (.95, pose(SIT, {SPINE: (4,), HEAD: (10,), AR: (120, 0, 30), FR: (80,), AL: (60, -6), FL: (40,)})), (1.1, pose(SIT, {AR: (60, 6), FR: (40,), AL: (60, -6), FL: (40,)}))],
+    # They are at him, and he plays.
+    "assolo": [(round(.08 * n, 2), pose(SIT, {SPINE: (-20 + 6 * math.sin(n), 14 * math.sin(n * .8)), HEAD: (-10 + 30 * (n % 2), 20 * math.cos(n)),
+                                        **({AR: (112, 8 - 20 * (n % 3 == 0)), FR: (60,), AL: (50, -6), FL: (24,)} if n % 2 else {AR: (50, 6), FR: (24,), AL: (112, -8 + 20 * (n % 3 == 0)), FL: (60,)})})) for n in range(13)],
+    # His head in the big drum, pushing at its rim.
+    "incastrato": loop(.8, [pose(legs(20, 10, .20), {SPINE: (-74,), CHEST: (-14,), HEAD: (-10,), AR: (94, 0, 20), FR: (50,), AL: (94, 0, -20), FL: (50,)}), pose(legs(30, -6, .14), {SPINE: (-60, 10), CHEST: (-14,), HEAD: (-10,), AR: (90, 0, 24), FR: (16,), AL: (90, 0, -24), FL: (16,)})]),
+    # Tied, a foot that goes on; and with his chin, there.
+    "legato": loop(1.0, [pose({TR: (84,), SR: (-80,), TL: (84,), SL: (-60,), "low": .55}, {SPINE: (-6,), HEAD: (0, 40), AR: (-30, 0, 4), FR: (60,), AL: (-30, 0, -4), FL: (60,)}), pose({TR: (84,), SR: (-60,), TL: (84,), SL: (-80,), "low": .55}, {SPINE: (-10,), HEAD: (-14, 40), AR: (-30, 0, 4), FR: (60,), AL: (-30, 0, -4), FL: (60,)})]),
+    "death": falls(.6, FACE_DOWN),
+}
+
+BELLY = {AR: (34, 20), FR: (66, 0, 8), AL: (34, -20), FL: (66, 0, -8)}
+SPURGO = {
+    "tiene": loop(1.8, [pose(legs(6, -6, .04), BELLY, {SPINE: (4, 0, 3)}), pose(legs(6, -6, .10), BELLY, {SPINE: (-6, 0, -3), HEAD: (-10,)})]),
+    "passo": loop(1.3, [pose(legs(18, -16, .14), BELLY, {SPINE: (6, 0, 9)}, side=.05), pose({TR: (2,), SR: (-4,), TL: (30,), SL: (-50,), "low": .02}, BELLY, {SPINE: (8, 0, 12)}, side=.07),
+                        pose(legs(-16, 18, .14), BELLY, {SPINE: (6, 0, -9)}, side=-.05), pose({TL: (2,), SL: (-4,), TR: (30,), SR: (-50,), "low": .02}, BELLY, {SPINE: (8, 0, -12)}, side=-.07)]),
+    # It is coming up: bent over it, and again.
+    "conato": [(0, pose(legs(6, -6, .04), BELLY)), (.25, pose(legs(14, -8, .16), BELLY, {SPINE: (-44,), HEAD: (-10,)})), (.42, pose(legs(10, -8, .08), BELLY, {SPINE: (-20,), HEAD: (0,)})),
+               (.65, pose(legs(16, -10, .20), BELLY, {SPINE: (-52,), HEAD: (-16,)})), (.9, pose(legs(-10, 12, .04), {SPINE: (20,), CHEST: (8,), HEAD: (30,), AR: (10, 0, 30), FR: (70,), AL: (10, 0, -30), FL: (70,)}))],
+    "getto": [(0, pose(legs(-10, 12, .04), {SPINE: (20,), HEAD: (30,), AR: (10, 0, 30), FR: (70,), AL: (10, 0, -30), FL: (70,)})), (.12, pose(legs(26, -20, .18), {SPINE: (-46, -20), HEAD: (40,), AR: (10, 0, 50), FR: (30,), AL: (10, 0, -50), FL: (30,)})),
+              (.8, pose(legs(26, -20, .18), {SPINE: (-46, 20), HEAD: (40,), AR: (10, 0, 50), FR: (30,), AL: (10, 0, -50), FL: (30,)})), (1.2, pose(legs(6, -6, .06), BELLY))],
+    # His own doing: feet up, down on his back, round.
+    "scivola": [(0, pose(legs(30, -20, .05), {SPINE: (20,), AR: (120, 0, 60), AL: (120, 0, -60)})), (.25, pose({HIPS: (70,), TR: (60,), SR: (-10,), TL: (40,), SL: (-10,), "low": .3}, {HEAD: (-30,), AR: (120, 0, 80), AL: (120, 0, -80)})),
+                (.45, pose({HIPS: (84, 40), TR: (50,), SR: (-30,), TL: (30,), SL: (-30,), "low": .56}, {HEAD: (-20,), AR: (60, 0, 80), AL: (60, 0, -80)})), (1.0, pose({HIPS: (84, 200), TR: (60,), SR: (-60,), TL: (30,), SL: (-60,), "low": .56}, {HEAD: (-20,), AR: (90, 0, 60), AL: (90, 0, -60)})),
+                (1.7, pose({HIPS: (84, 260), TR: (70,), SR: (-60,), TL: (50,), SL: (-60,), "low": .56}, {HEAD: (-10,), AR: (90, 0, 40), AL: (90, 0, -40)}))],
+    "brucia": step(.4, {SPINE: (10,), HEAD: (30, 20), AR: (160, 0, 40), FR: (30,), AL: (150, 0, -50), FL: (40,)}, 40, .04, .06),
+    "stagger": DEAD["stagger"], "airborne": DEAD["airborne"], "down": DEAD["down"], "rise": DEAD["rise"],
+    # The air goes out of him first, and then the rest.
+    "death": [(0, pose(legs(6, -6), BELLY)), (.3, pose(legs(20, -20, .2), {SPINE: (30,), HEAD: (50,), AR: (30, 0, 80), AL: (30, 0, -80)})), (.8, pose(KNEES, {SPINE: (-40,), CHEST: (-20,), HEAD: (-30,), AR: (30, 0, 20), AL: (30, 0, -20), "low": .5})),
+              (1.4, pose(KNEES, {SPINE: (-78,), CHEST: (-30,), HEAD: (-20,), AR: (80, 0, 30), AL: (80, 0, -30), "low": .72})), (2.2, pose(KNEES, {SPINE: (-84,), CHEST: (-34,), HEAD: (-20,), AR: (84, 0, 34), AL: (84, 0, -34), "low": .78}))],
+}
+
+CLIPS = {"portatore": PORTATORE, "prefica": PREFICA, "cerimoniere": CERIMONIERE, "campanaro": CAMPANARO, "velo": VELO, "trainato": TRAINATO, "trainato_piedi": TRAINATO,
+         "casellante": CASELLANTE, "esattore": ESATTORE, "fila": FILA, "vedetta": VEDETTA, "tamburino": TAMBURINO, "spurgo": SPURGO,
+         "argano": {"death": [(0, {HIPS: (0,)}), (.3, {HIPS: (-70,), "low": .1}), (1.2, {HIPS: (-88,), "low": .2})], "gira": loop(1.0, [{HIPS: (0,)}, {HIPS: (2, 0, 2)}])}}
+OVER_WALK = {"cerca"}

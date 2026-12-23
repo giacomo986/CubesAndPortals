@@ -9,11 +9,13 @@
 -- players from here (core.mob_hunt).
 local L = require("./layout")
 local M = {}
+-- What a drum near there tells them (tamburino.luau): "round", "all", "lost", or nothing.
+M.led = function(_: number, _: number): string return "" end :: (number, number) -> string
 local G, FORT = L.G, L.PLACES.fort
 
 core.register_mob("wasteland:moltiplicato", core.register_model("wasteland:moltiplicato", "moltiplicato.gltf"), 22, 3.3, "worker", 3, 1.7, 1.0)
 
-type Raider = { id: number, home: { number }?, flees: number, after: number?, calls: number }
+type Raider = { id: number, home: { number }?, flees: number, after: number?, calls: number, said: string, side: number, goes: number }
 local all: { Raider } = {}
 local beaten: (number, number, number, number) -> () = function(_, _, _, _) end
 -- fn(player, x, y, z): one gave up or fell near that player.
@@ -47,7 +49,7 @@ function M.come(x: number, y: number, z: number, home: { number }?): number
     local h = floor_near(x, y, z)
     if h == nil then return 0 end
     local id = core.spawn_mob("wasteland:moltiplicato", x // 1 + 0.5, h, z // 1 + 0.5)
-    if id ~= 0 then table.insert(all, { id = id, home = home, flees = 0, calls = math.random() * 4 }) end
+    if id ~= 0 then table.insert(all, { id = id, home = home, flees = 0, calls = math.random() * 4, said = "", side = if #all % 2 == 0 then 1 else -1, goes = 0 }) end
     return id
 end
 
@@ -92,6 +94,28 @@ core.event.on("core:tick", function(ev)
             continue
         end
         r.calls -= dt
+        local said = M.led(x, z)
+        if said ~= r.said then
+            r.said, r.goes = said, 0
+            if said == "round" or said == "lost" then
+                core.mob_hunt(r.id, 0)
+                r.after = nil
+                if said == "lost" then core.play_sound("wasteland:moltiplicato_say", x, y + 1.5, z) end
+            end
+        end
+        if said == "round" or said == "lost" then
+            r.goes -= dt
+            local px, _, pz = core.player_pos(p)
+            if r.goes <= 0 and px and far < 40 then
+                r.goes = 0.8
+                local a = math.atan2(z - pz, x - px) + r.side * 0.6
+                local w = 5 + r.id % 3
+                -- Round them, at arm's length and a half; or this way and that, with nobody to say which.
+                if said == "round" then core.mob_goto(r.id, (px + math.cos(a) * w) // 1, y // 1, (pz + math.sin(a) * w) // 1)
+                else core.mob_goto(r.id, (x + math.random(-5, 5)) // 1, y // 1, (z + math.random(-5, 5)) // 1) end
+            end
+            continue
+        end
         local sees = far < (if r.home then 22 else 40)
         if sees and r.after ~= p then
             r.after = p
@@ -129,4 +153,12 @@ core.event.on("core:tick", function(ev)
     end
 end)
 
+function M.near(x: number, z: number, r: number): number
+    local n = 0
+    for _, a in all do
+        local ax, _, az = core.mob_pos(a.id)
+        if ax and a.flees <= 0 and (ax - x) ^ 2 + (az - z) ^ 2 < r * r then n += 1 end
+    end
+    return n
+end
 return M
