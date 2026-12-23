@@ -68,7 +68,10 @@ core.event.on("core:input", function(ev)
     end
 end)
 
-core.hud.pass("talk:lines", 200, function()
+-- Drawn under a name of the mod's own: a pass's name is one for every world the
+-- player has open at once, and with a shared one the second mod to ask for it (the
+-- sandbox's incontro, the other of these two worlds) did not load at all.
+return function(pass: string) core.hud.pass(pass, 200, function()
     if not open then return end
     local wide = 1.3 / math.max(core.hud.aspect(), 0.1)   -- the box's, as a fraction of the screen's width
     -- The answers alone, or who speaks and the lines.
@@ -89,6 +92,4 @@ core.hud.pass("talk:lines", 200, function()
         core.hud.text(left, y, first(l, n), SIZE, 0, 240, 240, 240, 255)
         n = math.max(0, n - (utf8.len(l) or 0))
     end
-end)
-
-return nil
+end) end

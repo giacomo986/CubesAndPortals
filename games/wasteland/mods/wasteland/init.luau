@@ -9,7 +9,7 @@
 -- first mission. On a player's machine only hud.luau and screen.luau run.
 if core.side() == "client" then
     core.world_glow(0.34, 0.27, 0.20)
-    require("@self/screen")
+    require("@self/screen")("wasteland:lines")
     require("@self/hud")
     return
 end

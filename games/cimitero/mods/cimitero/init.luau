@@ -18,7 +18,7 @@
 -- Nobody digs or builds here: it is hallowed ground.
 if core.side() == "client" then
     core.world_glow(0.40, 0.35, 0.52)
-    require("@self/screen")
+    require("@self/screen")("cimitero:lines")
     require("@self/hud")
     require("@self/regia")
     return
