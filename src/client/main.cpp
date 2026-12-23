@@ -1146,6 +1146,10 @@ struct Session {
     // moving under it (core.top_view_at): a whole field on one screen. Not
     // iso_fixed, which stands the body still and leaves it out of the picture.
     bool  iso_hold  = false;
+    // The mouse held under core.iso_view's camera (core.view_mouse), and how
+    // far it went since the world's code last asked, in degrees.
+    bool  iso_mouse  = false;
+    float iso_look_x = 0.0f, iso_look_y = 0.0f;
     // What the camera from the side looks at (core.side_view): not the head,
     // but a point that lags it, as a platform game's screen does -- the body
     // moves a little either way before the picture scrolls, and then it
@@ -5986,7 +5990,7 @@ void host_iso_view(void *ud, double distance, double yaw, double pitch, double f
         w.iso_keys     = 0;
         w.iso_distance = (float)d;
         w.iso_yaw      = (float)((std::isfinite(yaw) ? yaw : 45.0) * 3.14159265358979 / 180.0);
-        w.iso_pitch    = (float)(std::clamp(std::isfinite(pitch) ? pitch : 50.0, 10.0, 89.0) *
+        w.iso_pitch    = (float)(std::clamp(std::isfinite(pitch) ? pitch : 50.0, -40.0, 89.0) *
                               3.14159265358979 / 180.0);
         w.iso_fov = (float)(std::isfinite(fov) && fov > 0.0
                                 ? std::clamp(fov, 10.0, 100.0) * 3.14159265358979 / 180.0
@@ -6082,6 +6086,17 @@ void host_top_view_at(void *ud, double x, double y, double z, double distance, d
 
 bool iso_engaged(const Session &w);
 
+// core.view_mouse.
+int host_view_mouse(void *ud, int hold, float *dx, float *dy)
+{
+    Session &w  = static_cast<Scene *>(ud)->act();
+    w.iso_mouse = hold != 0;
+    *dx = w.iso_look_x;
+    *dy = w.iso_look_y;
+    w.iso_look_x = w.iso_look_y = 0.0f;
+    return 1;
+}
+
 // Through the pixel under the cursor, from the camera the last frame was drawn
 // with: the same eye, look, up and field of view.
 int host_cursor_ray(void *ud, double *ox, double *oy, double *oz, float *dx, float *dy, float *dz)
@@ -6094,7 +6109,7 @@ int host_cursor_ray(void *ud, double *ox, double *oy, double *oz, float *dx, flo
     // The mouse held by the game drives the view, and the crosshair is the
     // middle of the screen: the ray goes through it, wherever the hidden
     // cursor drifted. From above the cursor is shown and points.
-    if (plat_cursor_grabbed() && !iso_engaged(s.act())) {
+    if (plat_cursor_grabbed() && (!iso_engaged(s.act()) || s.act().iso_mouse)) {
         mx = 0.5f * (float)w;
         my = 0.5f * (float)h;
     }
@@ -11100,7 +11115,13 @@ void set_view_distance(Scene &s, float d)
 void steer_input(Scene &s, Player &player, PlayerInput &in)
 {
     const bool iso = iso_engaged(s.act());
-    plat_cursor_free(iso);
+    const bool held = iso && s.act().iso_mouse;
+    plat_cursor_free(iso && !held);
+    if (held) {
+        constexpr float kDegrees = kLookSpeed * 57.2957795f;
+        s.act().iso_look_x += in.look_dx * kDegrees;
+        s.act().iso_look_y += in.look_dy * kDegrees;
+    }
     float wx = 0.0f, wz = 0.0f, k = 1.0f;
     if (iso && s.act().iso_fixed) {
         // Looking at a point the body has nothing to do: it stands.
@@ -25356,6 +25377,7 @@ script_host make_client_host(Scene &scene)
     host.top_view       = host_top_view;
     host.top_view_at    = host_top_view_at;
     host.cursor_ray     = host_cursor_ray;
+    host.view_mouse     = host_view_mouse;
     host.cursor_creature = host_cursor_creature;
     host.outline        = host_outline;
     host.view_cut       = host_view_cut;

@@ -121,7 +121,7 @@ local function step(v: Veil, dt: number): boolean
         v.bites -= dt
         if v.bites <= 0 then
             v.bites = 0.9
-            core.damage(q, 2)
+            core.damage(q, 1)
             K.sound("velo_fruscio", wx, wy, wz)
         end
         return true

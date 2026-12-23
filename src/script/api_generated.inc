@@ -1333,6 +1333,20 @@ int l_cursor_ray(lua_State *L)
     return 6;
 }
 
+// core.view_mouse(hold: boolean) -> (number?, number)
+int l_view_mouse(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int hold = lua_isnoneornil(L, 1) ? 0 : (lua_toboolean(L, 1) ? 1 : 0);
+    float out1 = (float)0;
+    float out2 = (float)0;
+    const int answered = (vm && vm->host.view_mouse) ? vm->host.view_mouse(vm->host.ud, hold, &out1, &out2) : 0;
+    if (!answered) return 0;
+    lua_pushnumber(L, out1);
+    lua_pushnumber(L, out2);
+    return 2;
+}
+
 // core.cursor_creature() -> number
 int l_cursor_creature(lua_State *L)
 {
@@ -4235,6 +4249,8 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "top_view_at");
     lua_pushcfunction(L, l_cursor_ray, "core.cursor_ray");
     lua_setfield(L, -2, "cursor_ray");
+    lua_pushcfunction(L, l_view_mouse, "core.view_mouse");
+    lua_setfield(L, -2, "view_mouse");
     lua_pushcfunction(L, l_cursor_creature, "core.cursor_creature");
     lua_setfield(L, -2, "cursor_creature");
     lua_pushcfunction(L, l_outline, "core.outline");

@@ -1564,6 +1564,11 @@ void WorldRenderer::bind_world(const Mat4 &projection, const Mat4 &view)
     gfx_uniform_set_v3(m_loc_glow, m_glow);
     gfx_uniform_set_f(m_loc_gamma, std::clamp(gamma, 0.5f, 3.0f));
     ModelRenderer::gamma = gamma;
+    // This world's least light, for the bodies drawn in it: left as the last
+    // world of the frame had set it, they went black in a dark one that has a
+    // glow of its own for as long as another was open beside it.
+    ModelRenderer::night_sight = m_night_sight;
+    ModelRenderer::glow        = std::max(m_glow[0], std::max(m_glow[1], m_glow[2]));
     {
         float cut[4], eye[3];
         ModelRenderer::cut_uniforms(view, cut, eye);

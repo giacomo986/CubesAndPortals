@@ -19,12 +19,13 @@ All'uscita dalla cripta la telecamera esce dagli occhi e si alza alle spalle in 
 
 ## Come si combatte
 
-Da qui in poi è un gioco d'azione in terza persona: la telecamera sceglie l'inquadratura di ogni luogo e il
-mouse la inclina appena.
+Da qui in poi è un gioco d'azione in terza persona: la telecamera sceglie l'inquadratura di ogni luogo, e il
+mouse la gira dove si vuole: da allora resta dove la si è messa. Il mouse resta nella finestra (Esc lo libera).
 
 | Tasti | Mossa |
 |---|---|
 | WASD | muoversi, secondo l'inquadratura |
+| mouse | girare la visuale |
 | Clic sinistro | tre colpi in fila, a terra e in aria; W, S, A, D tenuti durante i colpi li cambiano (sotto) |
 | Maiusc tenuto, X | mirare a un nemico, passare a un altro |
 | Mira + W + clic | affondo, rompe la guardia |

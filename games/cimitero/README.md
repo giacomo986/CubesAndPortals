@@ -19,11 +19,13 @@ Out of the crypt the camera leaves the eyes and rises behind the shoulders in on
 
 ## Fighting
 
-From there it is a third person action game: the camera picks each place's shot and the mouse only leans it.
+From there it is a third person action game: the camera picks each place's shot, and the mouse turns it
+anywhere: from then on it stays where it was put. The mouse is kept in the window (Esc frees it).
 
 | Keys | Move |
 |---|---|
 | WASD | move, as the camera sees it |
+| mouse | turn the camera |
 | Left click | three blows in a row, on the ground and in the air; W, S, A, D held meanwhile change them (below) |
 | Shift held, X | aim at an enemy, switch to another |
 | Aim + W + click | thrust, breaks a guard |

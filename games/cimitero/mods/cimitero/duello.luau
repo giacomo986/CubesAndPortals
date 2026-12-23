@@ -93,7 +93,7 @@ type Duel = {
     fx: number, fz: number, combo: number, since: number, next: string?, clip: string, leave: number, y: number, vy: number,
     ground: boolean, foes: boolean, still: number, jumps: number, cuts: number, safe: number, light: number, saved: number, goes: boolean,
     held: boolean, again: boolean, run: string, runs: { string }, float: number, low: boolean,
-    glove: boolean, bare: boolean, don: number, what: string, lx: number, lz: number, shows: boolean, caught: number, dashes: number, dash: number, rush: number, stuck: number, pulls: number, had: number, had_t: number, sure: number,
+    glove: boolean, bare: boolean, don: number, what: string, lx: number, lz: number, shows: boolean, caught: number, dashes: number, dash: number, rush: number, stuck: number, pulls: number, had: number, had_t: number, sure: number, owed: number, spared: number, hurt: number, mends: number,
 }
 local all: { [number]: Duel } = {}
 local clock = 0.0
@@ -106,7 +106,7 @@ local function of(p: number): Duel
         local new: Duel = { on = false, yaw = 180, aim = false, target = 0, move = nil, t = 0, done = 0, struck = {}, fx = 0, fz = 1, combo = 0, since = 9,
               next = nil, clip = "", leave = 0, y = 0, vy = 0, ground = true, foes = false, still = 0, jumps = 0, cuts = 0, safe = 0, light = 0,
               saved = 0, goes = false, held = false, again = false, run = "", runs = {}, float = 0, low = false,
-              glove = false, bare = false, don = 0, what = "", lx = 0, lz = 1, shows = false, caught = 0, dashes = 0, dash = 0, rush = 0, stuck = 0, pulls = 0, had = 0, had_t = 0, sure = 0 }
+              glove = false, bare = false, don = 0, what = "", lx = 0, lz = 1, shows = false, caught = 0, dashes = 0, dash = 0, rush = 0, stuck = 0, pulls = 0, had = 0, had_t = 0, sure = 0, owed = 0, spared = 0, hurt = 0, mends = 0 }
         all[p] = new
         return new
     end
@@ -519,7 +519,7 @@ local function jump(p: number, d: Duel, dir: string)
             local wx, wz = way(d, dir)
             face(p, d, d.target, x, z, d.fx, d.fz)
             d.move, d.next = nil, nil
-            d.safe = clock + 0.42
+            d.safe = clock + 0.5
             if dir == "b" then
                 plays(p, d, "backflip", 0.55, true)
                 core.player_launch(p, wx * 9, 6, wz * 9, 1)
@@ -568,6 +568,9 @@ local function jump(p: number, d: Duel, dir: string)
     end
 end
 
+-- How hard it is on them. A blow takes HARD of what it says, the rest kept for the next; then for SPARES seconds nothing else
+-- reaches them, so two of the dead do not take turns on somebody still reeling; and CALM seconds after the last one they mend.
+local HARD, SPARES, CALM, MENDS = 0.5, 1.1, 5, 1.2
 -- A blow of theirs that reaches a player: false when it went through a roll.
 function D.reaches(p: number, damage: number, fx: number, fz: number): boolean
     local d = of(p)
@@ -580,7 +583,12 @@ function D.reaches(p: number, damage: number, fx: number, fz: number): boolean
         return false
     end
     if d.on and clock < d.sure then return false end          -- with somebody in the glove, it is them the blow meets
-    core.damage(p, damage)
+    if clock < d.spared then return false end
+    d.owed += damage * HARD
+    local takes_ = math.max(1, math.floor(d.owed))
+    d.owed = math.max(0, d.owed - takes_)
+    d.spared, d.hurt = clock + SPARES, clock
+    core.damage(p, takes_)
     stile.struck(p)
     if d.on then
         d.move, d.next, d.combo = nil, nil, 0
@@ -718,6 +726,10 @@ local function step(p: number, d: Duel, dt: number)
         return
     end
     floats(p, d)
+    if clock > d.hurt + CALM and clock >= d.mends then
+        d.mends = clock + MENDS
+        if core.health(p) > 0 then core.heal(p, 1) end
+    end
     d.t += dt
     d.since += dt
     if d.ground and not was then

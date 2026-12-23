@@ -101,6 +101,7 @@ function S.hit(p: number, what: string, target: number, killed: boolean)
     if killed then
         gain(p, 4)
         s.hunger = math.min(100, s.hunger + 14)
+        core.heal(p, 2)                          -- what held it up goes to whoever put it down
         S.pay(p, WORTH[core.mob_kind(target)] or 1)
     end
 end

@@ -1517,7 +1517,7 @@ A camera that looks down on the player from one fixed direction, as in isometric
 |---|---|---|---|
 | `distance` | number | `0` | Nodes from the player's head to the camera; 0 turns it off. At most 40. |
 | `yaw` | number | `45` | Degrees round from looking down -Z, as a player's yaw. |
-| `pitch` | number | `50` | Degrees down from level, 10 to 89. |
+| `pitch` | number | `50` | Degrees down from level, -40 (from below) to 89. |
 | `fov` | number | `0` | Its vertical field of view in degrees, 10 to 100; 0 is the engine's 70. Narrow and far flattens the picture. |
 | `seconds` | number | `0` | How long the camera takes to rise out of the eye to there, or back down to it when distance is 0, eased at both ends; 0 is a cut. At most 10. |
 
@@ -1609,6 +1609,18 @@ core.cursor_ray() -> (number?, number, number, number, number, number)
 ```
 
 The ray under the mouse cursor -- through the middle of the screen, the crosshair, while the game holds the mouse: where it starts (the camera) and its direction, length 1. With core.raycast it finds the cell clicked. NOTHING when there is no camera yet. For a world's code on a player's machine.
+
+## `core.view_mouse`
+
+```luau
+core.view_mouse(hold: boolean) -> (number?, number)
+```
+
+Keeps the mouse under core.iso_view's camera, as in first person: no cursor is shown, it does not leave the window, and what it does is the mod's -- which turns the camera with it, or not. Returns how far it was moved since the last call, in degrees at the player's own mouse speed: to the right, and down. With false the cursor is free again, as it is until this is called. For a world's code on a player's machine; per world, as core.view.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `hold` | boolean | — | Whether the game keeps the mouse while the camera is core.iso_view's. |
 
 ## `core.cursor_creature`
 

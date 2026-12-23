@@ -1657,7 +1657,7 @@ local api: { Fn } = {
               doc = "Nodes from the player's head to the camera; 0 turns it off. At most 40." },
             { name = "yaw", type = "float", default = 45.0,
               doc = "Degrees round from looking down -Z, as a player's yaw." },
-            { name = "pitch", type = "float", default = 50.0, doc = "Degrees down from level, 10 to 89." },
+            { name = "pitch", type = "float", default = 50.0, doc = "Degrees down from level, -40 (from below) to 89." },
             { name = "fov", type = "float", default = 0.0,
               doc = "Its vertical field of view in degrees, 10 to 100; 0 is the engine's 70. Narrow "
                  .. "and far flattens the picture." },
@@ -1801,6 +1801,19 @@ local api: { Fn } = {
         doc = "The ray under the mouse cursor -- through the middle of the screen, the crosshair, while the game holds the mouse: where it starts (the camera) and its direction, "
            .. "length 1. With core.raycast it finds the cell clicked. NOTHING when there is no "
            .. "camera yet. For a world's code on a player's machine.",
+    },
+    {
+        name = "view_mouse",
+        host = "view_mouse",
+        rets = { "float", "float" },
+        args = {
+            { name = "hold", type = "bool", doc = "Whether the game keeps the mouse while the camera is core.iso_view's." },
+        },
+        doc = "Keeps the mouse under core.iso_view's camera, as in first person: no cursor is shown, it does "
+           .. "not leave the window, and what it does is the mod's -- which turns the camera with it, or not. "
+           .. "Returns how far it was moved since the last call, in degrees at the player's own mouse speed: to "
+           .. "the right, and down. With false the cursor is free again, as it is until this is called. For a "
+           .. "world's code on a player's machine; per world, as core.view.",
     },
     {
         name = "cursor_creature",

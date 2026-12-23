@@ -19,12 +19,13 @@ Ao sair da cripta a câmara deixa os olhos e sobe para trás dos ombros num só 
 
 ## Como se luta
 
-Dali em diante é um jogo de ação em terceira pessoa: a câmera escolhe o enquadramento de cada lugar e o mouse
-só a inclina.
+Dali em diante é um jogo de ação em terceira pessoa: a câmera escolhe o enquadramento de cada lugar, e o mouse
+a gira para onde se quiser: daí em diante ela fica onde foi posta. O mouse fica preso na janela (Esc o solta).
 
 | Teclas | Golpe |
 |---|---|
 | WASD | mover-se, conforme a câmera |
+| mouse | girar a câmera |
 | Clique esquerdo | três golpes seguidos, no chão e no ar; W, S, A, D segurados durante os golpes os mudam (abaixo) |
 | Shift segurado, X | mirar num inimigo, passar a outro |
 | Mira + W + clique | estocada, quebra a guarda |

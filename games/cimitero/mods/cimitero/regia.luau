@@ -1,9 +1,9 @@
 --!strict
 -- The direction, on a player's machine: down in the crypt the world is seen
 -- from the eyes; past its door the camera steps out of them and is a stage's.
--- It stands where each place looks best and pans after whoever plays in it,
--- slowly, never with the mouse -- the mouse only leans it a little -- and while
--- somebody is aimed at it keeps behind the one with the other in front.
+-- The mouse turns it, and it stays where it was turned. Left alone it stands
+-- where each place looks best and pans after whoever plays in it, slowly; and
+-- while somebody is aimed at it keeps behind the one with the other in front.
 --
 -- And the keys of the fight, said to duello.luau as what the stick and the
 -- buttons do as the camera sees them.
@@ -13,7 +13,10 @@ local G, AX = L.G, L.AX
 local clock = 0.0                          -- seconds this world has been on
 local on = false
 local yaw, pitch, dist = 180.0, 14.0, 8.0
-local seen_yaw = 180.0                     -- without the mouse's lean: what the keys go by
+local seen_yaw = 180.0                     -- where it is going, which yaw is a moment behind
+local hand = 0.0                           -- seconds left in which it is the mouse's and nobody else's
+local own = false                          -- they turn it themselves: no place turns it back
+local tilt = 0.0                           -- how much higher or lower the mouse has it
 local opening = 0.0                        -- seconds left of the first shot, out of the crypt
 local last = 0.0
 local target = 0
@@ -74,10 +77,13 @@ local function set(want: boolean)
         yaw = if vx then 180 + math.clamp(near(math.deg(math.atan2(vx, -vz)), 180), -50, 50) else 180
         seen_yaw, pitch, dist, rising = yaw, 10, 2.4, RISE + 0.3
         if card == 0 then card = 14 end
+        hand, own, tilt = 0, false, 0
+        core.view_mouse(true)
         say("duello\t1")
     else
         core.iso_view(0, seen_yaw, 14, 60, RISE * 0.8)                     -- and back down into them
         core.view_cut()
+        core.view_mouse(false)
         say("duello\t0")
     end
 end
@@ -136,7 +142,19 @@ local function frame()
         moving = math.max(0, moving - dt * 3)
     end
 
+    -- The mouse, first: what it says is done at once.
+    local mx, my = core.view_mouse(true)
+    hand = math.max(0, hand - dt)
+    if mx and my and (mx ~= 0 or my ~= 0) and opening <= 0 and don <= 0 then
+        own = true
+        hand = if target ~= 0 then 0.9 elseif boss ~= 0 then 3 else 2
+        seen_yaw = (seen_yaw + mx) % 360
+        yaw = (yaw + mx) % 360
+        tilt = math.clamp(tilt + my, -50, 45)
+    end
+
     local want: number?, up: number, far: number = shot(x, y, z)
+    if own then want = nil end
     local rate = 1.1
     local tx, ty, tz
     if target ~= 0 or boss ~= 0 then tx, ty, tz = core.mob_pos(if target ~= 0 then target else boss) end
@@ -182,23 +200,15 @@ local function frame()
         rate = 0.9 * moving
     end
     if target == 0 and boss == 0 and foes_by and opening <= 0 then up = math.max(up, 24) end          -- over their shoulder, to see who is ahead
+    if hand > 0 and don <= 0 and opening <= 0 then want = nil end
     if want then seen_yaw += near(want, seen_yaw) * (1 - math.exp(-dt * rate)) end
     pitch += (up - pitch) * (1 - math.exp(-dt * 2.5))
 
-    -- The mouse leans it, past the middle of the screen.
-    local lean, tilt = 0.0, 0.0
-    if target == 0 and opening <= 0 then
-        local mx, my = core.hud.mouse()
-        if mx and my then
-            local a, b = math.clamp(mx * 2 - 1, -1, 1), math.clamp(my * 2 - 1, -1, 1)
-            lean = math.sign(a) * math.max(0, math.abs(a) - 0.35) / 0.65 * 60
-            tilt = math.sign(b) * math.max(0, math.abs(b) - 0.4) / 0.6 * 14
-        end
-    end
-    yaw += near(seen_yaw + lean, yaw) * (1 - math.exp(-dt * 7))
+    yaw += near(seen_yaw, yaw) * (1 - math.exp(-dt * 7))
 
     -- Nearer where a wall is behind it; what is thin is seen through instead.
-    local p = math.clamp(pitch + tilt, 10, 60)
+    local p = math.clamp(pitch + tilt, -28, 70)
+    tilt = p - pitch                          -- no more kept than there is room for, or it would have to be undone
     local room = far
     local open, near_lens = 0.0, far + 0.5
     for _, a in { -7, 0, 7 } do
@@ -236,7 +246,7 @@ local function frame()
     shake = math.max(0, shake - dt * 14)
     shake_t += dt
     local s = shake * 0.35
-    core.iso_view(dist * (1 - s * 0.02), yaw + math.sin(shake_t * 71) * s, math.max(10, p + math.sin(shake_t * 93) * s), 55, if rising > 0 then RISE else 0)
+    core.iso_view(dist * (1 - s * 0.02), yaw + math.sin(shake_t * 71) * s, p + math.sin(shake_t * 93) * s, 55, if rising > 0 then RISE else 0)
     rising -= dt
 
     if math.abs(near(seen_yaw, told_yaw)) > 3 and now - told_at > 0.08 then
@@ -584,7 +594,7 @@ core.event.on("core:tick", function(ev)
 end)
 
 local CARD = {
-    { "WASD", "muoviti" },
+    { "WASD, mouse", "muoviti; il mouse gira la visuale" },
     { "Clic, clic, clic", "tre colpi di spada, a terra o in aria" },
     { "... con W, S, A o D", "il secondo e il terzo cambiano" },
     { "Maiusc (tieni)", "mira a un nemico;  X  passa a un altro" },

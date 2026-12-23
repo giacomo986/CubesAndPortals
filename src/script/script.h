@@ -306,6 +306,9 @@ typedef struct script_host {
     void (*top_view_at)(void *ud, double x, double y, double z, double distance, double yaw, double fov,
                         double seconds);
     int (*cursor_ray)(void *ud, double *ox, double *oy, double *oz, float *dx, float *dy, float *dz);
+    // The mouse kept by the game under that camera, and how far it was moved
+    // since the last call, in degrees (core.view_mouse).
+    int (*view_mouse)(void *ud, int hold, float *dx, float *dy);
     // The creature under the cursor's ray (core.cursor_creature), 0 for none;
     // and a rim round one for a moment (core.outline).
     double (*cursor_creature)(void *ud);

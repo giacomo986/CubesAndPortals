@@ -293,6 +293,8 @@ declare core: {
     top_view_at: (x: number, y: number, z: number, distance: number?, yaw: number?, fov: number?, seconds: number?) -> (),
     -- The ray under the mouse cursor -- through the middle of the screen, the crosshair, while the game holds the mouse: where it starts (the camera) and its direction, length 1. With core.raycast it finds the cell clicked. NOTHING when there is no camera yet. For a world's code on a player's machine.
     cursor_ray: () -> (number?, number, number, number, number, number),
+    -- Keeps the mouse under core.iso_view's camera, as in first person: no cursor is shown, it does not leave the window, and what it does is the mod's -- which turns the camera with it, or not. Returns how far it was moved since the last call, in degrees at the player's own mouse speed: to the right, and down. With false the cursor is free again, as it is until this is called. For a world's code on a player's machine; per world, as core.view.
+    view_mouse: (hold: boolean) -> (number?, number),
     -- The creature under the mouse cursor (core.cursor_ray's ray, the nearest it passes through, in the box its model stands in): its id as a server's core.mob_ids gives it, or 0 for none. For a world's code on a player's machine.
     cursor_creature: () -> number,
     -- Draws a rim of one colour round that creature's model, the same width wherever it stands: the one under the cursor, the one being fought. Lasts a fifth of a second, so a mod calls it every frame it wants it (core.hud.pass); a second call for the same creature replaces the first. For a world's code on a player's machine.
