@@ -520,8 +520,10 @@ Battuto, l'orco si siede fra le macerie, si toglie la campana e la porge al gioc
   In un mondo facile sono la metà, in uno difficile una volta e mezza.
 - **La gara di ballo** (`mods/ogre/ballo.luau`), l'altro modo di batterlo, senza un colpo. Mentre combatte, chi gli sta
   entro 28 nodi lo sfida col tasto G (si cambia in Opzioni > Comandi). Lo schermo si divide: a sinistra l'orco, a destra
-  il giocatore, che ballano davvero. Sotto, i tasti W A S D scorrono su quattro righe fino alla linea, a tempo con la sua
-  musica. Tre round di 24 secondi: valzer, tarantella, break dance, ognuno più fitto. Sulla linea 100 punti, vicino 50,
+  il giocatore, che ballano davvero. Sotto, i tasti W A S D scorrono su quattro righe fino alla linea. Tre round di 24
+  secondi: valzer, tarantella, break dance, ognuno con la sua canzone (`tools/make_ballo_songs.py`: strumentale, con
+  inizio, crescendo e finale). Ogni tasto è una nota della melodia, le alte su W e le basse su D, quindi a ogni gara
+  sono gli stessi e si imparano: 33, 52 e 53. In un mondo facile restano solo quelli sul battito. Sulla linea 100 punti, vicino 50,
   un tasto premuto a vuoto ne toglie 25. L'orco balla gli stessi tasti e ne sbaglia: di più in un mondo facile, di meno
   in uno difficile. Vince chi ha più punti alla fine dei tre round. Se vince il giocatore, l'orco si arrende come dopo il
   combattimento, con la stessa scelta; se vince l'orco (o a pari punti, o se ci si arrende con G), il combattimento
