@@ -714,6 +714,7 @@ core.hud.pass(name, order, fn)                   -- on the screen, once a frame
 core.hud.text(x, y, text, size?, align?, r, g, b, a)
 core.hud.rect(x, y, w, h, r, g, b, a)            -- only inside a hud pass
 core.hud.image(name, x, y, w, h, a)              -- a PNG of the world's media
+core.hud.camera(id, x, y, w, h)                  -- what a camera of core.render.camera sees, on the screen
 core.hud.item(name, x, y, side)                  -- an item's square, as in the bag
 core.hud.mouse() -> x, y                         -- the cursor, in fractions of the screen
 
@@ -2273,6 +2274,12 @@ drawing for the HUD must be registered as an item nobody receives (`core.registe
 called by its file name. `games/track` does so with the power-up icons and the ink splat
 (`track_core:item_*`, `track_core_item_boost.png`). The size of the world's other textures (32 px):
 the atlas takes only one, and an image of another size is a red square in the bag.
+
+`core.hud.camera(id, x, y, w, h)` puts on the screen what a camera of the mod's (`core.render.camera`)
+sees, centred at `x, y` and sized like `rect`, as sharp as the screen and drawn anew every frame: a
+split screen is two of them side by side (`mods/ogre`'s dance-off). False for a camera the mod has not
+made, or in the first frame, when there is no picture yet. Each one is the world drawn once more: two
+are fine, ten are not. The player's own body is in it too, in first person as well.
 
 `core.hud.item(name, x, y, side)` draws an item's square as the bag draws it (a track piece as its
 plan), centre at `x, y` and side in fractions of the height; false for an item the world does not

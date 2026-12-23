@@ -767,6 +767,7 @@ core.hud.pass(nome, ordine, fn)                  -- sullo schermo, una volta per
 core.hud.text(x, y, testo, size?, align?, r, g, b, a)
 core.hud.rect(x, y, w, h, r, g, b, a)            -- solo dentro un hud pass
 core.hud.image(nome, x, y, w, h, a)              -- un PNG dei media del mondo
+core.hud.camera(id, x, y, w, h)                  -- cosa vede una telecamera di core.render.camera, sullo schermo
 core.hud.item(nome, x, y, lato)                  -- il quadrato di un oggetto, come nella borsa
 core.hud.mouse() -> x, y                         -- il cursore, in frazioni dello schermo
 
@@ -2556,6 +2557,14 @@ suo file. `games/track` fa così con le icone dei power-up e la macchia
 dell'inchiostro (`track_core:item_*`, `track_core_item_boost.png`). Della
 misura delle altre texture del mondo (32 px): l'atlante ne prende una sola, e
 un'immagine di un'altra misura è un quadrato rosso nella borsa.
+
+`core.hud.camera(id, x, y, w, h)` mette sullo schermo cosa vede una telecamera
+del mod (`core.render.camera`), col centro in `x, y` e misure come `rect`,
+nitida quanto lo schermo e ridisegnata a ogni fotogramma: uno schermo diviso
+sono due di queste affiancate (la sfida di ballo di `mods/ogre`). False per una
+telecamera che il mod non ha fatto, o nel primo fotogramma, quando l'immagine
+non c'è ancora. Ognuna è il mondo disegnato un'altra volta: due vanno bene,
+dieci no. C'è anche il corpo del giocatore, pure in prima persona.
 
 `core.hud.item(nome, x, y, lato)` disegna il quadrato di un oggetto come lo
 disegna la borsa (un pezzo di pista come la sua pianta), centro in `x, y` e

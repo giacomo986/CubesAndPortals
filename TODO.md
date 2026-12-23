@@ -108,6 +108,11 @@ The sandbox's boss and his village (docs/SPOSI_E_ORCO.it.md, sections 3 and 4).
 - 22 December: every attack of his is shown on the ground before it falls, and hurts enough to want iron armour (the
   table in docs/SPOSI_E_ORCO.it.md). core.render.box draws its `a` under 255 seen through, as the mods that pass one
   meant (weather, arpg, assault, lab, shmup and others): seen only in the ogre's areas, the others are to be looked at.
+- 23 December: the dance-off with him (mods/ogre/ballo.luau), on a screen split by the new core.hud.camera. Seen with a
+  bot at the keys: one won, one lost. To be played by hand: how hard he is (SKILL), the windows (PERFECT, GOOD), and
+  whether the sound comes late on some machine -- there is no setting for that. A phone can press the rows, but has no
+  button for the challenge (G). mods/robot/robot.bin had come within 4 KB of the 1 MiB a server serves:
+  tools/gltf_add_clips.py --slim took it to 830 KB, the clips the same.
 - Not seen: the rings drawn, the bell struck by an arrow, the contrattempo, the feast at dusk, the wall problem's
   blocks counted, the board's new section on screen. Not heard by ear: any of his sounds. The balance (600 health,
   the damage numbers, trust's steps) is a guess: to be played by hand.
