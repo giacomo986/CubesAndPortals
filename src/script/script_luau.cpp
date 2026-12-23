@@ -1159,6 +1159,22 @@ int l_hud_zoom(lua_State *L)
     return 0;
 }
 
+// core.hud.camera(id, x, y, w, h) -- what a camera of core.render.camera sees,
+// on the screen: its middle at x, y, its size fractions of the height.
+int l_hud_camera(lua_State *L)
+{
+    VmState     *vm = host_of(L);
+    const int    id = (int)luaL_checkinteger(L, 1);
+    const double x  = luaL_checknumber(L, 2);
+    const double y  = luaL_checknumber(L, 3);
+    const double w  = luaL_checknumber(L, 4);
+    const double h  = luaL_checknumber(L, 5);
+
+    const int ok = (vm && vm->host.hud_camera) ? vm->host.hud_camera(vm->host.ud, id, x, y, w, h) : 0;
+    lua_pushboolean(L, ok);
+    return 1;
+}
+
 // core.hud.mouse() -- the cursor, as fractions of the screen like hud.text's
 // x, y; NOTHING where there is no screen.
 int l_hud_mouse(lua_State *L)
@@ -1361,6 +1377,8 @@ void register_api(lua_State *L)
     lua_setfield(L, -2, "scale");
     lua_pushcfunction(L, l_hud_image, "core.hud.image");
     lua_setfield(L, -2, "image");
+    lua_pushcfunction(L, l_hud_camera, "core.hud.camera");
+    lua_setfield(L, -2, "camera");
     lua_pushcfunction(L, l_hud_item, "core.hud.item");
     lua_setfield(L, -2, "item");
     lua_pushcfunction(L, l_hud_zoom, "core.hud.zoom");

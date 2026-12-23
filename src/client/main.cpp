@@ -1944,6 +1944,9 @@ struct Scene {
         bool        drawn    = false;
         bool        still    = false;   // drawn once and kept: a photograph
         gfx_texture pic{};              // a photograph's pixels as given (core.render.photo): never drawn
+        // On the screen itself (core.hud.camera): the frame it last was, and its size there in pixels.
+        uint64_t    hud_at = 0;
+        int         hud_w = 0, hud_h = 0, rt_w = 0, rt_h = 0;
     };
     std::vector<CameraFeed> feeds;
     uint64_t                feed_frame = 0;
@@ -2775,6 +2778,34 @@ int host_render_camera_drop(void *ud, int id)
         }
     }
     return 0;
+}
+
+// core.hud.camera: a camera's picture on the screen, one of its pixels to one
+// of the screen's and drawn every frame while it is there (render_feeds).
+int host_hud_camera(void *ud, int id, double x, double y, double w, double h)
+{
+    Scene *s = static_cast<Scene *>(ud);
+    if (!s->in_hud_pass) {
+        std::printf("[mod] hud.camera: only a hud pass may draw\n");
+        return 0;
+    }
+    for (const double v : {x, y, w, h})
+        if (!std::isfinite(v)) return 0;
+    Scene::CameraFeed *f = find_feed(*s, mod_host_current_vm(), id);
+    if (f == nullptr || !(w > 0.0 && h > 0.0)) return 0;
+    const float sw = (float)gfx_screen_width(), sh = (float)gfx_screen_height();
+    const float pw = (float)w * sh, ph = (float)h * sh;
+    f->shown_at = f->hud_at = s->feed_frame;
+    f->hud_w    = std::clamp((int)std::lround(pw), 16, std::max(16, (int)sw));
+    f->hud_h    = std::clamp((int)std::lround(ph), 16, std::max(16, (int)sh));
+    // The last one drawn, though the camera has moved since (`drawn` is then false): it moves every frame.
+    const gfx_texture tex = f->pic.id ? f->pic : f->rt.id ? gfx_rt_texture(f->rt) : gfx_texture{0};
+    if (tex.id == 0) return 0;   // from the next frame on
+    const float rgba[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+    const bool  up      = f->pic.id != 0;   // a target's rows start at the bottom
+    gfx_2d_image(tex, 0.0f, up ? 0.0f : 1.0f, 1.0f, up ? 1.0f : -1.0f, (float)x * sw - pw * 0.5f,
+                 (float)y * sh - ph * 0.5f, pw, ph, rgba);
+    return 1;
 }
 
 // core.render.slice: a breach a ship or a body passes through (ModelRenderer::Slice).
@@ -9795,9 +9826,12 @@ void render_feeds(Scene &s)
     ++s.feed_frame;
     if (s.feeds.empty()) return;
     std::vector<Scene::CameraFeed *> due;
+    // Shown by core.hud.camera a frame ago: drawn every frame, over the count.
+    const auto on_screen = [&](const Scene::CameraFeed &f) { return f.hud_w > 0 && s.feed_frame - f.hud_at <= 1; };
     for (Scene::CameraFeed &f : s.feeds)
         if (f.pic.id == 0 &&
             ((f.still && !f.drawn) ||   // a photograph is taken at once, shown or not (core.render.camera_read)
+             on_screen(f) ||
              (s.feed_frame - f.shown_at < kFeedIdle &&
               (!f.drawn || (!f.still && s.feed_frame - f.drawn_at >= (uint64_t)kFeedEvery)))))
             due.push_back(&f);
@@ -9808,15 +9842,20 @@ void render_feeds(Scene &s)
     Session       &w  = s.act();
     WorldRenderer &wr = w.world_render;
     wr.set_view_range(std::min(w.view_range, kFeedRange));
-    for (size_t i = 0; i < due.size() && (int)i < kFeedsAFrame; ++i) {
+    int small = 0;
+    for (size_t i = 0; i < due.size(); ++i) {
         Scene::CameraFeed &f = *due[i];
-        if (f.rt.id == 0) f.rt = gfx_rt_create(kFeedSize, kFeedSize, true);
+        const bool whole = on_screen(f);
+        if (!whole && ++small > kFeedsAFrame) continue;
+        const int fw = whole ? f.hud_w : kFeedSize, fh = whole ? f.hud_h : kFeedSize;
+        if (f.rt.id != 0 && (f.rt_w != fw || f.rt_h != fh)) gfx_rt_destroy(f.rt), f.rt = gfx_rt{};
+        if (f.rt.id == 0) f.rt = gfx_rt_create(fw, fh, true), f.rt_w = fw, f.rt_h = fh;
         if (f.rt.id == 0) continue;
         const float cp = std::cos(f.pitch);
         const Vec3  fwd{std::sin(f.yaw) * cp, std::sin(f.pitch), -std::cos(f.yaw) * cp};
         const Vec3  side = normalize(cross(fwd, Vec3{0.0f, 1.0f, 0.0f}));
         const Vec3  up   = cross(side, fwd);
-        const Mat4  projection = mat4_perspective(f.fov * 3.14159265f / 180.0f, 1.0f, kZNear, kFeedRange * 1.5f);
+        const Mat4  projection = mat4_perspective(f.fov * 3.14159265f / 180.0f, (float)fw / (float)fh, kZNear, kFeedRange * 1.5f);
         const Mat4  view       = view_look_to(f.pos, fwd, up);
         s.feeding = &f;
         gfx_rt_begin(f.rt);
@@ -9825,7 +9864,12 @@ void render_feeds(Scene &s)
         gfx_state_set(&state);
         wr.set_water(true, f.pos, 1);
         wr.draw(projection, view);
+        // On the screen itself, whoever plays is in it wherever their own eye is, as in a mirror.
+        const bool own = whole && s.own_seen.has_value() &&
+                         std::none_of(w.bodies.begin(), w.bodies.end(), [](const Body &b) { return b.id == kOwnBody; });
+        if (own) w.bodies.push_back(*s.own_seen);
         draw_bodies(s, w, projection, view);
+        if (own) w.bodies.pop_back();
         wr.draw_translucent(projection, view);
         wr.set_water(false);
         draw_mod_passes(s, s.active, projection, view);
@@ -25395,6 +25439,7 @@ script_host make_client_host(Scene &scene)
     host.hud_rect      = host_hud_rect;
     host.hud_image     = host_hud_image;
     host.hud_item      = host_hud_item;
+    host.hud_camera    = host_hud_camera;
     host.hud_mouse     = host_hud_mouse;
     host.hud_zoom      = host_hud_zoom;
     host.hud_aspect    = host_hud_aspect;

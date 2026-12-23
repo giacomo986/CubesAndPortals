@@ -17,6 +17,10 @@
 -- off and holds it out: whoever dealt the last blow chooses to forgive him (he stays, the village's labourer) or
 -- to send him away. ogre:beaten tells the other mods.
 --
+-- He can be beaten without a blow too: whoever is fighting him challenges him to a dance-off (ballo.luau), three
+-- rounds of keys pressed on the beat, on a screen split between the two. More points than him, and he sits down as if
+-- beaten in the fight; fewer, and the fight goes on where it was. Meanwhile he strikes nobody and nobody strikes him.
+--
 -- He is ten nodes tall, and a tree in his way does not stop him: he knocks it over (topple). It comes down away from
 -- him, drawn by the players' machines while it falls, and its trunk is left lying on the ground.
 --
@@ -25,6 +29,7 @@
 -- `ogre` (creatures_ogre.py, ogre_clips.py, whose BEATS are copied below). His sounds: tools/make_ogre_sounds.py.
 
 local side = core.side()
+local ballo = require("@self/ballo")
 local serving = side ~= "client"
 local drawing = side ~= "server"
 
@@ -81,6 +86,7 @@ local FALL = 1.3          -- seconds a tree takes to come down
 local WAYS: { { number } } = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 
 local heard: (string) -> () = function(_) end
+local said: (number, string) -> () = function(_, _) end        -- a player's machine to the server, about the dance-off
 
 if serving then
     local MODEL = core.register_model("ogre:ogre", "ogre.gltf")
@@ -95,7 +101,7 @@ if serving then
     -- The bell he wore as a hat, given to whoever beat him: the village's, for its bell tower (mods/villagers).
     local BELL = core.register_node("ogre:campana", 196, 150, 60, true, 0, "", 0, 2.0, "metal")
     core.node_box(BELL, 0.1, 0.0, 0.1, 0.9, 0.95, 0.9)
-    core.command("orco", "[lotta|fase2|fase3|resa|perdona|caccia|casa|nuovo|via|<clip>] -- the dancing ogre, to try him",
+    core.command("orco", "[lotta|fase2|fase3|ballo|resa|perdona|caccia|casa|nuovo|via|<clip>] -- the dancing ogre, to try him",
                  "admin")
     core.page_register("ogre", "L'Orco Tarantolone")
     core.net.open()
@@ -246,7 +252,21 @@ if serving then
         if music ~= 0 then core.sound_loop_move(music, ox, oy + 5, oz) end
     end
 
+    -- The dance-off under way: who, the round, when it started (or the rest after it), its keys, those taken, the points.
+    type Duel = { p: number, n: number, rest: boolean, t0: number, keys: string, his: string, got: { [number]: boolean },
+                  mine: number, theirs: number, x: number, y: number, z: number }
+    local duel: Duel? = nil
+    local again: { [number]: number } = {}          -- player -> when he will take their challenge again
+    local function let_go()                         -- the player who danced has their body back
+        if duel == nil then return end
+        core.player_clip(duel.p, "")
+        core.player_factors(duel.p, 1, 1, 1, 1, "ogre:ballo")
+        tell(duel.p, "ballo end")
+        duel = nil
+    end
+
     local function remove()
+        let_go()
         stop_music()
         if ogre ~= 0 then core.ecs.kill(ogre) end
         ogre = 0
@@ -675,6 +695,7 @@ if serving then
         local p = ev.player :: number
         local d = ev.damage :: number
         hit_seen += d
+        if duel then return end
         -- The engine's arm is as long for him as for a block, and measured from the box round his spread arms.
         local hx, _, hz = core.player_pos(p)
         if hx == nil or (hx - ox) ^ 2 + ((hz :: number) - oz) ^ 2 > BLADE * BLADE then return end
@@ -732,7 +753,125 @@ if serving then
         end
     end
 
+    -- ------------------------------------------------------------ the dance-off
+
+    local function next_round(d: Duel)
+        d.n += 1
+        d.rest, d.t0, d.got = false, clock, {}
+        d.keys, d.his = ballo.chart(d.n, core.difficulty(), function() return math.random() end)
+        local r = ballo.ROUNDS[d.n]
+        play(r.dance)
+        core.player_clip(d.p, r.clip, ox - d.x, oz - d.z)
+        tell(d.p, string.format("ballo round %d %d %d %.1f %.1f %.1f %.1f %.1f %.1f %s %s", d.n, d.mine, d.theirs, ox, oy, oz,
+                                d.x, d.y, d.z, d.keys, d.his))
+    end
+
+    local function challenge(p: number)
+        if ogre == 0 or duel or not fighting or state ~= "wild" then return end
+        local x, y, z = core.player_pos(p)
+        if x == nil then return end
+        local dx, dz = x - ox, (z :: number) - oz
+        local l = math.sqrt(dx * dx + dz * dz)
+        if l > NEAR then
+            core.notice(p, "Come nearer to challenge him.")
+            return
+        end
+        if (again[p] or 0) > clock then
+            core.notice(p, "He is still laughing. Fight on, and challenge him again in a while.")
+            return
+        end
+        if l < 0.1 then dx, dz, l = 0, 1, 1 end
+        -- Before him, and not between his feet: ten nodes off if there is room there.
+        local px, py, pz = x, y :: number, z :: number
+        if l < 10 then
+            local tx, tz = ox + dx / l * 10, oz + dz / l * 10
+            local ty = floor_at(tx, oy, tz)
+            local a, b = core.get_block(math.floor(tx), ty, math.floor(tz)), core.get_block(math.floor(tx), ty + 1, math.floor(tz))
+            if a and b and not core.node_solid(a) and not core.node_solid(b) and math.abs(ty - oy) < 4 then px, py, pz = tx, ty, tz end
+        end
+        core.player_place(p, px, py, pz, ox - px, 0, oz - pz)
+        core.player_factors(p, 1, 1, 0, 1, "ogre:ballo")
+        facing = yaw_to(px, pz)
+        waves, passed, swift[p], fighters[p] = {}, {}, nil, true
+        place()
+        notice_near(`{NAME} takes the challenge: dance-off!`)
+        core.play_sound("ogre:risata", ox, oy + 6, oz)
+        local d: Duel = { p = p, n = 0, rest = false, t0 = 0, keys = "", his = "", got = {}, mine = 0, theirs = 0, x = px, y = py, z = pz }
+        duel = d
+        next_round(d)
+    end
+
+    -- Won, he sits down as beaten; lost or left, the fight goes on, after a moment to get ready.
+    local function settle_duel(won: boolean)
+        local d = duel :: Duel
+        let_go()
+        if won then
+            last_hitter = d.p
+            beaten()
+            return
+        end
+        again[d.p] = clock + 20
+        struck[d.p] = clock + 2
+        notice_near(`{NAME} laughs: the fight goes on.`)
+        core.play_sound("ogre:risata", ox, oy + 6, oz)
+        round_at = 1
+        play(ROUNDS[phase][1])
+    end
+
+    local function duel_step(d: Duel)
+        local x, _, z = core.player_pos(d.p)
+        if x == nil or (x - d.x) ^ 2 + ((z :: number) - d.z) ^ 2 > 25 then       -- gone, or carried off
+            settle_duel(false)
+            return
+        end
+        local t = clock - d.t0
+        if d.rest then
+            if t < ballo.REST then return end
+            if d.n < #ballo.ROUNDS then next_round(d) else settle_duel(d.mine > d.theirs) end
+        elseif t >= ballo.ROUNDS[d.n].len + 0.5 then            -- the last key's word may still be on its way
+            d.theirs += ballo.points(d.his)
+            d.rest, d.t0 = true, clock
+            local won = d.mine > d.theirs
+            play(if d.n == #ballo.ROUNDS and not won then "festa" else "inchino")
+            core.player_clip(d.p, if won then "podium_wave" else "", ox - d.x, oz - d.z)
+            tell(d.p, `ballo rest {d.n} {d.mine} {d.theirs}`)
+        end
+    end
+
+    -- What a player's machine says: it judges its own keys, as the music is heard there and not here; here it is seen
+    -- that each is a key of this round, taken once, and about now.
+    said = function(p: number, text: string)
+        local w = string.split(text, " ")
+        if w[1] ~= "ballo" then return end
+        local d = duel
+        if w[2] == "ask" then
+            if d and d.p == p then settle_duel(false) else challenge(p) end
+        elseif d and d.p == p and not d.rest then
+            if w[2] == "wrong" then
+                d.mine = math.max(0, d.mine - ballo.WRONG)
+            elseif w[2] == "hit" and tonumber(w[3]) == d.n then
+                local i, q = tonumber(w[4]) or 0, tonumber(w[5]) or 0
+                local key = if i >= 1 and i <= #d.keys and i % 1 == 0 then string.sub(d.keys, i, i) else "."
+                if key ~= "." and not d.got[i] and (q == 1 or q == 2)
+                    and math.abs(clock - d.t0 - (i - 1) * ballo.ROUNDS[d.n].slot) < 1.0 then
+                    d.got[i] = true
+                    d.mine += ballo.POINTS[q]
+                end
+            end
+        end
+    end
+    core.event.on("core:net_message", function(ev) said(ev.player :: number, ev.text :: string) end)
+    core.event.on("core:died", function(ev)
+        if duel and duel.p == ev.player then settle_duel(false) end
+    end)
+
     local function step(dt: number)
+        if duel then
+            hit_seen = 0
+            core.ecs.health(ogre, BIG)
+            duel_step(duel)
+            return
+        end
         -- What struck him since the last tick.
         local h = core.ecs.health(ogre) or BIG
         local raw = BIG - h
@@ -1047,6 +1186,12 @@ if serving then
             end
             return
         end
+        if what == "ballo" then
+            if ogre ~= 0 and state == "wild" and not fighting then start_fight() end
+            again[p] = nil
+            challenge(p)
+            return
+        end
         if what == "perdona" or what == "caccia" then
             -- As the page's two links: for a test that cannot click (ogre:test).
             if state == "beaten" then decide(p, what == "perdona") end
@@ -1168,9 +1313,25 @@ if drawing then
     local falling: { { t0: number, gone: boolean, x: number, y: number, z: number, way: number, edge: number, log: number, leaf: number,
                        cubes: { { number } } } } = {}
 
+    local function say(text: string)
+        if serving then said(1, text) else core.net.send(0, text) end
+    end
+    local ballo_heard, ballo_tick, ballo_input, dancing = ballo.screen(say)
+    core.register_key("ogre:ballo", "G", "Challenge the ogre to a dance")
+    core.event.on("core:input", function(ev)
+        if ev.action == "key_ogre:ballo" then
+            if hp >= 0 or dancing() then say("ballo ask") end
+        elseif dancing() then
+            if ev.action == "mouse_left" or ev.action == "mouse_right" then ev.cancel = true end
+            ballo_input(ev.action :: string)
+        end
+    end)
+
     heard = function(text: string)
         local w = string.split(text, " ")
-        if w[1] == "hp" then
+        if w[1] == "ballo" then
+            ballo_heard(w)
+        elseif w[1] == "hp" then
             hp, whole, phase = tonumber(w[2]) or -1, math.max(1, tonumber(w[3]) or 1), tonumber(w[4]) or 1
             if hp < 0 then zones = {} end
         elseif w[1] == "dance" then
@@ -1213,6 +1374,7 @@ if drawing then
     end
     core.event.on("core:tick", function(ev)
         clock += ev.dt :: number
+        ballo_tick(ev.dt :: number)
         -- The word that a tree falls may come before its blocks are gone here (a chunk on its way holds them back, half
         -- a second at most): until then it stands, or there would be two of it.
         for _, f in falling do
@@ -1311,6 +1473,7 @@ if drawing then
         core.hud.rect(0.5, 0.06, 0.6, 0.026, 30, 15, 25, 220)
         core.hud.rect(0.5 + 0.3 * (f - 1) / asp, 0.06, 0.6 * f, 0.018, 200, 60, 140, 255)
         core.hud.text(0.5, 0.1, `{NAME} -- {PHASE_NAMES[phase] or ""}`, 0.028)
+        core.hud.text(0.5, 0.135, "{key:ogre:ballo}: challenge him to a dance-off", 0.024)
         if core.hud.zoom then core.hud.zoom() end
 
         local d = DANCES[dance]

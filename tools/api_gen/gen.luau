@@ -416,6 +416,7 @@ local function gen_dluau(): string
     w("        aspect: () -> number,")
     w("        scale: () -> number,")
     w("        image: (name: string, x: number, y: number, w: number, h: number, a: number?) -> boolean,")
+    w("        camera: (id: number, x: number, y: number, w: number, h: number) -> boolean,")
     w("        item: (name: string, x: number, y: number, side: number) -> boolean,")
     w("        zoom: (x: number?, y: number?, k: number?) -> (),")
     w("        mouse: () -> (number?, number?),")

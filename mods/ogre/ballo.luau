@@ -1,0 +1,250 @@
+--!strict
+-- The dance-off with the ogre: the other way to beat him (docs/SPOSI_E_ORCO.it.md, section 3).
+--
+-- Three rounds, one a dance. Keys come along four rows to a line, in time with his music: pressed on the line they
+-- are worth 100, near it 50, and one pressed for nothing takes 25 off. He dances the same keys in his half of the
+-- screen. Whoever has more points at the end has won. init.luau keeps the time and counts the points; here are the
+-- rounds, and what the player who dances sees.
+
+local M = {}
+
+export type Round = { dance: string, clip: string, slot: number, on: number, off: number, len: number }
+-- A round's dance of his (init.luau DANCES) and of the player's (tools/make_ballo_clips.py), the seconds between two
+-- places a key may come at, and how often one does: on the beat, and between two (the odd places).
+M.ROUNDS = {
+    { dance = "valzer", clip = "ballo_valzer", slot = 2 / 3, on = 0.75, off = 0.65, len = 24 },
+    { dance = "tarantella", clip = "ballo_tarantella", slot = 0.25, on = 0.75, off = 0.12, len = 24 },
+    { dance = "breakdance", clip = "ballo_break", slot = 0.25, on = 0.85, off = 0.3, len = 24 },
+} :: { Round }
+M.NAMES = { "Valzer", "Tarantella", "Break dance" }
+M.QUIET = 3.0             -- seconds of music before the first key
+M.REST = 5.0              -- between two rounds, and at the end: the points
+M.PERFECT, M.GOOD = 0.08, 0.17      -- seconds off the line
+M.POINTS = { [0] = 0, 50, 100 }
+M.WRONG = 25
+local LANES = { "w", "a", "s", "d" }
+
+-- How well he dances: how often he is on the line, and near it.
+local SKILL: { [string]: { number } } = { easy = { 0.30, 0.40 }, normal = { 0.45, 0.35 }, hard = { 0.65, 0.25 } }
+
+-- A round's keys, a letter a place ("." for none), and how he does each: 0 missed, 1 near, 2 on the line.
+function M.chart(n: number, difficulty: string, random: () -> number): (string, string)
+    local r = M.ROUNDS[n]
+    local skill = SKILL[difficulty] or SKILL.normal
+    local keys, his = {}, {}
+    for i = 0, math.floor(r.len / r.slot + 0.5) - 1 do
+        local t = i * r.slot
+        local key = "."
+        if t >= M.QUIET and t <= r.len - 1 and random() < (if i % 2 == 0 then r.on else r.off) then
+            key = LANES[1 + math.floor(random() * 4) % 4]
+        end
+        local luck = random()
+        table.insert(keys, key)
+        table.insert(his, if key == "." then "." elseif luck < skill[1] then "2" elseif luck < skill[1] + skill[2] then "1" else "0")
+    end
+    return table.concat(keys), table.concat(his)
+end
+
+function M.points(his: string, upto: number?): number
+    local sum = 0
+    for i = 1, math.min(#his, upto or #his) do sum += M.POINTS[tonumber(string.sub(his, i, i)) or 0] end
+    return sum
+end
+
+-- ------------------------------------------------------------ the player's half of it
+
+type View = { stage: string, n: number, t: number, keys: string, his: string, mine0: number, his0: number, mine: number,
+              got: { [number]: number }, word: string, word_at: number, ogre: { number }, me: { number }, cams: { { number } } }
+
+-- say(text): to the server. Returns what a message of the server's does, the tick, a key, and whether he is dancing.
+function M.screen(say: (string) -> ())
+    local v: View? = nil
+    local clock = 0.0
+    local COLOURS = { { 255, 200, 60 }, { 90, 200, 255 }, { 255, 110, 160 }, { 130, 230, 110 } }
+    local AHEAD = 2.2         -- seconds a key is in sight before the line
+    local TOP = 0.70          -- the pictures' height, the rows are under them
+
+    -- A camera before somebody: from look point x, y, z along (nx, nz), turned a little to a side with nothing in
+    -- the way as far as `far`; kept as the point, the angle and how far.
+    local function stand(x: number, y: number, z: number, nx: number, nz: number, far: number): { number }
+        local base = math.atan2(nx, nz)
+        local best, free = base, -1.0
+        for _, off in { 0.4, -0.4, 0.8, -0.8, 0, 1.3, -1.3 } do
+            local a = base + off
+            local _, _, _, wall = core.raycast(x, y, z, math.sin(a), 0, math.cos(a), far + 0.5)
+            local d = if wall then wall - 0.5 else far
+            if d > free + 0.01 then best, free = a, d end
+        end
+        return { x, y, z, best, math.max(1.5, free) }
+    end
+    local function aim(id: number, c: { number }, up: number, fov: number)
+        local a = c[4] + 0.12 * math.sin(clock * 0.6 + id)
+        local dx, dz = math.sin(a), math.cos(a)
+        core.render.camera(id, c[1] + dx * c[5], c[2] + up, c[3] + dz * c[5], math.atan2(-dx, dz), -math.atan2(up, c[5]), fov)
+    end
+
+    local function close()
+        if v == nil then return end
+        v = nil
+        core.fixed_view(0, 0, 0, 0)
+        core.engine_hud(true)
+        core.render.camera_drop(1)
+        core.render.camera_drop(2)
+    end
+
+    -- "round n mine his ox oy oz px py pz keys how", "rest n mine his", "end"
+    local function heard(w: { string })
+        local function num(i: number): number return tonumber(w[i]) or 0 end
+        if w[2] == "round" and M.ROUNDS[num(3)] then
+            local ox, oy, oz, px, py, pz = num(6), num(7), num(8), num(9), num(10), num(11)
+            local dx, dz = px - ox, pz - oz
+            local l = math.max(0.1, math.sqrt(dx * dx + dz * dz))
+            dx, dz = dx / l, dz / l
+            v = { stage = "round", n = num(3), t = 0, keys = w[12] or "", his = w[13] or "", mine0 = num(4), his0 = num(5),
+                  mine = num(4), got = {}, word = "", word_at = -9, ogre = { ox, oy, oz }, me = { px, py, pz },
+                  cams = { stand(ox, oy + 5.2, oz, dx, dz, 16), stand(px, py + 1.0, pz, -dx, -dz, 3.6) } }
+            -- The body stands and the cursor is free; the eye looks at the ground between the two, a picture that is
+            -- under the others and never seen.
+            core.fixed_view((ox + px) / 2, py, (oz + pz) / 2, 2, 0, 89)
+            core.engine_hud(false)
+        elseif w[2] == "rest" and v then
+            v.stage, v.t, v.mine, v.his0 = "rest", 0, num(4), num(5)
+        elseif w[2] == "end" then
+            close()
+        end
+    end
+
+    local function press(lane: number)
+        if v == nil or v.stage ~= "round" or v.t < M.QUIET - 0.5 then return end
+        local slot = M.ROUNDS[v.n].slot
+        local best, off = 0, M.GOOD
+        for i = math.max(1, math.floor((v.t - M.GOOD) / slot)), math.ceil((v.t + M.GOOD) / slot) + 1 do
+            local d = math.abs((i - 1) * slot - v.t)
+            if v.got[i] == nil and string.sub(v.keys, i, i) == LANES[lane] and d <= off then best, off = i, d end
+        end
+        v.word_at = clock
+        if best == 0 then
+            v.mine = math.max(0, v.mine - M.WRONG)
+            v.word = "Wrong!"
+            say("ballo wrong")
+            return
+        end
+        local q = if off <= M.PERFECT then 2 else 1
+        v.got[best] = q
+        v.mine += M.POINTS[q]
+        v.word = if q == 2 then "Perfect!" else "Good"
+        say(`ballo hit {v.n} {best} {q}`)
+    end
+
+    local function input(action: string)
+        if v == nil then return end
+        for i, k in LANES do
+            if action == "key_" .. k then press(i) end
+        end
+        if action == "mouse_left" then             -- a row touched: a phone has no keys
+            local x, y = core.hud.mouse()
+            if x and y and x > 0.5 and y > TOP then press(math.clamp(1 + math.floor((y - TOP) / (1 - TOP) * 4), 1, 4)) end
+        end
+    end
+
+    local function tick(dt: number)
+        clock += dt
+        if v == nil then return end
+        v.t += dt
+        if v.stage == "round" then
+            local slot = M.ROUNDS[v.n].slot
+            for i = 1, math.min(#v.keys, math.floor((v.t - M.GOOD) / slot) + 1) do
+                if string.sub(v.keys, i, i) ~= "." and v.got[i] == nil then
+                    v.got[i] = 0
+                    v.word, v.word_at = "Missed", clock
+                end
+            end
+        end
+        if v.t > M.ROUNDS[v.n].len + 10 then close() end        -- the server has gone quiet
+    end
+
+    -- One dancer's four rows, in the half of the screen that starts at x0.
+    local function rows(view: View, x0: number, asp: number, how: (number) -> number?)
+        local slot = M.ROUNDS[view.n].slot
+        local line = x0 + 0.07
+        local high = (1 - TOP) / 4
+        for i, c in COLOURS do
+            local y = TOP + high * (i - 0.5)
+            core.hud.rect(x0 + 0.25, y, asp / 2 - 0.03, 0.004, 255, 255, 255, 45)
+            core.hud.rect(line, y, 0.062, 0.062, c[1], c[2], c[3], 255)
+            core.hud.rect(line, y, 0.052, 0.052, 25, 14, 32, 255)
+            core.hud.text(line, y, `\{key:{LANES[i]}}`, 0.03, 1, c[1], c[2], c[3], 255)
+        end
+        for i = math.max(1, math.floor((view.t - 0.35) / slot)), math.min(#view.keys, math.ceil((view.t + AHEAD) / slot) + 1) do
+            local lane = table.find(LANES, string.sub(view.keys, i, i))
+            local dt = (i - 1) * slot - view.t
+            if lane and dt <= AHEAD and dt > -0.35 then
+                local c, q = COLOURS[lane], how(i)
+                local y = TOP + high * (lane - 0.5)
+                local x = line + dt / AHEAD * 0.40
+                if q and q > 0 then                -- taken: it opens and fades on the line
+                    if dt < 0 then
+                        local k = -dt / 0.35
+                        core.hud.rect(line, y, 0.062 + 0.05 * k, 0.062 + 0.05 * k, c[1], c[2], c[3], math.floor(200 * (1 - k)))
+                    end
+                else
+                    local late = q == 0
+                    core.hud.rect(x, y, 0.05, 0.05, if late then 110 else c[1], if late then 60 else c[2], if late then 70 else c[3],
+                                  math.floor(255 * math.clamp(1 + dt / 0.35, 0, 1)))
+                    core.hud.text(x, y, `\{key:{LANES[lane]}}`, 0.028, 1, 20, 10, 25, 255)
+                end
+            end
+        end
+    end
+
+    core.hud.pass("ogre:ballo", 1000, function()
+        local view = v
+        if view == nil then return end
+        local asp = core.hud.aspect()
+        aim(1, view.cams[1], 1.5, 55)
+        aim(2, view.cams[2], 0.5, 52)
+        core.hud.rect(0.5, 0.5, asp, 1, 18, 10, 24, 255)
+        core.hud.camera(1, 0.25, TOP / 2, asp / 2 - 0.008, TOP)
+        core.hud.camera(2, 0.75, TOP / 2, asp / 2 - 0.008, TOP)
+
+        local slot = M.ROUNDS[view.n].slot
+        local playing = view.stage == "round"
+        local tall = if playing then 1 else TOP
+        core.hud.rect(0.5, tall / 2, 0.008, tall, 255, 220, 120, 255)
+        local done = math.floor(view.t / slot) + 1
+        local his = if playing then view.his0 + M.points(view.his, done) else view.his0
+        core.hud.rect(0.5, 0.045, asp, 0.09, 18, 10, 24, 170)
+        core.hud.text(0.02, 0.045, "L'Orco Tarantolone", 0.034, 0, 255, 170, 200, 255)
+        core.hud.text(0.40, 0.045, tostring(his), 0.05, 2, 255, 255, 255, 255)
+        core.hud.text(0.98, 0.045, "You", 0.034, 2, 150, 220, 255, 255)
+        core.hud.text(0.60, 0.045, tostring(view.mine), 0.05, 0, 255, 255, 255, 255)
+        core.hud.text(0.5, 0.032, M.NAMES[view.n], 0.034, 1, 255, 220, 120, 255)
+        core.hud.text(0.5, 0.068, `{view.n} / 3`, 0.026, 1, 255, 255, 255, 200)
+
+        if playing then
+            rows(view, 0, asp, function(i) return if (i - 1) * slot <= view.t then tonumber(string.sub(view.his, i, i)) else nil end)
+            rows(view, 0.5, asp, function(i) return view.got[i] end)
+            local fade = 1 - (clock - view.word_at) / 0.7
+            if fade > 0 then
+                local good = view.word == "Perfect!" or view.word == "Good"
+                core.hud.text(0.75, TOP - 0.05, view.word, 0.05, 1, if good then 170 else 255, if good then 255 else 110, 120,
+                              math.floor(255 * fade))
+            end
+            if view.t < M.QUIET then
+                core.hud.text(0.5, 0.34, tostring(math.ceil(M.QUIET - view.t)), 0.16, 1, 255, 255, 255, 255)
+                core.hud.text(0.5, 0.46, "Press each key when it reaches the line", 0.036, 1, 255, 255, 255, 255)
+                core.hud.text(0.5, 0.51, "{key:ogre:ballo}: give up", 0.028, 1, 255, 255, 255, 200)
+            end
+        else
+            local ahead = view.mine > view.his0
+            core.hud.text(0.5, 0.80, if view.n < #M.ROUNDS then (if ahead then "You are ahead!" else "He is ahead!")
+                elseif ahead then "You win the dance-off!" else "The ogre wins the dance-off!", 0.06, 1,
+                if ahead then 170 else 255, if ahead then 255 else 150, 140, 255)
+            if view.n < #M.ROUNDS then core.hud.text(0.5, 0.88, "Get ready for the next dance", 0.034, 1, 255, 255, 255, 220) end
+        end
+    end)
+
+    return heard, tick, input, function(): boolean return v ~= nil end
+end
+
+return M

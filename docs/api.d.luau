@@ -829,6 +829,7 @@ declare core: {
         aspect: () -> number,
         scale: () -> number,
         image: (name: string, x: number, y: number, w: number, h: number, a: number?) -> boolean,
+        camera: (id: number, x: number, y: number, w: number, h: number) -> boolean,
         item: (name: string, x: number, y: number, side: number) -> boolean,
         zoom: (x: number?, y: number?, k: number?) -> (),
         mouse: () -> (number?, number?),

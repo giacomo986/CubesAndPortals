@@ -832,6 +832,8 @@ typedef struct script_host {
     int (*hud_image)(void *ud, const char *name, double x, double y, double w, double h, int a);
     // An item's square as the bag draws it, by name: a track piece as its plan.
     int (*hud_item)(void *ud, const char *name, double x, double y, double side);
+    // What a camera of the mod's (render_camera) sees, on the screen.
+    int (*hud_camera)(void *ud, int id, double x, double y, double w, double h);
     // Where the mouse cursor is, as fractions of the screen; 0 with no screen.
     int (*hud_mouse)(void *ud, double *x, double *y);
     // What the pass draws after this grows by k round (x, y), a point on the
