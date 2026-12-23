@@ -25,7 +25,7 @@ with the portal in front of the spawn.
   done, a light marks the church.
 
 No digging or building here.
-`/wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | capo` (admin).
+`/wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo` (admin).
 
 ## The companies of the road
 
@@ -47,3 +47,6 @@ scrap.
 ## Missing
 
 The boss (the Road Eater), Tobia himself, vehicles, the other four missions.
+
+**So many and no more.** The enemies are counted (`conta.luau`): whoever is beaten never comes back, not even when the game
+is opened again; whoever is left alive is found again. `/wasteland nemici` says how many are left and brings them all back.

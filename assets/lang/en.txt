@@ -284,3 +284,5 @@ Clessidra = Hourglass
 La campana delle nozze ha suonato. Dietro l'altare si è aperta una porta. = The wedding bell has rung. Behind the altar a door has opened.
 La sposa = The bride
 Lisandra ha di nuovo un nome. La falce dorme.  (+40 lumini) = Lisandra has a name again. The scythe sleeps.  (+40 lights)
+Ne restavano {}. Adesso sono di nuovo in piedi tutti e {}. = There were {} left. Now all {} are on their feet again.
+Il nome sbagliato. Lui non si muove, e sulla strada non c'è più nessuno che senta. = The wrong name. He does not move, and there is nobody left on the road to hear.

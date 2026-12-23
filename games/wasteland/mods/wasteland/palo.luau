@@ -7,6 +7,7 @@
 -- Three cables hold the aerial up, each to its winch: with two of them cut it
 -- comes down, and the lookout with it. Alive. Left alone up there, with nobody
 -- to be a lookout for, they slide down by themselves with their hands up.
+local A = require("./conta")
 local W = require("./banda")
 local C = require("./cose")
 local TALL, CABLE = 9.2, 6.0
@@ -144,6 +145,7 @@ local function step(g: Post, dt: number): boolean
             W.act(b, "arrende")
             core.mob_face(b.id, px, pz)
             core.play_sound("wasteland:resa", x, y + 1.5, z)
+            A.beaten(b.id)
             for _ = 1, 2 do W.beaten(p, x, y, z) end
         end
         return true
@@ -159,6 +161,7 @@ local function step(g: Post, dt: number): boolean
             now(g, "tied")
             W.act(b, "arrende")
             core.play_sound("wasteland:resa", x, y + 1.5, z)
+            A.beaten(b.id)
             for _ = 1, 2 do W.beaten(p, x, y, z) end
         end
         return true

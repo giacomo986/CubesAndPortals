@@ -9,6 +9,7 @@
 -- church shows on the horizon.
 --
 -- A soul eliminated here counts as one brought back in the cemetery (`anime`).
+local A = require("./conta")
 local L = require("./layout")
 local T = require("./talk")
 local F = require("./faces")
@@ -43,6 +44,9 @@ for i, g in GUESTS do
     core.register_mob("wasteland:" .. g.kind, core.register_model("wasteland:" .. g.kind, g.kind .. ".gltf"), 46,
                       ({ 2.6, 3.9, 3.3, 2.9 })[i], "worker", ({ 6, 4, 4, 5 })[i], 1.8, ({ 1.6, 0.9, 1.1, 1.3 })[i])
 end
+
+-- Who hears a guest called by the wrong name: two, and that is all.
+for i = 1, 4 do A.meets("nomi" .. i, { { 0, "moltiplicato", "moltiplicato" } }) end
 
 return function(B: { [string]: number }, predoni: any)
     local G = L.G
@@ -109,9 +113,18 @@ return function(B: { [string]: number }, predoni: any)
             table.insert(answers, { other.name .. "?", if k == i then { { who = "ospite", say = g.last, run = nil } } else {
                 { who = "ospite", say = g.line },
                 { run = function()
-                    core.notice(p, "Il nome sbagliato. Lui non si muove, ma qualcuno sulla strada ha sentito.")
                     local x, y, z = core.player_pos(p)
-                    if x then for k2 = 0, 1 do predoni.come(x + 14, y, z + 12 + k2 * 2, nil) end end
+                    local m = A.next("nomi" .. i, 0)
+                    if m == nil or x == nil then
+                        core.notice(p, "Il nome sbagliato. Lui non si muove, e sulla strada non c'è più nessuno che senta.")
+                        return
+                    end
+                    core.notice(p, "Il nome sbagliato. Lui non si muove, ma qualcuno sulla strada ha sentito.")
+                    local at = z + 10
+                    A.brings(m, function()
+                        at += 2
+                        return predoni.come(x + 14, y, at, nil) ~= 0
+                    end)
                 end } } })
         end
         local right = answers[i][2] :: Steps
@@ -295,7 +308,7 @@ return function(B: { [string]: number }, predoni: any)
     end)
     core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
 
-    core.command("wasteland", "-- meccanico | autobus | ospite N | forte | chiesa | spurgo, fila, palo, tamburino, trainati, casellante | rottami | capo: to each of them; one of the companies, there; some scrap; the mission over again", "admin")
+    core.command("wasteland", "-- meccanico | autobus | ospite N | forte | chiesa | spurgo, fila, palo, tamburino, trainati, casellante | rottami | nemici | capo: to each of them; one of the companies, there; some scrap; all the enemies again; the mission over again, and they too", "admin")
     core.event.on("core:command", function(ev)
         if ev.name ~= "wasteland" then return end
         local p = ev.player :: number
@@ -314,12 +327,17 @@ return function(B: { [string]: number }, predoni: any)
             end
             if not meetings.calls(what, p) then core.chat(p, "Qui non c'è posto.") end
         elseif what == "rottami" then pay(p, 10)
+        elseif what == "nemici" then
+            local left = A.remain()
+            A.again()
+            core.chat(p, `Ne restavano {left}. Adesso sono di nuovo in piedi tutti e {A.remain()}.`)
         elseif what == "capo" then
+            A.again()
             for k = 1, 4 do core.storage_set("invitato:" .. k, "") end
             core.storage_set("lista", "")
             core.storage_set("anime", "0")
             table.clear(met)
-        else core.chat(p, "/wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | capo") end
+        else core.chat(p, "/wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo") end
     end)
 
     local ticks = 0

@@ -11,6 +11,7 @@ local N = require("./novelli")
 local K = require("./compagnia")
 local VELO = require("./velo")
 local C = require("./cose")
+local A = require("./conta")
 local F = {}
 
 local FIGHTS = {
@@ -26,7 +27,7 @@ function F.fights(id: number): boolean return FIGHTS[core.mob_kind(id)] == true 
 type Dead = {
     id: number, squire: boolean, does: string, t: number, p: number, side: number, clip: string, x: number, y: number, z: number, still: number,
     up: number, out: number, after: (() -> ())?, open: number, hit: boolean, rests: number, bowls: number, hangs: number,
-    by: number, how: string, fx: number, fz: number, high: boolean, quick: boolean,
+    by: number, how: string, fx: number, fz: number, high: boolean, quick: boolean, raised: boolean,
 }
 local all: { [number]: Dead } = {}
 local clock = 0.0
@@ -38,7 +39,7 @@ function F.add(id: number)
     local kind = core.mob_kind(id)
     if kind ~= "cimitero:scheletro" and kind ~= "cimitero:scudiero" then return end
     all[id] = { id = id, squire = kind == "cimitero:scudiero", does = "rise", t = 0, p = 0, side = if math.random() < 0.5 then -1 else 1, clip = "",
-                x = 0, y = 0, z = 0, still = 0, up = 0, out = 0, after = nil, open = 0, hit = false, rests = 0.5 + math.random(), bowls = 0, hangs = 0, by = 0, how = "", fx = 0, fz = 1, high = false, quick = false }
+                x = 0, y = 0, z = 0, still = 0, up = 0, out = 0, after = nil, open = 0, hit = false, rests = 0.5 + math.random(), bowls = 0, hangs = 0, by = 0, how = "", fx = 0, fz = 1, high = false, quick = false, raised = false }
 end
 
 local function act(f: Dead, clip: string)
@@ -52,7 +53,7 @@ local function now_does(f: Dead, what: string, clip: string)
     act(f, clip)
 end
 
--- Those that have fallen, and where: they can be wept back on to their feet (prefiche.luau).
+-- Those that have fallen, and where: they can be wept back on to their feet (prefiche.luau), once each.
 type Fallen = { x: number, y: number, z: number, kind: string, t: number }
 local fallen: { Fallen } = {}
 function F.remember(x: number, y: number, z: number, kind: string)
@@ -70,6 +71,7 @@ function F.raise(x: number, y: number, z: number, r: number, most: number): numb
             if id ~= 0 then
                 n += 1
                 F.add(id)
+                all[id].raised = true
                 core.net.send(0, string.format("colpo_\tanima\t%.2f\t%.2f\t%.2f\t0\t0\t0", d.x, d.y, d.z))
             end
         end
@@ -217,7 +219,7 @@ function F.thrown(id: number)
     local after = f.after
     f.after = nil
     if core.mob_life(id) == nil then
-        F.remember(f.x, f.y, f.z, if f.squire then "scudiero" else "scheletro")
+        if not f.raised then F.remember(f.x, f.y, f.z, if f.squire then "scudiero" else "scheletro") end
         all[id] = nil
         return
     end
@@ -321,6 +323,7 @@ local function step(f: Dead, dt: number)
         end
     end
     if p == 0 or far > 60 then
+        A.left(f.id)
         core.mob_remove(f.id)
         all[f.id] = nil
         return

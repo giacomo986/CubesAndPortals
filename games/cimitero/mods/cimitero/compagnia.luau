@@ -7,6 +7,7 @@
 --   T.hit(b, m, fx, fz, p)   a blow of a player's: what it is worth (under 0: it
 --                            is not that one it finds), and whether it glances
 --   T.step(dt)               every tick
+local A = require("./conta")
 local K = {}
 
 export type Body = {
@@ -67,6 +68,7 @@ function K.model(name: string) core.register_model("cimitero:" .. name, name .. 
 function K.spawn(t: Troupe, g: any, name: string, x: number, y: number, z: number, slot: number): Body?
     local id = core.spawn_mob("cimitero:" .. name, x, y, z)
     if id == 0 then return nil end
+    A.born(id)
     core.mob_undying(id, true)
     local b: Body = { id = id, g = g, does = "", t = 0, clip = "", held = "", y = y, still = 0, out = 0, after = nil, spent = false, slot = slot, hits = 0, rests = 0,
                       hp = core.mob_life(id) or 1, weight = 1, broken = false, home = "", p = 0, fx = 0, fz = 1 }
@@ -142,6 +144,7 @@ function K.falls(t: Troupe, b: Body, fx: number, fz: number)
     core.mob_hurt(b.id, 9999, (x or 0) - fx, (z or 0) - fz)
 end
 function K.gone(t: Troupe, b: Body)
+    A.left(b.id)
     core.mob_remove(b.id)
     t.bodies[b.id] = nil
 end

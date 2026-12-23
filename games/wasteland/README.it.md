@@ -26,12 +26,13 @@ che apre un sandbox con il portale davanti a dove si nasce.
   predoni. Finiti tutti e quattro, una luce segna la chiesa.
 
 Qui non si scava né si costruisce.
-`/wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | capo` (admin).
+`/wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo` (admin).
 
 ## Le compagnie della strada
 
 Sei nemici con una sfida propria (`banda.luau` la parte in comune, `incontri.luau` dove si incontrano). La prima volta il primo dei due
-è solo, poi arriva quello che lo complica. I vivi si arrendono, i corrotti si eliminano; tutti lasciano rottami.
+è solo, poi arriva quello che lo complica. Sono contati (`conta.luau`): chi è battuto non torna più, nemmeno riaprendo il gioco.
+`/wasteland nemici` dice quanti ne restano e li rimette tutti. I vivi si arrendono, i corrotti si eliminano; tutti lasciano rottami.
 
 * **Lo Spurgo** (strada sepolta, corrotto): sputa olio dove stai. Su una pozza vecchia scivola anche lui, ed è il momento di
   colpirlo. La chiave inglese battuta a terra (clic destro) fa una scintilla. Finito senza fuoco lascia una **tanica** da versare.

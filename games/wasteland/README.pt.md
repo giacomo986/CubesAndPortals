@@ -26,7 +26,7 @@ portal em frente ao ponto de partida.
   quatro, uma luz marca a igreja.
 
 Aqui não se cava nem se constrói.
-`/wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | capo` (admin).
+`/wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo` (admin).
 
 ## As companhias da estrada
 
@@ -47,3 +47,6 @@ dos dois vem sozinho, depois com o que o complica. Os vivos se rendem, os corrom
 ## O que falta
 
 O chefe (o Devorador de estradas), Tobia, os veículos, as outras quatro missões.
+
+**São contados.** Os inimigos são contados (`conta.luau`): quem é vencido não volta mais, nem reabrindo o jogo; quem fica
+vivo é reencontrado. `/wasteland nemici` diz quantos restam e traz todos de volta.

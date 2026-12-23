@@ -83,7 +83,7 @@ Chi cade si rialza all'ultimo dei tre punti raggiunti: la porta della cripta, la
 * **Le lapidi scambiate**, la prima missione: quattro anime sotto la pietra sbagliata. Clic destro per
   parlarle, portarle alla loro, e lì combattere bene (da Crudele, C, in su) perché il braciere si accenda.
 
-Qui non si scava né si costruisce. `/cimitero becchino | anima N | lapide N | lisandra N | guanto | capo` (admin).
+Qui non si scava né si costruisce. `/cimitero becchino | anima N | lapide N | lisandra N | guanto | nemici | capo` (admin).
 
 ## I Novelli
 
@@ -98,6 +98,8 @@ sbriciolano insieme, e i lumini sono di più; se no chi resta raccoglie il bracc
 ## Le altre compagnie
 
 Ognuna ha la sua sfida (`compagnia.luau` la parte in comune). La prima volta si incontrano da sole, poi con quella che le complica.
+I nemici sono contati (`conta.luau`, gli elenchi in `monsters.luau`): chi è battuto non torna più, nemmeno riaprendo il gioco; chi
+resta vivo si ritrova. `/cimitero nemici` dice quanti ne restano e li rimette tutti in piedi.
 Fuori dall'inquadratura nessuno colpisce, e ogni colpo è annunciato da un lampo rosso.
 
 * **Le Prefiche** (fra i mausolei): tre donne velate legate da un fazzoletto. Finché piangono i morti attorno si rialzano. Colpirne

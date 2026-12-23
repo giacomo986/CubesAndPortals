@@ -82,7 +82,7 @@ no último de três pontos alcançados: a porta da cripta, a dama, a catedral.
 * **As lápides trocadas**, a primeira missão: quatro almas sob a pedra errada. Clique direito para
   falar, leve-as à sua e lute bem ali (C ou mais) para o braseiro acender.
 
-Aqui não se cava nem se constrói. `/cimitero becchino | anima N | lapide N | lisandra N | guanto | capo` (admin).
+Aqui não se cava nem se constrói. `/cimitero becchino | anima N | lapide N | lisandra N | guanto | nemici | capo` (admin).
 
 ## Os Novelli
 
@@ -139,3 +139,6 @@ Morte com a ampulheta. Daí em diante ela espera sob o arco e dá para conversar
 ## O que falta
 
 O chefe (o Celebrante), Lisandra, as outras quatro missões.
+
+**São contados.** Os inimigos são contados (`conta.luau`): quem é vencido não volta mais, nem reabrindo o jogo; quem fica
+vivo é reencontrado. `/cimitero nemici` diz quantos restam e traz todos de volta.

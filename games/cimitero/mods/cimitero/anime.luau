@@ -10,6 +10,7 @@
 -- What is done is the world's, not a player's, and kept in its file. The souls
 -- brought back are counted under `anime`, for the pact with Death.
 local foes = require("./lottatori")
+local A = require("./conta")
 local L = require("./layout")
 local T = require("./talk")
 local F = require("./faces")
@@ -66,7 +67,16 @@ for _, k in { "becchino", "anima_fabbro", "anima_moglie", "anima_campanaro", "an
     core.register_mob("cimitero:" .. k, core.register_model("cimitero:" .. k, k .. ".gltf"), 20, 3.2, "worker", 0, 1, 1)
 end
 
+-- Who guards each stone, and who follows each soul to it: no more than these (conta.luau).
+for i = 1, 4 do
+    A.meets("lapide" .. i, { { 0, "scheletro", "scheletro", "scheletro" }, { 0, "scheletro", "scheletro", "scheletro" } })
+    A.meets("scorta" .. i, { { 0, "scheletro" }, { 0, "scheletro" } })
+end
+
 return function(B: { [string]: number }, stile: any, monsters: any)
+    local function comes(m: A.Meeting, x: number, y: number, z: number, r: number)
+        A.brings(m, function(what) return monsters.near(what, x, y, z, r) ~= 0 end)
+    end
     local G, AX = L.G, L.AX
     local now = 0.0
 
@@ -192,7 +202,8 @@ return function(B: { [string]: number }, stile: any, monsters: any)
             -- What follows a soul about: two at a time, a little behind.
             if g.waves > 0 and not talking then
                 g.waves -= 1
-                monsters.near("scheletro", px, py, pz, 11)
+                local m = A.next("scorta" .. i, 0)
+                if m then comes(m, px, py, pz, 11) end
             end
             -- At a stone.
             for k = 1, 4 do
@@ -208,18 +219,21 @@ return function(B: { [string]: number }, stile: any, monsters: any)
                 end
                 if g.flame == 0 then
                     core.notice(p, "È la sua pietra! Combatti bene: la fiamma si accende da Crudele (C) in su.")
-                    for _ = 1, 3 do monsters.near("scheletro", px, py, pz, 9) end
+                    local m = A.next("lapide" .. k, 0)
+                    if m then comes(m, px, py, pz, 9) end
                     g.told = now
                     g.flame = 0.01
                 end
-                if stile.rank(p) >= stile.C then
+                -- With nobody left to fight there the flame takes all the same.
+                if stile.rank(p) >= stile.C or A.over("lapide" .. k) then
                     g.flame += dt
                     if g.flame > 4 then flame_up(i, p) end
                 elseif now - g.told > 12 then
                     g.told = now
                     local near = 0
                     for _, id in core.mob_ids(px, py, pz, 18, true) do if core.mob_kind(id) == "cimitero:scheletro" then near += 1 end end
-                    for _ = near + 1, 3 do monsters.near("scheletro", px, py, pz, 9) end
+                    local m = if near == 0 then A.next("lapide" .. k, 0) else nil
+                    if m then comes(m, px, py, pz, 9) end
                     core.notice(p, "La fiamma trema e non prende. Colpisci, cambia arma, non farti toccare.")
                 end
             end
@@ -348,7 +362,7 @@ return function(B: { [string]: number }, stile: any, monsters: any)
     core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
 
     -- For trying it out: /cimitero, and what it says.
-    core.command("cimitero", "-- becchino | anima N | lapide N | novelli, prefiche, portatori, cerimoniere, campanaro, velo | lisandra N | guanto | capo: to the gravedigger, a soul, a stone; one of the companies, there; the bride, from her N-th time on (4: her name); the glove, yours; the mission over again", "admin")
+    core.command("cimitero", "-- becchino | anima N | lapide N | novelli, prefiche, portatori, cerimoniere, campanaro, velo | lisandra N | guanto | nemici | capo: to the gravedigger, a soul, a stone; one of the companies, there; the bride, from her N-th time on (4: her name); the glove, yours; all the dead on their feet again; the mission over again, and they too", "admin")
     core.event.on("core:command", function(ev)
         if ev.name ~= "cimitero" then return end
         local p = ev.player :: number
@@ -368,7 +382,12 @@ return function(B: { [string]: number }, stile: any, monsters: any)
             core.player_place(p, L.CORTE.x, G + 1, L.CORTE.z - 19, 0, 0, 1)
         elseif what == "guanto" then
             core.give_item(p, "cimitero:guanto", 1)
+        elseif what == "nemici" then
+            local left = A.remain()
+            A.again()
+            core.chat(p, `Ne restavano {left}. Adesso sono di nuovo in piedi tutti e {A.remain()}.`)
         elseif what == "capo" then
+            A.again()
             for k = 1, 4 do
                 core.storage_set("lapidi:" .. k, "")
                 core.set_block(({ brazier(k) })[1], G + 1, L.GRAVES[k].z - 2, B.braciere)
@@ -378,7 +397,7 @@ return function(B: { [string]: number }, stile: any, monsters: any)
             core.event.emit("cimitero:lisandra", { souls = -1 })
             table.clear(met)
         else
-            core.chat(p, "/cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | lisandra N | guanto | capo")
+            core.chat(p, "/cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | lisandra N | guanto | nemici | capo")
         end
     end)
 

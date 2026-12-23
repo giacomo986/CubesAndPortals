@@ -82,7 +82,7 @@ up at the last of three places reached: the crypt's door, the lady, the cathedra
 * **The swapped tombstones**, the first mission: four souls under the wrong stone. Right click to talk,
   lead them to their own, and fight well there (C or better) for the brazier to light.
 
-No digging or building here. `/cimitero becchino | anima N | lapide N | lisandra N | guanto | capo` (admin).
+No digging or building here. `/cimitero becchino | anima N | lapide N | lisandra N | guanto | nemici | capo` (admin).
 
 ## The Novelli
 
@@ -139,3 +139,6 @@ the right one calms her, and brings Death with the hourglass. From then on she w
 ## Missing
 
 The other sentinel (the Celebrant), what Lisandra does once she is an ally, the other four missions.
+
+**So many and no more.** The enemies are counted (`conta.luau`): whoever is beaten never comes back, not even when the game
+is opened again; whoever is left alive is found again. `/cimitero nemici` says how many are left and brings them all back.

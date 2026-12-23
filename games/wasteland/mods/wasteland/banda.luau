@@ -7,6 +7,7 @@
 -- a time go for the same player, a second apart, and none from behind their
 -- back.
 local C = require("./cose")
+local A = require("./conta")
 local W = {}
 
 export type Body = {
@@ -33,6 +34,7 @@ function W.sound(name: string, x: number, y: number, z: number) core.play_sound(
 function W.spawn(name: string, x: number, y: number, z: number, hp: number, slot: number?): Body?
     local id = core.spawn_mob("wasteland:" .. name, x, y, z)
     if id == 0 then return nil end
+    A.born(id)
     core.mob_undying(id, true)
     local b: Body = { id = id, does = "", t = 0, clip = "", held = "", hp = hp, was = core.mob_life(id) or WHOLE, broken = false, hits = 0, rests = 0, slot = slot or 0 }
     W.bodies[id] = b
@@ -67,6 +69,7 @@ function W.blows(b: Body): number
     return math.max(n, 0)
 end
 function W.gone(b: Body)
+    A.left(b.id)
     core.mob_remove(b.id)
     W.bodies[b.id] = nil
 end

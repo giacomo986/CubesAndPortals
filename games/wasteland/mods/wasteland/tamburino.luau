@@ -6,6 +6,7 @@
 -- Before a change of rhythm the sticks go up and click twice. Struck, a solo:
 -- it knocks away whoever is under it. Half beaten, the head ends up inside a
 -- drum for a while. Tied up alive the feet go on, and point at the cans.
+local A = require("./conta")
 local W = require("./banda")
 local C = require("./cose")
 local HP, ROOF = 34, 1.3
@@ -76,6 +77,7 @@ local function step(g: Drum, dt: number): boolean
     if b.hp <= HP / 6 and g.does ~= "tied" then
         now(g, "tied", "legato")
         core.play_sound("wasteland:resa", x, y + 1.5, z)
+        A.beaten(b.id)
         for _ = 1, 2 do W.beaten(p, x, y, z) end
         core.notice(p, "Il Tamburino è legato. Con i piedi batte ancora, e indica i barattoli.")
     end

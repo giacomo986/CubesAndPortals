@@ -7,6 +7,7 @@
 -- or has something between: whatever stands solid in the way of the chain has
 -- it wrapped round, and the two of them thrown into each other. Alive: hands
 -- up, tied with their own chain.
+local A = require("./conta")
 local W = require("./banda")
 local C = require("./cose")
 local HP, WIDE, FAST = 30, 3.5, 13
@@ -77,6 +78,7 @@ local function gives_up(g: Pair)
         local x, y, z = core.mob_pos(b.id)
         W.becomes(b, "trainato_piedi")
         W.does(b, "tied", "arrende")
+        A.beaten(b.id)
         if x then W.beaten(g.p, x, y, z) end
     end)
     core.play_sound("wasteland:resa", g.x, g.y + 1.5, g.z)

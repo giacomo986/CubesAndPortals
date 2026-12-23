@@ -3,16 +3,22 @@
 -- on his way to the wedding. They are alive and know it: struck down to a
 -- quarter of their health they throw down what they carry and run, and are
 -- worth as much as killed ones (docs/SPOSI_E_ORCO.it.md asks no more of a
--- player than that). They hold the fort and come along the road by twos.
+-- player than that). They hold the fort and come along the road by twos; how
+-- many there are is said here, and beaten they do not come again (conta.luau).
 --
 -- Workers to the engine, so that the day does not burn them: sent after the
 -- players from here (core.mob_hunt).
 local L = require("./layout")
+local A = require("./conta")
 local M = {}
 -- What a drum near there tells them (tamburino.luau): "round", "all", "lost", or nothing.
 M.led = function(_: number, _: number): string return "" end :: (number, number) -> string
 local G, FORT = L.G, L.PLACES.fort
 
+-- Nobody comes out of the dark by themselves here: whatever would is this one, which has nowhere to.
+core.register_mob("wasteland:nessuno", 0, 1, 1, "melee", 0, 1, 1, "", 1, nil, false, nil, false, "mod:never")
+core.mob_share("wasteland:nessuno", 1)
+for _, m in { "mobs:zombie", "mobs:skeleton", "mobs:runner" } do core.mob_share(m, 1e-9) end
 core.register_mob("wasteland:moltiplicato", core.register_model("wasteland:moltiplicato", "moltiplicato.gltf"), 22, 3.3, "worker", 3, 1.7, 1.0)
 
 type Raider = { id: number, home: { number }?, flees: number, after: number?, calls: number, said: string, side: number, goes: number }
@@ -49,12 +55,15 @@ function M.come(x: number, y: number, z: number, home: { number }?): number
     local h = floor_near(x, y, z)
     if h == nil then return 0 end
     local id = core.spawn_mob("wasteland:moltiplicato", x // 1 + 0.5, h, z // 1 + 0.5)
+    A.born(id)
     if id ~= 0 then table.insert(all, { id = id, home = home, flees = 0, calls = math.random() * 4, said = "", side = if #all % 2 == 0 then 1 else -1, goes = 0 }) end
     return id
 end
 
 local POSTS = { { -17, 0 }, { -12, 5 }, { 3, -8 }, { 6, 4 }, { -3, 13 }, { 11, 9 } }
-local posts_again: { number } = {}
+for k in POSTS do A.meets("forte" .. k, { { 0, "moltiplicato" } }) end
+local TWO = { "moltiplicato", "moltiplicato" }
+A.meets("strada", { { 112, TWO[1], TWO[2] }, { 150, TWO[1], TWO[2] }, { 190, TWO[1], TWO[2] }, { 225, TWO[1], TWO[2] }, { 260, TWO[1], TWO[2] }, { 300, TWO[1], TWO[2] }, { 385, TWO[1], TWO[2] } })
 local owed = 0.0
 core.event.on("core:tick", function(ev)
     local dt = ev.dt :: number
@@ -68,6 +77,7 @@ core.event.on("core:tick", function(ev)
         end
         local p, far = nearest(x, z, 90)
         if p == nil then
+            A.left(r.id)
             core.mob_remove(r.id)
             table.remove(all, i)
             continue
@@ -75,6 +85,7 @@ core.event.on("core:tick", function(ev)
         if r.flees > 0 then
             r.flees -= dt
             if r.flees <= 0 or far > 45 then
+                A.left(r.id)
                 core.mob_remove(r.id)
                 table.remove(all, i)
             end
@@ -82,6 +93,7 @@ core.event.on("core:tick", function(ev)
         end
         if hp <= whole / 4 then
             r.flees = 7
+            A.beaten(r.id)
             core.mob_undying(r.id)
             core.mob_hunt(r.id, 0)
             local px, _, pz = core.player_pos(p)
@@ -138,17 +150,21 @@ core.event.on("core:tick", function(ev)
         if x == nil then continue end
         if (x - FORT.x) ^ 2 + (z - FORT.z) ^ 2 < 70 * 70 then            -- the fort's own
             for k, at in POSTS do
-                local held = false
                 local hx, hz = FORT.x + at[1], FORT.z + at[2]
-                for _, r in all do if r.home and r.home[1] == hx and r.home[3] == hz then held = true end end
-                posts_again[k] = (posts_again[k] or 0) - 2
-                if not held and posts_again[k] <= 0 and (x - hx) ^ 2 + (z - hz) ^ 2 > 24 * 24 then
-                    if M.come(hx, G + 1, hz, { hx, G + 1, hz }) ~= 0 then posts_again[k] = 180 end
+                local m = A.next("forte" .. k, 0)
+                if m and (x - hx) ^ 2 + (z - hz) ^ 2 > 24 * 24 then
+                    A.brings(m, function() return M.come(hx, G + 1, hz, { hx, G + 1, hz }) ~= 0 end)
                 end
             end
-        elseif z > 110 and #all < 4 and math.random() < 0.03 then         -- two, from over a dune
+        elseif #all < 4 and math.random() < 0.06 then                    -- two, from over a dune
+            local m = A.next("strada", z)
             local a = math.random() * math.pi * 2
-            for k = 0, 1 do M.come(x + math.cos(a + k * 0.1) * 30, y, z + math.sin(a + k * 0.1) * 30, nil) end
+            if m then
+                A.brings(m, function()
+                    a += 0.1
+                    return M.come(x + math.cos(a) * 30, y, z + math.sin(a) * 30, nil) ~= 0
+                end)
+            end
         end
     end
 end)

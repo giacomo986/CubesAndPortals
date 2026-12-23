@@ -1,26 +1,24 @@
 --!strict
 -- Which of the companies is met where, along the road. Each place has its own
--- two: the first time the first one alone, to learn it; then with the other,
--- which makes it harder; then as it comes.
+-- two: first one alone, to learn it; then the other; then both, which is
+-- harder. And that is all of them: beaten, they do not come again (conta.luau).
 --
 --   the buried stretch, from the bus to the last of the wrecks: Lo Spurgo, La Fila (fire takes its seats)
 --   the fort: Il Palo, Il Tamburino (whose raiders strike on the beat)
 --   the open road, beyond the pump: I Trainati, Il Casellante (whose legs catch their chain)
 local L = require("./layout")
 local W = require("./banda")
+local A = require("./conta")
 local M = {}
 M.companies = {} :: { [string]: (number, number, number) -> boolean }
-type Place = { name: string, first: string, second: string }
-local PLACES: { Place } = {
-    { name = "sepolta", first = "spurgo", second = "fila" },
-    { name = "forte", first = "palo", second = "tamburino" },
-    { name = "aperta", first = "trainati", second = "casellante" },
-}
-local function place_of(x: number, z: number): Place?
+A.meets("sepolta", { { 0, "spurgo" }, { 0, "fila" }, { 0, "spurgo", "fila" } })
+A.meets("forte", { { 0, "palo" }, { 0, "tamburino", "moltiplicato", "moltiplicato", "moltiplicato" }, { 0, "palo", "tamburino", "moltiplicato", "moltiplicato" } })
+A.meets("aperta", { { 0, "trainati" }, { 0, "casellante" }, { 0, "trainati", "casellante" } })
+local function place_of(x: number, z: number): string?
     local F = L.PLACES.fort
-    if (x - F.x) ^ 2 + (z - F.z) ^ 2 < 46 * 46 then return PLACES[2] end
-    if z > L.PLACES.bus.z - 14 and z < 300 then return PLACES[1] end
-    if z > 100 and z < L.PLACES.church.z - 40 then return PLACES[3] end
+    if (x - F.x) ^ 2 + (z - F.z) ^ 2 < 46 * 46 then return "forte" end
+    if z > L.PLACES.bus.z - 14 and z < 300 then return "sepolta" end
+    if z > 100 and z < L.PLACES.church.z - 40 then return "aperta" end
     return nil
 end
 -- In front of them if there is room, and never on top of anybody.
@@ -41,9 +39,9 @@ function M.calls(name: string, p: number): boolean
     end
     return false
 end
-local met: { [number]: { [string]: number } } = {}
 local due: { [number]: number } = {}
 local owed = 0.0
+local last: { [number]: { m: A.Meeting, x: number, z: number } } = {}
 table.insert(W.steps, function(dt: number)
     owed += dt
     if owed < 1 then return end
@@ -56,15 +54,11 @@ table.insert(W.steps, function(dt: number)
         if place == nil or due[p] > 0 then continue end
         due[p] = 6
         if W.count(x, z, 60) > 0 then continue end
-        local seen = met[p] or {}
-        met[p] = seen
-        local n = seen[place.name] or 0
-        local first = n ~= 1 and (n == 0 or math.random() < 0.7) or n == 1
-        local second = n == 1 or n > 1 and (not first or math.random() < 0.4)
-        local came = first and M.calls(place.first, p)
-        came = second and M.calls(place.second, p) or came
-        if came then
-            seen[place.name] = n + 1
+        local m = A.next(place, 0)
+        local was = last[p]
+        if m == nil or was and was.m ~= m and (was.x - x) ^ 2 + (was.z - z) ^ 2 < 20 * 20 then continue end
+        if A.brings(m, function(what) return M.calls(what, p) end) then
+            last[p] = { m = m, x = x, z = z }
             due[p] = 45 + math.random() * 25
         end
     end

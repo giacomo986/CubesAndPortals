@@ -13,6 +13,7 @@
 local L = require("./layout")
 local F = require("./lottatori")
 local N = require("./novelli")
+local A = require("./conta")
 local M = {}
 
 local function kind(name: string, health: number, speed: number, fight: string, damage: number, reach: number, every: number,
@@ -27,7 +28,9 @@ kind("scudiero", 40, 2.6, "worker", 0, 1, 1)
 kind("gargoyle", 26, 3.0, "archer", 4, 20, 2.6, SASSO, 5, NEVER)
 kind("spettro", 14, 2.4, "worker", 0, 1, 1)
 kind("sposa_pietra", 60, 5.2, "worker", 0, 1, 1)
-for _, m in { "mobs:zombie", "mobs:skeleton", "mobs:runner" } do core.mob_share(m, 0.001) end
+-- Nobody comes out of the dark by themselves here: whatever would is a gargoyle, which has nowhere to.
+for _, m in { "mobs:zombie", "mobs:skeleton", "mobs:runner" } do core.mob_share(m, 1e-9) end
+core.mob_share("cimitero:gargoyle", 1)
 for _, m in { "scheletro", "scudiero" } do core.mob_voice("cimitero:" .. m, "mobs:skeleton") end
 
 -- The nearest player to a place within r, whether they may be hurt or not.
@@ -52,6 +55,7 @@ function M.on_blow(fn: (number, number, number, number) -> boolean) reaches = fn
 
 function M.ghost(x: number, y: number, z: number): number
     local id = core.spawn_mob("cimitero:spettro", x, y, z)
+    A.born(id)
     if id ~= 0 then table.insert(ghosts, { id = id, x = x, y = y, z = z, away = 0, blows = 0, t = math.random() * 9, hunts = 0 }) end
     return id
 end
@@ -66,6 +70,7 @@ local function ghosts_move(dt: number)
         g.t += dt
         local p, far = nearest(g.x, g.y, g.z, 70)
         if p == nil then
+            A.left(g.id)
             core.mob_remove(g.id)
             table.remove(ghosts, i)
             continue
@@ -100,9 +105,12 @@ local function ghosts_move(dt: number)
 end
 
 -- ------------------------------------------------------------ the stone brides
-type Bride = { id: number, home: { x: number, z: number }, again: number, walks: boolean, rests: number }
+type Bride = { id: number, home: { x: number, z: number }, place: string, walks: boolean, rests: number }
 local brides: { Bride } = {}
-for _, h in L.BRIDES do table.insert(brides, { id = 0, home = h, again = 0, walks = false, rests = 0 }) end
+for i, h in L.BRIDES do
+    A.meets("sposa" .. i, { { 0, "sposa_pietra" } })
+    table.insert(brides, { id = 0, home = h, place = "sposa" .. i, walks = false, rests = 0 })
+end
 
 local function looked_at(x: number, y: number, z: number): boolean
     for _, p in core.players() do
@@ -125,19 +133,25 @@ end
 local function brides_move(dt: number)
     for _, b in brides do
         local hx, hy, hz = b.home.x + 0.5, L.G + 1, b.home.z + 0.5
-        if b.id ~= 0 and core.mob_life(b.id) == nil then b.id, b.again = 0, 180 end
+        if b.id ~= 0 and core.mob_life(b.id) == nil then b.id = 0 end
         if b.id == 0 then
-            b.again -= dt
-            local p = nearest(hx, hy, hz, 44)
-            if p and b.again <= 0 and not looked_at(hx, hy, hz) then b.id = core.spawn_mob("cimitero:sposa_pietra", hx, hy, hz) end
+            local waits = A.next(b.place, 0)
+            if waits and nearest(hx, hy, hz, 44) and not looked_at(hx, hy, hz) then
+                A.brings(waits, function(what)
+                    b.id = core.spawn_mob("cimitero:" .. what, hx, hy, hz)
+                    A.born(b.id)
+                    return b.id ~= 0
+                end)
+            end
             continue
         end
         local x, y, z = core.mob_pos(b.id)
         if x == nil then continue end
         local p, far = nearest(x, y, z, 60)
         if p == nil then
+            A.left(b.id)
             core.mob_remove(b.id)
-            b.id, b.again = 0, 0
+            b.id = 0
             continue
         end
         local px, py, pz = core.player_pos(p)
@@ -195,6 +209,7 @@ function M.near(name: string, x: number, y: number, z: number, r: number): numbe
         if h then
             core.net.send(0, string.format("terra\t%.2f\t%.2f\t%.2f", ax, h, az))
             local id = core.spawn_mob("cimitero:" .. name, ax // 1 + 0.5, h, az // 1 + 0.5)
+            A.born(id)
             F.add(id)
             return id
         end
@@ -202,23 +217,35 @@ function M.near(name: string, x: number, y: number, z: number, r: number): numbe
     return 0
 end
 
--- The dead come in companies, and the next is not due before the last is nearly done with.
+-- The dead come in companies, and the next is not due before the last is nearly done with, nor where the last was met. How
+-- many there are is written here, and nowhere else (conta.luau): on the avenue each meeting waits so far along it; off it each
+-- place has its own two companies, the first met alone, then the other, then together.
+A.meets("viale", {
+    { 54, "novelli" },
+    { 62, "scheletro", "scheletro" },
+    { 72, "scheletro", "scheletro", "scheletro" },
+    { 84, "scudiero", "scheletro" },
+    { 96, "scudiero", "scheletro", "scheletro" },
+    { 108, "novelli", "scheletro", "scheletro" },
+    { 120, "scheletro", "scheletro", "scheletro", "scheletro" },
+    { 132, "scudiero", "scudiero", "scheletro" },
+})
+A.meets("mausolei", { { 0, "prefiche" }, { 0, "portatori" }, { 0, "scheletro", "scheletro", "scheletro" }, { 0, "prefiche", "scudiero" }, { 0, "portatori", "prefiche" } })
+A.meets("cattedrale", { { 0, "cerimoniere" }, { 0, "campanaro" }, { 0, "scudiero", "scheletro", "scheletro" }, { 0, "cerimoniere", "campanaro" } })
+A.meets("cripta", { { 0, "velo" }, { 0, "velo", "scheletro", "scheletro" }, { 0, "velo", "novelli" } })
+local SPETTRO = { 0, "spettro" }
+A.meets("spettri_mausolei", { SPETTRO, SPETTRO, SPETTRO, SPETTRO })
+A.meets("spettri_cattedrale", { SPETTRO, SPETTRO, SPETTRO })
+A.meets("spettri_cripta", { SPETTRO, SPETTRO, SPETTRO })
+A.meets("torri", { { 0, "gargoyle", "gargoyle" } })
 local due: { [number]: number } = {}
-local danced: { [number]: boolean } = {}      -- who has met the Novelli
--- Off the avenue each place has its own two: the first met alone, then the other to make it harder, then as it comes.
-type Place = { name: string, first: string, second: string, alone: number }
-local PLACES: { Place } = {
-    { name = "mausolei", first = "prefiche", second = "portatori", alone = 0.6 },
-    { name = "cattedrale", first = "cerimoniere", second = "campanaro", alone = 0.6 },
-    { name = "cripta", first = "velo", second = "novelli", alone = 0.3 },
-}
-local met: { [number]: { [string]: number } } = {}
-local function place_of(x: number, y: number, z: number): Place?
+local last: { [number]: { m: A.Meeting, x: number, z: number } } = {}
+local function place_of(x: number, y: number, z: number): string
     local u = math.abs(x - L.AX)
-    if y < L.G - 1 then return PLACES[3] end
-    if z > 151 and z < 214 and u < 16 then return PLACES[2] end
-    if u > 16 and z > 56 and z < 150 then return PLACES[1] end
-    return nil
+    if y < L.G - 1 then return "cripta" end
+    if z > 151 and z < 214 and u < 16 then return "cattedrale" end
+    if u > 16 and z > 56 and z < 150 then return "mausolei" end
+    return "viale"
 end
 -- One of a company, as near as there is room for it. In sight, if it can be, and never on top of anybody.
 local function calls(name: string, p: number, x: number, y: number, z: number): boolean
@@ -236,52 +263,28 @@ local function calls(name: string, p: number, x: number, y: number, z: number): 
     end
     return false
 end
-local function whose(p: number, place: Place, x: number, y: number, z: number)
-    local seen = met[p] or {}
-    met[p] = seen
-    local n = seen[place.name] or 0
-    local first = n == 0 or n > 1 and math.random() < 0.75
-    local second = n == 1 or n > 1 and (not first or math.random() > place.alone)
-    local came = false
-    if first then came = calls(place.first, p, x, y, z) end
-    if second then came = calls(place.second, p, x, y, z) or came end
-    if came then seen[place.name] = n + 1 end
-end
 local function company(p: number, x: number, y: number, z: number)
     local there = F.count(p, 30)
     if there > 1 or L.in_crypt(x, y, z) or L.at_becchino(x, z) or z < 46 or L.at_court(x, y, z) then return end
     due[p] = (due[p] or 3) - 2
     if (due[p] :: number) > 0 then return end
+    local m = A.next(place_of(x, y, z), z)
+    if m == nil then return end
+    local was = last[p]
+    if was and was.m ~= m and (was.x - x) ^ 2 + (was.z - z) ^ 2 < 12 * 12 then return end
     due[p] = 9 + math.random() * 7
-    local place = place_of(x, y, z)
-    if place then
-        if there == 0 then
-            due[p] = 16 + math.random() * 10
-            whose(p, place, x, y, z)
-        end
-        return
+    local came = A.brings(m, function(what)
+        if what == "scheletro" or what == "scudiero" then return M.near(what, x, y, z, 7 + math.random() * 4) ~= 0 end
+        if there > 0 then return false end
+        due[p] = 16 + math.random() * 10
+        -- The first dance is up the avenue, in the middle of it.
+        if what == "novelli" and m.at == 54 and math.abs(x - L.AX) < 12 and N.add(L.AX + 0.5, y, z + 12) then return true end
+        return calls(what, p, x, y, z)
+    end)
+    if came then
+        last[p] = { m = m, x = x, z = z }
+        core.play_sound("mobs:skeleton_say", x, y + 1, z)
     end
-    -- The Novelli: the first time alone, up the avenue; then now and again, with two to go round them.
-    local again = danced[p] and z > 80 and math.random() < 0.22
-    if there == 0 and y > L.G and (again or not danced[p] and z > 54) then
-        local came = false
-        if not danced[p] and math.abs(x - L.AX) < 12 and z < 90 then came = N.add(L.AX + 0.5, y, z + 12) else
-            for _ = 1, 8 do
-                local a = math.random() * math.pi * 2
-                came = came or N.add(x + math.cos(a) * 10, y, z + math.sin(a) * 10)
-            end
-        end
-        if came then
-            if again then for _ = 1, 2 do M.near("scheletro", x, y, z, 8) end end
-            danced[p] = true
-            return
-        end
-    end
-    local n = math.random(2, 4) - there
-    for i = 1, n do
-        M.near(if i == 1 and z > 80 and math.random() < 0.45 then "scudiero" else "scheletro", x, y, z, 7 + math.random() * 4)
-    end
-    core.play_sound("mobs:skeleton_say", x, y + 1, z)
 end
 
 local function who_comes(dt: number)
@@ -289,7 +292,14 @@ local function who_comes(dt: number)
     if owed < 2 then return end
     owed = 0
     for i = #gargoyles, 1, -1 do
-        if core.mob_life(gargoyles[i]) == nil then table.remove(gargoyles, i) end
+        local id = gargoyles[i]
+        local gx, gy, gz = core.mob_pos(id)
+        if core.mob_life(id) == nil then table.remove(gargoyles, i)
+        elseif gx and nearest(gx, gy, gz, 62) == nil then       -- before the engine does it for them
+            A.left(id)
+            core.mob_remove(id)
+            table.remove(gargoyles, i)
+        end
     end
     for _, p in core.players() do
         local x, y, z = core.player_pos(p)
@@ -300,16 +310,24 @@ local function who_comes(dt: number)
         local mine = 0
         for _, g in ghosts do if (g.x - x) ^ 2 + (g.z - z) ^ 2 < 50 * 50 then mine += 1 end end
         local haunted = (math.abs(u) > 18 or z > 145 or y < L.G - 1) and z > 56 and not L.at_court(x, y, z)
-        if haunted and mine < 2 and F.count(p, 24) < 3 and math.random() < 0.25 then
+        local place = place_of(x, y, z)
+        if haunted and place ~= "viale" and mine < 2 and F.count(p, 24) < 3 and math.random() < 0.12 then
+            local m = A.next("spettri_" .. place, 0)
             local a = math.random() * math.pi * 2
-            M.ghost(x + math.cos(a) * 20, y + 1, z + math.sin(a) * 20)
+            if m then A.brings(m, function() return M.ghost(x + math.cos(a) * 20, y + 1, z + math.sin(a) * 20) ~= 0 end) end
         end
         -- Gargoyles: down from the towers on whoever comes up to the great door.
-        if #gargoyles == 0 and y > L.G - 1 and math.abs(u) < 26 and z > 118 and z < 149 and math.random() < 0.2 then
-            for _, t in L.TOWERS do
-                local id = core.spawn_mob("cimitero:gargoyle", L.AX + (t.x - L.AX) * 0.6, L.G + 8, t.z - 9)
+        local tower = A.next("torri", 0)
+        if tower and #gargoyles == 0 and y > L.G - 1 and math.abs(u) < 26 and z > 118 and z < 149 and math.random() < 0.2 then
+            local k = 0
+            A.brings(tower, function(what)
+                k += 1
+                local t = L.TOWERS[k]
+                local id = core.spawn_mob("cimitero:" .. what, L.AX + (t.x - L.AX) * 0.6, L.G + 8, t.z - 9)
+                A.born(id)
                 if id ~= 0 then table.insert(gargoyles, id) end
-            end
+                return id ~= 0
+            end)
             core.play_sound("cimitero:gargoyle_say", L.AX, L.G + 14, 144)
         end
     end

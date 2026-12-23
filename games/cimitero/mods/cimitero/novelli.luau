@@ -13,6 +13,7 @@
 -- One brought to its knee stays there a moment. Bring down the other in that
 -- time and they finish their turn, bow and fall together. Else it falls alone,
 -- and the one that is left takes up its arm and has nothing to wait for.
+local A = require("./conta")
 local N = {}
 
 local BEAT = 0.5
@@ -83,6 +84,8 @@ function N.add(x: number, y: number, z: number): boolean
         if she ~= 0 then core.mob_remove(she) end
         return false
     end
+    A.born(he)
+    A.born(she)
     local c: Pair = { he = body(he, true), she = body(she, false), does = "", t = 0, x = x, y = h, z = z, a = math.pi / 2, from = 0, beat = -1, bars = 0,
                       rests = 3, p = 0, hitter = 0, dx = 0, dz = 1, far = 0, hit = false, kneels = 0, seed = 0, goes = 0 }
     table.insert(all, c)
@@ -208,6 +211,7 @@ end
 
 local function gone(c: Pair)
     for _, b in { c.he, c.she } do
+        A.left(b.id)
         core.mob_remove(b.id)
         pairs_of[b.id] = nil
     end

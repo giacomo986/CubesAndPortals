@@ -142,6 +142,8 @@ end)
 local predoni = require("@self/predoni")
 local meetings = require("@self/incontri")
 for _, name in { "spurgo", "fila", "palo", "tamburino", "trainati", "casellante" } do meetings.companies[name] = (require(`@self/{name}`) :: any).add end
+-- A drum has somebody to drum for.
+meetings.companies.moltiplicato = function(x: number, y: number, z: number): boolean return predoni.come(x, y, z, nil) ~= 0 end
 local drum = require("@self/tamburino")
 predoni.led = drum.says
 require("@self/palo").friends = function(x: number, z: number): boolean return predoni.near(x, z, 45) > 0 end
