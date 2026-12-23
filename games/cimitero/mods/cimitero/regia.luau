@@ -17,6 +17,8 @@ local seen_yaw = 180.0                     -- without the mouse's lean: what the
 local opening = 0.0                        -- seconds left of the first shot, out of the crypt
 local last = 0.0
 local target = 0
+local boss = 0                             -- kept in the picture with them, aimed at or not
+local scene = false               -- somebody talks: the lens comes near
 local foes_by = false                      -- some of the dead are near: the hands are for them
 local down: { [string]: boolean } = {}
 local shake, shake_t = 0.0, 0.0
@@ -49,6 +51,8 @@ end
 -- Each place's shot: the way it looks (nil: after whoever walks), how high and how far.
 local function shot(x: number, y: number, z: number): (number?, number, number)
     local u = x - AX
+    if u < -10 and u > -20 and z > 145 and z < 155 then return nil, if y > G + 28 then 16 else 38, if y > G + 28 then 6 else 4.5 end   -- up the bell tower
+    if z > 214 and math.abs(u) < 24 and y > G - 1 then return nil, 20, 10.5 end                -- the court of the wedding
     if y < G - 1 then return nil, 30, 6.5 end                                                 -- ossuary and flooded crypt
     if math.abs(u) < 13 and z > 151 and z < 214 then return if z > 192 then nil else 180, 13, 10 end   -- the nave
     if u * u + (z - 90) ^ 2 < 13 * 13 then return nil, 21, 11.5 end                           -- round the lady
@@ -132,17 +136,18 @@ local function frame()
         moving = math.max(0, moving - dt * 3)
     end
 
-    local want, up, far = shot(x, y, z)
+    local want: number?, up: number, far: number = shot(x, y, z)
     local rate = 1.1
     local tx, ty, tz
-    if target ~= 0 then tx, ty, tz = core.mob_pos(target) end
+    if target ~= 0 or boss ~= 0 then tx, ty, tz = core.mob_pos(if target ~= 0 then target else boss) end
+    local veiled = ty ~= nil and ty < G - 3 and y > G - 1             -- gone into her veil
     if don > 0 then
         want, up, far, rate = math.deg(math.atan2(-dfx, dfz)) + 28, 10, 3, 7
     elseif opening > 0 then
         opening -= dt
         want = 180
         up, far = 11, if opening > 2 then 4 else 9
-    elseif tx and ty and tz then
+    elseif tx and ty and tz and not veiled then
         local dx, dz = tx - x, tz - z
         local flat = math.sqrt(dx * dx + dz * dz)
         -- From beside the line between the two, on the side it is already, or whoever aims hides whom they aim at.
@@ -157,7 +162,18 @@ local function frame()
         up = math.clamp(21 - (ty - y) * 3, 10, 34)
         far = math.clamp(5.6 + flat * 0.45, 6, 13)
         rate = 3.6
-        core.outline(target, 235, 70, 100, 3, 255)
+        if target ~= 0 then core.outline(target, 235, 70, 100, 3, 255) else
+            rate = 1.8
+            if scene then core.outline(0) else core.outline(boss, 150, 110, 235, 2, 200) end
+            up = math.clamp(up, 14, 26) - math.clamp((flat - 6) * 0.7, 0, 9)    -- lower, the farther she is
+            far = math.clamp(7 + flat * 0.4, 8, 12)
+            -- When they talk: low, near, and from the side, with a face to see.
+            if scene and want then
+                want += beside * (62 - math.clamp(44 - flat * 3, 14, 36))
+                up = 20
+                far = 5.2
+            end
+        end
     elseif want == nil and moving > 0.3 then
         -- After them, less the more they come towards it: walked at, it stands still.
         local going = math.deg(math.atan2(lx, -lz))
@@ -165,7 +181,7 @@ local function frame()
         if math.abs(off) < 150 then want = seen_yaw + off * math.cos(math.rad(off / 2)) end
         rate = 0.9 * moving
     end
-    if target == 0 and foes_by and opening <= 0 then up = math.max(up, 24) end          -- over their shoulder, to see who is ahead
+    if target == 0 and boss == 0 and foes_by and opening <= 0 then up = math.max(up, 24) end          -- over their shoulder, to see who is ahead
     if want then seen_yaw += near(want, seen_yaw) * (1 - math.exp(-dt * rate)) end
     pitch += (up - pitch) * (1 - math.exp(-dt * 2.5))
 
@@ -303,6 +319,12 @@ core.event.on("core:net_message", function(ev)
     if w[1] == "mira" then
         target = n(2)
         core.outline(0)
+    elseif w[1] == "nozze" then
+        if w[2] == "camera" then boss = n(3) elseif w[2] == "scena" then
+            boss, scene = n(3), n(3) ~= 0
+            target = 0
+            core.outline(0)
+        elseif w[2] == "scossa" then shake = math.max(shake, n(3) * 1.6) end
     elseif w[1] == "mossa" then
         if n(4) <= 1 and #run > 0 and w[2] ~= "rilancio" or #run >= 8 or run_t > 2 then run = {} end
         local with = w[3] or ""

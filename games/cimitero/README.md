@@ -80,7 +80,7 @@ up at the last of three places reached: the crypt's door, the lady, the cathedra
 * **The swapped tombstones**, the first mission: four souls under the wrong stone. Right click to talk,
   lead them to their own, and fight well there (C or better) for the brazier to light.
 
-No digging or building here. `/cimitero becchino | anima N | lapide N | guanto | capo` (admin).
+No digging or building here. `/cimitero becchino | anima N | lapide N | lisandra N | guanto | capo` (admin).
 
 ## The Novelli
 
@@ -108,6 +108,32 @@ makes it harder. Nobody out of the frame strikes, and a red glint announces ever
 
 `/cimitero prefiche | portatori | cerimoniere | campanaro | velo` (admin) calls them there.
 
+## The bell tower and the wedding court
+
+Left of the great door the bell tower can be climbed: a stair along its walls, coloured windows, and the bronze bell at the top.
+Strike it, or right click it, and it rings all over the cemetery; behind the altar a door opens (once for all in that world).
+Past it lies the **court** where the wedding was to be: a round floor of marble petals ringed by candles, tombstones for guests,
+the tables still laid, the arch of black roses. Three carved stones, at the foot of the tower, in the flooded crypt and by the court,
+tell what happened.
+
+## Lisandra
+
+The first boss (`lisandra.luau`; `nozze.luau` on the player's machine, `volti.luau` for her face). She is not killed: she is
+**set free**. Nine souls turn round her, and they are the only sign of how it is going. The bars close, the camera keeps both in the picture.
+
+1. **The bride** (nine souls to six). Two sweeps to be jumped; the scythe thrown and coming back, which a blow in time strikes
+   back into her; and into her veil, to come down from beside you with a blow that leaves the blade stuck in the floor.
+2. **The dance** (six to three). Rings on the ground, to jump; a chain that hooks and pulls into her waltz; thorns where the bouquet's
+   petals fall; and the guests get up, two at a time.
+3. **The scythe alone** (three to none). It tears itself from her hands and leaves her hung in chains, weeping. It chops and stays
+   stuck, or crosses the court level with the ground: a blow in time brings it down.
+
+She parries who strikes without a pause. The thrust, as she draws back, brings her to one knee. Whoever falls starts again from the time
+reached. At the end she asks who she was: the name is told by the seamstress's soul, in the first mission. A wrong one wakes the scythe;
+the right one calms her, and brings Death with the hourglass. From then on she waits under the arch and can be talked to.
+
+`/cimitero lisandra 1 | 2 | 3 | 4` (admin): each of the three times, and the question. `/cimitero capo` starts everything over.
+
 ## Missing
 
-The boss (the Celebrant), Lisandra herself, the other four missions.
+The other sentinel (the Celebrant), what Lisandra does once she is an ally, the other four missions.

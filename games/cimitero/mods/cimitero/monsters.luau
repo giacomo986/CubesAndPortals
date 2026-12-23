@@ -249,7 +249,7 @@ local function whose(p: number, place: Place, x: number, y: number, z: number)
 end
 local function company(p: number, x: number, y: number, z: number)
     local there = F.count(p, 30)
-    if there > 1 or L.in_crypt(x, y, z) or L.at_becchino(x, z) or z < 46 then return end
+    if there > 1 or L.in_crypt(x, y, z) or L.at_becchino(x, z) or z < 46 or L.at_court(x, y, z) then return end
     due[p] = (due[p] or 3) - 2
     if (due[p] :: number) > 0 then return end
     due[p] = 9 + math.random() * 7
@@ -299,7 +299,7 @@ local function who_comes(dt: number)
         -- Spectres: among the mausoleums, in the cathedral and below; never at the gate.
         local mine = 0
         for _, g in ghosts do if (g.x - x) ^ 2 + (g.z - z) ^ 2 < 50 * 50 then mine += 1 end end
-        local haunted = (math.abs(u) > 18 or z > 145 or y < L.G - 1) and z > 56
+        local haunted = (math.abs(u) > 18 or z > 145 or y < L.G - 1) and z > 56 and not L.at_court(x, y, z)
         if haunted and mine < 2 and F.count(p, 24) < 3 and math.random() < 0.25 then
             local a = math.random() * math.pi * 2
             M.ghost(x + math.cos(a) * 20, y + 1, z + math.sin(a) * 20)

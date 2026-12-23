@@ -41,7 +41,10 @@ namespace cnp {
 // heavily modded game with a texture per face is a few megabytes -- which puts
 // the same number at something like a hundred and fifty worlds. That is a
 // player's history, not a session's, which is the scale this is for.
-inline constexpr size_t kMediaCacheBudget = 256u * 1024u * 1024u;
+//
+// It was 256 MB until the sandbox (170 MB) with a portal onto the cemetery (100
+// MB) went past it in one session.
+inline constexpr size_t kMediaCacheBudget = 1024u * 1024u * 1024u;
 
 // How stale a file's timestamp may be before a hit refreshes it.
 //
@@ -77,6 +80,13 @@ public:
     // check happens on load(), because that is where the bytes are actually
     // used and where being wrong would matter.
     bool has(const ContentHash &hash) const;
+
+    // The same, for a file this session has been offered and will read later:
+    // one that is there stays there. Without it, a file found on disk as a
+    // world arrived was still the least recently used one, and the rest of the
+    // same world, coming in, threw it out before anything had read it -- a
+    // graveyard whose dead were all green boxes.
+    bool keep(const ContentHash &hash);
 
     // Reads and verifies. Returns false for absent, unreadable, or wrong.
     bool load(const ContentHash &hash, std::vector<uint8_t> &out);

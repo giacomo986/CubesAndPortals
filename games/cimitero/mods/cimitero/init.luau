@@ -15,6 +15,8 @@
 -- campanaro, velo.luau: the companies met further on, which have compagnia.luau
 -- in common, and cose.luau (scena.luau on a player's machine) for what they
 -- carry. anime.luau: the gravedigger, the souls and the first mission.
+-- lisandra.luau: the bride herself, in the court behind the altar (nozze.luau on
+-- a player's machine, volti.luau for her face); the bell up in the tower opens it.
 -- stile.luau: how well a player fights, tolled by a bell. On a player's
 -- machine only hud.luau, regia.luau, scena.luau and screen.luau run.
 --
@@ -25,6 +27,7 @@ if core.side() == "client" then
     require("@self/hud")
     require("@self/regia")
     require("@self/scena")("cimitero:scena")
+    require("@self/nozze")("cimitero:nozze")
     return
 end
 
@@ -119,6 +122,10 @@ node("braciere_acceso", 150, 220, 255, true, 14, "metal")
 shape("braciere_acceso", { { 0.4, 0, 0.4, 0.6, 0.5, 0.6 }, { 0.2, 0.5, 0.2, 0.8, 0.75, 0.8 }, { 0.35, 0.75, 0.35, 0.65, 1, 0.65 } })
 node("fiore", 150, 110, 200, false, nil, "leaves")
 shape("fiore", { { 0.46, 0, 0.46, 0.54, 0.3, 0.54 }, { 0.36, 0.3, 0.36, 0.64, 0.45, 0.64 } })
+-- What climbs all over the court of the wedding; and what shuts its doors, no metal of this world.
+node("rosa", 74, 44, 78, true, nil, "leaves")
+node("catene", 170, 120, 255, true, 10, "metal")
+shape("catene", { { 0.1, 0, 0.44, 0.2, 1, 0.56 }, { 0.45, 0, 0.44, 0.55, 1, 0.56 }, { 0.8, 0, 0.44, 0.9, 1, 0.56 }, { 0, 0.3, 0.45, 1, 0.4, 0.55 }, { 0, 0.75, 0.45, 1, 0.85, 0.55 } })
 node("acqua", 24, 26, 44, false, nil, "")
 core.node_liquid(B.acqua, 190)
 
@@ -159,10 +166,11 @@ K.F, K.duello, K.stile, K.floor, K.near = lottatori, duello, stile, monsters.flo
 for _, name in { "prefiche", "portatori", "cerimoniere", "campanaro", "velo" } do monsters.company(name, (require(`@self/{name}`) :: any).add) end
 monsters.on_blow(duello.reaches)
 require("@self/anime")(B, stile, monsters)
+require("@self/lisandra").start(B)
 
 -- Whoever is born here opens their eyes in the crypt. Whoever falls gets up at
 -- the last place on the way they had come to, not back at the beginning.
-local PLACES = { 42, 76, 144 }        -- past the crypt's door, before the lady, before the cathedral's
+local PLACES = { 42, 76, 144, 197 }   -- past the crypt's door, before the lady, before the cathedral's, before its altar
 local here: { [number]: boolean } = {}
 local reached: { [number]: number } = {}
 local fell: { [number]: number } = {}

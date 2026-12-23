@@ -2,7 +2,7 @@
 """The sounds of the two worlds of the bride and the groom (games/cimitero, games/wasteland), synthesised: pure
 Python to a .wav, then ffmpeg to a mono .ogg, as tools/make_weather_sounds.py. Seeded.
 
-    tools/make_sposi_sounds.py [cimitero|novelli|compagnie|wasteland|predoni]
+    tools/make_sposi_sounds.py [cimitero|novelli|compagnie|sposa|wasteland|predoni]
 """
 import math
 import os
@@ -228,6 +228,90 @@ def compagnie():
     return out
 
 
+def organ(f, long, loud=1.0, soft=False):
+    """A pipe of a church organ: it comes in slowly, and stops."""
+    n = int(long * RATE)
+    stops = ((.5, .35), (1, 1), (2, .5), (3, .16), (4, .2)) if not soft else ((1, 1), (2, .3), (4, .1))
+    out = [0.0] * n
+    for k, a in stops:
+        w = TAU * f * k / RATE
+        for i in range(n):
+            out[i] += a * math.sin(w * i)
+    up, down = .03 * RATE, .09 * RATE
+    return [v * loud * min(1, i / up, (n - i) / down) for i, v in enumerate(out)]
+
+
+# Eight bars in four, in A minor, with a wedding march's step: chords, and the tune over them (a note, its beats).
+CHORDS = ((110, 220, 261.6, 329.6), (73.4, 220, 293.7, 349.2), (82.4, 207.7, 246.9, 329.6), (110, 220, 261.6, 329.6),
+          (87.3, 220, 261.6, 349.2), (130.8, 196, 261.6, 329.6), (73.4, 174.6, 246.9, 293.7), (82.4, 207.7, 246.9, 329.6))
+TUNE = ((440, 1), (659.3, .75), (659.3, .25), (659.3, 2), (698.5, 1), (659.3, .75), (587.3, .25), (587.3, 2), (659.3, 1), (493.9, .75), (523.3, .25), (587.3, 2),
+        (523.3, 1), (493.9, .75), (493.9, .25), (440, 2), (440, 1), (698.5, .75), (698.5, .25), (880, 2), (784, 1), (659.3, .75), (659.3, .25), (523.3, 2),
+        (587.3, 1), (698.5, .75), (659.3, .25), (587.3, 1), (493.9, 1), (659.3, 1), (415.3, 1), (493.9, 2))
+
+
+def march(beat, drums):
+    """The tune, going round without a seam: what still rings at its end is at its beginning."""
+    r = random.Random(9)
+    whole = int(32 * beat * RATE)
+    parts = []
+    for n, chord in enumerate(CHORDS):
+        at = n * 4 * beat
+        parts.append((organ(chord[0], 3.9 * beat), .8, at))
+        for f in chord[1:]:
+            if drums:                       # repeated, quick, as strings do
+                parts += [(organ(f, .22 * beat * 2, 1, True), .22, at + k * beat / 2) for k in range(8)]
+            else:
+                parts.append((organ(f, 3.8 * beat, 1, True), .22, at))
+        if drums:
+            hit = mix((tones(.5, ((52, 1.4, .14), (88, .7, .07))), 1), (hiss(r, .3, 60, 1400, lambda t: math.exp(-t * 16)), .5))
+            parts += [(hit, 1.5, at), (hit, .9, at + 2 * beat), (hit, .7, at + 3.5 * beat), (bell(chord[1] * 2, 2.6), .35, at)]
+        elif n % 2 == 0:
+            parts.append((bell(chord[1], 3.2), .3, at))
+    at = 0.0
+    for f, long in TUNE:
+        parts.append((organ(f, long * beat * .94), .55, at))
+        at += long * beat
+    out = mix(*parts)
+    for i in range(whole, len(out)):
+        out[i - whole] += out[i]
+    return out[:whole]
+
+
+def sposa():
+    """The bride: her scythe, her roses, the bell nobody rang for her, and the march."""
+    r = random.Random(1822)
+    fade = lambda k: (lambda t: math.exp(-t * k))                                       # noqa: E731
+    puff = lambda n: (lambda t: math.sin(math.pi * min(1, t / n)) ** 2)                 # noqa: E731
+    steel = lambda f, n: tones(n, ((f, 1, n * .35), (f * 1.51, .6, n * .28), (f * 2.76, .5, n * .2), (f * 4.07, .3, n * .12)), .002)       # noqa: E731
+    stamp = mix((tones(.5, ((58, 1.3, .12), (101, .7, .06))), 1.2), (hiss(r, .4, 70, 1200, fade(11)), .9))
+    links = lambda n, gap: mix(*((steel(900 + 900 * r.random(), .16), .6, k * gap * (.6 + .7 * r.random())) for k in range(n)))            # noqa: E731
+    sob = lambda word, f, n, slide: echo(say(r, word, f, n, breath=.45, wobble=6, slide=slide), .12)                                       # noqa: E731
+    return {
+        "sposa_falce": mix((hiss(r, .42, 500, 4200, puff(.4)), 1.2), (steel(1180, .7), .22, .08)),
+        "sposa_lancio": mix(*((hiss(r, .2, 400, 3600, puff(.2)), 1, k * .16) for k in range(5)), (steel(980, .9), .2)),
+        "sposa_gira": mix(*((hiss(r, .17, 500, 3800, puff(.17)), 1, k * .14) for k in range(2))),
+        "sposa_para": mix((steel(1560, 1.1), 1), (steel(2093, .8), .5, .012), (hiss(r, .1, 2000, 9000, fade(40)), .7)),
+        "sposa_ribatte": mix((steel(784, 1.6), 1), (steel(1175, 1.4), .8, .02), (steel(1568, 1.2), .6, .04), (stamp, .6)),
+        "sposa_svanisce": mix((hiss(r, .8, 1500, 7500, lambda t: puff(.8)(t) * (.5 + .5 * abs(math.sin(TAU * 13 * t)))), 1), (sob("ua", 520, .6, .3), .35)),
+        "sposa_cala": mix((stamp, 1.2), (steel(420, .8), .6), (hiss(r, .5, 200, 2600, fade(8)), .6)),
+        "sposa_strappa": mix((scrape(r, .35, 700), 1), (steel(1320, .6), .4, .2)),
+        "sposa_batte": mix((stamp, 1), (bell(147, 2.4), .8)),
+        "sposa_catena": mix((links(9, .06), 1), (hiss(r, .5, 300, 2400, puff(.5)), .5)),
+        "sposa_catene": mix((links(26, .055), 1), (stamp, .8, 1.3), (bell(98, 2.2), .5, 1.3)),
+        "sposa_invoca": mix((sob("aeoa", 392, 1.5, .22), .8), (sob("aeoa", 494, 1.5, .22), .5, .05), (bell(98, 2), .4, .8)),
+        "sposa_rose": hiss(r, .7, 1200, 6000, lambda t: puff(.7)(t) * (.5 + .5 * abs(math.sin(TAU * 9 * t)))),
+        "sposa_rovi": mix((scrape(r, .3, 320), 1), (hiss(r, .4, 150, 2000, fade(10)), 1.1), *((tones(.06, ((700 + 600 * r.random(), 1, .015),), .001), .5, .02 * k) for k in range(9))),
+        "sposa_grido": mix((sob("aia", 466, 1.6, .35), 1), (sob("aia", 622, 1.6, .35), .5, .04), (bell(110, 2.4), .5), (hiss(r, 1.4, 700, 5000, puff(1.4)), .4)),
+        "sposa_crolla": mix((sob("aou", 440, .9, -.45), .9), (steel(600, .7), .3, .1), (stamp, .5, .3)),
+        "sposa_piange": mix(*((sob("uo", 392 - k * 24, .5, -.2), .7, k * .5) for k in range(3))),
+        "sposa_libera": carillon([(659.3, 0), (880, .1), (1046.5, .2), (1318.5, .34)], 220, 1.8),
+        "sposa_nome": mix(*((organ(f, 3.4, .5, True), .5, k * .16) for k, f in enumerate((220, 277.2, 329.6, 440, 554.4))), (bell(440, 3.2), .5, .7)),
+        "sposa_campana": mix((bell(98, 5), 1), (bell(196, 5), .7), (bell(233, 4), .25), (stamp, .3)),
+        "sposa_morte": mix((tones(3.2, ((49, 1, 1.6), (73.4, .7, 1.3), (98, .4, 1))), 1), (hiss(r, 2.6, 60, 700, puff(2.6)), .9), (bell(73.4, 3), .5, .4)),
+        "sposa_tema": march(.62, False), "sposa_tema_2": march(.46, True),
+    }
+
+
 def tones_bend(rng, length, f):
     """A creak: a rasp whose pitch goes up and comes back."""
     out, ph = [], 0.0
@@ -281,10 +365,10 @@ def predoni():
     }
 
 
-GAMES = {"cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "wasteland": wasteland, "predoni": predoni}
+GAMES = {"cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "sposa": sposa, "wasteland": wasteland, "predoni": predoni}
 
 if __name__ == "__main__":
     for game in sys.argv[1:] or GAMES:
-        home = {"novelli": "cimitero", "compagnie": "cimitero", "predoni": "wasteland"}.get(game, game)
+        home = {"novelli": "cimitero", "compagnie": "cimitero", "sposa": "cimitero", "predoni": "wasteland"}.get(game, game)
         for name, samples in GAMES[game]().items():
             write(samples, os.path.join(ROOT, "games", *((home, "mods", home)), name + ".ogg"))

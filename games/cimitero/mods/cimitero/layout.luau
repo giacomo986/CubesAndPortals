@@ -17,7 +17,7 @@ L.ALTARE = { x = L.AX, y = L.CRIPTA_Y + 1, z = 11 }     -- where the blade waits
 L.GUANTO = { x = L.AX, y = L.CRIPTA_Y + 1, z = 15 }
 local GATE_Z = 28
 L.U = 58              -- half the width inside the wall
-L.V0, L.V1 = 22, 232  -- and from where to where it goes
+L.V0, L.V1 = 22, 272  -- and from where to where it goes
 local G, AX = L.G, L.AX
 
 -- The four graves of the first mission, each with its stele, its brazier and
@@ -33,7 +33,28 @@ end
 function L.at_becchino(x: number, z: number): boolean
     return math.abs(x - L.BECCHINO.x) < 13 and math.abs(z - L.BECCHINO.z) < 9
 end
+-- In the court of the wedding, or up in the bell tower: nobody comes there by chance.
+function L.at_court(x: number, y: number, z: number): boolean
+    local u = x - L.AX
+    return y > L.G - 1 and (z > 212 and math.abs(u) < 24 or y > L.G + 3 and u < -10 and u > -20 and z > 145 and z < 155)
+end
 L.BRIDES = { { x = AX - 38, z = 128 }, { x = AX + 41, z = 104 }, { x = AX + 5, z = 178 } }
+-- Behind the altar, the court where the wedding was to be (lisandra.luau): its middle, how far from it the wall stands, and
+-- how far those who fight in it go. GRATA is what shuts the door behind the altar until the bell is struck, CHIUSA what shuts
+-- the court while they fight; each a list of cells.
+L.CORTE = { x = AX + 0.5, y = G + 1, z = 240.5, wall = 21, r = 13.5 }
+L.GRATA, L.CHIUSA = {} :: { { number } }, {} :: { { number } }
+for u = -1, 1 do
+    for y = 2, 5 do table.insert(L.GRATA, { AX + u, G + y, 214 }) end
+    for y = 1, 6 do table.insert(L.CHIUSA, { AX + u, G + y, 219 }) end
+end
+-- The bell, up in the tower that stands, and what is written here and there about whose court it is.
+L.CAMPANA = { x = AX - 14.5, y = G + 32, z = 150.5 }
+L.SCRITTE = {
+    { x = AX - 12, y = G + 1, z = 143, says = "La campana delle nozze. Quel giorno nessuno la suonò, e la porta dietro l'altare è rimasta chiusa." },
+    { x = AX, y = G - 10, z = 121, says = "Il velo se l'è preso l'acqua. Lei è passata di qui a cercarlo, e non l'ha visto: piangeva." },
+    { x = AX - 5, y = G + 1, z = 256, says = "Qui doveva dire sì. Il nome della sposa è scalpellato via, con cura, da qualcuno che ne aveva paura." },
+}
 L.TOWERS = { { x = AX - 15, y = G + 41, z = 150 }, { x = AX + 15, y = G + 26, z = 150 } }
 
 type Square = { [number]: number }
@@ -345,7 +366,7 @@ function L.build(B: { [string]: number })
             end
         end
     end
-    for z = 150, 226, 6 do                    -- beside the cathedral
+    for z = 150, 264, 6 do                    -- beside the cathedral, and the court
         for _, s in { -1, 1 } do
             for u = 28, 52, 6 do
                 local h = hash(u * s, z, 33)
@@ -554,6 +575,51 @@ function L.build(B: { [string]: number })
     box(-17, -13, G + 32, G + 32, C0 - 2, C0 + 2, B.bronzo)
     put(-15, G + 32, C0, B.palo)
     put(-15, G + 31, C0, B.lanterna)
+    do
+        -- Up to it, two and a half times round the walls of the tower, half a block a step: `turn` is a cell's place round it.
+        local function turn(a: number, b: number): number
+            local m = math.max(math.abs(a), math.abs(b))
+            local i, k = math.round(a * 3 / m), math.round(b * 3 / m)
+            if k == -3 and i < 3 then return i + 3 elseif i == 3 and k < 3 then return 6 + k + 3 elseif k == 3 and i > -3 then return 12 + 3 - i end
+            return 18 + 3 - k
+        end
+        box(-18, -12, G, G, C0 - 3, C0 + 3, B.lastra_scura)
+        for a = -3, 3 do
+            for b = -3, 3 do
+                local m = math.max(math.abs(a), math.abs(b))
+                if m < 2 then
+                    if m == 0 then put(-15, G + 1, C0, B.fiamma) end
+                    continue
+                end
+                local first = (turn(a, b) + 20) % 24          -- the first step is past the door
+                for n = first, 57, 24 do
+                    local top = (n + 1) / 2                     -- how high over the floor one stands on it
+                    local y = G + math.floor(top)
+                    if top == math.floor(top) then put(-15 + a, y, C0 + b, B.pietra) else
+                        put(-15 + a, y + 1, C0 + b, B.gradino)
+                        if y > G then put(-15 + a, y, C0 + b, B.pietra_scura) end
+                    end
+                    -- Through the bell's floor too, where a head would meet it.
+                    if G + 29 > (if top == math.floor(top) then y else y + 1) and G + 29 <= y + 4 then put(-15 + a, G + 29, C0 + b, AIR) end
+                end
+            end
+        end
+        for _, y in { 9, 18, 26 } do
+            for _, c in { { -4, 0 }, { 4, 0 } } do put(-15 + c[1], G + y + 1, C0 + c[2], B.lanterna) end
+        end
+        for a = -3, 3 do                                     -- a rail between whoever is up there and the ground
+            for _, s in { -4, 4 } do
+                put(-15 + a, G + 30, C0 + s, B.ringhiera_x)
+                put(-15 + s, G + 30, C0 + a, B.ringhiera_z)
+            end
+        end
+        for a = -1, 1 do                                     -- the door, on the front
+            for y = G + 1, G + (if a == 0 then 4 else 3) do put(-15 + a, y, C0 - 4, AIR) end
+            for z = 142, C0 - 5 do put(-15 + a, G, z, paved(a, z)) end
+        end
+        for _, a in { -2, 2 } do put(-15 + a, G + 3, C0 - 5, B.lanterna_piccola) end
+        for u = -14, -4 do for z = 142, 143 do put(u, G, z, paved(u, z)) end end
+    end
 
     for z = 158, 194, 3 do                      -- pews, some missing
         for _, s in { -1, 1 } do
@@ -572,6 +638,12 @@ function L.build(B: { [string]: number })
         put(u, G + 2, 205, B.pietra_scura)
         put(u, G + 3, 205, B.fiamma)
     end
+    -- Behind it, under the middle window, the door to the court: shut (B.catene) until the bell is struck.
+    box(-2, 2, G + 1, G + 1, 213, 214, B.lastra_scura)
+    for _, c in L.GRATA do put(c[1] - AX, c[2], c[3], B.catene) end
+    for _, u in { -2, 2 } do box(u, u, G + 2, G + 6, 213, 213, B.marmo_scuro) end
+    box(-2, 2, G + 6, G + 6, 213, 213, B.marmo_scuro)
+    put(0, G + 6, 212, B.teschio)
     for z = 154, 210, 8 do                      -- lamps hung in the aisles
         for _, s in { -1, 1 } do
             put(s * 13, G + 13, z, B.palo)
@@ -639,6 +711,111 @@ function L.build(B: { [string]: number })
         end
     end
     put(0, F + 1, 122, B.fiamma)
+
+    -- ------------------------------------------------ the court of the wedding
+    do
+        local M = L.CORTE
+        local cz = 240
+        for u = -26, 26 do
+            for z = 215, 266 do
+                local d = math.sqrt(u * u + (z - cz) ^ 2)
+                if d > 25.5 and not (math.abs(u) < 5 and z < 221) then continue end
+                for y = G + 1, G + 14 do put(u, y, z, AIR) end
+                local a = math.atan2(z - cz, u)
+                local petal = d / 14 - math.abs(math.sin(a * 4)) * 0.75
+                put(u, G, z, if hash(u, z, 17) % 23 == 0 then B.terra elseif d > M.wall - 2.2 then B.pietra_scura
+                    elseif d < 2.4 then B.marmo elseif d < 3.4 then B.marmo_scuro
+                    elseif petal < 0.2 and d < 12.7 then B.marmo elseif d > 12.7 and d < 13.8 then B.marmo_scuro
+                    elseif (u + z) % 2 == 0 then B.lastra else B.lastra_scura)
+                -- The cloister round it: a pillar every so often, bars between them, roses along the top.
+                if d >= M.wall - 0.5 and d < M.wall + 1.2 and not (math.abs(u) < 3 and z < cz) then
+                    local bay = (a / (2 * math.pi) * 28) % 1
+                    local flat = math.abs(math.sin(a)) > 0.7
+                    if bay < 0.26 or bay > 0.92 then
+                        for y = G + 1, G + 7 do put(u, y, z, if y == G + 1 or y == G + 7 then B.marmo else B.marmo_scuro) end
+                    else
+                        put(u, G + 1, z, B.pietra)
+                        for y = G + 2, G + 5 do put(u, y, z, if flat then B.ringhiera_x else B.ringhiera_z) end
+                        put(u, G + 6, z, B.mattoni)
+                        put(u, G + 7, z, if hash(u, z, 19) % 3 == 0 then B.rosa else B.mattoni_rotti)
+                    end
+                    if hash(u, z, 23) % 4 == 0 then put(u, G + 8, z, B.rosa) end
+                end
+            end
+        end
+        for i = 0, 15 do                                     -- cypresses behind it
+            local a = i / 16 * 2 * math.pi + 0.2
+            local u, z = math.round(math.cos(a) * 24.5), cz + math.round(math.sin(a) * 24.5)
+            if not (math.abs(u) < 7 and z < cz) then cypress(put, u, G, z, 9 + hash(i, 5, 27) % 5) end
+        end
+        -- In from the altar: three steps down between two walls, and the carpet.
+        for _, s in { -1, 1 } do
+            box(s * 3, s * 3, G + 1, G + 6, 215, 220, stone)
+            box(s * 2, s * 2, G + 1, G + 7, 219, 220, B.marmo)
+            put(s * 2, G + 8, 219, B.lanterna)
+            put(s * 3, G + 7, 217, B.rosa)
+        end
+        box(-2, 2, G + 7, G + 7, 219, 219, B.marmo)
+        put(0, G + 8, 219, B.teschio)
+        box(-2, 2, G + 1, G + 1, 215, 215, B.lastra_scura)
+        box(-2, 2, G + 1, G + 1, 216, 216, B.gradino)
+        for z = 216, 253 do
+            for u = -1, 1 do if hash(u, z, 29) % 9 > 1 then put(u, G, z, B.tappeto) end end
+        end
+        -- The arch she was to stand under, at the end of it.
+        box(-3, 3, G + 1, G + 1, 255, 257, B.gradino)
+        for _, s in { -1, 1 } do
+            box(s * 3, s * 3, G + 1, G + 5, 256, 256, B.marmo)
+            for y = G + 2, G + 7 do
+                if hash(s, y, 31) % 3 ~= 0 then put(s * 3, y, 255, B.rosa) end
+                if y > G + 3 then put(s * 4, y, 256, B.rosa) end
+            end
+            put(s * 3, G + 6, 256, B.rosa)
+            put(s * 2, G + 7, 256, B.rosa)
+            put(s * 2, G + 6, 255, B.rosa)
+            put(s, G + 8, 256, B.rosa)
+            put(s, G + 7, 255, B.rosa)
+            put(s * 2, G + 2, 257, B.candela)
+        end
+        put(0, G + 8, 256, B.rosa)
+        put(0, G + 7, 256, B.lanterna)
+        -- The guests: stones, in two rows a side, turned to look; a black rose for each.
+        for _, r in { 15.6, 17.8 } do
+            for i = -5, 5 do
+                local a = i * 0.155
+                for _, s in { -1, 1 } do
+                    local u, z = math.round(math.cos(a) * r) * s, cz + math.round(math.sin(a) * r)
+                    if (i + (if r > 16 then 1 else 0)) % 2 == 0 then
+                        put(u, G + 1, z, if hash(u, z, 37) % 4 == 0 then B.lapide_rotta else B.croce)
+                        put(u - s, G + 1, z, B.fiore)
+                    end
+                end
+            end
+        end
+        -- What was to be eaten after: two tables, and the cake.
+        for _, s in { -1, 1 } do
+            for i = 6, 11 do
+                local z = cz + math.floor(math.sqrt(17.4 ^ 2 - i * i))
+                put(s * i, G + 1, z, B.assi)
+                put(s * i, G + 2, z, if i % 3 == 0 then B.candela elseif i % 3 == 1 then B.fiore else AIR)
+            end
+        end
+        box(8, 9, G + 2, G + 2, cz + 15, cz + 15, B.marmo)
+        put(8, G + 3, cz + 15, B.marmo)
+        put(8, G + 4, cz + 15, B.rosa)
+        for i = 0, 15 do                                     -- candles on the floor, round where they were to dance
+            local a = (i + 0.5) / 16 * 2 * math.pi
+            put(math.round(math.cos(a) * 14.4), G + 1, cz + math.round(math.sin(a) * 14.4), B.candela)
+        end
+        for i = 0, 7 do
+            local a = (i + 0.5) / 8 * 2 * math.pi
+            lamp_post(math.round(math.cos(a) * 19), cz + math.round(math.sin(a) * 19))
+        end
+    end
+    for _, w in L.SCRITTE do
+        put(w.x - AX, w.y, w.z, B.stele)
+        put(w.x - AX, w.y + 1, w.z, if w.y > G then B.croce else B.candela)
+    end
 
     -- ------------------------------------------------ beyond the wall
     local function outside(ctx: any)

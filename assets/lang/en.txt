@@ -280,3 +280,7 @@ Qui non c'è posto. = There is no room here.
 Tanica = Fuel can
 Un rottame nella vaschetta. La finestra si apre. = A piece of scrap in the tray. The window opens.
 Una tanica piena. Versala per terra (tasto destro): si scivola, e con una scintilla brucia. = A full can. Pour it on the ground (right click): one slips on it, and a spark sets it alight.
+Clessidra = Hourglass
+La campana delle nozze ha suonato. Dietro l'altare si è aperta una porta. = The wedding bell has rung. Behind the altar a door has opened.
+La sposa = The bride
+Lisandra ha di nuovo un nome. La falce dorme.  (+40 lumini) = Lisandra has a name again. The scythe sleeps.  (+40 lights)

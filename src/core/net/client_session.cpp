@@ -1035,7 +1035,7 @@ void ClientSession::handle(const std::vector<uint8_t> &data, double now, uint8_t
         ++m_media_version;
         m_media_state.assign(m_media_offer.size(), MediaWant{});
         for (size_t i = 0; i < m_media_offer.size(); ++i) {
-            if (m_cfg.media_cache && m_cfg.media_cache->has(m_media_offer[i].hash)) {
+            if (m_cfg.media_cache && m_cfg.media_cache->keep(m_media_offer[i].hash)) {
                 m_media_state[i].have = true;
                 ++m_media_had;
             } else {
@@ -1609,7 +1609,7 @@ void ClientSession::request_missing_media(double now)
         // client fetching the same texture is the whole point of a shared
         // cache, and it is why this re-checks rather than trusting the answer
         // it got when the offer arrived.
-        if (m_cfg.media_cache->has(m_media_offer[i].hash)) {
+        if (m_cfg.media_cache->keep(m_media_offer[i].hash)) {
             m_media_state[i].have = true;
             ++m_media_had;
             if (m_media_missing > 0) --m_media_missing;

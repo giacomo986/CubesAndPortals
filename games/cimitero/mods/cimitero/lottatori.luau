@@ -19,7 +19,7 @@ local FIGHTS = {
     ["cimitero:novella_rotta"] = true, ["cimitero:portatore"] = true, ["cimitero:portatore_rotto"] = true, ["cimitero:prefica"] = true,
     ["cimitero:prefica_rotta"] = true, ["cimitero:cerimoniere"] = true, ["cimitero:cerimoniere_2"] = true, ["cimitero:cerimoniere_3"] = true,
     ["cimitero:cerimoniere_duro"] = true, ["cimitero:cerimoniere_2_duro"] = true, ["cimitero:cerimoniere_3_duro"] = true,
-    ["cimitero:campanaro"] = true, ["cimitero:campanaro_rotto"] = true, ["cimitero:velo"] = true, ["mobs:zombie"] = true, ["mobs:skeleton"] = true, ["mobs:runner"] = true,
+    ["cimitero:campanaro"] = true, ["cimitero:campanaro_rotto"] = true, ["cimitero:velo"] = true, ["cimitero:lisandra"] = true, ["cimitero:falce_viva"] = true, ["mobs:zombie"] = true, ["mobs:skeleton"] = true, ["mobs:runner"] = true,
 }
 function F.fights(id: number): boolean return FIGHTS[core.mob_kind(id)] == true end
 

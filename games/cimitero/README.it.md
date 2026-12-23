@@ -82,7 +82,7 @@ Chi cade si rialza all'ultimo dei tre punti raggiunti: la porta della cripta, la
 * **Le lapidi scambiate**, la prima missione: quattro anime sotto la pietra sbagliata. Clic destro per
   parlarle, portarle alla loro, e lì combattere bene (da Crudele, C, in su) perché il braciere si accenda.
 
-Qui non si scava né si costruisce. `/cimitero becchino | anima N | lapide N | guanto | capo` (admin).
+Qui non si scava né si costruisce. `/cimitero becchino | anima N | lapide N | lisandra N | guanto | capo` (admin).
 
 ## I Novelli
 
@@ -112,6 +112,32 @@ Fuori dall'inquadratura nessuno colpisce, e ogni colpo è annunciato da un lampo
 
 `/cimitero prefiche | portatori | cerimoniere | campanaro | velo` (admin) le chiama lì davanti.
 
+## Il campanile e la corte delle nozze
+
+A sinistra del portale il campanile si scala: una scala lungo i muri, finestre colorate e in cima la campana di bronzo. Colpiscila,
+o tasto destro, e suona per tutto il cimitero; dietro l'altare si apre una porta (una volta per tutte in quel mondo). Oltre c'è la
+**corte** dove dovevano essere le nozze: un pavimento tondo di petali di marmo con le candele attorno, lapidi al posto degli invitati,
+i tavoli ancora apparecchiati, l'arco di rose nere. Tre stele, ai piedi del campanile, nella cripta allagata e all'ingresso della corte,
+raccontano com'è andata.
+
+## Lisandra
+
+Il primo boss (`lisandra.luau`; `nozze.luau` sulla macchina di chi gioca, `volti.luau` per il viso). Non si uccide: si **libera**.
+Nove anime le girano attorno e sono l'unico segno di come va. Le sbarre si chiudono e la telecamera tiene in quadro tutti e due.
+
+1. **La sposa** (da nove anime a sei). Due falciate da saltare; la falce lanciata che torna, e che un colpo a tempo le rimanda
+   addosso; e la sparizione nel velo, per calare di fianco a te un colpo che lascia la lama piantata a terra.
+2. **Il ballo** (da sei a tre). Cerchi a terra da saltare; una catena che aggancia e tira dentro il suo valzer; rovi dove cadono i
+   petali del bouquet; e gli invitati che si alzano, due alla volta.
+3. **La falce da sola** (da tre a zero). Le si strappa di mano e la lascia appesa alle catene, in lacrime. Cala e resta piantata,
+   oppure attraversa la corte rasoterra: un colpo a tempo la butta giù.
+
+Para chi colpisce senza pause. L'affondo, mentre carica, la mette in ginocchio. Chi cade riprende dal tempo a cui era arrivato. Alla
+fine chiede chi era: il nome lo dice l'anima della sarta, nella prima missione. Uno sbagliato sveglia la falce; quello giusto la calma,
+e porta la Morte con la clessidra. Da lì in poi aspetta sotto l'arco e ci si può parlare.
+
+`/cimitero lisandra 1 | 2 | 3 | 4` (admin): ognuno dei tre tempi, e la domanda. `/cimitero capo` ricomincia tutto.
+
 ## Cosa manca
 
-Il boss (il Celebrante), Lisandra, le altre quattro missioni.
+L'altra sentinella (il Celebrante), quello che Lisandra fa da alleata, le altre quattro missioni.

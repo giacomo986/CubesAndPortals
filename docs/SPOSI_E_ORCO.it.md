@@ -230,6 +230,13 @@ giocatore diventa spettrale, più veloce, cura sé stesso con ogni colpo e attra
   ricostruisce leggendo gli epitaffi lungo le missioni (un piccolo enigma). Lei si calma e arriva
   la Morte a ricordare il patto; da lì comincia l'atto II contro il Celebrante, che lascia la
   chiave e il ricordo.
+- **Com'è nel gioco** (23 dicembre 2026: Giacomo ha chiesto Lisandra come primo boss; il resto di
+  questo punto è una proposta). La si affronta nella corte delle nozze, dietro l'altare, dopo aver
+  suonato la campana del campanile. Si combatte ma non si uccide: ogni colpo libera una delle nove
+  anime che la falce le tiene attorno, in tre tempi (la sposa, il ballo, la falce da sola). Alla fine
+  chiede chi era, e il nome giusto, che dice l'anima della sarta, la calma. Arriva la Morte con la
+  clessidra. La **fede** resta per dopo: è Lisandra a chiedere di cercarla da Tobia. Il Celebrante
+  viene dopo, nell'atto II.
 
 ### Nemici
 

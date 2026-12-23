@@ -26,6 +26,9 @@ target_include_directories(cnp_chunk_codec_test PRIVATE ${CMAKE_SOURCE_DIR}/thir
 # Session encryption: tampering, replay, reflected frames, impostors.
 cnp_unit_test(crypto LIBS cnp_net)
 
+# A file a session was offered stays in the cache while the rest of it arrives.
+cnp_unit_test(media_cache LIBS cnp_net)
+
 # A saved world loads back the same, and an older file still opens.
 cnp_unit_test(storage   LIBS cnp_net)
 cnp_unit_test(migration LIBS cnp_net)

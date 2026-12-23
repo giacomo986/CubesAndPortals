@@ -220,6 +220,13 @@ bool MediaCache::has(const ContentHash &hash) const
     return ::stat(path_for(hash).c_str(), &st) == 0 && S_ISREG(st.st_mode);
 }
 
+bool MediaCache::keep(const ContentHash &hash)
+{
+    if (!has(hash)) return false;
+    pin(hash);
+    return true;
+}
+
 bool MediaCache::load(const ContentHash &hash, std::vector<uint8_t> &out)
 {
     if (!m_ready || hash.empty()) {

@@ -688,6 +688,38 @@ def goccia(f):
     f.ball("a", lambda i, j, k: "wax_light" if noise(i, j, k) < .3 else "wax", (0, 0, 0), (5, 8, 5), power=2.2)
 
 
+def catena_sposa(f):
+    """A link of the chains that are no metal of this world, and half of the next, across it."""
+    for j in range(-8, 8):
+        for i in range(-4, 4):
+            if 2.2 < math.hypot(i + .5, (j + .5) / 2) < 4.2:
+                f.put("a", "soul_light" if (i + j) % 4 == 0 else "soul", (i, j, 0))
+    f.box("a", lambda i, j, k: "soul_light" if (j + k) % 4 == 0 else "soul", (-1, 1), (6, 12), (-3, 3))
+
+
+def rovo(f):
+    """What comes up where a black rose has fallen: thorns, taller than a child, and the rose on top of them."""
+    for n in range(9):
+        a, lean = n * 2.4, 6 + n % 3 * 6
+        high = 46 + n % 4 * 12
+        for k in range(high):
+            u = k / high
+            r = lean * u + 4 * math.sin(u * 5 + n)
+            x, y = round(r * math.cos(a + u)), round(r * math.sin(a + u))
+            w = 2 if u < .5 else 1
+            f.box("a", "stem_dark" if k % 5 == 0 else "stem", (x - w, x + w), (y - w, y + w), (k, k + 1))
+            if k % 9 == 4:
+                s = 1 if (k // 9 + n) % 2 else -1
+                f.box("a", "thorn", (x + s * w, x + s * (w + 4)) if s > 0 else (x - w - 4, x - w), (y, y + 1), (k, k + 1))
+        if n % 3 == 0:
+            f.ball("a", lambda i, j, k: "rose_light" if noise(i, j, k) < .25 else "rose", (x, y, high), (5, 5, 4))
+
+
+def falce_viva(f):
+    """The heart of the scythe: a rune that beats, on the shaft (what draws the scythe is lisandra.luau)."""
+    f.ball("a", lambda i, j, k: "soul_light" if noise(i, j, k) < .4 else "soul", (0, 0, 40), (7, 7, 9))
+
+
 def tanica(f):
     f.box("a", lambda i, j, k: "red_dark" if abs(i - k + 0) < 2 or abs(i + k) < 2 else "red", (-7, 7), (-4, 4), (-10, 8))
     f.box("a", "metal_dark", (-5, 3), (-1, 1), (8, 11))
@@ -730,6 +762,8 @@ BODIES = {
     "spurgo": {"make": spurgo, "game": "wasteland", "size": .021, "twice": "spurgo_rotto"},
 }
 THINGS = {
+    "catena_sposa": (thing({}, catena_sposa, ("soul", "soul_light")), "cimitero"), "falce_viva": (thing({}, falce_viva, ("soul", "soul_light")), "cimitero"),
+    "rovo": (thing({"stem": "3b4038", "stem_dark": "2a2e2a", "thorn": "8d7f86", "rose": "4b1f3f", "rose_light": "8c2f5c"}, rovo), "cimitero"),
     "bara": (thing(COFFIN, bara), "cimitero"), "coperchio": (thing(COFFIN, coperchio), "cimitero"),
     "fune": (thing(ROPE, fune), "cimitero"),
     "fazzoletto": (thing({"linen": "efe9f4", "linen_dark": "c9c0d8", "hem": "2a2433"}, velo_teso), "cimitero"),

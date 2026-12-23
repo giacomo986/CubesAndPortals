@@ -97,12 +97,15 @@ local function draw()
         if s.kind == "onda" then
             -- a: how fast it goes, b: how far.
             local r = math.min(s.t * s.a, s.b)
+            -- c: 1 violet, the bride's; else the coffin's brass.
             local a = 230 * (1 - t) // 1
+            local cr, cg, cb = 255, 205, 120
+            if s.c == 1 then cr, cg, cb = 190, 120, 255 end
             for j = 0, 31 do
                 local o = j / 32 * 2 * math.pi
                 local o2 = (j + 1) / 32 * 2 * math.pi
-                fx("streak", s.x + math.cos(o) * r, s.y + 0.18, s.z + math.sin(o) * r, 0.16, 255, 205, 120, a, 0.35, s.x + math.cos(o2) * r, s.y + 0.18, s.z + math.sin(o2) * r)
-                if j % 4 == 0 then fx("glow", s.x + math.cos(o) * r, s.y + 0.3, s.z + math.sin(o) * r, 0.5, 255, 190, 90, a // 2, 0.3) end
+                fx("streak", s.x + math.cos(o) * r, s.y + 0.18, s.z + math.sin(o) * r, 0.16, cr, cg, cb, a, 0.35, s.x + math.cos(o2) * r, s.y + 0.18, s.z + math.sin(o2) * r)
+                if j % 4 == 0 then fx("glow", s.x + math.cos(o) * r, s.y + 0.3, s.z + math.sin(o) * r, 0.5, cr, cg, cb, a // 2, 0.3) end
             end
         elseif s.kind == "zampillo" then
             -- a, b: where to; c: 0 wax, 1 oil.

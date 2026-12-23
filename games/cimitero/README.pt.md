@@ -81,7 +81,7 @@ no último de três pontos alcançados: a porta da cripta, a dama, a catedral.
 * **As lápides trocadas**, a primeira missão: quatro almas sob a pedra errada. Clique direito para
   falar, leve-as à sua e lute bem ali (C ou mais) para o braseiro acender.
 
-Aqui não se cava nem se constrói. `/cimitero becchino | anima N | lapide N | guanto | capo` (admin).
+Aqui não se cava nem se constrói. `/cimitero becchino | anima N | lapide N | lisandra N | guanto | capo` (admin).
 
 ## Os Novelli
 
@@ -109,6 +109,31 @@ quadro ninguém ataca, e um brilho vermelho anuncia cada golpe.
   você, esquive.
 
 `/cimitero prefiche | portatori | cerimoniere | campanaro | velo` (admin) as chama ali na frente.
+
+## O campanário e o pátio do casamento
+
+À esquerda do portal dá para subir o campanário: uma escada junto às paredes, janelas coloridas e, no topo, o sino de bronze. Bata nele,
+ou botão direito, e ele soa por todo o cemitério; atrás do altar abre-se uma porta (uma vez por todas naquele mundo). Além dela fica o
+**pátio** onde seria o casamento: um piso redondo de pétalas de mármore cercado de velas, lápides no lugar dos convidados, as mesas
+ainda postas, o arco de rosas negras. Três estelas, ao pé do campanário, na cripta alagada e na entrada do pátio, contam o que houve.
+
+## Lisandra
+
+O primeiro chefe (`lisandra.luau`; `nozze.luau` na máquina de quem joga, `volti.luau` para o rosto). Ela não é morta: é **libertada**.
+Nove almas giram em volta dela, e são o único sinal de como vai a luta. As grades se fecham e a câmera mantém os dois no quadro.
+
+1. **A noiva** (de nove almas a seis). Duas ceifadas para pular; a foice lançada que volta, e que um golpe na hora certa devolve
+   contra ela; e o sumiço no véu, para descer ao seu lado um golpe que deixa a lâmina cravada no chão.
+2. **A dança** (de seis a três). Círculos no chão para pular; uma corrente que fisga e puxa para a valsa dela; espinhos onde caem as
+   pétalas do buquê; e os convidados que se levantam, dois de cada vez.
+3. **A foice sozinha** (de três a zero). Ela se arranca das mãos dela e a deixa pendurada em correntes, chorando. Desce e fica
+   cravada, ou atravessa o pátio rente ao chão: um golpe na hora certa a derruba.
+
+Ela apara quem bate sem pausa. A estocada, enquanto ela carrega, a põe de joelhos. Quem cai recomeça do tempo a que tinha chegado. No fim
+ela pergunta quem era: o nome quem diz é a alma da costureira, na primeira missão. Um errado acorda a foice; o certo a acalma, e traz a
+Morte com a ampulheta. Daí em diante ela espera sob o arco e dá para conversar.
+
+`/cimitero lisandra 1 | 2 | 3 | 4` (admin): cada um dos três tempos, e a pergunta. `/cimitero capo` recomeça tudo.
 
 ## O que falta
 

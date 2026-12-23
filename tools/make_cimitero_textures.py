@@ -2,10 +2,11 @@
 """The cemetery's block and item pictures (games/cimitero/textures), drawn by rule: 16x16 doubled to the
 32 px every pack here uses, seeded, so running it again makes the same files.
 
-    python3 tools/make_cimitero_textures.py
+    python3 tools/make_cimitero_textures.py [court]    (these two alone)
 """
 import os
 import random
+import sys
 
 from PIL import Image
 
@@ -234,5 +235,26 @@ def main():
     print(len(t) + 4, "pictures in", os.path.relpath(OUT))
 
 
+def court():
+    """The court of the wedding's own two: black roses in their leaves, and the chains that shut it."""
+    rng = random.Random(77)
+    im = blobs(speckle((34, 38, 44), .22, rng), (24, 28, 34), 7, 2.4, rng)
+    for cx, cy in ((3, 4), (11, 2), (7, 9), (13, 11), (2, 13)):
+        for dy in range(-2, 3):
+            for dx in range(-2, 3):
+                d = dx * dx + dy * dy
+                if d < 6:
+                    c = (150, 44, 92) if d == 0 else (96, 30, 70) if (dx + dy) % 2 else (62, 22, 54)
+                    im.putpixel(((cx + dx) % N, (cy + dy) % N), shade(c, rng.uniform(.9, 1.1)))
+    im.resize((32, 32), Image.NEAREST).save(os.path.join(OUT, "cimitero_rosa.png"))
+    im = Image.new("RGB", (N, N))
+    for y in range(N):
+        for x in range(N):
+            im.putpixel((x, y), shade((206, 170, 255) if y % 4 < 2 else (134, 84, 220), rng.uniform(.9, 1.1)))
+    im.resize((32, 32), Image.NEAREST).save(os.path.join(OUT, "cimitero_catene.png"))
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] != ["court"]:
+        main()
+    court()
