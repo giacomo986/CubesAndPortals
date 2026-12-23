@@ -165,6 +165,39 @@ níveis e `daylight_at`.
 - **Clássica** (`set_classic`, Opções → Vídeo, Luz: clássica): a fórmula antiga, a partir do byte de
   luz compactado que o vértice ainda carrega; sem sombras e sem sol.
 
+## Como se escolhem as configurações de vídeo
+
+"Testar este PC" (`PcTest` e `pc_test_*` em `src/client/main.cpp`) roda na primeira execução e em
+Opções > Vídeo. Mede o computador em vez de procurar as peças numa lista.
+
+- **A cena** é sempre a mesma: um mundo inventado, da largura máxima que um servidor envia, com colinas,
+  árvores, vidros e um portal com o mundo desenhado de novo dentro, e uma volta inteira da câmera em 3 s.
+- **A medida** é o vigésimo mais lento dos quadros, esperando a GPU (`gfx_frame_cost_ms`), com vsync e
+  limite de FPS desligados. Tem de caber em 8 ms (`kPcBudgetMs`), metade de um quadro a 60 FPS:
+  criaturas, outros jogadores e o código dos mundos não estão na cena. Numa Radeon RX 5700 a 1920x1080 a
+  praça custava 3,7 ms por quadro e a cena 1,9 (2026-12-23).
+- **A busca** começa em *altas*: sobe enquanto cabe, desce até caber. Se nada couber, *mínimas*.
+
+| Nível | Resolução | Distância | Sombras | Portais | Nuvens | Tempestade |
+|---|---|---|---|---|---|---|
+| mínimas | metade da janela | 64 | não | baixos | não | simples |
+| baixas | dois terços | 96 | não | baixos | não | simples |
+| médias | da janela | 128 | não | médios | não | simples |
+| altas | da janela | 256 | baixas | médios | sim | simples |
+| máximas | da janela | 512 | altas | altos | sim | redemoinhos |
+
+Nunca mexe em modo de tela, vsync, limite de FPS, campo de visão, brilho e gama: são gosto. Não salva
+nada até o jogador aceitar, exceto na primeira execução, em que não há escolha a sobrescrever. A opção
+`pc_tested` é escrita antes do primeiro quadro, para que um driver que caia no teste não o encontre de
+novo a cada início; um arquivo de opções sem essa linha é de uma versão anterior e nada é perguntado ao
+dono. Numa partida o teste é desenhado no lugar do mundo e a conexão continua. O celular tem o seu
+(`tune_frame`, [ANDROID.md](ANDROID.md)). Os resultados ficam no log, em `graphics test:`. Só vale testar na tela de verdade: um servidor
+X aninhado (Xephyr) desenha por software e seus números não significam nada.
+
+De onde vêm as escolhas: uma medição do hardware que define níveis de qualidade ([Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/scalability-and-device-profiles-in-lyra-sample-game-for-unreal-engine)); sempre a mesma
+cena exigente, sem limite de FPS, em menos de dois minutos ([Tom's Hardware](https://www.tomshardware.com/news/what-makes-a-good-game-benchmark)); primeiro se abre mão das sombras e por
+último da resolução ([GetRightPC](https://www.getrightpc.com/blogs/performance-and-optimization/graphics-settings-lower-first)). Os 8 ms, os níveis e o vigésimo mais lento são números deste projeto.
+
 ## Armadilhas em que já se caiu
 
 Cada uma destas foi um defeito encontrado jogando, e cada regra abaixo é o que impede que ele volte.

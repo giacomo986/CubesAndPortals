@@ -746,6 +746,8 @@ the server's key is pinned at the first join. **Host a server** opens your world
 port of your choice, and the pause menu shows the address to give them. **Character** picks
 species, style, colours and accessories. **Options** has the mouse, the volume, the language (English, Italiano, Português) and the update check, and its **Controls** page moves the keys; its **Video** page has window, borderless or full screen, the game's resolution (independent of the window's size, in every display mode; the image is scaled to fill it), VSync, FPS limit, view distance, field of view, light, shadows, portal detail, a plain storm sky (no whirls, for weak PCs), brightness for the dark and gamma (more lifts the shadows and leaves the lit as it was; 1.5 on a phone).
 
+**Test this PC** (Options > Video) finds the settings the machine keeps a steady 60 FPS at, in about 10 to 20 seconds: it draws a small world of its own at up to five tiers, shows the best one that fits and asks whether to use it. It starts by itself on the first run and can be run again whenever you like, from the title screen or during a game (which goes on meanwhile: stand somewhere safe). ESC stops it and leaves everything as it was. How it chooses: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#how-the-video-settings-are-chosen).
+
 **Translations** are `assets/lang/<code>.txt`, one line `text as written = translation` with `{}`
 for the parts that vary. They apply to everything the client draws: menus, mods' panels and
 notices, chat and HUD text, and item names. A missing line leaves the text as it is.

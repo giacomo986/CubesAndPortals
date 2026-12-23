@@ -165,6 +165,40 @@ goes on reading the levels and `daylight_at`.
 - **Classic** (`set_classic`, Options → Video, Light: classic): the old formula, from the packed light byte the
   vertex still carries; no shadows and no sun.
 
+## How the video settings are chosen
+
+"Test this PC" (`PcTest` and `pc_test_*` in `src/client/main.cpp`) runs on the first start and from
+Options > Video. It measures the machine rather than look its parts up in a list.
+
+- **The scene** is always the same: a made-up world as wide as a server ever sends, with hills, trees,
+  glass and an opening with the world drawn again inside, and one whole turn of the camera in 3 s.
+- **The measure** is the slowest twentieth of the frames, the GPU waited for (`gfx_frame_cost_ms`), with
+  vsync and the FPS limit off. It has to fit in 8 ms (`kPcBudgetMs`), half of a 60 FPS frame: creatures,
+  other players and the world's own code are not in the scene. On a Radeon RX 5700 at 1920x1080 the plaza
+  took 3.7 ms a frame where the scene took 1.9 (2026-12-23).
+- **The search** starts at *high*: up while it fits, down until it does. If nothing fits, *minimum*.
+
+| Tier | Resolution | View | Shadows | Portals | Clouds | Storm sky |
+|---|---|---|---|---|---|---|
+| minimum | half the window | 64 | off | low | off | plain |
+| low | two thirds | 96 | off | low | off | plain |
+| medium | the window's | 128 | off | medium | off | plain |
+| high | the window's | 256 | low | medium | on | plain |
+| highest | the window's | 512 | high | high | on | whirling |
+
+It never touches display mode, vsync, FPS limit, field of view, brightness or gamma: those are taste.
+Nothing is saved until the player accepts, except on the first run, where there is no choice to
+overwrite. The `pc_tested` option is written before the first frame, so a driver that crashes on the
+test does not meet it again at every start; an options file without that line is from an older version
+and its owner is not asked. In a game the test is drawn in the world's place and the connection goes on.
+A phone has its own (`tune_frame`, [ANDROID.md](ANDROID.md)). The results are in the log, under
+`graphics test:`. Try it on the real display only: a nested X server (Xephyr) draws in software and its
+numbers mean nothing.
+
+Where the choices come from: a hardware benchmark that sets scalable quality levels ([Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/scalability-and-device-profiles-in-lyra-sample-game-for-unreal-engine)); the same
+demanding scene every time, frame rate uncapped, under two minutes ([Tom's Hardware](https://www.tomshardware.com/news/what-makes-a-good-game-benchmark)); shadows given up first and
+resolution last ([GetRightPC](https://www.getrightpc.com/blogs/performance-and-optimization/graphics-settings-lower-first)). The 8 ms, the tiers and the slowest twentieth are this project's own numbers.
+
 ## Traps already fallen into
 
 Each of these was a defect found in play, and each rule below is what keeps it from coming back.

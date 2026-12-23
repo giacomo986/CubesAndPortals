@@ -5,6 +5,12 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
+## Unreleased
+
+- **The game finds the best video settings for the PC.** A test of 10 to 20 seconds starts by itself on the first run,
+  and Options > Video > "Test this PC" runs it again at any time, during a game too. It tries up to five tiers, shows
+  the best one that keeps 60 FPS and asks before changing anything you had chosen.
+
 ## 0.24.0-alpha.4 — 2026-12-21
 
 - **Windows: Play starts a world again.** The title screen looked for `cnp_server` beside it and the Windows

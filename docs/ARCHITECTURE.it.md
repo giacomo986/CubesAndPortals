@@ -164,6 +164,40 @@ a leggere i livelli e `daylight_at`.
 - **Classica** (`set_classic`, Opzioni → Video, Luce: classica): la formula di prima, dal byte di luce
   impacchettato che il vertice porta ancora; niente ombre né sole.
 
+## Come si scelgono le impostazioni video
+
+"Prova questo PC" (`PcTest` e `pc_test_*` in `src/client/main.cpp`) parte al primo avvio e da
+Opzioni > Video. Misura il computer invece di cercarne i componenti in un elenco.
+
+- **La scena** è sempre la stessa: un mondo inventato, largo quanto un server ne manda al massimo, con
+  colline, alberi, vetri e un portale col mondo ridisegnato dentro, e un giro intero della telecamera in 3 s.
+- **La misura** è il ventesimo più lento dei fotogrammi, aspettando la GPU (`gfx_frame_cost_ms`), con vsync
+  e limite FPS spenti. Deve stare in 8 ms (`kPcBudgetMs`), metà di un fotogramma a 60 FPS: creature,
+  altri giocatori e codice dei mondi non sono nella scena. Su una Radeon RX 5700 a 1920x1080 la piazza
+  costava 3,7 ms a fotogramma e la scena 1,9 (2026-12-23).
+- **La ricerca** parte da *alte*: sale finché ci sta, scende finché non ci sta. Se non ci sta niente, *minime*.
+
+| Livello | Risoluzione | Distanza | Ombre | Portali | Nuvole | Tempesta |
+|---|---|---|---|---|---|---|
+| minime | metà finestra | 64 | no | bassi | no | semplice |
+| basse | due terzi | 96 | no | bassi | no | semplice |
+| medie | della finestra | 128 | no | medi | no | semplice |
+| alte | della finestra | 256 | basse | medi | sì | semplice |
+| massime | della finestra | 512 | alte | alti | sì | vortici |
+
+Non tocca mai modalità dello schermo, vsync, limite FPS, campo visivo, luminosità e gamma: sono gusti.
+Non salva niente finché il giocatore non accetta, tranne al primo avvio, dove non c'è una scelta da
+sovrascrivere. L'opzione `pc_tested` è scritta prima del primo fotogramma, così un driver che cade sulla
+prova non la ritrova a ogni avvio; un file di opzioni senza quella riga viene da una versione precedente e
+al suo proprietario non si chiede niente. In partita la prova è disegnata al posto del mondo e la
+connessione continua. Il telefono ha la sua (`tune_frame`, [ANDROID.it.md](ANDROID.it.md)). I risultati
+sono nel registro, sotto `graphics test:`. Va provata solo sullo schermo vero: un server X annidato (Xephyr)
+disegna via software e i suoi numeri non valgono niente.
+
+Da dove vengono le scelte: una misura dell'hardware che imposta livelli di qualità ([Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/scalability-and-device-profiles-in-lyra-sample-game-for-unreal-engine)); sempre la
+stessa scena impegnativa, senza limite di FPS, sotto i due minuti ([Tom's Hardware](https://www.tomshardware.com/news/what-makes-a-good-game-benchmark)); prima si rinuncia alle ombre,
+per ultima alla risoluzione ([GetRightPC](https://www.getrightpc.com/blogs/performance-and-optimization/graphics-settings-lower-first)). Gli 8 ms, i livelli e il ventesimo più lento sono numeri di questo progetto.
+
 ## Trappole già incontrate
 
 Ognuna di queste è stata un difetto trovato giocando, e la regola sotto è quello che le impedisce

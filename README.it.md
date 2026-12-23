@@ -774,6 +774,8 @@ server** apre i propri mondi agli altri su una porta a scelta, e il menù di pau
 l'indirizzo da dare. **Personaggio** sceglie specie, stile, colori e accessori. **Opzioni** ha
 mouse, volume, lingua (English, Italiano, Português) e controllo degli aggiornamenti, e la pagina **Comandi** sposta i tasti; la pagina **Video** ha finestra, senza bordi o schermo intero, risoluzione del gioco (indipendente dalla grandezza della finestra, in ogni modalità; l'immagine viene scalata per riempirla), VSync, limite FPS, distanza visiva, campo visivo, luce, ombre, dettaglio dei portali, cielo in tempesta semplice (senza vortici, per i PC deboli) luminosità per il buio e gamma (più alta schiarisce le ombre e lascia com'è ciò che è illuminato; 1.5 sul telefono).
 
+**Prova questo PC** (Opzioni > Video) trova le impostazioni con cui il computer tiene 60 FPS stabili, in 10-20 secondi: disegna un piccolo mondo suo con al massimo cinque livelli di qualità, mostra il migliore che ci sta e chiede se usarlo. Parte da sola al primo avvio e si rifà quando si vuole, dal menù iniziale o durante una partita (che intanto va avanti: mettiti al sicuro). ESC la ferma e lascia tutto com'era. Come sceglie: [docs/ARCHITECTURE.it.md](docs/ARCHITECTURE.it.md#come-si-scelgono-le-impostazioni-video).
+
 **Le traduzioni** sono `assets/lang/<codice>.txt`, una riga `testo come scritto = traduzione` con
 `{}` per le parti variabili. Valgono per tutto ciò che il client disegna: menù, pannelli e avvisi
 dei mod, chat e testi dell'HUD, e i nomi degli oggetti. Una riga assente lascia il testo com'è.
