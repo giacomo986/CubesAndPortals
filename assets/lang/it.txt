@@ -2686,6 +2686,7 @@ Statuette ogre = Statuetta dell'orco
 Contrattempo! Your next blow is stronger. = Contrattempo! Il prossimo colpo è più forte.
 You rang his bell! = Gli hai suonato la campana!
 {} has seen you. Dance with him! = {} ti ha visto. Balla con lui!
+Keep off the red ground, or jump: without iron armour two blows are enough. = Stai lontano dal terreno rosso, o salta: senza armatura di ferro bastano due colpi.
 {} changes dance: {}! = {} cambia ballo: {}!
 {} stops dancing. He sits down among the rubble. = {} smette di ballare. Si siede fra le macerie.
 {} gets up, smiling. He will help rebuild the village. = {} si alza sorridendo. Aiuterà a ricostruire il villaggio.

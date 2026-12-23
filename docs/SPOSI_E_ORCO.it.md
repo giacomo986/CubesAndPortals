@@ -494,8 +494,23 @@ Battuto, l'orco si siede fra le macerie, si toglie la campana e la porge al gioc
 - **Il mento fuori dal petto**: la testa stava 6 cubi troppo in basso e il mento entrava nel petto e nella pancia in ogni
   animazione. Ora sta su un collo corto (`NECK` in `tools/ogre_clips.py`), la pancia è un po' più bassa e l'orco è alto
   circa 11 m con la campana. Lo stesso controllo dei piedi misura anche quanto mento finisce dentro il corpo.
-- **La spada lo raggiunge**: si colpisce su tutto il corpo, fino a circa 9 nodi dal suo centro. Prima il bersaglio era
-  una scatola grande come una persona, in mezzo ai suoi piedi.
+- **La spada lo raggiunge** su tutto il corpo, ma solo da vicino: 5,5 nodi dal suo centro, circa 3 dalla pancia (`BLADE` in
+  `mods/ogre`). Un colpo dato da più lontano non conta. Prima il bersaglio era una scatola grande come una persona, in
+  mezzo ai suoi piedi.
+- **Le aree di pericolo**: ogni attacco si vede prima a terra, arancione e poi rosso, e colpisce proprio lì. Il cerchio
+  della spazzata e quello della trottola, la striscia dove sta per camminare o rotolare (la mira si decide 1,5 s prima e
+  non cambia più), e più tenue la zona che l'onda d'urto attraverserà. Chi salta al momento giusto resta salvo.
+- **I danni** (`HURTS`), sui 20 punti vita di un giocatore, e quanto ne resta con l'armatura completa:
+
+  | attacco | senza | ferro | diamante |
+  |---|---|---|---|
+  | piedi, mentre avanza | 10 | 4 | 2 |
+  | onda d'urto | 12 | 5 | 2 |
+  | spazzata | 14 | 6 | 3 |
+  | trottola sulla testa | 16 | 6 | 3 |
+  | rotolata | 24 | 10 | 5 |
+
+  In un mondo facile sono la metà, in uno difficile una volta e mezza.
 
 ### Fatto (21 dicembre 2026): il combattimento
 

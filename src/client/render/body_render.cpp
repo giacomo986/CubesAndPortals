@@ -128,6 +128,11 @@ void BodyRenderer::draw_impl(const Body &body, const Plane *plane, const Mat4 &t
     // far side of the solid.
     gfx_state state = gfx_state_default();
     state.cull      = GFX_CULL_NONE;
+    if (body.colour[3] < 1.0f) {   // seen through (core.render.box's a): its near faces only, over what is behind
+        state.cull        = GFX_CULL_BACK;
+        state.blend       = GFX_BLEND_ALPHA;
+        state.depth_write = false;
+    }
     gfx_state_set(&state);
 
     if (plane) {
@@ -138,6 +143,7 @@ void BodyRenderer::draw_impl(const Body &body, const Plane *plane, const Mat4 &t
     gfx_draw(m_mesh, m_vertex_count, 0);
     if (plane) gfx_clip_planes_set(nullptr, 0);
 
+    state      = gfx_state_default();
     state.cull = GFX_CULL_BACK;
     gfx_state_set(&state);
 }

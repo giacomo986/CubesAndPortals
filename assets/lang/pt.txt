@@ -2833,6 +2833,7 @@ Statuette ogre = Estatueta do ogro
 Contrattempo! Your next blow is stronger. = Contratempo! O teu próximo golpe é mais forte.
 You rang his bell! = Tocaste o sino dele!
 {} has seen you. Dance with him! = {} viu-te. Dança com ele!
+Keep off the red ground, or jump: without iron armour two blows are enough. = Afasta-te do chão vermelho, ou salta: sem armadura de ferro bastam dois golpes.
 {} changes dance: {}! = {} muda de dança: {}!
 {} stops dancing. He sits down among the rubble. = {} para de dançar. Senta-se entre os escombros.
 {} gets up, smiling. He will help rebuild the village. = {} levanta-se a sorrir. Vai ajudar a reconstruir a aldeia.

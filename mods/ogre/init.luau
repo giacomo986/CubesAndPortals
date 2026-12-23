@@ -61,6 +61,14 @@ local SMALL_REACH = 13.0                                     -- the break dance'
 local SWEEP_R = 8.5                                          -- the valzer's arms
 local ROLL_SPEED, ROLL_R = 7.5, 4.5                          -- the break dance's roll
 
+-- What a blow of his takes off a player without armour, of the 20 they have: iron takes three fifths off it, diamond
+-- four. And how long before it each is shown on the ground, in red (the client's "zone").
+local HURTS = { sweep = 14, wave = 12, spin = 16, roll = 24, tread = 10 }
+local LEAD = 1.2
+local TREAD_R = 2.5       -- under his feet as he goes
+local ROLL_AIM = 2.5      -- seconds into the break dance: where he will roll is settled, and shown
+local BLADE = 5.5         -- how near his middle a blow by hand reaches him: some 3 nodes from his belly
+
 -- He goes ahead in the dances of this pace, in nodes a second: the clip of that name with "_passi" after it, whose
 -- feet stay on the ground at just this speed (tools/ogre_clips.py DANCED), and WALK for the walk.
 local PACE: { [string]: number } = { valzer = 1.2, tarantella = 1.2 }
@@ -125,7 +133,6 @@ if serving then
     local music = 0                     -- the sound loop
     local music_range = 0               -- how far it is heard, for mods/music's music:quiet
     local alone_since = 0.0
-    local target: number? = nil         -- whom the break dance rolls at
     local roll_dx, roll_dz = 0.0, 0.0
     local stunned_until, bell_ready = 0.0, 0.0
     local last_hitter: number? = nil
@@ -137,6 +144,9 @@ if serving then
     local passed: { [number]: { [number]: boolean } } = {}
     local hit_seen = 0                              -- blows core:hit reported since the last tick
     local beats_done = 0                            -- strong beats of this dance already acted on
+    local shown: { [number]: { number } } = {}      -- strong beat -> x, y, z of the area shown for it: there it falls
+    local beats_shown = 0
+    local roll_left = -1.0                          -- nodes still to roll; under 0 not aimed yet
     local sat_until = 0.0
     local going = false                             -- the dance's "_passi" clip: he goes ahead
     local paced = 0                                 -- how many of its PACE_EVERY have been decided
@@ -216,6 +226,7 @@ if serving then
     local function play(name: string)
         dance, dance_t0, beats_done = name, clock, 0
         going, paced = false, 0
+        shown, beats_shown, roll_left = {}, 0, -1
         if ogre ~= 0 then core.ecs.clip(ogre, name) end
         stop_music()
         local d = DANCES[name]
@@ -273,6 +284,7 @@ if serving then
         hp = whole
         fighters, swift, struck, last_hitter = {}, {}, {}, nil
         notice_near(`{NAME} has seen you. Dance with him!`)
+        notice_near("Keep off the red ground, or jump: without iron armour two blows are enough.")
         play(ROUNDS[1][1])
     end
 
@@ -286,6 +298,25 @@ if serving then
         told = {}
     end
 
+    -- An area he is about to strike, shown red on the ground to those near: a circle, or a lane to x2, z2; the blow
+    -- in `lead` seconds, dangerous for `last` after that. `light`: a ring that only passes over it.
+    local function danger(x: number, z: number, radius: number, lead: number, last: number, x2: number?, z2: number?, light: boolean?)
+        to_near(string.format("zone %.1f %.1f %.1f %.1f %.2f %.2f %.1f %.1f %d", x, oy, z, radius, lead, last, x2 or x, z2 or z,
+                              if light then 1 else 0))
+    end
+
+    -- How far he can go that way, of `len`, without leaving the ground within `limit` (squared) of his home.
+    local function way_free(dx: number, dz: number, len: number, limit: number): number
+        if home == nil then return len end
+        local was = (ox - home[1]) ^ 2 + (oz - home[3]) ^ 2
+        for d = 0.25, len, 0.25 do
+            local now = (ox + dx * d - home[1]) ^ 2 + (oz + dz * d - home[3]) ^ 2
+            if now >= limit and now >= was then return d - 0.25 end
+            was = now
+        end
+        return len
+    end
+
     local function next_dance()
         if fixed then
             play(fixed)
@@ -297,22 +328,13 @@ if serving then
         end
         local r = ROUNDS[phase]
         round_at = round_at % #r + 1
-        local name = r[round_at]
-        if name == "breakdance" then
-            local p, px, pz = nearest(FAR)
-            target = p
-            if p then
-                local dx, dz = px - ox, pz - oz
-                local l = math.max(0.1, math.sqrt(dx * dx + dz * dz))
-                roll_dx, roll_dz = dx / l, dz / l
-            end
-        end
-        play(name)
+        play(r[round_at])
+        if dance == "breakdance" then danger(ox, oz, ROLL_R, 1.0, 3.0) end
     end
 
     -- An attack reaches player p: struck on the ground, a contrattempo in the air.
     local function attack(p: number, damage: number, push: number, fx: number, fz: number)
-        if (struck[p] or -1) > clock - 0.4 then return end
+        if (struck[p] or -1) > clock - 1.0 then return end
         struck[p] = clock
         if airborne(p) then
             if not swift[p] then
@@ -321,7 +343,8 @@ if serving then
             end
             return
         end
-        core.damage(p, damage)
+        local hard = core.difficulty()
+        core.damage(p, math.ceil(damage * (if hard == "easy" then 0.5 elseif hard == "hard" then 1.5 else 1)))
         swift[p] = nil
         if push > 0 then
             local x, _, z = core.player_pos(p)
@@ -546,15 +569,42 @@ if serving then
         if broke > 3 then core.play_sound("ogre:crollo", x, oy + 2, z) end
     end
 
+    -- Strong beat n is LEAD away: the area it will fall on is shown, where he will be by then.
+    local function show_beat(n: number, t: number, lead: number)
+        if not fighting or (dance == "valzer" and n % 2 == 1) then return end
+        local go = 0.0
+        local dx, dz = -math.sin(facing), -math.cos(facing)
+        if dance == "breakdance" then
+            dx, dz = roll_dx, roll_dz
+            go = math.clamp(ROLL_SPEED * (t + lead - math.max(t, 4.0)), 0, math.max(0, roll_left))
+        elseif going then
+            go = way_free(dx, dz, (PACE[dance] or 0) * lead, LEASH * LEASH)
+        end
+        local x, z = ox + dx * go, oz + dz * go
+        shown[n] = { x, oy, z }
+        if dance == "valzer" then
+            danger(x, z, SWEEP_R, lead, 0.25)
+        else
+            local reach = if dance == "tarantella" then WAVE_REACH else SMALL_REACH
+            danger(x, z, reach, lead, reach / WAVE_SPEED, nil, nil, true)
+        end
+    end
+
     local function strong_beat(n: number)
         if not fighting then return end
+        local at = shown[n] or { ox, oy, oz }
+        shown[n] = nil
+        local ox, oy, oz = at[1], at[2], at[3]
         if dance == "valzer" then
-            if n % 2 == 0 then return end      -- every other bar: a valzer is slow
+            if n % 2 == 1 then return end      -- every other bar: a valzer is slow, and its first has no warning
             core.play_sound("ogre:spazzata", ox, oy + 5, oz)
             to_near(string.format("sweep %.1f %.1f %.1f", ox, oy, oz))
-            for _, p in near_players(SWEEP_R) do
-                local _, y = core.player_pos(p)
-                if (y :: number) > oy - 3 and (y :: number) < oy + 9 then attack(p, 3, 9, ox, oz) end
+            for _, p in core.players() do
+                local x, y, z = core.player_pos(p)
+                if x ~= nil and (x - ox) ^ 2 + ((z :: number) - oz) ^ 2 < SWEEP_R * SWEEP_R
+                    and (y :: number) > oy - 3 and (y :: number) < oy + 9 then
+                    attack(p, HURTS.sweep, 9, ox, oz)
+                end
             end
         elseif dance == "tarantella" or dance == "breakdance" then
             local reach = if dance == "tarantella" then WAVE_REACH else SMALL_REACH
@@ -625,6 +675,9 @@ if serving then
         local p = ev.player :: number
         local d = ev.damage :: number
         hit_seen += d
+        -- The engine's arm is as long for him as for a block, and measured from the box round his spread arms.
+        local hx, _, hz = core.player_pos(p)
+        if hx == nil or (hx - ox) ^ 2 + ((hz :: number) - oz) ^ 2 > BLADE * BLADE then return end
         if not fighting then
             if state == "wild" and not fixed then start_fight() end
             return
@@ -771,6 +824,19 @@ if serving then
                 beats_done += 1
                 strong_beat(beats_done)
             end
+            local k = 0
+            for c = 0, math.floor((t + LEAD) / d.clip_len) do
+                for _, s in d.strong do
+                    local at = c * d.clip_len + s
+                    if at <= t + LEAD and at < d.len then
+                        k += 1
+                        if k > beats_shown then
+                            beats_shown = k
+                            if at > t then show_beat(k, t, at - t) end
+                        end
+                    end
+                end
+            end
         end
 
         -- Where he goes: after the nearest player, round his home, a step to every beat of the valzer and the
@@ -781,26 +847,39 @@ if serving then
             if home and (ox - home[1]) ^ 2 + (oz - home[3]) ^ 2 > LEASH * LEASH then px, pz = home[1], home[3] end
             local off = (yaw_to(px, pz) - facing + math.pi) % (2 * math.pi) - math.pi
             local pace = PACE[dance]
+            if dance == "breakdance" and roll_left < 0 and t >= ROLL_AIM then
+                -- He settles where he will roll, and it is shown: from here on he does not change his mind.
+                local dx, dz = px - ox, pz - oz
+                local l = math.max(0.1, math.sqrt(dx * dx + dz * dz))
+                roll_dx, roll_dz = dx / l, dz / l
+                roll_left = way_free(roll_dx, roll_dz, ROLL_SPEED * 3.5, LEASH * LEASH * 1.5)
+                danger(ox, oz, ROLL_R, 4.0 - t, 3.5, ox + roll_dx * roll_left, oz + roll_dz * roll_left)
+            end
             if dance == "breakdance" and t >= 4.0 and t < 7.5 then
-                local nx, nz = ox + roll_dx * ROLL_SPEED * dt, oz + roll_dz * ROLL_SPEED * dt
-                if home == nil or (nx - home[1]) ^ 2 + (nz - home[3]) ^ 2 < LEASH * LEASH * 1.5 then
-                    ox, oz = nx, nz
+                local go = math.min(ROLL_SPEED * dt, roll_left)
+                if go > 0 then
+                    ox, oz, roll_left = ox + roll_dx * go, oz + roll_dz * go, roll_left - go
                     smash(ox + roll_dx * 3, oz + roll_dz * 3)
                 end
-                for _, q in near_players(ROLL_R + 1) do attack(q, 6, 12, ox, oz) end
+                for _, q in near_players(ROLL_R) do attack(q, HURTS.roll, 12, ox, oz) end
                 if math.floor(t * 2) ~= math.floor((t - dt) * 2) then core.play_sound("ogre:rotola", ox, oy, oz) end
-            elseif dance == "breakdance" and t < 4.0 then
-                for _, q in near_players(ROLL_R) do attack(q, 4, 10, ox, oz) end
+            elseif dance == "breakdance" and t >= 1.0 and t < 4.0 then
+                for _, q in near_players(ROLL_R) do attack(q, HURTS.spin, 10, ox, oz) end
             elseif p and pace then
                 -- He goes, or dances where he is, for whole turns and bars: the two are clips of their own, and his
                 -- feet stay on the ground in both only if he goes the way he faces.
                 local every = PACE_EVERY[dance]
                 if t >= paced * every then
                     paced += 1
-                    local go = math.abs(off) < 0.6 and (px - ox) ^ 2 + (pz - oz) ^ 2 > (7 + pace * every / 2) ^ 2
+                    local go = math.abs(off) < 0.3 and (px - ox) ^ 2 + (pz - oz) ^ 2 > (7 + pace * every / 2) ^ 2
                     if go ~= going then
                         going = go
                         core.ecs.clip(ogre, if go then dance .. "_passi" else dance)
+                    end
+                    if go then
+                        local dx, dz = -math.sin(facing), -math.cos(facing)
+                        local far = way_free(dx, dz, pace * every, LEASH * LEASH)
+                        danger(ox, oz, TREAD_R, 0.8, every - 0.8, ox + dx * far, oz + dz * far)
                     end
                 end
                 if going then
@@ -808,13 +887,15 @@ if serving then
                     local was = if home then (ox - home[1]) ^ 2 + (oz - home[3]) ^ 2 else 0
                     local now = if home then (nx - home[1]) ^ 2 + (nz - home[3]) ^ 2 else 0
                     if home == nil or now < LEASH * LEASH or now < was then ox, oz = nx, nz end
+                    if t - (paced - 1) * every >= 0.8 then
+                        for _, q in near_players(TREAD_R) do attack(q, HURTS.tread, 8, ox, oz) end
+                    end
                 end
             end
             if dance == "breakdance" then
                 if t >= 4.0 then facing = math.atan2(-roll_dx, -roll_dz) end
-            elseif p then
-                -- Slowly while he goes, so that his feet do not turn on the ground.
-                local most = (if going then 0.25 else 1.5) * dt
+            elseif p and not going then                 -- while he goes he keeps to the lane he has shown
+                local most = 1.5 * dt
                 facing += math.clamp(off, -most, most)
             end
             settle(dt)
@@ -834,7 +915,7 @@ if serving then
                         local dd = math.sqrt((x - w[1]) ^ 2 + ((z :: number) - w[3]) ^ 2)
                         if math.abs(dd - r) < WAVE_BAND and math.abs((y :: number) - w[2]) < 4 then
                             seen[p] = true
-                            attack(p, 5, 6, w[1], w[3])
+                            attack(p, HURTS.wave, 6, w[1], w[3])
                         end
                     end
                 end
@@ -1052,6 +1133,37 @@ if drawing then
     local waves: { { number } } = {}      -- x, y, z, t0, reach
     local sweeps: { { number } } = {}     -- x, y, z, t0
     local stuns: { { number } } = {}      -- x, y, z, t0
+    -- The ground he is about to strike: when it was shown, how long until the blow and after it, and its strips
+    -- (middle x, top, middle z, length along x).
+    local zones: { { t0: number, lead: number, last: number, light: boolean, strips: { { number } } } } = {}
+    local function strips_of(x: number, y: number, z: number, r: number, x2: number, z2: number): { { number } }
+        local out: { { number } } = {}
+        local dx, dz = x2 - x, z2 - z
+        local l2 = math.max(1e-6, dx * dx + dz * dz)
+        for bz = math.floor(math.min(z, z2) - r), math.floor(math.max(z, z2) + r) do
+            local from, top = 0, nil :: number?
+            local last = math.floor(math.max(x, x2) + r) + 1
+            for bx = math.floor(math.min(x, x2) - r), last do
+                local px, pz = bx + 0.5 - x, bz + 0.5 - z
+                local k = math.clamp((px * dx + pz * dz) / l2, 0, 1)
+                local floor: number? = nil
+                if bx < last and (px - dx * k) ^ 2 + (pz - dz * k) ^ 2 <= r * r then
+                    for yy = math.floor(y) + 3, math.floor(y) - 5, -1 do
+                        local b = core.get_block(bx, yy, bz)
+                        if b ~= nil and core.node_solid(b) then
+                            floor = yy + 1
+                            break
+                        end
+                    end
+                end
+                if floor ~= top then
+                    if top ~= nil then table.insert(out, { (from + bx) / 2, top, bz + 0.5, bx - from }) end
+                    from, top = bx, floor
+                end
+            end
+        end
+        return out
+    end
     -- Trees coming down: the foot of the trunk, which of WAYS, the edge it turns over, and its cubes (from the foot).
     local falling: { { t0: number, gone: boolean, x: number, y: number, z: number, way: number, edge: number, log: number, leaf: number,
                        cubes: { { number } } } } = {}
@@ -1060,9 +1172,19 @@ if drawing then
         local w = string.split(text, " ")
         if w[1] == "hp" then
             hp, whole, phase = tonumber(w[2]) or -1, math.max(1, tonumber(w[3]) or 1), tonumber(w[4]) or 1
+            if hp < 0 then zones = {} end
         elseif w[1] == "dance" then
             dance, dance_len = w[2] or "", tonumber(w[3]) or 0
             dance_t0 = clock - (tonumber(w[4]) or 0)
+            local on = {}                                   -- what he was about to do he does no more
+            for _, v in zones do
+                if v.light and clock >= v.t0 + v.lead then table.insert(on, v) end      -- a ring on its way goes on
+            end
+            zones = on
+        elseif w[1] == "zone" then
+            local x, y, z = tonumber(w[2]) or 0, tonumber(w[3]) or 0, tonumber(w[4]) or 0
+            table.insert(zones, { t0 = clock, lead = math.max(0.1, tonumber(w[6]) or 1), last = tonumber(w[7]) or 0, light = w[10] == "1",
+                                  strips = strips_of(x, y, z, math.min(30, tonumber(w[5]) or 1), tonumber(w[8]) or x, tonumber(w[9]) or z) })
         elseif w[1] == "wave" then
             table.insert(waves, { tonumber(w[2]) or 0, tonumber(w[3]) or 0, tonumber(w[4]) or 0, clock,
                                   tonumber(w[5]) or WAVE_REACH })
@@ -1125,6 +1247,24 @@ if drawing then
             end
         end
         falling = left
+    end)
+
+    -- Orange and faint when shown, redder until the blow, full red while it lasts.
+    core.render.pass("ogre:zones", 80, function()
+        local left = {}
+        for i, v in zones do
+            local t = clock - v.t0
+            if t < v.lead + v.last then
+                local near = math.min(1, t / v.lead)
+                local a = if near < 1 then 70 + 70 * near + 25 * math.sin(t * 14) else 170
+                if v.light then a *= 0.5 end
+                for _, q in v.strips do
+                    core.render.box(q[1], q[2] + 0.04 + i * 0.004, q[3], q[4], 0.03, 1, 255, math.floor(130 * (1 - near) + 20), 20, math.floor(a))
+                end
+                table.insert(left, v)
+            end
+        end
+        zones = left
     end)
 
     core.render.pass("ogre:waves", 100, function()

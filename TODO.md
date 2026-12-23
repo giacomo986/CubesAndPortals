@@ -103,8 +103,11 @@ The sandbox's boss and his village (docs/SPOSI_E_ORCO.it.md, sections 3 and 4).
   (their data had come within a frame). To be looked at on a real screen.
 - 22 December: a sword reaches the ogre. A mod's thing was aimed at in a person's box at its feet, whatever its model,
   and the server measured to that box's middle: now the client aims at the model's box and the server measures to the
-  nearest of core.ecs.box. Seen: 23 blows of 23 landed, from 3 to 9.6 nodes off his middle. That is past the valzer's
-  sweep (8.5): whether it makes the first dance too easy is to be played by hand.
+  nearest of core.ecs.box. Seen: 23 blows of 23 landed, from 3 to 9.6 nodes off his middle. Then
+  too far: mods/ogre counts a blow by hand only within 5.5 nodes of his middle.
+- 22 December: every attack of his is shown on the ground before it falls, and hurts enough to want iron armour (the
+  table in docs/SPOSI_E_ORCO.it.md). core.render.box draws its `a` under 255 seen through, as the mods that pass one
+  meant (weather, arpg, assault, lab, shmup and others): seen only in the ogre's areas, the others are to be looked at.
 - Not seen: the rings drawn, the bell struck by an arrow, the contrattempo, the feast at dusk, the wall problem's
   blocks counted, the board's new section on screen. Not heard by ear: any of his sounds. The balance (600 health,
   the damage numbers, trust's steps) is a guess: to be played by hand.
