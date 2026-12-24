@@ -2,7 +2,7 @@
 """The sounds of the two worlds of the bride and the groom (games/cimitero, games/wasteland), synthesised: pure
 Python to a .wav, then ffmpeg to a mono .ogg, as tools/make_weather_sounds.py. Seeded.
 
-    tools/make_sposi_sounds.py [borgo|cimitero|novelli|compagnie|sposa|celebrante|anime|pala|wasteland|predoni|inseguimento]
+    tools/make_sposi_sounds.py [borgo|cimitero|novelli|compagnie|sposa|celebrante|anime|pala|wasteland|predoni|inseguimento|divoratore]
 """
 import math
 import os
@@ -551,10 +551,52 @@ def borgo():
     }
 
 
-GAMES = {"borgo": borgo, "cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "sposa": sposa, "celebrante": celebrante, "anime": anime, "pala": pala, "wasteland": wasteland, "predoni": predoni, "inseguimento": inseguimento}
+def divoratore():
+    """The Road Eater: a hundred and eighty metres of engines, its roar, its fire, what it is torn by, and the end of it."""
+    r = random.Random(1906)
+    fade = lambda k: (lambda t: math.exp(-t * k))                                       # noqa: E731
+    clank = lambda f, n=.6: tones(n, ((f, 1, .1), (f * 2.76, .6, .06), (f * 5.4, .3, .03), (f * 1.5, .3, .14)), .001)      # noqa: E731
+    thud = lambda f, n, k: [math.sin(TAU * (f * t + 7 * (1 - math.exp(-t * 14)))) * math.exp(-t * k) for t in (i / RATE for i in range(int(n * RATE)))]        # noqa: E731
+
+    def engines(length, seed):
+        """Four of them out of step, whole turns of each in the length."""
+        q, out, low = random.Random(seed), [], 0.0
+        for i in range(int(length * RATE)):
+            t = i / RATE
+            low += (q.uniform(-1, 1) - low) * .06
+            v = sum((((f * t + k * .23) % 1) * 2 - 1) * (.6 + .4 * math.sin(TAU * g * t + k)) for k, (f, g) in enumerate(((23, 1), (29, 1.5), (34.5, 2), (46, 3))))
+            out.append(math.tanh(v * .5 + low * 3.2) * .6)
+        return out
+
+    def roar(length, f):
+        """A horn, a throat and a gearbox at once."""
+        out, ph, a = [], 0.0, 0.0
+        for i in range(int(length * RATE)):
+            t = i / RATE
+            u = t / length
+            ph += f * (1 + .5 * math.sin(math.pi * min(1, u * 1.4)) - .35 * u) * (1 + .03 * math.sin(TAU * 17 * t)) / RATE
+            a += (r.uniform(-1, 1) - a) * .3
+            v = sum(math.sin(TAU * ph * h) / h ** .6 for h in (1, 1.5, 2, 3, 4.02, 5))
+            out.append(math.tanh(v * 1.5 + a * 2.4 * (.6 + .4 * math.sin(TAU * 23 * t))) * min(1, t / .12, (length - t) / .7))
+        return out
+    torn = mix((clank(92, .9), 1.3), (clank(151), 1, .06), (clank(233), .8, .15), (hiss(r, .9, 500, 5200, lambda t: math.sin(math.pi * min(1, t / .8)) * (.5 + .5 * math.sin(TAU * 27 * t))), 1), (thud(48, .8, 5), 1.2, .1))
+    burn = mix((hiss(r, 1.1, 90, 1500, lambda t: min(1, t / .05) * math.exp(-t * 2.2) * (.75 + .25 * math.sin(TAU * 13 * t))), 1.5), (thud(60, .5, 7), .8))
+    fall = mix(*((clank(80 + 190 * r.random(), .7), .5 + .6 * r.random(), .12 * k + .1 * r.random()) for k in range(30)), *((thud(40 + 5 * k, .9, 4), 1.2, .55 * k) for k in range(7)))
+    return {
+        "verme_motore": engines(2.0, 3), "verme_ruggito": echo(roar(2.2, 52), .28, .35, 3),
+        "verme_sotto": mix((hiss(r, 2.4, 25, 190, lambda t: min(1, t / 1.8) * min(1, (2.4 - t) / .1)), 2.4), *((clank(90 + 20 * k, .3), .25, .3 * k) for k in range(7))),
+        "verme_sfonda": mix((thud(36, 1.6, 2.6), 1.6), (hiss(r, 1.8, 60, 2400, fade(2.4)), 1.4), (torn, .8, .05)),
+        "verme_fiamma": burn, "verme_strappo": torn,
+        "verme_braccio": mix((tones_bend(r, .6, 190), .7), (hiss(r, .5, 900, 6000, lambda t: math.sin(math.pi * t / .5) ** 2), .5), (clank(140), 1, .42)),
+        "verme_mastica": mix(*((clank(100 + 25 * k), 1.1, k * .17) for k in range(4)), (thud(55, .4, 8), 1)),
+        "verme_muore": mix((roar(3.4, 44), .9), (fall, 1, .8), (hiss(r, 3, 60, 700, lambda t: math.exp(-t) * min(1, t / .3)), 1, 2.2)),
+    }
+
+
+GAMES = {"borgo": borgo, "cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "sposa": sposa, "celebrante": celebrante, "anime": anime, "pala": pala, "wasteland": wasteland, "predoni": predoni, "inseguimento": inseguimento, "divoratore": divoratore}
 
 if __name__ == "__main__":
     for game in sys.argv[1:] or GAMES:
-        home = {"borgo": "cimitero", "novelli": "cimitero", "compagnie": "cimitero", "sposa": "cimitero", "celebrante": "cimitero", "anime": "cimitero", "pala": "cimitero", "predoni": "wasteland", "inseguimento": "wasteland"}.get(game, game)
+        home = {"borgo": "cimitero", "novelli": "cimitero", "compagnie": "cimitero", "sposa": "cimitero", "celebrante": "cimitero", "anime": "cimitero", "pala": "cimitero", "predoni": "wasteland", "inseguimento": "wasteland", "divoratore": "wasteland"}.get(game, game)
         for name, samples in GAMES[game]().items():
             write(samples, os.path.join(ROOT, "games", *((home, "mods", home)), name + ".ogg"))

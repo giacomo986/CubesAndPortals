@@ -11,6 +11,7 @@ local L = {}
 L.G = 18
 L.DOOR_Z = 28
 L.OPEN = 500                     -- where the wide road begins
+L.CANYON, L.MOUTH = 6700, 6790   -- the gorge, far up it: where it begins, and where it lets out into a hollow (divoratore.luau)
 local G = L.G
 
 local function mul32(a: number, b: number): number
@@ -76,9 +77,26 @@ for _, w in L.WRECKS do table.insert(flats, w.at) end
 -- How far from the road's middle the ground is level there.
 local function verge(z: number): number return 7 + 10 * math.clamp((z - L.OPEN) / 40, 0, 1) end
 
+-- In the gorge, how far its walls are from the road's middle; nil elsewhere.
+local HOLLOW = L.MOUTH + 25
+function L.pass(z: number): number?
+    if z < L.CANYON - 70 or z > HOLLOW + 90 then return nil end
+    if z < L.CANYON then return 7 + 11 * (L.CANYON - z) / 70 end
+    local round = 27 * 27 - (z - HOLLOW) ^ 2
+    local w = if z > HOLLOW then 5.5 + 13 * math.max(0, z - HOLLOW - 25) / 65 else 7 - 1.5 * (z - L.CANYON) / 90
+    return if round > 0 and z > L.MOUTH - 1 then math.max(w, math.sqrt(round)) else w
+end
+
 -- How high the sand is, and how much of that is rock (a mesa) and not sand.
 function L.ground(x: number, z: number): (number, boolean)
     local off = math.abs(x - road(z))
+    local pass = L.pass(z)
+    if pass and off < 62 then
+        if off < pass then return G, false end
+        local ends = math.clamp(math.min(z - L.CANYON + 70, HOLLOW + 90 - z) / 22, 0, 1)
+        local up = math.clamp((off - pass) * 0.7 + 0.35, 0, 1) * ends * math.clamp((62 - off) / 14, 0, 1)
+        return math.floor(G + (math.floor(up * 4) / 4) * (17 + noise(x, z, 23, 71) * 12)), up > 0.25
+    end
     local level = verge(z)
     local flat = math.clamp((off - level) / 16, 0, 1)
     for _, f in flats do
@@ -458,7 +476,7 @@ function L.build(B: { [string]: number })
         end
         for z = ctx.min_z - ctx.min_z % 24, ctx.max_z, 24 do           -- the telegraph, down the road's left side
             local x = math.floor(road(z)) - math.floor(verge(z)) - 2
-            if z >= ctx.min_z and x >= ctx.min_x + 2 and x + 2 <= ctx.max_x and clear(x, z, 5) then
+            if not L.pass(z) and z >= ctx.min_z and x >= ctx.min_x + 2 and x + 2 <= ctx.max_x and clear(x, z, 5) then
                 pole(core.set_block, x, (L.ground(x, z)), z, hash(x, z, 43) % 4 == 0)
             end
         end
@@ -469,7 +487,7 @@ function L.build(B: { [string]: number })
     local function great(ctx: any)
         for n = (ctx.min_z - 24) // GREAT, (ctx.max_z + 24) // GREAT do
             local z0 = n * GREAT + 40
-            if z0 < L.OPEN + 60 then continue end
+            if z0 < L.OPEN + 60 or z0 > L.CANYON - 110 and z0 < L.MOUTH + 150 then continue end
             local x0 = math.floor(road(z0))
             if x0 + 60 < ctx.min_x or x0 - 60 > ctx.max_x then continue end
             local h = hash(n, 3, 61)

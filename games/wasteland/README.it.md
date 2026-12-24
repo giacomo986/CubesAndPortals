@@ -66,6 +66,23 @@ fino alla chiesetta: Tobia è legato lì, e ride ancora. Il velo di Lisandra, pr
 
 `/wasteland arpione N` comincia dall'arpione N (4 è il traino), `/wasteland chiesetta` dalla scena del velo.
 
+## Tobia alleato e il Divoratore di strade
+
+Rinsavito, Tobia ha un'idea: sa fare una cosa sola, farsi picchiare e restare in uno di più, e là fuori c'è qualcuno di abbastanza grosso.
+Si parla con lui nella chiesetta, si prende il buggy (lui sale dietro) e si corre sulla strada larga. Il **Divoratore di strade** è un verme
+di camion, cisterne e un autobus, lungo quasi duecento metri. Ogni colpo è segnato in rosso a terra.
+
+| Fase | Che cosa si fa |
+|---|---|
+| La caccia | esce dalla sabbia dove si accende un cerchio rosso e corre di fianco alla strada. Un arpione in ognuna delle quattro cisterne, corda tesa finché si strappa. Soffia fuoco di lato e sbanda |
+| L'arrembaggio | Tobia è sul suo dorso e si fa colpire. Ogni colpo lascia una copia, che cammina fino a un motore: l'arpione tiene lontani i bracci. Cinque copie dentro e tossisce |
+| La bocca | insegue il buggy (c'è uno specchietto) fino a una gola troppo stretta per lui. Incastrato, sputa rottami e ventagli di fuoco; quando Tobia gli tiene aperta la bocca, un arpione al cuore e si tira. Tre volte |
+
+Non si muore: chi si ribalta riparte dalla stessa fase, e le cisterne strappate restano strappate. Battuto, lascia la chiave della wasteland,
+si spengono dieci anime e alla stazione torna il petrolio. Tobia resta qui, uno solo.
+
+`/wasteland divoratore N` comincia dalla fase N (4: già incastrato nella gola).
+
 ## Cosa manca
 
-Il boss (il Divoratore di strade), il carburante, le altre quattro missioni.
+Il carburante, le altre quattro missioni.

@@ -20,6 +20,7 @@ local F = require("./faces")
 local W = require("./banda")
 local meetings = require("./incontri")
 local buggy = require("./buggy")
+local eater = require("./divoratore")
 local chase = require("./inseguimento")
 type Steps = { T.Step }
 
@@ -323,7 +324,7 @@ return function(B: { [string]: number }, predoni: any)
     end)
     core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
 
-    core.command("wasteland", "-- meccanico | autobus | ospite N | forte | chiesa | buggy | arpione N | chiesetta | spurgo, fila, palo, tamburino, trainati, casellante | rottami | nemici | capo: to each of them; the buggy, here; the chase at that harpoon, 4 with him in tow; him caught, and the veil; one of the companies, there; some scrap; all the enemies again; the mission over again, and they too", "admin")
+    core.command("wasteland", "-- meccanico | autobus | ospite N | forte | chiesa | buggy | arpione N | chiesetta | divoratore N | spurgo, fila, palo, tamburino, trainati, casellante | rottami | nemici | capo: to each of them; the buggy, here; the chase at that harpoon, 4 with him in tow; him caught, and the veil; the Road Eater, from its N-th part on (4: stuck in the gorge); one of the companies, there; some scrap; all the enemies again; the mission over again, and they too", "admin")
     core.event.on("core:command", function(ev)
         if ev.name ~= "wasteland" then return end
         local p = ev.player :: number
@@ -343,6 +344,10 @@ return function(B: { [string]: number }, predoni: any)
             for k = 1, 4 do core.storage_set("invitato:" .. k, "1") end
             core.storage_set("dario", "1")
             chase.tries(p, i)
+        elseif what == "divoratore" then
+            for k = 1, 4 do core.storage_set("invitato:" .. k, "1") end
+            for _, k in { "dario", "tobia_preso", "tobia" } do core.storage_set(k, "1") end
+            eater.tries(p, i)
         elseif what == "chiesetta" then
             for k = 1, 4 do core.storage_set("invitato:" .. k, "1") end
             for _, k in { "dario", "tobia_preso", "buggy" } do core.storage_set(k, "1") end
@@ -365,9 +370,9 @@ return function(B: { [string]: number }, predoni: any)
             for k = 1, 4 do core.storage_set("invitato:" .. k, "") end
             core.storage_set("lista", "")
             core.storage_set("anime", "0")
-            for _, k in { "dario", "tobia", "tobia_visto", "tobia_preso", "arpioni", "buggy" } do core.storage_set(k, "") end
+            for _, k in { "dario", "tobia", "tobia_visto", "tobia_preso", "arpioni", "buggy", "atto2_w", "divora_parte", "divora_cisterne" } do core.storage_set(k, "") end
             table.clear(met)
-        else core.chat(p, "/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | arpione N | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo") end
+        else core.chat(p, "/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | arpione N | chiesetta | divoratore N | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo") end
     end)
 
     local ticks = 0

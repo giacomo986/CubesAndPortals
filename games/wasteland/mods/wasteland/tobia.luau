@@ -7,6 +7,11 @@
 -- is beaten there is nobody here to show it to. He gives up her ring, which he
 -- had gone back for that day; and Death comes to say what it costs.
 --
+-- Then he has an idea: he can do one thing, be struck and be one more, and the
+-- Road Eater is big enough for it (divoratore.luau). He goes with whoever
+-- drives, and jokes about it all the way, as serious as ever; beaten the
+-- worm, he is back here, and there is one of him.
+--
 -- He cannot be hurt; struck, he laughs the more.
 local L = require("./layout")
 local T = require("./talk")
@@ -29,13 +34,29 @@ local X, Y, Z = P.x + 0.5, L.G + 1, P.z + 4.5
 local M = {}
 local id, laughs, chuckle, blows, looks = 0, 0.0, 0.0, 0, ""
 local death, leaves = 0, 0.0
-local AFTER = {
+
+-- Before he goes, once he has offered to: he has a talent, and no illusions about it.
+local READY = {
+    { "Quando vuoi. Io sono pronto in undici, ma ne basta uno.", "plain" },
+    { "Ho fatto ordine fra le mie copie. Ci siamo messi in fila. Non finiva.", "plain" },
+    { "Ti serve qualcuno che le prenda bene? Le prendo benissimo. È l'unico complimento che mi fanno.", "happy" },
+    { "Basta il buggy. Salgo dietro io: sono leggero, preso uno alla volta.", "plain" },
     { "Si sente il vento. Non me lo ricordavo, il vento.", "plain" },
-    { "Lo tengo piegato qui, sul cuore. È leggerissimo. Non so come facesse a inciamparci.", "happy" },
-    { "Se vedi Lisandra dille che non rido più. Cioè, poco. Cioè, solo se mi viene da ridere davvero.", "happy" },
-    { "Le corde le ho tolte da solo. Non volevo disturbare.", "plain" },
     { "La strada, di notte, mastica. Non dico per dire: si sente proprio masticare.", "scared" },
+    { "Se non torno, qui intorno dovrebbe esserci un ricambio.", "plain" },
 }
+-- And after: one of him.
+local ONE = {
+    { "Il velo lo tengo piegato qui, sul cuore. È leggerissimo. Non so come facesse a inciamparci.", "happy" },
+    { "Stamattina mi sono salutato e non ha risposto nessuno. Che pace.", "happy" },
+    { "Ho apparecchiato per dodici. Forza dell'abitudine.", "plain" },
+    { "Adesso, se mi colpiscono, fa male e basta. Prima almeno c'era compagnia.", "happy" },
+    { "Uno solo. Il sarto non ci crederà.", "happy" },
+    { "Provo a essere puntuale. Prima mandavo avanti un altro.", "plain" },
+    { "La strada, di notte, non mastica più. Si sente il vento. E io che parlo da solo, ma stavolta davvero da solo.", "plain" },
+}
+type Eater = { allied: () -> boolean, over: () -> boolean }
+local eater: Eater = { allied = function() return false end, over = function() return false end }
 
 local function calm(): boolean return core.storage_get("tobia") == "1" end
 local function does(clip: string, look: string)
@@ -115,9 +136,92 @@ local function shown_veil(p: number)
         end
     end)
 end
+-- What he can do, offered.
+local function offers(p: number)
+    local yes = false
+    T.start(p, actor(), {
+        { who = "tobia", look = "plain", say = "Ci ho pensato. So fare una cosa sola: farmi picchiare. Sarebbe un peccato non metterla a frutto." },
+        { ask = {
+            { "In che senso?", { { who = "tobia", look = "plain", say = "Mi colpiscono, rido, e ne resta uno in più. Di me. In famiglia c'era chi suonava il pianoforte." } } },
+            { "Ti serve un nemico più grosso.", { { who = "tobia", look = "happy", say = "Appunto. Ne conosco uno lungo quasi duecento metri, e a digiuno." } } },
+        } },
+        { who = "tobia", look = "scared", say = "Quello che ha mangiato la carovana passa ancora sotto la strada. Beve petrolio e mastica camion. Io gli sono rimasto sullo stomaco." },
+        { who = "tobia", look = "plain", say = "Finora le mie copie sono andate ai predoni, che sono gente che si accontenta. Vorrei darle a qualcuno che se le meriti." },
+        { who = "tobia", look = "plain", say = "Il piano è semplice, l'ho votato all'unanimità. Tu guidi. Io sto dietro, composto, e al momento giusto mi faccio colpire." },
+        { who = "tobia", look = "plain", say = "Le copie gli entrano nei motori e toccano tutto. Nessuno di noi capisce niente di motori: è questo il bello." },
+        { ask = {
+            { "Andiamo.", { { who = "tobia", look = "happy", say = "Prendi il buggy e corri oltre la chiesetta. Se vedi cadere uno di me non fermarti: non sono io quello importante. Credo.", run = function() yes = true end } } },
+            { "Non ancora.", { { who = "tobia", look = "plain", say = "Con calma. Di me ce n'è per tutti." } } },
+        } },
+    } :: { any }, function()
+        V.feel(id, "plain")
+        if not yes then return end
+        core.storage_set("atto2_w", "1")
+        core.notice(p, "Tobia viene con te. Sali sul buggy e corri sulla strada larga, oltre la chiesetta.")
+    end)
+end
+local KEY = "wasteland:chiave_mondo"
+core.register_item(KEY, 1)
+core.register_model(KEY .. "_held", "chiave_mondo_held.gltf")
+local ended: number?, since = nil, 0.0
+function M.ended(p: number) ended, since = p, 0 end
+-- The worm is dead, and there is one of him. Death counts too, and does not say who opened the account.
+local function after(p: number)
+    local gave = false
+    local actors = actor()
+    local function gives()
+        if gave then return end
+        gave = true
+        if core.bag_count(p, KEY) == 0 then core.give_item(p, KEY, 1) end
+    end
+    T.start(p, actors, {
+        { who = "tobia", look = "plain", say = "Mi sono contato tre volte. Viene sempre uno." },
+        { who = "tobia", look = "happy", say = "Dovrei essere contento. È che non mi ero mai trovato in minoranza." },
+        { who = "tobia", look = "sad", say = "Nell'autobus che aveva in coda c'era ancora la nostra fotografia. La carovana intera, tutti che ridono. Io sono quello che guarda l'orologio." },
+        { who = "tobia", look = "sad", say = "Due ore, avevo detto. Dieci di loro oggi hanno smesso di aspettare. È un inizio." },
+        { wait = 30, run = function()
+            death = core.spawn_mob("wasteland:morte", X - 2.1, Y, Z + 0.4)
+            if death == 0 then return end
+            core.mob_undying(death, true)
+            V.new(death, "morte", "plain")
+            core.mob_act(death, "clessidra", "cimitero:clessidra")
+            core.mob_face(death, X, Z - 1.5)
+            actors.morte = { id = death, name = "La Morte", colour = "235,235,235", voice = "wasteland:morte_say", beat = 34, up = 1.7, face = F.new(death) }
+            C.burst("morte", X - 2.1, Y, Z + 0.4)
+            core.play_sound("wasteland:sposa_morte", X - 2.1, Y + 1, Z + 0.4)
+        end },
+        { who = "morte", to = "tobia", say = "Uno. Finalmente un numero che so leggere." },
+        { who = "tobia", to = "morte", look = "happy", say = "Allora il conto è chiuso. Per una volta pago io, e in contanti." },
+        { who = "morte", to = "tobia", say = "Un conto si chiude quando smette di scrivere chi l'ha aperto.",
+          run = function() if death ~= 0 then core.mob_act(death, "gira", "cimitero:clessidra") end end },
+        { who = "tobia", to = "morte", look = "scared", say = "E chi l'ha aperto?" },
+        { who = "morte", to = "tobia", say = "Chi comincia dalla fine." },
+        { who = "morte", say = "La strada ha smesso di mangiare. Ascolta bene, adesso: il silenzio viene da un'altra parte." },
+        { who = "morte", to = "tobia", say = "Chi guida, vada. Chi aspetta, aspetti ancora." },
+        { wait = 20, run = function()
+            if death == 0 then return end
+            C.burst("morte", X - 2.1, Y, Z + 0.4)
+            core.play_sound("wasteland:sposa_morte", X - 2.1, Y + 1, Z + 0.4)
+            actors.morte = nil :: any
+            leaves = 0.6
+        end },
+        { who = "tobia", look = "plain", say = "Resto, allora. Sono uno solo: dovrebbe essere più facile stare fermo." },
+        { who = "tobia", look = "plain", say = "Questa era incastrata fra i suoi denti. Apre questo posto. Io l'avevo scambiata per un mio bottone.", run = gives },
+        { who = "tobia", look = "happy", say = "Se vedi Lisandra, dille che sono rimasto in uno. Dillo tu: detto da me, chiederebbe quale." },
+    } :: { any }, function()
+        gives()
+        if death ~= 0 and leaves <= 0 then leaves = 0.01 end
+        V.feel(id, "plain")
+        core.notice(p, "La chiave della wasteland. Dieci anime si sono spente, e alla stazione è tornato il petrolio.")
+    end)
+end
 local function talks(p: number)
     if calm() then
-        local l = AFTER[math.random(#AFTER)]
+        if eater.over() then
+            if core.bag_count(p, KEY) == 0 then return after(p) end
+        elseif not eater.allied() then return offers(p) end
+        local list = if eater.over() then ONE else READY
+        local l = list[math.random(#list)]
         return T.start(p, actor(), { { who = "tobia", look = l[2], say = l[1] } :: any }, function() V.feel(id, "plain") end)
     end
     core.storage_set("tobia_visto", "1")
@@ -131,7 +235,8 @@ local function talks(p: number)
 end
 
 -- `ready`: whether he has been caught.
-function M.start(used: { (number, number) -> boolean }, ready: () -> boolean)
+function M.start(used: { (number, number) -> boolean }, ready: () -> boolean, worm: Eater)
+    eater = worm
     table.insert(used, function(p: number, what: number): boolean
         if what ~= id or id == 0 then return false end
         talks(p)
@@ -159,7 +264,7 @@ function M.start(used: { (number, number) -> boolean }, ready: () -> boolean)
             if x == nil or y == nil or z == nil then continue end
             local d = (x - X) ^ 2 + (z - Z) ^ 2
             if d < far then near, far = p, d end
-            if d < 11 * 11 and not told[p] and not ready() then
+            if d < 11 * 11 and not told[p] and not ready() and not calm() then
                 told[p] = true
                 core.notice(p, if core.bag_count(p, VELO) > 0 then "La chiesetta è vuota. Il velo serve dopo: prima Tobia va preso, e corre lungo la strada, più avanti." else "La chiesetta è vuota. Chi passa di qua corre, e ride.")
             end
@@ -196,6 +301,13 @@ function M.start(used: { (number, number) -> boolean }, ready: () -> boolean)
             chuckle = 1.9
         end
         if T.of(near) then return end
+        if ended then
+            since += 0.25
+            if since < 2 then return end                 -- the dark lifts first
+            local p = ended
+            ended = nil
+            if core.player_pos(p) then return after(p) end
+        end
         if not calm() or laughs > 0 then
             does("laugh", "mad")
             if chuckle <= 0 and far < 40 * 40 then

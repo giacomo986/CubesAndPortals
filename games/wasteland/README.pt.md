@@ -65,9 +65,26 @@ Entrega o anel para ela, e chega a Morte.
 
 `/wasteland arpione N` começa no arpão N (4 é o reboque), `/wasteland chiesetta` na cena do véu.
 
+## Tobia aliado e o Devorador de Estradas
+
+De volta a si, Tobia tem uma ideia: só sabe fazer uma coisa, apanhar e ficar em mais um, e lá fora há alguém grande o bastante. Fala-se com
+ele na igrejinha, pega-se no buggy (ele vai atrás) e corre-se pela estrada larga. O **Devorador de Estradas** é um verme de caminhões,
+cisternas e um ônibus, com quase duzentos metros. Cada golpe é marcado em vermelho no chão.
+
+| Fase | O que se faz |
+|---|---|
+| A caça | sai da areia onde se acende um círculo vermelho e corre ao lado da estrada. Um arpão em cada uma das quatro cisternas, corda esticada até se arrancar. Sopra fogo para o lado e guina |
+| A abordagem | Tobia está no dorso dele e deixa-se acertar. Cada golpe deixa uma cópia, que caminha até um motor: o arpão mantém os braços longe. Cinco cópias dentro e ele tosse |
+| A boca | persegue o buggy (há um retrovisor) até uma garganta estreita demais para ele. Entalado, cospe sucata e leques de fogo; quando Tobia lhe segura a boca aberta, um arpão no coração e puxa-se. Três vezes |
+
+Não se morre: quem capota recomeça da mesma fase, e as cisternas arrancadas ficam arrancadas. Vencido, deixa a chave da wasteland, apagam-se
+dez almas e o petróleo volta à estação. Tobia fica aqui, um só.
+
+`/wasteland divoratore N` começa na fase N (4: já entalado na garganta).
+
 ## O que falta
 
-O chefe (o Devorador de estradas), o combustível, as outras quatro missões.
+O combustível, as outras quatro missões.
 
 **São contados.** Os inimigos são contados (`conta.luau`): quem é vencido não volta mais, nem reabrindo o jogo; quem fica
 vivo é reencontrado. `/wasteland nemici` diz quantos restam e traz todos de volta.

@@ -1,0 +1,571 @@
+--!strict
+-- The player's half of the Road Eater (divoratore.luau): all of it drawn along
+-- the line the server lays (verme.luau), the red that says where it strikes,
+-- the fire and the sand, Tobia behind the wheel, on its back and in its mouth,
+-- his copies, and a mirror to see it by when it comes after.
+local L = require("./layout")
+local V = require("./verme")
+local Y = L.G + 1
+local ids: { [string]: number } = {}
+local function model(name: string): number
+    local m = ids[name] or 0
+    if m == 0 then
+        m = core.model_id("wasteland:" .. name)
+        ids[name] = m
+    end
+    return m
+end
+local clock, last = 0.0, 0.0
+type Worm = { head: number, to: number, v: number, does: string, part: number, inside: number, pulls: number, heard: number, open: number, spin: number, on: boolean }
+local w: Worm? = nil
+local places: { V.Place } = {}
+local swing: V.Swing? = nil
+local torn: { [number]: boolean } = {}
+type Fire = { at: number, side: number, t: number, wait: number }
+local fires: { Fire } = {}
+type Tank = { x: number, y: number, z: number, vx: number, vy: number, vz: number, t: number, yaw: number }
+local tanks: { Tank } = {}
+type Copy = { id: string, from: number, to: number, t: number, long: number, arm: string, arm_at: number, arm_t: number, wait: number, low: number }
+local copies: { Copy } = {}
+type Puff = { kind: string, x: number, y: number, z: number, vx: number, vy: number, vz: number, t: number, long: number, s: number }
+local puffs: { Puff } = {}
+local breach = { x = 0.0, z = 0.0, t = -1.0, wait = 1.0, r = 7.0 }
+local fan = { odd = 0, t = -1.0, wait = 1.0, long = 1.0 }
+local rope = { what = "no", i = 0, long = 0.0, t = 0.0 }
+local where, laugh, struck = "", 0.0, -1.0
+local rider, oil, pulse, dead, shake = 0.0, false, 0.0, -1.0, 0.0
+local me = { x = 0.0, z = 0.0, yaw = math.pi, seen = false }
+
+local function puff(kind: string, x: number, y: number, z: number, s: number, long: number, vx: number?, vy: number?, vz: number?)
+    if #puffs > 260 then table.remove(puffs, 1) end
+    table.insert(puffs, { kind = kind, x = x, y = y, z = z, vx = vx or 0, vy = vy or 1, vz = vz or 0, t = 0, long = long, s = s })
+end
+local function at(behind: number): (number, number, number)
+    local s = w
+    return V.point(places, if s then s.head else 0, behind, swing)
+end
+
+core.event.on("core:net_message", function(ev)
+    local m = string.split(ev.text :: string, "\t")
+    local function n(i: number): number return tonumber(m[i]) or 0 end
+    if m[1] == "verme" then
+        if m[2] == "via" then
+            w, where = nil, ""
+            places, fires, copies, swing = {}, {}, {}, nil
+            torn, dead = {}, -1
+            return
+        end
+        local s: Worm = w or { head = n(2), to = n(2), v = 0, does = "", part = 1, inside = 0, pulls = 0, heard = 0, open = 0.95, spin = 0, on = false }
+        w = s
+        s.to, s.v, s.does, s.part, s.inside, s.pulls, s.heard = n(2), n(3), m[4], n(5), n(6), n(7), clock
+        if math.abs(s.to - s.head) > 14 then s.head = s.to end
+    elseif m[1] == "linea" then
+        local new: { V.Place } = {}
+        for i = 2, #m do
+            local q = string.split(m[i], ",")
+            table.insert(new, { z = tonumber(q[1]) or 0, side = tonumber(q[2]) or 0, y = tonumber(q[3]) or 0 })
+        end
+        places = new
+    elseif m[1] == "calma" then fires, swing, copies, fan.t = {}, nil, {}, -1
+    elseif m[1] == "parte" then if n(2) ~= 2 then where = "" end
+    elseif m[1] == "sfonda" then breach = { x = n(2), z = n(3), t = 0, wait = n(4), r = n(5) }
+    elseif m[1] == "vampa" then table.insert(fires, { at = n(2), side = n(3), t = 0, wait = n(4) })
+    elseif m[1] == "frusta" then swing = { at = n(2), dir = n(3), t = 0, wait = n(4) }
+    elseif m[1] == "strappa" then
+        local k = n(2)
+        torn[k] = true
+        rope.what = "no"
+        if n(3) ~= 0 then
+            local x, y, z = at(V.behind(V.CISTERNS[k]))
+            table.insert(tanks, { x = x, y = y + 1, z = z, vx = n(3) * 7, vy = 8, vz = (if w then w.v else 0) * 0.5, t = 0, yaw = math.pi })
+            for _ = 1, 10 do puff("olio", x, y + 1, z, 1.2, 1.4, math.random() * 8 - 4 + n(3) * 3, math.random() * 6, math.random() * 6) end
+        end
+    elseif m[1] == "fune" then rope = { what = m[2], i = n(3), long = n(4), t = 0 }
+    elseif m[1] == "tobia" then where = m[2]
+    elseif m[1] == "copia_v" then
+        struck, laugh = 0, 2.2
+        table.insert(copies, { id = m[2], from = n(3), to = n(4), t = -n(6), long = n(5), arm = "", arm_at = 0, arm_t = 0, wait = 1, low = 0 })
+    elseif m[1] == "braccio" then
+        for _, c in copies do
+            if c.id ~= m[2] then continue end
+            c.arm, c.arm_t = m[3], 0
+            if m[3] == "alza" then c.arm_at, c.wait = n(4), n(5) end
+        end
+    elseif m[1] == "dentro" then
+        for i, c in copies do
+            if c.id == m[2] then
+                local x, y, z = at(c.to)
+                for _ = 1, 9 do puff("fuoco", x, y + 2, z, 1.1, 0.8, math.random() * 6 - 3, 3 + math.random() * 5, math.random() * 6 - 3) end
+                table.remove(copies, i)
+                break
+            end
+        end
+    elseif m[1] == "ventaglio" then fan = { odd = n(2), t = 0, wait = n(3), long = n(4) }
+    elseif m[1] == "incastra" then
+        shake = 1
+        local x, _, z = at(0)
+        for i = 1, 26 do puff("sabbia", x + math.cos(i) * 8, Y + 1, z + math.sin(i) * 3, 2.6, 1.8, math.cos(i) * 5, 2 + i % 4, 3) end
+    elseif m[1] == "aperta" then if w then w.on = m[2] == "1" end
+    elseif m[1] == "cuore" then
+        pulse, shake = 1, 1
+        local x, y, z = at(-2)
+        for _ = 1, 22 do puff("fuoco", x, y, z, 1.6, 1.1, math.random() * 14 - 7, math.random() * 9 - 1, math.random() * 14) end
+    elseif m[1] == "morde" then shake = 1
+    elseif m[1] == "muore" then dead = 0
+    elseif m[1] == "passeggero" then rider = 3
+    elseif m[1] == "petrolio" then oil = true
+    end
+end)
+core.event.on("core:tick", function(ev)
+    clock += ev.dt
+    rider -= ev.dt
+    laugh -= ev.dt
+    shake = math.max(0, shake - ev.dt * 1.2)
+    pulse = math.max(0, pulse - ev.dt * 0.6)
+    if rope.what ~= "no" then rope.t += ev.dt end
+    if dead >= 0 then dead += ev.dt end
+    if w and clock - w.heard > 1.5 then w = nil end
+end)
+
+-- Him, or another of him: with a face, which the body has not of its own.
+local function tobia(x: number, y: number, z: number, yaw: number, laughs: boolean, clip: string, gone: number?, pitch: number?, tint: number?)
+    if laughs then clip = "laugh" end
+    core.render.model(model("tobia"), x, y, z, yaw, 1, pitch or 0, 0, gone or 0, 1, tint, clip, clock % 60)
+    if (gone or 0) > 0.6 then return end
+    core.render.model(model(if laughs then "tobia_eyes_mad" elseif clock % 4 < 0.12 then "tobia_eyes_shut" else "tobia_eyes_plain"), x, y, z, yaw, 1, pitch or 0)
+    core.render.model(model(if laughs then "tobia_mouth_mad" else "tobia_mouth_plain"), x, y, z, yaw, 1, pitch or 0)
+end
+local function line(ax: number, ay: number, az: number, bx: number, by: number, bz: number, sag: number, thick: number)
+    local dx, dy, dz = bx - ax, by - ay, bz - az
+    local n = math.clamp(math.ceil(math.sqrt(dx * dx + dy * dy + dz * dz) / 0.6), 1, 60)
+    local ox, oy, oz = ax, ay, az
+    for i = 1, n do
+        local q = i / n
+        local x, y, z = ax + dx * q, ay + dy * q - math.sin(q * math.pi) * sag, az + dz * q
+        local vx, vy, vz = x - ox, y - oy, z - oz
+        core.render.model(model("fune_w"), (x + ox) / 2, (y + oy) / 2, (z + oz) / 2, math.atan2(-vx, -vz), thick, math.atan2(vy, math.sqrt(vx * vx + vz * vz)), 0)
+        ox, oy, oz = x, y, z
+    end
+end
+
+-- Eight petals about the mouth: how far each is folded ahead of it, in radians.
+local function head(s: Worm, dt: number, gone: number)
+    local fx = core.render.fx
+    local ax, ay, az = at(0)
+    if ay < Y - 6 then return end
+    local bx, by, bz = at(6)
+    local dx, dy, dz = ax - bx, ay - by, az - bz
+    local flat = math.sqrt(dx * dx + dz * dz)
+    local yaw, pitch = math.atan2(-dx, -dz), math.atan2(dy, flat)
+    local cy, sy, cp, sp = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch)
+    -- A place of the head's own: right, up, ahead, as the engine turns a model (pitch, then yaw).
+    local function spot(r: number, u: number, a: number): (number, number, number)
+        local y2, z2 = u * cp + a * sp, u * sp - a * cp
+        return ax + r * cy + z2 * sy, ay + y2, az - r * sy + z2 * cy
+    end
+    local hard = shake * 0.12
+    ax += math.sin(clock * 47) * hard
+    ay += math.sin(clock * 39) * hard
+    local want = if s.on then 0.05 elseif s.does == "sputa" or s.does == "fuoco" then 0.45 elseif s.does == "incastra" then 0.2 elseif s.part == 3 then 0.8 + math.sin(clock * 9) * 0.12 else 0.75
+    if s.does == "muore" then want = 0.1 end
+    s.open += (want - s.open) * (1 - math.exp(-dt * 6))
+    s.spin += dt * (if s.on or dead >= 0 then 0.25 else 3.5)
+    core.render.model(model("verme_collo"), ax, ay, az, yaw, 1, pitch, 0, gone)
+    core.render.model(model("verme_gola"), ax, ay, az, yaw, 1, pitch, 0, gone)
+    local x1, y1, z1 = spot(0, 0, 0.2)
+    core.render.model(model("verme_denti"), x1, y1, z1, yaw, 1, pitch, s.spin, gone)
+    local x2, y2, z2 = spot(0, 0, -1.4)
+    core.render.model(model("verme_denti"), x2, y2, z2, yaw, 0.82, pitch, -s.spin * 1.3, gone)
+    -- The heart: it comes up when the mouth is held open, and out with the third pull.
+    local beat = 1 + 0.08 * math.max(0, math.sin(clock * (5 + s.pulls * 3)))
+    if dead < 0 then
+        local x3, y3, z3 = spot(0, 0, if s.on then -0.4 else -3)
+        core.render.model(model("verme_cuore"), x3, y3, z3, yaw, 0.9 * beat, pitch, clock * 0.7)
+        fx("glow", x3, y3, z3, (if s.on then 5 else 3.4) * beat, 255, 120, 40, 190, 0.3)
+        if s.on and rope.what == "no" then
+            for j = 0, 13 do
+                local o = j / 14 * 2 * math.pi + clock * 2
+                local gx, gy, gz = spot(math.cos(o) * 2, math.sin(o) * 2, 0.8)
+                fx("glow", gx, gy, gz, 0.35, 90, 255, 120, 255, 0.3)
+            end
+            for j = 0, 5 do fx("glow", x3, y3 + 7.5 + j * 0.6, z3, 0.5 - j * 0.04, 90, 255, 120, 220 - j * 30, 0.3) end
+        end
+    end
+    -- The engine turns a model by its roll, then its pitch, then its yaw: a petal is the head's turn after its own.
+    for k = 0, 7 do
+        local r = k * math.pi / 4
+        local o = s.open + math.sin(clock * 5 + k * 1.7) * 0.035
+        local cr, sr, co, so = math.cos(r), math.sin(r), math.cos(o), math.sin(o)
+        -- Its own axes in the head's: right, up, back (the model's x, y, z).
+        local ux, uy, uz = -sr * co, cr * co, -so
+        local vx, vy, vz = -sr * so, cr * so, co
+        local rx, ry = cr, sr
+        local function turned(a: number, b: number, c: number): (number, number, number)
+            local b2, c2 = b * cp - c * sp, b * sp + c * cp
+            return a * cy + c2 * sy, b2, -a * sy + c2 * cy
+        end
+        local _, wry, _ = turned(rx, ry, 0)
+        local _, wuy, _ = turned(ux, uy, uz)
+        local wvx, wvy, wvz = turned(vx, vy, vz)
+        local px, py, pz = spot(-sr * 4.5, cr * 4.5, 0.4)
+        core.render.model(model("verme_benna"), px + (ax - x1) * 0, py, pz, math.atan2(wvx, wvz), 1.12, math.asin(math.clamp(-wvy, -1, 1)), math.atan2(wry, wuy), gone)
+        if dead < 0 then
+            for _, e in { -1.2, 1.2 } do
+                fx("glow", px + (cr * e - sr * 1.4) * cy + dx / math.max(flat, 0.1) * 1.1, py + sr * e + cr * 1.4, pz - (cr * e - sr * 1.4) * sy + dz / math.max(flat, 0.1) * 1.1, 0.9, 255, 226, 150, 150, 0.3)
+            end
+        end
+    end
+    -- It breathes fire, and ploughs the road.
+    if dead < 0 and ay > Y then
+        for j = 0, 2 do
+            local gx, gy, gz = spot(math.random() * 4 - 2, math.random() * 4 - 2, 1)
+            fx("glow", gx, gy, gz, 1 + math.random(), 255, 130 + j * 30, 40, 130, 0.3)
+        end
+        if s.v > 5 and ay < Y + 5 then
+            for _ = 1, 2 do puff("sabbia", ax + math.random() * 9 - 4.5, Y + 0.3, az + math.random() * 2, 1.8, 1.2, math.random() * 6 - 3, 2.5, s.v * 0.4) end
+        end
+    end
+end
+
+local function body(s: Worm, dt: number)
+    local fx = core.render.fx
+    for i = 1, V.N do
+        local b = V.behind(i)
+        local x, y, z = at(b)
+        if y < Y - 5 then
+            if i % 3 == 0 and y > V.DOWN - 1 and s.v > 8 and math.random() < 0.3 then puff("sabbia", x + math.random() * 5 - 2.5, Y + 0.2, z, 1.3, 1.1, 0, 1.6, 0) end
+            continue
+        end
+        local gone = if dead > 1 then math.clamp((dead - 1 - (V.N - i) * 0.12) / 1.6, 0, 1) else 0
+        if gone >= 1 then continue end
+        local ax, ay, az = at(b - V.EACH / 2)
+        local bx, by, bz = at(b + V.EACH / 2)
+        local dx, dy, dz = ax - bx, ay - by, az - bz
+        local yaw, pitch = math.atan2(-dx, -dz), math.atan2(dy, math.sqrt(dx * dx + dz * dz))
+        local kind = V.kind(i)
+        local k = table.find(V.CISTERNS, i)
+        if k and torn[k] then kind = "telaio" end
+        local bob = math.sin(clock * 9 - i * 0.9) * 0.1 * math.min(1, s.v / 10) + (if s.does == "incastra" or shake > 0 then math.sin(clock * 31 + i) * 0.1 else 0)
+        core.render.model(model("verme_" .. kind), x, y + bob, z, yaw, 1.06, pitch, math.sin(clock * 2.3 - i * 0.7) * 0.06, gone)
+        if gone > 0 and math.random() < 0.3 then puff("fuoco", x, y + 1, z, 1.6, 0.9, math.random() * 6 - 3, 4, math.random() * 6 - 3) end
+        if y < Y + 1.5 and s.v > 5 then puff("sabbia", x + math.random() * 4 - 2, Y + 0.4, z, 2, 1.3, math.random() * 6 - 3, 3, 0) end
+        -- What the stacks breathe.
+        if dead < 0 and y > Y and math.random() < 0.22 then puff(if kind == "telaio" then "fuoco" else "fumo", x + math.random() * 2 - 1, y + 3, z, if kind == "telaio" then 0.7 else 0.9, 1.1, 0, 2.4, s.v * 0.3) end
+        -- A tanker still whole, in the hunt: its ring says from how far.
+        if k and not torn[k] and s.part == 1 and y > Y + 1 and me.seen then
+            local near = (me.x - x) ^ 2 + (me.z - z) ^ 2 < 17 * 17
+            local side = if me.x > x then 1 else -1
+            local cx, cz = math.cos(yaw), -math.sin(yaw)
+            local r, g, bl = 255, 70, 50
+            if near then r, g, bl = 90, 255, 120 end
+            for _, e in { -1, 1 } do
+                if e ~= side then continue end
+                for j = 0, 9 do
+                    local o = j / 10 * 2 * math.pi + clock * 2
+                    local along = math.cos(o) * 0.95 + 1.35
+                    fx("glow", x + cx * 2.15 * (if cx > 0 then e else -e) - dx / V.EACH * along, y + 0.45 + math.sin(o) * 0.95, z + cz * 2.15 * (if cx > 0 then e else -e) - dz / V.EACH * along, 0.3, r, g, bl, 255, 0.3)
+                end
+            end
+            for j = 0, 5 do fx("glow", x, y + 4.4 + j * 0.5, z, 0.5 - j * 0.04, r, g, bl, 210 - j * 28, 0.3) end
+        end
+        -- The engines that want a copy of him.
+        if s.part == 2 and dead < 0 then
+            for _, c in copies do
+                if math.abs(c.to - b) < V.EACH / 2 then fx("glow", x, y + 2.4, z, 1.6 + 0.4 * math.sin(clock * 9), 255, 150, 50, 220, 0.3) end
+            end
+        end
+    end
+end
+
+-- On its back: where to stand, and which way is ahead.
+local function back(behind: number): (number, number, number, number)
+    local x, y, z = at(behind)
+    local ax, _, az = at(behind - 2)
+    return x, y + 1.95, z, math.atan2(-(ax - x), -(az - z))
+end
+-- How much lower one stands there: on what is left of a tanker, behind its cab, on the bare frame.
+local function lower(behind: number): number
+    for k, i in V.CISTERNS do
+        local off = behind - V.behind(i)
+        if torn[k] and off > -1.6 and off < V.EACH / 2 then return 3.3 end
+    end
+    return 0
+end
+local function arm(x: number, y: number, z: number, yaw: number, bend: number, side: number, gone: number)
+    core.render.model(model("verme_braccio"), x + math.cos(yaw) * 1.6 * side, y - 0.6, z - math.sin(yaw) * 1.6 * side, yaw + math.pi / 2 * side, 0.95, bend, 0, gone)
+end
+local function boarded(s: Worm, dt: number)
+    local fx = core.render.fx
+    if where == "sopra" then
+        local x, y, z, yaw = back(V.behind(V.TOBIA))
+        if struck >= 0 then
+            -- An arm of the worm's comes down on him.
+            struck += dt
+            if struck < 1.5 then arm(x, y, z, yaw, -1.7 + 1.5 * math.min(1, (struck / 0.7) ^ 3) - math.max(0, struck - 0.9) * 2, 1, 0) end
+            if struck > 0.68 and struck - dt <= 0.68 then for _ = 1, 8 do puff("scintille", x, y + 1.2, z, 1.2, 0.5, math.random() * 8 - 4, 3, math.random() * 8 - 4) end end
+            if struck > 2 then struck = -1 end
+        end
+        local knocked = if struck > 0.68 and struck < 1.3 then math.sin((struck - 0.68) / 0.62 * math.pi) else 0
+        tobia(x, y + knocked * 0.5, z, yaw + knocked, laugh > 0 and struck ~= -1, "idle", 0, knocked * 0.7)
+    end
+    for i = #copies, 1, -1 do
+        local c = copies[i]
+        c.t += dt
+        c.arm_t += dt
+        if c.t < 0 then continue end
+        local q = math.clamp(c.t / c.long, 0, 1)
+        local x, y, z, yaw = back(c.from + (c.to - c.from) * q)
+        c.low += math.clamp(lower(c.from + (c.to - c.from) * q) - c.low, -9 * dt, 9 * dt)
+        y -= c.low
+        if c.to > c.from then yaw += math.pi end
+        local taken = c.arm == "prende"
+        if taken then
+            -- Up it goes, waving, over the side.
+            local u = math.min(1, c.arm_t / 1.3)
+            x += 5 * u
+            y += math.sin(u * math.pi * 0.9) * 4
+            if u >= 1 then
+                table.remove(copies, i)
+                continue
+            end
+            tobia(x, y, z, yaw + u * 6, true, "idle", u, u * 5)
+        else
+            tobia(x, y + (if c.t < 0.4 then (0.4 - c.t) * 3 else 0), z, yaw, false, "walk", 0.12)
+            if math.random() < 0.4 then puff("nero", x, y + 0.6, z, 0.5, 0.7, 0, 0.6, 0) end
+        end
+        if c.arm ~= "" then
+            local ax, ay, az, ayaw = back(c.arm_at)
+            ay -= lower(c.arm_at)
+            local side = if me.x > ax then 1 else -1
+            if c.arm == "alza" then
+                local up = math.min(1, c.arm_t / 0.5)
+                arm(ax, ay - 3 * (1 - up), az, ayaw, -0.35 + math.sin(clock * 5) * 0.12, side, 0)
+                fx("glow", ax, ay + 5.6, az, 0.7 + 0.5 * math.sin(clock * (12 + c.arm_t * 6)), 255, 60, 50, 255, 0.3)
+                for j = 0, 9 do
+                    local o = j / 10 * 2 * math.pi + clock * 3
+                    fx("glow", ax + math.cos(o) * 1.6, ay + 0.15, az + math.sin(o) * 1.6, 0.28, 255, 60, 50, 240, 0.3)
+                end
+            elseif c.arm == "rotto" and c.arm_t < 1.2 then
+                arm(ax + side * c.arm_t * 5, ay + 2 * c.arm_t - 5 * c.arm_t ^ 2, az, ayaw, -0.35 - c.arm_t * 3, side, 0)
+                if math.random() < 0.6 then puff("scintille", ax, ay + 2, az, 1, 0.5, math.random() * 8 - 4, 3, math.random() * 8 - 4) end
+            elseif c.arm == "prende" then arm(ax, ay, az, ayaw, -0.35 - math.min(1, c.arm_t) * 1.2, side, 0) end
+        end
+    end
+    if where == "bocca" and dead < 1.5 then
+        -- Standing in its mouth, his back against one blade and a hand on another.
+        local x, y, z = at(-1.2)
+        local hx, hz = V.heading(places, s.head)
+        local up = if s.on then 0 else math.sin(clock * 19) * 0.06
+        tobia(x + hz * 2.2, y - 2.2 + up, z - hx * 2.2, math.atan2(-hx, -hz), s.on or pulse > 0, "idle", 0)
+        if s.on then
+            for j = 0, 2 do
+                local jx, jy, jz = at(-1)
+                tobia(jx - hz * (j - 1) * 1.6 - hx, jy - 2.9 + (if j == 1 then 0.3 else 0), jz + hx * (j - 1) * 1.6 - hz, math.atan2(-hx, -hz) + j * 0.7, true, "idle", 0.35)
+            end
+        end
+    end
+end
+
+-- The red, and what comes after it.
+local function strikes(s: Worm, dt: number)
+    local fx = core.render.fx
+    if breach.t >= 0 then
+        breach.t += dt
+        local q = breach.t / breach.wait
+        if q < 1 then
+            local a = 0.6 + 0.4 * math.sin(breach.t * (10 + q * 16))
+            core.render.model(model("zona_tonda"), breach.x, Y + 0.05, breach.z, 0, breach.r, 0, 0, 0, a)
+            core.render.model(model("zona_piena"), breach.x, Y + 0.065, breach.z, 0, breach.r * q, 0, 0, 0, a * 0.9)
+            for _ = 1, 2 do puff("sabbia", breach.x + (math.random() * 2 - 1) * breach.r * q, Y + 0.2, breach.z + (math.random() * 2 - 1) * breach.r * q, 1 + q, 0.9, 0, 2 + q * 4, 0) end
+        else
+            for i = 1, 34 do puff("sabbia", breach.x + math.cos(i) * 5, Y + 0.6, breach.z + math.sin(i) * 5, 3, 1.9, math.cos(i) * (4 + i % 5 * 2), 5 + i % 7, math.sin(i) * 6) end
+            shake = 0.6
+            breach.t = -1
+        end
+    end
+    for i = #fires, 1, -1 do
+        local f = fires[i]
+        f.t += dt
+        if f.t > f.wait + 0.75 then
+            table.remove(fires, i)
+            continue
+        end
+        for j = 0, 3 do
+            local x, _, z = at(f.at)
+            local out = f.side * (V.HALF + 1.2 + j * 2.9)
+            if f.t < f.wait then
+                core.render.model(model("zona_piena"), x + out, Y + 0.06, z, 0, 2.1, 0, 0, 0, (0.45 + 0.4 * math.sin(f.t * (12 + f.t * 12))) * math.min(1, f.t * 5 - j * 0.15))
+                core.render.model(model("zona_tonda"), x + out, Y + 0.075, z, 0, 2.4, 0, 0, 0, 0.8)
+            else
+                for _ = 1, 3 do fx("glow", x + out + math.random() * 2 - 1, Y + 0.4 + math.random() * 1.6, z + math.random() * 5 - 2.5, 0.7 + math.random() * 0.7, 255, 90 + math.random(80), 30, 195, 0.3) end
+                if math.random() < 0.3 then puff("fumo", x + out, Y + 2, z, 1.2, 0.9, 0, 3, 0) end
+            end
+        end
+    end
+    local g = swing
+    if g then
+        g.t += dt
+        if g.t > g.wait + 1 then swing = nil elseif g.t < g.wait then
+            for j = -5, 5 do
+                local x, _, z = V.point(places, s.head, g.at + j * 4)
+                local out = V.HALF + V.OUT * math.cos(math.abs(j * 4) / 30 * math.pi / 2) ^ 2
+                for e = 1, 3 do
+                    core.render.model(model("zona_piena"), x + g.dir * (V.HALF + (out - V.HALF) * e / 3), Y + 0.06, z, 0, 2, 0, 0, 0, (0.4 + 0.4 * math.sin(g.t * (12 + g.t * 12))) * math.min(1, g.t * 5))
+                end
+            end
+        end
+    end
+    if fan.t >= 0 then
+        fan.t += dt
+        if fan.t > fan.wait + fan.long then fan.t = -1 else
+            local ax, _, az = at(0)
+            local hx, hz = V.heading(places, s.head)
+            for k = 1, V.LANES do
+                if k % 2 ~= fan.odd then continue end
+                local a = V.lane(k)
+                local ca, sa = math.cos(a), math.sin(a)
+                local lx, lz = hx * ca - hz * sa, hz * ca + hx * sa
+                for j = 2, 11 do
+                    local far = j * 3
+                    local x, z = ax + lx * far, az + lz * far
+                    if fan.t < fan.wait then
+                        core.render.model(model("zona_piena"), x, Y + 0.06, z, 0, math.min(far * 0.15, 3), 0, 0, 0, (0.5 + 0.35 * math.sin(fan.t * (11 + fan.t * 12))) * math.clamp(fan.t * 6 - j * 0.15, 0, 1))
+                    else
+                        for _ = 1, 2 do
+                            local wide = far * 0.24
+                            fx("glow", x + math.random() * wide - wide / 2, Y + 0.4 + math.random() * 1.6, z + math.random() * wide - wide / 2, 0.7 + far * 0.03, 255, 90 + math.random(80), 30, 195, 0.3)
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
+local MIRROR = 7101
+local mirror = false
+local function draw()
+    local dt = math.clamp(clock - last, 0, 0.1)
+    last = clock
+    local fx = core.render.fx
+    local px, py, pz = core.player_pos(1)
+    if px and py and pz then
+        -- Which way the buggy goes: he stands behind the seat, looking ahead.
+        local dx, dz = px - me.x, pz - me.z
+        if me.seen and dx * dx + dz * dz > 0.0009 and dx * dx + dz * dz < 9 then
+            local to = math.atan2(-dx, -dz)
+            me.yaw += ((to - me.yaw + math.pi) % (2 * math.pi) - math.pi) * (1 - math.exp(-dt * 9))
+        end
+        me.x, me.z, me.seen = px, pz, true
+        if rider > 0 and where ~= "sopra" and where ~= "bocca" then
+            local lean = math.sin(clock * 3.1) * 0.03
+            -- To a side, or he would stand before the road.
+            local sy, cy = math.sin(me.yaw), math.cos(me.yaw)
+            tobia(px + sy * 0.95 - cy * 0.62, py + 0.42 + math.abs(math.sin(clock * 13)) * 0.02, pz + cy * 0.95 + sy * 0.62, me.yaw, laugh > 0, "idle", 0, lean)
+        end
+    end
+    local s = w
+    mirror = false
+    if s and #places > 1 then
+        s.head += s.v * dt
+        s.head += (s.to - s.head) * (1 - math.exp(-dt * 8))
+        local gone = if dead > 3.4 then math.clamp((dead - 3.4) / 1.6, 0, 1) else 0
+        if gone < 1 then head(s, dt, gone) end
+        body(s, dt)
+        boarded(s, dt)
+        strikes(s, dt)
+        if s.does == "sotto" and s.v > 4 then
+            -- Under the sand: a furrow that comes on, and fire down in it.
+            local x, _, z = at(0)
+            for _ = 1, 3 do puff("sabbia", x + math.random() * 5 - 2.5, Y + 0.2, z + math.random() * 6, 1.7, 1.3, math.random() * 6 - 3, 3, s.v * 0.3) end
+            for j = 0, 5 do fx("glow", x + math.sin(j * 2 + clock) * 1.4, Y + 0.15, z - j * 2, 0.8, 255, 120, 40, 120, 0.3) end
+        end
+        if rope.what ~= "no" and px and py and pz then
+            local x, y, z
+            if rope.what == "cuore" then x, y, z = at(0.4) else
+                x, y, z = at(V.behind(V.CISTERNS[math.clamp(rope.i, 1, 4)]))
+            end
+            line(px, py + 0.9, pz, x, y + math.sin(clock * 50) * 0.03, z, 0.12, 1.7)
+            fx("sparks", x, y, z, 1.6, 255, 210, 130, 230, clock * 3 % 1)
+        end
+        -- What comes after shows in a mirror.
+        if (s.does == "insegue" or s.does == "arriva") and px and py and pz then
+            mirror = true
+            core.render.camera(MIRROR, px - math.sin(me.yaw) * 1.5, py + 3.2, pz - math.cos(me.yaw) * 1.5, me.yaw + math.pi, -0.03, 62)
+        end
+    end
+    for i = #tanks, 1, -1 do
+        local o = tanks[i]
+        o.t += dt
+        o.vy -= 20 * dt
+        o.x, o.y, o.z = o.x + o.vx * dt, o.y + o.vy * dt, o.z + o.vz * dt
+        if o.y < Y + 1.8 then o.y, o.vy = Y + 1.8, math.abs(o.vy) * 0.35 end
+        if o.t > 2.2 then
+            for j = 1, 16 do puff(if j % 2 == 0 then "fuoco" else "fumo", o.x, o.y, o.z, 2.6, 1.3, math.cos(j) * 7, 4 + j % 4, math.sin(j) * 7) end
+            table.remove(tanks, i)
+            continue
+        end
+        core.render.model(model("verme_tanica"), o.x, o.y, o.z, o.yaw + o.t * 0.5, 1.06, 0, -o.t * 4 * (if o.vx > 0 then 1 else -1))
+        puff("olio", o.x, o.y, o.z, 0.8, 0.9, math.random() * 4 - 2, 1, math.random() * 4 - 2)
+    end
+    for i = #puffs, 1, -1 do
+        local o = puffs[i]
+        o.t += dt
+        local t = o.t / o.long
+        if t >= 1 then
+            table.remove(puffs, i)
+            continue
+        end
+        local k = (1 - math.exp(-o.t * 2)) / 2
+        local x, y, z = o.x + o.vx * k, o.y + o.vy * k, o.z + o.vz * k
+        if o.kind == "sabbia" then fx("smoke", x, y, z, o.s * (0.7 + t * 1.5), 212, 164, 106, 190 * (1 - t) // 1, t)
+        elseif o.kind == "fumo" then fx("smoke", x, y, z, o.s * (0.7 + t * 1.8), 44, 38, 38, 170 * (1 - t) // 1, t)
+        elseif o.kind == "nero" then fx("smoke", x, y, z, o.s * (0.7 + t), 26, 22, 34, 190 * (1 - t) // 1, t)
+        elseif o.kind == "olio" then fx("smoke", x, y - 5 * o.t * o.t, z, o.s * (0.5 + t * 0.5), 20, 16, 24, 240 * (1 - t) // 1, 0.15)
+        elseif o.kind == "scintille" then fx("sparks", x, y, z, o.s, 255, 210, 130, 255, t)
+        else fx("glow", x, y, z, o.s * (1 - t * 0.6), 255, 190 - 110 * t // 1, 60, 230 * (1 - t) // 1, 0.3) end
+    end
+    -- What it had drunk, given back.
+    if oil and px and pz then
+        local c = L.PLACES.pump
+        if (px - c.x) ^ 2 + (pz - c.z) ^ 2 < 110 * 110 then
+            for j = 0, 15 do
+                local q = (clock * 0.55 + j / 16) % 1
+                local a = j * 2.4
+                fx("smoke", c.x + 14 + math.cos(a) * q * q * 4, Y + math.sin(q * math.pi) * 11, c.z + math.sin(a) * q * q * 4, 0.9 + q * 0.7, 22, 17, 26, 235, 0.12)
+            end
+        end
+    end
+end
+core.render.pass("wasteland:divora", 73, draw)
+
+core.hud.pass("wasteland:divora", 89, function()
+    local s = w
+    if s == nil then return end
+    local wide = 1 / math.max(core.hud.aspect(), 0.1)
+    local function shadow(x: number, y: number, text: string, size: number, r: number, g: number, b: number)
+        core.hud.text(x + 0.0015 * wide, y + 0.002, text, size, 1, 0, 0, 0, 180)
+        core.hud.text(x, y, text, size, 1, r, g, b, 250)
+    end
+    -- How far each part is: lights, never a bar of its life.
+    local n, on = 4, 0
+    if s.part == 1 then for k in torn do if torn[k] then on += 1 end end elseif s.part == 2 then n, on = 5, s.inside else n, on = 3, s.pulls end
+    for i = 1, n do
+        local x, lit = 0.5 + (i - (n + 1) / 2) * 0.045 * wide, i <= on
+        core.hud.rect(x, 0.051, 0.034, 0.034, 20, 14, 10, 200)
+        core.hud.rect(x, 0.051, 0.024, 0.024, if lit then 255 else 80, if lit then 170 else 56, if lit then 60 else 46, 250)
+    end
+    if rope.what ~= "no" and rope.long > 0 then
+        local q = math.min(1, rope.t / rope.long)
+        core.hud.rect(0.5, 0.651, 0.34, 0.022, 20, 14, 10, 200)
+        core.hud.rect(0.5 - 0.166 * (1 - q) * wide, 0.651, 0.332 * q, 0.014, 255 - 150 * q // 1, 150 + 100 * q // 1, 70, 250)
+        shadow(0.5, 0.605, if rope.what == "cuore" then "Tira! Vai via dalla bocca" else "Tieni la corda tesa", 0.024, 255, 236, 200)
+    end
+    if mirror then
+        core.hud.rect(0.5, 0.235, 0.53, 0.175, 40, 34, 32, 255)
+        core.hud.camera(MIRROR, 0.5, 0.235, 0.51, 0.155)
+        local far = math.max(0, me.z - s.head)
+        shadow(0.5, 0.325, `Dietro: {far // 1} m`, 0.024, 255, if far < 12 then 90 else 226, if far < 12 then 60 else 180)
+    end
+end)
+return nil

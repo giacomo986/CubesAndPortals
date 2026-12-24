@@ -46,6 +46,9 @@ vanno d'accordo, vale la decisione con la data più recente.
 - **Niente camion-altare e niente processione**: viaggia su un mezzo da wasteland, fatto di rottami. (24 dicembre, sostituisce
   quello che si leggeva in SPOSI_E_ORCO, sezione 2)
 
+- **Da alleato scherza di continuo sulla sua abilità**: autoironia sulle copie, detta restando serio ed elegante. Ride davvero solo quando lo
+  colpiscono. (24 dicembre)
+
 ### La wasteland
 
 - **Non è a tema matrimonio**: veicoli, rottami e strada. Niente ambienti, nemici, arredi o battute da nozze: quel tema sta nel cimitero.
@@ -85,7 +88,7 @@ vanno d'accordo, vale la decisione con la data più recente.
 | Cimitero, atto I | viale e lapidi scambiate, campana, Lisandra, il suo nome, velo nella cripta | missioni 2 e 3 (banda del funerale, veglia di nessuno) |
 | Cimitero, atto II | anello, Borgo Fermo con tre missioni, i tre sigilli, la cattedrale del Celebrante, la Morte che trattiene Lisandra | missioni 4 e 5 |
 | Wasteland, atto I | luoghi, predoni, lista dei passeggeri, nemici, buggy, inseguimento a Tobia con i tre arpioni, traino alla chiesetta, velo, fede, la Morte | carburante, missioni 7 e 8 (la 7 parla ancora di nozze: da ripensare) |
-| Wasteland, atto II | niente | Tobia alleato, Divoratore di strade, missioni 9 e 10 (da ripensare senza tema nozze) |
+| Wasteland, atto II | Tobia alleato, il Divoratore di strade in tre fasi (caccia, arrembaggio, bocca nella gola), chiave, dieci anime, petrolio, la Morte | missioni 9 e 10 (da ripensare senza tema nozze) |
 | Finale | niente | battaglia con l'entità, nozze, conteggio delle anime |
 
 La fede la consegna Tobia davanti al velo. Chi l'aveva già avuta da Dario, nella versione di prima, non la riceve due volte.

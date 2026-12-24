@@ -66,9 +66,26 @@ nothing before he is caught). He hands over the ring for her, and Death comes.
 
 `/wasteland arpione N` starts at the N-th harpoon (4 is the towing), `/wasteland chiesetta` at the veil's scene.
 
+## Tobia as an ally, and the Road Eater
+
+Back in his senses, Tobia has an idea: he can do one thing, be struck and be one more, and out there is somebody big enough for it. Talk to
+him in the little church, take the buggy (he rides behind) and drive onto the wide road. The **Road Eater** is a worm of trucks, tankers and
+a bus, nearly two hundred metres long. Every blow is marked in red on the ground.
+
+| Part | What to do |
+|---|---|
+| The hunt | it breaks out of the sand where a red circle lights up and runs beside the road. A harpoon in each of its four tankers, the rope taut until it tears off. It breathes fire sideways, and swerves |
+| The boarding | Tobia is on its back and lets himself be struck. Every blow leaves a copy, which walks to an engine: the harpoon keeps the arms off it. Five copies in, and it chokes |
+| The mouth | it goes after the buggy (there is a mirror) up to a gorge too narrow for it. Stuck, it spits scrap and fans of fire; when Tobia holds its mouth open, a harpoon in its heart, and pull. Three times |
+
+Nobody dies: whoever rolls over starts again from the same part, and tankers torn off stay off. Beaten, it leaves the key of the wasteland,
+ten souls go out, and the oil is back at the filling station. Tobia stays here, just one of him.
+
+`/wasteland divoratore N` starts at the N-th part (4: already stuck in the gorge).
+
 ## Missing
 
-The boss (the Road Eater), fuel, the other four missions.
+Fuel, the other four missions.
 
 **So many and no more.** The enemies are counted (`conta.luau`): whoever is beaten never comes back, not even when the game
 is opened again; whoever is left alive is found again. `/wasteland nemici` says how many are left and brings them all back.

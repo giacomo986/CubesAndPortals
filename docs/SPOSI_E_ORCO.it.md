@@ -130,6 +130,10 @@ movimento.
 - Battuto, la sabbia restituisce il petrolio (i fortini dell'atto I diventano stazioni di
   rifornimento), e lascia la chiave del mondo e il ricordo.
 
+Fatto il 24 dicembre 2026 (`games/wasteland`, divoratore.luau). Proposte di Claude, da confermare: quattro cisterne, cinque copie, tre
+strappi al cuore; il petrolio torna alla stazione di servizio, perché i fortini-stazione non ci sono ancora; il ricordo è la fotografia
+della carovana, raccontata da Tobia; la gola a z 6700; tutte le battute.
+
 Scartate le alternative (la Cattedrale vivente, il Re dei motori).
 
 ## Dopo le sentinelle: l'entità e il ricongiungimento
@@ -721,7 +725,7 @@ rubini).
 Dal 2026-12-22 i due mondi si visitano: `games/cimitero` e `games/wasteland`, con i loro cancelli sulla
 piazza. Ci sono i luoghi, i mostri comuni, il Becchino e il Meccanico, e la prima missione di ognuno
 ("Le lapidi scambiate", "La lista dei passeggeri"). Dal 24 dicembre ci sono anche Lisandra, il Celebrante, il buggy e
-l'inseguimento a Tobia. Mancano il Divoratore di strade e le altre missioni: lo stato aggiornato è in
+l'inseguimento a Tobia e il Divoratore di strade. Mancano le altre missioni: lo stato aggiornato è in
 `SPOSI_REGOLE.it.md`. Le battute, i nomi dei passeggeri e delle anime e i prezzi sono una proposta.
 
 ---

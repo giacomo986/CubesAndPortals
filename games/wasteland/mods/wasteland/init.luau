@@ -8,7 +8,8 @@
 --
 -- predoni.luau: the raiders. invitati.luau: the mechanic, the caravan's four and
 -- the first mission. buggy.luau, inseguimento.luau, tobia.luau: what is driven, the
--- chase after Tobia and what the veil does once he is caught. spurgo, fila, palo, tamburino, trainati, casellante.luau: the
+-- chase after Tobia and what the veil does once he is caught. divoratore.luau: the
+-- Road Eater, fought with him (verme.luau is its shape, divora.luau how it is drawn). spurgo, fila, palo, tamburino, trainati, casellante.luau: the
 -- companies met along the road (incontri.luau says where), which have
 -- banda.luau in common, and cose.luau for what they carry.
 -- missioni.luau: what there is to do, kept on the screen (elenco.luau). On a player's
@@ -19,6 +20,7 @@ if core.side() == "client" then
     require("@self/hud")
     require("@self/scena")("wasteland:scena")
     require("@self/corsa")
+    require("@self/divora")
     require("@self/missioni").shows("wasteland")
     return
 end
@@ -146,5 +148,8 @@ predoni.led = drum.says
 require("@self/palo").friends = function(x: number, z: number): boolean return predoni.near(x, z, 45) > 0 end
 local chase = require("@self/inseguimento")
 require("@self/invitati")(B, predoni)
-require("@self/tobia").start(require("@self/banda").used, chase.caught)
+local eater = require("@self/divoratore")
+local tobia = require("@self/tobia")
+tobia.start(require("@self/banda").used, function(): boolean return chase.caught() and not eater.out() end, eater)
+eater.ended = tobia.ended
 require("@self/elenco")
