@@ -78,7 +78,7 @@ quello sotto). `/perm` mostra e cambia quale ruolo chiede un permesso;
 | `/shmup <wave N\|power\|drops>` | sparatutto | admin | `wave N` fa partire subito quell'ondata con 30 vite (o al prossimo decollo); `power` riempie i potenziamenti del caccia; `drops` fa lasciare un potenziamento a ogni nemico abbattuto, o no |
 | `/skies <manta\|village\|updraft\|phase2\|phase3\|kit\|reset>` | mondo delle nuvole | admin | All'isola della Manta, al villaggio o alla corrente più vicini; la fase bassa della Manta o la sua caduta subito; `kit` gli alianti, i cristalli e le armi; `reset` lo scontro da capo |
 | `/cimitero <becchino\|anima N\|lapide N\|capo>` | cimitero degli sposi | admin | Dal Becchino, da una delle quattro anime o alla sua lapide; `capo` ricomincia la missione |
-| `/wasteland <meccanico\|autobus\|ospite N\|forte\|chiesa\|capo>` | wasteland degli sposi | admin | Dal Meccanico, alla lista, da uno dei quattro invitati, al forte o alla chiesa; `capo` ricomincia la missione |
+| `/wasteland <meccanico\|autobus\|ospite N\|forte\|chiesa\|buggy\|arpione N\|chiesetta\|capo>` | wasteland degli sposi | admin | Dal Meccanico, alla lista, da uno dei quattro passeggeri, al forte o alla chiesa; il buggy accanto a te, l'inseguimento dall'arpione N, la scena del velo; `capo` ricomincia la missione |
 | `/track <start\|ring\|grand\|inferno\|loops\|portal\|power KIND\|kart>` | pista | admin | Alla linea di partenza di quella pista (nella sua stanza); `power KIND` (boost, boost3, banana, shell, homing, ink, star, bolt) nel tuo kart; `kart` un kart nella borsa |
 | `/vlab <rail\|boat\|train\|watch>` `/vlab carry` | laboratorio dei veicoli | admin | A quella stazione delle prove dei veicoli; `carry` fa venire con te l'apertura K, o la lascia dov'è |
 

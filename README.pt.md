@@ -275,7 +275,7 @@ dá a asa-delta da tempestade (`games/skies`).
 E os dois mundos dos noivos da história, recém-começados, nas salas `cimitero` e `wasteland`: o
 cemitério de Lisandra, com o coveiro e quatro almas sob a lápide errada
 ([`games/cimitero`](games/cimitero/README.pt.md)), e a wasteland de Tobia, uma estrada meio enterrada
-com o mecânico, os saqueadores e os convidados que nunca chegaram
+com o mecânico, os saqueadores, um buggy com arpão e Tobia para perseguir
 ([`games/wasteland`](games/wasteland/README.pt.md)).
 
 **Uma casa maior por dentro** (`mods/pocket`). Uma porta de bolso (uma porta e um rubi num anel de

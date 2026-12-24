@@ -22,7 +22,7 @@ local function story(p: number): { Task }
         { title = "La campana delle nozze", hint = "Suonala, in cima alla torre della cattedrale: apre la porta dietro l'altare.", done = is("campana") },
         { title = "La sposa", hint = "Nella corte dietro l'altare. Libera le nove anime che le girano attorno.", done = how ~= "" },
         { title = "Il suo nome", hint = "Dille come si chiama: la sarta te l'ha lasciato scritto.", done = calm },
-        { title = "L'anello di nozze", hint = "Ce l'ha Dario, il testimone, in un rottame lungo la strada della wasteland.", done = ring or given },
+        { title = "L'anello di nozze", hint = "Ce l'ha Tobia, che corre lungo la strada della wasteland. Prima va preso, poi il velo.", done = ring or given },
         { title = "L'anello per Lisandra", hint = "Riportalo a lei, nella corte dietro l'altare.", done = given and act ~= "" },
         { title = "Le undici e sette", hint = "Oltre lo strappo della corte: fai ripartire l'orologio del borgo.", done = is("borgo:orologio") },
         { title = "I tre sigilli", hint = "Oltre lo strappo accanto all'altare: orecchie, occhi e bocca. Batti chi li guarda, poi rompili.", have = count("duomo:sigillo", 3), of = 3, done = is("duomo:sigillo3") or act == "fine" },

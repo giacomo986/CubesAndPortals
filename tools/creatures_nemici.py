@@ -244,8 +244,8 @@ def helmet(f, shell, dark, lens="lens"):
 
 
 def trainato(broken=False, bike=True):
-    """One of the two on motorcycles: a witness's sash over the leather, tins on strings behind."""
-    f = body({**SAND, "paint": "b23b3b", "paint_dark": "862b2c", "sash": "d9cdb6", "tin": "c9c2b4", "tin_dark": "8d877b", "lamp": "ffe7a8"},
+    """One of the two on motorcycles: a belt of cartridges over the leather, somebody else's number plate behind."""
+    f = body({**SAND, "paint": "b23b3b", "paint_dark": "862b2c", "sash": "8a6a34", "lamp": "ffe7a8"},
              {"leather": "c03a34", "cloth": "8f2f2a"}, broken, ("lens", "lamp"), 311)
     rider(f)
     helmet(f, "paint", "paint_dark")
@@ -275,13 +275,11 @@ def trainato(broken=False, bike=True):
         f.ball("hips", "metal", (0, 18, 33), (4, 3, 4))
         f.ball("hips", "lamp", (0, 20, 33), (3, 2, 3))
         f.box("hips", "rust", (4, 7), (-24, 4), (9, 12))                 # the exhaust
-        for n, (x, y, z) in enumerate(((-6, -44, 1), (0, -50, 2), (6, -46, 1), (3, -40, 3))):       # what was tied behind for luck
-            f.tube("hips", lambda i, j, k: "tin_dark" if k % 3 == 0 else "tin", (z, z + 6), (x, y, 2.4, 2.4), power=2)
-            for q in range(10):
-                f.put("hips", "wrap", (round(x * q / 10), round(-24 + (y + 24) * q / 10), 6 + (n + q) % 2))
-        f.box("hips", "white", (-9, 9), (-26, -25), (20, 29))            # JUST MARRIED, what is left of it
-        for x in (-7, -4, -2, 1, 4, 6):
-            f.box("hips", "paint", (x, x + 1), (-27, -26), (22, 27))
+        f.box("hips", "metal_dark", (-8, 8), (-27, -25), (19, 30))       # a plate of somebody's car, and a tail lamp on it
+        f.box("hips", "white", (-6, 6), (-28, -27), (21, 25))
+        for x in (-5, -3, 0, 2, 4):
+            f.box("hips", "hole", (x, x + 1), (-29, -28), (22, 24))
+        f.box("hips", "paint", (-3, 3), (-28, -27), (26, 29))
     f.stains("leather", "leather_dark", 16, 2)
     f.hurt(10, 1.8)
     return f
@@ -359,7 +357,7 @@ def esattore(broken=False):
 
 
 def sedile(kind=0):
-    """A seat of the coach, and whoever has been sitting in it since: the row's head, a guest, or its tail."""
+    """A seat of the coach, and whoever has been sitting in it since: the row's head, a passenger, or its tail."""
     suits = (("7a2f3a", "5b222c"), ("3d4f63", "2c3a4a"), ("6d6a3f", "4f4d2d"))[kind]
     f = Body({**SAND, "suit": suits[0], "suit_dark": suits[1], "seat": "a34a3a", "seat_dark": "7a3529", "seat_light": "c46a52", "shirt": "d8d0c4",
               "hair": ("2a211c", "8a857e", "6a3a22")[kind], "eye": "efe6ff", "glow": "8a5cff", "red": "ff4a3a", "button": "ffd24a"}, (),
@@ -471,7 +469,7 @@ def tamburino(broken=False):
 
 
 def spurgo(broken=False):
-    """The guest who drank the wrong thing: a dinner jacket that no longer meets over a belly full of oil."""
+    """The passenger who drank the wrong thing: a dinner jacket that no longer meets over a belly full of oil."""
     f = body({**SAND, "suit": "3b3a44", "suit_dark": "2a2931", "shirt": "cfc4ae", "shirt_dark": "a89c84", "belly": "2f2834", "belly_light": "4a3f55", "sheen": "7a5cff",
               "grey": "a59a86", "grey_dark": "7f7565", "eye": "efe6d6"}, {"shirt": "2f2834", "grey": "2a2628"}, broken, ("sheen",), 320)
     f.legs("suit", "suit_dark", "hole", w=1.6)
@@ -654,7 +652,6 @@ def carro(f):
                     d = math.hypot(j + .5, k - 14.5)
                     if d < 15:
                         f.box("a", "metal_light" if d < 7 else "tyre", (x, x + 7), (y + j, y + j + 1), (k, k + 1))
-    f.box("a", "ribbon", (-39, 39), (60, 62), (38, 40))
 
 
 def tamburi(f):
@@ -1236,7 +1233,7 @@ THINGS = {
     "cera": (thing(WAX, cera), "cimitero"), "goccia": (thing(WAX, goccia), "cimitero"),
     "catena": (thing({}, catena), "wasteland"), "sbarra": (thing(RED, sbarra, ("lamp",)), "wasteland"),
     "antenna": (thing({}, antenna), "wasteland"), "coffa": (thing(WOOD, coffa), "wasteland"), "rimorchio": (thing(WOOD, rimorchio), "wasteland"),
-    "carro": (thing({"cream": "c9b48c", "cream_dark": "a9946c", "ribbon": "ece2cf", "lamp": "ffe7a8"}, carro, ("lamp",)), "wasteland"),
+    "carro": (thing({"cream": "c9b48c", "cream_dark": "a9946c", "lamp": "ffe7a8"}, carro, ("lamp",)), "wasteland"),
     "tamburi": (thing(RED, tamburi), "wasteland"),
     "pozza": (thing({"oil": "1f1b22", "oil_light": "3a3044", "sheen": "7a5cff"}, pozza), "wasteland"),
     "fune_w": (thing(ROPE, fune), "wasteland"), "fucile_held": (fucile, "wasteland"), "tanica_held": (thing(RED, tanica), "wasteland"),

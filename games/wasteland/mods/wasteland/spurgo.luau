@@ -1,5 +1,5 @@
 --!strict
--- Lo Spurgo: a guest swollen with oil. He bends forward, his eyes fill with
+-- Lo Spurgo: a traveller swollen with oil. He bends forward, his eyes fill with
 -- black, and it comes: a pool where whoever he looked at was standing. One
 -- slips on it -- he does too, on one that has had time to spread, and that is
 -- when he can be hurt in earnest. A spark (the wrench, struck on the ground by

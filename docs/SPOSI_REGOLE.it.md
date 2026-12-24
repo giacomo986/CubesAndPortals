@@ -38,10 +38,18 @@ vanno d'accordo, vale la decisione con la data più recente.
 - Elegante, pallido e **serio**. Ride soltanto **quando viene colpito**, e ogni colpo lascia una copia morente.
   Non può morire. (12 dicembre)
 - **Non si colpisce**: si aggancia, si lega, si intrappola.
-- Non sta ad aspettare nella chiesetta. Si fa portare in processione sul **camion-altare**: lo si insegue, lo
-  si aggancia con **tre arpioni** e lo si trascina fino alla chiesetta. Lì gli si mostra il **velo**, smette di
-  ridere, consegna la **fede** e arriva la Morte. Poi comincia l'atto II contro il Divoratore. (SPOSI_E_ORCO,
-  sezione 2; il 24 dicembre Giacomo ha respinto la versione con Tobia fermo ad aspettare)
+- **Prima si sconfigge, poi il velo lo fa rinsavire.** Il velo non serve a batterlo e non si può usare prima: funziona solo quando Tobia
+  è già sconfitto. (24 dicembre)
+- Non sta ad aspettare nella chiesetta: lo si insegue, lo si aggancia con **tre arpioni** e lo si **trascina fino alla
+  chiesetta**. Lì gli si mostra il **velo**, smette di ridere, consegna la **fede** e arriva la Morte. Poi comincia l'atto II
+  contro il Divoratore. (il 24 dicembre Giacomo ha respinto la versione con Tobia fermo ad aspettare)
+- **Niente camion-altare e niente processione**: viaggia su un mezzo da wasteland, fatto di rottami. (24 dicembre, sostituisce
+  quello che si leggeva in SPOSI_E_ORCO, sezione 2)
+
+### La wasteland
+
+- **Non è a tema matrimonio**: veicoli, rottami e strada. Niente ambienti, nemici, arredi o battute da nozze: quel tema sta nel cimitero.
+  Della storia degli sposi qui restano la **chiesetta**, il **velo** e la **fede**. (24 dicembre)
 
 ### Lisandra
 
@@ -76,12 +84,11 @@ vanno d'accordo, vale la decisione con la data più recente.
 |---|---|---|
 | Cimitero, atto I | viale e lapidi scambiate, campana, Lisandra, il suo nome, velo nella cripta | missioni 2 e 3 (banda del funerale, veglia di nessuno) |
 | Cimitero, atto II | anello, Borgo Fermo con tre missioni, i tre sigilli, la cattedrale del Celebrante, la Morte che trattiene Lisandra | missioni 4 e 5 |
-| Wasteland, atto I | luoghi, predoni, lista degli invitati, nemici | buggy, **inseguimento a Tobia**, chiesetta, consegna del velo, missioni 7 e 8 |
-| Wasteland, atto II | niente | Tobia alleato, Divoratore di strade, missioni 9 e 10 |
+| Wasteland, atto I | luoghi, predoni, lista dei passeggeri, nemici, buggy, inseguimento a Tobia con i tre arpioni, traino alla chiesetta, velo, fede, la Morte | carburante, missioni 7 e 8 (la 7 parla ancora di nozze: da ripensare) |
+| Wasteland, atto II | niente | Tobia alleato, Divoratore di strade, missioni 9 e 10 (da ripensare senza tema nozze) |
 | Finale | niente | battaglia con l'entità, nozze, conteggio delle anime |
 
-**Provvisorio, da togliere quando ci sarà l'inseguimento:** la fede oggi la lascia Dario, uno degli invitati della
-wasteland. Serve solo a non bloccare il cimitero. Nella storia la consegna Tobia.
+La fede la consegna Tobia davanti al velo. Chi l'aveva già avuta da Dario, nella versione di prima, non la riceve due volte.
 
 Il Borgo Fermo racconta che Tobia era tornato indietro a prendere gli anelli: è coerente con la fede in mano sua.
 
@@ -92,4 +99,4 @@ decisione sulla Morte).
 
 - L'entità finale: forma, fasi, mondi che attraversa.
 - Come gli sposi combattono nella battaglia finale (la proposta è in SPOSI_E_ORCO.it.md).
-- Le battute, i nomi degli invitati e delle anime, i prezzi e i numeri scritti da Claude: provati, mai approvati.
+- Le battute, il mezzo di Tobia («il carrozzone») e come si difendono i tre anelli, i nomi dei passeggeri e delle anime, i prezzi e i numeri scritti da Claude: provati, mai approvati.

@@ -1,12 +1,16 @@
 --!strict
--- The mechanic of the overturned plane, the wedding's guests and the first
--- mission, "La lista degli invitati" (docs/SPOSI_E_ORCO.it.md): in the bus half
--- under a dune is the list of who was invited; in four wrecks along the road
--- sit four who set out and never came, spoilt for good by the fracture, each
--- saying one thing over and over. What is said and what is on the list say who
--- is who: called by the right name a guest stands up as what it is, and has to
--- be put an end to. The wrong one calls the raiders. The last one done, the
--- church shows on the horizon.
+-- The mechanic of the overturned plane, the caravan's four and the first
+-- mission, "La lista dei passeggeri" (docs/SPOSI_E_ORCO.it.md, as
+-- docs/SPOSI_REGOLE.it.md corrects it): in the bus half under a dune is the
+-- list of who travelled on it; in four wrecks along the road sit four who set
+-- out and never came, spoilt for good by the fracture, each saying one thing
+-- over and over. What is said and what is on the list say who is who: called
+-- by the right name one stands up as what it is, and has to be put an end to.
+-- The wrong one calls the raiders. The last one done, the mechanic has a buggy
+-- ready, and what it is for (inseguimento.luau).
+--
+-- (The names of the files and of what is kept still say "invitato": worlds
+-- already begun have them.)
 --
 -- A soul eliminated here counts as one brought back in the cemetery (`anime`).
 local A = require("./conta")
@@ -15,28 +19,31 @@ local T = require("./talk")
 local F = require("./faces")
 local W = require("./banda")
 local meetings = require("./incontri")
+local buggy = require("./buggy")
+local chase = require("./inseguimento")
 type Steps = { T.Step }
 
 type Guest = { kind: string, name: string, line: string, voice: string, last: string }
 local GUESTS: { Guest } = {
-    { kind = "invitato_zio", name = "Zio Ezio", voice = "man", line = "Siamo in ritardo? Il traffico. Il traffico. Il traffico.",
+    { kind = "invitato_zio", name = "Ezio, l'autista", voice = "man", line = "Siamo in ritardo? Il traffico. Il traffico. Il traffico.",
       last = "Ezio... Sì. Il traffico. Scendo. SCENDO." },
-    { kind = "invitato_cugina", name = "Cugina Mirella", voice = "woman", line = "C'è carne in questo? C'è carne? No, grazie. C'è carne in questo?",
+    { kind = "invitato_cugina", name = "Mirella", voice = "woman", line = "C'è carne in questo? C'è carne? No, grazie. C'è carne in questo?",
       last = "Mirella. Sono sulla lista? Allora mangio." },
-    { kind = "invitato_testimone", name = "Dario, il testimone", voice = "man", line = "Ce li ho io. In tasca. Quale tasca. Ce li ho io. In tasca.",
-      last = "Dario ce li ha. Dario li ha persi. DARIO LI HA PERSI." },
-    { kind = "invitato_parroco", name = "Don Fausto", voice = "man", line = "Se qualcuno ha qualcosa da dire. Parli ora. Parli ora. Parli ora.",
-      last = "Fausto. Era ora che qualcuno parlasse." },
+    { kind = "invitato_testimone", name = "Dario", voice = "man", line = "L'ho scordato. Era in tasca. Quale tasca. L'ho scordato. Era in tasca.",
+      last = "Dario. Dario scorda tutto. DARIO HA SCORDATO LA STRADA." },
+    { kind = "invitato_parroco", name = "Fausto, il radiofonista", voice = "man", line = "Qualcuno mi sente? Passo. Qualcuno mi sente? Passo. Passo.",
+      last = "Fausto. Era ora che qualcuno rispondesse. Passo e chiudo." },
 }
 local LIST = {
-    "La lista degli invitati. Quattro nomi non hanno la spunta:",
-    "Zio Ezio, tavolo 2: arriverà tardi, come sempre. Cugina Mirella, tavolo 5: niente carne.",
-    "Dario, testimone: ha gli anelli, telefonargli. Don Fausto: celebra, poi si ferma a cena.",
+    "La lista dei passeggeri. Quattro nomi non hanno la spunta:",
+    "Ezio, autista: arriva tardi, come sempre. Mirella, posto 5: in viaggio niente carne.",
+    "Dario, posto 7: ricontrollargli le tasche a ogni fermata. Fausto, radio: chiamare su tutte le frequenze.",
 }
 
 core.register_item("wasteland:chiave", 1, "", 0, 1.0, "", 5, "", 0, 0)
 core.register_model("wasteland:chiave_held", "chiave_held.gltf")
-core.register_item("wasteland:lista_invitati", 1)
+core.register_item("wasteland:lista_invitati", 1)            -- as it was called: bags of worlds already begun
+core.register_item("wasteland:lista_passeggeri", 1)
 core.register_item("wasteland:fede", 1)
 core.register_mob("wasteland:meccanico", core.register_model("wasteland:meccanico", "meccanico.gltf"), 20, 2.5, "worker", 0, 1, 1)
 for i, g in GUESTS do
@@ -102,10 +109,10 @@ return function(B: { [string]: number }, predoni: any)
 
     local function talk_to(p: number, i: number)
         local g, b = GUESTS[i], bodies[i]
-        local a = { ospite = actor(b.id, "Un invitato", "196,170,150", `wasteland:mormorio_{g.voice}`, 20, 1.5) }
+        local a = { ospite = actor(b.id, "Un disperso", "196,170,150", `wasteland:mormorio_{g.voice}`, 20, 1.5) }
         if not has_list() then
             return T.start(p, a, { { who = "ospite", say = g.line } }, function()
-                core.notice(p, "Non ti vede nemmeno. Forse, chiamato per nome... Da qualche parte ci sarà una lista degli invitati.")
+                core.notice(p, "Non ti vede nemmeno. Forse, chiamato per nome... Da qualche parte ci sarà una lista dei passeggeri.")
             end)
         end
         local answers = {}
@@ -156,18 +163,13 @@ return function(B: { [string]: number }, predoni: any)
                 if x == nil or core.mob_life(b.id) == nil then        -- put an end to
                     b.id, b.awake = 0, nil
                     core.storage_set("invitato:" .. i, "1")
+                    if i == 3 then core.storage_set("dario", "1") end     -- no ring from him: tobia.luau
                     core.storage_set("anime", tostring((tonumber(core.storage_get("anime")) or 0) + 1))
                     if core.player_pos(p) then
                         pay(p, 8)
                         local n = count()
                         core.notice(p, if n < 4 then `{GUESTS[i].name} non aspetta più nessuno. Spuntati dalla lista: {n} su 4.`
-                            else "Lista completa. Lontano, lungo la strada, una campana: la chiesa.")
-                        if i == 3 then core.give_item(p, "wasteland:fede", 1) end
-                        if n == 4 then
-                            local c = L.PLACES.church
-                            core.play_sound("wasteland:campana", c.x, G + 17, c.z)
-                            core.net.send(0, "chiesa\t1")
-                        end
+                            else "Lista completa. Nessuno chiama più. Il Meccanico batte su qualcosa di grosso: torna da lui.")
                     end
                     continue
                 end
@@ -219,16 +221,16 @@ return function(B: { [string]: number }, predoni: any)
         if not met[p] and n == 0 then
             steps = {
                 { who = "meccanico", say = "Non è caduto. È atterrato al contrario. C'è una differenza, e la differenza sono io." },
-                { who = "meccanico", say = "Se cerchi la strada è quella. Se cerchi dove porta, a un matrimonio che non è mai cominciato." },
+                { who = "meccanico", say = "Se cerchi la strada è quella. Se cerchi dove porta, mettiti in fila: qui non è mai arrivato nessuno." },
                 { ask = {
-                    { "Che matrimonio?", {
-                        { who = "meccanico", say = "Bella gente, tutti in macchina, tutti puntuali. Poi il cielo si è spaccato e la strada si è allungata." },
-                        { who = "meccanico", say = "Lo sposo gira ancora. Elegante, pallido. Non toccarlo: se lo tocchi ride, e quando ride qualcuno muore. Di solito lui." } } },
+                    { "Chi ci è passato?", {
+                        { who = "meccanico", say = "Una carovana. Un autobus, sette macchine, uno col giradischi. Poi il cielo si è spaccato e la strada si è allungata." },
+                        { who = "meccanico", say = "Uno di loro gira ancora. Tobia. Elegante, pallido, su un coso lungo così. Se lo tocchi ride, e quando ride qualcuno muore. Di solito lui." } } },
                     { "Chi c'è qui intorno?", {
-                        { who = "meccanico", say = "I Moltiplicati. Erano uno, un invitato con la strada sbagliata. Adesso sono un quartiere. Vivi, però: se scappano, lasciali scappare." },
+                        { who = "meccanico", say = "I Moltiplicati. Erano uno, un tizio con la strada sbagliata. Adesso sono un quartiere. Vivi, però: se scappano, lasciali scappare." },
                         { who = "meccanico", say = "E gli altri. Quelli seduti nei rottami. Parlano, ma dentro non c'è più nessuno da salvare. Quelli vanno spenti." } } },
                 } },
-                { who = "meccanico", say = "C'è un autobus mezzo sepolto, più avanti. Dentro deve esserci la lista degli invitati. Chiamali per nome, e finisci quello che la crepa ha cominciato." },
+                { who = "meccanico", say = "C'è un autobus mezzo sepolto, più avanti. Dentro deve esserci la lista dei passeggeri. Chiamali per nome, e finisci quello che la crepa ha cominciato." },
                 { who = "meccanico", say = "Tieni questa. Stringe, allenta, e se serve convince.", run = function()
                     if not met[p] then core.give_item(p, "wasteland:chiave", 1) end
                     met[p] = true
@@ -238,10 +240,20 @@ return function(B: { [string]: number }, predoni: any)
             steps = { { who = "meccanico", say = if not has_list() then "L'autobus rosso e bianco, a sinistra della strada. Se ci sbatti contro l'hai trovato."
                 else `Hai la lista e {n} nomi spuntati. Ascolta cosa ripetono: sono rimasti incastrati lì.` },
                 { ask = { { "Cosa vendi?", shop() }, { "Vado.", {} } } } }
-        else
+        elseif not buggy.given() then
             steps = {
                 { who = "meccanico", say = "Quattro di meno. Non ti faccio i complimenti, ma stasera il vento parla più piano." },
-                { who = "meccanico", say = "Hai sentito la campana? La chiesa è in fondo alla strada, oltre il forte. Lui ci torna sempre." },
+                { who = "meccanico", say = "Resta quello che ride. Tobia. Non si batte: ogni colpo gli toglie una copia e a te la pazienza. Però si aggancia." },
+                { who = "meccanico", say = "Il suo carrozzone ha tre anelli rossi: uno dietro, uno a sinistra, uno a destra. Tre arpioni, e lo trascini dove vuoi. Io lo porterei alla chiesetta: quattro muri, una porta." },
+                { who = "meccanico", say = "Quel buggy l'ho fatto con un aereo, due carriole e un'idea. Trattalo male: è abituato.", run = function()
+                    buggy.gives()
+                    buggy.to_yard(p)
+                    core.notice(p, "Il buggy è nel cortile. Clic sinistro lancia l'arpione, Maiusc dà gas. Tobia corre oltre la chiesetta, dove la strada si allarga.")
+                end },
+            }
+        else
+            steps = {
+                { who = "meccanico", say = if chase.caught() then "L'hai portato giù con il mio buggy? Intero? Il buggy, dico." else "Se ti si rovescia, dagli un calcio. Se non parte, un altro. Lui è oltre la chiesetta, dove la strada si allarga." },
                 { ask = { { "Cosa vendi?", shop() }, { "Grazie.", {} } } },
             }
         end
@@ -301,14 +313,14 @@ return function(B: { [string]: number }, predoni: any)
         local p = ev.player :: number
         if not has_list() then
             core.storage_set("lista", "1")
-            core.give_item(p, "wasteland:lista_invitati", 1)
+            core.give_item(p, "wasteland:lista_passeggeri", 1)
         end
         for _, l in LIST do core.chat(p, l) end
-        core.notice(p, "Hai la lista. Quattro invitati aspettano nei rottami lungo la strada: ascoltali e chiamali per nome.")
+        core.notice(p, "Hai la lista. Quattro passeggeri aspettano nei rottami lungo la strada: ascoltali e chiamali per nome.")
     end)
     core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
 
-    core.command("wasteland", "-- meccanico | autobus | ospite N | forte | chiesa | spurgo, fila, palo, tamburino, trainati, casellante | rottami | nemici | capo: to each of them; one of the companies, there; some scrap; all the enemies again; the mission over again, and they too", "admin")
+    core.command("wasteland", "-- meccanico | autobus | ospite N | forte | chiesa | buggy | arpione N | chiesetta | spurgo, fila, palo, tamburino, trainati, casellante | rottami | nemici | capo: to each of them; the buggy, here; the chase at that harpoon, 4 with him in tow; him caught, and the veil; one of the companies, there; some scrap; all the enemies again; the mission over again, and they too", "admin")
     core.event.on("core:command", function(ev)
         if ev.name ~= "wasteland" then return end
         local p = ev.player :: number
@@ -320,6 +332,20 @@ return function(B: { [string]: number }, predoni: any)
         elseif what == "ospite" then core.player_place(p, bodies[i].x - 4, G + 1, bodies[i].z, 1, 0, 0)
         elseif what == "forte" then core.player_place(p, P.fort.x - 34, G + 1, P.fort.z, 1, 0, 0)
         elseif what == "chiesa" then core.player_place(p, P.church.x + 0.5, G + 1, P.church.z - 26, 0, 0.1, 1)
+        elseif what == "buggy" then
+            buggy.gives()
+            local x, y, z = core.player_pos(p)
+            if x and y and z then buggy.leaves(p, x + 2, predoni.floor_near(x + 2, y, z) or y, z, math.pi) end
+        elseif what == "arpione" then
+            for k = 1, 4 do core.storage_set("invitato:" .. k, "1") end
+            core.storage_set("dario", "1")
+            chase.tries(p, i)
+        elseif what == "chiesetta" then
+            for k = 1, 4 do core.storage_set("invitato:" .. k, "1") end
+            for _, k in { "dario", "tobia_preso", "buggy" } do core.storage_set(k, "1") end
+            core.storage_set("tobia", "")
+            if core.bag_count(p, "cimitero:velo_sposa") == 0 then core.give_item(p, "cimitero:velo_sposa", 1) end
+            core.player_place(p, P.church.x + 0.5, G + 1, P.church.z - 13, 0, 0, 1)
         elseif what and meetings.companies[what] then
             if what == "tamburino" then
                 local x, y, z = core.player_pos(p)
@@ -336,8 +362,9 @@ return function(B: { [string]: number }, predoni: any)
             for k = 1, 4 do core.storage_set("invitato:" .. k, "") end
             core.storage_set("lista", "")
             core.storage_set("anime", "0")
+            for _, k in { "dario", "tobia", "tobia_visto", "tobia_preso", "arpioni", "buggy" } do core.storage_set(k, "") end
             table.clear(met)
-        else core.chat(p, "/wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo") end
+        else core.chat(p, "/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | arpione N | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo") end
     end)
 
     local ticks = 0
@@ -354,7 +381,7 @@ return function(B: { [string]: number }, predoni: any)
             here[p] = true
             if not told[p] and ticks % 40 == 0 then         -- twice a client may not hear the first
                 core.net.send(p, "rottami\t" .. scrap(p))
-                core.net.send(p, "chiesa\t" .. (if count() == 4 then 1 else 0))
+                core.net.send(p, "chiesa\t" .. (if chase.caught() then 1 else 0))
                 local x = core.player_pos(p)
                 if x then told[p] = ticks > 200 end
             end

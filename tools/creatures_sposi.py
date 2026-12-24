@@ -255,34 +255,43 @@ def anima(dress, tone, seed, woman=False, apron=None, hat=None):
     return make
 
 
-def invitato(suit, suit_dark, shirt, accent, hair, seed, woman=False, priest=False, bald=False, stout=0.0):
-    """A wedding guest the fracture has spoilt for good: dressed for the day, black eyes, oil running out of them."""
+def invitato(suit, suit_dark, shirt, accent, hair, seed, woman=False, bald=False, stout=0.0, trade="taxi"):
+    """One of the caravan's travellers the fracture has spoilt for good: dressed for the road, black eyes, oil running out of them."""
     def make():
         f = Body({**DEAD, "skin": "b7a08c", "skin_dark": "937c6c", "suit": suit, "suit_dark": suit_dark, "shirt": shirt, "accent": accent,
                   "hair": hair, "oil": "17141a", "oil_light": "3b3550", "eye": "0b090d", "glint": "8a5cff", "sand": "c09a68",
-                  "shoe": "2b2422", "lace": "4a403c", "rose": "d8c8b0"}, ("eye", "glint"), ("glint",), seed=seed)
+                  "shoe": "2b2422", "lace": "4a403c", "strap": "5a4028", "brass": "b08a48", "metal": "8d8a86", "metal_dark": "55524f"},
+                 ("eye", "glint"), ("glint",), seed=seed)
         w = stout + (-1.2 if woman else 0)
-        f.legs("skin" if woman else "suit", "shoe", "sole", top=8, w=-.6 if woman else 0)
+        f.legs("suit_dark", "shoe", "sole", top=14 if woman else 8, w=-.6 if woman else 0)
         f.trunk("suit", "suit", "suit_dark", w=w, belly=stout * 1.6, waist=1.4 if woman else 0)
-        f.arms("skin" if woman else "suit", "skin", to=56 if woman else 36, cuff=None if woman else "shirt", w=-.6 if woman else stout * .3)
+        f.arms("suit", "skin", to=46 if woman else 36, cuff="suit_dark", w=-.6 if woman else stout * .3)
         f.mirror()
-        if woman:
-            f.skirt(lambda i, j, k: "suit_dark" if i % 5 == 0 else "suit", (14, 43), (0, 0, 13, 11), (0, 0, 9, 6.6), thin=2.4)
-            f.over(("hips",), "accent", lambda i, j, k: 41 <= k < 45)
-            for x in (-7, -4, 4, 7):
-                f.on_front("chest", "accent", (x, 63 - abs(x) // 3), out=1)
-        elif priest:
-            f.skirt("suit", (6, 43), (0, 0, 12, 10), (0, 0, 10.6, 7.6), thin=2.4)
-            f.over(("chest",), "shirt", lambda i, j, k: k in (64, 65), up=True)
+        # A jacket open on whatever is under it, short, with a belt.
+        f.dye(TRUNK, "shirt", lambda i, j, k: j > 0 and abs(i + .5) < 1.5 + (k - 42) * .12, ("suit",))
+        collar(f, "suit_dark", "shirt", open_=57)
+        f.over(("hips",), "strap", lambda i, j, k: 41 <= k < 44)
+        f.on_front("hips", "brass", (-1, 42), (0, 42), out=2)
+        for s in (1, -1):
+            f.on_front("spine", "suit_dark", *((f.side(s, x), k) for x in range(5, 9) for k in range(46, 51)), out=1)
+        if trade == "tasche":                                           # pockets everywhere, and none of them the right one
             for s in (1, -1):
-                f.on_front("chest", "accent", *((f.side(s, x), k) for x in (4, 5, 6) for k in range(55, 64)), out=1)
-                f.on_front("spine", "accent", *((f.side(s, x), k) for x in (4, 5, 6) for k in range(44, 55)), out=1)
-        else:
-            f.dye(TRUNK, "shirt", lambda i, j, k: j > 0 and abs(i + .5) < (k - 44) * .22, ("suit",))
-            collar(f, "suit_dark", "shirt", open_=57)
-            f.on_front("chest", "accent", *((x, 63) for x in (-4, -3, 2, 3)), *((x, k) for x in (-3, 2) for k in (62, 64)), (-1, 63), (0, 63), out=1)
-            f.on_front("chest", "rose", *((x, k) for x in (-8, -7) for k in (59, 60)), out=1)
-            f.skirt("suit", (30, 42), (0, -1, 10.8, 7.6), (0, 0, 10.4, 7), slit=lambda i, j, k: j > 0 and abs(i + .5) < 3)
+                f.on_front("chest", "suit_dark", *((f.side(s, x), k) for x in range(4, 9) for k in range(55, 61)), out=1)
+                f.on_front("chest", "brass", (f.side(s, 6), 59), out=2)
+                f.on_front("spine", "brass", (f.side(s, 6), 50), out=2)
+        if trade in ("tasche", "cibo"):                                 # a bag across
+            f.over(("spine", "chest"), "strap", lambda i, j, k: abs((i + .5) - (k - 52) * .8) < 1.4, up=True)
+            f.box("hips", "strap", (-14, -9), (-5, 5), (30, 41))
+            f.box("hips", "brass", (-15, -14), (-1, 1), (35, 38))
+        if trade == "radio":                                            # the caravan's radio, hung on his chest
+            for s in (1, -1):
+                f.over(("chest",), "strap", lambda i, j, k, s=s: abs(i + .5 - s * 6) < 1.2 and k > 57, up=True)
+            f.box("chest", "metal_dark", (-7, 7), (6, 12), (49, 58))
+            f.box("chest", "metal", (-6, 0), (12, 13), (51, 57))
+            for x in (2, 5):
+                f.box("chest", "brass", (x - 1, x + 1), (12, 14), (54, 56))
+            f.box("chest", "accent", (1, 6), (12, 13), (50, 52))
+            f.box("chest", "metal", (6, 7), (8, 9), (58, 78))
         holes(f, (*TRUNK, *LEGS), ("suit",), "suit_dark", 8, 2.2)
         f.skull("skin", jaw=5.4 + stout * .3, rx=8 + stout * .2)
         for s in (1, -1):
@@ -298,9 +307,18 @@ def invitato(suit, suit_dark, shirt, accent, hair, seed, woman=False, priest=Fal
             f.hair("hair", low=60 if woman else 73, brow=83)
         else:
             f.both("head", "hair", (7, 9), (-6, 3), (74, 80))
-        if woman:                                                       # a hat for the ceremony, half gone
-            f.tube("head", "accent", (85, 87), (2, 0, 15, 13), power=2.2, where=lambda i, j, k: not (i > 6 and j > 3))
-            f.tube("head", "accent", (87, 92), (1, 0, 8, 8), (1, 0, 6.6, 6.6), power=2.4)
+        if woman:                                                       # a scarf against the sand, knotted under her chin
+            f.ball("head", "accent", (0, -1.4, 79), (10.6, 10.4, 11.4), power=2.6, where=lambda i, j, k: j < 2 or k > 85)
+            f.on_front("head", "accent", *((x, k) for x in range(-2, 2) for k in (62, 63)), out=1)
+        elif trade == "taxi":                                           # the driver's cap
+            f.tube("head", "suit_dark", (83, 86), (0, -.4, 9.8, 9.8), power=2.6)
+            f.tube("head", "suit", (86, 91), (0, -.4, 11, 11), (0, -.4, 9.4, 9.4), power=2.6)
+            f.box("head", "shoe", (-7, 7), (7, 14), (83, 85))
+            f.box("head", "brass", (-2, 2), (10, 11), (86, 89))
+        elif trade == "radio":                                          # earphones, that hear nothing
+            f.tube("head", "metal_dark", (74, 91), (0, 0, 11, 11), power=2.6, where=lambda i, j, k: abs(j + .5) < 1.5 and (abs(i + .5) > 9 or k > 88))
+            for s in (1, -1):
+                f.box("head", "shoe", (8, 12) if s > 0 else (-12, -8), (-4, 4), (72, 81))
         f.stains("suit", "sand", 16, 2.4)
         f.stains("suit", "oil", 8, 2)
         f.stains("skin", "oil", 7, 1.4)
@@ -607,10 +625,10 @@ SPOSI = {
     "sposi_moglie": {"make": anima("moglie", "a8d8ff", 212, True, hat="veil"), "model": at("cimitero", "anima_moglie"), "keep": TOOLS},
     "sposi_campanaro": {"make": anima("campanaro", "90b8ff", 213, hat="cap"), "model": at("cimitero", "anima_campanaro"), "keep": TOOLS},
     "sposi_sarta": {"make": anima("sarta", "b8c8ff", 214, True, apron=True, hat="bun"), "model": at("cimitero", "anima_sarta"), "keep": TOOLS},
-    "sposi_zio": {"make": invitato("4a4654", "35323e", "cfc6b8", "8d2f3a", "8a857e", 241, bald=True, stout=1.6), "model": at("wasteland", "invitato_zio")},
-    "sposi_testimone": {"make": invitato("2f3b52", "222b3d", "d8d0c4", "c9a24a", "3a2a20", 242), "model": at("wasteland", "invitato_testimone")},
-    "sposi_cugina": {"make": invitato("9c5a78", "7a425c", "d8d0c4", "e0c070", "6a3a22", 243, woman=True), "model": at("wasteland", "invitato_cugina")},
-    "sposi_parroco": {"make": invitato("2a282c", "1d1b1f", "e4ddd0", "c8b070", "5a544c", 244, priest=True), "model": at("wasteland", "invitato_parroco")},
+    "sposi_zio": {"make": invitato("5a6a70", "3d494e", "cfc6b8", "8d2f3a", "8a857e", 241, bald=True, stout=1.6), "model": at("wasteland", "invitato_zio")},
+    "sposi_testimone": {"make": invitato("6f6a48", "4d4a32", "b8a888", "c9a24a", "3a2a20", 242, trade="tasche"), "model": at("wasteland", "invitato_testimone")},
+    "sposi_cugina": {"make": invitato("8a5a3c", "4a4650", "c8b89c", "3f7f7a", "6a3a22", 243, woman=True, trade="cibo"), "model": at("wasteland", "invitato_cugina")},
+    "sposi_parroco": {"make": invitato("4a5a44", "34402f", "a89c84", "d86a2c", "5a544c", 244, trade="radio"), "model": at("wasteland", "invitato_parroco")},
     "sposi_moltiplicato": {"make": moltiplicato, "model": at("wasteland", "moltiplicato")},
     "sposi_meccanico": {"make": meccanico, "model": at("wasteland", "meccanico"), "keep": TOOLS},
     "sposi_chiave": {"make": chiave, "model": at("wasteland", "chiave_held"), "rigid": True},

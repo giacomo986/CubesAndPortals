@@ -274,7 +274,7 @@ la Manta delle Nuvole, che dà il deltaplano della tempesta (`games/skies`).
 E i due mondi degli sposi della storia, appena cominciati, nelle stanze `cimitero` e `wasteland`: il
 cimitero di Lisandra, con il Becchino e quattro anime sotto la lapide sbagliata
 ([`games/cimitero`](games/cimitero/README.it.md)), e la wasteland di Tobia, una strada mezza sepolta con
-il Meccanico, i predoni e gli invitati che non sono mai arrivati
+il Meccanico, i predoni, un buggy con l'arpione e Tobia da inseguire
 ([`games/wasteland`](games/wasteland/README.it.md)).
 
 **Una casa più grande dentro** (`mods/pocket`). Una porta tascabile (una porta e un rubino in un

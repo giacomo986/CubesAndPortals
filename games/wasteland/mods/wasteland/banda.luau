@@ -8,6 +8,7 @@
 -- back.
 local C = require("./cose")
 local A = require("./conta")
+local L = require("./layout")
 local W = {}
 
 export type Body = {
@@ -118,6 +119,8 @@ end
 local busy: { [number]: { number } } = {}
 local struck: { [number]: number } = {}
 function W.may(p: number, x: number, z: number): boolean
+    local ax, _, az = core.player_pos(p)
+    if ax and L.calm(ax, az :: number) then return false end
     local list = busy[p] or {}
     busy[p] = list
     for i = #list, 1, -1 do if list[i] < W.clock then table.remove(list, i) end end

@@ -2,7 +2,7 @@
 # Il sandbox (i mod di mods/) con un portale verso la wasteland di Tobia, lo
 # sposo maledetto: una strada mezza sepolta sotto la tempesta di sabbia, un
 # aereo capovolto con il suo Meccanico, il forte dei Moltiplicati, quattro
-# invitati corrotti nei rottami e la chiesetta delle nozze.
+# passeggeri corrotti nei rottami, la chiesetta e il carrozzone di Tobia.
 #
 #   tools/wasteland.sh                 # un server con due stanze e un client nel sandbox
 #   tools/wasteland.sh --fresh         # butta via i due mondi salvati
@@ -107,8 +107,8 @@ cat <<INFO
 
   Cammina nella prima apertura del sandbox. Il Meccanico sta davanti
   all'aereo capovolto, a sinistra della strada: clic destro per parlargli.
-  La lista degli invitati è nell'autobus mezzo sepolto, più avanti: clic
-  destro anche lì, poi sugli invitati nei rottami. Il cancello alle spalle
+  La lista dei passeggeri è nell'autobus mezzo sepolto, più avanti: clic
+  destro anche lì, poi sui passeggeri nei rottami. Il cancello alle spalle
   riporta nel sandbox. /wasteland (da amministratore) porta nei vari posti.
   Log: $HERE/server.log
 

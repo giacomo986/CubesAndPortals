@@ -12,9 +12,11 @@ import base64
 import json
 import math
 import os
+import shutil
 import struct
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "games", "cimitero", "mods", "cimitero")
+ROAD = ("zona_tonda", "zona_piena", "zona_riga", "zona_riga_piena")        # those the chase in the wasteland uses too (corsa.luau)
 FILL, RIM, FULL = ((0.85, 0.03, 0.05, 0.42), (0.6, 0.02, 0.03)), ((1.0, 0.16, 0.12, 0.95), (1.0, 0.16, 0.12)), ((1.0, 0.10, 0.06, 0.62), (0.95, 0.10, 0.05))
 
 
@@ -57,6 +59,8 @@ def write(name, parts):
                "nodes": [{"name": name, "mesh": 0}], "meshes": [{"name": name, "primitives": prims}], "materials": mats,
                "buffers": [{"byteLength": len(buf), "uri": "data:application/octet-stream;base64," + base64.b64encode(buf).decode()}],
                "bufferViews": views, "accessors": accs}, open(os.path.join(OUT, name + ".gltf"), "w"), separators=(",", ":"))
+    if name in ROAD:
+        shutil.copy(os.path.join(OUT, name + ".gltf"), os.path.join(OUT, "..", "..", "..", "wasteland", "mods", "wasteland"))
     print(name, len(buf) // 1024, "KB")
 
 

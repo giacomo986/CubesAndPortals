@@ -1,6 +1,6 @@
 --!strict
 -- I Trainati: two motorcyclists with a chain taut between them, at the height
--- of a chest, and the cans of a wedding car behind. They come down on both
+-- of a chest, and tins clattering behind. They come down on both
 -- sides of whoever is on the road and sweep what is in the middle.
 --
 -- They accelerate together and the chain whistles: then one crouches, or jumps,

@@ -7,7 +7,7 @@ type Thing = { kind: string, model: number, x: number, y: number, z: number, yaw
 local things: { [string]: Thing } = {}
 type Burst = { kind: string, x: number, y: number, z: number, a: number, b: number, c: number, t: number }
 local bursts: { Burst } = {}
-local LONG: { [string]: number } = { onda = 1.4, zampillo = 0.7, fiammata = 0.9, scoppio = 0.6, polvere = 0.8, anima = 1.0, note = 1.1, sparo = 0.35, lampo = 0.8 }
+local LONG: { [string]: number } = { onda = 1.4, zampillo = 0.7, fiammata = 0.9, scoppio = 0.6, polvere = 0.8, anima = 1.0, note = 1.1, sparo = 0.35, lampo = 0.8, morte = 1.6 }
 local clock, last = 0.0, 0.0
 
 core.event.on("core:net_message", function(ev)
@@ -132,6 +132,12 @@ local function draw()
                 local o = j * 0.63 + t * 6
                 fx("glow", s.x + math.cos(o) * 0.7 * (1 - t), s.y + t * 2.2 * (j / 10 + 0.2), s.z + math.sin(o) * 0.7 * (1 - t), 0.22, 180, 130, 255, 220 * (1 - t) // 1, 0.3)
             end
+        elseif s.kind == "morte" then
+            for j = 0, 15 do
+                local o = j * 0.4 - t * 2
+                fx("smoke", s.x + math.cos(o) * (1.2 - t * 0.4), s.y + 0.3 + (j % 6) * 0.45, s.z + math.sin(o) * (1.2 - t * 0.4), 1.1, 16, 14, 22, 220 * (1 - t) // 1, 0.4)
+            end
+            fx("ring", s.x, s.y + 0.08, s.z, 3.4, 235, 235, 245, 220, t)
         elseif s.kind == "note" then
             fx("ring", s.x, s.y, s.z, 1 + s.a, 255, 200, 110, 200 * (1 - t) // 1, t)
         elseif s.kind == "lampo" then

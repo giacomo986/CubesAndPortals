@@ -4,7 +4,9 @@
 
 The cursed groom's world (`docs/SPOSI_E_ORCO.it.md`, in Italian): a desert under a sandstorm, a road
 half buried running north. One mod, `mods/wasteland`: `layout.luau` the place, `predoni.luau` the
-raiders, `invitati.luau` the mechanic, the corrupted and the first mission, `hud.luau` the screen.
+raiders, `invitati.luau` the mechanic, the corrupted and the first mission,
+`buggy.luau` the buggy, `inseguimento.luau` and `corsa.luau` the chase (the server's half and the screen's), `tobia.luau` him in the
+little church, `hud.luau` the screen.
 
 ## Getting there
 
@@ -13,19 +15,19 @@ with the portal in front of the spawn.
 
 ## What is there, along the road
 
-* The **mechanic's** overturned plane (z 74, on the left), the filling station (128), the guests' bus
-  under a dune (172), four wrecks (206 to 292), the **raiders' fort** (330) and the little wedding
-  church (440). Round them dunes, red canyons, wrecks, bones, telegraph poles.
+* The **mechanic's** overturned plane (z 74, on the left), the filling station (128), the caravan's bus
+  under a dune (172), four wrecks (206 to 292), the **raiders' fort** (330), the little
+  church (440) and, from 500 on, the wide road where Tobia races. Round them dunes, red canyons, wrecks, bones, telegraph poles.
 * **The Moltiplicati**: raiders, all the same man. They are alive: at a quarter of their health they
   drop their scrap and run.
-* **The corrupted**: the guests the fracture has spoilt for good. Not saved, but put an end to.
+* **The corrupted**: the caravan's passengers the fracture has spoilt for good. Not saved, but put an end to.
 * **Scrap**, the coin: the mechanic patches you up (10) and sells spanners (6).
-* **The guest list**, the first mission: the list is at the back of the bus (right click); each guest
+* **The passenger list**, the first mission: the list is at the back of the bus (right click); each of them
   repeats one sentence, and the right name unmasks them. The wrong one calls two raiders. With all four
-  done, a light marks the church.
+  done, the mechanic has the **buggy** ready.
 
 No digging or building here.
-`/wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo` (admin).
+`/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | arpione N | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo` (admin).
 
 ## The companies of the road
 
@@ -44,9 +46,29 @@ scrap.
 * **Il Casellante** (the open road, corrupted): a low bar to jump, a high one to duck, green to go by. The metal feels nothing: pay (a
   piece of scrap, right click) and the window opens. A chain round its legs opens it too.
 
+## The buggy and the chase after Tobia
+
+The **buggy** stands in the mechanic's yard. G to get in and out, W and S to drive and brake, Shift for the nitro, left click for the
+harpoon. It stays where it is left; when the game is opened again it is back in the yard.
+
+Beyond the little church the road widens and Tobia goes by on his **big rig**: half a bus's cab, a plough, an aeroplane's engine. It has
+three red rings, and a harpoon goes in each. With a ring caught, stay close and keep the rope tight until the bar is full.
+
+| Ring | What guards it |
+|---|---|
+| at the back | what falls off the rig: wheels, drums, scrap, an iron ball on a chain. The red on the ground says where |
+| on the left | two Moltiplicati on trikes (harpoon or shove), and the rig swerving |
+| on the right | Tobia, strolling in front of it. Hit, he laughs and leaves a copy on the road: wait for him to move |
+
+Harpoons that are in stay in. Whoever rolls over starts again from right behind. With three of them the rig stops, and the buggy drags it
+to the little church: Tobia is tied up there, still laughing. Lisandra's veil, from the cemetery's flooded crypt, makes him stop (it does
+nothing before he is caught). He hands over the ring for her, and Death comes.
+
+`/wasteland arpione N` starts at the N-th harpoon (4 is the towing), `/wasteland chiesetta` at the veil's scene.
+
 ## Missing
 
-The boss (the Road Eater), Tobia himself, vehicles, the other four missions.
+The boss (the Road Eater), fuel, the other four missions.
 
 **So many and no more.** The enemies are counted (`conta.luau`): whoever is beaten never comes back, not even when the game
 is opened again; whoever is left alive is found again. `/wasteland nemici` says how many are left and brings them all back.

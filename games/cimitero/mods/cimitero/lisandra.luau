@@ -1319,7 +1319,7 @@ local SINCE = {
 -- Until somebody has brought it.
 -- What she asks for: the ring, and her veil for him.
 local ASKS = {
-    { "Gli anelli li teneva Dario, il testimone. È rimasto sulla strada, dove c'è polvere. Se lo trovi, l'anello riportalo a me.", "sad" },
+    { "Gli anelli erano rimasti indietro, e lui è tornato a prenderli. È ancora su quella strada, dove c'è polvere. Se lo trovi, l'anello riportalo a me.", "sad" },
     { "Il mio velo è caduto nella cripta allagata. Io a cercarlo ci sono andata, ma piangevo. Tu guarda in fondo, dove l'acqua fa luce.", "sad" },
     { "Se trovi il velo, tienilo per Tobia. Quando ride non sente più nessuno, ma quello lo conosce: ci ha riso sopra tutta la primavera.", "happy" },
 }

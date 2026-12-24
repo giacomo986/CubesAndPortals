@@ -7,14 +7,19 @@ local function is(key: string): boolean return core.storage_get(key) == "1" end
 local function story(p: number): { Task }
     local n = 0
     for i = 1, 4 do if is("invitato:" .. i) then n += 1 end end
+    local caught, calm, harpoons = is("tobia_preso"), is("tobia"), tonumber(core.storage_get("arpioni")) or 0
+    local veil = core.bag_count(p, "cimitero:velo_sposa") > 0
     return {
-        { title = "La lista degli invitati", hint = "È nell'autobus mezzo sepolto, a sinistra della strada.", done = is("lista") or n == 4 },
-        { title = "Quattro invitati", hint = "Ascoltali nei rottami lungo la strada e chiamali per nome.", have = n, of = 4, done = n == 4 },
-        { title = "L'anello per Lisandra", hint = "Riportalo a lei, nella corte dietro l'altare del cimitero.", done = n == 4 and core.bag_count(p, "wasteland:fede") == 0 },
+        { title = "La lista dei passeggeri", hint = "È nell'autobus mezzo sepolto, a sinistra della strada.", done = is("lista") or n == 4 },
+        { title = "Quattro dispersi", hint = "Ascoltali nei rottami lungo la strada e chiamali per nome.", have = n, of = 4, done = n == 4 },
+        { title = "Un mezzo per la strada", hint = "Il Meccanico ha finito qualcosa: parlagli, all'aereo capovolto.", done = is("buggy") },
+        { title = "Prendi Tobia", hint = "Con il buggy, oltre la chiesetta: un arpione in ognuno dei tre anelli del suo carrozzone.", have = math.min(harpoons, 3), of = 3, done = caught },
+        { title = "Il velo di Lisandra", hint = if veil then "Tobia è legato nella chiesetta. Adesso mostragli il velo: clic destro." else "Tobia è preso ma ride ancora. Il velo è nella cripta allagata del cimitero.", done = calm },
+        { title = "L'anello per Lisandra", hint = "Riportalo a lei, nella corte dietro l'altare del cimitero.", done = calm and core.bag_count(p, "wasteland:fede") == 0 },
     }
 end
 M.start("wasteland", "Le missioni della wasteland", function(p)
     for _, t in story(p) do if not t.done then return { t } end end
-    return { { title = "La lista è completa", hint = "Per ora la strada è in pace. Dello sposo si sente solo parlare." } }
+    return { { title = "Tobia non ride più", hint = "Aspetta nella chiesetta. Quello che mangia la strada è ancora là fuori." } }
 end, story)
 return nil

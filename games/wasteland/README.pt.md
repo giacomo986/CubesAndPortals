@@ -5,7 +5,8 @@
 O mundo do noivo amaldiçoado (`docs/SPOSI_E_ORCO.it.md`, em italiano): um deserto sob uma tempestade
 de areia, com uma estrada meio enterrada rumo ao norte. Um mod, `mods/wasteland`: `layout.luau` o
 lugar, `predoni.luau` os saqueadores, `invitati.luau` o mecânico, os corrompidos e a primeira missão,
-`hud.luau` a tela.
+`buggy.luau` o buggy, `inseguimento.luau` e `corsa.luau` a perseguição (a parte do servidor e a da tela), `tobia.luau` ele na
+igrejinha, `hud.luau` a tela.
 
 ## Como chegar
 
@@ -14,19 +15,19 @@ portal em frente ao ponto de partida.
 
 ## O que há, ao longo da estrada
 
-* O avião virado do **mecânico** (z 74, à esquerda), o posto (128), o ônibus dos convidados sob a duna
-  (172), quatro sucatas (206 a 292), o **forte dos saqueadores** (330) e a igrejinha do casamento
-  (440). Em volta dunas, cânions vermelhos, destroços, ossos, postes de telégrafo.
+* O avião virado do **mecânico** (z 74, à esquerda), o posto (128), o ônibus da caravana sob a duna
+  (172), quatro sucatas (206 a 292), o **forte dos saqueadores** (330), a igrejinha
+  (440) e, de 500 em diante, a estrada larga onde corre Tobia. Em volta dunas, cânions vermelhos, destroços, ossos, postes de telégrafo.
 * **Os Moltiplicati**: saqueadores, todos o mesmo homem. Estão vivos: com um quarto da vida largam a
   sucata e fogem.
-* **Os corrompidos**: os convidados que a fratura estragou para sempre. Não se salvam, se eliminam.
+* **Os corrompidos**: os passageiros da caravana que a fratura estragou para sempre. Não se salvam, se eliminam.
 * **A sucata**, a moeda: o mecânico conserta você (10) e vende chaves inglesas (6).
-* **A lista de convidados**, a primeira missão: a lista está no fundo do ônibus (clique direito); cada
-  convidado repete uma frase, e o nome certo o desmascara. O errado chama dois saqueadores. Feitos os
-  quatro, uma luz marca a igreja.
+* **A lista de passageiros**, a primeira missão: a lista está no fundo do ônibus (clique direito); cada
+  um repete uma frase, e o nome certo o desmascara. O errado chama dois saqueadores. Feitos os
+  quatro, o mecânico tem o **buggy** pronto.
 
 Aqui não se cava nem se constrói.
-`/wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo` (admin).
+`/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | arpione N | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo` (admin).
 
 ## As companhias da estrada
 
@@ -44,9 +45,29 @@ dos dois vem sozinho, depois com o que o complica. Os vivos se rendem, os corrom
 * **Il Casellante** (estrada aberta, corrompido): cancela baixa para pular, alta para agachar, verde para passar. A lataria não sente
   nada: pague (uma sucata, botão direito) e a janela se abre. Uma corrente nas pernas também o abre.
 
+## O buggy e a perseguição a Tobia
+
+O **buggy** está no pátio do mecânico. G para entrar e sair, W e S para acelerar e travar, Shift para o nitro, clique esquerdo para o
+arpão. Fica onde é deixado; ao reabrir o jogo está de novo no pátio.
+
+Depois da igrejinha a estrada alarga e passa Tobia no seu **carroção**: meia cabine de ônibus, um arado, o motor de um avião. Tem três
+anéis vermelhos, e em cada um vai um arpão. Preso o anel, fica-se perto com a corda esticada até a barra encher.
+
+| Anel | O que o defende |
+|---|---|
+| atrás | o que cai do carroção: rodas, bidões, sucata, uma bola de ferro numa corrente. O vermelho no chão diz onde |
+| à esquerda | dois Moltiplicati em triciclos (arpão ou encontrão), e as guinadas do carroção |
+| à direita | Tobia, que passeia à frente. Atingido, ri e deixa uma cópia na estrada: espera-se que se afaste |
+
+Os arpões postos ficam. Quem capota recomeça logo atrás. Com três, o carroção para, e é o buggy que o arrasta até à igrejinha: Tobia
+está ali amarrado, e ainda ri. O véu da Lisandra, da cripta inundada do cemitério, faz com que pare (antes de o apanhar não serve).
+Entrega o anel para ela, e chega a Morte.
+
+`/wasteland arpione N` começa no arpão N (4 é o reboque), `/wasteland chiesetta` na cena do véu.
+
 ## O que falta
 
-O chefe (o Devorador de estradas), Tobia, os veículos, as outras quatro missões.
+O chefe (o Devorador de estradas), o combustível, as outras quatro missões.
 
 **São contados.** Os inimigos são contados (`conta.luau`): quem é vencido não volta mais, nem reabrindo o jogo; quem fica
 vivo é reencontrado. `/wasteland nemici` diz quantos restam e traz todos de volta.

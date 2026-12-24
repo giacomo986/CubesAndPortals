@@ -1,6 +1,6 @@
 --!strict
--- La Fila: a row of bus seats that goes on its legs like a millipede, a guest
--- grown into each. The word is passed from the last to the first, seat by
+-- La Fila: a row of bus seats that goes on its legs like a millipede, a
+-- passenger grown into each. The word is passed from the last to the first, seat by
 -- seat; when it gets there the head rears, and bites.
 --
 -- It comes apart from the tail. Any other seat that is struck lets go, leaps

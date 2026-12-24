@@ -2,12 +2,15 @@
 -- The wasteland's shape. A road winds north (+z) for ever, half under the sand;
 -- dunes, and further from it red mesas with their bands of colour. What stands
 -- by the road is laid by hand on spots found from it (L.PLACES): the gate, the
--- mechanic's overturned plane, a filling station, the wedding bus, the wrecks
--- of the guests, the raiders' fort, the church. Wrecks, bones, cacti and the
+-- mechanic's overturned plane, a filling station, the caravan's bus, the wrecks
+-- of its people, the raiders' fort, the church. Wrecks, bones, cacti and the
 -- telegraph's poles go on beyond them by a hash of the place.
+-- Past the church (L.OPEN) the road is for driving: wide and level on both
+-- sides, and every hundred metres it goes under something enormous.
 local L = {}
 L.G = 18
 L.DOOR_Z = 28
+L.OPEN = 500                     -- where the wide road begins
 local G = L.G
 
 local function mul32(a: number, b: number): number
@@ -53,22 +56,31 @@ L.PLACES = {
     gate = place(28, 0, 14), plane = place(74, 24, 20), pump = place(128, -17, 13), bus = place(172, 15, 11),
     fort = place(330, 36, 27), church = place(440, -26, 24),
 }
--- The four guests' wrecks: which way each is off the road, and what it was.
+-- The wrecks of the caravan's four: which way each is off the road, and what it was.
 L.WRECKS = {
     { at = place(206, -14, 7), kind = "taxi" }, { at = place(238, 16, 7), kind = "car" },
     { at = place(268, -18, 8), kind = "van" }, { at = place(292, 14, 7), kind = "hearse" },
 }
 local P = L.PLACES
+L.BUGGY = { x = P.plane.x - 20, z = P.plane.z - 3 }        -- in his yard, by the road
+-- Where Tobia's machine is left once he has been dragged here.
+L.RELITTO = { x = P.church.x + 16, z = P.church.z + 6 }
+-- In the little church and round it nobody is set upon: people talk there.
+function L.calm(x: number, z: number): boolean return (x - P.church.x) ^ 2 + (z - P.church.z) ^ 2 < 24 * 24 end
 L.MECCANICO = { x = P.plane.x - 9, z = P.plane.z - 3 }
 
 local flats: { { x: number, z: number, r: number } } = {}
 for _, p in { P.gate, P.plane, P.pump, P.bus, P.fort, P.church } do table.insert(flats, p) end
 for _, w in L.WRECKS do table.insert(flats, w.at) end
 
+-- How far from the road's middle the ground is level there.
+local function verge(z: number): number return 7 + 10 * math.clamp((z - L.OPEN) / 40, 0, 1) end
+
 -- How high the sand is, and how much of that is rock (a mesa) and not sand.
 function L.ground(x: number, z: number): (number, boolean)
     local off = math.abs(x - road(z))
-    local flat = math.clamp((off - 7) / 16, 0, 1)
+    local level = verge(z)
+    local flat = math.clamp((off - level) / 16, 0, 1)
     for _, f in flats do
         if math.abs(z - f.z) < f.r + 14 and math.abs(x - f.x) < f.r + 14 then
             local d = math.sqrt((x - f.x) ^ 2 + (z - f.z) ^ 2)
@@ -79,7 +91,7 @@ function L.ground(x: number, z: number): (number, boolean)
     local w = noise(x + z * 0.4, z * 0.35, 19, 3)
     local dune = (1 - math.abs(w * 2 - 1)) ^ 1.5 * 6 + noise(x, z, 41, 5) * 3 - 2.5
     local h = G + dune * flat
-    local far = math.clamp((off - 26) / 22, 0, 1)
+    local far = math.clamp((off - level - 19) / 22, 0, 1)
     local m = if far > 0 and flat > 0.95 then noise(x, z, 62, 7) * 0.75 + noise(x, z, 17, 9) * 0.25 else 0
     if m > 0.52 then
         local up = math.clamp((m - 0.52) * 16, 0, 1) * far
@@ -268,7 +280,7 @@ function L.build(B: { [string]: number })
         put(cx + 4, G + 1, cz - 5, B.barile)
     end
 
-    -- ------------------------------------------------ the guests' bus, its back half under a dune
+    -- ------------------------------------------------ the caravan's bus, its back half under a dune
     do
         local cx, cz = P.bus.x, P.bus.z
         for a = -8, 8 do
@@ -291,8 +303,8 @@ function L.build(B: { [string]: number })
             end
         end
         put(cx, G + 2, cz + 2, B.lista)           -- on the last seat, the list
-        for _, b in { -2, 2 } do put(cx + b, G + 5, cz - 8, B.nastro); put(cx + b, G + 5, cz - 4, B.nastro) end
-        for b = -1, 1 do put(cx + b, G + 1, cz - 9, B.barattoli) end
+        for _, b in { -1, 1 } do put(cx + b, G + 5, cz - 6, B.cassa) end      -- luggage, on the roof
+        put(cx, G + 5, cz - 4, B.gomma)
         put(cx - 1, G + 2, cz - 9, B.faro)
         put(cx + 1, G + 2, cz - 9, B.faro_acceso)
         put(cx - 3, G + 1, cz - 6, B.gomma)
@@ -360,12 +372,12 @@ function L.build(B: { [string]: number })
         put(cx + 11, G + 4, cz + 9, B.lampada)
     end
 
-    -- ------------------------------------------------ the church: small, white once, dressed for a wedding
+    -- ------------------------------------------------ the church: small, white once, empty
     do
         local cx, cz = P.church.x, P.church.z
         for z = cz - 9, cz + 9 do
             for a = -6, 6 do
-                put(cx + a, G, z, if math.abs(a) <= 0 then B.passatoia else B.assi)
+                put(cx + a, G, z, if hash(a, z, 33) % 7 == 0 then B.sabbia elseif math.abs(a) <= 0 then B.assi_grigie else B.assi)
                 for k = 1, 7 do
                     local side = math.abs(a) == 6
                     local ends = z == cz - 9 or z == cz + 9
@@ -401,18 +413,13 @@ function L.build(B: { [string]: number })
         put(cx - 1, G + 2, cz + 7, B.candela)
         put(cx + 1, G + 2, cz + 7, B.candela)
         for _, s in { -1, 1 } do put(cx + s * 3, G + 6, cz - 2, B.lampada); put(cx + s * 3, G + 6, cz + 6, B.lampada) end
-        -- Before it: an arch of dry flowers, rows of chairs, a table with what is left of the cake.
-        for a = -3, 3 do
-            local top = 5 - math.floor(a * a / 4)
-            for k = if math.abs(a) == 3 then 1 else top, top do put(cx + a, G + k, cz - 13, B.fiori_secchi) end
+        -- Before it: a fence the sand has gone through, a cart's wheel, somebody's pick-up.
+        for a = -8, 8 do
+            if math.abs(a) > 2 and hash(a, 5, 31) % 3 ~= 0 then put(cx + a, G + 1, cz - 15, B.palo); put(cx + a, G + 2, cz - 15, B.trave) end
         end
-        for z = cz - 21, cz - 16, 2 do for _, s in { -1, 1 } do for a = 2, 5 do
-            if hash(a * s, z, 31) % 4 ~= 0 then put(cx + s * a, G + 1, z, B.panca) end
-        end end end
-        for z = cz - 22, cz - 10 do put(cx, G, z, B.passatoia) end
-        box(cx + 9, cx + 13, G + 1, G + 1, cz - 14, cz - 13, B.tavolo)
-        put(cx + 11, G + 2, cz - 14, B.torta)
-        put(cx + 9, G + 2, cz - 13, B.barattoli)
+        tyres(cx + 5, cz - 12, 2)
+        put(cx + 6, G + 1, cz - 12, B.barile)
+        car(put, cx - 12, G, cz - 12, B.lamiera_blu, "van", 21)
     end
 
     -- ------------------------------------------------ the rest, for ever
@@ -428,7 +435,7 @@ function L.build(B: { [string]: number })
                 local x, z = cx * 16 + 5 + h % 6, cz * 16 + 6 + (h // 8) % 5
                 local y, rock = L.ground(x, z)
                 local k = (h // 64) % 24
-                if clear(x, z, 9) and not rock then
+                if clear(x, z, verge(z) + 3) and not rock then
                     if k < 2 then car(core.set_block, x, y - 1, z, PAINTS[(h // 4096) % 5 + 1], if k == 0 then "van" else "car", h // 128)
                     elseif k < 8 then cactus(core.set_block, x, y, z, h // 2048)
                     elseif k == 8 then                                    -- ribs of something that was very big
@@ -450,9 +457,112 @@ function L.build(B: { [string]: number })
             end
         end
         for z = ctx.min_z - ctx.min_z % 24, ctx.max_z, 24 do           -- the telegraph, down the road's left side
-            local x = math.floor(road(z)) - 9
+            local x = math.floor(road(z)) - math.floor(verge(z)) - 2
             if z >= ctx.min_z and x >= ctx.min_x + 2 and x + 2 <= ctx.max_x and clear(x, z, 5) then
                 pole(core.set_block, x, (L.ground(x, z)), z, hash(x, z, 43) % 4 == 0)
+            end
+        end
+    end
+
+    -- What the wide road goes under, one every 96 metres: laid whole by its own hash, a piece of it in each chunk.
+    local GREAT = 96
+    local function great(ctx: any)
+        for n = (ctx.min_z - 24) // GREAT, (ctx.max_z + 24) // GREAT do
+            local z0 = n * GREAT + 40
+            if z0 < L.OPEN + 60 then continue end
+            local x0 = math.floor(road(z0))
+            if x0 + 60 < ctx.min_x or x0 - 60 > ctx.max_x then continue end
+            local h = hash(n, 3, 61)
+            local function lay(x: number, y: number, z: number, id: number)
+                x, y, z = math.floor(x), math.floor(y), math.floor(z)
+                if x >= ctx.min_x and x <= ctx.max_x and z >= ctx.min_z and z <= ctx.max_z and y > 0 and y < 63 then core.set_block(x, y, z, id) end
+            end
+            local function block(ax: number, bx: number, ay: number, by: number, az: number, bz: number, id: number | (number, number, number) -> number)
+                for x = math.max(ax, ctx.min_x), math.min(bx, ctx.max_x) do
+                    for z = math.max(az, ctx.min_z), math.min(bz, ctx.max_z) do
+                        for y = ay, by do lay(x, y, z, if type(id) == "function" then id(x, y, z) else id :: number) end
+                    end
+                end
+            end
+            local kind = n % 5
+            if kind == 0 then
+                -- An arch of red rock, as thick as a house, over the whole road.
+                for x = math.max(x0 - 32, ctx.min_x), math.min(x0 + 32, ctx.max_x) do
+                    for z = math.max(z0 - 6, ctx.min_z), math.min(z0 + 6, ctx.max_z) do
+                        local a = (x - x0) / 32
+                        local under = 19 * math.sqrt(math.max(0, 1 - ((x - x0) / 21) ^ 2)) + noise(x, z, 5, 63) * 2.5
+                        local over = 27 * math.sqrt(math.max(0, 1 - a * a)) + noise(x, z, 7, 65) * 4 - math.abs(z - z0) * 0.6
+                        for y = 0, math.floor(over) do
+                            if y >= under then lay(x, G + y, z, ({ B.roccia, B.roccia_chiara, B.roccia, B.roccia_scura })[(G + y) // 2 % 4 + 1]) end
+                        end
+                    end
+                end
+            elseif kind == 1 then
+                -- A flyover broken in the middle, a bus hanging out of one of its ends.
+                for _, s in { -1, 1 } do
+                    for _, at in { 21, 36 } do block(x0 + s * at - 1, x0 + s * at + 1, G, G + 11, z0 - 3, z0 + 3, B.cemento) end
+                    local from, to = 7 + h % 5, 44
+                    for a = from, to do
+                        local broken = a < from + 4 and hash(a, s, h % 997) % 3 == 0
+                        block(x0 + s * a, x0 + s * a, G + 12, G + 13, z0 - 5, z0 + 5, function(_, y, z) return if broken and z % 2 == 0 then 0 elseif y == G + 13 then B.asfalto_rotto else B.cemento end)
+                        for _, e in { -5, 5 } do if a % 4 ~= 0 then lay(x0 + s * a, G + 14, z0 + e, B.lamiera) end end
+                    end
+                    for k = 1, 5 do lay(x0 + s * from, G + 12 - k, z0 - 3 + k, B.catena) end
+                end
+                local s = if h % 2 == 0 then 1 else -1
+                for a = 0, 9 do
+                    block(math.min(x0 + s * (5 + a), x0 + s * (5 + a)), x0 + s * (5 + a), G + 14 + (a - 4) // 3, G + 17 + (a - 4) // 3, z0 - 1, z0 + 1, function(_, y, z)
+                        return if y == G + 16 + (a - 4) // 3 and z ~= z0 and a % 3 > 0 then B.vetro_rotto elseif hash(a, y, z) % 4 == 0 then B.ruggine else B.lamiera_gialla
+                    end)
+                end
+            elseif kind == 2 then
+                -- The ribs of what the road killed, or what died of it.
+                for i = -3, 3 do
+                    local z = z0 + i * 6
+                    local high = 17 - math.abs(i) * 1.6
+                    for _, s in { -1, 1 } do
+                        for u = 0, 26 do
+                            local t = u / 26 * math.pi / 2
+                            local x, y = x0 + s * math.cos(t) * (20 - math.abs(i)), G + math.sin(t) * high
+                            lay(x, y, z, B.osso)
+                            lay(x, y, z + 1, B.osso)
+                            lay(x, y + 1, z, B.osso)
+                        end
+                    end
+                    block(x0 - 1, x0 + 1, G + math.floor(high), G + math.floor(high) + 1, z - 2, z + 3, B.osso)
+                end
+            elseif kind == 3 then
+                -- Hoardings on both sides, a gantry of dead signals over the road.
+                for _, s in { -1, 1 } do
+                    block(x0 + s * 19, x0 + s * 19, G + 1, G + 11, z0, z0, B.trave)
+                    for q = -1, 1, 2 do block(x0 + s * 24 + q * 3, x0 + s * 24 + q * 3, G + 1, G + 6, z0 + 16, z0 + 16, B.trave) end
+                    block(x0 + s * 24 - 6, x0 + s * 24 + 6, G + 7, G + 13, z0 + 16, z0 + 16, function(x, y, _)
+                        return if hash(x // 2, y // 2, h) % 5 == 0 then B.ruggine elseif y % 6 == 1 or (x - x0) % 7 == 0 then B.lamiera_rossa else B.insegna
+                    end)
+                end
+                block(x0 - 19, x0 + 19, G + 11, G + 11, z0, z0, B.lamiera_scura)
+                block(x0 - 19, x0 + 19, G + 13, G + 13, z0, z0, B.lamiera_scura)
+                for a = -18, 18 do if a % 3 == 0 then lay(x0 + a, G + 12, z0, B.trave) end end
+                for _, a in { -10, 0, 10 } do
+                    block(x0 + a - 1, x0 + a + 1, G + 8, G + 10, z0, z0, B.lamiera_scura)
+                    lay(x0 + a, G + 9, z0, if h % 2 == 0 then B.faro_acceso else B.faro)
+                end
+            else
+                -- An airliner that came down across it: the road goes through where its body broke.
+                for a = -40, 40 do
+                    if math.abs(a) < 16 then continue end
+                    local r = 5 - math.max(0, math.abs(a) - 30) * 0.35
+                    for dy = -5, 5 do
+                        for dz = -5, 5 do
+                            local d = math.sqrt(dy * dy + dz * dz)
+                            if d > r + 0.3 or d < r - 0.9 or math.abs(a) < 19 and hash(a, dy, dz) % 2 == 0 then continue end
+                            lay(x0 + a, G + 3 + dy, z0 + dz + a // 9, if dy == 1 and a % 3 == 0 then B.vetro_rotto elseif dy == 0 then B.lamiera_rossa
+                                elseif hash(a, dy, dz) % 9 == 0 then B.ruggine else B.lamiera_bianca)
+                        end
+                    end
+                end
+                for u = 0, 13 do block(x0 + 34, x0 + 38 - u // 5, G + 8 + u, G + 8 + u, z0 + 4, z0 + 4, if u % 5 == 2 then B.lamiera_rossa else B.lamiera) end
+                for u = 0, 24 do block(x0 - 30 - u // 3, x0 - 24 - u // 5, G + 2 + u // 7, G + 2 + u // 7, z0 - 6 - u, z0 - 6 - u, B.lamiera) end
             end
         end
     end
@@ -482,6 +592,7 @@ function L.build(B: { [string]: number })
             end
         end
         scatter(ctx)
+        if ctx.max_z > L.OPEN then great(ctx) end
         for sx = ctx.min_x // 16, ctx.max_x // 16 do
             for sz = ctx.min_z // 16, ctx.max_z // 16 do
                 local s = squares[key(sx * 16, sz * 16)]

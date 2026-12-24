@@ -2,7 +2,7 @@
 """The sounds of the two worlds of the bride and the groom (games/cimitero, games/wasteland), synthesised: pure
 Python to a .wav, then ffmpeg to a mono .ogg, as tools/make_weather_sounds.py. Seeded.
 
-    tools/make_sposi_sounds.py [borgo|cimitero|novelli|compagnie|sposa|celebrante|anime|pala|wasteland|predoni]
+    tools/make_sposi_sounds.py [borgo|cimitero|novelli|compagnie|sposa|celebrante|anime|pala|wasteland|predoni|inseguimento]
 """
 import math
 import os
@@ -401,6 +401,67 @@ def predoni():
     }
 
 
+def inseguimento():
+    """The chase after Tobia: his machine, its horn, the harpoon, the rope, and what the road beats time with."""
+    r = random.Random(1979)
+    fade = lambda k: (lambda t: math.exp(-t * k))                                       # noqa: E731
+    clank = lambda f, n=.6: tones(n, ((f, 1, .1), (f * 2.76, .6, .06), (f * 5.4, .3, .03), (f * 1.5, .3, .14)), .001)      # noqa: E731
+    boom = lambda n=.5: [math.sin(TAU * (44 * t + 9 * (1 - math.exp(-t * 22)))) * math.exp(-t * 7) for t in (i / RATE for i in range(int(n * RATE)))]   # noqa: E731
+
+    def round_(length, f, rough, seed):
+        """An engine that goes round without a seam: whole turns of it in the length."""
+        q, out, low = random.Random(seed), [], 0.0
+        n = int(length * RATE)
+        grit = [q.uniform(-1, 1) for _ in range(n)]
+        for i in range(n):
+            t = i / RATE
+            ph = f * t
+            low += (grit[i] - low) * .12
+            beat = .72 + .28 * math.sin(TAU * f / 4 * t)
+            out.append((((ph % 1) * 2 - 1) * .5 + math.sin(TAU * ph / 2) * .7 + math.sin(TAU * ph * 1.5) * .25 + low * rough) * beat * .5)
+        return out
+
+    def drums(bars=4, beat=.30):
+        """Eight to the bar at a hundred beats and all of them on scrap; a bass with rust on it below."""
+        long = bars * 8 * beat
+        n = int(long * RATE)
+        out = [0.0] * n
+
+        def lay(s, at, loud):
+            k = int(at * RATE)
+            for i, v in enumerate(s):
+                out[(k + i) % n] += v * loud
+        for b in range(bars):
+            for k in range(8):
+                at = (b * 8 + k) * beat
+                if k in (0, 3, 6) or b == bars - 1 and k == 7:
+                    lay(boom(), at, 1.3)
+                if k in (2, 6):
+                    lay(clank(190), at, .55)
+                    lay(hiss(r, .22, 500, 6000, fade(18)), at, .8)
+                lay(clank(1300 + 260 * (k % 3), .12), at, .13 + .08 * (k % 2))
+                if k % 2:
+                    lay(hiss(r, .06, 4000, 9000, fade(60)), at + beat / 2, .35)
+                f = (41.2, 41.2, 49, 36.7)[b] * (2 if k in (3, 7) else 1)
+                m = int(beat * .92 * RATE)
+                lay([math.tanh(2.6 * (((f * i / RATE) % 1) * 2 - 1 + .5 * math.sin(TAU * f * .5 * i / RATE))) * math.exp(-i / RATE * 3.2) for i in range(m)], at, .34)
+        for b, f in ((1, 220), (3, 196)):
+            lay(mix((say(r, "oo", f / 2, 1.6, breath=.2, wobble=3), .5), (tones(1.8, ((f, .5, .8), (f * 1.5, .3, .6)), .05), .5)), b * 8 * beat, .5)
+        return out
+    horn = [sum(math.tanh(3 * math.sin(TAU * f * i / RATE)) for f in (138.6, 174.6, 207.6)) / 3 * min(1, i / RATE / .05, (1.5 - i / RATE) / .25) for i in range(int(1.5 * RATE))]
+    return {
+        "camion_motore": round_(2.0, 34, 2.2, 5), "camion_clacson": echo(horn, .3, .35, 3),
+        "camion_frena": mix((hiss(r, 1.3, 900, 5000, lambda t: min(1, t / .06) * (1 - t / 1.3) * (.6 + .4 * math.sin(TAU * 31 * t))), 1), (tones_bend(r, 1.2, 420), .5), (clank(120), 1, .1)),
+        "camion_getta": mix((clank(150), 1), (clank(260), .7, .12), (hiss(r, .5, 200, 2600, fade(7)), .6), (say(r, "oa", 130, .3, breath=.5), .4)),
+        "arpione_spara": mix((hiss(r, .3, 300, 7000, fade(16)), 1), (tones(.25, ((95, 1, .05), (190, .5, .03)), .001), 1.2), (hiss(r, .5, 1500, 8000, lambda t: math.sin(math.pi * t / .5) ** 2), .4, .08)),
+        "arpione_prende": mix((clank(330), 1.1), (clank(505), .7, .02), (tones(.8, ((82, .8, .3), (123, .4, .2)), .002), .8, .05)),
+        "corda_strappa": mix((tones(.5, ((210, 1, .1), (317, .7, .08), (640, .4, .05)), .001), 1), (hiss(r, .4, 700, 7000, fade(12)), .9), (hiss(r, .4, 2000, 9000, lambda t: math.sin(math.pi * t / .4) ** 3), .5, .1)),
+        "lamiera_urto": mix((clank(105), 1.3), (clank(173), 1, .04), (clank(410), .5, .1), (hiss(r, .5, 200, 5000, fade(9)), 1)),
+        "buggy_parte": mix(*((clank(260 + 30 * k, .1), .4, k * .11) for k in range(5)), (hiss(r, .5, 80, 900, lambda t: abs(math.sin(TAU * 9 * t))), .8), (round_(1.0, 58, 2, 8), .9, .55)),
+        "inseguimento": drums(),
+    }
+
+
 def celebrante():
     """The one who says the vows from the end to the beginning: the choir, the organ and himself, played backwards."""
     r = random.Random(1666)
@@ -490,10 +551,10 @@ def borgo():
     }
 
 
-GAMES = {"borgo": borgo, "cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "sposa": sposa, "celebrante": celebrante, "anime": anime, "pala": pala, "wasteland": wasteland, "predoni": predoni}
+GAMES = {"borgo": borgo, "cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "sposa": sposa, "celebrante": celebrante, "anime": anime, "pala": pala, "wasteland": wasteland, "predoni": predoni, "inseguimento": inseguimento}
 
 if __name__ == "__main__":
     for game in sys.argv[1:] or GAMES:
-        home = {"borgo": "cimitero", "novelli": "cimitero", "compagnie": "cimitero", "sposa": "cimitero", "celebrante": "cimitero", "anime": "cimitero", "pala": "cimitero", "predoni": "wasteland"}.get(game, game)
+        home = {"borgo": "cimitero", "novelli": "cimitero", "compagnie": "cimitero", "sposa": "cimitero", "celebrante": "cimitero", "anime": "cimitero", "pala": "cimitero", "predoni": "wasteland", "inseguimento": "wasteland"}.get(game, game)
         for name, samples in GAMES[game]().items():
             write(samples, os.path.join(ROOT, "games", *((home, "mods", home)), name + ".ogg"))

@@ -1,6 +1,6 @@
 --!strict
 -- The Moltiplicati: raiders, every one the same man, whom the fracture copied
--- on his way to the wedding. They are alive and know it: struck down to a
+-- on his way somewhere else. They are alive and know it: struck down to a
 -- quarter of their health they throw down what they carry and run, and are
 -- worth as much as killed ones (docs/SPOSI_E_ORCO.it.md asks no more of a
 -- player than that). They hold the fort and come along the road by twos; how
@@ -128,7 +128,8 @@ core.event.on("core:tick", function(ev)
             end
             continue
         end
-        local sees = far < (if r.home then 22 else 40)
+        local ax, _, az = core.player_pos(p)
+        local sees = far < (if r.home then 22 else 40) and not (ax and L.calm(ax, az :: number))
         if sees and r.after ~= p then
             r.after = p
             core.mob_hunt(r.id, p)
@@ -156,7 +157,7 @@ core.event.on("core:tick", function(ev)
                     A.brings(m, function() return M.come(hx, G + 1, hz, { hx, G + 1, hz }) ~= 0 end)
                 end
             end
-        elseif #all < 4 and math.random() < 0.06 then                    -- two, from over a dune
+        elseif #all < 4 and z < L.OPEN and not L.calm(x, z) and math.random() < 0.06 then     -- two, from over a dune; past there the road is Tobia's
             local m = A.next("strada", z)
             local a = math.random() * math.pi * 2
             if m then

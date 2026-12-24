@@ -2,7 +2,9 @@
 """Lisandra as the cemetery fights her, and Death as it finds them after: the bodies of the add-ons of the story with the
 clips of boss_clips.py, and the scythe, turned to lie in a fist as every tool here does (along -z), and bigger.
 
-    ADDONS=<the add-ons' folder> tools/make_sposi_boss.py [lisandra|morte|falce]    (needs nothing but Python)
+    ADDONS=<the add-ons' folder> tools/make_sposi_boss.py [lisandra|morte|falce|tobia]    (needs nothing but Python)
+
+And Tobia, for his own world (games/wasteland), as he is there: he stands, walks and laughs.
 
 Their faces come with them: worn, since the bodies have none (games/cimitero/mods/cimitero/volti.luau)."""
 import json
@@ -54,6 +56,27 @@ def person(name):
     print(name, [(f, os.path.getsize(os.path.join(OUT, f)) // 1024) for f in sorted(os.listdir(OUT)) if f.startswith(name) and f.endswith((".bin", name + ".gltf"))], "KB")
 
 
+def groom():
+    global OUT
+    was, OUT = OUT, os.path.join(ROOT, "games", "wasteland", "mods", "wasteland")
+    here = os.path.join(ADDONS, "tobia")
+    doc = json.load(open(os.path.join(here, "tobia.gltf")))
+    joined(doc, here, "tobia")
+    doc["animations"] = [a for a in doc["animations"] if a["name"] in ("idle", "walk", "laugh")]
+    path = os.path.join(OUT, "tobia.gltf")
+    json.dump(doc, open(path, "w"))
+    gltf_compact.main(path)
+    for f in os.listdir(OUT):
+        if f.startswith("tobia_from"):
+            os.remove(os.path.join(OUT, f))
+    for f in sorted(os.listdir(here)):
+        if f.startswith(("tobia_eyes_", "tobia_mouth_")):
+            shutil.copy(os.path.join(here, f), os.path.join(OUT, f))
+    shutil.copy(os.path.join(here, "chuckle.ogg"), os.path.join(OUT, "tobia_ride.ogg"))
+    print("tobia", [(f, os.path.getsize(os.path.join(OUT, f)) // 1024) for f in sorted(os.listdir(OUT)) if f.startswith("tobia") and f.endswith((".bin", "tobia.gltf"))], "KB")
+    OUT = was
+
+
 def scythe():
     here = os.path.join(ADDONS, "lisandra")
     doc = json.load(open(os.path.join(here, "scythe_held.gltf")))
@@ -76,6 +99,6 @@ def scythe():
 
 
 if __name__ == "__main__":
-    want = sys.argv[1:] or ["lisandra", "morte", "falce"]
+    want = sys.argv[1:] or ["lisandra", "morte", "falce", "tobia"]
     for n in want:
-        scythe() if n == "falce" else person(n)
+        {"falce": scythe, "tobia": groom}.get(n, lambda: person(n))()

@@ -5,7 +5,8 @@
 Il mondo dello sposo maledetto (`docs/SPOSI_E_ORCO.it.md`): un deserto sotto una tempesta di sabbia,
 con una strada mezza sepolta che va a nord. Una mod, `mods/wasteland`: `layout.luau` il luogo,
 `predoni.luau` i Moltiplicati, `invitati.luau` il Meccanico, i corrotti e la prima missione,
-`hud.luau` lo schermo.
+`buggy.luau` il buggy, `inseguimento.luau` e `corsa.luau` l'inseguimento (la parte del server e quella dello schermo),
+`tobia.luau` lui nella chiesetta, `hud.luau` lo schermo.
 
 ## Come arrivarci
 
@@ -15,18 +16,18 @@ che apre un sandbox con il portale davanti a dove si nasce.
 ## Cosa c'è, lungo la strada
 
 * L'aereo capovolto del **Meccanico** (z 74, a sinistra), la stazione di servizio (128), l'autobus
-  degli invitati sotto la duna (172), quattro rottami (da 206 a 292), il **forte dei Moltiplicati**
-  (330) e la chiesetta delle nozze (440). Intorno dune, canyon rossi, relitti, ossa, pali del telegrafo.
+  della carovana sotto la duna (172), quattro rottami (da 206 a 292), il **forte dei Moltiplicati**
+  (330), la chiesetta (440) e, da 500 in poi, la strada larga dove corre Tobia. Intorno dune, canyon rossi, relitti, ossa, pali del telegrafo.
 * **I Moltiplicati**: predoni, tutti lo stesso uomo. Sono vivi: a un quarto della vita lasciano i
   rottami e scappano.
-* **I corrotti**: gli invitati che la frattura ha guastato per sempre. Non si salvano, si eliminano.
+* **I corrotti**: i passeggeri della carovana che la frattura ha guastato per sempre. Non si salvano, si eliminano.
 * **I rottami**, la moneta: il Meccanico ti rattoppa (10) e vende chiavi inglesi (6).
-* **La lista degli invitati**, la prima missione: la lista è in fondo all'autobus (clic destro); ogni
-  invitato ripete una frase, e chiamarlo col nome giusto lo smaschera. Il nome sbagliato chiama due
-  predoni. Finiti tutti e quattro, una luce segna la chiesa.
+* **La lista dei passeggeri**, la prima missione: la lista è in fondo all'autobus (clic destro); ognuno
+  ripete una frase, e chiamarlo col nome giusto lo smaschera. Il nome sbagliato chiama due
+  predoni. Finiti tutti e quattro, il Meccanico ha pronto il **buggy**.
 
 Qui non si scava né si costruisce.
-`/wasteland meccanico | autobus | ospite N | forte | chiesa | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo` (admin).
+`/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | arpione N | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo` (admin).
 
 ## Le compagnie della strada
 
@@ -45,6 +46,26 @@ Sei nemici con una sfida propria (`banda.luau` la parte in comune, `incontri.lua
 * **Il Casellante** (strada aperta, corrotto): sbarra bassa da saltare, alta da schivare accucciati, verde per passare. La lamiera non
   sente niente: pagalo (un rottame, clic destro) e apre la finestra. Anche una catena fra le gambe lo apre.
 
+## Il buggy e l'inseguimento a Tobia
+
+Il **buggy** sta nel cortile del Meccanico. G per salire e scendere, W e S gas e freno, Maiusc il nitro, clic sinistro l'arpione. Dove lo
+si lascia, resta; riaprendo il gioco è di nuovo nel cortile.
+
+Oltre la chiesetta la strada si allarga e passa Tobia, sul suo **carrozzone**: mezza cabina d'autobus, un vomere, il motore di un aereo.
+Ha tre anelli rossi, e in ognuno va un arpione. Preso l'anello, si resta vicini con la corda tesa finché la barra non si riempie.
+
+| Anello | Che cosa lo difende |
+|---|---|
+| dietro | quello che cade dal carrozzone: ruote, bidoni, rottami, una palla di ferro in fondo a una catena. Il rosso a terra dice dove |
+| a sinistra | due Moltiplicati sui tricicli (arpione o spallata), e le sbandate del carrozzone |
+| a destra | Tobia, che ci passeggia davanti. Colpito, ride e lascia una copia sulla strada: si aspetta che si sposti |
+
+Gli arpioni messi restano. Chi si ribalta riparte da lì dietro. Con tre arpioni il carrozzone si ferma, ed è il buggy a trascinarlo
+fino alla chiesetta: Tobia è legato lì, e ride ancora. Il velo di Lisandra, preso nella cripta allagata del cimitero, lo fa smettere
+(prima di averlo preso non serve). Consegna l'anello per lei, e arriva la Morte.
+
+`/wasteland arpione N` comincia dall'arpione N (4 è il traino), `/wasteland chiesetta` dalla scena del velo.
+
 ## Cosa manca
 
-Il boss (il Divoratore di strade), Tobia, i veicoli, le altre quattro missioni.
+Il boss (il Divoratore di strade), il carburante, le altre quattro missioni.

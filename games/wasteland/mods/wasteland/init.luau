@@ -2,11 +2,13 @@
 -- wasteland: the world of Tobia, the cursed groom (docs/SPOSI_E_ORCO.it.md).
 -- A desert under a sandstorm that never ends: a road half buried, dunes, red
 -- mesas, wrecks, the mechanic who lives in an overturned plane, the fort of
--- the raiders, all copies of one man, and the little church where the wedding
--- should have been (layout.luau).
+-- the raiders, all copies of one man, a little church, and past it a wide road
+-- without an end (layout.luau). Nothing here is dressed for the wedding: that is
+-- the cemetery's (docs/SPOSI_REGOLE.it.md).
 --
--- predoni.luau: the raiders. invitati.luau: the mechanic, the guests and the
--- first mission. spurgo, fila, palo, tamburino, trainati, casellante.luau: the
+-- predoni.luau: the raiders. invitati.luau: the mechanic, the caravan's four and
+-- the first mission. buggy.luau, inseguimento.luau, tobia.luau: what is driven, the
+-- chase after Tobia and what the veil does once he is caught. spurgo, fila, palo, tamburino, trainati, casellante.luau: the
 -- companies met along the road (incontri.luau says where), which have
 -- banda.luau in common, and cose.luau for what they carry.
 -- missioni.luau: what there is to do, kept on the screen (elenco.luau). On a player's
@@ -16,6 +18,7 @@ if core.side() == "client" then
     require("@self/screen")("wasteland:lines")
     require("@self/hud")
     require("@self/scena")("wasteland:scena")
+    require("@self/corsa")
     require("@self/missioni").shows("wasteland")
     return
 end
@@ -69,14 +72,10 @@ node("pompa", 182, 66, 48, 0, "metal")
 node("pompa_alta", 216, 206, 186, 0, "metal")
 node("insegna", 216, 176, 70, 7, "metal")
 node("stendardo", 150, 44, 38, 0, "wool")
-node("passatoia", 176, 60, 62, 0, "wool")
 node("sedile", 116, 64, 52, 0, "wool")
 node("osso", 226, 212, 182)
 node("cactus", 96, 134, 78, 0, "leaves")
-node("fiori_secchi", 196, 142, 126, 0, "leaves")
 node("altare", 226, 218, 202)
-node("tavolo", 232, 226, 212, 0, "wood")
-node("torta", 240, 226, 214, 0, "wool")
 node("lista", 238, 226, 196, 0, "wood")
 node("olio", 40, 34, 38)
 node("lampada", 255, 206, 120, 14, "glass")
@@ -109,10 +108,6 @@ shape("scala", { { 0.1, 0, 0.88, 0.2, 1, 1 }, { 0.8, 0, 0.88, 0.9, 1, 1 }, { 0.2
 core.node_climbable(B.scala)
 node("panca", 214, 204, 184, 0, "wood")
 shape("panca", { { 0.05, 0, 0.1, 0.95, 0.45, 0.8 }, { 0.05, 0.45, 0.1, 0.95, 1, 0.22 } })
-node("nastro", 238, 222, 212, 0, "wool", true)
-shape("nastro", { { 0.3, 0, 0.45, 0.7, 0.5, 0.55 } })
-node("barattoli", 176, 170, 160, 0, "metal", true)
-shape("barattoli", { { 0.1, 0, 0.3, 0.35, 0.35, 0.55 }, { 0.55, 0, 0.45, 0.8, 0.35, 0.7 } })
 node("candela", 255, 220, 160, 9, "", true)
 shape("candela", { { 0.42, 0, 0.42, 0.58, 0.4, 0.58 } })
 node("sterpaglia", 164, 130, 78, 0, "leaves", true)
@@ -149,5 +144,7 @@ meetings.companies.moltiplicato = function(x: number, y: number, z: number): boo
 local drum = require("@self/tamburino")
 predoni.led = drum.says
 require("@self/palo").friends = function(x: number, z: number): boolean return predoni.near(x, z, 45) > 0 end
+local chase = require("@self/inseguimento")
 require("@self/invitati")(B, predoni)
+require("@self/tobia").start(require("@self/banda").used, chase.caught)
 require("@self/elenco")
