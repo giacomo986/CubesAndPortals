@@ -292,9 +292,9 @@ prima.
 - **Fortini** da prendere (ogni fortino: ruba le taniche, lega il capo, apri il cancello); un
   fortino preso diventa un rifugio con carburante e un portale per tornare.
 - **Carovane** da assaltare e **corse** fra predoni (la pista dei kart nel deserto).
-- **La fine dell'atto I**: un lungo inseguimento dietro al camion-altare dove Tobia si fa portare
-  in processione. Lo si aggancia con tre arpioni e lo si trascina fino alla chiesetta dove si
-  doveva sposare; lì gli si mostra il **velo** di Lisandra preso nella cripta. Smette di ridere per
+- **La fine dell'atto I**: un lungo inseguimento dietro al **carrozzone** di Tobia, un mezzo fatto di
+  rottami. Lo si aggancia con tre arpioni e lo si trascina fino alla chiesetta; così è sconfitto, ma
+  ride ancora. Solo allora gli si mostra il **velo** di Lisandra preso nella cripta. Smette di ridere per
   la prima volta, consegna la **fede** (che serve nel cimitero) e arriva la Morte a ricordare il
   patto; da lì comincia l'atto II contro il Divoratore di strade, che lascia la chiave del mondo.
 
@@ -360,15 +360,18 @@ Le prime tre le affida il Becchino; nelle ultime due Lisandra è già un'alleata
 
 ### Nella wasteland
 
-Ogni anima è un invitato corrotto. Il Divoratore li ha inghiottiti e risputati insieme al petrolio:
+> Deciso da Giacomo il 24 dicembre 2026: la wasteland **non è a tema matrimonio**. Quello che nelle missioni 7, 9 e 10 parla
+> ancora di nozze (il fotografo, gli invitati, la tavola) va ripensato prima di costruirle.
+
+Ogni anima è un passeggero corrotto della carovana. Il Divoratore li ha inghiottiti e risputati insieme al petrolio:
 di loro restano un gesto e una frase ripetuta. Hanno gli occhi neri e perdono olio, così si
 distinguono dai predoni, che sono vivi. Le regole sono tre: i corrotti si eliminano, i predoni
 conviene legarli, Tobia non si colpisce.
 
 Le prime tre missioni le affida il Meccanico; nelle ultime due Tobia è già un alleato.
 
-6. **La lista degli invitati** (atto I, strada sepolta). In un autobus mezzo sepolto si trova la
-   lista delle nozze. Quattro invitati sono ancora seduti nei relitti lì attorno: vanno eliminati e
+6. **La lista dei passeggeri** (atto I, strada sepolta). In un autobus mezzo sepolto si trova la
+   lista della carovana. Quattro passeggeri sono ancora seduti nei relitti lì attorno: vanno eliminati e
    cancellati dalla lista, uno per uno.
    - In gioco: chiamato con il nome giusto, un corrotto si ferma per un attimo e resta scoperto. Gli
      indizi sono negli oggetti dei relitti.
@@ -712,8 +715,9 @@ rubini).
 
 Dal 2026-12-22 i due mondi si visitano: `games/cimitero` e `games/wasteland`, con i loro cancelli sulla
 piazza. Ci sono i luoghi, i mostri comuni, il Becchino e il Meccanico, e la prima missione di ognuno
-("Le lapidi scambiate", "La lista degli invitati"). Mancano i due boss, gli sposi, i veicoli e le altre
-otto missioni. Le battute, i nomi degli invitati e delle anime e i prezzi sono una proposta.
+("Le lapidi scambiate", "La lista dei passeggeri"). Dal 24 dicembre ci sono anche Lisandra, il Celebrante, il buggy e
+l'inseguimento a Tobia. Mancano il Divoratore di strade e le altre missioni: lo stato aggiornato è in
+`SPOSI_REGOLE.it.md`. Le battute, i nomi dei passeggeri e delle anime e i prezzi sono una proposta.
 
 ---
 
