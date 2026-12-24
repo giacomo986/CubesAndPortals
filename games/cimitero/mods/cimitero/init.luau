@@ -19,6 +19,9 @@
 -- a player's machine, volti.luau for her face); the bell up in the tower opens it.
 -- celebrante.luau: who killed her, in the cathedral, with the bride for once on
 -- the player's side; its last part is fought on the vaults (layout.luau, VOLTA).
+-- borgo.luau: what comes between the two, the bride's village where the minute of
+-- the wedding has not passed yet, with what happened that day, three souls and
+-- three enemies of its own (ombra, vetrata, orologiaio.luau; vuoto.luau draws it).
 -- stile.luau: how well a player fights, tolled by a bell. On a player's
 -- machine only hud.luau, regia.luau, scena.luau and screen.luau run.
 --
@@ -31,6 +34,7 @@ if core.side() == "client" then
     require("@self/scena")("cimitero:scena")
     require("@self/nozze")("cimitero:nozze")
     require("@self/cielo").shows("cimitero:cielo")
+    require("@self/vuoto")("cimitero:vuoto")
     return
 end
 
@@ -148,6 +152,26 @@ node("mani_aperte", 190, 186, 200, false, 14)
 shape("mani_aperte", { { 0.1, 0, 0.3, 0.9, 0.12, 0.7 }, { 0, 0.12, 0.3, 0.12, 0.3, 0.7 }, { 0.88, 0.12, 0.3, 1, 0.3, 0.7 },
     { 0.1, 0.1, 0.1, 0.18, 0.2, 0.3 }, { 0.82, 0.1, 0.1, 0.9, 0.2, 0.3 }, { 0.3, 0.02, 0.08, 0.38, 0.12, 0.3 }, { 0.62, 0.02, 0.08, 0.7, 0.12, 0.3 } })
 
+-- Il Borgo Fermo (borgo.luau): a village, once, and the wax on it.
+node("ciottoli", 118, 108, 104, true, nil, "gravel")
+node("lastra_chiara", 150, 140, 134)
+node("prato", 78, 88, 66, true, nil, "soil")
+node("intonaco", 168, 146, 120)
+node("intonaco_scuro", 128, 104, 96)
+node("intonaco_rosa", 176, 126, 122)
+node("trave", 70, 48, 42, true, nil, "wood")
+node("tegola", 128, 62, 52)
+node("finestra", 255, 206, 120, true, 11, "glass")
+node("lampione", 255, 214, 150, true, 14, "glass")
+node("cera", 210, 196, 164)
+node("cera_bassa", 210, 196, 164)
+core.node_box(B.cera_bassa, 0, 0, 0, 1, 0.4, 1)
+node("quadrante", 255, 240, 206, true, 13, "glass")
+node("buca", 150, 44, 44, true, nil, "metal")
+shape("buca", { { 0.42, 0, 0.42, 0.58, 0.6, 0.58 }, { 0.22, 0.6, 0.3, 0.78, 1, 0.7 }, { 0.3, 0.82, 0.27, 0.7, 0.88, 0.3 } })
+node("leva", 200, 150, 70, true, 8, "metal")
+shape("leva", { { 0.1, 0, 0.1, 0.9, 0.3, 0.9 }, { 0.3, 0.3, 0.42, 0.7, 0.9, 0.58 }, { 0.15, 0.45, 0.4, 0.85, 0.75, 0.6 }, { 0.46, 0.6, 0.1, 0.54, 0.68, 0.9 } })
+
 L.build(B)
 
 core.event.on("core:pre_break", function(ev) ev.cancel = true end)
@@ -182,12 +206,14 @@ require("@self/novelli").start(lottatori, duello, stile, monsters.floor_near)
 -- The companies: what each of them is, is in its own file.
 local K = require("@self/compagnia")
 K.F, K.duello, K.stile, K.floor, K.near = lottatori, duello, stile, monsters.floor_near, monsters.near
-for _, name in { "prefiche", "portatori", "cerimoniere", "campanaro", "velo" } do monsters.company(name, (require(`@self/{name}`) :: any).add) end
+for _, name in { "prefiche", "portatori", "cerimoniere", "campanaro", "velo", "ombra", "vetrata", "orologiaio" } do monsters.company(name, (require(`@self/{name}`) :: any).add) end
 monsters.on_blow(duello.reaches)
 require("@self/anime")(B, stile, monsters, require("@self/scavi")(B, stile, duello))
 require("@self/lisandra").start(B)
 K.hush = monsters.hush
 require("@self/celebrante").start(B)
+local borgo = require("@self/borgo")
+borgo.start(B)
 
 -- Whoever is born here opens their eyes in the crypt. Whoever falls gets up at
 -- the last place on the way they had come to, not back at the beginning.
@@ -199,6 +225,10 @@ core.event.on("core:died", function(ev)
     local p = ev.player :: number
     local z = reached[p]               -- where they were: by now the body is up again elsewhere
     fell[p] = PLACES[1]
+    if z and L.in_borgo(z) then
+        fell[p] = -1
+        return
+    end
     for _, at in PLACES do if z and z > at + 4 then fell[p] = at end end
 end)
 core.event.on("core:tick", function(_)
@@ -210,7 +240,10 @@ core.event.on("core:tick", function(_)
             continue
         end
         now[p] = true
-        if fell[p] and core.health(p) > 0 then
+        if fell[p] == -1 and core.health(p) > 0 then
+            borgo.enters(p)
+            fell[p] = nil
+        elseif fell[p] and core.health(p) > 0 then
             core.player_place(p, L.AX + 0.5, L.G + 1, fell[p] + 0.5, 0, 0, 1)
             fell[p] = nil
         elseif not here[p] and not L.in_crypt(x, y, z) then

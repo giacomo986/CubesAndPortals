@@ -1208,8 +1208,9 @@ local function ring_talk(p: number, b: Body)
     local yes = false
     local ask = { ask = {
         { "Andiamo a spegnerlo.", {
-            { who = "lisandra", look = "angry", say = "Questa volta la falce la tengo io. E lei, questa volta, tiene me.", run = function() yes = true end },
-            { who = "lisandra", look = "plain", say = "Tu lanciali in alto. Al resto penso io." },
+            { who = "lisandra", look = "sad", say = "Ci ho provato. Le candele che ha in testa non si consumano mai: per loro è ancora quel minuto." },
+            { who = "lisandra", look = "plain", say = "Al mio borgo l'orologio si è fermato alle undici e sette, quando ho risposto. Finché non riparte, lui non si spegne." },
+            { who = "lisandra", look = "scared", say = "Lo strappo è lì, contro il muro. Io non ci posso entrare: in quel giorno ci sono già.", run = function() yes = true end },
         } },
         { "Non ancora.", { { who = "lisandra", look = "plain", say = "Quando vuoi. Lui non ha fretta: aspetta da più tempo di me." } } },
     } }
@@ -1235,18 +1236,34 @@ local function ring_talk(p: number, b: Body)
         if yes and core.storage_get("fede") == "1" then go(p, b) end
     end)
 end
--- She goes on ahead: from here on she is celebrante.luau's.
+-- To the village first (borgo.luau). She goes on ahead to the cathedral when the clock there has struck.
 function go(p: number, b: Body)
+    core.storage_set("atto2", "borgo")
     local x, y, z = core.mob_pos(b.id)
-    core.storage_set("atto2", "1")
-    if x and y and z then
-        say("petali", at(x, y, z))
-        sound("svanisce", x, y, z)
-        for _, q in core.players() do core.mob_unseen(b.id, q) end
-    end
-    clears()
-    core.play_sound("cimitero:celebrante_voto", COURT.x, COURT.y + 4, COURT.z - 20)
-    core.notice(p, "Nella cattedrale si sono accese tutte le candele. Qualcuno, dentro, legge a voce alta.")
+    if x and y and z then core.play_sound("cimitero:borgo_strappo", x, y + 2, z) end
+    core.notice(p, "Contro il muro della corte si è aperto uno strappo di luce. Dall'altra parte c'è il borgo di Lisandra.")
+end
+-- While somebody is there on her behalf; and what she is told when they come back.
+local WAITS = {
+    { "L'orologio è sulla torre, in fondo alla piazza. Mio padre lo regolava ogni domenica. Male.", "plain" },
+    { "Se vedi una ragazza vestita di bianco che ride, non dirle niente. Lasciala finire.", "sad" },
+    { "Lo strappo è lì contro il muro. Io da questa parte ti aspetto, è una cosa che so fare.", "happy" },
+}
+local function letter_talk(p: number, b: Body)
+    core.net.send(p, "nozze\tscena\t" .. b.id)
+    Talk.start(p, { lisandra = actor(b.id, "Lisandra", "190,170,235", "sposa_say", 1.5) }, {
+        { who = "lisandra", look = "scared", say = "Una lettera sua? Leggimela tu. Io le mani le ho che tremano." },
+        { who = "lisandra", look = "sad", say = "Gli anelli. Era tornato indietro per gli anelli." },
+        { who = "lisandra", look = "sad", say = "Tutto questo tempo ho pensato che avesse avuto paura. E avrei capito, sai? Ne avevo anch'io." },
+        { who = "lisandra", look = "happy", say = "«Sto già ridendo.» Sì. Questo è proprio lui." },
+    }, function(_: any, whole: boolean)
+        core.net.send(p, "nozze\tscena\t0")
+        V.feel(b.id, "plain")
+        if whole then
+            core.storage_set("borgo:lettera", "1")
+            K.stile.pay(p, 15)
+        end
+    end)
 end
 
 function M.start(nodes: { [string]: number })
@@ -1256,7 +1273,8 @@ function M.start(nodes: { [string]: number })
         if b == nil or ev.target ~= b.id or stage ~= "calma" or Talk.of(p) or K.F.count(p, 10) > 1 then return end
         local act, fede = core.storage_get("atto2"), core.storage_get("fede")
         if act == "" and (fede == "1" or core.bag_count(p, "wasteland:fede") > 0) then return ring_talk(p, b) end
-        local line = if act == "fine" then SINCE[math.random(#SINCE)] elseif math.random() < 0.4 then ASKS else AFTER[math.random(#AFTER)]
+        if core.storage_get("borgo:posta") == "4" and core.storage_get("borgo:lettera") ~= "1" then return letter_talk(p, b) end
+        local line = if act == "borgo" then WAITS[math.random(#WAITS)] elseif act == "fine" then SINCE[math.random(#SINCE)] elseif math.random() < 0.4 then ASKS else AFTER[math.random(#AFTER)]
         Talk.start(p, { lisandra = actor(b.id, "Lisandra", "190,170,235", "sposa_say", 1.5) }, { { who = "lisandra", look = line[2], say = line[1] } :: any }, function() V.feel(b.id, "plain") end)
     end)
     core.event.on("core:used", function(ev)
@@ -1291,6 +1309,7 @@ function M.start(nodes: { [string]: number })
         V.tick()
         ticks += 1
         if ticks % 10 ~= 0 then return end
+        if stage == "calma" and bride and core.storage_get("atto2") == "1" and Talk.of(target) == nil then clears() end      -- she has gone on ahead
         if stage == "vuota" and core.storage_get("atto2") ~= "1" then
             for _, p in core.players() do
                 local x, y, z = core.player_pos(p)

@@ -6,6 +6,7 @@ picture of it (tools/make_nemici.py)."""
 import math
 
 from creature_cubes import Body
+from creatures_sposi import anima
 from creatures_undead import brows, cheeks, claws, holes
 from species_cubes import noise
 
@@ -740,7 +741,6 @@ def at(game, name):
     return f"games/{game}/mods/{game}/{name}"
 
 
-# Bodies: what makes them, and how big a cube is. `twice`: the wounded one's file.
 def celebrante():
     """What stood up in the priest's place: a cope blacker than the nave, wax for a face, and a mouth that has run shut."""
     f = Body({"cope": "241d2e", "cope_dark": "171220", "cope_light": "3b3049", "gold": "d9a94e", "gold_dark": "9a7433", "stole": "7c1f38", "stole_dark": "56142a",
@@ -862,7 +862,254 @@ def cero(f):
     f.tube("a", "brass", (-2, 1), (0, 0, 4, 4), power=2)
 
 
+# ------------------------------------------------------------------ the village's (games/cimitero, borgo.luau)
+def ombra():
+    """Somebody's shadow, stood up: ink to the fingertips, two holes of light for eyes, and the blade it saw them use."""
+    f = Body({"ink": "0d0a16", "ink_light": "241b3c", "ink_edge": "4a3580", "eye": "f4ecff", "edge": "b99cff"}, ("eye",), ("eye", "edge"), seed=401)
+    ink = (lambda i, j, k: "ink_edge" if noise(i // 2, j // 2, k // 7) < .07 else "ink_light" if noise(i // 3, j // 3, k // 5, 3) < .22 else "ink")
+    f.legs(ink, ink, "ink", w=-.7)
+    f.trunk(ink, ink, w=-.8, waist=1)
+    f.arms(ink, ink, to=30, w=-.6)
+    f.mirror()
+    f.tube("neck", ink, (62, 70), (0, 0, 3.6, 3.6))
+    f.ball("head", ink, (0, 0, 78), (7.8, 7.8, 9.6), power=2.5)
+    for s in (1, -1):
+        for x, k in ((2, 77), (3, 77), (4, 78), (2, 78), (3, 78), (5, 79), (4, 79)):
+            f.on_front("head", "eye", (f.side(s, x), k), out=0)
+    for n in range(9):                                      # it has not done drying: it goes up in wisps
+        a = n * .7
+        f.tuft("ink", (6 * math.cos(a) - .5, 6 * math.sin(a) - 2, 82 + n % 3 * 2), (math.cos(a) * .3, -.5, 1), 5 + n % 4, 3)
+        f.tuft("ink_light", (9 * math.cos(a), 5 * math.sin(a) - 2, 50 + n * 2), (math.cos(a) * .5, -.8, .7), 4 + n % 3, 2, bone="chest" if n > 3 else "spine")
+    for s in "RL":
+        f.ragged("shin_" + s, 6, 9)
+        f.bones["foot_" + s] = {c: v for c, v in f.bones["foot_" + s].items() if c[2] > 2 or (c[0] + c[1]) % 3}
+    for j in range(2, 54):                                  # the blade, of the same stuff, bright along its edge
+        high = 3 if j < 44 else max(1, 3 - (j - 44) // 3)
+        f.box("hand_R", "ink_light", (12, 14), (j, j + 1), (31 - high, 31 + high))
+        f.box("hand_R", "edge", (12, 14), (j, j + 1), (30 - high, 31 - high))
+    f.box("hand_R", "ink_edge", (11, 15), (4, 6), (25, 37))
+    return f
+
+
+GLASS = {"rosso": "e8354f", "rosso_2": "a81d3c", "blu": "3f77ff", "blu_2": "2347c2", "oro": "ffc64a", "oro_2": "d98a24", "viola": "9a55f0", "verde": "3fc49a",
+         "face": "ffe8cc", "lead": "17131f", "halo": "ffe08a", "crack": "f7f4ff"}
+
+
+def vetrata(broken=False):
+    """A saint out of a church's window, as thick as a window is: glass between leads, and the sun of that day behind it."""
+    f = Body({**GLASS, **({"verde": "17131f", "viola": "f7f4ff"} if broken else {})}, ("lead",), tuple(k for k in GLASS if k != "lead"), seed=402)
+
+    def pane(palette, size=6.5, salt=0):
+        """Pieces of glass of those colours, and the lead that holds them."""
+        def of(i, _j, k):
+            ci, ck = math.floor(i / size), math.floor(k / size)
+            near = sorted((math.hypot(i - (a + .5 + (noise(a, b, 1, salt) - .5) * .9) * size, k - (b + .5 + (noise(a, b, 2, salt) - .5) * .9) * size), a, b)
+                          for a in range(ci - 1, ci + 2) for b in range(ck - 1, ck + 2))
+            if near[1][0] - near[0][0] < 1.15:
+                return "lead"
+            if broken and noise(i // 2, k // 2, 9) < .1:
+                return "crack"
+            return palette[int(noise(near[0][1], near[0][2], 5, salt) * 97) % len(palette)]
+        return of
+    gown, cloak = pane(("blu", "blu_2", "blu", "viola", "verde")), pane(("rosso", "rosso_2", "rosso", "oro_2"), 7, 4)
+
+    def flat(bone, colour, z, w0, w1, y=(-1, 2), cx=0.0, edge=True):
+        for k in range(*z):
+            u = (k - z[0]) / max(1, z[1] - z[0] - 1)
+            half = w0 + (w1 - w0) * u
+            for i in range(math.floor(cx - half), math.ceil(cx + half)):
+                rim = edge and (i + .5 - cx > half - 1.2 or i + .5 - cx < -half + 1.2)
+                for j in range(*y):
+                    f.put(bone, "lead" if rim else colour, (i, j, k))
+    # The gown falls in two halves, one on each leg.
+    for k in range(0, 42):
+        half = 17 - 8 * (k / 42) ** .7
+        for i in range(-18, 18):
+            if abs(i + .5) < half:
+                bone = "thigh_R" if i >= 0 else "thigh_L"
+                for j in (-1, 0, 1):
+                    f.put(bone, "lead" if abs(i + .5) > half - 1.2 or k == 0 else "oro" if k in (1, 2, 3) else gown, (i, j, k))
+    for s in "RL":
+        f.box("foot_" + s, "lead", (3, 8) if s == "R" else (-8, -3), (-1, 4), (0, 2))
+        f.box("shin_" + s, "lead", (4, 6) if s == "R" else (-6, -4), (0, 1), (2, 18))
+    flat("hips", gown, (40, 46), 9, 8)
+    flat("spine", gown, (44, 56), 8, 9.4)
+    flat("chest", gown, (55, 67), 9.4, 7)
+    f.box("spine", "oro", (-7, 7), (1, 3), (45, 48))
+    # The cloak, behind it: it is the widest of all.
+    for k in range(8, 70):
+        half = 21 - abs(k - 34) * .28
+        for i in range(-22, 22):
+            if abs(i + .5) < half:
+                bone = "chest" if k >= 55 else "spine" if k > 42 else "thigh_R" if i >= 0 else "thigh_L"
+                f.put(bone, "lead" if abs(i + .5) > half - 1.2 else cloak, (i, -4, k), (i, -3, k))
+    for s, x in (("R", 13), ("L", -13)):
+        flat("upper_arm_" + s, cloak, (46, 64), 3.6, 4.2, cx=x)
+        flat("forearm_" + s, cloak, (33, 48), 4.6, 3.6, cx=x)
+        flat("hand_" + s, "face", (24, 34), 1.8, 2.4, cx=x)
+    # The head, and the round of light that was the last thing the glazier made.
+    f.box("neck", "face", (-2, 2), (-1, 2), (65, 71))
+    for k in range(68, 90):
+        for i in range(-9, 9):
+            r = math.hypot((i + .5) / 7.4, (k + .5 - 78) / 10.2)
+            if r < 1:
+                hair = abs(i + .5) > 4.6 or k > 84
+                for j in (-1, 0, 1):
+                    f.put("head", "lead" if r > .86 else "oro_2" if hair else "face", (i, j, k))
+    for s in (1, -1):
+        f.box("head", "lead", (2, 5) if s > 0 else (-5, -2), (2, 3), (78, 79))
+        f.box("head", "lead", (3, 4) if s > 0 else (-4, -3), (2, 3), (76, 77))
+    f.box("head", "lead", (0, 1), (2, 3), (73, 80))
+    f.box("head", "rosso_2", (-2, 2), (2, 3), (71, 72))
+    for k in range(60, 100):
+        for i in range(-19, 19):
+            r = math.hypot(i + .5, k + .5 - 80)
+            if 11 < r < 18:
+                ray = int((math.atan2(k - 80, i + .5) / math.pi + 1) * 12) % 2 == 0
+                f.put("head", "lead" if r > 16.8 or r < 12.2 else "halo" if ray else "oro", (i, -2, k))
+    if broken:
+        for bone in ("chest", "spine", "thigh_R", "head"):
+            f.cut(bone, lambda i, j, k: noise(i // 4, k // 4, 31) < .12)
+    return f
+
+
+def orologiaio(broken=False):
+    """Who minds the clock in the square: all coat, a dial for a face, and in his hand the one off the tower."""
+    f = body({"coat": "2f3b3c", "coat_dark": "202a2c", "coat_light": "48585a", "brass": "d1a24e", "brass_dark": "8d6a2c", "brass_light": "ffe1a0", "dial": "fff3d6", "ink": "1b1620",
+              "spring": "7fe7ff", "glove": "c9c1b4", "glove_dark": "9a9186", "shirt": "8a7f73", "hat": "191d22"}, {"coat": "d1a24e"}, broken, ("dial", "spring"), 403)
+    coat = (lambda i, j, k: "coat_dark" if i % 6 == 0 else "coat_light" if noise(i // 2, j // 2, k // 8) < .13 else "coat")
+    f.legs("coat_dark", "hat", "ink", w=-1)
+    f.trunk(coat, coat, w=-1.6, d=-.8, waist=1.4)
+    f.arms(coat, "glove", to=33, cuff="brass_dark", w=-.8, glove=None)
+    f.mirror()
+    f.skirt(coat, (4, 44), (0, -1, 14.2, 12), (0, 0, 8.8, 6), thin=1.8, slit=lambda i, j, k: j > 0 and abs(i + .5) < 3 + (44 - k) * .14)
+    for s in "RL":
+        f.ragged("thigh_" + s, 4, 7)
+    # No shirt front: a door of glass, and what goes to and fro behind it.
+    f.cut("chest", lambda i, j, k: j > 3 and abs(i + .5) < 5 and 55 <= k < 63)
+    f.cut("spine", lambda i, j, k: j > 3 and abs(i + .5) < 5 and k > 46)
+    for b, z in (("chest", (55, 63)), ("spine", (47, 55))):
+        f.box(b, "ink", (-5, 5), (2, 4), z)
+    for a in range(16):
+        f.box("chest", "spring", (round(3 * math.cos(a * .8) * (1 - a / 22)), round(3 * math.cos(a * .8) * (1 - a / 22)) + 1), (4, 5), (58 + round(3 * math.sin(a * .8) * (1 - a / 22)), 59 + round(3 * math.sin(a * .8) * (1 - a / 22))))
+    f.box("spine", "brass", (-1, 1), (4, 5), (48, 55))
+    f.box("spine", "brass_light", (-2, 2), (4, 6), (47, 50))
+    for k in (46, 56, 63):
+        f.on_front("spine" if k < 55 else "chest", "brass", *((x, k) for x in range(-6, 6)), out=1)
+    f.tube("neck", "brass_dark", (63, 71), (0, 0, 2.4, 2.4))
+    # The face: a dial, its twelve, and two hands that stand at seven past eleven.
+    for i in range(-13, 13):
+        for k in range(67, 93):
+            r = math.hypot(i + .5, k + .5 - 80)
+            if r < 12.4:
+                for j in range(-2, 4):
+                    f.put("head", "brass_dark" if r > 10.6 and j < 0 else "brass" if r > 10.6 else "dial" if j == 3 else "brass_dark", (i, j, k))
+                if r > 11 and int(math.degrees(math.atan2(k - 80, i + .5)) // 15) % 2:
+                    f.put("head", "brass_light", (i, 4, k))
+    for h in range(12):
+        x, k = 8.8 * math.sin(h * math.pi / 6), 80 + 8.8 * math.cos(h * math.pi / 6)
+        f.box("head", "ink", (round(x - .8), round(x - .8) + (2 if h % 3 == 0 else 1)), (4, 5), (round(k - .8), round(k - .8) + (2 if h % 3 == 0 else 1)))
+    for n in range(8):
+        a = math.radians(42)
+        f.put("head", "ink", (round(n * math.sin(a) - .5), 4, round(80 + n * math.cos(a) - .5)))
+        if n < 6:
+            a = math.radians(-27)
+            f.put("head", "ink", (round(n * math.sin(a) - .5), 4, round(80 + n * math.cos(a) - .5)))
+    f.box("head", "ink", (-1, 1), (4, 6), (79, 81))
+    f.tube("head", "hat", (91, 93), (0, 0, 10, 9), power=2.4)
+    f.tube("head", "hat", (93, 107), (0, 0, 6.4, 6.4), (0, -.6, 7.2, 7), power=2.6)
+    f.tube("head", "brass", (93, 96), (0, 0, 7, 7), power=2.6)
+    # The minute hand.
+    for j in range(-26, 62):
+        w = 2.6 - abs(j - 34) * .09 if j > 14 else 1
+        w = max(.6, w) + (3.2 * math.exp(-((j - 40) / 5) ** 2))
+        for i in range(8, 20):
+            if abs(i + .5 - 13.25) < w:
+                f.box("hand_R", "brass_light" if abs(i + .5 - 13.25) > w - 1 else "brass_dark", (i, i + 1), (j, j + 1), (30, 32))
+    f.ball("hand_R", "brass", (13.25, -26, 31), (4, 4, 2))
+    f.hurt(10, 1.8)
+    return f
+
+
+def soul(kind):
+    """The three who stayed in the village, and the two whose day it was: people of light (creatures_sposi.py, anima)."""
+    if kind == "prete":
+        f = anima("prete", "ffd9a0", 61, woman=True, hat=None)()
+        f.over(("chest", "spine", "hips", "thigh_R", "thigh_L"), "c", lambda i, j, k: j > 0 and 3 < abs(i + .5) < 6 and 14 < k < 64)
+        f.tube("chest", "lit", (64, 67), (0, 0, 5.6, 5.2), power=2.4)
+        f.bones["head"] = {c: v for c, v in f.bones["head"].items() if not (v == "b" and (c[2] > 84 or c[2] < 74))}
+        f.tube("head", "face", (86, 88), (0, -.4, 6.4, 6))
+    elif kind == "postina":
+        f = anima("postina", "b8ffd9", 62, woman=True, hat="cap")()
+        f.over(("chest", "spine"), "d", lambda i, j, k: abs(i + .5 - (k - 56) * .9) < 1.6)
+        f.box("hips", "d", (-17, -9), (-6, 7), (32, 43))
+        f.box("hips", "c", (-18, -9), (-6, 7), (39, 43))
+        f.box("hips", "lit", (-15, -10), (-3, 4), (43, 46))
+    elif kind == "notaio":
+        f = anima("notaio", "d9c8ff", 63, hat="beard")()
+        for s in (1, -1):
+            f.on_front("head", "lit", *((f.side(s, x), k) for x in range(1, 6) for k in (74, 78)), out=1)
+        f.over(("chest",), "d", lambda i, j, k: j > 0 and abs(i + .5) < 3 and k > 57)
+        f.box("hand_L", "lit", (-17, -9), (3, 4), (22, 36))
+    elif kind == "sposa":
+        f = anima("sposa", "ffe9d8", 64, woman=True, hat="veil")()
+        f.skirt(lambda i, j, k: "c" if (i + j) % 4 else "lit", (0, 40), (0, -1, 17, 15), (0, 0, 9.6, 7), thin=2)
+        for n in range(5):
+            f.ball("hand_R", "lit" if n % 2 else "c", (13 + 2 * math.cos(n * 1.3), 4 + 2 * math.sin(n * 1.3), 31), (1.6, 1.6, 1.6))
+    else:
+        f = anima("sposo", "cfe2ff", 65)()
+        f.over(("chest",), "lit", lambda i, j, k: j > 0 and abs(i + .5) < 2 + (k - 55) * .3)
+        f.on_front("chest", "d", (-2, 64), (-1, 64), (0, 64), (1, 64), (-2, 63), (1, 63), out=2)
+    return f
+
+
+def lancetta(long):
+    """A hand of the tower's clock, from its pin up."""
+    def make(f):
+        for k in range(-8, long):
+            w = 1.6 + 2.6 * math.exp(-((k - long * .7) / (long * .1)) ** 2) if k < long - 6 else (long - k) * .4
+            for i in range(-5, 5):
+                if abs(i + .5) < w:
+                    f.box("a", "ink" if abs(i + .5) < w - .8 else "brass", (i, i + 1), (-1, 1), (k, k + 1))
+        f.ball("a", "brass", (0, 0, 0), (4, 2, 4))
+    return make
+
+
+def foglio(f):
+    """A page out of the rite, torn at its foot."""
+    for i in range(-7, 7):
+        low = -9 + round(noise(i, 1, 2) * 3)
+        for k in range(low, 10):
+            line = k % 3 == 0 and -5 <= i < 5 and k > low + 1 and noise(i // 2, k, 3) > .2
+            f.put("a", "ink" if line else "red" if k > 6 and i < -3 else "page", (i, round(1.4 * math.sin(i * .35)), k))
+
+
+def busta(f):
+    """A letter, sealed."""
+    f.box("a", lambda i, j, k: "page_dark" if abs(abs(i + .5) - (k + 6) * .8) < 1 and k > -5 else "page", (-9, 9), (-1, 1), (-6, 6))
+    f.ball("a", "red", (0, -1, 0), (2, 1, 2))
+    f.ball("a", "red", (0, 1, 0), (2, 1, 2))
+
+
+def scheggia(f):
+    """What a saint throws: a splinter of itself."""
+    for j in range(-10, 10):
+        w = (10 - abs(j)) * .34
+        for i in range(-4, 4):
+            if abs(i + .5) < w:
+                f.box("a", "oro" if i < 0 else "rosso", (i, i + 1), (j, j + 1), (0, 1))
+
+
+# Bodies: what makes them, and how big a cube is. `twice`: the wounded one's file.
 BODIES = {
+    "ombra": {"make": ombra, "game": "cimitero", "size": .0205},
+    "vetrata": {"make": vetrata, "game": "cimitero", "size": .0265, "twice": "vetrata_rotta"},
+    "orologiaio": {"make": orologiaio, "game": "cimitero", "size": .0235, "twice": "orologiaio_rotto"},
+    "anima_prete": {"make": lambda: soul("prete"), "game": "cimitero", "size": .0205, "clips": "eco"},
+    "anima_postina": {"make": lambda: soul("postina"), "game": "cimitero", "clips": "eco"},
+    "anima_notaio": {"make": lambda: soul("notaio"), "game": "cimitero", "clips": "eco"},
+    "eco_sposa": {"make": lambda: soul("sposa"), "game": "cimitero", "clips": "eco"},
+    "eco_sposo": {"make": lambda: soul("sposo"), "game": "cimitero", "clips": "eco"},
     "celebrante": {"make": celebrante, "game": "cimitero", "size": .058},
     "corista": {"make": corista, "game": "cimitero", "size": .0165, "twice": "corista_rotto"},
     "portatore": {"make": portatore, "game": "cimitero", "size": .0205, "twice": "portatore_rotto"},
@@ -885,6 +1132,10 @@ BODIES = {
     "spurgo": {"make": spurgo, "game": "wasteland", "size": .021, "twice": "spurgo_rotto"},
 }
 THINGS = {
+    "lancetta_ore": (thing({"ink": "2a1f24", "brass": "8d6a2c"}, lancetta(34)), "cimitero"), "lancetta_minuti": (thing({"ink": "2a1f24", "brass": "8d6a2c"}, lancetta(50)), "cimitero"),
+    "foglio": (thing({"page": "fff2cf", "ink": "6a4a3a", "red": "c02a3a"}, foglio, ("page",)), "cimitero"),
+    "busta": (thing({"page": "fff2dc", "page_dark": "cbb48e", "red": "c02a3a"}, busta, ("page",)), "cimitero"),
+    "scheggia": (thing(GLASS, scheggia, ("oro", "rosso")), "cimitero"),
     "turibolo": (thing({"iron": "4a4354", "iron_dark": "2c2735", "brass": "c4a05a", "brass_dark": "8f6f3a", "coal": "ff7a2e", "coal_light": "ffd27a"}, turibolo, ("coal", "coal_light")), "cimitero"),
     "cero": (thing({**WAX, "wick": "2a2024", "brass": "9a7433"}, cero), "cimitero"),
     "catena_sposa": (thing({}, catena_sposa, ("soul", "soul_light")), "cimitero"), "falce_viva": (thing({}, falce_viva, ("soul", "soul_light")), "cimitero"),

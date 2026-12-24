@@ -100,6 +100,15 @@ function A.remain(): number
     end
     return n
 end
+-- Those of one place, all to be beaten or all beaten already: for trying what is past them.
+function A.again_there(place: string, done: boolean)
+    for _, m in places[place] do
+        for _, u in m.units do
+            u.done = done
+            core.storage_set(u.key, if done then "1" else "")
+        end
+    end
+end
 -- All of them again, for trying it.
 function A.again()
     for _, all in places do

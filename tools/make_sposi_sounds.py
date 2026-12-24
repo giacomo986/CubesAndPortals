@@ -2,7 +2,7 @@
 """The sounds of the two worlds of the bride and the groom (games/cimitero, games/wasteland), synthesised: pure
 Python to a .wav, then ffmpeg to a mono .ogg, as tools/make_weather_sounds.py. Seeded.
 
-    tools/make_sposi_sounds.py [cimitero|novelli|compagnie|sposa|anime|pala|wasteland|predoni]
+    tools/make_sposi_sounds.py [borgo|cimitero|novelli|compagnie|sposa|celebrante|anime|pala|wasteland|predoni]
 """
 import math
 import os
@@ -436,10 +436,52 @@ def celebrante():
     }
 
 
-GAMES = {"cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "sposa": sposa, "celebrante": celebrante, "anime": anime, "pala": pala, "wasteland": wasteland, "predoni": predoni}
+def borgo():
+    """The village that stands still: a shadow of ink, a saint of glass, a man with a clock for a face; and the minute that goes on at last."""
+    r = random.Random(1107)
+    fade = lambda k: (lambda t: math.exp(-t * k))                                       # noqa: E731
+    puff = lambda n: (lambda t: math.sin(math.pi * min(1, t / n)) ** 2)                 # noqa: E731
+    glass = lambda f, n=.7: tones(n, ((f, 1, n * .3), (f * 2.32, .6, n * .22), (f * 4.25, .35, n * .14), (f * 6.6, .2, n * .08)), .001)      # noqa: E731
+    tick = lambda f=2100: mix((tones(.05, ((f, 1, .008), (f * 1.7, .6, .005), (320, .8, .012)), .0005), 1), (hiss(r, .02, 1500, 9000, fade(200)), .6))      # noqa: E731
+    back = lambda s: list(s)[::-1]                                                      # noqa: E731
+    wet = lambda n, k: hiss(r, n, 70, 900, lambda t: abs(math.sin(TAU * 7 * t)) * math.exp(-t * k))        # noqa: E731
+    break_ = mix(*((glass(900 + 2400 * r.random(), .5), .4, .03 * k * r.random() * 2) for k in range(14)), (hiss(r, .4, 2000, 9000, fade(9)), .9))
+    chord = lambda fs, n, k: mix(*((choir(r, f, n, k), .4) for f in fs))                # noqa: E731
+    return {
+        "ombra_sorge": mix((wet(.9, 2.5), 1.3), (back(echo(say(r, "ou", 110, .8, breath=.9), .07)), .7)),
+        "ombra_eco": mix((back(hiss(r, .7, 200, 3400, fade(5))), 1), (back(tones(.7, ((174, 1, .2), (261, .5, .16)))), .7)),
+        "ombra_colpo": mix((hiss(r, .3, 200, 4200, lambda t: math.sin(math.pi * min(1, t / .25)) ** 3), 1), (wet(.3, 9), .8)),
+        "ombra_vuota": mix((wet(.35, 8), 1), (hiss(r, .3, 500, 2600, puff(.3)), .5)),
+        "ombra_hurt": mix((wet(.3, 8), 1), (say(r, "eo", 150, .3, breath=1, slide=-.4), .7)), "ombra_death": mix((wet(1.4, 1.8), 1.3), (echo(say(r, "aou", 140, 1.3, breath=.9, slide=-.6)), .9)),
+        "vetrata_luce": mix((chord((523.3, 659.3, 784), 1.6, puff(1.6)), 1), *((glass(f, 1.2), .3, .1 * k) for k, f in enumerate((1046, 1318, 1568, 2093)))),
+        "vetrata_chiude": mix((back(glass(1318, .6)), .8), (break_, 1.2, .55), (tones(.4, ((90, 1, .1),)), 1, .55)),
+        "vetrata_schegge": mix(*((glass(1700 + 300 * k, .4), .6, .06 * k) for k in range(3)), (hiss(r, .4, 1200, 8000, puff(.35)), .8)),
+        "vetrata_suona": mix((glass(1567, .8), .8), (glass(2349, .6), .4, .02)),
+        "vetrata_crepa": mix((break_, .9), (glass(700, .9), .8)), "vetrata_hurt": mix((glass(1100, .4), .8), (break_[:int(.2 * RATE)], .5)),
+        "vetrata_death": mix((break_, 1.2), (break_, 1, .3), (break_, .9, .9), (chord((392, 466), 1.6, fade(1.6)), .8), (tones(.5, ((70, 1.3, .15),)), 1, .9)),
+        "orologiaio_tic": tick(), "orologiaio_say": mix(*((tick(1900 + 300 * (k % 2)), .9, k * .25) for k in range(4))),
+        "orologiaio_carica": mix(*((tick(1500 + 160 * k), 1, k * .3) for k in range(4)), *((tones(.12, ((500 + 30 * k, .6, .03),), .001), .4, k * .06) for k in range(20))),
+        "orologiaio_affondo": mix((hiss(r, .35, 400, 6500, puff(.3)), 1), (tones(.9, ((587, .7, .3), (1480, .5, .2), (2217, .3, .1)), .001), .7)),
+        "orologiaio_bolla": mix((back(bell(196, 1.2)), .8), (hiss(r, 1.4, 60, 700, puff(1.4)), .8), *((tick(900), .7, 1.0 + k * .32) for k in range(3))),
+        "orologiaio_riavvolge": mix((back(mix(*((tick(1200 + 100 * k), 1, k * k * .006) for k in range(12)))), 1.2), (back(tones(.8, ((330, .6, .3), (495, .4, .2)))), .7)),
+        "orologiaio_hurt": mix((tones(.4, ((730, .8, .08), (1910, .5, .06)), .001), 1), (tick(), .8)),
+        "orologiaio_death": mix(*((tones(.5, ((300 + 500 * r.random(), .7, .1), (1900 * r.random() + 700, .5, .06)), .001), .6, .09 * k) for k in range(14)), (bell(130, 2.4), .8, 1.0)),
+        "tempo_fermo": mix((back(hiss(r, .6, 100, 5000, fade(5))), 1), (bell(98, 3.2), 1.2, .55), (bell(147, 2.8), .6, .58), (tones(2.4, ((55, 1, 1.4),), .02), .8, .55)),
+        "tempo_riparte": mix((back(bell(147, 1.4)), .9), (tick(), 1, 1.2), (tick(), 1, 1.4), (hiss(r, .4, 200, 6000, puff(.4)), .8, 1.1)),
+        "borgo_strappo": mix((hiss(r, 2.2, 80, 2600, puff(2.2)), 1), (back(chord((130.8, 196, 311), 2.0, fade(1.4))), 1), (tones(1.4, ((41, 1.4, .6),)), 1, 1.4)),
+        "borgo_vento": mix((hiss(r, 7, 60, 420, lambda t: math.sin(math.pi * t / 7) * (.7 + .3 * math.sin(t * 2.1))), 1.2), (chord((98, 146.8), 7, lambda t: math.sin(math.pi * t / 7) ** 2), .35)),
+        "borgo_foglio": mix((hiss(r, .35, 1500, 8000, lambda t: abs(math.sin(TAU * 13 * t)) * math.exp(-t * 7)), 1), (glass(1318, 1.0), .35, .1), (glass(1760, 1.0), .3, .2)),
+        "borgo_lettera": mix((hiss(r, .2, 900, 6000, fade(16)), .9), (tones(.3, ((240, 1, .05), (520, .5, .04)), .001), 1, .12), (bell(1046, 1.2), .4, .25)),
+        "borgo_ricordo": mix((back(bell(523, 1.4)), .6), (chord((261.6, 392, 493.9), 3.4, puff(3.4)), .8, .3)),
+        "borgo_ponte": mix((scrape(r, .6, 150), 1), (tones(.4, ((110, 1, .1), (165, .5, .08))), .9, .4), (glass(784, .8), .3, .4)),
+        "borgo_orologio": mix(*((tick(700), 1.4, k * .55) for k in range(5)), (scrape(r, 1.6, 90), .8, .4), (bell(98, 5), 1.2, 2.9), (bell(146.8, 4.6), .9, 2.92), (bell(196, 4), .7, 3.5), (chord((196, 246.9, 293.7, 392), 4.5, puff(4.5)), 1.1, 3.2)),
+    }
+
+
+GAMES = {"borgo": borgo, "cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "sposa": sposa, "celebrante": celebrante, "anime": anime, "pala": pala, "wasteland": wasteland, "predoni": predoni}
 
 if __name__ == "__main__":
     for game in sys.argv[1:] or GAMES:
-        home = {"novelli": "cimitero", "compagnie": "cimitero", "sposa": "cimitero", "celebrante": "cimitero", "anime": "cimitero", "pala": "cimitero", "predoni": "wasteland"}.get(game, game)
+        home = {"borgo": "cimitero", "novelli": "cimitero", "compagnie": "cimitero", "sposa": "cimitero", "celebrante": "cimitero", "anime": "cimitero", "pala": "cimitero", "predoni": "wasteland"}.get(game, game)
         for name, samples in GAMES[game]().items():
             write(samples, os.path.join(ROOT, "games", *((home, "mods", home)), name + ".ogg"))

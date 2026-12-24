@@ -61,7 +61,36 @@ L.NAVE = { x = AX + 0.5, y = G + 1, z0 = 153, z1 = 200, half = 6.5 }
 L.VOLTA = { x = AX + 0.5, y = 41, z0 = 702, z1 = 746, half = 6.5 }
 L.messa = false       -- it is his: nobody else of this world's dead comes into it
 function L.in_nave(x: number, y: number, z: number): boolean return y > G - 0.5 and z > 150 and z < 214.5 and math.abs(x - AX - 0.5) < 19 end
-function L.upside(z: number): boolean return z > 600 end
+function L.upside(z: number): boolean return z > 600 and z < 880 end
+-- Il Borgo Fermo: the bride's village, torn off its hill and hanging in the void at seven past eleven, the minute of the
+-- wedding (borgo.luau). No ground under it and no graves round it: islands, and stones to leap between them.
+L.BORGO = {
+    y = 31, low = 17, z0 = 900, z1 = 1340, half = 240,
+    enter = { x = AX + 0.5, z = 1035.5 },
+    back = { x = AX + 0.5, y = 32.4, z = 1032.5 },                                       -- the tear, there and in the court
+    tear = { x = AX + 9.5, y = 18.4, z = 232.5 },
+    -- Middle, half width, half depth, how square.
+    islands = {
+        soglia = { u = 0, z = 1040, rx = 9, rz = 9, p = 2 }, botteghe = { u = 0, z = 1074, rx = 20, rz = 15, p = 4 },
+        canonica = { u = -48, z = 1074, rx = 13, rz = 13, p = 2.6 }, casa = { u = 48, z = 1074, rx = 13, rz = 13, p = 2.6 },
+        piazza = { u = 0, z = 1126, rx = 21, rz = 22, p = 3 },
+    } :: { [string]: { u: number, z: number, rx: number, rz: number, p: number } },
+    islets = { { u = 19, z = 1036, r = 5 }, { u = -25, z = 1052, r = 3.4 }, { u = 66, z = 1064, r = 3.4 }, { u = -66, z = 1084, r = 3.4 } },
+    pages = { { x = AX - 25 + 0.5, z = 1052.5 }, { x = AX + 66.5, z = 1064.5 }, { x = AX - 66 + 0.5, z = 1084.5 } },
+    celso = { x = AX - 57 + 0.5, z = 1074.5 }, ada = { x = AX + 4.5, z = 1069.5 }, notaio = { x = AX + 45.5, z = 1083.5 },
+    clock = { x = AX + 0.5, y = 51.5, z = 1134.9, r = 5 }, lever = { x = AX, y = 31, z = 1133 },
+    -- Where that day goes on being that day: the morning, the wax, the reading, the answer, the signature.
+    echoes = { { x = AX + 47.5, z = 1070.5 }, { x = AX - 45.5, z = 1067.5 }, { x = AX - 11.5, z = 1118.5 }, { x = AX + 11.5, z = 1125.5 }, { x = AX + 19.5, z = 1036.5 } },
+    -- Whose door each letter box is by.
+    doors = { { x = AX - 10, z = 1068, who = "sarta" }, { x = AX - 10, z = 1085, who = "fabbro" }, { x = AX + 10, z = 1064, who = "campanaro" }, { x = AX + 10, z = 1085, who = "forno" },
+              { x = AX + 51, z = 1078, who = "sposa" } },
+}
+L.PONTE = {} :: { { number } }      -- the way to the square, which is not there until both sides are quiet; in the order it comes
+for k = 0, 3 do
+    for z = 1090 + k * 4, 1091 + k * 4 do for u = -1, 1 do table.insert(L.PONTE, { AX + u, 30, z }) end end
+end
+function L.void(x: number, z: number): boolean return z > L.BORGO.z0 and z < L.BORGO.z1 and math.abs(x - AX) < L.BORGO.half end
+function L.in_borgo(z: number): boolean return z > 900 and z < 1340 end
 L.TOWERS = { { x = AX - 15, y = G + 41, z = 150 }, { x = AX + 15, y = G + 26, z = 150 } }
 
 type Square = { [number]: number }
@@ -142,6 +171,196 @@ local function inside(x: number, z: number): boolean
     return math.abs(x - AX) <= L.U + 2 and z >= L.V0 - 2 and z <= L.V1 + 2
 end
 L.inside = inside
+
+
+-- The village (L.BORGO).
+local function borgo(B: { [string]: number })
+    local Y = L.BORGO.y - 1
+    -- A piece of hill, torn off: flat above, and below as long a root as it is wide there.
+    local function isle(cu: number, cz: number, rx: number, rz: number, p: number, deep: number, top: (number, number, number) -> number)
+        for du = -math.ceil(rx) - 1, math.ceil(rx) + 1 do
+            for dz = -math.ceil(rz) - 1, math.ceil(rz) + 1 do
+                local u, z = cu + du, cz + dz
+                local d = ((math.abs(du) / rx) ^ p + (math.abs(dz) / rz) ^ p) ^ (1 / p) + (noise(u, z, 4, 101) - 0.5) * 0.2
+                if d >= 1 then continue end
+                local down = math.floor(1 + (1 - d) ^ 0.7 * deep * (0.75 + noise(u, z, 5, 103) * 0.6) + unit(u, z, 105) * 2)
+                for k = 1, down do put(u, Y - k, z, if k < 3 then B.terra elseif hash(u, z, k) % 4 == 0 then B.pietra else B.pietra_scura) end
+                put(u, Y, z, top(u, z, d))
+            end
+        end
+    end
+    local function cobbles(u: number, z: number): number return if hash(u, z, 111) % 5 == 0 then B.ghiaia else B.ciottoli end
+    local function stones(list: { { number } })
+        for _, s in list do
+            box(s[1], s[2], Y, Y, s[3], s[4], function(u, _, z) return cobbles(u, z) end)
+            put((s[1] + s[2]) // 2, Y - 1, (s[3] + s[4]) // 2, B.terra)
+        end
+    end
+    local function lamp(u: number, z: number)
+        put(u, Y + 1, z, B.pietra_scura)
+        put(u, Y + 2, z, B.palo)
+        put(u, Y + 3, z, B.palo)
+        put(u, Y + 4, z, B.lampione)
+    end
+    local I = L.BORGO.islands
+    isle(I.soglia.u, I.soglia.z, I.soglia.rx, I.soglia.rz, 2, 9, function(u, z, d) return if math.abs(u) < 2 or d < 0.5 then cobbles(u, z) else B.prato end)
+    isle(I.botteghe.u, I.botteghe.z, I.botteghe.rx, I.botteghe.rz, 4, 12, function(u, z) return if math.abs(u) > 17 or math.abs(z - 1074) > 13 then B.prato else cobbles(u, z) end)
+    isle(I.canonica.u, I.canonica.z, 13, 13, 2.6, 11, function(u, z) return if math.abs(z - 1074) < 2 and u > -44 then cobbles(u, z) else B.prato end)
+    isle(I.casa.u, I.casa.z, 13, 13, 2.6, 11, function(u, z) return if math.abs(z - 1074) < 2 and u < 52 then cobbles(u, z) else B.prato end)
+    isle(I.piazza.u, I.piazza.z, 21, 22, 3, 13, function(u, z, d)
+        local r = math.sqrt(u * u + (z - 1122) ^ 2)
+        if d > 0.94 then return B.prato end
+        return if r > 14 then cobbles(u, z) elseif math.floor(r) % 5 == 4 then B.marmo_scuro elseif (u + z) % 2 == 0 then B.lastra_chiara else B.ciottoli
+    end)
+    for i, o in L.BORGO.islets do isle(o.u, o.z, o.r, o.r, 2, 5, function(u, z) return if i == 1 then B.lastra_scura else B.prato end) end
+    -- From one to the other: never more than a leap apart.
+    stones({ { -1, 1, 1050, 1051 }, { -1, 1, 1054, 1055 }, { -23, -22, 1073, 1075 }, { -27, -26, 1073, 1075 }, { -31, -30, 1073, 1075 }, { -34, -34, 1073, 1075 },
+             { 22, 23, 1073, 1075 }, { 26, 27, 1073, 1075 }, { 30, 31, 1073, 1075 }, { 34, 34, 1073, 1075 },
+             { 11, 12, 1036, 1037 }, { -18, -17, 1057, 1058 }, { -21, -20, 1055, 1056 }, { 61, 61, 1067, 1068 }, { -62, -61, 1081, 1082 } })
+    -- A house: shut, lit within, its beams showing. `way` is the side of its door, -1 west or 1 east.
+    local function house(u0: number, u1: number, z0: number, z1: number, h: number, way: number, wall: number, broken: number)
+        local function gone(u: number, y: number, z: number): boolean return broken > 0 and (y - Y) + (z - z0) * 0.8 > h + 6 - broken + (hash(u, z, y) % 100) / 40 end
+        for u = u0, u1 do
+            for z = z0, z1 do
+                local eu, ez = u == u0 or u == u1, z == z0 or z == z1
+                for y = Y + 1, Y + h do
+                    if not (eu or ez) or gone(u, y, z) then continue end
+                    local beam = eu and ez or y == Y + 4 or y == Y + h or (y > Y + 4 and (if eu then z - z0 else u - u0) % 3 == 0)
+                    put(u, y, z, if y == Y + 1 and not beam then B.pietra elseif beam then B.trave else wall)
+                end
+                put(u, Y + h, z, if gone(u, Y + h, z) then 0 else B.trave)
+            end
+        end
+        local mid = (u1 - u0) / 2
+        for i = 0, math.floor(mid) + 1 do
+            for z = z0 - 1, z1 + 1 do
+                for _, u in { u0 - 1 + i, u1 + 1 - i } do
+                    if gone(u, Y + h + i, z) then continue end
+                    put(u, Y + h + i, z, B.tegola)
+                    if (z == z0 or z == z1) and i > 0 then for a = u0 - 1 + i, u1 + 1 - i do if at(a, Y + h + i, z) == nil then put(a, Y + h + i, z, wall) end end end
+                end
+            end
+        end
+        local face, m = if way < 0 then u0 else u1, (z0 + z1) // 2
+        put(face, Y + 1, m, B.assi)
+        put(face, Y + 2, m, B.assi)
+        put(face, Y + 3, m, B.trave)
+        for _, z in { z0 + 1, z1 - 1 } do put(face, Y + 2, z, B.finestra) end
+        for z = z0 + 1, z1 - 1, 2 do if not gone(face, Y + 6, z) then put(face, Y + 6, z, B.finestra) end end
+        put(u1 - 1, Y + h + 3, z1 - 1, B.pietra)
+        put(u1 - 1, Y + h + 4, z1 - 1, B.pietra)
+    end
+    house(-17, -11, 1062, 1070, 7, 1, B.intonaco, 0)
+    house(-17, -11, 1079, 1087, 7, 1, B.intonaco_scuro, 6)
+    house(11, 17, 1062, 1070, 8, -1, B.intonaco_scuro, 0)
+    house(11, 17, 1079, 1087, 7, -1, B.intonaco, 4)
+    -- What each of them is, before its door: a gown on its stand, the anvil, the ropes, the oven.
+    put(-10, Y + 1, 1064, B.palo); put(-10, Y + 2, 1064, B.marmo)
+    put(-10, Y + 1, 1081, B.ferro); box(-17, -17, Y + 8, Y + 11, 1080, 1080, B.pietra)
+    box(10, 10, Y + 1, Y + 3, 1068, 1068, B.palo); put(10, Y + 4, 1068, B.bronzo)
+    put(10, Y + 1, 1081, B.mattoni); put(10, Y + 2, 1081, B.finestra)
+    for _, d in L.BORGO.doors do
+        put(d.x - AX, Y + 1, d.z, B.buca)
+    end
+    -- The well in the middle, and the water that was being drawn, still in the air.
+    for u = -2, 2 do for z = 1072, 1076 do
+        local r = math.max(math.abs(u), math.abs(z - 1074))
+        if math.abs(u) + math.abs(z - 1074) < 4 then put(u, Y + 1, z, if r == 2 then B.pietra else B.acqua) end
+    end end
+    box(-2, -2, Y + 2, Y + 4, 1074, 1074, B.palo); box(2, 2, Y + 2, Y + 4, 1074, 1074, B.palo); box(-2, 2, Y + 5, Y + 5, 1074, 1074, B.trave)
+    for _, c in { { -7, 1062 }, { 7, 1062 }, { -7, 1086 }, { 7, 1086 }, { -4, 1046 }, { 4, 1046 } } do lamp(c[1], c[2]) end
+    -- La soglia: two posts of what was the road's gate, and what is carved between them.
+    for _, s in { -1, 1 } do box(s * 4, s * 4, Y + 1, Y + 5, 1032, 1032, B.pietra); put(s * 4, Y + 6, 1032, B.lampione) end
+    put(3, Y + 1, 1038, B.stele); put(3, Y + 2, 1038, B.candela)
+    -- The rock of the signature: a table, two seats, one of them never used.
+    box(18, 20, Y + 1, Y + 1, 1038, 1038, B.marmo_scuro); put(18, Y + 2, 1038, B.candela)
+
+    -- La canonica: three walls and no roof; over everything the wax that came down in one day.
+    for u = -59, -40 do
+        for z = 1066, 1082 do
+            local eu, ez = u == -59 or u == -40, z == 1066 or z == 1082
+            if at(u, Y, z) == nil then continue end
+            put(u, Y, z, if (u // 2 + z // 2) % 2 == 0 then B.lastra else B.lastra_scura)
+            if not (eu or ez) or u == -40 and math.abs(z - 1074) < 4 then continue end
+            local h = 3 + math.floor(noise(u, z, 6, 121) * 5 + (if u < -52 then 2 else 0))
+            for y = 1, h do
+                local w = y >= 3 and y <= 5 and (if ez then (u % 5 == 1 or u % 5 == 2) else (z % 5 == 1 or z % 5 == 2))
+                put(u, Y + y, z, if w then B.vetro_oro elseif y == h and hash(u, z, 123) % 3 > 0 then B.cera else B.mattoni)
+            end
+            if hash(u, z, 125) % 3 == 0 then for y = 1, h - 1 do if hash(u, z, y + 200) % 4 > 0 then put(u + (if u == -59 then 1 elseif u == -40 then -1 else 0), Y + y, z + (if z == 1066 then 1 elseif z == 1082 then -1 else 0), B.cera) end end end
+        end
+    end
+    box(-59, -58, Y + 1, Y + 5, 1072, 1076, B.assi)                         -- his confessional, and he in the middle of it
+    box(-58, -58, Y + 1, Y + 3, 1074, 1074, 0)
+    box(-58, -58, Y + 6, Y + 6, 1073, 1075, B.trave); put(-58, Y + 7, 1074, B.croce)
+    for _, z in { 1072, 1073, 1075, 1076 } do put(-57, Y + 1, z, B.cera); if z % 2 == 0 then put(-57, Y + 2, z, B.cera) end end
+    put(-57, Y + 3, 1072, B.candela); put(-57, Y + 3, 1076, B.candela)
+    put(-57, Y + 1, 1074, B.cera_bassa)
+    for _, c in { { -54, 1067 }, { -47, 1081 }, { -42, 1067 }, { -50, 1067 } } do put(c[1], Y + 1, c[2], B.cera_bassa); put(c[1], Y + 2, c[2], B.candela) end
+    lamp(-38, 1069); lamp(-38, 1079)
+
+    -- La casa della sposa: the only one with all its tiles; a garden, the table laid.
+    house(52, 58, 1070, 1078, 8, -1, B.intonaco_rosa, 0)
+    for z = 1069, 1079 do put(50, Y + 4, z, B.trave); put(51, Y + 4, z, B.trave) end
+    for _, z in { 1069, 1079 } do box(50, 50, Y + 1, Y + 3, z, z, B.trave) end
+    for u = 37, 57 do
+        for z = 1062, 1086 do
+            if at(u, Y, z) == B.prato and at(u, Y + 1, z) == nil and hash(u, z, 131) % 4 == 0 then put(u, Y + 1, z, B.fiore) end
+        end
+    end
+    box(43, 47, Y + 1, Y + 1, 1082, 1082, B.assi); put(43, Y + 2, 1082, B.candela)       -- the notary's
+    for u = 41, 47 do put(u, Y + 1, 1064, B.marmo) end                                      -- laid for thirty
+    put(42, Y + 2, 1064, B.candela); put(46, Y + 2, 1064, B.candela)
+    lamp(40, 1068); lamp(40, 1080)
+
+    -- La piazza: the tower with the clock, and the arches of flowers they were to come out through.
+    local function brick(u: number, y: number, z: number): number return if hash(u * 5 + z, y, 141) % 7 == 0 then B.mattoni_rotti else B.mattoni end
+    for u = -6, 6 do
+        for z = 1135, 1145 do
+            local corner = math.abs(u) == 6 and (z == 1135 or z == 1145)
+            if at(u, Y, z) == nil then for k = 0, 3 do put(u, Y - k, z, B.pietra_scura) end end
+            local rim = math.abs(u) == 6 or z == 1135 or z == 1145
+            for y = Y + 1, Y + 28 do if rim then put(u, y, z, if corner or y == Y + 14 or y == Y + 28 then B.pietra_scura else brick(u, y, z)) end end
+        end
+    end
+    for i = 0, 3 do for u = -6 + i, 6 - i do for z = 1135 + i, 1145 - i do if math.abs(u) == 6 - i or z == 1135 + i or z == 1145 - i then put(u, Y + 29 + i, z, B.tegola) end end end end
+    local cy = math.floor(L.BORGO.clock.y)
+    for u = -6, 6 do
+        for y = cy - 6, cy + 6 do
+            local r = math.sqrt(u * u + (y - cy) ^ 2)
+            if r < 5.3 then put(u, y, 1135, B.quadrante) elseif r < 6.3 then put(u, y, 1135, B.bronzo) end
+        end
+    end
+    box(-2, 2, Y + 1, Y + 4, 1135, 1135, B.ferro)
+    box(-3, -3, Y + 1, Y + 5, 1134, 1134, B.marmo); box(3, 3, Y + 1, Y + 5, 1134, 1134, B.marmo); box(-3, 3, Y + 6, Y + 6, 1134, 1134, B.marmo)
+    put(0, Y + 1, 1133, B.leva)
+    for _, s in { -1, 1 } do
+        for _, z in { 1110, 1118, 1128 } do lamp(s * 16, z) end
+        for z = 1106, 1108, 2 do
+            box(s * 4, s * 4, Y + 1, Y + 4, z, z, B.rosa)
+            for u = 1, 3 do put(s * u, Y + 5 + (if u < 3 then 1 else 0), z, B.rosa) end
+            put(0, Y + 6, z, B.rosa)
+        end
+    end
+    -- What else came off, and has been about to fall ever since.
+    for i = 1, 54 do
+        local a = i * 2.4
+        local r = 26 + unit(i, 3, 151) * 62
+        local u, z = math.floor(math.cos(a) * r * 1.2), math.floor(1086 + math.sin(a) * r)
+        local y = 12 + hash(i, 7, 153) % 44
+        local clear = true
+        for _, o in L.BORGO.islands do if math.abs(u - o.u) < o.rx + 5 and math.abs(z - o.z) < o.rz + 5 and y < 46 then clear = false end end
+        for _, o in L.BORGO.islets do if math.abs(u - o.u) < 8 and math.abs(z - o.z) < 8 then clear = false end end
+        if math.abs(u) < 36 and z > 1046 and z < 1106 and y > 26 then clear = false end
+        if not clear then continue end
+        local kind, s = i % 5, 1 + hash(i, 9, 155) % 3
+        for a_ = -s, s do for b = -s, s do for c = -s, s do
+            if a_ * a_ + b * b * 1.6 + c * c > s * s + 0.5 then continue end
+            put(u + a_, y + b, z + c, if kind == 0 then B.tegola elseif kind == 1 then (if b == s // 1 then B.prato else B.terra) elseif kind == 2 then B.mattoni_rotti elseif kind == 3 then B.trave else B.pietra)
+        end end end
+        if kind == 1 then put(u, y + s, z, B.lampione) end
+    end
+end
 
 function L.build(B: { [string]: number })
     local AIR = 0
@@ -888,7 +1107,7 @@ function L.build(B: { [string]: number })
             for cz = ctx.min_z // 8, ctx.max_z // 8 do
                 local h = hash(cx, cz, 81)
                 local x, z = cx * 8 + 3 + h % 3, cz * 8 + 3 + (h // 8) % 3
-                if not inside(x, z) then
+                if not inside(x, z) and not L.void(x, z) then
                     local y = L.ground(x, z)
                     local k = (h // 64) % 20
                     if k < 9 then grave(core.set_block, x, y, z, h // 2048)
@@ -903,9 +1122,17 @@ function L.build(B: { [string]: number })
         end
     end
 
+    -- The village is made when somebody first goes there: it is as much again as all the rest, and a
+    -- mod has only so long to load in.
+    local village = false
     core.register_mapgen("cimitero:campo", function(ctx)
+        if not village and L.void(ctx.max_x, ctx.max_z) then
+            village = true
+            borgo(B)
+        end
         for x = ctx.min_x, ctx.max_x do
             for z = ctx.min_z, ctx.max_z do
+                if L.void(x, z) then continue end
                 local h = L.ground(x, z)
                 core.set_block(x, 0, z, B.fondo)
                 for y = 1, h - 4 do core.set_block(x, y, z, B.pietra_scura) end

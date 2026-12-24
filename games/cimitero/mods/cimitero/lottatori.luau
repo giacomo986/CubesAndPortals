@@ -20,7 +20,9 @@ local FIGHTS = {
     ["cimitero:novella_rotta"] = true, ["cimitero:portatore"] = true, ["cimitero:portatore_rotto"] = true, ["cimitero:prefica"] = true,
     ["cimitero:prefica_rotta"] = true, ["cimitero:cerimoniere"] = true, ["cimitero:cerimoniere_2"] = true, ["cimitero:cerimoniere_3"] = true,
     ["cimitero:cerimoniere_duro"] = true, ["cimitero:cerimoniere_2_duro"] = true, ["cimitero:cerimoniere_3_duro"] = true,
-    ["cimitero:campanaro"] = true, ["cimitero:campanaro_rotto"] = true, ["cimitero:velo"] = true, ["cimitero:lisandra"] = true, ["cimitero:falce_viva"] = true, ["cimitero:celebrante"] = true, ["cimitero:corista"] = true, ["cimitero:corista_rotto"] = true, ["mobs:zombie"] = true, ["mobs:skeleton"] = true, ["mobs:runner"] = true,
+    ["cimitero:campanaro"] = true, ["cimitero:campanaro_rotto"] = true, ["cimitero:velo"] = true, ["cimitero:lisandra"] = true, ["cimitero:falce_viva"] = true, ["cimitero:celebrante"] = true, ["cimitero:corista"] = true, ["cimitero:corista_rotto"] = true,
+    ["cimitero:ombra"] = true, ["cimitero:vetrata"] = true, ["cimitero:vetrata_rotta"] = true, ["cimitero:orologiaio"] = true, ["cimitero:orologiaio_rotto"] = true,
+    ["mobs:zombie"] = true, ["mobs:skeleton"] = true, ["mobs:runner"] = true,
 }
 function F.fights(id: number): boolean return FIGHTS[core.mob_kind(id)] == true end
 
@@ -485,7 +487,7 @@ function F.start(the_duel: any)
         for _, t in K.all do t.busy(busy) end
         for _, f in all do step(f, ev.dt) end
         N.step(ev.dt)
-        for _, t in K.all do t.step(ev.dt) end
+        for _, t in K.all do t.step(ev.dt * K.pace) end
         C.step(ev.dt)
     end)
 end

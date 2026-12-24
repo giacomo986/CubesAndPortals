@@ -20,6 +20,11 @@
 --   guanto DIR            the demon's glove, on the left hand, for who has found it
 --   provoca               the beckoning hand
 local D = {}
+-- What the light one stands in does to who stands in it (vetrata.luau): how many times harder every blow is, given or taken; and
+-- whether they weigh half. And what is told of each blow as it begins (ombra.luau): whose, which, from where and which way.
+D.fierce = {} :: { [number]: number }
+D.moon = {} :: { [number]: boolean }
+D.begun = nil :: ((number, any, number, number, number, number, number) -> ())?
 
 local SPADA = "cimitero:promessa"
 local PALA, AFFILATA = "cimitero:pala", "cimitero:pala_affilata"        -- the gravedigger's: what one begins with (anime.luau)
@@ -136,7 +141,7 @@ type Duel = {
     on: boolean, yaw: number, aim: boolean, target: number, move: Move?, t: number, done: number, struck: { [number]: boolean },
     fx: number, fz: number, combo: number, since: number, next: string?, clip: string, leave: number, y: number, vy: number,
     ground: boolean, foes: boolean, still: number, jumps: number, cuts: number, safe: number, light: number, saved: number, goes: boolean,
-    held: boolean, again: boolean, run: string, runs: { string }, float: number, low: boolean,
+    held: boolean, again: boolean, run: string, runs: { string }, float: number, low: boolean, falls: number,
     glove: boolean, bare: boolean, don: number, what: string, lx: number, lz: number, shows: boolean, caught: number, dashes: number, dash: number, rush: number, stuck: number, pulls: number, had: number, had_t: number, sure: number, owed: number, spared: number, hurt: number, mends: number,
 }
 local all: { [number]: Duel } = {}
@@ -149,7 +154,7 @@ local function of(p: number): Duel
     if d == nil then
         local new: Duel = { on = false, yaw = 180, aim = false, target = 0, move = nil, t = 0, done = 0, struck = {}, fx = 0, fz = 1, combo = 0, since = 9,
               next = nil, clip = "", leave = 0, y = 0, vy = 0, ground = true, foes = false, still = 0, jumps = 0, cuts = 0, safe = 0, light = 0,
-              saved = 0, goes = false, held = false, again = false, run = "", runs = {}, float = 0, low = false,
+              saved = 0, goes = false, held = false, again = false, run = "", runs = {}, float = 0, low = false, falls = -25,
               glove = false, bare = false, don = 0, what = "", lx = 0, lz = 1, shows = false, caught = 0, dashes = 0, dash = 0, rush = 0, stuck = 0, pulls = 0, had = 0, had_t = 0, sure = 0, owed = 0, spared = 0, hurt = 0, mends = 0 }
         all[p] = new
         return new
@@ -226,9 +231,10 @@ end
 -- Blows given in the air hold up whoever gives them: until `float` they fall slowly, so that a run has the time to be one.
 local function floats(p: number, d: Duel)
     local low = not d.ground and clock < d.float and d.vy < 2.5
-    if low == d.low then return end
-    d.low = low
-    core.body_movement(p, 6.4, 6.4, 14, 8, if low then -10 else -25)
+    local falls = if low then -10 elseif D.moon[p] then -9 else -25
+    if falls == d.falls then return end
+    d.low, d.falls = low, falls
+    core.body_movement(p, 6.4, 6.4, 14, 8, falls)
 end
 
 local function begin(p: number, d: Duel, which: string, x: number, y: number, z: number, dir: string)
@@ -241,6 +247,7 @@ local function begin(p: number, d: Duel, which: string, x: number, y: number, z:
         sound(if m.damage >= 6 then "spada_forte" else "spada", x, y + 1, z)
         if #dir < 2 then tell(p, `mossa\t{m.name}\t{if dir == "-" then "" else dir}\t{if d.ground then d.combo else d.cuts}`) end
     end
+    if D.begun and which ~= "land" then D.begun(p, m, x, y, z, d.fx, d.fz) end
     round(p, "scia", string.format("%s\t%.3f\t%.3f", (string.gsub(which, "%+", "")), d.fx, d.fz))
     if m.step > 0 then
         -- Up to whom it is for and not through them.
@@ -500,6 +507,7 @@ local function cut(p: number, d: Duel, m: Move, x: number, y: number, z: number)
         if m.wide < 0 and far > 0.3 and m.does ~= "hold" then ax, az = dx / far, dz / far end
         local full, guarded = foes.struck(id, m, ax, az, p)
         if full < 0 then continue end
+        full = math.ceil(full * (D.fierce[p] or 1))
         any = true
         local r = if full > 0 then core.mob_hurt(id, full, x, z) else 1
         foes.thrown(id)
@@ -647,7 +655,7 @@ function D.reaches(p: number, damage: number, fx: number, fz: number): boolean
     end
     if d.on and clock < d.sure then return false end          -- with somebody in the glove, it is them the blow meets
     if clock < d.spared then return false end
-    d.owed += damage * HARD
+    d.owed += damage * HARD * (D.fierce[p] or 1)
     local takes_ = math.max(1, math.floor(d.owed))
     d.owed = math.max(0, d.owed - takes_)
     d.spared, d.hurt = clock + SPARES, clock
@@ -678,7 +686,7 @@ function D.yaw(p: number): number return of(p).yaw end
 
 local function begin_duel(p: number, d: Duel, on: boolean)
     if d.on == on then return end
-    d.on, d.float, d.low = on, 0, false
+    d.on, d.float, d.low, d.falls = on, 0, false, -25
     d.move, d.aim, d.target, d.next, d.clip = nil, false, 0, nil, ""
     core.player_clip(p, "")
     core.player_factors(p, 1, 1, 1, 1, "duello")

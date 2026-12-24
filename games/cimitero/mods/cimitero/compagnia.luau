@@ -12,17 +12,18 @@ local K = {}
 
 export type Body = {
     id: number, g: any, does: string, t: number, clip: string, held: string, y: number, still: number, out: number, after: (() -> ())?, spent: boolean,
-    slot: number, hits: number, rests: number, hp: number, weight: number, broken: boolean, home: string, p: number, fx: number, fz: number,
+    echoed: boolean?, slot: number, hits: number, rests: number, hp: number, weight: number, broken: boolean, home: string, p: number, fx: number, fz: number,
 }
 export type Troupe = {
     add: (x: number, y: number, z: number) -> boolean,
     bodies: { [number]: Body }, hit: (Body, any, number, number, number) -> (number, boolean), step: (number) -> (), busy: ({ [number]: number }) -> (),
-    shut: (Body, number) -> boolean, grazed: (Body) -> (), stepped: (Body) -> (), taunted: () -> (), slashed: (number, number, number, number, any, number, number) -> boolean,
+    shut: (Body, number) -> boolean, grazed: (Body) -> (), stepped: (Body) -> (), taunted: () -> (), starts: (() -> ())?, slashed: (number, number, number, number, any, number, number) -> boolean,
 }
 K.F = nil :: any
 K.duello = nil :: any
 K.stile = nil :: any
 K.clock = 0.0
+K.pace = 1.0             -- how fast time goes for all of them: 0 while the clockmaker's own minute is stopped (orologiaio.luau)
 K.hush = function(_: number) end :: (number) -> ()      -- the stone brides stay stone for so many seconds
 K.floor = function(_: number, _: number, _: number): number? return nil end :: (number, number, number) -> number?
 K.near = function(_: string, _: number, _: number, _: number, _: number): number return 0 end :: (string, number, number, number, number) -> number
@@ -136,6 +137,30 @@ function K.reels(b: Body, dt: number): boolean
         return false
     end
     return true
+end
+-- A blow of one of them that lands on another: as good as a player's, and nothing of what it is guards it.
+function K.crosses(id: number, m: any, times: number, fx: number, fz: number, p: number): boolean
+    local _, b = K.whose(id)
+    if b == nil or b.spent then return false end
+    local x, y, z = core.mob_pos(id)
+    if x == nil or y == nil or z == nil then return false end
+    b.echoed = true
+    local full = K.F.struck(id, m, fx, fz, p)
+    b.echoed = nil
+    if full <= 0 then return false end
+    local r = core.mob_hurt(id, math.ceil(full * times), x - fx, z - fz)
+    K.F.thrown(id)
+    core.net.send(0, string.format("urto\t%.2f\t%.2f\t%.2f\t0", x, y + 1.1, z))
+    K.stile.hit(p, "eco", id, r == 2)
+    return true
+end
+-- A word on what somebody has not understood yet: once each, while the world is on.
+local taught: { [string]: boolean } = {}
+function K.teaches(p: number, what: string, says: string)
+    local key = what .. p
+    if taught[key] then return end
+    taught[key] = true
+    core.notice(p, says)
 end
 -- Dead: the engine has it fall by its own clip.
 function K.falls(t: Troupe, b: Body, fx: number, fz: number)

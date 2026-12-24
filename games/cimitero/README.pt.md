@@ -167,6 +167,32 @@ Quem cai recomeça do tempo a que tinha chegado. No fim Lisandra dá a sua foice
 `/cimitero anello` (admin) põe o anel na bolsa e leva até ela; `/cimitero celebrante 1 | 2 | 3` começa a luta em cada um dos três tempos;
 `/cimitero falce` dá a foice.
 
+## A Aldeia Parada
+
+Entre o anel e a catedral fica a aldeia da Lisandra (`borgo.luau`, `vuoto.luau`; o lugar é `L.BORGO` em `layout.luau`): arrancada da
+colina, em pedaços no vazio, parada às onze e sete, o minuto em que ela respondeu. Enquanto esse minuto não passa, as velas do Celebrante
+não se consomem. Entra-se por um rasgo de luz contra o muro do pátio e sai-se por aquele onde se chega. Quem cai volta à última pedra;
+um inimigo jogado para fora da borda está vencido.
+
+As lojas, a casa paroquial e a casa da noiva têm cada uma os seus, duas companhias e só. Vencidos esses, as pedras fazem uma ponte até a
+praça: mais três, e então a alavanca sob a torre põe o relógio para andar, e na catedral começa a missa.
+
+- **A Sombra** (`ombra.luau`) é tinta: a lâmina passa através dela. Um segundo depois ela repete o seu golpe, de onde você o deu, e só
+  então está ali. Saia do lugar e pegue-a pelas costas; o golpe dela fere também os outros inimigos, em dobro.
+- **O Vitral** (`vetrata.luau`) pousa três luzes. Vermelha: os golpes valem o dobro, dados e recebidos. Azul: nada pesa. Dourada: cura
+  qualquer um. Só quebra golpeado de dentro de uma luz, e é ali que ele as fecha.
+- **O Relojoeiro** (`orologiaio.luau`) deixa bolhas de tempo lento e volta três segundos quando está para cair. Enquanto carrega, a parte
+  dourada do mostrador é o momento: golpeado ali, o tempo para para todos menos para você, e o que você lhe der chega de uma vez quando
+  o tempo recomeça.
+
+Cinco **lembranças** daquele dia são revividas onde aconteceram. Três almas ainda têm algo a fazer:
+
+1. **Dom Celso**, o padre verdadeiro, preso na cera: três folhas do rito nas rochas em volta. Os votos do Celebrante começam rachados.
+2. **Ada**, a carteira: quatro cartas, uma de cada vez, cada uma com uma pista para a caixa certa. Depois, há a última para ler à Lisandra.
+3. **O tabelião**: vistas as cinco lembranças, pô-las em ordem. Dois corações a mais.
+
+`/cimitero borgo 1 | 2 | 3` (admin): do começo; com a ponte já feita; com a praça já livre. `/cimitero ombra | vetrata | orologiaio` chama-os ali na frente.
+
 ## O que falta
 
 As outras quatro missões, e Tobia no mundo dele.

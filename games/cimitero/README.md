@@ -167,6 +167,32 @@ Whoever falls starts again from the time reached. At the end Lisandra gives her 
 `/cimitero anello` (admin) puts the ring in the bag and leads to her; `/cimitero celebrante 1 | 2 | 3` starts the fight from each of
 the three times; `/cimitero falce` gives the scythe.
 
+## The Village That Stands Still
+
+Between the ring and the cathedral there is Lisandra's village (`borgo.luau`, `vuoto.luau`; the place is `L.BORGO` in `layout.luau`): torn
+off its hill, in pieces in the void, stopped at seven past eleven, the minute she answered. Until that minute passes, the Celebrante's
+candles do not burn down. One goes in by a tear of light against the wall of the court, and out by the one where one arrives. Whoever
+falls is put back on the last stone; an enemy knocked over the edge is beaten.
+
+The shops, the priest's house and the bride's house each have their own, two companies and no more. When those are beaten the stones make a
+bridge to the square: three more, then the lever under the tower starts the clock, and in the cathedral the mass begins.
+
+- **The Shade** (`ombra.luau`) is ink: the blade goes through. A second later it gives your blow again, from where you gave it, and only
+  then is it there. Step away and take it from behind; its blow hurts the other enemies too, twice as much.
+- **The Stained Glass** (`vetrata.luau`) lays three lights. Red: blows count double, given and taken. Blue: nothing weighs. Gold: heals
+  anybody. It breaks only when struck from inside a light, and that is where it shuts them.
+- **The Clockmaker** (`orologiaio.luau`) leaves bubbles of slow time, and goes back three seconds when he is about to fall. While he winds
+  up, the gold part of the dial is the moment: struck there, time stops for everybody but you, and what you give him lands all at once
+  when it goes on.
+
+Five **memories** of that day are lived again where they happened. Three souls still have something to do:
+
+1. **Don Celso**, the true priest, shut in the wax: three pages of the rite on the rocks around. The Celebrante's vows start out cracked.
+2. **Ada**, the postwoman: four letters, one at a time, each with a clue to the right box. Afterwards the last is to be read to Lisandra.
+3. **The notary**: once the five memories are seen, put them in order. Two more hearts.
+
+`/cimitero borgo 1 | 2 | 3` (admin): from the start; with the bridge there; with the square already quiet. `/cimitero ombra | vetrata | orologiaio` calls them up there.
+
 ## Missing
 
 The other four missions, and Tobia in his world.

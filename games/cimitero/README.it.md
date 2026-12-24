@@ -176,6 +176,32 @@ Chi cade riprende dal tempo a cui era arrivato. Alla fine Lisandra dà la sua fa
 `/cimitero anello` (admin) mette l'anello in borsa e porta da lei; `/cimitero celebrante 1 | 2 | 3` fa cominciare lo scontro da ognuno dei
 tre tempi; `/cimitero falce` dà la falce.
 
+## Il Borgo Fermo
+
+Fra l'anello e la cattedrale c'è il paese di Lisandra (`borgo.luau`, `vuoto.luau`; il luogo è `L.BORGO` in `layout.luau`): strappato alla
+collina, in pezzi nel vuoto, fermo alle undici e sette, il minuto in cui lei ha risposto. Finché quel minuto non passa le candele del
+Celebrante non si consumano. Ci si entra da uno strappo di luce contro il muro della corte; si esce da quello dove si arriva. Chi cade
+torna sull'ultima pietra, chi butta giù un nemico l'ha battuto.
+
+Botteghe, canonica e casa della sposa hanno ognuna i suoi, due compagnie e basta. Battuti quelli, le pietre fanno un ponte per la piazza:
+altre tre, poi la leva sotto la torre fa ripartire l'orologio, e nella cattedrale comincia la messa.
+
+- **L'Ombra** (`ombra.luau`) è inchiostro: la lama le passa attraverso. Un secondo dopo rifà il tuo colpo, da dove l'hai dato, e solo
+  allora c'è. Ci si sposta e la si prende alle spalle; il suo colpo fa male anche agli altri nemici, il doppio.
+- **La Vetrata** (`vetrata.luau`) posa tre luci. Rossa: i colpi valgono doppio, dati e presi. Azzurra: niente pesa. Oro: guarisce chiunque.
+  Si rompe solo colpendola da dentro una luce, ed è lì che lei le chiude.
+- **L'Orologiaio** (`orologiaio.luau`) lascia bolle dove il tempo va piano e quando sta per cadere torna indietro di tre secondi. Mentre
+  carica, la parte d'oro del quadrante è il momento: colpito lì, il tempo si ferma per tutti meno che per te, e quello che gli dai arriva
+  tutto insieme quando riparte.
+
+Cinque **ricordi** di quel giorno si rivedono dove sono successi. Tre anime hanno ancora qualcosa da fare:
+
+1. **Don Celso**, il prete vero, chiuso nella cera: tre fogli del rito sugli scogli attorno. I voti del Celebrante partono incrinati.
+2. **Ada**, la postina: quattro lettere, una alla volta, ognuna con un indizio per la cassetta giusta. Dopo, a Lisandra c'è da leggere l'ultima.
+3. **Il notaio**: visti i cinque ricordi, metterli in fila. Due cuori in più.
+
+`/cimitero borgo 1 | 2 | 3` (admin): da capo; col ponte già fatto; con la piazza già libera. `/cimitero ombra | vetrata | orologiaio` li chiama lì davanti.
+
 ## Cosa manca
 
 Le altre quattro missioni, e Tobia nel suo mondo.

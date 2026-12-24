@@ -35,6 +35,7 @@ local rising = 0.0                         -- of them, left
 local lx, lz, moving = 0.0, 0.0, 0.0
 local ox, oz = 0.0, 0.0
 local cut_r = 0.0
+local clock_up = 0.0                       -- the clock of the village strikes: for how long it is still looked up at
 local don_side = 0                         -- the side it goes round by, 1 or -1; 0: not chosen yet
 local don, dfx, dfz, don_all = 0.0, 0.0, 1.0, 2.0         -- something found: seconds left of its shot, and which way they face
 local behind = 0.0                         -- seconds it still takes to go back behind them after it
@@ -60,6 +61,7 @@ end
 -- Each place's shot: the way it looks (nil: after whoever walks), how high and how far.
 local function shot(x: number, y: number, z: number): (number?, number, number)
     local u = x - AX
+    if L.in_borgo(z) then return nil, if z > 1104 then 3 elseif z < 1050 then 5 else 10, 9.5 end                      -- the village in the void
     if L.upside(z) then return nil, 15, 10 end                                                -- on the vaults
     if u < -10 and u > -20 and z > 145 and z < 155 then return nil, if y > G + 28 then 16 else 38, if y > G + 28 then 6 else 4.5 end   -- up the bell tower
     if z > 214 and math.abs(u) < 24 and y > G - 1 then return nil, 20, 10.5 end                -- the court of the wedding
@@ -262,8 +264,16 @@ local function frame()
     if target == 0 and boss == 0 and foes_by and opening <= 0 then up = math.max(up, 24) end          -- over their shoulder, to see who is ahead
     if hand > 0 and don <= 0 and opening <= 0 and not rises then want = nil end
     if want then seen_yaw += near(want, seen_yaw) * (1 - math.exp(-dt * rate)) end
+    if clock_up > 0 then
+        clock_up -= dt
+        if target == 0 then
+            seen_yaw += near(180, seen_yaw) * (1 - math.exp(-dt * 2))
+            up, far = -28, 5.5
+            tilt *= math.exp(-dt * 3)
+        end
+    end
     if rises then tilt *= math.exp(-dt * 3) end
-    wide += ((if rises and sky > 1 then 74 else 55) - wide) * (1 - math.exp(-dt * 1.4))
+    wide += ((if clock_up > 0 then 98 elseif rises and sky > 1 then 74 else 55) - wide) * (1 - math.exp(-dt * 1.4))
     pitch += (up - pitch) * (1 - math.exp(-dt * 2.5))
 
     yaw += near(seen_yaw, yaw) * (1 - math.exp(-dt * 7))
@@ -303,7 +313,13 @@ local function frame()
     end
     dist += (room - dist) * (1 - math.exp(-dt * (if room < dist then 12 else 2)))
     cut_r = 1.6
-    core.view_cut(x, y + 0.9, z, cut_r)
+    -- In the void there is nothing behind a wall that is looked through, and the hole shows black: only when there is one.
+    if L.in_borgo(z) then
+        local r, q = math.rad(yaw), math.rad(p)
+        local _, _, _, wall = core.raycast(x, y + 1.2, z, -math.sin(r) * math.cos(q), math.sin(q), math.cos(r) * math.cos(q), dist)
+        if wall == nil or wall >= dist then cut_r = 0 end
+    end
+    if cut_r > 0 then core.view_cut(x, y + 0.9, z, cut_r) else core.view_cut() end
 
     shake = math.max(0, shake - dt * 14)
     shake_t += dt
@@ -428,6 +444,8 @@ core.event.on("core:net_message", function(ev)
         gloved = w[2] == "1"
         if gloved and on then card = math.max(card, 8) end
     elseif w[1] == "ascende" then sky, sky_x, sky_y, sky_z, sky_side = 0, n(3), n(4), n(5), 0
+    elseif w[1] == "gira" then seen_yaw, yaw, moving = n(2), n(2), 0              -- come out somewhere else: the way that place is looked at
+    elseif w[1] == "borgo" then if w[2] == "orologio" then clock_up = 7.5 end
     elseif w[1] == "vicini" then foes_by = w[2] == "1"
     elseif w[1] == "scossa" then shake = math.max(shake, n(2) * 1.6)
     elseif w[1] == "schivata" then dodge = 0.9

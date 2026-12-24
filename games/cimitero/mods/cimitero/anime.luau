@@ -393,7 +393,7 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
     core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
 
     -- For trying it out: /cimitero, and what it says.
-    core.command("cimitero", "-- becchino | anima N | lapide N | pace N | novelli, prefiche, portatori, cerimoniere, campanaro, velo | lisandra N | anello | celebrante N | spada | falce | guanto | nemici | capo: to the gravedigger, a soul, a stone; a soul going up from its stone, to look at; one of the companies, there; the bride, from her N-th time on (4: her name); the ring to take to her; the Celebrante, from his N-th part on; to where the sword is; the scythe; the glove, yours; all the dead on their feet again; the mission over again, and they too", "admin")
+    core.command("cimitero", "-- becchino | anima N | lapide N | pace N | novelli, prefiche, portatori, cerimoniere, campanaro, velo, ombra, vetrata, orologiaio | lisandra N | anello | borgo N | celebrante N | spada | falce | guanto | nemici | capo: to the gravedigger, a soul, a stone; a soul going up from its stone, to look at; one of the companies, there; the bride, from her N-th time on (4: her name); the ring to take to her; the village that stands still (2: with its bridge; 3: with nobody left at the clock); the Celebrante, from his N-th part on; to where the sword is; the scythe; the glove, yours; all the dead on their feet again; the mission over again, and they too", "admin")
     core.event.on("core:command", function(ev)
         if ev.name ~= "cimitero" then return end
         local p = ev.player :: number
@@ -419,7 +419,7 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
             core.mob_face(g.id, x, z - 4)
             duello.spares(p, rise.GONE + 2)
             rises(g)
-        elseif what == "novelli" or what == "prefiche" or what == "portatori" or what == "cerimoniere" or what == "campanaro" or what == "velo" then
+        elseif what == "novelli" or what == "prefiche" or what == "portatori" or what == "cerimoniere" or what == "campanaro" or what == "velo" or what == "ombra" or what == "vetrata" or what == "orologiaio" then
             local x, y, z = core.player_pos(p)
             local a, _, c = core.player_look(p)
             if x and y and z then core.event.emit("cimitero:compagnia", { name = what :: string, x = x + (a or 0) * 8, y = y, z = z + (c or 1) * 8 }) end
@@ -434,6 +434,9 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
         elseif what == "celebrante" then
             core.event.emit("cimitero:celebrante", { part = math.min(i, 3) })
             core.player_place(p, L.AX + 0.5, G + 2, 209.5, 0, 0, -1)
+        elseif what == "borgo" then
+            core.event.emit("cimitero:borgo", { part = math.min(i, 3) })
+            core.event.emit("cimitero:va_al_borgo", { player = p })
         elseif what == "falce" then
             core.give_item(p, "cimitero:falce", 1)
         elseif what == "guanto" then
@@ -456,10 +459,11 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
             end
             core.storage_set("anime", "0")
             core.event.emit("cimitero:celebrante", { part = 0 })
+            core.event.emit("cimitero:borgo", { part = 0 })
             core.event.emit("cimitero:lisandra", { souls = -1 })
             table.clear(met)
         else
-            core.chat(p, "/cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | lisandra N | anello | celebrante N | spada | falce | guanto | nemici | capo")
+            core.chat(p, "/cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | ombra | vetrata | orologiaio | lisandra N | anello | borgo N | celebrante N | spada | falce | guanto | nemici | capo")
         end
     end)
 

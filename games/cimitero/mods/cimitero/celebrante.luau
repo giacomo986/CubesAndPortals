@@ -387,7 +387,7 @@ end
 -- ------------------------------------------------------------ a blow on him
 local function begins_vow(b: Body, voices: number)
     vows += 1
-    vow, out = 100, 0
+    vow, out = if core.storage_get("borgo:celso_pace") == "1" then 60 else 100, 0       -- less, once the priest has read it the right way round (borgo.luau)
     stands(b)
     does(b, "legge", "legge")
     local v = VOWS[if lit <= 1 then 4 else (vows - 1) % 3 + 1]
@@ -1157,6 +1157,7 @@ function M.start(nodes: { [string]: number })
         resume = ({ 12, 8, 4 })[math.max(n, 1)]
         if n > 0 then core.event.emit("cimitero:lisandra", { souls = -2 }) end
         core.storage_set("atto2", if n > 0 then "1" else "")
+        if n > 0 then core.storage_set("borgo:orologio", "1") end
         L.messa = n > 0
     end)
     L.messa = core.storage_get("atto2") == "1"
