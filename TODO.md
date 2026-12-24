@@ -111,7 +111,8 @@ The sandbox's boss and his village (docs/SPOSI_E_ORCO.it.md, sections 3 and 4).
 - 23 December: the dance-off with him (mods/ogre/ballo.luau), on a screen split by the new core.hud.camera. Seen with a
   bot at the keys: one won, one lost. To be played by hand: how hard he is (SKILL), the windows (PERFECT, GOOD), and
   whether the sound comes late on some machine: the keys wait 0.08 s for it (SOUND, measured from a recording of
-  the game), and there is no setting for more. Three songs of its own since the 23rd (tools/make_ballo_songs.py), the
+  the game), and 1 and 2 move them for a player whose sound is later (kept by the world, so set again in another one;
+  a phone has no such keys). Ten keys in a row are worth 200 more, his too (ROW, BONUS). Three songs of its own since the 23rd (tools/make_ballo_songs.py), the
   keys on the notes of their tunes: seen and measured, not heard by ear. A phone can press the rows, but has no
   button for the challenge (G). mods/robot/robot.bin had come within 4 KB of the 1 MiB a server serves:
   tools/gltf_add_clips.py --slim took it to 830 KB, the clips the same.
