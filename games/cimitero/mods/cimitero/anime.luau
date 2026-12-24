@@ -64,6 +64,7 @@ core.register_model("cimitero:pala_held", "pala_held.gltf")
 core.register_item("cimitero:pala_affilata", 1, "", 1, 5.0, "soil", 8, "", 0, 0)
 core.register_model("cimitero:pala_affilata_held", "pala_affilata_held.gltf")
 core.register_item("cimitero:cartellino", 1)
+core.register_model("cimitero:cartellino_held", "cartellino_held.gltf")
 
 for _, k in { "becchino", "anima_fabbro", "anima_moglie", "anima_campanaro", "anima_sarta" } do
     core.register_mob("cimitero:" .. k, core.register_model("cimitero:" .. k, k .. ".gltf"), 20, 3.2, "worker", 0, 1, 1)

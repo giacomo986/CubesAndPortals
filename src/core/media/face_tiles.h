@@ -45,6 +45,10 @@ enum FaceIndex {
 // Written here rather than in the renderer because it is the vertex format's
 // limit and not the texture's, and the place that has to respect it is the
 // assignment below.
+//
+// The items' squares are drawn by the screen and never by a vertex, so they may
+// go on to twice that: 64 x 64 tiles. The sandbox was the first world to need
+// it, and its last thirty-two items had no picture in the bag (2026-12-24).
 inline constexpr int kMaxAtlasTiles = 2048;
 
 // Which faces a word after the block name covers, as a six-bit mask, or 0 for a
