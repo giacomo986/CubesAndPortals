@@ -30,6 +30,7 @@ local GUANTO = "cimitero:guanto"
 local RUSH = 15.9                       -- metres a second of a dash
 local WORN = 7                          -- of core.player_wear's ten: mods/glider has 8
 core.register_item(GUANTO, 1)
+local FALCE = "cimitero:falce"           -- the bride's, hers to give when all is done (celebrante.luau)
 core.register_model("cimitero:guanto_held", "guanto_held.gltf")
 core.register_model("cimitero:guanto_arms", "guanto_arms.gltf")           -- on the arms seen in first person
 for _, body in { "human", "woman", "mole", "frog", "fox", "lizard" } do   -- each body its own fit: the client picks it by the name
@@ -90,6 +91,16 @@ for name, m in {
     sharp.damage = math.ceil(m.damage * 1.34)
     MOVES[name .. "+"] = sharp
 end
+-- The scythe's: slow, and as wide as a door. It throws whoever is near all ways, and it fetches those that are not.
+for name, m in {
+    falce1 = { clip = "duel_falce1", long = 0.86, free = 0.6, hits = { 0.36 }, damage = 7, reach = 4.2, wide = -0.35, high = 2.0, step = 4, stop = 0.6, name = "mietitura", does = "hold" },
+    falce2 = { clip = "duel_falce2", long = 0.86, free = 0.6, hits = { 0.34 }, damage = 7, reach = 4.2, wide = -0.35, high = 2.0, step = 4, stop = 0.6, name = "seconda messe", does = "floor" },
+    falce3 = { clip = "duel_falce3", long = 1.15, free = 0.9, hits = { 0.36, 0.62 }, damage = 8, reach = 4.4, wide = -1, high = 2.2, step = 5, stop = 1, name = "luna piena", does = "toss", breaks = true },
+    falce_f = { clip = "duel_falce_f", long = 0.9, free = 0.6, hits = { 0.44 }, damage = 6, reach = 6.6, wide = 0.7, high = 2.4, step = 3, stop = 1.1, name = "raccolto", does = "pull", breaks = true },
+    falce_b = { clip = "duel_falce_b", long = 0.92, free = 0.62, hits = { 0.36 }, damage = 7, reach = 3.9, wide = -1, high = 2.8, step = 2, stop = 0.7, name = "covone", does = "lift" },
+    falce_su = { clip = "duel_air_wheel", long = 0.62, free = 0.46, hits = { 0.12, 0.34 }, damage = 4, reach = 4.0, wide = -1, high = 3.4, step = 5, stop = 0.6, name = "ala nera", does = "hold", up = 4.2 },
+    falce_giu = { clip = "duel_drop", long = 0.9, free = 0.9, hits = {}, damage = 11, reach = 4.4, wide = -1, high = 2.6, step = 0, stop = 1, name = "ultima ora", does = "slam", breaks = true, falls = true },
+} :: { [string]: Move } do MOVES[name] = m end
 MOVES.wheel_r = MOVES.wheel_l
 -- The glove's, by the stick; whoever is too far off for them is fetched instead. None of them is one of the three: they go in
 -- between, and the run goes on after.
@@ -110,11 +121,16 @@ local DIG: { { [string]: string } } = {
     { ["-"] = "pala2", f = "pala_f", b = "pala_b", l = "pala2", r = "pala2" },
     { ["-"] = "pala3", f = "pala_f", b = "pala_b", l = "pala3", r = "pala3" },
 }
+-- And the scythe's.
+local REAP: { { [string]: string } } = {
+    { ["-"] = "falce2", f = "falce_f", b = "falce_b", l = "falce2", r = "falce2" },
+    { ["-"] = "falce3", f = "falce_f", b = "falce_b", l = "falce3", r = "falce3" },
+}
 local function shovel(p: number): boolean
     local h = core.held_item(p)
     return h == PALA or h == AFFILATA
 end
-local function armed(p: number): boolean return core.bag_count(p, SPADA) + core.bag_count(p, PALA) + core.bag_count(p, AFFILATA) > 0 end
+local function armed(p: number): boolean return core.bag_count(p, SPADA) + core.bag_count(p, PALA) + core.bag_count(p, AFFILATA) + core.bag_count(p, FALCE) > 0 end
 
 type Duel = {
     on: boolean, yaw: number, aim: boolean, target: number, move: Move?, t: number, done: number, struck: { [number]: boolean },
@@ -256,6 +272,7 @@ end
 local SCENES: { [string]: { clip: string, long: number, at: number, kind: string } } = {
     [GUANTO] = { clip = "duel_don", long = 2.0, at = 0.68, kind = "guanto" },
     [SPADA] = { clip = "duel_draw", long = 2.4, at = 0.5, kind = "spada" },
+    [FALCE] = { clip = "duel_draw", long = 2.4, at = 0.5, kind = "spada" },
 }
 local function scene(p: number, d: Duel, what: string, tx: number?, tz: number?)
     local x, y, z = core.player_pos(p)
@@ -287,11 +304,11 @@ local function takes(p: number, d: Duel, x: number, y: number, z: number)
         core.play_sound("cimitero:guanto", x, y + 1, z)
         tell(p, "guanto\t1")
         tell(p, "scossa\t3")
-    elseif core.bag_count(p, SPADA) == 0 then
+    elseif core.bag_count(p, d.what) == 0 then
         -- It is raised with the hand that had the shovel: this goes a square on, if there is one.
         local had = core.held_item(p)
-        local puts = shovel(p) and core.take_item(p, had, 1) > 0
-        local got = core.give_item(p, SPADA, 1) > 0
+        local puts = had ~= "" and had ~= GUANTO and core.take_item(p, had, 1) > 0
+        local got = core.give_item(p, d.what, 1) > 0
         if puts then core.give_item(p, had, 1) end
         if not got then return end
         core.play_sound("cimitero:spada_forte", x, y + 1, z)
@@ -428,6 +445,7 @@ function blow(p: number, d: Duel, dir: string)
     face(p, d, id, x, z, lx, lz)
     local dig = shovel(p)
     local edge = if core.held_item(p) == AFFILATA then "+" else ""
+    local reap = core.held_item(p) == FALCE
     if d.ground then
         d.cuts = 0
         d.combo = if d.since < 0.7 then d.combo % 3 + 1 else 1
@@ -435,18 +453,19 @@ function blow(p: number, d: Duel, dir: string)
             d.run = ""
             -- Aimed, a run may open with the rush or the lift, and that is all of it.
             if d.aim and (dir == "f" or dir == "b") then
-                begin(p, d, if dig then (if dir == "f" then "pala_f" else "pala_b") .. edge elseif dir == "f" then "thrust" else "lift", x, y, z, dir)
+                begin(p, d, if dig then (if dir == "f" then "pala_f" else "pala_b") .. edge elseif reap then (if dir == "f" then "falce_f" else "falce_b") elseif dir == "f" then "thrust" else "lift", x, y, z, dir)
                 d.combo = 3
             else
-                begin(p, d, if dig then "pala1" .. edge else "cut1", x, y, z, "-")
+                begin(p, d, if dig then "pala1" .. edge elseif reap then "falce1" else "cut1", x, y, z, "-")
             end
         else
             d.run ..= dir
-            begin(p, d, if dig then DIG[d.combo - 1][dir] .. edge else GROUND[d.combo - 1][dir], x, y, z, dir)
+            begin(p, d, if dig then DIG[d.combo - 1][dir] .. edge elseif reap then REAP[d.combo - 1][dir] else GROUND[d.combo - 1][dir], x, y, z, dir)
         end
     else
         local which = "air1"
         if dig then which = "pala_giu" .. edge
+        elseif reap then which = if d.cuts >= 2 or dir == "b" then "falce_giu" else "falce_su"
         elseif d.cuts >= 3 or d.aim and dir == "b" then which = "drop"
         elseif d.cuts > 0 then
             which = AIR[d.cuts][dir]
@@ -838,7 +857,7 @@ local function step(p: number, d: Duel, dt: number)
     end
     -- Nothing doing: the blade on the shoulder, eyes on whom it aims at.
     if d.move == nil and clock >= d.leave then
-        local clip = if core.held_item(p) == SPADA or shovel(p) then "duel_guard" else ""
+        local clip = if core.held_item(p) == SPADA or core.held_item(p) == FALCE or shovel(p) then "duel_guard" else ""
         local tx = core.mob_pos(d.target)
         if d.target ~= 0 and tx and clip ~= "" then
             face(p, d, d.target, x, z, d.fx, d.fz)
@@ -850,6 +869,11 @@ local function step(p: number, d: Duel, dt: number)
         end
     end
 end
+
+-- Something of the story put in their hands, with the gesture that goes with it.
+function D.finds(p: number, item: string) scene(p, of(p), item) end
+-- Whether their feet are on something.
+function D.ground(p: number): boolean return of(p).ground end
 
 -- What a shovel finds where it comes down (scavi.luau): whether there was anything.
 function D.digs(_p: number, _x: number, _y: number, _z: number): boolean return false end

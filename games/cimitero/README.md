@@ -59,6 +59,9 @@ does the enemy. After the relaunch the run starts over.
 * **La Promessa** (The Promise), the sword of the table above: two stone hands hold it at the lady's feet, halfway up the avenue,
   and they open when two souls are at peace.
 * **The demon's glove**, on the cathedral's altar.
+* **Lisandra's scythe**, the last: wide, it takes everybody around. Reaping, second crop and "full moon", a whole turn that throws them
+  up; with W the harvest, which hooks from afar and pulls in; with S the sheaf, which lifts the whole group. In the air the black wing
+  and, crashing down, the last hour.
 
 **The demon's glove** goes on the left hand as soon as it is picked up. To take it off, or put it on again: glove in
 hand and right click. The places are `L.SPADA` and `L.GUANTO` in `layout.luau`.
@@ -91,7 +94,7 @@ up at the last of three places reached: the crypt's door, the lady, the cathedra
 * **The swapped tombstones**, the first mission: four souls under the wrong stone. Right click to talk,
   lead them to their own, and fight well there (C or better) for the brazier to light.
 
-No building here, and digging only where the earth is freshly turned. `/cimitero becchino | anima N | lapide N | lisandra N | spada | guanto | nemici | capo` (admin).
+No building here, and digging only where the earth is freshly turned. `/cimitero becchino | anima N | lapide N | lisandra N | anello | celebrante N | spada | guanto | falce | nemici | capo` (admin).
 
 ## The Novelli
 
@@ -145,9 +148,28 @@ the right one calms her, and brings Death with the hourglass. From then on she w
 
 `/cimitero lisandra 1 | 2 | 3 | 4` (admin): each of the three times, and the question. `/cimitero capo` starts everything over.
 
+## The ring and the Celebrant
+
+Once calm, Lisandra asks for the ring: Dario, the best man, keeps it, in Tobia's world (`games/wasteland`). Brought back, it makes her
+remember who killed her, and every candle in the cathedral lights up. There the **Celebrant** says mass (`celebrante.luau`): wax and black
+vestments, three times a man's height. Twelve candles go round his head and are the only sign of how it is going. Lisandra fights
+beside you: nobody can hurt her, she reaps the choristers you throw in the air and strikes him when he is on his knees.
+
+1. **The mass backwards** (twelve candles to eight). He reads a vow from the end to the beginning, its letters go round him and blades
+   glance off. What breaks it is the fight's degree, his own flames sent back, and choristers silenced. The censer is to be jumped,
+   the falling wax dodged.
+2. **The procession** (eight to four). He runs down the nave and brings the columns down; at the end of it he is stuck. From above blows
+   count double. The censer swings wide: stay under it, or over it.
+3. **The blessing upside down** (the last four). He turns the church over and it is fought on the vaults. At the last candle he reads the last vow.
+
+Whoever falls starts again from the time reached. At the end Lisandra gives her scythe and the cemetery's key.
+
+`/cimitero anello` (admin) puts the ring in the bag and leads to her; `/cimitero celebrante 1 | 2 | 3` starts the fight from each of
+the three times; `/cimitero falce` gives the scythe.
+
 ## Missing
 
-The other sentinel (the Celebrant), what Lisandra does once she is an ally, the other four missions.
+The other four missions, and Tobia in his world.
 
 **So many and no more.** The enemies are counted (`conta.luau`): whoever is beaten never comes back, not even when the game
 is opened again; whoever is left alive is found again. `/cimitero nemici` says how many are left and brings them all back.

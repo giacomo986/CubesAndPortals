@@ -20,7 +20,7 @@ local FIGHTS = {
     ["cimitero:novella_rotta"] = true, ["cimitero:portatore"] = true, ["cimitero:portatore_rotto"] = true, ["cimitero:prefica"] = true,
     ["cimitero:prefica_rotta"] = true, ["cimitero:cerimoniere"] = true, ["cimitero:cerimoniere_2"] = true, ["cimitero:cerimoniere_3"] = true,
     ["cimitero:cerimoniere_duro"] = true, ["cimitero:cerimoniere_2_duro"] = true, ["cimitero:cerimoniere_3_duro"] = true,
-    ["cimitero:campanaro"] = true, ["cimitero:campanaro_rotto"] = true, ["cimitero:velo"] = true, ["cimitero:lisandra"] = true, ["cimitero:falce_viva"] = true, ["mobs:zombie"] = true, ["mobs:skeleton"] = true, ["mobs:runner"] = true,
+    ["cimitero:campanaro"] = true, ["cimitero:campanaro_rotto"] = true, ["cimitero:velo"] = true, ["cimitero:lisandra"] = true, ["cimitero:falce_viva"] = true, ["cimitero:celebrante"] = true, ["cimitero:corista"] = true, ["cimitero:corista_rotto"] = true, ["mobs:zombie"] = true, ["mobs:skeleton"] = true, ["mobs:runner"] = true,
 }
 function F.fights(id: number): boolean return FIGHTS[core.mob_kind(id)] == true end
 
@@ -93,7 +93,11 @@ end
 -- "stagger". `light` is under 1 for the heavy.
 function F.sent(id: number, m: any, fx: number, fz: number, flying: boolean, light: number): string
     local does = m.does
-    if does == "lift" or does == "again" then
+    if does == "pull" then
+        -- On the end of the scythe, to whoever holds it.
+        core.mob_velocity(id, -fx * 9 * light, if flying then 2.5 else 4, -fz * 9 * light)
+        return if flying then "fly" else "stagger"
+    elseif does == "lift" or does == "again" then
         core.mob_velocity(id, fx * 0.6, (if does == "again" then 8.4 else 9.2) * light, fz * 0.6)
         return "fly"
     elseif does == "slam" then

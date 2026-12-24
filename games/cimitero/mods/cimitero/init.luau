@@ -17,6 +17,8 @@
 -- carry. anime.luau: the gravedigger, the souls and the first mission.
 -- lisandra.luau: the bride herself, in the court behind the altar (nozze.luau on
 -- a player's machine, volti.luau for her face); the bell up in the tower opens it.
+-- celebrante.luau: who killed her, in the cathedral, with the bride for once on
+-- the player's side; its last part is fought on the vaults (layout.luau, VOLTA).
 -- stile.luau: how well a player fights, tolled by a bell. On a player's
 -- machine only hud.luau, regia.luau, scena.luau and screen.luau run.
 --
@@ -114,6 +116,12 @@ node("bara", 88, 58, 48, true, nil, "wood")
 core.node_box(B.bara, 0, 0, 0.0, 1, 0.55, 1)
 node("candela", 255, 214, 150, false, 9, "")
 shape("candela", { { 0.42, 0, 0.42, 0.58, 0.4, 0.58 } })
+-- The same two things in a church that has been turned over.
+node("candela_giu", 255, 214, 150, false, 11, "")
+shape("candela_giu", { { 0.42, 0.6, 0.42, 0.58, 1, 0.58 } })
+node("panca_giu", 78, 56, 52, true, nil, "wood")
+core.node_box(B.panca_giu, 0, 0.55, 0.1, 1, 1, 0.8)
+core.node_box(B.panca_giu, 0, 0, 0.65, 1, 0.55, 0.8)
 node("fiamma", 180, 130, 255, false, 14, "")
 shape("fiamma", { { 0.3, 0, 0.3, 0.7, 0.5, 0.7 }, { 0.4, 0.5, 0.4, 0.6, 0.85, 0.6 } })
 -- The mission's braziers: spent, and with a soul's flame.
@@ -178,6 +186,8 @@ for _, name in { "prefiche", "portatori", "cerimoniere", "campanaro", "velo" } d
 monsters.on_blow(duello.reaches)
 require("@self/anime")(B, stile, monsters, require("@self/scavi")(B, stile, duello))
 require("@self/lisandra").start(B)
+K.hush = monsters.hush
+require("@self/celebrante").start(B)
 
 -- Whoever is born here opens their eyes in the crypt. Whoever falls gets up at
 -- the last place on the way they had come to, not back at the beginning.

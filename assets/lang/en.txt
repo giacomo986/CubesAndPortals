@@ -289,3 +289,5 @@ Il nome sbagliato. Lui non si muove, e sulla strada non c'è più nessuno che se
 Due anime in pace. In mezzo al viale, ai piedi della Dama, le mani di pietra si sono aperte. = Two souls at peace. Halfway up the avenue, at the Lady's feet, the stone hands have opened.
 Due mani di pietra stringono una spada, ai piedi della Dama. Si apriranno quando due anime saranno in pace. = Two stone hands hold a sword, at the Lady's feet. They will open when two souls are at peace.
 Sotto la terra smossa qualcuno aveva nascosto {} lumini. = Under the turned earth somebody had hidden {} lights.
+La falce di Lisandra, e la chiave del cimitero.  (+60 lumini) = Lisandra's scythe, and the key of the cemetery.  (+60 lights)
+Nella cattedrale si sono accese tutte le candele. Qualcuno, dentro, legge a voce alta. = Every candle in the cathedral is lit. Someone, inside, is reading aloud.

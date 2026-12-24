@@ -36,7 +36,7 @@ end
 -- In the court of the wedding, or up in the bell tower: nobody comes there by chance.
 function L.at_court(x: number, y: number, z: number): boolean
     local u = x - L.AX
-    return y > L.G - 1 and (z > 212 and math.abs(u) < 24 or y > L.G + 3 and u < -10 and u > -20 and z > 145 and z < 155)
+    return z > 600 or L.messa and L.in_nave(x, y, z) or y > L.G - 1 and (z > 212 and math.abs(u) < 24 or y > L.G + 3 and u < -10 and u > -20 and z > 145 and z < 155)
 end
 L.BRIDES = { { x = AX - 38, z = 128 }, { x = AX + 41, z = 104 }, { x = AX + 5, z = 178 } }
 -- Behind the altar, the court where the wedding was to be (lisandra.luau): its middle, how far from it the wall stands, and
@@ -55,6 +55,13 @@ L.SCRITTE = {
     { x = AX, y = G - 10, z = 121, says = "Il velo se l'è preso l'acqua. Lei è passata di qui a cercarlo, e non l'ha visto: piangeva." },
     { x = AX - 5, y = G + 1, z = 256, says = "Qui doveva dire sì. Il nome della sposa è scalpellato via, con cura, da qualcuno che ne aveva paura." },
 }
+-- The nave the Celebrante is fought in (celebrante.luau), as far as he goes in it; and the same nave the other way up, which is
+-- built far off, under no sky, and stood in only when he has turned it over: its floor is the vault.
+L.NAVE = { x = AX + 0.5, y = G + 1, z0 = 153, z1 = 200, half = 6.5 }
+L.VOLTA = { x = AX + 0.5, y = 41, z0 = 702, z1 = 746, half = 6.5 }
+L.messa = false       -- it is his: nobody else of this world's dead comes into it
+function L.in_nave(x: number, y: number, z: number): boolean return y > G - 0.5 and z > 150 and z < 214.5 and math.abs(x - AX - 0.5) < 19 end
+function L.upside(z: number): boolean return z > 600 end
 L.TOWERS = { { x = AX - 15, y = G + 41, z = 150 }, { x = AX + 15, y = G + 26, z = 150 } }
 
 type Square = { [number]: number }
@@ -80,6 +87,9 @@ local function at(u: number, y: number, z: number): number?
     local s = squares[key(u + AX, z)]
     return if s then s[(y * 16 + (u + AX) % 16) * 16 + z % 16] else nil
 end
+
+-- What is laid there, by u; nil outside of what is made by hand.
+L.cell = at
 
 local function box(u0: number, u1: number, y0: number, y1: number, z0: number, z1: number, id: number | (number, number, number) -> number)
     for u = u0, u1 do
@@ -812,6 +822,61 @@ function L.build(B: { [string]: number })
             lamp_post(math.round(math.cos(a) * 19), cz + math.round(math.sin(a) * 19))
         end
     end
+    -- ------------------------------------------------ the nave the other way up
+    do
+        local LOW, TOP, Z0, Z1 = L.VOLTA.y - 1, 61, L.VOLTA.z0 - 2, L.VOLTA.z1 + 2
+        local mid = (Z0 + Z1) // 2
+        box(-9, 9, LOW - 1, TOP + 1, Z0 - 1, Z1 + 1, B.pietra_scura)
+        box(-7, 7, LOW + 1, TOP - 1, Z0 + 1, Z1 - 1, AIR)
+        for z = Z0 + 1, Z1 - 1 do
+            local d = z % 8
+            for u = -7, 7 do
+                local r = math.sqrt(u * u + (z - mid) ^ 2)
+                -- The vault: ribs, and its boards; and the rose, alight, under the feet.
+                local id = if d == 0 then B.pietra elseif math.abs(u) == (if d < 4 then d else 8 - d) * 2 - 1 then B.pietra elseif u == 0 then B.marmo_scuro else B.ardesia
+                if r < 6.6 then
+                    local spoke = math.floor((math.atan2(z - mid, u) / math.pi + 1) * 8 + 0.5) % 2 == 0
+                    id = if r > 5.8 then B.marmo elseif r < 1.6 then B.vetro_oro elseif r < 3.4 then (if spoke then B.vetro_rosso else B.vetro_viola)
+                        elseif r < 3.9 then B.marmo else (if spoke then B.vetro_blu else B.vetro_rosso)
+                end
+                put(u, LOW, z, id)
+                -- And over the head the floor, with all that stood on it.
+                put(u, TOP, z, if math.abs(u) <= 1 then B.tappeto elseif (u // 2 + z // 2) % 2 == 0 then B.lastra else B.lastra_scura)
+                if z % 3 == 0 and z < Z1 - 8 and math.abs(u) >= 3 and math.abs(u) <= 6 and hash(z, u // 7, 63) % 5 ~= 0 then put(u, TOP - 1, z, B.panca_giu) end
+            end
+            for _, s in { -1, 1 } do
+                for y = LOW + 1, TOP do
+                    local up = y - LOW
+                    -- The windows that were highest are at the feet, and the arches of the arcade open downwards.
+                    local id = B.pietra_scura
+                    if d ~= 0 then
+                        if (d == 3 or d == 4 or d == 5) and up >= 3 and up <= 8 then id = ({ B.vetro_viola, B.vetro_blu, B.vetro_rosso })[(z // 8 + s) % 3 + 1]
+                        elseif up < 11 + math.floor(math.abs(d - 4) ^ 1.6 * 0.6) then id = if hash(z, y, 65) % 6 == 0 then B.pietra_scura else B.pietra else id = B.ardesia end
+                    elseif up == 1 or up == 12 or y == TOP - 1 then id = B.marmo end
+                    put(s * 8, y, z, id)
+                end
+                if d == 0 then
+                    put(s * 7, LOW + 9, z, B.lanterna)
+                    put(s * 7, TOP - 4, z, B.marmo)
+                    put(s * 7, TOP - 5, z, B.candela_giu)
+                end
+            end
+        end
+        for _, z in { Z0, Z1 } do
+            for u = -7, 7 do
+                for y = LOW + 1, TOP - 1 do
+                    local a = math.abs(u)
+                    local up = y - LOW
+                    put(u, y, z, if (a <= 1 and up >= 4 and up <= 15 or (a == 4 or a == 5) and up >= 5 and up <= 13) then (if a <= 1 then B.vetro_oro elseif a == 4 then B.vetro_rosso else B.vetro_viola) else B.pietra)
+                end
+            end
+        end
+        box(-6, 6, TOP - 1, TOP - 1, Z1 - 8, Z1 - 1, B.lastra_scura)       -- the altar, hanging
+        box(-2, 2, TOP - 2, TOP - 2, Z1 - 5, Z1 - 4, B.marmo)
+        for _, u in { -2, 2 } do put(u, TOP - 3, Z1 - 5, B.candela_giu) end
+        put(0, TOP - 3, Z1 - 5, B.teschio)
+    end
+
     for _, w in L.SCRITTE do
         put(w.x - AX, w.y, w.z, B.stele)
         put(w.x - AX, w.y + 1, w.z, if w.y > G then B.croce else B.candela)

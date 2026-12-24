@@ -59,6 +59,9 @@ o inimigo também. Depois do relançamento a série recomeça.
 * **La Promessa** (A Promessa), a espada da tabela acima: duas mãos de pedra a seguram aos pés da dama, no meio da alameda, e se
   abrem quando duas almas estão em paz.
 * **A manopla demoníaca**, no altar da catedral.
+* **A foice de Lisandra**, por último: larga, pega todos em volta. Ceifa, segunda colheita e «lua cheia», um giro inteiro que os lança
+  para o alto; com W a colheita, que engancha de longe e puxa; com S o feixe, que levanta o grupo todo. No ar a asa negra e, em queda,
+  a última hora.
 
 **A manopla demoníaca** entra na mão esquerda assim que se pega. Para tirá-la, ou pô-la de novo: manopla na mão e botão
 direito. Os lugares são `L.SPADA` e `L.GUANTO` em `layout.luau`.
@@ -91,7 +94,7 @@ no último de três pontos alcançados: a porta da cripta, a dama, a catedral.
 * **As lápides trocadas**, a primeira missão: quatro almas sob a pedra errada. Clique direito para
   falar, leve-as à sua e lute bem ali (C ou mais) para o braseiro acender.
 
-Aqui não se constrói, e só se cava onde a terra está revolvida. `/cimitero becchino | anima N | lapide N | lisandra N | spada | guanto | nemici | capo` (admin).
+Aqui não se constrói, e só se cava onde a terra está revolvida. `/cimitero becchino | anima N | lapide N | lisandra N | anello | celebrante N | spada | guanto | falce | nemici | capo` (admin).
 
 ## Os Novelli
 
@@ -145,9 +148,28 @@ Morte com a ampulheta. Daí em diante ela espera sob o arco e dá para conversar
 
 `/cimitero lisandra 1 | 2 | 3 | 4` (admin): cada um dos três tempos, e a pergunta. `/cimitero capo` recomeça tudo.
 
+## O anel e o Celebrante
+
+Acalmada, Lisandra pede o anel: está com Dario, o padrinho, no mundo de Tobia (`games/wasteland`). De volta, ele a faz lembrar quem a
+matou, e na catedral se acendem todas as velas. Ali reza a missa o **Celebrante** (`celebrante.luau`): cera e paramentos negros, três vezes
+a altura de um homem. Doze velas giram em volta da cabeça dele e são o único sinal de como vai a luta. Lisandra luta ao seu lado:
+ninguém pode feri-la, ela ceifa os coristas que você lança para o alto e o golpeia quando está de joelhos.
+
+1. **A missa ao contrário** (de doze velas a oito). Lê um voto do fim para o começo, as letras giram em volta dele e as lâminas
+   ricocheteiam. Quebram o voto o grau da luta, as chamas dele devolvidas e os coristas calados. O turíbulo se pula, da cera que cai se
+   desvia.
+2. **A procissão** (de oito a quatro). Corre pela nave e derruba as colunas; no fundo fica preso. De cima os golpes valem o dobro. O
+   turíbulo gira largo: fica-se embaixo, ou por cima.
+3. **A bênção de cabeça para baixo** (as últimas quatro). Vira a igreja e se luta sobre as abóbadas. Na última vela lê o último voto.
+
+Quem cai recomeça do tempo a que tinha chegado. No fim Lisandra dá a sua foice e a chave do cemitério.
+
+`/cimitero anello` (admin) põe o anel na bolsa e leva até ela; `/cimitero celebrante 1 | 2 | 3` começa a luta em cada um dos três tempos;
+`/cimitero falce` dá a foice.
+
 ## O que falta
 
-O chefe (o Celebrante), Lisandra, as outras quatro missões.
+As outras quatro missões, e Tobia no mundo dele.
 
 **São contados.** Os inimigos são contados (`conta.luau`): quem é vencido não volta mais, nem reabrindo o jogo; quem fica
 vivo é reencontrado. `/cimitero nemici` diz quantos restam e traz todos de volta.

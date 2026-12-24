@@ -22,6 +22,7 @@ local opening = 0.0                        -- seconds left of the first shot, ou
 local last = 0.0
 local target = 0
 local boss = 0                             -- kept in the picture with them, aimed at or not
+local giant = false                        -- and is as tall as a house
 local scene = false               -- somebody talks: the lens comes near
 local foes_by = false                      -- some of the dead are near: the hands are for them
 local down: { [string]: boolean } = {}
@@ -59,6 +60,7 @@ end
 -- Each place's shot: the way it looks (nil: after whoever walks), how high and how far.
 local function shot(x: number, y: number, z: number): (number?, number, number)
     local u = x - AX
+    if L.upside(z) then return nil, 15, 10 end                                                -- on the vaults
     if u < -10 and u > -20 and z > 145 and z < 155 then return nil, if y > G + 28 then 16 else 38, if y > G + 28 then 6 else 4.5 end   -- up the bell tower
     if z > 214 and math.abs(u) < 24 and y > G - 1 then return nil, 20, 10.5 end                -- the court of the wedding
     if y < G - 1 then return nil, 30, 6.5 end                                                 -- ossuary and flooded crypt
@@ -246,6 +248,10 @@ local function frame()
                 far = 5.2
             end
         end
+        if giant and (target == 0 or target == boss) then                  -- all of him, and the twelve candles
+            up = 6 + math.clamp((flat - 5) * 0.5, 0, 5)
+            far = math.clamp(8.5 + flat * 0.2, 9, 12)
+        end
     elseif want == nil and moving > 0.3 then
         -- After them, less the more they come towards it: walked at, it stands still.
         local going = math.deg(math.atan2(lx, -lz))
@@ -384,7 +390,8 @@ local function whose(s: Spark): (number?, number, number)
     return s.px, s.py, s.pz
 end
 local SWEEP = { cut1 = 1, cut2 = -1, air1 = 1, air2 = 2, cut3 = 3, drop = 3, lift = 4, thrust = 5, flurry = 5, sweep = 6, spin_l = 2, spin_r = 2,
-                moon = 2, arrow = 5, wheel_l = 7, wheel_r = 7, slam = 3, hurl = 2, again = 4, pala1 = 1, pala2 = -1, pala3 = 3, pala_f = 5, pala_b = 4, pala_giu = 3 }
+                moon = 2, arrow = 5, wheel_l = 7, wheel_r = 7, slam = 3, hurl = 2, again = 4, pala1 = 1, pala2 = -1, pala3 = 3, pala_f = 5, pala_b = 4, pala_giu = 3,
+                falce1 = 1, falce2 = -1, falce3 = 2, falce_f = 5, falce_b = 4, falce_su = 7, falce_giu = 3 }
 -- The run of blows as it goes, by name, with the key that made each what it is.
 local run: { { string } } = {}
 local run_t = 9.0
@@ -398,7 +405,7 @@ core.event.on("core:net_message", function(ev)
         target = n(2)
         core.outline(0)
     elseif w[1] == "nozze" then
-        if w[2] == "camera" then boss = n(3) elseif w[2] == "scena" then
+        if w[2] == "camera" then boss, giant = n(3), n(4) == 1 elseif w[2] == "scena" then
             boss, scene = n(3), n(3) ~= 0
             target = 0
             core.outline(0)

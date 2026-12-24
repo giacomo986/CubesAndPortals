@@ -34,6 +34,7 @@ K.model("falce_held")
 K.model("falce")
 K.model("catena_sposa")
 K.model("rovo")
+core.register_item("wasteland:fede", 1)              -- the ring, brought here from the groom's world (games/wasteland, invitati.luau)
 core.register_item("cimitero:clessidra", 1)
 K.model("clessidra_held")
 V.setup("lisandra")
@@ -1191,12 +1192,71 @@ local AFTER = {
     { "Lui ride quando ha paura. Se senti ridere, in un posto pieno di polvere, è il mio sposo.", "plain" },
 }
 
+-- After the Celebrante has gone out.
+local SINCE = {
+    { "Ho provato a dirlo piano, dritto, tutto in fila. «Sì, lo voglio.» Funziona ancora.", "happy" },
+    { "La falce come sta? Dalle qualcosa da fare, ogni tanto. Si annoia, e quando si annoia taglia le tende.", "plain" },
+    { "Se vedi Tobia, digli che ho detto sì. L'anello glielo metto io, questa volta.", "happy" },
+}
+-- Until somebody has brought it.
+local ASKS = { "Gli anelli li teneva Dario, il testimone. È rimasto sulla strada, dove c'è polvere. Se lo trovi, l'anello riportalo a me.", "sad" }
+
+-- The ring she asked for: she takes it, and remembers whose hand was holding the book.
+local go: (number, Body) -> ()
+local function ring_talk(p: number, b: Body)
+    local brought = core.storage_get("fede") ~= "1"
+    local yes = false
+    local ask = { ask = {
+        { "Andiamo a spegnerlo.", {
+            { who = "lisandra", look = "angry", say = "Questa volta la falce la tengo io. E lei, questa volta, tiene me.", run = function() yes = true end },
+            { who = "lisandra", look = "plain", say = "Tu lanciali in alto. Al resto penso io." },
+        } },
+        { "Non ancora.", { { who = "lisandra", look = "plain", say = "Quando vuoi. Lui non ha fretta: aspetta da più tempo di me." } } },
+    } }
+    local steps: { any } = if brought then {
+        { who = "lisandra", look = "scared", say = "Quello dove l'hai trovato?" },
+        { who = "lisandra", look = "sad", say = "Aspetta. C'è scritto dentro, è così piccolo. «Tobia e Lisandra».", run = function()
+            if core.take_item(p, "wasteland:fede", 1) > 0 then core.storage_set("fede", "1") end
+            does(b, "ascolta", "ascolta", true)
+            sound("nome", COURT.x, COURT.y, COURT.z + 8)
+        end },
+        { who = "lisandra", look = "happy", say = "Tobia. Si chiama Tobia. Ride quando ha paura, e quella mattina rideva tantissimo." },
+        { who = "lisandra", look = "sad", say = "Io ero già all'altare. Il prete leggeva, e io pensavo: che voce strana. Non capivo una parola.", run = function() does(b, "calma", "calma", true) end },
+        { who = "lisandra", look = "scared", say = "Le diceva al contrario. Le promesse, dalla fine al principio. E io ho risposto." },
+        { who = "lisandra", look = "angry", say = "Non era il prete. Il prete aveva le mani calde. Quello era cera, e sotto la cera non c'era nessuno." },
+        { who = "lisandra", look = "angry", say = "È ancora di là, vestito a messa, con dodici candele in testa. La messa non l'ha mai finita." },
+        ask,
+    } else { { who = "lisandra", look = "plain", say = "Eccoti. È ancora là dentro: di notte lo sento leggere." }, ask }
+    core.net.send(p, "nozze\tscena\t" .. b.id)
+    Talk.start(p, { lisandra = actor(b.id, "Lisandra", "190,170,235", "sposa_say", 1.5) }, steps, function()
+        core.net.send(p, "nozze\tscena\t0")
+        V.feel(b.id, "plain")
+        does(b, "calma", "calma", true)
+        if yes and core.storage_get("fede") == "1" then go(p, b) end
+    end)
+end
+-- She goes on ahead: from here on she is celebrante.luau's.
+function go(p: number, b: Body)
+    local x, y, z = core.mob_pos(b.id)
+    core.storage_set("atto2", "1")
+    if x and y and z then
+        say("petali", at(x, y, z))
+        sound("svanisce", x, y, z)
+        for _, q in core.players() do core.mob_unseen(b.id, q) end
+    end
+    clears()
+    core.play_sound("cimitero:celebrante_voto", COURT.x, COURT.y + 4, COURT.z - 20)
+    core.notice(p, "Nella cattedrale si sono accese tutte le candele. Qualcuno, dentro, legge a voce alta.")
+end
+
 function M.start(nodes: { [string]: number })
     B = nodes
     core.event.on("core:used_mob", function(ev)
         local p, b = ev.player :: number, bride
         if b == nil or ev.target ~= b.id or stage ~= "calma" or Talk.of(p) or K.F.count(p, 10) > 1 then return end
-        local line = AFTER[math.random(#AFTER)]
+        local act, fede = core.storage_get("atto2"), core.storage_get("fede")
+        if act == "" and (fede == "1" or core.bag_count(p, "wasteland:fede") > 0) then return ring_talk(p, b) end
+        local line = if act == "fine" then SINCE[math.random(#SINCE)] elseif math.random() < 0.4 then ASKS else AFTER[math.random(#AFTER)]
         Talk.start(p, { lisandra = actor(b.id, "Lisandra", "190,170,235", "sposa_say", 1.5) }, { { who = "lisandra", look = line[2], say = line[1] } :: any }, function() V.feel(b.id, "plain") end)
     end)
     core.event.on("core:used", function(ev)
@@ -1211,15 +1271,17 @@ function M.start(nodes: { [string]: number })
             end
         end
     end)
-    -- From elsewhere, and for trying it: her, from so many souls on (9, 6, 3; 0 to be told her name; under it, all forgotten).
+    -- From elsewhere, and for trying it: her, from so many souls on (9, 6, 3; 0 to be told her name; -2 quiet and with her ring; -1, all forgotten).
     core.event.define("cimitero:lisandra", { fields = { souls = "number" } })
     core.event.on("cimitero:lisandra", function(ev)
         local n = ev.souls :: number
         clears()
-        core.storage_set("campana", if n < 0 then "" else "1")
-        core.storage_set("lisandra", if n == 0 then "nome" else "")
+        core.storage_set("campana", if n == -1 then "" else "1")
+        core.storage_set("atto2", "")
+        core.storage_set("fede", if n == -2 then "1" else "")
+        core.storage_set("lisandra", if n == 0 then "nome" elseif n == -2 then "calma" else "")
         resume = if n > 0 then math.min(n, SOULS) else SOULS
-        if n < 0 then
+        if n == -1 then
             table.clear(met)
             for _, c in L.GRATA do core.set_block(c[1], c[2], c[3], B.catene) end
         end
@@ -1229,7 +1291,7 @@ function M.start(nodes: { [string]: number })
         V.tick()
         ticks += 1
         if ticks % 10 ~= 0 then return end
-        if stage == "vuota" then
+        if stage == "vuota" and core.storage_get("atto2") ~= "1" then
             for _, p in core.players() do
                 local x, y, z = core.player_pos(p)
                 if x and y and z and core.health(p) > 0 and inside(x, y, z, 27) and z > 214 then

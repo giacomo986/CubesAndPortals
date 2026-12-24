@@ -303,6 +303,42 @@ PLAYER = {
 }
 
 # --------------------------------------------------------------- the dead's
+# The bride's scythe: both hands on it, and the whole body goes round with it.
+GRIP = {FR: (20, 0, 10), HR: (-78,), AL: (70, -30), FL: (44, 0, -14)}
+SCYTHE = {
+    # Mown, from the right to the left, as wide as the arms are.
+    "duel_falce1": [(0, pose(LUNGE, {SPINE: (0, -34), AR: (64, -50)}, {**GRIP})),
+                    (.24, pose(WIDE_R, {SPINE: (-4, -76), CHEST: (0, -28), HEAD: (0, 62), AR: (72, -84), FR: (10,), HR: (-78,), AL: (84, 24), FL: (30, 0, -20)})),
+                    (.38, pose(WIDE, {SPINE: (-22, 10), CHEST: (0, 12), HEAD: (6, -4), AR: (74, 4), FR: (4,), HR: (-88,), AL: (68, -24), FL: (48, 0, -10)})),
+                    (.52, pose(WIDE, {SPINE: (-20, 74), CHEST: (0, 30), HEAD: (0, -50), AR: (70, 20), FR: (10, 0, 30), HR: (-88,), AL: (40, -50, -20), FL: (70,)})),
+                    (.86, pose(legs(-14, 16, .08), {SPINE: (-8, 46), CHEST: (0, 14), HEAD: (0, -30), AR: (54, 18), FR: (34, 0, 30), HR: (-70,), AL: (36, -30, -14), FL: (62,)}))],
+    # And back, with the heel of it.
+    "duel_falce2": [(0, pose(WIDE, {SPINE: (-10, 56), CHEST: (0, 20), HEAD: (0, -36), AR: (62, 18), FR: (26, 0, 36), HR: (-80,), AL: (36, -40, -16), FL: (70,)})),
+                    (.20, pose(WIDE, {SPINE: (-10, 80), CHEST: (0, 30), HEAD: (0, -54), AR: (68, 20), FR: (22, 0, 48), HR: (-88,), AL: (36, -50, -18), FL: (76,)})),
+                    (.36, pose(WIDE_R, {SPINE: (-18, -16), CHEST: (0, -12), HEAD: (0, 14), AR: (80, -30), FR: (6,), HR: (-86,), AL: (74, 6), FL: (34, 0, -18)})),
+                    (.50, pose(WIDE_R, {SPINE: (-10, -72), CHEST: (0, -30), HEAD: (0, 52), AR: (78, -84), FR: (10,), HR: (-74,), AL: (80, 20), FL: (24, 0, -22)})),
+                    (.86, pose(legs(16, -14, .08), {SPINE: (0, -32), AR: (60, -46), FR: (40,), HR: (-60,), AL: (54, 6), FL: (46, 0, -14)}))],
+    # Once right round, and half as much again.
+    "duel_falce3": [(0, pose(legs(14, -14, .10), {SPINE: (0, -40), AR: (70, -60), FR: (14,), HR: (-80,), AL: (80, 10), FL: (36, 0, -18)})),
+                    (.22, pose(legs(-20, 24, .18), {HIPS: (0, 40), SPINE: (-6, -70), CHEST: (0, -26), HEAD: (0, 50), AR: (76, -80), FR: (8,), HR: (-80,), AL: (86, 20), FL: (30, 0, -20)}))] +
+                   [(round(.30 + .055 * n, 3), pose(legs(24 * (-1) ** (n // 2), -24 * (-1) ** (n // 2), .16), {HIPS: (0, 40 - 60 * n), SPINE: (-14, 20), CHEST: (0, 12), AR: (78, 4), FR: (2,), HR: (-88,), AL: (66, -30), FL: (50, 0, -10)})) for n in range(1, 10)] +
+                   [(1.15, pose(legs(-14, 16, .06), {HIPS: (0, -500 - 220), SPINE: (-6, 30), CHEST: (0, 8), AR: (54, 18), FR: (36, 0, 24), HR: (-66,), AL: (36, -24, -12), FL: (60,)}))],
+    # Out as far as it goes, over whoever it is; and home, with them on the end of it.
+    "duel_falce_f": [(0, pose(legs(18, 8, .10), {SPINE: (0, -20), AR: (90, -10, 10), FR: (60,), HR: (-60,), AL: (80, 6), FL: (50, 0, -10)})),
+                     (.16, pose(legs(-20, 26, .04), {SPINE: (12, -24), HEAD: (0, 20), AR: (140, -8, 10), FR: (50,), HR: (-20,), AL: (130, 0, -6), FL: (60,)})),
+                     (.30, pose(legs(-56, 62, .26), {SPINE: (-40, 16), CHEST: (-10, 8), HEAD: (24, -16), AR: (110, 4), FR: (0,), HR: (-86,), AL: (92, -20), FL: (10, 0, -6)})),
+                     (.40, pose(legs(-56, 62, .28), {SPINE: (-42, 16), CHEST: (-10, 8), HEAD: (26, -16), AR: (104, 4), FR: (0,), HR: (-92,), AL: (88, -20), FL: (10, 0, -6)})),
+                     (.58, pose(legs(34, -26, .16), {SPINE: (16, -34), CHEST: (6, -10), HEAD: (-6, 26), AR: (30, -14, 14), FR: (96,), HR: (-96,), AL: (50, 10), FL: (90, 0, -14)})),
+                     (.90, pose(legs(14, -12, .04), {SPINE: (0, -20), AR: (40, -8, 8), FR: (60,), HR: (-64,), AL: (40, 0), FL: (56, 0, -10)}))],
+    # From the ground, all round, and up: whoever stood there does not any more.
+    "duel_falce_b": [(0, pose(legs(-30, 36, .22), {SPINE: (-30, 30), HEAD: (14, -20), AR: (36, 18), FR: (12, 0, 20), HR: (-76,), AL: (30, -30), FL: (40,)})),
+                     (.18, pose(legs(-40, 48, .36), {SPINE: (-48, 50), CHEST: (-8, 14), HEAD: (24, -34), AR: (40, 20), FR: (6, 0, 30), HR: (-72,), AL: (30, -40), FL: (50,)})),
+                     (.32, pose(legs(20, -18, .10), {HIPS: (0, -60), SPINE: (-10, -10), AR: (90, -20, 10), FR: (4,), HR: (-70,), AL: (90, 0), FL: (30, 0, -10)})),
+                     (.44, pose(legs(-6, 10), {HIPS: (0, -160), SPINE: (18, -20), CHEST: (10,), HEAD: (20,), AR: (166, -6, 10), FR: (12,), HR: (-30,), AL: (160, 0, -8), FL: (30,)})),
+                     (.56, pose(legs(6, -8), {HIPS: (0, -270), SPINE: (18, -10), CHEST: (10,), HEAD: (16,), AR: (170, -4, 12), FR: (30,), HR: (-20,), AL: (164, 0, -8), FL: (44,)})),
+                     (.70, pose(legs(-8, 10, .04), {HIPS: (0, -360), SPINE: (2, -10), AR: (110, 0, 8), FR: (60,), HR: (-34,), AL: (90, -8, -6), FL: (60,)})),
+                     (.92, pose(legs(-6, 8, .02), {HIPS: (0, -360), SPINE: (0, -10), AR: (56, 2), FR: (60,), HR: (-40,), AL: (40, -10), FL: (54,)}))],
+}
 DEAD = {
     # The blow said before it falls: back, both arms up over the head, still for a moment.
     "tell": [(0, pose(legs(-6, 8), {AR: (40,), AL: (40,), FR: (30,), FL: (30,)})),
@@ -572,15 +608,15 @@ def main():
     if sys.argv[1:] == ["novelli"]:
         return novelli()
     r = Rig(os.path.realpath(f"{ROOT}/mods/robot/robot.gltf"))
-    if sys.argv[1:] == ["pala"]:           # those of the shovel and nothing else
-        for name, keys in SHOVEL.items():
+    if sys.argv[1:] in (["pala"], ["falce"]):           # those of the shovel, or of the scythe, and nothing else
+        for name, keys in (SHOVEL if sys.argv[1] == "pala" else SCYTHE).items():
             r.clip(name, keys, ALL, True)
             still(r)
         r.save()
         return print("robot", len(r.bins[0]))
     for name, keys in {**ARMS, "duel_shots": PLAYER["duel_shots"]}.items():
         r.clip(name, keys, ARM_BONES, False)
-    for name, keys in {**PLAYER, **SHOVEL}.items():
+    for name, keys in {**PLAYER, **SHOVEL, **SCYTHE}.items():
         if name != "duel_shots":
             r.clip(name, keys, ALL, True)
             still(r)

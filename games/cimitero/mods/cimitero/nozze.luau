@@ -7,11 +7,16 @@ local cielo = require("./cielo")
 local AT = 0.0
 type Bit = { kind: string, x: number, y: number, z: number, a: number, b: number, c: number, t: number, long: number }
 local bits: { Bit } = {}
-local LONG: { [string]: number } = { petali = 1.1, libera = 2.4, segno = 1.05, arco = 0.34, lancio = 1.0, morte = 2.2, rintocco = 2.0, quiete = 3.0 }
+local LONG: { [string]: number } = { petali = 1.1, libera = 2.4, segno = 1.05, arco = 0.34, lancio = 1.0, morte = 2.2, rintocco = 2.0, quiete = 3.0, cera = 1.15, spegne = 1.0, rompe = 1.1, colata = 0.5 }
 local whom, souls, shown = 0, 0, 0.0
 local title, under, title_t = "", "", 9.0
 local who, line, line_t = "", "", 9.0
 local last = 0.0
+-- The Celebrante's (celebrante.luau): how many of the twelve still burn, how whole the vow is that covers him, which vow.
+local cele = { id = 0, lit = 0, vow = 0.0, up = 5.2, ax = 0.0, az = 0.0, shown = 12.0, seen = 0.0, high = 5.2, fx = 0.0, fz = 0.0 }
+local CERO = 0
+local letters: { string } = {}
+local dark, dark_to = 0.0, 0.0
 
 core.event.on("core:net_message", function(ev)
     local w = string.split(ev.text :: string, "\t")
@@ -21,6 +26,12 @@ core.event.on("core:net_message", function(ev)
     if k == "anime" then whom, souls = n(3), n(4)
     elseif k == "titolo" then title, under, title_t = w[3], w[4], 0
     elseif k == "dice" then who, line, line_t = w[3], w[4], 0
+    elseif k == "ceri" then
+        cele.id, cele.lit, cele.vow, cele.up, cele.ax, cele.az = n(3), n(4), n(5), n(6), n(7), n(8)
+    elseif k == "voto" then
+        letters = {}
+        for _, c in utf8.codes(w[3] or "") do table.insert(letters, utf8.char(c)) end
+    elseif k == "buio" then dark_to = n(3)
     elseif k == "arco" then table.insert(bits, { kind = k, x = 0, y = 0, z = 0, a = n(3), b = math.atan2(n(5), n(4)), c = n(6), t = 0, long = LONG.arco })
     elseif LONG[k] then
         if k == "libera" then cielo.opens(0, n(3), n(4) - 1.1, n(5), true) end
@@ -51,6 +62,42 @@ local function draw()
                 local q = o - j * 0.13
                 fx("glow", x + math.cos(q) * r, sy - j * 0.02, z + math.sin(q) * r, 0.17 - j * 0.03, 120, 140, 255, 120 - j * 24, 0.3)
             end
+        end
+    end
+    local cx, cy, cz = core.mob_pos(cele.id)
+    if cele.id ~= 0 and cx and cy and cz then
+        if CERO == 0 then CERO = core.model_id("cimitero:cero") end
+        local e = 1 - math.exp(-dt * 6)
+        cele.shown += (cele.lit - cele.shown) * e
+        cele.seen += (cele.vow - cele.seen) * e
+        cele.high += (cele.up - cele.high) * e
+        cele.fx += (cele.ax - cele.fx) * e
+        cele.fz += (cele.az - cele.fz) * e
+        local hx, hy, hz = cx + cele.fx, cy + cele.high, cz + cele.fz
+        for i = 1, 12 do
+            local o = i / 12 * 2 * math.pi + AT * 0.35
+            local x0, y0, z0 = hx + math.cos(o) * 1.55, hy + math.sin(AT * 1.3 + i) * 0.06, hz + math.sin(o) * 1.55
+            core.render.model(CERO, x0, y0, z0, o, 1.35)
+            if i <= cele.lit then
+                local s = 1 + 0.15 * math.sin(AT * 21 + i * 2)
+                fx("glow", x0, y0 + 0.68, z0, 0.42 * s, 255, 150, 60, 200, 0.3)
+                fx("glow", x0, y0 + 0.64, z0, 0.18, 255, 244, 214, 255, 0.3)
+            elseif i <= cele.lit + 1 then
+                fx("smoke", x0, y0 + 0.8 + (AT * 0.6 + i) % 0.9, z0, 0.22, 120, 112, 130, 110, 0.4)
+            end
+        end
+        if cele.seen > 0.02 then
+            -- The vow, going round him from its end to its beginning; the less of it there is, the more of its letters are gone.
+            local count = math.max(#letters, 1)
+            for i = 1, 40 do
+                local o = -i / 40 * 2 * math.pi - AT * 0.5
+                if (i * 17) % 40 / 40 > cele.seen then continue end
+                local lx, ly, lz = cx + math.cos(o) * 2.3, cy + 1.7 + math.sin(o * 2 + AT) * 0.25, cz + math.sin(o) * 2.3
+                local c = letters[(i - 1) % count + 1]
+                if c and c ~= " " then core.render.text(c, lx, ly, lz, math.atan2(math.cos(o), math.sin(o)), 0.62, 255, 190, 110, 255) end
+                fx("glow", lx, ly, lz, 0.2, 255, 120, 50, 60, 0.3)
+            end
+            for m = 0, 1 do fx("ring", cx, cy + 0.6 + m * 2.4, cz, 2.5, 255, 140, 70, 150 * cele.seen // 1, 0.8) end
         end
     end
     for i = #bits, 1, -1 do
@@ -86,6 +133,34 @@ local function draw()
                 local o = j * 1.257 + AT * 2
                 fx("smoke", s.x + math.cos(o) * 0.35, s.y + 7 * (1 - k) + j * 0.1, s.z + math.sin(o) * 0.35, 0.2, 120, 30, 70, 255, 0.1)
             end
+        elseif s.kind == "cera" then
+            -- Wax, from the vault: where it will be, and how soon.
+            local k = math.min(1, t * 1.1)
+            fx("ring", s.x, s.y + 0.06, s.z, 1.3, 255, 190, 90, 230, 0.55)
+            fx("ring", s.x, s.y + 0.07, s.z, 1.3 * k, 255, 236, 190, 200, 0.8)
+            for j = 0, 3 do fx("glow", s.x, s.y + 13 * (1 - k * k) + j * 0.35, s.z, 0.5 - j * 0.09, 255, 222, 160, 255, 0.3) end
+        elseif s.kind == "colata" then
+            fx("ring", s.x, s.y + 0.08, s.z, 1.7, 255, 230, 180, 220 * out // 1, t)
+            for j = 0, 8 do
+                local o = j * 0.7
+                fx("glow", s.x + math.cos(o) * t * 1.5, s.y + 0.2 + math.sin(t * 3.1) * 0.8, s.z + math.sin(o) * t * 1.5, 0.24 * out + 0.04, 255, 226, 170, 230, 0.3)
+            end
+        elseif s.kind == "spegne" then
+            for j = 0, 11 do
+                local o = j * 0.524
+                fx("smoke", s.x + math.cos(o) * (0.3 + t), s.y + t * 1.8 + j % 3 * 0.2, s.z + math.sin(o) * (0.3 + t), 0.5 + t, 150, 140, 160, 170 * out // 1, t)
+            end
+            fx("sparks", s.x, s.y, s.z, 2.4, 255, 200, 120, 255, t)
+        elseif s.kind == "rompe" then
+            -- The letters fly off.
+            for j = 0, 29 do
+                local o = j * 0.21
+                local c = letters[j % math.max(#letters, 1) + 1]
+                local r = 2.3 + t * (4 + j % 4)
+                if c and c ~= " " then core.render.text(c, s.x + math.cos(o) * r, s.y + 1.7 + t * (j % 5) - t * t * 2, s.z + math.sin(o) * r, o * 3 + t * 6, 0.62, 255, 220, 170, 255 * out // 1) end
+            end
+            fx("ring", s.x, s.y + 1, s.z, 8, 255, 200, 130, 240 * out // 1, t)
+            fx("glow", s.x, s.y + 2, s.z, 5 * out, 255, 230, 180, 160 * out // 1, 0.3)
         elseif s.kind == "lancio" then
             for j = 0, 17 do
                 local o = j * 2.4
@@ -121,6 +196,8 @@ end
 return function(pass: string)
     core.render.pass(pass, 73, draw)
     core.hud.pass(pass .. "_testi", 62, function()
+        dark += math.clamp(dark_to - dark, -0.03, 0.05)
+        if dark > 0.01 then core.hud.rect(0.5, 0.5, 4, 1.2, 4, 2, 8, 255 * math.min(1, dark) // 1) end
         if title_t < 4.2 then
             local a = 255 * math.clamp(math.min(title_t * 1.4, (4.2 - title_t) * 1.2), 0, 1) // 1
             core.hud.rect(0.5, 0.215, 0.9, 0.004, 214, 180, 255, a)

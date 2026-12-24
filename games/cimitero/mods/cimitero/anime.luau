@@ -393,7 +393,7 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
     core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
 
     -- For trying it out: /cimitero, and what it says.
-    core.command("cimitero", "-- becchino | anima N | lapide N | pace N | novelli, prefiche, portatori, cerimoniere, campanaro, velo | lisandra N | spada | guanto | nemici | capo: to the gravedigger, a soul, a stone; a soul going up from its stone, to look at; one of the companies, there; the bride, from her N-th time on (4: her name); to where the sword is; the glove, yours; all the dead on their feet again; the mission over again, and they too", "admin")
+    core.command("cimitero", "-- becchino | anima N | lapide N | pace N | novelli, prefiche, portatori, cerimoniere, campanaro, velo | lisandra N | anello | celebrante N | spada | falce | guanto | nemici | capo: to the gravedigger, a soul, a stone; a soul going up from its stone, to look at; one of the companies, there; the bride, from her N-th time on (4: her name); the ring to take to her; the Celebrante, from his N-th part on; to where the sword is; the scythe; the glove, yours; all the dead on their feet again; the mission over again, and they too", "admin")
     core.event.on("core:command", function(ev)
         if ev.name ~= "cimitero" then return end
         local p = ev.player :: number
@@ -426,6 +426,16 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
         elseif what == "lisandra" then
             core.event.emit("cimitero:lisandra", { souls = ({ 9, 6, 3, 0 })[i] })
             core.player_place(p, L.CORTE.x, G + 1, L.CORTE.z - 19, 0, 0, 1)
+        elseif what == "anello" then
+            core.event.emit("cimitero:lisandra", { souls = -2 })
+            core.storage_set("fede", "")
+            core.give_item(p, "wasteland:fede", 1)
+            core.player_place(p, L.CORTE.x, G + 1, L.CORTE.z + 6, 0, 0, 1)
+        elseif what == "celebrante" then
+            core.event.emit("cimitero:celebrante", { part = math.min(i, 3) })
+            core.player_place(p, L.AX + 0.5, G + 2, 209.5, 0, 0, -1)
+        elseif what == "falce" then
+            core.give_item(p, "cimitero:falce", 1)
         elseif what == "guanto" then
             core.give_item(p, "cimitero:guanto", 1)
         elseif what == "spada" then
@@ -437,7 +447,7 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
         elseif what == "capo" then
             A.again()
             unfound()
-            for _, what_ in { "promessa", "guanto", "pala_affilata" } do core.take_item(p, "cimitero:" .. what_, 1) end
+            for _, what_ in { "promessa", "guanto", "pala_affilata", "falce", "chiave" } do core.take_item(p, "cimitero:" .. what_, 1) end
             if core.bag_count(p, "cimitero:pala") == 0 then core.give_item(p, "cimitero:pala", 1) end
             for k = 1, 4 do
                 core.storage_set("lapidi:" .. k, "")
@@ -445,10 +455,11 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
                 souls[k].flame = 0
             end
             core.storage_set("anime", "0")
+            core.event.emit("cimitero:celebrante", { part = 0 })
             core.event.emit("cimitero:lisandra", { souls = -1 })
             table.clear(met)
         else
-            core.chat(p, "/cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | lisandra N | guanto | nemici | capo")
+            core.chat(p, "/cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | lisandra N | anello | celebrante N | spada | falce | guanto | nemici | capo")
         end
     end)
 

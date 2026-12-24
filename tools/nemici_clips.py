@@ -348,7 +348,80 @@ SPURGO = {
               (1.4, pose(KNEES, {SPINE: (-78,), CHEST: (-30,), HEAD: (-20,), AR: (80, 0, 30), AL: (80, 0, -30), "low": .72})), (2.2, pose(KNEES, {SPINE: (-84,), CHEST: (-34,), HEAD: (-20,), AR: (84, 0, 34), AL: (84, 0, -34), "low": .78}))],
 }
 
-CLIPS = {"portatore": PORTATORE, "prefica": PREFICA, "cerimoniere": CERIMONIERE, "campanaro": CAMPANARO, "velo": VELO, "trainato": TRAINATO, "trainato_piedi": TRAINATO,
+# He that stands in the priest's place. The censer is in his right hand; the left keeps the book that is not there.
+MASS = {AR: (52, 0, 16), FR: (54,), AL: (58, -6, -18), FL: (76,)}
+SPREAD = {AR: (96, 0, 64), FR: (30,), AL: (96, 0, -64), FL: (30,)}
+CELEBRANTE = {
+    "attesa": loop(4.0, [pose(legs(2, -2, .01), MASS, {SPINE: (-2, 0, 1), HEAD: (-6,)}), pose(legs(2, -2, .03), {AR: (56, 0, 18), FR: (58,), AL: (62, -6, -20), FL: (80,), SPINE: (-5, 0, -1), HEAD: (-12, 6)}),
+                         pose(legs(2, -2, .01), MASS, {SPINE: (-2, 0, 1), HEAD: (-6, -6)})]),
+    # The vow, read: the free hand goes along the lines from the end to the beginning.
+    "legge": loop(3.2, [pose(legs(2, -2, .02), {AR: (30, 0, 26), FR: (40,), AL: (74, 20, -10), FL: (60,), SPINE: (-6, -8), HEAD: (-14, 10)}),
+                        pose(legs(2, -2, .02), {AR: (34, 0, 30), FR: (44,), AL: (80, -20, -16), FL: (52,), SPINE: (-6, 6), HEAD: (-14, -10)}),
+                        pose(legs(2, -2, .04), {AR: (120, 0, 34), FR: (26,), AL: (124, 0, -34), FL: (26,), SPINE: (8,), CHEST: (4,), HEAD: (16,)})]),
+    "passo": step(1.5, {**MASS, SPINE: (-6,)}, 22, .02, .03),
+    # Round and low: drawn back across the body, and let go.
+    "spazza_carica": [(0, pose(legs(3, -3, .02), MASS)), (.5, pose(legs(-20, 24, .10), {SPINE: (4, -44), CHEST: (0, -16), HEAD: (0, 46), AR: (60, -60, 40), FR: (20,), AL: (70, 10), FL: (30,)})),
+                      (.95, pose(legs(-24, 28, .14), {SPINE: (4, -56), CHEST: (0, -20), HEAD: (0, 56), AR: (64, -76, 46), FR: (14,), AL: (76, 14), FL: (24,)}))],
+    "spazza": [(0, pose(legs(-24, 28, .14), {SPINE: (4, -56), CHEST: (0, -20), HEAD: (0, 56), AR: (64, -76, 46), FR: (14,), AL: (76, 14), FL: (24,)})),
+               (.26, pose(legs(28, -24, .16), {SPINE: (-14, 10), CHEST: (0, 6), AR: (62, 0), FR: (4,), AL: (40, -20, -30), FL: (30,)})),
+               (.55, pose(legs(30, -26, .16), {SPINE: (-14, 58), CHEST: (0, 22), HEAD: (0, -40), AR: (66, 24), FR: (6, 0, 30), AL: (10, -30, -50), FL: (30,)})),
+               (1.1, pose(legs(4, -4, .03), MASS))],
+    # Over the head and down.
+    "schianta_carica": [(0, pose(legs(3, -3, .02), MASS)), (.55, pose(legs(-22, 26, .04), {SPINE: (16, -10), CHEST: (8,), HEAD: (-14,), AR: (170, 0, 20), FR: (50,), AL: (70, 0, -30), FL: (40,)})),
+                        (.95, pose(legs(-26, 30, .04), {SPINE: (22, -14), CHEST: (10,), HEAD: (-20,), AR: (186, 0, 18), FR: (70,), AL: (76, 0, -34), FL: (36,)}))],
+    "schianta": [(0, pose(legs(-26, 30, .04), {SPINE: (22, -14), CHEST: (10,), HEAD: (-20,), AR: (186, 0, 18), FR: (70,), AL: (76, 0, -34), FL: (36,)})),
+                 (.16, pose(legs(46, -40, .26), {SPINE: (-46, 12), CHEST: (-12,), HEAD: (20,), AR: (70, 0, 4), FR: (0,), AL: (-10, 0, -50), FL: (20,)})),
+                 (.7, pose(legs(46, -40, .28), {SPINE: (-48, 12), CHEST: (-12,), HEAD: (24,), AR: (64, 0, 4), FR: (0,), AL: (-14, 0, -50), FL: (20,)})), (1.2, pose(legs(4, -4, .03), MASS))],
+    # Both hands to the vault: it rains.
+    "piove": [(0, pose(legs(3, -3, .02), MASS)), (.5, pose(legs(-6, 8), {SPINE: (12,), CHEST: (8,), HEAD: (22,), AR: (150, 0, 40), FR: (20,), AL: (150, 0, -40), FL: (20,)})),
+              (1.3, pose(legs(-6, 8), {SPINE: (14,), CHEST: (10,), HEAD: (26,), AR: (160, 0, 48), FR: (14,), AL: (160, 0, -48), FL: (14,)})), (1.7, pose(legs(3, -3, .02), MASS))],
+    # Three of his own flames, off the tips of the fingers.
+    "fiamme": [(0, pose(legs(3, -3, .02), MASS)), (.4, pose(legs(-14, 16, .04), {SPINE: (8, 30), HEAD: (0, -26), AR: (40, 0, 30), FR: (40,), AL: (120, 40, -30), FL: (80,)})),
+               (.7, pose(legs(-16, 18, .05), {SPINE: (10, 38), HEAD: (0, -34), AR: (36, 0, 34), FR: (40,), AL: (130, 50, -30), FL: (90,)})),
+               (.9, pose(legs(22, -20, .10), {SPINE: (-14, -26), HEAD: (0, 20), AR: (20, 0, 40), FR: (40,), AL: (92, -10, -10), FL: (4,)})), (1.5, pose(legs(3, -3, .02), MASS))],
+    # Down the nave, bent double, the mitre first.
+    "corre_carica": [(0, pose(legs(3, -3, .02), MASS)), (.4, pose(legs(30, -34, .20), {SPINE: (-34,), CHEST: (-14,), HEAD: (34,), AR: (-20, 0, 40), FR: (30,), AL: (-20, 0, -40), FL: (30,)})),
+                     (.7, pose(legs(34, -14, .24), {SPINE: (-38,), CHEST: (-16,), HEAD: (40,), AR: (-34, 0, 44), FR: (36,), AL: (-34, 0, -44), FL: (36,)})),
+                     (1.1, pose(legs(36, -40, .28), {SPINE: (-42,), CHEST: (-18,), HEAD: (44,), AR: (-44, 0, 46), FR: (40,), AL: (-44, 0, -46), FL: (40,)}))],
+    "corre": step(.56, {SPINE: (-46,), CHEST: (-18,), HEAD: (48,), AR: (-40, 0, 44), FR: (34,), AL: (-40, 0, -44), FL: (34,)}, 48, .10, .06),
+    "incastrato": loop(.9, [pose(legs(34, -26, .24), {SPINE: (-66,), CHEST: (-16,), HEAD: (10,), AR: (100, 0, 50), FR: (50,), AL: (100, 0, -50), FL: (50,)}),
+                            pose(legs(30, -30, .20), {SPINE: (-60, 8), CHEST: (-14,), HEAD: (0, 14), AR: (110, 0, 54), FR: (40,), AL: (90, 0, -50), FL: (64,)}),
+                            pose(legs(34, -26, .26), {SPINE: (-66, -8), CHEST: (-16,), HEAD: (10, -12), AR: (92, 0, 50), FR: (62,), AL: (108, 0, -54), FL: (42,)})]),
+    # Turning on himself with it at the end of its chain.
+    "gira_carica": [(0, pose(legs(3, -3, .02), MASS)), (.5, pose(legs(-10, 12, .06), {SPINE: (0, -30), AR: (84, -30, 60), FR: (6,), AL: (70, 0, -60), FL: (20,)})), (.9, pose(legs(-10, 12, .08), {SPINE: (4, -46), HEAD: (10, 20), AR: (92, -40, 74), FR: (4,), AL: (84, 0, -70), FL: (10,)}))],
+    "gira": [(.1 * n, pose(legs(14 * (-1) ** (n // 2), -14 * (-1) ** (n // 2), .06), {HIPS: (0, -45 * n), SPINE: (-6,), HEAD: (10,), AR: (90, 0, 80), FR: (0,), AL: (80, 0, -70), FL: (16,)})) for n in range(9)],
+    # The vow broken: down on his hands, the candles low enough to be reached.
+    "crolla": [(0, pose(legs(3, -3, .02), MASS)), (.2, pose(legs(-20, 24, .10), {SPINE: (24,), HEAD: (30,), AR: (130, 0, 60), FR: (50,), AL: (130, 0, -60), FL: (50,)})),
+               (.6, pose(KNEES, {SPINE: (-48,), CHEST: (-18,), HEAD: (10,), AR: (104, 0, 16), FR: (10,), AL: (104, 0, -16), FL: (10,), "low": .44}))],
+    "aperto": loop(1.6, [pose(KNEES, {SPINE: (-48,), CHEST: (-18,), HEAD: (10,), AR: (104, 0, 16), FR: (10,), AL: (104, 0, -16), FL: (10,), "low": .44}),
+                         pose(KNEES, {SPINE: (-54, 4), CHEST: (-20,), HEAD: (2, 8), AR: (108, 0, 18), FR: (20,), AL: (110, 0, -16), FL: (6,), "low": .47})]),
+    "colpito": [(0, pose(KNEES, {SPINE: (-48,), CHEST: (-18,), HEAD: (10,), AR: (104, 0, 16), FR: (10,), AL: (104, 0, -16), FL: (10,), "low": .44})),
+                (.1, pose(KNEES, {SPINE: (-30, 16), CHEST: (-8,), HEAD: (24, 20), AR: (100, 0, 24), FR: (30,), AL: (120, 0, -30), FL: (30,), "low": .46})),
+                (.4, pose(KNEES, {SPINE: (-48,), CHEST: (-18,), HEAD: (10,), AR: (104, 0, 16), FR: (10,), AL: (104, 0, -16), FL: (10,), "low": .44}))],
+    "si_alza": [(0, pose(KNEES, {SPINE: (-48,), CHEST: (-18,), HEAD: (10,), AR: (104, 0, 16), FR: (10,), AL: (104, 0, -16), FL: (10,), "low": .44})), (.5, pose(KNEEL, {SPINE: (-20,), HEAD: (-10,), AR: (60, 0, 20), FR: (40,), AL: (60, 0, -20), FL: (40,)})),
+                (1.0, pose(legs(-4, 6), {SPINE: (12,), CHEST: (8,), HEAD: (20,)}, SPREAD)), (1.4, pose(legs(3, -3, .02), MASS))],
+    # The blessing, the wrong way up: the whole church turns with his hand.
+    "capovolge": [(0, pose(legs(3, -3, .02), MASS)), (.7, pose(legs(-6, 8), {SPINE: (14,), CHEST: (8,), HEAD: (24,), AR: (176, 0, 10), FR: (10,), AL: (90, 0, -60), FL: (30,)})),
+                  (1.3, pose(legs(-6, 8), {SPINE: (14,), CHEST: (8,), HEAD: (24,), AR: (180, 0, 10), FR: (4,), AL: (96, 0, -70), FL: (24,)})),
+                  (1.7, pose(legs(10, -10, .12), {SPINE: (-24,), CHEST: (-8,), HEAD: (-20,), AR: (30, 0, 30), FR: (4,), AL: (60, 0, -70), FL: (24,)})), (2.4, pose(legs(10, -10, .12), {SPINE: (-26,), CHEST: (-8,), HEAD: (-20,), AR: (26, 0, 30), FR: (4,), AL: (60, 0, -70), FL: (24,)}))],
+    # He runs, as a candle does, from the hem up.
+    "death": [(0, pose(KNEES, {SPINE: (-40,), CHEST: (-14,), HEAD: (10,), AR: (100, 0, 16), AL: (100, 0, -16), "low": .44})), (.7, pose(KNEES, {SPINE: (20,), CHEST: (12,), HEAD: (36,), AR: (170, 0, 30), FR: (20,), AL: (170, 0, -30), FL: (20,), "low": .5})),
+              (1.8, pose(KNEES, {SPINE: (0, 0, 16), HEAD: (30,), AR: (80, 0, 70), AL: (60, 0, -80), "low": 1.0})), (3.2, pose(KNEES, {SPINE: (-20, 0, 24), HEAD: (40,), AR: (30, 0, 86), AL: (20, 0, -88), "low": 1.6})),
+              (4.2, pose(KNEES, {SPINE: (-24, 0, 26), HEAD: (44,), AR: (20, 0, 88), AL: (16, 0, -88), "low": 2.2}))],
+}
+HYMN = {AR: (56, 16), FR: (78,), AL: (56, -16), FL: (78,)}
+CORISTA = {
+    **FALLS,
+    "canta": loop(2.4, [pose(legs(3, -3, .02), HYMN, {SPINE: (4, 0, 4), HEAD: (14,)}), pose(legs(3, -3), HYMN, {SPINE: (8, 0, 0), HEAD: (22,)}), pose(legs(-3, 3, .02), HYMN, {SPINE: (4, 0, -4), HEAD: (14,)}), pose(legs(-3, 3), HYMN, {SPINE: (8,), HEAD: (22,)})]),
+    "passo": step(.8, {**HYMN, SPINE: (-4,)}, 24),
+    # In with the breath, and one note, all of it.
+    "fiato": [(0, pose(legs(3, -3), HYMN)), (.35, pose(legs(-10, 12), {SPINE: (14,), CHEST: (8,), HEAD: (20,), AR: (40, 0, 50), FR: (60,), AL: (40, 0, -50), FL: (60,)})), (.7, pose(legs(-12, 14), {SPINE: (18,), CHEST: (12,), HEAD: (26,), AR: (44, 0, 62), FR: (56,), AL: (44, 0, -62), FL: (56,)}))],
+    "nota": [(0, pose(legs(-12, 14), {SPINE: (18,), CHEST: (12,), HEAD: (26,), AR: (44, 0, 62), FR: (56,), AL: (44, 0, -62), FL: (56,)})), (.12, pose(legs(20, -18, .10), {SPINE: (-26,), CHEST: (-8,), HEAD: (30,), AR: (60, 0, 80), FR: (4,), AL: (60, 0, -80), FL: (4,)})),
+             (.6, pose(legs(20, -18, .10), {SPINE: (-22,), CHEST: (-8,), HEAD: (26,), AR: (56, 0, 84), FR: (4,), AL: (56, 0, -84), FL: (4,)})), (.9, pose(legs(3, -3), HYMN))],
+    "death": falls(.60, FACE_DOWN),
+}
+
+CLIPS = {"celebrante": CELEBRANTE, "corista": CORISTA, "portatore": PORTATORE, "prefica": PREFICA, "cerimoniere": CERIMONIERE, "campanaro": CAMPANARO, "velo": VELO, "trainato": TRAINATO, "trainato_piedi": TRAINATO,
          "casellante": CASELLANTE, "esattore": ESATTORE, "fila": FILA, "vedetta": VEDETTA, "tamburino": TAMBURINO, "spurgo": SPURGO,
          "argano": {"death": [(0, {HIPS: (0,)}), (.3, {HIPS: (-70,), "low": .1}), (1.2, {HIPS: (-88,), "low": .2})], "gira": loop(1.0, [{HIPS: (0,)}, {HIPS: (2, 0, 2)}])}}
 OVER_WALK = {"cerca"}

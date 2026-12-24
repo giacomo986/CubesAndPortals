@@ -401,10 +401,45 @@ def predoni():
     }
 
 
-GAMES = {"cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "sposa": sposa, "anime": anime, "pala": pala, "wasteland": wasteland, "predoni": predoni}
+def celebrante():
+    """The one who says the vows from the end to the beginning: the choir, the organ and himself, played backwards."""
+    r = random.Random(1666)
+    fade = lambda k: (lambda t: math.exp(-t * k))                                       # noqa: E731
+    puff = lambda n: (lambda t: math.sin(math.pi * min(1, t / n)) ** 2)                 # noqa: E731
+    stamp = mix((tones(.8, ((41, 1.5, .2), (62, 1, .12), (101, .6, .06))), 1.3), (hiss(r, .6, 60, 1100, fade(8)), 1))
+    steel = lambda f, n: tones(n, ((f, 1, n * .35), (f * 1.51, .6, n * .28), (f * 2.76, .5, n * .2)), .002)        # noqa: E731
+    back = lambda s: list(s)[::-1]                                                      # noqa: E731
+    links = mix(*((steel(700 + 700 * r.random(), .16), .5, k * .05) for k in range(8)))
+    word = lambda w, f, n: back(echo(say(r, w, f, n, breath=.35, wobble=3, slide=-.1), .1))                        # noqa: E731
+    chord = lambda fs, n, k: mix(*((choir(r, f, n, k), .4) for f in fs))                # noqa: E731
+    return {
+        "celebrante_say": mix((word("oaeu", 74, 1.1), 1), (word("oaeu", 111, 1.1), .5, .02)),
+        "celebrante_turibolo": mix((hiss(r, .7, 200, 2200, puff(.7)), 1.3), (links, .6), (steel(392, .9), .3, .2)),
+        "celebrante_schianto": mix((stamp, 1.3), (bell(65.4, 3), .9), (links, .5, .05)),
+        "celebrante_piove": mix((chord((146.8, 174.6), 1.4, lambda t: puff(1.4)(t)), .8), (hiss(r, 1.2, 400, 2400, puff(1.2)), .6)),
+        "celebrante_cera": mix(*((hiss(r, .22, 200, 1500, fade(16)), .9, k * .07 * r.uniform(.6, 1.4)) for k in range(4))),
+        "celebrante_fiamma": mix((hiss(r, .7, 300, 3200, puff(.7)), 1.1), (word("ua", 220, .5), .4)),
+        "celebrante_passo": mix((stamp, .7), (links, .2)),
+        "celebrante_corre": mix((word("aou", 82, 1.0), 1.1), (stamp, .7, .1), (stamp, .8, .5), (stamp, .9, .85)),
+        "celebrante_muro": mix((stamp, 1.5), (stamp, 1, .12), (hiss(r, 1.8, 80, 1600, fade(2.4)), 1.2), *((stamp, .5, .3 + k * .17) for k in range(4))),
+        "celebrante_voto": back(mix((chord((110, 164.8, 220, 261.6), 2.4, lambda t: min(1, t * 3) * math.exp(-t * 1.1)), 1), (bell(110, 2.4), .5))),
+        "celebrante_spezza": mix((bell(233, 2.6), .9), (bell(247, 2.6), .8, .01), (hiss(r, .5, 1500, 9000, fade(9)), 1), (steel(1480, .9), .6, .03), (word("ao", 98, .9), .8, .15)),
+        "celebrante_si": mix(*((organ(f, 2.6, .5, True), .45, k * .1) for k, f in enumerate((220, 277.2, 329.6, 440))), (bell(880, 2.4), .4, .3)),
+        "celebrante_spegne": mix((hiss(r, .5, 900, 6000, fade(8)), 1), (bell(1175, 1.6), .6), (bell(784, 1.8), .5, .08), (word("a", 104, .4), .7)),
+        "celebrante_capovolge": mix((back(mix((stamp, 1.4), (hiss(r, 2.2, 60, 1500, fade(1.6)), 1.2), (bell(55, 2.4), 1))), 1.2), (stamp, 1.3, 2.3), (bell(55, 3), .8, 2.3)),
+        "celebrante_cade": mix((word("aoeu", 62, 3.2), 1.2), (hiss(r, 3.4, 100, 1700, puff(3.4)), .9), *((bell(196 * 2 ** (-k / 6), 1.8), .4, k * .22) for k in range(12)), (stamp, 1.2, 3.0)),
+        "corista_canta": mix((choir(r, 523.3, 1.4, puff(1.4)), .6), (choir(r, 659.3, 1.4, puff(1.4)), .3, .05)),
+        "corista_nota": mix((choir(r, 622.3, .9, lambda t: min(1, t * 20) * math.exp(-t * 2.2)), 1), (choir(r, 659.3, .9, lambda t: min(1, t * 20) * math.exp(-t * 2.2)), .8), (bell(1318, .8), .3)),
+        "corista_fiato": back(hiss(r, .7, 600, 4000, fade(4))),
+        "corista_cade": mix((say(r, "ia", 587, .6, breath=.4, slide=-.5), .9), (hiss(r, .5, 500, 3000, fade(7)), .6)),
+        "celebrante_tema": back(march(.58, False)), "celebrante_tema_2": back(march(.42, True)),
+    }
+
+
+GAMES = {"cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "sposa": sposa, "celebrante": celebrante, "anime": anime, "pala": pala, "wasteland": wasteland, "predoni": predoni}
 
 if __name__ == "__main__":
     for game in sys.argv[1:] or GAMES:
-        home = {"novelli": "cimitero", "compagnie": "cimitero", "sposa": "cimitero", "anime": "cimitero", "pala": "cimitero", "predoni": "wasteland"}.get(game, game)
+        home = {"novelli": "cimitero", "compagnie": "cimitero", "sposa": "cimitero", "celebrante": "cimitero", "anime": "cimitero", "pala": "cimitero", "predoni": "wasteland"}.get(game, game)
         for name, samples in GAMES[game]().items():
             write(samples, os.path.join(ROOT, "games", *((home, "mods", home)), name + ".ogg"))

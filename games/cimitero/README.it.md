@@ -59,6 +59,9 @@ nemico. Dopo il rilancio la serie ricomincia da capo.
 * **La Promessa**, la spada della tabella qui sopra: la stringono due mani di pietra ai piedi della dama, a metà del viale, e si
   aprono quando due anime sono in pace.
 * **Il guanto demoniaco**, sull'altare della cattedrale.
+* **La falce di Lisandra**, per ultima: larga e ampia, prende tutti quelli intorno. Mietitura, seconda messe e «luna piena», un giro
+  intero che li lancia in aria; con W il raccolto, che aggancia da lontano e tira a sé; con S il covone, che solleva tutto il gruppo.
+  In aria l'ala nera e, giù di schianto, l'ultima ora.
 
 **Il guanto demoniaco** si infila sulla mano sinistra appena lo si prende. Per toglierlo, o rimetterlo: guanto in mano e
 tasto destro. I posti sono `L.SPADA` e `L.GUANTO` in `layout.luau`.
@@ -96,7 +99,7 @@ Ritrovata la sua pietra e detto l'ultimo saluto, l'anima **sale in pace** (`rise
 cielo si apre, i raggi scendono, lei si alza a braccia aperte e in cima è solo luce. La telecamera la segue da dietro, nessuno può
 colpire chi guarda e le spose di pietra stanno ferme. Le anime strappate a Lisandra hanno raggi più brevi. `/cimitero pace N` la mostra senza contare niente.
 
-Qui non si costruisce, e si scava solo dove la terra è smossa. `/cimitero becchino | anima N | lapide N | pace N | lisandra N | spada | guanto | nemici | capo` (admin).
+Qui non si costruisce, e si scava solo dove la terra è smossa. `/cimitero becchino | anima N | lapide N | pace N | lisandra N | anello | celebrante N | spada | guanto | falce | nemici | capo` (admin).
 
 ## I Novelli
 
@@ -154,6 +157,25 @@ e porta la Morte con la clessidra. Da lì in poi aspetta sotto l'arco e ci si pu
 
 `/cimitero lisandra 1 | 2 | 3 | 4` (admin): ognuno dei tre tempi, e la domanda. `/cimitero capo` ricomincia tutto.
 
+## L'anello e il Celebrante
+
+Calmata, Lisandra chiede l'anello: lo tiene Dario, il testimone, nel mondo di Tobia (`games/wasteland`). Riportarglielo le fa ricordare
+chi l'ha uccisa, e nella cattedrale si accendono tutte le candele. Lì dice la messa il **Celebrante** (`celebrante.luau`): cera e paramenti
+neri, alto tre volte un uomo. Dodici candele gli girano attorno alla testa e sono l'unico segno di come va. Lisandra combatte con te:
+nessuno può farle male, miete i coristi che lanci in aria e colpisce lui quando è in ginocchio.
+
+1. **La messa al contrario** (da dodici candele a otto). Legge un voto dalla fine all'inizio, le lettere gli girano attorno e le lame ci
+   rimbalzano. Lo spezzano il grado del combattimento, le sue fiamme rimandate indietro e i coristi messi a tacere. Il turibolo si
+   salta, la cera che cade si schiva.
+2. **La processione** (da otto a quattro). Corre lungo la navata e butta giù le colonne; in fondo resta incastrato. Dall'alto i colpi
+   valgono il doppio. Il turibolo gira largo: ci si sta sotto, o sopra.
+3. **La benedizione capovolta** (le ultime quattro). Gira la chiesa e si combatte sulle volte. All'ultima candela legge l'ultimo voto.
+
+Chi cade riprende dal tempo a cui era arrivato. Alla fine Lisandra dà la sua falce e la chiave del cimitero.
+
+`/cimitero anello` (admin) mette l'anello in borsa e porta da lei; `/cimitero celebrante 1 | 2 | 3` fa cominciare lo scontro da ognuno dei
+tre tempi; `/cimitero falce` dà la falce.
+
 ## Cosa manca
 
-L'altra sentinella (il Celebrante), quello che Lisandra fa da alleata, le altre quattro missioni.
+Le altre quattro missioni, e Tobia nel suo mondo.

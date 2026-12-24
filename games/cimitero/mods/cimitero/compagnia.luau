@@ -23,6 +23,7 @@ K.F = nil :: any
 K.duello = nil :: any
 K.stile = nil :: any
 K.clock = 0.0
+K.hush = function(_: number) end :: (number) -> ()      -- the stone brides stay stone for so many seconds
 K.floor = function(_: number, _: number, _: number): number? return nil end :: (number, number, number) -> number?
 K.near = function(_: string, _: number, _: number, _: number, _: number): number return 0 end :: (string, number, number, number, number) -> number
 K.all = {} :: { Troupe }
