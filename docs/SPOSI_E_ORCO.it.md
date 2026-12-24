@@ -532,6 +532,11 @@ Battuto, l'orco si siede fra le macerie, si toglie la campana e la porge al gioc
   ricominciare la serie. Con cuffie senza fili o un televisore il suono arriva tardi: 1 e 2 spostano i tasti di 10
   millisecondi alla volta (da 0 a 400, 80 all'inizio), e fra un round e l'altro si legge se si preme in media presto o
   tardi. Il mondo si ricorda il ritardo di ogni giocatore.
+  Ogni tasto è giudicato subito, attorno al suo pulsante sulla linea: perfetto, due cornici dorate e otto cubetti che
+  volano via; bene, una cornice verde; mancato, una cornice grigia che si chiude; sbagliato, il pulsante rosso che
+  trema. Sopra le righe c'è la parola (se è solo "bene", anche se in anticipo o in ritardo) e una barretta che mostra
+  quanto si era lontani dalla linea: a sinistra troppo presto, a destra troppo tardi. Anche i tasti dell'orco hanno
+  l'effetto.
 
 ### Fatto (21 dicembre 2026): il combattimento
 

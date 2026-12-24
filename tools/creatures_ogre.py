@@ -169,4 +169,25 @@ def ogre():
     return f
 
 
-OGRE = {"ogre": {"make": ogre, "model": "mods/ogre/ogre", "size": .10, "anim": ogre_rig}}
+def campana():
+    """The village's bell, that he wore as a hat, as a hand holds it: bronze gone green at the lip, hung from its yoke."""
+    f = Body({"bronze": "c4963c", "bronze_dark": "94682a", "bronze_light": "e6bd62", "green": "7a9676", "wood": "6e4c30", "iron": "4a4652"},
+             (), (), seed=249)
+    for k in range(-5, 13):
+        r = 9.4 if k < -3 else 8.6 if k < -1 else 7.4 - (k + 1) * .14 if k < 9 else 6 - (k - 8) * .95
+        for i in range(-10, 10):
+            for j in range(-10, 10):
+                d = math.hypot(i + .5, j + .5)
+                if d < r and (d > r - 1.6 or k > 9):
+                    f.put("a", "bronze_light" if k in (-1, 7) else "green" if k < -2 and noise(i // 2, j // 2, k) < .4
+                          else "bronze_dark" if noise(i // 2, j // 2, k // 2, 3) < .22 else "bronze", (i, j, k))
+    f.box("a", "iron", (-1, 1), (-1, 1), (-6, 10))
+    f.box("a", "iron", (-2, 2), (-2, 2), (-8, -5))
+    f.box("a", "bronze_dark", (-2, 2), (-2, 2), (12, 15))
+    f.box("a", lambda i, j, k: "wood", (-7, 7), (-2, 2), (15, 18))
+    f.bones = {b: {(i, -k - 1, j): v for (i, j, k), v in cells.items()} for b, cells in f.bones.items()}   # up out of the fist
+    return f
+
+
+OGRE = {"ogre": {"make": ogre, "model": "mods/ogre/ogre", "size": .10, "anim": ogre_rig},
+        "ogre_campana": {"make": campana, "model": "mods/ogre/campana_held", "rigid": True, "size": .0095}}
