@@ -28,6 +28,7 @@ if core.side() == "client" then
     require("@self/regia")
     require("@self/scena")("cimitero:scena")
     require("@self/nozze")("cimitero:nozze")
+    require("@self/cielo").shows("cimitero:cielo")
     return
 end
 

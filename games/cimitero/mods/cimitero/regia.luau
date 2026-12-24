@@ -8,6 +8,7 @@
 -- And the keys of the fight, said to duello.luau as what the stick and the
 -- buttons do as the camera sees them.
 local L = require("./layout")
+local R = require("./rise")
 local G, AX = L.G, L.AX
 
 local clock = 0.0                          -- seconds this world has been on
@@ -35,6 +36,9 @@ local ox, oz = 0.0, 0.0
 local cut_r = 0.0
 local don_side = 0                         -- the side it goes round by, 1 or -1; 0: not chosen yet
 local don, dfx, dfz, don_all = 0.0, 0.0, 1.0, 2.0         -- something found: seconds left of its shot, and which way they face
+local sky, sky_x, sky_y, sky_z = 99.0, 0.0, 0.0, 0.0      -- a soul going up: for how long, and from where
+local sky_side = 0.0                       -- how far round the line to it the lens stands, in degrees; 0: not chosen yet
+local wide = 55.0
 local beside = 1.0                         -- which side of whoever it aims at the lens keeps to
 
 core.register_key("bersaglio", "X", "Cimitero: altro bersaglio")
@@ -142,10 +146,15 @@ local function frame()
         moving = math.max(0, moving - dt * 3)
     end
 
+    -- A soul goes up: the lens gets down behind them and looks after it, unless there is somebody to fight.
+    sky += dt
+    local rises = sky < R.GONE + 1.7 and not foes_by and target == 0 and boss == 0 and don <= 0 and opening <= 0
+        and (sky_x - x) ^ 2 + (sky_z - z) ^ 2 < 14 * 14
+
     -- The mouse, first: what it says is done at once.
     local mx, my = core.view_mouse(true)
     hand = math.max(0, hand - dt)
-    if mx and my and (mx ~= 0 or my ~= 0) and opening <= 0 and don <= 0 then
+    if mx and my and (mx ~= 0 or my ~= 0) and opening <= 0 and don <= 0 and not rises then
         own = true
         hand = if target ~= 0 then 0.9 elseif boss ~= 0 then 3 else 2
         seen_yaw = (seen_yaw + mx) % 360
@@ -165,6 +174,46 @@ local function frame()
         opening -= dt
         want = 180
         up, far = 11, if opening > 2 then 4 else 9
+    elseif rises then
+        local dx, dz = sky_x - x, sky_z - z
+        local flat = math.sqrt(dx * dx + dz * dz)
+        local line = if flat > 0.8 then math.deg(math.atan2(dx, -dz)) else seen_yaw
+        if sky_side == 0 then
+            -- Behind them, on the side it is already if it can: where neither a wall nor a tree is between it and the sky.
+            local first = if near(seen_yaw, line) < 0 then -1 else 1
+            local best = -99.0
+            for _, a in { 16, -16, 30, -30, 46, -46 } do
+                local r = math.rad(line + a * first)
+                local bx, bz = -math.sin(r), math.cos(r)
+                local _, _, _, wall = core.raycast(x, y + 1.6, z, bx, -0.15, bz, 5)
+                local back = math.min((wall or 5) - 0.5, 4)
+                local lx0, ly0, lz0 = x + bx * back, y + 0.9, z + bz * back
+                -- What it has to see: the soul all the way up, whoever looks, and the air on either side of them.
+                local score = back * 0.5 - math.abs(a) * 0.012
+                for _, e in { { sky_x, sky_y + 1, sky_z }, { sky_x, sky_y + 4, sky_z }, { sky_x, sky_y + R.HIGH + 1, sky_z }, { x, y + 1.7, z },
+                              { x - bz * 1.6, y + 2.2, z + bx * 1.6 }, { x + bz * 1.6, y + 2.2, z - bx * 1.6 }, { x - bz * 2, y + 4.5, z + bx * 2 }, { x + bz * 2, y + 4.5, z - bx * 2 } } do
+                    local ex, ey, ez = e[1] - lx0, e[2] - ly0, e[3] - lz0
+                    local long = math.max(math.sqrt(ex * ex + ey * ey + ez * ez), 0.1)
+                    local _, _, _, hit = core.raycast(lx0, ly0, lz0, ex / long, ey / long, ez / long, long)
+                    if hit == nil then score += 1 end
+                end
+                -- Nor a mushroom against the glass, down where it ends up.
+                for _, k in { 0.9, 1.5, 2.1, 2.7 } do
+                    for _, side in { -0.9, 0, 0.9 } do
+                        local at = core.get_block((x + bx * k - bz * side) // 1, (y + 0.5) // 1, (z + bz * k + bx * side) // 1)
+                        if at and at ~= 0 then score -= 1.5 end
+                    end
+                end
+                if score > best then best, sky_side = score, a * first end
+            end
+        end
+        want = line + sky_side
+        -- As high as it has got, seen from where the lens is, with the ground still in the picture for as long as it can be.
+        local lens = math.max(dist, 2.4) * math.cos(math.rad(pitch))
+        local over = sky_y + R.up(sky) + 1.2 - (y + 1.6 + dist * math.sin(math.rad(pitch)))
+        local high = math.deg(math.atan2(over, lens + flat * 0.8))
+        up = math.clamp(13 - high, -28, 10)
+        far, rate = 5.4 - 2.8 * math.clamp((sky - R.RISES) / 4, 0, 1), 2.2
     elseif tx and ty and tz and not veiled then
         local dx, dz = tx - x, tz - z
         local flat = math.sqrt(dx * dx + dz * dz)
@@ -200,8 +249,10 @@ local function frame()
         rate = 0.9 * moving
     end
     if target == 0 and boss == 0 and foes_by and opening <= 0 then up = math.max(up, 24) end          -- over their shoulder, to see who is ahead
-    if hand > 0 and don <= 0 and opening <= 0 then want = nil end
+    if hand > 0 and don <= 0 and opening <= 0 and not rises then want = nil end
     if want then seen_yaw += near(want, seen_yaw) * (1 - math.exp(-dt * rate)) end
+    if rises then tilt *= math.exp(-dt * 3) end
+    wide += ((if rises and sky > 1 then 74 else 55) - wide) * (1 - math.exp(-dt * 1.4))
     pitch += (up - pitch) * (1 - math.exp(-dt * 2.5))
 
     yaw += near(seen_yaw, yaw) * (1 - math.exp(-dt * 7))
@@ -246,7 +297,7 @@ local function frame()
     shake = math.max(0, shake - dt * 14)
     shake_t += dt
     local s = shake * 0.35
-    core.iso_view(dist * (1 - s * 0.02), yaw + math.sin(shake_t * 71) * s, p + math.sin(shake_t * 93) * s, 55, if rising > 0 then RISE else 0)
+    core.iso_view(dist * (1 - s * 0.02), yaw + math.sin(shake_t * 71) * s, p + math.sin(shake_t * 93) * s, wide, if rising > 0 then RISE else 0)
     rising -= dt
 
     if math.abs(near(seen_yaw, told_yaw)) > 3 and now - told_at > 0.08 then
@@ -364,6 +415,7 @@ core.event.on("core:net_message", function(ev)
     elseif w[1] == "guanto" then
         gloved = w[2] == "1"
         if gloved and on then card = math.max(card, 8) end
+    elseif w[1] == "ascende" then sky, sky_x, sky_y, sky_z, sky_side = 0, n(3), n(4), n(5), 0
     elseif w[1] == "vicini" then foes_by = w[2] == "1"
     elseif w[1] == "scossa" then shake = math.max(shake, n(2) * 1.6)
     elseif w[1] == "schivata" then dodge = 0.9

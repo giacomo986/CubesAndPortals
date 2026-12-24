@@ -14,6 +14,8 @@ local A = require("./conta")
 local L = require("./layout")
 local T = require("./talk")
 local F = require("./faces")
+local rise = require("./rise")
+local duello = require("./duello")
 type Steps = { T.Step }
 
 local EPITAPHS = {
@@ -97,11 +99,11 @@ return function(B: { [string]: number }, stile: any, monsters: any)
     end
 
     -- ---------------------------------------------------------- the souls
-    type Ghost = { id: number, follows: number?, flame: number, waves: number, rising: number?, told: number, x: number, z: number }
+    type Ghost = { id: number, follows: number?, flame: number, waves: number, rising: number?, risen: (() -> ())?, told: number, x: number, y: number, z: number }
     local souls: { Ghost } = {}
     for i = 1, 4 do
         local x, z = before(SOULS[i].waits)
-        souls[i] = { id = 0, flame = 0, waves = 0, told = 0, x = x, z = z }
+        souls[i] = { id = 0, flame = 0, waves = 0, told = 0, x = x, y = G + 1, z = z }
     end
 
     local function actor(id: number, name: string, colour: string, voice: string, beat: number, up: number): T.Actor
@@ -128,6 +130,22 @@ return function(B: { [string]: number }, stile: any, monsters: any)
         T.start(p, { anima = actor(g.id, s.who, s.colour, "cimitero:anima_say", 16, s.up) }, steps, function() end)
     end
 
+    -- At peace: it lifts its face, and the sky opens and takes it (cielo.luau draws that, regia.luau looks at it).
+    local function rises(g: Ghost)
+        local x, y, z = core.mob_pos(g.id)
+        if x == nil then return end
+        g.rising, g.x, g.y, g.z = 0, x, y, z
+        core.mob_place(g.id, x, y, z)
+        core.mob_act(g.id, "pace")
+        core.play_sound("cimitero:ascesa", x, y + 2, z)
+        for _, p in core.players() do
+            local px, _, pz = core.player_pos(p)
+            if px and (px - x) ^ 2 + (pz - z) ^ 2 < 14 * 14 then duello.spares(p, rise.GONE + 2) end
+        end
+        monsters.hush(rise.GONE + 2)
+        core.net.send(0, string.format("ascende\t%d\t%.2f\t%.2f\t%.2f", g.id, x, y, z))
+    end
+
     local function flame_up(i: number, p: number)
         local s, g = SOULS[i], souls[i]
         local x, y, z = brazier(i)
@@ -138,11 +156,13 @@ return function(B: { [string]: number }, stile: any, monsters: any)
         core.net.send(0, string.format("fiamma\t%.2f\t%.2f\t%.2f", x + 0.5, y + 1, z + 0.5))
         g.follows = nil
         T.start(p, { anima = actor(g.id, s.who, s.colour, "cimitero:anima_say", 16, s.up) }, s.home, function()
-            g.rising = 0
             if i == 4 then core.give_item(p, "cimitero:cartellino", 1) end
             local n = brought()
-            core.notice(p, if n < 4 then `Un'anima al suo posto. Lapidi rimesse in ordine: {n} su 4.`
-                else "Le quattro lapidi sono in ordine. Torna dal Becchino.")
+            g.risen = function()
+                core.notice(p, if n < 4 then `Un'anima al suo posto. Lapidi rimesse in ordine: {n} su 4.`
+                    else "Le quattro lapidi sono in ordine. Torna dal Becchino.")
+            end
+            rises(g)
         end)
     end
 
@@ -170,12 +190,20 @@ return function(B: { [string]: number }, stile: any, monsters: any)
                 g.id, g.follows = 0, nil
                 continue
             end
-            if g.rising then                      -- home: up, and out
-                g.rising += dt
-                core.mob_place(g.id, x, y + dt * 1.6, z)
-                if g.rising > 4 then
+            if g.rising then                      -- home: up, turning, and out
+                local was = g.rising
+                g.rising = was + dt
+                if was < rise.RISES and g.rising >= rise.RISES then core.mob_act(g.id, "ascesa") end
+                core.mob_place(g.id, g.x, g.y + rise.up(g.rising), g.z)
+                -- Out of everybody's sight first, and only then gone: what is taken away in sight falls down dead.
+                if was < rise.GONE and g.rising >= rise.GONE then
+                    for _, p in core.players() do core.mob_unseen(g.id, p) end
+                end
+                if g.rising >= rise.GONE + 1 then
                     core.mob_remove(g.id)
                     g.id, g.rising = 0, nil
+                    if g.risen then g.risen() end
+                    g.risen = nil
                 end
                 continue
             end
@@ -362,7 +390,7 @@ return function(B: { [string]: number }, stile: any, monsters: any)
     core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
 
     -- For trying it out: /cimitero, and what it says.
-    core.command("cimitero", "-- becchino | anima N | lapide N | novelli, prefiche, portatori, cerimoniere, campanaro, velo | lisandra N | guanto | nemici | capo: to the gravedigger, a soul, a stone; one of the companies, there; the bride, from her N-th time on (4: her name); the glove, yours; all the dead on their feet again; the mission over again, and they too", "admin")
+    core.command("cimitero", "-- becchino | anima N | lapide N | pace N | novelli, prefiche, portatori, cerimoniere, campanaro, velo | lisandra N | guanto | nemici | capo: to the gravedigger, a soul, a stone; a soul going up from its stone, to look at; one of the companies, there; the bride, from her N-th time on (4: her name); the glove, yours; all the dead on their feet again; the mission over again, and they too", "admin")
     core.event.on("core:command", function(ev)
         if ev.name ~= "cimitero" then return end
         local p = ev.player :: number
@@ -373,6 +401,21 @@ return function(B: { [string]: number }, stile: any, monsters: any)
         elseif what == "anima" or what == "lapide" then
             local x, z = before(if what == "anima" then SOULS[i].waits else i)
             core.player_place(p, x, G + 1, z - 3, 0, -0.1, 1)
+        elseif what == "pace" then
+            -- Only to look at: nothing is counted, and the soul is back where it waits.
+            local g = souls[i]
+            local x, z = before(i)
+            z -= 1.8                                  -- clear of the one that waits there
+            if g.rising then return end
+            if g.id == 0 then g.id = core.spawn_mob("cimitero:" .. SOULS[i].kind, x, G + 1, z) end
+            if g.id == 0 then return end
+            core.mob_undying(g.id)
+            stile.spared[g.id] = true
+            core.mob_place(g.id, x, G + 1, z)
+            core.player_place(p, x + (if L.GRAVES[i].u < 0 then 2.6 else -2.6), G + 1, z - 1.6, if L.GRAVES[i].u < 0 then -1 else 1, 0, 0.6)
+            core.mob_face(g.id, x, z - 4)
+            duello.spares(p, rise.GONE + 2)
+            rises(g)
         elseif what == "novelli" or what == "prefiche" or what == "portatori" or what == "cerimoniere" or what == "campanaro" or what == "velo" then
             local x, y, z = core.player_pos(p)
             local a, _, c = core.player_look(p)

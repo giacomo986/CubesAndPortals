@@ -83,7 +83,11 @@ Chi cade si rialza all'ultimo dei tre punti raggiunti: la porta della cripta, la
 * **Le lapidi scambiate**, la prima missione: quattro anime sotto la pietra sbagliata. Clic destro per
   parlarle, portarle alla loro, e lì combattere bene (da Crudele, C, in su) perché il braciere si accenda.
 
-Qui non si scava né si costruisce. `/cimitero becchino | anima N | lapide N | lisandra N | guanto | nemici | capo` (admin).
+Ritrovata la sua pietra e detto l'ultimo saluto, l'anima **sale in pace** (`rise.luau` i tempi, `cielo.luau` la luce, `ascesa.ogg` il coro): il
+cielo si apre, i raggi scendono, lei si alza a braccia aperte e in cima è solo luce. La telecamera la segue da dietro, nessuno può
+colpire chi guarda e le spose di pietra stanno ferme. Le anime strappate a Lisandra hanno raggi più brevi. `/cimitero pace N` la mostra senza contare niente.
+
+Qui non si scava né si costruisce. `/cimitero becchino | anima N | lapide N | pace N | lisandra N | guanto | nemici | capo` (admin).
 
 ## I Novelli
 

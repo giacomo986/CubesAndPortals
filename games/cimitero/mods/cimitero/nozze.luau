@@ -3,6 +3,7 @@
 -- the wedding. The souls that go round her, which are all there is to show how
 -- she is; the wake of her scythe; petals, and where the roses come down; her
 -- name as she turns, and what she says as she fights.
+local cielo = require("./cielo")
 local AT = 0.0
 type Bit = { kind: string, x: number, y: number, z: number, a: number, b: number, c: number, t: number, long: number }
 local bits: { Bit } = {}
@@ -21,7 +22,10 @@ core.event.on("core:net_message", function(ev)
     elseif k == "titolo" then title, under, title_t = w[3], w[4], 0
     elseif k == "dice" then who, line, line_t = w[3], w[4], 0
     elseif k == "arco" then table.insert(bits, { kind = k, x = 0, y = 0, z = 0, a = n(3), b = math.atan2(n(5), n(4)), c = n(6), t = 0, long = LONG.arco })
-    elseif LONG[k] then table.insert(bits, { kind = k, x = n(3), y = n(4), z = n(5), a = n(6), b = 0, c = 0, t = 0, long = LONG[k] }) end
+    elseif LONG[k] then
+        if k == "libera" then cielo.opens(0, n(3), n(4) - 1.1, n(5), true) end
+        table.insert(bits, { kind = k, x = n(3), y = n(4), z = n(5), a = n(6), b = 0, c = 0, t = 0, long = LONG[k] })
+    end
 end)
 core.event.on("core:tick", function(ev)
     AT += ev.dt

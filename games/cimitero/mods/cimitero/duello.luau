@@ -568,6 +568,12 @@ local function jump(p: number, d: Duel, dir: string)
     end
 end
 
+-- Nothing reaches them for that long: they are looking at a soul that goes home (anime.luau).
+function D.spares(p: number, seconds: number)
+    local d = of(p)
+    d.spared = math.max(d.spared, clock + seconds)
+end
+
 -- How hard it is on them. A blow takes HARD of what it says, the rest kept for the next; then for SPARES seconds nothing else
 -- reaches them, so two of the dead do not take turns on somebody still reeling; and CALM seconds after the last one they mend.
 local HARD, SPARES, CALM, MENDS = 0.5, 1.1, 5, 1.2

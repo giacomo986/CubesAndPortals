@@ -130,7 +130,12 @@ local function looked_at(x: number, y: number, z: number): boolean
     return false
 end
 
+-- They stand where they are for that long: not even they come between somebody and a soul that goes home (anime.luau).
+local hush = 0.0
+function M.hush(seconds: number) hush = math.max(hush, seconds) end
+
 local function brides_move(dt: number)
+    hush = math.max(0, hush - dt)
     for _, b in brides do
         local hx, hy, hz = b.home.x + 0.5, L.G + 1, b.home.z + 0.5
         if b.id ~= 0 and core.mob_life(b.id) == nil then b.id = 0 end
@@ -156,7 +161,7 @@ local function brides_move(dt: number)
         end
         local px, py, pz = core.player_pos(p)
         b.rests -= dt
-        if looked_at(x, y, z) or b.rests > 0 or px == nil then
+        if looked_at(x, y, z) or b.rests > 0 or hush > 0 or px == nil then
             if b.walks then
                 b.walks = false
                 core.mob_place(b.id, x, y, z)

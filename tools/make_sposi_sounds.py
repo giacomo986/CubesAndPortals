@@ -2,7 +2,7 @@
 """The sounds of the two worlds of the bride and the groom (games/cimitero, games/wasteland), synthesised: pure
 Python to a .wav, then ffmpeg to a mono .ogg, as tools/make_weather_sounds.py. Seeded.
 
-    tools/make_sposi_sounds.py [cimitero|novelli|compagnie|sposa|wasteland|predoni]
+    tools/make_sposi_sounds.py [cimitero|novelli|compagnie|sposa|anime|wasteland|predoni]
 """
 import math
 import os
@@ -312,6 +312,31 @@ def sposa():
     }
 
 
+def choir(rng, f, long, swell):
+    """Four who hold one "a", never quite together; `swell(t)` how loud."""
+    n = int(long * RATE)
+    out = [0.0] * n
+    for _ in range(4):
+        base, wob, at, ph = f * (1 + rng.uniform(-.006, .006)), rng.uniform(4.4, 5.6), rng.uniform(0, 6), 0.0
+        tops = [(h, math.exp(-((f * h - 700) / 260) ** 2) + .55 * math.exp(-((f * h - 1150) / 260) ** 2) + .25 * math.exp(-((f * h - 2700) / 400) ** 2) + .3 / h ** 2)
+                for h in range(1, 9) if f * h < 3400]
+        for i in range(n):
+            ph += TAU * base * (1 + .006 * math.sin(TAU * wob * i / RATE + at)) / RATE
+            out[i] += sum(a * math.sin(h * ph) for h, a in tops)
+    return [v * swell(i / RATE) for i, v in enumerate(out)]
+
+
+def anime():
+    """A soul that goes up (rise.luau: off the ground at 1.9 seconds, turned to light at 7.8)."""
+    r = random.Random(777)
+    swell = lambda on: (lambda t: min(1, max(0, t - on) / 2.2) * (.45 + .55 * min(1, t / 7.8) ** 2) * min(1, max(0, 11 - t) / 3))      # noqa: E731
+    parts = [(choir(r, f, 11, swell(on)), loud) for f, on, loud in ((146.8, 0, .5), (220, .3, .5), (293.7, 1.2, .5), (370, 2.4, .45), (440, 3.6, .4), (587.3, 5.0, .35))]
+    parts += [(bell(f, 3.0), .5, at) for f, at in ((587.3, .1), (880, 1.9), (740, 3.0), (987.8, 4.0), (880, 4.9), (1174.7, 5.7), (1480, 6.4), (1760, 7.0))]
+    parts += [(bell(146.8, 4), 1.2, 0), (bell(293.7, 3.2), 1.1, 7.75), (hiss(r, 2.6, 2500, 9000, lambda t: min(1, t / 1.0) ** 2 * math.exp(-max(0, t - 1) * 2.4)), .9, 6.8)]
+    parts += [(tones(1.4, ((f, .6, .4), (f * 2, .25, .2))), .35, 7.9 + k * .13) for k, f in enumerate((2349, 1760, 1480, 1175, 1480, 1760, 2349, 2960))]
+    return {"ascesa": mix(*parts)}
+
+
 def tones_bend(rng, length, f):
     """A creak: a rasp whose pitch goes up and comes back."""
     out, ph = [], 0.0
@@ -365,10 +390,10 @@ def predoni():
     }
 
 
-GAMES = {"cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "sposa": sposa, "wasteland": wasteland, "predoni": predoni}
+GAMES = {"cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "sposa": sposa, "anime": anime, "wasteland": wasteland, "predoni": predoni}
 
 if __name__ == "__main__":
     for game in sys.argv[1:] or GAMES:
-        home = {"novelli": "cimitero", "compagnie": "cimitero", "sposa": "cimitero", "predoni": "wasteland"}.get(game, game)
+        home = {"novelli": "cimitero", "compagnie": "cimitero", "sposa": "cimitero", "anime": "cimitero", "predoni": "wasteland"}.get(game, game)
         for name, samples in GAMES[game]().items():
             write(samples, os.path.join(ROOT, "games", *((home, "mods", home)), name + ".ogg"))

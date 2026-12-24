@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The moves of a stylish fight: written into the robot's skeleton and the graveyard's.
 
-    tools/make_fight_clips.py [robot|novelli]    (needs nothing but Python; with a name, that one alone)
+    tools/make_fight_clips.py [robot|novelli|anime]    (needs nothing but Python; with a name, that one alone)
 
 Poses by hand, a few to a move, and the turns between them left to the
 engine. A pose says how each bone is turned from the way it hangs at rest, in
@@ -500,7 +500,31 @@ def novelli():
                 os.remove(b)
 
 
+# A soul at peace (games/cimitero, anime.luau). It lifts its face with a hand on its heart; and then it hangs in the light
+# with its arms open and its toes down, breathing. The second goes round without a seam.
+HANGS = {TR: (4,), SR: (-22,), "foot_R": (-38,), TL: (10,), SL: (-40,), "foot_L": (-42,)}
+SOUL = {
+    "pace": [(0, pose(legs(0, 0), {HEAD: (-14,), AR: (4, 0, 6), AL: (4, 0, -6), FR: (12,), FL: (12,)})),
+             (.7, pose(legs(0, 0), {SPINE: (-4,), HEAD: (-20,), AR: (40, 14), FR: (92, 0, 28), AL: (6, 0, -8), FL: (18,)})),
+             (1.3, pose(legs(0, 0), {SPINE: (6,), CHEST: (4,), HEAD: (22,), AR: (42, 14), FR: (94, 0, 28), AL: (10, 0, -20), FL: (20,)})),
+             (2.0, pose(legs(0, 0), {SPINE: (8,), CHEST: (6,), HEAD: (28,), AR: (36, 6, 16), FR: (70, 0, 10), AL: (14, 0, -36), FL: (18,)})),
+             (6.0, pose(legs(0, 0), {SPINE: (8,), CHEST: (6,), HEAD: (28,), AR: (36, 6, 16), FR: (70, 0, 10), AL: (14, 0, -36), FL: (18,)}))],
+    "ascesa": [(t, pose(HANGS, {SPINE: (10 + 2 * b,), CHEST: (8 + 3 * b,), HEAD: (24 + 4 * b,), AR: (14, 0, 62 + 9 * b), FR: (14 - 4 * b,), HR: (14,),
+                                AL: (14, 0, -62 - 9 * b), FL: (14 - 4 * b,), HL: (14,), TR: (4 + 3 * b,), TL: (12 - 4 * b,)}))
+               for t, b in ((0, 0), (.8, .8), (1.5, 1), (2.3, .5), (3.2, 0))],
+}
+
+
+def anime():
+    for kind in ("fabbro", "moglie", "campanaro", "sarta"):
+        m = Rig(f"{ROOT}/games/cimitero/mods/cimitero/anima_{kind}.gltf")
+        dead(m, SOUL)
+        print(kind, [len(b) for b in m.bins])
+
+
 def main():
+    if sys.argv[1:] == ["anime"]:
+        return anime()
     if sys.argv[1:] == ["novelli"]:
         return novelli()
     r = Rig(os.path.realpath(f"{ROOT}/mods/robot/robot.gltf"))
@@ -524,6 +548,7 @@ def main():
         dead(m, DEAD)
         print(kind, [len(b) for b in m.bins])
     novelli()
+    anime()
 
 
 if __name__ == "__main__":
