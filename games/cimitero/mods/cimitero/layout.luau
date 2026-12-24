@@ -11,10 +11,10 @@ L.AX = 32             -- the avenue's middle
 L.DOOR_Z = 4          -- the way home, at the far end of the crypt one comes in by
 L.CRIPTA_Y = L.G - 7  -- that crypt's floor
 L.PORTA_Z = 38.6      -- past here one is out of it
-L.ALTARE = { x = L.AX, y = L.CRIPTA_Y + 1, z = 11 }     -- where the blade waits
--- Where the demon's glove lies, in the air of that cell. HERE ONLY TO TRY IT, by the way out of the crypt: it is meant for
--- further on in the world, and this line is all there is to move.
-L.GUANTO = { x = L.AX, y = L.CRIPTA_Y + 1, z = 15 }
+L.ALTARE = { x = L.AX, y = L.CRIPTA_Y + 1, z = 11 }     -- where the shovel was left
+-- The blade, at the feet of the lady in the avenue's middle; and the demon's glove, on the cathedral's altar.
+L.SPADA = { x = L.AX, y = L.G + 2, z = 87 }
+L.GUANTO = { x = L.AX, y = L.G + 3, z = 207 }
 local GATE_Z = 28
 L.U = 58              -- half the width inside the wall
 L.V0, L.V1 = 22, 272  -- and from where to where it goes

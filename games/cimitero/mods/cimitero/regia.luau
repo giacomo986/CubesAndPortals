@@ -36,6 +36,7 @@ local ox, oz = 0.0, 0.0
 local cut_r = 0.0
 local don_side = 0                         -- the side it goes round by, 1 or -1; 0: not chosen yet
 local don, dfx, dfz, don_all = 0.0, 0.0, 1.0, 2.0         -- something found: seconds left of its shot, and which way they face
+local behind = 0.0                         -- seconds it still takes to go back behind them after it
 local sky, sky_x, sky_y, sky_z = 99.0, 0.0, 0.0, 0.0      -- a soul going up: for how long, and from where
 local sky_side = 0.0                       -- how far round the line to it the lens stands, in degrees; 0: not chosen yet
 local wide = 55.0
@@ -109,6 +110,7 @@ local function frame()
     -- Something is found: from the eyes the lens comes round in front to see it, and goes back.
     if don > 0 then
         don -= dt
+        if don <= 0 then behind = 1.5 end
         local front = math.deg(math.atan2(-dfx, dfz))
         if not on then
             if don > 0 then
@@ -170,6 +172,9 @@ local function frame()
     local veiled = ty ~= nil and ty < G - 3 and y > G - 1             -- gone into her veil
     if don > 0 then
         want, up, far, rate = math.deg(math.atan2(-dfx, dfz)) + 28, 10, 3, 7
+    elseif behind > 0 and target == 0 and boss == 0 and opening <= 0 then
+        behind -= dt
+        want, rate = math.deg(math.atan2(dfx, -dfz)), 5
     elseif opening > 0 then
         opening -= dt
         want = 180
@@ -379,7 +384,7 @@ local function whose(s: Spark): (number?, number, number)
     return s.px, s.py, s.pz
 end
 local SWEEP = { cut1 = 1, cut2 = -1, air1 = 1, air2 = 2, cut3 = 3, drop = 3, lift = 4, thrust = 5, flurry = 5, sweep = 6, spin_l = 2, spin_r = 2,
-                moon = 2, arrow = 5, wheel_l = 7, wheel_r = 7, slam = 3, hurl = 2, again = 4 }
+                moon = 2, arrow = 5, wheel_l = 7, wheel_r = 7, slam = 3, hurl = 2, again = 4, pala1 = 1, pala2 = -1, pala3 = 3, pala_f = 5, pala_b = 4, pala_giu = 3 }
 -- The run of blows as it goes, by name, with the key that made each what it is.
 local run: { { string } } = {}
 local run_t = 9.0
@@ -647,7 +652,7 @@ end)
 
 local CARD = {
     { "WASD, mouse", "muoviti; il mouse gira la visuale" },
-    { "Clic, clic, clic", "tre colpi di spada, a terra o in aria" },
+    { "Clic, clic, clic", "tre colpi di fila; con la spada anche in aria" },
     { "... con W, S, A o D", "il secondo e il terzo cambiano" },
     { "Maiusc (tieni)", "mira a un nemico;  X  passa a un altro" },
     { "Mira + W + clic", "affondo: rompe la guardia" },

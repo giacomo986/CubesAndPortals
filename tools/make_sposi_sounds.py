@@ -2,7 +2,7 @@
 """The sounds of the two worlds of the bride and the groom (games/cimitero, games/wasteland), synthesised: pure
 Python to a .wav, then ffmpeg to a mono .ogg, as tools/make_weather_sounds.py. Seeded.
 
-    tools/make_sposi_sounds.py [cimitero|novelli|compagnie|sposa|anime|wasteland|predoni]
+    tools/make_sposi_sounds.py [cimitero|novelli|compagnie|sposa|anime|pala|wasteland|predoni]
 """
 import math
 import os
@@ -337,6 +337,17 @@ def anime():
     return {"ascesa": mix(*parts)}
 
 
+def pala():
+    """The gravedigger's shovel: the flat of it on somebody, and earth thrown aside."""
+    r = random.Random(41)
+    return {
+        "pala_colpo": mix((tones(.7, ((392, .9, .2), (1010, .8, .16), (1730, .5, .1), (2890, .3, .06)), .001), .9),
+                          (tones(.2, ((120, 1.2, .06), (240, .5, .04))), 1), (hiss(r, .1, 300, 4000, lambda t: math.exp(-t * 40)), .8)),
+        "scavo": mix((scrape(r, .35, 420), 1), (hiss(r, .5, 150, 1800, lambda t: math.exp(-t * 9)), 1.1, .16),
+                     (hiss(r, .5, 200, 2600, lambda t: math.sin(math.pi * min(1, t / .5)) ** 2), .7, .4), (tones(1.2, ((880, .4, .4), (1318, .3, .35), (1760, .2, .3))), .5, .55)),
+    }
+
+
 def tones_bend(rng, length, f):
     """A creak: a rasp whose pitch goes up and comes back."""
     out, ph = [], 0.0
@@ -390,10 +401,10 @@ def predoni():
     }
 
 
-GAMES = {"cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "sposa": sposa, "anime": anime, "wasteland": wasteland, "predoni": predoni}
+GAMES = {"cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "sposa": sposa, "anime": anime, "pala": pala, "wasteland": wasteland, "predoni": predoni}
 
 if __name__ == "__main__":
     for game in sys.argv[1:] or GAMES:
-        home = {"novelli": "cimitero", "compagnie": "cimitero", "sposa": "cimitero", "anime": "cimitero", "predoni": "wasteland"}.get(game, game)
+        home = {"novelli": "cimitero", "compagnie": "cimitero", "sposa": "cimitero", "anime": "cimitero", "pala": "cimitero", "predoni": "wasteland"}.get(game, game)
         for name, samples in GAMES[game]().items():
             write(samples, os.path.join(ROOT, "games", *((home, "mods", home)), name + ".ogg"))

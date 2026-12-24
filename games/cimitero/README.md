@@ -12,7 +12,7 @@ the fight's degree, `duello.luau` the player's moves, `lottatori.luau` how the s
 Its gate is on the plaza, at 90.5 21 41.5: dark stone between two tombstones. Or
 `tools/cimitero.sh`, a sandbox with the portal in front of the spawn.
 
-You arrive in a **crypt**, in first person. On its altar lies **La Promessa** (The Promise), the sword; stairs
+You arrive in a **crypt**, in first person. On its altar lies a gravedigger's **shovel**; stairs
 lead up, and past the door the camera leaves your eyes and becomes a stage's.
 
 Out of the crypt the camera leaves the eyes and rises behind the shoulders in one move; going back in it does the opposite.
@@ -51,9 +51,18 @@ A key pressed just after the click still counts. A run unlike the last three is 
 In the air the first blow is a plain cut and a fourth click is the death knell. While you strike you hang there, and so
 does the enemy. After the relaunch the run starts over.
 
+**The weapons come one at a time.**
+
+* **The shovel**, from the start: slow blows. A swing, a backhand and "bury", which breaks a guard; with W a thrust that breaks it
+  too and pushes back; with S a scoop that launches. In the air only a crash down. Sharpened by the gravedigger, a third more
+  damage. Where the **earth is freshly turned** the shovel digs: there is something under it.
+* **La Promessa** (The Promise), the sword of the table above: two stone hands hold it at the lady's feet, halfway up the avenue,
+  and they open when two souls are at peace.
+* **The demon's glove**, on the cathedral's altar.
+
 **The demon's glove** goes on the left hand as soon as it is picked up. To take it off, or put it on again: glove in
-hand and right click. For now it lies in the crypt, on the way out, only to try it: the place is `L.GUANTO` in
-`layout.luau`, to be moved further on in the world. Its blows are none of the run's three: they go in between, or after
+hand and right click. The places are `L.SPADA` and `L.GUANTO` in `layout.luau`.
+Its blows are none of the run's three: they go in between, or after
 the last, and the run goes on.
 The glove is fitted to each body: `tools/make_guanto.py` makes them all again from the shape of their hands.
 
@@ -82,7 +91,7 @@ up at the last of three places reached: the crypt's door, the lady, the cathedra
 * **The swapped tombstones**, the first mission: four souls under the wrong stone. Right click to talk,
   lead them to their own, and fight well there (C or better) for the brazier to light.
 
-No digging or building here. `/cimitero becchino | anima N | lapide N | lisandra N | guanto | nemici | capo` (admin).
+No building here, and digging only where the earth is freshly turned. `/cimitero becchino | anima N | lapide N | lisandra N | spada | guanto | nemici | capo` (admin).
 
 ## The Novelli
 

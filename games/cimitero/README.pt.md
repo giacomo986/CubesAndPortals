@@ -12,7 +12,7 @@ esqueletos, `regia.luau` a câmera e as teclas, `anime.luau` o coveiro e a prime
 O portão fica na praça, em 90.5 21 41.5: pedra escura entre duas lápides. Ou `tools/cimitero.sh`,
 um sandbox com o portal em frente ao ponto de partida.
 
-Chega-se a uma **cripta**, em primeira pessoa. No altar está **La Promessa** (A Promessa), a espada; uma escada
+Chega-se a uma **cripta**, em primeira pessoa. No altar está uma **pá** de coveiro; uma escada
 leva para cima, e depois da porta a câmera sai dos olhos e passa a ser a de um palco.
 
 Ao sair da cripta a câmara deixa os olhos e sobe para trás dos ombros num só movimento; ao voltar a entrar faz o contrário.
@@ -51,9 +51,18 @@ misturar. Uma tecla apertada logo depois do clique ainda vale. Uma série difere
 No ar o primeiro golpe é um corte simples e um quarto clique é o dobre de finados. Enquanto se golpeia fica-se suspenso, e
 o inimigo também. Depois do relançamento a série recomeça.
 
+**As armas chegam uma de cada vez.**
+
+* **A pá**, desde o início: golpes lentos. Pancada, revés e «enterra», que quebra a guarda; com W a estocada de pá, que também a
+  quebra e empurra; com S a cavada, que lança para o alto. No ar só a queda. Afiada pelo coveiro, um terço de dano a mais. Onde a
+  **terra está revolvida** a pá cava: há algo embaixo.
+* **La Promessa** (A Promessa), a espada da tabela acima: duas mãos de pedra a seguram aos pés da dama, no meio da alameda, e se
+  abrem quando duas almas estão em paz.
+* **A manopla demoníaca**, no altar da catedral.
+
 **A manopla demoníaca** entra na mão esquerda assim que se pega. Para tirá-la, ou pô-la de novo: manopla na mão e botão
-direito. Por enquanto está na cripta, no caminho da saída, só para testar: o lugar é `L.GUANTO` em `layout.luau`, a mudar
-para mais adiante no mundo. Os golpes dela não contam entre os três da série: entram no meio, ou depois do último, e a
+direito. Os lugares são `L.SPADA` e `L.GUANTO` em `layout.luau`.
+Os golpes dela não contam entre os três da série: entram no meio, ou depois do último, e a
 série continua.
 A luva é feita à medida de cada corpo: `tools/make_guanto.py` refá-las todas a partir da forma das mãos.
 
@@ -82,7 +91,7 @@ no último de três pontos alcançados: a porta da cripta, a dama, a catedral.
 * **As lápides trocadas**, a primeira missão: quatro almas sob a pedra errada. Clique direito para
   falar, leve-as à sua e lute bem ali (C ou mais) para o braseiro acender.
 
-Aqui não se cava nem se constrói. `/cimitero becchino | anima N | lapide N | lisandra N | guanto | nemici | capo` (admin).
+Aqui não se constrói, e só se cava onde a terra está revolvida. `/cimitero becchino | anima N | lapide N | lisandra N | spada | guanto | nemici | capo` (admin).
 
 ## Os Novelli
 

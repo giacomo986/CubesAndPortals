@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The moves of a stylish fight: written into the robot's skeleton and the graveyard's.
 
-    tools/make_fight_clips.py [robot|novelli|anime]    (needs nothing but Python; with a name, that one alone)
+    tools/make_fight_clips.py [robot|pala|novelli|anime]    (needs nothing but Python; with a name, that one alone)
 
 Poses by hand, a few to a move, and the turns between them left to the
 engine. A pose says how each bone is turned from the way it hangs at rest, in
@@ -78,6 +78,39 @@ ARMS = {
     "duel_guard": [(0, {AR: (28, 0, 8), FR: (88,), HR: (30,), AL: (-6, 0, -10), FL: (22,)}),
                    (1.0, {AR: (30, 0, 8), FR: (90,), HR: (28,), AL: (-9, 0, -12), FL: (26,)}),
                    (2.0, {AR: (28, 0, 8), FR: (88,), HR: (30,), AL: (-6, 0, -10), FL: (22,)})],
+}
+# A shovel, in both hands: a long way back, a long way round, and a while to stop.
+WIDE = legs(-44, 48, .16)
+WIDE_R = legs(48, -44, .16)
+SHOVEL = {
+    "duel_pala1": [(0, pose(LUNGE, {SPINE: (0, -30), AR: (70, -50), FR: (30,), HR: (-70,), AL: (64, 6), FL: (40, 0, -16)})),
+                   (.20, pose(WIDE_R, {SPINE: (4, -62), CHEST: (0, -22), HEAD: (0, 50), AR: (78, -74), FR: (24,), HR: (-70,), AL: (70, 18), FL: (24, 0, -20)})),
+                   (.34, pose(WIDE, {SPINE: (-12, 30), CHEST: (0, 16), HEAD: (0, -20), AR: (80, 14), FR: (6, 0, 12), HR: (-86,), AL: (62, -30), FL: (50, 0, -10)})),
+                   (.46, pose(WIDE, {SPINE: (-14, 62), CHEST: (0, 26), HEAD: (0, -40), AR: (76, 18), FR: (16, 0, 36), HR: (-84,), AL: (40, -40, -20), FL: (70,)})),
+                   (.78, pose(legs(-14, 16, .06), {SPINE: (-4, 34), CHEST: (0, 10), AR: (54, 18), FR: (40, 0, 30), HR: (-62,), AL: (30, -20, -12), FL: (60,)}))],
+    "duel_pala2": [(0, pose(WIDE, {SPINE: (-8, 50), CHEST: (0, 18), HEAD: (0, -34), AR: (66, 18), FR: (26, 0, 40), HR: (-80,), AL: (36, -34, -16), FL: (70,)})),
+                   (.18, pose(WIDE, {SPINE: (-6, 68), CHEST: (0, 26), HEAD: (0, -46), AR: (70, 18), FR: (24, 0, 52), HR: (-86,), AL: (36, -40, -18), FL: (76,)})),
+                   (.32, pose(WIDE_R, {SPINE: (-8, -20), CHEST: (0, -12), HEAD: (0, 16), AR: (84, -30), FR: (8,), HR: (-84,), AL: (72, 8), FL: (30, 0, -18)})),
+                   (.46, pose(WIDE_R, {SPINE: (-4, -58), CHEST: (0, -24), HEAD: (0, 44), AR: (82, -74), FR: (14,), HR: (-70,), AL: (74, 18), FL: (20, 0, -22)})),
+                   (.78, pose(legs(16, -14, .06), {SPINE: (0, -28), AR: (62, -44), FR: (44,), HR: (-56,), AL: (50, 6), FL: (44, 0, -14)}))],
+    "duel_pala3": [(0, pose(legs(14, 18, .10), {SPINE: (-10,), AR: (70, 14), FR: (50,), HR: (-50,), AL: (70, -18), FL: (50, 0, -4)})),
+                   (.28, pose(legs(-24, 56, .02), {SPINE: (22,), CHEST: (12,), HEAD: (8,), AR: (176, 12), FR: (62,), HR: (18,), AL: (176, -18), FL: (66, 0, -2)})),
+                   (.36, pose(legs(-26, 60, .02), {SPINE: (26,), CHEST: (14,), HEAD: (6,), AR: (180, 12), FR: (66,), HR: (22,), AL: (180, -18), FL: (70, 0, -2)})),
+                   (.48, pose(legs(-54, 64, .30), {SPINE: (-46,), CHEST: (-16,), HEAD: (26,), AR: (76, 16), FR: (0,), HR: (-64,), AL: (76, -18), FL: (4, 0, -6)})),
+                   (.80, pose(legs(-54, 64, .32), {SPINE: (-50,), CHEST: (-16,), HEAD: (30,), AR: (72, 16), FR: (0,), HR: (-64,), AL: (72, -18), FL: (4, 0, -6)})),
+                   (1.05, pose(legs(-12, 16, .06), {SPINE: (-10,), AR: (34, 6), FR: (42,), HR: (-44,), AL: (28, -10), FL: (46,)}))],
+    # The edge first, as into hard ground.
+    "duel_pala_f": [(0, pose(legs(18, 8, .12), {SPINE: (0, -30), AR: (20, -10, 10), FR: (80,), HR: (-100,), AL: (56, 10), FL: (30, 0, -10)})),
+                    (.18, pose(legs(30, 6, .18), {SPINE: (4, -44), CHEST: (0, -10), HEAD: (0, 36), AR: (-14, -6, 18), FR: (104,), HR: (-92,), AL: (54, 14), FL: (34, 0, -12)})),
+                    (.31, pose(legs(-58, 64, .26), {SPINE: (-28, 22), CHEST: (0, 14), HEAD: (22, -26), AR: (104, 6), FR: (0,), HR: (-92,), AL: (84, -18), FL: (24, 0, -8)})),
+                    (.54, pose(legs(-60, 66, .28), {SPINE: (-30, 24), CHEST: (0, 16), HEAD: (22, -28), AR: (106, 6), FR: (0,), HR: (-92,), AL: (84, -18), FL: (24, 0, -8)})),
+                    (.80, pose(legs(-12, 14, .04), {SPINE: (-4, 6), AR: (46, 4), FR: (44,), HR: (-52,), AL: (34, -10), FL: (44,)}))],
+    # A shovelful, from the ground to over the shoulder.
+    "duel_pala_b": [(0, pose(legs(-30, 36, .20), {SPINE: (-30, 6), HEAD: (14,), AR: (30, 8), FR: (12,), HR: (-70,), AL: (40, -14), FL: (16,)})),
+                    (.20, pose(legs(-44, 52, .34), {SPINE: (-52, 10), CHEST: (-10,), HEAD: (24,), AR: (34, 8), FR: (4,), HR: (-60,), AL: (48, -16), FL: (8,)})),
+                    (.36, pose(legs(-18, 24, .06), {SPINE: (4, -8), CHEST: (6,), HEAD: (12,), AR: (112, 4), FR: (10,), HR: (-50,), AL: (110, -18), FL: (24,)})),
+                    (.50, pose(legs(-8, 14), {SPINE: (20, -26), CHEST: (12, -8), HEAD: (14, 14), AR: (158, 0), FR: (30,), HR: (-24,), AL: (150, -18), FL: (44, 0, -4)})),
+                    (.82, pose(legs(-6, 8), {SPINE: (4, -8), AR: (70, 2), FR: (70,), HR: (-20,), AL: (40, -10), FL: (50,)}))],
 }
 ROLL = [(0, pose(legs(20, 20, .1), {AR: (40,), AL: (40,), FR: (60,), FL: (60,), HR: (-60,)})),
         (.10, pose(low=.36, side=0, **{HIPS: (0, 0, -90), TR: (95,), TL: (95,), SR: (-110,), SL: (-110,), SPINE: (-30,), HEAD: (-30,),
@@ -522,23 +555,35 @@ def anime():
         print(kind, [len(b) for b in m.bins])
 
 
+def still(r):
+    """The pack's flame is out, as gltf_add_clips has it, in the clip just written."""
+    if "jet_flame" not in r.node:
+        return
+    a = r.doc["animations"][-1]
+    z = r.view(struct.pack("<3f", 0, 0, 0), 1, "VEC3")
+    t = r.view(struct.pack("<f", 0), 1, "SCALAR", min=[0], max=[0])
+    a["samplers"].append({"input": t, "output": z, "interpolation": "LINEAR"})
+    a["channels"].append({"sampler": len(a["samplers"]) - 1, "target": {"node": r.node["jet_flame"], "path": "scale"}})
+
+
 def main():
     if sys.argv[1:] == ["anime"]:
         return anime()
     if sys.argv[1:] == ["novelli"]:
         return novelli()
     r = Rig(os.path.realpath(f"{ROOT}/mods/robot/robot.gltf"))
+    if sys.argv[1:] == ["pala"]:           # those of the shovel and nothing else
+        for name, keys in SHOVEL.items():
+            r.clip(name, keys, ALL, True)
+            still(r)
+        r.save()
+        return print("robot", len(r.bins[0]))
     for name, keys in {**ARMS, "duel_shots": PLAYER["duel_shots"]}.items():
         r.clip(name, keys, ARM_BONES, False)
-    for name, keys in PLAYER.items():
+    for name, keys in {**PLAYER, **SHOVEL}.items():
         if name != "duel_shots":
             r.clip(name, keys, ALL, True)
-            if "jet_flame" in r.node:      # the pack's flame is out, as gltf_add_clips has it
-                a = r.doc["animations"][-1]
-                z = r.view(struct.pack("<3f", 0, 0, 0), 1, "VEC3")
-                t = r.view(struct.pack("<f", 0), 1, "SCALAR", min=[0], max=[0])
-                a["samplers"].append({"input": t, "output": z, "interpolation": "LINEAR"})
-                a["channels"].append({"sampler": len(a["samplers"]) - 1, "target": {"node": r.node["jet_flame"], "path": "scale"}})
+            still(r)
     r.save()
     print("robot", len(r.bins[0]))
     if sys.argv[1:] == ["robot"]:

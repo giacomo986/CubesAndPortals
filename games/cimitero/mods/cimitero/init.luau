@@ -129,6 +129,16 @@ node("catene", 170, 120, 255, true, 10, "metal")
 shape("catene", { { 0.1, 0, 0.44, 0.2, 1, 0.56 }, { 0.45, 0, 0.44, 0.55, 1, 0.56 }, { 0.8, 0, 0.44, 0.9, 1, 0.56 }, { 0, 0.3, 0.45, 1, 0.4, 0.55 }, { 0, 0.75, 0.45, 1, 0.85, 0.55 } })
 node("acqua", 24, 26, 44, false, nil, "")
 core.node_liquid(B.acqua, 190)
+-- Earth turned over not long ago: a shovel finds what is under it (scavi.luau).
+node("tumulo", 112, 82, 84, true, nil, "dirt")
+shape("tumulo", { { 0, 0, 0, 1, 0.16, 1 }, { 0.12, 0.16, 0.1, 0.88, 0.32, 0.9 }, { 0.28, 0.32, 0.25, 0.72, 0.42, 0.72 } })
+-- The stone hands at the lady's feet: shut round the blade, and open (duello.luau).
+node("mani_chiuse", 190, 186, 200, false, 12)
+shape("mani_chiuse", { { 0.1, 0, 0.3, 0.9, 0.12, 0.7 }, { 0.08, 0.12, 0.34, 0.24, 0.6, 0.66 }, { 0.76, 0.12, 0.34, 0.92, 0.6, 0.66 },
+    { 0.24, 0.36, 0.26, 0.6, 0.46, 0.36 }, { 0.4, 0.5, 0.26, 0.76, 0.6, 0.36 }, { 0.24, 0.5, 0.64, 0.6, 0.6, 0.74 }, { 0.4, 0.36, 0.64, 0.76, 0.46, 0.74 } })
+node("mani_aperte", 190, 186, 200, false, 14)
+shape("mani_aperte", { { 0.1, 0, 0.3, 0.9, 0.12, 0.7 }, { 0, 0.12, 0.3, 0.12, 0.3, 0.7 }, { 0.88, 0.12, 0.3, 1, 0.3, 0.7 },
+    { 0.1, 0.1, 0.1, 0.18, 0.2, 0.3 }, { 0.82, 0.1, 0.1, 0.9, 0.2, 0.3 }, { 0.3, 0.02, 0.08, 0.38, 0.12, 0.3 }, { 0.62, 0.02, 0.08, 0.7, 0.12, 0.3 } })
 
 L.build(B)
 
@@ -166,7 +176,7 @@ local K = require("@self/compagnia")
 K.F, K.duello, K.stile, K.floor, K.near = lottatori, duello, stile, monsters.floor_near, monsters.near
 for _, name in { "prefiche", "portatori", "cerimoniere", "campanaro", "velo" } do monsters.company(name, (require(`@self/{name}`) :: any).add) end
 monsters.on_blow(duello.reaches)
-require("@self/anime")(B, stile, monsters)
+require("@self/anime")(B, stile, monsters, require("@self/scavi")(B, stile, duello))
 require("@self/lisandra").start(B)
 
 -- Whoever is born here opens their eyes in the crypt. Whoever falls gets up at

@@ -12,7 +12,7 @@ scheletri, `regia.luau` la telecamera e i tasti, `anime.luau` il Becchino e la p
 Il suo cancello è sulla piazza, a 90.5 21 41.5: pietra scura fra due lapidi. Oppure
 `tools/cimitero.sh`, che apre un sandbox con il portale davanti a dove si nasce.
 
-Si arriva in una **cripta**, in prima persona. Sull'altare c'è **La Promessa**, la spada; una scala porta su,
+Si arriva in una **cripta**, in prima persona. Sull'altare c'è una **pala** da becchino; una scala porta su,
 e passata la porta la telecamera esce dagli occhi e diventa quella di una regia.
 
 All'uscita dalla cripta la telecamera esce dagli occhi e si alza alle spalle in un movimento solo; rientrando fa il contrario.
@@ -51,9 +51,18 @@ mescolare. Un tasto premuto un attimo dopo il clic vale ancora. Una serie divers
 In aria il primo colpo è il volo; un quarto clic è la campana a morto. Finché si colpisce si resta sospesi, e così il
 nemico. Dopo il rilancio la serie ricomincia da capo.
 
+**Le armi arrivano una alla volta.**
+
+* **La pala**, dall'inizio: colpi lenti, il doppio di quelli della spada. Badilata, manrovescio e «seppellisci», che rompe la
+  guardia; con W la vangata, che la rompe anche lei e respinge; con S lo sterro, che lancia in aria. In aria solo la fossa, di
+  schianto. Affilata dal Becchino, un terzo di danno in più. Dove la **terra è smossa** la pala scava: sotto c'è qualcosa.
+* **La Promessa**, la spada della tabella qui sopra: la stringono due mani di pietra ai piedi della dama, a metà del viale, e si
+  aprono quando due anime sono in pace.
+* **Il guanto demoniaco**, sull'altare della cattedrale.
+
 **Il guanto demoniaco** si infila sulla mano sinistra appena lo si prende. Per toglierlo, o rimetterlo: guanto in mano e
-tasto destro. Per ora è nella cripta, sulla via d'uscita, solo per provarlo: il posto è `L.GUANTO` in `layout.luau`, da
-spostare più avanti nel mondo. I suoi colpi non contano fra i tre della serie: si mettono fra uno e l'altro, o dopo
+tasto destro. I posti sono `L.SPADA` e `L.GUANTO` in `layout.luau`.
+I suoi colpi non contano fra i tre della serie: si mettono fra uno e l'altro, o dopo
 l'ultimo, e la serie va avanti.
 Il guanto è su misura per ogni corpo: `tools/make_guanto.py` li rifà tutti da come sono fatte le loro mani.
 
@@ -87,7 +96,7 @@ Ritrovata la sua pietra e detto l'ultimo saluto, l'anima **sale in pace** (`rise
 cielo si apre, i raggi scendono, lei si alza a braccia aperte e in cima è solo luce. La telecamera la segue da dietro, nessuno può
 colpire chi guarda e le spose di pietra stanno ferme. Le anime strappate a Lisandra hanno raggi più brevi. `/cimitero pace N` la mostra senza contare niente.
 
-Qui non si scava né si costruisce. `/cimitero becchino | anima N | lapide N | pace N | lisandra N | guanto | nemici | capo` (admin).
+Qui non si costruisce, e si scava solo dove la terra è smossa. `/cimitero becchino | anima N | lapide N | pace N | lisandra N | spada | guanto | nemici | capo` (admin).
 
 ## I Novelli
 

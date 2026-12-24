@@ -22,6 +22,7 @@
 local D = {}
 
 local SPADA = "cimitero:promessa"
+local PALA, AFFILATA = "cimitero:pala", "cimitero:pala_affilata"        -- the gravedigger's: what one begins with (anime.luau)
 core.register_item(SPADA, 1, "", 1, 4.0, "", 6, "", 0, 0)
 core.register_model("cimitero:promessa_held", "promessa_held.gltf")
 -- A demon's glove for the left hand (tools/make_guanto.py): worn as long as it is in the bag. Where it lies: L.GUANTO, layout.luau.
@@ -40,7 +41,7 @@ core.register_model("cimitero:mano_aperta", "mano_aperta.gltf")
 core.register_model("cimitero:mano_chiusa", "mano_chiusa.gltf")
 
 type Move = { clip: string, long: number, free: number, hits: { number }, damage: number, reach: number, wide: number, high: number,
-              step: number, stop: number, name: string, does: string, breaks: boolean?, up: number?, side: number?, falls: boolean?, claws: string? }
+              step: number, stop: number, name: string, does: string, breaks: boolean?, up: number?, side: number?, falls: boolean?, claws: string?, iron: boolean? }
 -- long: the clip; free: when the next may begin; hits: when it cuts, each time anew; wide: the least cosine it reaches to; stop: how
 -- long the struck are held; does: what it makes of them (lottatori.luau, F.sent); breaks: a guard does not stop it; up: how it
 -- holds or lifts whoever deals it in the air; side: how fast it goes the way the stick is held; falls: down until the ground, and
@@ -73,6 +74,22 @@ local MOVES: { [string]: Move } = {
     plunge = { clip = "duel_bust", long = 0.9, free = 0.9, hits = {}, damage = 11, reach = 3.6, wide = -1, high = 2.8, step = 0, stop = 1, name = "meteora", does = "slam", breaks = true, falls = true, claws = "down" },
     land = { clip = "duel_land", long = 0.42, free = 0.26, hits = {}, damage = 0, reach = 0, wide = 0, high = 0, step = 0, stop = 0, name = "", does = "" },
 }
+-- The shovel's: half as many and half as quick, no run in the air; but nothing that is held up stops the flat of it.
+for name, m in {
+    pala1 = { clip = "duel_pala1", long = 0.78, free = 0.56, hits = { 0.32 }, damage = 5, reach = 2.8, wide = 0.0, high = 2.0, step = 4, stop = 0.6, name = "badilata", does = "hold" },
+    pala2 = { clip = "duel_pala2", long = 0.78, free = 0.56, hits = { 0.30 }, damage = 5, reach = 2.8, wide = 0.0, high = 2.0, step = 4, stop = 0.6, name = "manrovescio", does = "hold" },
+    pala3 = { clip = "duel_pala3", long = 1.05, free = 0.84, hits = { 0.48 }, damage = 10, reach = 3.0, wide = 0.2, high = 2.0, step = 4, stop = 1.2, name = "seppellisci", does = "floor", breaks = true },
+    pala_f = { clip = "duel_pala_f", long = 0.8, free = 0.62, hits = { 0.30 }, damage = 7, reach = 3.1, wide = 0.5, high = 2.0, step = 9, stop = 0.9, name = "vangata", does = "push", breaks = true },
+    pala_b = { clip = "duel_pala_b", long = 0.82, free = 0.6, hits = { 0.34 }, damage = 4, reach = 2.9, wide = 0.1, high = 2.6, step = 3, stop = 0.7, name = "sterro", does = "lift" },
+    pala_giu = { clip = "duel_drop", long = 0.9, free = 0.9, hits = {}, damage = 7, reach = 3.0, wide = -1, high = 2.5, step = 0, stop = 1, name = "fossa", does = "slam", breaks = true, falls = true },
+} :: { [string]: Move } do
+    m.iron = true
+    MOVES[name] = m
+    -- With an edge on it, a third more.
+    local sharp = table.clone(m)
+    sharp.damage = math.ceil(m.damage * 1.34)
+    MOVES[name .. "+"] = sharp
+end
 MOVES.wheel_r = MOVES.wheel_l
 -- The glove's, by the stick; whoever is too far off for them is fetched instead. None of them is one of the three: they go in
 -- between, and the run goes on after.
@@ -87,6 +104,17 @@ local AIR: { { [string]: string } } = {
     { ["-"] = "air2", f = "arrow", b = "drop", l = "wheel_l", r = "wheel_r" },
     { ["-"] = "slam", f = "hurl", b = "drop", l = "again", r = "again" },
 }
+
+-- The shovel's second and third.
+local DIG: { { [string]: string } } = {
+    { ["-"] = "pala2", f = "pala_f", b = "pala_b", l = "pala2", r = "pala2" },
+    { ["-"] = "pala3", f = "pala_f", b = "pala_b", l = "pala3", r = "pala3" },
+}
+local function shovel(p: number): boolean
+    local h = core.held_item(p)
+    return h == PALA or h == AFFILATA
+end
+local function armed(p: number): boolean return core.bag_count(p, SPADA) + core.bag_count(p, PALA) + core.bag_count(p, AFFILATA) > 0 end
 
 type Duel = {
     on: boolean, yaw: number, aim: boolean, target: number, move: Move?, t: number, done: number, struck: { [number]: boolean },
@@ -197,7 +225,7 @@ local function begin(p: number, d: Duel, which: string, x: number, y: number, z:
         sound(if m.damage >= 6 then "spada_forte" else "spada", x, y + 1, z)
         if #dir < 2 then tell(p, `mossa\t{m.name}\t{if dir == "-" then "" else dir}\t{if d.ground then d.combo else d.cuts}`) end
     end
-    round(p, "scia", string.format("%s\t%.3f\t%.3f", which, d.fx, d.fz))
+    round(p, "scia", string.format("%s\t%.3f\t%.3f", (string.gsub(which, "%+", "")), d.fx, d.fz))
     if m.step > 0 then
         -- Up to whom it is for and not through them.
         local tx, _, tz = core.mob_pos(d.target)
@@ -259,7 +287,13 @@ local function takes(p: number, d: Duel, x: number, y: number, z: number)
         core.play_sound("cimitero:guanto", x, y + 1, z)
         tell(p, "guanto\t1")
         tell(p, "scossa\t3")
-    elseif core.bag_count(p, SPADA) == 0 and core.give_item(p, SPADA, 1) > 0 then
+    elseif core.bag_count(p, SPADA) == 0 then
+        -- It is raised with the hand that had the shovel: this goes a square on, if there is one.
+        local had = core.held_item(p)
+        local puts = shovel(p) and core.take_item(p, had, 1) > 0
+        local got = core.give_item(p, SPADA, 1) > 0
+        if puts then core.give_item(p, had, 1) end
+        if not got then return end
         core.play_sound("cimitero:spada_forte", x, y + 1, z)
         core.play_sound("cimitero:lampo", x, y + 2, z)
     end
@@ -378,7 +412,7 @@ function blow(p: number, d: Duel, dir: string)
     local x, y, z = core.player_pos(p)
     if x == nil then return end
     if core.held_item(p) == "" then
-        core.notice(p, "Ti serve una lama in mano. La Promessa è nella cripta, sull'altare.")
+        core.notice(p, "Ti serve qualcosa in mano. Nella cripta, sull'altare, c'è una pala.")
         return
     end
     local lx, lz = way(d, dir)
@@ -392,6 +426,8 @@ function blow(p: number, d: Duel, dir: string)
     local kept = d.target
     if kept == 0 then d.target = id end
     face(p, d, id, x, z, lx, lz)
+    local dig = shovel(p)
+    local edge = if core.held_item(p) == AFFILATA then "+" else ""
     if d.ground then
         d.cuts = 0
         d.combo = if d.since < 0.7 then d.combo % 3 + 1 else 1
@@ -399,27 +435,28 @@ function blow(p: number, d: Duel, dir: string)
             d.run = ""
             -- Aimed, a run may open with the rush or the lift, and that is all of it.
             if d.aim and (dir == "f" or dir == "b") then
-                begin(p, d, if dir == "f" then "thrust" else "lift", x, y, z, dir)
+                begin(p, d, if dig then (if dir == "f" then "pala_f" else "pala_b") .. edge elseif dir == "f" then "thrust" else "lift", x, y, z, dir)
                 d.combo = 3
             else
-                begin(p, d, "cut1", x, y, z, "-")
+                begin(p, d, if dig then "pala1" .. edge else "cut1", x, y, z, "-")
             end
         else
             d.run ..= dir
-            begin(p, d, GROUND[d.combo - 1][dir], x, y, z, dir)
+            begin(p, d, if dig then DIG[d.combo - 1][dir] .. edge else GROUND[d.combo - 1][dir], x, y, z, dir)
         end
     else
         local which = "air1"
-        if d.cuts >= 3 or d.aim and dir == "b" then which = "drop"
+        if dig then which = "pala_giu" .. edge
+        elseif d.cuts >= 3 or d.aim and dir == "b" then which = "drop"
         elseif d.cuts > 0 then
             which = AIR[d.cuts][dir]
             if which == "again" and d.again then which = "hurl" end       -- up again once a leap
         end
         d.run = if d.cuts == 0 then "^" else d.run .. dir
         d.cuts += 1
-        begin(p, d, which, x, y, z, if d.cuts == 1 and which ~= "drop" then "-" else dir)
+        begin(p, d, which, x, y, z, if d.cuts == 1 and not MOVES[which].falls then "-" else dir)
         if which == "again" then d.cuts, d.again = 0, true end
-        if which == "drop" then
+        if MOVES[which].falls then
             d.float = 0
             floats(p, d)
             core.player_launch(p, 0, -15, 0, 1.5)
@@ -450,9 +487,10 @@ local function cut(p: number, d: Duel, m: Move, x: number, y: number, z: number)
         tell(0, string.format("urto\t%.2f\t%.2f\t%.2f\t%d", mx, my + 1.1, mz, if guarded then 1 else 0))
         -- The demon's fingers leave their mark, whatever it was they did.
         if m.claws then tell(0, string.format("graffio\t%.2f\t%.2f\t%.2f\t%.3f\t%.3f\t%s", mx, my + 1.1, mz, ax, az, m.claws)) end
-        sound(if guarded then "parata" else "colpo", mx, my + 1, mz)
+        sound(if guarded then "parata" elseif m.iron then "pala_colpo" else "colpo", mx, my + 1, mz)
         if not guarded then stile.hit(p, m.name, id, r == 2) end
     end
+    if m.iron and D.digs(p, x + d.fx * 1.2, y, z + d.fz * 1.2) then any = true end
     if foes.slashed(p, x, y, z, m, d.fx, d.fz) then
         any = true
         tell(p, "scossa\t1")
@@ -631,11 +669,11 @@ end
 local function heard(p: number, w: { string })
     local d = of(p)
     if w[1] == "duello" then
-        -- Whoever comes out without the blade did not see it: it is theirs all the same.
+        -- Whoever comes out with nothing in their hands did not see the shovel: it is theirs all the same.
         local L = require("./layout")
         local x, _, z = core.player_pos(p)
         local at_door = x ~= nil and math.abs(x - L.AX - 0.5) < 4 and math.abs(z :: number - L.PORTA_Z) < 6
-        if w[2] == "1" and at_door and core.bag_count(p, SPADA) == 0 then core.give_item(p, SPADA, 1) end
+        if w[2] == "1" and at_door and not armed(p) then core.give_item(p, PALA, 1) end
         return begin_duel(p, d, w[2] == "1")
     end
     if w[1] == "infila" then
@@ -800,7 +838,7 @@ local function step(p: number, d: Duel, dt: number)
     end
     -- Nothing doing: the blade on the shoulder, eyes on whom it aims at.
     if d.move == nil and clock >= d.leave then
-        local clip = if core.held_item(p) == SPADA then "duel_guard" else ""
+        local clip = if core.held_item(p) == SPADA or shovel(p) then "duel_guard" else ""
         local tx = core.mob_pos(d.target)
         if d.target ~= 0 and tx and clip ~= "" then
             face(p, d, d.target, x, z, d.fx, d.fz)
@@ -813,19 +851,31 @@ local function step(p: number, d: Duel, dt: number)
     end
 end
 
+-- What a shovel finds where it comes down (scavi.luau): whether there was anything.
+function D.digs(_p: number, _x: number, _y: number, _z: number): boolean return false end
+
 function D.start(the_stile: any, the_foes: any)
     stile, foes = the_stile, the_foes
-    -- The blade waits on the altar in the crypt, and goes to whoever comes up to it without one.
+    -- One begins with a shovel somebody left on the altar in the crypt. The blade is in the stone hands of the lady on the avenue, who
+    -- opens them when two souls are at peace; and the glove is on the cathedral's altar.
     local L = require("./layout")
     local again = 0.0
     -- What lies in the world for whoever has not got it: over a stone, turning, and theirs when they come up to it.
     type Gift = { at: { x: number, y: number, z: number }, item: string, says: string, shown: boolean }
     local GIFTS: { Gift } = {
-        { at = { x = L.ALTARE.x, y = L.ALTARE.y + 1, z = L.ALTARE.z }, item = SPADA, shown = false,
+        { at = { x = L.ALTARE.x, y = L.ALTARE.y + 1, z = L.ALTARE.z }, item = PALA, shown = false,
+          says = "Una pala da becchino, con la terra ancora fresca. Meglio di niente." },
+        { at = L.SPADA, item = SPADA, shown = false,
           says = "La Promessa. Sul filo c'è inciso: «finché morte non ci riunisca»." },
         { at = L.GUANTO, item = GUANTO, shown = false,
           says = "Il guanto demoniaco. Si chiude da solo sulla mano sinistra: all'anulare ha già una fede.  (C)" },
     }
+    local function at_peace(): number
+        local n = 0
+        for i = 1, 4 do if core.storage_get("lapidi:" .. i) == "1" then n += 1 end end
+        return n
+    end
+    local told: { [number]: number } = {}
     core.event.on("core:tick", function(ev)
         clock += ev.dt
         for _, p in core.players() do step(p, of(p), ev.dt) end
@@ -857,21 +907,40 @@ function D.start(the_stile: any, the_foes: any)
                 local a = g.at
                 local near2 = (x - a.x - 0.5) ^ 2 + (z - a.z - 0.5) ^ 2
                 if near2 > 30 * 30 then continue end
-                if not g.shown then g.shown = core.show_item(a.x, a.y, a.z, core.item_id(g.item)) end
-                if near2 < 2.6 ^ 2 and math.abs(y - a.y) < 3 and core.bag_count(p, g.item) == 0 and d.don == 0 and clock >= d.leave then
-                    if g.item == GUANTO and core.give_item(p, GUANTO, 1) > 0 then
+                -- It is there until whoever comes near has one.
+                local there = if g.item == PALA then not armed(p) else core.bag_count(p, g.item) == 0
+                if there ~= g.shown then
+                    g.shown = there
+                    core.show_item(a.x, a.y, a.z, if there then core.item_id(g.item) else 0)
+                end
+                if g.item == SPADA then
+                    local hands = if at_peace() < 2 then "cimitero:mani_chiuse" else "cimitero:mani_aperte"
+                    if core.node_name(core.get_block(a.x, a.y, a.z)) ~= hands then core.set_block(a.x, a.y, a.z, core.node_id(hands)) end
+                end
+                if near2 >= 2.8 ^ 2 or math.abs(y - a.y) >= 3 or core.bag_count(p, g.item) > 0 or d.don > 0 or clock < d.leave then continue end
+                if g.item == PALA then
+                    if not armed(p) and core.give_item(p, PALA, 1) > 0 then
+                        core.play_sound("cimitero:pala_colpo", x, y + 1, z)
+                        core.notice(p, g.says)
+                    end
+                    continue
+                end
+                -- Not with the dead at one's throat, nor halfway through a blow.
+                if foes.count(p, 6) > 0 or d.move or not d.ground then continue end
+                if g.item == SPADA and at_peace() < 2 then
+                    if clock > (told[p] or 0) then
+                        told[p] = clock + 9
+                        core.notice(p, "Due mani di pietra stringono una spada, ai piedi della Dama. Si apriranno quando due anime saranno in pace.")
+                    end
+                elseif g.item == GUANTO then
+                    if core.give_item(p, GUANTO, 1) > 0 then
                         scene(p, d, GUANTO)
                         core.notice(p, g.says)
-                    elseif g.item == SPADA then
-                        -- With their hands full it is only given: there is nothing to raise.
-                        if core.held_item(p) == "" then
-                            scene(p, d, SPADA, a.x + 0.5, a.z + 0.5)
-                            core.notice(p, g.says)
-                        elseif core.give_item(p, SPADA, 1) > 0 then
-                            core.play_sound("cimitero:spada_forte", x, y + 1, z)
-                            core.notice(p, g.says)
-                        end
                     end
+                else
+                    D.spares(p, 3)
+                    scene(p, d, SPADA, a.x + 0.5, a.z + 0.5)
+                    core.notice(p, g.says)
                 end
             end
         end

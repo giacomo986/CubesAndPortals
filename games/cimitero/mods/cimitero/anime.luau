@@ -75,7 +75,7 @@ for i = 1, 4 do
     A.meets("scorta" .. i, { { 0, "scheletro" }, { 0, "scheletro" } })
 end
 
-return function(B: { [string]: number }, stile: any, monsters: any)
+return function(B: { [string]: number }, stile: any, monsters: any, unfound: () -> ())
     local function comes(m: A.Meeting, x: number, y: number, z: number, r: number)
         A.brings(m, function(what) return monsters.near(what, x, y, z, r) ~= 0 end)
     end
@@ -159,7 +159,8 @@ return function(B: { [string]: number }, stile: any, monsters: any)
             if i == 4 then core.give_item(p, "cimitero:cartellino", 1) end
             local n = brought()
             g.risen = function()
-                core.notice(p, if n < 4 then `Un'anima al suo posto. Lapidi rimesse in ordine: {n} su 4.`
+                core.notice(p, if n == 2 then "Due anime in pace. In mezzo al viale, ai piedi della Dama, le mani di pietra si sono aperte."
+                    elseif n < 4 then `Un'anima al suo posto. Lapidi rimesse in ordine: {n} su 4.`
                     else "Le quattro lapidi sono in ordine. Torna dal Becchino.")
             end
             rises(g)
@@ -282,6 +283,7 @@ return function(B: { [string]: number }, stile: any, monsters: any)
                         core.heal(p, 100)
                         core.notice(p, "L'unguento brucia, poi non fa male più niente.")
                     else
+                        core.take_item(p, "cimitero:pala", 1)           -- the same one, with an edge on it
                         core.give_item(p, what, 1)
                     end
                 end
@@ -308,9 +310,10 @@ return function(B: { [string]: number }, stile: any, monsters: any)
                         { who = "becchino", say = "Se vuoi il suo nome, chiedilo alle anime del viale. A me l'ha detto una volta sola, e piangeva." } } },
                 } },
                 { who = "becchino", say = "Leggi le pietre, ascolta chi erano, e riportali a casa. I cadaveri di queste parti non gradiranno." },
-                { who = "becchino", say = "Tieni la pala vecchia. Dal lato piatto è un attrezzo, dall'altro è un argomento.",
+                { who = "becchino", say = "Quella è la mia pala. Tienila: dal lato piatto è un attrezzo, dall'altro è un argomento." },
+                { who = "becchino", say = "E se vedi terra smossa di fresco, scava. Qui c'è chi seppellisce le cose al posto delle persone.",
                   run = function()
-                      if not met[p] then core.give_item(p, "cimitero:pala", 1) end
+                      if core.bag_count(p, "cimitero:pala") + core.bag_count(p, "cimitero:pala_affilata") == 0 then core.give_item(p, "cimitero:pala", 1) end
                       met[p] = true
                   end },
             }
@@ -390,7 +393,7 @@ return function(B: { [string]: number }, stile: any, monsters: any)
     core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
 
     -- For trying it out: /cimitero, and what it says.
-    core.command("cimitero", "-- becchino | anima N | lapide N | pace N | novelli, prefiche, portatori, cerimoniere, campanaro, velo | lisandra N | guanto | nemici | capo: to the gravedigger, a soul, a stone; a soul going up from its stone, to look at; one of the companies, there; the bride, from her N-th time on (4: her name); the glove, yours; all the dead on their feet again; the mission over again, and they too", "admin")
+    core.command("cimitero", "-- becchino | anima N | lapide N | pace N | novelli, prefiche, portatori, cerimoniere, campanaro, velo | lisandra N | spada | guanto | nemici | capo: to the gravedigger, a soul, a stone; a soul going up from its stone, to look at; one of the companies, there; the bride, from her N-th time on (4: her name); to where the sword is; the glove, yours; all the dead on their feet again; the mission over again, and they too", "admin")
     core.event.on("core:command", function(ev)
         if ev.name ~= "cimitero" then return end
         local p = ev.player :: number
@@ -425,12 +428,17 @@ return function(B: { [string]: number }, stile: any, monsters: any)
             core.player_place(p, L.CORTE.x, G + 1, L.CORTE.z - 19, 0, 0, 1)
         elseif what == "guanto" then
             core.give_item(p, "cimitero:guanto", 1)
+        elseif what == "spada" then
+            core.player_place(p, L.SPADA.x + 0.5, G + 1, L.SPADA.z - 6, 0, 0, 1)
         elseif what == "nemici" then
             local left = A.remain()
             A.again()
             core.chat(p, `Ne restavano {left}. Adesso sono di nuovo in piedi tutti e {A.remain()}.`)
         elseif what == "capo" then
             A.again()
+            unfound()
+            for _, what_ in { "promessa", "guanto", "pala_affilata" } do core.take_item(p, "cimitero:" .. what_, 1) end
+            if core.bag_count(p, "cimitero:pala") == 0 then core.give_item(p, "cimitero:pala", 1) end
             for k = 1, 4 do
                 core.storage_set("lapidi:" .. k, "")
                 core.set_block(({ brazier(k) })[1], G + 1, L.GRAVES[k].z - 2, B.braciere)
