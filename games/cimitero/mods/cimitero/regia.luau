@@ -9,6 +9,7 @@
 -- buttons do as the camera sees them.
 local L = require("./layout")
 local R = require("./rise")
+local missioni = require("./missioni")
 local G, AX = L.G, L.AX
 
 local clock = 0.0                          -- seconds this world has been on
@@ -693,6 +694,7 @@ local CARD = {
 core.hud.pass("cimitero:regia", 40, function()
     frame()
     if not on then return end
+    missioni.hidden = card > 0.01 or opening > 0       -- they would be one over the other
     if card > 0.01 and opening <= 0 then
         local a = math.clamp(card * 1.5, 0, 1)
         local w = math.max(core.hud.aspect(), 0.1)

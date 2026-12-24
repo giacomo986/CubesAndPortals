@@ -16,12 +16,17 @@
 -- or not in her hands, or she is on her knees. Struck while she is not, she takes half of it and in the end parries. The
 -- scythe as it flies can be struck back at her.
 --
+-- And the ground is hers: all through it she marks places of it in red, and what is marked comes up a moment later
+-- (zone.luau). Thorns under whoever stands still; lanes where she cuts the air from afar; the crack her scythe leaves
+-- ahead of it; the petals of the floor's rose, half of them and then the other half; where the scythe comes down.
+--
 -- One gets here by the bell: nobody rang it for her, and the door behind the altar has stayed shut.
 local L = require("./layout")
 local K = require("./compagnia")
 local C = require("./cose")
 local V = require("./volti")
 local Talk = require("./talk")
+local Z = require("./zone")
 local F = require("./faces")
 type Body = K.Body
 local M = {}
@@ -114,18 +119,18 @@ local function stands(b: Body)
     if x and y and z then core.mob_place(b.id, x, y, z) end
 end
 local function comes(b: Body, seconds: number)
-    rests = seconds * (if souls <= 6 then 0.75 else 1)
+    rests = seconds * (if souls <= 6 then 0.55 else 0.75)
     does(b, "viene", "attesa")
 end
 
 -- ------------------------------------------------------------ the scythe, when it is in nobody's hands
 type Falce = { does: string, t: number, x: number, y: number, z: number, yaw: number, pitch: number, roll: number, fx: number, fz: number, gx: number, gz: number,
-               a: number, n: number, hit: boolean, long: number, ox: number, oy: number, oz: number, body: Body? }
+               a: number, n: number, hit: boolean, long: number, ox: number, oy: number, oz: number, mx: number, mz: number, body: Body? }
 local falce: Falce? = nil
 local FLAT, DOWN = 0.0, math.rad(90)       -- its blade level with the ground, or under the shaft
 
 local function falce_at(x: number, y: number, z: number, what: string): Falce
-    local f: Falce = { does = what, t = 0, x = x, y = y, z = z, yaw = 0, pitch = 0, roll = FLAT, fx = 0, fz = 1, gx = x, gz = z, a = 0, n = 0, hit = false, long = 0, ox = x, oy = y, oz = z }
+    local f: Falce = { does = what, t = 0, x = x, y = y, z = z, yaw = 0, pitch = 0, roll = FLAT, fx = 0, fz = 1, gx = x, gz = z, a = 0, n = 0, hit = false, long = 0, ox = x, oy = y, oz = z, mx = x, mz = z }
     falce = f
     return f
 end
@@ -141,40 +146,58 @@ local function falce_draw(f: Falce)
     C.thing("nozze_falce", FALCE, f.x, f.y, f.z, f.yaw, f.pitch, f.roll, if f.body then 1.45 else 1)
 end
 
--- ------------------------------------------------------------ roses that come down, and what grows there
-type Rose = { x: number, z: number, t: number, key: string, up: boolean }
-local roses: { Rose } = {}
-local made = 0
-local function roses_step(dt: number)
-    for i = #roses, 1, -1 do
-        local r = roses[i]
-        r.t += dt
-        if not r.up and r.t > 1.05 then
-            r.up = true
-            sound("rovi", r.x, COURT.y, r.z)
-            C.burst("polvere", r.x, COURT.y, r.z)
-            for _, p in guests() do
-                local x, y, z = core.player_pos(p)
-                if x and y and z and (x - r.x) ^ 2 + (z - r.z) ^ 2 < 1.5 and y - COURT.y < 1.6 then
-                    local l = math.max(math.sqrt((x - r.x) ^ 2 + (z - r.z) ^ 2), 0.05)
-                    K.duello.reaches(p, 4, (x - r.x) / l, (z - r.z) / l)
-                end
-            end
-        end
-        if r.t > 3.6 then
-            C.drop(r.key)
-            table.remove(roses, i)
-        elseif r.up then
-            local k = math.min(1, (r.t - 1.05) * 9) * (if r.t > 3.1 then math.max(0.05, (3.6 - r.t) * 2) else 1)
-            C.thing(r.key, "cimitero:rovo", r.x, COURT.y - 1.3 * (1 - k), r.z, i * 1.3, 0, 0, 1)
+-- ------------------------------------------------------------ the ground in red
+local sown = 3.0                -- seconds to the next thorns under somebody's feet
+local soon_: { { t: number, fn: () -> () } } = {}
+local goal = ""                 -- what she does when she comes out of her veil, if not strike
+local half = 0                  -- which petals of the rose are next
+local function later(t: number, fn: () -> ()) table.insert(soon_, { t = t, fn = fn }) end
+local function rose(x: number, z: number, r: number?, wait: number?)
+    x, z = kept(x, z, COURT.r + 1)
+    Z.adds("tonda", x, COURT.y, z, r or 1.35, 0, wait or 1.05, 4, "rovi")
+end
+-- From there that way, as far as there is floor. `hurts` 0: only to say where something else will pass.
+local function lane(x: number, z: number, fx: number, fz: number, long: number, wide: number, wait: number, hurts: number, style: string)
+    Z.adds("striscia", x, COURT.y, z, long, wide, wait, hurts, style, fx, fz)
+end
+local function turned(fx: number, fz: number, by: number): (number, number)
+    local c, n = math.cos(by), math.sin(by)
+    return fx * c - fz * n, fx * n + fz * c
+end
+local HEARD: { [string]: { string } } = { rovi = { "rovi" }, taglio = { "gira" }, petalo = { "batte" }, schianto = { "strappa" } }
+local function ground_step(dt: number)
+    for i = #soon_, 1, -1 do
+        local w = soon_[i]
+        w.t -= dt
+        if w.t <= 0 then
+            table.remove(soon_, i)
+            w.fn()
         end
     end
+    local heard: { [string]: boolean } = {}
+    Z.step(dt, guests(), function(g)
+        local h = HEARD[g.style]
+        if h == nil or heard[g.style] then return end
+        heard[g.style] = true
+        sound(h[1], if g.kind == "striscia" then g.x + g.fx * g.a / 2 else g.x, COURT.y, if g.kind == "striscia" then g.z + g.fz * g.a / 2 else g.z)
+        say("scossa", if g.style == "petalo" then 2.5 else 1)
+    end)
 end
-local function rose(x: number, z: number)
-    x, z = kept(x, z, COURT.r + 1)
-    made += 1
-    table.insert(roses, { x = x, z = z, t = 0, key = "nozze_r" .. made, up = false })
-    say("segno", at(x, COURT.y, z), 1.05)
+-- Thorns where somebody has stood too long; with the guests about, two more where they are going.
+local function sows(dt: number, every: number, more: number)
+    sown -= dt
+    if sown > 0 then return end
+    sown = every * (0.85 + math.random() * 0.3)
+    for _, p in guests() do
+        local x, _, z = core.player_pos(p)
+        if x and z then rose(x, z, 2.0, 1.15) end
+        for i = 1, more do
+            later(i * 0.32, function()
+                local ax, _, az = core.player_pos(p)
+                if ax and az and (stage == "lotta" or stage == "falce") then rose(ax, az, 1.7, 1.0) end
+            end)
+        end
+    end
 end
 
 -- ------------------------------------------------------------ rings along the ground
@@ -205,8 +228,8 @@ local function told()
     say("anime", who, if stage == "lotta" or stage == "arriva" or stage == "falce" then souls else 0)
 end
 local function clears_up(b: Body?)
-    for _, r in roses do C.drop(r.key) end
-    roses, rings = {}, {}
+    rings, soon_, sown, goal = {}, {}, 3, ""
+    Z.clear()
     C.clear("nozze_")
     if b and falce and falce.body == nil then falce = nil end
 end
@@ -248,6 +271,7 @@ end
 local function free(x: number, y: number, z: number, p: number)
     souls -= 1
     wound = 0
+    if souls == 8 or souls == 5 then first = "rosone" end       -- the first soul gone, in each of the two times she fights in
     sound("libera", x, y, z)
     say("libera", at(x, y + 1.1, z))
     K.stile.gain(p, 10)
@@ -389,6 +413,13 @@ local MOVES: { [string]: (Body, number) -> () } = {
         local x, y, z = core.mob_pos(b.id)
         if x and y and z then sound("svanisce", x, y, z) end
     end,
+    tagli = function(b) does(b, "tagli_carica", "miete_carica"); turns = 0; K.glint(b) end,
+    rosone = function(b)
+        goal = "rosone"
+        does(b, "svanisce", "svanisce")
+        local x, y, z = core.mob_pos(b.id)
+        if x and y and z then sound("svanisce", x, y, z) end
+    end,
     batte = function(b) does(b, "batte", "batte"); turns = 0; K.glint(b) end,
     aggancia = function(b) does(b, "aggancia_carica", "lancia_carica"); K.glint(b) end,
     valzer = function(b) does(b, "valzer_carica", "miete_carica"); K.glint(b) end,
@@ -408,9 +439,9 @@ local function picks(flat: number): string
     end
     local odds: { [string]: number }
     if time_() == 1 then
-        odds = if flat < 4.4 then { miete = 3, svanisce = 1.6, lancia = 1.2 } else { lancia = 3, svanisce = if flat > 9 then 5 else 2 }
+        odds = if flat < 4.4 then { miete = 2.4, svanisce = 1.6, lancia = 0.8, tagli = 1.6, rosone = 1 } else { lancia = 1.8, tagli = 2.4, svanisce = if flat > 9 then 3.4 else 1.6, rosone = 0.9 }
     else
-        odds = if flat < 4.4 then { miete = 2, svanisce = 1.4, batte = 1.4, valzer = 1.6, bouquet = 1 } else { lancia = 1.4, aggancia = 2, bouquet = if flat > 9 then 0.6 else 1.6, svanisce = if flat > 9 then 4 else 1.4, batte = if flat > 11 then 0 else 1 }
+        odds = if flat < 4.4 then { miete = 1.6, svanisce = 1.4, batte = 1.3, valzer = 1.4, bouquet = 0.8, rosone = 1.6, tagli = 1.1 } else { lancia = 1.4, aggancia = 2, bouquet = if flat > 9 then 0.6 else 1.4, tagli = 1.6, rosone = 1.3, svanisce = if flat > 9 then 4 else 1.4, batte = if flat > 11 then 0 else 1 }
         if called <= 0 and K.F.count(target, 26) <= 1 then odds.invoca = 1.5 end
     end
     odds[last] = nil
@@ -440,10 +471,14 @@ local function fights(b: Body, dt: number)
         local v = math.clamp((flat - 1.7) * 5, 0, most)
         core.mob_velocity(b.id, b.fx * v, 0.6, b.fz * v)
     end
+    -- Not while she is on her knees: then the ground is theirs.
+    if d ~= "aperta" and d ~= "crolla" and d ~= "muta" and d ~= "piantata" and d ~= "rosone" and d ~= "rosone_b" and d ~= "bouquet" then
+        sows(dt, if time_() == 1 then 5 else 4.4, if time_() == 1 then 0 else 2)
+    end
     if d == "viene" then
         rests -= dt
         -- From far she comes nearer first, for a while.
-        if rests <= (if flat > 7 then -2.4 else 0) and K.F.may(target, -dx, -dz, flat) then
+        if rests <= (if flat > 7 then -1.0 else 0) and K.F.may(target, -dx, -dz, flat) then
             K.F.takes(target)
             stands(b)
             aims()
@@ -490,7 +525,8 @@ local function fights(b: Body, dt: number)
         if b.hits == 0 and t > 0.2 and t < 0.42 then reach(b, x, y, z, REACH, -0.1, 1.05, 5) end
         if t > 0.8 then comes(b, 1.2) end
     elseif d == "lancia_carica" then
-        if t < 0.6 then aims() end
+        if t < 0.35 then aims() end
+        if t >= 0.35 and t - dt < 0.35 then lane(x + b.fx * 0.8, z + b.fz * 0.8, b.fx, b.fz, math.clamp(flat + 4, 8, 13), 3.2, 0.62, 0, "") end
         if t > 0.7 then does(b, "lancia", "lancia") end
     elseif d == "lancia" then
         if t > 0.12 and b.held ~= "" then
@@ -513,6 +549,11 @@ local function fights(b: Body, dt: number)
         if t > 0.46 then
             b.spent = true
             say("petali", at(x, y, z))
+            if goal ~= "" then
+                dest_x, dest_z = COURT.x, COURT.z
+                b.does, b.t = "sparita", 0
+                return
+            end
             -- To one side of whoever she is after, as their camera sees it: never from behind it.
             local a = math.rad(K.duello.yaw(target))
             local s = if math.random() < 0.5 then 1 else -1
@@ -533,8 +574,51 @@ local function fights(b: Body, dt: number)
             core.mob_place(b.id, dest_x, COURT.y, dest_z)
             core.mob_face(b.id, px, pz)
             b.spent = false
-            does(b, "alza", "alza")
             K.glint(b)
+            if goal ~= "" then
+                goal, turns, half = "", 0, math.random(0, 1)
+                does(b, "rosone", "invoca")
+            else
+                does(b, "alza", "alza")
+            end
+        end
+    elseif d == "rosone" then
+        -- In the middle of the rose on the floor: four of its petals, then the other four, on her beat.
+        if t >= 0.15 and t - dt < 0.15 then
+            Z.adds("spicchi", COURT.x, COURT.y, COURT.z, COURT.r + 1, half, 1.3, 5, "petalo")
+            sound("invoca", x, y, z)
+        end
+        if t > 1.07 then does(b, "rosone_b", "batte") end
+    elseif d == "rosone_b" then
+        local most = if time_() == 1 then 2 else 3
+        if t >= 0.42 and t - dt < 0.42 then
+            turns += 1
+            half = 1 - half
+            if turns < most then Z.adds("spicchi", COURT.x, COURT.y, COURT.z, COURT.r + 1, half, 1.02, 5, "petalo") end
+        end
+        if turns < most and t > 1.06 then does(b, "rosone_b", "batte")
+        elseif turns >= most and t > 0.7 then
+            does(b, "aperta", "in_ginocchio")
+            b.out = 2.0
+        end
+    elseif d == "tagli_carica" then
+        if t < 0.5 then aims() end
+        if t > 0.55 then does(b, "tagli", "miete") end
+    elseif d == "tagli" then
+        -- The air cut from where she stands: what is ahead of the blade opens a moment after it.
+        if t < 0.1 then aims() end
+        if t >= 0.1 and t - dt < 0.1 then
+            sound("falce", x, y, z)
+            say("arco", b.id, string.format("%.2f\t%.2f\t%d", b.fx, b.fz, if turns % 2 == 0 then 1 else -1))
+            local wide = if turns == 2 then 1 else 0
+            for i = -wide, wide do
+                local ax, az = turned(b.fx, b.fz, i * 0.42)
+                lane(x + ax * 1.2, z + az * 1.2, ax, az, 14, 2, 0.8, 4, "taglio")
+            end
+        end
+        if t > 0.5 then
+            turns += 1
+            if turns < (if time_() == 1 then 2 else 3) then does(b, "tagli", if turns % 2 == 1 then "rimiete" else "miete") else comes(b, 1.2) end
         end
     elseif d == "alza" then
         if t < 0.46 then aims() end
@@ -547,6 +631,11 @@ local function fights(b: Body, dt: number)
             local px2, pz2 = px - x, pz - z
             local along, across = px2 * b.fx + pz2 * b.fz, math.abs(px2 * b.fz - pz2 * b.fx)
             if along > -0.3 and along < 3.7 and across < 1.0 and py - y < 1.6 then K.duello.reaches(target, 6, b.fx, b.fz) end
+            local wide = if time_() == 1 then 0 else 1
+            for i = -wide, wide do
+                local ax, az = turned(b.fx, b.fz, i * 0.6)
+                lane(x + ax * 2.2, z + az * 2.2, ax, az, 9, 1.8, 0.75, 4, "schianto")
+            end
         end
         if t > 0.36 then does(b, "piantata", "piantata") end
     elseif d == "piantata" then
@@ -575,6 +664,7 @@ local function fights(b: Body, dt: number)
             C.burst("onda", x, y, z, RING, 12.5, 1)
             sound("batte", x, y, z)
             say("scossa", 1.5)
+            if turns < 2 then Z.adds("tonda", x, COURT.y, z, 3.2, 0, 0.7, 4, "schianto") end        -- and at her feet, with the next
         end
         if t > 0.7 then
             turns += 1
@@ -584,7 +674,8 @@ local function fights(b: Body, dt: number)
             end
         end
     elseif d == "aggancia_carica" then
-        if t < 0.52 then aims() end
+        if t < 0.3 then aims() end
+        if t >= 0.3 and t - dt < 0.3 then lane(x + b.fx, z + b.fz, b.fx, b.fz, 11.9, 1.7, 0.52, 0, "") end
         if t > 0.6 then
             does(b, "aggancia", "aggancia")
             sound("catena", x, y, z)
@@ -630,6 +721,7 @@ local function fights(b: Body, dt: number)
             sound("gira", x, y, z)
             say("arco", b.id, string.format("%.2f\t%.2f\t2", b.fx, b.fz))
             b.hits = 0
+            rose(x, z, 1.5, 0.95)                    -- thorns where she has danced
         end
         if b.hits == 0 then reach(b, x, y, z, 2.9, -1, 1.3, 4) end
         if t > 2.3 then
@@ -773,10 +865,18 @@ local function alone(f: Falce, dt: number)
         to(px + math.cos(f.a) * 4.2, COURT.y + 3.1, pz + math.sin(f.a) * 4.2, 6)
         f.yaw = K.turn(f.yaw, facing, 9 * dt)
         f.pitch += (math.rad(125) - f.pitch) * math.min(1, dt * 8)
+        -- Where it comes down is settled, and red, well before it does.
+        local set = 0.2 / quick
+        if t >= set and t - dt < set then
+            f.mx, f.mz = kept(px, pz, COURT.r + 2)
+            Z.adds("tonda", f.mx, COURT.y, f.mz, 2.4, 0, 0.8 / quick - set + 0.26, 5, "schianto")
+        end
         if t > 0.8 / quick then
+            local mx, mz = f.mx - f.x, f.mz - f.z
+            local l = math.max(math.sqrt(mx * mx + mz * mz), 0.01)
             falce_does(f, "cala")
-            f.fx, f.fz = dx / flat, dz / flat
-            f.gx, f.gz = kept(px - f.fx * 0.9, pz - f.fz * 0.9, COURT.r + 2)
+            f.fx, f.fz = mx / l, mz / l
+            f.gx, f.gz = f.mx - f.fx * 1.3, f.mz - f.fz * 1.3
             sound("falce", f.x, f.y, f.z)
         end
     elseif f.does == "cala" then
@@ -788,9 +888,9 @@ local function alone(f: Falce, dt: number)
             local ex, ez = f.x + f.fx * 1.3, f.z + f.fz * 1.3
             K.tell("botto", ex, COURT.y, ez)
             say("scossa", 2.5)
-            for _, p in guests() do
-                local x, y, z = core.player_pos(p)
-                if x and y and z and ((x - ex) ^ 2 + (z - ez) ^ 2 < 1.9 ^ 2) and y - COURT.y < 1.7 then K.duello.reaches(p, 6, f.fx, f.fz) end
+            for i = 0, 2 do                          -- and what flies off it, further on
+                local ax, az = turned(f.fx, f.fz, (i - 1) * 0.9)
+                rose(ex + ax * 4.2, ez + az * 4.2, 1.6, 0.75)
             end
             falce_does(f, "piantata")
             f.long = 2.4
@@ -811,10 +911,20 @@ local function alone(f: Falce, dt: number)
         f.pitch += (0 - f.pitch) * math.min(1, dt * 8)
         f.roll += (FLAT - f.roll) * math.min(1, dt * 8)
         f.yaw += math.min(12, t * 15) * dt
+        local set = 0.5 / quick
+        if t >= set and t - dt < set then
+            f.fx, f.fz = dx / flat, dz / flat
+            lane(f.x, f.z, f.fx, f.fz, 24.5, 3.5, 1.5 / quick, 0, "")
+        end
         if t > 1.0 / quick then
             falce_does(f, "giostra")
-            f.fx, f.fz = dx / flat, dz / flat
             f.a = 0
+            sound("lancio", f.x, f.y, f.z)
+        end
+    elseif f.does == "volta" then
+        f.yaw += 13 * dt
+        if t > 0.5 / quick then
+            falce_does(f, "giostra")
             sound("lancio", f.x, f.y, f.z)
         end
     elseif f.does == "giostra" then
@@ -834,8 +944,9 @@ local function alone(f: Falce, dt: number)
             f.a += 1
             if f.a < 3 then
                 -- About, and through again.
-                f.fx, f.fz, f.hit = dx / flat, dz / flat, false
-                sound("lancio", f.x, f.y, f.z)
+                falce_does(f, "volta")
+                f.fx, f.fz = dx / flat, dz / flat
+                lane(f.x, f.z, f.fx, f.fz, 24.5, 3.5, 1.4 / quick, 0, "")
             else
                 falce_does(f, "piantata")
                 f.long = 2.6
@@ -859,6 +970,7 @@ function falls()
     local b, f = bride, falce
     if b == nil or f == nil then return end
     goes("cade")
+    Z.clear()
     told()
     if f.body then
         K.gone(T, f.body)
@@ -1145,7 +1257,7 @@ T.step = function(dt: number)
             fights(b, dt)
             if falce and falce.body == nil then thrown(b, falce, dt) end
         end
-        roses_step(dt)
+        ground_step(dt)
         rings_step(dt)
     elseif stage == "falce" then
         local k = math.min(1, b.t / 1.2)
@@ -1154,7 +1266,11 @@ T.step = function(dt: number)
             local a = i * 1.571 + 0.5
             C.line("nozze_c" .. i, "cimitero:catena_sposa", C.on(b.id, 1.25), C.at(COURT.x + math.cos(a) * 20.5, COURT.y + 5.5, COURT.z + math.sin(a) * 20.5), 0.34, 0.9)
         end
-        if f and #here > 0 then alone(f, dt) end
+        if f and #here > 0 then
+            alone(f, dt)
+            if f.does ~= "sale" then sows(dt, if souls <= 1 then 3.2 else 4.2, 0) end
+        end
+        ground_step(dt)
     elseif stage == "cade" then
         if f then falling(b, f, dt) end
     elseif stage == "nome" then
@@ -1199,7 +1315,12 @@ local SINCE = {
     { "Se vedi Tobia, digli che ho detto sì. L'anello glielo metto io, questa volta.", "happy" },
 }
 -- Until somebody has brought it.
-local ASKS = { "Gli anelli li teneva Dario, il testimone. È rimasto sulla strada, dove c'è polvere. Se lo trovi, l'anello riportalo a me.", "sad" }
+-- What she asks for: the ring, and her veil for him.
+local ASKS = {
+    { "Gli anelli li teneva Dario, il testimone. È rimasto sulla strada, dove c'è polvere. Se lo trovi, l'anello riportalo a me.", "sad" },
+    { "Il mio velo è caduto nella cripta allagata. Io a cercarlo ci sono andata, ma piangevo. Tu guarda in fondo, dove l'acqua fa luce.", "sad" },
+    { "Se trovi il velo, tienilo per Tobia. Quando ride non sente più nessuno, ma quello lo conosce: ci ha riso sopra tutta la primavera.", "happy" },
+}
 
 -- The ring she asked for: she takes it, and remembers whose hand was holding the book.
 local go: (number, Body) -> ()
@@ -1266,15 +1387,18 @@ local function letter_talk(p: number, b: Body)
     end)
 end
 
+local asked = 0
 function M.start(nodes: { [string]: number })
     B = nodes
+    Z.reaches = K.duello.reaches
     core.event.on("core:used_mob", function(ev)
         local p, b = ev.player :: number, bride
         if b == nil or ev.target ~= b.id or stage ~= "calma" or Talk.of(p) or K.F.count(p, 10) > 1 then return end
         local act, fede = core.storage_get("atto2"), core.storage_get("fede")
         if act == "" and (fede == "1" or core.bag_count(p, "wasteland:fede") > 0) then return ring_talk(p, b) end
         if core.storage_get("borgo:posta") == "4" and core.storage_get("borgo:lettera") ~= "1" then return letter_talk(p, b) end
-        local line = if act == "borgo" then WAITS[math.random(#WAITS)] elseif act == "fine" then SINCE[math.random(#SINCE)] elseif math.random() < 0.4 then ASKS else AFTER[math.random(#AFTER)]
+        local line = if act == "borgo" then WAITS[math.random(#WAITS)] elseif act == "fine" then SINCE[math.random(#SINCE)] elseif fede ~= "1" and (asked < #ASKS or math.random() < 0.6) then ASKS[asked % #ASKS + 1] else AFTER[math.random(#AFTER)]
+        asked += 1
         Talk.start(p, { lisandra = actor(b.id, "Lisandra", "190,170,235", "sposa_say", 1.5) }, { { who = "lisandra", look = line[2], say = line[1] } :: any }, function() V.feel(b.id, "plain") end)
     end)
     core.event.on("core:used", function(ev)

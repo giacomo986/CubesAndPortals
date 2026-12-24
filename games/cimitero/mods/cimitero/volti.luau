@@ -6,7 +6,7 @@
 -- add-ons' faces.luau does, by the creature's id, so that faces.luau can ask
 -- it for whoever talks.
 local ON_EYES, ON_MOUTH = 1, 2             -- core.mob_wear's slots
-local LOOKS = { "plain", "happy", "angry", "scared", "sad" }
+local LOOKS = { "plain", "happy", "angry", "scared", "sad", "mad" }
 type Looks = { eyes: { [string]: number }, mouths: { [string]: number } }
 type Face = { who: string, look: string, talks: number, blink: number, eyes: string, mouth: string }
 local WHO: { [string]: Looks } = {}
@@ -14,8 +14,8 @@ local all: { [number]: Face } = {}
 local now = 0
 local V = {}
 
--- Once, as the mod loads.
-function V.setup(who: string)
+-- Once, as the mod loads. `mad`: this one has that look too.
+function V.setup(who: string, mad: boolean?)
     local l: Looks = { eyes = {}, mouths = {} }
     WHO[who] = l
     for _, look in { "plain", "happy", "angry", "scared", "sad", "shut", "left", "right" } do
@@ -24,6 +24,10 @@ function V.setup(who: string)
     for _, look in { "plain", "happy", "angry", "scared", "sad", "open" } do
         l.mouths[look] = core.register_model(`cimitero:{who}_mouth_{look}`, `{who}_mouth_{look}.gltf`)
     end
+    if mad then
+        l.eyes.mad = core.register_model(`cimitero:{who}_eyes_mad`, `{who}_eyes_mad.gltf`)
+        l.mouths.mad = core.register_model(`cimitero:{who}_mouth_mad`, `{who}_mouth_mad.gltf`)
+    end
 end
 
 local function show(id: number, f: Face)
@@ -31,7 +35,7 @@ local function show(id: number, f: Face)
     local eyes, mouth = f.look, f.look
     local at = now + id * 37
     if eyes == "plain" and at % 240 < 26 then eyes = if at % 480 < 240 then "left" else "right" end
-    if now >= f.blink and eyes ~= "scared" then eyes = "shut" end
+    if now >= f.blink and eyes ~= "scared" and eyes ~= "mad" then eyes = "shut" end
     if now < f.talks and now // 3 % 2 == 0 then mouth = "open" end
     if eyes ~= f.eyes then
         f.eyes = eyes

@@ -94,7 +94,7 @@ up at the last of three places reached: the crypt's door, the lady, the cathedra
 * **The swapped tombstones**, the first mission: four souls under the wrong stone. Right click to talk,
   lead them to their own, and fight well there (C or better) for the brazier to light.
 
-No building here, and digging only where the earth is freshly turned. `/cimitero becchino | anima N | lapide N | lisandra N | anello | celebrante N | spada | guanto | falce | nemici | capo` (admin).
+No building here, and digging only where the earth is freshly turned. `/cimitero becchino | anima N | lapide N | lisandra N | anello | celebrante N | spada | guanto | falce | allagata | nemici | capo` (admin).
 
 ## The Novelli
 
@@ -147,6 +147,23 @@ reached. At the end she asks who she was: the name is told by the seamstress's s
 the right one calms her, and brings Death with the hourglass. From then on she waits under the arch and can be talked to.
 
 `/cimitero lisandra 1 | 2 | 3 | 4` (admin): each of the three times, and the question. `/cimitero capo` starts everything over.
+
+### The ground in red
+
+All through the fight Lisandra marks red areas on the ground (`zone.luau`; `rosso.luau` on a player's machine): a brighter red fills them, and
+when they are full what was announced comes up. Thorns under whoever stands still; strips where she cuts the air from afar and where the scythe
+is stuck; and the rose of the floor, four petals and then the other four, which always comes when she loses the first soul. Red too are the
+way of the thrown scythe and the place where it comes down by itself.
+
+### The veil
+
+In the flooded crypt, at the far end of the water by the stone (`velo_sposa.luau`): it is for Tobia, at the end of the chase, which is still to
+be made. `/cimitero allagata` (admin) goes there.
+
+### The missions on the screen
+
+On the left there is always the next thing to do, with the others already begun (`missioni.luau`, the same in both worlds; what there is comes
+from `elenco.luau`). J opens the list.
 
 ## The ring and the Celebrant
 

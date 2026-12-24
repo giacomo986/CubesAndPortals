@@ -393,7 +393,7 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
     core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
 
     -- For trying it out: /cimitero, and what it says.
-    core.command("cimitero", "-- becchino | anima N | lapide N | pace N | novelli, prefiche, portatori, cerimoniere, campanaro, velo, ombra, vetrata, orologiaio | lisandra N | anello | borgo N | celebrante N | spada | falce | guanto | nemici | capo: to the gravedigger, a soul, a stone; a soul going up from its stone, to look at; one of the companies, there; the bride, from her N-th time on (4: her name); the ring to take to her; the village that stands still (2: with its bridge; 3: with nobody left at the clock); the Celebrante, from his N-th part on; to where the sword is; the scythe; the glove, yours; all the dead on their feet again; the mission over again, and they too", "admin")
+    core.command("cimitero", "-- becchino | anima N | lapide N | pace N | novelli, prefiche, portatori, cerimoniere, campanaro, velo, ombra, vetrata, orologiaio | lisandra N | anello | borgo N | celebrante N | spada | falce | guanto | allagata | nemici | capo: to the gravedigger, a soul, a stone; a soul going up from its stone, to look at; one of the companies, there; the bride, from her N-th time on (4: her name); the ring to take to her; the village that stands still (2: with its bridge; 3: with nobody left at the clock); the Celebrante, from his N-th part on; to where the sword is; the scythe; the glove, yours; the flooded crypt, before the bride's veil; all the dead on their feet again; the mission over again, and they too", "admin")
     core.event.on("core:command", function(ev)
         if ev.name ~= "cimitero" then return end
         local p = ev.player :: number
@@ -439,6 +439,9 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
             core.event.emit("cimitero:va_al_borgo", { player = p })
         elseif what == "falce" then
             core.give_item(p, "cimitero:falce", 1)
+        elseif what == "allagata" then
+            core.take_item(p, "cimitero:velo_sposa", 1)
+            core.player_place(p, L.AX + 0.5, L.VELO.y, 138.5, 0, 0, -1)
         elseif what == "guanto" then
             core.give_item(p, "cimitero:guanto", 1)
         elseif what == "spada" then
@@ -458,12 +461,13 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
                 souls[k].flame = 0
             end
             core.storage_set("anime", "0")
+            core.take_item(p, "cimitero:velo_sposa", 1)
             core.event.emit("cimitero:celebrante", { part = 0 })
             core.event.emit("cimitero:borgo", { part = 0 })
             core.event.emit("cimitero:lisandra", { souls = -1 })
             table.clear(met)
         else
-            core.chat(p, "/cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | ombra | vetrata | orologiaio | lisandra N | anello | borgo N | celebrante N | spada | falce | guanto | nemici | capo")
+            core.chat(p, "/cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | ombra | vetrata | orologiaio | lisandra N | anello | borgo N | celebrante N | spada | falce | guanto | allagata | nemici | capo")
         end
     end)
 

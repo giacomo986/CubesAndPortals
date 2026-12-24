@@ -8,13 +8,15 @@
 -- predoni.luau: the raiders. invitati.luau: the mechanic, the guests and the
 -- first mission. spurgo, fila, palo, tamburino, trainati, casellante.luau: the
 -- companies met along the road (incontri.luau says where), which have
--- banda.luau in common, and cose.luau for what they carry. On a player's
+-- banda.luau in common, and cose.luau for what they carry.
+-- missioni.luau: what there is to do, kept on the screen (elenco.luau). On a player's
 -- machine only hud.luau, scena.luau and screen.luau run.
 if core.side() == "client" then
     core.world_glow(0.34, 0.27, 0.20)
     require("@self/screen")("wasteland:lines")
     require("@self/hud")
     require("@self/scena")("wasteland:scena")
+    require("@self/missioni").shows("wasteland")
     return
 end
 
@@ -148,3 +150,4 @@ local drum = require("@self/tamburino")
 predoni.led = drum.says
 require("@self/palo").friends = function(x: number, z: number): boolean return predoni.near(x, z, 45) > 0 end
 require("@self/invitati")(B, predoni)
+require("@self/elenco")

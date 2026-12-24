@@ -99,7 +99,7 @@ Ritrovata la sua pietra e detto l'ultimo saluto, l'anima **sale in pace** (`rise
 cielo si apre, i raggi scendono, lei si alza a braccia aperte e in cima è solo luce. La telecamera la segue da dietro, nessuno può
 colpire chi guarda e le spose di pietra stanno ferme. Le anime strappate a Lisandra hanno raggi più brevi. `/cimitero pace N` la mostra senza contare niente.
 
-Qui non si costruisce, e si scava solo dove la terra è smossa. `/cimitero becchino | anima N | lapide N | pace N | lisandra N | anello | celebrante N | spada | guanto | falce | nemici | capo` (admin).
+Qui non si costruisce, e si scava solo dove la terra è smossa. `/cimitero becchino | anima N | lapide N | pace N | lisandra N | anello | celebrante N | spada | guanto | falce | allagata | nemici | capo` (admin).
 
 ## I Novelli
 
@@ -156,6 +156,23 @@ fine chiede chi era: il nome lo dice l'anima della sarta, nella prima missione. 
 e porta la Morte con la clessidra. Da lì in poi aspetta sotto l'arco e ci si può parlare.
 
 `/cimitero lisandra 1 | 2 | 3 | 4` (admin): ognuno dei tre tempi, e la domanda. `/cimitero capo` ricomincia tutto.
+
+### Il terreno in rosso
+
+Per tutto lo scontro Lisandra segna a terra delle aree rosse (`zone.luau`; `rosso.luau` sulla macchina di chi gioca): un rosso più vivo le
+riempie, e quando sono piene quello che era annunciato viene su. Rovi sotto chi sta fermo; strisce dove taglia l'aria da lontano e dove la
+falce si pianta; e la rosa del pavimento, quattro petali e poi gli altri quattro, che arriva sempre quando perde la prima anima. Rossa è
+anche la strada della falce lanciata e il punto in cui cala da sola.
+
+### Il velo
+
+Nella cripta allagata, in fondo all'acqua accanto alla stele (`velo_sposa.luau`): è per Tobia, alla fine dell'inseguimento, che è ancora da
+fare. `/cimitero allagata` (admin) porta lì.
+
+### Le missioni sullo schermo
+
+A sinistra resta sempre la prossima cosa da fare, con quelle in più già cominciate (`missioni.luau`, uguale nei due mondi; che cosa c'è lo dice
+`elenco.luau`). J apre l'elenco.
 
 ## L'anello e il Celebrante
 

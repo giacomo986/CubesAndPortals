@@ -235,6 +235,19 @@ def main():
     print(len(t) + 4, "pictures in", os.path.relpath(OUT))
 
 
+def veil():
+    """The bride's veil, in the bag."""
+    im = Image.new("RGBA", (N, N))
+    for y in range(4, 15):
+        w = 3 + (y - 4) // 3
+        for x in range(8 - w, 8 + w):
+            im.putpixel((x, y), (*((214, 206, 232) if (x + y // 3) % 3 == 0 else (244, 240, 252)), 235 if y < 14 or x % 2 else 0))
+    for x in range(5, 11):
+        im.putpixel((x, 3), (217, 192, 138, 255))
+        im.putpixel((x, 2), ((255, 246, 238) if x % 2 else (230, 184, 79)) + (255,))
+    im.resize((32, 32), Image.NEAREST).save(os.path.join(OUT, "cimitero_velo_sposa.png"))
+
+
 def court():
     """The court of the wedding's own two: black roses in their leaves, and the chains that shut it."""
     rng = random.Random(77)
@@ -255,6 +268,10 @@ def court():
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["veil"]:
+        veil()
+        sys.exit()
     if sys.argv[1:] != ["court"]:
         main()
     court()
+    veil()

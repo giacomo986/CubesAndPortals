@@ -554,6 +554,21 @@ def velo_teso(f):
             f.put("a", "hem" if k == -5 else "linen_dark" if (j + k) % 6 == 0 else "linen", (round(.8 * math.sin(j * .5)), j, k))
 
 
+def velo_sposa(f):
+    """The bride's veil, as it is carried: a comb of little flowers, and the tulle that falls from it and gathers at the hem."""
+    f.box("a", "comb", (-7, 7), (9, 11), (-2, 1))
+    for i in range(-7, 7, 3):
+        f.box("a", "flower", (i, i + 2), (10, 13), (-3, 0))
+        f.put("a", "heart", (i, 13, -1))
+    for j in range(-22, 9):
+        wide = 6 + (9 - j) // 5
+        for i in range(-wide, wide):
+            z = round(1.3 * math.sin(i * .9 + j * .12) * (1 + (9 - j) / 24))
+            if j == -22 and i % 2:
+                continue
+            f.put("a", "hem" if j < -20 else "tulle_dark" if z < 0 else "tulle", (i, j, z))
+
+
 def catena(f):
     for j in range(-6, 6):
         for i in range(-3, 3):
@@ -1143,6 +1158,7 @@ THINGS = {
     "bara": (thing(COFFIN, bara), "cimitero"), "coperchio": (thing(COFFIN, coperchio), "cimitero"),
     "fune": (thing(ROPE, fune), "cimitero"),
     "fazzoletto": (thing({"linen": "efe9f4", "linen_dark": "c9c0d8", "hem": "2a2433"}, velo_teso), "cimitero"),
+    "velo_sposa_held": (thing({"tulle": "f1ecfb", "tulle_dark": "c3b8dc", "hem": "ffffff", "comb": "d9c08a", "flower": "fff6ee", "heart": "e6b84f"}, velo_sposa), "cimitero"),
     "campana": (thing(BRASS, campana), "cimitero"),
     "cera": (thing(WAX, cera), "cimitero"), "goccia": (thing(WAX, goccia), "cimitero"),
     "catena": (thing({}, catena), "wasteland"), "sbarra": (thing(RED, sbarra, ("lamp",)), "wasteland"),

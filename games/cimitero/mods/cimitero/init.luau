@@ -22,6 +22,8 @@
 -- borgo.luau: what comes between the two, the bride's village where the minute of
 -- the wedding has not passed yet, with what happened that day, three souls and
 -- three enemies of its own (ombra, vetrata, orologiaio.luau; vuoto.luau draws it).
+-- velo_sposa.luau: her veil, in the flooded crypt. missioni.luau: what there is to
+-- do, kept on the screen (elenco.luau).
 -- stile.luau: how well a player fights, tolled by a bell. On a player's
 -- machine only hud.luau, regia.luau, scena.luau and screen.luau run.
 --
@@ -33,8 +35,10 @@ if core.side() == "client" then
     require("@self/regia")
     require("@self/scena")("cimitero:scena")
     require("@self/nozze")("cimitero:nozze")
+    require("@self/rosso")("cimitero:rosso")
     require("@self/cielo").shows("cimitero:cielo")
     require("@self/vuoto")("cimitero:vuoto")
+    require("@self/missioni").shows("cimitero")
     return
 end
 
@@ -214,6 +218,8 @@ K.hush = monsters.hush
 require("@self/celebrante").start(B)
 local borgo = require("@self/borgo")
 borgo.start(B)
+require("@self/velo_sposa")
+require("@self/elenco")
 
 -- Whoever is born here opens their eyes in the crypt. Whoever falls gets up at
 -- the last place on the way they had come to, not back at the beginning.

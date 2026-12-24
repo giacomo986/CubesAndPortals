@@ -94,7 +94,7 @@ no último de três pontos alcançados: a porta da cripta, a dama, a catedral.
 * **As lápides trocadas**, a primeira missão: quatro almas sob a pedra errada. Clique direito para
   falar, leve-as à sua e lute bem ali (C ou mais) para o braseiro acender.
 
-Aqui não se constrói, e só se cava onde a terra está revolvida. `/cimitero becchino | anima N | lapide N | lisandra N | anello | celebrante N | spada | guanto | falce | nemici | capo` (admin).
+Aqui não se constrói, e só se cava onde a terra está revolvida. `/cimitero becchino | anima N | lapide N | lisandra N | anello | celebrante N | spada | guanto | falce | allagata | nemici | capo` (admin).
 
 ## Os Novelli
 
@@ -147,6 +147,23 @@ ela pergunta quem era: o nome quem diz é a alma da costureira, na primeira miss
 Morte com a ampulheta. Daí em diante ela espera sob o arco e dá para conversar.
 
 `/cimitero lisandra 1 | 2 | 3 | 4` (admin): cada um dos três tempos, e a pergunta. `/cimitero capo` recomeça tudo.
+
+### O chão a vermelho
+
+Durante toda a luta a Lisandra marca áreas vermelhas no chão (`zone.luau`; `rosso.luau` na máquina de quem joga): um vermelho mais vivo enche-as,
+e quando estão cheias sobe o que estava anunciado. Silvas debaixo de quem fica parado; faixas onde ela corta o ar de longe e onde a foice se
+crava; e a rosa do chão, quatro pétalas e depois as outras quatro, que vem sempre quando perde a primeira alma. Vermelhos são também o caminho
+da foice lançada e o ponto onde ela cai sozinha.
+
+### O véu
+
+Na cripta inundada, ao fundo da água junto à estela (`velo_sposa.luau`): é para o Tobia, no fim da perseguição, que ainda está por fazer.
+`/cimitero allagata` (admin) leva até lá.
+
+### As missões no ecrã
+
+À esquerda está sempre a próxima coisa a fazer, com as outras já começadas (`missioni.luau`, igual nos dois mundos; o que há vem de
+`elenco.luau`). J abre a lista.
 
 ## O anel e o Celebrante
 
