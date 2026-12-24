@@ -528,6 +528,10 @@ Battuto, l'orco si siede fra le macerie, si toglie la campana e la porge al gioc
   in uno difficile. Vince chi ha più punti alla fine dei tre round. Se vince il giocatore, l'orco si arrende come dopo il
   combattimento, con la stessa scelta; se vince l'orco (o a pari punti, o se ci si arrende con G), il combattimento
   riprende da dov'era e per 20 secondi non accetta altre sfide. Durante la gara nessuno dei due può essere ferito.
+  Ogni 10 tasti presi di fila valgono 200 punti in più, per tutti e due; un tasto mancato o premuto a vuoto fa
+  ricominciare la serie. Con cuffie senza fili o un televisore il suono arriva tardi: 1 e 2 spostano i tasti di 10
+  millisecondi alla volta (da 0 a 400, 80 all'inizio), e fra un round e l'altro si legge se si preme in media presto o
+  tardi. Il mondo si ricorda il ritardo di ogni giocatore.
 
 ### Fatto (21 dicembre 2026): il combattimento
 

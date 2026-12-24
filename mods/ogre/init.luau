@@ -254,7 +254,7 @@ if serving then
     end
 
     -- The dance-off under way: who, the round, when it started (or the rest after it), its keys, those taken, the points.
-    type Duel = { p: number, n: number, rest: boolean, t0: number, keys: string, his: string, got: { [number]: boolean },
+    type Duel = { p: number, n: number, rest: boolean, t0: number, keys: string, his: string, got: { [number]: boolean }, run: number, last: number,
                   mine: number, theirs: number, x: number, y: number, z: number }
     local duel: Duel? = nil
     local again: { [number]: number } = {}          -- player -> when he will take their challenge again
@@ -756,9 +756,15 @@ if serving then
 
     -- ------------------------------------------------------------ the dance-off
 
+    -- Whose sound delay it is, in the storage.
+    local function who(p: number): string
+        local k = core.player_key(p)
+        return string.sub(if k ~= "" then k else "name:" .. string.lower(core.player_name(p)), 1, 48)
+    end
+
     local function next_round(d: Duel)
         d.n += 1
-        d.rest, d.t0, d.got = false, clock, {}
+        d.rest, d.t0, d.got, d.run, d.last = false, clock, {}, 0, 0
         d.keys, d.his = ballo.chart(d.n, core.difficulty(), function() return math.random() end)
         local r = ballo.ROUNDS[d.n]
         play(r.dance, r.song)
@@ -797,8 +803,10 @@ if serving then
         place()
         notice_near(`{NAME} takes the challenge: dance-off!`)
         core.play_sound("ogre:risata", ox, oy + 6, oz)
-        local d: Duel = { p = p, n = 0, rest = false, t0 = 0, keys = "", his = "", got = {}, mine = 0, theirs = 0, x = px, y = py, z = pz }
+        local d: Duel = { p = p, n = 0, rest = false, t0 = 0, keys = "", his = "", got = {}, run = 0, last = 0, mine = 0, theirs = 0, x = px, y = py, z = pz }
         duel = d
+        local late = core.storage_get("delay " .. who(p))
+        if late ~= "" then tell(p, "ballo delay " .. late) end
         next_round(d)
     end
 
@@ -847,16 +855,20 @@ if serving then
         local d = duel
         if w[2] == "ask" then
             if d and d.p == p then settle_duel(false) else challenge(p) end
+        elseif w[2] == "delay" and d and d.p == p then
+            core.storage_set("delay " .. who(p), tostring(math.floor(math.clamp(tonumber(w[3]) or 0, 0, ballo.LATEST * 1000))))
         elseif d and d.p == p and not d.rest then
             if w[2] == "wrong" then
                 d.mine = math.max(0, d.mine - ballo.WRONG)
+                d.run = 0
             elseif w[2] == "hit" and tonumber(w[3]) == d.n then
                 local i, q = tonumber(w[4]) or 0, tonumber(w[5]) or 0
                 local key = if i >= 1 and i <= #d.keys and i % 1 == 0 then string.sub(d.keys, i, i) else "."
                 if key ~= "." and not d.got[i] and (q == 1 or q == 2)
                     and math.abs(clock - d.t0 - (i - 1) * ballo.ROUNDS[d.n].slot) < 1.0 then
                     d.got[i] = true
-                    d.mine += ballo.POINTS[q]
+                    d.run, d.last = ballo.row(d.keys, d.run, d.last, i), math.max(d.last, i)
+                    d.mine += ballo.POINTS[q] + ballo.bonus(d.run)
                 end
             end
         end
@@ -1323,7 +1335,8 @@ if drawing then
         if ev.action == "key_ogre:ballo" then
             if hp >= 0 or dancing() then say("ballo ask") end
         elseif dancing() then
-            if ev.action == "mouse_left" or ev.action == "mouse_right" then ev.cancel = true end
+            local a = ev.action
+            if a == "mouse_left" or a == "mouse_right" or a == "key_1" or a == "key_2" then ev.cancel = true end
             ballo_input(ev.action :: string)
         end
     end)
