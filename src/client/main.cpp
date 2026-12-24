@@ -8928,7 +8928,7 @@ bool face_sound(Session &w, const net::Sound &snd)
     return true;
 }
 
-SkinnedModel held_block_model(const NodeDef &def, int tiles, Vec3 centre, float size, bool shaped = false);
+SkinnedModel held_block_model(const NodeDef &def, int tiles, Vec3 centre, float size, bool whole = false);
 SkinnedModel held_piece_model(const NodeDef &def, int tiles, Vec3 centre, float size);
 
 // A stack on the ground, as a body. Its box is the one the server collects it
@@ -11840,17 +11840,28 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
 
 // A block in the hand: a cube `size` across about `centre`, each face the
 // block's own tile of the atlas, bound to joint 0 so the hand's bone carries it.
-// `shaped`: its boxes (NodeDef::parts, unturned) in that cube instead, each
+// One made of boxes (NodeDef::parts, unturned) is those boxes instead, each
 // face the part of its tile the box covers -- a slab is half a cube, not a
-// cube (a falling block, a person drawn as a block).
-SkinnedModel held_block_model(const NodeDef &def, int tiles, Vec3 centre, float size, bool shaped)
+// cube. In a hand they sit about `centre`, and one smaller than half a cell is
+// grown to that, so a button is seen; `whole` leaves them where they are in the
+// cell, at its size (a falling block, a person drawn as a block).
+SkinnedModel held_block_model(const NodeDef &def, int tiles, Vec3 centre, float size, bool whole)
 {
     SkinnedModel m;
     const float  per = 1.0f / (float)std::max(tiles, 1);
     const float  pad = per * 0.02f;   // off the tile's edge, so its neighbour never bleeds in
     static const Vec3 normals[6] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
-    static const std::vector<NodeDef::Box> whole(1);
-    const std::vector<NodeDef::Box> &boxes = shaped && !def.parts.empty() ? def.parts : whole;
+    static const std::vector<NodeDef::Box> cube(1);
+    const std::vector<NodeDef::Box> &boxes = !def.parts.empty() ? def.parts : cube;
+    Vec3 mid{};
+    if (!whole) {
+        float lo[3] = {1, 1, 1}, hi[3] = {0, 0, 0}, longest = 0.5f;
+        for (const NodeDef::Box &box : boxes)
+            for (int k = 0; k < 3; ++k) lo[k] = std::min(lo[k], (float)box.min[k]), hi[k] = std::max(hi[k], (float)box.max[k]);
+        for (int k = 0; k < 3; ++k) longest = std::max(longest, hi[k] - lo[k]);
+        mid = Vec3{(lo[0] + hi[0]) * 0.5f - 0.5f, (lo[1] + hi[1]) * 0.5f - 0.5f, (lo[2] + hi[2]) * 0.5f - 0.5f};
+        size /= longest;
+    }
     for (const NodeDef::Box &box : boxes)
         for (int f = 0; f < 6; ++f) {
             const Vec3 n = normals[f];
@@ -11868,7 +11879,7 @@ SkinnedModel held_block_model(const NodeDef &def, int tiles, Vec3 centre, float 
                 const Vec3 q{(d.x > 0 ? box.max[0] : box.min[0]) - 0.5f, (d.y > 0 ? box.max[1] : box.min[1]) - 0.5f,
                              (d.z > 0 ? box.max[2] : box.min[2]) - 0.5f};
                 const float a = dot(q, u) + 0.5f, b = dot(q, v) + 0.5f;   // across the tile, and up it
-                const Vec3  p = centre + q * size;
+                const Vec3  p = centre + (q - mid) * size;
                 SkinVertex sv{};
                 sv.pos[0] = p.x, sv.pos[1] = p.y, sv.pos[2] = p.z;
                 sv.normal[0] = n.x, sv.normal[1] = n.y, sv.normal[2] = n.z;
@@ -11994,21 +12005,43 @@ void draw_held_block(HeldCube &cube, Session &w, const SkinnedModel &m,
     if (block == kAir || w.world_render.atlas().id == 0) return;
 
     const NodeDef &def   = w.registry.get(block);
+    const Vec3     palm  = m.joint_rest[(size_t)hand] + Vec3{0.0f, -0.08f, -0.06f} * scale;
+    // What is no plain cube stands up out of the fist (up is the hand's -z), so that a cup is seen from its side:
+    // a block drawn as a model is that model, small, and one of boxes its boxes.
+    ModelStore::Entry *own = def.model != kNoModel ? w.models.entry(def.model) : nullptr;
+    if (own != nullptr && own->model.skinned()) own = nullptr;
+    const bool         stands = own != nullptr || (!def.parts.empty() && def.piece.plan == 0);
+    std::vector<float> rows   = bone;
+    if (stands) {
+        Mat4 b;
+        for (int row = 0; row < 3; ++row)
+            for (int col = 0; col < 4; ++col) b.at(row, col) = bone[(size_t)(row * 4 + col)];
+        Mat4 t = mat4_multiply(b, mat4_multiply(mat4_translate(palm), mat4_rotate_x(-1.5707963f)));
+        if (own != nullptr) {
+            const float k = 0.16f * scale;
+            t = mat4_multiply(t, mat4_multiply(mat4_scale(Vec3{k, k, k}), mat4_translate(Vec3{-0.5f, -0.5f, -0.5f})));
+        }
+        for (int row = 0; row < 3; ++row)
+            for (int col = 0; col < 4; ++col) rows[(size_t)(row * 4 + col)] = t.at(row, col);
+    }
+    if (own != nullptr) {
+        own->renderer.draw(projection, view, place, rows, gfx_texture{0}, light, 1.0f, tag);
+        return;
+    }
     const int      tiles = w.world_render.atlas_tiles();
     uint64_t       key   = (uint64_t)block * 1000003u + (uint64_t)tiles + (uint64_t)(uintptr_t)&m;
     for (int f = 0; f < 6; ++f) key = key * 31u + def.tex[f];
     if (key != cube.built) {
         cube.render.shutdown();
         std::string why;
-        const Vec3  palm  = m.joint_rest[(size_t)hand] + Vec3{0.0f, -0.08f, -0.06f} * scale;
         const SkinnedModel made = def.piece.plan != 0
                                       ? held_piece_model(def, tiles, palm, 0.24f * scale)
-                                      : held_block_model(def, tiles, palm, 0.16f * scale);
+                                      : held_block_model(def, tiles, stands ? Vec3{} : palm, 0.16f * scale);
         if (!cube.render.init() || !cube.render.upload(made, why))
             std::fprintf(stderr, "held block: %s\n", why.c_str());
         cube.built = key;
     }
-    cube.render.draw(projection, view, place, bone, w.world_render.atlas(), light);
+    cube.render.draw(projection, view, place, rows, w.world_render.atlas(), light);
 }
 
 // The arms seen in first person: the model the world's player model is plus

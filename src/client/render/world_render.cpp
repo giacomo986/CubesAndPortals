@@ -318,8 +318,8 @@ void WorldRenderer::build_atlas(NodeRegistry &reg, const MediaSource &media,
     m_over_budget = plan.over_budget;
     if (m_over_budget > 0)
         std::fprintf(stderr,
-                     "world renderer: %d picture(s) had no tile -- an atlas holds %d, because "
-                     "a tile index is eight bits in the vertex\n",
+                     "world renderer: %d picture(s) had no tile -- an atlas holds %d of blocks and twice that with items, because "
+                     "a tile index is eleven bits in the vertex\n",
                      m_over_budget, kMaxAtlasTiles);
 
     m_atlas_tiles = atlas_tiles_for(plan.tiles.size());

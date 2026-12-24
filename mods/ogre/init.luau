@@ -101,6 +101,7 @@ if serving then
     -- The bell he wore as a hat, given to whoever beat him: the village's, for its bell tower (mods/villagers).
     local BELL = core.register_node("ogre:campana", 196, 150, 60, true, 0, "", 0, 2.0, "metal")
     core.node_box(BELL, 0.1, 0.0, 0.1, 0.9, 0.95, 0.9)
+    core.register_model("ogre:campana_held", "campana_held.gltf")
     core.command("orco", "[lotta|fase2|fase3|ballo|resa|perdona|caccia|casa|nuovo|via|<clip>] -- the dancing ogre, to try him",
                  "admin")
     core.page_register("ogre", "L'Orco Tarantolone")
@@ -1200,7 +1201,18 @@ if serving then
             return
         end
         if what == "ballo" then
-            if ogre ~= 0 and state == "wild" and not fighting then start_fight() end
+            if duel then return end
+            -- In one word: with no ogre near to challenge, wild and fighting, one comes before them first, as with "lotta".
+            local x, _, z = core.player_pos(p)
+            if x == nil then return end
+            if ogre == 0 or state ~= "wild" or (x - ox) ^ 2 + ((z :: number) - oz) ^ 2 > NEAR * NEAR then
+                remove()
+                state = "wild"
+                command(p, "lotta")
+            elseif not fighting then
+                fixed = nil
+                start_fight()
+            end
             again[p] = nil
             challenge(p)
             return

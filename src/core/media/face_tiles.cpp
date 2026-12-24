@@ -210,7 +210,7 @@ TilePlan plan_tiles(const std::vector<NodeShape> &nodes, const std::vector<std::
             continue;
         }
 
-        if ((int)plan.tiles.size() >= max_tiles) {
+        if ((int)plan.tiles.size() >= max_tiles * 2) {
             // Nothing rather than somebody else's picture, and counted: a bag
             // square wearing the wrong art is worse than a bag square wearing
             // none, because the wrong one is believed.
