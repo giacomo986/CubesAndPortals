@@ -5,11 +5,35 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
-## Unreleased
+## 0.24.0-alpha.5 — 2026-12-24
 
+- The protocol is 139 (0.24.0-alpha.4 had 138). Update both client and server: the new worlds draw with functions only
+  this version's client has. Worlds are read as they are.
+- **Two new worlds, the cursed newlyweds'**, each with its gate on the plaza:
+  - **Lisandra's cemetery.** You arrive in a crypt, and past its door the camera rises behind your shoulders: a third
+    person action game, turned with the mouse, with a lock on, dodges, a double jump, a dash and runs of blows that
+    change with the key held, on the ground and in the air. A shovel, a sword, a demon's glove and a scythe, each with
+    blows of its own; lost souls to lead back to peace; Lisandra to fight and not to kill; a village stopped at 11:07;
+    and the Celebrante in his cathedral.
+  - **Tobia's wasteland.** A road under a sandstorm: raiders, a mechanic, a caravan's lost passengers, a buggy with a
+    harpoon and the chase after Tobia.
+  - Twelve enemies of their own, with their own bodies, moves and weaknesses. Every heavy blow is shown before it
+    falls, and whoever is beaten does not come again. The missions stay on the screen; J opens the list. The
+    wasteland's second act is not there yet.
+- **L'Orco Tarantolone and Borgo Campana**, out in the sandbox. A dancing ogre who knocks down the trees he touches:
+  fight him, his attacks drawn on the ground before they land, or beat him at dancing (G), three rounds on a split
+  screen with three songs. Keys 1 and 2 there set the sound's delay. Borgo Campana is a village in ruins that can have
+  you as its mayor: sites to rebuild, a problem at dawn, trust, taxes and a curfew. `/borgo` says where it is.
 - **The game finds the best video settings for the PC.** A test of 10 to 20 seconds starts by itself on the first run,
   and Options > Video > "Test this PC" runs it again at any time, during a game too. It tries up to five tiers, shows
   the best one that keeps 60 FPS and asks before changing anything you had chosen.
+- **Items**: each has its icon, and a block made of boxes is held and dropped in its own shape instead of as a cube.
+- **Animations**: the arms no longer go through the body in work, sleep and a dozen other moves, and people hold their
+  tools the right way round.
+- **Fixed**: a gate that could stay shut for good while its world was still starting; bodies drawn black beside
+  another world; sounds asked for before a world's media had arrived, which stayed silent.
+- **Android**: the APK is back on the release page (0.24.0-alpha.4 had none), with the touch buttons that can be
+  changed in Options > Touch buttons. The new worlds have not been tried on a phone yet.
 
 ## 0.24.0-alpha.4 — 2026-12-21
 

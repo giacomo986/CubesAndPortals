@@ -5,11 +5,36 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
-## Ainda não lançado
+## 0.24.0-alpha.5 — 2026-12-24
 
+- O protocolo é 139 (a 0.24.0-alpha.4 tinha 138). Atualize o cliente e o servidor: os mundos novos desenham com funções
+  que só o cliente desta versão tem. Os mundos são lidos como estão.
+- **Dois mundos novos, os dos noivos amaldiçoados**, cada um com seu portão na praça:
+  - **O cemitério de Lisandra.** Chega-se a uma cripta, e além da porta a câmera sobe para trás dos ombros: um jogo de
+    ação em terceira pessoa, com a visão girada pelo mouse, mira travada no inimigo, esquivas, salto duplo, arrancada e
+    sequências de golpes que mudam com a tecla mantida, no chão e no ar. Uma pá, uma espada, uma luva demoníaca e uma
+    foice, cada uma com golpes próprios; almas perdidas para levar de volta à paz; Lisandra para enfrentar e não matar;
+    uma vila parada às 11:07; e o Celebrante em sua catedral.
+  - **A wasteland de Tobia.** Uma estrada sob uma tempestade de areia: saqueadores, um mecânico, os passageiros perdidos
+    de uma caravana, um buggy com arpão e a perseguição a Tobia.
+  - Doze inimigos próprios, com corpos, golpes e pontos fracos seus. Cada golpe pesado é mostrado antes de cair, e quem
+    é vencido não volta. As missões ficam na tela; J abre a lista. O segundo ato da wasteland ainda não existe.
+- **O Ogro Tarantolone e Borgo Campana**, na sandbox. Um ogro que dança e derruba as árvores em que toca: lute com ele,
+  com os ataques desenhados no chão antes de chegarem, ou vença-o na dança (G), três rodadas em tela dividida com três
+  músicas. Ali as teclas 1 e 2 ajustam o atraso do som. Borgo Campana é uma vila em ruínas que pode ter você como
+  prefeito: obras para reconstruir, um problema ao amanhecer, confiança, impostos e toque de recolher. `/borgo` diz
+  onde fica.
 - **O jogo encontra as melhores configurações de vídeo para o PC.** Um teste de 10 a 20 segundos começa sozinho na
   primeira execução, e Opções > Vídeo > "Testar este PC" o refaz quando quiser, também durante uma partida. Testa até
   cinco níveis, mostra o melhor que mantém 60 FPS e pergunta antes de mudar o que você tinha escolhido.
+- **Itens**: cada um tem seu ícone, e um bloco feito de caixas é segurado e cai com sua própria forma, não mais como um
+  cubo.
+- **Animações**: os braços não atravessam mais o corpo no trabalho, no sono e em uma dúzia de outros movimentos, e as
+  pessoas seguram as ferramentas do lado certo.
+- **Corrigidos**: um portão que podia ficar fechado para sempre enquanto seu mundo iniciava; corpos desenhados pretos ao
+  lado de outro mundo; sons pedidos antes de chegarem os arquivos de um mundo, que ficavam mudos.
+- **Android**: o APK voltou à página da release (a 0.24.0-alpha.4 não o tinha), com os botões que se mudam em
+  Opções > Botões de toque. Os mundos novos ainda não foram testados em um telefone.
 
 ## 0.24.0-alpha.4 — 2026-12-21
 

@@ -5,11 +5,36 @@
 Una voce per ogni alpha consegnata, la più recente in cima. Come si numerano e come si fa
 un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
-## Non ancora uscito
+## 0.24.0-alpha.5 — 2026-12-24
 
+- Il protocollo è 139 (la 0.24.0-alpha.4 aveva 138). Aggiornare sia client che server: i mondi nuovi disegnano con
+  funzioni che ha solo il client di questa versione. I mondi si leggono come sono.
+- **Due mondi nuovi, quelli degli sposi maledetti**, ognuno col suo cancello sulla piazza:
+  - **Il cimitero di Lisandra.** Si arriva in una cripta, e oltre la porta la telecamera sale dietro le spalle: un
+    gioco d'azione in terza persona, con la visuale che gira col mouse, l'aggancio del nemico, schivate, doppio salto,
+    scatto e serie di colpi che cambiano col tasto tenuto, a terra e in aria. Una pala, una spada, un guanto demoniaco
+    e una falce, ognuno con colpi suoi; anime perse da riportare in pace; Lisandra da combattere e non uccidere; un
+    borgo fermo alle 11:07; e il Celebrante nella sua cattedrale.
+  - **La wasteland di Tobia.** Una strada sotto una tempesta di sabbia: predoni, un meccanico, i passeggeri dispersi di
+    una carovana, un buggy con l'arpione e l'inseguimento a Tobia.
+  - Dodici nemici tutti loro, con corpi, mosse e punti deboli propri. Ogni colpo pesante si vede prima che cada, e chi
+    è battuto non torna. Le missioni restano sullo schermo; J apre l'elenco. Il secondo atto della wasteland non c'è
+    ancora.
+- **L'Orco Tarantolone e Borgo Campana**, nella sandbox. Un orco che balla e butta giù gli alberi che tocca: lo si
+  combatte, con gli attacchi disegnati a terra prima che arrivino, o lo si batte nel ballo (G), tre manche a schermo
+  diviso con tre canzoni. Lì i tasti 1 e 2 regolano il ritardo del suono. Borgo Campana è un paese in rovina che può
+  averti come sindaco: cantieri da ricostruire, un problema all'alba, fiducia, tasse e coprifuoco. `/borgo` dice dov'è.
 - **Il gioco trova le impostazioni video migliori per il PC.** Una prova di 10-20 secondi parte da sola al primo avvio,
   e Opzioni > Video > "Prova questo PC" la rifà quando si vuole, anche durante una partita. Prova al massimo cinque
   livelli, mostra il migliore che tiene 60 FPS e chiede prima di cambiare ciò che avevi scelto.
+- **Oggetti**: ognuno ha la sua icona, e un blocco fatto di scatole si tiene in mano e cade con la sua forma, non più
+  come un cubo.
+- **Animazioni**: le braccia non attraversano più il corpo nel lavoro, nel sonno e in una dozzina di altre mosse, e le
+  persone tengono gli attrezzi dal verso giusto.
+- **Corretti**: un cancello che poteva restare chiuso per sempre mentre il suo mondo si avviava; i corpi disegnati neri
+  accanto a un altro mondo; i suoni chiesti prima che arrivassero i file di un mondo, che restavano muti.
+- **Android**: l'APK è di nuovo nella pagina della release (la 0.24.0-alpha.4 non l'aveva), con i pulsanti touch che si
+  cambiano in Opzioni > Pulsanti touch. I mondi nuovi non sono ancora stati provati su un telefono.
 
 ## 0.24.0-alpha.4 — 2026-12-21
 
