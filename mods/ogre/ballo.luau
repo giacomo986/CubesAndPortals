@@ -25,9 +25,11 @@ M.NAMES = { "Valzer", "Tarantella", "Break dance" }
 M.QUIET = 3.0             -- seconds of music before the first key
 M.REST = 5.0              -- between two rounds, and at the end: the points
 M.SOUND = 0.08            -- from the word to play to the song in the speakers, as recorded: the keys wait for it
+M.LATEST = 0.4            -- ... at most: wireless headphones and televisions are later, and each player sets his own
 M.PERFECT, M.GOOD = 0.08, 0.17      -- seconds off the line
 M.POINTS = { [0] = 0, 50, 100 }
 M.WRONG = 25
+M.ROW, M.BONUS = 10, 200  -- so many keys in a row, his or the player's, are worth so much more
 local LANES = { "w", "a", "s", "d" }
 
 -- How well he dances: how often he is on the line, and near it.
@@ -50,20 +52,37 @@ function M.chart(n: number, difficulty: string, random: () -> number): (string, 
 end
 
 function M.points(his: string, upto: number?): number
-    local sum = 0
-    for i = 1, math.min(#his, upto or #his) do sum += M.POINTS[tonumber(string.sub(his, i, i)) or 0] end
+    local sum, run = 0, 0
+    for i = 1, math.min(#his, upto or #his) do
+        local q = tonumber(string.sub(his, i, i))
+        if q then
+            run = if q > 0 then run + 1 else 0
+            sum += M.POINTS[q] + M.bonus(run)
+        end
+    end
     return sum
+end
+
+function M.bonus(run: number): number
+    return if run > 0 and run % M.ROW == 0 then M.BONUS else 0
+end
+
+-- How many keys in a row with key i taken: `run` before it, up to key `last`; one left out between the two begins it
+-- again. The server and the player's machine both count by it, so their points stay the same.
+function M.row(keys: string, run: number, last: number, i: number): number
+    return if string.find(string.sub(keys, last + 1, i - 1), "[^.]") then 1 else run + 1
 end
 
 -- ------------------------------------------------------------ the player's half of it
 
 type View = { stage: string, n: number, t: number, keys: string, his: string, mine0: number, his0: number, mine: number,
-              got: { [number]: number }, word: string, word_at: number, ogre: { number }, me: { number }, cams: { { number } } }
+              got: { [number]: number }, run: number, last: number, off: number, hits: number, word: string, word_at: number, ogre: { number }, me: { number }, cams: { { number } } }
 
 -- say(text): to the server. Returns what a message of the server's does, the tick, a key, and whether he is dancing.
 function M.screen(say: (string) -> ())
     local v: View? = nil
     local clock = 0.0
+    local delay = M.SOUND     -- this player's, kept by the server
     local COLOURS = { { 255, 200, 60 }, { 90, 200, 255 }, { 255, 110, 160 }, { 130, 230, 110 } }
     local AHEAD = 2.2         -- seconds a key is in sight before the line
     local TOP = 0.70          -- the pictures' height, the rows are under them
@@ -96,16 +115,18 @@ function M.screen(say: (string) -> ())
         core.render.camera_drop(2)
     end
 
-    -- "round n mine his ox oy oz px py pz keys how", "rest n mine his", "end"
+    -- "delay ms", "round n mine his ox oy oz px py pz keys how", "rest n mine his", "end"
     local function heard(w: { string })
         local function num(i: number): number return tonumber(w[i]) or 0 end
-        if w[2] == "round" and M.ROUNDS[num(3)] then
+        if w[2] == "delay" then
+            delay = math.clamp(num(3) / 1000, 0, M.LATEST)
+        elseif w[2] == "round" and M.ROUNDS[num(3)] then
             local ox, oy, oz, px, py, pz = num(6), num(7), num(8), num(9), num(10), num(11)
             local dx, dz = px - ox, pz - oz
             local l = math.max(0.1, math.sqrt(dx * dx + dz * dz))
             dx, dz = dx / l, dz / l
-            v = { stage = "round", n = num(3), t = -M.SOUND, keys = w[12] or "", his = w[13] or "", mine0 = num(4), his0 = num(5),
-                  mine = num(4), got = {}, word = "", word_at = -9, ogre = { ox, oy, oz }, me = { px, py, pz },
+            v = { stage = "round", n = num(3), t = -delay, keys = w[12] or "", his = w[13] or "", mine0 = num(4), his0 = num(5),
+                  mine = num(4), got = {}, run = 0, last = 0, off = 0, hits = 0, word = "", word_at = -9, ogre = { ox, oy, oz }, me = { px, py, pz },
                   cams = { stand(ox, oy + 5.2, oz, dx, dz, 16), stand(px, py + 1.0, pz, -dx, -dz, 3.6) } }
             -- The body stands and the cursor is free; the eye looks at the ground between the two, a picture that is
             -- under the others and never seen.
@@ -129,19 +150,33 @@ function M.screen(say: (string) -> ())
         v.word_at = clock
         if best == 0 then
             v.mine = math.max(0, v.mine - M.WRONG)
+            v.run = 0
             v.word = "Wrong!"
             say("ballo wrong")
             return
         end
         local q = if off <= M.PERFECT then 2 else 1
         v.got[best] = q
-        v.mine += M.POINTS[q]
+        v.run, v.last = M.row(v.keys, v.run, v.last, best), math.max(v.last, best)
+        v.mine += M.POINTS[q] + M.bonus(v.run)
+        v.off, v.hits = v.off + v.t - (best - 1) * slot, v.hits + 1
         v.word = if q == 2 then "Perfect!" else "Good"
         say(`ballo hit {v.n} {best} {q}`)
     end
 
+    -- The song is heard later or sooner than it was thought: the keys move with it, at once.
+    local function shift(by: number)
+        if v == nil then return end
+        local new = math.clamp(math.floor((delay + by) * 100 + 0.5) / 100, 0, M.LATEST)
+        v.t -= new - delay
+        delay = new
+        v.off, v.hits = 0, 0
+        say(`ballo delay {math.floor(delay * 1000 + 0.5)}`)
+    end
+
     local function input(action: string)
         if v == nil then return end
+        if action == "key_1" then shift(-0.01) elseif action == "key_2" then shift(0.01) end
         for i, k in LANES do
             if action == "key_" .. k then press(i) end
         end
@@ -160,6 +195,7 @@ function M.screen(say: (string) -> ())
             for i = 1, math.min(#v.keys, math.floor((v.t - M.GOOD) / slot) + 1) do
                 if string.sub(v.keys, i, i) ~= "." and v.got[i] == nil then
                     v.got[i] = 0
+                    if i > v.last then v.run = 0 end
                     v.word, v.word_at = "Missed", clock
                 end
             end
@@ -201,6 +237,10 @@ function M.screen(say: (string) -> ())
         end
     end
 
+    local function late(y: number)
+        core.hud.text(0.5, y, "{key:1} {key:2}: sound delay, " .. math.floor(delay * 1000 + 0.5) .. " ms", 0.028, 1, 255, 255, 255, 200)
+    end
+
     core.hud.pass("ogre:ballo", 1000, function()
         local view = v
         if view == nil then return end
@@ -234,17 +274,34 @@ function M.screen(say: (string) -> ())
                 core.hud.text(0.75, TOP - 0.05, view.word, 0.05, 1, if good then 170 else 255, if good then 255 else 110, 120,
                               math.floor(255 * fade))
             end
+            if view.run >= 3 then
+                local ten = M.bonus(view.run) > 0
+                local much = if ten then 0.055 else 0.036
+                core.hud.text(0.75, 0.13, `{view.run} in a row`, much, 1, 255, 220, 120, 255)
+                if ten then core.hud.text(0.75, 0.18, `+{M.BONUS}`, 0.045, 1, 170, 255, 120, 255) end
+            end
             if view.t < M.QUIET then
                 core.hud.text(0.5, 0.34, tostring(math.ceil(M.QUIET - math.max(0, view.t))), 0.16, 1, 255, 255, 255, 255)
                 core.hud.text(0.5, 0.46, "Press each key when it reaches the line", 0.036, 1, 255, 255, 255, 255)
                 core.hud.text(0.5, 0.51, "{key:ogre:ballo}: give up", 0.028, 1, 255, 255, 255, 200)
+                late(0.56)
             end
         else
             local ahead = view.mine > view.his0
             core.hud.text(0.5, 0.80, if view.n < #M.ROUNDS then (if ahead then "You are ahead!" else "He is ahead!")
                 elseif ahead then "You win the dance-off!" else "The ogre wins the dance-off!", 0.06, 1,
                 if ahead then 170 else 255, if ahead then 255 else 150, 140, 255)
-            if view.n < #M.ROUNDS then core.hud.text(0.5, 0.88, "Get ready for the next dance", 0.034, 1, 255, 255, 255, 220) end
+            if view.n < #M.ROUNDS then
+                core.hud.text(0.5, 0.86, "Get ready for the next dance", 0.034, 1, 255, 255, 255, 220)
+                -- ponytail: from the keys taken alone, so more than GOOD off the sound it has nothing to say.
+                local off = if view.hits >= 8 then math.floor(view.off / view.hits * 1000 + 0.5) else 0
+                if off >= 20 then
+                    core.hud.text(0.5, 0.91, `You press {off} ms late: raise the sound delay`, 0.028, 1, 255, 220, 120, 255)
+                elseif off <= -20 then
+                    core.hud.text(0.5, 0.91, `You press {-off} ms early: lower the sound delay`, 0.028, 1, 255, 220, 120, 255)
+                end
+                late(0.95)
+            end
         end
     end)
 
