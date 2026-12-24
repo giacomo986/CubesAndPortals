@@ -409,6 +409,65 @@ CELEBRANTE = {
               (1.8, pose(KNEES, {SPINE: (0, 0, 16), HEAD: (30,), AR: (80, 0, 70), AL: (60, 0, -80), "low": 1.0})), (3.2, pose(KNEES, {SPINE: (-20, 0, 24), HEAD: (40,), AR: (30, 0, 86), AL: (20, 0, -88), "low": 1.6})),
               (4.2, pose(KNEES, {SPINE: (-24, 0, 26), HEAD: (44,), AR: (20, 0, 88), AL: (16, 0, -88), "low": 2.2}))],
 }
+CELEBRANTE |= {
+    # Off the ground, arms out, the head back: what he reads now goes through the whole church.
+    "litania": loop(3.0, [pose(legs(4, -4, -.42), {SPINE: (10, 0, 2), CHEST: (6,), HEAD: (22,), AR: (112, 0, 62), FR: (22,), AL: (112, 0, -62), FL: (22,)}),
+                          pose(legs(8, 2, -.52), {SPINE: (14, 6, 0), CHEST: (8,), HEAD: (28, 8), AR: (126, 0, 54), FR: (34,), AL: (104, 0, -68), FL: (12,)}),
+                          pose(legs(-4, 4, -.42), {SPINE: (10, 0, -2), CHEST: (6,), HEAD: (22,), AR: (112, 0, 62), FR: (22,), AL: (112, 0, -62), FL: (22,)}),
+                          pose(legs(2, 8, -.52), {SPINE: (14, -6, 0), CHEST: (8,), HEAD: (28, -8), AR: (104, 0, 68), FR: (12,), AL: (126, 0, -54), FL: (34,)})]),
+    # The chain of the great censer, rung as a bell is: up on his toes after it, and down with all he weighs.
+    "suona": loop(1.7, [pose(legs(-6, 8, -.03), {SPINE: (14, -10), CHEST: (8,), HEAD: (26,), AR: (176, 0, 6), FR: (12,), AL: (166, 0, -8), FL: (24,)}),
+                        pose(legs(30, -24, .20), {SPINE: (-34, 10), CHEST: (-12,), HEAD: (6,), AR: (72, 0, 6), FR: (52,), AL: (64, 0, -10), FL: (60,)}),
+                        pose(legs(34, -28, .24), {SPINE: (-40, 14), CHEST: (-14,), HEAD: (2,), AR: (56, 0, 8), FR: (60,), AL: (48, 0, -12), FL: (68,)})]),
+    # The last of it: everything gathered in on the chest, and let go.
+    "raccoglie": [(0, pose(legs(3, -3, .02), MASS)), (.6, pose(legs(20, -18, .16), {SPINE: (-30,), CHEST: (-12,), HEAD: (-24,), AR: (58, 18), FR: (112,), AL: (58, -18), FL: (112,)})),
+                  (1.6, pose(legs(10, -8, -.20), {SPINE: (-26,), CHEST: (-12,), HEAD: (-28,), AR: (62, 18), FR: (120,), AL: (62, -18), FL: (120,)})),
+                  (3.0, pose(legs(6, 2, -.62), {SPINE: (-20,), CHEST: (-10,), HEAD: (-26,), AR: (66, 18), FR: (126,), AL: (66, -18), FL: (126,)}))],
+    "libera": [(0, pose(legs(6, 2, -.62), {SPINE: (-20,), CHEST: (-10,), HEAD: (-26,), AR: (66, 18), FR: (126,), AL: (66, -18), FL: (126,)})),
+               (.14, pose(legs(-10, 14, -.70), {SPINE: (26,), CHEST: (12,), HEAD: (34,), AR: (104, 0, 84), FR: (0,), AL: (104, 0, -84), FL: (0,)})),
+               (1.0, pose(legs(-8, 12, -.62), {SPINE: (24,), CHEST: (12,), HEAD: (32,), AR: (98, 0, 86), FR: (4,), AL: (98, 0, -86), FL: (4,)})),
+               (1.7, pose(legs(3, -3, .02), MASS))],
+    # Something that was his has been broken somewhere in the church, and he feels it in the ribs.
+    "strappo": [(0, pose(legs(3, -3, .02), MASS)), (.10, pose(legs(-24, 26, .10), {SPINE: (26, 22, 8), CHEST: (10,), HEAD: (34, -20), AR: (96, 0, 70), FR: (50,), AL: (30, 0, -50), FL: (90,)})),
+                (.45, pose(legs(26, -20, .16), {SPINE: (-26, -10, -6), CHEST: (-10,), HEAD: (-14, 14), AR: (50, 24), FR: (108,), AL: (56, -24), FL: (104,)})), (.95, pose(legs(3, -3, .02), MASS))],
+}
+
+
+def flows(clip, every=.05):
+    """Keys all along it: into a pose and out of it gently, a blow as sharp as it was; and what hangs from the trunk comes
+    a moment after it, the head last."""
+    if len(clip) < 3:
+        return clip
+    late = {AR: .04, AL: .04, FR: .07, FL: .07, HR: .09, HL: .09, HEAD: .06}
+    round_ = clip[0][1] == clip[-1][1]
+    long = clip[-1][0]
+    wide = lambda v: tuple(v) + (0,) * (3 - len(v)) if isinstance(v, tuple) else (v,)
+
+    def at(name, t):
+        t = t % long if round_ else max(0, min(long, t))
+        n = max(i for i in range(len(clip) - 1) if clip[i][0] <= t + 1e-9)
+        (t0, a), (t1, b) = clip[n], clip[n + 1]
+        u = (t - t0) / (t1 - t0)
+        u = 1 - (1 - u) ** 2 if t1 - t0 < .2 else u * u * (3 - 2 * u) if not round_ or len(clip) < 5 else u + (u * u * (3 - 2 * u) - u) * .7
+        none = (0, 0, 0) if name not in ("low", "side", "ahead") else (0,)
+        return tuple(round(p + (q - p) * u, 2 if len(none) > 1 else 4) for p, q in zip(wide(a.get(name, none)), wide(b.get(name, none))))
+    names = sorted({k for _, p in clip for k in p}, key=str)
+    out = []
+    for n in range(math.ceil(long / every) + 1):
+        t = min(long, n * every)
+        p = {}
+        for name in names:
+            v = at(name, t - late.get(name, 0)) if round_ or t < long else at(name, t)
+            p[name] = v if name not in ("low", "side", "ahead") else v[0]
+        if p.get("low", 0) > 0:
+            p["low"] = round(p["low"] * .72, 4)                # as big as he is, he would go into the floor
+        out.append((round(t, 3), p))
+    if round_:
+        out[-1] = (out[-1][0], out[0][1])
+    return out
+
+
+CELEBRANTE = {k: v if k in ("gira", "death") else [(t, dict(p)) for t, p in flows(v)] for k, v in CELEBRANTE.items()}
 HYMN = {AR: (56, 16), FR: (78,), AL: (56, -16), FL: (78,)}
 CORISTA = {
     **FALLS,

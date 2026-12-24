@@ -37,7 +37,7 @@ end
 -- In the court of the wedding, or up in the bell tower: nobody comes there by chance.
 function L.at_court(x: number, y: number, z: number): boolean
     local u = x - L.AX
-    return z > 600 or L.messa and L.in_nave(x, y, z) or y > L.G - 1 and (z > 212 and math.abs(u) < 24 or y > L.G + 3 and u < -10 and u > -20 and z > 145 and z < 155)
+    return z > 600 or y > L.G - 1 and (z > 212 and math.abs(u) < 24 or y > L.G + 3 and u < -10 and u > -20 and z > 145 and z < 155)
 end
 L.BRIDES = { { x = AX - 38, z = 128 }, { x = AX + 41, z = 104 }, { x = AX + 5, z = 178 } }
 -- Behind the altar, the court where the wedding was to be (lisandra.luau): its middle, how far from it the wall stands, and
@@ -56,13 +56,40 @@ L.SCRITTE = {
     { x = AX, y = G - 10, z = 121, says = "Il velo se l'è preso l'acqua. Lei è passata di qui a cercarlo, e non l'ha visto: piangeva." },
     { x = AX - 5, y = G + 1, z = 256, says = "Qui doveva dire sì. Il nome della sposa è scalpellato via, con cura, da qualcuno che ne aveva paura." },
 }
--- The nave the Celebrante is fought in (celebrante.luau), as far as he goes in it; and the same nave the other way up, which is
--- built far off, under no sky, and stood in only when he has turned it over: its floor is the vault.
-L.NAVE = { x = AX + 0.5, y = G + 1, z0 = 153, z1 = 200, half = 6.5 }
-L.VOLTA = { x = AX + 0.5, y = 41, z0 = 702, z1 = 746, half = 6.5 }
-L.messa = false       -- it is his: nobody else of this world's dead comes into it
 function L.in_nave(x: number, y: number, z: number): boolean return y > G - 0.5 and z > 150 and z < 214.5 and math.abs(x - AX - 0.5) < 19 end
-function L.upside(z: number): boolean return z > 600 and z < 880 end
+-- The Celebrante's own cathedral, torn off with him and hanging in the void, as tall as the world allows (celebrante.luau);
+-- and the way there, by a tear before the old one's altar (duomo.luau). `y`: where one stands.
+L.DUOMO = {
+    y = 20, low = 11, z0 = 1592, z1 = 1682, mid = 1636,
+    tear = { x = AX - 4.5, y = 18.4, z = 198.5 }, back = { x = AX - 5.5, y = 21.4, z = 1410.5 },
+    isles = { { u = 0, z = 1413, rx = 9, rz = 9, p = 2 }, { u = 0, z = 1470, rx = 13, rz = 12, p = 2.4 }, { u = 0, z = 1526, rx = 13, rz = 12, p = 2.4 }, { u = 0, z = 1577, rx = 25, rz = 16, p = 5 } },
+    enter = { 1412.5, 1462.5, 1518.5, 1566.5 },                 -- where one is put down again, by how far one had come
+    -- Candles to step on: middle, radius; and those that burn, taller, on either side of them.
+    steps = { { 0, 1427, 2.6 }, { 5, 1433, 2.6 }, { 0, 1439, 3 }, { -6, 1444, 2.6 }, { -1, 1450, 2.6 }, { 2, 1455.5, 1.8 } },
+    ceri = { { -9, 1426, 2.2, 29 }, { 13, 1428, 2.4, 34 }, { -13, 1437, 2.6, 38 }, { 9, 1442, 2, 27 }, { -15, 1451, 2.2, 31 }, { 11, 1452, 2.4, 40 }, { -18, 1476, 2.6, 36 }, { 19, 1470, 2.6, 33 },
+             { -12, 1490, 2, 30 }, { 13, 1497, 2.4, 41 }, { -13, 1505, 2.4, 36 }, { 19, 1524, 2.6, 38 }, { -19, 1530, 2.4, 33 }, { 12, 1546, 2.2, 36 }, { -12, 1553, 2.4, 41 } } :: { { number } },
+    swings = { 1488.5, 1495.5, 1502.5, 1509.5 },                -- where the censers cross the bridge
+    steli = { { x = AX + 5, z = 1416, says = "Chi viene a messa lasci fuori la fretta. Chi viene a finirla, porti una spada." },
+              { x = AX - 8, z = 1475, says = "Primo sigillo: le orecchie. Così nessuno sentì che le parole andavano all'indietro." },
+              { x = AX + 8, z = 1531, says = "Secondo sigillo: gli occhi. Così nessuno vide che il prete non aveva una faccia." },
+              { x = AX - 6, z = 1586, says = "Terzo sigillo: la bocca. Così, quando lei disse sì, nessuno poté dire no." } },
+    seals = { { x = AX + 0.5, z = 1476.5 }, { x = AX + 0.5, z = 1532.5 }, { x = AX + 0.5, z = 1586.5 } },
+}
+L.NAVE = { x = AX + 0.5, y = L.DUOMO.y, z0 = 1602, z1 = 1666, half = 11.5 }          -- where he is fought in it, and as far as he goes
+L.VOLTA = { x = AX + 0.5, y = 32, z0 = 1726, z1 = 1784, half = 13.4 }                -- the same one turned over: its floor is the vault
+-- What is not there until it is won: the bridge of the censers, the panes to run over, and the doors.
+L.PASSI = { {}, {}, {} } :: { { { number } } }
+for z = 1482, 1514 do for u = -2, 2 do table.insert(L.PASSI[1], { AX + u, L.DUOMO.y - 1, z }) end end
+L.LASTRE = {} :: { { number } }                                  -- each pane's middle
+for k = 0, 5 do
+    local z = 1540 + k * 4
+    for _, u in (if k % 2 == 0 then { -3, 3 } else { 0, 6 * (if k == 3 then -1 else 1) }) do table.insert(L.LASTRE, { AX + u, z }) end
+end
+for z = 1592, 1593 do for y = 20, 32 do for u = -4, 4 do if y - 19 <= 13 - u * u * 0.4 then table.insert(L.PASSI[3], { AX + u, y, z }) end end end end
+L.messa = false       -- he is being fought: his doors are shut, and nobody else comes
+function L.in_duomo(z: number): boolean return z > 1380 and z < 1840 end
+function L.nowhere(z: number): boolean return z > 900 end          -- the void, wherever in it
+function L.upside(z: number): boolean return z > 1704 and z < 1840 end
 -- Il Borgo Fermo: the bride's village, torn off its hill and hanging in the void at seven past eleven, the minute of the
 -- wedding (borgo.luau). No ground under it and no graves round it: islands, and stones to leap between them.
 L.BORGO = {
@@ -90,7 +117,7 @@ L.PONTE = {} :: { { number } }      -- the way to the square, which is not there
 for k = 0, 3 do
     for z = 1090 + k * 4, 1091 + k * 4 do for u = -1, 1 do table.insert(L.PONTE, { AX + u, 30, z }) end end
 end
-function L.void(x: number, z: number): boolean return z > L.BORGO.z0 and z < L.BORGO.z1 and math.abs(x - AX) < L.BORGO.half end
+function L.void(x: number, z: number): boolean return math.abs(x - AX) < L.BORGO.half and (z > L.BORGO.z0 and z < L.BORGO.z1 or L.in_duomo(z)) end
 function L.in_borgo(z: number): boolean return z > 900 and z < 1340 end
 L.TOWERS = { { x = AX - 15, y = G + 41, z = 150 }, { x = AX + 15, y = G + 26, z = 150 } }
 
@@ -175,21 +202,224 @@ L.inside = inside
 
 
 -- The village (L.BORGO).
-local function borgo(B: { [string]: number })
-    local Y = L.BORGO.y - 1
-    -- A piece of hill, torn off: flat above, and below as long a root as it is wide there.
-    local function isle(cu: number, cz: number, rx: number, rz: number, p: number, deep: number, top: (number, number, number) -> number)
-        for du = -math.ceil(rx) - 1, math.ceil(rx) + 1 do
-            for dz = -math.ceil(rz) - 1, math.ceil(rz) + 1 do
-                local u, z = cu + du, cz + dz
-                local d = ((math.abs(du) / rx) ^ p + (math.abs(dz) / rz) ^ p) ^ (1 / p) + (noise(u, z, 4, 101) - 0.5) * 0.2
-                if d >= 1 then continue end
-                local down = math.floor(1 + (1 - d) ^ 0.7 * deep * (0.75 + noise(u, z, 5, 103) * 0.6) + unit(u, z, 105) * 2)
-                for k = 1, down do put(u, Y - k, z, if k < 3 then B.terra elseif hash(u, z, k) % 4 == 0 then B.pietra else B.pietra_scura) end
-                put(u, Y, z, top(u, z, d))
-            end
+-- A piece of hill, torn off: flat above, and below as long a root as it is wide there.
+local rock, rock_dark, soil = 0, 0, 0
+local function isle(Y: number, cu: number, cz: number, rx: number, rz: number, p: number, deep: number, top: (number, number, number) -> number)
+    for du = -math.ceil(rx) - 1, math.ceil(rx) + 1 do
+        for dz = -math.ceil(rz) - 1, math.ceil(rz) + 1 do
+            local u, z = cu + du, cz + dz
+            local d = ((math.abs(du) / rx) ^ p + (math.abs(dz) / rz) ^ p) ^ (1 / p) + (noise(u, z, 4, 101) - 0.5) * 0.2
+            if d >= 1 then continue end
+            local down = math.floor(1 + (1 - d) ^ 0.7 * deep * (0.75 + noise(u, z, 5, 103) * 0.6) + unit(u, z, 105) * 2)
+            for k = 1, down do put(u, Y - k, z, if k < 3 then soil elseif hash(u, z, k) % 4 == 0 then rock else rock_dark) end
+            put(u, Y, z, top(u, z, d))
         end
     end
+end
+
+-- ------------------------------------------------------------ the Celebrante's own cathedral, and the way there
+-- What stands at one place of it: nil where there is nothing. It is worked out for each piece as somebody comes to it, and
+-- kept nowhere: it is far too much for that (celebrante.luau asks for it again, to mend what he breaks).
+local D = L.DUOMO
+local function pointed(a: number, half: number, from: number, to: number, h: number): boolean        -- a window, or a door, that ends in a point
+    return a <= half and h >= from and h <= to - (a / half) ^ 1.6 * half * 1.5
+end
+local function rose(r: number, a: number, big: number, B: { [string]: number }): number?          -- r and a from its middle, big its radius
+    if r > big then return nil end
+    local spoke = math.floor((a / math.pi + 1) * 8 + 0.5) % 2 == 0
+    local q = r / big
+    return if q > 0.9 then B.marmo elseif q < 0.22 then B.vetro_oro elseif q < 0.5 then (if spoke then B.vetro_rosso else B.vetro_viola)
+        elseif q < 0.58 then B.marmo else (if spoke then B.vetro_blu elseif q < 0.75 then B.vetro_oro else B.vetro_rosso)
+end
+function L.duomo_at(B: { [string]: number }, u: number, y: number, z: number): number?
+    local a, h = math.abs(u), y - (D.y - 1)
+    local d = (z - D.z0) % 10
+    local dd = math.min(d, 10 - d)
+    local long = D.z1 - D.z0
+    local t = z - D.z0
+    -- What it was torn off with.
+    if h < 0 then
+        if a > 24 or t < -2 or t > long + 2 then return nil end
+        local edge = math.min(25 - a, t + 3, long + 3 - t, 14)
+        return if -h < 1 + edge * (0.5 + noise(u, z, 6, 211) * 0.55) + unit(u, z, 213) * 2 then (if hash(u * 7 + y, z, 215) % 5 == 0 then B.pietra else B.pietra_scura) else nil
+    end
+    -- The two towers, at the front, each with its spire.
+    if t <= 9 and a >= 15 and a <= 25 then
+        local e = math.min(a - 15, 25 - a, t, 9 - t)
+        if h > 34 then
+            local in_ = (h - 34) * 0.55
+            return if e >= in_ and e < in_ + 1.2 then B.ardesia elseif h == 42 and e >= 4 then B.croce else nil
+        end
+        if e > 0 or h == 0 then return if h == 0 then B.lastra_scura else nil end
+        local across = if t == 0 or t == 9 then math.abs(a - 20) else math.abs(t - 4.5)
+        if h % 11 == 0 then return B.marmo end
+        if pointed(across, 2, 13, 20, h) or pointed(across, 2, 24, 32, h) then return if h > 22 then nil else B.vetro_viola end
+        return if across > 3.9 then B.pietra_scura else B.pietra
+    end
+    if t < 0 or t > long or a > 23 then return nil end
+    -- The front, and the far end behind the altar: a wall as high as all of it.
+    if t <= 1 or t >= long - 1 then
+        local front = t <= 1
+        if h > 43 - a * 0.42 or a > 22 or a > 15 and h > 22 then return nil end
+        if front and a <= 4 and h >= 1 and h <= 13 - a * a * 0.4 then return nil end
+        if front and a <= 6 and h <= 17 - a * a * 0.32 and h >= 1 then return if t == 0 then B.marmo else B.pietra_scura end
+        if front and pointed(math.abs(a - 11), 2, 5, 14, h) then return B.vetro_rosso end
+        local high, big = if front then 27 else 25, if front then 8.4 else 11.6
+        local r = math.sqrt(u * u + (h - high) ^ 2)
+        local w = rose(r, math.atan2(h - high, u), big, B)
+        if w then return w end
+        if not front and h >= 3 and h <= 11 and a % 4 ~= 2 and a < 12 then return ({ B.vetro_oro, B.vetro_rosso, B.vetro_viola })[(a // 4) % 3 + 1] end
+        return if a % 7 == 0 then B.pietra_scura elseif h == 18 or h == 39 then B.marmo else B.pietra
+    end
+    if h == 0 then
+        local r = math.sqrt(u * u + (z - D.mid) ^ 2)
+        if a > 21 then return B.pietra_scura end
+        if r < 9.6 then return if r > 8.7 or r > 4.2 and r < 5 then B.marmo elseif math.floor((math.atan2(z - D.mid, u) / math.pi + 1) * 6) % 2 == 0 then B.marmo_scuro else B.lastra_chiara end
+        if a <= 2 then return if a == 2 then B.bronzo else B.tappeto end
+        if a >= 13 and a <= 15 then return B.marmo_scuro end
+        return if (a // 2 + z // 2) % 2 == 0 then B.lastra else B.lastra_scura
+    end
+    -- Where he read from: three steps, the altar, and the pipes behind it.
+    if t > long - 14 and a <= 13 then
+        local s = t - (long - 14)
+        if h <= math.min(s // 2, 3) and a <= 12 then return if h == math.min(s // 2, 3) and a <= 2 then B.tappeto else B.marmo end
+        if s >= 9 and s <= 10 and a <= 3 and h <= 5 then return if h == 5 then B.marmo else B.marmo_scuro end
+        if s == 9 and h == 6 and (a == 3 or a == 1) then return B.candela end
+        if s == 12 and a >= 5 and a <= 12 then
+            local pipe = 13 + math.floor(math.sin(a * 0.8) * 3 + (a - 5) * 0.7)
+            if h <= pipe then return if a % 2 == 1 then B.bronzo elseif h > pipe - 2 then nil else B.ferro end
+        end
+    end
+    -- The outer wall with its windows; what holds it up from outside.
+    if a == 22 then
+        if h > 21 then return nil end
+        if pointed(math.abs(d - 5), 2, 4, 16, h) then return ({ B.vetro_viola, B.vetro_blu, B.vetro_rosso, B.vetro_oro })[(t // 10 + (if u > 0 then 1 else 0)) % 4 + 1] end
+        return if d == 0 then B.pietra_scura elseif hash(u + z, y, 217) % 7 == 0 then B.pietra_scura else B.pietra
+    end
+    if a == 23 then return if d == 0 and h < 24 then B.pietra_scura else nil end
+    if d == 0 and a >= 16 and a <= 22 and h > 21 and math.abs(h - (23 + (22 - a) * 1.5)) < 1.2 then return B.pietra end
+    if a >= 15 and a < 22 and h == 21 + (22 - a) // 3 then return if a == 15 then B.pietra else B.ardesia end
+    -- The two rows of pillars; over them the arches, the gallery and the high windows.
+    if h <= 35 and dd <= 1 and a >= 13 and a <= 15 and (dd == 0 or a == 14) then
+        if a == 13 and dd == 0 and (h == 9 or h == 20) then return B.lanterna end
+        return if h == 1 or h == 13 or h == 22 then B.marmo elseif (t // 10) % 2 == 1 and h < 13 and hash(u * 3 + z, y, 219) % 3 > 0 then B.cera else B.pietra
+    end
+    if a == 14 and h <= 36 then
+        if h < 12 + math.floor((5 - math.abs(d - 5)) ^ 0.8) - 1 then return nil end
+        if h >= 18 and h <= 20 then return if d % 2 == 1 then nil else B.marmo end
+        if pointed(math.abs(d - 5), 2, 24, 35, h) then return ({ B.vetro_blu, B.vetro_viola, B.vetro_oro })[(t // 10) % 3 + 1] end
+        return if h == 17 or h == 22 then B.marmo else B.pietra
+    end
+    -- And the vault.
+    if a <= 14 then
+        local top = math.floor(41 - (a / 14) ^ 2.1 * 7)
+        local below = math.floor(41 - (math.min(a + 1, 14) / 14) ^ 2.1 * 7)
+        if h <= top and h >= math.min(below, top) then return if d == 0 or u == 0 then B.marmo elseif math.abs(a - dd * 2.8) < 0.9 then B.pietra else B.pietra_scura end
+        -- What hangs from it.
+        if d == 5 and u == 0 and h >= 25 and h < 41 then return if h == 25 then B.lanterna elseif h == 26 then B.bronzo else B.palo end
+        if a == 12 and dd >= 2 and h == 1 and hash(u, z, 221) % 3 > 0 and t < long - 15 and t > 4 then return B.candela end
+    end
+    return nil
+end
+-- The same one after he has turned it over: a floor that was the vault, its walls giving way upwards, and what was the floor
+-- hanging in pieces over the void.
+function L.volta_at(B: { [string]: number }, u: number, y: number, z: number): number?
+    local V = L.VOLTA
+    local a, h = math.abs(u), y - (V.y - 1)
+    local mid = (V.z0 + V.z1) // 2
+    local d = (z - mid + 500) % 10
+    local dd = math.min(d, 10 - d)
+    local e = math.min(16 - a, z - V.z0 + 2, V.z1 + 2 - z)            -- from the wall in
+    if e < 0 then return nil end
+    if h < 0 then return if -h < 2 + math.min(e, 9) * (0.4 + noise(u, z, 5, 231) * 0.6) then (if hash(u + y, z, 233) % 6 == 0 then B.pietra else B.pietra_scura) else nil end
+    if h == 0 then
+        if e == 0 then return B.pietra_scura end
+        local w = rose(math.sqrt(u * u + (z - mid) ^ 2), math.atan2(z - mid, u), 13.4, B)
+        if w then return w end
+        return if d == 0 then B.marmo elseif math.abs(a - dd * 2.8) < 0.9 then B.pietra elseif u == 0 then B.marmo_scuro else B.ardesia
+    end
+    if e <= 1 then
+        local ragged = 9 + noise(u + z, z - u, 7, 235) * 17 + unit(u, z, 237) * 2
+        if e == 1 then return if dd == 0 and a == 15 and h < ragged - 3 then (if h == 8 then B.lanterna else B.pietra) else nil end
+        if h > ragged then return nil end
+        local along = if a == 16 then math.abs(d - 5) else math.abs(a % 8 - 4)
+        if along <= 2 and h >= 2 + along and h <= 11 then return if a == 16 then ({ B.vetro_blu, B.vetro_viola, B.vetro_oro })[((z - mid + 500) // 10) % 3 + 1] else B.vetro_rosso end
+        return if h == 13 then B.marmo elseif hash(u + z, y, 239) % 6 == 0 then B.pietra_scura else B.pietra
+    end
+    -- What was the floor.
+    if h >= 28 and h <= 30 and noise(u, z, 5, 241) > 0.47 then
+        if h == 30 then return if a <= 2 then B.tappeto elseif (a // 2 + z // 2) % 2 == 0 then B.lastra else B.lastra_scura end
+        if a >= 4 and a <= 12 and z % 3 == 0 and hash(z, u // 8, 243) % 4 ~= 0 then return if h == 29 then B.panca_giu else nil end
+        if a == 3 and z % 5 == 0 then return if h == 29 then B.marmo else B.candela_giu end
+    end
+    -- And what is on its way between the one and the other.
+    if h > 12 and h < 27 and a >= 6 then
+        local cu, cy, cz = u // 8, h // 7, z // 9
+        local k = hash(cu * 31 + cy, cz, 245)
+        if k % 4 == 0 then
+            local du, dh, dz = u - cu * 8 - 4, h - cy * 7 - 3, z - cz * 9 - 4
+            if math.abs(du) + math.abs(dh) * 1.6 + math.abs(dz) < 2.4 + k // 4 % 3 * 0.5 then return if k // 16 % 3 == 0 then B.marmo elseif k // 16 % 3 == 1 then B.pietra else B.lastra_scura end
+        end
+    end
+    return nil
+end
+-- The way there: his own candles for stepping stones, and three rocks of what was before the church.
+local function way(B: { [string]: number })
+    local Y = D.y - 1
+    for i, o in D.isles do
+        isle(Y, o.u, o.z, o.rx, o.rz, o.p, if i == 4 then 16 else 11, function(u, z, d)
+            local r = math.sqrt((u - o.u) ^ 2 + (z - o.z) ^ 2)
+            if d > 0.93 then return B.pietra_scura end
+            if i == 4 then return if math.abs(u) <= 2 then B.tappeto elseif (math.abs(u) // 3 + z // 3) % 2 == 0 then B.lastra else B.lastra_chiara end
+            return if math.floor(r) % 5 == 4 then B.marmo elseif math.floor(r) == 0 then B.bronzo else (if hash(u, z, 251) % 4 == 0 then B.lastra_scura else B.lastra)
+        end)
+    end
+    -- A candle: flat above, with what has run down it; `tall`: how far down it goes.
+    local function candle(cu: number, cz: number, r: number, top: number, lit: boolean)
+        for u = math.floor(cu - r - 1), math.ceil(cu + r + 1) do
+            for z = math.floor(cz - r - 1), math.ceil(cz + r + 1) do
+                local q = math.sqrt((u - cu) ^ 2 + (z - cz) ^ 2)
+                local runs = q > r and q <= r + 0.9 and unit(u, z, 253) > 0.35
+                if q > r and not runs then continue end
+                local first = if runs then top - 1 - math.floor(unit(u, z, 255) * 3) else top
+                for y = 2, first do
+                    if q < r - 1.6 and y < top - 2 then continue end
+                    if runs and y < first - 3 - unit(z, u, 257) * 9 then continue end
+                    put(u, y, z, if hash(u + z, y // 3, 259) % 5 == 0 then B.intonaco else B.cera)
+                end
+            end
+        end
+        if lit then
+            put(math.floor(cu), top + 1, math.floor(cz), B.palo)
+            put(math.floor(cu), top + 2, math.floor(cz), B.lampione)
+        end
+    end
+    for _, c in D.steps do candle(c[1], c[2], c[3], Y, false) end
+    for _, c in D.ceri do candle(c[1], c[2], c[3], c[4], true) end
+    -- Lamps and stones along it; the benches of those who were asked, all looking at the church.
+    for i = 1, 3 do
+        local o = D.isles[i]
+        for _, s in { -1, 1 } do
+            local u, z = o.u + s * math.floor(o.rx * 0.66), o.z - math.floor(o.rz * 0.5)
+            put(u, Y + 1, z, B.pietra_scura); put(u, Y + 2, z, B.palo); put(u, Y + 3, z, B.palo); put(u, Y + 4, z, B.lampione)
+        end
+    end
+    for _, o in { D.isles[2], D.isles[3] } do
+        for _, s in { -1, 1 } do for k = 0, 2 do put(o.u + s * (7 + k), Y + 1, o.z + 3, B.panca) end end
+    end
+    for _, s in D.steli do put(s.x - AX, Y + 1, s.z, B.stele); put(s.x - AX, Y + 2, s.z, B.candela) end
+    for _, s in { -1, 1 } do
+        for z = 1568, 1584, 8 do
+            box(s * 9, s * 9, Y + 1, Y + 4, z, z, B.marmo)
+            put(s * 9, Y + 5, z, B.lampione)
+        end
+        for k = 0, 3 do put(s * (13 + k * 2), Y + 1, 1580, B.lapide) end
+    end
+end
+
+-- All of the village, laid at once.
+local function borgo(B: { [string]: number })
+    local Y = L.BORGO.y - 1
     local function cobbles(u: number, z: number): number return if hash(u, z, 111) % 5 == 0 then B.ghiaia else B.ciottoli end
     local function stones(list: { { number } })
         for _, s in list do
@@ -204,16 +434,16 @@ local function borgo(B: { [string]: number })
         put(u, Y + 4, z, B.lampione)
     end
     local I = L.BORGO.islands
-    isle(I.soglia.u, I.soglia.z, I.soglia.rx, I.soglia.rz, 2, 9, function(u, z, d) return if math.abs(u) < 2 or d < 0.5 then cobbles(u, z) else B.prato end)
-    isle(I.botteghe.u, I.botteghe.z, I.botteghe.rx, I.botteghe.rz, 4, 12, function(u, z) return if math.abs(u) > 17 or math.abs(z - 1074) > 13 then B.prato else cobbles(u, z) end)
-    isle(I.canonica.u, I.canonica.z, 13, 13, 2.6, 11, function(u, z) return if math.abs(z - 1074) < 2 and u > -44 then cobbles(u, z) else B.prato end)
-    isle(I.casa.u, I.casa.z, 13, 13, 2.6, 11, function(u, z) return if math.abs(z - 1074) < 2 and u < 52 then cobbles(u, z) else B.prato end)
-    isle(I.piazza.u, I.piazza.z, 21, 22, 3, 13, function(u, z, d)
+    isle(Y, I.soglia.u, I.soglia.z, I.soglia.rx, I.soglia.rz, 2, 9, function(u, z, d) return if math.abs(u) < 2 or d < 0.5 then cobbles(u, z) else B.prato end)
+    isle(Y, I.botteghe.u, I.botteghe.z, I.botteghe.rx, I.botteghe.rz, 4, 12, function(u, z) return if math.abs(u) > 17 or math.abs(z - 1074) > 13 then B.prato else cobbles(u, z) end)
+    isle(Y, I.canonica.u, I.canonica.z, 13, 13, 2.6, 11, function(u, z) return if math.abs(z - 1074) < 2 and u > -44 then cobbles(u, z) else B.prato end)
+    isle(Y, I.casa.u, I.casa.z, 13, 13, 2.6, 11, function(u, z) return if math.abs(z - 1074) < 2 and u < 52 then cobbles(u, z) else B.prato end)
+    isle(Y, I.piazza.u, I.piazza.z, 21, 22, 3, 13, function(u, z, d)
         local r = math.sqrt(u * u + (z - 1122) ^ 2)
         if d > 0.94 then return B.prato end
         return if r > 14 then cobbles(u, z) elseif math.floor(r) % 5 == 4 then B.marmo_scuro elseif (u + z) % 2 == 0 then B.lastra_chiara else B.ciottoli
     end)
-    for i, o in L.BORGO.islets do isle(o.u, o.z, o.r, o.r, 2, 5, function(u, z) return if i == 1 then B.lastra_scura else B.prato end) end
+    for i, o in L.BORGO.islets do isle(Y, o.u, o.z, o.r, o.r, 2, 5, function(u, z) return if i == 1 then B.lastra_scura else B.prato end) end
     -- From one to the other: never more than a leap apart.
     stones({ { -1, 1, 1050, 1051 }, { -1, 1, 1054, 1055 }, { -23, -22, 1073, 1075 }, { -27, -26, 1073, 1075 }, { -31, -30, 1073, 1075 }, { -34, -34, 1073, 1075 },
              { 22, 23, 1073, 1075 }, { 26, 27, 1073, 1075 }, { 30, 31, 1073, 1075 }, { 34, 34, 1073, 1075 },
@@ -1042,61 +1272,6 @@ function L.build(B: { [string]: number })
             lamp_post(math.round(math.cos(a) * 19), cz + math.round(math.sin(a) * 19))
         end
     end
-    -- ------------------------------------------------ the nave the other way up
-    do
-        local LOW, TOP, Z0, Z1 = L.VOLTA.y - 1, 61, L.VOLTA.z0 - 2, L.VOLTA.z1 + 2
-        local mid = (Z0 + Z1) // 2
-        box(-9, 9, LOW - 1, TOP + 1, Z0 - 1, Z1 + 1, B.pietra_scura)
-        box(-7, 7, LOW + 1, TOP - 1, Z0 + 1, Z1 - 1, AIR)
-        for z = Z0 + 1, Z1 - 1 do
-            local d = z % 8
-            for u = -7, 7 do
-                local r = math.sqrt(u * u + (z - mid) ^ 2)
-                -- The vault: ribs, and its boards; and the rose, alight, under the feet.
-                local id = if d == 0 then B.pietra elseif math.abs(u) == (if d < 4 then d else 8 - d) * 2 - 1 then B.pietra elseif u == 0 then B.marmo_scuro else B.ardesia
-                if r < 6.6 then
-                    local spoke = math.floor((math.atan2(z - mid, u) / math.pi + 1) * 8 + 0.5) % 2 == 0
-                    id = if r > 5.8 then B.marmo elseif r < 1.6 then B.vetro_oro elseif r < 3.4 then (if spoke then B.vetro_rosso else B.vetro_viola)
-                        elseif r < 3.9 then B.marmo else (if spoke then B.vetro_blu else B.vetro_rosso)
-                end
-                put(u, LOW, z, id)
-                -- And over the head the floor, with all that stood on it.
-                put(u, TOP, z, if math.abs(u) <= 1 then B.tappeto elseif (u // 2 + z // 2) % 2 == 0 then B.lastra else B.lastra_scura)
-                if z % 3 == 0 and z < Z1 - 8 and math.abs(u) >= 3 and math.abs(u) <= 6 and hash(z, u // 7, 63) % 5 ~= 0 then put(u, TOP - 1, z, B.panca_giu) end
-            end
-            for _, s in { -1, 1 } do
-                for y = LOW + 1, TOP do
-                    local up = y - LOW
-                    -- The windows that were highest are at the feet, and the arches of the arcade open downwards.
-                    local id = B.pietra_scura
-                    if d ~= 0 then
-                        if (d == 3 or d == 4 or d == 5) and up >= 3 and up <= 8 then id = ({ B.vetro_viola, B.vetro_blu, B.vetro_rosso })[(z // 8 + s) % 3 + 1]
-                        elseif up < 11 + math.floor(math.abs(d - 4) ^ 1.6 * 0.6) then id = if hash(z, y, 65) % 6 == 0 then B.pietra_scura else B.pietra else id = B.ardesia end
-                    elseif up == 1 or up == 12 or y == TOP - 1 then id = B.marmo end
-                    put(s * 8, y, z, id)
-                end
-                if d == 0 then
-                    put(s * 7, LOW + 9, z, B.lanterna)
-                    put(s * 7, TOP - 4, z, B.marmo)
-                    put(s * 7, TOP - 5, z, B.candela_giu)
-                end
-            end
-        end
-        for _, z in { Z0, Z1 } do
-            for u = -7, 7 do
-                for y = LOW + 1, TOP - 1 do
-                    local a = math.abs(u)
-                    local up = y - LOW
-                    put(u, y, z, if (a <= 1 and up >= 4 and up <= 15 or (a == 4 or a == 5) and up >= 5 and up <= 13) then (if a <= 1 then B.vetro_oro elseif a == 4 then B.vetro_rosso else B.vetro_viola) else B.pietra)
-                end
-            end
-        end
-        box(-6, 6, TOP - 1, TOP - 1, Z1 - 8, Z1 - 1, B.lastra_scura)       -- the altar, hanging
-        box(-2, 2, TOP - 2, TOP - 2, Z1 - 5, Z1 - 4, B.marmo)
-        for _, u in { -2, 2 } do put(u, TOP - 3, Z1 - 5, B.candela_giu) end
-        put(0, TOP - 3, Z1 - 5, B.teschio)
-    end
-
     for _, w in L.SCRITTE do
         put(w.x - AX, w.y, w.z, B.stele)
         put(w.x - AX, w.y + 1, w.z, if w.y > G then B.croce else B.candela)
@@ -1125,11 +1300,16 @@ function L.build(B: { [string]: number })
 
     -- The village is made when somebody first goes there: it is as much again as all the rest, and a
     -- mod has only so long to load in.
-    local village = false
+    local village, walked = false, false
+    rock, rock_dark, soil = B.pietra, B.pietra_scura, B.terra
     core.register_mapgen("cimitero:campo", function(ctx)
-        if not village and L.void(ctx.max_x, ctx.max_z) then
+        if not village and ctx.min_z < 1340 and L.void(ctx.max_x, ctx.max_z) then
             village = true
             borgo(B)
+        end
+        if ctx.max_z > 1380 and ctx.min_z < 1592 and L.void(ctx.max_x, ctx.max_z) and not walked then
+            walked = true
+            way(B)
         end
         for x = ctx.min_x, ctx.max_x do
             for z = ctx.min_z, ctx.max_z do
@@ -1143,6 +1323,18 @@ function L.build(B: { [string]: number })
             end
         end
         outside(ctx)
+        -- The cathedral, upright and turned over: worked out, not kept.
+        local whole = if ctx.max_z >= 1589 and ctx.min_z <= 1685 then L.duomo_at elseif ctx.max_z >= 1722 and ctx.min_z <= 1788 then L.volta_at else nil
+        if whole then
+            for x = math.max(ctx.min_x, AX - 26), math.min(ctx.max_x, AX + 26) do
+                for z = ctx.min_z, ctx.max_z do
+                    for y = 4, 62 do
+                        local id = whole(B, x - AX, y, z)
+                        if id then core.set_block(x, y, z, id) end
+                    end
+                end
+            end
+        end
         for sx = ctx.min_x // 16, ctx.max_x // 16 do
             for sz = ctx.min_z // 16, ctx.max_z // 16 do
                 local s = squares[key(sx * 16, sz * 16)]

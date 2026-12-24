@@ -99,7 +99,7 @@ Ritrovata la sua pietra e detto l'ultimo saluto, l'anima **sale in pace** (`rise
 cielo si apre, i raggi scendono, lei si alza a braccia aperte e in cima è solo luce. La telecamera la segue da dietro, nessuno può
 colpire chi guarda e le spose di pietra stanno ferme. Le anime strappate a Lisandra hanno raggi più brevi. `/cimitero pace N` la mostra senza contare niente.
 
-Qui non si costruisce, e si scava solo dove la terra è smossa. `/cimitero becchino | anima N | lapide N | pace N | lisandra N | anello | celebrante N | spada | guanto | falce | allagata | nemici | capo` (admin).
+Qui non si costruisce, e si scava solo dove la terra è smossa. `/cimitero becchino | anima N | lapide N | pace N | lisandra N | anello | borgo N | duomo N | celebrante N | spada | guanto | falce | allagata | nemici | capo` (admin).
 
 ## I Novelli
 
@@ -218,6 +218,30 @@ Cinque **ricordi** di quel giorno si rivedono dove sono successi. Tre anime hann
 3. **Il notaio**: visti i cinque ricordi, metterli in fila. Due cuori in più.
 
 `/cimitero borgo 1 | 2 | 3` (admin): da capo; col ponte già fatto; con la piazza già libera. `/cimitero ombra | vetrata | orologiaio` li chiama lì davanti.
+
+## La cattedrale del Celebrante
+
+Passato il minuto, il Celebrante scappa e si porta via una chiesa più grande di quella del cimitero (`L.DUOMO` in `layout.luau`, larga 47 blocchi,
+lunga 90, alta 43). Ci si arriva da uno strappo accanto al vecchio altare (`duomo.luau`; `gloria.luau` disegna quello che si muove). La strada
+è sospesa nel vuoto e chi cade torna sull'ultima pietra:
+
+1. candele grandi come scogli, sotto una pioggia di cera segnata in rosso; poi il primo **sigillo**, le orecchie;
+2. un ponte attraversato da quattro turiboli; poi il secondo, gli occhi;
+3. lastre di vetro che reggono un secondo; poi il terzo, la bocca, che apre le porte.
+
+Ogni sigillo ha due compagnie a guardia, e si rompe solo quando non c'è più nessuno.
+
+Lo scontro ha tre parti, e in ognuna c'è prima altro da colpire (`punti.luau`), con un filo di luce che porta a chi serve:
+
+| Parte | Da colpire | Che cosa succede | Super mossa |
+|---|---|---|---|
+| La messa | i leggii con i libri al contrario | il voto si spezza | la litania: fasce di fuoco a turno per tutta la navata |
+| La processione | tre ancore, che travolge anche lui se corre | la grande campana gli cade addosso | il grande turibolo, tre passaggi lungo la navata |
+| La benedizione, a chiesa capovolta | tre cuori di cera, in tempo | il sole gli crolla addosso | tutto brucia, meno il cerchio che apre Lisandra |
+
+Dove il pavimento è rosso, il colpo arriva lì. Alla fine torna la Morte, e Lisandra non può andarsene: il perché non lo dice.
+
+`/cimitero duomo 1 | 2 | 3 | 4` (admin): dalla prima candela, dal ponte, dalle lastre, con le porte aperte. `/cimitero celebrante 1 | 2 | 3`: lo scontro.
 
 ## Cosa manca
 

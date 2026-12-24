@@ -22,6 +22,8 @@
 -- borgo.luau: what comes between the two, the bride's village where the minute of
 -- the wedding has not passed yet, with what happened that day, three souls and
 -- three enemies of its own (ombra, vetrata, orologiaio.luau; vuoto.luau draws it).
+-- duomo.luau: the way to the Celebrante's own cathedral (gloria.luau draws what moves
+-- there, and his great blows); punti.luau: what is struck there to get at him.
 -- velo_sposa.luau: her veil, in the flooded crypt. missioni.luau: what there is to
 -- do, kept on the screen (elenco.luau).
 -- stile.luau: how well a player fights, tolled by a bell. On a player's
@@ -38,6 +40,7 @@ if core.side() == "client" then
     require("@self/rosso")("cimitero:rosso")
     require("@self/cielo").shows("cimitero:cielo")
     require("@self/vuoto")("cimitero:vuoto")
+    require("@self/gloria")("cimitero:gloria")
     require("@self/missioni").shows("cimitero")
     return
 end
@@ -200,6 +203,7 @@ core.event.on("core:tick", function(_)
     end
 end)
 
+local homeward: { [number]: number } = {}      -- seconds until they are taken back from the cathedral
 local stile = require("@self/stile")
 local monsters = require("@self/monsters")
 local duello = require("@self/duello")
@@ -215,9 +219,14 @@ monsters.on_blow(duello.reaches)
 require("@self/anime")(B, stile, monsters, require("@self/scavi")(B, stile, duello))
 require("@self/lisandra").start(B)
 K.hush = monsters.hush
-require("@self/celebrante").start(B)
+local cele = require("@self/celebrante")
+cele.start(B)
 local borgo = require("@self/borgo")
 borgo.start(B)
+local duomo = require("@self/duomo")
+duomo.start(B)
+-- When all is said: the falce first, then home.
+cele.done = function(p) homeward[p] = 7 end
 require("@self/velo_sposa")
 require("@self/elenco")
 
@@ -234,10 +243,20 @@ core.event.on("core:died", function(ev)
     if z and L.in_borgo(z) then
         fell[p] = -1
         return
+    elseif z and L.in_duomo(z) then
+        fell[p] = -2
+        return
     end
     for _, at in PLACES do if z and z > at + 4 then fell[p] = at end end
 end)
-core.event.on("core:tick", function(_)
+core.event.on("core:tick", function(ev)
+    for p, t in homeward do
+        homeward[p] = t - ev.dt
+        if t <= 0 then
+            homeward[p] = nil
+            duomo.comes_back(p)
+        end
+    end
     local now: { [number]: boolean } = {}
     for _, p in core.players() do
         local x, y, z = core.player_pos(p)
@@ -248,6 +267,9 @@ core.event.on("core:tick", function(_)
         now[p] = true
         if fell[p] == -1 and core.health(p) > 0 then
             borgo.enters(p)
+            fell[p] = nil
+        elseif fell[p] == -2 and core.health(p) > 0 then
+            duomo.enters(p)
             fell[p] = nil
         elseif fell[p] and core.health(p) > 0 then
             core.player_place(p, L.AX + 0.5, L.G + 1, fell[p] + 0.5, 0, 0, 1)

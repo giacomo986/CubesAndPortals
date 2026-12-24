@@ -92,16 +92,20 @@ core.event.on("core:net_message", function(ev)
 end)
 
 local here = false
+local void_ = false                        -- there, or anywhere else with nothing under it
 core.event.on("core:tick", function(ev)
     AT += ev.dt
     local _, _, z = core.player_pos(1)
     local now_here = z ~= nil and L.in_borgo(z)
-    if now_here ~= here then
-        here = now_here
+    here = now_here
+    local now_void = z ~= nil and L.nowhere(z)
+    if now_void ~= void_ then
+        void_ = now_void
         -- The sea of cloud under it only there: the crypt lies lower than that.
-        if here then core.cloud_sea(4, 14) else core.cloud_sea(0, 0) end
+        if void_ then core.cloud_sea(4, 14) else core.cloud_sea(0, 0) end
     end
-    if not here then core.world_glow(0.40, 0.35, 0.52)
+    if not void_ then core.world_glow(0.40, 0.35, 0.52)
+    elseif not here then core.world_glow(0.62, 0.46, 0.56)          -- the cathedral, and the way to it
     else
         local k = if going then math.clamp(wave / 4, 0, 1) else 0
         core.world_glow((0.62 + 0.18 * k) * (1 - 0.45 * grey), (0.52 + 0.14 * k) * (1 - 0.35 * grey), (0.42 + 0.04 * k) * (1 + 0.35 * grey))
@@ -125,18 +129,8 @@ local function model(name: string): number
     return ids[name]
 end
 
--- A split in the air, standing, with the other side's light coming through.
-local function tear(x: number, y: number, z: number)
-    fx("rift", x, y, z, 2.1, 255, 176, 96, 255, 0.5 + 0.03 * math.sin(AT * 1.7))
-    fx("glow", x, y - 1.7, z, 2.6, 255, 190, 110, 80, 0.3)
-    for i = 0, 15 do
-        local u = (AT * (0.25 + lot(i) * 0.3) + lot(i + 40)) % 1
-        local o = lot(i + 80) * TAU + u * 3
-        local r = 2.2 * (1 - u)
-        fx("glow", x + math.cos(o) * r, y - 1.4 + lot(i + 9) * 3, z + math.sin(o) * r, 0.12, 255, 214, 150, 230 * math.sin(u * math.pi) // 1, 0.3)
-    end
-    fx("ring", x, y - 2.0, z, 2.2, 255, 190, 110, 150, AT * 0.5 % 1)
-end
+local squarcio = require("./squarcio")
+local function tear(x: number, y: number, z: number) squarcio(x, y, z, AT) end
 
 -- ------------------------------------------------------------ the sky, and the hour
 local NUMERALS = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII" }

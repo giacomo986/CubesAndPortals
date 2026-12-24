@@ -852,6 +852,75 @@ def corista(broken=False):
     return f
 
 
+def leggio(f):
+    """A reading desk of black iron, and on it a book that lies open the wrong way round."""
+    f.tube("a", "iron_dark", (0, 4), (0, 0, 12, 12), (0, 0, 9, 9), power=2)
+    f.tube("a", lambda i, j, k: "brass" if k in (18, 19, 34, 35) else "iron", (4, 46), (0, 0, 3.4, 3.4), power=2)
+    for k in range(0, 22):                                     # the desk leans back
+        j = -9 + k * 14 // 22
+        f.box("a", "brass_dark" if k in (0, 21) else "iron_dark", (-17, 17), (j, j + 3), (44 + k, 45 + k))
+        w = 15 - (1 if k in (2, 19) else 0)
+        if 2 <= k <= 19:
+            f.box("a", lambda i, j, kk, k=k: "red" if i in (-1, 0) else "ink" if k % 3 == 1 and 2 < abs(i + .5) < 12 and noise(i // 2, k, 7) < .75 else "page", (-w, w), (j - 2, j), (44 + k, 45 + k))
+    for s in (-1, 1):
+        f.tube("a", "wax", (58, 68), (s * 19, 2, 2.4, 2.4), power=2)
+        f.box("a", "flame", (s * 19 - 1, s * 19 + 1), (1, 3), (68, 73))
+        f.box("a", "iron", (s * 19 - 2, s * 19 + 2), (0, 4), (52, 58))
+        f.box("a", "iron", (min(s * 3, s * 18), max(s * 3, s * 18)), (1, 3), (52, 54))
+
+
+def ancora(f):
+    """What holds the great bell up there: a ring as big as a wheel, let into a block of stone, and a wax seal on it."""
+    f.box("a", lambda i, j, k: "stone_dark" if noise(i // 3, j // 3, k // 3) < .3 else "stone", (-16, 16), (-14, 14), (0, 14))
+    f.box("a", "iron_dark", (-18, 18), (-3, 3), (10, 18))
+    for i in range(-20, 20):
+        for k in range(14, 54):
+            d = math.hypot(i + .5, k - 33.5)
+            if 13 < d < 19:
+                f.box("a", "soul_light" if (i + k) % 9 == 0 else "iron", (i, i + 1), (-3, 3), (k, k + 1))
+    f.ball("a", lambda i, j, k: "red_light" if noise(i // 2, k // 2) < .3 else "red", (0, -4, 33), (9, 4, 9))
+    f.ball("a", lambda i, j, k: "red_light" if noise(i // 2, k // 2) < .3 else "red", (0, 4, 33), (9, 4, 9))
+
+
+def cuore(f):
+    """A heart of wax, alight from within, as those hung up in churches by whoever was granted something."""
+    for i in range(-20, 20):
+        for k in range(0, 40):
+            x, z = (i + .5) / 13.5, (k - 17) / 13.5
+            v = (x * x + z * z - 1) ** 3 - x * x * z ** 3
+            if v < 0:
+                deep = max(2, round(8 * min(1, (-v) ** .35)))
+                f.box("a", lambda i, j, k: "crack" if noise(i // 2, k // 2, 5) < .14 else "red_light" if noise(i // 3, j, k // 3) < .25 else "red", (i, i + 1), (-deep, deep), (k, k + 1))
+    for n in range(-3, 4):
+        high = 9 - abs(n) * 2
+        f.box("a", "flame", (n * 3 - 1, n * 3 + 1), (-1, 1), (33 - abs(n), 33 + high))
+    f.box("a", "gold", (-21, 21), (-9, 9), (17, 20), )
+    f.cut("a", lambda i, j, k: 17 <= k < 20 and abs(j + .5) < 8.5 and abs(i + .5) > 14)
+
+
+def sigillo(f):
+    """The seal on the way in: a disc of red wax taller than whoever breaks it, pressed with an open mouth and an eye."""
+    for i in range(-34, 34):
+        for k in range(0, 72):
+            x, z = i + .5, k - 35.5
+            a = math.atan2(z, x)
+            r = 31 + 2.4 * math.sin(a * 5 + 1) + 1.6 * math.sin(a * 9)
+            d = math.hypot(x, z)
+            if d >= r:
+                continue
+            deep = 6 if d > 25 else 4
+            eye = abs(z - 5) < 9 * (1 - (x / 17) ** 2)
+            mouth = abs(z + 11) < 4 * (1 - (x / 11) ** 2)
+            c = "red_light" if d > r - 2 or 24 < d < 26 else "red_dark" if noise(i // 4, k // 4) < .3 else "red"
+            if eye:
+                c, deep = ("glow_" if math.hypot(x, z - 5) < 4 else "crack"), 5
+            if mouth:
+                c, deep = "crack", 2
+            f.box("a", c, (i, i + 1), (-deep, deep), (k, k + 1))
+    for x, n in ((-22, 13), (-9, 8), (12, 16), (24, 9)):      # what ran down as it was pressed
+        f.box("a", "red", (x, x + 5), (-4, 4), (0, n))
+
+
 def turibolo(f):
     """His censer: a small church of iron and brass, that hangs by its top; what burns in it shows through the windows."""
     f.tube("a", "iron_dark", (0, 3), (0, 0, 5, 5), (0, 0, 7, 7), power=2.2)
@@ -1152,6 +1221,10 @@ THINGS = {
     "busta": (thing({"page": "fff2dc", "page_dark": "cbb48e", "red": "c02a3a"}, busta, ("page",)), "cimitero"),
     "scheggia": (thing(GLASS, scheggia, ("oro", "rosso")), "cimitero"),
     "turibolo": (thing({"iron": "4a4354", "iron_dark": "2c2735", "brass": "c4a05a", "brass_dark": "8f6f3a", "coal": "ff7a2e", "coal_light": "ffd27a"}, turibolo, ("coal", "coal_light")), "cimitero"),
+    "leggio": (thing({"iron": "4a4354", "iron_dark": "2c2735", "brass": "c4a05a", "brass_dark": "8f6f3a", "page": "f4e6c2", "ink": "5a3a34", "red": "c02a3a", "wax": "ead9b4", "flame": "ffc25a"}, leggio, ("flame",)), "cimitero"),
+    "ancora": (thing({"stone": "8a8698", "stone_dark": "6a667a", "iron": "4a4354", "iron_dark": "2c2735", "red": "a82436", "red_light": "d8485a", "soul_light": "f0e0ff"}, ancora, ("soul_light",)), "cimitero"),
+    "cuore": (thing({"red": "b81f34", "red_light": "e2485a", "crack": "ffb04a", "flame": "ffd27a", "gold": "d8a848"}, cuore, ("crack", "flame")), "cimitero"),
+    "sigillo": (thing({"red": "9c1e30", "red_dark": "7a1626", "red_light": "cc3a4c", "crack": "3a0a14", "glow_": "ffb04a"}, sigillo, ("glow_",)), "cimitero"),
     "cero": (thing({**WAX, "wick": "2a2024", "brass": "9a7433"}, cero), "cimitero"),
     "catena_sposa": (thing({}, catena_sposa, ("soul", "soul_light")), "cimitero"), "falce_viva": (thing({}, falce_viva, ("soul", "soul_light")), "cimitero"),
     "rovo": (thing({"stem": "3b4038", "stem_dark": "2a2e2a", "thorn": "8d7f86", "rose": "4b1f3f", "rose_light": "8c2f5c"}, rovo), "cimitero"),

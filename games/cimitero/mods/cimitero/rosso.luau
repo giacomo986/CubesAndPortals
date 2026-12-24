@@ -29,7 +29,7 @@ end)
 core.event.on("core:tick", function(ev) clock += ev.dt end)
 
 local COLOURS: { [string]: { number } } = {
-    rovi = { 220, 50, 120 }, taglio = { 190, 225, 255 }, petalo = { 200, 120, 255 }, schianto = { 255, 190, 140 },
+    rovi = { 220, 50, 120 }, taglio = { 190, 225, 255 }, petalo = { 200, 120, 255 }, schianto = { 255, 190, 140 }, cera = { 255, 226, 170 }, fiamma = { 255, 130, 40 },
 }
 -- Up out of the ground at one place of it; q 0 to 1, `s` a number of its own.
 local function comes_up(g: Zone, x: number, z: number, q: number, s: number)
@@ -37,6 +37,17 @@ local function comes_up(g: Zone, x: number, z: number, q: number, s: number)
     if g.style == "rovi" then
         core.render.model(model("rovo"), x, g.y - 1.4 * (1 - math.min(1, q * 5)) - math.max(0, q - 0.7) * 4, z, s * 1.7, 0.95)
         fx("smoke", x, g.y + 0.3 + q, z, 0.7 + q, 70, 30, 60, 170 * out // 1, q)
+        return
+    end
+    if g.style == "" then return end                     -- a body does it, not the ground
+    if g.style == "fiamma" then
+        -- A tongue of fire, taller than a house, and what flies off it.
+        local high = math.sin(math.min(1, q * 1.15) * math.pi) * (4.5 + s % 4)
+        for k = 0, 4 do
+            local v = k / 4
+            fx("glow", x + math.sin(q * 9 + k + s) * 0.3 * v, g.y + 0.3 + high * v, z + math.cos(q * 8 + k * 2 + s) * 0.3 * v, 1.15 * (1 - v * 0.7) * out + 0.08, 255, 190 - 130 * v // 1, 80 - 66 * v // 1, 215 * out // 1, 0.3)
+        end
+        if s % 3 == 0 then fx("smoke", x, g.y + high, z, 1.4 + q, 40, 26, 34, 150 * out // 1, q) end
         return
     end
     local up = (1 - (1 - q) ^ 3) * (1.7 + s % 3 * 0.4)
@@ -65,6 +76,11 @@ local function draw()
         if g.kind == "tonda" then
             lay("zona_tonda", g.x, 0, g.z, 0, g.a, shown)
             lay("zona_piena", g.x, 0.012, g.z, 0, g.a * k, shown)
+            if g.style == "cera" and not due then
+                -- The drop itself, on its way.
+                local high = 15 * (1 - k * k)
+                for j = 0, 3 do core.render.fx("glow", g.x, g.y + high + j * 0.4, g.z, (0.62 - j * 0.11) * math.min(1, g.a / 1.7), 255, 222, 160, 255, 0.3) end
+            end
             if due then
                 local n = math.clamp(math.floor(g.a * 4), 5, 12)
                 for j = 1, n do
@@ -72,6 +88,15 @@ local function draw()
                     comes_up(g, g.x + math.cos(o) * r, g.z + math.sin(o) * r, q, j)
                 end
                 core.render.fx("ring", g.x, g.y + 0.1, g.z, g.a * 1.5, 255, 120, 110, 230 * (1 - q) // 1, q)
+            end
+        elseif g.kind == "salvo" then
+            lay("zona_fuori", g.x, 0, g.z, 0, g.a, shown)
+            lay("zona_fuori_piena", g.x, 0.012, g.z, 0, g.a, shown * k * k)
+            if due then
+                for j = 1, 70 do
+                    local o, r = j * 2.4, g.a + 1 + (g.b - g.a - 1) * math.sqrt(j / 70)
+                    if r < 26 then comes_up(g, g.x + math.cos(o) * math.min(r, 12), g.z + math.sin(o) * r, q, j) end
+                end
             end
         elseif g.kind == "spicchi" then
             for j = 0, 3 do

@@ -432,6 +432,18 @@ def celebrante():
         "corista_nota": mix((choir(r, 622.3, .9, lambda t: min(1, t * 20) * math.exp(-t * 2.2)), 1), (choir(r, 659.3, .9, lambda t: min(1, t * 20) * math.exp(-t * 2.2)), .8), (bell(1318, .8), .3)),
         "corista_fiato": back(hiss(r, .7, 600, 4000, fade(4))),
         "corista_cade": mix((say(r, "ia", 587, .6, breath=.4, slide=-.5), .9), (hiss(r, .5, 500, 3000, fade(7)), .6)),
+        # The great blows of his own cathedral, and what is struck in it to get at him.
+        "celebrante_litania": mix((back(mix((chord((73.4, 110, 146.8, 174.6), 2.6, lambda t: min(1, t * 2) * math.exp(-t * .7)), 1.1), (word("aeou", 73.4, 2.2), .8))), 1), (stamp, .9, 2.2)),
+        "celebrante_colonna": mix((hiss(r, 1.1, 150, 3400, lambda t: min(1, t * 14) * math.exp(-t * 2.6)), 1.4), (stamp, 1.1), (bell(98, 1.6), .5)),
+        "celebrante_campanone": mix((stamp, 1.6), (bell(49, 6), 1.3), (bell(98.4, 5), .9), (bell(147, 4), .5), (bell(233, 3), .3), (hiss(r, 1.4, 80, 1600, fade(3)), .9)),
+        "celebrante_fischio": mix((hiss(r, 1.9, 120, 900, puff(1.9)), 1.1), (steel(196, 1.6), .5, .3), (bell(65.4, 2), .5, .2)),
+        "celebrante_oscilla": mix((hiss(r, 1.3, 200, 2600, puff(1.3)), 1.5), (stamp, .8, .5), (steel(262, 1), .4, .4)),
+        "celebrante_sole": mix((organ(55, 6, .5, True), .9), (organ(58.3, 6, .5, True), .7), (hiss(r, 6, 80, 900, lambda t: t / 6), .7)),
+        "celebrante_libera": mix((back(hiss(r, .5, 300, 4000, fade(5))), .9), (stamp, 1.7, .5), (hiss(r, 2.6, 60, 2600, fade(1.7)), 1.5, .5), (bell(36.7, 5), 1.2, .5), (chord((146.8, 155.6, 220, 233), 2.4, fade(1.6)), .6, .5)),
+        "punto_colpo": mix((steel(740, .5), .7), (hiss(r, .12, 1500, 8000, fade(26)), .6), (stamp, .4)),
+        "punto_rotto": mix((bell(311, 1.8), .8), (bell(466, 1.5), .5, .05), (hiss(r, .7, 900, 9000, fade(6)), 1), (stamp, .9)),
+        "duomo_lastra": mix((hiss(r, .4, 2500, 10000, fade(9)), .9), *((bell(1500 + 260 * k, .5), .25, .03 * k) for k in range(5))),
+        "duomo_porta": mix((stamp, 1.3), (hiss(r, 2.4, 60, 900, puff(2.4)), 1.2), (bell(65.4, 4), .8, .2), (stamp, 1.2, 2.1)),
         "celebrante_tema": back(march(.58, False)), "celebrante_tema_2": back(march(.42, True)),
     }
 

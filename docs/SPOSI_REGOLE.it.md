@@ -48,6 +48,10 @@ vanno d'accordo, vale la decisione con la data più recente.
 - È il primo boss del cimitero: si combatte ma **non si uccide**, si calma con il suo nome. (23 dicembre)
 - Il combattimento ha **zone di danno segnate in rosso** a terra, da evitare. (24 dicembre)
 - Poi le si riporta la fede, e comincia l'atto II contro il Celebrante.
+- **Il Celebrante ha una cattedrale sua**, più grande e grandiosa di quella del cimitero, con un percorso nuovo per arrivarci. Lo scontro
+  ha super mosse che obbligano a spostarsi e punti secondari da colpire per andare avanti. (24 dicembre)
+- **Battuto il Celebrante, la Morte non lascia andare Lisandra**: sa che deve ancora combattere, ma lo dice in modo ermetico. Nessuna
+  battuta deve spiegare che cosa l'aspetta, né nominare l'entità. Lisandra non capisce, e resta nel cimitero. (24 dicembre)
 
 ### Gli oggetti che passano di mano
 
@@ -71,7 +75,7 @@ vanno d'accordo, vale la decisione con la data più recente.
 | | Nel gioco | Manca |
 |---|---|---|
 | Cimitero, atto I | viale e lapidi scambiate, campana, Lisandra, il suo nome, velo nella cripta | missioni 2 e 3 (banda del funerale, veglia di nessuno) |
-| Cimitero, atto II | anello, Borgo Fermo con tre missioni, il Celebrante | missioni 4 e 5 |
+| Cimitero, atto II | anello, Borgo Fermo con tre missioni, i tre sigilli, la cattedrale del Celebrante, la Morte che trattiene Lisandra | missioni 4 e 5 |
 | Wasteland, atto I | luoghi, predoni, lista degli invitati, nemici | buggy, **inseguimento a Tobia**, chiesetta, consegna del velo, missioni 7 e 8 |
 | Wasteland, atto II | niente | Tobia alleato, Divoratore di strade, missioni 9 e 10 |
 | Finale | niente | battaglia con l'entità, nozze, conteggio delle anime |
@@ -80,6 +84,9 @@ vanno d'accordo, vale la decisione con la data più recente.
 wasteland. Serve solo a non bloccare il cimitero. Nella storia la consegna Tobia.
 
 Il Borgo Fermo racconta che Tobia era tornato indietro a prendere gli anelli: è coerente con la fede in mano sua.
+
+Lisandra dà al giocatore la falce **in prestito**: serve perché possa riaverla quando dovrà combattere (proposta di Claude, coerente con la
+decisione sulla Morte).
 
 ## Ancora aperto
 

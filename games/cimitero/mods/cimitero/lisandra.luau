@@ -1312,7 +1312,9 @@ local AFTER = {
 local SINCE = {
     { "Ho provato a dirlo piano, dritto, tutto in fila. «Sì, lo voglio.» Funziona ancora.", "happy" },
     { "La falce come sta? Dalle qualcosa da fare, ogni tanto. Si annoia, e quando si annoia taglia le tende.", "plain" },
-    { "Se vedi Tobia, digli che ho detto sì. L'anello glielo metto io, questa volta.", "happy" },
+    { "Se vedi Tobia, digli che ho detto sì. Quando potrò dirglielo io, lo sa solo chi tiene la clessidra.", "sad" },
+    { "Le ho chiesto quale porta. Ha detto che le porte non si chiedono, si sentono.", "scared" },
+    { "Dormo con le scarpe ai piedi. Lei me le guardava, l'altra notte, e non ha detto niente.", "plain" },
 }
 -- Until somebody has brought it.
 -- What she asks for: the ring, and her veil for him.

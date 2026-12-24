@@ -5,7 +5,8 @@
 
 Each is a file of its own, a metre in radius or across and drawn at the size it is wanted: `tonda` a disc with its rim,
 `piena` a disc alone (what fills it as the time runs out), `spicchio` an eighth of one with its rim, `spicchio_pieno` the
-same alone, `riga` a square with a rim on two sides, to be laid one after another into a strip, `riga_piena` alone.
+same alone, `riga` a square with a rim on two sides, to be laid one after another into a strip, `riga_piena` alone;
+`zona_fuori` all that is outside of a circle, `zona_fuori_piena` the same alone.
 Lit by themselves: the court is dark."""
 import base64
 import json
@@ -66,5 +67,8 @@ write("zona_piena", [(FULL, sector(0, 1, 0, 2 * math.pi, 48))])
 write("zona_spicchio", [(FILL, sector(0, 1, -W, W, 10)), (RIM, sector(.988, 1, -W, W, 10) + [
     ((0, 0), (math.cos(s * W), math.sin(s * W)), (math.cos(s * (W - .012)), math.sin(s * (W - .012)))) for s in (-1, 1)])])
 write("zona_spicchio_pieno", [(FULL, sector(0, 1, -W, W, 10))])
+# Everywhere but there: from a radius of one out to thirteen.
+write("zona_fuori", [(FILL, sector(1, 13, 0, 2 * math.pi, 48)), (RIM, sector(1, 1.05, 0, 2 * math.pi, 48))])
+write("zona_fuori_piena", [(FULL, sector(1, 13, 0, 2 * math.pi, 48))])
 write("zona_riga", [(FILL, quad(-.5, .5, -.5, .5)), (RIM, quad(-.5, -.45, -.5, .5) + quad(.45, .5, -.5, .5))])
 write("zona_riga_piena", [(FULL, quad(-.5, .5, -.5, .5))])

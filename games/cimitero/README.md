@@ -94,7 +94,7 @@ up at the last of three places reached: the crypt's door, the lady, the cathedra
 * **The swapped tombstones**, the first mission: four souls under the wrong stone. Right click to talk,
   lead them to their own, and fight well there (C or better) for the brazier to light.
 
-No building here, and digging only where the earth is freshly turned. `/cimitero becchino | anima N | lapide N | lisandra N | anello | celebrante N | spada | guanto | falce | allagata | nemici | capo` (admin).
+No building here, and digging only where the earth is freshly turned. `/cimitero becchino | anima N | lapide N | lisandra N | anello | borgo N | duomo N | celebrante N | spada | guanto | falce | allagata | nemici | capo` (admin).
 
 ## The Novelli
 
@@ -209,6 +209,30 @@ Five **memories** of that day are lived again where they happened. Three souls s
 3. **The notary**: once the five memories are seen, put them in order. Two more hearts.
 
 `/cimitero borgo 1 | 2 | 3` (admin): from the start; with the bridge there; with the square already quiet. `/cimitero ombra | vetrata | orologiaio` calls them up there.
+
+## The Celebrante's cathedral
+
+Once the minute has passed the Celebrante flees, and takes a church with him, larger than the cemetery's (`L.DUOMO` in `layout.luau`, 47 blocks wide,
+90 long, 43 high). One goes there by a tear beside the old altar (`duomo.luau`; `gloria.luau` draws what moves). The way hangs in the void, and
+whoever falls is back on the last stone:
+
+1. candles as big as rocks, under a rain of wax marked in red; then the first **seal**, the ears;
+2. a bridge that four censers cross; then the second, the eyes;
+3. panes of glass that hold for a second; then the third, the mouth, which opens the doors.
+
+Each seal has two companies on guard, and breaks only when nobody is left.
+
+The fight has three parts, and in each there is something else to be struck first (`punti.luau`), with a thread of light to whom it serves:
+
+| Part | To be struck | What happens | Great blow |
+|---|---|---|---|
+| The mass | the desks with the books read backwards | the vow breaks | the litany: bands of fire in turns, all down the nave |
+| The procession | three anchors, which he runs down too | the great bell falls on him | the great censer, three times down the nave |
+| The blessing, with the church turned over | three hearts of wax, in time | the sun comes down on him | everything burns, but the circle Lisandra opens |
+
+Where the floor is red, the blow lands. In the end Death comes back, and Lisandra may not leave: why, it does not say.
+
+`/cimitero duomo 1 | 2 | 3 | 4` (admin): from the first candle, the bridge, the panes, with the doors open. `/cimitero celebrante 1 | 2 | 3`: the fight.
 
 ## Missing
 

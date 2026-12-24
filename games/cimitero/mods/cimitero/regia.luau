@@ -63,7 +63,8 @@ end
 local function shot(x: number, y: number, z: number): (number?, number, number)
     local u = x - AX
     if L.in_borgo(z) then return nil, if z > 1104 then 3 elseif z < 1050 then 5 else 10, 9.5 end                      -- the village in the void
-    if L.upside(z) then return nil, 15, 10 end                                                -- on the vaults
+    if L.in_duomo(z) and not L.upside(z) then return if z < 1592 then 180 else nil, if z < 1592 then 7 else 9, if z < 1592 then 10.5 else 11 end     -- the way to the great cathedral, and in it
+    if L.upside(z) then return nil, 15, 11 end                                                -- on the vaults
     if u < -10 and u > -20 and z > 145 and z < 155 then return nil, if y > G + 28 then 16 else 38, if y > G + 28 then 6 else 4.5 end   -- up the bell tower
     if z > 214 and math.abs(u) < 24 and y > G - 1 then return nil, 20, 10.5 end                -- the court of the wedding
     if y < G - 1 then return nil, 30, 6.5 end                                                 -- ossuary and flooded crypt
@@ -315,7 +316,7 @@ local function frame()
     dist += (room - dist) * (1 - math.exp(-dt * (if room < dist then 12 else 2)))
     cut_r = 1.6
     -- In the void there is nothing behind a wall that is looked through, and the hole shows black: only when there is one.
-    if L.in_borgo(z) then
+    if L.nowhere(z) then
         local r, q = math.rad(yaw), math.rad(p)
         local _, _, _, wall = core.raycast(x, y + 1.2, z, -math.sin(r) * math.cos(q), math.sin(q), math.cos(r) * math.cos(q), dist)
         if wall == nil or wall >= dist then cut_r = 0 end

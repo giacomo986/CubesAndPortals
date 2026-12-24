@@ -25,7 +25,8 @@ local function story(p: number): { Task }
         { title = "L'anello di nozze", hint = "Ce l'ha Dario, il testimone, in un rottame lungo la strada della wasteland.", done = ring or given },
         { title = "L'anello per Lisandra", hint = "Riportalo a lei, nella corte dietro l'altare.", done = given and act ~= "" },
         { title = "Le undici e sette", hint = "Oltre lo strappo della corte: fai ripartire l'orologio del borgo.", done = is("borgo:orologio") },
-        { title = "La messa del Celebrante", hint = "È nella cattedrale, con dodici candele in testa. Spegnile.", done = act == "fine" },
+        { title = "I tre sigilli", hint = "Oltre lo strappo accanto all'altare: orecchie, occhi e bocca. Batti chi li guarda, poi rompili.", have = count("duomo:sigillo", 3), of = 3, done = is("duomo:sigillo3") or act == "fine" },
+        { title = "La messa del Celebrante", hint = "Nella sua cattedrale, nel vuoto. Rompi quello che lo protegge, poi spegni le dodici candele.", done = act == "fine" },
     }
 end
 local function sides(p: number): { Task }
@@ -54,7 +55,7 @@ local function bar(p: number): { Task }
             break
         end
     end
-    if #list == 0 then table.insert(list, { title = "Tutto in pace", hint = "Qui le nozze sono finite. Lisandra aspetta Tobia." }) end
+    if #list == 0 then table.insert(list, { title = "Non ancora", hint = "La Morte tiene qui Lisandra, e non dice perché. Una porta deve ancora bussare." }) end
     -- Of the others, those begun and those of where one is; no more than three.
     for _, t in sides(p) do
         if not t.done and #list < 4 then table.insert(list, t) end

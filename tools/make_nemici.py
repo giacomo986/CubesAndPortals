@@ -7,6 +7,7 @@ A body is the stone bride's skeleton (games/cimitero) with a few of her clips, n
 then tools/gltf_compact.py. Its wounded twin is the same file with another picture."""
 import json
 import os
+import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -18,7 +19,26 @@ from creatures_nemici import BODIES, THINGS, at  # noqa: E402
 from nemici_clips import CLIPS, OVER_WALK  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
+CELL = creature_cubes.CUBE              # the cube those bones were measured for
 KEEP = {"idle", "walk", "run", "jump_loop", "death"}
+
+
+def grown(path, k):
+    """The bones as much bigger as the body on them is, or a limb turns about a joint that is not its own."""
+    doc = json.load(open(path))
+    skin = doc["skins"][0]
+    top = next(n for n in doc["nodes"] if n.get("name") == "Human_Rig")
+    top["scale"] = [v * k for v in top.get("scale", (1, 1, 1))]
+    a = doc["accessors"][skin["inverseBindMatrices"]]
+    v = doc["bufferViews"][a["bufferView"]]
+    uri = os.path.join(os.path.dirname(path), doc["buffers"][v["buffer"]]["uri"])
+    data = bytearray(open(uri, "rb").read())
+    for n in range(a["count"]):
+        at = v.get("byteOffset", 0) + a.get("byteOffset", 0) + 64 * n
+        m = list(struct.unpack_from("<16f", data, at))
+        struct.pack_into("<16f", data, at, *(x / k for x in m[:12]), *m[12:])      # by columns: the turn, then where it is
+    open(uri, "wb").write(data)
+    json.dump(doc, open(path, "w"))
 
 
 def made(name, b):
@@ -36,6 +56,8 @@ def made(name, b):
         os.replace(f"{here}/{name}_cubes.png", f"{here}/{b['twice']}_cubes.png")
         json.dump(doc, open(path, "w"))
     creature_cubes.write(path, *b["make"]().done(), here, (), size)
+    if abs(size / CELL - 1) > .04:
+        grown(path, size / CELL)
     m = fight.Rig(path)
     fight.OVER_WALK = OVER_WALK
     fight.dead(m, CLIPS[b.get("clips", name)])

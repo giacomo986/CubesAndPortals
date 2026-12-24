@@ -94,7 +94,7 @@ no último de três pontos alcançados: a porta da cripta, a dama, a catedral.
 * **As lápides trocadas**, a primeira missão: quatro almas sob a pedra errada. Clique direito para
   falar, leve-as à sua e lute bem ali (C ou mais) para o braseiro acender.
 
-Aqui não se constrói, e só se cava onde a terra está revolvida. `/cimitero becchino | anima N | lapide N | lisandra N | anello | celebrante N | spada | guanto | falce | allagata | nemici | capo` (admin).
+Aqui não se constrói, e só se cava onde a terra está revolvida. `/cimitero becchino | anima N | lapide N | lisandra N | anello | borgo N | duomo N | celebrante N | spada | guanto | falce | allagata | nemici | capo` (admin).
 
 ## Os Novelli
 
@@ -209,6 +209,30 @@ Cinco **lembranças** daquele dia são revividas onde aconteceram. Três almas a
 3. **O tabelião**: vistas as cinco lembranças, pô-las em ordem. Dois corações a mais.
 
 `/cimitero borgo 1 | 2 | 3` (admin): do começo; com a ponte já feita; com a praça já livre. `/cimitero ombra | vetrata | orologiaio` chama-os ali na frente.
+
+## A catedral do Celebrante
+
+Passado o minuto, o Celebrante foge e leva consigo uma igreja maior do que a do cemitério (`L.DUOMO` em `layout.luau`, 47 blocos de largura, 90 de
+comprimento, 43 de altura). Chega-se lá por um rasgão ao lado do velho altar (`duomo.luau`; `gloria.luau` desenha o que se move). O caminho está
+suspenso no vazio, e quem cai volta à última pedra:
+
+1. velas grandes como rochedos, debaixo de uma chuva de cera marcada a vermelho; depois o primeiro **selo**, os ouvidos;
+2. uma ponte atravessada por quatro turíbulos; depois o segundo, os olhos;
+3. placas de vidro que aguentam um segundo; depois o terceiro, a boca, que abre as portas.
+
+Cada selo tem duas companhias de guarda, e só se parte quando não resta ninguém.
+
+A luta tem três partes, e em cada uma há primeiro outra coisa a golpear (`punti.luau`), com um fio de luz até quem ela serve:
+
+| Parte | A golpear | O que acontece | Super golpe |
+|---|---|---|---|
+| A missa | as estantes com os livros ao contrário | o voto quebra-se | a ladainha: faixas de fogo à vez por toda a nave |
+| A procissão | três âncoras, que ele também derruba quando corre | o grande sino cai-lhe em cima | o grande turíbulo, três passagens ao longo da nave |
+| A bênção, com a igreja virada | três corações de cera, a tempo | o sol desaba sobre ele | tudo arde, menos o círculo que a Lisandra abre |
+
+Onde o chão está vermelho, é lá que cai o golpe. No fim volta a Morte, e a Lisandra não pode ir-se embora: porquê, não diz.
+
+`/cimitero duomo 1 | 2 | 3 | 4` (admin): da primeira vela, da ponte, das placas, com as portas abertas. `/cimitero celebrante 1 | 2 | 3`: a luta.
 
 ## O que falta
 

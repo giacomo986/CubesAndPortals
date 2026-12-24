@@ -204,7 +204,7 @@ local function clock_goes(dt: number)
     local p = by
     if at(3.0) then
         for _, q in core.players() do notes(q, "titolo", "Le undici e otto", "Il minuto è passato") end
-    elseif at(7.4) then says(p, { { "Lisandra", "L'ho sentito. Fin qui." }, { "Lisandra", "Il minuto è passato. Adesso anche le sue candele si consumano." } })
+    elseif at(7.4) then says(p, { { "Lisandra", "L'ho sentito. Fin qui." }, { "Lisandra", "Il minuto è passato. Adesso anche le sue candele si consumano. Sta scappando: si porta via una chiesa intera." } })
     elseif at(21) then
         striking = -1
         for _, q in core.players() do core.notice(q, "Lo strappo per tornare è dove sei arrivato.") end
@@ -212,7 +212,7 @@ local function clock_goes(dt: number)
         if core.storage_get("atto2") == "borgo" then
             core.storage_set("atto2", "1")
             core.play_sound("cimitero:celebrante_voto", P.enter.x, P.y + 4, 1120)
-            core.notice(p, "Nella cattedrale si sono accese tutte le candele. Qualcuno, dentro, legge a voce alta.")
+            core.notice(p, "Nella cattedrale, accanto all'altare, si è aperto uno strappo. Dall'altra parte qualcuno legge a voce alta.")
         end
     end
 end
