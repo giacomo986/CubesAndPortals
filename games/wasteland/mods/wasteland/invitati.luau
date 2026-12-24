@@ -45,6 +45,9 @@ core.register_model("wasteland:chiave_held", "chiave_held.gltf")
 core.register_item("wasteland:lista_invitati", 1)            -- as it was called: bags of worlds already begun
 core.register_item("wasteland:lista_passeggeri", 1)
 core.register_item("wasteland:fede", 1)
+core.register_model("wasteland:lista_invitati_held", "lista_held.gltf")
+core.register_model("wasteland:lista_passeggeri_held", "lista_held.gltf")
+core.register_model("wasteland:fede_held", "fede_held.gltf")
 core.register_mob("wasteland:meccanico", core.register_model("wasteland:meccanico", "meccanico.gltf"), 20, 2.5, "worker", 0, 1, 1)
 for i, g in GUESTS do
     -- Another kind for each once it stands: slower the stout one, quicker the cousin.

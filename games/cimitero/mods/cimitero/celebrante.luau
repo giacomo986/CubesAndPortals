@@ -40,6 +40,7 @@ K.kind("corista_rotto", 14, 1.7)
 K.model("turibolo")
 K.model("cero")
 core.register_item("cimitero:chiave", 1)
+K.model("chiave_held")
 
 local FALCE = "cimitero:falce"
 local BODY = 1.25                            -- how far from his middle he is still him

@@ -426,6 +426,65 @@ def chiave():
     return in_fist(f)
 
 
+def foglio():
+    """A sheet of the guests' list, held up to be read: names in ink, two of them ticked in red."""
+    f = Body({"paper": "f4e8ca", "paper_dark": "d9c9a2", "ink": "604c4c", "red": "ba3c36"}, (), (), seed=245)
+    f.box("a", lambda i, j, k: "paper_dark" if noise(i // 2, k // 2) < .16 else "paper", (-8, 8), (0, 1), (-4, 18))
+    for k, long in ((14, 9), (11, 7), (8, 10), (5, 6), (2, 8)):
+        f.box("a", "ink", (6 - long, 6), (0, 1), (k, k + 1))
+    for k in (11, 5):
+        f.box("a", "red", (-7, -5), (0, 1), (k, k + 2))
+    f.cut("a", lambda i, j, k: (i, k) in ((-8, 17), (-8, 16), (-7, 17), (7, -4), (7, -3)))      # a corner torn off
+    return in_fist(f)
+
+
+def cartellino():
+    """The gravedigger's tag: a card with a name on it, hanging from a red thread."""
+    f = Body({"paper": "eee4ce", "paper_dark": "d2c4a6", "ink": "6e3c78", "pale": "96829a", "thread": "be3c5a", "hole": "5a4650"},
+             (), (), seed=246)
+    f.box("a", lambda i, j, k: "paper_dark" if noise(i // 2, k // 2) < .16 else "paper", (-9, 9), (0, 1), (-3, 9))
+    f.box("a", "ink", (-5, 6), (0, 1), (4, 5))
+    f.box("a", "pale", (-2, 6), (0, 1), (1, 2))
+    f.cut("a", lambda i, j, k: abs(i + .5) > 8 and k in (-3, 8))
+    f.box("a", "hole", (-1, 1), (0, 1), (7, 8))
+    for i, k in ((0, 8), (0, 9), (1, 10), (2, 11), (2, 12), (1, 13), (0, 14), (-1, 14), (-2, 13), (-3, 12), (-3, 11), (-2, 10), (-1, 9)):
+        f.put("a", "thread", (i, 1, k))
+    return in_fist(f)
+
+
+def fede():
+    """The wedding ring, much bigger than a finger's, so that a hand shows it: gold, with a clear stone."""
+    f = Body({"gold": "f6c654", "gold_dark": "c08c34", "gold_light": "ffe596", "stone": "dcf4fa", "stone_dark": "9ccbdc"}, (), (),
+             seed=247)
+    for i in range(-9, 9):
+        for k in range(-3, 15):
+            r = math.hypot(i + .5, k - 5.5)
+            if 6 < r < 9:
+                col = "gold_light" if r > 8 and i < 0 and k > 5 else "gold_dark" if r < 7 else "gold"
+                f.box("a", col, (i, i + 1), (-2, 2), (k, k + 1))
+    f.box("a", "gold_dark", (-3, 3), (-2, 2), (14, 16))
+    f.ball("a", lambda i, j, k: "stone_dark" if (i + j + k) % 3 == 0 else "stone", (0, 0, 18), (3.4, 2.6, 3.2))
+    return in_fist(f)
+
+
+def chiave_cripta():
+    """The key of the crypt, as long as a hand: pale gold, a red stone in its ring, its bit two teeth."""
+    f = Body({"gold": "e2c698", "gold_dark": "c4a16c", "gold_light": "f8ecd0", "stone": "e63c64", "stone_dark": "a82848"}, (), (), seed=248)
+    metal = (lambda i, j, k: "gold_light" if i < -4 or (i == -1 and k > 8) else "gold_dark" if noise(i, j, k // 2) < .22 else "gold")
+    for i in range(-8, 8):
+        for k in range(-7, 9):
+            r = math.hypot(i + .5, k - .5)
+            if 4.6 < r < 7.8:
+                f.box("a", metal, (i, i + 1), (-1, 1), (k, k + 1))
+    f.box("a", "gold_dark", (-1, 1), (-1, 1), (-5, 6))
+    f.ball("a", lambda i, j, k: "stone_dark" if i + k < -1 else "stone", (0, 0, .5), (2.8, 1.8, 2.8))
+    f.box("a", "gold_dark", (-2, 2), (-2, 2), (8, 10))
+    f.box("a", metal, (-1, 1), (-1, 1), (10, 30))
+    f.box("a", "gold_dark", (1, 7), (-1, 1), (27, 30))
+    f.box("a", "gold_dark", (1, 6), (-1, 1), (21, 24))
+    return in_fist(f)
+
+
 def pala(blade, edge):
     """The gravedigger's shovel, as it is held: the origin in the fist."""
     def make():
@@ -631,5 +690,10 @@ SPOSI = {
     "sposi_parroco": {"make": invitato("4a5a44", "34402f", "a89c84", "d86a2c", "5a544c", 244, trade="radio"), "model": at("wasteland", "invitato_parroco")},
     "sposi_moltiplicato": {"make": moltiplicato, "model": at("wasteland", "moltiplicato")},
     "sposi_meccanico": {"make": meccanico, "model": at("wasteland", "meccanico"), "keep": TOOLS},
+    "sposi_foglio": {"make": foglio, "model": at("wasteland", "lista_held"), "rigid": True, "size": .008},
+    "sposi_cartellino": {"make": cartellino, "model": at("cimitero", "cartellino_held"), "rigid": True, "size": .009},
+    "sposi_fede": {"make": fede, "model": at("wasteland", "fede_held"), "rigid": True, "size": .0065},
+    "sposi_fede_di_lei": {"make": fede, "model": at("cimitero", "fede_held"), "rigid": True, "size": .0065},
+    "sposi_chiave_cripta": {"make": chiave_cripta, "model": at("cimitero", "chiave_held"), "rigid": True, "size": .009},
     "sposi_chiave": {"make": chiave, "model": at("wasteland", "chiave_held"), "rigid": True},
 }
