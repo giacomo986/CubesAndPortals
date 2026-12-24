@@ -2771,3 +2771,4 @@ Schivata = Schivata
 Fucile = Fucile
 Tanica = Tanica
 Clessidra = Clessidra
+/cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | lisandra N | anello | celebrante N | spada | falce | guanto | nemici | capo = /cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | lisandra N | anello | celebrante N | spada | falce | guanto | nemici | capo

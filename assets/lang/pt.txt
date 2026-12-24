@@ -2949,3 +2949,6 @@ Il nome sbagliato. Lui non si muove, e sulla strada non c'è più nessuno che se
 Due anime in pace. In mezzo al viale, ai piedi della Dama, le mani di pietra si sono aperte. = Duas almas em paz. No meio da alameda, aos pés da Dama, as mãos de pedra se abriram.
 Due mani di pietra stringono una spada, ai piedi della Dama. Si apriranno quando due anime saranno in pace. = Duas mãos de pedra seguram uma espada, aos pés da Dama. Vão se abrir quando duas almas estiverem em paz.
 Sotto la terra smossa qualcuno aveva nascosto {} lumini. = Sob a terra revolvida alguém tinha escondido {} luzes.
+/cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | lisandra N | anello | celebrante N | spada | falce | guanto | nemici | capo = /cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | lisandra N | anello | celebrante N | spada | falce | guanto | nemici | capo
+La falce di Lisandra, e la chiave del cimitero.  (+60 lumini) = A foice de Lisandra, e a chave do cemitério.  (+60 luzes)
+Nella cattedrale si sono accese tutte le candele. Qualcuno, dentro, legge a voce alta. = Na catedral se acenderam todas as velas. Alguém, lá dentro, lê em voz alta.
