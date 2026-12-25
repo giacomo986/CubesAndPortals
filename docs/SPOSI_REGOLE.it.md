@@ -29,6 +29,10 @@ vanno d'accordo, vale la decisione con la data più recente.
   eliminano**, perché sono corrotte per sempre. (22 dicembre)
 - **Due atti per mondo**: nel primo lo sposo è l'avversario, nel secondo è un alleato contro la sentinella.
   Cimitero: il Celebrante. Wasteland: il Divoratore di strade. (21 dicembre)
+- **Le sentinelle le ha liberate la frattura iniziale.** Il Celebrante, che ruba le anime nel cimitero, prima era chiuso altrove: è uscito
+  quando il cielo si è crepato. La frattura viene prima di lui, non è lui a romperlo. (25 dicembre)
+  Proposta di Claude, da confermare: la prima crepa è della notte prima delle nozze, e alle undici e sette, quando Lisandra risponde, il cielo si rompe
+  del tutto. Lo dicono il ricordo in canonica, don Celso, la lettera al fabbro, il notaio e Lisandra. Nessuno nomina l'entità.
 - **Il finale lo decide il numero di anime** (40 su 60), senza una scelta alla fine. (22 dicembre)
 - **La Morte concede sempre le nozze**, nel sandbox dopo i titoli di coda; se le anime non bastano se li porta
   via dopo la festa. (22 dicembre)
@@ -57,6 +61,8 @@ vanno d'accordo, vale la decisione con la data più recente.
 ### Lisandra
 
 - È il primo boss del cimitero: si combatte ma **non si uccide**, si calma con il suo nome. (23 dicembre)
+- **Sotto l'arco della corte dove si combatte Lisandra c'è il portale per il suo borgo**: uno di quelli da cui si vede attraverso, non uno strappo.
+  Il portale d'ingresso del cimitero è incassato nella parete della cripta. (25 dicembre)
 - Il combattimento ha **zone di danno segnate in rosso** a terra, da evitare. (24 dicembre)
 - Poi le si riporta la fede, e comincia l'atto II contro il Celebrante.
 - **Il Celebrante ha una cattedrale sua**, più grande e grandiosa di quella del cimitero, con un percorso nuovo per arrivarci. Lo scontro

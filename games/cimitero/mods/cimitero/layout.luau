@@ -8,7 +8,7 @@ local L = {}
 
 L.G = 16              -- the ground's top block, inside the wall
 L.AX = 32             -- the avenue's middle
-L.DOOR_Z = 4          -- the way home, at the far end of the crypt one comes in by
+L.DOOR_Z = 3          -- the way home, at the far end of the crypt one comes in by
 L.CRIPTA_Y = L.G - 7  -- that crypt's floor
 L.PORTA_Z = 38.6      -- past here one is out of it
 L.ALTARE = { x = L.AX, y = L.CRIPTA_Y + 1, z = 11 }     -- where the shovel was left
@@ -95,8 +95,8 @@ function L.upside(z: number): boolean return z > 1704 and z < 1840 end
 L.BORGO = {
     y = 31, low = 17, z0 = 900, z1 = 1340, half = 240,
     enter = { x = AX + 0.5, z = 1035.5 },
-    back = { x = AX + 0.5, y = 32.4, z = 1032.5 },                                       -- the tear, there and in the court
-    tear = { x = AX + 9.5, y = 18.4, z = 232.5 },
+    back = { x = AX + 0.5, y = 33, z = 1032.5 },                                         -- the opening's middle, there and in the court (archi.luau)
+    tear = { x = AX + 0.5, y = L.G + 3, z = 256.5 },
     -- Middle, half width, half depth, how square.
     islands = {
         soglia = { u = 0, z = 1040, rx = 9, rz = 9, p = 2 }, botteghe = { u = 0, z = 1074, rx = 20, rz = 15, p = 4 },
@@ -108,7 +108,7 @@ L.BORGO = {
     celso = { x = AX - 57 + 0.5, z = 1074.5 }, ada = { x = AX + 4.5, z = 1069.5 }, notaio = { x = AX + 45.5, z = 1083.5 },
     clock = { x = AX + 0.5, y = 51.5, z = 1134.9, r = 5 }, lever = { x = AX, y = 31, z = 1133 },
     -- Where that day goes on being that day: the morning, the wax, the reading, the answer, the signature.
-    echoes = { { x = AX + 47.5, z = 1070.5 }, { x = AX - 45.5, z = 1067.5 }, { x = AX - 11.5, z = 1118.5 }, { x = AX + 11.5, z = 1125.5 }, { x = AX + 19.5, z = 1036.5 } },
+    echoes = { { x = AX + 47.5, z = 1070.5 }, { x = AX - 47.5, z = 1074.5 }, { x = AX - 11.5, z = 1118.5 }, { x = AX + 11.5, z = 1125.5 }, { x = AX + 19.5, z = 1036.5 } },
     -- Whose door each letter box is by.
     doors = { { x = AX - 10, z = 1068, who = "sarta" }, { x = AX - 10, z = 1085, who = "fabbro" }, { x = AX + 10, z = 1064, who = "campanaro" }, { x = AX + 10, z = 1085, who = "forno" },
               { x = AX + 51, z = 1078, who = "sposa" } },

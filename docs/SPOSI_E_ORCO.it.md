@@ -21,6 +21,7 @@ tutti e due i mondi (vedi "Le missioni delle anime").
 
 I termini, approvati il 22 dicembre 2026:
 
+- **Chi ha liberato le sentinelle.** La frattura iniziale (Giacomo, 25 dicembre 2026): prima erano chiuse altrove, e da allora rubano le anime.
 - **Come sono morti.** La frattura e le sentinelle che ne sono uscite li hanno uccisi il giorno
   delle nozze: Lisandra sull'altare, per mano del Celebrante (la sentinella del cimitero); Tobia
   con tutta la carovana degli invitati, inghiottita dal Divoratore di strade (la sentinella della

@@ -639,6 +639,10 @@ function D.spares(p: number, seconds: number)
     d.spared = math.max(d.spared, clock + seconds)
 end
 
+-- For the hand (mano.luau): which way the lens looks, and no light thrown by a click that was for something else.
+function D.looks(p: number): (number, number) return way(of(p), "f") end
+function D.holds(p: number) of(p).light = clock + 0.6 end
+
 -- How hard it is on them. A blow takes HARD of what it says, the rest kept for the next; then for SPARES seconds nothing else
 -- reaches them, so two of the dead do not take turns on somebody still reeling; and CALM seconds after the last one they mend.
 local HARD, SPARES, CALM, MENDS = 0.5, 1.1, 5, 1.2

@@ -188,7 +188,7 @@ Quem cai recomeça do tempo a que tinha chegado. No fim Lisandra dá a sua foice
 
 Entre o anel e a catedral fica a aldeia da Lisandra (`borgo.luau`, `vuoto.luau`; o lugar é `L.BORGO` em `layout.luau`): arrancada da
 colina, em pedaços no vazio, parada às onze e sete, o minuto em que ela respondeu. Enquanto esse minuto não passa, as velas do Celebrante
-não se consomem. Entra-se por um rasgo de luz contra o muro do pátio e sai-se por aquele onde se chega. Quem cai volta à última pedra;
+não se consomem. Entra-se pelo arco ao fundo do pátio, um portal por onde se vê a aldeia (`archi.luau`), e volta-se por aquele onde se chega. Quem cai volta à última pedra;
 um inimigo jogado para fora da borda está vencido.
 
 As lojas, a casa paroquial e a casa da noiva têm cada uma os seus, duas companhias e só. Vencidos esses, as pedras fazem uma ponte até a

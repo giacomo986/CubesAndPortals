@@ -182,6 +182,12 @@ core.node_box(B.cera_bassa, 0, 0, 0, 1, 0.4, 1)
 node("quadrante", 255, 240, 206, true, 13, "glass")
 node("buca", 150, 44, 44, true, nil, "metal")
 shape("buca", { { 0.42, 0, 0.42, 0.58, 0.6, 0.58 }, { 0.22, 0.6, 0.3, 0.78, 1, 0.7 }, { 0.3, 0.82, 0.27, 0.7, 0.88, 0.3 } })
+-- The village's own, with what is painted over each (tools/make_buche.py): borgo.luau puts them where the plain ones are.
+for _, who in { "sarta", "fabbro", "campanaro", "forno", "sposa" } do
+    node("buca_" .. who, 150, 44, 44, true, 7, "metal")
+    shape("buca_" .. who, { { 0.1, 0, 0.1, 0.9, 1, 0.9 } })
+    core.node_model(B["buca_" .. who], core.register_model("cimitero:buca_" .. who, `buca_{who}.gltf`))
+end
 node("leva", 200, 150, 70, true, 8, "metal")
 shape("leva", { { 0.1, 0, 0.1, 0.9, 0.3, 0.9 }, { 0.3, 0.3, 0.42, 0.7, 0.9, 0.58 }, { 0.15, 0.45, 0.4, 0.85, 0.75, 0.6 }, { 0.46, 0.6, 0.1, 0.54, 0.68, 0.9 } })
 
@@ -229,11 +235,16 @@ local cele = require("@self/celebrante")
 cele.start(B)
 local borgo = require("@self/borgo")
 borgo.start(B)
+require("@self/archi").start(B, borgo.open)
 local duomo = require("@self/duomo")
 duomo.start(B)
 -- When all is said: the falce first, then home.
 cele.done = function(p) homeward[p] = 7 end
 require("@self/velo_sposa")
+do
+    local Talk = require("@self/talk")
+    require("@self/mano").start(B, duello.looks, function(p) return Talk.of(p) ~= nil or lottatori.count(p, 12) > 0 end, duello.holds)
+end
 require("@self/elenco")
 
 -- Whoever is born here opens their eyes in the crypt. Whoever falls gets up at
@@ -281,7 +292,7 @@ core.event.on("core:tick", function(ev)
             core.player_place(p, L.AX + 0.5, L.G + 1, fell[p] + 0.5, 0, 0, 1)
             fell[p] = nil
         elseif not here[p] and not L.in_crypt(x, y, z) then
-            core.player_place(p, X, L.CRIPTA_Y + 1, L.DOOR_Z + 2, 0, 0, 1)
+            core.player_place(p, X, L.CRIPTA_Y + 1, L.DOOR_Z + 3, 0, 0, 1)
         else
             reached[p] = z
         end

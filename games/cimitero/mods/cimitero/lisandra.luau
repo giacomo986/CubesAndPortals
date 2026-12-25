@@ -1147,9 +1147,12 @@ local function clears()
     goes("vuota")
 end
 
+-- Where she waits, calm: before the arch; and out of the way of it once it is open.
+local function waits_x(): number return COURT.x - (if core.storage_get("atto2") ~= "" then 4 else 0) end
+
 local function appears()
     local how = core.storage_get("lisandra")
-    local b = K.spawn(T, "sposa", "lisandra", COURT.x, COURT.y, COURT.z + (if how == "nome" then 0 elseif how == "calma" then 12 else 6), 1)
+    local b = K.spawn(T, "sposa", "lisandra", if how == "calma" then waits_x() else COURT.x, COURT.y, COURT.z + (if how == "nome" then 0 elseif how == "calma" then 12 else 6), 1)
     if b == nil then return end
     bride = b
     b.weight = 0
@@ -1288,7 +1291,7 @@ T.step = function(dt: number)
     if stage == "calma" then
         -- Back under the arch, where she said she would wait.
         local x, _, z = core.mob_pos(b.id)
-        local there = x and z and (x - COURT.x) ^ 2 + (z - COURT.z - 12) ^ 2 < 2.5
+        local there = x and z and (x - waits_x()) ^ 2 + (z - COURT.z - 12) ^ 2 < 2.5
         if there then
             if b.g ~= "arco" then
                 b.g = "arco"
@@ -1309,7 +1312,7 @@ T.step = function(dt: number)
             end
         elseif stage_t > 1.5 and stage_t // 0.6 ~= (stage_t - dt) // 0.6 then
             K.act(b, "incede")
-            core.mob_goto(b.id, COURT.x // 1, COURT.y, (COURT.z + 12) // 1)
+            core.mob_goto(b.id, waits_x() // 1, COURT.y, (COURT.z + 12) // 1)
         end
     end
     if falce then falce_draw(falce) end
@@ -1348,7 +1351,7 @@ function ring_talk(p: number, b: Body)
         { "Andiamo a spegnerlo.", {
             { who = "lisandra", look = "sad", say = "Ci ho provato. Le candele che ha in testa non si consumano mai: per loro è ancora quel minuto." },
             { who = "lisandra", look = "plain", say = "Al mio borgo l'orologio si è fermato alle undici e sette, quando ho risposto. Finché non riparte, lui non si spegne." },
-            { who = "lisandra", look = "scared", say = "Lo strappo è lì, contro il muro. Io non ci posso entrare: in quel giorno ci sono già.", run = function() yes = true end },
+            { who = "lisandra", look = "scared", say = "Passa sotto l'arco: di là c'è quel giorno. Io non ci posso entrare, ci sono già.", run = function() yes = true end },
         } },
         { "Non ancora.", { { who = "lisandra", look = "plain", say = "Quando vuoi. Lui non ha fretta: aspetta da più tempo di me." } } },
     } }
@@ -1363,6 +1366,7 @@ function ring_talk(p: number, b: Body)
         { who = "lisandra", look = "sad", say = "Io ero già all'altare. Il prete leggeva, e io pensavo: che voce strana. Non capivo una parola.", run = function() does(b, "calma", "calma", true) end },
         { who = "lisandra", look = "scared", say = "Le diceva al contrario. Le promesse, dalla fine al principio. E io ho risposto." },
         { who = "lisandra", look = "angry", say = "Non era il prete. Il prete aveva le mani calde. Quello era cera, e sotto la cera non c'era nessuno." },
+        { who = "lisandra", look = "scared", say = "È uscito dalla crepa, quando il cielo si è aperto. Da allora le anime perse se le prende lui, prima che arrivino a riposare." },
         { who = "lisandra", look = "angry", say = "È ancora di là, vestito a messa, con dodici candele in testa. La messa non l'ha mai finita." },
         ask,
     } else { { who = "lisandra", look = "plain", say = "Eccoti. È ancora là dentro: di notte lo sento leggere." }, ask }
@@ -1379,13 +1383,13 @@ function go(p: number, b: Body)
     core.storage_set("atto2", "borgo")
     local x, y, z = core.mob_pos(b.id)
     if x and y and z then core.play_sound("cimitero:borgo_strappo", x, y + 2, z) end
-    core.notice(p, "Contro il muro della corte si è aperto uno strappo di luce. Dall'altra parte c'è il borgo di Lisandra.")
+    core.notice(p, "Sotto l'arco delle nozze si è aperto un portale. Dall'altra parte c'è il borgo di Lisandra.")
 end
 -- While somebody is there on her behalf; and what she is told when they come back.
 local WAITS = {
     { "L'orologio è sulla torre, in fondo alla piazza. Mio padre lo regolava ogni domenica. Male.", "plain" },
     { "Se vedi una ragazza vestita di bianco che ride, non dirle niente. Lasciala finire.", "sad" },
-    { "Lo strappo è lì contro il muro. Io da questa parte ti aspetto, è una cosa che so fare.", "happy" },
+    { "Il borgo è lì, sotto l'arco. Io da questa parte ti aspetto, è una cosa che so fare.", "happy" },
 }
 local function letter_talk(p: number, b: Body)
     core.net.send(p, "nozze\tscena\t" .. b.id)

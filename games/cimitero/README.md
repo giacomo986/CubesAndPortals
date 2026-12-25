@@ -189,7 +189,7 @@ the three times; `/cimitero falce` gives the scythe.
 
 Between the ring and the cathedral there is Lisandra's village (`borgo.luau`, `vuoto.luau`; the place is `L.BORGO` in `layout.luau`): torn
 off its hill, in pieces in the void, stopped at seven past eleven, the minute she answered. Until that minute passes, the Celebrante's
-candles do not burn down. One goes in by a tear of light against the wall of the court, and out by the one where one arrives. Whoever
+candles do not burn down. One goes in by the arch at the end of the court, a portal the village is seen through (`archi.luau`), and back by the one where one arrives. Whoever
 falls is put back on the last stone; an enemy knocked over the edge is beaten.
 
 The shops, the priest's house and the bride's house each have their own, two companies and no more. When those are beaten the stones make a

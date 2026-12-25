@@ -4,8 +4,8 @@
 -- minute does not pass, the Celebrante's candles do not burn down: before he
 -- can be put out, somebody has to go there and start the clock.
 --
--- One comes in by a tear in the court of the wedding, once Lisandra has her
--- ring. Islands in the void (layout.luau, L.BORGO): the shops, the priest's
+-- One comes in by the arch at the end of the court of the wedding, once
+-- Lisandra has her ring (archi.luau): it is seen through, and walked through. Islands in the void (layout.luau, L.BORGO): the shops, the priest's
 -- house, the bride's own, and past them the square with the clock, whose
 -- bridge is not there until the others are quiet. Three kinds of enemies that
 -- are nowhere else, each with a rule of its own: ombra, vetrata, orologiaio.
@@ -58,6 +58,14 @@ local function notes(p: number, ...: any) core.net.send(p, "nozze\t" .. table.co
 local function open(): boolean return core.storage_get("fede") == "1" and core.storage_get("atto2") ~= "" end
 local function soul_home() core.storage_set("anime", tostring((tonumber(core.storage_get("anime")) or 0) + 1)) end
 
+local B: { [string]: number }
+-- The plain boxes of layout.luau become the painted ones here, so a village already begun has them too.
+local function paints()
+    for _, d in P.doors do
+        if core.get_block(d.x, P.y, d.z) == B.buca then core.set_block(d.x, P.y, d.z, B["buca_" .. d.who]) end
+    end
+end
+
 -- What the players' machines have to know to draw it all.
 local function tells(p: number)
     local pages, echoes = "", ""
@@ -87,8 +95,8 @@ local function sends(p: number, x: number, y: number, z: number, lz: number, tit
     local ax, ay, az = core.player_pos(p)
     if ax and ay and az then core.play_sound("cimitero:borgo_strappo", ax, ay + 1, az) end
 end
+M.open = open
 function M.enters(p: number) sends(p, P.enter.x, P.y, P.enter.z, 1, true) end
-local function comes_back(p: number) sends(p, P.tear.x - 1.8, G + 1, P.tear.z, 0, false) end
 local function travels(p: number, g: Going, dt: number)
     local was = g.t
     g.t += dt
@@ -159,7 +167,6 @@ local function calls(p: number, x: number, y: number, z: number, dt: number)
 end
 
 -- ------------------------------------------------------------ the bridge to the square, and the clock
-local B: { [string]: number }
 local laid, laid_t = 0, 0.0
 local function bridge(dt: number)
     if not is("ponte") then
@@ -207,7 +214,7 @@ local function clock_goes(dt: number)
     elseif at(7.4) then says(p, { { "Lisandra", "L'ho sentito. Fin qui." }, { "Lisandra", "Il minuto è passato. Adesso anche le sue candele si consumano. Sta scappando: si porta via una chiesa intera." } })
     elseif at(21) then
         striking = -1
-        for _, q in core.players() do core.notice(q, "Lo strappo per tornare è dove sei arrivato.") end
+        for _, q in core.players() do core.notice(q, "Il portale per tornare è dove sei arrivato.") end
     elseif at(15.6) then
         if core.storage_get("atto2") == "borgo" then
             core.storage_set("atto2", "1")
@@ -238,7 +245,7 @@ local ECHOES: { { lines: { { string } }, long: number } } = {
         { "Tobia", "Rido perché ho paura. Rido, e non riesco a smettere." }, { "Lisandra", "Allora ridi forte, così ti sento anche dall'altare." },
         { "Tobia", "Dario ha lasciato gli anelli alla locanda. Due ore, e sono qui." }, { "Lisandra", "Due ore. Io non mi muovo." } } },
     { long = 19, lines = {
-        { "Don Celso", "Chi ha acceso tutte queste candele?" }, { "Una voce", "Mi serve una faccia. La tua è ancora calda." },
+        { "Don Celso", "Da stanotte c'è una crepa nel cielo. E qui, chi ha acceso tutte queste candele?" }, { "Una voce", "Stavo chiuso di là. La crepa mi ha aperto. Adesso mi serve una faccia." },
         { "Don Celso", "Il messale no! Quello non lo avrai!" }, { "Una voce", "Le parole le ho. Le leggo da qui, dalla carta assorbente." } } },
     { long = 15, lines = {
         { "Il Celebrante", ".erpmes eledef itresse id ottemorP" }, { "Lisandra", "Che voce strana. Non capisco una parola." }, { "Il Celebrante", "Rispondi, figlia. Ne basta una." } } },
@@ -365,7 +372,8 @@ local function celso(p: number)
         line("Sono don Celso. Dovevo sposarli io, quei due. Mi ero scaldato le mani apposta."),
         { ask = {
             { "E la messa chi l'ha detta?", {
-                line("Uno fatto di candele. Mi ha chiuso qui dentro e si è messo la mia stola."),
+                line("Uno fatto di candele. È uscito dalla crepa, la notte che il cielo si è aperto: prima stava chiuso di là."),
+                line("Mi ha murato qui dentro e si è messo la mia stola."),
                 line("Il messale però non l'ha avuto: i fogli del rito li ho strappati e buttati dalla finestra."),
                 line("Gli è rimasta la carta assorbente, quella che si preme sull'inchiostro. C'è scritto tutto, ma allo specchio."),
                 line("Per questo le promesse le dice dalla fine al principio. Legge quello che vede."),
@@ -382,7 +390,7 @@ local LETTERS = {
         { "La lettera", "È passato un prete nuovo, a chiedere a che ora esce la sposa. Aveva le mani fredde." } } },
     { to = "fabbro", clue = "«A chi fa cantare il ferro.»", reads = {
         { "La lettera", "Anselmo, il cancello va bene così, che cigola. Voglio sentire chi entra." },
-        { "La lettera", "Stanotte non ha cigolato, e stamattina in chiesa c'erano dodici candele nuove. Don Celso." } } },
+        { "La lettera", "Stanotte non ha cigolato, ma il cielo si è crepato. E stamattina in chiesa c'erano dodici candele nuove. Don Celso." } } },
     { to = "campanaro", clue = "«A chi tira la corda quando c'è festa.»", reads = {
         { "La lettera", "Ulisse, alle undici e sette suona a festa. Se senti un colpo prima, tu suona lo stesso." },
         { "La lettera", "Se non mi vedi arrivare, suona più forte: sono sulla strada e ho bisogno di sapere dove andare. Dario." } } },
@@ -395,6 +403,7 @@ local BOXES: { [string]: string } = {
     campanaro = "Una cassetta delle lettere. Sopra c'è dipinta una campana.", forno = "Una cassetta delle lettere. Sopra c'è dipinta una spiga.",
     sposa = "Una cassetta delle lettere. Sopra ci sono due iniziali, una T e una L.",
 }
+local BOXES_OF: { [number]: string } = {}         -- the painted ones, by their node
 local function posta(): number return tonumber(core.storage_get("borgo:posta")) or 0 end
 local function ada(p: number)
     local s = souls.ada
@@ -438,7 +447,7 @@ local function letter_box(p: number, who: string)
 end
 
 -- The report: the five, in the order they came.
-local ORDER = { "Tobia ride sulla soglia, e parte", "La cera prende il prete", "Qualcuno legge al contrario", "Lei risponde, e il cielo si rompe" }
+local ORDER = { "Tobia ride sulla soglia, e parte", "Dalla crepa esce la cera, e prende il prete", "Qualcuno legge al contrario", "Lei risponde, e il cielo si rompe del tutto" }
 local function notaio(p: number)
     local s = souls.notaio
     local n = count("eco", 5)
@@ -458,6 +467,7 @@ local function notaio(p: number)
                 line("E per ultima, la firma. Ne servivano due. Qui ce n'è una sola."),
                 line("Ha firmato lei per tutti e due. Lui non lo sa: crede di sparare alle anime storte per rabbia, e intanto paga la sua parte."),
                 line("I termini sono questi: anime perse, rimesse al loro posto. Abbastanza, o la Morte se li riprende tutti e due."),
+                line("A margine: quello di cera l'ha liberato la crepa. Da allora le anime perse se le prende lui, prima che trovino la strada."),
                 { who = "anima", say = "Ecco, adesso torna. Cinque fatti, in fila, e in fondo il mio timbro.", run = function() end },
             }
         end
@@ -493,6 +503,7 @@ local safe: { [number]: { number } } = {}
 local sturdy: { [number]: boolean } = {}
 local told: { [number]: number } = {}
 local wind = 0.0
+local inside: { [number]: boolean } = {}         -- who is in the village, however they came
 local function step(p: number, dt: number)
     local g = going[p]
     if g then return travels(p, g, dt) end
@@ -517,12 +528,12 @@ local function step(p: number, dt: number)
     told[p] = (told[p] or 0) - dt
     if told[p] <= 0 and (z > 200) then
         told[p] = 2.5
+        paints()
         tells(p)
     end
     if core.health(p) <= 0 then return end
     if not L.in_borgo(z) then
-        -- The tear, in the court.
-        if open() and now - (left[p] or -9) > 3 and (x - P.tear.x) ^ 2 + (z - P.tear.z) ^ 2 < 1.5 ^ 2 and math.abs(y - G - 1) < 2 and T.of(p) == nil and K.F.count(p, 10) <= 1 then M.enters(p) end
+        inside[p] = nil
         return
     end
     if y < P.low then
@@ -538,7 +549,13 @@ local function step(p: number, dt: number)
         local under = core.get_block(x // 1, (y - 0.3) // 1, z // 1)
         if under and core.node_solid(under) and y > P.y - 1.5 then safe[p] = { x // 1 + 0.5, y, z // 1 + 0.5 } end
     end
-    if now - (left[p] or -9) > 3 and (x - P.back.x) ^ 2 + (z - P.back.z) ^ 2 < 1.3 ^ 2 and T.of(p) == nil then return comes_back(p) end
+    if not inside[p] then
+        inside[p] = true
+        if now - (left[p] or -9) > 3 then
+            K.duello.spares(p, 2)
+            notes(p, "titolo", "Il Borgo Fermo", "Le undici e sette, da allora")
+        end
+    end
     for i, o in P.pages do
         if not is("foglio" .. i) and (x - o.x) ^ 2 + (z - o.z) ^ 2 < 1.7 ^ 2 and math.abs(y - P.y) < 2.5 then
             mark("foglio" .. i)
@@ -552,8 +569,14 @@ local function step(p: number, dt: number)
     calls(p, x, y, z, dt)
 end
 
+-- What the letter in hand says, for the bar on the screen; nothing before Ada has been heard, or once they are all given.
+function M.clue(): string?
+    local l = LETTERS[posta() + 1]
+    return if l and is("ada") then l.clue else nil
+end
 function M.start(nodes: { [string]: number })
     B = nodes
+    for who in BOXES do BOXES_OF[B["buca_" .. who]] = who end
     for _, name in { "ombra", "vetrata", "orologiaio" } do
         local starts = (require("./" .. name) :: any).starts :: (() -> ())?
         if starts then starts() end
@@ -574,7 +597,7 @@ function M.start(nodes: { [string]: number })
         if ev.id == B.leva then
             ev.cancel = true
             pulls(p)
-        elseif ev.id == B.buca then
+        elseif ev.id == B.buca or BOXES_OF[ev.id :: number] then
             ev.cancel = true
             for _, d in P.doors do if d.x == ev.x and d.z == ev.z then letter_box(p, d.who) end end
         elseif ev.id == B.stele and L.in_borgo(ev.z :: number) then

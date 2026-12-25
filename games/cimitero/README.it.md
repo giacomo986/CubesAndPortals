@@ -198,7 +198,7 @@ tre tempi; `/cimitero falce` dà la falce.
 
 Fra l'anello e la cattedrale c'è il paese di Lisandra (`borgo.luau`, `vuoto.luau`; il luogo è `L.BORGO` in `layout.luau`): strappato alla
 collina, in pezzi nel vuoto, fermo alle undici e sette, il minuto in cui lei ha risposto. Finché quel minuto non passa le candele del
-Celebrante non si consumano. Ci si entra da uno strappo di luce contro il muro della corte; si esce da quello dove si arriva. Chi cade
+Celebrante non si consumano. Ci si entra dall'arco in fondo alla corte, un portale da cui si vede il borgo (`archi.luau`); si torna da quello dove si arriva. Chi cade
 torna sull'ultima pietra, chi butta giù un nemico l'ha battuto.
 
 Botteghe, canonica e casa della sposa hanno ognuna i suoi, due compagnie e basta. Battuti quelli, le pietre fanno un ponte per la piazza:

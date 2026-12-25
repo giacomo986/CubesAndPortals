@@ -371,7 +371,7 @@ core.event.on("core:input", function(ev)
         held_blade = clock
     elseif a == "mouse_right" then
         -- With nobody to fight it is still a hand held out: a word with a soul, a stone to read.
-        if target ~= 0 or foes_by then ev.cancel = true end
+        if target ~= 0 or foes_by then ev.cancel = true else say("tocca") end
         say("luce")
         shot_again = clock + 0.18
     elseif a == "key_space" then
