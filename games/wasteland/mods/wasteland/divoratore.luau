@@ -663,6 +663,7 @@ local function stuck(s: Fight, dt: number)
     elseif s.does == "strazio" then
         if s.pulls >= PULLS then
             s.does, s.dt = "muore", 0
+            B.stays(s.p)
             all("aperta\t0")
             all("muore")
             quiet(s)

@@ -32,6 +32,14 @@ function M.pulls(p: number, top: number?, turn: number?)
     d.top = top or M.TOP
     speeds(p, d.top, turn or 2.5)
 end
+-- Stands still, whatever is pressed, until `pulls`: there is something to look at.
+function M.stays(p: number)
+    local d = M.driving[p]
+    if d == nil then return end
+    d.top = 0
+    core.body_movement(p, 0.01, 0.01, 0, 8, -25, 12)
+    core.body_drive(p, 13, 60, 0.01, 0.6, 1.7, 2.4)
+end
 function M.gets_in(p: number, at: Parked?)
     if M.driving[p] then return end
     local a = at or parked[p]
