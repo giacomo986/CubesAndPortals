@@ -329,6 +329,12 @@ public:
     void set_cloud_sea(float base, float top) { m_cloud_sea[0] = base, m_cloud_sea[1] = top; }
     // An eclipse (core.sky_eclipse), 0..1: the sun's disc black in a pale ring.
     void set_eclipse(float e) { m_cloud_eclipse = e; }
+    // The mist and the lights in it (core.mist): faded and lit by every shader
+    // with WaterUniforms while this renderer's water is on.
+    void        set_mist(const Mist &m) { m_mist = m; }
+    const Mist &mist() const { return m_mist; }
+    // The mist of the world being drawn, or null: for the effects.
+    static const Mist *mist_now();
     // core.night_sight, 0..1: no block drawn darker than this, nor any model.
     void set_night_sight(float n) { m_night_sight = n; ModelRenderer::night_sight = n; }
     // core.world_glow: the least light of this world, a colour 0..1 each;
@@ -655,6 +661,7 @@ private:
     float      m_cloud_overcast   = 0.0f;                       // set_overcast
     float      m_cloud_sea[2]     = {0.0f, 0.0f};               // set_cloud_sea
     int        m_loc_cloud_layer  = -1;
+    Mist       m_mist;                                          // set_mist
     float      m_cloud_eclipse    = 0.0f;                       // set_eclipse
     friend struct WaterUniforms;
 

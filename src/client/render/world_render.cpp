@@ -1450,6 +1450,33 @@ void WaterUniforms::locate(gfx_shader shader)
     ray_z  = gfx_uniform_location(shader, "uWaterRayZ");
     far    = gfx_uniform_location(shader, "uWaterFar");
     top    = gfx_uniform_location(shader, "uWaterTop");
+
+    mist          = gfx_uniform_location(shader, "uMist");
+    mist_low      = gfx_uniform_location(shader, "uMistLow");
+    mist_beam     = gfx_uniform_location(shader, "uMistBeam");
+    mist_dir      = gfx_uniform_location(shader, "uMistBeamDir");
+    mist_beam_rgb = gfx_uniform_location(shader, "uMistBeamRgb");
+    mist_shade    = gfx_uniform_location(shader, "uMistShade");
+    mist_glow     = gfx_uniform_location(shader, "uMistGlow");
+    mist_glow_rgb = gfx_uniform_location(shader, "uMistGlowRgb");
+    mist_origin   = gfx_uniform_location(shader, "uMistOrigin");
+}
+
+const Mist *WorldRenderer::mist_now() { return g_water_world && g_water_world->m_mist.on() ? &g_water_world->m_mist : nullptr; }
+
+float Mist::left(const double eye[3], const double p[3]) const
+{
+    const double d[3] = {p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]};
+    const double len  = std::sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    const auto   sum  = [&](double y) {
+        const double h = y - low_top;
+        return low_thick * (h < 0.0 ? h : low_soft * (1.0 - std::exp(-h / low_soft)));
+    };
+    double bank = 0.0;
+    if (low_thick > 0.0f)
+        bank = std::abs(d[1]) > 1e-3 ? (sum(p[1]) - sum(eye[1])) / d[1] * len
+                                     : low_thick * std::min(1.0, std::exp(-(eye[1] - low_top) / low_soft)) * len;
+    return (float)std::exp(-(thick * len + bank));
 }
 
 void WaterUniforms::off() const
@@ -1457,12 +1484,17 @@ void WaterUniforms::off() const
     static const float none[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     gfx_uniform_set_v4(water, none, 1);
     gfx_uniform_set_v4(far, none, 1);
+    gfx_uniform_set_v4(mist, none, 1);
+    gfx_uniform_set_v4(mist_low, none, 1);
+    gfx_uniform_set_v4(mist_beam_rgb, none, 1);
 }
 
 void WaterUniforms::set(const Mat4 &projection, const Mat4 &view_abs) const
 {
     const WorldRenderer *world = g_water_world;
-    if (!world || (!world->m_water[world->m_water_slot].any && !world->m_water[world->m_water_slot].far_any)) {
+    const bool wet  = world && (world->m_water[world->m_water_slot].any || world->m_water[world->m_water_slot].far_any);
+    const bool misty = world && world->m_mist.on();
+    if (!wet && !misty) {
         off();
         return;
     }
@@ -1471,6 +1503,44 @@ void WaterUniforms::set(const Mat4 &projection, const Mat4 &view_abs) const
     // Round the view's render origin (gfx.h), as the shaders' points are.
     const RelView rel(view_abs);
     const Mat4   &view = rel.view;
+    if (!misty) {
+        static const float none[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+        gfx_uniform_set_v4(mist, none, 1);
+        gfx_uniform_set_v4(mist_low, none, 1);
+        gfx_uniform_set_v4(mist_beam_rgb, none, 1);
+    } else {
+        const Mist &m = world->m_mist;
+        static const auto start = std::chrono::steady_clock::now();
+        const float secs = (float)std::fmod(std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count(), 20000.0);
+        const float air[4]  = {m.rgb[0], m.rgb[1], m.rgb[2], m.thick};
+        const float bank[4] = {(float)(m.low_top - rel.o[1]), m.low_thick, m.low_soft, secs};
+        const float lamp[4] = {(float)(m.beam[0] - rel.o[0]), (float)(m.beam[1] - rel.o[1]), (float)(m.beam[2] - rel.o[2]), m.beam_far};
+        const float dir[4]  = {m.beam_dir[0], m.beam_dir[1], m.beam_dir[2], m.beam_cos};
+        const float glare[4] = {m.beam_rgb[0], m.beam_rgb[1], m.beam_rgb[2], m.lit() ? 1.0f : 0.0f};
+        const float from0[4] = {(float)std::fmod(rel.o[0], 4096.0), (float)rel.o[1], (float)std::fmod(rel.o[2], 4096.0), 0.0f};
+        gfx_uniform_set_v4(mist, air, 1);
+        gfx_uniform_set_v4(mist_low, bank, 1);
+        gfx_uniform_set_v4(mist_beam, lamp, 1);
+        gfx_uniform_set_v4(mist_dir, dir, 1);
+        gfx_uniform_set_v4(mist_beam_rgb, glare, 1);
+        gfx_uniform_set_v4(mist_origin, from0, 1);
+        if (m.lit()) {
+            float shade[Mist::kSlots * 4], glow[Mist::kSlots * 4], tone[Mist::kSlots * 4];
+            for (int k = 0; k < Mist::kSlots; ++k) {
+                for (int c = 0; c < 3; ++c) {
+                    shade[k * 4 + c] = (float)(m.shade[k][c] - rel.o[c]);
+                    glow[k * 4 + c]  = (float)(m.glow[k][c] - rel.o[c]);
+                    tone[k * 4 + c]  = m.glow_rgb[k][c];
+                }
+                shade[k * 4 + 3] = m.shade_r[k];
+                glow[k * 4 + 3]  = m.glow_r[k];
+                tone[k * 4 + 3]  = 0.0f;
+            }
+            gfx_uniform_set_v4(mist_shade, shade, Mist::kSlots);
+            gfx_uniform_set_v4(mist_glow, glow, Mist::kSlots);
+            gfx_uniform_set_v4(mist_glow_rgb, tone, Mist::kSlots);
+        }
+    }
     // Where the box is even when none of it is water (w 0): the map past it
     // starts where a line leaves it.
     const float   box[4] = {(float)(w.box[0] - rel.o[0]), (float)(w.box[1] - rel.o[1]), (float)(w.box[2] - rel.o[2]),
@@ -1626,7 +1696,9 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
     // a block covers does not walk the water for nothing; before the
     // translucent one, which is faded by its own fragments.
     const auto fade_sky = [&]() {
-        if (!m_water_on || (!m_water[m_water_slot].any && !m_water[m_water_slot].far_any) || !m_sky_mesh.id) return;
+        if (!m_water_on || (!m_water[m_water_slot].any && !m_water[m_water_slot].far_any && !m_mist.on()) ||
+            !m_sky_mesh.id)
+            return;
         diag::ProfScope _("sky water");
         gfx_shader_bind(m_sky_shader);
         gfx_projection_set(projection.m);

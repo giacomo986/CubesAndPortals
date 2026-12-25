@@ -180,7 +180,7 @@ bool view_cut(vec3 w)
 }
 )"
 
-#define CNP_WATER_GLSL R"(
+#define CNP_WET_GLSL R"(
 uniform vec4      uWater;        // xyz the box's lowest corner, w 1 when any of it is water
 uniform vec4      uWaterLo;      // the cells of it that hold any water: from xyz,
 uniform vec4      uWaterHi;      // to xyz, far side excluded, in the box's own frame
@@ -383,18 +383,189 @@ float water_lens(vec3 p)
     float fp = dot(uWaterNear.xyz, p) + uWaterNear.w;
     return fp > fe ? clamp(fe / (fe - fp), 0.0, 1.0) : 0.0;
 }
+)"
 
-// `rgb`, seen through the water between the near plane and the fragment whose
-// clip position is `clip`: the same line, walked the same way, as a block's.
+// The mist (core.mist) and the lights that show in it: the lamp's beam
+// (core.mist_beam), the glows (core.mist_light) and the round things that stop
+// the beam (core.mist_shade). Worked out along each pixel's line by every
+// shader that draws the world, as the water is, so a ship, a block and the sky
+// behind them are all as deep in it. No pass of its own and no texture.
+#define CNP_MIST_GLSL R"(
+uniform vec4 uMist;          // its colour, and how thick it is everywhere (per node)
+uniform vec4 uMistLow;       // the bank: the height it is under, its thickness, how soft its top, the seconds
+uniform vec4 uMistBeam;      // the lamp, and how far its beam goes; w 0 for none
+uniform vec4 uMistBeamDir;   // which way, and the cosine of its half angle
+uniform vec4 uMistBeamRgb;   // its colour already times its strength; w 1 when any light is on
+uniform vec4 uMistShade[8];  // what stops the beam: a ball each, w 0 for none
+uniform vec4 uMistGlow[8];   // a light: where, and how far it reaches; w 0 for none
+uniform vec4 uMistGlowRgb[8];
+uniform vec4 uMistOrigin;    // the pass's render origin, for the billows to stay where they are
+
+float mist_hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float mist_noise(vec2 p)
+{
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mist_hash(i), mist_hash(i + vec2(1.0, 0.0)), f.x),
+               mix(mist_hash(i + vec2(0.0, 1.0)), mist_hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// How thick the bank is at a height, and all of it from its top up to there:
+// even under the top, thinning out above.
+float bank_at(float y)  { return uMistLow.y * (y < uMistLow.x ? 1.0 : exp(-(y - uMistLow.x) / uMistLow.z)); }
+float bank_sum(float y)
+{
+    float h = y - uMistLow.x;
+    return uMistLow.y * (h < 0.0 ? h : uMistLow.z * (1.0 - exp(-h / uMistLow.z)));
+}
+
+// How much of the beam reaches p: inside the cone, softer at its rim, weaker
+// with the way, and none behind what stops it.
+float mist_beam(vec3 p)
+{
+    vec3  r = p - uMistBeam.xyz;
+    float s = dot(r, uMistBeamDir.xyz);
+    if (s <= 0.0 || s >= uMistBeam.w) return 0.0;
+    float c    = s / length(r);
+    float rim  = 1.0 - uMistBeamDir.w;
+    float edge = smoothstep(uMistBeamDir.w, uMistBeamDir.w + rim * 0.45, c);
+    if (edge <= 0.0) return 0.0;
+    float far  = s / uMistBeam.w;
+    float lit  = edge * (1.0 - far * far) / (0.35 + 2.2 * far);
+    for (int k = 0; k < 8; ++k) {
+        if (uMistShade[k].w <= 0.0) continue;
+        vec3  q = uMistShade[k].xyz - uMistBeam.xyz;
+        float t = dot(q, r) / dot(r, r);
+        if (t <= 0.0 || t >= 1.0) continue;
+        lit *= smoothstep(uMistShade[k].w * 0.8, uMistShade[k].w * 1.1, length(q - r * t));
+    }
+    return lit;
+}
+
+// The light the beam and the glows throw on a surface at p that faces n.
+vec3 mist_lit(vec3 p, vec3 n)
+{
+    if (uMistBeamRgb.w < 0.5) return vec3(0.0);
+    vec3 sum = vec3(0.0);
+    if (uMistBeam.w > 0.0) {
+        float b = mist_beam(p);
+        if (b > 0.0) sum += uMistBeamRgb.rgb * b * (0.12 + 0.88 * max(dot(n, normalize(uMistBeam.xyz - p)), 0.0));
+    }
+    for (int k = 0; k < 8; ++k) {
+        if (uMistGlow[k].w <= 0.0) continue;
+        vec3  to = uMistGlow[k].xyz - p;
+        float d  = length(to), u = 1.0 - d / uMistGlow[k].w;
+        if (u <= 0.0) continue;
+        sum += uMistGlowRgb[k].rgb * u * u * (0.25 + 0.75 * max(dot(n, to / max(d, 1e-3)), 0.0));
+    }
+    return sum;
+}
+
+// The line from a to b through the mist: the light it adds on the way, and in
+// w how much of what is at b still shows.
+vec4 mist_between(vec3 a, vec3 b)
+{
+    vec3  d   = b - a;
+    float len = max(length(d), 1e-3);
+    d /= len;
+    float bank  = abs(d.y) > 1e-3 ? max((bank_sum(b.y) - bank_sum(a.y)) / d.y, 0.0) : bank_at(a.y) * len;
+    float thick = uMist.w * len + bank;
+    float left  = exp(-thick);
+
+    // The bank is not even: slow billows over its top, where the line meets it.
+    float heap = 1.0;
+    if (bank > 1e-3) {
+        float t = abs(d.y) > 1e-3 ? clamp((uMistLow.x - a.y) / d.y, 0.0, len) : len;
+        vec2  q = (a + d * t).xz + uMistOrigin.xz;
+        float w = uMistLow.w;
+        float n = mist_noise(q * 0.035 + vec2(w * 0.05, w * 0.02)) * 0.65
+                + mist_noise(q * 0.11 - vec2(w * 0.04, w * 0.07)) * 0.35;
+        heap = mix(1.0, 0.55 + 0.95 * n, min(1.0, bank) * exp(-t * 0.004));
+    }
+    vec3 sum = uMist.rgb * heap * (1.0 - left);
+    if (uMistBeamRgb.w < 0.5) return vec4(sum, left);
+
+    float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    if (uMistBeam.w > 0.0) {
+        // Where the line is inside the cone: the roots of the cone's own
+        // equation, kept to its near half and to the beam's length.
+        vec3  o  = a - uMistBeam.xyz, v = uMistBeamDir.xyz;
+        float c2 = uMistBeamDir.w * uMistBeamDir.w;
+        float dv = dot(d, v), ov = dot(o, v);
+        float A  = dv * dv - c2, B = dv * ov - c2 * dot(d, o), C = ov * ov - c2 * dot(o, o);
+        float t0 = 0.0, t1 = len, D = B * B - A * C;
+        // The slab between the lamp and the beam's end first.
+        if (abs(dv) > 1e-4) {
+            float p = -ov / dv, q = (uMistBeam.w - ov) / dv;
+            t0 = max(t0, min(p, q)), t1 = min(t1, max(p, q));
+        } else if (ov < 0.0 || ov > uMistBeam.w) t1 = -1.0;
+        if (abs(A) < 1e-5) A = 1e-5;
+        if (A < 0.0) {              // across the cone: between the roots
+            if (D <= 0.0) t1 = -1.0;
+            else {
+                float h = sqrt(D), p = (-B + h) / A, q = (-B - h) / A;
+                t0 = max(t0, min(p, q)), t1 = min(t1, max(p, q));
+            }
+        } else if (D > 0.0) {       // along it: before the first or after the last
+            float h = sqrt(D), p = (-B - h) / A, q = (-B + h) / A;
+            if (dv > 0.0) t0 = max(t0, q); else t1 = min(t1, p);
+        }
+        if (t1 > t0) {
+            float st = (t1 - t0) / 14.0, got = 0.0;
+            for (int i = 0; i < 14; ++i) {
+                float t = t0 + st * (float(i) + grain);
+                got += mist_beam(a + d * t) * exp(-uMist.w * t);
+            }
+            // Brighter looking up it than down it, as mist is.
+            sum += uMistBeamRgb.rgb * got * st * 0.011 * (1.0 + 0.8 * max(-dv, 0.0));
+        }
+    }
+    // A glow's own halo, summed along the line in closed form.
+    for (int k = 0; k < 8; ++k) {
+        float R = uMistGlow[k].w;
+        if (R <= 0.0) continue;
+        vec3  o = uMistGlow[k].xyz - a;
+        float m = dot(o, d), h = sqrt(max(dot(o, o) - m * m, 0.0) + 1.5);
+        float g = (atan((len - m) / h) - atan(-m / h)) / h;
+        sum += uMistGlowRgb[k].rgb * g * R * 0.02 * exp(-uMist.w * max(m, 0.0));
+    }
+    return vec4(sum + (grain - 0.5) / 255.0, left);
+}
+
+bool mist_on() { return uMist.w > 0.0 || uMistLow.y > 0.0 || uMistBeamRgb.w > 0.5; }
+
+// `rgb` at b, seen from a. Rolled off near white, so the beam's heart keeps its colour.
+vec3 mist_shade(vec3 rgb, vec3 a, vec3 b)
+{
+    if (!mist_on()) return rgb;
+    vec4 m = mist_between(a, b);
+    vec3 c = rgb * m.w + m.rgb;
+    return mix(c, 1.0 - exp(-c * 1.35), smoothstep(0.55, 1.4, max(c.r, max(c.g, c.b))));
+}
+
+// The place of the fragment whose clip position is `clip`.
+vec3 clip_place(vec4 clip)
+{
+    vec2 ndc = clip.xy / clip.w;
+    return uWaterEye.xyz + (uWaterRayX.xyz * ndc.x + uWaterRayY.xyz * ndc.y + uWaterRayZ.xyz) * clip.w;
+}
+
+// `rgb`, seen through the water and the mist between the near plane and the
+// fragment whose clip position is `clip`: the same line, walked the same way,
+// as a block's.
 vec3 water_fade(vec3 rgb, vec4 clip)
 {
-    if (uWater.w < 0.5 && uWaterFar.w < 0.5) return rgb;
-    vec2 ndc = clip.xy / clip.w;
-    vec3 ray = uWaterRayX.xyz * ndc.x + uWaterRayY.xyz * ndc.y + uWaterRayZ.xyz;
-    vec3 far = uWaterEye.xyz + ray * clip.w;
-    return water_shade(rgb, water_between(mix(uWaterEye.xyz, far, water_lens(far)), far));
+    bool wet = uWater.w > 0.5 || uWaterFar.w > 0.5;
+    if (!wet && !mist_on()) return rgb;
+    vec3 far  = clip_place(clip);
+    vec3 lens = mix(uWaterEye.xyz, far, water_lens(far));
+    if (wet) rgb = water_shade(rgb, water_between(lens, far));
+    return mist_shade(rgb, lens, far);
 }
 )"
+
+// Both, as every shader takes them.
+#define CNP_WATER_GLSL CNP_WET_GLSL CNP_MIST_GLSL
 
 #define CNP_SUN_GLSL R"(
 // How much of the sun reaches this point, 0..1. Pushed out along the normal by
@@ -542,6 +713,7 @@ void main()
         vec3 c = max(vec3(max(max(vClassic, uNightSight * 0.55), hand * 0.85)), uWorldGlow);
         rgb    = texel.rgb * pow(min(c, vec3(1.0)), vec3(1.0 / uGamma));
     }
+    rgb += texel.rgb * vAo * mist_lit(vWorld, n);
     rgb *= vWave;
 
     if (uWater.w > 0.5 || uWaterFar.w > 0.5) {
@@ -549,6 +721,7 @@ void main()
         vec3 lens = mix(uWaterEye.xyz, vWorld, water_lens(vWorld));
         rgb       = water_shade(rgb, water_between(lens, vWorld));
     }
+    if (mist_on()) rgb = mist_shade(rgb, mix(uWaterEye.xyz, vWorld, water_lens(vWorld)), vWorld);
     // Lava lets a little through near the eye, where the box beneath gives
     // its depth (lava_murk); farther, past that box, it closes.
     float alpha = vDense > 0.5 ? mix(texel.a, 1.0, smoothstep(8.0, 24.0, vDist)) : texel.a;
@@ -614,6 +787,14 @@ void main()
 {
     vec3 vNear = vNearH.xyz / vNearH.w, vFar = vFarH.xyz / vFarH.w;
     vec2 under = water_between(vNear, vFar);
+    // Mist over the sky: six hundred nodes of it, past which there is only mist.
+    if (mist_on() && under.x + under.y < 0.01) {
+        vec3 way  = vFar - vNear;
+        vec4 m    = mist_between(vNear, vNear + way * min(1.0, 600.0 / length(way)));
+        float a   = max(1.0 - m.w, 0.02);
+        fragColor = vec4(m.rgb / a, a);
+        return;
+    }
     // The sky seen down through the sea past the chunks loaded: under that
     // water is a bed the world has not sent, and it is drawn as a bed would be
     // -- a sandy one, dimmed with the day as the water is -- and not as the
@@ -1021,6 +1202,7 @@ void main()
     alpha *= 1.0 - smoothstep(kFar * 0.7, kFar, dist);
     if (alpha < 0.02) { sky_only(); return; }   // no depth for what cannot be seen
     rgb = water_shade(rgb, water_between(vNear - uOrigin, at - uOrigin));
+    rgb = mist_shade(rgb, vNear - uOrigin, at - uOrigin);
 
     vec4 clip    = uProjection * uView * vec4(at - uOrigin, 1.0);
     gl_FragDepth = min(clip.z / clip.w * 0.5 + 0.5, 0.99999);
@@ -1398,6 +1580,7 @@ void main()
     vec3 tint = mix(vec3(0.55, 0.8, 1.3), vec3(1.4, 0.3, 0.25), uDissolveRed);
     vec3 edge = mix(vec3(0.6, 0.85, 1.0), vec3(1.0, 0.16, 0.08), uDissolveRed);
     rgb = mix(rgb, rgb * tint, clamp(uDissolve * 1.6, 0.0, 1.0));
+    rgb += tex.rgb * uColour.rgb * mist_lit(clip_place(vClip), normalize(mat3(uPlace) * normalize(vNormal))) * (1.0 - uGlow);
     rgb = mix(rgb, edge * 2.2, burn);
     rgb = mix(rgb, uSliceRgb * 1.6, sliced);
     fragColour = vec4(water_fade(rgb, vClip), uAlpha * uColour.a);
@@ -1479,6 +1662,7 @@ void main()
     vec4 tex = texture(uTexture, vUV);
     if (tex.a < 0.5) discard;
     vec3 rgb = tex.rgb * uColour.rgb * lit * mix(uLampTint, vec3(1.0), uGlow);
+    rgb += tex.rgb * uColour.rgb * mist_lit(vWorld, n) * (1.0 - uGlow);
     fragColour = vec4(water_fade(rgb, vClip), uColour.a);
 }
 )";

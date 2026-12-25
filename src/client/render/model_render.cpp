@@ -330,9 +330,9 @@ void ModelRenderer::draw(const Mat4 &projection, const Mat4 &view, const Mat4 &p
     static const Mat4 no_view = mat4_identity();
     const bool sunlit = sun.on && std::memcmp(view.m, no_view.m, sizeof view.m) != 0;
     if (m_loc_sun_on >= 0) gfx_uniform_set_f(m_loc_sun_on, sunlit ? 1.0f : 0.0f);
+    if (m_loc_place >= 0) gfx_uniform_set_mat4(m_loc_place, model.m);   // the lights in the mist turn by it too
     if (sunlit) {
         gfx_uniform_set_v3(m_loc_sun_dir, sun.dir);
-        gfx_uniform_set_mat4(m_loc_place, model.m);
         gfx_uniform_set_mat4(m_loc_inv_vp, mat4_invert(mat4_multiply(projection, rel.view)).m);
         gfx_uniform_set_mat4(m_loc_shadow_vp, sun.shadow_vp_at(rel.o).m);
         gfx_uniform_set_f(m_loc_shadow_on, sun.shadows ? 1.0f : 0.0f);

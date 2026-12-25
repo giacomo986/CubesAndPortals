@@ -334,6 +334,14 @@ typedef struct script_host {
     void (*sky_flash)(void *ud, double amount);  // a bolt lighting the land, this frame, 0..1
     void (*sky_eclipse)(void *ud, double amount);   // the moon over the sun, 0..1
     void (*cloud_sea)(void *ud, double base, double top);   // the sky's clouds again, lower
+    // A mist over this world, and the lights that show in it: its thickness
+    // everywhere and in a bank under a height; a lamp's beam; what stops the
+    // beam and the lamps with no beam, eight of each.
+    void (*mist)(void *ud, double r, double g, double b, double thick, double top, double low, double soft);
+    void (*mist_beam)(void *ud, double x, double y, double z, double dx, double dy, double dz, double degrees,
+                      double reach, double r, double g, double b);
+    void (*mist_shade)(void *ud, int slot, double x, double y, double z, double radius);
+    void (*mist_light)(void *ud, int slot, double x, double y, double z, double reach, double r, double g, double b);
     void (*night_sight)(void *ud, double amount);   // drawn no darker than this, 0..1
     void (*world_glow)(void *ud, double r, double g, double b);   // this world's least light
     int (*held_id)(void *ud, int player);   // core.held_id: the hand's stack's number

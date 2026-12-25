@@ -335,6 +335,14 @@ declare core: {
     overcast: (amount: number) -> (),
     -- A sea of cloud under this world: the sky's own layer of cumulus drawn a second time between these heights, drifting with the same wind, lit by the same sun, hiding what is under it from above -- for a world of islands in the sky (games/skies). Only drawn: it stops nothing. Kept until called again. For a world's code on a player's machine.
     cloud_sea: (base: number, top: number) -> (),
+    -- A mist over this world: what is far goes into its colour, blocks, creatures, models and the sky alike, and a bank of it can lie under a height, with slow billows on it. Give the world a core.world_sky of nearly the same colour. The lights of core.mist_beam and core.mist_light show in it. Thickness and bank 0 take it away. Kept until called again; called as it changes, so a mod fades it. For a world's code on a player's machine.
+    mist: (r: number, g: number, b: number, thickness: number, top: number?, bank: number?, soft: number?) -> (),
+    -- The beam of a lamp in this world, one at a time: a lighthouse's. It lights what it falls on and is seen in the air on the way there, stopped by the balls of core.mist_shade -- not by blocks or models. Only drawn: who it finds is the mod's to work out. Kept until called again. For a world's code on a player's machine.
+    mist_beam: (x: number, y: number, z: number, dx: number, dy: number, dz: number, degrees: number, reach: number, r: number?, g: number?, b: number?) -> (),
+    -- A ball that stops core.mist_beam's light: put one where a wreck, a rock or a wall is, and there is a shadow behind it, on what is there and in the air. For a world's code on a player's machine.
+    mist_shade: (slot: number, x: number, y: number, z: number, radius: number) -> (),
+    -- A lamp or a fire that moves: it lights the blocks, the creatures and the models round it, through walls, with a halo in the mist. Eight at most, for the few that matter -- a block that gives light (core.node) costs nothing and stops at walls. For a world's code on a player's machine.
+    mist_light: (slot: number, x: number, y: number, z: number, reach: number, r: number?, g: number?, b: number?) -> (),
     -- Lights this world as a bolt does, this frame: the land as bright as at noon and the sky towards a pale blue by this much, by night too. Called every frame it lasts. For a world's code on a player's machine.
     sky_flash: (amount: number) -> (),
     -- An eclipse over this world, by this much: the sun's disc goes black inside a pale ring, the sky towards a dusk blue, the sun's light and the sky's on the land nearly gone. Kept until called again, so a mod fades it in and out. Only what this machine draws: the server's day, which the creatures read, is core.overcast's. For a world's code on a player's machine.

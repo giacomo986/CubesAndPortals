@@ -2072,6 +2072,78 @@ local api: { Fn } = {
            .. "world's code on a player's machine.",
     },
     {
+        name = "mist",
+        host = "mist",
+        args = {
+            { name = "r", type = "float", doc = "0..1; clamped" },
+            { name = "g", type = "float", doc = "0..1; clamped" },
+            { name = "b", type = "float", doc = "0..1; clamped" },
+            { name = "thickness", type = "float", doc = "How thick it is everywhere, per node: 0.01 hides half of what is 70 nodes away; 0..1" },
+            { name = "top", type = "float", default = 0, doc = "The height under which a thicker bank lies" },
+            { name = "bank", type = "float", default = 0, doc = "How much thicker, per node; 0 for no bank; 0..1" },
+            { name = "soft", type = "float", default = 8, doc = "Over how many nodes the bank thins out above its top; 8 by default" },
+        },
+        doc = "A mist over this world: what is far goes into its colour, blocks, creatures, models and "
+           .. "the sky alike, and a bank of it can lie under a height, with slow billows on it. "
+           .. "Give the world a core.world_sky of nearly the same colour. The lights of "
+           .. "core.mist_beam and core.mist_light show in it. Thickness and bank 0 take it away. "
+           .. "Kept until called again; called as it changes, so a mod fades it. For a world's "
+           .. "code on a player's machine.",
+    },
+    {
+        name = "mist_beam",
+        host = "mist_beam",
+        args = {
+            { name = "x", type = "float" },
+            { name = "y", type = "float" },
+            { name = "z", type = "float" },
+            { name = "dx", type = "float", doc = "Which way it points" },
+            { name = "dy", type = "float" },
+            { name = "dz", type = "float" },
+            { name = "degrees", type = "float", doc = "From its middle to its rim, 0.5..60" },
+            { name = "reach", type = "float", doc = "How far it goes, in nodes; 0 puts it out" },
+            { name = "r", type = "float", default = 1, doc = "Its colour times its strength: 0..8, 1 by default" },
+            { name = "g", type = "float", default = 1 },
+            { name = "b", type = "float", default = 1 },
+        },
+        doc = "The beam of a lamp in this world, one at a time: a lighthouse's. It lights what it "
+           .. "falls on and is seen in the air on the way there, stopped by the balls of "
+           .. "core.mist_shade -- not by blocks or models. Only drawn: who it finds is the mod's "
+           .. "to work out. Kept until called again. For a world's code on a player's machine.",
+    },
+    {
+        name = "mist_shade",
+        host = "mist_shade",
+        args = {
+            { name = "slot", type = "int", doc = "1..8" },
+            { name = "x", type = "float" },
+            { name = "y", type = "float" },
+            { name = "z", type = "float" },
+            { name = "radius", type = "float", doc = "0 takes it away" },
+        },
+        doc = "A ball that stops core.mist_beam's light: put one where a wreck, a rock or a wall "
+           .. "is, and there is a shadow behind it, on what is there and in the air. For a "
+           .. "world's code on a player's machine.",
+    },
+    {
+        name = "mist_light",
+        host = "mist_light",
+        args = {
+            { name = "slot", type = "int", doc = "1..8" },
+            { name = "x", type = "float" },
+            { name = "y", type = "float" },
+            { name = "z", type = "float" },
+            { name = "reach", type = "float", doc = "How far it lights, in nodes; 0 puts it out" },
+            { name = "r", type = "float", default = 1, doc = "Its colour times its strength: 0..8, 1 by default" },
+            { name = "g", type = "float", default = 1 },
+            { name = "b", type = "float", default = 1 },
+        },
+        doc = "A lamp or a fire that moves: it lights the blocks, the creatures and the models round "
+           .. "it, through walls, with a halo in the mist. Eight at most, for the few that matter "
+           .. "-- a block that gives light (core.node) costs nothing and stops at walls. For a "
+           .. "world's code on a player's machine.",
+    },
+    {
         name = "sky_flash",
         host = "sky_flash",
         args = {

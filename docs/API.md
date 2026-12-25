@@ -1882,6 +1882,81 @@ A sea of cloud under this world: the sky's own layer of cumulus drawn a second t
 | `base` | number | — | The sea's flat bottom, in nodes |
 | `top` | number | — | Its tallest tops; at or under base, no sea |
 
+## `core.mist`
+
+```luau
+core.mist(r: number, g: number, b: number, thickness: number, top: number?, bank: number?, soft: number?) -> ()
+```
+
+A mist over this world: what is far goes into its colour, blocks, creatures, models and the sky alike, and a bank of it can lie under a height, with slow billows on it. Give the world a core.world_sky of nearly the same colour. The lights of core.mist_beam and core.mist_light show in it. Thickness and bank 0 take it away. Kept until called again; called as it changes, so a mod fades it. For a world's code on a player's machine.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `r` | number | — | 0..1; clamped |
+| `g` | number | — | 0..1; clamped |
+| `b` | number | — | 0..1; clamped |
+| `thickness` | number | — | How thick it is everywhere, per node: 0.01 hides half of what is 70 nodes away; 0..1 |
+| `top` | number | `0` | The height under which a thicker bank lies |
+| `bank` | number | `0` | How much thicker, per node; 0 for no bank; 0..1 |
+| `soft` | number | `8` | Over how many nodes the bank thins out above its top; 8 by default |
+
+## `core.mist_beam`
+
+```luau
+core.mist_beam(x: number, y: number, z: number, dx: number, dy: number, dz: number, degrees: number, reach: number, r: number?, g: number?, b: number?) -> ()
+```
+
+The beam of a lamp in this world, one at a time: a lighthouse's. It lights what it falls on and is seen in the air on the way there, stopped by the balls of core.mist_shade -- not by blocks or models. Only drawn: who it finds is the mod's to work out. Kept until called again. For a world's code on a player's machine.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `x` | number | — |  |
+| `y` | number | — |  |
+| `z` | number | — |  |
+| `dx` | number | — | Which way it points |
+| `dy` | number | — |  |
+| `dz` | number | — |  |
+| `degrees` | number | — | From its middle to its rim, 0.5..60 |
+| `reach` | number | — | How far it goes, in nodes; 0 puts it out |
+| `r` | number | `1` | Its colour times its strength: 0..8, 1 by default |
+| `g` | number | `1` |  |
+| `b` | number | `1` |  |
+
+## `core.mist_shade`
+
+```luau
+core.mist_shade(slot: number, x: number, y: number, z: number, radius: number) -> ()
+```
+
+A ball that stops core.mist_beam's light: put one where a wreck, a rock or a wall is, and there is a shadow behind it, on what is there and in the air. For a world's code on a player's machine.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `slot` | number | — | 1..8 |
+| `x` | number | — |  |
+| `y` | number | — |  |
+| `z` | number | — |  |
+| `radius` | number | — | 0 takes it away |
+
+## `core.mist_light`
+
+```luau
+core.mist_light(slot: number, x: number, y: number, z: number, reach: number, r: number?, g: number?, b: number?) -> ()
+```
+
+A lamp or a fire that moves: it lights the blocks, the creatures and the models round it, through walls, with a halo in the mist. Eight at most, for the few that matter -- a block that gives light (core.node) costs nothing and stops at walls. For a world's code on a player's machine.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `slot` | number | — | 1..8 |
+| `x` | number | — |  |
+| `y` | number | — |  |
+| `z` | number | — |  |
+| `reach` | number | — | How far it lights, in nodes; 0 puts it out |
+| `r` | number | `1` | Its colour times its strength: 0..8, 1 by default |
+| `g` | number | `1` |  |
+| `b` | number | `1` |  |
+
 ## `core.sky_flash`
 
 ```luau

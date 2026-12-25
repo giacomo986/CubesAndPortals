@@ -1,5 +1,7 @@
 #include "client/render/fx_render.h"
 
+#include "client/render/world_render.h"
+
 #include <cstdio>
 #include <cstring>
 
@@ -567,7 +569,16 @@ void FxRenderer::draw(FxKind kind, Vec3 at, Vec3 to, float size, const float rgb
     gfx_uniform_set_v3(m_loc_center, c);
     gfx_uniform_set_v3(m_loc_end, e);
     gfx_uniform_set_f(m_loc_size, size);
-    gfx_uniform_set_v4(m_loc_color, rgba, 1);
+    // Through the mist, as deep as its middle (core.mist): one light, one place.
+    float dim[4] = {rgba[0], rgba[1], rgba[2], rgba[3]};
+    if (const Mist *m = WorldRenderer::mist_now()) {
+        const double eye[3] = {(double)-(view.at(0, 0) * view.at(0, 3) + view.at(1, 0) * view.at(1, 3) + view.at(2, 0) * view.at(2, 3)),
+                               (double)-(view.at(0, 1) * view.at(0, 3) + view.at(1, 1) * view.at(1, 3) + view.at(2, 1) * view.at(2, 3)),
+                               (double)-(view.at(0, 2) * view.at(0, 3) + view.at(1, 2) * view.at(1, 3) + view.at(2, 2) * view.at(2, 3))};
+        const double p[3]   = {at.x, at.y, at.z};
+        dim[3] *= m->left(eye, p);
+    }
+    gfx_uniform_set_v4(m_loc_color, dim, 1);
     gfx_uniform_set_f(m_loc_t, t);
     gfx_uniform_set_f(m_loc_time, time);
     gfx_uniform_set_int(m_loc_cut_on, cut.on ? (cut.copy ? 2 : 1) : 0);

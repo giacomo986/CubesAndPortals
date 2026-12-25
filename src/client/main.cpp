@@ -1271,6 +1271,7 @@ struct Session {
     float overcast = 0.0f;   // core.overcast: how grey the sky of the hour is, 0..1
     float flash    = 0.0f;   // core.sky_flash: a bolt's light this frame, 0..1
     float eclipse  = 0.0f;   // core.sky_eclipse: the moon over the sun, 0..1
+    Mist  mist;                            // core.mist, core.mist_beam, core.mist_shade, core.mist_light
     float cloud_sea[2] = {0.0f, 0.0f};   // core.cloud_sea: a second layer's bottom and top
     // core.ghost_cell: blocks drawn seen-through where they would go (a
     // blueprint laid out), and their triangles by block, made again when one
@@ -6307,6 +6308,60 @@ void host_cloud_sea(void *ud, double base, double top)
     c[1] = (float)std::clamp(top, -4096.0, 4096.0);
 }
 
+void host_mist(void *ud, double r, double g, double b, double thick, double top, double low, double soft)
+{
+    for (double v : {r, g, b, thick, top, low, soft})
+        if (!std::isfinite(v)) return;
+    Mist &m     = static_cast<Scene *>(ud)->act().mist;
+    m.rgb[0]    = (float)std::clamp(r, 0.0, 1.0);
+    m.rgb[1]    = (float)std::clamp(g, 0.0, 1.0);
+    m.rgb[2]    = (float)std::clamp(b, 0.0, 1.0);
+    m.thick     = (float)std::clamp(thick, 0.0, 1.0);
+    m.low_top   = top;
+    m.low_thick = (float)std::clamp(low, 0.0, 1.0);
+    m.low_soft  = soft > 0.0 ? (float)std::clamp(soft, 0.1, 4096.0) : 8.0f;
+}
+
+void host_mist_beam(void *ud, double x, double y, double z, double dx, double dy, double dz, double degrees,
+                    double reach, double r, double g, double b)
+{
+    for (double v : {x, y, z, dx, dy, dz, degrees, reach, r, g, b})
+        if (!std::isfinite(v)) return;
+    Mist        &m   = static_cast<Scene *>(ud)->act().mist;
+    const double len = std::sqrt(dx * dx + dy * dy + dz * dz);
+    m.beam_far       = len > 1e-9 ? (float)std::clamp(reach, 0.0, 4096.0) : 0.0f;
+    if (m.beam_far <= 0.0f) return;
+    m.beam[0] = x, m.beam[1] = y, m.beam[2] = z;
+    m.beam_dir[0] = (float)(dx / len), m.beam_dir[1] = (float)(dy / len), m.beam_dir[2] = (float)(dz / len);
+    m.beam_cos    = (float)std::cos(std::clamp(degrees, 0.5, 60.0) * 3.14159265358979 / 180.0);
+    m.beam_rgb[0] = (float)std::clamp(r, 0.0, 8.0);
+    m.beam_rgb[1] = (float)std::clamp(g, 0.0, 8.0);
+    m.beam_rgb[2] = (float)std::clamp(b, 0.0, 8.0);
+}
+
+void host_mist_shade(void *ud, int slot, double x, double y, double z, double radius)
+{
+    if (slot < 1 || slot > Mist::kSlots) return;
+    for (double v : {x, y, z, radius})
+        if (!std::isfinite(v)) return;
+    Mist &m = static_cast<Scene *>(ud)->act().mist;
+    m.shade[slot - 1][0] = x, m.shade[slot - 1][1] = y, m.shade[slot - 1][2] = z;
+    m.shade_r[slot - 1] = (float)std::clamp(radius, 0.0, 4096.0);
+}
+
+void host_mist_light(void *ud, int slot, double x, double y, double z, double reach, double r, double g, double b)
+{
+    if (slot < 1 || slot > Mist::kSlots) return;
+    for (double v : {x, y, z, reach, r, g, b})
+        if (!std::isfinite(v)) return;
+    Mist &m = static_cast<Scene *>(ud)->act().mist;
+    m.glow[slot - 1][0] = x, m.glow[slot - 1][1] = y, m.glow[slot - 1][2] = z;
+    m.glow_r[slot - 1]  = (float)std::clamp(reach, 0.0, 4096.0);
+    m.glow_rgb[slot - 1][0] = (float)std::clamp(r, 0.0, 8.0);
+    m.glow_rgb[slot - 1][1] = (float)std::clamp(g, 0.0, 8.0);
+    m.glow_rgb[slot - 1][2] = (float)std::clamp(b, 0.0, 8.0);
+}
+
 void host_overcast(void *ud, double amount)
 {
     if (!std::isfinite(amount)) return;
@@ -10569,6 +10624,7 @@ void apply_clocks(Scene &s)
         w.world_render.forget_shadows();   // drawn again below for the world the eye is in
         w.world_render.set_night_sight(std::max(w.night_sight, g_brightness));
         w.world_render.set_world_glow(w.world_glow);
+        w.world_render.set_mist(w.mist);
         WorldRenderer::gamma = g_gamma;
         if (w.sky_fixed) {
             for (int c = 0; c < 3; ++c) w.sky[c] = w.sky_rgb[c];
@@ -25379,6 +25435,10 @@ script_host make_client_host(Scene &scene)
     host.sky_flash       = host_sky_flash;
     host.sky_eclipse     = host_sky_eclipse;
     host.cloud_sea       = host_cloud_sea;
+    host.mist            = host_mist;
+    host.mist_beam       = host_mist_beam;
+    host.mist_shade      = host_mist_shade;
+    host.mist_light      = host_mist_light;
     host.night_sight     = host_night_sight;
     host.world_glow      = host_world_glow;
     host.ghost_cell      = host_ghost_cell;

@@ -1,0 +1,32 @@
+# La Secca e la Lanterna
+
+La sentinella dell'entità finale che si sconfigge con Vela. Mondo: `games/secca` (`tools/secca.sh`).
+
+## Deciso da Giacomo (25 dicembre 2026)
+
+* La sentinella di Vela è **la Lanterna**, e Vela ha una **colpa segreta**: quella notte era lei di vedetta,
+  ed è stata lei a dire di seguire la luce.
+* I concept: la battaglia in tre parti (luce, abbordaggio, buio) deve avere la stessa aria di quelle immagini.
+
+## Proposte, da approvare
+
+* Tutte le battute, il nome «Secca», «Nonno» e la madre fra le voci.
+* La giacca con le maniche troppo lunghe, che risponde a «eri più alto»: chi ha salvato Vela non era il giocatore.
+* Il faro riacceso come guida, e il pezzo della macchina incastrato nella lente (`secca:chiave_faro`).
+* Numeri: tre catene da quattro colpi, cinque colpi al cuore, tempi del fascio e delle cariche; i tasti.
+
+## Buchi lasciati apposta
+
+* **Come ci si arriva dal sandbox.** I portali non raggiungono la Secca, la Morsalto sì: manca il viaggio.
+* **L'entità finale non è nominata** da nessuno: nome e ultima forma non sono decisi.
+* `secca:chiave_faro` per ora è solo un oggetto: non apre niente.
+
+## Come è fatta
+
+* La nebbia, il cono del faro con le ombre e i fuochi sono del motore: `core.mist`, `core.mist_beam`,
+  `core.mist_shade`, `core.mist_light` (`docs/API.md`).
+* La nave si governa sulla macchina di chi gioca e dice al server dov'è; intanto il corpo sta fermo sotto a tutto.
+  Non è fatta di blocchi. Dove si cammina ci sono blocchi invisibili sotto i modelli.
+* I modelli li scrivono `tools/make_lanterna.py` e `tools/make_secca_ships.py` (che parte dalla Morsalto degli
+  add-on), i suoni `tools/make_secca_sounds.py`, le trame `tools/make_secca_textures.py`.
+* Nel mondo non nasce nessun'altra creatura.

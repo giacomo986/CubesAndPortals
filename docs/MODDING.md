@@ -709,6 +709,10 @@ core.cloud_sea(base, top)                        -- the sky's clouds again betwe
 core.node_foliage(id, on?)                       -- a block that takes the season's colour
 core.foliage(r, g, b, how_much)                  -- the season's colour on the foliage, 0..1
 core.world_glow(r, g, b)                         -- this world's least light, a colour 0..1: dim, not black (the inferno, yafps)
+core.mist(r, g, b, thickness, top, bank)          -- a mist over this world, with a thicker bank under a height (secca)
+core.mist_beam(x, y, z, dx, dy, dz, degrees, reach, r, g, b) -- a lighthouse's beam, seen in the mist; one at a time, reach 0 puts it out
+core.mist_shade(slot, x, y, z, radius)           -- a ball that stops that beam and throws a shadow behind it; 1..8
+core.mist_light(slot, x, y, z, reach, r, g, b)   -- a lamp or a fire that moves, with its halo; 1..8
 
 core.hud.pass(name, order, fn)                   -- on the screen, once a frame
 core.hud.text(x, y, text, size?, align?, r, g, b, a)

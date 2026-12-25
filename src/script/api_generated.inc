@@ -1559,6 +1559,69 @@ int l_cloud_sea(lua_State *L)
     return 0;
 }
 
+// core.mist(r: number, g: number, b: number, thickness: number, top: number?, bank: number?, soft: number?) -> ()
+int l_mist(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const float r = (float)luaL_checknumber(L, 1);
+    const float g = (float)luaL_checknumber(L, 2);
+    const float b = (float)luaL_checknumber(L, 3);
+    const float thickness = (float)luaL_checknumber(L, 4);
+    const float top = (float)luaL_optnumber(L, 5, 0);
+    const float bank = (float)luaL_optnumber(L, 6, 0);
+    const float soft = (float)luaL_optnumber(L, 7, 8);
+    if (vm && vm->host.mist) vm->host.mist(vm->host.ud, r, g, b, thickness, top, bank, soft);
+    return 0;
+}
+
+// core.mist_beam(x: number, y: number, z: number, dx: number, dy: number, dz: number, degrees: number, reach: number, r: number?, g: number?, b: number?) -> ()
+int l_mist_beam(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const float x = (float)luaL_checknumber(L, 1);
+    const float y = (float)luaL_checknumber(L, 2);
+    const float z = (float)luaL_checknumber(L, 3);
+    const float dx = (float)luaL_checknumber(L, 4);
+    const float dy = (float)luaL_checknumber(L, 5);
+    const float dz = (float)luaL_checknumber(L, 6);
+    const float degrees = (float)luaL_checknumber(L, 7);
+    const float reach = (float)luaL_checknumber(L, 8);
+    const float r = (float)luaL_optnumber(L, 9, 1);
+    const float g = (float)luaL_optnumber(L, 10, 1);
+    const float b = (float)luaL_optnumber(L, 11, 1);
+    if (vm && vm->host.mist_beam) vm->host.mist_beam(vm->host.ud, x, y, z, dx, dy, dz, degrees, reach, r, g, b);
+    return 0;
+}
+
+// core.mist_shade(slot: number, x: number, y: number, z: number, radius: number) -> ()
+int l_mist_shade(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int slot = (int)luaL_checkinteger(L, 1);
+    const float x = (float)luaL_checknumber(L, 2);
+    const float y = (float)luaL_checknumber(L, 3);
+    const float z = (float)luaL_checknumber(L, 4);
+    const float radius = (float)luaL_checknumber(L, 5);
+    if (vm && vm->host.mist_shade) vm->host.mist_shade(vm->host.ud, slot, x, y, z, radius);
+    return 0;
+}
+
+// core.mist_light(slot: number, x: number, y: number, z: number, reach: number, r: number?, g: number?, b: number?) -> ()
+int l_mist_light(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int slot = (int)luaL_checkinteger(L, 1);
+    const float x = (float)luaL_checknumber(L, 2);
+    const float y = (float)luaL_checknumber(L, 3);
+    const float z = (float)luaL_checknumber(L, 4);
+    const float reach = (float)luaL_checknumber(L, 5);
+    const float r = (float)luaL_optnumber(L, 6, 1);
+    const float g = (float)luaL_optnumber(L, 7, 1);
+    const float b = (float)luaL_optnumber(L, 8, 1);
+    if (vm && vm->host.mist_light) vm->host.mist_light(vm->host.ud, slot, x, y, z, reach, r, g, b);
+    return 0;
+}
+
 // core.sky_flash(amount: number) -> ()
 int l_sky_flash(lua_State *L)
 {
@@ -4291,6 +4354,14 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "overcast");
     lua_pushcfunction(L, l_cloud_sea, "core.cloud_sea");
     lua_setfield(L, -2, "cloud_sea");
+    lua_pushcfunction(L, l_mist, "core.mist");
+    lua_setfield(L, -2, "mist");
+    lua_pushcfunction(L, l_mist_beam, "core.mist_beam");
+    lua_setfield(L, -2, "mist_beam");
+    lua_pushcfunction(L, l_mist_shade, "core.mist_shade");
+    lua_setfield(L, -2, "mist_shade");
+    lua_pushcfunction(L, l_mist_light, "core.mist_light");
+    lua_setfield(L, -2, "mist_light");
     lua_pushcfunction(L, l_sky_flash, "core.sky_flash");
     lua_setfield(L, -2, "sky_flash");
     lua_pushcfunction(L, l_sky_eclipse, "core.sky_eclipse");

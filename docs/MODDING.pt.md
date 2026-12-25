@@ -710,6 +710,10 @@ core.cloud_sea(base, top)                        -- as nuvens do céu de novo en
 core.node_foliage(id, on?)                       -- um bloco que pega a cor da estação
 core.foliage(r, g, b, how_much)                  -- a cor da estação na folhagem, 0..1
 core.world_glow(r, g, b)                         -- a luz mínima deste mundo, uma cor 0..1: fraca, não preta (o inferno, yafps)
+core.mist(r, g, b, thickness, top, bank)          -- um nevoeiro sobre este mundo, com um banco mais denso abaixo de uma altura (secca)
+core.mist_beam(x, y, z, dx, dy, dz, degrees, reach, r, g, b) -- o feixe de um farol, que se vê no nevoeiro; um de cada vez, reach 0 apaga-o
+core.mist_shade(slot, x, y, z, radius)           -- uma bola que pára esse feixe e faz sombra atrás de si; 1..8
+core.mist_light(slot, x, y, z, reach, r, g, b)   -- uma lâmpada ou um fogo que se move, com o seu halo; 1..8
 
 core.hud.pass(name, order, fn)                   -- na tela, uma vez por frame
 core.hud.text(x, y, text, size?, align?, r, g, b, a)

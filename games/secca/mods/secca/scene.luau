@@ -1,0 +1,188 @@
+--!strict
+-- Vela, before the Lantern and after it. She waits at the Morsalto's bow and
+-- tells as much as she can bear to; when it is beaten she is on the old ship,
+-- on its back, where there is a jacket, and a lamp to light again.
+--
+-- What she has never told: that night she was the lookout, and it was she who
+-- said to follow the light. The jacket is of whoever carried her out of the
+-- fire. She took the player for them; the sleeves say that it was not.
+local L = require("./layout")
+local T = require("./talk")
+local F = require("./faces")
+local V = require("./volti")
+local M = {}
+type Step = T.Step
+core.register_mob("secca:vela", core.register_model("secca:vela", "vela.gltf"), 1000, 2.0, "worker", 0, 1, 1, "", 1, nil, false, nil, false, "mod:never")
+V.setup("vela")
+local KEY = "secca:chiave_faro"
+core.register_item(KEY, 1)
+core.register_model(KEY .. "_held", "chiave_faro_held.gltf")
+
+local D = L.DECK
+local BOW = { x = D.x + 0.9, y = D.y + L.HIGH, z = D.z - 7.5 }
+local OLD = { x = L.BACK.x + 0.5, y = L.BACK.y + L.old_deck(), z = L.BACK.z - (L.OLD.a + 6) }
+local ARRIVE = { x = D.x - 0.9, y = D.y + L.HIGH, z = D.z - 1 }
+type Fight = { on: () -> boolean, over: () -> boolean, starts: (number, number?) -> (), ended: (number) -> (), again: (number) -> () }
+local fight: Fight
+local id, where = 0, ""
+local ending: number? = nil
+local since = 0.0
+
+local function vela(at: { x: number, y: number, z: number }, name: string)
+    if id ~= 0 and core.mob_pos(id) ~= nil and where == name then return end
+    if id ~= 0 then core.mob_remove(id) end
+    id = core.spawn_mob("secca:vela", at.x, at.y, at.z)
+    where = name
+    if id == 0 then return end
+    core.mob_undying(id, true)
+    V.new(id, "vela", "plain")
+end
+local function actor(): { [string]: T.Actor }
+    return {
+        vela = { id = id, name = "Vela", colour = "255,190,120", voice = "secca:vela_say", beat = 30, up = 1.6, face = F.new(id) },
+        voce = { id = id, name = "Una voce, dalla nebbia", colour = "170,222,232", voice = "secca:voce", beat = 40, up = 1.6, face = F.new(id) },
+    }
+end
+
+local AFTER = {
+    { "Lascialo acceso. Costa olio, ma lo pago io.", "happy" },
+    { "Stanotte è passata una barca. Ha visto il faro, ha girato al largo. È così che deve andare.", "happy" },
+    { "Non le sento più. All'inizio non riuscivo a dormire, dal silenzio.", "plain" },
+    { "La giacca è nella mia cabina. Un giorno troviamo a chi va bene.", "plain" },
+    { "Dove andiamo adesso lo scegli tu. Io tengo il timone perché mi piace.", "happy" },
+}
+
+local function goes(p: number)
+    local yes = false
+    local first = core.storage_get("secca_detto") ~= "1"
+    local steps: { any } = if first then {
+        { who = "vela", look = "plain", say = "Piano con la voce. Qui la nebbia ascolta." },
+        { who = "vela", look = "plain", say = "Questa è la Secca. I portali non ci arrivano, le navi sì. Una volta sola, di solito." },
+        { who = "vela", look = "scared", say = "La vedi quella luce? Sembra un faro. Sembra casa. Ci abbiamo creduto anche noi." },
+        { ask = {
+            { "Che cos'è?", { { who = "vela", look = "angry", say = "Un pesce. Grande come un porto, fatto di tutte le navi che si è preso. Il faro ce l'ha appeso davanti alla bocca. Io la chiamo la Lanterna." } } },
+            { "È lei che ha preso la tua famiglia?", { { who = "vela", look = "sad", say = "Lei. La Lanterna. Il ponte bruciava e la luce era ancora lì, ferma, gentile. Come se ci aspettasse." } } },
+        } },
+        { who = "vela", look = "plain", say = "Chiama con le voci di chi si è presa. Sentirai la mia gente che dà ordini. Non sono ordini. Ascolta solo me." },
+        { who = "vela", look = "plain", say = "Tre catene le reggono il faro. Tu prendi il timone, Ferro sta ai cannoni. Dove cade la luce, i relitti mordono: tieniti dietro alle carcasse." },
+    } else { { who = "vela", look = "plain", say = "La luce gira ancora. Riprendiamo da dove eravamo?" } }
+    table.insert(steps, { ask = {
+        { "Andiamo a spegnerla.", { { who = "vela", look = "angry", say = "Vele al vento, ragazzi. E a chi vi chiama per nome, non rispondete.", run = function() yes = true end } } },
+        { "Non ancora.", { { who = "vela", look = "plain", say = "Ho aspettato anni. Un altro po' non mi uccide." } } },
+    } })
+    T.start(p, actor(), steps, function()
+        V.feel(id, "plain")
+        core.storage_set("secca_detto", "1")
+        if yes then fight.starts(p) end
+    end)
+end
+
+-- On the old ship: what the voices say when nothing speaks with them any more.
+local function ends(p: number)
+    local gave = false
+    local function gives()
+        if gave then return end
+        gave = true
+        if core.bag_count(p, KEY) == 0 then core.give_item(p, KEY, 1) end
+    end
+    T.start(p, actor(), {
+        { who = "vela", look = "sad", say = "Questo è il nostro ponte. Lì c'era il tavolo. Lì Nonno contava le stelle e sbagliava." },
+        { who = "vela", look = "sad", say = "C'è una cosa che non ho detto a nessuno. Quella notte, di vedetta, c'ero io." },
+        { who = "vela", look = "sad", say = "Ho visto la luce e ho gridato: «Seguiamola». L'ho detto io. Ero così contenta di averla vista per prima." },
+        { ask = {
+            { "Eri una bambina.", { { who = "vela", look = "sad", say = "Avevo buoni occhi. Era il mio lavoro, avere buoni occhi." } } },
+            { "(resta in silenzio)", { { who = "vela", look = "sad", wait = 40 } } },
+        } },
+        { wait = 24, run = function() core.net.send(0, "voci") end },
+        { who = "voce", say = "Vela. L'avevamo vista tutti, la luce." },
+        { who = "voce", say = "L'avremmo seguita comunque. Eravamo stanchi, e sembrava casa. Scendi da lì, adesso. Il turno è finito." },
+        { who = "vela", look = "scared", wait = 46 },
+        { who = "vela", look = "sad", say = "Quella non era lei. Quella era mia madre." },
+        { who = "vela", look = "plain", say = "...Guarda. Sotto l'albero. La giacca." },
+        { who = "vela", look = "happy", say = "È la tua! Quella che portavi quando mi hai tirata fuori dal fuoco. L'avevi lasciata qui. Provala." },
+        { wait = 50, run = function() core.net.send(p, "giacca") end },
+        { who = "vela", look = "plain", say = "Le maniche ti arrivano alle dita." },
+        { who = "vela", look = "sad", say = "Eri più alto." },
+        { ask = {
+            { "Non ero io, Vela.", { { who = "vela", look = "sad", say = "No. Lo so. Credo di averlo saputo dal primo giorno." } } },
+            { "Non lo so chi ero.", { { who = "vela", look = "sad", say = "Io sì. Eri un altro. Con le spalle più larghe, e la stessa faccia preoccupata." } } },
+        } },
+        { who = "vela", look = "plain", say = "Allora non ti devo niente. Il debito era con chi portava questa." },
+        { who = "vela", look = "happy", say = "Vuol dire che resto perché mi va. È la prima volta, sai? Non so bene come si fa." },
+        { who = "vela", look = "plain", say = "Dammi una mano con quella lampada. Un faro serve, in un posto così. Basta che dica la verità." },
+        { wait = 70, run = function()
+            core.storage_set("lanterna", "guida")
+            core.net.send(0, "guida\t1")
+            local x, y, z = L.on(L.TOWER.a, 0, L.TOWER.top)
+            core.play_sound("secca:faro_acceso", x, y, z)
+        end },
+        { who = "vela", look = "happy", say = "Ecco. Di qua si va via, non si arriva. Chiunque passi, lo capisce." },
+        { who = "vela", look = "plain", say = "Questo era incastrato nella lente. È uno di quei pezzi che cerchi, no? Prendilo, prima che cambi idea.", run = gives },
+    } :: { any }, function()
+        gives()
+        if core.storage_get("lanterna") ~= "guida" then
+            core.storage_set("lanterna", "guida")
+            core.net.send(0, "guida\t1")
+        end
+        ending = nil
+        core.notice(p, "Il pezzo della macchina custodito dalla Lanterna. Il faro adesso guida le navi fuori dalla Secca.")
+        fight.again(p)
+    end)
+end
+
+function M.start(f: any)
+    fight = f
+    fight.ended = function(p: number) ending, since = p, 0 end
+    core.event.on("core:used_mob", function(ev)
+        if ev.id ~= id or id == 0 then return end
+        ev.cancel = true
+        local p = ev.player :: number
+        if T.of(p) or fight.on() or ending then return end
+        if fight.over() then
+            local l = AFTER[math.random(#AFTER)]
+            T.start(p, actor(), { { who = "vela", look = l[2], say = l[1] } :: any }, function() V.feel(id, "plain") end)
+        else goes(p) end
+    end)
+    local again = 0.0
+    core.event.on("core:tick", function(ev)
+        T.tick()
+        V.tick()
+        again -= ev.dt
+        if again > 0 then return end
+        again = 0.25
+        if fight.on() then
+            if id ~= 0 then core.mob_remove(id) end
+            id, where = 0, ""
+            return
+        end
+        if ending then
+            vela(OLD, "vecchia")
+            since += 0.25
+            local p = ending
+            if core.player_pos(p) == nil then ending = nil
+            elseif since > 2.2 and T.of(p) == nil and id ~= 0 then ends(p) end
+            return
+        end
+        vela(BOW, "prua")
+        -- Whoever is nowhere comes to on the deck.
+        for _, p in core.players() do
+            local x, y, z = core.player_pos(p)
+            if x and y and z and (math.abs(x - D.x) > 8 or math.abs(z - D.z) > 18 or y < D.y + L.HIGH - 2) then
+                core.player_place(p, ARRIVE.x, ARRIVE.y + 0.05, ARRIVE.z, 0, 0, -1)
+            end
+        end
+        if id ~= 0 then
+            local near, far = nil :: number?, 9 * 9
+            for _, p in core.players() do
+                local x, _, z = core.player_pos(p)
+                if x and z and (x - BOW.x) ^ 2 + (z - BOW.z) ^ 2 < far then near, far = p, (x - BOW.x) ^ 2 + (z - BOW.z) ^ 2 end
+            end
+            if near and T.of(near) == nil then
+                local x, _, z = core.player_pos(near)
+                core.mob_face(id, x or 0, z or 0)
+            elseif near == nil then core.mob_face(id, BOW.x, BOW.z - 9) end
+        end
+    end)
+    core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
+end
+return M
