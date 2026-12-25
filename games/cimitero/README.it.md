@@ -223,7 +223,7 @@ Cinque **ricordi** di quel giorno si rivedono dove sono successi. Tre anime hann
 ## La cattedrale del Celebrante
 
 Passato il minuto, il Celebrante scappa e si porta via una chiesa più grande di quella del cimitero (`L.DUOMO` in `layout.luau`, larga 47 blocchi,
-lunga 90, alta 43). Ci si arriva da uno strappo accanto al vecchio altare (`duomo.luau`; `gloria.luau` disegna quello che si muove). La strada
+lunga 90, alta 43). Ci si arriva da un arco nella navata laterale della vecchia (`archi.luau`, `duomo.luau`; `gloria.luau` disegna quello che si muove). La strada
 è sospesa nel vuoto e chi cade torna sull'ultima pietra:
 
 1. candele grandi come scogli, sotto una pioggia di cera segnata in rosso; poi il primo **sigillo**, le orecchie;
@@ -240,7 +240,11 @@ Lo scontro ha tre parti, e in ognuna c'è prima altro da colpire (`punti.luau`),
 | La processione | tre ancore, che travolge anche lui se corre | la grande campana gli cade addosso | il grande turibolo, tre passaggi lungo la navata |
 | La benedizione, a chiesa capovolta | tre cuori di cera, in tempo | il sole gli crolla addosso | tutto brucia, meno il cerchio che apre Lisandra |
 
-Dove il pavimento è rosso, il colpo arriva lì. Alla fine torna la Morte, e Lisandra non può andarsene: il perché non lo dice.
+Dove il pavimento è rosso, il colpo arriva lì. In alto c'è quanto gli resta: dodici candele, dorate finché qualcosa lo copre, con scritto che cosa.
+Del coro si occupa Lisandra, per tutta la chiesa. Fra la seconda parte e la terza il Celebrante strappa il pavimento e rovescia la chiesa: la
+telecamera gira con lei e si cade davvero sulle volte (`rovescio.luau`).
+
+Alla fine torna la Morte, e Lisandra non può andarsene: il perché non lo dice.
 
 `/cimitero duomo 1 | 2 | 3 | 4` (admin): dalla prima candela, dal ponte, dalle lastre, con le porte aperte. `/cimitero celebrante 1 | 2 | 3`: lo scontro.
 

@@ -2327,6 +2327,13 @@ it is a camera the mod moves itself, which is how `games/shmup` follows a fighte
 and swings over it as it climbs. For all these cameras `distance` is at most 64 (40 until
 2026-11-14).
 
+`core.view_roll(degrees)` turns those two cameras about the way they look, 180 being upside down, and
+`core.body_turn(pitch, roll)` draws the player's own body head over heels: both only on the picture.
+On the server `core.no_fall(player, seconds)` lets somebody drop from any height unharmed, and
+`core.stream_ahead(player, slot, x, y, z, chunks)` has a place far away made and sent before they get
+there, so nobody watches it arrive. `games/cimitero` uses all four to turn a cathedral over
+(`rovescio.luau`, `lontano.luau`).
+
 `core.side_view(distance, yaw, fov, seconds)` is the same camera with no tilt, **from the side**, for
 a platform game: A and D walk along the picture, W jumps, S crouches, and the body is kept on the
 plane it stood on when the camera was asked for -- nothing walks into the picture. The picture

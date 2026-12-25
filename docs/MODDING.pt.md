@@ -2367,6 +2367,13 @@ ela vai na hora para os números novos: pedida a cada frame, é uma câmera que 
 assim que `games/shmup` segue um caça pelo pátio e gira por cima dele enquanto ele sobe. Para todas
 essas câmeras `distance` é no máximo 64 (40 até 2026-11-14).
 
+`core.view_roll(graus)` gira essas duas câmeras em torno de para onde olham, 180 é de cabeça para
+baixo, e `core.body_turn(pitch, roll)` desenha o corpo do próprio jogador virado: as duas só na
+imagem. No servidor, `core.no_fall(jogador, segundos)` deixa alguém cair de qualquer altura sem se
+ferir, e `core.stream_ahead(jogador, posição, x, y, z, chunks)` faz um lugar distante ser criado e
+enviado antes de ele chegar, para que ninguém o veja se formar. `games/cimitero` usa as quatro para
+virar uma catedral (`rovescio.luau`, `lontano.luau`).
+
 `core.side_view(distance, yaw, fov, seconds)` é a mesma câmera sem inclinação, **de lado**, para um
 jogo de plataforma: A e D andam ao longo da imagem, W pula, S agacha, e o corpo é mantido no plano em
 que estava quando a câmera foi pedida -- nada anda para dentro da imagem. A imagem acompanha como a

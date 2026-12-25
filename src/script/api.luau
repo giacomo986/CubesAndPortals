@@ -727,6 +727,33 @@ local api: { Fn } = {
            .. "the 256 are taken.",
     },
     {
+        name = "stream_ahead",
+        host = "stream_ahead",
+        ret  = "bool",
+        args = {
+            { name = "player", type = "int" }, { name = "slot", type = "int", doc = "1 to 4: which of theirs this is. Given again, the slot's old place is let go." },
+            { name = "x", type = "float" }, { name = "y", type = "float" }, { name = "z", type = "float" },
+            { name = "chunks", type = "int", default = 4, doc = "How far round it, in chunks of 32 cells, 1 to 4; 0 empties the slot." },
+        },
+        doc = "Makes a place and sends it to a player while they are still away from it, and keeps it sent: "
+           .. "after everything round themselves, so what they stand in never waits for it. For what would "
+           .. "otherwise be seen arriving a piece at a time -- the far side of a portal, a castle across a "
+           .. "void. Kept until the slot is emptied or they leave the world. False where nothing is streamed "
+           .. "(the single-process client) or there is no such player.",
+    },
+    {
+        name = "no_fall",
+        host = "no_fall",
+        ret  = "bool",
+        args = {
+            { name = "player", type = "int" },
+            { name = "seconds", type = "float", doc = "From now, up to 60; 0 ends it." },
+        },
+        doc = "For that long no fall of that player's costs them health: a drop the mod means them to take, "
+           .. "from however high. A fall that has begun and is not over by then counts from where it is then. "
+           .. "False where the server does not watch falls (the single-process client) or there is no such player.",
+    },
+    {
         name = "node_colour",
         host = "node_colour",
         ret  = "int",
@@ -1814,6 +1841,29 @@ local api: { Fn } = {
            .. "Returns how far it was moved since the last call, in degrees at the player's own mouse speed: to "
            .. "the right, and down. With false the cursor is free again, as it is until this is called. For a "
            .. "world's code on a player's machine; per world, as core.view.",
+    },
+    {
+        name = "view_roll",
+        host = "view_roll",
+        args = {
+            { name = "degrees", type = "float", doc = "How far the picture is turned about its middle; 180 is upside down, 0 level." },
+        },
+        doc = "Turns core.iso_view's camera, and core.fixed_view's, about the way it looks: at 180 what was "
+           .. "the ground is over the picture's top. Asked every frame it is a turn the mod makes itself. Only "
+           .. "what is seen: the keys and the body are as they were. For a world's code on a player's "
+           .. "machine; per world, as core.view.",
+    },
+    {
+        name = "body_turn",
+        host = "body_turn",
+        args = {
+            { name = "pitch", type = "float", doc = "Degrees, the nose up." },
+            { name = "roll", type = "float", default = 0.0, doc = "Degrees, the right side down." },
+        },
+        doc = "Draws this player's own body turned over about its middle, in the clip it is in: somebody "
+           .. "falling head over heels under core.iso_view's camera. Only what this machine draws of its own "
+           .. "player: what it stands on and what everybody else sees do not change. 0, 0 sets it upright. "
+           .. "For a world's code on a player's machine; per world, as core.view.",
     },
     {
         name = "cursor_creature",

@@ -102,7 +102,7 @@ local function travels(p: number, g: Going, dt: number)
     g.t += dt
     if g.t < 0.7 then return end
     if g.there then
-        if g.t > 0.4 + 0.7 then
+        if g.t > 2.6 then                             -- the rest of it has the time to arrive in the dark
             going[p] = nil
             left[p] = now
             notes(p, "buio", 0)
@@ -219,7 +219,7 @@ local function clock_goes(dt: number)
         if core.storage_get("atto2") == "borgo" then
             core.storage_set("atto2", "1")
             core.play_sound("cimitero:celebrante_voto", P.enter.x, P.y + 4, 1120)
-            core.notice(p, "Nella cattedrale, accanto all'altare, si è aperto uno strappo. Dall'altra parte qualcuno legge a voce alta.")
+            core.notice(p, "Nella cattedrale, in una navata laterale, si è aperto un arco. Dall'altra parte qualcuno legge a voce alta.")
         end
     end
 end

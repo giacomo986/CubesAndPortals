@@ -705,8 +705,15 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
             // that has no bottom, and waiting for it to land is waiting
             // forever.
             if (s.scope == Scope::Enter) {
+                if (s.soft_owed >= 0.0) {
+                    s.soft_until = now + s.soft_owed;
+                    s.soft_owed  = -1.0;
+                }
                 if (v.y < below_world(m_config.world_depth)) {
                     kill_body(s, now);
+                } else if (now < s.soft_until) {
+                    // A drop a mod means them to take (core.no_fall).
+                    fall_reset(s.fall, v.y);
                 } else if (s.roped && length(Vec3{v.x, v.y + kRopeHands, v.z} - s.rope_at) <=
                                           kRopeReach + 1.0f) {
                     // Hanging on a rope the server saw hooked (Rope): the swing
@@ -1983,6 +1990,9 @@ void ServerSessions::aim_windows(Session &s, Vec3 feet) const
     if (s.travel_on)
         windows.push_back(PlayerInterest::Window{s.travel_at.x, s.travel_at.y, s.travel_at.z, 0.0f,
                                                  s.interest.config().radius});
+    // What a mod wants there before they are: after all of the player's own.
+    for (const PlayerInterest::Window &w : s.ahead)
+        if (w.radius > 0) windows.push_back(w);
     // And where they come back after dying, last of all: a death puts them
     // there at once, and it is already sent and drawn.
     if (s.scope == Scope::Enter) {

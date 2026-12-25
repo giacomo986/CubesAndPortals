@@ -67,6 +67,12 @@ vanno d'accordo, vale la decisione con la data più recente.
 - Poi le si riporta la fede, e comincia l'atto II contro il Celebrante.
 - **Il Celebrante ha una cattedrale sua**, più grande e grandiosa di quella del cimitero, con un percorso nuovo per arrivarci. Lo scontro
   ha super mosse che obbligano a spostarsi e punti secondari da colpire per andare avanti. (24 dicembre)
+- **Alla cattedrale del Celebrante si va da un arco laterale della chiesa del cimitero**, un portale da cui si vede attraverso. (25 dicembre)
+- **Il Celebrante ha la barra della vita.** È un boss: i nemici comuni restano senza. (25 dicembre)
+- **Lisandra alleata è autonoma**: affronta da sola i nemici piccoli mentre il giocatore pensa agli oggetti che proteggono il boss, e si muove
+  liberamente per tutta la chiesa. (25 dicembre)
+- **La cattedrale che si rovescia è un momento «wow»**: animazione del boss, telecamera che ruota sul suo asse e poi, di colpo, il giocatore che
+  cade verso il soffitto. (25 dicembre)
 - **Battuto il Celebrante, la Morte non lascia andare Lisandra**: sa che deve ancora combattere, ma lo dice in modo ermetico. Nessuna
   battuta deve spiegare che cosa l'aspetta, né nominare l'entità. Lisandra non capisce, e resta nel cimitero. (24 dicembre)
 

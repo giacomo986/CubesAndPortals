@@ -570,6 +570,32 @@ int l_keep_loaded(lua_State *L)
     return 1;
 }
 
+// core.stream_ahead(player: number, slot: number, x: number, y: number, z: number, chunks: number?) -> boolean
+int l_stream_ahead(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int player = (int)luaL_checkinteger(L, 1);
+    const int slot = (int)luaL_checkinteger(L, 2);
+    const float x = (float)luaL_checknumber(L, 3);
+    const float y = (float)luaL_checknumber(L, 4);
+    const float z = (float)luaL_checknumber(L, 5);
+    const int chunks = (int)luaL_optinteger(L, 6, 4);
+    const int result = (vm && vm->host.stream_ahead) ? vm->host.stream_ahead(vm->host.ud, player, slot, x, y, z, chunks) : (int)0;
+    lua_pushboolean(L, result);
+    return 1;
+}
+
+// core.no_fall(player: number, seconds: number) -> boolean
+int l_no_fall(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int player = (int)luaL_checkinteger(L, 1);
+    const float seconds = (float)luaL_checknumber(L, 2);
+    const int result = (vm && vm->host.no_fall) ? vm->host.no_fall(vm->host.ud, player, seconds) : (int)0;
+    lua_pushboolean(L, result);
+    return 1;
+}
+
 // core.node_colour(id: number) -> number
 int l_node_colour(lua_State *L)
 {
@@ -1345,6 +1371,25 @@ int l_view_mouse(lua_State *L)
     lua_pushnumber(L, out1);
     lua_pushnumber(L, out2);
     return 2;
+}
+
+// core.view_roll(degrees: number) -> ()
+int l_view_roll(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const float degrees = (float)luaL_checknumber(L, 1);
+    if (vm && vm->host.view_roll) vm->host.view_roll(vm->host.ud, degrees);
+    return 0;
+}
+
+// core.body_turn(pitch: number, roll: number?) -> ()
+int l_body_turn(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const float pitch = (float)luaL_checknumber(L, 1);
+    const float roll = (float)luaL_optnumber(L, 2, 0);
+    if (vm && vm->host.body_turn) vm->host.body_turn(vm->host.ud, pitch, roll);
+    return 0;
 }
 
 // core.cursor_creature() -> number
@@ -4129,6 +4174,10 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "loaded");
     lua_pushcfunction(L, l_keep_loaded, "core.keep_loaded");
     lua_setfield(L, -2, "keep_loaded");
+    lua_pushcfunction(L, l_stream_ahead, "core.stream_ahead");
+    lua_setfield(L, -2, "stream_ahead");
+    lua_pushcfunction(L, l_no_fall, "core.no_fall");
+    lua_setfield(L, -2, "no_fall");
     lua_pushcfunction(L, l_node_colour, "core.node_colour");
     lua_setfield(L, -2, "node_colour");
     lua_pushcfunction(L, l_node_turns, "core.node_turns");
@@ -4251,6 +4300,10 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "cursor_ray");
     lua_pushcfunction(L, l_view_mouse, "core.view_mouse");
     lua_setfield(L, -2, "view_mouse");
+    lua_pushcfunction(L, l_view_roll, "core.view_roll");
+    lua_setfield(L, -2, "view_roll");
+    lua_pushcfunction(L, l_body_turn, "core.body_turn");
+    lua_setfield(L, -2, "body_turn");
     lua_pushcfunction(L, l_cursor_creature, "core.cursor_creature");
     lua_setfield(L, -2, "cursor_creature");
     lua_pushcfunction(L, l_outline, "core.outline");

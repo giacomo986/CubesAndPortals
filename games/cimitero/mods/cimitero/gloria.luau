@@ -4,7 +4,7 @@
 -- bridge; what is to be struck, with its thread of light to whom it serves;
 -- and his great blows -- the bell, the censer as big as a house, the sun.
 local L = require("./layout")
-local squarcio = require("./squarcio")
+local rim = require("./bordo")
 local D = L.DUOMO
 local AX = L.AX
 local TAU = 2 * math.pi
@@ -20,8 +20,7 @@ local swing, period, swing_heard = 0.0, 3.6, -99.0
 local bell = { state = "", x = 0.0, y = 0.0, z = 0.0, t = 0.0, wait = 1.5, shake = 0.0, dx = 0.0, dz = 1.0, hx = 0.0, hy = 0.0, hz = 0.0 }
 local sun = { id = 0, t = 0.0, long = 9.5, out = 9.0, how = 0, x = 0.0, y = 0.0, z = 0.0 }
 local safe = { x = 0.0, y = 0.0, z = 0.0, t = 99.0, long = 3.4 }
-local lifts, lift_t = 0.0, 9.0
-local open = false                           -- the tear by the old altar
+local come = 0                               -- which of the arches on the way is open; 0: none is
 local rosy = 0.0                             -- since the window went; 0: it is whole
 
 core.event.on("core:net_message", function(ev)
@@ -60,8 +59,7 @@ core.event.on("core:net_message", function(ev)
     elseif what == "sole" then
         if n(4) > 0 then sun.id, sun.t, sun.long, sun.how = n(3), 0, n(4), 0 else sun.out, sun.how, sun.id = 0, if n(4) < 0 then -1 else 1, 0 end
     elseif what == "salvo" then safe.x, safe.y, safe.z, safe.t, safe.long = n(3), n(4), n(5), 0, n(6)
-    elseif what == "solleva" then lifts, lift_t = n(3), 0
-    elseif what == "strappo" then open = n(3) == 1
+    elseif what == "arco" then come = n(3)
     elseif what == "rosa" then rosy = if n(3) == 1 then math.max(rosy, 0.01) else 0
     elseif what == "fine" then
         bell.state, sun.id, passes = "", 0, {}
@@ -387,22 +385,7 @@ local function the_sun(dt: number)
         fx("streak", safe.x, safe.y, safe.z, 1.4, 190, 230, 255, 90 * a // 1, 0.2, safe.x, safe.y + 24, safe.z)
     end
 end
--- The church turned over: what was on the ground goes up, round whoever is there.
-local function lifting(dt: number, x: number, y: number, z: number)
-    if lift_t > lifts then return end
-    lift_t += dt
-    local k = lift_t / math.max(lifts, 0.1)
-    for i = 0, 45 do
-        local a, r = lot(i) * TAU, 3 + 15 * lot(i + 9)
-        local up = (lift_t * (3 + 5 * lot(i + 19)) + lot(i + 29) * 5) % 26
-        local kind = ({ "scheggia", "cero", "foglio" })[i % 3 + 1]
-        core.render.model(model(kind), x + math.cos(a + up * 0.05) * r, y - 2 + up, z + math.sin(a + up * 0.05) * r, AT + i, if i % 3 == 0 then 3.6 else 2, AT * 1.2 + i, i, 0, math.sin(math.min(1, k * 1.05) * math.pi) ^ 0.4)
-    end
-    for i = 0, 11 do
-        local a = i / 12 * TAU + lift_t
-        fx("streak", x + math.cos(a) * 9, y - 1, z + math.sin(a) * 9, 0.12, 255, 200, 150, 120, 0.3, x + math.cos(a) * 9, y + 14, z + math.sin(a) * 9)
-    end
-end
+
 local function bursting(dt: number)
     for i = #bursts, 1, -1 do
         local s = bursts[i]
@@ -441,14 +424,23 @@ local function draw()
     local x, y, z = core.player_pos(1)
     if x == nil or y == nil or z == nil then return end
     if not L.in_duomo(z) then
-        if (z - D.tear.z) ^ 2 < 70 * 70 and y > L.G - 4 and open then squarcio(D.tear.x, D.tear.y + 0.75, D.tear.z, AT) end
+        if come == 0 or z > 300 then return end
+        if (z - D.arch.z) ^ 2 < 70 * 70 and y > L.G - 4 then rim(D.arch.x + 0.55, D.arch.y, D.arch.z, true, AT) end
+        local ex, ey, ez = core.render.eye()
+        if ex and ey and ez and L.in_duomo(ez) then
+            -- Seen through the arch: that place's own sky, and what burns on the way.
+            sky(ez)
+            way(ex, ez)
+            if ez > 1540 then church(ex, ey, ez) end
+        end
         return
     end
     if rosy > 0 then rosy += dt end
     if not L.upside(z) then
         if z < D.z0 + 4 then
             sky(z)
-            squarcio(D.back.x, D.back.y + 0.75, D.back.z, AT)
+            local o = D.outs[come]
+            if o then rim(o.x, o.y, o.z + 0.55, false, AT) end
         end
         way(x, z)
         if z > 1540 then church(x, y, z) end
@@ -459,7 +451,6 @@ local function draw()
     the_bell(dt)
     censer(dt)
     the_sun(dt)
-    lifting(dt, x, y, z)
     bursting(dt)
 end
 return function(pass: string) core.render.pass(pass, 77, draw) end

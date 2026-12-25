@@ -5,6 +5,7 @@
 -- its enemies do to the world round them -- ink that repeats a blow, coloured
 -- light with rules of its own, bubbles of slow time, and time that stops.
 local L = require("./layout")
+local rim = require("./bordo")
 local P = L.BORGO
 local AX, G = L.AX, L.G
 local TAU = 2 * math.pi
@@ -127,16 +128,6 @@ local ids: { [string]: number } = {}
 local function model(name: string): number
     if (ids[name] or 0) == 0 then ids[name] = core.model_id("cimitero:" .. name) end
     return ids[name]
-end
-
--- The rim of an arch that is open (archi.luau): beads of light running up both sides and over, three wide and four high.
-local function rim(x: number, y: number, z: number)
-    for k = 0, 43 do
-        local d = (k / 44 * 11 + AT * 0.5) % 11
-        local u, v = if d < 4 then -1.5 elseif d < 7 then d - 5.5 else 1.5, if d < 4 then d - 2 elseif d < 7 then 2 else 9 - d
-        fx("glow", x + u, y + v, z, 0.2 + 0.08 * math.sin(AT * 3 + k), 255, 206, 130, 210, 0.2)
-        if k % 4 == 0 then fx("glow", x + u, y + v, z, 0.6, 186, 120, 255, 90, 0.3) end
-    end
 end
 
 -- ------------------------------------------------------------ the sky, and the hour
@@ -624,7 +615,7 @@ local function draw()
     if x == nil or y == nil or z == nil then return end
     local ex, _, ez = core.render.eye()
     if not here then
-        if open and (z - P.tear.z) ^ 2 + (x - P.tear.x) ^ 2 < 90 * 90 and y > G - 4 then rim(P.tear.x, P.tear.y, P.tear.z - 0.55) end
+        if open and (z - P.tear.z) ^ 2 + (x - P.tear.x) ^ 2 < 90 * 90 and y > G - 4 then rim(P.tear.x, P.tear.y, P.tear.z - 0.55, false, AT) end
         if ez and L.in_borgo(ez) then
             -- Seen through the arch: the place's own sky, and who stands in its street.
             sky(0)
@@ -641,7 +632,7 @@ local function draw()
         still(x, z)
         papers()
         relive(dt, x, z)
-        rim(P.back.x, P.back.y, P.back.z + 0.55)
+        rim(P.back.x, P.back.y, P.back.z + 0.55, false, AT)
         if wave < 5 then
             -- Seven minutes past, and then eight: it goes out from the tower over everything.
             for k = 0, 3 do

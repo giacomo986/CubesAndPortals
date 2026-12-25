@@ -1150,6 +1150,10 @@ struct Session {
     // far it went since the world's code last asked, in degrees.
     bool  iso_mouse  = false;
     float iso_look_x = 0.0f, iso_look_y = 0.0f;
+    // Those cameras turned about where they look (core.view_roll), and this
+    // player's own body turned over about its middle (core.body_turn): radians.
+    float iso_roll   = 0.0f;
+    float own_turn_x = 0.0f, own_turn_z = 0.0f;
     // What the camera from the side looks at (core.side_view): not the head,
     // but a point that lags it, as a platform game's screen does -- the body
     // moves a little either way before the picture scrolls, and then it
@@ -6097,6 +6101,24 @@ int host_view_mouse(void *ud, int hold, float *dx, float *dy)
     return 1;
 }
 
+// core.view_roll and core.body_turn: what is drawn, and nothing of where
+// anybody stands or which way they look.
+void host_view_roll(void *ud, double degrees)
+{
+    static_cast<Scene *>(ud)->act().iso_roll =
+        std::isfinite(degrees) ? (float)(std::remainder(degrees, 360.0) * 3.14159265358979 / 180.0) : 0.0f;
+}
+
+void host_body_turn(void *ud, double pitch, double roll)
+{
+    Session &w   = static_cast<Scene *>(ud)->act();
+    const auto a = [](double d) {
+        return std::isfinite(d) ? (float)(std::remainder(d, 360.0) * 3.14159265358979 / 180.0) : 0.0f;
+    };
+    w.own_turn_x = a(pitch);
+    w.own_turn_z = a(roll);
+}
+
 // Through the pixel under the cursor, from the camera the last frame was drawn
 // with: the same eye, look, up and field of view.
 int host_cursor_ray(void *ud, double *ox, double *oy, double *oz, float *dx, float *dy, float *dz)
@@ -11024,10 +11046,17 @@ Mat4 kart_turn(const Player &player)
                          mat4_rotate_z(-player.body_roll));
 }
 
+Vec3 camera_forward(const Scene &s, const Player &player, Vec3 eye);
+
 // Which way is up on the screen: the kart's up, driving in first person.
 Vec3 camera_up(const Scene &s, const Player &player)
 {
-    if (iso_engaged(s.act())) return Vec3{0.0f, 1.0f, 0.0f};
+    if (const Session &w = s.act(); iso_engaged(w)) {
+        const Vec3 up{0.0f, 1.0f, 0.0f};
+        return w.iso_roll == 0.0f
+                   ? up
+                   : camera_up(w.iso_roll * iso_mix(w), camera_forward(s, player, camera_eye(s, player)), up);
+    }
     if (s.driving_view) return mat4_transform_dir(kart_turn(player), Vec3{0.0f, 1.0f, 0.0f});
     const KartView k = kart_view(s, player);
     return k.w > 0.0f ? normalize(player.up() + (k.up - player.up()) * k.w) : player.up();
@@ -12401,6 +12430,13 @@ void add_own_body(Scene &s, const Player &player, uint16_t model)
         b.roll  = s.seat_roll;
     }
     if (player.lying) lay(b, player.lie_at, player.lie_head);
+    // Turned over by the world's code (core.body_turn), about its middle.
+    if (const Session &w = s.act(); w.own_turn_x != 0.0f || w.own_turn_z != 0.0f) {
+        b.tumbles = true;
+        b.pivot   = b.half.y;
+        b.pitch   = w.own_turn_x;
+        b.roll    = w.own_turn_z;
+    }
     b.model  = s.act().own_body_model != 0
                    ? species_model(s.act().models, s.act().own_body_model, own_livery(s.act()))
                    : model;
@@ -25411,6 +25447,8 @@ script_host make_client_host(Scene &scene)
     host.top_view_at    = host_top_view_at;
     host.cursor_ray     = host_cursor_ray;
     host.view_mouse     = host_view_mouse;
+    host.view_roll      = host_view_roll;
+    host.body_turn      = host_body_turn;
     host.cursor_creature = host_cursor_creature;
     host.outline        = host_outline;
     host.view_cut       = host_view_cut;

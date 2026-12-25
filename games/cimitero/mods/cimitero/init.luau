@@ -23,7 +23,9 @@
 -- the wedding has not passed yet, with what happened that day, three souls and
 -- three enemies of its own (ombra, vetrata, orologiaio.luau; vuoto.luau draws it).
 -- duomo.luau: the way to the Celebrante's own cathedral (gloria.luau draws what moves
--- there, and his great blows); punti.luau: what is struck there to get at him.
+-- there, and his great blows); punti.luau: what is struck there to get at him;
+-- rovescio.luau: the church turned over. archi.luau: the arches one walks through to
+-- both; lontano.luau: what is seen from far off, there before it is seen.
 -- velo_sposa.luau: her veil, in the flooded crypt. missioni.luau: what there is to
 -- do, kept on the screen (elenco.luau).
 -- stile.luau: how well a player fights, tolled by a bell. On a player's
@@ -42,6 +44,7 @@ if core.side() == "client" then
     require("@self/cielo").shows("cimitero:cielo")
     require("@self/vuoto")("cimitero:vuoto")
     require("@self/gloria")("cimitero:gloria")
+    require("@self/rovescio").shows("cimitero:rovescio")
     require("@self/missioni").shows("cimitero")
     return
 end
@@ -235,12 +238,14 @@ local cele = require("@self/celebrante")
 cele.start(B)
 local borgo = require("@self/borgo")
 borgo.start(B)
-require("@self/archi").start(B, borgo.open)
 local duomo = require("@self/duomo")
 duomo.start(B)
+require("@self/archi").start(B, borgo.open, duomo.reached)
+require("@self/lontano").start(borgo.open, function() return duomo.reached() > 0 end)
 -- When all is said: the falce first, then home.
 cele.done = function(p) homeward[p] = 7 end
 require("@self/velo_sposa")
+require("@self/armi").start()
 do
     local Talk = require("@self/talk")
     require("@self/mano").start(B, duello.looks, function(p) return Talk.of(p) ~= nil or lottatori.count(p, 12) > 0 end, duello.holds)

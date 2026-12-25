@@ -61,7 +61,10 @@ function L.in_nave(x: number, y: number, z: number): boolean return y > G - 0.5 
 -- and the way there, by a tear before the old one's altar (duomo.luau). `y`: where one stands.
 L.DUOMO = {
     y = 20, low = 11, z0 = 1592, z1 = 1682, mid = 1636,
-    tear = { x = AX - 4.5, y = 18.4, z = 198.5 }, back = { x = AX - 5.5, y = 21.4, z = 1410.5 },
+    -- The arch in the old cathedral's side aisle that opens onto it, and those one comes out of: one for each rock, and it is
+    -- the farthest one has come to that is open (archi.luau). Each the middle of its opening.
+    arch = { x = AX - 17.5, y = G + 3, z = 180.5 },
+    outs = { { x = AX + 0.5, y = 22, z = 1406.5 }, { x = AX + 7.5, y = 22, z = 1462.5 }, { x = AX - 6.5, y = 22, z = 1518.5 }, { x = AX + 7.5, y = 22, z = 1565.5 } },
     isles = { { u = 0, z = 1413, rx = 9, rz = 9, p = 2 }, { u = 0, z = 1470, rx = 13, rz = 12, p = 2.4 }, { u = 0, z = 1526, rx = 13, rz = 12, p = 2.4 }, { u = 0, z = 1577, rx = 25, rz = 16, p = 5 } },
     enter = { 1412.5, 1462.5, 1518.5, 1566.5 },                 -- where one is put down again, by how far one had come
     -- Candles to step on: middle, radius; and those that burn, taller, on either side of them.
@@ -117,7 +120,8 @@ L.PONTE = {} :: { { number } }      -- the way to the square, which is not there
 for k = 0, 3 do
     for z = 1090 + k * 4, 1091 + k * 4 do for u = -1, 1 do table.insert(L.PONTE, { AX + u, 30, z }) end end
 end
-function L.void(x: number, z: number): boolean return math.abs(x - AX) < L.BORGO.half and (z > L.BORGO.z0 and z < L.BORGO.z1 or L.in_duomo(z)) end
+-- No field of graves from there on: nearer than one can see from the village, a strip of it showed in the void.
+function L.void(_x: number, z: number): boolean return z > 640 end
 function L.in_borgo(z: number): boolean return z > 900 and z < 1340 end
 L.TOWERS = { { x = AX - 15, y = G + 41, z = 150 }, { x = AX + 15, y = G + 26, z = 150 } }
 
@@ -1303,7 +1307,7 @@ function L.build(B: { [string]: number })
     local village, walked = false, false
     rock, rock_dark, soil = B.pietra, B.pietra_scura, B.terra
     core.register_mapgen("cimitero:campo", function(ctx)
-        if not village and ctx.min_z < 1340 and L.void(ctx.max_x, ctx.max_z) then
+        if not village and ctx.max_z > L.BORGO.z0 and ctx.min_z < 1340 and L.void(ctx.max_x, ctx.max_z) then
             village = true
             borgo(B)
         end

@@ -213,7 +213,7 @@ Cinco **lembranças** daquele dia são revividas onde aconteceram. Três almas a
 ## A catedral do Celebrante
 
 Passado o minuto, o Celebrante foge e leva consigo uma igreja maior do que a do cemitério (`L.DUOMO` em `layout.luau`, 47 blocos de largura, 90 de
-comprimento, 43 de altura). Chega-se lá por um rasgão ao lado do velho altar (`duomo.luau`; `gloria.luau` desenha o que se move). O caminho está
+comprimento, 43 de altura). Chega-se lá por um arco na nave lateral da velha (`archi.luau`, `duomo.luau`; `gloria.luau` desenha o que se move). O caminho está
 suspenso no vazio, e quem cai volta à última pedra:
 
 1. velas grandes como rochedos, debaixo de uma chuva de cera marcada a vermelho; depois o primeiro **selo**, os ouvidos;
@@ -230,7 +230,11 @@ A luta tem três partes, e em cada uma há primeiro outra coisa a golpear (`punt
 | A procissão | três âncoras, que ele também derruba quando corre | o grande sino cai-lhe em cima | o grande turíbulo, três passagens ao longo da nave |
 | A bênção, com a igreja virada | três corações de cera, a tempo | o sol desaba sobre ele | tudo arde, menos o círculo que a Lisandra abre |
 
-Onde o chão está vermelho, é lá que cai o golpe. No fim volta a Morte, e a Lisandra não pode ir-se embora: porquê, não diz.
+Onde o chão está vermelho, é lá que cai o golpe. No alto está o que lhe resta: doze velas, douradas enquanto algo o cobre, com escrito o quê.
+Do coro trata a Lisandra, por toda a igreja. Entre a segunda parte e a terceira o Celebrante arranca o chão e vira a igreja: a câmara roda com ela
+e cai-se de verdade sobre as abóbadas (`rovescio.luau`).
+
+No fim volta a Morte, e a Lisandra não pode ir-se embora: porquê, não diz.
 
 `/cimitero duomo 1 | 2 | 3 | 4` (admin): da primeira vela, da ponte, das placas, com as portas abertas. `/cimitero celebrante 1 | 2 | 3`: a luta.
 

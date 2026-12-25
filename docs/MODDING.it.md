@@ -2624,6 +2624,15 @@ fotogramma è una camera che il mod muove da sé, ed è così che `games/shmup` 
 un caccia lungo il piazzale e gli gira sopra mentre sale. Per tutte queste camere
 `distanza` è al massimo 64 (40 fino al 2026-11-14).
 
+`core.view_roll(gradi)` gira quelle due camere attorno a dove guardano, 180 è
+sottosopra, e `core.body_turn(pitch, roll)` disegna il corpo del giocatore a
+testa in giù: tutt'e due solo nell'immagine. Sul server
+`core.no_fall(giocatore, secondi)` lascia cadere qualcuno da qualsiasi altezza
+senza farsi male, e `core.stream_ahead(giocatore, posto, x, y, z, chunk)` fa
+costruire e mandare un luogo lontano prima che ci arrivi, così nessuno lo vede
+comporsi. `games/cimitero` le usa tutte e quattro per rovesciare una cattedrale
+(`rovescio.luau`, `lontano.luau`).
+
 `core.side_view(distanza, yaw, fov, secondi)` è la stessa camera senza
 inclinazione, **di lato**, per un gioco a piattaforme: A e D camminano lungo
 l'immagine, W salta, S si accuccia, e il corpo resta sul piano su cui stava

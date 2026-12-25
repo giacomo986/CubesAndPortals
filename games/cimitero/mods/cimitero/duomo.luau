@@ -2,7 +2,7 @@
 -- The way to the Celebrante. Once the minute of the wedding has passed
 -- (borgo.luau) he is no longer in the cemetery's own cathedral: he has taken
 -- himself another, larger than any there ever was, and torn it off with him.
--- One goes there by a tear beside the old altar, and over the void: candles as
+-- One goes there by an arch in the old one's side aisle (archi.luau), and over the void: candles as
 -- big as rocks, under a rain of wax; a bridge that the great censers cross;
 -- panes of a window that hold for a moment. Between them three rocks, each
 -- with those who guard it and with a seal of his: ears, eyes, mouth. Broken
@@ -64,15 +64,17 @@ local function sends(p: number, x: number, y: number, z: number, way: number, ti
 end
 function M.enters(p: number)
     local n = come()
-    sends(p, AX + 0.5, D.y, D.enter[n], 1, if n == 1 then { "La cattedrale in fuga", "Quando non è bastata una chiesa, se n'è portato via un'altra" } else nil)
+    sends(p, AX + 0.5, D.y, D.enter[n], 1, nil)
 end
-function M.comes_back(p: number) sends(p, D.tear.x + 2.4, L.G + 1, D.tear.z - 1, -1) end
+function M.comes_back(p: number) sends(p, D.arch.x + 5, L.G + 1, D.arch.z, -1) end
+-- Which of the arches on the way is open: archi.luau.
+function M.reached(): number return if open() then come() else 0 end
 local function travels(p: number, g: Going, dt: number)
     local was = g.t
     g.t += dt
     if g.t < 0.7 then return end
     if g.there then
-        if g.t > 1.1 then
+        if g.t > 2.6 then                             -- the rest of it has the time to arrive in the dark
             going[p] = nil
             left[p] = now
             notes(p, "buio", 0)
@@ -80,12 +82,12 @@ local function travels(p: number, g: Going, dt: number)
         end
         return
     end
-    if was < 0.7 or was // 0.4 ~= g.t // 0.4 then core.player_place(p, g.x, g.y + 0.05, g.z, 0, 0, g.way) end
+    if was < 0.7 or was // 0.4 ~= g.t // 0.4 then core.player_place(p, g.x, g.y + 0.05, g.z, if g.way == 1 then 0 else 1, 0, if g.way == 1 then 1 else 0) end
     local under = core.get_block(g.x // 1, g.y - 1, g.z // 1)
     if g.t > 1.1 and under and core.node_solid(under) then
-        core.player_place(p, g.x, g.y + 0.05, g.z, 0, 0, g.way)
+        core.player_place(p, g.x, g.y + 0.05, g.z, if g.way == 1 then 0 else 1, 0, if g.way == 1 then 1 else 0)
         g.there, g.t = true, 0.7
-        core.net.send(p, if g.way == 1 then "gira\t180" else "gira\t0")
+        core.net.send(p, if g.way == 1 then "gira\t180" else "gira\t90")
     elseif g.t > 12 then g.there, g.t = true, 0.7 end
 end
 
@@ -268,18 +270,21 @@ end
 
 -- ------------------------------------------------------------
 local shown: { [number]: number } = {}
+local over: { [number]: boolean } = {}         -- who was there a moment ago
 local function step(p: number, dt: number)
     local g = going[p]
     if g then return travels(p, g, dt) end
     local x, y, z = core.player_pos(p)
     if x == nil or y == nil or z == nil or core.health(p) <= 0 then return end
+    shown[p] = (shown[p] or 0) - dt
+    if shown[p] <= 0 and z > 120 then
+        shown[p] = 2.5
+        core.net.send(p, `gloria\tarco\t{M.reached()}`)
+    end
+    local was = over[p]
+    over[p] = L.in_duomo(z)
+    if over[p] and was == false and come() == 1 then notes(p, "titolo", "La cattedrale in fuga", "Quando non è bastata una chiesa, se n'è portato via un'altra") end
     if not L.in_duomo(z) then
-        shown[p] = (shown[p] or 0) - dt
-        if shown[p] <= 0 and z > 120 then
-            shown[p] = 2.5
-            core.net.send(p, `gloria\tstrappo\t{if open() then 1 else 0}`)
-        end
-        if open() and now - (left[p] or -9) > 3 and (x - D.tear.x) ^ 2 + (z - D.tear.z) ^ 2 < 1.4 ^ 2 and math.abs(y - L.G - 1) < 2 and T.of(p) == nil and K.F.count(p, 10) == 0 then M.enters(p) end
         return
     end
     if L.upside(z) then return end                                  -- his: celebrante.luau
@@ -296,7 +301,6 @@ local function step(p: number, dt: number)
         local under = core.get_block(x // 1, (y - 0.3) // 1, z // 1)
         if under and core.node_solid(under) and y > D.y - 1.5 and y < D.y + 1.5 then safe[p] = { x // 1 + 0.5, y, z // 1 + 0.5 } end
     end
-    if now - (left[p] or -9) > 3 and (x - D.back.x) ^ 2 + (z - D.back.z) ^ 2 < 1.3 ^ 2 and T.of(p) == nil then return M.comes_back(p) end
     if not L.messa then calls(p, x, y, z, dt) end
 end
 

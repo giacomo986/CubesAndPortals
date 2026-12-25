@@ -181,6 +181,24 @@ fi
 # avvicina al suo cancello sulla piazza (mods/gates) e si ferma un minuto dopo
 # che l'ultimo se n'è andato. Gli ultimi quattro caricano le mod del sandbox, e ne
 # prendono anche le texture.
+# Un mondo salvato tiene i blocchi com'erano: se il luogo di uno dei mondi degli
+# sposi è cambiato da allora (layout.luau) si rifà, come in tools/cimitero.sh:
+# lì nessuno costruisce. Borsa, monete e missioni restano.
+for g in cimitero wasteland; do
+    PLACE="$(sha1sum < "$ROOT/games/$g/mods/$g/layout.luau" | cut -c1-40)"
+    if [ -f "$HERE/$g.world" ] && [ "$(cat "$HERE/$g.place" 2>/dev/null)" != "$PLACE" ]; then
+        echo "== $g: il luogo è cambiato, lo rifaccio tenendo borsa e missioni"
+        python3 - "$HERE/$g.world" <<'PY' || { echo "track.sh: non riesco ad aggiornare $g.world; prova --fresh"; exit 1; }
+import sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+with db:
+    for table in ("chunks", "node_meta", "containers", "players"):
+        db.execute(f"DELETE FROM {table}")
+db.close()
+PY
+    fi
+    echo "$PLACE" > "$HERE/$g.place"
+done
 for g in platformer shmup defense skies cimitero wasteland; do
     grep -q "^\[room $g\]" "$HERE/rooms.conf" || {
         echo ""

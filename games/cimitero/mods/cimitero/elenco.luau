@@ -26,7 +26,7 @@ local function story(p: number): { Task }
         { title = "L'anello di nozze", hint = "Ce l'ha Tobia, che corre lungo la strada della wasteland. Prima va preso, poi il velo.", done = ring or given },
         { title = "L'anello per Lisandra", hint = "Riportalo a lei, nella corte dietro l'altare.", done = given and act ~= "" },
         { title = "Le undici e sette", hint = "Passa sotto l'arco in fondo alla corte: fai ripartire l'orologio del borgo.", done = is("borgo:orologio") },
-        { title = "I tre sigilli", hint = "Oltre lo strappo accanto all'altare: orecchie, occhi e bocca. Batti chi li guarda, poi rompili.", have = count("duomo:sigillo", 3), of = 3, done = is("duomo:sigillo3") or act == "fine" },
+        { title = "I tre sigilli", hint = "Oltre l'arco nella navata laterale della cattedrale: orecchie, occhi e bocca. Batti chi li guarda, poi rompili.", have = count("duomo:sigillo", 3), of = 3, done = is("duomo:sigillo3") or act == "fine" },
         { title = "La messa del Celebrante", hint = "Nella sua cattedrale, nel vuoto. Rompi quello che lo protegge, poi spegni le dodici candele.", done = act == "fine" },
     }
 end

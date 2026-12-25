@@ -10,6 +10,7 @@
 local L = require("./layout")
 local R = require("./rise")
 local missioni = require("./missioni")
+local rovescio = require("./rovescio")
 local G, AX = L.G, L.AX
 
 local clock = 0.0                          -- seconds this world has been on
@@ -142,9 +143,21 @@ local function frame()
         end
     end
     if not on then return end
+    if rovescio.frame(x, y, z) then
+        -- The one scene that is directed: taken up again from where it leaves the lens.
+        local to = rovescio.leaves
+        seen_yaw, yaw, pitch, dist, tilt, own, hand, rising = to.yaw, to.yaw, to.pitch, to.dist, 0, false, 0, 0
+        ox, oz, moving = x, z, 0
+        return
+    end
 
     -- Where they are going, as long as they are.
     local gx, gz = (x - ox), (z - oz)
+    -- Through the arch in the side aisle: it opens the other way it faces, and the lens goes round with them.
+    if math.abs(gz) > 100 and L.in_duomo(z) ~= L.in_duomo(oz) and math.min(z, oz) < 300 then
+        local by = if L.in_duomo(z) then -90 else 90
+        yaw, seen_yaw = (yaw + by) % 360, (seen_yaw + by) % 360
+    end
     ox, oz = x, z
     local went = math.sqrt(gx * gx + gz * gz)
     if went > 0.6 * dt and went < 2 then
@@ -363,6 +376,10 @@ core.event.on("core:input", function(ev)
         return
     end
     if not on then return end
+    if rovescio.on then
+        ev.cancel = true
+        return
+    end
     if a == "key_w" or a == "key_a" or a == "key_s" or a == "key_d" then say("verso\t" .. stick()) end
     if a == "mouse_left" then
         ev.cancel = true
@@ -695,8 +712,8 @@ local CARD = {
 core.hud.pass("cimitero:regia", 40, function()
     frame()
     if not on then return end
-    missioni.hidden = card > 0.01 or opening > 0       -- they would be one over the other
-    if card > 0.01 and opening <= 0 then
+    missioni.hidden = card > 0.01 or opening > 0 or rovescio.on       -- they would be one over the other
+    if card > 0.01 and opening <= 0 and not rovescio.on then
         local a = math.clamp(card * 1.5, 0, 1)
         local w = math.max(core.hud.aspect(), 0.1)
         core.hud.rect(0.03 + 0.38 / w, 0.475, 0.82, 0.54, 8, 5, 14, 170 * a // 1)

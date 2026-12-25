@@ -427,6 +427,25 @@ CELEBRANTE |= {
                (.14, pose(legs(-10, 14, -.70), {SPINE: (26,), CHEST: (12,), HEAD: (34,), AR: (104, 0, 84), FR: (0,), AL: (104, 0, -84), FL: (0,)})),
                (1.0, pose(legs(-8, 12, -.62), {SPINE: (24,), CHEST: (12,), HEAD: (32,), AR: (98, 0, 86), FR: (4,), AL: (98, 0, -86), FL: (4,)})),
                (1.7, pose(legs(3, -3, .02), MASS))],
+    # The church turned over (celebrante.luau): his hands into the floor up to the wrists, all of him pulling, and up it comes
+    # with him, over his head and round; and there he hangs, holding it.
+    "afferra": [(0, pose(legs(3, -3, .02), MASS)), (.35, pose(legs(-10, 14), {SPINE: (20,), CHEST: (10,), HEAD: (26,), AR: (168, 0, 34), FR: (24,), AL: (168, 0, -34), FL: (24,)})),
+                (.55, pose(KNEES, {SPINE: (-58,), CHEST: (-20,), HEAD: (10,), AR: (112, 0, 34), FR: (6,), AL: (112, 0, -34), FL: (6,), "low": .46})),
+                (.95, pose(KNEES, {SPINE: (-52, 6), CHEST: (-16,), HEAD: (30, 10), AR: (106, 0, 36), FR: (16,), AL: (108, 0, -34), FL: (8,), "low": .42})),
+                (1.15, pose(KNEES, {SPINE: (-50, -7), CHEST: (-16,), HEAD: (36, -12), AR: (108, 0, 34), FR: (8,), AL: (106, 0, -36), FL: (18,), "low": .40})),
+                (1.35, pose(KNEES, {SPINE: (-46, 8), CHEST: (-12,), HEAD: (40, 12), AR: (102, 0, 38), FR: (20,), AL: (104, 0, -36), FL: (10,), "low": .37})),
+                (1.55, pose(KNEEL, {SPINE: (-42, -8), CHEST: (-10,), HEAD: (44, -10), AR: (98, 0, 40), FR: (12,), AL: (96, 0, -42), FL: (22,)})),
+                (2.0, pose(legs(-12, 18, -.10), {SPINE: (26, 14), CHEST: (14,), HEAD: (36,), AR: (172, 0, 30), FR: (18,), AL: (172, 0, -30), FL: (18,)})),
+                (2.7, pose(legs(-6, 22, -.40), {HIPS: (0, 0, 24), SPINE: (18, -30, 14), CHEST: (10,), HEAD: (24, 20), AR: (150, 0, 80), FR: (10,), AL: (40, 0, -70), FL: (30,)})),
+                (3.5, pose(legs(10, 18, -.52), {HIPS: (0, 0, -16), SPINE: (12, 26, -12), CHEST: (8,), HEAD: (30, -16), AR: (60, 0, 84), FR: (10,), AL: (150, 0, -78), FL: (12,)})),
+                (4.6, pose(legs(8, 16, -.60), {SPINE: (16,), CHEST: (10,), HEAD: (34,), AR: (108, 0, 82), FR: (8,), AL: (108, 0, -82), FL: (8,)}))],
+    # Down with it, on the vault: from above, both fists first; and up off them, the arms wide.
+    "piomba": loop(.6, [pose(legs(34, -10, -.10), {SPINE: (10,), HEAD: (-20,), AR: (170, 0, 40), FR: (30,), AL: (170, 0, -40), FL: (30,)}),
+                        pose(legs(26, -18, -.10), {SPINE: (14,), HEAD: (-24,), AR: (164, 0, 50), FR: (40,), AL: (174, 0, -34), FL: (22,)})]),
+    "atterra": [(0, pose(legs(20, -10), {SPINE: (0,), AR: (150, 0, 30), AL: (150, 0, -30)})), (.10, pose(KNEES, {SPINE: (-60,), CHEST: (-22,), HEAD: (6,), AR: (104, 0, 24), FR: (4,), AL: (104, 0, -24), FL: (4,), "low": .50})),
+                (.60, pose(KNEES, {SPINE: (-56,), CHEST: (-20,), HEAD: (20,), AR: (104, 0, 24), FR: (6,), AL: (104, 0, -24), FL: (6,), "low": .47})),
+                (1.1, pose(legs(-8, 12, .02), {SPINE: (20,), CHEST: (12,), HEAD: (34,), AR: (112, 0, 76), FR: (10,), AL: (112, 0, -76), FL: (10,)})),
+                (1.5, pose(legs(-8, 12, .02), {SPINE: (22,), CHEST: (12,), HEAD: (36,), AR: (116, 0, 80), FR: (6,), AL: (116, 0, -80), FL: (6,)})), (1.9, pose(legs(3, -3, .02), MASS))],
     # Something that was his has been broken somewhere in the church, and he feels it in the ribs.
     "strappo": [(0, pose(legs(3, -3, .02), MASS)), (.10, pose(legs(-24, 26, .10), {SPINE: (26, 22, 8), CHEST: (10,), HEAD: (34, -20), AR: (96, 0, 70), FR: (50,), AL: (30, 0, -50), FL: (90,)})),
                 (.45, pose(legs(26, -20, .16), {SPINE: (-26, -10, -6), CHEST: (-10,), HEAD: (-14, 14), AR: (50, 24), FR: (108,), AL: (56, -24), FL: (104,)})), (.95, pose(legs(3, -3, .02), MASS))],
