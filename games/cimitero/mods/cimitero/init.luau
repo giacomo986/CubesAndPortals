@@ -36,6 +36,7 @@ if core.side() == "client" then
     require("@self/hud")
     require("@self/regia")
     require("@self/scena")("cimitero:scena")
+    require("@self/mucchi")("cimitero:mucchi")
     require("@self/nozze")("cimitero:nozze")
     require("@self/rosso")("cimitero:rosso")
     require("@self/cielo").shows("cimitero:cielo")
@@ -150,7 +151,12 @@ node("acqua", 24, 26, 44, false, nil, "")
 core.node_liquid(B.acqua, 190)
 -- Earth turned over not long ago: a shovel finds what is under it (scavi.luau).
 node("tumulo", 112, 82, 84, true, nil, "dirt")
-shape("tumulo", { { 0, 0, 0, 1, 0.16, 1 }, { 0.12, 0.16, 0.1, 0.88, 0.32, 0.9 }, { 0.28, 0.32, 0.25, 0.72, 0.42, 0.72 } })
+shape("tumulo", { { 0, 0, 0, 1, 0.45, 1 } })
+core.node_model(B.tumulo, core.register_model("cimitero:tumulo", "tumulo.gltf"))
+node("tumulo_aperto", 70, 48, 34, false, nil, "dirt")
+shape("tumulo_aperto", { { 0, 0, 0, 1, 0.1, 1 } })
+core.node_model(B.tumulo_aperto, core.register_model("cimitero:tumulo_aperto", "tumulo_aperto.gltf"))
+core.register_model("cimitero:zolla", "zolla.gltf")
 -- The stone hands at the lady's feet: shut round the blade, and open (duello.luau).
 node("mani_chiuse", 190, 186, 200, false, 12)
 shape("mani_chiuse", { { 0.1, 0, 0.3, 0.9, 0.12, 0.7 }, { 0.08, 0.12, 0.34, 0.24, 0.6, 0.66 }, { 0.76, 0.12, 0.34, 0.92, 0.6, 0.66 },

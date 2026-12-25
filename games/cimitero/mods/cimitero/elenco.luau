@@ -43,7 +43,7 @@ local function sides(p: number): { Task }
         table.insert(list, 1, if veil then { title = "Il velo per Tobia", hint = "Tienilo: è l'unica cosa che può calmare lo sposo, nella wasteland." }
             else { title = "Il velo della sposa", hint = "È nella cripta allagata, sotto la cattedrale, in fondo all'acqua." })
     end
-    table.insert(list, { title = "La terra smossa", hint = "Scava con la pala dove la terra è fresca.", have = count("scavo:", 6), of = 6, done = count("scavo:", 6) == 6 })
+    table.insert(list, { title = "La terra smossa", hint = "Cerca le lanterne accese sui cumuli di terra, e scava con la pala.", have = count("scavo:", 6), of = 6, done = count("scavo:", 6) == 6 })
     return list
 end
 

@@ -55,7 +55,7 @@ o inimigo também. Depois do relançamento a série recomeça.
 
 * **A pá**, desde o início: golpes lentos. Pancada, revés e «enterra», que quebra a guarda; com W a estocada de pá, que também a
   quebra e empurra; com S a cavada, que lança para o alto. No ar só a queda. Afiada pelo coveiro, um terço de dano a mais. Onde a
-  **terra está revolvida** a pá cava: há algo embaixo.
+  **terra está revolvida** a pá cava: há algo embaixo: seis montes compridos como uma cova, cada um com uma pá cravada e uma lanterna acesa (`tools/make_tumulo.py`).
 * **La Promessa** (A Promessa), a espada da tabela acima: duas mãos de pedra a seguram aos pés da dama, no meio da alameda, e se
   abrem quando duas almas estão em paz.
 * **A manopla demoníaca**, no altar da catedral.

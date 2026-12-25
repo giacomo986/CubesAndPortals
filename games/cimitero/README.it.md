@@ -55,7 +55,8 @@ nemico. Dopo il rilancio la serie ricomincia da capo.
 
 * **La pala**, dall'inizio: colpi lenti, il doppio di quelli della spada. Badilata, manrovescio e «seppellisci», che rompe la
   guardia; con W la vangata, che la rompe anche lei e respinge; con S lo sterro, che lancia in aria. In aria solo la fossa, di
-  schianto. Affilata dal Becchino, un terzo di danno in più. Dove la **terra è smossa** la pala scava: sotto c'è qualcosa.
+  schianto. Affilata dal Becchino, un terzo di danno in più. Dove la **terra è smossa** la pala scava, e sotto c'è
+  qualcosa: sono sei cumuli lunghi come una fossa, ognuno con una pala piantata e una lanterna accesa (`tools/make_tumulo.py`).
 * **La Promessa**, la spada della tabella qui sopra: la stringono due mani di pietra ai piedi della dama, a metà del viale, e si
   aprono quando due anime sono in pace.
 * **Il guanto demoniaco**, sull'altare della cattedrale.

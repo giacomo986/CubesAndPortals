@@ -55,7 +55,8 @@ does the enemy. After the relaunch the run starts over.
 
 * **The shovel**, from the start: slow blows. A swing, a backhand and "bury", which breaks a guard; with W a thrust that breaks it
   too and pushes back; with S a scoop that launches. In the air only a crash down. Sharpened by the gravedigger, a third more
-  damage. Where the **earth is freshly turned** the shovel digs: there is something under it.
+  damage. Where the **earth is freshly turned** the shovel digs: there is something under it: six heaps as long as a grave,
+  each with a shovel standing in it and a lit lantern (`tools/make_tumulo.py`).
 * **La Promessa** (The Promise), the sword of the table above: two stone hands hold it at the lady's feet, halfway up the avenue,
   and they open when two souls are at peace.
 * **The demon's glove**, on the cathedral's altar.
