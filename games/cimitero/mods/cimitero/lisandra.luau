@@ -1203,6 +1203,8 @@ local function begins(b: Body, p: number)
     end
 end
 
+local ring_talk: (number, Body) -> ()
+local shown: { [number]: boolean } = {}      -- who has been spoken to about the ring, since they came near
 T.step = function(dt: number)
     stage_t += dt
     rung -= dt
@@ -1293,6 +1295,18 @@ T.step = function(dt: number)
                 K.act(b, "calma")
                 core.mob_face(b.id, COURT.x, COURT.z)
             end
+            -- With the ring on them there is no need to ask: she sees it.
+            for _, p in here do
+                local px, _, pz = core.player_pos(p)
+                if px == nil or pz == nil or x == nil or z == nil then continue end
+                local d2 = (px - x) ^ 2 + (pz - z) ^ 2
+                if d2 > 9 ^ 2 then shown[p] = nil end
+                if d2 < 4 ^ 2 and not shown[p] and Talk.of(p) == nil and K.F.count(p, 10) == 0 and core.storage_get("atto2") == ""
+                    and (core.storage_get("fede") == "1" or core.bag_count(p, "wasteland:fede") > 0) then
+                    shown[p] = true
+                    ring_talk(p, b)
+                end
+            end
         elseif stage_t > 1.5 and stage_t // 0.6 ~= (stage_t - dt) // 0.6 then
             K.act(b, "incede")
             core.mob_goto(b.id, COURT.x // 1, COURT.y, (COURT.z + 12) // 1)
@@ -1327,7 +1341,7 @@ local ASKS = {
 
 -- The ring she asked for: she takes it, and remembers whose hand was holding the book.
 local go: (number, Body) -> ()
-local function ring_talk(p: number, b: Body)
+function ring_talk(p: number, b: Body)
     local brought = core.storage_get("fede") ~= "1"
     local yes = false
     local ask = { ask = {
