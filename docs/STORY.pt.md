@@ -37,7 +37,8 @@ mundo; pegá-la devolve uma lembrança.
 - Os chefes que o jogo tem hoje (l'Ospite no laboratório, o Custode na cripta, a última onda da
   arena) são as **sentinelas** da entidade. Virão mais duas nos mundos dos noivos: o Celebrante no
   cemitério e o Devorador de estradas na terra devastada.
-- A **entidade** ainda não está no jogo. É um metamorfo da quarta dimensão, visto como a seção 3D
+- A **entidade** se chama **Tetrakar** (decidido em 26 de dezembro de 2026), de "tetra", quatro. A
+  Morte e os noivos nunca dizem seu nome. Ainda não está no jogo. É um metamorfo da quarta dimensão, visto como a seção 3D
   de um corpo 4D que muda sem se mover, e é enfrentada em vários mundos, um após o outro. Os noivos
   lutam contra ela com o jogador, de lados opostos.
 

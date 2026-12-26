@@ -38,7 +38,8 @@ mondo; prenderla restituisce un ricordo.
 - I boss che il gioco ha oggi (l'Ospite nel laboratorio, il Custode nella cripta, l'ultima ondata
   dell'arena) sono le **sentinelle** dell'entità. Ne verranno altre due nei mondi degli sposi: il
   Celebrante nel cimitero e il Divoratore di strade nella wasteland.
-- L'**entità** non è ancora nel gioco. È un mutaforma della quarta dimensione, visto come la
+- L'**entità** si chiama **Tetrakar** (deciso il 26 dicembre 2026), da "tetra", quattro. La Morte e
+  gli sposi non la nominano mai. Non è ancora nel gioco. È un mutaforma della quarta dimensione, visto come la
   sezione 3D di un corpo 4D che cambia continuamente senza muoversi, e si combatte attraverso più
   mondi, uno dopo l'altro. Gli sposi combattono con il giocatore, da lati opposti.
 

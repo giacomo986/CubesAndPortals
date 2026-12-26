@@ -38,7 +38,8 @@ taking it gives a memory back.
 - The bosses in the game now (l'Ospite in the laboratory, the Custode in the crypt, the arena's
   last wave) are the entity's **sentinels**. Two more will come in the newlyweds' worlds: the
   Celebrant in the graveyard and the Road Eater in the wasteland.
-- The **entity** is not in the game yet. It is a shape-shifter from the fourth dimension, seen as
+- The **entity** is called **Tetrakar** (decided on 26 December 2026), from "tetra", four. Death and
+  the newlyweds never say its name. It is not in the game yet. It is a shape-shifter from the fourth dimension, seen as
   the 3D cross-section of a 4D body that keeps changing without moving, and it is fought across
   several worlds in turn. The newlyweds fight it with the player, from opposite sides.
 

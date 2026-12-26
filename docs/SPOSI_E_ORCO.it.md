@@ -143,7 +143,8 @@ Scartate le alternative (la Cattedrale vivente, il Re dei motori).
 ## Dopo le sentinelle: l'entità e il ricongiungimento
 
 Deciso da Giacomo (21 dicembre 2026): finite le sentinelle dei loro mondi, gli sposi **non possono
-ancora ricongiungersi**. Possono solo aiutare il giocatore a sconfiggere **l'entità finale**.
+ancora ricongiungersi**. Possono solo aiutare il giocatore a sconfiggere **l'entità finale**,
+che si chiama Tetrakar (26 dicembre 2026) ma che né loro né la Morte nominano mai.
 Nella battaglia finale **si vedono da lati opposti** e **combattono con furia** per potersi
 raggiungere; si ricongiungono solo quando l'entità è sconfitta.
 
