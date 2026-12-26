@@ -60,11 +60,12 @@ local PAGE: { [string]: string } = {
         .. "sui muri. Allora per paura. Adesso so farlo apposta.",
 }
 
-local ALL_SEVEN = "Ricordo tutto. Avevo visto l'Entita' divorare un mondo dopo l'altro, e "
+local ALL_SEVEN = "Ricordo quasi tutto. Avevo visto l'Entita' divorare un mondo dopo l'altro, e "
     .. "costruivo una macchina per fermarla. Un incidente mi ha costretto ad accenderla "
-    .. "incompleta: ha spezzato il mondo in pezzi, e i pezzi l'hanno lasciata fuori. Non per "
-    .. "sempre. L'Ospite e' la sua sentinella, alla breccia del laboratorio, e le sette chiavi "
-    .. "aprono la porta. Da li' si finisce la macchina."
+    .. "incompleta. La leva l'ho abbassata io: il mondo si e' spezzato, e io con lui. I pezzi "
+    .. "l'hanno lasciata fuori, non per sempre. L'Ospite e' la sua sentinella, alla breccia del "
+    .. "laboratorio, e le sette chiavi aprono la porta. Da li' si finisce la macchina. Di me "
+    .. "manca ancora un pezzo."
 
 -- The first time a player is in the sandbox. Other players are copies of the
 -- same engineer, split with the world: the last lines are for them.
