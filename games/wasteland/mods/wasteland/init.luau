@@ -159,4 +159,5 @@ local tobia = require("@self/tobia")
 tobia.start(require("@self/banda").used, function(): boolean return chase.caught() and not eater.out() end, eater)
 eater.ended = tobia.ended
 eater.elsewhere = require("@self/gara").on
+require("@self/buggy").elsewhere = eater.elsewhere
 require("@self/elenco")

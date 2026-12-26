@@ -133,6 +133,9 @@ was there. Whoever began it turns the lines, a little slower than alone; if they
 they walk off the conversation passes to whoever is nearest. Who comes up halfway joins from there. The steps of the two worlds
 (`core.storage`) are the whole server's, those who were not there included (`talk.luau`, the same in both worlds).
 
+When Tobia has been towed to the little church, and when the Road Eater is beaten, everybody who is out on the wide road is taken to
+the church together, driving or on foot; not who is racing, nor who is this side of the church (`to_church` in `buggy.luau`).
+
 ## The signs over their heads
 
 A golden exclamation mark is over whoever has a new mission to give, a question mark over whoever the one under way is waiting for

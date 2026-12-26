@@ -132,6 +132,10 @@ que lá estavam. Quem começou faz avançar as falas, um pouco mais devagar; se 
 um, e se se for embora a conversa passa para quem está mais perto. Quem chega a meio junta-se a partir dali. As etapas dos dois
 mundos (`core.storage`) são de todo o servidor, mesmo para quem não estava (`talk.luau`, igual nos dois mundos).
 
+Quando Tobia é rebocado até a igrejinha, e quando o Devorador de Estradas é vencido, todos os que estão na estrada larga são levados
+juntos até a igrejinha, de buggy ou a pé; não quem está correndo o Grande Prêmio, nem quem ainda está antes da igrejinha
+(`to_church` em `buggy.luau`).
+
 ## Os sinais sobre as cabeças
 
 Um ponto de exclamação dourado fica sobre quem tem uma missão nova para dar, um ponto de interrogação sobre quem faz avançar a que está

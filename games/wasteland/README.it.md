@@ -131,6 +131,10 @@ Le battute le fa scorrere chi ha cominciato, ma un po' più piano; se per 15 sec
 la conversazione passa a chi è più vicino. Chi arriva a metà si unisce da quel punto. Le tappe dei due mondi (`core.storage`) sono
 di tutto il server, anche per chi non c'era (`talk.luau`, uguale nei due mondi).
 
+Quando Tobia è stato trainato alla chiesetta, e quando il Divoratore di strade è sconfitto, tutti quelli che sono sulla strada larga
+vengono portati alla chiesetta insieme, in buggy o a piedi; non chi sta correndo il Gran Premio, né chi è ancora prima della
+chiesetta (`to_church` in `buggy.luau`).
+
 ## I segni sopra le teste
 
 Un punto esclamativo dorato sta sopra chi ha una missione nuova da dare, un punto di domanda sopra chi fa andare avanti quella in corso

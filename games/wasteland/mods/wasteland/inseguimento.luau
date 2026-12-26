@@ -429,11 +429,10 @@ local function rests(s: Chase)
     core.storage_set("arpioni", "3")
     local c, p = L.PLACES.church, s.p
     ends(s, 5)
-    B.gets_out(p, { x = c.x + 9, y = Y, z = c.z - 18, yaw = math.pi })
-    core.player_place(p, c.x + 0.5, Y, c.z - 13, 0, 0, 1)
+    local who = B.to_church(p, false)
     core.play_sound("wasteland:campana", c.x, L.G + 17, c.z)
     core.net.send(0, "chiesa\t1")
-    core.notice(p, "L'hai trascinato fino alla chiesetta. È dentro, legato, e ride ancora.")
+    for _, q in who do core.notice(q, "L'hai trascinato fino alla chiesetta. È dentro, legato, e ride ancora.") end
 end
 
 local function moves(s: Chase, dt: number): ()

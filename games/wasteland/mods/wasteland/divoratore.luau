@@ -725,13 +725,7 @@ local function rests(s: Fight)
     core.storage_set("anime", tostring((tonumber(core.storage_get("anime")) or 0) + 10))
     local c, p = L.PLACES.church, s.p
     ends(s, 5)
-    local i = 0
-    for q in table.clone(B.driving) do
-        B.gets_out(q, { x = c.x + 9 + i * 3, y = Y, z = c.z - 18, yaw = math.pi })
-        core.heal(q, 100)
-        core.player_place(q, c.x + 0.5 + i, Y, c.z - 1.5, 0, 0, 1)
-        i += 1
-    end
+    B.to_church(p, true)
     core.play_sound("wasteland:campana", c.x, L.G + 17, c.z)
     all("petrolio\t1")
     M.ended(p)
