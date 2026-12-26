@@ -647,7 +647,7 @@ local function giant_moves(s: Scene, g: Giant, dt: number)
         core.mob_face(c.b.id, x + ax * 9, z + az * 9)
         W.act(c.b, "gig_catena")
     end
-    core.net.send(0, string.format("colosso\t%d\t%d\t%.2f\t%.2f\t%.3f\t%s\t%.2f\t%d\t%.3f\t%.2f\t%.2f\t%.2f", if g.feet[1] then g.feet[1].b.id else 0, if g.feet[2] then g.feet[2].b.id else 0, g.x, g.z, g.a, g.does, g.t, g.stage,
+    core.net.send(0, string.format("colosso\t%d\t%d\t%.3f\t%.3f\t%.3f\t%s\t%.2f\t%d\t%.3f\t%.2f\t%.2f\t%.2f", if g.feet[1] then g.feet[1].b.id else 0, if g.feet[2] then g.feet[2].b.id else 0, g.x, g.z, g.a, g.does, g.t, g.stage,
                                    g.hp / g.whole, g.tx, g.tz, g.ph))
 end
 

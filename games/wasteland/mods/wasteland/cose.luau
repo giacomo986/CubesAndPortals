@@ -20,8 +20,9 @@ local function say(key: string, text: string)
 end
 
 -- A model, there: its length (-z in its file) turned by yaw, all in radians.
+-- To the millimetre: at a walk a tick is a few centimetres, and one rounded off was a third of its pace.
 function C.thing(key: string, model: string, x: number, y: number, z: number, yaw: number?, pitch: number?, roll: number?, scale: number?)
-    say(key, string.format("cosa\t%s\t%s\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f", key, model, x, y, z, yaw or 0, pitch or 0, roll or 0, scale or 1))
+    say(key, string.format("cosa\t%s\t%s\t%.3f\t%.3f\t%.3f\t%.3f\t%.3f\t%.3f\t%.2f", key, model, x, y, z, yaw or 0, pitch or 0, roll or 0, scale or 1))
 end
 -- An end of a line: on a creature, `up` over its feet and `ahead` towards x, z; or a place.
 function C.on(id: number, up: number, ax: number?, az: number?): string

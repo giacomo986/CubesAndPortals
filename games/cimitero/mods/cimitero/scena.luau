@@ -1,14 +1,15 @@
 --!strict
 -- On a player's machine: what cose.luau says the enemies carry and hang from,
 -- drawn, and what bursts out of them. `pass` is this world's own name for it.
-type Thing = { kind: string, model: number, x: number, y: number, z: number, yaw: number, pitch: number, roll: number, scale: number,
-               tx: number, ty: number, tz: number, tyaw: number, tpitch: number, troll: number, tscale: number,
+local P = require("./passo")
+type Thing = { goes: P.Passo, kind: string, model: number, x: number, y: number, z: number, yaw: number, pitch: number, roll: number, scale: number,
                a: { string }, b: { string }, each: number, sag: number, r: number, g: number, bl: number, heard: number }
 local things: { [string]: Thing } = {}
 type Burst = { kind: string, x: number, y: number, z: number, a: number, b: number, c: number, t: number }
 local bursts: { Burst } = {}
 local LONG: { [string]: number } = { onda = 1.4, zampillo = 0.7, fiammata = 0.9, scoppio = 0.6, polvere = 0.8, anima = 1.0, note = 1.1, sparo = 0.35, lampo = 0.8 }
 local clock, last = 0.0, 0.0
+local TURNS = { [4] = true, [5] = true, [6] = true }
 
 core.event.on("core:net_message", function(ev)
     local w = string.split(ev.text :: string, "\t")
@@ -18,15 +19,14 @@ core.event.on("core:net_message", function(ev)
     elseif w[1] == "cosa" or w[1] == "filo" or w[1] == "luce" then
         local t = things[w[2]]
         if t == nil or t.kind ~= w[1] then
-            t = { kind = w[1], model = 0, x = n(4), y = n(5), z = n(6), yaw = n(7), pitch = n(8), roll = n(9), scale = n(10), tx = 0, ty = 0, tz = 0, tyaw = 0,
-                  tpitch = 0, troll = 0, tscale = 0, a = {}, b = {}, each = 0, sag = 0, r = 0, g = 0, bl = 0, heard = clock }
+            t = { goes = P.new(), kind = w[1], model = 0, x = n(4), y = n(5), z = n(6), yaw = n(7), pitch = n(8), roll = n(9), scale = n(10), a = {}, b = {}, each = 0, sag = 0, r = 0, g = 0, bl = 0, heard = clock }
             things[w[2]] = t
         end
         t.heard = clock
         if w[1] == "cosa" then
             t.model = core.model_id(w[3])
-            t.tx, t.ty, t.tz, t.tyaw, t.tpitch, t.troll, t.tscale = n(4), n(5), n(6), n(7), n(8), n(9), n(10)
-            if (t.tx - t.x) ^ 2 + (t.tz - t.z) ^ 2 > 36 then t.x, t.y, t.z = t.tx, t.ty, t.tz end
+            local v = { n(4), n(5), n(6), n(7), n(8), n(9), n(10) }
+            if (v[1] - t.x) ^ 2 + (v[3] - t.z) ^ 2 > 36 then P.put(t.goes, clock, v) else P.says(t.goes, clock, v, TURNS) end
         elseif w[1] == "filo" then
             t.model = core.model_id(w[3])
             t.a, t.b, t.each, t.sag, t.scale = string.split(w[4], ","), string.split(w[5], ","), math.max(n(6), 0.05), n(7), n(8)
@@ -47,19 +47,15 @@ local function place(e: { string }): (number?, number, number)
     if x == nil or y == nil or z == nil then return nil, 0, 0 end
     return x + n(4), y + n(3), z + n(5)
 end
-local function round(from: number, to: number, k: number): number
-    return from + ((to - from + math.pi) % (2 * math.pi) - math.pi) * k
-end
 
 local function draw()
     local dt = math.clamp(clock - last, 0, 0.1)
     last = clock
-    local k = 1 - math.exp(-dt * 20)
     local fx = core.render.fx
     for _, t in things do
         if t.kind == "cosa" then
-            t.x, t.y, t.z = t.x + (t.tx - t.x) * k, t.y + (t.ty - t.y) * k, t.z + (t.tz - t.z) * k
-            t.yaw, t.pitch, t.roll, t.scale = round(t.yaw, t.tyaw, k), round(t.pitch, t.tpitch, k), round(t.roll, t.troll, k), t.scale + (t.tscale - t.scale) * k
+            local v = P.at(t.goes, clock)
+            t.x, t.y, t.z, t.yaw, t.pitch, t.roll, t.scale = v[1], v[2], v[3], v[4], v[5], v[6], v[7]
             core.render.model(t.model, t.x, t.y, t.z, t.yaw, t.scale, t.pitch, t.roll)
         elseif t.kind == "filo" then
             local ax, ay, az = place(t.a)

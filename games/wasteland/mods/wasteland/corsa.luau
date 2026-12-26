@@ -5,6 +5,7 @@
 -- road and the red that says where, and the bar that says how the rope holds.
 -- The harpoon's gun on the buggy's roof too, turned to whatever it would take
 -- (arpione.luau), whoever is dragged behind, and the race's trikes (gara.luau).
+local P = require("./passo")
 local L = require("./layout")
 local Y = L.G + 1
 local DECK = 1.92
@@ -22,7 +23,7 @@ local FAR = { 24, 13, 13 }
 local driving, near = false, false
 local clock, last = 0.0, 0.0
 
-type Machine = { id: number, yaw: number, tyaw: number, tx: number, tf: number, ax: number, af: number, v: number, ring: number, held: number, bikes: { number }, roll: number, heard: number, x: number, z: number }
+type Machine = { goes: P.Passo, id: number, yaw: number, tyaw: number, tx: number, tf: number, ax: number, af: number, v: number, ring: number, held: number, bikes: { number }, roll: number, heard: number, x: number, z: number }
 local m: Machine? = nil
 type Falling = { id: string, kind: string, x0: number, z0: number, x: number, z: number, wait: number, life: number, fx: number, fz: number, t: number }
 local falling: { Falling } = {}
@@ -93,12 +94,13 @@ core.event.on("core:net_message", function(ev)
             return
         end
         local s: Machine = if m and m.id == n(2) then m else
-            { id = n(2), yaw = n(3), tyaw = n(3), tx = n(4), tf = n(5), ax = n(4), af = n(5), v = 0, ring = 1, held = 0, bikes = {}, roll = 0, heard = 0, x = 0, z = 0 }
+            { goes = P.new(), id = n(2), yaw = n(3), tyaw = n(3), tx = n(4), tf = n(5), ax = n(4), af = n(5), v = 0, ring = 1, held = 0, bikes = {}, roll = 0, heard = 0, x = 0, z = 0 }
         m = s
         -- 5: it stands there, and he is about it: what comes is where it is, and not where he is on it.
         local stood = s.ring == 5
         s.tyaw, s.ax, s.af, s.v, s.ring, s.held, s.heard = n(3), n(4), n(5), n(6), n(7), n(8), clock
-        if stood and s.ring ~= 5 then s.tx, s.tf = s.ax, s.af end
+        local at = { s.tyaw, s.ax, s.af }
+        if stood and s.ring ~= 5 then P.put(s.goes, clock, at) else P.says(s.goes, clock, at, { true }) end
         s.bikes = {}
         for i = 9, #w do table.insert(s.bikes, n(i)) end
     elseif w[1] == "cade" then
@@ -337,7 +339,8 @@ local function machine(s: Machine, dt: number)
     if x == nil or y == nil or z == nil then return end
     local k = 1 - math.exp(-dt * 14)
     local was = s.yaw
-    s.yaw, s.tx, s.tf = turned(s.yaw, s.tyaw, k), s.tx + (s.ax - s.tx) * k, s.tf + (s.af - s.tf) * k
+    local at = P.at(s.goes, clock)
+    s.yaw, s.tx, s.tf = at[1], at[2], at[3]
     local hx, hz = -math.sin(s.yaw), -math.cos(s.yaw)
     local bx, bz = x + hz * s.tx - hx * s.tf, z - hx * s.tx - hz * s.tf
     local stood = s.ring == 5

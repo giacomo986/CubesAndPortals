@@ -313,11 +313,18 @@ Quando uma mudança mexe numa delas, confira do jeito que a linha diz.
   `Player::wall_at_any_speed` (vehicle.cpp, a aderência na parede mesmo devagar) só é ligada pelo
   `"kart"` de `core.craft`; não é enviada, e o servidor que refaz o kart de um jogador a tem falsa.
   Num jogador seria um kart corrigido pelo servidor durante todo loop.
-- **Um corpo remoto desliza de onde tinha chegado.** `glide` (`main.cpp` do cliente) começa cada
-  trecho novo do ponto a que o anterior tinha chegado, nunca de onde o corpo foi desenhado no frame
-  anterior com o relógio zerado: com uma mensagem a cada frame (abaixo de ~20 fps), esse recomeço
-  deixava todos os outros corpos parados onde foram vistos primeiro (2026-11-07). Conferir: os
-  insetos do jardim se movem no Xephyr.
+- **Um corpo remoto é desenhado no relógio do servidor.** `glide` (`main.cpp` do cliente) percorre os
+  últimos lugares ditos nos ticks a que se referem, 0,06 s atrás, nunca nos momentos em que chegam:
+  pelas chegadas um corpo a passo constante era desenhado irregular em 23-33% (2026-12-26). O que um
+  mundo desenha em volta de uma criatura pede `core.mob_pos`, que dá o lugar desenhado e não o último
+  dito; aquilo de que um mod manda o lugar a cada tick é desenhado com `passo.luau` (wasteland), não
+  perseguido com uma exponencial.
+- **Um jogador é dito onde chegou naquele tick.** Declarações e ticks são ambos vinte por segundo em
+  dois relógios: `entities_for` leva cada jogador adiante da sua última declaração com a velocidade
+  que tinha (`Session::pace`, 0,15 s no máximo, nunca para dentro de um bloco sólido), e quem dirige
+  diz quando a declaração era verdadeira pelos passos dirigidos (`DriveShadow::own_at`): uma lida
+  tarde por um servidor ocupado não erra meio metro. Antes um tick em dez via o buggy parado e o
+  seguinte o via saltar.
 - **O centro de uma abertura é o meio de um bloco.** Ao longo da frente dela, `Portal::center` é o
   centro de um bloco e a imagem fica na face de trás desse bloco (`plane` em `config/portal.cfg`).
   Um centro na divisa entre blocos põe a abertura meio bloco para fora da parede e a imagem meio

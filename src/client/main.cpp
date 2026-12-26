@@ -1060,19 +1060,18 @@ struct Session {
         float  stepped   = 0.0f;   // and how many at its last step heard (sound_steps)
         Vec3   velocity;           // m/s, eased: what somebody else's flight leans by
 
-        // Somebody else's body glides from where it was drawn to each new
-        // position the server sends, over the time between two of them
-        // (glide), instead of jumping twenty times a second.
+        // Somebody else's body is drawn gliding through the positions the
+        // server sends (glide), instead of jumping twenty times a second: the
+        // last two of them, and where it was drawn.
         Vec3   glide_from, glide_to, shown;
-        float  yaw_from = 0.0f, yaw_to = 0.0f, shown_yaw = 0.0f;
-        // And a tumbling creature's whole turn (protocol 114), as a
-        // quaternion x y z w: a box rolling over turns about any axis, and its
-        // three angles cannot be eased one at a time.
-        float  turn_from[4] = {0, 0, 0, 1}, turn_to[4] = {0, 0, 0, 1};
+        float  shown_yaw = 0.0f;
         double glide_at = -1.0, glide_seen = 0.0, glide_used = 0.0;
         float  glide_gap = 0.05f;
         // The last places said, each with the server's clock when it was there,
-        // and how far that clock is from this one (glide).
+        // and how far that clock is from this one (glide). A tumbling
+        // creature's whole turn (protocol 114) as a quaternion x y z w: a box
+        // rolling over turns about any axis, and its three angles cannot be
+        // eased one at a time.
         struct Said {
             double at = 0.0;
             Vec3   pos;
@@ -11632,11 +11631,6 @@ void glide_bank(Session::BodyMotion &m, Body &b, bool gliding, Vec3 v, double no
     b.center = b.center + was - tipped;
 }
 
-// Where somebody else is drawn this frame (BodyMotion::glide_from): from where
-// they were drawn when the last position came to where it says, over the time
-// positions have been coming apart, so a body moves every frame and arrives as
-// the next one does. A body put somewhere -- far, or after a silence -- is put
-// there.
 // A turn as yaw, pitch and roll -- Ry(-yaw) Rx(pitch) Rz(-roll), a body's
 // model's -- and as a quaternion, both ways (rigid_angles for the angles).
 void turn_quat(float yaw, float pitch, float roll, float q[4])
@@ -11688,6 +11682,10 @@ void quat_slerp(const float a[4], const float b[4], float t, float out[4])
     for (int k = 0; k < 4; ++k) out[k] /= n > 1e-6f ? n : 1.0f;
 }
 
+// Where somebody else is drawn this frame: along the last places the server said
+// (BodyMotion::said), at the ticks it said them of and not at the moments they
+// came, which the network and this machine's frames shake by as much as a third
+// of the way. A body put somewhere -- far, or after a silence -- is put there.
 void glide(Session::BodyMotion &m, net::RemotePlayer &p, double now)
 {
     // Drawn this far behind the newest place: a tick, and a little for a message that is late.

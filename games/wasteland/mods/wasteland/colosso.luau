@@ -16,7 +16,8 @@ local function model(name: string): number
     end
     return m
 end
-type Say = { a: number, b: number, x: number, z: number, yaw: number, does: string, t: number, stage: number, hp: number, tx: number, tz: number, ph: number, heard: number, sx: number, sz: number, syaw: number }
+local P = require("./passo")
+type Say = { goes: P.Passo, a: number, b: number, x: number, z: number, yaw: number, does: string, t: number, stage: number, hp: number, tx: number, tz: number, ph: number, heard: number, sx: number, sz: number, syaw: number }
 local g: Say? = nil
 local clock, last = 0.0, 0.0
 local laugh, laugh_at, laugh_phase, laugh_shown = 0.0, -9.0, "", 0.0
@@ -45,9 +46,10 @@ core.event.on("core:net_message", function(ev)
             g = nil
             return
         end
-        local s: Say = g or { a = 0, b = 0, x = 0, z = 0, yaw = 0, does = "", t = 0, stage = n(9), hp = 1, tx = 0, tz = 0, ph = 0, heard = clock, sx = n(4), sz = n(5), syaw = n(6) }
+        local s: Say = g or { goes = P.new(), a = 0, b = 0, x = 0, z = 0, yaw = 0, does = "", t = 0, stage = n(9), hp = 1, tx = 0, tz = 0, ph = 0, heard = clock, sx = n(4), sz = n(5), syaw = n(6) }
         g = s
         s.a, s.b, s.x, s.z, s.yaw = n(2), n(3), n(4), n(5), n(6)
+        P.says(s.goes, clock, { s.x, s.z, s.yaw }, { [3] = true })
         -- Its own clock runs here: only what is wrong by much is put right.
         if s.does ~= m[7] or math.abs(s.t - n(8)) > 0.15 then s.does, s.t = m[7], n(8) end
         s.stage, s.hp, s.tx, s.tz, s.ph, s.heard = n(9), n(10), n(11), n(12), n(13), clock
@@ -228,9 +230,8 @@ local function draw()
     local s = g
     if s then
         s.t += dt
-        local k = 1 - math.exp(-dt * 12)
-        s.sx, s.sz = s.sx + (s.x - s.sx) * k, s.sz + (s.z - s.sz) * k
-        s.syaw += ((s.yaw - s.syaw + math.pi) % (2 * math.pi) - math.pi) * k
+        local v = P.at(s.goes, clock)
+        s.sx, s.sz, s.syaw = v[1], v[2], v[3]
         if s.does == "nasce" then was.stage, was.down = 0, false end
         if s.stage ~= was.stage and s.stage < 3 then
             for _, w in all do if s.stage == 1 and w.part == "braccio_s" or s.stage == 2 and w.part == "aperto" then comes_off(w, s, 1) end end

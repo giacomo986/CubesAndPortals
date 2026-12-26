@@ -572,7 +572,7 @@ local function moves(s: Chase, dt: number): ()
     core.sound_loop_move(s.engine, s.x, Y + 2, s.z)
     core.sound_loop_pitch(s.engine, 0.75 + s.v / 50)
     core.sound_loop_move(s.drums, px, Y + 2, pz)
-    core.net.send(0, string.format("camion\t%d\t%.3f\t%.2f\t%.2f\t%.1f\t%d\t%d", s.tobia, math.atan2(-s.hx, -s.hz), s.tx, s.tf, s.v, if s.does == "corre" then s.ring else 4,
+    core.net.send(0, string.format("camion\t%d\t%.4f\t%.3f\t%.3f\t%.1f\t%d\t%d", s.tobia, math.atan2(-s.hx, -s.hz), s.tx, s.tf, s.v, if s.does == "corre" then s.ring else 4,
                                    if s.does ~= "corre" then 3 else s.ring - 1) .. (function()
         local out = ""
         for _, b in s.bikes do if not b.down then out ..= "\t" .. b.id end end
@@ -589,7 +589,7 @@ local function told(s: Chase, clip: string, look: string)
 end
 -- The machine where it is, not about him: he is off it, or on his way up. `hums`: its engine.
 local function parked(s: Chase, hums: boolean)
-    core.net.send(0, string.format("camion\t%d\t%.3f\t%.2f\t%.2f\t0\t5\t%d", s.tobia, math.atan2(-s.hx, -s.hz), s.x, s.z, if hums then 1 else 0))
+    core.net.send(0, string.format("camion\t%d\t%.4f\t%.3f\t%.3f\t0\t5\t%d", s.tobia, math.atan2(-s.hx, -s.hz), s.x, s.z, if hums then 1 else 0))
 end
 local function speaks(s: Chase, p: number)
     local actors: { [string]: T.Actor } = { tobia = { id = s.tobia, name = "Un signore elegante", colour = "255,214,170", voice = "wasteland:mormorio_man", beat = 34, up = 1.6, face = F.new(s.tobia) } }
@@ -737,7 +737,7 @@ local function rounds(s: Chase, dt: number, far: number): ()
     core.mob_face(s.tobia, x + s.hx * 9, z + s.hz * 9)
     core.sound_loop_move(s.engine, s.x, Y + 2, s.z)
     core.sound_loop_pitch(s.engine, 0.75 + s.v / 50)
-    core.net.send(0, string.format("camion\t%d\t%.3f\t%.2f\t%.2f\t%.1f\t4\t%d", s.tobia, math.atan2(-s.hx, -s.hz), s.tx, s.tf, s.v, harpoons()))
+    core.net.send(0, string.format("camion\t%d\t%.4f\t%.3f\t%.3f\t%.1f\t4\t%d", s.tobia, math.atan2(-s.hx, -s.hz), s.tx, s.tf, s.v, harpoons()))
 end
 -- With nobody after him.
 local function idles(s: Chase, dt: number): ()

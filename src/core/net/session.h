@@ -93,6 +93,14 @@ struct DriveShadow {
     // the place, the velocity and the heading it was sent.
     bool  pending = false;
     Vec3  pending_pos, pending_vel;
+    float yaw_rate = 0.0f;   // radians a second, over the last claim's steps
+    // The client's own time at the last claim: steps driven, and how far into
+    // the newest one the place it claims is. And how far ahead of it the
+    // server's clock runs, eased (Session::pace_at).
+    uint64_t steps     = 0;
+    double own_at      = 0.0;
+    double ahead       = 0.0;
+    bool   ahead_known = false;
     float pending_yaw       = 0.0f;
     bool  pending_yaw_known = false;   // a correction on foot leaves the client its own
 
@@ -316,6 +324,14 @@ struct Session {
 
     // The server's copy of this body's kart, when it drives.
     DriveShadow drive;
+
+    // How this body went at its last claim, metres a second (entities_for).
+    // And when it was there, on the server's clock. Not always when the claim was
+    // read: one that came while the server was busy waited, and at twenty metres
+    // a second twenty milliseconds are half a metre. Who drives says their own
+    // time, by the steps they drove.
+    Vec3   pace;
+    double pace_at = 0.0;
 
     // And whether they have been told what time it is. True to begin with, so a
     // session that has just joined gets the sky before it gets its first frame
@@ -1443,7 +1459,14 @@ public:
     // end of its opening, within kWindowBodies. And a player is sent, as well,
     // who stands within kWindowBodies of the far end of an opening near them
     // -- the people, monsters and things seen through it.
-    std::vector<EntityState> entities_for(PeerId peer, float radius) const;
+    //
+    // `now`, when given, is when it is asked: a player is said to be where
+    // they have got to since their last claim, not where the claim left it.
+    // Claims and ticks are both twenty a second and on two clocks: a tick with
+    // no claim since the last said the same place again, and the next a step
+    // twice as long, which everybody else saw as a body shaking.
+    std::vector<EntityState> entities_for(PeerId peer, float radius, double now = -1.0) const;
+    static constexpr double kCarryOn = 0.15;   // seconds, at most: a claim lost, not a client gone
     static constexpr float kWindowBodies = 24.0f;
 
     // Moves a player because the SERVER decided to, and grants the grace that

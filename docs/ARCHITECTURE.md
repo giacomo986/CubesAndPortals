@@ -306,10 +306,16 @@ When a change touches one of them, check it the way the line says.
   (vehicle.cpp, the wall-ride hold from a crawl) is set by `core.craft`'s `"kart"` only; it is not
   sent, and the server replaying a player's kart has it false. Set on a player it would be a kart
   the server corrects all the way round every loop.
-- **A remote body glides from where it had got to.** `glide` (client `main.cpp`) starts each new
-  stretch from the point the old one had reached, never from where the body was drawn last frame
-  with the clock reset: with a message every frame (under ~20 fps) that restart left every other
-  body standing where it was first seen (2026-11-07). Check: the garden's insects move in Xephyr.
+- **A remote body is drawn on the server's clock.** `glide` (client `main.cpp`) runs through the last
+  places said at the ticks they were said of, 0.06 s behind, never at the moments they arrived: by
+  arrivals a body at an even pace was drawn 23-33% uneven (2026-12-26). What a world draws around a
+  creature asks `core.mob_pos`, which gives the place drawn, not the last one said; what a mod sends
+  a place of every tick is drawn with `passo.luau` (wasteland), not run after with an exponential.
+- **A player is said where they have got to by the tick.** Claims and ticks are both twenty a second
+  on two clocks: `entities_for` carries each player on from their last claim by its velocity
+  (`Session::pace`, 0.15 s at most, never into a solid block), and whoever drives says when the claim
+  was true by the steps driven (`DriveShadow::own_at`): one read late by a busy server is not half a
+  metre off. Before, a tick in ten saw a buggy still and the next saw it jump.
 - **An opening's centre is the middle of a node.** Along its front, `Portal::center` is a node's
   centre and the picture is on that node's far face (`plane` in `config/portal.cfg`). A centre on a
   node boundary puts the opening half a node out of the wall and the picture half a node into it:

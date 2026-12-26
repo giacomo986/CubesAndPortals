@@ -11502,9 +11502,14 @@ int serve_room(int argc, char **argv)
             // of range -- and not after five seconds of silence (TODO.md
             // OPEN-20). An empty frame is how the last goes. In parts of
             // kEntitiesPerPart (protocol 109), each under one datagram.
+            //
+            // Said of the moment the tick was due, not of now: whoever draws
+            // them goes by the tick's number, and a busy tick ends late.
+            const double after   = seconds_since(t_start);
+            const double said_at = after - next_tick_at < 0.1 ? next_tick_at : after;
             for (const net::PeerId peer : sessions.ready_peers()) {
                 const std::vector<net::EntityState> others =
-                    sessions.entities_for(peer, kEntityRadius);
+                    sessions.entities_for(peer, kEntityRadius, said_at);
 
                 const size_t parts = std::max<size_t>(1, (others.size() + net::kEntitiesPerPart - 1) /
                                                              net::kEntitiesPerPart);

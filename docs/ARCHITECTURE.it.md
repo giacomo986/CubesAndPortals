@@ -314,11 +314,18 @@ di tornare. Quando una modifica tocca una di queste, va verificata come dice la 
   `Player::wall_at_any_speed` (vehicle.cpp, la presa sulle pareti anche a passo d'uomo) la imposta
   solo il `"kart"` di `core.craft`; non viene mandata, e il server che rifà il kart di un giocatore
   la ha falsa. Su un giocatore sarebbe un kart corretto dal server per tutto ogni loop.
-- **Un corpo remoto scivola da dove era arrivato.** `glide` (`main.cpp` del client) fa partire
-  ogni nuovo tratto dal punto raggiunto dal precedente, mai da dove il corpo era disegnato al frame
-  prima con l'orologio azzerato: con un messaggio a ogni frame (sotto i ~20 fps) quella ripartenza
-  lasciava ogni altro corpo fermo dove era apparso (2026-11-07). Verifica: gli insetti del
-  giardino si muovono in Xephyr.
+- **Un corpo remoto si disegna sull'orologio del server.** `glide` (`main.cpp` del client) percorre
+  gli ultimi posti detti nei tick a cui si riferiscono, 0,06 s indietro, mai nei momenti in cui
+  arrivano: con gli arrivi un corpo a passo costante era disegnato irregolare del 23-33%
+  (2026-12-26). Ciò che un mondo disegna attorno a una creatura chiede `core.mob_pos`, che dà il
+  posto disegnato e non l'ultimo detto; ciò di cui una mod manda il posto a ogni tick si disegna con
+  `passo.luau` (wasteland), non rincorrendolo con un esponenziale.
+- **Un giocatore è detto dove è arrivato a quel tick.** Dichiarazioni e tick sono entrambi venti al
+  secondo su due orologi: `entities_for` porta avanti ogni giocatore dalla sua ultima dichiarazione
+  con la velocità che aveva (`Session::pace`, 0,15 s al massimo, mai dentro un blocco solido), e chi
+  guida dice quando la dichiarazione era vera coi passi guidati (`DriveShadow::own_at`): una letta
+  tardi da un server occupato non sbaglia di mezzo metro. Prima un tick su dieci trovava il buggy
+  fermo e il successivo lo vedeva saltare.
 - **Il centro di un'apertura è il mezzo di un nodo.** Lungo il suo fronte, `Portal::center` è il
   centro di un nodo e l'immagine sta sulla faccia lontana di quel nodo (`plane` in
   `config/portal.cfg`). Un centro sul confine tra due nodi mette l'apertura mezzo nodo fuori dal muro
