@@ -123,7 +123,7 @@ morte.
 - **Le sentinelle** (scelte il 21 dicembre 2026): nel cimitero **il Celebrante**, la sentinella
   che ha preso il posto del prete sull'altare e ha ucciso la sposa durante le nozze (un boss in tre
   fasi nella cattedrale); nella wasteland **il Divoratore di strade**, un serpentone di camion e
-  cisterne che beve il petrolio e ha inghiottito la carovana degli invitati con Tobia (un
+  cisterne che beve il petrolio e ha inghiottito Tobia e la carovana di una parte degli invitati (un
   boss-inseguimento sul buggy).
 - **Dopo le sentinelle** (deciso il 21 dicembre 2026): battute le sentinelle dei loro mondi, gli
   sposi non possono ancora ricongiungersi. Possono solo aiutare il giocatore a sconfiggere
@@ -132,7 +132,7 @@ morte.
 - **Il patto** (deciso il 22 dicembre 2026): gli sposi devono mettere ordine nelle anime perse,
   quelle di chi è morto il giorno della frattura e non è mai arrivato dalla Morte. Nel cimitero si
   **recuperano**; nella wasteland si **eliminano**, perché sono corrotte per sempre. Li hanno uccisi
-  le sentinelle il giorno delle nozze, lei sull'altare, lui con la carovana degli invitati. Il
+  le sentinelle il giorno delle nozze, lei sull'altare, lui con la carovana di una parte degli invitati. Il
   patto è di Lisandra e vale per tutti e due; la morte di Tobia è il pegno, chiusa nella clessidra.
   Le sentinelle rubano le anime per darle all'entità: è per questo che la Morte le vuole battute, e
   che gli sposi si alleano con il giocatore. Finché c'è l'entità il patto non li lascia toccarsi.

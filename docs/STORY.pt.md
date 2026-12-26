@@ -124,7 +124,7 @@ morte.
 - **As sentinelas** (escolhidas em 21 de dezembro de 2026): no cemitério **o Celebrante**, a
   sentinela que tomou o lugar do padre no altar e matou a noiva durante o casamento (um chefe em
   três fases na catedral); na terra devastada **o Devorador de estradas**, uma serpente enorme de
-  caminhões e tanques que bebe o petróleo e engoliu a caravana dos convidados com Tobia (um chefe
+  caminhões e tanques que bebe o petróleo e engoliu Tobia e a caravana de uma parte dos convidados (um chefe
   de perseguição a bordo do buggy).
 - **Depois das sentinelas** (decidido em 21 de dezembro de 2026): derrotadas as sentinelas dos seus
   mundos, os noivos ainda não podem se reunir. Só podem ajudar o jogador a derrotar a entidade
@@ -133,7 +133,7 @@ morte.
 - **O pacto** (decidido em 22 de dezembro de 2026): os noivos precisam pôr em ordem as almas
   perdidas, as de quem morreu no dia da fratura e nunca chegou à Morte. No cemitério elas são
   **recuperadas**; na terra devastada são **eliminadas**, porque estão corrompidas para sempre. As
-  sentinelas mataram os dois no dia do casamento, ela no altar, ele com a caravana dos convidados.
+  sentinelas mataram os dois no dia do casamento, ela no altar, ele com a caravana de uma parte dos convidados.
   O pacto é de Lisandra e vale para os dois; a morte de Tobia é o penhor, fechada na ampulheta. As
   sentinelas roubam as almas para dá-las à entidade: é por isso que a Morte as quer derrotadas, e
   que os noivos se aliam ao jogador. Enquanto a entidade existir, o pacto não os deixa se tocar.
