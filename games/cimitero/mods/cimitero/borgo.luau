@@ -1,6 +1,7 @@
 --!strict
 -- Il Borgo Fermo: the bride's village, torn off its hill by the fracture and
--- stopped at seven past eleven, the minute she answered. As long as that
+-- stopped at seven past eleven by the first crack: all that happened there
+-- happened with the clock already still, her answer too. As long as that
 -- minute does not pass, the Celebrante's candles do not burn down: before he
 -- can be put out, somebody has to go there and start the clock.
 --
@@ -245,12 +246,12 @@ local ECHOES: { { lines: { { string } }, long: number } } = {
         { "Tobia", "Rido perché ho paura. Rido, e non riesco a smettere." }, { "Lisandra", "Allora ridi forte, così ti sento anche dall'altare." },
         { "Tobia", "Dario ha lasciato gli anelli alla locanda. Due ore, e sono qui." }, { "Lisandra", "Due ore. Io non mi muovo." } } },
     { long = 19, lines = {
-        { "Don Celso", "Da stanotte c'è una crepa nel cielo. E qui, chi ha acceso tutte queste candele?" }, { "Una voce", "Stavo chiuso di là. La crepa mi ha aperto. Adesso mi serve una faccia." },
+        { "Don Celso", "Il cielo si è crepato, e l'orologio si è fermato. E qui, chi ha acceso tutte queste candele?" }, { "Una voce", "Stavo chiuso di là. La crepa mi ha aperto. Adesso mi serve una faccia." },
         { "Don Celso", "Il messale no! Quello non lo avrai!" }, { "Una voce", "Le parole le ho. Le leggo da qui, dalla carta assorbente." } } },
     { long = 15, lines = {
         { "Il Celebrante", ".erpmes eledef itresse id ottemorP" }, { "Lisandra", "Che voce strana. Non capisco una parola." }, { "Il Celebrante", "Rispondi, figlia. Ne basta una." } } },
     { long = 15, lines = {
-        { "Lisandra", "Sì." }, { "Gli invitati", "Il cielo! Guardate il cielo!" }, { "Lisandra", "Tobia. Non tornare. Resta sulla strada." } } },
+        { "Lisandra", "Sì." }, { "Gli invitati", "L'orologio! È ancora fermo!" }, { "Lisandra", "Tobia. Non tornare. Resta sulla strada." } } },
     { long = 19, lines = {
         { "La Morte", "Una firma sola. Di solito gli sposi sono due." }, { "Lisandra", "Firmo per tutti e due. Lui non lo deve sapere." },
         { "La Morte", "Anime perse, in cambio di tempo. Le conto io." }, { "Lisandra", "Conta." } } },
@@ -372,7 +373,7 @@ local function celso(p: number)
         line("Sono don Celso. Dovevo sposarli io, quei due. Mi ero scaldato le mani apposta."),
         { ask = {
             { "E la messa chi l'ha detta?", {
-                line("Uno fatto di candele. È uscito dalla crepa, la notte che il cielo si è aperto: prima stava chiuso di là."),
+                line("Uno fatto di candele. È uscito dalla crepa, che l'orologio si era appena fermato: prima stava chiuso di là."),
                 line("Mi ha murato qui dentro e si è messo la mia stola."),
                 line("Il messale però non l'ha avuto: i fogli del rito li ho strappati e buttati dalla finestra."),
                 line("Gli è rimasta la carta assorbente, quella che si preme sull'inchiostro. C'è scritto tutto, ma allo specchio."),
@@ -386,11 +387,11 @@ end
 
 local LETTERS = {
     { to = "sarta", clue = "«Alla persona che cuce con la luce accesa fino a tardi.»", reads = {
-        { "La lettera", "Norina, l'abito dev'essere pronto per le undici. Mi raccomando le maniche." },
+        { "La lettera", "Norina, l'abito mi serve anche se l'orologio è fermo. Mi raccomando le maniche." },
         { "La lettera", "È passato un prete nuovo, a chiedere a che ora esce la sposa. Aveva le mani fredde." } } },
     { to = "fabbro", clue = "«A chi fa cantare il ferro.»", reads = {
         { "La lettera", "Anselmo, il cancello va bene così, che cigola. Voglio sentire chi entra." },
-        { "La lettera", "Stanotte non ha cigolato, ma il cielo si è crepato. E stamattina in chiesa c'erano dodici candele nuove. Don Celso." } } },
+        { "La lettera", "Adesso non cigola più: il cielo si è crepato, e si è fermato tutto. In chiesa ci sono dodici candele nuove. Don Celso." } } },
     { to = "campanaro", clue = "«A chi tira la corda quando c'è festa.»", reads = {
         { "La lettera", "Ulisse, alle undici e sette suona a festa. Se senti un colpo prima, tu suona lo stesso." },
         { "La lettera", "Se non mi vedi arrivare, suona più forte: sono sulla strada e ho bisogno di sapere dove andare. Dario." } } },
@@ -411,7 +412,7 @@ local function ada(p: number)
     if n >= 4 then
         return talks(p, s, {
             line("Consegnate tutte? Allora adesso so una cosa: lui non è scappato."),
-            line("Era per strada, con gli anelli in tasca. Quando il cielo si è rotto, la strada se l'è presa quello che mangia le carovane."),
+            line("Era andato a prendere gli anelli, e la strada l'ha portato in un mondo a parte. Là c'era quello che mangia le carovane."),
             line("Diglielo, a lei. Io porto le lettere. Le cose dette a voce no."),
         }, function() goes_home(s, p) end)
     elseif is("ada") then
@@ -447,7 +448,7 @@ local function letter_box(p: number, who: string)
 end
 
 -- The report: the five, in the order they came.
-local ORDER = { "Tobia ride sulla soglia, e parte", "Dalla crepa esce la cera, e prende il prete", "Qualcuno legge al contrario", "Lei risponde, e il cielo si rompe del tutto" }
+local ORDER = { "Tobia ride sulla soglia, e parte", "Dalla crepa esce la cera, e prende il prete", "Qualcuno legge al contrario", "Lei risponde, e sono ancora le undici e sette" }
 local function notaio(p: number)
     local s = souls.notaio
     local n = count("eco", 5)

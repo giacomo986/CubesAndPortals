@@ -100,7 +100,9 @@ and she feels in his debt. She crosses the worlds fighting her own war.
 
 ### Tobia and Lisandra, the cursed newlyweds
 
-The fracture struck during their wedding and threw them into different worlds. They are "alive"
+The fracture struck on their wedding day: the first crack froze time in Lisandra's village, where
+everything happened with time already frozen, and Tobia, gone to fetch the ring, ended up in a
+world apart (decided by Giacomo, 26 December 2026). They are "alive"
 through a **pact with Death** (decided by Giacomo, 21 December 2026), and they look for each other
 under that pact's price. The curses mirror: he cannot die, she cannot stop bringing death.
 

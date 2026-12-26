@@ -103,7 +103,9 @@ própria guerra.
 
 ### Tobia e Lisandra, os noivos amaldiçoados
 
-A fratura os atingiu durante o casamento e os jogou em mundos diferentes. Estão "vivos" por um
+A fratura os atingiu no dia do casamento: a primeira rachadura parou o tempo na aldeia da Lisandra,
+onde tudo aconteceu com o tempo já parado, e Tobia, que tinha ido buscar a aliança, foi parar em um
+mundo à parte (decidido por Giacomo em 26 de dezembro de 2026). Estão "vivos" por um
 **pacto com a Morte** (decidido por Giacomo em 21 de dezembro de 2026), e procuram um ao outro sob
 o preço desse pacto. As maldições se espelham: ele não pode morrer, ela não pode parar de trazer a
 morte.

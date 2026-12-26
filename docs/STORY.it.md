@@ -101,7 +101,9 @@ combattendo la sua guerra personale.
 
 ### Tobia e Lisandra, gli sposi maledetti
 
-La frattura li ha colpiti durante il matrimonio e li ha gettati in mondi diversi. Sono "vivi" per
+La frattura li ha colpiti il giorno del matrimonio: la prima crepa ha fermato il tempo nel borgo di
+Lisandra, dove tutto è successo a tempo già fermo, e Tobia, andato a prendere l'anello, è finito in
+un mondo a parte (deciso da Giacomo il 26 dicembre 2026). Sono "vivi" per
 un **patto con la Morte** (deciso da Giacomo il 21 dicembre 2026), e si cercano sotto il prezzo di
 quel patto. Le maledizioni sono speculari: lui non può morire, lei non può smettere di portare la
 morte.

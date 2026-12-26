@@ -1337,7 +1337,7 @@ local SINCE = {
 -- Until somebody has brought it.
 -- What she asks for: the ring, and her veil for him.
 local ASKS = {
-    { "Gli anelli erano rimasti indietro, e lui è tornato a prenderli. È ancora su quella strada, dove c'è polvere. Se lo trovi, l'anello riportalo a me.", "sad" },
+    { "Gli anelli erano rimasti indietro, e lui è andato a prenderli. È finito in un mondo a parte, dove c'è polvere. Se lo trovi, l'anello riportalo a me.", "sad" },
     { "Il mio velo è caduto nella cripta allagata. Io a cercarlo ci sono andata, ma piangevo. Tu guarda in fondo, dove l'acqua fa luce.", "sad" },
     { "Se trovi il velo, tienilo per Tobia. Quando ride non sente più nessuno, ma quello lo conosce: ci ha riso sopra tutta la primavera.", "happy" },
 }
@@ -1350,7 +1350,7 @@ function ring_talk(p: number, b: Body)
     local ask = { ask = {
         { "Andiamo a spegnerlo.", {
             { who = "lisandra", look = "sad", say = "Ci ho provato. Le candele che ha in testa non si consumano mai: per loro è ancora quel minuto." },
-            { who = "lisandra", look = "plain", say = "Al mio borgo l'orologio si è fermato alle undici e sette, quando ho risposto. Finché non riparte, lui non si spegne." },
+            { who = "lisandra", look = "plain", say = "Al mio borgo l'orologio si è fermato alle undici e sette, con la prima crepa. Quando ho risposto era già fermo. Finché non riparte, lui non si spegne." },
             { who = "lisandra", look = "scared", say = "Passa sotto l'arco: di là c'è quel giorno. Io non ci posso entrare, ci sono già.", run = function() yes = true end },
         } },
         { "Non ancora.", { { who = "lisandra", look = "plain", say = "Quando vuoi. Lui non ha fretta: aspetta da più tempo di me." } } },

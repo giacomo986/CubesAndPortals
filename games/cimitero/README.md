@@ -188,7 +188,8 @@ the three times; `/cimitero falce` gives the scythe.
 ## The Village That Stands Still
 
 Between the ring and the cathedral there is Lisandra's village (`borgo.luau`, `vuoto.luau`; the place is `L.BORGO` in `layout.luau`): torn
-off its hill, in pieces in the void, stopped at seven past eleven, the minute she answered. Until that minute passes, the Celebrante's
+off its hill, in pieces in the void, stopped at seven past eleven by the first crack: all that happened there, her
+answer too, happened with the clock already still. Until that minute passes, the Celebrante's
 candles do not burn down. One goes in by the arch at the end of the court, a portal the village is seen through (`archi.luau`), and back by the one where one arrives. Whoever
 falls is put back on the last stone; an enemy knocked over the edge is beaten.
 

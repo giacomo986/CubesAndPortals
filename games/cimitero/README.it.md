@@ -197,7 +197,8 @@ tre tempi; `/cimitero falce` dà la falce.
 ## Il Borgo Fermo
 
 Fra l'anello e la cattedrale c'è il paese di Lisandra (`borgo.luau`, `vuoto.luau`; il luogo è `L.BORGO` in `layout.luau`): strappato alla
-collina, in pezzi nel vuoto, fermo alle undici e sette, il minuto in cui lei ha risposto. Finché quel minuto non passa le candele del
+collina, in pezzi nel vuoto, fermato alle undici e sette dalla prima crepa: tutto quello che vi è
+successo, la risposta di lei compresa, è successo a orologio già fermo. Finché quel minuto non passa le candele del
 Celebrante non si consumano. Ci si entra dall'arco in fondo alla corte, un portale da cui si vede il borgo (`archi.luau`); si torna da quello dove si arriva. Chi cade
 torna sull'ultima pietra, chi butta giù un nemico l'ha battuto.
 
