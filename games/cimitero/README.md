@@ -166,6 +166,14 @@ be made. `/cimitero allagata` (admin) goes there.
 On the left there is always the next thing to do, with the others already begun (`missioni.luau`, the same in both worlds; what there is comes
 from `elenco.luau`). J opens the list.
 
+### With other players
+
+A conversation of the story is heard by whoever is close as well (within 9 nodes of who speaks): the same lines and the same
+answers on their screen, with the name of who is choosing. What comes of it, a thing or a step of the story, goes to everybody who
+was there. Whoever began it turns the lines, a little slower than alone; if they give no answer for 15 seconds anybody may, and if
+they walk off the conversation passes to whoever is nearest. Who comes up halfway joins from there. The steps of the two worlds
+(`core.storage`) are the whole server's, those who were not there included (`talk.luau`, the same in both worlds).
+
 ### The signs over their heads
 
 A golden exclamation mark is over whoever has a new mission to give, a question mark over whoever the one under way is waiting for

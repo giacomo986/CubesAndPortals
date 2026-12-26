@@ -121,8 +121,8 @@ return function(B: { [string]: number }, predoni: any)
         local g, b = GUESTS[i], bodies[i]
         local a = { ospite = actor(b.id, "Un disperso", "196,170,150", `wasteland:mormorio_{g.voice}`, 20, 1.5) }
         if not has_list() then
-            return T.start(p, a, { { who = "ospite", say = g.line } }, function()
-                core.notice(p, "Non ti vede nemmeno. Forse, chiamato per nome... Da qualche parte ci sarà una lista dei passeggeri.")
+            return T.start(p, a, { { who = "ospite", say = g.line } }, function(s: T.Scene)
+                for _, q in T.with(s) do core.notice(q, "Non ti vede nemmeno. Forse, chiamato per nome... Da qualche parte ci sarà una lista dei passeggeri.") end
             end)
         end
         local answers = {}
@@ -256,9 +256,11 @@ return function(B: { [string]: number }, predoni: any)
                         { who = "meccanico", say = "E gli altri. Quelli seduti nei rottami. Parlano, ma dentro non c'è più nessuno da salvare. Quelli vanno spenti." } } },
                 } },
                 { who = "meccanico", say = "C'è un autobus mezzo sepolto, più avanti. Dentro deve esserci la lista dei passeggeri. Chiamali per nome, e finisci quello che la crepa ha cominciato." },
-                { who = "meccanico", say = "Tieni questa. Stringe, allenta, e se serve convince.", run = function()
-                    if not met[p] then core.give_item(p, "wasteland:chiave", 1) end
-                    met[p] = true
+                { who = "meccanico", say = "Tieni questa. Stringe, allenta, e se serve convince.", run = function(s: T.Scene)
+                    for _, q in T.with(s) do
+                        if not met[q] then core.give_item(q, "wasteland:chiave", 1) end
+                        met[q] = true
+                    end
                 end },
             }
         elseif n < 4 then
@@ -270,10 +272,12 @@ return function(B: { [string]: number }, predoni: any)
                 { who = "meccanico", say = "Quattro di meno. Non ti faccio i complimenti, ma stasera il vento parla più piano." },
                 { who = "meccanico", say = "Resta quello che ride. Tobia. Non si batte: ogni colpo ne aggiunge uno, e a te toglie la pazienza. Però si aggancia." },
                 { who = "meccanico", say = "Il suo carrozzone ha tre anelli rossi: uno dietro, uno a sinistra, uno a destra. Tre arpioni, e lo trascini dove vuoi. Io lo porterei alla chiesetta: quattro muri, una porta." },
-                { who = "meccanico", say = "Quel buggy l'ho fatto con un aereo, due carriole e un'idea. Trattalo male: è abituato.", run = function()
+                { who = "meccanico", say = "Quel buggy l'ho fatto con un aereo, due carriole e un'idea. Trattalo male: è abituato.", run = function(s: T.Scene)
                     buggy.gives()
-                    buggy.to_yard(p)
-                    core.notice(p, "Il buggy è nel cortile. Clic sinistro lancia l'arpione, Maiusc dà gas. Chi resta agganciato lo trascini. Tobia sta oltre la chiesetta, dove la strada si allarga.")
+                    for _, q in T.with(s) do
+                        buggy.to_yard(q)
+                        core.notice(q, "Il buggy è nel cortile. Clic sinistro lancia l'arpione, Maiusc dà gas. Chi resta agganciato lo trascini. Tobia sta oltre la chiesetta, dove la strada si allarga.")
+                    end
                 end },
             }
         else
@@ -344,10 +348,8 @@ return function(B: { [string]: number }, predoni: any)
         if ev.id ~= B.lista then return end
         ev.cancel = true
         local p = ev.player :: number
-        if not has_list() then
-            core.storage_set("lista", "1")
-            core.give_item(p, "wasteland:lista_passeggeri", 1)
-        end
+        core.storage_set("lista", "1")
+        if core.bag_count(p, "wasteland:lista_passeggeri") == 0 then core.give_item(p, "wasteland:lista_passeggeri", 1) end
         for _, l in LIST do core.chat(p, l) end
         core.notice(p, "Hai la lista. Quattro passeggeri aspettano nei rottami lungo la strada: ascoltali e chiamali per nome.")
     end)

@@ -165,6 +165,14 @@ Na cripta inundada, ao fundo da água junto à estela (`velo_sposa.luau`): é pa
 À esquerda está sempre a próxima coisa a fazer, com as outras já começadas (`missioni.luau`, igual nos dois mundos; o que há vem de
 `elenco.luau`). J abre a lista.
 
+### Com outros jogadores
+
+Uma conversa da história é ouvida também por quem está perto (a menos de 9 nós de quem fala): as mesmas falas, as mesmas
+respostas no ecrã, com o nome de quem está a escolher. O que dela resulta, um objeto ou uma etapa da história, vai para todos os
+que lá estavam. Quem começou faz avançar as falas, um pouco mais devagar; se não responder em 15 segundos pode fazê-lo qualquer
+um, e se se for embora a conversa passa para quem está mais perto. Quem chega a meio junta-se a partir dali. As etapas dos dois
+mundos (`core.storage`) são de todo o servidor, mesmo para quem não estava (`talk.luau`, igual nos dois mundos).
+
 ### Os sinais sobre as cabeças
 
 Um ponto de exclamação dourado fica sobre quem tem uma missão nova para dar, um ponto de interrogação sobre quem faz avançar a que está

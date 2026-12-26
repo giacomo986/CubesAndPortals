@@ -2057,7 +2057,7 @@ a pé e entra num kart estacionado: `games/track`.
   em arquivos Luau feitos para serem copiados, sem código do motor feito para eles ([como, no guia dos add-ons](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/GUIDE.pt.md#414-um-personagem-da-história--a-partir-de-pepe-e-incontro)).
   Um rosto são dois modelos vestidos pela criatura (`core.mob_wear`), trocados por `faces.luau`: pisca, olha de lado,
   fala e sente os golpes. Um diálogo é uma lista de falas, cada uma com um rosto, e de respostas a escolher
-  (`incontro/talk.luau` e `screen.luau`). A bordo de uma máquina `core.mob_ride(id, coisa, direita, cima, frente)`, chamada de novo a cada
+  (`incontro/talk.luau` e `screen.luau`); ouve-o também quem está perto, e o que dele resulta vai para todos (`T.with(cena)`). A bordo de uma máquina `core.mob_ride(id, coisa, direita, cima, frente)`, chamada de novo a cada
   tick com um lugar novo, leva um trabalhador que anda pelo convés (`morsalto/crew.luau`); a animação de andar toca sozinha,
   conforme a velocidade dele no convés, e `core.mob_act` lhe dá outra (Vela ao leme). Um mod que também o vira
   (`core.mob_face`) faz isso depois dos outros, num tratador de `core:tick` de prioridade 100: vale a última chamada.

@@ -124,6 +124,14 @@ dez almas e o petróleo volta à estação. Tobia fica aqui, um só.
 
 `/wasteland divoratore N` começa na fase N (4: já entalado na garganta).
 
+## Com outros jogadores
+
+Uma conversa da história é ouvida também por quem está perto (a menos de 9 nós de quem fala): as mesmas falas, as mesmas
+respostas no ecrã, com o nome de quem está a escolher. O que dela resulta, um objeto ou uma etapa da história, vai para todos os
+que lá estavam. Quem começou faz avançar as falas, um pouco mais devagar; se não responder em 15 segundos pode fazê-lo qualquer
+um, e se se for embora a conversa passa para quem está mais perto. Quem chega a meio junta-se a partir dali. As etapas dos dois
+mundos (`core.storage`) são de todo o servidor, mesmo para quem não estava (`talk.luau`, igual nos dois mundos).
+
 ## Os sinais sobre as cabeças
 
 Um ponto de exclamação dourado fica sobre quem tem uma missão nova para dar, um ponto de interrogação sobre quem faz avançar a que está

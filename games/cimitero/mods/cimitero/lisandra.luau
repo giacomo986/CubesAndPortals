@@ -1033,9 +1033,12 @@ local function death_goes()
     death = 0
     if id ~= 0 then oscuro.goes(id, function() K.stile.spared[id] = nil end) end
 end
+-- The lens comes near for everybody who hears it.
+local function lens(id: number): (number, boolean) -> ()
+    return function(q: number, on: boolean) core.net.send(q, "nozze\tscena\t" .. (if on then id else 0)) end
+end
 local function names(b: Body, p: number)
     goes("scena")
-    core.net.send(p, "nozze\tscena\t" .. b.id)
     local actors: { [string]: Talk.Actor } = { lisandra = actor(b.id, "Lisandra", "190,170,235", "sposa_say", 1.5) }
     actors.lisandra.name = "La sposa"
     local how = ""
@@ -1094,16 +1097,15 @@ local function names(b: Body, p: number)
             } },
         } },
     }
-    Talk.start(p, actors, steps, function(_, whole: boolean)
-        core.net.send(p, "nozze\tscena\t0")
+    Talk.start(p, actors, steps, function(s: Talk.Scene, whole: boolean)
         death_goes()
         if how == "si" then
             core.storage_set("lisandra", "calma")
-            K.stile.pay(p, 40)
+            for _, q in Talk.with(s) do K.stile.pay(q, 40) end
             does(b, "calma", "calma", true)
             V.feel(b.id, "plain")
             goes("calma")
-            core.notice(p, "Lisandra ha di nuovo un nome. La falce dorme.  (+40 lumini)")
+            for _, q in Talk.with(s) do core.notice(q, "Lisandra ha di nuovo un nome. La falce dorme.  (+40 lumini)") end
         elseif how == "no" then
             -- It has heard a name, and none that holds it.
             goes("lotta")
@@ -1119,7 +1121,7 @@ local function names(b: Body, p: number)
             goes("nome")
             stage_t = if how == "poi" or whole then -6 else -2
         end
-    end)
+    end, lens(b.id))
 end
 
 -- ------------------------------------------------------------ from the first step in there to the last
@@ -1194,7 +1196,10 @@ local function begins(b: Body, p: number)
         met[p] = true
         local steps: { any } = {}
         for _, line in LINES[1] do table.insert(steps, { who = "lisandra", say = line }) end
-        Talk.start(p, { lisandra = actor(b.id, "La sposa", "190,170,235", "sposa_say", 1.5) }, steps, on)
+        Talk.start(p, { lisandra = actor(b.id, "La sposa", "190,170,235", "sposa_say", 1.5) }, steps, function(s: Talk.Scene)
+            for _, q in Talk.with(s) do met[q] = true end
+            on()
+        end)
     end
 end
 
@@ -1288,6 +1293,8 @@ T.step = function(dt: number)
                 if px == nil or pz == nil or x == nil or z == nil then continue end
                 local d2 = (px - x) ^ 2 + (pz - z) ^ 2
                 if d2 > 9 ^ 2 then shown[p] = nil end
+                -- Several who heard Tobia have each brought it, and one of them has given it to her already.
+                if d2 < 9 ^ 2 and Talk.of(p) == nil and core.storage_get("fede") == "1" and core.bag_count(p, "wasteland:fede") > 0 then core.take_item(p, "wasteland:fede", 1) end
                 if d2 < 4 ^ 2 and not shown[p] and Talk.of(p) == nil and K.F.count(p, 10) == 0 and core.storage_get("atto2") == ""
                     and (core.storage_get("fede") == "1" or core.bag_count(p, "wasteland:fede") > 0) then
                     shown[p] = true
@@ -1328,7 +1335,7 @@ local ASKS = {
 }
 
 -- The ring she asked for: she takes it, and remembers whose hand was holding the book.
-local go: (number, Body) -> ()
+local go: ({ number }, Body) -> ()
 function ring_talk(p: number, b: Body)
     local brought = core.storage_get("fede") ~= "1"
     local yes = false
@@ -1342,8 +1349,8 @@ function ring_talk(p: number, b: Body)
     } }
     local steps: { any } = if brought then {
         { who = "lisandra", look = "scared", say = "Quello dove l'hai trovato?" },
-        { who = "lisandra", look = "sad", say = "Aspetta. C'è scritto dentro, è così piccolo. «Tobia e Lisandra».", run = function()
-            if core.take_item(p, "wasteland:fede", 1) > 0 then core.storage_set("fede", "1") end
+        { who = "lisandra", look = "sad", say = "Aspetta. C'è scritto dentro, è così piccolo. «Tobia e Lisandra».", run = function(s: Talk.Scene)
+            for _, q in Talk.with(s) do if core.take_item(q, "wasteland:fede", 1) > 0 then core.storage_set("fede", "1") end end
             does(b, "ascolta", "ascolta", true)
             sound("nome", COURT.x, COURT.y, COURT.z + 8)
         end },
@@ -1355,20 +1362,18 @@ function ring_talk(p: number, b: Body)
         { who = "lisandra", look = "angry", say = "È ancora di là, vestito a messa, con dodici candele in testa. La messa non l'ha mai finita." },
         ask,
     } else { { who = "lisandra", look = "plain", say = "Eccoti. È ancora là dentro: di notte lo sento leggere." }, ask }
-    core.net.send(p, "nozze\tscena\t" .. b.id)
-    Talk.start(p, { lisandra = actor(b.id, "Lisandra", "190,170,235", "sposa_say", 1.5) }, steps, function()
-        core.net.send(p, "nozze\tscena\t0")
+    Talk.start(p, { lisandra = actor(b.id, "Lisandra", "190,170,235", "sposa_say", 1.5) }, steps, function(s: Talk.Scene)
         V.feel(b.id, "plain")
         does(b, "calma", "calma", true)
-        if yes and core.storage_get("fede") == "1" then go(p, b) end
-    end)
+        if yes and core.storage_get("fede") == "1" then go(Talk.with(s), b) end
+    end, lens(b.id))
 end
 -- To the village first (borgo.luau). She goes on ahead to the cathedral when the clock there has struck.
-function go(p: number, b: Body)
+function go(all: { number }, b: Body)
     core.storage_set("atto2", "borgo")
     local x, y, z = core.mob_pos(b.id)
     if x and y and z then core.play_sound("cimitero:borgo_strappo", x, y + 2, z) end
-    core.notice(p, "Sotto l'arco delle nozze si è aperto un portale. Dall'altra parte c'è il borgo di Lisandra.")
+    for _, q in all do core.notice(q, "Sotto l'arco delle nozze si è aperto un portale. Dall'altra parte c'è il borgo di Lisandra.") end
 end
 -- While somebody is there on her behalf; and what she is told when they come back.
 local WAITS = {
@@ -1377,20 +1382,18 @@ local WAITS = {
     { "Il borgo è lì, sotto l'arco. Io da questa parte ti aspetto, è una cosa che so fare.", "happy" },
 }
 local function letter_talk(p: number, b: Body)
-    core.net.send(p, "nozze\tscena\t" .. b.id)
     Talk.start(p, { lisandra = actor(b.id, "Lisandra", "190,170,235", "sposa_say", 1.5) }, {
         { who = "lisandra", look = "scared", say = "Una lettera sua? Leggimela tu. Io le mani le ho che tremano." },
         { who = "lisandra", look = "sad", say = "Due ore, scrive. Le contava lui, con l'orologio fermo." },
         { who = "lisandra", look = "sad", say = "Tutto questo tempo ho pensato che gli anelli fossero una scusa, che avesse avuto paura. E avrei capito, sai? Ne avevo anch'io." },
         { who = "lisandra", look = "happy", say = "«Sto già ridendo.» Sì. Questo è proprio lui." },
-    }, function(_: any, whole: boolean)
-        core.net.send(p, "nozze\tscena\t0")
+    }, function(s: Talk.Scene, whole: boolean)
         V.feel(b.id, "plain")
         if whole then
             core.storage_set("borgo:lettera", "1")
-            K.stile.pay(p, 15)
+            for _, q in Talk.with(s) do K.stile.pay(q, 15) end
         end
-    end)
+    end, lens(b.id))
 end
 
 local asked = 0

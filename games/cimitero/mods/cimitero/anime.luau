@@ -157,13 +157,14 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
         core.play_sound("cimitero:fiamma", x, y, z)
         core.net.send(0, string.format("fiamma\t%.2f\t%.2f\t%.2f", x + 0.5, y + 1, z + 0.5))
         g.follows = nil
-        T.start(p, { anima = actor(g.id, s.who, s.colour, "cimitero:anima_say", 16, s.up) }, s.home, function()
-            if i == 4 then core.give_item(p, "cimitero:cartellino", 1) end
+        T.start(p, { anima = actor(g.id, s.who, s.colour, "cimitero:anima_say", 16, s.up) }, s.home, function(heard: T.Scene)
+            local all = T.with(heard)
+            if i == 4 then for _, q in all do core.give_item(q, "cimitero:cartellino", 1) end end
             local n = brought()
             g.risen = function()
-                core.notice(p, if n == 2 then "Due anime in pace. In mezzo al viale, ai piedi della Dama, le mani di pietra si sono aperte."
+                for _, q in all do core.notice(q, if n == 2 then "Due anime in pace. In mezzo al viale, ai piedi della Dama, le mani di pietra si sono aperte."
                     elseif n < 4 then `Un'anima al suo posto. Lapidi rimesse in ordine: {n} su 4.`
-                    else "Le quattro lapidi sono in ordine. Torna dal Becchino.")
+                    else "Le quattro lapidi sono in ordine. Torna dal Becchino.") end
             end
             rises(g)
         end)
@@ -314,9 +315,11 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
                 { who = "becchino", say = "Leggi le pietre, ascolta chi erano, e riportali a casa. I cadaveri di queste parti non gradiranno." },
                 { who = "becchino", say = "Quella è la mia pala. Tienila: dal lato piatto è un attrezzo, dall'altro è un argomento." },
                 { who = "becchino", say = "E se vedi terra smossa di fresco, scava. Qui c'è chi seppellisce le cose al posto delle persone.",
-                  run = function()
-                      if core.bag_count(p, "cimitero:pala") + core.bag_count(p, "cimitero:pala_affilata") == 0 then core.give_item(p, "cimitero:pala", 1) end
-                      met[p] = true
+                  run = function(s: T.Scene)
+                      for _, q in T.with(s) do
+                          if core.bag_count(q, "cimitero:pala") + core.bag_count(q, "cimitero:pala_affilata") + core.bag_count(q, "cimitero:promessa") == 0 then core.give_item(q, "cimitero:pala", 1) end
+                          met[q] = true
+                      end
                   end },
             }
         elseif n < 4 then

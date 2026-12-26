@@ -710,9 +710,9 @@ local function parts(s: Scene, p: number)
             { "Dove vai, adesso?", { { who = "tobia", look = "plain", say = "Avanti. È la direzione in cui il camion va meglio, con tre ruote. Con quattro, chissà." } } },
         } },
         { who = "tobia", look = "happy", say = "La ruota l'ho trovata: era sotto di me. Ti devo un favore. Spero di non rivederti: chi mi rivede, di solito, ha un tubo in mano." },
-    } :: { any }, function()
+    } :: { any }, function(heard: T.Scene)
         leaves()
-        core.notice(p, "Un signore elegante, e tutti gli altri lui. Se n'è andato verso la strada larga, oltre la chiesetta.")
+        for _, q in T.with(heard) do core.notice(q, "Un signore elegante, e tutti gli altri lui. Se n'è andato verso la strada larga, oltre la chiesetta.") end
     end)
 end
 
@@ -873,7 +873,7 @@ local function step(s: Scene, dt: number): ()
         core.mob_place(s.tobia, s.x, Y, s.z)
         local px, _, pz = core.player_pos(s.p)
         if px and pz then core.mob_face(s.tobia, px, pz) end
-        if T.of(s.p) == nil and s.t > 1 then phase(s, "via") end
+        if not T.about(s.tobia) and s.t > 1 then phase(s, "via") end
         return
     elseif ph == "via" then
         -- Off, with his wheel: to the road, and up it.

@@ -123,6 +123,14 @@ si spengono dieci anime e alla stazione torna il petrolio. Tobia resta qui, uno 
 
 `/wasteland divoratore N` comincia dalla fase N (4: già incastrato nella gola).
 
+## In più giocatori
+
+Una conversazione della storia la sente anche chi è vicino (entro 9 nodi da chi parla): stesse battute, stesse risposte sullo
+schermo, col nome di chi sta scegliendo. Quello che ne viene, un oggetto o una tappa della storia, va a tutti quelli che erano lì.
+Le battute le fa scorrere chi ha cominciato, ma un po' più piano; se per 15 secondi non risponde può farlo chiunque, e se se ne va
+la conversazione passa a chi è più vicino. Chi arriva a metà si unisce da quel punto. Le tappe dei due mondi (`core.storage`) sono
+di tutto il server, anche per chi non c'era (`talk.luau`, uguale nei due mondi).
+
 ## I segni sopra le teste
 
 Un punto esclamativo dorato sta sopra chi ha una missione nuova da dare, un punto di domanda sopra chi fa andare avanti quella in corso

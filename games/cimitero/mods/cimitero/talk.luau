@@ -6,6 +6,12 @@
 -- the mod's own channel. screen.luau draws it there and sends back "next" (a
 -- click: the line is read) or "pick <n>" (an answer chosen).
 --
+-- It is heard by whoever else is about: they have the same lines and answers on
+-- their screens, and T.with(scene) says who they are, so that what the scene
+-- brings (a thing given, a step of the story) is brought to them all. The one it
+-- was started for turns the lines and chooses; if they take too long over an
+-- answer anybody may, and if they go, somebody who is there takes their place.
+--
 -- A scene is a list of steps, one after the other:
 --   { who = "pepe", look = "happy", say = "..." }   a line, with the face it is said with;
 --                                                   to = "bruno" is said to him, half turned,
@@ -22,6 +28,8 @@ local READ = 22          -- ticks a line stays after it is said, and
 local READ_CHAR = 0.5    -- for each of its letters
 local FAR, GONE = 7, 24  -- nodes: past the first the next line waits, past the second the scene ends
 local ANSWER_FOR = 1200  -- ticks an answer is waited for; then `silent`, or the first one
+local HEARS, LOST = 9, 14   -- nodes from who speaks: others begin to hear it, and hear it no more
+local ANYBODY = 300      -- ticks after which any of them may answer
 
 -- `beat`: how many ticks the voice's sound lasts, `up`: how high the mouth is.
 -- `lines`: recorded lines by their text; a line found there is played once, whole,
@@ -41,31 +49,103 @@ export type Scene = {
     ends: number, reads: number,   -- when this step is over, and when a click may end it
     ask: { { any } }?, silent: { Step }?,
     speaker: string, to: string?, away: string?, murmurs: number, murmur_at: number,
+    others: { [number]: boolean }, -- who hears it, besides the player
+    shown: { string }, asked_at: number,   -- what is on their screens, for whoever comes up
+    seen: ((number, boolean) -> ())?,      -- called as each of them, the player too, comes into it and goes out
     done: (Scene, boolean) -> (),  -- once, at the end: true if it was played to the last line
 }
 
 local T = {}
 local playing: { [number]: Scene } = {}   -- by player
+local hearing: { [number]: Scene } = {}   -- by each of the others
 local now = 0
 
+-- To everybody there; kept, for whoever comes up in the middle of it.
 local function send(s: Scene, ...: string)
-    core.net.send(s.player, table.concat({ ... }, "\t"))
+    s.shown = { ... }
+    local text = table.concat(s.shown, "\t")
+    core.net.send(s.player, text)
+    for q in s.others do core.net.send(q, text) end
+end
+
+-- Everybody it is played to, the player it was started for first.
+function T.with(s: Scene): { number }
+    local list = { s.player }
+    for q in s.others do table.insert(list, q) end
+    return list
+end
+
+local function joins(s: Scene, q: number)
+    s.others[q], hearing[q] = true, s
+    core.net.send(q, "hear\t" .. core.player_name(s.player))
+    if s.shown[1] then core.net.send(q, table.concat(s.shown, "\t")) end
+    if s.ask and now - s.asked_at >= ANYBODY then core.net.send(q, "free") end
+    if s.seen then s.seen(q, true) end
+end
+local function parts(s: Scene, q: number)
+    s.others[q], hearing[q] = nil, nil
+    core.net.send(q, "end")
+    if s.seen then s.seen(q, false) end
 end
 
 local function close(s: Scene, whole: boolean)
     if playing[s.player] ~= s then return end
     playing[s.player] = nil
+    for q in s.others do hearing[q] = nil end
     send(s, "end")
+    if s.seen then for _, q in T.with(s) do s.seen(q, false) end end
     s.done(s, whole)
 end
 
-function T.start(player: number, actors: { [string]: Actor }, steps: { Step }, done: (Scene, boolean) -> ())
+-- How far a player is from the nearest of those who speak.
+local function far_from(s: Scene, q: number): number
+    local px, py, pz = core.player_pos(q)
+    local near = math.huge
+    if px == nil then return near end
+    for _, a in s.actors do
+        local x, y, z = core.mob_pos(a.id)
+        if x then near = math.min(near, math.sqrt((x - px) ^ 2 + (y - py) ^ 2 + (z - pz) ^ 2)) end
+    end
+    return near
+end
+local function gathers(s: Scene)
+    for q in table.clone(s.others) do if far_from(s, q) > LOST then parts(s, q) end end
+    for _, q in core.players() do
+        if q ~= s.player and playing[q] == nil and hearing[q] == nil and core.health(q) > 0 and far_from(s, q) <= HEARS then joins(s, q) end
+    end
+end
+-- The player has gone: whoever is nearest of the others is spoken to instead.
+local function hands_over(s: Scene): boolean
+    local to, near = 0, LOST
+    for q in s.others do
+        local d = far_from(s, q)
+        if d < near then to, near = q, d end
+    end
+    if to == 0 then return false end
+    local old = s.player
+    playing[old], playing[to] = nil, s
+    s.others[to], hearing[to] = nil, nil
+    s.player = to
+    core.net.send(old, "end")
+    if s.seen then s.seen(old, false) end
+    core.net.send(to, "hear\t")
+    for q in s.others do core.net.send(q, "hear\t" .. core.player_name(to)) end
+    return true
+end
+
+function T.start(player: number, actors: { [string]: Actor }, steps: { Step }, done: (Scene, boolean) -> (), seen: ((number, boolean) -> ())?)
     local old = playing[player]
     if old then close(old, false) end
-    playing[player] = {
+    local heard = hearing[player]
+    if heard then parts(heard, player) end
+    local s: Scene = {
+        others = {}, shown = {}, asked_at = 0, seen = seen,
         player = player, actors = actors, todo = table.clone(steps), ends = 0, reads = 0,
         speaker = "", murmurs = 0, murmur_at = 0, done = done,
     }
+    playing[player] = s
+    if seen then seen(player, true) end
+    gathers(s)
 end
 
 function T.stop(player: number)
@@ -73,13 +153,27 @@ function T.stop(player: number)
     if s then close(s, false) end
 end
 
+-- The scene a player is in, theirs or one they hear.
 function T.of(player: number): Scene?
-    return playing[player]
+    return playing[player] or hearing[player]
+end
+-- Whether that creature is speaking to anybody.
+function T.about(id: number): boolean
+    for _, s in playing do
+        for _, a in s.actors do if a.id == id then return true end end
+    end
+    return false
 end
 
 -- Answer n, or with none the silence's steps; then the rest of the scene.
-local function take(s: Scene, n: number?)
+local function take(s: Scene, n: number?, by: number?)
     local steps = if n then (s.ask :: { { any } })[n][2] else s.silent :: { Step }
+    -- What was answered, for those who did not choose it.
+    if n and by then
+        for _, q in T.with(s) do
+            if q ~= by then core.net.send(q, `took\t{core.player_name(by)}\t{(s.ask :: { { any } })[n][1]}`) end
+        end
+    end
     s.ask, s.silent = nil, nil
     s.ends = now
     local rest = s.todo
@@ -116,11 +210,12 @@ local function begin(s: Scene, step: Step)
             voiced = n * a.beat
         end
         F.talk(a.face, voiced)
-        s.reads = now + 4
+        -- With others there the line is left them long enough to be read.
+        s.reads = now + (if next(s.others) then 10 + math.ceil(letters / CHARS * 0.6) else 4)
         s.ends = now + math.max(said, voiced) + READ + math.floor(letters * READ_CHAR)
         send(s, "say", a.name, a.colour, tostring(said), step.say)
     elseif step.ask then
-        s.ask, s.silent = step.ask, step.silent
+        s.ask, s.silent, s.asked_at = step.ask, step.silent, now
         s.ends = now + ANSWER_FOR
         local texts = {}
         for _, answer in step.ask do table.insert(texts, answer[1]) end
@@ -136,7 +231,10 @@ end
 -- What a player's screen says: theirs to make up, so only these two words.
 function T.heard(player: number, text: string)
     local s = playing[player]
-    if s == nil then return end
+    if s == nil then
+        s = hearing[player]
+        if s == nil or text == "next" or now - s.asked_at < ANYBODY then return end
+    end
     if text == "next" then
         if s.ask == nil and now >= s.reads and now < s.ends then
             s.ends = now
@@ -147,7 +245,7 @@ function T.heard(player: number, text: string)
         return
     end
     local n = tonumber(string.match(text, "^pick ([1-4])$") or "")
-    if n and s.ask and s.ask[n] then take(s, n) end
+    if n and s.ask and s.ask[n] then take(s, n, player) end
 end
 
 -- Everybody looks at the player; who speaks to another, at between the two.
@@ -180,10 +278,13 @@ function T.tick()
             end
             if px then near = math.min(near, math.sqrt((x - px) ^ 2 + (y - py) ^ 2 + (z - pz) ^ 2)) end
         end
-        if px == nil or near < 0 or near > GONE then
+        if near < 0 or (px == nil or near > GONE) and not hands_over(s) then
             close(s, false)
             continue
         end
+        if s.player ~= player then continue end
+        if now % 5 == 0 then gathers(s) end
+        if s.ask and now - s.asked_at == ANYBODY then for q in s.others do core.net.send(q, "free") end end
         local a = s.actors[s.speaker]
         if a and s.murmurs > 0 and now >= s.murmur_at then
             s.murmurs -= 1
@@ -191,6 +292,8 @@ function T.tick()
             local x, y, z = core.mob_pos(a.id)
             if x then core.play_sound(a.voice, x, y + a.up, z) end
         end
+        px, py, pz = core.player_pos(s.player)
+        if px == nil then continue end
         if now % 10 == 0 then look_about(s, px, pz) end
         if now < s.ends then continue end
         if s.ask then take(s, if s.silent then nil else 1) end

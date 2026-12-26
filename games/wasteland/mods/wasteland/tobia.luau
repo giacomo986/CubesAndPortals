@@ -77,6 +77,15 @@ local function laugh() core.play_sound("wasteland:tobia_ride", X, Y + 1.6, Z) en
 local function actor(): { [string]: T.Actor }
     return { tobia = { id = id, name = if calm() then "Tobia" else "Lo sposo", colour = "255,214,170", voice = "wasteland:mormorio_man", beat = 34, up = 1.6, face = F.new(id) } }
 end
+-- Whoever has it, of those who are there: a friend may be the one to carry it.
+local function veiled(p: number): boolean
+    if core.bag_count(p, VELO) > 0 then return true end
+    for _, q in core.players() do
+        local x, y, z = core.player_pos(q)
+        if x and y and z and (x - X) ^ 2 + (z - Z) ^ 2 < 9 * 9 and math.abs(y - Y) < 5 and core.bag_count(q, VELO) > 0 then return true end
+    end
+    return false
+end
 local function shown_veil(p: number)
     -- Whoever put an end to Dario before it was the groom who had them (invitati.luau) has had the ring from there.
     local had = core.storage_get("invitato:3") == "1" and core.storage_get("dario") ~= "1"
@@ -122,18 +131,20 @@ local function shown_veil(p: number)
         end },
         { who = "tobia", look = "sad", say = "Io resto qui. Se esco e mi viene da ridere, qualcuno ci rimette." },
     } :: { any } do table.insert(steps, l) end
-    T.start(p, actors, steps, function(_: any, whole: boolean)
+    T.start(p, actors, steps, function(s: T.Scene, whole: boolean)
         away()
         if not whole or calm() then return end
-        if core.take_item(p, VELO, 1) == 0 then return end
+        local all, given = T.with(s), 0
+        for _, q in all do given += core.take_item(q, VELO, 1) end
+        if given == 0 then return end
         core.storage_set("tobia", "1")
         V.feel(id, "plain")
-        if not had then
-            core.give_item(p, FEDE, 1)
-            core.notice(p, "L'anello di Lisandra. Dentro c'è scritto qualcosa, molto piccolo. Riportalo a lei, nel cimitero.")
+        for _, q in all do if not had then
+            if core.bag_count(q, FEDE) == 0 then core.give_item(q, FEDE, 1) end
+            core.notice(q, "L'anello di Lisandra. Dentro c'è scritto qualcosa, molto piccolo. Riportalo a lei, nel cimitero.")
         else
-            core.notice(p, "Tobia ha smesso di ridere. L'anello di Lisandra va a lei, nel cimitero.")
-        end
+            core.notice(q, "Tobia ha smesso di ridere. L'anello di Lisandra va a lei, nel cimitero.")
+        end end
     end)
 end
 -- What he can do, offered.
@@ -153,11 +164,11 @@ local function offers(p: number)
             { "Andiamo.", { { who = "tobia", look = "happy", say = "Prendi il buggy e corri oltre la chiesetta. Se vedi cadere uno di me non fermarti: non sono io quello importante. Credo.", run = function() yes = true end } } },
             { "Non ancora.", { { who = "tobia", look = "plain", say = "Con calma. Di me ce n'è per tutti." } } },
         } },
-    } :: { any }, function()
+    } :: { any }, function(s: T.Scene)
         V.feel(id, "plain")
         if not yes then return end
         core.storage_set("atto2_w", "1")
-        core.notice(p, "Tobia viene con te. Sali sul buggy e corri sulla strada larga, oltre la chiesetta.")
+        for _, q in T.with(s) do core.notice(q, "Tobia viene con te. Sali sul buggy e corri sulla strada larga, oltre la chiesetta.") end
     end)
 end
 local KEY = "wasteland:chiave_mondo"
@@ -169,10 +180,10 @@ function M.ended(p: number) ended, since = p, 0 end
 local function after(p: number)
     local gave = false
     local actors = actor()
-    local function gives()
+    local function gives(s: T.Scene)
         if gave then return end
         gave = true
-        if core.bag_count(p, KEY) == 0 then core.give_item(p, KEY, 1) end
+        for _, q in T.with(s) do if core.bag_count(q, KEY) == 0 then core.give_item(q, KEY, 1) end end
     end
     T.start(p, actors, {
         { who = "tobia", look = "plain", say = "Mi sono contato tre volte. Viene sempre uno." },
@@ -201,11 +212,11 @@ local function after(p: number)
         { who = "tobia", look = "plain", say = "Resto, allora. Sono uno solo: dovrebbe essere più facile stare fermo." },
         { who = "tobia", look = "plain", say = "Questa era incastrata fra i suoi denti. Apre questo posto. Io l'avevo scambiata per un mio bottone.", run = gives },
         { who = "tobia", look = "happy", say = "Se vedi Lisandra, dille che sono rimasto in uno. Dillo tu: detto da me, chiederebbe quale." },
-    } :: { any }, function()
-        gives()
+    } :: { any }, function(s: T.Scene)
+        gives(s)
         away()
         V.feel(id, "plain")
-        core.notice(p, "La chiave della wasteland. Dieci anime si sono spente, e alla stazione è tornato il petrolio.")
+        for _, q in T.with(s) do core.notice(q, "La chiave della wasteland. Dieci anime si sono spente, e alla stazione è tornato il petrolio.") end
     end)
 end
 local function talks(p: number)
@@ -218,12 +229,12 @@ local function talks(p: number)
         return T.start(p, actor(), { { who = "tobia", look = l[2], say = l[1] } :: any }, function() V.feel(id, "plain") end)
     end
     core.storage_set("tobia_visto", "1")
-    if core.bag_count(p, VELO) > 0 then return shown_veil(p) end
+    if veiled(p) then return shown_veil(p) end
     T.start(p, actor(), {
         { who = "tobia", look = "mad", say = "Ah ah ah! Legato! Me lo merito. No, non me lo merito. No, sì. Ah ah ah!" },
         { who = "tobia", look = "mad", say = "Due ore, avevo detto. Vado e torno. Vado e torno! Ah ah... ah." },
-    } :: Steps, function()
-        core.notice(p, "L'hai preso, ma ride e non sente niente. Ci vuole qualcosa di lei: il velo. È nella cripta allagata del cimitero.")
+    } :: Steps, function(s: T.Scene)
+        for _, q in T.with(s) do core.notice(q, "L'hai preso, ma ride e non sente niente. Ci vuole qualcosa di lei: il velo. È nella cripta allagata del cimitero.") end
     end)
 end
 

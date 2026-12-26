@@ -1019,3 +1019,5 @@ Alla pesa dei camion, a sinistra della strada fra il forte e la chiesetta, qualc
 Un predone: «Fate largo! Con questo ne facciamo un esercito!» = A raider: “Make way! With this we'll make an army of him!”
 Il lanciafiamme lo moltiplica finché brucia: ferma chi lo porta. Poi allontanati, il serbatoio scoppia. = The flamethrower multiplies him for as long as it burns: stop whoever carries it. Then get away, the tank blows up.
 Lanciafiamme = Flamethrower
+Sceglie = Choosing:
+Puoi rispondere anche tu = You may answer too

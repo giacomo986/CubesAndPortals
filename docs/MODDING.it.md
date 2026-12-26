@@ -2261,7 +2261,7 @@ mondo in cui si arriva a piedi e si sale su un kart parcheggiato: `games/track`.
   cose in file Luau fatti per essere copiati, senza codice del motore fatto apposta ([come, nella guida degli add-on](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/GUIDE.it.md#414-un-personaggio-della-storia--da-pepe-e-incontro)).
   Una faccia sono due modelli indossati dalla creatura (`core.mob_wear`), cambiati da `faces.luau`: sbatte le palpebre,
   guarda di lato, parla e sente i colpi. Un dialogo è un elenco di battute, ognuna con una faccia, e di risposte da
-  scegliere (`incontro/talk.luau` e `screen.luau`). A bordo di un mezzo `core.mob_ride(id, cosa, destra, su, avanti)`, richiamata a ogni
+  scegliere (`incontro/talk.luau` e `screen.luau`); lo sente anche chi è vicino, e quello che ne viene va a tutti loro (`T.with(scena)`). A bordo di un mezzo `core.mob_ride(id, cosa, destra, su, avanti)`, richiamata a ogni
   tick con un posto nuovo, porta un lavoratore che gira per il ponte (`morsalto/crew.luau`); l'animazione del passo parte da sola,
   secondo quanto va veloce sul ponte, e `core.mob_act` gliene dà un'altra (Vela al timone). Una mod che lo gira anche
   (`core.mob_face`) lo fa dopo le altre, in un gestore di `core:tick` con priorità 100: vince l'ultima chiamata.

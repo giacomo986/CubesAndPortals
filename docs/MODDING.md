@@ -2021,7 +2021,7 @@ on foot and get into a parked kart: `games/track`.
   to be copied, with no engine code of their own ([how, in the add-ons' guide](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/GUIDE.md#414-a-storys-character--from-pepe-and-incontro)).
   A face is two models worn by the creature (`core.mob_wear`), changed by `faces.luau`: it blinks, looks aside, talks and
   feels a blow. A dialogue is a list of lines, each with a face, and of answers to choose (`incontro/talk.luau` and
-  `screen.luau`). Aboard a machine `core.mob_ride(id, thing, right, up, ahead)`, called again with a new place every tick, carries a
+  `screen.luau`); whoever is close hears it too, and what it brings goes to all of them (`T.with(scene)`). Aboard a machine `core.mob_ride(id, thing, right, up, ahead)`, called again with a new place every tick, carries a
   worker that walks about the deck (`morsalto/crew.luau`); its walking clip plays by itself, by how fast it goes on the deck,
   and `core.mob_act` gives it another (Vela at the wheel). A mod that also turns it (`core.mob_face`) does so after the others, in a
   `core:tick` handler of priority 100: the last one called wins.
