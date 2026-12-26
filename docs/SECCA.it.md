@@ -18,7 +18,7 @@ La sentinella dell'entità finale che si sconfigge con Vela. Mondo: `games/secca
 ## Buchi lasciati apposta
 
 * **Come ci si arriva dal sandbox.** I portali non raggiungono la Secca, la Morsalto sì: manca il viaggio.
-* **L'entità finale non è nominata** da nessuno: nome e ultima forma non sono decisi.
+* **L'entità finale non è nominata** da nessuno nella Secca. Il nome è deciso, Tetrakar (26 dicembre 2026); l'ultima forma no.
 * `secca:chiave_faro` per ora è solo un oggetto: non apre niente.
 
 ## Come è fatta
