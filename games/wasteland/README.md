@@ -61,7 +61,7 @@ his name. He cannot be hurt; what happens to him is seen here whole, before anyb
 | | |
 |---|---|
 | The first blow | while he talks a raider clubs him from behind. He laughs, and there is one more of him |
-| One more | other raiders run to strike **him**, to become more. Every blow, yours too, makes a copy that comes for you (a hug or a leap, told in red) and crumbles after a while. And it lights a lamp of the weighbridge: that is his laugh, which goes down by itself. Stop the raiders |
+| One more | other raiders run to strike **him**, to become more. Every blow, yours too, makes a copy that goes for whoever is there, you or a raider (a hug or a leap, told in red: whoever is in the red takes it, raiders too) and crumbles after a while. And it lights a lamp of the weighbridge: that is his laugh, which goes down by itself. Stop the raiders |
 | All of him | at five lamps, or when the last raider throws his pipe at him, the copies climb on each other's shoulders: a giant over six metres tall, with him sat on top, laughing. It is brought down by striking the two that are its feet, three times. It stamps, sweeps with an arm, throws a copy; an arm lost, it laughs so hard that the wave has to be jumped. The more he was struck, the longer the giant holds |
 
 Then he gets up, does his bow tie, says he is sorry and goes, rolling his wheel. Whoever falls starts again from where they had got. Only after

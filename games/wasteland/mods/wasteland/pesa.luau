@@ -4,9 +4,9 @@
 -- no name, and looks for a spare wheel. Then:
 --
 --   1 a raider clubs him from behind: he laughs, and there is one more of him
---   2 five raiders and more want more of him, and strike him, not the player. Every
---     blow, the player's too, is one more, who goes for the player; and one
---     notch more of his laugh. The notches go down by themselves
+--   2 six raiders and more want more of him, and strike him, not the player. Every
+--     blow, the player's too, is one more, who goes for whoever is there, the
+--     player or a raider; and one notch more of his laugh. The notches go down by themselves
 --   3 at five the copies climb on each other's shoulders, with him sat on top
 --     laughing: more than six metres of him (colosso.luau draws it). It is brought down
 --     by its feet, three times, and each time it loses a piece
@@ -36,8 +36,8 @@ end
 kind("devoto", "moltiplicato.gltf", 3.4)
 kind("copia_t", "tobia.gltf", 2.2)
 
-type Raider = { b: W.Body, a: number, next: number, dead: boolean }
-type Copy = { b: W.Body, life: number, tx: number, tz: number, fx: number, fz: number, key: string, foot: boolean }
+type Raider = { b: W.Body, a: number, next: number, dead: boolean, fx: number, fz: number }
+type Copy = { b: W.Body, life: number, tx: number, tz: number, fx: number, fz: number, key: string, foot: boolean, wants: boolean }
 type Giant = { x: number, z: number, a: number, does: string, t: number, ph: number, hp: number, whole: number, stage: number, feet: { Copy }, lift: { number }, which: number, tx: number, tz: number, wave: number, last: string, hits: { [number]: boolean } }
 type Scene = {
     phase: string, t: number, p: number, tobia: number, look: string, yaw: number, blows: number, struck: number, laugh: number, given: number,
@@ -86,7 +86,7 @@ local function comes(s: Scene, x: number, z: number, fx: number, fz: number, foo
     if b == nil then return nil end
     made += 1
     V.new(b.id, "tobia", "mad")
-    local c: Copy = { b = b, life = 16, tx = x, tz = z, fx = fx, fz = fz, key = "pesa_c" .. made, foot = foot == true }
+    local c: Copy = { b = b, life = 16, tx = x, tz = z, fx = fx, fz = fz, key = "pesa_c" .. made, foot = foot == true, wants = made % 2 == 0 }
     if not foot then
         W.does(b, "esce", "copia_esce")
         table.insert(s.copies, c)
@@ -132,9 +132,23 @@ local function kept(x: number, z: number): (number, number)
     if d > ROOM then return X + (x - X) / d * ROOM, Z + (z - Z) / d * ROOM end
     return x, z
 end
--- Whoever stands that near a place takes it.
+-- Whoever stands that near a place takes it: a raider too, thrown back and forgetting for a while who he was after.
 local function lands(x: number, z: number, r: number, damage: number, push: number): boolean
     local any = false
+    local s = S
+    local raiders: { Raider } = if s then s.raiders else {}
+    for _, o in raiders do
+        local ox, oy, oz = core.mob_pos(o.b.id)
+        if ox == nil or oy == nil or oz == nil or o.dead then continue end
+        local d = math.sqrt((ox - x) ^ 2 + (oz - z) ^ 2)
+        if d > r + 0.2 then continue end
+        o.b.hp -= damage * 2.5
+        o.fx, o.fz = (ox - x) / math.max(d, 0.1), (oz - z) / math.max(d, 0.1)
+        W.does(o.b, "barcolla", "jump_loop")
+        sound("moltiplicato_hurt", ox, oz)
+        C.burst("scoppio", ox, oy + 1, oz, 0.7)
+        any = true
+    end
     for _, p in core.players() do
         local px, py, pz = core.player_pos(p)
         if px == nil or py == nil or pz == nil then continue end
@@ -144,6 +158,20 @@ local function lands(x: number, z: number, r: number, damage: number, push: numb
     return any
 end
 
+-- Who a copy goes for: every other one a raider, as long as there are any; and anybody, a raider he bumps into.
+-- The player, or 0 and there is a raider; which way, and how far.
+local function prey(s: Scene, c: Copy, x: number, z: number): (number, number, number, number, boolean)
+    local best, fx, fz = math.huge, 0, 0
+    for _, o in s.raiders do
+        local ox, _, oz = core.mob_pos(o.b.id)
+        if ox == nil or oz == nil or o.dead then continue end
+        local d = math.max(math.sqrt((ox - x) ^ 2 + (oz - z) ^ 2), 0.05)
+        if d < best then best, fx, fz = d, (ox - x) / d, (oz - z) / d end
+    end
+    if best < (if c.wants then 14 else 1.2) then return 0, fx, fz, best, true end
+    local p, ax, az, far = to_player(x, z)
+    return p, ax, az, far, false
+end
 local function copy_moves(s: Scene, c: Copy, dt: number): boolean
     local b = c.b
     local x, y, z = core.mob_pos(b.id)
@@ -163,22 +191,22 @@ local function copy_moves(s: Scene, c: Copy, dt: number): boolean
         goes(c)
         return false
     end
-    local p, fx, fz, far = to_player(x, z)
+    local p, fx, fz, far, one = prey(s, c, x, z)
     if b.does == "esce" then
         if b.t < 0.6 then x, z = x + c.fx * dt * 2.4, z + c.fz * dt * 2.4 end
         if b.t > 1.08 then W.does(b, "cammina", "copia_cammina") end
     elseif b.does == "cammina" then
         c.fx, c.fz = fx, fz
         if far > 1.3 then x, z = x + fx * 2.3 * dt, z + fz * 2.3 * dt end
-        if p ~= 0 and s.phase ~= "raduno" and b.t > 0.7 and W.may(p, x, z) then
+        if (p ~= 0 or one) and s.phase ~= "raduno" and b.t > 0.7 and (one or W.may(p, x, z)) then
             if far < 2.3 then
-                W.takes(p, 1)
+                if not one then W.takes(p, 1) end
                 W.does(b, "abbraccia", "copia_abbraccia")
                 W.glint(b, 1.7)
                 sound("moltiplicato_say", x, z)
                 c.tx, c.tz = x + fx * 1.1, z + fz * 1.1
             elseif far > 4.5 and far < 9 and b.hits == 0 and math.random() < 0.4 then
-                W.takes(p, 1.4)
+                if not one then W.takes(p, 1.4) end
                 W.does(b, "salta", "bug_salta")
                 W.glint(b, 1.7)
                 c.tx, c.tz = kept(x + fx * far, z + fz * far)
@@ -236,11 +264,11 @@ end)
 -- ------------------------------------------------ the raiders, who want more of him
 local function raider(s: Scene, a: number, far: number): Raider?
     local x, z = X + math.cos(a) * far, Z + math.sin(a) * far
-    local b = W.spawn("devoto", x, Y, z, 20)
+    local b = W.spawn("devoto", x, Y, z, 24)
     if b == nil then return nil end
     b.held = "wasteland:" .. ({ "giratubi", "piede" })[#s.raiders % 2 + 1]
     W.does(b, "corre", "run")
-    local r: Raider = { b = b, a = a, next = 0, dead = false }
+    local r: Raider = { b = b, a = a, next = 0, dead = false, fx = 0, fz = 0 }
     table.insert(s.raiders, r)
     sound("moltiplicato_say", x, z)
     return r
@@ -285,7 +313,13 @@ local function raider_moves(s: Scene, r: Raider, dt: number): boolean
         end
         return true
     end
-    if b.does == "corre" then
+    if b.does == "barcolla" then
+        if b.t < 0.3 then x, z = kept(x + r.fx * 5 * dt, z + r.fz * 5 * dt) end
+        if b.t > 0.75 then
+            r.next = math.max(r.next, 0.6)
+            W.does(b, "corre", "run")
+        end
+    elseif b.does == "corre" then
         if d > 1.35 then x, z = x + dx / d * 5.2 * dt, z + dz / d * 5.2 * dt else W.does(b, "sta", "idle") end
     elseif b.does == "sta" then
         if d > 2 then W.does(b, "corre", "run") elseif r.next <= 0 and s.struck <= 0 and s.phase ~= "raduno" then
@@ -633,7 +667,7 @@ local function step(s: Scene, dt: number): ()
         if #s.raiders == 0 and s.given == 0 then raider(s, math.random() * 6, 11) end
         if s.given > 0 and s.t > 0.5 then
             core.storage_set("pesa", "1")
-            s.left = 4
+            s.left = 5
             phase(s, "coro")
             for _, q in here do
                 core.net.send(q, "titolo\tUn signore elegante")

@@ -58,7 +58,7 @@ Lui non si può ferire; quello che gli succede si vede qui per intero, prima di 
 | | |
 |---|---|
 | Il primo colpo | mentre parla, un predone lo prende alle spalle. Lui ride, e ne resta uno in più |
-| Ancora uno | altri predoni corrono a colpire **lui**, per diventare di più. Ogni colpo, anche i tuoi, fa una copia che viene verso di te (un abbraccio o un salto, annunciati in rosso) e si disfa dopo un po'. E accende una luce della pesa: è la sua risata, che da sola scende. Ferma i predoni |
+| Ancora uno | altri predoni corrono a colpire **lui**, per diventare di più. Ogni colpo, anche i tuoi, fa una copia che se la prende con chi trova, te o un predone (un abbraccio o un salto, annunciati in rosso: chi è nel rosso lo prende, predoni compresi) e si disfa dopo un po'. E accende una luce della pesa: è la sua risata, che da sola scende. Ferma i predoni |
 | Tutti quanti | a cinque luci, o quando l'ultimo predone gli tira il tubo, le copie si montano sulle spalle: un gigante di oltre sei metri, con lui seduto in cima che ride. Si butta giù colpendo i due che fanno da piedi, tre volte. Pesta, spazza col braccio, lancia una copia; perso un braccio, ride così forte che l'onda va saltata. Più colpi ha preso lui, più il gigante resiste |
 
 Poi si rialza, si sistema il papillon, chiede scusa e se ne va facendo rotolare la ruota. Chi cade ricomincia da dove era arrivato. Solo dopo lo

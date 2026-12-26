@@ -60,7 +60,7 @@ Não pode ser ferido; o que lhe acontece vê-se aqui por inteiro, antes de o per
 | | |
 |---|---|
 | O primeiro golpe | enquanto fala, um salteador acerta-lhe pelas costas. Ele ri, e fica mais um |
-| Mais um | outros salteadores correm a bater-lhe **a ele**, para serem mais. Cada golpe, também os teus, faz uma cópia que vem ter contigo (um abraço ou um salto, anunciados a vermelho) e se desfaz ao fim de um bocado. E acende uma luz da balança: é a gargalhada dele, que desce sozinha. Para os salteadores |
+| Mais um | outros salteadores correm a bater-lhe **a ele**, para serem mais. Cada golpe, também os teus, faz uma cópia que se atira a quem encontra, a ti ou a um salteador (um abraço ou um salto, anunciados a vermelho: quem está no vermelho leva, salteadores incluídos) e se desfaz ao fim de um bocado. E acende uma luz da balança: é a gargalhada dele, que desce sozinha. Para os salteadores |
 | Todos eles | com cinco luzes, ou quando o último salteador lhe atira o cano, as cópias sobem aos ombros umas das outras: um gigante de mais de seis metros, com ele sentado no topo a rir. Derruba-se acertando nos dois que fazem de pés, três vezes. Pisa, varre com o braço, atira uma cópia; perdido um braço, ri tão alto que a onda tem de ser saltada. Quantos mais golpes ele levou, mais o gigante resiste |
 
 Depois levanta-se, compõe o laço, pede desculpa e vai-se embora a rolar a roda. Quem cai recomeça de onde tinha chegado. Só depois é que se
