@@ -9289,8 +9289,15 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
     // What is worn and held goes on whoever wears it: the rider when there is
     // one, never the vehicle -- a kart has no chest, and a pack bound to one
     // stood where it was made, about the driver's head.
+    ModelStore::Entry *r       = b.rider != 0 ? w.models.entry(b.rider) : nullptr;
+    const bool         vehicle = e->model.skinned() && (r != nullptr || has_wheels(e->model));
     static std::vector<float> posed;   // one draw at a time
     const auto face = [&](const ModelStore::Entry &on) {
+        // A mod that dresses it in looks of its own (core.mob_wear) moves the
+        // whole face: a blink of ours would be drawn over them.
+        for (const uint16_t id : b.dress)
+            if (const ModelStore::Entry *piece = id != 0 ? w.models.entry(id) : nullptr)
+                if (piece->name.rfind(on.name + "_eyes_", 0) == 0 || piece->name.rfind(on.name + "_mouth_", 0) == 0) return;
         const auto it = w.motion.find(b.id);
         if (it == w.motion.end()) return;
         const bool weak = b.id == kOwnBody && s.hotbar.health_max > 0 && s.hotbar.health * 4 <= s.hotbar.health_max;
@@ -9330,7 +9337,9 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
         const char *gait = b.speed > 6.0f ? "worn_run" : b.speed > 0.6f ? "worn_walk" : "worn_idle";
         for (int k = 0; k < 10; ++k)
             if (const ModelStore::Entry *piece = b.dress[k] != 0 ? w.models.entry(b.dress[k]) : nullptr)
-                if (b.dress[k] != b.model && vehicle_part(e->name, piece->name).empty())   // the vehicle's own
+                // Not a vehicle's own part -- and only a vehicle has any: a face
+                // named for its body (tobia_eyes_sad on tobia) is worn.
+                if (b.dress[k] != b.model && (!vehicle || vehicle_part(e->name, piece->name).empty()))
                     draw_worn(w.models, on.model, posed, fitted_piece(w.models, on.name, piece->name), projection, view,
                               place, b.dress_tint[k], gait);
         if (b.hand_known) {
@@ -9347,10 +9356,9 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
                                 b.off_tag, light, &arms, true);
         }
     };
-    ModelStore::Entry *r = b.rider != 0 ? w.models.entry(b.rider) : nullptr;
     // A vehicle with nobody in it too: a kart parked (games/track's podium)
     // wears its parts and its paint as a driven one does.
-    if (e->model.skinned() && (r != nullptr || has_wheels(e->model))) {
+    if (vehicle) {
         // A vehicle: its own pieces on its own bones, the parts they replace
         // left out of it, and painted when it wears itself (vehicle_part).
         wheel_pose(e->model, b, posed);
