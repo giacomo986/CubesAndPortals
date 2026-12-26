@@ -39,8 +39,9 @@ local function node(name: string, r: number, g: number, b: number, light: number
     return id
 end
 type Box = { number }
-local function shape(name: string, boxes: { Box }, clear: boolean?)
-    if clear ~= false then core.node_glass(B[name]) end
+-- Not core.node_glass: a shape lets light by as it is, and in the alpha pass
+-- pews were drawn over one another in any order.
+local function shape(name: string, boxes: { Box })
     for _, b in boxes do core.node_box(B[name], b[1], b[2], b[3], b[4], b[5], b[6]) end
 end
 
