@@ -49,6 +49,7 @@ local AFTER = {
     { "Stanotte è passata una barca. Ha visto il faro, ha girato al largo. È così che deve andare.", "happy" },
     { "Non le sento più. All'inizio non riuscivo a dormire, dal silenzio.", "plain" },
     { "La giacca è nella mia cabina. Un giorno troviamo a chi va bene.", "plain" },
+    { "Chi portava quella giacca, dopo, dov'è andato? A volte me lo chiedo, di notte.", "sad" },
     { "Dove andiamo adesso lo scegli tu. Io tengo il timone perché mi piace.", "happy" },
 }
 
@@ -99,7 +100,7 @@ local function ends(p: number)
         { who = "vela", look = "scared", wait = 46 },
         { who = "vela", look = "sad", say = "Quella non era lei. Quella era mia madre." },
         { who = "vela", look = "plain", say = "...Guarda. Sotto l'albero. La giacca." },
-        { who = "vela", look = "happy", say = "È la tua! Quella che portavi quando mi hai tirata fuori dal fuoco. L'avevi lasciata qui. Provala." },
+        { who = "vela", look = "happy", say = "È la tua! Te la sei tolta per spegnermi il fuoco addosso, ed è rimasta qui. Provala." },
         { wait = 50, run = function() core.net.send(p, "giacca") end },
         { who = "vela", look = "plain", say = "Le maniche ti arrivano alle dita." },
         { who = "vela", look = "sad", say = "Eri più alto." },
@@ -107,7 +108,7 @@ local function ends(p: number)
             { "Non ero io, Vela.", { { who = "vela", look = "sad", say = "No. Lo so. Credo di averlo saputo dal primo giorno." } } },
             { "Non lo so chi ero.", { { who = "vela", look = "sad", say = "Io sì. Eri un altro. Con le spalle più larghe, e la stessa faccia preoccupata." } } },
         } },
-        { who = "vela", look = "plain", say = "Allora non ti devo niente. Il debito era con chi portava questa." },
+        { who = "vela", look = "plain", say = "Allora il debito l'ho pagato alla persona sbagliata. Era con chi portava questa." },
         { who = "vela", look = "happy", say = "Vuol dire che resto perché mi va. È la prima volta, sai? Non so bene come si fa." },
         { who = "vela", look = "plain", say = "Dammi una mano con quella lampada. Un faro serve, in un posto così. Basta che dica la verità." },
         { wait = 70, run = function()
