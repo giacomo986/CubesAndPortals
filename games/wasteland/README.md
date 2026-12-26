@@ -17,7 +17,7 @@ with the portal in front of the spawn.
 
 * The **mechanic's** overturned plane (z 74, on the left), the filling station (128), the caravan's bus
   under a dune (172), four wrecks (206 to 292), the **raiders' fort** (330), the little
-  church (440) and, from 500 on, the wide road where Tobia races. Round them dunes, red canyons, wrecks, bones, telegraph poles.
+  church (440) and, from 500 on, the wide road; on the left past the church, the old race track Tobia drives round. Round them dunes, red canyons, wrecks, bones, telegraph poles.
 * **The Moltiplicati**: raiders, all the same man. They are alive: at a quarter of their health they
   drop their scrap and run.
 * **The corrupted**: the caravan's passengers the fracture has spoilt for good. Not saved, but put an end to.
@@ -27,7 +27,7 @@ with the portal in front of the spawn.
   done, the mechanic has the **buggy** ready.
 
 No digging or building here.
-`/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | arpione N | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo` (admin).
+`/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | tobia | arpione N | velo | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo` (admin).
 
 ## The companies of the road
 
@@ -51,7 +51,9 @@ scrap.
 The **buggy** stands in the mechanic's yard. G to get in and out, W and S to drive and brake, Shift for the nitro, left click for the
 harpoon. It stays where it is left; when the game is opened again it is back in the yard.
 
-Beyond the little church the road widens and Tobia goes by on his **big rig**: half a bus's cab, a plough, an aeroplane's engine. It has
+Beyond the little church, left of the road, is an old **race track**: a closed ring. Tobia stands there by his machine. Talk to him: he will
+have none of it, climbs up and drives off. Whoever goes round in a ring never arrives, and so is never late. Chase him in the buggy; lose him, and
+he comes round again. His **big rig**: half a bus's cab, a plough, an aeroplane's engine. It has
 three red rings, and a harpoon goes in each. With a ring caught, stay close and keep the rope tight until the bar is full.
 
 | Ring | What guards it |
@@ -64,7 +66,7 @@ Harpoons that are in stay in. Whoever rolls over starts again from right behind.
 to the little church: Tobia is tied up there, still laughing. Lisandra's veil, from the cemetery's flooded crypt, makes him stop (it does
 nothing before he is caught). He hands over the ring for her, and Death comes.
 
-`/wasteland arpione N` starts at the N-th harpoon (4 is the towing), `/wasteland chiesetta` at the veil's scene.
+`/wasteland tobia` goes back to before he leaves, `/wasteland arpione N` starts at the N-th harpoon (4 is the towing), `/wasteland chiesetta` at the veil's scene, `/wasteland velo` only gives the veil.
 
 ## Tobia as an ally, and the Road Eater
 

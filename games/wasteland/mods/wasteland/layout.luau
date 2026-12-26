@@ -7,6 +7,8 @@
 -- telegraph's poles go on beyond them by a hash of the place.
 -- Past the church (L.OPEN) the road is for driving: wide and level on both
 -- sides, and every hundred metres it goes under something enormous.
+-- To the left of it, joined by a lane, is an old race track (L.RING): a closed
+-- one, for whoever does not mean to arrive (inseguimento.luau).
 local L = {}
 L.G = 18
 L.DOOR_Z = 28
@@ -74,6 +76,84 @@ local flats: { { x: number, z: number, r: number } } = {}
 for _, p in { P.gate, P.plane, P.pump, P.bus, P.fort, P.church } do table.insert(flats, p) end
 for _, w in L.WRECKS do table.insert(flats, w.at) end
 
+-- ------------------------------------------------ the race track
+-- Round its middle, how far off the track is each way (`o`, from +x towards +z): an egg with a few bends in it.
+-- It is driven from the lane up the near side, over the top and back down the far one; `d` is metres along it.
+local RING = { x = 245, z = 640, a = 170, b = 115, wide = 17, lane = 8 }
+L.RING = RING
+local function reach(o: number): number
+    local c, k = math.cos(o) / RING.b, math.sin(o) / RING.a
+    return (1 + 0.06 * math.sin(3 * o) + 0.035 * math.sin(5 * o + 1)) / math.sqrt(c * c + k * k)
+end
+local STEPS = 2880
+local along: { number } = {}                 -- how far along it each step round is
+local tx: { number }, tz: { number } = {}, {}  -- and where each metre of it is
+do
+    local function spot(i: number): (number, number)
+        local o = math.pi - i / STEPS * 2 * math.pi
+        local q = reach(o)
+        return RING.x + math.cos(o) * q, RING.z + math.sin(o) * q
+    end
+    local ox, oz = spot(0)
+    local far = 0.0
+    along[1] = 0
+    for i = 1, STEPS do
+        local x, z = spot(i)
+        far += math.sqrt((x - ox) ^ 2 + (z - oz) ^ 2)
+        along[i + 1] = far
+        ox, oz = x, z
+    end
+    L.LAP = far
+    local n, k = math.floor(far), 1
+    for m = 0, n - 1 do
+        local want = m * far / n
+        while along[k + 1] < want do k += 1 end
+        local ax, az = spot(k - 1)
+        local bx, bz = spot(k)
+        local q = (want - along[k]) / math.max(along[k + 1] - along[k], 1e-6)
+        tx[m + 1], tz[m + 1] = ax + (bx - ax) * q, az + (bz - az) * q
+    end
+end
+local LAP: number = L.LAP
+-- Where the track is `d` along it, and which way it goes there.
+function L.track(d: number): (number, number, number, number)
+    local n = #tx
+    local at = (d % LAP) / LAP * n
+    local i = math.floor(at)
+    local q = at - i
+    local function k(j: number): number return (i + j) % n + 1 end
+    local a, b, c, e = k(0), k(1), k(-2), k(3)
+    local hx, hz = tx[e] - tx[c], tz[e] - tz[c]
+    local l = math.sqrt(hx * hx + hz * hz)
+    return tx[a] + (tx[b] - tx[a]) * q, tz[a] + (tz[b] - tz[a]) * q, hx / l, hz / l
+end
+-- How far along it a place is, and how far to the right of its middle: outside it, that is.
+function L.near(x: number, z: number): (number, number)
+    local o = math.atan2(z - RING.z, x - RING.x)
+    local at = ((math.pi - o) / (2 * math.pi)) % 1 * STEPS
+    local i = math.floor(at)
+    local d = along[i + 1] + (along[math.min(i + 2, STEPS + 1)] - along[i + 1]) * (at - i)
+    local ax, az, hx, hz = L.track(d)
+    return d, -(x - ax) * hz + (z - az) * hx
+end
+L.START = 14                                 -- its line, past where the lane comes in
+L.GRID = 30                                  -- the middle of the machine that stands on it
+local line_x, line_z = (function(): (number, number)
+    local x, z = L.track(L.START)
+    return math.floor(x), math.floor(z)
+end)()
+table.insert(flats, { x = line_x + 25, z = line_z, r = 17 })
+table.insert(flats, { x = line_x - 27, z = line_z + 14, r = 11 })
+-- How far a place is from the level ground of the track and its lane; and whether it is inside the ring.
+local lane_x = L.track(0)
+function L.beside(x: number, z: number): (number, boolean)
+    if x < 15 or x > RING.x + RING.b + 75 or math.abs(z - RING.z) > RING.a + 75 then return 999, false end
+    local d, off = L.near(x, z)
+    local far = math.abs(off) - RING.wide
+    if x < lane_x and x > road(z) then far = math.min(far, math.abs(z - RING.z) - RING.lane) end
+    return far, off < 0
+end
+
 -- How far from the road's middle the ground is level there.
 local function verge(z: number): number return 7 + 10 * math.clamp((z - L.OPEN) / 40, 0, 1) end
 
@@ -97,8 +177,9 @@ function L.ground(x: number, z: number): (number, boolean)
         local up = math.clamp((off - pass) * 0.7 + 0.35, 0, 1) * ends * math.clamp((62 - off) / 14, 0, 1)
         return math.floor(G + (math.floor(up * 4) / 4) * (17 + noise(x, z, 23, 71) * 12)), up > 0.25
     end
-    local level = verge(z)
-    local flat = math.clamp((off - level) / 16, 0, 1)
+    local round, inside = L.beside(x, z)
+    local over = math.min(off - verge(z), round)
+    local flat = math.clamp(over / 16, 0, 1)
     for _, f in flats do
         if math.abs(z - f.z) < f.r + 14 and math.abs(x - f.x) < f.r + 14 then
             local d = math.sqrt((x - f.x) ^ 2 + (z - f.z) ^ 2)
@@ -109,7 +190,7 @@ function L.ground(x: number, z: number): (number, boolean)
     local w = noise(x + z * 0.4, z * 0.35, 19, 3)
     local dune = (1 - math.abs(w * 2 - 1)) ^ 1.5 * 6 + noise(x, z, 41, 5) * 3 - 2.5
     local h = G + dune * flat
-    local far = math.clamp((off - level - 19) / 22, 0, 1)
+    local far = if inside then 0 else math.clamp((over - 19) / 22, 0, 1)
     local m = if far > 0 and flat > 0.95 then noise(x, z, 62, 7) * 0.75 + noise(x, z, 17, 9) * 0.25 else 0
     if m > 0.52 then
         local up = math.clamp((m - 0.52) * 16, 0, 1) * far
@@ -440,9 +521,61 @@ function L.build(B: { [string]: number })
         car(put, cx - 12, G, cz - 12, B.lamiera_blu, "van", 21)
     end
 
+    -- ------------------------------------------------ the race track's line, its stand, a shed, and the board on the road
+    do
+        local cx, cz = line_x, line_z
+        for _, s in { -1, 1 } do
+            box(cx + s * 15, cx + s * 16, G + 1, G + 10, cz, cz + 1, B.trave)
+            tyres(cx + s * 14, cz, 3)
+            tyres(cx + s * 14, cz + 1, 2)
+            put(cx + s * 15, G + 14, cz, B.fuoco)
+            put(cx + s * 15, G + 13, cz, B.barile_rosso)
+        end
+        box(cx - 16, cx + 16, G + 11, G + 12, cz, cz + 1, function(x, y, _) return if (x + y) % 2 == 0 then B.lamiera_bianca else B.lamiera_scura end)
+        box(cx - 7, cx + 7, G + 8, G + 10, cz, cz, function(x, _, _) return if hash(x // 2, 3, 67) % 6 == 0 then B.ruggine else B.insegna end)
+        for _, a in { -11, -9, 9, 11 } do put(cx + a, G + 10, cz, if a == 9 then B.faro else B.faro_acceso) end
+        -- The stand, on the inside: six steps of planks, and half a roof.
+        for i = 0, 5 do
+            box(cx + 20 + i, cx + 20 + i, G + 1, G + 1 + i, cz - 15, cz + 15, function(x, y, z)
+                return if y == G + 1 + i and hash(x, z, 69) % 11 == 0 then AIR elseif y == G + 1 + i then B.assi_grigie elseif z % 6 == 0 then B.trave else B.assi
+            end)
+        end
+        box(cx + 26, cx + 26, G + 1, G + 11, cz - 15, cz + 15, function(_, y, z)
+            return if z % 6 == 0 then B.trave elseif y > G + 7 and hash(y, z // 2, 71) % 4 == 0 then AIR elseif y % 4 == 0 then B.ruggine else B.lamiera
+        end)
+        box(cx + 21, cx + 27, G + 12, G + 12, cz - 16, cz + 16, function(x, _, z) return if hash(x // 2, z // 3, 73) % 4 == 0 then AIR else B.lamiera_rossa end)
+        for _, b in { -15, -5, 5, 15 } do box(cx + 21, cx + 21, G + 3, G + 11, cz + b, cz + b, B.trave) end
+        for _, b in { -10, 0, 10 } do put(cx + 23, G + 11, cz + b, B.lampada) end
+        for _, b in { -8, 8 } do box(cx + 25, cx + 25, G + 8, G + 10, cz + b - 1, cz + b + 1, B.stendardo) end
+        -- A shed on the outside, open to the track: where the machine is mended.
+        local sx, sz = cx - 27, cz + 14
+        box(sx - 6, sx + 4, G + 1, G + 5, sz - 6, sz + 6, function(x, y, z)
+            return if x > sx - 6 and math.abs(z - sz) < 6 then AIR elseif hash(x + z, y, 75) % 7 == 0 then B.ruggine else B.lamiera_gialla
+        end)
+        box(sx - 7, sx + 5, G + 6, G + 6, sz - 7, sz + 7, function(x, _, z) return if hash(x // 2, z // 2, 77) % 7 == 0 then AIR else B.lamiera end)
+        for _, b in { -6, 6 } do box(sx + 4, sx + 4, G + 1, G + 5, sz + b, sz + b, B.trave) end
+        box(sx - 5, sx - 5, G + 1, G + 1, sz - 3, sz + 2, B.banco)
+        put(sx - 5, G + 1, sz + 4, B.motore)
+        put(sx - 4, G + 1, sz + 4, B.barile)
+        put(sx - 3, G + 1, sz - 5, B.barile_rosso)
+        put(sx - 1, G + 5, sz, B.lampada)
+        tyres(sx + 2, sz - 5, 4)
+        tyres(sx + 1, sz - 5, 3)
+        tyres(sx + 2, sz + 5, 2)
+        -- On the road, before the lane: a board with an arrow to it.
+        local bx, bz = math.floor(road(RING.z - 13)) + 9, RING.z - 13
+        for _, a in { 1, 9 } do box(bx + a, bx + a, G + 1, G + 8, bz, bz, B.trave) end
+        box(bx, bx + 10, G + 3, G + 8, bz - 1, bz - 1, function(x, y, _)
+            local a, k = x - bx, math.abs(y - G - 5.5)
+            return if k < 1 and a > 1 and a < 7 or a >= 6 and a <= 9 and k <= 9 - a + 0.5 then B.lamiera_rossa elseif hash(x, y, 79) % 13 == 0 then B.ruggine else B.lamiera_bianca
+        end)
+        put(bx, G + 9, bz - 1, B.faro_acceso)
+        put(bx + 10, G + 9, bz - 1, B.faro_acceso)
+    end
+
     -- ------------------------------------------------ the rest, for ever
     local function clear(x: number, z: number, far: number): boolean
-        if math.abs(x - road(z)) < far then return false end
+        if math.abs(x - road(z)) < far or (L.beside(x, z)) < 4 then return false end
         for _, f in flats do if (x - f.x) ^ 2 + (z - f.z) ^ 2 < (f.r + 5) ^ 2 then return false end end
         return true
     end
@@ -484,16 +617,16 @@ function L.build(B: { [string]: number })
 
     -- What the wide road goes under, one every 96 metres: laid whole by its own hash, a piece of it in each chunk.
     local GREAT = 96
-    local function great(ctx: any)
-        for n = (ctx.min_z - 24) // GREAT, (ctx.max_z + 24) // GREAT do
-            local z0 = n * GREAT + 40
-            if z0 < L.OPEN + 60 or z0 > L.CANYON - 110 and z0 < L.MOUTH + 150 then continue end
-            local x0 = math.floor(road(z0))
-            if x0 + 60 < ctx.min_x or x0 - 60 > ctx.max_x then continue end
-            local h = hash(n, 3, 61)
+    -- The way that goes under it runs along z; `turned`, along x: then x and z are each other's, here and in x0, z0.
+    local function stands(whole: any, kind: number, h: number, x0: number, z0: number, turned: boolean)
+        local ctx = if turned then { min_x = whole.min_z, max_x = whole.max_z, min_z = whole.min_x, max_z = whole.max_x } else whole
+        do
+            if x0 + 60 < ctx.min_x or x0 - 60 > ctx.max_x or z0 + 34 < ctx.min_z or z0 - 34 > ctx.max_z then return end
             local function lay(x: number, y: number, z: number, id: number)
                 x, y, z = math.floor(x), math.floor(y), math.floor(z)
-                if x >= ctx.min_x and x <= ctx.max_x and z >= ctx.min_z and z <= ctx.max_z and y > 0 and y < 63 then core.set_block(x, y, z, id) end
+                if x >= ctx.min_x and x <= ctx.max_x and z >= ctx.min_z and z <= ctx.max_z and y > 0 and y < 63 then
+                    if turned then core.set_block(z, y, x, id) else core.set_block(x, y, z, id) end
+                end
             end
             local function block(ax: number, bx: number, ay: number, by: number, az: number, bz: number, id: number | (number, number, number) -> number)
                 for x = math.max(ax, ctx.min_x), math.min(bx, ctx.max_x) do
@@ -502,7 +635,6 @@ function L.build(B: { [string]: number })
                     end
                 end
             end
-            local kind = n % 5
             if kind == 0 then
                 -- An arch of red rock, as thick as a house, over the whole road.
                 for x = math.max(x0 - 32, ctx.min_x), math.min(x0 + 32, ctx.max_x) do
@@ -584,6 +716,19 @@ function L.build(B: { [string]: number })
             end
         end
     end
+    local function great(ctx: any)
+        for n = (ctx.min_z - 34) // GREAT, (ctx.max_z + 34) // GREAT do
+            local z0 = n * GREAT + 40
+            if z0 < L.OPEN + 60 or z0 > L.CANYON - 110 and z0 < L.MOUTH + 150 then continue end
+            stands(ctx, n % 5, hash(n, 3, 61), math.floor(road(z0)), z0, false)
+        end
+        -- And round the race track, one to a stretch.
+        for i, g in { { 0.26, 4 }, { 0.4, 0 }, { 0.55, 3 }, { 0.74, 2 }, { 0.88, 1 } } do
+            local x, z, hx, hz = L.track(g[1] * LAP)
+            local turned = math.abs(hx) > math.abs(hz)
+            stands(ctx, g[2], hash(i, 7, 61), math.floor(if turned then z else x), math.floor(if turned then x else z), turned)
+        end
+    end
 
     local BANDS = { B.roccia, B.roccia, B.roccia_chiara, B.roccia, B.roccia_scura, B.roccia_scura, B.roccia_chiara, B.roccia }
     core.register_mapgen("wasteland:deserto", function(ctx)
@@ -603,6 +748,21 @@ function L.build(B: { [string]: number })
                     local buried = noise(x, z, 13, 47) > 0.63 or a > 3 and hash(x, z, 49) % 3 == 0
                     if not buried then
                         core.set_block(x, h, z, if a < 0.75 and z % 6 < 3 then B.asfalto_riga elseif hash(x, z, 51) % 13 == 0 then B.asfalto_rotto else B.asfalto)
+                    end
+                elseif (L.beside(x, z)) < 2 then
+                    local d, side = L.near(x, z)
+                    local w = math.abs(side)
+                    local lane = x < lane_x and math.abs(z - RING.z) <= RING.lane + 2
+                    local id: number? = nil
+                    if w <= 7 then
+                        if d >= L.START and d < L.START + 3 then id = if (math.floor(d) + math.floor(side)) % 2 == 0 then B.lamiera_bianca else B.gomma
+                        elseif noise(x, z, 13, 47) <= 0.74 then id = if w < 0.6 and d % 8 < 4 then B.asfalto_riga elseif hash(x, z, 51) % 13 == 0 then B.asfalto_rotto else B.asfalto end
+                    elseif w <= 8.2 and not lane then id = if d // 3 % 2 == 0 then B.lamiera_rossa else B.lamiera_bianca
+                    elseif lane and w > 8.2 and math.abs(z - RING.z) <= 4 and hash(x, z, 49) % 5 ~= 0 then id = B.asfalto end
+                    if id then core.set_block(x, h, z, id) end
+                    -- Tyres at its edges, where they have not been carried off.
+                    if w >= 17.4 and w < 18.6 and not (side > 0 and (d < 52 or d > LAP - 14)) and hash(d // 5, if side > 0 then 1 else 2, 57) % 4 ~= 0 then
+                        for k = 1, 1 + hash(x, z, 59) % 2 do core.set_block(x, h + k, z, B.gomma) end
                     end
                 elseif not rock and hash(x, z, 53) % 211 == 0 then
                     core.set_block(x, h + 1, z, B.sasso)

@@ -53,6 +53,9 @@ vanno d'accordo, vale la decisione con la data più recente.
 - Non sta ad aspettare nella chiesetta: lo si insegue, lo si aggancia con **tre arpioni** e lo si **trascina fino alla
   chiesetta**. Lì gli si mostra il **velo**, smette di ridere, consegna la **fede** e arriva la Morte. Poi comincia l'atto II
   contro il Divoratore. (il 24 dicembre Giacomo ha respinto la versione con Tobia fermo ad aspettare)
+- **L'inseguimento parte davanti al giocatore e per un motivo.** Tobia è a piedi accanto al carrozzone, ci si parla, non vuole averci a che
+  fare, sale e parte. Il percorso è un **circuito**. (26 dicembre) Il vecchio autodromo, le battute e il motivo («chi gira in tondo non arriva
+  mai, e quindi non è mai in ritardo») sono proposte di Claude.
 - **Niente camion-altare e niente processione**: viaggia su un mezzo da wasteland, fatto di rottami. (24 dicembre, sostituisce
   quello che si leggeva in SPOSI_E_ORCO, sezione 2)
 

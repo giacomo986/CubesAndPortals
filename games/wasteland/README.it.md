@@ -17,7 +17,7 @@ che apre un sandbox con il portale davanti a dove si nasce.
 
 * L'aereo capovolto del **Meccanico** (z 74, a sinistra), la stazione di servizio (128), l'autobus
   della carovana sotto la duna (172), quattro rottami (da 206 a 292), il **forte dei Moltiplicati**
-  (330), la chiesetta (440) e, da 500 in poi, la strada larga dove corre Tobia. Intorno dune, canyon rossi, relitti, ossa, pali del telegrafo.
+  (330), la chiesetta (440) e, da 500 in poi, la strada larga; a sinistra, dopo la chiesetta, il vecchio autodromo dove gira Tobia. Intorno dune, canyon rossi, relitti, ossa, pali del telegrafo.
 * **I Moltiplicati**: predoni, tutti lo stesso uomo. Sono vivi: a un quarto della vita lasciano i
   rottami e scappano.
 * **I corrotti**: i passeggeri della carovana che la frattura ha guastato per sempre. Non si salvano, si eliminano.
@@ -27,7 +27,7 @@ che apre un sandbox con il portale davanti a dove si nasce.
   predoni. Finiti tutti e quattro, il Meccanico ha pronto il **buggy**.
 
 Qui non si scava né si costruisce.
-`/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | arpione N | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo` (admin).
+`/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | tobia | arpione N | velo | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo` (admin).
 
 ## Le compagnie della strada
 
@@ -51,7 +51,9 @@ Sei nemici con una sfida propria (`banda.luau` la parte in comune, `incontri.lua
 Il **buggy** sta nel cortile del Meccanico. G per salire e scendere, W e S gas e freno, Maiusc il nitro, clic sinistro l'arpione. Dove lo
 si lascia, resta; riaprendo il gioco è di nuovo nel cortile.
 
-Oltre la chiesetta la strada si allarga e passa Tobia, sul suo **carrozzone**: mezza cabina d'autobus, un vomere, il motore di un aereo.
+Oltre la chiesetta, a sinistra della strada, c'è un vecchio **autodromo**: una pista chiusa. Tobia è lì, in piedi accanto al suo mezzo. Ci si
+parla: non vuole saperne, sale e parte. Chi gira in tondo non arriva mai, e quindi non è mai in ritardo. Lo si insegue in buggy, e se lo si perde
+ripassa. Il suo **carrozzone**: mezza cabina d'autobus, un vomere, il motore di un aereo.
 Ha tre anelli rossi, e in ognuno va un arpione. Preso l'anello, si resta vicini con la corda tesa finché la barra non si riempie.
 
 | Anello | Che cosa lo difende |
@@ -64,7 +66,7 @@ Gli arpioni messi restano. Chi si ribalta riparte da lì dietro. Con tre arpioni
 fino alla chiesetta: Tobia è legato lì, e ride ancora. Il velo di Lisandra, preso nella cripta allagata del cimitero, lo fa smettere
 (prima di averlo preso non serve). Consegna l'anello per lei, e arriva la Morte.
 
-`/wasteland arpione N` comincia dall'arpione N (4 è il traino), `/wasteland chiesetta` dalla scena del velo.
+`/wasteland tobia` riporta a prima che parta, `/wasteland arpione N` comincia dall'arpione N (4 è il traino), `/wasteland chiesetta` dalla scena del velo, `/wasteland velo` dà solo il velo.
 
 ## Tobia alleato e il Divoratore di strade
 

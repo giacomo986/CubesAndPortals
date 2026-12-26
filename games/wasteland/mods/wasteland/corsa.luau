@@ -64,7 +64,10 @@ core.event.on("core:net_message", function(ev)
         local s: Machine = if m and m.id == n(2) then m else
             { id = n(2), yaw = n(3), tyaw = n(3), tx = n(4), tf = n(5), ax = n(4), af = n(5), v = 0, ring = 1, held = 0, bikes = {}, roll = 0, heard = 0, x = 0, z = 0 }
         m = s
+        -- 5: it stands there, and he is about it: what comes is where it is, and not where he is on it.
+        local stood = s.ring == 5
         s.tyaw, s.ax, s.af, s.v, s.ring, s.held, s.heard = n(3), n(4), n(5), n(6), n(7), n(8), clock
+        if stood and s.ring ~= 5 then s.tx, s.tf = s.ax, s.af end
         s.bikes = {}
         for i = 9, #w do table.insert(s.bikes, n(i)) end
     elseif w[1] == "cade" then
@@ -130,6 +133,8 @@ local function machine(s: Machine, dt: number)
     s.yaw, s.tx, s.tf = turned(s.yaw, s.tyaw, k), s.tx + (s.ax - s.tx) * k, s.tf + (s.af - s.tf) * k
     local hx, hz = -math.sin(s.yaw), -math.cos(s.yaw)
     local bx, bz = x + hz * s.tx - hx * s.tf, z - hx * s.tx - hz * s.tf
+    local stood = s.ring == 5
+    if stood then bx, bz = s.ax, s.af end
     local moved = math.sqrt((bx - s.x) ^ 2 + (bz - s.z) ^ 2)
     s.x, s.z = bx, bz
     s.roll = s.roll + (math.clamp((s.yaw - was) / math.max(dt, 0.004) * 0.25, -0.08, 0.08) - s.roll) * k
@@ -145,7 +150,8 @@ local function machine(s: Machine, dt: number)
         end
     end
     -- What its stacks and its aeroplane's engine breathe.
-    for _, side in { -1, 1 } do
+    local lit = not stood or s.held > 0
+    for _, side in if lit then { -1, 1 } else {} do
         for i = 0, 2 do
             local ax, az = spot(side * (0.96 + i * 0.32), 4.1)
             local up = Y + 5.35 - i * 0.32
@@ -153,7 +159,7 @@ local function machine(s: Machine, dt: number)
             for j = 0, 3 do fx("glow", ax - hx * j * 0.35, up + j * 0.22, az - hz * j * 0.35, (0.55 - j * 0.1) * s2, 255, 170 - j * 35, 60, 230 - j * 45, 0.3) end
         end
     end
-    for j = 0, 7 do
+    for j = 0, if lit then 7 else -1 do
         local ax, az = spot(math.sin(clock * 40 + j) * 0.08, -7.6 - j * 0.55)
         fx("glow", ax, Y + 3.2 + math.sin(clock * 33 + j * 2) * 0.05, az, 1.25 - j * 0.12, 255, 200 - j * 18, 110 - j * 12, 235 - j * 25, 0.3)
     end
@@ -172,7 +178,7 @@ local function machine(s: Machine, dt: number)
         table.insert(puffs, { x = ax, y = Y + 3.4, z = az, t = 0, s = 0.8, fire = true })
     end
     -- The harpoons already in, each with its ballast ploughing the road.
-    for i = 1, math.min(s.held, 3) do
+    for i = 1, if stood then 0 else math.min(s.held, 3) do
         if i == 3 then break end
         local q = RINGS[i]
         local ax, az = spot(q[1] * 1.05, q[2])
@@ -337,11 +343,19 @@ local function draw()
     local ex, ey, ez = core.render.eye()
     if ex and ey and ez and ez > L.OPEN then
         local thick = math.min(1, (ez - L.OPEN) / 60)
+        -- On the race track, outside it all along.
+        local round = (L.beside(ex, ez)) < 24 and ex > 100
+        local from = if round then (L.near(ex, ez)) else 0
         for k = 0, 23 do
             local z = ez - ez % 14 + (k // 2 - 4) * 14
             local side = if k % 2 == 0 then -1 else 1
             local swell = math.sin(clock * 0.5 + k * 1.9)
-            fx("smoke", L.road(z // 1) + side * (34 + swell * 4), Y + 7 + swell * 3 + k % 3 * 5, z, 15, 176, 122, 70, 95 * thick // 1, 0.4)
+            local x = 0.0
+            if round then
+                local ax, az, hx, hz = L.track(from - from % 14 + (k - 11) * 14)
+                x, z = ax - hz * (40 + swell * 4), az + hx * (40 + swell * 4)
+            else x = L.road(z // 1) + side * (34 + swell * 4) end
+            fx("smoke", x, Y + 7 + swell * 3 + k % 3 * 5, z, 15, 176, 122, 70, 95 * thick // 1, 0.4)
         end
         flashed -= dt
         if flashed <= 0 then
@@ -360,7 +374,7 @@ core.hud.pass("wasteland:corsa", 90, function()
     end
     if near and not driving then shadow(0.5, 0.7, "{key:wasteland:buggy}: sali sul buggy", 0.028, 255, 236, 200, 240) end
     local s = m
-    if s and driving then
+    if s and driving and s.ring ~= 5 then
         -- Three harpoons, those in are lit.
         for i = 1, 3 do
             local x, on = 0.5 + (i - 2) * 0.05 * wide, i <= harpoons

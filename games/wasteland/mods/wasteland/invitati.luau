@@ -252,12 +252,12 @@ return function(B: { [string]: number }, predoni: any)
                 { who = "meccanico", say = "Quel buggy l'ho fatto con un aereo, due carriole e un'idea. Trattalo male: è abituato.", run = function()
                     buggy.gives()
                     buggy.to_yard(p)
-                    core.notice(p, "Il buggy è nel cortile. Clic sinistro lancia l'arpione, Maiusc dà gas. Tobia corre oltre la chiesetta, dove la strada si allarga.")
+                    core.notice(p, "Il buggy è nel cortile. Clic sinistro lancia l'arpione, Maiusc dà gas. Tobia sta oltre la chiesetta, al vecchio autodromo.")
                 end },
             }
         else
             steps = {
-                { who = "meccanico", say = if chase.caught() then "L'hai portato giù con il mio buggy? Intero? Il buggy, dico." else "Se ti si rovescia, dagli un calcio. Se non parte, un altro. Lui è oltre la chiesetta, dove la strada si allarga." },
+                { who = "meccanico", say = if chase.caught() then "L'hai portato giù con il mio buggy? Intero? Il buggy, dico." else "Se ti si rovescia, dagli un calcio. Se non parte, un altro. Lui è oltre la chiesetta, al vecchio autodromo." },
                 { ask = { { "Cosa vendi?", shop() }, { "Grazie.", {} } } },
             }
         end
@@ -324,7 +324,7 @@ return function(B: { [string]: number }, predoni: any)
     end)
     core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
 
-    core.command("wasteland", "-- meccanico | autobus | ospite N | forte | chiesa | buggy | arpione N | chiesetta | divoratore N | spurgo, fila, palo, tamburino, trainati, casellante | rottami | nemici | capo: to each of them; the buggy, here; the chase at that harpoon, 4 with him in tow; him caught, and the veil; the Road Eater, from its N-th part on (4: stuck in the gorge); one of the companies, there; some scrap; all the enemies again; the mission over again, and they too", "admin")
+    core.command("wasteland", "-- meccanico | autobus | ospite N | forte | chiesa | buggy | tobia | arpione N | chiesetta | velo | divoratore N | spurgo, fila, palo, tamburino, trainati, casellante | rottami | nemici | capo: to each of them; the buggy, here; him before he has gone, by his machine; the chase at that harpoon, 4 with him in tow; him caught, and the veil; the veil alone; the Road Eater, from its N-th part on (4: stuck in the gorge); one of the companies, there; some scrap; all the enemies again; the mission over again, and they too", "admin")
     core.event.on("core:command", function(ev)
         if ev.name ~= "wasteland" then return end
         local p = ev.player :: number
@@ -344,6 +344,12 @@ return function(B: { [string]: number }, predoni: any)
             for k = 1, 4 do core.storage_set("invitato:" .. k, "1") end
             core.storage_set("dario", "1")
             chase.tries(p, i)
+        elseif what == "tobia" then
+            for k = 1, 4 do core.storage_set("invitato:" .. k, "1") end
+            core.storage_set("dario", "1")
+            chase.again(p)
+        elseif what == "velo" then
+            if core.bag_count(p, "cimitero:velo_sposa") == 0 then core.give_item(p, "cimitero:velo_sposa", 1) end
         elseif what == "divoratore" then
             for k = 1, 4 do core.storage_set("invitato:" .. k, "1") end
             for _, k in { "dario", "tobia_preso", "tobia" } do core.storage_set(k, "1") end
@@ -370,9 +376,9 @@ return function(B: { [string]: number }, predoni: any)
             for k = 1, 4 do core.storage_set("invitato:" .. k, "") end
             core.storage_set("lista", "")
             core.storage_set("anime", "0")
-            for _, k in { "dario", "tobia", "tobia_visto", "tobia_preso", "arpioni", "buggy", "atto2_w", "divora_parte", "divora_cisterne" } do core.storage_set(k, "") end
+            for _, k in { "dario", "tobia", "tobia_visto", "tobia_preso", "tobia_parlato", "arpioni", "buggy", "atto2_w", "divora_parte", "divora_cisterne" } do core.storage_set(k, "") end
             table.clear(met)
-        else core.chat(p, "/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | arpione N | chiesetta | divoratore N | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo") end
+        else core.chat(p, "/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | tobia | arpione N | chiesetta | velo | divoratore N | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo") end
     end)
 
     local ticks = 0
