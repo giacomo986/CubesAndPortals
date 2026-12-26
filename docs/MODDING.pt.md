@@ -691,7 +691,7 @@ core.net.send(player, text) -> bool              -- 0 = todos neste mundo
 
 core.render.pass(name, order, fn)                -- só num cliente
 core.render.box(x, y, z, w, h, d, r, g, b, a)    -- só dentro de um pass
-core.render.model(id, x, y, z, yaw?, scale?, pitch?, roll?, dissolve?, alpha?, tint?, clip?, time?)   -- um modelo do mundo, só dentro de um pass; posado por um clip dele naquele tempo
+core.render.model(id, x, y, z, yaw?, scale?, pitch?, roll?, dissolve?, alpha?, tint?, clip?, time?, clip2?, time2?, mix?, on?)   -- um modelo do mundo, só dentro de um pass; posado por um clip dele naquele tempo
 core.render.fx(kind, x, y, z, size?, r?, g?, b?, a?, t?, x2?, y2?, z2?)   -- um efeito de luz, só dentro de um pass
 core.render.camera(id, x, y, z, yaw?, pitch?, fov?, still?)   -- a imagem de uma câmera, desenhada de vez em quando (still: uma vez)
 core.render.camera_drop(id)                      -- e esquecida

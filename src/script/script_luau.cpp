@@ -1039,10 +1039,14 @@ int l_render_model(lua_State *L)
     const int    tint  = (int)luaL_optinteger(L, 11, 0);
     const char  *clip  = luaL_optstring(L, 12, "");
     const double time  = luaL_optnumber(L, 13, 0.0);
+    const char  *clip2 = luaL_optstring(L, 14, "");
+    const double time2 = luaL_optnumber(L, 15, 0.0);
+    const double mix   = luaL_optnumber(L, 16, 0.0);
+    const int    on    = (int)luaL_optinteger(L, 17, 0);
 
     const int ok = (vm && vm->host.render_model)
                        ? vm->host.render_model(vm->host.ud, model, x, y, z, yaw, scale, pitch, roll, gone,
-                                               alpha, tint, clip, time)
+                                               alpha, tint, clip, time, clip2, time2, mix, on)
                        : 0;
     lua_pushboolean(L, ok);
     return 1;

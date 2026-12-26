@@ -20,7 +20,7 @@ local B = require("./buggy")
 local H = require("./arpione")
 local V = require("./verme")
 local M = {}
-for _, m in { "gola", "collo", "denti", "cuore", "benna", "cisterna", "telaio", "cassone", "coda", "tanica", "braccio" } do core.register_model("wasteland:verme_" .. m, "verme_" .. m .. ".gltf") end
+for _, m in { "gola", "collo", "denti", "cuore", "benna", "cisterna", "telaio", "cassone", "coda", "tanica", "braccio", "ruote" } do core.register_model("wasteland:verme_" .. m, "verme_" .. m .. ".gltf") end
 
 local Y = L.G + 1
 local SIDE = 8.5                       -- how far from the road's middle it runs

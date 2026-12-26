@@ -1658,7 +1658,7 @@ Keeps the mouse under core.iso_view's camera, as in first person: no cursor is s
 core.view_free(on: boolean, lift: number?) -> (number?, number)
 ```
 
-In a world, or for a body, that drives (core.body_drive), where the keys steer and the mouse would only look up and down: with true it turns the camera all the way round too, and the body goes on where it was going. What is looked at stays in the picture through a bend; two and a half seconds after the mouse was last moved the camera goes back behind, if the body moves. Returns how far round it is from straight behind, in degrees to the right, and the seconds since the mouse was last moved. What is under the crosshair is core.cursor_ray's. For a world's code on a player's machine; per world, as core.view.
+In a world, or for a body, that drives (core.body_drive), where the keys steer and the mouse would only look up and down: with true it turns the camera all the way round too, and the body goes on where it was going. What is looked at stays in the picture through a bend; two and a half seconds after the mouse was last moved the camera goes back behind, and level, if the body moves. Returns how far round it is from straight behind, in degrees to the right, and the seconds since the mouse was last moved. What is under the crosshair is core.cursor_ray's. For a world's code on a player's machine; per world, as core.view.
 
 | argument | type | default | notes |
 |---|---|---|---|
@@ -2459,6 +2459,24 @@ On a player's machine: where that creature's right fist is, whatever clip it is 
 | argument | type | default | notes |
 |---|---|---|---|
 | `id` | number | — | From core.mob_ids, or sent by the world's own server half. |
+
+## `core.body_spot`
+
+```luau
+core.body_spot(id: number, right: number?, up: number?, ahead: number?, yaw: number?, pitch: number?, roll: number?) -> (number?, number, number, number, number, number)
+```
+
+On a player's machine, inside a render pass: that place of a body as it is drawn in this very picture, tipped and leaning with it (x, y, z), and the yaw, pitch and roll to give core.render.model for what is fixed to it there. A gun on a buggy's roof or a passenger on its back are drawn so, and never slide off it, whatever it drives over. NOTHING for a body not in the picture (one's own, seen from its eyes), and on a server.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `id` | number | — | 0, this machine's own body; or a creature's id, from core.mob_ids. |
+| `right` | number | `0` | Where on its model, in metres from the middle of its foot: to its right, |
+| `up` | number | `0` | up, |
+| `ahead` | number | `0` | and ahead. |
+| `yaw` | number | `0` | How what stands there is turned from it, radians, as core.render.model turns a model: to the left, |
+| `pitch` | number | `0` | its nose up, |
+| `roll` | number | `0` | and tipped to the left. |
 
 ## `core.mob_goto`
 

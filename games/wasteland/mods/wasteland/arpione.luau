@@ -239,9 +239,6 @@ table.insert(W.steps, function(dt: number)
     local look = tells <= 0
     if look then tells = 0.15 end
     for p in B.driving do
-        -- How the buggy sits, for the gun on its roof.
-        local pitch, roll, dx, dy, dz = core.player_tilt(p)
-        if pitch then core.net.send(p, string.format("assetto\t%.3f\t%.3f\t%.2f\t%.2f\t%.2f", pitch, roll, dx, dy, dz)) end
         if not look then continue end
         local s = if has(p) < MOST then aims(p) else nil
         local text = if s then string.format("mira\t%d\t%.1f", s.id, s.up) else "mira\t0\t0"

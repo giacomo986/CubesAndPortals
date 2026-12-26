@@ -61,6 +61,8 @@ mira con il mouse; se no, il più vicino a dove punta il buggy. Agganciato, lo s
 un po' si liberano. Il Palo viene giù dalla coffa, il Tamburino dal tetto, la Fila perde un sedile per colpo, i Trainati si tirano dietro il
 compagno. Al Casellante il primo arpione prende le gambe e lo fa aprire, il secondo porta via l'uomo.
 
+Con Tobia alleato, lui siede sul cuscino dietro: si tiene alla gabbia, si piega nelle curve, e quando c'è una corda tesa gira la manovella dell'argano.
+
 Oltre la chiesetta la strada si allarga, e non finisce più. Lì c'è Tobia, in piedi accanto al suo mezzo. Ci si parla: non vuole saperne, sale e
 parte. Finché guida sta tornando, e chi non è arrivato non è in ritardo. Lo si insegue in buggy, e se lo si perde lo si ritrova più avanti. Il suo
 **carrozzone**: mezza cabina d'autobus, un vomere, il motore di un aereo.

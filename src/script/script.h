@@ -396,6 +396,9 @@ typedef struct script_host {
     int (*mob_ids)(void *ud, double x, double y, double z, double r, int all, int *out, int max);
     int (*mob_pos)(void *ud, int id, double *x, double *y, double *z);
     int (*mob_hand)(void *ud, int id, double *x, double *y, double *z);
+    // A place of a body as this picture has it, and how what is fixed there is turned (core.body_spot).
+    int (*body_spot)(void *ud, int id, float right, float up, float ahead, float yaw, float pitch, float roll,
+                     double *x, double *y, double *z, float *out_yaw, float *out_pitch, float *out_roll);
     int (*mob_goto)(void *ud, int id, int x, int y, int z);
     int (*mob_going)(void *ud, int id);
     int (*mob_act)(void *ud, int id, const char *clip, const char *item);
@@ -779,10 +782,14 @@ typedef struct script_host {
     // what is behind it, seen through (a kart's ghost); `tint` is its
     // tint_1..3 colours, as a worn piece's (core.player_wear). `clip`, when
     // not empty, poses it by that clip of its model at `time` seconds,
-    // wrapped round the clip's length (a creature a mod draws, mods/ghost).
+    // wrapped round the clip's length (a creature a mod draws, mods/ghost);
+    // `clip2` at `time2` laid over it by `mix`, 0..1: one passing into the other.
+    // `on`, when not 0, is the model whose clips those are and which wears this one: a
+    // piece made on its bones (a face) goes where they do.
     int (*render_model)(void *ud, int model, double x, double y, double z, double yaw,
                         double scale, double pitch, double roll, double dissolve, double alpha,
-                        int tint, const char *clip, double time);
+                        int tint, const char *clip, double time, const char *clip2, double time2, double mix,
+                        int on);
     // And an effect of light (core.render.fx): a kind by name ("glow", "flame",
     // "ring", "frost", "bolt", "slash", "sparks", "vortex", "jet", "streak",
     // "aurora", "smoke", "aura", "rift", "breach", "beam", "field"), where and how big, its colour, how far through its life it is

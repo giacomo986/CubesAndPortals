@@ -105,6 +105,8 @@ vanno d'accordo, vale la decisione con la data più recente.
 - Non troppo punitivo: ogni colpo è annunciato. Il mouse resta bloccato e gira la visuale. (23 dicembre)
 - Le missioni dei due mondi stanno **fisse nella barra** a sinistra. (24 dicembre)
 - Alla guida del buggy la **telecamera è libera**: la gira il mouse, e serve a mirare l'arpione. (26 dicembre)
+- **Torretta e Tobia sono solidali col buggy**: attaccati al telaio come è disegnato, con animazioni loro (Tobia si aggrappa, gira la manovella,
+  si piega in curva, salta sul Divoratore). Le ruote del Divoratore girano. (26 dicembre)
 - La **catena** dei nemici penzola, striscia per terra e colpisce con una sferzata sua. (26 dicembre)
 
 ## Che cosa c'è già e che cosa manca (24 dicembre 2026)

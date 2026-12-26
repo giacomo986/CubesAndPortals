@@ -390,7 +390,7 @@ local function gen_dluau(): string
     w("              r: number?, g: number?, b: number?, a: number?) -> boolean,")
     w("        model: (model: number, x: number, y: number, z: number, yaw: number?, scale: number?,")
     w("                pitch: number?, roll: number?, gone: number?, alpha: number?, tint: number?,")
-    w("                clip: string?, time: number?) -> boolean,")
+    w("                clip: string?, time: number?, clip2: string?, time2: number?, mix: number?, on: number?) -> boolean,")
     w("        fx: (kind: string, x: number, y: number, z: number, size: number?, r: number?, g: number?,")
     w("             b: number?, a: number?, t: number?, x2: number?, y2: number?, z2: number?) -> boolean,")
     w("        camera: (id: number, x: number, y: number, z: number, yaw: number?, pitch: number?,")

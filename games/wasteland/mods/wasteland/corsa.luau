@@ -39,11 +39,11 @@ local swipe = { side = 0, t = 0.0, wait = 1.0 }
 local points: { [number]: number } = {}
 local black, hit, title, title_t, cry, cry_t, harpoons = -1.0, 0.0, "", 0.0, "", 0.0, 0
 local puffed, flashed, travelled = 0.0, 6.0, 0.0
--- The gun: whom it would take, whom it has, how the buggy sits, and where it points.
+-- The gun: whom it would take, whom it has, and where it points.
 local mark = { id = 0, up = 0.0, t = 0.0 }
 local towed: { [number]: number } = {}
-local sits, sat = { 0.0, 0.0, 0.0, 0.0, 0.0 }, { 0.0, 0.0, 0.0, 0.0, 0.0 }
-local gun = { yaw = 0.0, pitch = 0.0, fired = -9.0, x = 0.0, y = 0.0, z = 0.0, on = false }
+local gun = { yaw = 0.0, pitch = 0.0, fired = -9.0, x = 0.0, y = 0.0, z = 0.0, on = false, works = false, winch = 0.0, crank = 0.0 }
+local TAU = 2 * math.pi
 type Trike = { id: number, yaw: number, now: number, v: number, spin: number, turn: number }
 local race = { on = false, lap = 1, laps = 2, place = 1, of = 4, time = 0.0, goes = false }
 local trikes: { Trike } = {}
@@ -115,7 +115,6 @@ core.event.on("core:net_message", function(ev)
         if w[9] == "1" then gun.fired = clock end
     elseif w[1] == "mira" then mark = { id = n(2), up = n(3), t = 0 }
     elseif w[1] == "traina" then towed[n(2)] = if w[3] == "1" then clock else nil
-    elseif w[1] == "assetto" then for i = 1, 5 do sits[i] = n(i + 1) end
     elseif w[1] == "conto" then count, count_t = n(2), 1
     elseif w[1] == "gara" then
         race.on = w[2] == "1"
@@ -177,18 +176,65 @@ local function turned(from: number, to: number, k: number): number
     return from + ((to - from + math.pi) % (2 * math.pi) - math.pi) * k
 end
 
--- Where the gun's foot is, on the roof of the buggy as it sits.
-local FOOT, AHEAD, BED = 1.58, -0.18, 0.34
+-- The gun in its pieces (tools/make_veicoli.py), every one of them on the buggy as it is drawn in this very picture
+-- (core.body_spot), and so never off its roof: the ring and the fork turn about its foot, the cradle tips in the fork,
+-- the winch turns, the two arms are bent and let go. By their places on the buggy, in metres: up, and ahead.
+local FOOT, ALONG, TRUNNION, DRUM, BED = 1.58, -0.18, 0.26, 0.16, 0.08
+local PIVOT, TIP = { 0.1, 0.44, 0.06 }, { 0.34, -0.22 }        -- of an arm, on the cradle: aside, ahead, up; its end from there: aside, ahead
+local CRANK = { 0.37, 1.28, -0.66 }                            -- the crank behind, for whoever rides there
+local RELOADS = 0.95
+local function fixed(id: number, name: string, right: number, up: number, ahead: number, yaw: number, pitch: number, roll: number?)
+    local x, y, z, a, b, c = core.body_spot(id, right, up, ahead, yaw, pitch, roll or 0)
+    if x then core.render.model(model(name), x, y, z, a, 1, b, c) end
+end
+local function soft(t: number): number
+    t = math.clamp(t, 0, 1)
+    return t * t * (3 - 2 * t)
+end
+-- That gun, turned so on that body, so long after its shot. Answers where the rope leaves it.
+local function cannon(id: number, yaw: number, pitch: number, since: number, winch: number): (number?, number, number)
+    -- It jumps back and up as it fires, and the arms whip; then the winch bends them again, and the next harpoon is slid in.
+    local kick = if since < 1 then math.exp(-since * 9) else 0
+    pitch += kick * 0.22 * math.cos(since * 26)
+    local bent = if since < 0.34 then 0 else soft((since - 0.34) / 0.5)
+    local whip = if since < 0.5 then math.exp(-since * 10) * math.cos(since * 70) * 0.22 else 0
+    local cp, sp, cy, sy = math.cos(pitch), math.sin(pitch), math.cos(yaw), math.sin(yaw)
+    -- From the cradle's own right, up and ahead to the buggy's.
+    local function on(r: number, u: number, a: number): (number, number, number)
+        a -= kick * 0.09
+        local far = a * cp - u * sp
+        return r * cy - far * sy, FOOT + TRUNNION + a * sp + u * cp, ALONG + r * sy + far * cy
+    end
+    fixed(id, "torretta", 0, FOOT, ALONG, yaw, 0)
+    fixed(id, "torretta_argano", 0, FOOT + DRUM, ALONG, yaw, winch)
+    local r0, u0, a0 = on(0, 0, 0)
+    fixed(id, "torretta_culla", r0, u0, a0, yaw, pitch)
+    local nx, ny, nz = core.body_spot(id, on(0, BED, 0.26 - 0.5 * bent))
+    for _, s in { -1, 1 } do
+        local q = s * (0.28 - 0.62 * bent + whip)
+        local r, u, a = on(s * PIVOT[1], PIVOT[3], PIVOT[2])
+        -- Turned about what is up on the cradle: yaw, pitch and this one more, as one yaw, pitch and roll.
+        local cq, sq = math.cos(q), math.sin(q)
+        fixed(id, if s > 0 then "torretta_braccio_d" else "torretta_braccio_s", r, u, a,
+            math.atan2(cy * sq + sy * cp * cq, cy * cp * cq - sy * sq), math.asin(math.clamp(sp * cq, -1, 1)), math.atan2(sp * sq, cp))
+        local tx, ty, tz = core.body_spot(id, on(s * PIVOT[1] + s * TIP[1] * cq - TIP[2] * sq, PIVOT[3] + 0.02, PIVOT[2] + s * TIP[1] * sq + TIP[2] * cq))
+        if tx and nx then line("fune_w", tx, ty, tz, nx, ny, nz, 0, 0.6) end
+    end
+    if since > 0.55 then
+        local left = 1 - soft((since - 0.55) / (RELOADS - 0.55))
+        local r, u, a = on(0, BED + 0.1 * left, -0.45 * left)
+        fixed(id, "arpione", r, u, a, yaw, pitch)
+    end
+    local x, y, z = core.body_spot(id, on(0, BED, 0.1))
+    return x, y, z
+end
 local function shoots(dt: number)
-    local px, py, pz = core.player_pos(1)
-    local lx, _, lz = core.player_look(1)
-    if not driving or px == nil or py == nil or pz == nil or lx == nil or lz == nil then
+    local ox, oy, oz = core.body_spot(0, 0, FOOT + TRUNNION, ALONG)
+    if not driving or ox == nil then
         gun.on = false
         return
     end
     local fx = core.render.fx
-    local k = 1 - math.exp(-dt * 16)
-    for i = 1, 5 do sat[i] += (sits[i] - sat[i]) * k end
     local was = aim.on
     aim.on = aims()
     aim.next -= dt
@@ -196,15 +242,6 @@ local function shoots(dt: number)
         aim.next = 0.1
         tells_aim()
     end
-    local flat = math.max(math.sqrt(lx * lx + lz * lz), 0.01)
-    local hx, hz = lx / flat, lz / flat
-    local cp, sp, cr, sr = math.cos(sat[1]), math.sin(sat[1]), math.cos(sat[2]), math.sin(sat[2])
-    -- What is up for it: tipped back as its nose goes up, and over to the right (-hz, hx) as that side goes down.
-    local ux, uy, uz = -hx * sp * cr - hz * sr, cp * cr, -hz * sp * cr + hx * sr
-    local x = px + sat[3] + ux * FOOT + hx * cp * AHEAD
-    local y = py + sat[4] + uy * FOOT + sp * AHEAD
-    local z = pz + sat[5] + uz * FOOT + hz * cp * AHEAD
-    gun.x, gun.y, gun.z = x + ux * BED, y + uy * BED, z + uz * BED
     -- Where it points: after what it has just been fired at, at whom it has, at whom it would take; or ahead.
     local tx: number?, ty, tz = nil, 0.0, 0.0
     for _, o in shots do if o.mine then tx, ty, tz = o.tx, o.ty, o.tz end end
@@ -220,28 +257,31 @@ local function shoots(dt: number)
             if ax and ay and az then tx, ty, tz = ax, ay + 0.7, az end
         end
     end
-    local yaw: number = math.atan2(-hx, -hz)
-    local pitch: number = sat[1]
+    -- At rest it looks about a little by itself.
+    local yaw: number, pitch: number = math.sin(clock * 0.7) * 0.05, 0.03
     if tx then
-        local dx, dy, dz = tx - gun.x, ty - gun.y, tz - gun.z
-        yaw = math.atan2(-dx, -dz)
-        pitch = math.clamp(math.atan2(dy, math.sqrt(dx * dx + dz * dz)), -0.35, 0.8)
+        -- That place from the gun's own, along the buggy's right, up and ahead.
+        local dx, dy, dz = tx - ox, ty - oy, tz - oz
+        local along = { 0.0, 0.0, 0.0 }
+        for i, w in { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } } do
+            local ax, ay, az = core.body_spot(0, w[1], FOOT + TRUNNION + w[2], ALONG + w[3])
+            if ax then along[i] = dx * (ax - ox) + dy * (ay - oy) + dz * (az - oz) end
+        end
+        yaw = math.atan2(-along[1], along[3])
+        pitch = math.clamp(math.atan2(along[2], math.sqrt(along[1] ^ 2 + along[3] ^ 2)), -0.35, 0.8)
     end
-    if not gun.on then
-        gun.yaw, gun.on = yaw, true
-        gun.pitch = pitch
-    end
+    if not gun.on then gun.yaw, gun.pitch, gun.on = yaw, pitch, true end
     local q = 1 - math.exp(-dt * 12)
     gun.yaw = turned(gun.yaw, yaw, q)
     gun.pitch += (pitch - gun.pitch) * q
-    local kick = math.max(0, 0.12 - (clock - gun.fired)) * 1.2
-    local bx, bz = -math.sin(gun.yaw), -math.cos(gun.yaw)
-    core.render.model(model("torretta"), x - bx * kick, y, z - bz * kick, gun.yaw, 1, gun.pitch * 0.6, 0)
     local since = clock - gun.fired
-    if since > 0.8 then
-        local back = math.max(0, 1 - (since - 0.8) * 5) * 0.35
-        core.render.model(model("arpione"), gun.x - bx * back, gun.y, gun.z - bz * back, gun.yaw, 1, gun.pitch * 0.6, 0)
-    end
+    -- The winch: out it runs with the harpoon, then winds; and pulls for as long as there is somebody at the end of the rope.
+    gun.works = since > 0.3 and since < RELOADS + 0.1 or rope > 0 or next(towed) ~= nil
+    gun.winch += dt * (if since < 0.2 then -70 elseif since < RELOADS then 24 elseif gun.works then 5 else 0)
+    if gun.works or gun.crank % TAU > 0.3 then gun.crank = (gun.crank + dt * TAU / 0.6) % TAU else gun.crank = 0 end
+    local gx, gy, gz = cannon(0, gun.yaw, gun.pitch, since, gun.winch)
+    if gx then gun.x, gun.y, gun.z = gx, gy, gz end
+    fixed(0, "manovella", CRANK[1], CRANK[2], CRANK[3], 0, gun.crank)
     -- Whoever is dragged: on a rope from the roof.
     for id, at in towed do
         local ax, ay, az = core.mob_pos(id)
@@ -592,5 +632,9 @@ core.hud.pass("wasteland:corsa", 90, function()
         core.hud.rect(0.5, 0.5, 4, 1.2, 24, 14, 8, 255 * math.clamp(a, 0, 1) // 1)
     end
 end)
--- Where a rope starts from, for divora.luau.
-return { gun = function(): (number, number, number) return gun.x, gun.y, gun.z end }
+-- For divora.luau: where a rope starts from; the crank, whether it is being turned and how far round it is.
+return {
+    gun = function(): (number, number, number) return gun.x, gun.y, gun.z end,
+    crank = function(): (boolean, number) return gun.works, gun.crank / TAU end,
+    works = function() gun.works = true end,
+}

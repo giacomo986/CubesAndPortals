@@ -121,14 +121,23 @@ def benna(f):
 
 
 # --------------------------------------------------------------- the body, .1 to a cube: each piece eight metres long, its middle line at 0
+def ruote(f):
+    """One of its axles, the wheels at both ends: divora.luau puts three under every piece, and they turn."""
+    bar(f, "a", "steel_dark", (-13, 0, 0), (13, 0, 0), 1.6)
+    for s in (-1, 1):
+        wheel(f, "a", s * 15, 0, 0, 8, 6, "rust")
+        for n in range(5):                                                       # spokes, so that it is seen to go round
+            q = math.radians(n * 72)
+            for d in (2, 2.6, 3.2, 3.8):
+                f.put("a", "band" if n else "steel_light", (s * 15 + (2 if s > 0 else -3), round(math.cos(q) * d - .5), round(math.sin(q) * d - .5)))
+
+
 def bones(f, hook=True):
-    """What every piece rides on: a truck's frame, its wheels out at whatever angle, a coupling behind."""
+    """What every piece rides on: a truck's frame, a coupling behind. Its wheels are apart (ruote)."""
     f.box("a", "steel_dark", (-7, 7), (-40, 38), (-19, -14))
     for s in (-1, 1):
         f.box("a", METAL, (s * 9 - 2, s * 9 + 2), (-38, 36), (-17, -12))
         f.box("a", RUSTY, (s * 14 - 4, s * 14 + 4), (-8, 8), (-21, -12))         # tanks and boxes hung on its sides
-        for j, r, up in ((-29, 8, 0), (-13, 8, 1), (25, 9, 0)):
-            wheel(f, "a", s * 15, j, -20 + up * 2, r, 6, "rust")
         for j in range(-37, -4):
             f.put("a", "rust", *((s * 15 + w, j, -10) for w in range(-4, 4)))
         for j in range(14, 36):
@@ -232,9 +241,6 @@ def cassone(f):
 def coda(f):
     """A school bus, last: what is left of a caravan. A hook on a chain drags behind."""
     f.box("a", "steel_dark", (-7, 7), (-40, 38), (-19, -14))
-    for s in (-1, 1):
-        for j, r in ((-30, 8), (-14, 8), (27, 8)):
-            wheel(f, "a", s * 14, j, -19, r, 6, "rust")
     gold = worn("gold", .45, -99)
     f.box("a", gold, (-16, 16), (-40, 22), (-14, 18))
     f.cut("a", lambda i, j, k: -14 <= i < 14 and -38 <= j < 20 and -12 <= k < 16)
@@ -287,7 +293,7 @@ def braccio(f):
 
 ALL = {"verme_gola": (gola, .125), "verme_collo": (collo, .125), "verme_denti": (denti, .125), "verme_cuore": (cuore, .125), "verme_benna": (benna, .1),
        "verme_cisterna": (cisterna, .1), "verme_telaio": (telaio, .1), "verme_cassone": (cassone, .1), "verme_coda": (coda, .1), "verme_tanica": (tanica, .1),
-       "verme_braccio": (braccio, .1)}
+       "verme_braccio": (braccio, .1), "verme_ruote": (ruote, .1)}
 
 if __name__ == "__main__":
     for name, (make, size) in ALL.items():

@@ -62,6 +62,8 @@ aponta. Preso, é arrastado, e cada metro de estrada custa-lhe vida, até à úl
 soltam-se. O vigia desce da antena, o tamborileiro do teto, a Fila perde um assento por tiro, os Trainati levam o companheiro atrás. No Casellante o
 primeiro arpão pega as pernas e ele abre; o segundo leva o homem.
 
+Com o Tobia aliado, ele vai sentado na almofada de trás: segura-se à gaiola, inclina-se nas curvas e, quando há uma corda esticada, roda a manivela do guincho.
+
 Depois da igrejinha a estrada se alarga, e não acaba mais. Tobia está lá, de pé ao lado do seu veículo. Fala-se com ele: não quer saber de nada, sobe
 e parte. Enquanto dirige está voltando, e quem não chegou não está atrasado. Persegue-se de buggy e, se ele escapar, encontra-se de novo mais
 adiante. O seu **carroção**: meia cabine de ônibus, um arado, o motor de um avião. Tem três

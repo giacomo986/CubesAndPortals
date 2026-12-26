@@ -299,7 +299,7 @@ declare core: {
     cursor_ray: () -> (number?, number, number, number, number, number),
     -- Keeps the mouse under core.iso_view's camera, as in first person: no cursor is shown, it does not leave the window, and what it does is the mod's -- which turns the camera with it, or not. Returns how far it was moved since the last call, in degrees at the player's own mouse speed: to the right, and down. With false the cursor is free again, as it is until this is called. For a world's code on a player's machine; per world, as core.view.
     view_mouse: (hold: boolean) -> (number?, number),
-    -- In a world, or for a body, that drives (core.body_drive), where the keys steer and the mouse would only look up and down: with true it turns the camera all the way round too, and the body goes on where it was going. What is looked at stays in the picture through a bend; two and a half seconds after the mouse was last moved the camera goes back behind, if the body moves. Returns how far round it is from straight behind, in degrees to the right, and the seconds since the mouse was last moved. What is under the crosshair is core.cursor_ray's. For a world's code on a player's machine; per world, as core.view.
+    -- In a world, or for a body, that drives (core.body_drive), where the keys steer and the mouse would only look up and down: with true it turns the camera all the way round too, and the body goes on where it was going. What is looked at stays in the picture through a bend; two and a half seconds after the mouse was last moved the camera goes back behind, and level, if the body moves. Returns how far round it is from straight behind, in degrees to the right, and the seconds since the mouse was last moved. What is under the crosshair is core.cursor_ray's. For a world's code on a player's machine; per world, as core.view.
     view_free: (on: boolean, lift: number?) -> (number?, number),
     -- Turns core.iso_view's camera, and core.fixed_view's, about the way it looks: at 180 what was the ground is over the picture's top. Asked every frame it is a turn the mod makes itself. Only what is seen: the keys and the body are as they were. For a world's code on a player's machine; per world, as core.view.
     view_roll: (degrees: number) -> (),
@@ -411,6 +411,8 @@ declare core: {
     mob_pos: (id: number) -> (number?, number, number),
     -- On a player's machine: where that creature's right fist is, whatever clip it is playing, as it was last drawn there -- what a rope or a chain drawn by a mod hangs from. NOTHING for one not drawn in the last tenth of a second (out of view, or gone), for a model with no hand_R, and on a server.
     mob_hand: (id: number) -> (number?, number, number),
+    -- On a player's machine, inside a render pass: that place of a body as it is drawn in this very picture, tipped and leaning with it (x, y, z), and the yaw, pitch and roll to give core.render.model for what is fixed to it there. A gun on a buggy's roof or a passenger on its back are drawn so, and never slide off it, whatever it drives over. NOTHING for a body not in the picture (one's own, seen from its eyes), and on a server.
+    body_spot: (id: number, right: number?, up: number?, ahead: number?, yaw: number?, pitch: number?, roll: number?) -> (number?, number, number, number, number, number),
     -- Sends a worker (register_mob with fight "worker") to that cell, along a way core.find_path finds, opening doors if its kind does; it stops in the middle of it. Where there is no way it walks as near as it can and keeps trying: core.mob_going says when it is there. Returns 1, or 0 for one that is gone or not a worker.
     mob_goto: (id: number, x: number, y: number, z: number) -> boolean,
     -- 1 while a worker is still on its way to where core.mob_goto sent it; 0 once it is there, and for one that is gone.
@@ -817,7 +819,7 @@ declare core: {
               r: number?, g: number?, b: number?, a: number?) -> boolean,
         model: (model: number, x: number, y: number, z: number, yaw: number?, scale: number?,
                 pitch: number?, roll: number?, gone: number?, alpha: number?, tint: number?,
-                clip: string?, time: number?) -> boolean,
+                clip: string?, time: number?, clip2: string?, time2: number?, mix: number?, on: number?) -> boolean,
         fx: (kind: string, x: number, y: number, z: number, size: number?, r: number?, g: number?,
              b: number?, a: number?, t: number?, x2: number?, y2: number?, z2: number?) -> boolean,
         camera: (id: number, x: number, y: number, z: number, yaw: number?, pitch: number?,

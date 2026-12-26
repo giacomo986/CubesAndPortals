@@ -2566,6 +2566,9 @@ struct BodyWay {
 };
 std::vector<BodyWay> body_ways(Scene &s, Session &w);
 PortalCut            body_cut(const std::vector<BodyWay> &ways, const AABB &box, bool &copy);
+void draw_worn(ModelStore &models, const SkinnedModel &body, const std::vector<float> &posed, const std::string &name,
+               const Mat4 &projection, const Mat4 &view, const Mat4 &place, uint16_t tint, const char *clip = nullptr,
+               std::vector<float> *out = nullptr);
 
 // core.portal_ray: through the openings of this world a body is carried
 // through (body_ways): what a pass draws held up to one goes where it does.
@@ -2594,7 +2597,7 @@ int host_portal_ray(void *ud, double x, double y, double z, float dx, float dy, 
 // block's model is drawn (wire_model_draw) -- or posed by one of its clips.
 int host_render_model(void *ud, int model, double x, double y, double z, double yaw, double scale,
                       double pitch, double roll, double dissolve, double alpha, int tint, const char *clip,
-                      double time)
+                      double time, const char *clip2, double time2, double mix, int on)
 {
     Scene *s = static_cast<Scene *>(ud);
     if (!s->in_pass) {
@@ -2603,19 +2606,27 @@ int host_render_model(void *ud, int model, double x, double y, double z, double 
     }
     if (model <= 0 || model > 0xffff || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z) ||
         !std::isfinite(yaw) || !std::isfinite(pitch) || !std::isfinite(roll) || !(scale > 0.0) ||
-        scale > 16.0 || !std::isfinite(dissolve) || !std::isfinite(alpha) || !std::isfinite(time))
+        scale > 16.0 || !std::isfinite(dissolve) || !std::isfinite(alpha) || !std::isfinite(time) ||
+        !std::isfinite(time2) || !std::isfinite(mix))
         return 0;
     ModelStore::Entry *e = s->act().models.entry((uint16_t)model);
     if (e == nullptr) return 0;
     // Posed by a clip, its time wrapped round the clip's length; a name the
     // model does not have is its bind pose.
-    const SkinnedModel &m = e->model;
+    ModelStore::Entry *wearer = on > 0 && on <= 0xffff ? s->act().models.entry((uint16_t)on) : nullptr;
+    if (on > 0 && wearer == nullptr) return 0;
+    const SkinnedModel &m = wearer != nullptr ? wearer->model : e->model;
     const int           c = (clip != nullptr && clip[0] != '\0') ? m.clip(clip) : -1;
     static std::vector<float> bones;
     if (c >= 0) {
-        const float  d  = m.clips[(size_t)c].duration;
-        const ClipAt at = {c, d > 0.0f ? (float)std::fmod(std::max(time, 0.0), (double)d) : 0.0f, 1.0f};
-        pose(m, &at, 1, nullptr, nullptr, bones);
+        const auto when = [&](int k, double t) {
+            const float d = m.clips[(size_t)k].duration;
+            return d > 0.0f ? (float)std::fmod(std::max(t, 0.0), (double)d) : 0.0f;
+        };
+        ClipAt    at[2] = {{c, when(c, time), 1.0f}, {}};
+        const int over  = (clip2 != nullptr && clip2[0] != '\0' && mix > 0.0) ? m.clip(clip2) : -1;
+        if (over >= 0) at[1] = {over, when(over, time2), (float)std::min(mix, 1.0)};
+        pose(m, at, over >= 0 ? 2 : 1, nullptr, nullptr, bones);
     }
     const Mat4 turn  = mat4_multiply(mat4_multiply(mat4_rotate_y((float)yaw), mat4_rotate_x((float)pitch)),
                                      mat4_rotate_z((float)roll));
@@ -2624,6 +2635,11 @@ int host_render_model(void *ud, int model, double x, double y, double z, double 
     // Seen through at under 1 (a kart's ghost), and never quite gone: a
     // model drawn at 0 is one a mod meant to stop drawing.
     const auto draw = [&] {
+        if (wearer != nullptr) {
+            draw_worn(s->act().models, m, c >= 0 ? bones : m.bind_pose, e->name, s->pass_projection, s->pass_view, place,
+                      (uint16_t)std::max(tint, 0));
+            return;
+        }
         e->renderer.draw(s->pass_projection, s->pass_view, place, c >= 0 ? bones : m.bind_pose, gfx_texture{0},
                          1.0f, (float)std::clamp(alpha, 0.05, 1.0), (uint32_t)std::max(tint, 0),
                          (float)std::clamp(dissolve, 0.0, 1.0));
@@ -6560,6 +6576,31 @@ int host_mob_hand(void *ud, int id, double *x, double *y, double *z)
     return 1;
 }
 
+// core.body_spot: a place of a body as this picture has it (body_place).
+Mat4 body_place(const Body &b);
+int  host_body_spot(void *ud, int id, float right, float up, float ahead, float yaw, float pitch, float roll,
+                    double *x, double *y, double *z, float *out_yaw, float *out_pitch, float *out_roll)
+{
+    Scene *s = static_cast<Scene *>(ud);
+    for (const float v : {right, up, ahead, yaw, pitch, roll})
+        if (!std::isfinite(v)) return 0;
+    for (const Body &b : s->act().bodies) {
+        if (id == 0 ? b.id != kOwnBody : (b.id == kOwnBody || (uint32_t)b.id != (uint32_t)id)) continue;
+        const Mat4 body = body_place(b);
+        const Vec3 at   = mat4_transform_point(body, Vec3{right, up, -ahead});
+        const Mat4 on   = mat4_multiply(
+            body, mat4_multiply(mat4_rotate_y(yaw), mat4_multiply(mat4_rotate_x(pitch), mat4_rotate_z(roll))));
+        // Out of Ry Rx Rz, as host_render_model puts them together.
+        const float k = b.scale > 0.0f ? b.scale : 1.0f;
+        *x = at.x, *y = at.y, *z = at.z;
+        *out_pitch = std::asin(std::clamp(-on.at(1, 2) / k, -1.0f, 1.0f));
+        *out_yaw   = std::atan2(on.at(0, 2), on.at(2, 2));
+        *out_roll  = std::atan2(on.at(1, 0), on.at(1, 1));
+        return 1;
+    }
+    return 0;
+}
+
 int host_slow_mobs(void *ud, double x, double y, double z, double r, double factor, double seconds)
 {
     Scene *s = static_cast<Scene *>(ud);
@@ -8476,8 +8517,8 @@ struct WornLit {
 };
 void draw_worn(ModelStore &models, const SkinnedModel &body, const std::vector<float> &posed,
                const std::string &name, const Mat4 &projection, const Mat4 &view,
-               const Mat4 &place, uint16_t tint, const char *clip = nullptr,
-               std::vector<float> *out = nullptr)
+               const Mat4 &place, uint16_t tint, const char *clip,
+               std::vector<float> *out)
 {
     ModelStore::Entry *piece = model_named(models, name);
     if (piece == nullptr || !piece->model.skinned()) return;
@@ -8631,7 +8672,6 @@ void draw_pack_tools(ModelStore &models, const SkinnedModel &piece, const std::v
     }
 }
 
-Mat4 body_place(const Body &b);
 
 // The extras a livery names (net::kLiveryHeadShift), 1 on: the model
 // "<player model>_<extra>" (tools/make_wear_cubes.py). Their order is the
@@ -10883,7 +10923,7 @@ void side_follow(Session &w, Vec3 head, float dt)
     w.side_cam.y += overy * (1.0f - std::exp(-dt / (overy < 0.0f ? kSideEaseDown : kSideEaseUp)));
 }
 
-void camera_follow(Scene &s, const Player &player, float dt)
+void camera_follow(Scene &s, Player &player, float dt)
 {
     side_follow(s.act(), eye_of(s, player), dt);
     // The camera from above coming or going (core.iso_view): how far it has
@@ -10961,6 +11001,7 @@ void camera_follow(Scene &s, const Player &player, float dt)
         } else if (std::fabs(player.drive_speed) > 1.0f) {
             w.free_yaw *= std::exp(-dt / kBack);
             if (std::fabs(w.free_yaw) < 0.002f) w.free_yaw = 0.0f;
+            player.pitch *= std::exp(-dt / kBack);   // and level: it had aimed at the ground
         }
         w.free_yaw = std::remainder(w.free_yaw, 6.2831853f);
     } else {
@@ -25553,6 +25594,7 @@ script_host make_client_host(Scene &scene)
     host.mob_ids        = host_mob_ids;
     host.mob_pos        = host_mob_pos;
     host.mob_hand       = host_mob_hand;
+    host.body_spot      = host_body_spot;
     host.mob_goto       = host_mob_goto;
     host.mob_going      = host_mob_going;
     host.mob_act        = host_mob_act;

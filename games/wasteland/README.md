@@ -63,6 +63,8 @@ points. Hooked, they are dragged, and every metre of road costs them health, dow
 they work loose after a while. The lookout comes down off the aerial, the drummer off his roof, the Row loses a seat to each shot, the Trainati
 bring each other along. The toll booth's legs go with the first harpoon, and it opens; the second takes the man.
 
+With Tobia an ally, he sits on the cushion behind: he holds on to the cage, leans into the bends, and turns the winch's crank while a rope is taut.
+
 Beyond the little church the road widens, and has no end any more. Tobia stands there by his machine. Talk to him: he will have none of it, climbs up
 and drives off. As long as he drives he is on his way back, and whoever has not arrived is not late. Chase him in the buggy; lose him, and he is
 found again further on. His **big rig**: half a bus's cab, a plough, an aeroplane's engine. It has

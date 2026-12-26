@@ -103,6 +103,12 @@ def buggy(f):
     f.tube(b, "steel_dark", (30, 38), (0, -46, 6, 6), power=2)
     f.box(b, worn("red", .2), (26, 32), (-28, -8), (13, 29))                    # a can of fuel at its side
     f.box(b, "black", (27, 31), (-20, -16), (29, 31))
+    f.box(b, lambda i, j, k: "seat_dark" if (i // 3 + j // 3) % 2 else "seat", (-10, 10), (-52, -37), (38, 40))   # and a cushion: Tobia's
+    for s in (-1, 1):                                                           # what his feet are on, and his hands
+        f.box(b, "steel_dark", (min(s * 9, s * 19), max(s * 9, s * 19)), (-36, -28), (23, 25))
+        f.box(b, "black", (min(s * 9, s * 15), max(s * 9, s * 15)), (-30, -26), (71, 75))
+    f.box(b, "steel_dark", (19, 23), (-38, -28), (58, 69))                      # the box of the crank's gears (manovella), and its shaft up
+    bar(f, b, "steel_light", (21, -33, 68), (13, -11, 75), 1.0)
     for x in (-15, 12):                                                         # on the roof, what the harpoon's gun turns on
         f.box(b, "rust_light", (x, x + 3), (-20, 2), (73, 76))
     f.box(b, "steel_dark", (-13, 13), (-15, -3), (74, 77))
@@ -122,31 +128,71 @@ def buggy(f):
         f.put(sw, "steel", (n, 3, 29), (n, 4, 29))
 
 
+# The harpoon's gun, on the buggy's roof, in the pieces that move on their own (corsa.luau puts them together, by these).
+TRUNNION, DRUM, PIVOT, BED = 13, 8, (5, 22, 3), 4            # up from its foot; up; on the cradle: aside, ahead, up; up, where the harpoon lies
+
+
 def torretta(f):
-    """The harpoon's gun, on the buggy's roof: turned about its foot. The harpoon in it is apart (arpione)."""
-    f.box("a", "steel", (-8, 8), (-7, 7), (0, 3))
-    for x in (-8, 5):                                                           # the fork it sits in
-        f.box("a", "steel_dark", (x, x + 3), (-6, 6), (3, 14))
-    for i in range(-5, 5):                                                      # its winch, with the rope
-        for j in range(-9, 6):
-            for k in range(2, 17):
-                r = math.hypot(j + 2, k - 9)
-                if r < 6.6 or r < 7.8 and i in (-5, 4):
+    """What turns about its foot: the ring and the fork the cradle hangs in."""
+    f.tube("a", "steel", (0, 2), (0, 0, 9, 9), power=2)
+    f.box("a", "steel_dark", (-8, 8), (-6, 6), (2, 4))
+    for x in (-9, 6):
+        f.box("a", worn("red", .25), (x, x + 3), (-5, 5), (4, 11))
+        f.box("a", worn("red", .25), (x, x + 3), (-3, 3), (11, 15))
+    for x in (-10, 9):
+        f.box("a", "steel_light", (x, x + 1), (-2, 2), (11, 15))
+
+
+def torretta_culla(f):
+    """What tips in the fork, about its middle: the bed, the yoke of the two arms, the sight."""
+    f.box("a", "steel", (-6, 6), (-2, 2), (-2, 2))
+    f.box("a", "steel_dark", (-3, 3), (-13, 26), (1, 3))
+    for x in (-3, 2):
+        f.box("a", "steel_light", (x, x + 1), (-11, 26), (3, 4))
+    f.box("a", worn("yellow", .2), (-7, 7), (19, 25), (0, 5))
+    f.box("a", "red_dark", (-3, 3), (-15, -12), (-1, 7))                         # no longer: whoever rides behind has his face there
+    f.box("a", "steel_light", (-1, 1), (17, 19), (5, 9))
+
+
+def torretta_argano(f):
+    """The winch, with the rope on it: turns about its axle."""
+    for i in range(-5, 5):
+        for j in range(-8, 8):
+            for k in range(-8, 8):
+                r = math.hypot(j + .5, k + .5)
+                if r < 4.8 or r < 6.6 and i in (-5, 4) and int((math.atan2(k + .5, j + .5) + math.pi) * 8 / math.pi) % 4:
                     f.put("a", "steel" if i in (-5, 4) else "rope" if i % 2 else "rope_dark", (i, j, k))
-    f.box("a", "steel_dark", (-3, 3), (-14, 26), (14, 16))                      # the bed the harpoon lies in
-    f.box("a", "yellow", (-4, 4), (22, 26), (12, 15))
-    for s in (-1, 1):                                                           # two arms, and what springs it
-        bar(f, "a", worn("red", .25), (s * 3, 23, 15), (s * 19, 13, 15), 1.7)
-        bar(f, "a", "rope", (s * 19, 13, 15), (s * 2, -12, 17), .7)
-    f.box("a", "red_dark", (-2, 2), (-18, -14), (12, 20))
+
+
+def braccio(s):
+    def made(f):
+        """One arm of the spring, from its pivot."""
+        f.ball("a", "steel_light", (0, 0, 0), (2.4, 2.4, 3))
+        bar(f, "a", worn("red", .25), (0, 0, 0), (s * 9, -4, 0), 2.1)
+        bar(f, "a", worn("red", .25), (s * 9, -4, 0), (s * 17, -11, 0), 1.5)
+        f.ball("a", "steel_light", (s * 17, -11, 0), (1.6, 1.6, 1.8))
+    return made
+
+
+def manovella(f):
+    """The crank at the cage's right, for whoever rides behind: its handle up, towards him."""
+    for a in range(-7, 7):
+        for b in range(-7, 7):
+            r = math.hypot(a + .5, b + .5)
+            if 4.6 < r < 6.4 or r < 1.8 or abs(a + .5) < 1 and r < 6:
+                f.put("a", "steel" if r < 4.6 else "red", (0, a, b))
+    f.box("a", "wood", (-5, 0), (-1, 1), (3, 5))
 
 
 def buggy_whole(f):
     """The same with nobody in it, in one piece: parked, its harpoon loaded."""
     buggy(f)
-    for make, high in ((torretta, 79), (arpione, 96)):                          # corsa.luau has them there too, turning
+    foot = 79
+    for make, x, y, z in ((torretta, 0, 0, 0), (torretta_culla, 0, 0, TRUNNION), (torretta_argano, 0, 0, DRUM),
+                          (braccio(1), PIVOT[0], PIVOT[1], TRUNNION + PIVOT[2]), (braccio(-1), -PIVOT[0], PIVOT[1], TRUNNION + PIVOT[2]),
+                          (arpione, 0, 0, TRUNNION + BED), (manovella, 18, -24, 64 - foot)):
         for cubes in thing(COLOURS, make, GLOW)().bones.values():
-            f.bones["body"].update({(i, j - 9, k + high): c for (i, j, k), c in cubes.items()})
+            f.bones["body"].update({(i + x, j + y - 9, k + z + foot): c for (i, j, k), c in cubes.items()})
     one = {}
     for cubes in f.bones.values():
         one.update(cubes)
@@ -326,7 +372,9 @@ def zavorra(f):
 # name: (what makes it, metres to a cube, the joints it turns on)
 ALL = {
     "buggy": (buggy, .02, True), "buggy_fermo": (buggy_whole, .02, False), "biga": (trike, .04, False), "camion": (camion, .08, False),
-    "ruota": (ruota, .08, False), "arpione": (arpione, .02, False), "torretta": (torretta, .02, False), "rottame": (rottame, .045, False), "bidone": (bidone, .045, False),
+    "ruota": (ruota, .08, False), "arpione": (arpione, .02, False), "torretta": (torretta, .02, False), "torretta_culla": (torretta_culla, .02, False),
+    "torretta_argano": (torretta_argano, .02, False), "torretta_braccio_d": (braccio(1), .02, False), "torretta_braccio_s": (braccio(-1), .02, False),
+    "manovella": (manovella, .02, False), "rottame": (rottame, .045, False), "bidone": (bidone, .045, False),
     "zavorra": (zavorra, .05, False),
     "velo_sposa_held": (velo_sposa, .013, False),                               # in the hand it hangs: the cemetery's own is for show
 }

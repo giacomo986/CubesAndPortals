@@ -2070,6 +2070,34 @@ int l_mob_hand(lua_State *L)
     return 3;
 }
 
+// core.body_spot(id: number, right: number?, up: number?, ahead: number?, yaw: number?, pitch: number?, roll: number?) -> (number?, number, number, number, number, number)
+int l_body_spot(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int id = (int)luaL_checkinteger(L, 1);
+    const float right = (float)luaL_optnumber(L, 2, 0);
+    const float up = (float)luaL_optnumber(L, 3, 0);
+    const float ahead = (float)luaL_optnumber(L, 4, 0);
+    const float yaw = (float)luaL_optnumber(L, 5, 0);
+    const float pitch = (float)luaL_optnumber(L, 6, 0);
+    const float roll = (float)luaL_optnumber(L, 7, 0);
+    double out1 = (double)0;
+    double out2 = (double)0;
+    double out3 = (double)0;
+    float out4 = (float)0;
+    float out5 = (float)0;
+    float out6 = (float)0;
+    const int answered = (vm && vm->host.body_spot) ? vm->host.body_spot(vm->host.ud, id, right, up, ahead, yaw, pitch, roll, &out1, &out2, &out3, &out4, &out5, &out6) : 0;
+    if (!answered) return 0;
+    lua_pushnumber(L, out1);
+    lua_pushnumber(L, out2);
+    lua_pushnumber(L, out3);
+    lua_pushnumber(L, out4);
+    lua_pushnumber(L, out5);
+    lua_pushnumber(L, out6);
+    return 6;
+}
+
 // core.mob_goto(id: number, x: number, y: number, z: number) -> boolean
 int l_mob_goto(lua_State *L)
 {
@@ -4443,6 +4471,8 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "mob_pos");
     lua_pushcfunction(L, l_mob_hand, "core.mob_hand");
     lua_setfield(L, -2, "mob_hand");
+    lua_pushcfunction(L, l_body_spot, "core.body_spot");
+    lua_setfield(L, -2, "body_spot");
     lua_pushcfunction(L, l_mob_goto, "core.mob_goto");
     lua_setfield(L, -2, "mob_goto");
     lua_pushcfunction(L, l_mob_going, "core.mob_going");

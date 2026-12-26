@@ -36,6 +36,10 @@ local rope = { what = "no", i = 0, long = 0.0, t = 0.0 }
 local where, laugh, struck = "", 0.0, -1.0
 local rider, oil, pulse, dead, shake = 0.0, false, 0.0, -1.0, 0.0
 local me = { x = 0.0, z = 0.0, yaw = math.pi, seen = false }
+-- Him on the back of the buggy: what he is doing, since when, and what he was doing before; and how the buggy goes.
+local aboard = { on = false, clip = "", t = 0.0, was = "", was_t = 0.0, tie = 9.0, jolt = false, y = 0.0, yaw = 0.0, rise = 0.0, slow = 0.0, bend = 0.0, v = 0.0, last = 0.0 }
+-- In the air between the buggy and what he fights: which way, since when, and from where.
+local leap = { way = "", t = 0.0, long = 0.0, waits = 0.0, x = 0.0, y = 0.0, z = 0.0, yaw = 0.0 }
 
 local function puff(kind: string, x: number, y: number, z: number, s: number, long: number, vx: number?, vy: number?, vz: number?)
     if #puffs > 260 then table.remove(puffs, 1) end
@@ -82,7 +86,10 @@ core.event.on("core:net_message", function(ev)
             for _ = 1, 10 do puff("olio", x, y + 1, z, 1.2, 1.4, math.random() * 8 - 4 + n(3) * 3, math.random() * 6, math.random() * 6) end
         end
     elseif m[1] == "fune" then rope = { what = m[2], i = n(3), long = n(4), t = 0 }
-    elseif m[1] == "tobia" then where = m[2]
+    elseif m[1] == "tobia" then
+        if where ~= "" and where ~= "dietro" and m[2] == "dietro" and w then leap.way, leap.t, leap.long = "torna", 0, 0 end
+        where = m[2]
+    elseif m[1] == "botta" then aboard.jolt = true
     elseif m[1] == "copia_v" then
         struck, laugh = 0, 2.2
         table.insert(copies, { id = m[2], from = n(3), to = n(4), t = -n(6), long = n(5), arm = "", arm_at = 0, arm_t = 0, wait = 1, low = 0 })
@@ -129,12 +136,15 @@ core.event.on("core:tick", function(ev)
 end)
 
 -- Him, or another of him: with a face, which the body has not of its own.
-local function tobia(x: number, y: number, z: number, yaw: number, laughs: boolean, clip: string, gone: number?, pitch: number?, tint: number?)
-    if laughs then clip = "laugh" end
-    core.render.model(model("tobia"), x, y, z, yaw, 1, pitch or 0, 0, gone or 0, 1, tint, clip, clock % 60)
+type Pose = { clip: string, t: number, over: string?, over_t: number?, mix: number?, roll: number? }
+local function tobia(x: number, y: number, z: number, yaw: number, laughs: boolean, clip: string | Pose, gone: number?, pitch: number?, tint: number?)
+    local p: Pose = if type(clip) == "table" then clip else { clip = if laughs then "laugh" else clip, t = clock % 60 }
+    local body = model("tobia")
+    core.render.model(body, x, y, z, yaw, 1, pitch or 0, p.roll or 0, gone or 0, 1, tint, p.clip, p.t, p.over, p.over_t, p.mix)
     if (gone or 0) > 0.6 then return end
-    core.render.model(model(if laughs then "tobia_eyes_mad" elseif clock % 4 < 0.12 then "tobia_eyes_shut" else "tobia_eyes_plain"), x, y, z, yaw, 1, pitch or 0)
-    core.render.model(model(if laughs then "tobia_mouth_mad" else "tobia_mouth_plain"), x, y, z, yaw, 1, pitch or 0)
+    for _, face in { if laughs then "tobia_eyes_mad" elseif clock % 4 < 0.12 then "tobia_eyes_shut" else "tobia_eyes_plain", if laughs then "tobia_mouth_mad" else "tobia_mouth_plain" } do
+        core.render.model(model(face), x, y, z, yaw, 1, pitch or 0, p.roll or 0, 0, 1, 0, p.clip, p.t, p.over, p.over_t, p.mix, body)
+    end
 end
 local function line(ax: number, ay: number, az: number, bx: number, by: number, bz: number, sag: number, thick: number)
     local dx, dy, dz = bx - ax, by - ay, bz - az
@@ -228,8 +238,36 @@ local function head(s: Worm, dt: number, gone: number)
     end
 end
 
+-- Its axles: how far ahead on a piece, how low, how big. They turn by the road that goes under them; stuck in the
+-- gorge they spin where they are, by fits, and throw the sand up behind.
+local AXLES = { { -3.07, -2.12, 1.06 }, { -1.38, -2.05, 1.06 }, { 2.65, -2.12, 1.19 } }
+local rolled = { by = 0.0, slip = 0.0, head = 0.0, on = false }
+local function rolls(s: Worm, dt: number)
+    local r = rolled
+    if r.on and math.abs(s.head - r.head) < 5 then r.by += s.head - r.head end
+    r.head, r.on = s.head, true
+    local stuck = s.does == "aperta" or s.does == "strazio" or s.does == "fuoco" or s.does == "sputa" or s.does == "incastra"
+    local want = if dead >= 0 or not stuck then 0 else math.max(0, math.sin(clock * 1.7) + 0.35) * 13
+    r.slip += (want - r.slip) * (1 - math.exp(-dt * 4))
+    r.by += r.slip * dt
+end
+local function axles(i: number, v: number, x: number, y: number, z: number, yaw: number, pitch: number, gone: number)
+    local sy, cy, sp, cp = math.sin(yaw), math.cos(yaw), math.sin(pitch), math.cos(pitch)
+    for k, a in AXLES do
+        -- On springs: each finds its own stones.
+        local low = a[2] + math.sin(rolled.by * 1.9 + i * 2.1 + k * 1.7) * 0.05 * math.min(1, v / 6)
+        local flat = a[1] * cp - low * sp
+        core.render.model(model("verme_ruote"), x - sy * flat, y + a[1] * sp + low * cp, z - cy * flat, yaw, a[3], pitch - (rolled.by + i * 0.7) / (0.8 * a[3]), 0, gone)
+    end
+    if rolled.slip > 5 and math.random() < 0.12 then
+        local side = if math.random() < 0.5 then -1.7 else 1.7
+        puff("sabbia", x + sy * 3.6 + cy * side, y - 2.7, z + cy * 3.6 - sy * side, 1, 0.8, sy * 5, 2.4, cy * 5)
+    end
+end
+
 local function body(s: Worm, dt: number)
     local fx = core.render.fx
+    rolls(s, dt)
     for i = 1, V.N do
         local b = V.behind(i)
         local x, y, z = at(b)
@@ -248,6 +286,7 @@ local function body(s: Worm, dt: number)
         if k and torn[k] then kind = "telaio" end
         local bob = math.sin(clock * 9 - i * 0.9) * 0.1 * math.min(1, s.v / 10) + (if s.does == "incastra" or shake > 0 then math.sin(clock * 31 + i) * 0.1 else 0)
         core.render.model(model("verme_" .. kind), x, y + bob, z, yaw, 1.06, pitch, math.sin(clock * 2.3 - i * 0.7) * 0.06, gone)
+        axles(i, s.v, x, y, z, yaw, pitch, gone)
         if gone > 0 and math.random() < 0.3 then puff("fuoco", x, y + 1, z, 1.6, 0.9, math.random() * 6 - 3, 4, math.random() * 6 - 3) end
         if y < Y + 1.5 and s.v > 5 then puff("sabbia", x + math.random() * 4 - 2, Y + 0.4, z, 2, 1.3, math.random() * 6 - 3, 3, 0) end
         -- What the stacks breathe.
@@ -295,8 +334,119 @@ end
 local function arm(x: number, y: number, z: number, yaw: number, bend: number, side: number, gone: number)
     core.render.model(model("verme_braccio"), x + math.cos(yaw) * 1.6 * side, y - 0.6, z - math.sin(yaw) * 1.6 * side, yaw + math.pi / 2 * side, 0.95, bend, 0, gone)
 end
+-- His clips there (tools/make_buggy_clips.py): how long the ones that are done once last.
+local ONCE = { bug_sale = 0.95, bug_sbalza = 0.7, bug_papillon = 2.6 }
+local function does(clip: string, now: boolean?)
+    local a = aboard
+    if a.clip == clip and not now then return end
+    a.was, a.was_t, a.clip, a.t = a.clip, a.t, clip, 0
+end
+-- Sat behind the driver, on the buggy as it is drawn, whatever it drives over.
+local function rides(dt: number)
+    local a = aboard
+    local x, y, z, yaw, pitch, roll = core.body_spot(0)
+    local out = where == "sopra" or where == "bocca"
+    if x == nil or rider <= 0 or out then
+        if a.on and x and out then leap = { way = "via", t = 0, long = 0, waits = 0, x = x, y = y, z = z, yaw = yaw } end
+        a.on = false
+        return
+    end
+    if not a.on then
+        a.on, a.tie, a.y, a.yaw, a.rise, a.slow, a.bend, a.was, a.last = true, 6, y, yaw, 0, 0, 0, "", clock
+        a.clip, a.t = "bug_sale", if leap.way == "torna" then 0.45 else 0
+        a.jolt = false
+    end
+    if leap.way ~= "" and w == nil then leap.way = "" end
+    if leap.way == "torna" then return end
+    -- How it goes: up and down, round, and how fast.
+    if dt > 0 then
+        local up, round = (y - a.y) / dt, ((yaw - a.yaw + math.pi) % (2 * math.pi) - math.pi) / dt
+        a.rise += (up - a.rise) * (1 - math.exp(-dt * 22))
+        a.slow += (up - a.slow) * (1 - math.exp(-dt * 4))
+        a.bend += (round - a.bend) * (1 - math.exp(-dt * 7))
+    end
+    a.y, a.yaw = y, yaw
+    a.t += dt
+    a.was_t += dt
+    a.tie -= dt
+    local turns, crank = corsa.crank()
+    local once = (ONCE :: any)[a.clip]
+    if a.clip ~= "bug_sale" and (a.jolt or math.abs(a.rise - a.slow) > 3.2) and clock - a.last > 1.6 then
+        a.last = clock
+        does("bug_sbalza", true)
+    elseif once and a.t < once then
+        -- Until it is done; but not his tie, with work to do.
+        if a.clip == "bug_papillon" and turns then does("bug_argano") end
+    elseif laugh > 0 then does("bug_ride")
+    elseif turns then does("bug_argano")
+    elseif math.abs(a.bend) > (if a.clip == "bug_sinistra" or a.clip == "bug_destra" then 0.35 else 0.75) and a.v > 5 then does(if a.bend > 0 then "bug_sinistra" else "bug_destra")
+    elseif a.tie <= 0 and a.v < 16 then
+        a.tie = 14 + math.random() * 14
+        does("bug_papillon")
+    else does(if a.v > (if a.clip == "bug_corre" then 14 else 17) then "bug_corre" else "bug_siede") end
+    a.jolt = false
+    local function when(clip: string, t: number): number
+        if clip == "bug_argano" then return crank * 0.6 end
+        local long = (ONCE :: any)[clip]
+        return if long then math.min(t, long - 0.001) else t
+    end
+    local mix = math.clamp(a.t / 0.22, 0, 1)
+    tobia(x, y, z, yaw, laugh > 0, if a.was == "" or mix >= 1 then { clip = a.clip, t = when(a.clip, a.t), roll = roll }
+        else { clip = a.was, t = when(a.was, a.was_t), over = a.clip, over_t = when(a.clip, a.t), mix = mix * mix * (3 - 2 * mix), roll = roll }, 0, pitch)
+end
+-- Between the buggy and there, and back. True while he is in the air: he is drawn here, then, and nowhere else.
+local function leaps(dt: number, x: number, y: number, z: number, yaw: number): boolean
+    local l = leap
+    if l.way == "" then return false end
+    l.t += dt
+    if l.long > 0 and l.t >= l.long then
+        l.way = ""
+        return false
+    end
+    local bx, by, bz, byaw = core.body_spot(0)
+    local far = if bx then math.sqrt((bx - x) ^ 2 + (bz - z) ^ 2) else 1000
+    -- The further it is, the longer he is in the air, and the higher.
+    if l.long == 0 then l.long = 0.45 + math.clamp(far / 40, 0.7, 1.7) end
+    local high = 2.4 + far * 0.07
+    if bx == nil or far > 80 then
+        -- Too far to be jumped, or nobody to see it from.
+        l.way = ""
+        return false
+    end
+    if bx then l.x, l.y, l.z, l.yaw = bx, by, bz, byaw end
+    if l.way == "via" then
+        -- Crouched, he waits for the place to come by: he does not jump out of the picture.
+        if l.t > 0.4 and l.t - dt <= 0.4 and l.waits < 1.9 and (x - l.x) * -math.sin(l.yaw) + (z - l.z) * -math.cos(l.yaw) < 7 then
+            l.waits += dt
+            l.t = 0.4
+            l.long = 0.45 + math.clamp(far / 40, 0.7, 1.7)
+        end
+        local q = math.clamp((l.t - 0.45) / (l.long - 0.45), 0, 1)
+        local ends = math.clamp((l.t - l.long + 0.3) / 0.3, 0, 1)
+        tobia(l.x + (x - l.x) * q, l.y + (y - l.y) * q + math.sin(q * math.pi) * high, l.z + (z - l.z) * q, l.yaw + ((yaw - l.yaw + math.pi) % (2 * math.pi) - math.pi) * q, false,
+            { clip = "bug_salta", t = math.min(l.t, 1.09), over = "idle", over_t = clock % 60, mix = ends })
+    else
+        -- Down onto the cushion, as from the ground.
+        local q = math.clamp(l.t / (l.long - 0.3), 0, 1)
+        q = q * q * (3 - 2 * q)
+        tobia(x + (l.x - x) * q, y + (l.y - y) * q + math.sin(q * math.pi) * high, z + (l.z - z) * q, yaw + ((l.yaw - yaw + math.pi) % (2 * math.pi) - math.pi) * q, true,
+            { clip = "bug_salta", t = 1.05, over = "bug_sale", over_t = 0.6 + 0.349 * math.clamp((l.t - l.long + 0.55) / 0.55, 0, 1), mix = math.clamp((l.t - l.long + 0.6) / 0.35, 0, 1) })
+        if l.t + dt >= l.long then aboard.clip, aboard.t = "bug_sale", 0.94 end
+    end
+    return true
+end
 local function boarded(s: Worm, dt: number)
     local fx = core.render.fx
+    do
+        local x: number, y: number, z: number, yaw: number = back(V.behind(V.TOBIA))
+        if where == "bocca" then
+            local hx, hz = V.heading(places, s.head)
+            local mx, my, mz = at(-1.2)
+            x, y, z = mx + hz * 2.2, my - 2.2, mz - hx * 2.2
+            yaw = math.atan2(-hx, -hz)
+        end
+        if leaps(dt, x, y, z, yaw) and leap.way == "via" then return end
+    end
     if where == "sopra" then
         local x, y, z, yaw = back(V.behind(V.TOBIA))
         if struck >= 0 then
@@ -457,13 +607,10 @@ local function draw()
             local to = math.atan2(-dx, -dz)
             me.yaw += ((to - me.yaw + math.pi) % (2 * math.pi) - math.pi) * (1 - math.exp(-dt * 9))
         end
+        if dt > 0 then aboard.v += (math.min(math.sqrt(dx * dx + dz * dz) / dt, 40) - aboard.v) * (1 - math.exp(-dt * 6)) end
         me.x, me.z, me.seen = px, pz, true
-        if rider > 0 and where ~= "sopra" and where ~= "bocca" then
-            local lean = math.sin(clock * 3.1) * 0.03
-            -- To a side, or he would stand before the road.
-            local sy, cy = math.sin(me.yaw), math.cos(me.yaw)
-            tobia(px + sy * 0.95 - cy * 0.62, py + 0.42 + math.abs(math.sin(clock * 13)) * 0.02, pz + cy * 0.95 + sy * 0.62, me.yaw, laugh > 0, "idle", 0, lean)
-        end
+        if rope.what ~= "no" then corsa.works() end
+        rides(dt)
     end
     local s = w
     mirror = false

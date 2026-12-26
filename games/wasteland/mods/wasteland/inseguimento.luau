@@ -31,7 +31,7 @@ local T = require("./talk")
 local signs = require("./segni")
 local F = require("./faces")
 local M = {}
-for _, m in { "biga", "camion", "ruota", "arpione", "torretta", "rottame", "bidone", "zavorra", "zona_tonda", "zona_piena", "zona_riga", "zona_riga_piena" } do core.register_model("wasteland:" .. m, m .. ".gltf") end
+for _, m in { "biga", "camion", "ruota", "arpione", "torretta", "torretta_culla", "torretta_argano", "torretta_braccio_d", "torretta_braccio_s", "manovella", "rottame", "bidone", "zavorra", "zona_tonda", "zona_piena", "zona_riga", "zona_riga_piena" } do core.register_model("wasteland:" .. m, m .. ".gltf") end
 
 local Y = L.G + 1
 local DECK = 1.92                        -- its deck over the road
