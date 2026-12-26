@@ -26,7 +26,8 @@ vanno d'accordo, vale la decisione con la data più recente.
 - Fino ad allora l'unico filo fra loro è **il giocatore**, che porta gli oggetti da un mondo all'altro.
 - Sono «vivi» per un patto con la Morte. Il patto l'ha firmato Lisandra e vale per tutti e due. (21 dicembre)
 - **Lisandra ha fatto il patto perché non morissero tutti e due**, e la Morte aspetta che il debito venga saldato. (26 dicembre, sostituisce «per non
-  separarsi dallo sposo») Lettura di Claude: le sentinelle li avevano colpiti a morte e la Morte era già venuta per entrambi; il debito sono le anime.
+  separarsi dallo sposo») Le sentinelle li avevano colpiti a morte e la Morte era già venuta per entrambi: Lisandra ha firmato appena in
+  tempo. Il debito sono le anime. (approvato da Giacomo il 26 dicembre, con le battute)
 - Il patto chiede di rimettere in ordine le anime perse. Nel **cimitero si recuperano**, nella **wasteland si
   eliminano**, perché sono corrotte per sempre. (22 dicembre)
 - **Due atti per mondo**: nel primo lo sposo è l'avversario, nel secondo è un alleato contro la sentinella.
