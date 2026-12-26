@@ -181,10 +181,15 @@ Opções > Vídeo. Mede o computador em vez de procurar as peças numa lista.
 | Nível | Resolução | Distância | Sombras | Portais | Nuvens | Tempestade |
 |---|---|---|---|---|---|---|
 | mínimas | metade da janela | 64 | não | baixos | não | simples |
-| baixas | dois terços | 96 | não | baixos | não | simples |
-| médias | da janela | 128 | não | médios | não | simples |
-| altas | da janela | 256 | baixas | médios | sim | simples |
-| máximas | da janela | 512 | altas | altos | sim | redemoinhos |
+| baixas | dois terços | 96 | não | baixos | leves | simples |
+| médias | da janela | 128 | não | médios | leves | simples |
+| altas | da janela | 256 | baixas | médios | completas | simples |
+| máximas | da janela | 512 | altas | altos | completas | redemoinhos |
+
+O ruído das nuvens é uma textura calculada uma só vez no início (`cloud_noise.h`), e *leves* toma 6 amostras
+na camada em vez de 16. Calculado no shader, naquela RX 5700 a 1920x1080, um céu cheio de nuvens custava
+3,06 ms; lido da textura 0,41, leves 0,28. Em *altas* este teste, numa janela de 1728x972, passou de 2,86 a 1,45 ms
+(2026-12-26). *Não* tira também o sol e a lua, desenhados no mesmo pass.
 
 Nunca mexe em modo de tela, vsync, limite de FPS, campo de visão, brilho e gama: são gosto. Não salva
 nada até o jogador aceitar, exceto na primeira execução, em que não há escolha a sobrescrever. A opção
@@ -239,8 +244,8 @@ Quando uma mudança mexe numa delas, confira do jeito que a linha diz.
   o produto em volta do olho arredondado a um bloco, a partir da translação exata da vista;
   `frustum_from`, `ViewProj::apply` e os testes tiram essa origem em double. Todo frustum,
   retângulo de abertura e pontuação de portais passa por ali, nunca por
-  `mat4_multiply(projection, view)`. O ruído das nuvens é periódico (56320 blocos, grades
-  enroladas no shader, deriva e redemoinhos enrolados na CPU em double), assim a sua entrada fica
+  `mat4_multiply(projection, view)`. O ruído das nuvens é periódico (uma textura de
+  1280 blocos que se repete; deriva e redemoinhos dão a volta em 56320, na CPU em double), assim a sua entrada fica
   pequena. Verificação: `/tp 12346500.5 60 -87653500.5`, virar-se: chunks desenhados nunca 0,
   nuvens suaves (2026-12-07).
 - **O rlgl solta o nosso shader pelas nossas costas.** `rlSetBlendMode`, ao mudar de modo, primeiro

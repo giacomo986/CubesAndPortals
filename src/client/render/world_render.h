@@ -380,6 +380,9 @@ public:
     // its whirls and twisters (the costliest thing the sky draws).
     static inline float view_limit  = 512.0f;
     static inline bool  plain_storm = false;
+    // Samples through the cloud layer, for every world drawn: 16, or 6 for the
+    // light clouds (Options > Video), grainier up close and otherwise the same.
+    static inline int   cloud_steps = 16;
     // Light carried in hands (a torch held, by this player or anybody near):
     // the cells of a box round the eye, kHandBox a side, spread from each hand
     // as a lamp's light is -- round corners and stopped by what is opaque --
@@ -646,6 +649,8 @@ private:
 
     // The clouds (shaders::kCloudFS), on the same triangle as the sky above.
     gfx_shader m_cloud_shader{0};
+    gfx_texture m_cloud_noise{0};   // cloud_noise.h
+    int        m_loc_cloud_noise = -1, m_loc_cloud_steps = -1;
     int        m_loc_cloud_drift = -1, m_loc_cloud_daylight = -1, m_loc_cloud_sky = -1;
     bool       m_clouds          = false;
     float      m_cloud_drift     = 0.0f;

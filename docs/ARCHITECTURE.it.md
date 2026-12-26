@@ -180,10 +180,15 @@ Opzioni > Video. Misura il computer invece di cercarne i componenti in un elenco
 | Livello | Risoluzione | Distanza | Ombre | Portali | Nuvole | Tempesta |
 |---|---|---|---|---|---|---|
 | minime | metà finestra | 64 | no | bassi | no | semplice |
-| basse | due terzi | 96 | no | bassi | no | semplice |
-| medie | della finestra | 128 | no | medi | no | semplice |
-| alte | della finestra | 256 | basse | medi | sì | semplice |
-| massime | della finestra | 512 | alte | alti | sì | vortici |
+| basse | due terzi | 96 | no | bassi | leggere | semplice |
+| medie | della finestra | 128 | no | medi | leggere | semplice |
+| alte | della finestra | 256 | basse | medi | complete | semplice |
+| massime | della finestra | 512 | alte | alti | complete | vortici |
+
+Il rumore delle nuvole è una texture calcolata una volta sola all'avvio (`cloud_noise.h`), e *leggere* prende 6
+campioni nello strato invece di 16. Calcolato nello shader, su quella RX 5700 a 1920x1080, un cielo pieno di
+nuvole costava 3,06 ms; letto dalla texture 0,41, leggere 0,28. Ad *alte* questa prova, in una finestra da 1728x972, è passata da 2,86 a
+1,45 ms a fotogramma (2026-12-26). *No* toglie anche sole e luna, disegnati nello stesso pass.
 
 Non tocca mai modalità dello schermo, vsync, limite FPS, campo visivo, luminosità e gamma: sono gusti.
 Non salva niente finché il giocatore non accetta, tranne al primo avvio, dove non c'è una scelta da
@@ -239,8 +244,8 @@ di tornare. Quando una modifica tocca una di queste, va verificata come dice la 
   (`core/math/frustum.h`) fa il prodotto attorno all'occhio arrotondato a un nodo, dalla
   traslazione esatta della vista; `frustum_from`, `ViewProj::apply` e i test tolgono quell'origine
   in double. Ogni frustum, rettangolo di apertura e punteggio dei portali passa da lì, mai da
-  `mat4_multiply(projection, view)`. Il rumore delle nuvole è periodico (56320 nodi, reticoli
-  avvolti nello shader, deriva e vortici avvolti sulla CPU in double), così il suo ingresso resta
+  `mat4_multiply(projection, view)`. Il rumore delle nuvole è periodico (una texture di
+  1280 nodi che si ripete; deriva e vortici si avvolgono a 56320, sulla CPU in double), così il suo ingresso resta
   piccolo. Verifica: `/tp 12346500.5 60 -87653500.5`, girarsi: chunk disegnati mai 0, nuvole
   morbide (2026-12-07).
 - **rlgl ci stacca lo shader alle spalle.** `rlSetBlendMode`, quando cambia modalità, prima
