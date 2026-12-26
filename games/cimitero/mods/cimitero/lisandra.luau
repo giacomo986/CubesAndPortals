@@ -1079,7 +1079,7 @@ local function names(b: Body, p: number)
                 { who = "morte", to = "lisandra", say = "Il patto, Lisandra, l'hai firmato tu e lo pagate in due. A lui non l'hai detto." },
                 { who = "morte", say = "E tu. L'hai fermata, non liberata. Ogni patto ha un prezzo, e questo si paga in anime rimesse al loro posto.",
                   run = function() if death ~= 0 then core.mob_act(death, "gira", "cimitero:clessidra") end end },
-                { who = "morte", say = "Le nozze gliele concedo. Le concedo sempre. Quanto durano, chiedilo alla sabbia.",
+                { who = "morte", say = "Una campana suonerà. Suona sempre. Per che cosa, chiedilo alla sabbia.",
                   run = function() if death ~= 0 then core.mob_act(death, "clessidra", "cimitero:clessidra") end end },
                 { wait = 84, run = function()
                     actors.morte = nil :: any

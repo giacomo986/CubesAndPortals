@@ -41,6 +41,7 @@ vanno d'accordo, vale la decisione con la data più recente.
 - **Il finale lo decide il numero di anime** (40 su 60), senza una scelta alla fine. (22 dicembre)
 - **La Morte concede sempre le nozze**, nel sandbox dopo i titoli di coda; se le anime non bastano se li porta
   via dopo la festa. (22 dicembre)
+  Nel gioco la Morte **non lo dice mai apertamente**: su questo parla solo per enigmi. (26 dicembre)
 
 ### Tobia
 
