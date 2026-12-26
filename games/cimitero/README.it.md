@@ -175,6 +175,11 @@ fare. `/cimitero allagata` (admin) porta lì.
 A sinistra resta sempre la prossima cosa da fare, con quelle in più già cominciate (`missioni.luau`, uguale nei due mondi; che cosa c'è lo dice
 `elenco.luau`). J apre l'elenco.
 
+### I segni sopra le teste
+
+Un punto esclamativo dorato sta sopra chi ha una missione nuova da dare, un punto di domanda sopra chi fa andare avanti quella in corso
+(`mods/marks`; quando, lo dice il file di ogni personaggio, tramite `segni.luau`, uguale nei due mondi).
+
 ## L'anello e il Celebrante
 
 Calmata, Lisandra chiede l'anello: lo tiene Dario, il testimone, nel mondo di Tobia (`games/wasteland`). Riportarglielo le fa ricordare

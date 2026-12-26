@@ -434,6 +434,7 @@ di tornare. Quando una modifica tocca una di queste, va verificata come dice la 
 | `steps` | Lastra, scala e un blocco disegnato come modello |
 | `timber` | Tronchi orientabili, pioli sulla faccia cliccata, muschio con ABM/LBM |
 | `cave`, `ore`, `trees`, `lakes`, `ruins` | Grotte collegate, minerali, alberi, laghi e torri diroccate come stage del mapgen, una colonna alla volta |
+| `marks` | Segni dorati sopra chi ha una missione da dare (!) o il suo passo successivo (?): lo dicono le altre mod, con l'evento `marks:mark` |
 | `depths` | Miniere abbandonate e cripte sotto terra, pianificate per regione e costruite una colonna alla volta |
 | `portal` | Portali costruiti a blocchi: una cornice di `portal:frame` attorno a un buco d'aria, in piedi o coricata, apre un'apertura; tasto destro sulla cornice per il menù |
 | `furnace` | Una fornace: il carbone fonde il grezzo in lingotti, la sabbia in vetro e il cibo; tiene l'esperienza della fusione e la dà a chi la apre (`furnace:xp`) |

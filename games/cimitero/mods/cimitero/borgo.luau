@@ -26,6 +26,7 @@ local C = require("./cose")
 local T = require("./talk")
 local F = require("./faces")
 local rise = require("./rise")
+local signs = require("./segni")
 type Steps = { T.Step }
 local M = {}
 
@@ -585,6 +586,16 @@ function M.start(nodes: { [string]: number })
     -- Whoever had already been sent to the Celebrante, when there was nothing in between: the clock first.
     if core.storage_get("atto2") == "1" and not is("orologio") then core.storage_set("atto2", "borgo") end
     if core.storage_get("atto2") == "borgo" and is("orologio") then core.storage_set("atto2", "1") end      -- left while it was striking
+    local ready: { [string]: () -> boolean } = {
+        celso = function() return count("foglio", 3) == 3 end, ada = function() return posta() >= 4 end, notaio = function() return count("eco", 5) == 5 end,
+    }
+    for name, s in souls do
+        signs.over(function() return s.id end, 1.95, function(): signs.Sign
+            if s.rising or is(s.key) then return nil end
+            -- The notary has to be asked first, even by whoever has seen them all.
+            return if ready[name]() and (name ~= "notaio" or is(name)) then "next" elseif is(name) then nil else "new"
+        end)
+    end
     core.event.on("core:used_mob", function(ev)
         local p, id = ev.player :: number, ev.target :: number
         if T.of(p) or K.F.count(p, 10) > 0 or saying[p] then return end

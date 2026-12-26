@@ -165,6 +165,11 @@ Na cripta inundada, ao fundo da água junto à estela (`velo_sposa.luau`): é pa
 À esquerda está sempre a próxima coisa a fazer, com as outras já começadas (`missioni.luau`, igual nos dois mundos; o que há vem de
 `elenco.luau`). J abre a lista.
 
+### Os sinais sobre as cabeças
+
+Um ponto de exclamação dourado fica sobre quem tem uma missão nova para dar, um ponto de interrogação sobre quem faz avançar a que está
+em curso (`mods/marks`; quando, di-lo o ficheiro de cada personagem, através de `segni.luau`, igual nos dois mundos).
+
 ## O anel e o Celebrante
 
 Acalmada, Lisandra pede o anel: está com Dario, o padrinho, no mundo de Tobia (`games/wasteland`). De volta, ele a faz lembrar quem a

@@ -429,6 +429,7 @@ Quando uma mudança mexe numa delas, confira do jeito que a linha diz.
 | `steps` | Uma laje, uma escada e um bloco desenhado como modelo |
 | `timber` | Toras que giram, degraus na face clicada, musgo com ABM/LBM |
 | `cave`, `ore`, `trees`, `lakes`, `ruins` | Cavernas ligadas, minérios, árvores, lagos e torres em ruínas como etapas do mapgen, uma coluna por vez |
+| `marks` | Sinais dourados sobre quem tem uma missão para dar (!) ou o passo seguinte dela (?): dizem-no os outros mods, com o evento `marks:mark` |
 | `depths` | Minas abandonadas e criptas no subsolo, planejadas por região e construídas uma coluna por vez |
 | `portal` | Portais feitos de blocos: uma moldura de `portal:frame` em volta de um buraco de ar, em pé ou deitada, abre uma abertura; clique direito na moldura para o menu |
 | `furnace` | Uma fornalha: o carvão funde minério bruto em lingotes, areia em vidro, e comida; ela guarda a experiência da fundição e a dá a quem a abre (`furnace:xp`) |

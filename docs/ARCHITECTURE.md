@@ -416,6 +416,7 @@ When a change touches one of them, check it the way the line says.
 | `steps` | A slab, a stair and a block drawn as a model |
 | `timber` | Logs that turn, rungs on the clicked face, moss with ABM/LBM |
 | `cave`, `ore`, `trees`, `lakes`, `ruins` | Joined caves, ores, trees, lakes and ruined towers as mapgen stages, a column at a time |
+| `marks` | Golden signs over whoever has a quest to give (!) or its next step (?): other mods say who, by the event `marks:mark` |
 | `depths` | Abandoned mines and crypts underground, planned by region and built a column at a time |
 | `portal` | Portals built of blocks: a frame of `portal:frame` round a hole of air, standing or lying, opens an opening; right click on the frame for the menu |
 | `furnace` | A furnace: coal smelts raw ore into ingots, sand into glass, and food; it keeps the smelting's experience and gives it to whoever opens it (`furnace:xp`) |

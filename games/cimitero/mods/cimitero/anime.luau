@@ -16,6 +16,7 @@ local T = require("./talk")
 local F = require("./faces")
 local rise = require("./rise")
 local duello = require("./duello")
+local signs = require("./segni")
 type Steps = { T.Step }
 
 local EPITAPHS = {
@@ -323,6 +324,7 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
                 else `{n} su quattro. Dormono già meglio, si sente dal silenzio.` },
                 { ask = { { "Cosa vendi?", shop() }, { "Vado.", {} } } } }
         else
+            core.storage_set("lapidi:dette", "1")
             steps = {
                 { who = "becchino", say = "Quattro su quattro. Era un pezzo che non sentivo il viale respirare." },
                 { who = "becchino", say = "Lisandra, dunque. Adesso lo sai anche tu. Vedi di usarlo con garbo: è l'unica cosa intera che le resta." },
@@ -375,6 +377,14 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
         end
     end
 
+    signs.over(function() return bec end, 1.95, function(p: number): signs.Sign
+        local n = brought()
+        if n == 4 then return if core.storage_get("lapidi:dette") == "1" or core.storage_get("campana") == "1" then nil else "next" end
+        return if n == 0 and not met[p] then "new" else nil
+    end)
+    for i, g in souls do
+        signs.over(function() return g.id end, 1.95, function(): signs.Sign return if g.follows == nil and g.rising == nil and not lit(i) then "next" else nil end)
+    end
     core.event.on("core:used_mob", function(ev)
         local p, id = ev.player :: number, ev.target :: number
         if T.of(p) or foes.count(p, 10) > 0 then return end       -- not with the dead at one's throat
@@ -464,6 +474,7 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
                 core.set_block(({ brazier(k) })[1], G + 1, L.GRAVES[k].z - 2, B.braciere)
                 souls[k].flame = 0
             end
+            core.storage_set("lapidi:dette", "")
             core.storage_set("anime", "0")
             core.take_item(p, "cimitero:velo_sposa", 1)
             core.event.emit("cimitero:celebrante", { part = 0 })

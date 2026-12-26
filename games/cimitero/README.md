@@ -166,6 +166,11 @@ be made. `/cimitero allagata` (admin) goes there.
 On the left there is always the next thing to do, with the others already begun (`missioni.luau`, the same in both worlds; what there is comes
 from `elenco.luau`). J opens the list.
 
+### The signs over their heads
+
+A golden exclamation mark is over whoever has a new mission to give, a question mark over whoever the one under way is waiting for
+(`mods/marks`; each character's own file says when, through `segni.luau`, the same in both worlds).
+
 ## The ring and the Celebrant
 
 Once calm, Lisandra asks for the ring: Dario, the best man, keeps it, in Tobia's world (`games/wasteland`). Brought back, it makes her

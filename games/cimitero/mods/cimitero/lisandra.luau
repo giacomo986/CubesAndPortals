@@ -27,6 +27,7 @@ local C = require("./cose")
 local oscuro = require("./oscuro")
 local V = require("./volti")
 local Talk = require("./talk")
+local signs = require("./segni")
 local Z = require("./zone")
 local F = require("./faces")
 type Body = K.Body
@@ -1396,6 +1397,13 @@ local asked = 0
 function M.start(nodes: { [string]: number })
     B = nodes
     Z.reaches = K.duello.reaches
+    signs.over(function() return if bride then bride.id else 0 end, 2.05, function(p: number): signs.Sign
+        if stage == "nome" then return "next" elseif stage ~= "calma" then return nil end
+        local act, fede = core.storage_get("atto2"), core.storage_get("fede")
+        if act == "" and (fede == "1" or core.bag_count(p, "wasteland:fede") > 0) then return "next" end
+        if core.storage_get("borgo:posta") == "4" and core.storage_get("borgo:lettera") ~= "1" then return "next" end
+        return if act == "" and asked == 0 then "new" else nil
+    end)
     core.event.on("core:used_mob", function(ev)
         local p, b = ev.player :: number, bride
         if b == nil or ev.target ~= b.id or stage ~= "calma" or Talk.of(p) or K.F.count(p, 10) > 1 then return end

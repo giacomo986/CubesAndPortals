@@ -528,9 +528,46 @@ E.saw = function(rk: string, b: Box)
     end
 end
 
-local since = 0.0
+-- The sign over a mayor or a merchant (mods/marks), for each player near: a
+-- question mark once what they asked for is done or in the bag, an
+-- exclamation mark while they have an errand for somebody who has none.
+E.sign = function(p: number, rk: string, giver: string): string?
+    local who = core.player_name(p)
+    local mine, mine_rk = E.mine(who)
+    if mine then
+        if mine_rk ~= rk or mine.giver ~= giver or mine.kind == "carry" then return nil end
+        local done = if mine.kind == "hunt" then mine.got >= mine.n elseif mine.kind == "explore" then mine.got > 0
+            else core.bag_count(p, mine.item) >= mine.n
+        return if done then "next" else nil
+    end
+    if common.trust_of(rk, who).strikes > 0 then return nil end
+    for _, e in E.load(rk) do
+        if e.giver == giver and e.taker == "" and treasury(rk) >= e.pay then return "new" end
+    end
+    return nil
+end
+E.signs = function()
+    for _, v in common.watch do
+        if v.id == 0 or v.rk == nil or (v.kind ~= "mayor" and v.kind ~= "merchant") or v.sleeping then continue end
+        local x, _, z = core.mob_pos(v.id)
+        if x == nil or z == nil then continue end
+        for _, p in core.players() do
+            local px, _, pz = core.player_pos(p)
+            if px == nil or pz == nil or (px - x) ^ 2 + (pz - z) ^ 2 > 48 * 48 then continue end
+            local sign = E.sign(p, v.rk, v.kind)
+            if sign then core.event.emit("marks:mark", { player = p, mob = v.id, sign = sign, up = 2.0 }) end
+        end
+    end
+end
+
+local since, signed = 0.0, 0.0
 core.event.on("core:tick", function(ev)
     since += ev.dt
+    signed += ev.dt
+    if signed >= 1 then
+        signed = 0
+        E.signs()
+    end
     if since >= 5 then
         since = 0
         E.tick()
