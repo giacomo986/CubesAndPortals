@@ -1,12 +1,12 @@
 --!strict
 -- The chase after Tobia (docs/SPOSI_E_ORCO.it.md, as docs/SPOSI_REGOLE.it.md
--- corrects it): past the church, off the road, is an old race track, and on its
--- line a machine of scrap sixteen metres long with him beside it. Spoken to, he
--- finds out who sends whoever speaks, wants none of it, climbs up and goes: he
--- goes round, because who goes round never arrives, and who does not arrive is
--- not late. He goes on round until he is stopped; whoever loses him has only to
--- wait. The machine has three rings, and each takes a harpoon with a ballast on
--- its rope:
+-- corrects it): past the church, where the road gets wide and has no end any
+-- more, stands a machine of scrap sixteen metres long with him beside it.
+-- Spoken to, he finds out who sends whoever speaks, wants none of it, climbs up
+-- and goes: up the road, because as long as he drives he is on his way back, and
+-- who has not arrived is not late. Whoever follows in a buggy comes up with him
+-- further on, out of the storm. The machine has three rings, and each takes a
+-- harpoon with a ballast on its rope:
 --
 --   1 behind: the machine throws what it carries onto the road
 --   2 its left side: two raiders on trikes stand in the way, and charge
@@ -25,11 +25,13 @@ local L = require("./layout")
 local C = require("./cose")
 local W = require("./banda")
 local B = require("./buggy")
+local H = require("./arpione")
 local V = require("./volti")
 local T = require("./talk")
+local signs = require("./segni")
 local F = require("./faces")
 local M = {}
-for _, m in { "biga", "camion", "ruota", "arpione", "rottame", "bidone", "zavorra", "zona_tonda", "zona_piena", "zona_riga", "zona_riga_piena" } do core.register_model("wasteland:" .. m, m .. ".gltf") end
+for _, m in { "biga", "camion", "ruota", "arpione", "torretta", "rottame", "bidone", "zavorra", "zona_tonda", "zona_piena", "zona_riga", "zona_riga_piena" } do core.register_model("wasteland:" .. m, m .. ".gltf") end
 
 local Y = L.G + 1
 local DECK = 1.92                        -- its deck over the road
@@ -42,17 +44,16 @@ type Thing = { id: number, kind: string, x: number, z: number, t: number, wait: 
 type Bike = { id: number, side: number, ahead: number, does: string, t: number, down: boolean, to: number, was: number }
 type Rope = { p: number, t: number, ring: number }
 type Chase = {
-    p: number, s: number, laps: number, barked: number, x: number, z: number, hx: number, hz: number, d: number, v: number, lat: number, want: number, t: number, ring: number, does: string, dt: number,
+    p: number, x: number, z: number, hx: number, hz: number, d: number, v: number, lat: number, want: number, t: number, ring: number, does: string, dt: number,
     tobia: number, tx: number, tf: number, walk: number, laughs: number, looks: string, blows: number,
     rope: Rope?, next: number, things: { Thing }, bikes: { Bike }, sway: number, sways: number, swing: number, engine: number, drums: number, far: number, tug: number, dark: boolean,
 }
 local S: Chase? = nil
 local made, again = 0, 0.0
-local cool: { [number]: number } = {}
 local safe: { [number]: number } = {}
 
 local function caught(): boolean return core.storage_get("tobia_preso") == "1" end
--- Spoken to once already: he is on his way round.
+-- Spoken to once already: he is on his way.
 local function gone(): boolean return core.storage_get("tobia_parlato") == "1" end
 local function harpoons(): number return math.clamp(tonumber(core.storage_get("arpioni")) or 0, 0, 2) end
 M.caught = caught
@@ -96,11 +97,10 @@ local function ends(s: Chase, wait: number)
     if s.p ~= 0 then B.pulls(s.p) end
     S, again = nil, wait
 end
--- On the track, where it has got to along it.
+-- On the road, as far up it as it has got.
 local function stands(s: Chase)
-    local x, z, hx, hz = L.track(s.s)
-    s.hx, s.hz = hx, hz
-    s.x, s.z = x - hz * s.lat, z + hx * s.lat
+    s.hx, s.hz = heading(s.z, 1)
+    s.x = L.road(s.z) - s.hz * s.lat
 end
 
 -- What each harpoon wants, as it begins.
@@ -127,12 +127,13 @@ local function begins(s: Chase, ring: number)
     core.net.send(s.p, `arpioni\t{ring - 1}`)
     says(s.p, WANTS[ring])
 end
--- The machine, there on the track: with him beside it, or on it and going round.
+-- The machine, there on the road: with him beside it, or on it and going.
+local WAITS = L.OPEN + 45                -- where on the road it stands
 local ASIDE, ALONG = 5.6, -5.0           -- where he stands by it: to its right, and ahead of its middle
 local function comes(at_: number, does: string): Chase?
     if S then ends(S, 0) end
     local s: Chase = {
-        p = 0, s = at_, laps = 0, barked = 0, x = 0, z = 0, hx = 0, hz = 1, d = 1, v = if does == "gira" then 14 else 0, lat = 0, want = 0, t = 0, ring = 4, does = does, dt = 0,
+        p = 0, x = 0, z = at_, hx = 0, hz = 1, d = 1, v = if does == "gira" then 12 else 0, lat = if does == "gira" then 0 else -5, want = 0, t = 0, ring = 4, does = does, dt = 0,
         tobia = 0, tx = if does == "gira" then 0 else ASIDE, tf = if does == "gira" then -1.2 else ALONG, walk = 1, laughs = 0, looks = "", blows = 0,
         rope = nil, next = 3, things = {}, bikes = {}, sway = 0, sways = 4, swing = 1, engine = 0, drums = 0, far = 46, tug = 0, dark = false,
     }
@@ -165,7 +166,6 @@ local function shown(s: Chase, far: number): boolean
 end
 -- Somebody in a buggy is behind it.
 local function pursued(s: Chase, p: number, ring: number)
-    table.clear(cool)
     table.clear(safe)
     s.p, s.t, s.laughs, s.far = p, 0, 0, 46
     if s.drums == 0 then s.drums = core.sound_loop("wasteland:inseguimento", s.x, Y, s.z, 160, 0.55) end
@@ -173,14 +173,11 @@ local function pursued(s: Chase, p: number, ring: number)
     core.net.send(p, "titolo\tIl carrozzone di Tobia")
     begins(s, ring)
 end
--- And is no more. It is a ring: he comes round again.
+-- And is no more.
 local function lost(s: Chase)
     if s.rope then core.net.send(s.rope.p, "corda\t0\t0") end
-    clears(s)
-    hush(s)
-    B.pulls(s.p)
-    says(s.p, "Il carrozzone è scappato. Ma la pista è chiusa: aspettalo, e ripassa.")
-    s.p, s.t, s.dt, s.ring, s.does, s.rope, s.sway, s.want = 0, 0, 0, 4, "gira", nil, 0, 0
+    says(s.p, "Il carrozzone è sparito nella tempesta. Più avanti, sulla strada, si sente ancora ridere.")
+    ends(s, 6)
 end
 
 -- Hurt in the chase: never to death. With nothing left they come to in the same place, and it begins again from the last harpoon.
@@ -201,11 +198,10 @@ local function hurts(s: Chase, p: number, n: number, fx: number, fz: number, pus
         says(p, "Il buggy si è ribaltato. Si rimette dritto, e lui è ancora lì davanti.")
         local x, _, z = core.player_pos(p)
         if x and z then
-            local d = L.near(x, z)
-            local ax, az, dx, dz = L.track(d)
-            core.player_place(p, ax, Y + 0.2, az, dx, 0, dz)
+            local dx, dz = heading(z, 1)
+            core.player_place(p, L.road(z), Y + 0.2, z, dx, 0, dz)
             if p == s.p then
-                s.s, s.lat, s.v = d + 46, 0, 18
+                s.z, s.lat, s.v = z + 46, 0, 18
                 stands(s)
                 begins(s, s.ring)
             end
@@ -228,14 +224,14 @@ local function sway(s: Chase, side: number)
     sound("camion_clacson", s.x, s.z)
 end
 
--- The harpoon, of that player: at the nearest of what it can hold.
-local function fires(p: number)
+-- The harpoon, of that player: at the nearest of what it can hold here. False: nothing of his is in reach.
+local function fires(p: number): boolean
     local s = S
-    if s == nil or B.driving[p] == nil or s.does ~= "corre" or s.t < (cool[p] or 0) or s.rope then return end
+    if s == nil or s.does ~= "corre" then return false end
+    if s.rope then return true end
     local x, y, z = core.player_pos(p)
     local lx, _, lz = core.player_look(p)
-    if x == nil or y == nil or z == nil or lx == nil or lz == nil then return end
-    cool[p] = s.t + 1.2
+    if x == nil or y == nil or z == nil or lx == nil or lz == nil then return false end
     local side, ahead = about(s, x, z)
     local ring = RINGS[s.ring]
     local tx, ty, tz, hit = x + lx * 20, Y + 1.5, z + lz * 20, "no"
@@ -247,9 +243,9 @@ local function fires(p: number)
         if b.down then continue end
         local bx, bz = at(s, b.side, b.ahead)
         local d = math.sqrt((bx - x) ^ 2 + (bz - z) ^ 2)
-        if d < 17 and (victim == nil or d < far) then victim, tx, ty, tz, far, hit = b, bx, Y + 1.3, bz, d, "triciclo" end
+        if d < 17 and (victim == nil or d < far) and H.on(p, bx, Y + 1.3, bz, 1.5) then victim, tx, ty, tz, far, hit = b, bx, Y + 1.3, bz, d, "triciclo" end
     end
-    if victim == nil and reach then
+    if victim == nil and reach and H.on(p, rx, Y + 1.5, rz, 2) then
         if s.ring == 3 and math.abs(s.tf - ring.ahead) < 1.7 then
             tx, tz = at(s, s.tx, s.tf)
             ty, hit = Y + DECK + 1.2, "tobia"
@@ -257,8 +253,8 @@ local function fires(p: number)
             tx, ty, tz, hit = rx, Y + 1.5, rz, "anello"
         end
     end
-    core.net.send(0, string.format("tiro\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%s", x, y + 0.9, z, tx, ty, tz, hit))
-    sound("arpione_spara", x, z)
+    if hit == "no" then return false end
+    B.shot(p, tx, ty, tz, hit)
     if hit == "triciclo" and victim then
         victim.does, victim.t = "preso", 0
     elseif hit == "tobia" then
@@ -273,6 +269,7 @@ local function fires(p: number)
         core.net.send(p, `corda\t{s.ring}\t{ring.holds}`)
         says(p, "Preso. Resta vicino e tieni la corda tesa!")
     end
+    return true
 end
 
 -- One down: he flies off alive, hands in the air, and his trike goes on without him.
@@ -482,7 +479,7 @@ local function moves(s: Chase, dt: number): ()
         if s.does == "traina" and pz < L.PLACES.church.z + 26 then arrives(s) end
         if s.far > 70 then return ends(s, 3) end
     else
-        if s.far > 170 then return lost(s) end
+        if s.far > 170 or pz < L.OPEN - 20 then return lost(s) end
         local base = 16.5 - 0.7 * (s.ring - 1)
         local gap = -ahead - LONG
         -- It waits for who is behind and does not let itself be passed for long.
@@ -502,7 +499,7 @@ local function moves(s: Chase, dt: number): ()
         end
         if s.sways <= 0 and s.does == "corre" and s.ring > 1 and math.abs(ahead) < LONG + 3 and math.abs(side) < 10 then sway(s, if side > 0 then 1 else -1) end
         s.lat += math.clamp(s.want - s.lat, -9 * dt, 9 * dt)
-        s.s = (s.s + s.v * dt) % L.LAP
+        s.z += s.v * s.hz * dt
         stands(s)
         for p in B.driving do
             local x, _, z = core.player_pos(p)
@@ -609,12 +606,12 @@ local function speaks(s: Chase, p: number)
         { who = "tobia", look = "scared", say = "Non conosco nessuna Lisandra. E non la conosco da moltissimo tempo." },
         { ask = {
             { "Ti sta aspettando.", { { who = "tobia", look = "sad", say = "Appunto. Chi aspetta guarda l'ora. E io, l'ora, preferisco non saperla." } } },
-            { "Perché giri in tondo?", { { who = "tobia", look = "plain", say = "Perché le altre strade portano da qualche parte. Le ho provate. È stato spiacevole." } } },
+            { "Dove porta questa strada?", { { who = "tobia", look = "plain", say = "Da nessuna parte. È il suo pregio. Le altre portano da qualche parte: le ho provate. È stato spiacevole." } } },
         } },
-        { who = "tobia", look = "sad", say = "Finché giro, sto tornando. Il giorno che mi fermo, sono in ritardo. Capisci bene che non mi posso fermare." },
+        { who = "tobia", look = "sad", say = "Finché guido, sto tornando. Il giorno che mi fermo, sono in ritardo. Capisci bene che non mi posso fermare." },
         { ask = {
             { "Vieni con me. Ti porto io.", { { who = "tobia", look = "scared", say = "No. Grazie. Sei molto gentile, e non voglio averci niente a che fare." } } },
-            { "Stai scappando.", { { who = "tobia", look = "scared", say = "In cerchio? Si scappa male, in cerchio. Io guido. È diverso, e non voglio parlarne." } } },
+            { "Stai scappando.", { { who = "tobia", look = "scared", say = "Chi scappa ha una meta. Io guido. È diverso, e non voglio parlarne." } } },
         } },
         { who = "tobia", look = "plain", say = "Facciamo che non ci siamo visti. Io salgo, tu resti, e nessuno dei due ha fatto tardi." },
     } :: { any }, function(_: any, whole: boolean)
@@ -655,6 +652,7 @@ local function waits(s: Chase, near: number, far: number)
         speaks(s, near)
     end
 end
+signs.over(function() return if S and S.does == "aspetta" then S.tobia else 0 end, 1.95, function(): signs.Sign return if gone() then nil else "next" end)
 -- Round its side, a hop up to the deck, his seat; the horn; and off.
 type Leg = { t: number, x: number, z: number, up: number }
 local CLIMB: { Leg } = {
@@ -693,7 +691,7 @@ local function climbs(s: Chase, dt: number, near: number)
         end
     end
     if s.dt > 4.7 then
-        says(near, "Tobia: «Non seguirmi! È una pista chiusa, sarebbe ridicolo!»")
+        says(near, "Tobia: «Non seguirmi! Non porta da nessuna parte, sarebbe ridicolo!»")
         s.does, s.dt, s.t, s.v, s.looks, s.tx, s.tf = "gira", 0, 0, 0, "", 0, -1.2
         for i = -1, 1 do
             local ax, az = at(s, i * 2, -LONG)
@@ -701,17 +699,12 @@ local function climbs(s: Chase, dt: number, near: number)
         end
     end
 end
--- What he says to whoever stands and watches him go by.
-local PASSING = {
-    "Tobia: «Ancora qui? Anch'io.»",
-    "Tobia: «Non sto girando in tondo. È la pista che insiste.»",
-    "Tobia: «Un giro e arrivo. Lo dico da un po'.»",
-    "Tobia: «Se vuoi fermarmi ti serve un buggy. Non che te lo stia suggerendo.»",
-}
-local function rounds(s: Chase, dt: number, near: number, far: number): ()
-    s.v += math.clamp(14 - s.v, -6 * dt, 4.5 * dt)
+-- Up the road by himself. He takes it easy as long as somebody is after him and has not come up yet.
+local function rounds(s: Chase, dt: number, far: number): ()
+    local top = if next(B.driving) then 12 else 17
+    s.v += math.clamp(top - s.v, -6 * dt, 4.5 * dt)
     s.lat += math.clamp(-s.lat, -2 * dt, 2 * dt)
-    s.s = (s.s + s.v * dt) % L.LAP
+    s.z += s.v * s.hz * dt
     stands(s)
     if not shown(s, far) then return end
     for p in B.driving do
@@ -729,12 +722,6 @@ local function rounds(s: Chase, dt: number, near: number, far: number): ()
             core.damage(p, 2)
             sound("lamiera_urto", x, z)
         end
-    end
-    if far < 26 and s.t > s.barked and s.t > 12 then
-        s.barked = s.t + 25
-        s.laps += 1
-        says(near, PASSING[(s.laps - 1) % #PASSING + 1])
-        sound("camion_clacson", s.x, s.z)
     end
     s.laughs -= dt
     local n = core.mob_blows(s.tobia)
@@ -754,16 +741,15 @@ end
 local function idles(s: Chase, dt: number): ()
     s.t += dt
     s.dt += dt
-    local near, far, home = 0, math.huge, math.huge
+    local near, far = 0, math.huge
     for _, p in core.players() do
         local x, _, z = core.player_pos(p)
         if x == nil or z == nil then continue end
         local d = math.sqrt((x - s.x) ^ 2 + (z - s.z) ^ 2)
         if d < far then near, far = p, d end
-        home = math.min(home, math.sqrt((x - L.RING.x) ^ 2 + (z - L.RING.z) ^ 2))
     end
-    if home > 430 then return ends(s, 1) end
-    if s.does == "gira" then return rounds(s, dt, near, far) end
+    if far > (if s.does == "gira" then 290 else 430) then return ends(s, 1) end
+    if s.does == "gira" then return rounds(s, dt, far) end
     if not shown(s, far) then return end
     if s.does == "aspetta" then waits(s, near, far) else climbs(s, dt, near) end
 end
@@ -775,7 +761,7 @@ table.insert(W.used, function(p: number, id: number): boolean
 end)
 
 B.held = function(p: number): boolean return S ~= nil and S.does == "traina" and S.p == p end
-core.event.on("core:net_message", function(ev) if ev.text == "arpione" then fires(ev.player :: number) end end)
+table.insert(H.first, fires)
 table.insert(W.steps, function(dt: number)
     local s = S
     if s then
@@ -792,35 +778,20 @@ table.insert(W.steps, function(dt: number)
     C.drop("relitto")
     for _, p in core.players() do
         local x, _, z = core.player_pos(p)
-        if x and z and (x - L.RING.x) ^ 2 + (z - L.RING.z) ^ 2 < 400 * 400 then
-            -- Going round already, he is about to come by where the lane comes in.
-            if gone() then comes(L.LAP - 170, "gira") else comes(L.GRID, "aspetta") end
+        if x == nil or z == nil or math.abs(x - L.road(z // 1)) > 60 then continue end
+        if not gone() then
+            if math.abs(z - WAITS) < 330 then
+                comes(WAITS, "aspetta")
+                return
+            end
+        elseif B.driving[p] and z > L.OPEN + 25 then
+            -- On ahead, in the storm, past where the lane of the race track goes off.
+            comes(math.max(z + 150, L.RING.z + 110), "gira")
             return
         end
     end
 end)
--- The whole ring is made and sent while somebody is about it (as the
--- cemetery's lontano.luau): at the buggy's speed the ground was seen arriving.
-local ahead: { [number]: boolean } = {}
-local look_again = 0.0
-table.insert(W.steps, function(dt: number)
-    look_again -= dt
-    if look_again > 0 then return end
-    look_again = 1
-    local now: { [number]: boolean } = {}
-    for _, p in core.players() do
-        local x, _, z = core.player_pos(p)
-        local about_it = x ~= nil and z ~= nil and not caught() and (x - L.RING.x) ^ 2 + (z - L.RING.z) ^ 2 < 360 * 360
-        if about_it ~= (ahead[p] == true) then
-            for k, to in { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } } do
-                core.stream_ahead(p, k, L.RING.x + to[1] * 100, Y, L.RING.z + to[2] * 65, if about_it then 4 else 0)
-            end
-        end
-        if about_it then now[p] = true end
-    end
-    ahead = now
-end)
--- For trying it: in the buggy, on the track, at that harpoon; 4, with him already on the rope.
+-- For trying it: in the buggy, on the wide road, at that harpoon; 4, with him already on the rope.
 function M.tries(p: number, ring: number)
     if S then ends(S, 0) end
     core.storage_set("tobia_preso", "")
@@ -828,20 +799,20 @@ function M.tries(p: number, ring: number)
     core.storage_set("tobia_parlato", "1")
     core.storage_set("arpioni", tostring(math.min(ring, 3) - 1))
     B.gives()
-    local x, z, hx, hz = L.track(60)
-    if B.driving[p] == nil then B.gets_in(p, { x = x, y = Y, z = z, yaw = math.atan2(-hx, -hz) }) else core.player_place(p, x, Y + 0.2, z, hx, 0, hz) end
+    local z = L.OPEN + 60
+    if B.driving[p] == nil then B.gets_in(p, { x = L.road(z), y = Y, z = z, yaw = math.pi }) else core.player_place(p, L.road(z), Y + 0.2, z, 0, 0, 1) end
     again = 0
     M.pending = { p = p, ring = ring, t = 0.4 }
 end
--- And from before he has gone: at the end of the lane, with the buggy beside.
+-- And from before he has gone: a little before him, with the buggy beside.
 function M.again(p: number)
     if S then ends(S, 0) end
     for _, k in { "tobia_preso", "tobia", "tobia_visto", "tobia_parlato", "arpioni" } do core.storage_set(k, "") end
     B.gives()
     if B.driving[p] then B.gets_out(p) end
-    local x, z = L.track(0)
-    B.leaves(p, x - 20, Y, z - 4, -math.pi / 2)
-    core.player_place(p, x - 18, Y, z, 1, 0, 0.6)
+    local z = WAITS - 26
+    B.leaves(p, L.road(z) - 4, Y, z - 2, math.pi)
+    core.player_place(p, L.road(z), Y, z, 0, 0, 1)
     again = 0
 end
 M.pending = nil :: { p: number, ring: number, t: number }?
@@ -854,7 +825,7 @@ table.insert(W.steps, function(dt: number)
         return
     end
     M.pending = nil
-    local s = comes(60 + 46, "gira")
+    local s = comes(L.OPEN + 60 + 46, "gira")
     if s == nil or not shown(s, 46) then return end
     pursued(s, w.p, math.min(w.ring, 3))
     if w.ring > 3 then drags(s) end

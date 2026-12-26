@@ -17,7 +17,7 @@ portal em frente ao ponto de partida.
 
 * O avião virado do **mecânico** (z 74, à esquerda), o posto (128), o ônibus da caravana sob a duna
   (172), quatro sucatas (206 a 292), o **forte dos saqueadores** (330), a igrejinha
-  (440) e, de 500 em diante, a estrada larga; à esquerda, depois da igrejinha, o velho autódromo onde Tobia dá voltas. Em volta dunas, cânions vermelhos, destroços, ossos, postes de telégrafo.
+  (440) e, de 500 em diante, a estrada larga; à esquerda, depois da igrejinha, o velho autódromo dos Moltiplicati. Em volta dunas, cânions vermelhos, destroços, ossos, postes de telégrafo.
 * **Os Moltiplicati**: saqueadores, todos o mesmo homem. Estão vivos: com um quarto da vida largam a
   sucata e fogem.
 * **Os corrompidos**: os passageiros da caravana que a fratura estragou para sempre. Não se salvam, se eliminam.
@@ -27,7 +27,7 @@ portal em frente ao ponto de partida.
   quatro, o mecânico tem o **buggy** pronto.
 
 Aqui não se cava nem se constrói.
-`/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | tobia | arpione N | velo | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo` (admin).
+`/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | tobia | arpione N | autodromo N | velo | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | catena | rottami | nemici | capo` (admin).
 
 ## As companhias da estrada
 
@@ -45,14 +45,26 @@ dos dois vem sozinho, depois com o que o complica. Os vivos se rendem, os corrom
 * **Il Casellante** (estrada aberta, corrompido): cancela baixa para pular, alta para agachar, verde para passar. A lataria não sente
   nada: pague (uma sucata, botão direito) e a janela se abre. Uma corrente nas pernas também o abre.
 
+Um saqueador em cada três, e Mirella, tem uma **corrente** (`frusta.luau`, `catene.luau`): arrasta-se pelo chão, ele para a três passos, gira-a
+sobre a cabeça e a derruba ao longo da faixa vermelha. De lado não pega, e enquanto a recolhe está desprotegido. Com um quarto da vida os saqueadores
+se rendem e fogem: já contam como vencidos, a sucata já é sua, não há mais nada a fazer. `/wasteland catena` traz dois.
+
+No buggy o mouse gira a câmera toda em volta; parado, depois de uns dois segundos ela volta para trás. O arpão pega quem está mais perto da mira enquanto
+se mira, e senão quem está mais perto de para onde o buggy aponta.
+
 ## O buggy e a perseguição a Tobia
 
 O **buggy** está no pátio do mecânico. G para entrar e sair, W e S para acelerar e travar, Shift para o nitro, clique esquerdo para o
 arpão. Fica onde é deixado; ao reabrir o jogo está de novo no pátio.
 
-Depois da igrejinha, à esquerda da estrada, há um velho **autódromo**: uma pista fechada. Tobia está lá, de pé ao lado do seu veículo. Fala-se
-com ele: não quer saber de nada, sobe e parte. Quem anda em círculo nunca chega, e por isso nunca se atrasa. Persegue-se de buggy e, se ele escapar,
-passa de novo. O seu **carroção**: meia cabine de ônibus, um arado, o motor de um avião. Tem três
+O **arpão** fica numa torreta, no teto, e dispara sempre. Quatro cantos amarelos marcam quem ele pegaria: o inimigo mais perto de para onde o buggy
+aponta. Preso, é arrastado, e cada metro de estrada custa-lhe vida, até à última. Dá para puxar três de cada vez; parado, depois de um tempo
+soltam-se. O vigia desce da antena, o tamborileiro do teto, a Fila perde um assento por tiro, os Trainati levam o companheiro atrás. No Casellante o
+primeiro arpão pega as pernas e ele abre; o segundo leva o homem.
+
+Depois da igrejinha a estrada se alarga, e não acaba mais. Tobia está lá, de pé ao lado do seu veículo. Fala-se com ele: não quer saber de nada, sobe
+e parte. Enquanto dirige está voltando, e quem não chegou não está atrasado. Persegue-se de buggy e, se ele escapar, encontra-se de novo mais
+adiante. O seu **carroção**: meia cabine de ônibus, um arado, o motor de um avião. Tem três
 anéis vermelhos, e em cada um vai um arpão. Preso o anel, fica-se perto com a corda esticada até a barra encher.
 
 | Anel | O que o defende |
@@ -66,6 +78,14 @@ está ali amarrado, e ainda ri. O véu da Lisandra, da cripta inundada do cemit�
 Entrega o anel para ela, e chega a Morte.
 
 `/wasteland tobia` volta a antes da partida, `/wasteland arpione N` começa no arpão N (4 é o reboque), `/wasteland chiesetta` na cena do véu, `/wasteland velo` dá só o véu.
+
+## O Grande Prêmio dos Moltiplicati
+
+Missão secundária, assim que se tem o buggy. À esquerda da estrada, depois da igrejinha, há um velho **autódromo**: duas voltas contra três triciclos, todos
+guiados pelo mesmo homem, que nunca sabe se venceu. O arpão é permitido, e faz rodar. Quem sai da pista é posto de volta, quem desce abandona. A primeira
+vitória dá 25 sucatas e um escapamento que deixa o buggy mais rápido para sempre; depois resta o próprio recorde.
+
+`/wasteland autodromo` leva até lá com o buggy, `/wasteland autodromo 2` direto para o grid.
 
 ## Tobia aliado e o Devorador de Estradas
 
@@ -83,6 +103,11 @@ Não se morre: quem capota recomeça da mesma fase, e as cisternas arrancadas fi
 dez almas e o petróleo volta à estação. Tobia fica aqui, um só.
 
 `/wasteland divoratore N` começa na fase N (4: já entalado na garganta).
+
+## Os sinais sobre as cabeças
+
+Um ponto de exclamação dourado fica sobre quem tem uma missão nova para dar, um ponto de interrogação sobre quem faz avançar a que está
+em curso (`mods/marks`; quando, di-lo o ficheiro de cada personagem, através de `segni.luau`, igual nos dois mundos).
 
 ## O que falta
 

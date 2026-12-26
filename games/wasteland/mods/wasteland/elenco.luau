@@ -9,6 +9,9 @@ local HUNT = {
     "Tobia gli sale sul dorso e si fa colpire. Tieni i bracci lontani dalle sue copie, con l'arpione.",
     "Ti insegue: portalo nella gola. Quando resta incastrato, tre strappi al cuore.",
 }
+local function race(): Task
+    return { title = "Il Gran Premio dei Moltiplicati", hint = "Al vecchio autodromo, a sinistra della strada dopo la chiesetta: due giri contro tre uguali. Parla con chi dà il via.", done = is("gara"), side = true }
+end
 local function story(p: number): { Task }
     local n = 0
     for i = 1, 4 do if is("invitato:" .. i) then n += 1 end end
@@ -20,16 +23,24 @@ local function story(p: number): { Task }
         { title = "La lista dei passeggeri", hint = "È nell'autobus mezzo sepolto, a sinistra della strada.", done = is("lista") or n == 4 },
         { title = "Quattro dispersi", hint = "Ascoltali nei rottami lungo la strada e chiamali per nome.", have = n, of = 4, done = n == 4 },
         { title = "Un mezzo per la strada", hint = "Il Meccanico ha finito qualcosa: parlagli, all'aereo capovolto.", done = is("buggy") },
-        { title = "Il signore dell'autodromo", hint = "Oltre la chiesetta, a sinistra, c'è una pista. Sulla linea di partenza qualcuno aspetta accanto a un camion: parlagli.", done = is("tobia_parlato") or caught },
-        { title = "Prendi Tobia", hint = "Gira in tondo e non si ferma. Con il buggy, sulla pista: un arpione in ognuno dei tre anelli del suo carrozzone.", have = math.min(harpoons, 3), of = 3, done = caught },
+        { title = "Il signore della strada larga", hint = "Oltre la chiesetta, dove la strada si allarga, qualcuno aspetta accanto a un camion: parlagli.", done = is("tobia_parlato") or caught },
+        { title = "Prendi Tobia", hint = "È sulla strada larga, più avanti, e non si ferma. Raggiungilo con il buggy: un arpione in ognuno dei tre anelli del suo carrozzone.", have = math.min(harpoons, 3), of = 3, done = caught },
         { title = "Il velo di Lisandra", hint = if veil then "Tobia è legato nella chiesetta. Adesso mostragli il velo: clic destro." else "Tobia è preso ma ride ancora. Il velo è nella cripta allagata del cimitero.", done = calm },
         { title = "Il talento di Tobia", hint = "Parlagli, nella chiesetta: ha un'idea, e un solo mestiere.", done = act == "1" or act == "fine" },
         { title = "Il Divoratore di strade", hint = HUNT[part], have = if part == 1 then torn else nil, of = if part == 1 then 4 else nil, done = act == "fine" },
         { title = "L'anello per Lisandra", hint = "Riportalo a lei, nella corte dietro l'altare del cimitero.", done = calm and core.bag_count(p, "wasteland:fede") == 0 },
-    }
+        if is("buggy") then race() else nil,
+    } :: { Task }
 end
 M.start("wasteland", "Le missioni della wasteland", function(p)
-    for _, t in story(p) do if not t.done then return { t } end end
-    return { { title = "La strada tace", hint = "Il Divoratore non c'è più e il petrolio è tornato. Tobia resta qui, uno solo." } }
+    local list: { Task } = { { title = "La strada tace", hint = "Il Divoratore non c'è più e il petrolio è tornato. Tobia resta qui, uno solo." } }
+    for _, t in story(p) do
+        if not t.done and not t.side then
+            list[1] = t
+            break
+        end
+    end
+    if is("buggy") and not is("gara") then table.insert(list, race()) end
+    return list
 end, story)
 return nil

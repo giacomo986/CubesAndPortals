@@ -3,6 +3,7 @@
 -- the line the server lays (verme.luau), the red that says where it strikes,
 -- the fire and the sand, Tobia behind the wheel, on its back and in its mouth,
 -- his copies, and a mirror to see it by when it comes after.
+local corsa = require("./corsa")
 local L = require("./layout")
 local V = require("./verme")
 local Y = L.G + 1
@@ -485,7 +486,8 @@ local function draw()
             if rope.what == "cuore" then x, y, z = at(0.4) else
                 x, y, z = at(V.behind(V.CISTERNS[math.clamp(rope.i, 1, 4)]))
             end
-            line(px, py + 0.9, pz, x, y + math.sin(clock * 50) * 0.03, z, 0.12, 1.7)
+            local gx, gy, gz = corsa.gun()
+            line(gx, gy, gz, x, y + math.sin(clock * 50) * 0.03, z, 0.12, 1.7)
             fx("sparks", x, y, z, 1.6, 255, 210, 130, 230, clock * 3 % 1)
         end
         -- What comes after shows in a mirror.

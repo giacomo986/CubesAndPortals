@@ -113,7 +113,7 @@ local function step(g: Post, dt: number): boolean
             W.sound("palo_cavo", a.x, a.y, a.z)
             -- It leans away from the one that let go.
             if g.does ~= "falls" and g.does ~= "lies" and g.does ~= "tied" then g.fa = math.atan2(g.z - a.z, g.x - a.x) end
-            if g.cut >= 2 and g.does ~= "falls" and g.does ~= "lies" and g.does ~= "tied" and g.does ~= "slides" then
+            if g.cut >= 2 and g.does ~= "towed" and g.does ~= "falls" and g.does ~= "lies" and g.does ~= "tied" and g.does ~= "slides" then
                 now(g, "falls")
                 C.drop(g.key .. "_l")
                 W.act(b, "barcolla")
@@ -122,6 +122,17 @@ local function step(g: Post, dt: number): boolean
         end
     end
     local high = g.y + TALL
+    if g.does == "towed" then
+        -- Pulled off the top by a harpoon.
+        draws(g, 0)
+        b.hp -= took
+        if b.hp > 0 then return true end
+        A.beaten(b.id)
+        for _ = 1, 2 do W.beaten(p, x, y, z) end
+        W.falls(b)
+        over()
+        return false
+    end
     if g.does == "falls" then
         local lean = math.min(1.5, 0.12 + g.t * g.t * 1.1)
         draws(g, lean)
@@ -245,5 +256,23 @@ local function step(g: Post, dt: number): boolean
     end
     return true
 end
+table.insert(W.prey, function(offer)
+    for _, g in all do
+        if g.does ~= "looks" and g.does ~= "seeks" and g.does ~= "holds" then continue end
+        offer(g.b.id, 1, function(p: number)
+            now(g, "towed")
+            C.drop(g.key .. "_l")
+            C.drop(g.key .. "_m")
+            g.b.held = ""
+            return W.caught(g.b, 20, "down", function()
+                now(g, "tied")
+                W.act(g.b, "arrende")
+                A.beaten(g.b.id)
+                local x, y, z = core.mob_pos(g.b.id)
+                if x and y and z then for _ = 1, 2 do W.beaten(p, x, y, z) end end
+            end)
+        end)
+    end
+end)
 table.insert(W.steps, function(dt: number) for i = #all, 1, -1 do if not step(all[i], dt) then table.remove(all, i) end end end)
 return T

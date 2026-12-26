@@ -10,6 +10,8 @@
 -- players from here (core.mob_hunt).
 local L = require("./layout")
 local A = require("./conta")
+local W = require("./banda")
+local F = require("./frusta")
 local M = {}
 -- What a drum near there tells them (tamburino.luau): "round", "all", "lost", or nothing.
 M.led = function(_: number, _: number): string return "" end :: (number, number) -> string
@@ -28,9 +30,12 @@ for _, name in ARMS do
     core.register_model(`wasteland:{name}_held`, name .. "_held.gltf")
 end
 M.arms = function(id: number, i: number) core.mob_act(id, "", "wasteland:" .. ARMS[(i - 1) % #ARMS + 1]) end
+-- Whether what they are given is the chain, which has its own way of striking (frusta.luau).
+function M.chained(i: number): boolean return (i - 1) % #ARMS == 1 end
 local armed = 0
+local seen_one: { [number]: boolean } = {}
 
-type Raider = { id: number, home: { number }?, flees: number, after: number?, calls: number, said: string, side: number, goes: number }
+type Raider = { id: number, arm: number, home: { number }?, flees: number, after: number?, calls: number, said: string, side: number, goes: number, towed: boolean }
 local all: { Raider } = {}
 local beaten: (number, number, number, number) -> () = function(_, _, _, _) end
 -- fn(player, x, y, z): one gave up or fell near that player.
@@ -60,14 +65,20 @@ local function nearest(x: number, z: number, r: number): (number?, number)
     return best, far
 end
 
-function M.come(x: number, y: number, z: number, home: { number }?): number
+-- `arm`: which of the arms, or the next one.
+function M.come(x: number, y: number, z: number, home: { number }?, arm: number?): number
     local h = floor_near(x, y, z)
     if h == nil then return 0 end
     local id = core.spawn_mob("wasteland:moltiplicato", x // 1 + 0.5, h, z // 1 + 0.5)
     A.born(id)
     armed += 1
-    M.arms(id, armed)
-    if id ~= 0 then table.insert(all, { id = id, home = home, flees = 0, calls = math.random() * 4, said = "", side = if #all % 2 == 0 then 1 else -1, goes = 0 }) end
+    local mine = arm or armed
+    M.arms(id, mine)
+    if id ~= 0 then
+        local r: Raider = { id = id, arm = mine, home = home, flees = 0, calls = math.random() * 4, said = "", side = if #all % 2 == 0 then 1 else -1, goes = 0, towed = false }
+        table.insert(all, r)
+        if M.chained(mine) then F.bears(id, 3, function() return r.after, r.flees <= 0 and not r.towed end) end
+    end
     return id
 end
 
@@ -86,6 +97,7 @@ core.event.on("core:tick", function(ev)
             table.remove(all, i)
             continue
         end
+        if r.towed then continue end
         local p, far = nearest(x, z, 90)
         if p == nil then
             A.left(r.id)
@@ -115,6 +127,10 @@ core.event.on("core:tick", function(ev)
             end
             core.play_sound("wasteland:resa", x, y + 1.5, z)
             beaten(p, x, y, z)
+            if not seen_one[p] then
+                seen_one[p] = true
+                core.notice(p, "Si è arreso: conta già come battuto, e i rottami sono tuoi. Lascialo andare.")
+            end
             continue
         end
         r.calls -= dt
@@ -179,6 +195,52 @@ core.event.on("core:tick", function(ev)
                 end)
             end
         end
+    end
+end)
+
+-- On a harpoon's rope: a creature the engine keeps the health of, kept here for as long as it lasts.
+-- `after`: when they are let go alive; `ends`: when they are not.
+function M.towed(id: number, after: (number) -> (), ends: () -> ()): W.Catch
+    local hp, whole = core.mob_life(id)
+    local left, gone = hp or 1, false
+    core.mob_undying(id, true)
+    core.mob_hunt(id, 0)
+    core.mob_act(id, "swim", "")
+    return {
+        whole = whole,
+        hurts = function(n: number)
+            left -= n
+            if left > 0 or gone then return end
+            gone = true
+            ends()
+            local x, _, z = core.mob_pos(id)
+            core.mob_undying(id, false)
+            core.mob_health(id, 1)
+            core.mob_hurt(id, 9, x or 0, z or 0)
+        end,
+        lets = function()
+            core.mob_undying(id, false)
+            core.mob_act(id, "", "")
+            after(math.max(1, left // 1))
+        end,
+        over = function(): boolean return gone end,
+    }
+end
+table.insert(W.prey, function(offer)
+    for _, r in all do
+        if r.flees > 0 or r.towed then continue end
+        offer(r.id, 1.1, function(p: number)
+            r.towed, r.after = true, nil
+            return M.towed(r.id, function(left: number)
+                r.towed = false
+                M.arms(r.id, r.arm)
+                core.mob_hurt(r.id, math.max(1, (core.mob_life(r.id) or 1) - left), 0, 0)
+            end, function()
+                local x, y, z = core.mob_pos(r.id)
+                A.beaten(r.id)
+                if x and y and z then beaten(p, x, y, z) end
+            end)
+        end)
     end
 end)
 

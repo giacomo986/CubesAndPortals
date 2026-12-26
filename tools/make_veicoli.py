@@ -103,13 +103,10 @@ def buggy(f):
     f.tube(b, "steel_dark", (30, 38), (0, -46, 6, 6), power=2)
     f.box(b, worn("red", .2), (26, 32), (-28, -8), (13, 29))                    # a can of fuel at its side
     f.box(b, "black", (27, 31), (-20, -16), (29, 31))
-    bar(f, b, "steel", (-16, 38, 26), (-16, 30, 40), 1.2)                       # the harpoon's gun, by the right hand
-    f.box(b, "steel_dark", (14, 20), (18, 40), (30, 35))
-    f.box(b, "steel_light", (16, 18), (40, 62), (32, 34))
-    f.box(b, "red", (15, 19), (60, 64), (31, 35))
-    bar(f, b, "steel", (17, 26, 22), (17, 28, 30), 1.4)
-    for n in range(4):                                                          # a coil of rope, behind it
-        f.tube(b, "rope" if n % 2 else "rope_dark", (24 + n, 25 + n), (-24, 12, 6, 6), power=2)
+    for x in (-15, 12):                                                         # on the roof, what the harpoon's gun turns on
+        f.box(b, "rust_light", (x, x + 3), (-20, 2), (73, 76))
+    f.box(b, "steel_dark", (-13, 13), (-15, -3), (74, 77))
+    f.tube(b, "steel", (77, 79), (0, -9, 6, 6), power=2)
     for name, (x, y, z, r, wide) in WHEELS.items():
         s = 1 if x > 0 else -1
         bar(f, b, "steel_dark", (s * 18, y, z), (x - s * 5, y, z), 2.0)
@@ -125,9 +122,31 @@ def buggy(f):
         f.put(sw, "steel", (n, 3, 29), (n, 4, 29))
 
 
+def torretta(f):
+    """The harpoon's gun, on the buggy's roof: turned about its foot. The harpoon in it is apart (arpione)."""
+    f.box("a", "steel", (-8, 8), (-7, 7), (0, 3))
+    for x in (-8, 5):                                                           # the fork it sits in
+        f.box("a", "steel_dark", (x, x + 3), (-6, 6), (3, 14))
+    for i in range(-5, 5):                                                      # its winch, with the rope
+        for j in range(-9, 6):
+            for k in range(2, 17):
+                r = math.hypot(j + 2, k - 9)
+                if r < 6.6 or r < 7.8 and i in (-5, 4):
+                    f.put("a", "steel" if i in (-5, 4) else "rope" if i % 2 else "rope_dark", (i, j, k))
+    f.box("a", "steel_dark", (-3, 3), (-14, 26), (14, 16))                      # the bed the harpoon lies in
+    f.box("a", "yellow", (-4, 4), (22, 26), (12, 15))
+    for s in (-1, 1):                                                           # two arms, and what springs it
+        bar(f, "a", worn("red", .25), (s * 3, 23, 15), (s * 19, 13, 15), 1.7)
+        bar(f, "a", "rope", (s * 19, 13, 15), (s * 2, -12, 17), .7)
+    f.box("a", "red_dark", (-2, 2), (-18, -14), (12, 20))
+
+
 def buggy_whole(f):
-    """The same with nobody in it, in one piece: parked."""
+    """The same with nobody in it, in one piece: parked, its harpoon loaded."""
     buggy(f)
+    for make, high in ((torretta, 79), (arpione, 96)):                          # corsa.luau has them there too, turning
+        for cubes in thing(COLOURS, make, GLOW)().bones.values():
+            f.bones["body"].update({(i, j - 9, k + high): c for (i, j, k), c in cubes.items()})
     one = {}
     for cubes in f.bones.values():
         one.update(cubes)
@@ -307,7 +326,7 @@ def zavorra(f):
 # name: (what makes it, metres to a cube, the joints it turns on)
 ALL = {
     "buggy": (buggy, .02, True), "buggy_fermo": (buggy_whole, .02, False), "biga": (trike, .04, False), "camion": (camion, .08, False),
-    "ruota": (ruota, .08, False), "arpione": (arpione, .02, False), "rottame": (rottame, .045, False), "bidone": (bidone, .045, False),
+    "ruota": (ruota, .08, False), "arpione": (arpione, .02, False), "torretta": (torretta, .02, False), "rottame": (rottame, .045, False), "bidone": (bidone, .045, False),
     "zavorra": (zavorra, .05, False),
     "velo_sposa_held": (velo_sposa, .013, False),                               # in the hand it hangs: the cemetery's own is for show
 }

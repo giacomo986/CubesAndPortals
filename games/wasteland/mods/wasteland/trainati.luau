@@ -28,7 +28,7 @@ W.model("catena")
 local T = {}
 type Rider = { b: W.Body, side: number, x: number, y: number, z: number, vx: number, vz: number, a: number, hurt: number, stuck: number }
 type Pair = { l: Rider, r: Rider, does: string, t: number, a: number, key: string, p: number, runs: number, hums: number, held: number, low: boolean,
-              where: { [number]: number }, hit: { [number]: boolean }, tx: number, tz: number, spin: number, turned: number, way: number, ready: number, slow: { [number]: number } }
+              where: { [number]: number }, hit: { [number]: boolean }, tx: number, tz: number, spin: number, turned: number, way: number, ready: number, slow: { [number]: number }, towed: number }
 local all: { Pair } = {}
 local made = 0
 
@@ -152,7 +152,7 @@ function T.add(x: number, y: number, z: number): boolean
             return { b = b, side = side, x = ax + sx * side, y = h, z = az - sz * side, vx = 0, vz = 0, a = a, hurt = 0, stuck = 0 }
         end
         local g: Pair = { l = rider(one, -1), r = rider(two, 1), does = "", t = 0, a = a, key = "catena" .. made, p = p, runs = 0, hums = 0, held = 0, low = false,
-                          where = {}, hit = {}, tx = px, tz = pz, spin = 0, turned = 0, way = 1, ready = 0, slow = {} }
+                          where = {}, hit = {}, tx = px, tz = pz, spin = 0, turned = 0, way = 1, ready = 0, slow = {}, towed = 0 }
         table.insert(all, g)
         lines(g)
         W.sound("trainati_accelera", ax, h, az)
@@ -517,6 +517,33 @@ local function step(g: Pair, dt: number): boolean
         end
     end)
     if g.does == "tied" then return true end
+    if g.does == "towed" then
+        if least <= 0 then
+            C.clear(g.key)
+            both(g, function(r)
+                A.beaten(r.b.id)
+                W.beaten(g.p, r.x, r.y, r.z)
+                W.falls(r.b)
+            end)
+            return false
+        end
+        local one = if g.l.b.id == g.towed then g.l else g.r
+        local two = if one == g.l then g.r else g.l
+        local x, y, z = core.mob_pos(one.b.id)
+        if x == nil or y == nil or z == nil then return true end
+        one.x, one.y, one.z, one.vx, one.vz = x, y, z, 0, 0
+        local dx, dz = two.x - x, two.z - z
+        local d = math.max(math.sqrt(dx * dx + dz * dz), 0.1)
+        local over = math.max(0, d - 3.2)
+        two.x -= dx / d * over
+        two.z -= dz / d * over
+        two.y = W.settle(two.x, two.y, two.z, dt)
+        two.vx, two.vz = 0, 0
+        core.mob_place(two.b.id, two.x, two.y, two.z)
+        core.mob_face(two.b.id, x, z)
+        C.line(g.key .. "_c", "wasteland:catena", C.on(g.l.b.id, 0.45), C.on(g.r.b.id, 0.45), 0.3, 0.05)
+        return true
+    end
     if least <= HP / 4 and g.does ~= "wraps" then
         gives_up(g)
         return true
@@ -582,39 +609,22 @@ function T.catches(x: number, z: number, r: number): boolean
     end
     return false
 end
--- The harpoon of a buggy, with no carriage to put it in: the nearest of them before it, pulled about on his saddle.
-local cool: { [number]: number } = {}
-core.event.on("core:net_message", function(ev)
-    if ev.text ~= "arpione" or #all == 0 then return end
-    local p = ev.player :: number
-    local x, y, z = core.player_pos(p)
-    local lx, _, lz = core.player_look(p)
-    if B.driving[p] == nil or W.clock < (cool[p] or 0) or x == nil or y == nil or z == nil or lx == nil or lz == nil then return end
-    local best: Rider?, whose: Pair?, near = nil, nil, 20.0
+-- One of them on a harpoon's rope: his saddle goes over, and the chain brings the other along.
+table.insert(W.prey, function(offer)
     for _, g in all do
-        if g.does == "tied" or g.does == "wraps" then continue end
+        if g.does == "tied" or g.does == "wraps" or g.does == "towed" then continue end
         both(g, function(r)
-            local dx, dz = r.x - x, r.z - z
-            local d = math.sqrt(dx * dx + dz * dz)
-            if d < near and (d < 3 or (dx * lx + dz * lz) / d > 0.25) then best, whose, near = r, g, d end
+            offer(r.b.id, 1.1, function()
+                lets_go(g)
+                goes(g, "towed", "down")
+                g.towed = r.b.id
+                g.low = false
+                W.sound("trainati_groviglio", r.x, r.y, r.z)
+                local c = W.caught(r.b, HP, "down", function() lines(g) end)
+                c.hurts = function(n: number) both(g, function(o) o.b.hp -= n end) end
+                return c
+            end)
         end)
     end
-    cool[p] = W.clock + 1.1
-    W.sound("arpione_spara", x, y, z)
-    if best == nil or whose == nil then
-        core.net.send(0, string.format("tiro\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\tno", x, y + 0.9, z, x + lx * 20, y + 1.3, z + lz * 20))
-        return
-    end
-    local r: Rider, g: Pair = best, whose
-    core.net.send(0, string.format("tiro\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\ttriciclo", x, y + 0.9, z, r.x, r.y + 1.3, r.z))
-    r.b.hp -= 12
-    r.vx, r.vz = r.vx * 0.2 - lx * 6, r.vz * 0.2 - lz * 6
-    if string.sub(g.does, 1, 2) == "b_" then
-        goes(g, "b_comes", "moto")
-        g.ready = -1
-    end
-    W.act(r.b, "sbanda")
-    C.burst("scoppio", r.x, r.y + 1, r.z)
-    W.sound("arpione_prende", r.x, r.y, r.z)
 end)
 return T

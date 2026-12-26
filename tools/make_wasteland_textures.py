@@ -257,6 +257,21 @@ def main():
                 im.putpixel((x, y), (*shade((246, 198, 84), 1.15 - (x + y) * .02), 255))
     put(im, ((7, 2), (8, 2), (7, 1), (8, 1)), (220, 244, 250, 255))
     im.resize((32, 32), Image.NEAREST).save(os.path.join(OUT, "wasteland_fede.png"))
+    # The world's key, given at the end: gold, with a red stone in its ring.
+    gold, deep, light = (226, 178, 88, 255), (164, 116, 52, 255), (250, 222, 150, 255)
+    im = Image.new("RGBA", (N, N))
+    for y in range(N):
+        for x in range(N):
+            d = ((x - 10.5) ** 2 + (y - 4.5) ** 2) ** .5
+            if 2.3 < d < 4.3:
+                im.putpixel((x, y), light if x + y < 13 else gold if x + y < 17 else deep)
+            elif d < 1.3:
+                im.putpixel((x, y), (232, 96, 52, 255) if x + y < 15 else (168, 52, 36, 255))
+    for i in range(7):
+        put(im, ((7 - i, 8 + i),), light if i < 6 else gold)
+        put(im, ((8 - i, 8 + i),), deep)
+    put(im, ((4, 13), (5, 14), (5, 13), (2, 11), (1, 10), (1, 11)), gold)
+    im.resize((32, 32), Image.NEAREST).save(os.path.join(OUT, "wasteland_chiave_mondo.png"))
     # What the raiders carry: a pipe wrench, a crowbar, a length of chain.
     steel, dark, red = (190, 184, 176, 255), (112, 104, 98, 255), (178, 59, 59, 255)
     im = Image.new("RGBA", (N, N))
@@ -275,7 +290,7 @@ def main():
         put(im, ((x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)), steel if i % 2 else dark)
     put(im, [(x, y) for x in range(10, 14) for y in range(12, 15)], (196, 147, 74, 255))
     im.resize((32, 32), Image.NEAREST).save(os.path.join(OUT, "wasteland_catena_arma.png"))
-    print(len(t) + 6, "pictures in", os.path.relpath(OUT))
+    print(len(t) + 7, "pictures in", os.path.relpath(OUT))
 
 
 if __name__ == "__main__":

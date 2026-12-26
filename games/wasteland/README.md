@@ -17,7 +17,7 @@ with the portal in front of the spawn.
 
 * The **mechanic's** overturned plane (z 74, on the left), the filling station (128), the caravan's bus
   under a dune (172), four wrecks (206 to 292), the **raiders' fort** (330), the little
-  church (440) and, from 500 on, the wide road; on the left past the church, the old race track Tobia drives round. Round them dunes, red canyons, wrecks, bones, telegraph poles.
+  church (440) and, from 500 on, the wide road; on the left past the church, the Moltiplicati's old race track. Round them dunes, red canyons, wrecks, bones, telegraph poles.
 * **The Moltiplicati**: raiders, all the same man. They are alive: at a quarter of their health they
   drop their scrap and run.
 * **The corrupted**: the caravan's passengers the fracture has spoilt for good. Not saved, but put an end to.
@@ -27,7 +27,7 @@ with the portal in front of the spawn.
   done, the mechanic has the **buggy** ready.
 
 No digging or building here.
-`/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | tobia | arpione N | velo | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo` (admin).
+`/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | tobia | arpione N | autodromo N | velo | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | catena | rottami | nemici | capo` (admin).
 
 ## The companies of the road
 
@@ -46,14 +46,26 @@ scrap.
 * **Il Casellante** (the open road, corrupted): a low bar to jump, a high one to duck, green to go by. The metal feels nothing: pay (a
   piece of scrap, right click) and the window opens. A chain round its legs opens it too.
 
+One raider in three, and Mirella, has a **chain** (`frusta.luau`, `catene.luau`): it drags along the ground, they stop three steps off, whirl it
+over their head and bring it down along the red strip. To the side it touches nobody, and while they gather it up they are open. At a quarter of their
+health raiders give up and run: they count as beaten already, their scrap is already yours, there is nothing more to do. `/wasteland catena` brings two.
+
+In the buggy the mouse turns the camera all the way round; left alone, after a couple of seconds it goes back behind. The harpoon takes whoever is nearest
+the crosshair while one aims, and otherwise whoever is nearest to where the buggy points.
+
 ## The buggy and the chase after Tobia
 
 The **buggy** stands in the mechanic's yard. G to get in and out, W and S to drive and brake, Shift for the nitro, left click for the
 harpoon. It stays where it is left; when the game is opened again it is back in the yard.
 
-Beyond the little church, left of the road, is an old **race track**: a closed ring. Tobia stands there by his machine. Talk to him: he will
-have none of it, climbs up and drives off. Whoever goes round in a ring never arrives, and so is never late. Chase him in the buggy; lose him, and
-he comes round again. His **big rig**: half a bus's cab, a plough, an aeroplane's engine. It has
+The **harpoon** sits on a turret on the roof, and always fires. Four yellow corners mark whom it would take: the enemy nearest to where the buggy
+points. Hooked, they are dragged, and every metre of road costs them health, down to the last. Up to three can be pulled at a time; standing still,
+they work loose after a while. The lookout comes down off the aerial, the drummer off his roof, the Row loses a seat to each shot, the Trainati
+bring each other along. The toll booth's legs go with the first harpoon, and it opens; the second takes the man.
+
+Beyond the little church the road widens, and has no end any more. Tobia stands there by his machine. Talk to him: he will have none of it, climbs up
+and drives off. As long as he drives he is on his way back, and whoever has not arrived is not late. Chase him in the buggy; lose him, and he is
+found again further on. His **big rig**: half a bus's cab, a plough, an aeroplane's engine. It has
 three red rings, and a harpoon goes in each. With a ring caught, stay close and keep the rope tight until the bar is full.
 
 | Ring | What guards it |
@@ -67,6 +79,14 @@ to the little church: Tobia is tied up there, still laughing. Lisandra's veil, f
 nothing before he is caught). He hands over the ring for her, and Death comes.
 
 `/wasteland tobia` goes back to before he leaves, `/wasteland arpione N` starts at the N-th harpoon (4 is the towing), `/wasteland chiesetta` at the veil's scene, `/wasteland velo` only gives the veil.
+
+## The Grand Prix of the Moltiplicati
+
+A side mission, as soon as there is a buggy. Left of the road, past the little church, is an old **race track**: two laps against three trikes, all driven by
+the same man, who never knows whether he has won. The harpoon is allowed, and spins them round. Whoever leaves the track is put back on it, whoever gets
+out is out. The first win gives 25 scraps and an exhaust that makes the buggy faster for good; after that there is one's own record to beat.
+
+`/wasteland autodromo` goes there with the buggy, `/wasteland autodromo 2` straight to the grid.
 
 ## Tobia as an ally, and the Road Eater
 
@@ -84,6 +104,11 @@ Nobody dies: whoever rolls over starts again from the same part, and tankers tor
 ten souls go out, and the oil is back at the filling station. Tobia stays here, just one of him.
 
 `/wasteland divoratore N` starts at the N-th part (4: already stuck in the gorge).
+
+## The signs over their heads
+
+A golden exclamation mark is over whoever has a new mission to give, a question mark over whoever the one under way is waiting for
+(`mods/marks`; each character's own file says when, through `segni.luau`, the same in both worlds).
 
 ## Missing
 

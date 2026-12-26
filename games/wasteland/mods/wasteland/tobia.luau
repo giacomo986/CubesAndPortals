@@ -15,6 +15,7 @@
 -- He cannot be hurt; struck, he laughs the more.
 local L = require("./layout")
 local T = require("./talk")
+local signs = require("./segni")
 local F = require("./faces")
 local oscuro = require("./oscuro")
 local V = require("./volti")
@@ -226,6 +227,12 @@ local function talks(p: number)
     end)
 end
 
+signs.over(function() return id end, 1.95, function(p: number): signs.Sign
+    if not calm() then return if core.bag_count(p, VELO) > 0 then "next" elseif core.storage_get("tobia_visto") ~= "1" then "new" else nil end
+    if eater.over() then return if core.bag_count(p, KEY) == 0 then "next" else nil end
+    return if eater.allied() then nil else "new"
+end)
+
 -- `ready`: whether he has been caught.
 function M.start(used: { (number, number) -> boolean }, ready: () -> boolean, worm: Eater)
     oscuro.start("wasteland")
@@ -251,7 +258,7 @@ function M.start(used: { (number, number) -> boolean }, ready: () -> boolean, wo
             if d < far then near, far = p, d end
             if d < 11 * 11 and not told[p] and not ready() and not calm() then
                 told[p] = true
-                core.notice(p, if core.bag_count(p, VELO) > 0 then "La chiesetta è vuota. Il velo serve dopo: prima Tobia va preso, e sta all'autodromo, più avanti a sinistra." else "La chiesetta è vuota. Più avanti, a sinistra della strada, si sente un motore.")
+                core.notice(p, if core.bag_count(p, VELO) > 0 then "La chiesetta è vuota. Il velo serve dopo: prima Tobia va preso, e sta più avanti, dove la strada si allarga." else "La chiesetta è vuota. Più avanti, sulla strada, si sente un motore.")
             end
         end
         if id ~= 0 and core.mob_pos(id) == nil then id = 0 end

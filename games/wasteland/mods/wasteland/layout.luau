@@ -8,7 +8,7 @@
 -- Past the church (L.OPEN) the road is for driving: wide and level on both
 -- sides, and every hundred metres it goes under something enormous.
 -- To the left of it, joined by a lane, is an old race track (L.RING): a closed
--- one, for whoever does not mean to arrive (inseguimento.luau).
+-- ring, where the Moltiplicati race one another (gara.luau).
 local L = {}
 L.G = 18
 L.DOOR_Z = 28
@@ -137,7 +137,6 @@ function L.near(x: number, z: number): (number, number)
     return d, -(x - ax) * hz + (z - az) * hx
 end
 L.START = 14                                 -- its line, past where the lane comes in
-L.GRID = 30                                  -- the middle of the machine that stands on it
 local line_x, line_z = (function(): (number, number)
     local x, z = L.track(L.START)
     return math.floor(x), math.floor(z)

@@ -262,6 +262,48 @@ local function step(k: Booth, dt: number): boolean
     return true
 end
 table.insert(W.steps, function(dt: number) for i = #all, 1, -1 do if not step(all[i], dt) then table.remove(all, i) end end end)
+-- By a harpoon: his legs go, and it opens; and with it open, out he comes through the window.
+table.insert(W.prey, function(offer)
+    for _, k in all do
+        local b, man = k.b, k.man
+        if b.does == "open" and man then
+            offer(man.id, 0.9, function()
+                core.mob_ride(man.id, 0)
+                k.man = nil
+                b.hp = 0
+                local x, y, z = core.mob_pos(man.id)
+                if x and y and z then W.sound("esattore_hurt", x, y, z) end
+                local gone = false
+                local function dies()
+                    if gone then return end
+                    gone = true
+                    W.falls(man)
+                end
+                man.hp = HP
+                local c = W.caught(man, HP, "stagger", dies)
+                c.hurts = function(n: number)
+                    man.hp -= n
+                    if man.hp <= 0 then dies() end
+                end
+                return c
+            end)
+        elseif b.does ~= "opens" and b.does ~= "open" and b.does ~= "trips" and b.does ~= "ends" then
+            offer(b.id, 0.7, function(p: number)
+                local px, _, pz = core.player_pos(p)
+                if px and pz then
+                    local dx, dz = px - k.x, pz - k.z
+                    local d = math.max(math.sqrt(dx * dx + dz * dz), 0.1)
+                    k.fx, k.fz = dx / d, dz / d
+                end
+                core.mob_place(b.id, k.x, k.y, k.z)
+                W.does(b, "trips", "vacilla")
+                W.sound("casellante_sbarra", k.x, k.y, k.z)
+                core.net.send(p, "grida\tGli hai preso le gambe: si apre. Il prossimo arpione è per l'uomo alla finestra.")
+                return nil
+            end)
+        end
+    end
+end)
 table.insert(W.used, function(p: number, id: number): boolean
     for _, k in all do
         if k.b.id ~= id then continue end

@@ -54,8 +54,11 @@ vanno d'accordo, vale la decisione con la data più recente.
   chiesetta**. Lì gli si mostra il **velo**, smette di ridere, consegna la **fede** e arriva la Morte. Poi comincia l'atto II
   contro il Divoratore. (il 24 dicembre Giacomo ha respinto la versione con Tobia fermo ad aspettare)
 - **L'inseguimento parte davanti al giocatore e per un motivo.** Tobia è a piedi accanto al carrozzone, ci si parla, non vuole averci a che
-  fare, sale e parte. Il percorso è un **circuito**. (26 dicembre) Il vecchio autodromo, le battute e il motivo («chi gira in tondo non arriva
-  mai, e quindi non è mai in ritardo») sono proposte di Claude.
+  fare, sale e parte. (26 dicembre) Le battute e il motivo («finché guido, sto tornando») sono proposte di Claude.
+- **Il primo inseguimento resta sulla strada del canyon**, quella larga dopo la chiesetta, che non finisce mai: Giacomo la vuole lasciata tale. Il
+  vecchio autodromo non c'entra con Tobia: è una **missione secondaria**, il Gran Premio dei Moltiplicati. (26 dicembre, corregge il «circuito» scritto
+  lo stesso giorno, che era un malinteso)
+- **L'arpione sta sopra il buggy, spara sempre, aggancia i nemici e li trascina fino a ucciderli.** (26 dicembre)
 - **Niente camion-altare e niente processione**: viaggia su un mezzo da wasteland, fatto di rottami. (24 dicembre, sostituisce
   quello che si leggeva in SPOSI_E_ORCO, sezione 2)
 
@@ -101,6 +104,8 @@ vanno d'accordo, vale la decisione con la data più recente.
 - Ogni arma ha mosse e uso suoi: prima la pala, poi la spada. (24 dicembre)
 - Non troppo punitivo: ogni colpo è annunciato. Il mouse resta bloccato e gira la visuale. (23 dicembre)
 - Le missioni dei due mondi stanno **fisse nella barra** a sinistra. (24 dicembre)
+- Alla guida del buggy la **telecamera è libera**: la gira il mouse, e serve a mirare l'arpione. (26 dicembre)
+- La **catena** dei nemici penzola, striscia per terra e colpisce con una sferzata sua. (26 dicembre)
 
 ## Che cosa c'è già e che cosa manca (24 dicembre 2026)
 

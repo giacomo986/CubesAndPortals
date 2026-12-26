@@ -85,6 +85,14 @@ function M.gets_out(p: number, leave: Parked?)
         parked[p] = { x = x, y = y, z = z, yaw = yaw }
     end
 end
+-- The harpoon seen to go from that player's roof to there: "no", it comes back; anything else, it holds.
+function M.shot(p: number, tx: number, ty: number, tz: number, hit: string)
+    local x, y, z = core.player_pos(p)
+    if x == nil or y == nil or z == nil then return end
+    local text = string.format("tiro\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%s", x, y + 1.9, z, tx, ty, tz, hit)
+    for _, q in core.players() do core.net.send(q, text .. (if q == p then "\t1" else "\t0")) end
+    core.play_sound("wasteland:arpione_spara", x, y + 1.9, z)
+end
 function M.leaves(p: number, x: number, y: number, z: number, yaw: number) parked[p] = { x = x, y = y, z = z, yaw = yaw } end
 function M.to_yard(p: number)
     parked[p] = { x = L.BUGGY.x, y = L.G + 1, z = L.BUGGY.z + (p % 4) * 3, yaw = math.pi / 2 }

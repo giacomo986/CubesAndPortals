@@ -12,8 +12,10 @@ local L = require("./layout")
 local W = {}
 
 export type Body = {
-    id: number, does: string, t: number, clip: string, held: string, hp: number, was: number, broken: boolean, hits: number, rests: number, slot: number,
+    id: number, does: string, t: number, clip: string, held: string, hp: number, was: number, broken: boolean, hits: number, rests: number, slot: number, towed: boolean,
 }
+-- Somebody on a harpoon's rope (arpione.luau): how much they had whole; loses that much; let go; and whether they are done for.
+export type Catch = { whole: number, hurts: (number) -> (), lets: () -> (), over: () -> boolean }
 W.clock = 0.0
 W.floor = function(_: number, _: number, _: number): number? return nil end :: (number, number, number) -> number?
 W.beaten = function(_: number, _: number, _: number, _: number) end :: (number, number, number, number) -> ()
@@ -22,6 +24,8 @@ W.scrap = function(_: number, _: number): boolean return false end :: (number, n
 W.steps = {} :: { (number) -> () }
 W.used = {} :: { (number, number) -> boolean }
 W.bodies = {} :: { [number]: Body }
+-- Each kind offers who of its own a harpoon can take: the creature, how high it goes in, and what taking it does.
+W.prey = {} :: { ((number, number, (number) -> Catch?) -> ()) -> () }
 
 local WHOLE = 1000               -- what the engine believes they have: the real sum is kept here
 
@@ -37,7 +41,7 @@ function W.spawn(name: string, x: number, y: number, z: number, hp: number, slot
     if id == 0 then return nil end
     A.born(id)
     core.mob_undying(id, true)
-    local b: Body = { id = id, does = "", t = 0, clip = "", held = "", hp = hp, was = core.mob_life(id) or WHOLE, broken = false, hits = 0, rests = 0, slot = slot or 0 }
+    local b: Body = { id = id, does = "", t = 0, clip = "", held = "", hp = hp, was = core.mob_life(id) or WHOLE, broken = false, hits = 0, rests = 0, slot = slot or 0, towed = false }
     W.bodies[id] = b
     return b
 end
@@ -81,6 +85,20 @@ function W.falls(b: Body)
     core.mob_undying(b.id, false)
     core.mob_health(b.id, 1)
     core.mob_hurt(b.id, 9, x or 0, z or 0)
+end
+-- One of these bodies taken: its own step sees to the wounds and to the end, and does nothing else while it is towed.
+function W.caught(b: Body, whole: number, clip: string, lets: () -> ()): Catch
+    b.towed, b.clip = true, ""
+    W.act(b, clip)
+    return {
+        whole = whole,
+        hurts = function(n: number) b.hp -= n end,
+        lets = function()
+            b.towed = false
+            lets()
+        end,
+        over = function(): boolean return W.bodies[b.id] == nil end,
+    }
 end
 function W.glint(b: Body, up: number?) C.burst("lampo", 0, 0, 0, b.id, up or 2.1) end
 

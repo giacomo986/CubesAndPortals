@@ -661,22 +661,21 @@ def piede(f):
 
 
 def catena_arma(f):
-    """Two turns of chain round a fist, and a length of it that hangs with a padlock on the end."""
+    """Two turns of chain round a fist, and the link the rest hangs from (catene.luau)."""
     for n in range(9):
         a = n / 9 * 2 * math.pi
-        f.ball("a", "metal" if n % 2 else "metal_dark", (0, 3.4 * math.cos(a), 3.4 * math.sin(a)), (2.6, 1.6, 1.6))
-    k, j = 4.0, 0.0
-    for n in range(15):
-        o = min(1.35, .1 + n * .13)                                      # bends down by its own weight
-        for t in range(4):
-            y, z = j - math.sin(o) * t, k + math.cos(o) * t
-            wide = 2 if t in (1, 2) else 1
-            for i in range(-wide, wide):
-                f.put("a", "metal_light" if n % 2 else "metal", *(((i, int(y), int(z)),) if n % 2 else ((0, int(y) + i, int(z)), (-1, int(y) + i, int(z)))))
-        k, j = k + math.cos(o) * 3.4, j - math.sin(o) * 3.4
-    f.box("a", "brass", (-3, 3), (int(j) - 7, int(j)), (int(k) - 3, int(k) + 3))
-    f.box("a", "metal_dark", (-1, 1), (int(j) - 5, int(j) - 2), (int(k) + 3, int(k) + 4))
-    f.bones = {b: {(i, -k - 1, j): v for (i, j, k), v in cells.items()} for b, cells in f.bones.items()}
+        for x in (-2.2, 1.6):
+            f.ball("a", "metal" if n % 2 else "metal_dark", (x, 3.4 * math.cos(a), 3.4 * math.sin(a)), (1.7, 1.6, 1.6))
+    f.box("a", "metal_light", (-1, 1), (-7, -3), (-1, 2))
+
+
+def lucchetto(f):
+    """The padlock at the end of a chain."""
+    f.box("a", "brass", (-4, 4), (-3, 3), (-9, -1))
+    f.box("a", "metal_dark", (-1, 1), (3, 4), (-6, -3))
+    for x in (-3, 2):
+        f.box("a", "metal_light", (x, x + 1), (-1, 1), (-1, 3))
+    f.box("a", "metal_light", (-3, 3), (-1, 1), (3, 4))
 
 
 def sbarra(f):
@@ -1344,5 +1343,5 @@ THINGS = {
     "tamburi": (thing(RED, tamburi), "wasteland"),
     "pozza": (thing({"oil": "1f1b22", "oil_light": "3a3044", "sheen": "7a5cff"}, pozza), "wasteland"),
     "fune_w": (thing(ROPE, fune), "wasteland"), "fucile_held": (fucile, "wasteland"), "tanica_held": (thing(RED, tanica), "wasteland"),
-    "giratubi_held": (thing({**RED, "brass": "c4934a"}, giratubi), "wasteland"), "piede_held": (thing({}, piede), "wasteland"), "catena_arma_held": (thing({"brass": "c4934a"}, catena_arma), "wasteland"),
+    "giratubi_held": (thing({**RED, "brass": "c4934a"}, giratubi), "wasteland"), "piede_held": (thing({}, piede), "wasteland"), "catena_arma_held": (thing({"brass": "c4934a"}, catena_arma), "wasteland"), "lucchetto": (thing({"brass": "c4934a"}, lucchetto), "wasteland"),
 }

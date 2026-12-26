@@ -3,6 +3,8 @@
 -- inseguimento.luau): the camera behind the wheel, Tobia's machine drawn about
 -- Tobia himself wherever this machine draws him, the ropes, what falls on the
 -- road and the red that says where, and the bar that says how the rope holds.
+-- The harpoon's gun on the buggy's roof too, turned to whatever it would take
+-- (arpione.luau), whoever is dragged behind, and the race's trikes (gara.luau).
 local L = require("./layout")
 local Y = L.G + 1
 local DECK = 1.92
@@ -24,7 +26,7 @@ type Machine = { id: number, yaw: number, tyaw: number, tx: number, tf: number, 
 local m: Machine? = nil
 type Falling = { id: string, kind: string, x0: number, z0: number, x: number, z: number, wait: number, life: number, fx: number, fz: number, t: number }
 local falling: { Falling } = {}
-type Shot = { x: number, y: number, z: number, tx: number, ty: number, tz: number, hit: string, t: number }
+type Shot = { x: number, y: number, z: number, tx: number, ty: number, tz: number, hit: string, t: number, mine: boolean }
 local shots: { Shot } = {}
 type Copy = { x: number, z: number, v: number, t: number, yaw: number }
 local copies: { Copy } = {}
@@ -37,11 +39,36 @@ local swipe = { side = 0, t = 0.0, wait = 1.0 }
 local points: { [number]: number } = {}
 local black, hit, title, title_t, cry, cry_t, harpoons = -1.0, 0.0, "", 0.0, "", 0.0, 0
 local puffed, flashed, travelled = 0.0, 6.0, 0.0
+-- The gun: whom it would take, whom it has, how the buggy sits, and where it points.
+local mark = { id = 0, up = 0.0, t = 0.0 }
+local towed: { [number]: number } = {}
+local sits, sat = { 0.0, 0.0, 0.0, 0.0, 0.0 }, { 0.0, 0.0, 0.0, 0.0, 0.0 }
+local gun = { yaw = 0.0, pitch = 0.0, fired = -9.0, x = 0.0, y = 0.0, z = 0.0, on = false }
+type Trike = { id: number, yaw: number, now: number, v: number, spin: number, turn: number }
+local race = { on = false, lap = 1, laps = 2, place = 1, of = 4, time = 0.0, goes = false }
+local trikes: { Trike } = {}
+local count, count_t = 0, 0.0
+local behind = 5.0                -- how far behind the wheel the camera is
+-- Where the mouse aims, while it does: from the camera, and which way. Left alone, the gun chooses by itself.
+local aim = { on = false, x = 0.0, y = 0.0, z = 0.0, dx = 0.0, dy = 0.0, dz = 0.0, next = 0.0 }
+local LIFT = 1.1
+local function aims(): boolean
+    local round, idle = core.view_free(true, LIFT)
+    local x, y, z, dx, dy, dz = core.cursor_ray()
+    if x == nil then return false end
+    aim.x, aim.y, aim.z, aim.dx, aim.dy, aim.dz = x, y, z, dx, dy, dz
+    return round ~= nil and (idle < 2.5 or math.abs(round) > 8)
+end
+local function tells_aim()
+    core.net.send(0, if aim.on then string.format("punto\t%.2f\t%.2f\t%.2f\t%.4f\t%.4f\t%.4f", aim.x, aim.y, aim.z, aim.dx, aim.dy, aim.dz) else "punto")
+end
 
 core.register_key("wasteland:buggy", "G", "Sali sul buggy o scendi")
 core.event.on("core:input", function(ev)
     if ev.action == "key_wasteland:buggy" then core.net.send(0, "buggy")
     elseif driving and ev.action == "mouse_left" then
+        aim.on = aims()
+        tells_aim()
         core.net.send(0, "arpione")
         ev.cancel = true
     end
@@ -54,6 +81,10 @@ core.event.on("core:net_message", function(ev)
         if now == driving then return end
         driving = now
         core.view(if now then 5 else 0)
+        core.view_free(now, LIFT)
+        aim.on = false
+        mark.id, gun.on, behind = 0, false, 5
+        table.clear(towed)
         core.body_model(0, if now then model("buggy") else 0)
     elseif w[1] == "buggy_qui" then near = w[2] == "1"
     elseif w[1] == "camion" then
@@ -80,7 +111,28 @@ core.event.on("core:net_message", function(ev)
             end
         end
     elseif w[1] == "strada" then falling = {}
-    elseif w[1] == "tiro" then table.insert(shots, { x = n(2), y = n(3), z = n(4), tx = n(5), ty = n(6), tz = n(7), hit = w[8], t = 0 })
+    elseif w[1] == "tiro" then table.insert(shots, { x = n(2), y = n(3), z = n(4), tx = n(5), ty = n(6), tz = n(7), hit = w[8], t = 0, mine = w[9] == "1" })
+        if w[9] == "1" then gun.fired = clock end
+    elseif w[1] == "mira" then mark = { id = n(2), up = n(3), t = 0 }
+    elseif w[1] == "traina" then towed[n(2)] = if w[3] == "1" then clock else nil
+    elseif w[1] == "assetto" then for i = 1, 5 do sits[i] = n(i + 1) end
+    elseif w[1] == "conto" then count, count_t = n(2), 1
+    elseif w[1] == "gara" then
+        race.on = w[2] == "1"
+        if not race.on then
+            trikes = {}
+            return
+        end
+        race.lap, race.laps, race.place, race.of, race.time, race.goes = n(3), n(4), n(5), n(6), n(7), w[8] == "1"
+        for k = 0, (#w - 8) // 4 - 1 do
+            local id, yaw = n(9 + k * 4), n(10 + k * 4)
+            local o = trikes[k + 1]
+            if o == nil or o.id ~= id then
+                o = { id = id, yaw = yaw, now = yaw, v = 0, spin = 0, turn = 0 }
+                trikes[k + 1] = o
+            end
+            o.yaw, o.v, o.spin = yaw, n(11 + k * 4), n(12 + k * 4)
+        end
     elseif w[1] == "corda" then rope, holds, held = n(2), n(3), 0
     elseif w[1] == "copia" then table.insert(copies, { x = n(2), z = n(4), v = n(5), t = 0, yaw = if m then m.yaw else 0 })
     elseif w[1] == "vola" then table.insert(flying, { x = n(2), z = n(3), vx = n(4), vz = n(5), side = n(6), t = 0, yaw = if m then m.yaw else 0 })
@@ -97,6 +149,7 @@ core.event.on("core:tick", function(ev)
     clock += ev.dt
     title_t -= ev.dt
     cry_t -= ev.dt
+    count_t -= ev.dt
     hit = math.max(0, hit - ev.dt * 2)
     if rope > 0 then held = math.min(holds, held + ev.dt) end
     if black >= 0 then
@@ -122,6 +175,120 @@ local function line(name: string, ax: number, ay: number, az: number, bx: number
 end
 local function turned(from: number, to: number, k: number): number
     return from + ((to - from + math.pi) % (2 * math.pi) - math.pi) * k
+end
+
+-- Where the gun's foot is, on the roof of the buggy as it sits.
+local FOOT, AHEAD, BED = 1.58, -0.18, 0.34
+local function shoots(dt: number)
+    local px, py, pz = core.player_pos(1)
+    local lx, _, lz = core.player_look(1)
+    if not driving or px == nil or py == nil or pz == nil or lx == nil or lz == nil then
+        gun.on = false
+        return
+    end
+    local fx = core.render.fx
+    local k = 1 - math.exp(-dt * 16)
+    for i = 1, 5 do sat[i] += (sits[i] - sat[i]) * k end
+    local was = aim.on
+    aim.on = aims()
+    aim.next -= dt
+    if aim.on and aim.next <= 0 or was ~= aim.on then
+        aim.next = 0.1
+        tells_aim()
+    end
+    local flat = math.max(math.sqrt(lx * lx + lz * lz), 0.01)
+    local hx, hz = lx / flat, lz / flat
+    local cp, sp, cr, sr = math.cos(sat[1]), math.sin(sat[1]), math.cos(sat[2]), math.sin(sat[2])
+    -- What is up for it: tipped back as its nose goes up, and over to the right (-hz, hx) as that side goes down.
+    local ux, uy, uz = -hx * sp * cr - hz * sr, cp * cr, -hz * sp * cr + hx * sr
+    local x = px + sat[3] + ux * FOOT + hx * cp * AHEAD
+    local y = py + sat[4] + uy * FOOT + sp * AHEAD
+    local z = pz + sat[5] + uz * FOOT + hz * cp * AHEAD
+    gun.x, gun.y, gun.z = x + ux * BED, y + uy * BED, z + uz * BED
+    -- Where it points: after what it has just been fired at, at whom it has, at whom it would take; or ahead.
+    local tx: number?, ty, tz = nil, 0.0, 0.0
+    for _, o in shots do if o.mine then tx, ty, tz = o.tx, o.ty, o.tz end end
+    if tx == nil and rope > 0 and m then tx, ty, tz = m.x, Y + 1.5, m.z end
+    if tx == nil and mark.id ~= 0 then
+        local ax, ay, az = core.mob_pos(mark.id)
+        if ax and ay and az then tx, ty, tz = ax, ay + mark.up, az end
+    end
+    if tx == nil and aim.on then tx, ty, tz = aim.x + aim.dx * 30, aim.y + aim.dy * 30, aim.z + aim.dz * 30 end
+    if tx == nil then
+        for id in towed do
+            local ax, ay, az = core.mob_pos(id)
+            if ax and ay and az then tx, ty, tz = ax, ay + 0.7, az end
+        end
+    end
+    local yaw: number = math.atan2(-hx, -hz)
+    local pitch: number = sat[1]
+    if tx then
+        local dx, dy, dz = tx - gun.x, ty - gun.y, tz - gun.z
+        yaw = math.atan2(-dx, -dz)
+        pitch = math.clamp(math.atan2(dy, math.sqrt(dx * dx + dz * dz)), -0.35, 0.8)
+    end
+    if not gun.on then
+        gun.yaw, gun.on = yaw, true
+        gun.pitch = pitch
+    end
+    local q = 1 - math.exp(-dt * 12)
+    gun.yaw = turned(gun.yaw, yaw, q)
+    gun.pitch += (pitch - gun.pitch) * q
+    local kick = math.max(0, 0.12 - (clock - gun.fired)) * 1.2
+    local bx, bz = -math.sin(gun.yaw), -math.cos(gun.yaw)
+    core.render.model(model("torretta"), x - bx * kick, y, z - bz * kick, gun.yaw, 1, gun.pitch * 0.6, 0)
+    local since = clock - gun.fired
+    if since > 0.8 then
+        local back = math.max(0, 1 - (since - 0.8) * 5) * 0.35
+        core.render.model(model("arpione"), gun.x - bx * back, gun.y, gun.z - bz * back, gun.yaw, 1, gun.pitch * 0.6, 0)
+    end
+    -- Whoever is dragged: on a rope from the roof.
+    for id, at in towed do
+        local ax, ay, az = core.mob_pos(id)
+        if ax == nil or ay == nil or az == nil then
+            if clock - at > 1 then towed[id] = nil end
+            continue
+        end
+        line("fune_w", gun.x, gun.y, gun.z, ax, ay + 0.55, az, 0.08, 1.4)
+        core.render.model(model("arpione"), ax, ay + 0.55, az, math.atan2(-(ax - gun.x), -(az - gun.z)), 1.4, -0.3, 0)
+        if math.random() < 0.4 then table.insert(puffs, { x = ax, y = ay + 0.1, z = az, t = 0, s = 0.7, fire = false }) end
+    end
+    -- From further back while somebody is, or they would be behind who looks.
+    local want = if next(towed) then 11.5 else 5
+    if math.abs(want - behind) > 0.01 then
+        behind += (want - behind) * (1 - math.exp(-dt * 3))
+        core.view(behind)
+    end
+    -- And the mark on whom it would take.
+    if mark.id == 0 or since < 0.4 then return end
+    mark.t += dt
+    local ax, ay, az = core.mob_pos(mark.id)
+    if ax == nil or ay == nil or az == nil then return end
+    local r = 0.95 + 0.5 * math.max(0, 1 - mark.t * 5) + 0.06 * math.sin(clock * 7)
+    local dx, dz = ax - gun.x, az - gun.z
+    local far = math.max(math.sqrt(dx * dx + dz * dz), 0.1)
+    local sx, sz = -dz / far, dx / far
+    for _, s in { -1, 1 } do
+        for _, u in { -1, 1 } do
+            for j = 0, 2 do
+                local e = j * 0.13
+                fx("glow", ax + sx * s * (r - e), ay + mark.up + u * r, az + sz * s * (r - e), 0.17, 255, 206, 96, 255, 0.3)
+                if j > 0 then fx("glow", ax + sx * s * r, ay + mark.up + u * (r - e), az + sz * s * r, 0.17, 255, 206, 96, 255, 0.3) end
+            end
+        end
+    end
+end
+-- The trikes of the race, under those who ride them.
+local function races(dt: number)
+    for i, o in trikes do
+        local x, y, z = core.mob_pos(o.id)
+        if x == nil or y == nil or z == nil then continue end
+        o.now = turned(o.now, o.yaw, 1 - math.exp(-dt * 10))
+        o.turn = if o.spin > 0 then o.turn + dt * 11 * math.min(1, o.spin) else o.turn + ((-o.turn + math.pi) % (2 * math.pi) - math.pi) * (1 - math.exp(-dt * 8))
+        core.render.model(model("biga"), x, Y + math.abs(math.sin(clock * 15 + i)) * 0.03 * math.min(1, o.v / 5), z, o.now + o.turn, 1)
+        if o.v > 4 and math.random() < 0.4 then table.insert(puffs, { x = x + math.sin(o.now) * 1.3, y = Y + 0.2, z = z + math.cos(o.now) * 1.3, t = 0, s = 0.7, fire = false }) end
+        if o.spin > 0 then core.render.fx("sparks", x, Y + 0.2, z, 0.9, 255, 200, 120, 220, (clock * 3) % 1) end
+    end
 end
 
 local function machine(s: Machine, dt: number)
@@ -216,10 +383,10 @@ local function machine(s: Machine, dt: number)
             local q = RINGS[rope]
             local ax, az = spot(q[1], q[2])
             local t = 0.02 * math.sin(clock * 50)
-            line("fune_w", px, py + 0.9, pz, ax, Y + 1.45 + t, az, 0.12, 1.6)
+            line("fune_w", gun.x, gun.y, gun.z, ax, Y + 1.45 + t, az, 0.12, 1.6)
         else
             local ax, az = spot(0, 8.4)
-            line("fune_w", px, py + 0.7, pz, ax, Y + 1.3, az, 0.1, 2)
+            line("fune_w", gun.x, gun.y, gun.z, ax, Y + 1.3, az, 0.1, 2)
             for j = 0, 3 do
                 local cx, cz = spot((j - 1.5) * 1.2, 8.2)
                 fx("sparks", cx, Y + 0.1, cz, 0.8, 255, 200, 120, 200, (clock * 3 + j * 0.3) % 1)
@@ -257,6 +424,8 @@ local function draw()
     local fx = core.render.fx
     local s = m
     if s then machine(s, dt) end
+    shoots(dt)
+    races(dt)
     for i = #falling, 1, -1 do
         local o = falling[i]
         o.t += dt
@@ -289,15 +458,15 @@ local function draw()
         o.t += dt
         local q = math.min(1, o.t / 0.16)
         if o.hit == "no" and o.t > 0.16 then q = 1 - (o.t - 0.16) / 0.5 end
-        if o.t > (if o.hit == "no" then 0.66 elseif o.hit == "anello" then 0.18 else 0.45) then
+        if o.t > (if o.hit == "no" then 0.66 elseif o.hit == "anello" or o.hit == "preso" then 0.18 else 0.45) then
             table.remove(shots, i)
             continue
         end
+        if o.mine and gun.on then o.x, o.y, o.z = gun.x, gun.y, gun.z end
         local x, y, z = o.x + (o.tx - o.x) * q, o.y + (o.ty - o.y) * q, o.z + (o.tz - o.z) * q
         local dx, dy, dz = o.tx - o.x, o.ty - o.y, o.tz - o.z
         core.render.model(model("arpione"), x, y, z, math.atan2(-dx, -dz), 1.7, math.atan2(dy, math.sqrt(dx * dx + dz * dz)))
-        local px, py, pz = core.player_pos(1)
-        if px and py and pz then line("fune_w", px, py + 0.9, pz, x, y, z, 0.3 * q, 1.2) end
+        line("fune_w", o.x, o.y, o.z, x, y, z, 0.3 * q, 1.2)
         if o.t < 0.08 then fx("glow", o.x, o.y, o.z, 1.6, 255, 220, 150, 255, 0.3) end
         if q > 0.95 and o.hit ~= "no" then fx("sparks", x, y, z, 1.8, 255, 210, 130, 255, math.min(1, o.t * 2)) end
     end
@@ -388,6 +557,30 @@ core.hud.pass("wasteland:corsa", 90, function()
             shadow(0.5, 0.605, "Tieni la corda tesa", 0.024, 255, 236, 200, 240)
         end
     end
+    if driving and gun.on then
+        -- What the mouse points: bright while it aims, and gold on somebody it would take.
+        local a = if aim.on then 245 else 150
+        local g, b = if mark.id ~= 0 then 206 else 244, if mark.id ~= 0 then 96 else 232
+        for _, dark in { true, false } do
+            local e = if dark then 0.0035 else 0
+            local r0, g0, b0, a0 = if dark then 20 else 255, if dark then 12 else g, if dark then 8 else b, if dark then a * 0.7 // 1 else a
+            for _, s in { -1, 1 } do
+                core.hud.rect(0.5 + s * 0.018 * wide, 0.5, (0.015 + e) * wide, 0.0045 + e, r0, g0, b0, a0)
+                core.hud.rect(0.5, 0.5 + s * 0.018, (0.0045 + e) * wide, 0.015 + e, r0, g0, b0, a0)
+            end
+            core.hud.rect(0.5, 0.5, (0.004 + e) * wide, 0.004 + e, r0, g0, b0, a0)
+        end
+    end
+    if race.on and driving then
+        local place = `{race.place}°`
+        shadow(0.5 - 0.17 * wide, 0.05, place, 0.052, 255, if race.place == 1 then 214 else 236, if race.place == 1 then 110 else 220, 250)
+        shadow(0.5, 0.05, `Giro {race.lap} di {race.laps}`, 0.03, 255, 236, 200, 245)
+        shadow(0.5 + 0.17 * wide, 0.05, string.format("%d:%04.1f", race.time // 60, race.time % 60), 0.03, 255, 236, 200, 245)
+    end
+    if count_t > 0 then
+        local a = math.clamp(count_t * 1.6, 0, 1)
+        shadow(0.5, 0.36, if count > 0 then tostring(count) else "Via!", 0.12 + 0.05 * (1 - a), 255, 206, 110, 255 * a // 1)
+    end
     if title_t > 0 and title ~= "" then
         local a = math.clamp(math.min((4 - title_t) * 2, title_t), 0, 1)
         shadow(0.5, 0.3, title, 0.062, 255, 206, 130, 255 * a // 1)
@@ -399,4 +592,5 @@ core.hud.pass("wasteland:corsa", 90, function()
         core.hud.rect(0.5, 0.5, 4, 1.2, 24, 14, 8, 255 * math.clamp(a, 0, 1) // 1)
     end
 end)
-return nil
+-- Where a rope starts from, for divora.luau.
+return { gun = function(): (number, number, number) return gun.x, gun.y, gun.z end }

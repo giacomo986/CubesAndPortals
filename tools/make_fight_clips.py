@@ -591,6 +591,27 @@ def anime():
         print(kind, [len(b) for b in m.bins])
 
 
+# The chain in a raider's fist (games/wasteland, frusta.luau): whirled over the head, and brought down ahead at .8.
+LASH = {
+    "frusta": [(0, pose(legs(-8, 10), {AR: (20, 0, 14), FR: (26,), AL: (8, 0, -12), FL: (22,)})),
+               (.18, pose(LUNGE_R, {SPINE: (4, -14), CHEST: (4, -12), AR: (128, 0, 34), FR: (34,), HR: (10,), AL: (34, 0, -22), FL: (40,)})),
+               (.32, pose(LUNGE_R, {SPINE: (6, -6), CHEST: (6, 0), AR: (150, 0, 10), FR: (46,), HR: (-14,), AL: (40, 0, -26), FL: (36,)})),
+               (.46, pose(LUNGE_R, {SPINE: (6, -18), CHEST: (6, -14), AR: (138, 0, 40), FR: (30,), HR: (12,), AL: (44, 0, -20), FL: (30,)})),
+               (.62, pose(LUNGE_R, {SPINE: (14, -22), CHEST: (12, -18), HEAD: (-6, 16), AR: (166, 0, 26), FR: (62,), HR: (20,), AL: (58, 0, -14), FL: (16,)})),
+               (.8, pose(legs(-52, 58, .30), {SPINE: (-30, 16), CHEST: (-16, 16), HEAD: (24, -14), AR: (66, 0, -6), FR: (4,), HR: (-18,), AL: (-38, 0, -20), FL: (24,)})),
+               (1.0, pose(legs(-50, 56, .32), {SPINE: (-34, 20), CHEST: (-18, 18), HEAD: (28, -16), AR: (40, 0, -12), FR: (6,), AL: (-40, 0, -22), FL: (30,)})),
+               (1.25, pose(legs(-26, 30, .12), {SPINE: (-14, 4), CHEST: (-8,), HEAD: (12,), AR: (12, 0, 18), FR: (52,), AL: (-8, 0, -14), FL: (28,)})),
+               (1.5, pose(legs(-8, 10), {AR: (20, 0, 14), FR: (26,), AL: (8, 0, -12), FL: (22,)}))],
+}
+
+
+def lash():
+    for kind in ("moltiplicato", "invitato_cugina"):
+        m = Rig(f"{ROOT}/games/wasteland/mods/wasteland/{kind}.gltf")
+        dead(m, LASH)
+        print(kind, [len(b) for b in m.bins])
+
+
 def still(r):
     """The pack's flame is out, as gltf_add_clips has it, in the clip just written."""
     if "jet_flame" not in r.node:
@@ -605,6 +626,8 @@ def still(r):
 def main():
     if sys.argv[1:] == ["anime"]:
         return anime()
+    if sys.argv[1:] == ["frusta"]:
+        return lash()
     if sys.argv[1:] == ["novelli"]:
         return novelli()
     r = Rig(os.path.realpath(f"{ROOT}/mods/robot/robot.gltf"))
