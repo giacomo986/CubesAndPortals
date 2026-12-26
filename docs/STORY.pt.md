@@ -35,8 +35,8 @@ mundo; pegá-la devolve uma lembrança.
 ## As sentinelas e a entidade
 
 - Os chefes que o jogo tem hoje (l'Ospite no laboratório, o Custode na cripta, a última onda da
-  arena) são as **sentinelas** da entidade. Virão mais duas nos mundos dos noivos: o Celebrante no
-  cemitério e o Devorador de estradas na terra devastada.
+  arena) são as **sentinelas** da entidade. Virão mais duas nos mundos dos noivos, o
+  Celebrante no cemitério e o Devorador de estradas na terra devastada, e uma com Vela, a Lanterna.
 - A **entidade** se chama **Tetrakar** (decidido em 26 de dezembro de 2026), de "tetra", quatro. A
   Morte e os noivos nunca dizem seu nome. Ainda não está no jogo. É um metamorfo da quarta dimensão, visto como a seção 3D
   de um corpo 4D que muda sem se mover, e é enfrentada em vários mundos, um após o outro. Os noivos
@@ -46,6 +46,40 @@ mundo; pegá-la devolve uma lembrança.
 
 Os outros jogadores são **cópias do engenheiro**, partidas junto com o mundo. A página do
 despertar diz isso: "Se encontrar alguém com o mesmo olhar que você, não é um sonho."
+
+## A história do engenheiro
+
+Decidido por Giacomo (12 e 26 de dezembro de 2026):
+
+- **A cópia mais alta.** Quando o mundo se partiu, o engenheiro também se partiu. Uma de suas cópias, mais
+  alta que o jogador, salvou Vela. É a mesma que, à beira da morte, entregou a Bruno o dispositivo dos
+  portais para que ele e Pepe fugissem. A ligação só se descobre com a história avançada.
+- **A última forma de Tetrakar** é essa cópia: ela foi devorada, e ele veste o seu corpo. É o robô do
+  jogador, mas esticado e errado, com partes que somem na quarta dimensão e o núcleo dourado no peito. Usa
+  os golpes e as armas do jogador, da manopla à foice, e do corpo lhe saem pedaços das sentinelas.
+- **O que ela evoca.** A dívida de Vela, que tem diante de si, como inimigo, quem a salvou: a jaqueta de
+  mangas compridas demais, encontrada depois da Lanterna, é a pista que prepara isso. A culpa do
+  engenheiro, que partiu o mundo e luta contra o que teria se tornado se a entidade o tivesse levado. E o
+  jogo inteiro.
+
+Ligações propostas por Claude, a aprovar:
+
+1. **A alavanca.** O acidente o obrigou, mas foi ele quem baixou a alavanca. É a culpa que carrega, e na
+   última lembrança das chaves ele a diz.
+2. **Cópias diferentes.** Os pedaços do engenheiro não são iguais e não acordaram juntos, porque o tempo
+   não corre igual em todos os mundos. A cópia mais alta acordou anos antes do jogador: por isso Vela era
+   uma criança.
+3. **A jaqueta.** A cópia a tirou para apagar o fogo em Vela, e a deixou no velho navio. É igual à do
+   jogador, só que maior. Naquela noite não disse uma palavra.
+4. **O fim da cópia.** Tetrakar a alcança enquanto está com Pepe e Bruno. Ela tira o dispositivo do pulso,
+   entrega a Bruno, manda os dois fugirem e fica: morre devorada naquele momento. Bruno a viu cair, não viu
+   o que a levou.
+5. **Bruno sabe.** No primeiro encontro reconhece o rosto do jogador e se cala: "Você tem o olhar de quem
+   não lembra de nada." É também por isso que não empresta o dispositivo a ninguém.
+6. **O jogador**, depois da fratura, se perde nas backrooms e então acorda no sandbox sem memória. Com as
+   sete chaves lembra quase tudo: falta saber que fim levou o outro, e ele descobre dentro de Tetrakar.
+7. **No final** Vela e Bruno reconhecem juntos a mesma pessoa. A cópia volta a si por um instante e fala
+   pela primeira vez: "Agora. Não a deixe aberta como eu deixei."
 
 ## O final
 
@@ -79,7 +113,7 @@ os mods.
 ### Capitã Vela Morsalto
 
 Uma capitã pirata num navio voador, o **Morsalto**, com o nome da família que perdeu. Uma
-sentinela (ainda não construída) levou sua família e a deixou à beira da morte; uma das cópias
+sentinela (**a Lanterna**, no Baixio, decidido em 25 de dezembro de 2026) levou sua família e a deixou à beira da morte; uma das cópias
 partidas do engenheiro a salvou, e ela se sente em dívida. Atravessa os mundos lutando sua
 própria guerra.
 
@@ -90,14 +124,14 @@ própria guerra.
   você, e ela não sabe. Essa dúvida atravessa todo o enredo. A dívida ela paga na hora: segura
   você, grita de novo e você está na saída, diante do portal de casa ("Estamos quites. Aquela é a
   sua porta.").
-- **"Você era mais alto"** (um fio aberto): no primeiro encontro escapa dela "...Você era mais
-  alto, porém. Ou talvez não." Ninguém responde ali. Volta mais adiante: a cópia que a salvou era
-  outra fratura do engenheiro, e essa diferença é a primeira pista.
+- **"Você era mais alto"**: no primeiro encontro escapa dela "...Você era mais alto, porém. Ou talvez
+  não." Ninguém responde ali. A primeira pista é a jaqueta no velho navio, depois da Lanterna: as mangas
+  são compridas demais, e Vela entende que não era você. A resposta inteira é a última forma de Tetrakar.
 - **Seu papel**: leva você aonde os portais não chegam (pedaços soltos, ilhas entre os mundos) e é
   a chave desses caminhos; conhece as sentinelas e mapeou seus ninhos, então indica as peças da
-  máquina; descobre que a cópia que a salvou está morta (ou é você, de outra fratura) e fica mesmo
-  assim; sua sentinela é um chefe enfrentado juntos, depois do qual a dívida está paga e ela
-  escolhe vir para a luta final.
+  máquina; a Lanterna é a sentinela dela, um chefe enfrentado juntos: ali descobre que não foi você
+  quem a salvou, que pagou a dívida à pessoa errada, permanece por escolha e vem para a luta final, onde descobre que
+  fim levou quem a salvou.
 - **Construídos como protótipos** (dezembro de 2026, `vela` e `morsalto` entre os add-ons): ela e seu navio
   voador, chamados por comando. A bordo ela fica ao leme e se afasta se um jogador o assume; os outros
   personagens da história podem ir junto. Da parte dela no enredo ainda não há nada.
@@ -212,9 +246,9 @@ sempre diz "Você vai se machucar, Pepe." "Desta vez não!"
 
 ## Ainda a decidir
 
-- A entidade: sua forma, suas fases, por quais mundos passa a luta final.
-- A sentinela de Vela.
-- Quem era a cópia mais alta, e quando volta o "você era mais alto" de Vela.
+- Tetrakar: as fases antes da última, e por quais mundos passa a luta final.
+- Quem é o primeiro a dizer o nome Tetrakar no jogo.
+- As ligações da história do engenheiro, e o que acontece com as outras cópias quando o mundo se junta.
 - O cemitério e a terra devastada em detalhe (as propostas acima e em SPOSI_E_ORCO.it.md).
 - Como os noivos lutam na batalha final: de lados opostos da entidade, cada um no seu estilo, e
   qual fase os aproxima.

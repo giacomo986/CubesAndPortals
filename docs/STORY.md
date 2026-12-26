@@ -36,8 +36,8 @@ taking it gives a memory back.
 ## The sentinels and the entity
 
 - The bosses in the game now (l'Ospite in the laboratory, the Custode in the crypt, the arena's
-  last wave) are the entity's **sentinels**. Two more will come in the newlyweds' worlds: the
-  Celebrant in the graveyard and the Road Eater in the wasteland.
+  last wave) are the entity's **sentinels**. Two more will come in the newlyweds' worlds, the
+  Celebrant in the graveyard and the Road Eater in the wasteland, and one with Vela, the Lantern.
 - The **entity** is called **Tetrakar** (decided on 26 December 2026), from "tetra", four. Death and
   the newlyweds never say its name. It is not in the game yet. It is a shape-shifter from the fourth dimension, seen as
   the 3D cross-section of a 4D body that keeps changing without moving, and it is fought across
@@ -47,6 +47,40 @@ taking it gives a memory back.
 
 The other players are **copies of the engineer**, split with the world. The wake-up page says so:
 "If you meet someone with your same look, it is not a dream."
+
+## The engineer's story
+
+Decided by Giacomo (12 and 26 December 2026):
+
+- **The taller copy.** When the world split, the engineer split too. One of his copies, taller than the
+  player, saved Vela. The same one, dying, handed Bruno the portal device so that he and Pepe could get
+  away. The link comes out late in the story.
+- **Tetrakar's last form** is that copy: it devoured him and wears his body. It is the player's robot, but
+  stretched and wrong, with parts that vanish into the fourth dimension and the golden core in its chest.
+  It uses the player's moves and weapons, from the gauntlet to the scythe, and pieces of the sentinels
+  come out of its body.
+- **What it calls back.** Vela's debt, as she faces the one who saved her as an enemy: the jacket with the
+  sleeves too long, found after the Lantern, is the clue that prepares it. The guilt of the engineer, who
+  split the world and fights what he would have become had the entity taken him. And the whole game.
+
+Links proposed by Claude, to approve:
+
+1. **The lever.** The accident forced him, but it was he who pulled the lever. That is the guilt he
+   carries, and in the keys' last memory he says it.
+2. **Unlike copies.** The engineer's pieces are not alike and did not wake together, because time does not
+   run the same in every world. The taller copy woke years before the player: that is why Vela was a child.
+3. **The jacket.** The copy took it off to put out the fire on Vela, and left it on the old ship. It is the
+   same as the player's, only bigger. He never said a word that night.
+4. **The copy's end.** Tetrakar reaches him while he is with Pepe and Bruno. He takes the device off his
+   wrist, gives it to Bruno, sends them away and stays: he dies devoured, there and then. Bruno saw him
+   fall, not what took him.
+5. **Bruno knows.** At the first meeting he recognises the player's face and keeps quiet: "You look like
+   someone who remembers nothing." It is also why he lends the device to nobody.
+6. **The player** gets lost in the backrooms after the split, then wakes in the sandbox with no memory.
+   With the seven keys he remembers almost everything: what became of the other is missing, and he finds
+   it out inside Tetrakar.
+7. **At the end** Vela and Bruno recognise the same person together. The copy comes to himself for a moment
+   and speaks for the first time: "Now. Don't leave it open like I did."
 
 ## The ending
 
@@ -78,7 +112,7 @@ player's language. The fix is for the client to send its language when it joins,
 ### Captain Vela Morsalto
 
 A pirate captain on a flying ship, **La Morsalto**, named after the family she lost. A sentinel
-(not built yet) took her family and left her dying; one of the engineer's split copies saved her,
+(**the Lantern**, in the Secca, decided on 25 December 2026) took her family and left her dying; one of the engineer's split copies saved her,
 and she feels in his debt. She crosses the worlds fighting her own war.
 
 - **First meeting**, in the backrooms: a whistle far off grows into her scream, which wears thin
@@ -87,14 +121,15 @@ and she feels in his debt. She crosses the worlds fighting her own war.
   takes you for the copy that saved her: "You! I owe you my life." It was not you, and she does not know. That doubt runs through the plot. The debt she
   pays at once: she takes hold of you, screams again, and you are at the way out, by the portal
   home ("We're even. That's your door.").
-- **"You were taller"** (an open thread): in the first meeting she lets slip "...You were taller,
-  though. Or maybe not." Nobody answers it then. It comes back later: the copy that saved her was
-  another fracture of the engineer, and the difference is the first clue.
+- **"You were taller"**: in the first meeting she lets slip "...You were taller, though. Or maybe not."
+  Nobody answers it then. The first clue is the jacket on the old ship, after the Lantern: the sleeves
+  are too long, and Vela understands it was not you. The whole answer is Tetrakar's last form.
 - **Her part**: she carries you where portals do not reach (pieces cut off, islands between the
   worlds) and is the key to those ways; she knows the sentinels and has mapped their nests, so she
-  points to the machine's parts; she learns the copy that saved her is dead (or is you, from
-  another fracture) and stays all the same; her sentinel is a boss fought together, after which
-  the debt is paid and she chooses to come to the final fight.
+  points to the machine's parts; the Lantern is her sentinel, a boss fought
+  together: there she learns it was not you who saved her, that she paid her
+  debt to the wrong person, stays by choice and comes
+  to the final fight, where she learns what became of the one who did.
 - **Built as prototypes** (2026-12, the add-ons' `vela` and `morsalto`): she and her flying ship, called by
   command. Aboard she keeps the wheel and steps aside for a player who takes it; the story's other
   characters can come along. The first meeting in the backrooms is built (`incontro_vela`).
@@ -208,9 +243,9 @@ helps him and always says "You'll get hurt, Pepe." "Not this time!"
 
 ## Still to decide
 
-- The entity: its shape, its phases, which worlds the final fight crosses.
-- Vela's sentinel.
-- Who the taller copy was, and when Vela's "you were taller" comes back.
+- Tetrakar: the phases before the last, and which worlds the final fight crosses.
+- Who is the first to say the name Tetrakar in the game.
+- The links in the engineer's story, and what becomes of the other copies when the world is joined back.
 - The graveyard and the wasteland in detail (the proposals above and in SPOSI_E_ORCO.it.md).
 - How the newlyweds fight in the final battle: from opposite sides of the entity, each in their own
   style, and which phase brings them closer.
