@@ -251,6 +251,14 @@ local function frame()
             local line = math.deg(math.atan2(dx, -dz))
             local off = near(seen_yaw, line)
             if math.abs(off) > 8 then beside = math.sign(off) end
+            if scene and boss ~= 0 and oscuro.where() then
+                -- With Death there: from the side that spreads the three of them out, or whoever looks hides whom she speaks to.
+                local hx, _, hz = core.mob_pos(boss)
+                if hx and hz then
+                    local d = near(math.deg(math.atan2(hx - x, -(hz - z))), line)
+                    if math.abs(d) > 4 then beside = -math.sign(d) end
+                end
+            end
             want = line + beside * math.clamp(44 - flat * 3, 14, 36)
         else
             want = nil

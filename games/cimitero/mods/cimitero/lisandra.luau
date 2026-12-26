@@ -1059,13 +1059,12 @@ local function names(b: Body, p: number)
                 { wait = 96, run = function()
                     does(b, "calma", "calma", true)
                     V.feel(b.id, "plain")
-                    -- On the far side of her from whoever has named her: the three of them in one picture.
+                    -- Beside her, seen from whoever has named her: the three of them in one picture.
                     local px, _, pz = core.player_pos(p)
                     local bx, _, bz = core.mob_pos(b.id)
                     local x, z = COURT.x, COURT.z + 3
                     if px and pz and bx and bz then
-                        local l = math.max(math.sqrt((bx - px) ^ 2 + (bz - pz) ^ 2), 0.1)
-                        x, z = bx + (bx - px) / l * 2.6, bz + (bz - pz) / l * 2.6
+                        x, z = oscuro.beside(bx, COURT.y, bz, px, pz)
                     end
                     death = oscuro.comes("cimitero:morte", "cimitero:clessidra", x, COURT.y, z, bx or COURT.x, bz or COURT.z)
                     if death ~= 0 then

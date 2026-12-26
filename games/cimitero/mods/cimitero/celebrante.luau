@@ -1530,9 +1530,7 @@ local function after(p: number)
         local x, y, z = core.mob_pos(her)
         local px, _, pz = core.player_pos(p)
         if x == nil or y == nil or z == nil or px == nil or pz == nil then return end
-        -- On the side of the altar: between her and the way out there is nobody, and it is of no use.
-        local l = math.max(math.sqrt((x - px) ^ 2 + (z - pz) ^ 2), 0.1)
-        local ax, az = kept(x + (x - px) / l * 2.6 + 0.8, z + (z - pz) / l * 2.6)
+        local ax, az = kept(oscuro.beside(x, room.y, z, px, pz))
         death = oscuro.comes("cimitero:morte", "cimitero:clessidra", ax, room.y, az, x, z)
         if death == 0 then return end
         K.stile.spared[death] = true

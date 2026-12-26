@@ -52,6 +52,25 @@ function M.comes(kind: string, held: string, x: number, y: number, z: number, lx
     return id
 end
 
+-- Where she had better stand to speak with whoever is at hx, hz, told to somebody at px, pz: beside them and a little past, so
+-- that neither she nor her door is behind their back in the picture. The side with more room to it.
+function M.beside(hx: number, y: number, hz: number, px: number, pz: number): (number, number)
+    local l = math.max(math.sqrt((hx - px) ^ 2 + (hz - pz) ^ 2), 0.1)
+    local ax, az = (hx - px) / l, (hz - pz) / l
+    local bx, bz, most = hx, hz, -1
+    for _, side in { 1, -1 } do
+        local dx, dz = -az * side * 0.88 + ax * 0.47, ax * side * 0.88 + az * 0.47
+        local free = 0
+        for i = 2, 12 do
+            local x, z = hx + dx * i * 0.5, hz + dz * i * 0.5
+            if core.get_block(x // 1, (y + 0.5) // 1, z // 1) ~= 0 or core.get_block(x // 1, (y + 1.5) // 1, z // 1) ~= 0 then break end
+            free = i
+        end
+        if free > most then bx, bz, most = hx + dx * 2.6, hz + dz * 2.6, free end
+    end
+    return bx, bz
+end
+
 -- And away, from wherever she has got to. `gone` once she is no more.
 function M.goes(id: number, gone: (() -> ())?)
     local w = walkers[id]
