@@ -605,6 +605,17 @@ LASH = {
 }
 
 
+# The one with the flamethrower (games/wasteland, pesa.luau): it is brought to the hip, and shakes him while it burns; and he
+# finds out what is on fire.
+BURN = {
+    "fiamma": [(t, pose(legs(-30 + 2 * b, 34, .16), {SPINE: (8 + 3 * b, -12 + 9 * s), CHEST: (4,), HEAD: (-8, 10), AR: (-4 + 3 * b, 0, 10), FR: (66,), HR: (-64 - 4 * b,),
+                                                    AL: (44 + 3 * b, -22), FL: (46,)}))
+               for t, b, s in ((0, 0, -1), (.12, 1, -.6), (.24, 0, 0), (.36, 1, .6), (.48, 0, 1), (.60, 1, .6), (.72, 0, 0), (.84, 1, -.6), (.96, 0, -1))],
+    "brucia": [(t, pose(legs(26 * s, -26 * s, .06), {SPINE: (12, 26 * s), HEAD: (14, 30 * s), AR: (150, 0, 24 + 12 * s), FR: (40 + 30 * s,), AL: (150, 0, -24 + 12 * s), FL: (40 - 30 * s,)}))
+               for t, s in ((0, 0), (.11, 1), (.22, 0), (.33, -1), (.44, 0))],
+}
+
+
 def lash():
     for kind in ("moltiplicato", "invitato_cugina"):
         m = Rig(f"{ROOT}/games/wasteland/mods/wasteland/{kind}.gltf")
@@ -628,6 +639,10 @@ def main():
         return anime()
     if sys.argv[1:] == ["frusta"]:
         return lash()
+    if sys.argv[1:] == ["fiamma"]:
+        m = Rig(f"{ROOT}/games/wasteland/mods/wasteland/moltiplicato.gltf")
+        dead(m, BURN)
+        return print("moltiplicato", [len(b) for b in m.bins])
     if sys.argv[1:] == ["novelli"]:
         return novelli()
     r = Rig(os.path.realpath(f"{ROOT}/mods/robot/robot.gltf"))

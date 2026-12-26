@@ -57,6 +57,7 @@ vanno d'accordo, vale la decisione con la data più recente.
   succede. (26 dicembre) Come è fatto è una proposta di Claude: la pesa dei camion, lui che cerca una ruota e non dice il nome, i predoni che lo
   colpiscono apposta per diventare di più, il gigante fatto di Tobia con lui in cima, le battute.
 - **Le copie di Tobia attaccano anche i predoni**, non solo il giocatore. (26 dicembre)
+- **Ogni attacco a Tobia crea molte copie**, e c'è un **predone col lanciafiamme** che ne crea un sacco. (26 dicembre)
 - **L'inseguimento parte davanti al giocatore e per un motivo.** Tobia è a piedi accanto al carrozzone, ci si parla, non vuole averci a che
   fare, sale e parte. (26 dicembre) Le battute e il motivo («finché guido, sto tornando») sono proposte di Claude.
 - **Il primo inseguimento resta sulla strada del canyon**, quella larga dopo la chiesetta, che non finisce mai: Giacomo la vuole lasciata tale. Il

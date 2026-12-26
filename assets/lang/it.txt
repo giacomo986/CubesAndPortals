@@ -2779,3 +2779,4 @@ Fucile = Fucile
 Tanica = Tanica
 Clessidra = Clessidra
 /cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | ombra | vetrata | orologiaio | lisandra N | anello | borgo N | duomo N | celebrante N | spada | falce | guanto | allagata | nemici | capo = /cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | ombra | vetrata | orologiaio | lisandra N | anello | borgo N | duomo N | celebrante N | spada | falce | guanto | allagata | nemici | capo
+Lanciafiamme = Lanciafiamme

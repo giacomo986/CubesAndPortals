@@ -7,6 +7,8 @@
 --   2 six raiders and more want more of him, and strike him, not the player. Every
 --     blow, the player's too, is one more, who goes for whoever is there, the
 --     player or a raider; and one notch more of his laugh. The notches go down by themselves
+--     Among them one with a flamethrower: as long as it burns there is one
+--     more of him every fifth of a second, and it goes up with whoever has it
 --   3 at five the copies climb on each other's shoulders, with him sat on top
 --     laughing: more than six metres of him (colosso.luau draws it). It is brought down
 --     by its feet, three times, and each time it loses a piece
@@ -34,10 +36,12 @@ local function kind(name: string, file: string, speed: number)
     core.register_mob("wasteland:" .. name, core.register_model("wasteland:" .. name, file), WHOLE, speed, "worker", 0, 1, 1, "", 1, nil, false, nil, false, "mod:never")
 end
 kind("devoto", "moltiplicato.gltf", 3.4)
+core.register_item("wasteland:lanciafiamme", 1)
+core.register_model("wasteland:lanciafiamme_held", "lanciafiamme_held.gltf")
 kind("copia_t", "tobia.gltf", 2.2)
 
-type Raider = { b: W.Body, a: number, next: number, dead: boolean, fx: number, fz: number }
-type Copy = { b: W.Body, life: number, tx: number, tz: number, fx: number, fz: number, key: string, foot: boolean, wants: boolean }
+type Raider = { b: W.Body, a: number, next: number, dead: boolean, fx: number, fz: number, safe: number, fire: boolean, way: number, key: string }
+type Copy = { b: W.Body, life: number, tx: number, tz: number, fx: number, fz: number, key: string, foot: boolean, wants: boolean, one: boolean, out: number }
 type Giant = { x: number, z: number, a: number, does: string, t: number, ph: number, hp: number, whole: number, stage: number, feet: { Copy }, lift: { number }, which: number, tx: number, tz: number, wave: number, last: string, hits: { [number]: boolean } }
 type Scene = {
     phase: string, t: number, p: number, tobia: number, look: string, yaw: number, blows: number, struck: number, laugh: number, given: number,
@@ -82,29 +86,54 @@ end
 
 -- ------------------------------------------------ those who come out of him
 local function comes(s: Scene, x: number, z: number, fx: number, fz: number, foot: boolean?): Copy?
-    local b = W.spawn("copia_t", x, Y, z, if foot then 999 else 7)
+    local b = W.spawn("copia_t", x, Y, z, if foot then 999 else 6)
     if b == nil then return nil end
     made += 1
     V.new(b.id, "tobia", "mad")
-    local c: Copy = { b = b, life = 16, tx = x, tz = z, fx = fx, fz = fz, key = "pesa_c" .. made, foot = foot == true, wants = made % 2 == 0 }
+    local c: Copy = { b = b, life = 16, tx = x, tz = z, fx = fx, fz = fz, key = "pesa_c" .. made, foot = foot == true, wants = made % 2 == 0, one = false, out = 2.4 }
     if not foot then
         W.does(b, "esce", "copia_esce")
         table.insert(s.copies, c)
     end
     return c
 end
-local function goes(c: Copy)
+local function goes(c: Copy, quiet: boolean?)
     local x, y, z = core.mob_pos(c.b.id)
     if x and y and z then
         C.burst("polvere", x, y, z)
-        C.burst("anima", x, y, z)
+        -- Of a crowd that goes all at once, one in three.
+        if quiet ~= true or c.b.id % 3 == 0 then C.burst("anima", x, y, z) end
     end
     C.drop(c.key)
     W.gone(c.b)
 end
 local function alive(s: Scene): number return #s.copies end
 
--- He is struck: thrown, he laughs, and there is one more.
+-- How many of him there may be, besides him.
+local CROWD = 20
+local function bursts(s: Scene, n: number, out: number, lit: boolean)
+    for _ = 1, n do
+        if alive(s) >= CROWD then return end
+        local a = made * 2.4 + math.random()
+        local c = comes(s, s.x + math.cos(a) * 0.9, s.z + math.sin(a) * 0.9, math.cos(a), math.sin(a))
+        if c == nil then continue end
+        c.out = out * (0.7 + math.random() * 0.6)
+        if lit then core.net.send(0, `accesa\t{c.b.id}\t7`) end
+    end
+end
+-- Burnt: he laughs all through it, and they come out alight.
+local function burns(s: Scene, n: number)
+    s.given += 0.25 * n
+    s.laugh = math.min(4.9, s.laugh + 0.16 * n)
+    if s.struck <= 0.2 then
+        s.struck, s.look = 1.0, ""
+        core.mob_act(s.tobia, "", "")
+        does(s, "pesa_colpito", "mad")
+        sound("tobia_ride", s.x, s.z, 1.6)
+    end
+    bursts(s, n, 4.5, true)
+end
+-- He is struck: thrown, he laughs, and there are more of him; the harder he laughs, the more.
 local function strikes(s: Scene, fx: number, fz: number)
     s.struck, s.given = 1.0, s.given + 1
     s.laugh = math.min(5, s.laugh + 1)
@@ -114,10 +143,7 @@ local function strikes(s: Scene, fx: number, fz: number)
     sound("tobia_ride", s.x, s.z, 1.6)
     sound("lamiera_urto", s.x, s.z)
     C.burst("lampo", 0, 0, 0, s.tobia, 1.4)
-    if alive(s) < 6 then
-        local a = math.atan2(fz, fx) + (if s.given % 2 == 0 then 1 else -1) * 0.9
-        comes(s, s.x + math.cos(a) * 0.9, s.z + math.sin(a) * 0.9, math.cos(a), math.sin(a))
-    end
+    bursts(s, if s.laugh > 2.5 then 3 else 2, 3, false)
 end
 
 local function to_player(x: number, z: number): (number, number, number, number, number)
@@ -132,23 +158,27 @@ local function kept(x: number, z: number): (number, number)
     if d > ROOM then return X + (x - X) / d * ROOM, Z + (z - Z) / d * ROOM end
     return x, z
 end
--- Whoever stands that near a place takes it: a raider too, thrown back and forgetting for a while who he was after.
-local function lands(x: number, z: number, r: number, damage: number, push: number): boolean
+-- Whoever stands that near a place takes it: a raider too, thrown back and forgetting for a while who he was after. `theirs`:
+-- meant for a raider, and only they do; so the red on the ground is always for the player, with twenty of them about.
+local function lands(x: number, z: number, r: number, damage: number, push: number, theirs: boolean?): boolean
     local any = false
     local s = S
     local raiders: { Raider } = if s then s.raiders else {}
     for _, o in raiders do
         local ox, oy, oz = core.mob_pos(o.b.id)
-        if ox == nil or oy == nil or oz == nil or o.dead then continue end
+        if ox == nil or oy == nil or oz == nil or o.dead or W.clock < o.safe then continue end
         local d = math.sqrt((ox - x) ^ 2 + (oz - z) ^ 2)
         if d > r + 0.2 then continue end
-        o.b.hp -= damage * 2.5
+        o.b.hp -= damage * 1.3
+        o.safe = W.clock + 1.4
         o.fx, o.fz = (ox - x) / math.max(d, 0.1), (oz - z) / math.max(d, 0.1)
-        W.does(o.b, "barcolla", "jump_loop")
+        -- The one with the tank on him is heavier: he does not leave off.
+        if not o.fire then W.does(o.b, "barcolla", "jump_loop") end
         sound("moltiplicato_hurt", ox, oz)
         C.burst("scoppio", ox, oy + 1, oz, 0.7)
         any = true
     end
+    if theirs then return any end
     for _, p in core.players() do
         local px, py, pz = core.player_pos(p)
         if px == nil or py == nil or pz == nil then continue end
@@ -172,6 +202,12 @@ local function prey(s: Scene, c: Copy, x: number, z: number): (number, number, n
     local p, ax, az, far = to_player(x, z)
     return p, ax, az, far, false
 end
+-- How many are about to strike a raider: they take turns, too.
+local function busy(s: Scene): number
+    local n = 0
+    for _, c in s.copies do if c.one and (c.b.does == "abbraccia" or c.b.does == "salta") then n += 1 end end
+    return n
+end
 local function copy_moves(s: Scene, c: Copy, dt: number): boolean
     local b = c.b
     local x, y, z = core.mob_pos(b.id)
@@ -192,13 +228,21 @@ local function copy_moves(s: Scene, c: Copy, dt: number): boolean
         return false
     end
     local p, fx, fz, far, one = prey(s, c, x, z)
+    if s.phase == "raduno" and b.does == "cammina" then
+        -- All to him, at a run.
+        local dx, dz = s.x - x, s.z - z
+        far = math.max(math.sqrt(dx * dx + dz * dz), 0.05)
+        fx, fz = dx / far, dz / far
+        if far > 1.3 then x, z = x + fx * 3.4 * dt, z + fz * 3.4 * dt end
+    end
     if b.does == "esce" then
-        if b.t < 0.6 then x, z = x + c.fx * dt * 2.4, z + c.fz * dt * 2.4 end
+        if b.t < 0.6 then x, z = x + c.fx * dt * c.out, z + c.fz * dt * c.out end
         if b.t > 1.08 then W.does(b, "cammina", "copia_cammina") end
     elseif b.does == "cammina" then
         c.fx, c.fz = fx, fz
         if far > 1.3 then x, z = x + fx * 2.3 * dt, z + fz * 2.3 * dt end
-        if (p ~= 0 or one) and s.phase ~= "raduno" and b.t > 0.7 and (one or W.may(p, x, z)) then
+        if (p ~= 0 or one) and s.phase ~= "raduno" and b.t > 0.7 and (if one then far < 9 and busy(s) < 4 else W.may(p, x, z)) then
+            c.one = one
             if far < 2.3 then
                 if not one then W.takes(p, 1) end
                 W.does(b, "abbraccia", "copia_abbraccia")
@@ -214,14 +258,14 @@ local function copy_moves(s: Scene, c: Copy, dt: number): boolean
             else b.t = 0.3 end
         end
     elseif b.does == "abbraccia" then
-        C.ring(c.key, c.tx, Y, c.tz, 1.7, b.t > 0.75)
+        if not c.one then C.ring(c.key, c.tx, Y, c.tz, 1.7, b.t > 0.75) end
         if b.t > 0.8 and b.t - dt <= 0.8 then
-            if lands(c.tx, c.tz, 1.7, 2, 4) then sound("tobia_ride", x, z) end
+            if lands(c.tx, c.tz, 1.7, if c.one then 2 else 1, 4, c.one) then sound("tobia_ride", x, z) end
             C.drop(c.key)
         end
         if b.t > 1.22 then W.does(b, "resta", "idle") end
     elseif b.does == "salta" then
-        C.ring(c.key, c.tx, Y, c.tz, 1.9, b.t > 1)
+        if not c.one then C.ring(c.key, c.tx, Y, c.tz, 1.9, b.t > 1) end
         local q = math.clamp((b.t - 0.42) / 0.66, 0, 1)
         x, z, y = c.fx + (c.tx - c.fx) * q, c.fz + (c.tz - c.fz) * q, Y + math.sin(q * math.pi) * 2.6
         if q >= 1 then
@@ -229,7 +273,7 @@ local function copy_moves(s: Scene, c: Copy, dt: number): boolean
             C.burst("onda", c.tx, Y, c.tz, 6, 2.2)
             C.burst("polvere", c.tx, Y, c.tz)
             sound("lamiera_urto", c.tx, c.tz)
-            lands(c.tx, c.tz, 1.9, 3, 6)
+            lands(c.tx, c.tz, 1.9, if c.one then 3 else 2, 6, c.one)
             c.fx, c.fz = fx, fz
             W.does(b, "resta", "idle")
         end
@@ -262,16 +306,94 @@ table.insert(W.prey, function(offer)
 end)
 
 -- ------------------------------------------------ the raiders, who want more of him
-local function raider(s: Scene, a: number, far: number): Raider?
+local function raider(s: Scene, a: number, far: number, fire: boolean?): Raider?
     local x, z = X + math.cos(a) * far, Z + math.sin(a) * far
-    local b = W.spawn("devoto", x, Y, z, 24)
+    local b = W.spawn("devoto", x, Y, z, if fire then 36 else 24)
     if b == nil then return nil end
-    b.held = "wasteland:" .. ({ "giratubi", "piede" })[#s.raiders % 2 + 1]
+    b.held = "wasteland:" .. (if fire then "lanciafiamme" else ({ "giratubi", "piede" })[#s.raiders % 2 + 1])
     W.does(b, "corre", "run")
-    local r: Raider = { b = b, a = a, next = 0, dead = false, fx = 0, fz = 0 }
+    local r: Raider = { b = b, a = a, next = 0, dead = false, fx = 0, fz = 0, safe = 0, fire = fire == true, way = 0, key = "pesa_f" .. b.id }
     table.insert(s.raiders, r)
     sound("moltiplicato_say", x, z)
     return r
+end
+-- The one with the flamethrower: he keeps off, takes aim, and burns all there is that way. Brought down, his tank goes up.
+local BURNS, REACH = 2.6, 8.5
+local function flamer_moves(s: Scene, r: Raider, x: number, y: number, z: number, dt: number): boolean
+    local b = r.b
+    local dx, dz = s.x - x, s.z - z
+    local d = math.max(math.sqrt(dx * dx + dz * dz), 0.05)
+    local to = math.atan2(dz, dx)
+    local function flame(on: number) core.net.send(0, string.format("fiamma\t%d\t%d\t%.3f", b.id, on, r.way)) end
+    if b.hp <= 0 and not r.dead then
+        r.dead = true
+        C.drop(r.key)
+        flame(0)
+        W.does(b, "scoppia", "brucia")
+        core.net.send(0, `accesa\t{b.id}\t1.2`)
+        sound("spurgo_conato", x, z)
+        W.beaten(W.nearest(x, y, z), x, y, z)
+    end
+    if b.does == "scoppia" then
+        C.ring(r.key, x, Y, z, 3.1, b.t > 0.95)
+        if b.t < 1.1 then return true end
+        C.drop(r.key)
+        for i = 1, 4 do C.burst("fiammata", x + math.cos(i * 1.6) * 1.3, y, z + math.sin(i * 1.6) * 1.3, 1.6) end
+        C.burst("scoppio", x, y + 1, z, 2)
+        C.burst("onda", x, y, z, 10, 5)
+        sound("spurgo_fuoco", x, z)
+        sound("lamiera_urto", x, z)
+        r.b.does = "scoppiato"
+        lands(x, z, 3.1, 4, 10)
+        if d < 7 and (s.phase == "coro" or s.phase == "primo") then
+            burns(s, 5)
+            if s.left == 0 and #s.raiders == 1 then s.laugh = 5 end
+        end
+        W.falls(b)
+        return false
+    end
+    if s.phase == "raduno" then return true end
+    if b.does == "corre" then
+        if d > 4.8 then x, z = x + dx / d * 4 * dt, z + dz / d * 4 * dt else
+            r.way = to
+            W.does(b, "mira", "fiamma")
+            W.glint(b)
+            sound("tamburo_clic", x, z)
+        end
+    elseif b.does == "mira" then
+        r.way = to
+        flame(1)
+        C.lane(r.key, b.id, b.id, r.way, REACH, 2.6)
+        if b.t > 1.1 then
+            b.does, b.t, r.next = "brucia", 0, 0
+            sound("verme_fiamma", x, z)
+        end
+    elseif b.does == "brucia" then
+        r.way = to + math.sin(b.t * 2.6) * 0.16
+        flame(2)
+        C.lane(r.key, b.id, b.id, r.way, REACH, 2.6)
+        if b.t % 0.85 < dt then sound("spurgo_fuoco", x, z) end
+        if b.t > 0.35 and r.next <= 0 then
+            r.next = 0.2
+            burns(s, 1)
+        end
+        for _, p in core.players() do
+            local px, py, pz = core.player_pos(p)
+            if px == nil or py == nil or pz == nil or b.t < 0.3 then continue end
+            local ox, oz = px - x, pz - z
+            local ahead, side = ox * math.cos(r.way) + oz * math.sin(r.way), math.abs(oz * math.cos(r.way) - ox * math.sin(r.way))
+            if ahead > 0.2 and ahead < math.min(REACH, 1 + b.t * 14) and side < 0.55 + ahead * 0.11 and math.abs(py - Y) < 2 then W.reaches(p, 2, math.cos(r.way), math.sin(r.way), 3) end
+        end
+        if b.t > BURNS then
+            C.drop(r.key)
+            flame(0)
+            W.does(b, "riprende", "idle")
+        end
+    elseif b.t > 2.6 then W.does(b, "corre", "run") end
+    y = W.settle(x, y, z, dt)
+    core.mob_place(b.id, x, y, z)
+    core.mob_face(b.id, x + math.cos(if b.does == "brucia" then r.way else to) * 9, z + math.sin(if b.does == "brucia" then r.way else to) * 9)
+    return true
 end
 local function raider_moves(s: Scene, r: Raider, dt: number): boolean
     local b = r.b
@@ -279,6 +401,7 @@ local function raider_moves(s: Scene, r: Raider, dt: number): boolean
     if x == nil or y == nil or z == nil or W.bodies[b.id] == nil then return false end
     b.hp -= W.blows(b)
     r.next -= dt
+    if r.fire then return flamer_moves(s, r, x, y, z, dt) end
     local dx, dz = s.x - x, s.z - z
     local d = math.max(math.sqrt(dx * dx + dz * dz), 0.05)
     local last = s.phase == "coro" and s.left == 0 and #s.raiders == 1
@@ -345,7 +468,7 @@ local function giant(s: Scene)
     local p, fx, fz = to_player(X, Z)
     if s.tobia ~= 0 then core.mob_remove(s.tobia) end
     s.tobia, s.look = 0, ""
-    for _, c in s.copies do goes(c) end
+    for _, c in s.copies do goes(c, true) end
     s.copies = {}
     -- The more he was struck, the more of him there is.
     local whole = math.clamp(22 + s.given, 26, 36)
@@ -363,7 +486,7 @@ local function giant(s: Scene)
     lamps(5)
     sound("tobia_ride", X, Z, 5)
     sound("verme_ruggito", X, Z, 3)
-    for _, q in near(s) do core.net.send(q, "titolo\tTobia, tutti quanti") end
+    for _, q in near(s) do core.net.send(q, "titolo\tUn signore elegante, tutti quanti") end
     cries(s, "Lui è in cima, e ride. Non è lui che va colpito: sono i piedi.")
     if p ~= 0 then W.takes(p, 2.5) end
 end
@@ -392,6 +515,12 @@ local function giant_moves(s: Scene, g: Giant, dt: number)
             sound("resa", g.x, g.z, 3)
             if g.stage >= 3 then falls_down(s, g) else
                 now(g, "cede")
+                -- What comes off it is on its feet again soon.
+                for i = 1, 4 do
+                    local x, z = kept(g.x + math.cos(i * 1.57) * 2.6, g.z + math.sin(i * 1.57) * 2.6)
+                    local c = comes(s, x, z, math.cos(i * 1.57), math.sin(i * 1.57))
+                    if c then c.out = 3.5 end
+                end
                 for _, q in near(s) do core.heal(q, 4) end
                 cries(s, if g.stage == 1 then "Ha perso un braccio! E adesso ride più forte: salta l'onda." else "Ne mancano ancora, e si sta aprendo. Un'altra volta!")
             end
@@ -416,7 +545,7 @@ local function giant_moves(s: Scene, g: Giant, dt: number)
             local can = {}
             if far < 4.6 then can = { "pestone", "manata" } else can = { "lancio", "pestone" } end
             if g.stage > 0 then table.insert(can, "risata") end
-            if alive(s) >= 2 then
+            if alive(s) >= 6 then
                 local i = table.find(can, "lancio")
                 if i then table.remove(can, i) end
             end
@@ -682,7 +811,12 @@ local function step(s: Scene, dt: number): ()
             s.t = 0
             -- As far from who defends him as can be.
             local _, fx, fz = to_player(s.x, s.z)
-            raider(s, math.atan2(-fz, -fx) + math.random() * 2 - 1, 10)
+            local fire = s.left == 3
+            raider(s, math.atan2(-fz, -fx) + math.random() * 2 - 1, if fire then 12 else 10, fire)
+            if fire then
+                cries(s, "Un predone: «Fate largo! Con questo ne facciamo un esercito!»")
+                for _, q in here do core.notice(q, "Il lanciafiamme lo moltiplica finché brucia: ferma chi lo porta. Poi allontanati, il serbatoio scoppia.") end
+            end
             -- However quick they are to stop them, he is struck a few times.
             if s.left == 0 and s.given < 4 and s.more < 4 then s.left, s.more = 1, s.more + 1 end
             if s.left == 1 then once(s, "due", "Lui: «Scusate. Scusate tutti. Ah ah! Non lo faccio apposta!»") end
@@ -693,7 +827,11 @@ local function step(s: Scene, dt: number): ()
             s.laugh = 5
             phase(s, "raduno")
             lamps(5)
-            for _, r in s.raiders do if W.bodies[r.b.id] then W.falls(r.b) end end
+            for _, r in s.raiders do
+                C.drop(r.key)
+                core.net.send(0, `fiamma\t{r.b.id}\t0\t0`)
+                if W.bodies[r.b.id] then W.falls(r.b) end
+            end
             s.raiders = {}
             cries(s, "Lui: «Non... ah ah ah... non ci sto più! Non ci stiamo più!»")
         end
@@ -713,7 +851,7 @@ local function step(s: Scene, dt: number): ()
         if g == nil then return end
         giant_moves(s, g, dt)
         if g.does == "crolla" and g.t > 2.2 then
-            for _, c in s.copies do goes(c) end
+            for _, c in s.copies do goes(c, true) end
             s.copies, s.giant, s.laugh = {}, nil, 0
             s.x, s.z = g.x, g.z
             core.net.send(0, "colosso\tvia")

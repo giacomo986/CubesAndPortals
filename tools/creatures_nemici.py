@@ -660,6 +660,24 @@ def piede(f):
     f.bones = {b: {(i, -k - 1, j): v for (i, j, k), v in cells.items()} for b, cells in f.bones.items()}
 
 
+def lanciafiamme(f):
+    """A flamethrower of scrap: a drum of fuel under a length of pipe, a trigger, and at the end a little flame that never goes out."""
+    f.box("a", lambda i, j, k: "metal_dark" if k % 9 == 0 else "metal", (-2, 2), (-1, 3), (-10, 36))
+    for k in range(-8, 20):
+        for i in range(-6, 6):
+            for j in range(-14, -2):
+                d = math.hypot(i + .5, j + 8)
+                if d < 6 and (d > 4.4 or k in (-8, 19)):
+                    f.put("a", "metal_light" if k in (-8, 19) else "brass" if k in (-3, 14) else "red_dark" if (i + j) % 5 == 0 else "red", (i, j, k))
+    for k in range(20, 32):
+        f.box("a", "brass", (-1, 1), (-7 + (k - 20) // 2, -5 + (k - 20) // 2), (k, k + 1))
+    f.box("a", "metal_dark", (-4, 4), (-3, 5), (34, 42))
+    f.box("a", "metal_light", (-3, 3), (-2, 4), (42, 44))
+    f.box("a", "flame", (-1, 1), (5, 8), (39, 42))
+    f.box("a", "wrap", (-2, 3), (-5, 4), (-16, -9))
+    f.bones = {b: {(i, -k - 1, j): v for (i, j, k), v in cells.items()} for b, cells in f.bones.items()}
+
+
 def catena_arma(f):
     """Two turns of chain round a fist, and the link the rest hangs from (catene.luau)."""
     for n in range(9):
@@ -1343,5 +1361,5 @@ THINGS = {
     "tamburi": (thing(RED, tamburi), "wasteland"),
     "pozza": (thing({"oil": "1f1b22", "oil_light": "3a3044", "sheen": "7a5cff"}, pozza), "wasteland"),
     "fune_w": (thing(ROPE, fune), "wasteland"), "fucile_held": (fucile, "wasteland"), "tanica_held": (thing(RED, tanica), "wasteland"),
-    "giratubi_held": (thing({**RED, "brass": "c4934a"}, giratubi), "wasteland"), "piede_held": (thing({}, piede), "wasteland"), "catena_arma_held": (thing({"brass": "c4934a"}, catena_arma), "wasteland"), "lucchetto": (thing({"brass": "c4934a"}, lucchetto), "wasteland"),
+    "giratubi_held": (thing({**RED, "brass": "c4934a"}, giratubi), "wasteland"), "piede_held": (thing({}, piede), "wasteland"), "lanciafiamme_held": (thing({**RED, "brass": "c4934a", "flame": "ffb04a"}, lanciafiamme, ("flame",)), "wasteland"), "catena_arma_held": (thing({"brass": "c4934a"}, catena_arma), "wasteland"), "lucchetto": (thing({"brass": "c4934a"}, lucchetto), "wasteland"),
 }

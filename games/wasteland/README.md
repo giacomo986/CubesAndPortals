@@ -61,8 +61,9 @@ his name. He cannot be hurt; what happens to him is seen here whole, before anyb
 | | |
 |---|---|
 | The first blow | while he talks a raider clubs him from behind. He laughs, and there is one more of him |
-| One more | other raiders run to strike **him**, to become more. Every blow, yours too, makes a copy that goes for whoever is there, you or a raider (a hug or a leap, told in red: whoever is in the red takes it, raiders too) and crumbles after a while. And it lights a lamp of the weighbridge: that is his laugh, which goes down by itself. Stop the raiders |
-| All of him | at five lamps, or when the last raider throws his pipe at him, the copies climb on each other's shoulders: a giant over six metres tall, with him sat on top, laughing. It is brought down by striking the two that are its feet, three times. It stamps, sweeps with an arm, throws a copy; an arm lost, it laughs so hard that the wave has to be jumped. The more he was struck, the longer the giant holds |
+| One more | other raiders run to strike **him**, to become more. Every blow, yours too, makes two or three copies that go for whoever is there, you or the raiders (a hug or a leap; the red on the ground is always for you, though a raider may end up in it). There is room for twenty and crumbles after a while. And it lights a lamp of the weighbridge: that is his laugh, which goes down by itself. Stop the raiders |
+| The flamethrower | a raider burns him and all there is that way: as long as it lasts, a copy on fire comes out every fifth of a second. Brought down, his tank whistles and blows up: better be away from it, and the others not |
+| All of him | at five lamps, or when the last raider throws his pipe at him, the copies climb on each other's shoulders: a giant over six metres tall, with him sat on top, laughing. It is brought down by striking the two that are its feet, three times. It stamps, sweeps with an arm, throws a copy; each time four of them get up again and go on by themselves; an arm lost, it laughs so hard that the wave has to be jumped. The more he was struck, the longer the giant holds |
 
 Then he gets up, does his bow tie, says he is sorry and goes, rolling his wheel. Whoever falls starts again from where they had got. Only after
 this is he found by his machine, and he remembers you.

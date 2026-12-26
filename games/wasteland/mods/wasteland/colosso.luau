@@ -3,7 +3,8 @@
 -- stands on are creatures, to be struck; everybody else is drawn here, each
 -- standing on the shoulders of the one below or hung by the hands from the one
 -- above, and the real one sat on top of them all. A piece it loses is thrown
--- about, and goes up in smoke. And the notches of his laugh.
+-- about, and goes up in smoke. And the notches of his laugh; and the fire of the
+-- raider's flamethrower, with whoever comes out of it alight.
 local L = require("./layout")
 local Y = L.G + 1
 local ids: { [string]: number } = {}
@@ -26,10 +27,19 @@ type Smoke = { x: number, y: number, z: number, t: number, s: number }
 local smoke: { Smoke } = {}
 local feet = { { x = 0.0, y = 0.0, z = 0.0 }, { x = 0.0, y = 0.0, z = 0.0 } }
 
+-- Who holds a flame, 1 about to and 2 at it, and which way; who is on fire, until when; and the fire in the air.
+type Jet = { on: boolean, way: number, heard: number }
+local jets: { [number]: Jet } = {}
+local alight: { [number]: number } = {}
+type Fire = { x: number, y: number, z: number, vx: number, vy: number, vz: number, t: number, long: number, s: number }
+local fire: { Fire } = {}
 core.event.on("core:net_message", function(ev)
     local m = string.split(ev.text :: string, "\t")
     local function n(i: number): number return tonumber(m[i]) or 0 end
-    if m[1] == "risata" then laugh, laugh_phase, laugh_at = n(2), m[3], clock
+    if m[1] == "accesa" then alight[n(2)] = clock + n(3)
+    elseif m[1] == "fiamma" then
+        if n(3) == 0 then jets[n(2)] = nil else jets[n(2)] = { on = n(3) == 2, way = n(4), heard = clock } end
+    elseif m[1] == "risata" then laugh, laugh_phase, laugh_at = n(2), m[3], clock
     elseif m[1] == "colosso" then
         if m[2] == "via" then
             g = nil
@@ -308,7 +318,61 @@ local function draw()
         fx("smoke", p.x, p.y + p.t * 0.7, p.z, p.s * (0.7 + p.t), 30, 25, 38, 170 * (1 - p.t) // 1, p.t)
     end
 end
-core.render.pass("wasteland:colosso", 74, draw)
+local owed, flamed = 0.0, 0.0
+local function fires()
+    local dt = math.clamp(clock - flamed, 0, 0.1)
+    flamed = clock
+    local fx = core.render.fx
+    owed += dt * 60
+    local n = owed // 1
+    owed -= n
+    for id, j in jets do
+        local hx, hy, hz = core.mob_hand(id)
+        if clock - j.heard > 0.5 then jets[id] = nil end
+        if hx == nil or hy == nil or hz == nil then continue end
+        local c, s = math.cos(j.way), math.sin(j.way)
+        local x, y, z = hx + c * 0.72, hy + 0.05, hz + s * 0.72
+        fx("glow", x, y + 0.08, z, if j.on then 1.3 else 0.35 + 0.12 * math.sin(clock * 40), 255, 190, 90, 230, 0.3)
+        if not j.on then continue end
+        for _ = 1, n do
+            if #fire > 260 then break end
+            local v, a = 11 + math.random() * 4, (math.random() - 0.5) * 0.24
+            local cc, ss = math.cos(j.way + a), math.sin(j.way + a)
+            table.insert(fire, { x = x, y = y, z = z, vx = cc * v, vy = math.random() * 0.8 - 0.5, vz = ss * v, t = 0, long = 0.62 + math.random() * 0.16, s = 0.5 + math.random() * 0.4 })
+        end
+    end
+    for id, till in alight do
+        local x, y, z = core.mob_pos(id)
+        if clock > till or x == nil or y == nil or z == nil then
+            alight[id] = nil
+            continue
+        end
+        local k = math.min(1, till - clock)
+        for i = 0, 5 do
+            local q = (clock * 1.7 + i / 6 + id * 0.13) % 1
+            local a = i * 1.9 + id + clock * 2
+            fx("glow", x + math.cos(a) * 0.27, y + 0.2 + q * 1.35, z + math.sin(a) * 0.27, (0.85 - q * 0.45) * k, 255, 150 - 90 * q // 1, 40, 235 * (1 - q * 0.8) * k // 1, 0.3)
+        end
+    end
+    for i = #fire, 1, -1 do
+        local o = fire[i]
+        o.t += dt
+        local q = o.t / o.long
+        if q >= 1 then
+            table.remove(fire, i)
+            continue
+        end
+        local slow = math.exp(-dt * 1.3)
+        o.vx, o.vy, o.vz = o.vx * slow, o.vy + 3 * dt, o.vz * slow
+        o.x, o.y, o.z = o.x + o.vx * dt, math.max(Y + 0.15, o.y + o.vy * dt), o.z + o.vz * dt
+        fx("glow", o.x, o.y, o.z, o.s * (0.6 + q * 2.1), 255, 170 - 110 * q // 1, 60 - 40 * q // 1, 130 * (1 - q * q) // 1, 0.3)
+        if q > 0.6 and i % 4 == 0 then fx("smoke", o.x, o.y + 0.5, o.z, 0.9 + q, 40, 32, 30, 120 * (1 - q) // 1, q) end
+    end
+end
+core.render.pass("wasteland:colosso", 74, function()
+    draw()
+    fires()
+end)
 
 core.hud.pass("wasteland:colosso", 88, function()
     if clock - laugh_at > 1 then
@@ -324,7 +388,7 @@ core.hud.pass("wasteland:colosso", 88, function()
     local s = g
     if s and s.does ~= "crolla" then
         -- Three lengths, one for each time it has to be brought down.
-        text(0.5, 0.036, "Tobia, tutti quanti", 0.028, 255, 226, 180)
+        text(0.5, 0.036, "Un signore elegante, tutti quanti", 0.028, 255, 226, 180)
         for i = 1, 3 do
             local x, w = 0.5 + (i - 2) * 0.2 * wide, 0.19
             local full = if i < 3 - s.stage then 1 elseif i == 3 - s.stage then math.clamp(s.hp, 0, 1) else 0

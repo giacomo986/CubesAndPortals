@@ -290,7 +290,14 @@ def main():
         put(im, ((x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)), steel if i % 2 else dark)
     put(im, [(x, y) for x in range(10, 14) for y in range(12, 15)], (196, 147, 74, 255))
     im.resize((32, 32), Image.NEAREST).save(os.path.join(OUT, "wasteland_catena_arma.png"))
-    print(len(t) + 7, "pictures in", os.path.relpath(OUT))
+    im = Image.new("RGBA", (N, N))
+    for i in range(9):
+        put(im, ((2 + i, 12 - i), (3 + i, 12 - i)), steel if i > 5 else dark)
+    put(im, [(x, y) for x in range(6, 10) for y in range(9, 14)], red)
+    put(im, ((6, 10), (7, 10), (8, 10), (9, 10)), (196, 147, 74, 255))
+    put(im, ((12, 3), (13, 2), (13, 1), (12, 2), (14, 2), (11, 2)), (255, 160, 60, 255))
+    im.resize((32, 32), Image.NEAREST).save(os.path.join(OUT, "wasteland_lanciafiamme.png"))
+    print(len(t) + 8, "pictures in", os.path.relpath(OUT))
 
 
 if __name__ == "__main__":
