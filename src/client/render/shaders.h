@@ -396,6 +396,19 @@ vec3 water_fade(vec3 rgb, vec4 clip)
 }
 )"
 
+// A model's light from what the sun gives it (ndl, its shadow already in). Out
+// in the world the rest is the sky's: more from above, a little to one side.
+// It was one number, and in the shade or with the sun on the horizon a model of
+// one colour -- a chess piece -- was a silhouette. In the hand or on a panel
+// (no sun) ndl is a fixed light that already gives the shape.
+#define CNP_MODEL_LIGHT_GLSL R"(
+float model_light(vec3 n, float ndl)
+{
+    float sky = uSunOn > 0.5 ? mix(0.26, 0.66, 0.5 + 0.5 * dot(n, normalize(vec3(0.4, 0.9, 0.25)))) : 0.45;
+    return sky + (1.0 - sky) * ndl;
+}
+)"
+
 #define CNP_SUN_GLSL R"(
 // How much of the sun reaches this point, 0..1. Pushed out along the normal by
 // a texel and a half before looking it up, so a face does not shadow itself;
@@ -1338,7 +1351,7 @@ uniform vec3 uSliceRgb;   // the breach's light along the cut
 uniform float uSliceGlow; // 1 for a breach's, 0 for a portal's: its halves meet
 
 out vec4 fragColour;
-)" CNP_WATER_GLSL CNP_SUN_GLSL R"(
+)" CNP_WATER_GLSL CNP_SUN_GLSL CNP_MODEL_LIGHT_GLSL R"(
 float dissolve_hash(vec3 p)
 {
     return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
@@ -1387,7 +1400,7 @@ void main()
     } else {
         ndl = max(dot(n, normalize(vec3(0.4, 0.9, 0.25))), 0.0);
     }
-    float lit = 0.45 + 0.55 * ndl;
+    float lit = model_light(n, ndl);
     lit = mix(lit * uLight, 1.0, uGlow);
     // The texture's alpha cuts (a leaf, a rail); the material's sees through
     // (a vehicle's window, drawn after the rest of the model).
@@ -1459,7 +1472,7 @@ uniform float           uShadowOn;
 uniform float           uShadowTexel;
 
 out vec4 fragColour;
-)" CNP_WATER_GLSL CNP_SUN_GLSL CNP_CUT_GLSL R"(
+)" CNP_WATER_GLSL CNP_SUN_GLSL CNP_MODEL_LIGHT_GLSL CNP_CUT_GLSL R"(
 void main()
 {
     if (view_cut(vWorld)) discard;
@@ -1474,7 +1487,7 @@ void main()
     } else {
         ndl = max(dot(n, normalize(vec3(0.4, 0.9, 0.25))), 0.0);
     }
-    float lit = 0.45 + 0.55 * ndl;
+    float lit = model_light(n, ndl);
     lit = mix(lit * vLight, 1.0, uGlow);
     vec4 tex = texture(uTexture, vUV);
     if (tex.a < 0.5) discard;
