@@ -142,7 +142,9 @@ world apart (decided by Giacomo, 26 December 2026). They are "alive"
 through a **pact with Death** (decided by Giacomo, 21 December 2026), and they look for each other
 under that pact's price. The curses mirror: he cannot die, she cannot stop bringing death.
 
-- **Tobia** is immortal. Every blow leaves a dying copy of him on the ground, which moves and can
+- **Tobia** is happy to be getting married, and runs from nothing: he was on his way back with the ring
+  when the Road Eater, the wasteland's sentinel, swallowed him (decided by Giacomo, 26 December 2026).
+  He is immortal. Every blow leaves a dying copy of him on the ground, which moves and can
   act (strike, grab, crawl) for a few seconds before it dies, and the more he is hit the madder he
   laughs. He is beaten without hitting him (pushed, tied, trapped), since every blow makes more of
   him.

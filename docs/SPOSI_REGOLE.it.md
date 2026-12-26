@@ -45,6 +45,8 @@ vanno d'accordo, vale la decisione con la data più recente.
 
 ### Tobia
 
+- **Non ha paura di sposarsi: è contento di farlo.** È **rimasto vittima della sentinella**, il Divoratore di strade, che l'ha inghiottito
+  mentre tornava con l'anello. Nessuna battuta, sua o di altri, deve far pensare che scappi dalle nozze. (26 dicembre)
 - Elegante, pallido e **serio**. Ride soltanto **quando viene colpito**, e ogni colpo lascia una copia morente.
   Non può morire. (12 dicembre)
 - **Non si colpisce**: si aggancia, si lega, si intrappola.
@@ -60,7 +62,9 @@ vanno d'accordo, vale la decisione con la data più recente.
 - **Ogni attacco a Tobia crea molte copie**, e c'è un **predone col lanciafiamme** che ne crea un sacco. (26 dicembre)
 - **In multiplayer** chi è vicino a una conversazione della trama la vede anche lui e ha lo stesso avanzamento. (26 dicembre) Vale per ogni conversazione nuova: quello che un dialogo dà va dato a tutti con `T.with(scena)`.
 - **L'inseguimento parte davanti al giocatore e per un motivo.** Tobia è a piedi accanto al carrozzone, ci si parla, non vuole averci a che
-  fare, sale e parte. (26 dicembre) Le battute e il motivo («finché guido, sto tornando») sono proposte di Claude.
+  fare, sale e parte. (26 dicembre) Il motivo non è mai la paura delle nozze. Le battute sono proposte di Claude: il
+  Divoratore gli ha mangiato i ricordi, lui corre a un appuntamento bellissimo che non sa più quale sia, e non vuole passeggeri perché chi era
+  con lui è stato mangiato.
 - **Il primo inseguimento resta sulla strada del canyon**, quella larga dopo la chiesetta, che non finisce mai: Giacomo la vuole lasciata tale. Il
   vecchio autodromo non c'entra con Tobia: è una **missione secondaria**, il Gran Premio dei Moltiplicati. (26 dicembre, corregge il «circuito» scritto
   lo stesso giorno, che era un malinteso)

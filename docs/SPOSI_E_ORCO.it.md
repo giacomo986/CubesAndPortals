@@ -119,7 +119,8 @@ Un verme colossale fatto di camion, cisterne e autobus fusi insieme, lungo centi
 che scava sotto la sabbia e **beve il petrolio**: è per lui che nella wasteland il carburante non
 basta mai. Tobia è finito nella wasteland, un mondo a parte, quando è andato a prendere l'anello a tempo
 già fermo, insieme alla carovana di una parte degli invitati, e il
-Divoratore l'ha inghiottita tutta. Tobia è tornato solo per il patto con la Morte, ed è per il
+Divoratore l'ha inghiottita tutta. Tobia è una sua vittima: di sposarsi era contento e stava tornando da lei,
+non scappava (Giacomo, 26 dicembre 2026). È tornato solo per il patto con la Morte, ed è per il
 patto che da allora non può morire.
 
 Adatto al combattimento su veicoli: un inseguimento-boss come le battaglie contro i giganti in

@@ -82,7 +82,8 @@ compagno. Al Casellante il primo arpione prende le gambe e lo fa aprire, il seco
 Con Tobia alleato, lui siede sul cuscino dietro: si tiene alla gabbia, si piega nelle curve, e quando c'è una corda tesa gira la manovella dell'argano.
 
 Oltre la chiesetta la strada si allarga, e non finisce più. Lì c'è Tobia, in piedi accanto al suo mezzo. Ci si parla: non vuole saperne, sale e
-parte. Finché guida sta tornando, e chi non è arrivato non è in ritardo. Lo si insegue in buggy, e se lo si perde lo si ritrova più avanti. Il suo
+parte. Non scappa dalle nozze, ne era contento: il Divoratore di strade l'ha inghiottito con la carovana, e adesso corre a un appuntamento
+che non ricorda più e non vuole passeggeri, perché chi era con lui è stato mangiato. Lo si insegue in buggy, e se lo si perde lo si ritrova più avanti. Il suo
 **carrozzone**: mezza cabina d'autobus, un vomere, il motore di un aereo.
 Ha tre anelli rossi, e in ognuno va un arpione. Preso l'anello, si resta vicini con la corda tesa finché la barra non si riempie.
 

@@ -145,7 +145,9 @@ un **patto con la Morte** (deciso da Giacomo il 21 dicembre 2026), e si cercano 
 quel patto. Le maledizioni sono speculari: lui non può morire, lei non può smettere di portare la
 morte.
 
-- **Tobia** è immortale. Ogni colpo lascia a terra una sua copia morente, che si muove e può agire
+- **Tobia** è contento di sposarsi, e non scappa da niente: tornava con l'anello quando il Divoratore di
+  strade, la sentinella della wasteland, l'ha inghiottito (deciso da Giacomo il 26 dicembre 2026).
+  È immortale. Ogni colpo lascia a terra una sua copia morente, che si muove e può agire
   (colpire, afferrare, strisciare) per qualche secondo prima di morire, e più viene colpito più
   ride come un pazzo. Si batte senza colpirlo (spinto, legato, intrappolato), perché ogni colpo lo
   moltiplica.

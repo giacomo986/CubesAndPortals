@@ -83,7 +83,8 @@ primeiro arpão pega as pernas e ele abre; o segundo leva o homem.
 Com o Tobia aliado, ele vai sentado na almofada de trás: segura-se à gaiola, inclina-se nas curvas e, quando há uma corda esticada, roda a manivela do guincho.
 
 Depois da igrejinha a estrada se alarga, e não acaba mais. Tobia está lá, de pé ao lado do seu veículo. Fala-se com ele: não quer saber de nada, sobe
-e parte. Enquanto dirige está voltando, e quem não chegou não está atrasado. Persegue-se de buggy e, se ele escapar, encontra-se de novo mais
+e parte. Não foge do casamento, que o deixava feliz: o Devorador de estradas o engoliu com a caravana, e agora corre para um
+compromisso que já não lembra, e não quer passageiros, porque quem ia com ele foi comido. Persegue-se de buggy e, se ele escapar, encontra-se de novo mais
 adiante. O seu **carroção**: meia cabine de ônibus, um arado, o motor de um avião. Tem três
 anéis vermelhos, e em cada um vai um arpão. Preso o anel, fica-se perto com a corda esticada até a barra encher.
 

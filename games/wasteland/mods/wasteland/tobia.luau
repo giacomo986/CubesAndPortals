@@ -1,8 +1,9 @@
 --!strict
 -- Tobia, the cursed groom, in the little church he has been dragged to
--- (inseguimento.luau): beaten and tied, and laughing still. He laughs when he
--- is struck and when he is afraid, and has been for a long time; nothing said
--- to him gets through. Only now does the bride's veil bring him to his senses
+-- (inseguimento.luau): beaten and tied, and laughing still. He was happy to
+-- be getting married, and still would be: the Road Eater swallowed him on his
+-- way back. He laughs when he is struck, and has been for a long time; nothing
+-- said to him gets through. Only now does the bride's veil bring him to his senses
 -- (games/cimitero, velo_sposa.luau): it is not what beats him, and before he
 -- is beaten there is nobody here to show it to. He gives up her ring, which he
 -- had gone back for that day; and Death comes to say what it costs.
@@ -101,6 +102,7 @@ local function shown_veil(p: number)
             { "È lei che mi manda.", { { who = "tobia", look = "happy", say = "Allora è ancora capace di mandare la gente a fare le cose. È lei, sì. È proprio lei." } } },
         } },
         { who = "tobia", look = "sad", say = "Al borgo l'orologio era già fermo, e Dario aveva scordato gli anelli. Sono andato a prenderli con una parte degli invitati, e la strada ci ha portati in un mondo a parte." },
+        { who = "tobia", look = "sad", say = "Non vedevo l'ora di tornare da lei. Poi la strada si è aperta, e quello che c'era sotto ci ha inghiottiti tutti. Ci tengo a dirlo: non sono scappato. Sono stato mangiato." },
     }
     if had then
         table.insert(steps, { who = "tobia", look = "plain", say = "Il suo l'ho perso per strada, e l'ha ritrovato Dario. Se ce l'hai tu, o ce l'ha già lei, va bene così." })

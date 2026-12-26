@@ -1315,7 +1315,7 @@ local AFTER = {
     { "La falce ogni tanto trema nel sonno. Le dico il mio nome, e smette.", "sad" },
     { "Gli invitati che sono rimasti sono ancora tutti seduti. Che pazienza.", "happy" },
     { "La sarta mi tiene da parte l'abito vero, quello bianco. Per le nozze devo passare a ritirarlo.", "happy" },
-    { "Lui ride quando ha paura. Se senti ridere, in un posto pieno di polvere, è il mio sposo.", "plain" },
+    { "Lui ride quando è contento. Se senti ridere, in un posto pieno di polvere, è il mio sposo.", "plain" },
 }
 
 -- After the Celebrante has gone out.
@@ -1354,7 +1354,7 @@ function ring_talk(p: number, b: Body)
             does(b, "ascolta", "ascolta", true)
             sound("nome", COURT.x, COURT.y, COURT.z + 8)
         end },
-        { who = "lisandra", look = "happy", say = "Tobia. Si chiama Tobia. Ride quando ha paura, e quella mattina rideva tantissimo." },
+        { who = "lisandra", look = "happy", say = "Tobia. Si chiama Tobia. Ride quando è contento, e quella mattina rideva tantissimo." },
         { who = "lisandra", look = "sad", say = "Io ero già all'altare. Il prete leggeva, e io pensavo: che voce strana. Non capivo una parola.", run = function() does(b, "calma", "calma", true) end },
         { who = "lisandra", look = "scared", say = "Le diceva al contrario. Le promesse, dalla fine al principio. E io ho risposto." },
         { who = "lisandra", look = "angry", say = "Non era il prete. Il prete aveva le mani calde. Quello era cera, e sotto la cera non c'era nessuno." },
@@ -1385,7 +1385,7 @@ local function letter_talk(p: number, b: Body)
     Talk.start(p, { lisandra = actor(b.id, "Lisandra", "190,170,235", "sposa_say", 1.5) }, {
         { who = "lisandra", look = "scared", say = "Una lettera sua? Leggimela tu. Io le mani le ho che tremano." },
         { who = "lisandra", look = "sad", say = "Due ore, scrive. Le contava lui, con l'orologio fermo." },
-        { who = "lisandra", look = "sad", say = "Tutto questo tempo ho pensato che gli anelli fossero una scusa, che avesse avuto paura. E avrei capito, sai? Ne avevo anch'io." },
+        { who = "lisandra", look = "sad", say = "Tutto questo tempo mi sono chiesta che cosa l'avesse fermato. Lui no di certo: di sposarsi non vedeva l'ora, ancora più di me." },
         { who = "lisandra", look = "happy", say = "«Sto già ridendo.» Sì. Questo è proprio lui." },
     }, function(s: Talk.Scene, whole: boolean)
         V.feel(b.id, "plain")

@@ -3,8 +3,9 @@
 -- corrects it): past the church, where the road gets wide and has no end any
 -- more, stands a machine of scrap sixteen metres long with him beside it.
 -- Spoken to, he finds out who sends whoever speaks, wants none of it, climbs up
--- and goes: up the road, because as long as he drives he is on his way back, and
--- who has not arrived is not late. Whoever follows in a buggy comes up with him
+-- and goes: he is late for an appointment he is happy about, but the memory of
+-- it went down the Road Eater with the caravan, and whoever rides with him
+-- gets eaten. He is not running from the wedding: he was happy about it. Whoever follows in a buggy comes up with him
 -- further on, out of the storm. The machine has three rings, and each takes a
 -- harpoon with a ballast on its rope:
 --
@@ -604,17 +605,17 @@ local function speaks(s: Chase, p: number)
             { "Mi manda Lisandra.", {} },
         } },
         { who = "tobia", look = "scared", say = "...", run = named },
-        { who = "tobia", look = "scared", say = "Non conosco nessuna Lisandra. E non la conosco da moltissimo tempo." },
+        { who = "tobia", look = "sad", say = "Lisandra. È un nome che mi fa contento, e non so più perché. Se l'è mangiato la strada, con tutto il resto." },
         { ask = {
-            { "Ti sta aspettando.", { { who = "tobia", look = "sad", say = "Appunto. Chi aspetta guarda l'ora. E io, l'ora, preferisco non saperla." } } },
-            { "Dove porta questa strada?", { { who = "tobia", look = "plain", say = "Da nessuna parte. È il suo pregio. Le altre portano da qualche parte: le ho provate. È stato spiacevole." } } },
+            { "Ti sta aspettando.", { { who = "tobia", look = "happy", say = "Allora è lì che vado! Ho un appuntamento, il più bello che abbia mai avuto. È tanto che corro per arrivarci." } } },
+            { "Dove porta questa strada?", { { who = "tobia", look = "plain", say = "Dove mi aspettano, spero. Una volta finiva. Poi è passato uno che le strade le mangia, e questa non finisce più." } } },
         } },
-        { who = "tobia", look = "sad", say = "Finché guido, sto tornando. Il giorno che mi fermo, sono in ritardo. Capisci bene che non mi posso fermare." },
+        { who = "tobia", look = "scared", say = "Eravamo una carovana. È uscito da sotto l'asfalto e ci ha inghiottiti tutti. Sono tornato fuori io, e da allora non mi fermo: chi si ferma, quello se lo mangia." },
         { ask = {
-            { "Vieni con me. Ti porto io.", { { who = "tobia", look = "scared", say = "No. Grazie. Sei molto gentile, e non voglio averci niente a che fare." } } },
-            { "Stai scappando.", { { who = "tobia", look = "scared", say = "Chi scappa ha una meta. Io guido. È diverso, e non voglio parlarne." } } },
+            { "Vieni con me. Ti porto io.", { { who = "tobia", look = "scared", say = "No. Grazie. Sei molto gentile, ma chi è partito con me se l'è mangiato la strada. Con altri passeggeri non voglio averci niente a che fare." } } },
+            { "Stai scappando.", { { who = "tobia", look = "scared", say = "Da quello che sta sotto, sì. Dall'appuntamento mai: a quello ci vado di corsa." } } },
         } },
-        { who = "tobia", look = "plain", say = "Facciamo che non ci siamo visti. Io salgo, tu resti, e nessuno dei due ha fatto tardi." },
+        { who = "tobia", look = "plain", say = "Facciamo che non ci siamo visti. Io salgo, tu resti, e nessuno si fa mangiare. Ho già fatto abbastanza tardi." },
     } :: { any }, function(_: any, whole: boolean)
         if S ~= s or s.does ~= "aspetta" or not whole then return end
         core.storage_set("tobia_parlato", "1")
@@ -692,7 +693,7 @@ local function climbs(s: Chase, dt: number, near: number)
         end
     end
     if s.dt > 4.7 then
-        says(near, "Tobia: «Non seguirmi! Non porta da nessuna parte, sarebbe ridicolo!»")
+        says(near, "Tobia: «Non seguirmi! Chi mi segue finisce mangiato, ed è spiacevole!»")
         s.does, s.dt, s.t, s.v, s.looks, s.tx, s.tf = "gira", 0, 0, 0, "", 0, -1.2
         for i = -1, 1 do
             local ax, az = at(s, i * 2, -LONG)

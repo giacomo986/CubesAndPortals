@@ -256,7 +256,7 @@ end
 -- ------------------------------------------------------------ that day, again
 local ECHOES: { { lines: { { string } }, long: number } } = {
     { long = 19, lines = {
-        { "Tobia", "Rido perché ho paura. Rido, e non riesco a smettere." }, { "Lisandra", "Allora ridi forte, così ti sento anche dall'altare." },
+        { "Tobia", "Rido perché sono contento. Rido, e non riesco a smettere." }, { "Lisandra", "Allora ridi forte, così ti sento anche dall'altare." },
         { "Tobia", "L'orologio è fermo, e Dario ha scordato gli anelli alla locanda. Due ore, contate da me, e sono qui." }, { "Lisandra", "Due ore. Io non mi muovo." } } },
     { long = 19, lines = {
         { "Don Celso", "Il cielo si è crepato, e l'orologio si è fermato. E qui, chi ha acceso tutte queste candele?" }, { "Una voce", "Stavo chiuso di là. La crepa mi ha aperto. Adesso mi serve una faccia." },
@@ -430,8 +430,8 @@ local function ada(p: number)
     local n = posta()
     if n >= 4 then
         return talks(p, s, {
-            line("Consegnate tutte? Allora adesso so una cosa: lui non è scappato."),
-            line("Era andato a prendere gli anelli con una parte degli invitati, e la strada li ha portati in un mondo a parte. Là c'era quello che mangia le carovane."),
+            line("Consegnate tutte? Allora adesso so una cosa: lui non vedeva l'ora di tornare."),
+            line("Era andato a prendere gli anelli con una parte degli invitati, e la strada li ha portati in un mondo a parte. Là c'era quello che mangia le carovane, e li ha inghiottiti."),
             line("Diglielo, a lei. Io porto le lettere. Le cose dette a voce no."),
         }, function(all) goes_home(s, all) end)
     elseif is("ada") then

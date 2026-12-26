@@ -145,7 +145,9 @@ mundo à parte (decidido por Giacomo em 26 de dezembro de 2026). Estão "vivos" 
 o preço desse pacto. As maldições se espelham: ele não pode morrer, ela não pode parar de trazer a
 morte.
 
-- **Tobia** é imortal. Cada golpe deixa no chão uma cópia dele morrendo, que se move e pode agir
+- **Tobia** está feliz por se casar, e não foge de nada: voltava com a aliança quando o Devorador de
+  estradas, a sentinela da terra devastada, o engoliu (decidido por Giacomo em 26 de dezembro de 2026).
+  É imortal. Cada golpe deixa no chão uma cópia dele morrendo, que se move e pode agir
   (bater, agarrar, rastejar) por alguns segundos antes de morrer, e quanto mais apanha mais ri como
   um louco. É vencido sem golpeá-lo (empurrado, amarrado, preso), pois cada golpe o multiplica.
 - **Lisandra** é uma bruxa com uma foice, cercada de mortos-vivos e espectros.
