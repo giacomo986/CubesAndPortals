@@ -25,7 +25,6 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export CNP_TRACK_DIR="${CNP_TRACK_DIR:-$ROOT/worlds/film}"
 export CNP_EXTRA_USER_MODS="$ROOT/tools/film_mods"
 export PORT="${PORT:-25321}"
-export CNP_ALWAYS_OWNER=1
 
 ARGS=()
 FRESH=0

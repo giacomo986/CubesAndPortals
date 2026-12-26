@@ -56,6 +56,14 @@ function Z.step(dt: number, who: { number }, lands: (Zone) -> (), whose: string?
         end
     end
 end
+-- How long until something lands on whoever stands there; nil: nothing will.
+function Z.soon(x: number, z: number, whose: string?): number?
+    local least: number? = nil
+    for _, g in all do
+        if g.whose == (whose or "") and Z.holds(g, x, z) and (least == nil or g.wait - g.t < least) then least = g.wait - g.t end
+    end
+    return least
+end
 function Z.clear(whose: string?)
     for i = #all, 1, -1 do
         if all[i].whose == (whose or "") then

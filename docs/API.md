@@ -11,7 +11,7 @@ languages: [MODDING.md](MODDING.md), [MODDING.it.md](MODDING.it.md),
 **What is not here.** The calls that take tables or functions are written
 by hand in `src/script/script_luau.cpp` and documented in
 [MODDING.md](MODDING.md); the generator refuses to run if one is missing there.
-They are: `core.register_mapgen`, `core.register_abm`, `core.register_lbm`, `core.event.define`, `core.event.on`, `core.event.emit`, `core.ecs.component`, `core.ecs.phase`, `core.ecs.system`, `core.ecs.spawn`, `core.ecs.set`, `core.ecs.get`, `core.ecs.kill`, `core.ecs.visible`, `core.ecs.model`, `core.ecs.health`, `core.ecs.clip`, `core.ecs.wear`, `core.ecs.livery`, `core.ecs.box`, `core.ecs.count`, `core.craft.make`, `core.craft.keys`, `core.craft.pose`, `core.craft.push`, `core.craft.place`, `core.craft.mount`, `core.craft.aim`, `core.craft.seat`, `core.craft.blocks`, `core.net.open`, `core.net.send`, `core.render.pass`, `core.render.box`, `core.render.model`, `core.render.fx`, `core.render.camera`, `core.render.camera_drop`, `core.render.slice`, `core.render.screen`, `core.render.mirror`, `core.render.text`, `core.render.camera_read`, `core.render.photo`, `core.render.eye`, `core.render.time`, `core.hud.pass`, `core.hud.text`, `core.hud.rect`, `core.hud.aspect`, `core.hud.scale`, `core.hud.image`, `core.hud.camera`, `core.hud.item`, `core.hud.zoom`, `core.hud.mouse`.
+They are: `core.register_mapgen`, `core.register_abm`, `core.register_lbm`, `core.event.define`, `core.event.on`, `core.event.emit`, `core.ecs.component`, `core.ecs.phase`, `core.ecs.system`, `core.ecs.spawn`, `core.ecs.set`, `core.ecs.get`, `core.ecs.kill`, `core.ecs.visible`, `core.ecs.model`, `core.ecs.health`, `core.ecs.clip`, `core.ecs.wear`, `core.ecs.livery`, `core.ecs.box`, `core.ecs.count`, `core.craft.make`, `core.craft.keys`, `core.craft.pose`, `core.craft.push`, `core.craft.place`, `core.craft.mount`, `core.craft.aim`, `core.craft.seat`, `core.craft.blocks`, `core.net.open`, `core.net.send`, `core.render.pass`, `core.render.box`, `core.render.model`, `core.render.fx`, `core.render.camera`, `core.render.camera_drop`, `core.render.slice`, `core.render.screen`, `core.render.mirror`, `core.render.text`, `core.render.camera_read`, `core.render.photo`, `core.render.eye`, `core.render.time`, `core.hud.pass`, `core.hud.text`, `core.hud.rect`, `core.hud.aspect`, `core.hud.tr`, `core.hud.scale`, `core.hud.image`, `core.hud.camera`, `core.hud.item`, `core.hud.zoom`, `core.hud.mouse`.
 
 ## `core.set_block`
 
@@ -675,6 +675,36 @@ Keeps the columns over that square in memory for thirty seconds, made or read ba
 | `x` | number | — |  |
 | `z` | number | — |  |
 | `r` | number | `0` | Cells round (x, z), at most 48. |
+
+## `core.stream_ahead`
+
+```luau
+core.stream_ahead(player: number, slot: number, x: number, y: number, z: number, chunks: number?) -> boolean
+```
+
+Makes a place and sends it to a player while they are still away from it, and keeps it sent: after everything round themselves, so what they stand in never waits for it. For what would otherwise be seen arriving a piece at a time -- the far side of a portal, a castle across a void. Kept until the slot is emptied or they leave the world. False where nothing is streamed (the single-process client) or there is no such player.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `player` | number | — |  |
+| `slot` | number | — | 1 to 4: which of theirs this is. Given again, the slot's old place is let go. |
+| `x` | number | — |  |
+| `y` | number | — |  |
+| `z` | number | — |  |
+| `chunks` | number | `4` | How far round it, in chunks of 32 cells, 1 to 4; 0 empties the slot. |
+
+## `core.no_fall`
+
+```luau
+core.no_fall(player: number, seconds: number) -> boolean
+```
+
+For that long no fall of that player's costs them health: a drop the mod means them to take, from however high. A fall that has begun and is not over by then counts from where it is then. False where the server does not watch falls (the single-process client) or there is no such player.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `player` | number | — |  |
+| `seconds` | number | — | From now, up to 60; 0 ends it. |
 
 ## `core.node_colour`
 
@@ -1621,6 +1651,31 @@ Keeps the mouse under core.iso_view's camera, as in first person: no cursor is s
 | argument | type | default | notes |
 |---|---|---|---|
 | `hold` | boolean | — | Whether the game keeps the mouse while the camera is core.iso_view's. |
+
+## `core.view_roll`
+
+```luau
+core.view_roll(degrees: number) -> ()
+```
+
+Turns core.iso_view's camera, and core.fixed_view's, about the way it looks: at 180 what was the ground is over the picture's top. Asked every frame it is a turn the mod makes itself. Only what is seen: the keys and the body are as they were. For a world's code on a player's machine; per world, as core.view.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `degrees` | number | — | How far the picture is turned about its middle; 180 is upside down, 0 level. |
+
+## `core.body_turn`
+
+```luau
+core.body_turn(pitch: number, roll: number?) -> ()
+```
+
+Draws this player's own body turned over about its middle, in the clip it is in: somebody falling head over heels under core.iso_view's camera. Only what this machine draws of its own player: what it stands on and what everybody else sees do not change. 0, 0 sets it upright. For a world's code on a player's machine; per world, as core.view.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `pitch` | number | — | Degrees, the nose up. |
+| `roll` | number | `0` | Degrees, the right side down. |
 
 ## `core.cursor_creature`
 

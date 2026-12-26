@@ -55,7 +55,7 @@ o inimigo também. Depois do relançamento a série recomeça.
 
 * **A pá**, desde o início: golpes lentos. Pancada, revés e «enterra», que quebra a guarda; com W a estocada de pá, que também a
   quebra e empurra; com S a cavada, que lança para o alto. No ar só a queda. Afiada pelo coveiro, um terço de dano a mais. Onde a
-  **terra está revolvida** a pá cava: há algo embaixo.
+  **terra está revolvida** a pá cava: há algo embaixo: seis montes compridos como uma cova, cada um com uma pá cravada e uma lanterna acesa (`tools/make_tumulo.py`).
 * **La Promessa** (A Promessa), a espada da tabela acima: duas mãos de pedra a seguram aos pés da dama, no meio da alameda, e se
   abrem quando duas almas estão em paz.
 * **A manopla demoníaca**, no altar da catedral.
@@ -187,8 +187,9 @@ Quem cai recomeça do tempo a que tinha chegado. No fim Lisandra dá a sua foice
 ## A Aldeia Parada
 
 Entre o anel e a catedral fica a aldeia da Lisandra (`borgo.luau`, `vuoto.luau`; o lugar é `L.BORGO` em `layout.luau`): arrancada da
-colina, em pedaços no vazio, parada às onze e sete, o minuto em que ela respondeu. Enquanto esse minuto não passa, as velas do Celebrante
-não se consomem. Entra-se por um rasgo de luz contra o muro do pátio e sai-se por aquele onde se chega. Quem cai volta à última pedra;
+colina, em pedaços no vazio, parada às onze e sete pela primeira racha: tudo o que lá aconteceu, a
+resposta dela também, aconteceu com o relógio já parado. Enquanto esse minuto não passa, as velas do Celebrante
+não se consomem. Entra-se pelo arco ao fundo do pátio, um portal por onde se vê a aldeia (`archi.luau`), e volta-se por aquele onde se chega. Quem cai volta à última pedra;
 um inimigo jogado para fora da borda está vencido.
 
 As lojas, a casa paroquial e a casa da noiva têm cada uma os seus, duas companhias e só. Vencidos esses, as pedras fazem uma ponte até a
@@ -213,7 +214,7 @@ Cinco **lembranças** daquele dia são revividas onde aconteceram. Três almas a
 ## A catedral do Celebrante
 
 Passado o minuto, o Celebrante foge e leva consigo uma igreja maior do que a do cemitério (`L.DUOMO` em `layout.luau`, 47 blocos de largura, 90 de
-comprimento, 43 de altura). Chega-se lá por um rasgão ao lado do velho altar (`duomo.luau`; `gloria.luau` desenha o que se move). O caminho está
+comprimento, 43 de altura). Chega-se lá por um arco na nave lateral da velha (`archi.luau`, `duomo.luau`; `gloria.luau` desenha o que se move). O caminho está
 suspenso no vazio, e quem cai volta à última pedra:
 
 1. velas grandes como rochedos, debaixo de uma chuva de cera marcada a vermelho; depois o primeiro **selo**, os ouvidos;
@@ -230,7 +231,11 @@ A luta tem três partes, e em cada uma há primeiro outra coisa a golpear (`punt
 | A procissão | três âncoras, que ele também derruba quando corre | o grande sino cai-lhe em cima | o grande turíbulo, três passagens ao longo da nave |
 | A bênção, com a igreja virada | três corações de cera, a tempo | o sol desaba sobre ele | tudo arde, menos o círculo que a Lisandra abre |
 
-Onde o chão está vermelho, é lá que cai o golpe. No fim volta a Morte, e a Lisandra não pode ir-se embora: porquê, não diz.
+Onde o chão está vermelho, é lá que cai o golpe. No alto está o que lhe resta: doze velas, douradas enquanto algo o cobre, com escrito o quê.
+Do coro trata a Lisandra, por toda a igreja. Entre a segunda parte e a terceira o Celebrante arranca o chão e vira a igreja: a câmara roda com ela
+e cai-se de verdade sobre as abóbadas (`rovescio.luau`).
+
+No fim volta a Morte, e a Lisandra não pode ir-se embora: porquê, não diz.
 
 `/cimitero duomo 1 | 2 | 3 | 4` (admin): da primeira vela, da ponte, das placas, com as portas abertas. `/cimitero celebrante 1 | 2 | 3`: a luta.
 

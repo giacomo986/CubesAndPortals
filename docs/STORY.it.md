@@ -36,9 +36,10 @@ mondo; prenderla restituisce un ricordo.
 ## Le sentinelle e l'entità
 
 - I boss che il gioco ha oggi (l'Ospite nel laboratorio, il Custode nella cripta, l'ultima ondata
-  dell'arena) sono le **sentinelle** dell'entità. Ne verranno altre due nei mondi degli sposi: il
-  Celebrante nel cimitero e il Divoratore di strade nella wasteland.
-- L'**entità** non è ancora nel gioco. È un mutaforma della quarta dimensione, visto come la
+  dell'arena) sono le **sentinelle** dell'entità. Ne verranno altre due nei mondi degli sposi, il
+  Celebrante nel cimitero e il Divoratore di strade nella wasteland, e una con Vela, la Lanterna.
+- L'**entità** si chiama **Tetrakar** (deciso il 26 dicembre 2026), da "tetra", quattro. La Morte e
+  gli sposi non la nominano mai. Non è ancora nel gioco. È un mutaforma della quarta dimensione, visto come la
   sezione 3D di un corpo 4D che cambia continuamente senza muoversi, e si combatte attraverso più
   mondi, uno dopo l'altro. Gli sposi combattono con il giocatore, da lati opposti.
 
@@ -46,6 +47,41 @@ mondo; prenderla restituisce un ricordo.
 
 Gli altri giocatori sono **copie dell'ingegnere**, spezzate insieme al mondo. La pagina del
 risveglio lo dice: "Se incontri qualcuno con il tuo stesso sguardo, non è un sogno."
+
+## La storia dell'ingegnere
+
+Deciso da Giacomo (12 e 26 dicembre 2026):
+
+- **La copia più alta.** Quando il mondo si è spezzato si è spezzato anche l'ingegnere. Una delle sue
+  copie, più alta del giocatore, ha salvato Vela. È la stessa che ha affidato a Bruno il congegno dei
+  portali, in punto di morte, per far scappare lui e Pepe. Il legame si scopre a storia inoltrata.
+- **L'ultima forma di Tetrakar** è quella copia: l'ha divorata e ne indossa il corpo. È il robot del
+  giocatore, ma allungato e sbagliato, con parti che spariscono nella quarta dimensione e il nocciolo
+  dorato nel petto. Usa le mosse e le armi del giocatore, dal guanto alla falce, e dal corpo gli escono
+  pezzi delle sentinelle.
+- **Che cosa richiama.** Il debito di Vela, che si trova davanti come nemico chi l'ha salvata: la giacca
+  con le maniche troppo lunghe, trovata dopo la Lanterna, è l'indizio che lo prepara. La colpa
+  dell'ingegnere, che ha spezzato il mondo e combatte quello che sarebbe diventato se l'entità avesse
+  preso lui. E tutto il gioco.
+
+Raccordi proposti da Claude, da approvare:
+
+1. **La leva.** L'incidente l'ha costretto, ma la leva l'ha abbassata lui. È la colpa che si porta dietro,
+   e nell'ultimo ricordo delle chiavi la dice.
+2. **Copie diverse.** I pezzi dell'ingegnere non sono uguali e non si sono svegliati insieme, perché il
+   tempo non scorre uguale in tutti i mondi. La copia più alta si è svegliata anni prima del giocatore:
+   per questo Vela allora era una bambina.
+3. **La giacca.** La copia se l'è tolta per spegnere il fuoco addosso a Vela, e l'ha lasciata sulla vecchia nave.
+   È uguale a quella del giocatore, solo più grande. Quella notte non ha detto una parola.
+4. **La fine della copia.** Tetrakar la raggiunge mentre è con Pepe e Bruno. Lei si toglie il congegno dal
+   polso, lo dà a Bruno, li fa scappare e resta: muore divorata in quel momento. Bruno l'ha vista cadere,
+   non ha visto che cosa l'ha presa.
+5. **Bruno lo sa.** Al primo incontro riconosce la faccia del giocatore e tace: "Hai lo sguardo di chi non
+   ricorda niente." È anche il motivo per cui il congegno non lo presta a nessuno.
+6. **Il giocatore** dopo la frattura si perde nelle backrooms, poi si risveglia nel sandbox senza memoria.
+   Con le sette chiavi ricorda quasi tutto: gli manca che fine ha fatto l'altro, e lo scopre dentro Tetrakar.
+7. **Alla fine** Vela e Bruno riconoscono insieme la stessa persona. La copia torna in sé per un attimo e
+   parla per la prima volta: "Adesso. Non lasciarla aperta come ho fatto io."
 
 ## Il finale
 
@@ -77,7 +113,7 @@ lingua del giocatore. La soluzione è che il client mandi la sua lingua quando e
 ### Capitana Vela Morsalto
 
 Una piratessa su una nave volante, la **Morsalto**, che porta il nome della famiglia che ha perso.
-Una sentinella (non ancora costruita) le ha strappato la famiglia e l'ha lasciata in fin di vita;
+Una sentinella (**la Lanterna**, nella Secca, deciso il 25 dicembre 2026) le ha strappato la famiglia e l'ha lasciata in fin di vita;
 una delle copie spezzate dell'ingegnere l'ha salvata, e lei si sente in debito. Attraversa i mondi
 combattendo la sua guerra personale.
 
@@ -87,21 +123,24 @@ combattendo la sua guerra personale.
   cima e ti scambia per la copia che l'ha salvata: "Tu! Ti devo la vita." Non eri tu, e lei non lo sa. Quel dubbio attraversa tutta la trama. Il debito lo
   paga subito: ti afferra, urla di nuovo e ti ritrovi all'uscita, davanti al portale di casa
   ("Siamo pari. Quella è la tua porta.").
-- **"Eri più alto"** (un filo aperto): nel primo incontro le scappa "...Eri più alto, però. O
-  forse no." Lì nessuno risponde. Torna più avanti: la copia che l'ha salvata era un'altra frattura
-  dell'ingegnere, e quella differenza è il primo indizio.
+- **"Eri più alto"**: nel primo incontro le scappa "...Eri più alto, però. O forse no." Lì nessuno
+  risponde. Il primo indizio è la giacca sulla vecchia nave, dopo la Lanterna: le maniche sono troppo
+  lunghe, e Vela capisce che non eri tu. La risposta intera è l'ultima forma di Tetrakar.
 - **Il suo ruolo**: ti porta dove i portali non arrivano (pezzi staccati, isole fra i mondi) ed è
   la chiave di quei percorsi; conosce le sentinelle e ha mappato i loro nidi, quindi indica dove
-  sono i pezzi della macchina; scopre che la copia che l'ha salvata è morta (o sei tu, da un'altra
-  frattura) e resta lo stesso; la sua sentinella è un boss da affrontare insieme, dopo il quale il
-  debito è saldato e lei sceglie di venire allo scontro finale.
+  sono i pezzi della macchina; la Lanterna è la sua sentinella, un boss da
+  affrontare insieme: lì scopre che a salvarla non sei stato tu, che il debito l'ha
+  pagato alla persona sbagliata, resta per scelta e
+  viene allo scontro finale, dove scopre che fine ha fatto chi l'ha salvata.
 - **Costruiti come prototipi** (dicembre 2026, `vela` e `morsalto` fra gli add-on): lei e la sua nave volante,
   chiamate con un comando. A bordo tiene il timone e si sposta se lo prende un giocatore; gli altri
   personaggi della storia possono venire con lei. Il primo incontro nelle backrooms è costruito (`incontro_vela`).
 
 ### Tobia e Lisandra, gli sposi maledetti
 
-La frattura li ha colpiti durante il matrimonio e li ha gettati in mondi diversi. Sono "vivi" per
+La frattura li ha colpiti il giorno del matrimonio: la prima crepa ha fermato il tempo nel borgo di
+Lisandra, dove tutto è successo a tempo già fermo, e Tobia, andato a prendere l'anello, è finito in
+un mondo a parte (deciso da Giacomo il 26 dicembre 2026). Sono "vivi" per
 un **patto con la Morte** (deciso da Giacomo il 21 dicembre 2026), e si cercano sotto il prezzo di
 quel patto. Le maledizioni sono speculari: lui non può morire, lei non può smettere di portare la
 morte.
@@ -120,7 +159,7 @@ morte.
 - **Le sentinelle** (scelte il 21 dicembre 2026): nel cimitero **il Celebrante**, la sentinella
   che ha preso il posto del prete sull'altare e ha ucciso la sposa durante le nozze (un boss in tre
   fasi nella cattedrale); nella wasteland **il Divoratore di strade**, un serpentone di camion e
-  cisterne che beve il petrolio e ha inghiottito la carovana degli invitati con Tobia (un
+  cisterne che beve il petrolio e ha inghiottito Tobia e la carovana di una parte degli invitati (un
   boss-inseguimento sul buggy).
 - **Dopo le sentinelle** (deciso il 21 dicembre 2026): battute le sentinelle dei loro mondi, gli
   sposi non possono ancora ricongiungersi. Possono solo aiutare il giocatore a sconfiggere
@@ -129,7 +168,7 @@ morte.
 - **Il patto** (deciso il 22 dicembre 2026): gli sposi devono mettere ordine nelle anime perse,
   quelle di chi è morto il giorno della frattura e non è mai arrivato dalla Morte. Nel cimitero si
   **recuperano**; nella wasteland si **eliminano**, perché sono corrotte per sempre. Li hanno uccisi
-  le sentinelle il giorno delle nozze, lei sull'altare, lui con la carovana degli invitati. Il
+  le sentinelle il giorno delle nozze, lei sull'altare, lui con la carovana di una parte degli invitati. Il
   patto è di Lisandra e vale per tutti e due; la morte di Tobia è il pegno, chiusa nella clessidra.
   Le sentinelle rubano le anime per darle all'entità: è per questo che la Morte le vuole battute, e
   che gli sposi si alleano con il giocatore. Finché c'è l'entità il patto non li lascia toccarsi.
@@ -207,9 +246,9 @@ aiuta e gli dice sempre "Ti farai male, Pepe." "Questa volta no!"
 
 ## Ancora da decidere
 
-- L'entità: la sua forma, le sue fasi, quali mondi attraversa lo scontro finale.
-- La sentinella di Vela.
-- Chi era la copia più alta, e quando torna l'"eri più alto" di Vela.
+- Tetrakar: le fasi prima dell'ultima, e quali mondi attraversa lo scontro finale.
+- Chi dice per primo il nome Tetrakar nel gioco.
+- I raccordi della storia dell'ingegnere, e che ne è delle altre copie quando il mondo si ricompone.
 - Il cimitero e la wasteland nel dettaglio (le proposte qui sopra e in SPOSI_E_ORCO.it.md).
 - Come gli sposi combattono nella battaglia finale: da lati opposti dell'entità, ognuno con il
   suo stile, e quale fase li avvicina.

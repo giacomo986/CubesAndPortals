@@ -54,7 +54,7 @@ local SOULS: { Soul } = {
         { who = "anima", say = "Portami via, per favore. Ho un lavoro lasciato a metà e questa pietra mi confonde." },
     }, wrong = "Non è la mia. La mia ha un debito scritto sopra.", home = {
         { who = "anima", say = "\"L'ultimo abito non l'ha consegnato.\" Hanno dovuto scriverlo proprio." },
-        { who = "anima", say = "Era un abito da sposa. Bianco. Lei è venuta a prenderselo da sola, quella notte, e non mi ha pagata." },
+        { who = "anima", say = "Gli abiti erano due. Uno lei è venuta a prenderselo da sola, quella notte, e non mi ha pagata. Quello vero, bianco, delle nozze, deve ancora ritirarlo." },
         { who = "anima", say = "Il cartellino però l'ho tenuto io. Tieni. C'è il nome: Lisandra." },
     } },
 }
@@ -304,7 +304,7 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
                 { who = "becchino", say = "Io scavo, loro escono, io riscavo. È un mestiere sicuro." },
                 { ask = {
                     { "Cos'è successo qui?", {
-                        { who = "becchino", say = "Un botto. Il cielo si è crepato come un piatto, e le lapidi del viale si sono mescolate." },
+                        { who = "becchino", say = "Un botto. Il cielo si è crepato come un piatto. Ne ho seppelliti tanti in una volta sola, e le lapidi del viale si sono mescolate." },
                         { who = "becchino", say = "Adesso quattro anime stanno sotto il nome di un altro. E un'anima col nome sbagliato non dorme: gira." } } },
                     { "Ho visto una sposa.", {
                         { who = "becchino", say = "Tu non hai visto nessuna sposa. E lei non ha visto te. Conviene a tutti e due." },

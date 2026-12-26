@@ -2297,6 +2297,11 @@ putting something **aligned with the engine's bars**, whose sizes are fractions 
 `0.5 + dx / aspect`. The engine's sizes are in `src/client/ui/hud.cpp` (a slot is 0.075 of the
 height, the gap between two 0.0075, a bar 0.0165 high).
 
+`core.hud.tr(text)` is the text in the player's language, from `assets/lang`, or itself where there is
+no line for it. `core.hud.text` looks up what it draws, whole: a mod that breaks a sentence in rows or
+writes it a letter at a time asks for it first, and cuts what comes back, as `games/cimitero`'s
+`screen.luau` does.
+
 `core.hud.scale()` is the interface's size the player picked in Options > Video, as the factor the
 engine's slots and bars are grown by: 1 normal, 0.8 small, 1.25 large, in between on auto (1 where
 there is no screen). The engine's measures above are at 1: a mod lined up with the bars multiplies
@@ -2330,6 +2335,13 @@ Asked again with the camera already there, it goes to the new numbers at once: a
 it is a camera the mod moves itself, which is how `games/shmup` follows a fighter down the apron
 and swings over it as it climbs. For all these cameras `distance` is at most 64 (40 until
 2026-11-14).
+
+`core.view_roll(degrees)` turns those two cameras about the way they look, 180 being upside down, and
+`core.body_turn(pitch, roll)` draws the player's own body head over heels: both only on the picture.
+On the server `core.no_fall(player, seconds)` lets somebody drop from any height unharmed, and
+`core.stream_ahead(player, slot, x, y, z, chunks)` has a place far away made and sent before they get
+there, so nobody watches it arrive. `games/cimitero` uses all four to turn a cathedral over
+(`rovescio.luau`, `lontano.luau`).
 
 `core.side_view(distance, yaw, fov, seconds)` is the same camera with no tilt, **from the side**, for
 a platform game: A and D walk along the picture, W jumps, S crouches, and the body is kept on the

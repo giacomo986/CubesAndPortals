@@ -340,6 +340,13 @@ struct Session {
     // and since when -- negative until the tick that starts its clock. The far
     // end is one of their interest windows until the server puts them there,
     // so they arrive in a place already sent and drawn.
+    // Places a mod wants sent before they are near (core.stream_ahead):
+    // radius 0 is an empty one.
+    std::array<PlayerInterest::Window, 4> ahead{};
+    // No fall is charged until then (core.no_fall): seconds asked for and not
+    // yet put on the clock, negative when there are none; and until when.
+    double soft_owed  = -1.0;
+    double soft_until = -1.0;
     bool   travel_on    = false;
     Vec3   travel_at, travel_look;
     double travel_since = -1.0;

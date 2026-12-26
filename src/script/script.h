@@ -162,6 +162,10 @@ typedef struct script_host {
     int (*node_turns)(void *ud, int id);
     int (*loaded)(void *ud, int x, int y, int z);   // 1 if that cell's blocks are in memory
     int (*keep_loaded)(void *ud, int x, int z, int r);   // columns kept 30 s; 0 off a server
+    // A place sent to a player before they are near it (core.stream_ahead).
+    int (*stream_ahead)(void *ud, int player, int slot, double x, double y, double z, int chunks);
+    // No fall of that player's costs anything for so long (core.no_fall).
+    int (*no_fall)(void *ud, int player, double seconds);
     // A seat: `player` carried on `host` (0: off) at x, y, z in its frame.
     int (*ride)(void *ud, int player, int host, double x, double y, double z);   // how many values core.set_facing takes for it
     // How lit a cell is now, 0..15: its block light, or the sky's times the hour.
@@ -309,6 +313,10 @@ typedef struct script_host {
     // The mouse kept by the game under that camera, and how far it was moved
     // since the last call, in degrees (core.view_mouse).
     int (*view_mouse)(void *ud, int hold, float *dx, float *dy);
+    // Those cameras turned about where they look (core.view_roll), and the
+    // player's own body turned over as it is drawn (core.body_turn).
+    void (*view_roll)(void *ud, double degrees);
+    void (*body_turn)(void *ud, double pitch, double roll);
     // The creature under the cursor's ray (core.cursor_creature), 0 for none;
     // and a rim round one for a moment (core.outline).
     double (*cursor_creature)(void *ud);
@@ -836,6 +844,7 @@ typedef struct script_host {
     int (*hud_text)(void *ud, double x, double y, const char *text, double size, int align,
                     int r, int g, int b, int a);
     double (*hud_aspect)(void *ud);   // the screen's width over its height; 0 with no screen
+    const char *(*hud_tr)(void *ud, const char *text);   // the text in the player's language
     double (*hud_scale)(void *ud);    // the interface's size factor (Options > Video); 1 normal
     int (*hud_rect)(void *ud, double x, double y, double w, double h, int r, int g, int b,
                     int a);

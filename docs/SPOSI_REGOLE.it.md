@@ -29,6 +29,15 @@ vanno d'accordo, vale la decisione con la data più recente.
   eliminano**, perché sono corrotte per sempre. (22 dicembre)
 - **Due atti per mondo**: nel primo lo sposo è l'avversario, nel secondo è un alleato contro la sentinella.
   Cimitero: il Celebrante. Wasteland: il Divoratore di strade. (21 dicembre)
+- **Le sentinelle le ha liberate la frattura iniziale.** Il Celebrante, che ruba le anime nel cimitero, prima era chiuso altrove: è uscito
+  quando il cielo si è crepato. La frattura viene prima di lui, non è lui a romperlo. (25 dicembre)
+- **La prima crepa ha fermato il borgo di Lisandra.** Tutti gli avvenimenti sono successi a tempo già fermo. Tobia è finito in un mondo
+  a parte quando è andato a prendere l'anello. (26 dicembre)
+  Lettura di Claude: la crepa e la fermata coincidono, alle undici e sette. Il cielo non si rompe una seconda volta quando Lisandra risponde.
+  Scartata la proposta della crepa la notte prima delle nozze.
+- **Tobia parte per l'anello a tempo già fermo**, e nella wasteland finisce con lui solo una parte degli invitati. (26 dicembre)
+- **Gli abiti sono due.** Uno Lisandra se l'è preso da sola "quella notte". Quello vero, bianco, del matrimonio finale, è ancora dalla
+  sarta e lei deve ritirarlo. (26 dicembre)
 - **Il finale lo decide il numero di anime** (40 su 60), senza una scelta alla fine. (22 dicembre)
 - **La Morte concede sempre le nozze**, nel sandbox dopo i titoli di coda; se le anime non bastano se li porta
   via dopo la festa. (22 dicembre)
@@ -57,10 +66,18 @@ vanno d'accordo, vale la decisione con la data più recente.
 ### Lisandra
 
 - È il primo boss del cimitero: si combatte ma **non si uccide**, si calma con il suo nome. (23 dicembre)
+- **Sotto l'arco della corte dove si combatte Lisandra c'è il portale per il suo borgo**: uno di quelli da cui si vede attraverso, non uno strappo.
+  Il portale d'ingresso del cimitero è incassato nella parete della cripta. (25 dicembre)
 - Il combattimento ha **zone di danno segnate in rosso** a terra, da evitare. (24 dicembre)
 - Poi le si riporta la fede, e comincia l'atto II contro il Celebrante.
 - **Il Celebrante ha una cattedrale sua**, più grande e grandiosa di quella del cimitero, con un percorso nuovo per arrivarci. Lo scontro
   ha super mosse che obbligano a spostarsi e punti secondari da colpire per andare avanti. (24 dicembre)
+- **Alla cattedrale del Celebrante si va da un arco laterale della chiesa del cimitero**, un portale da cui si vede attraverso. (25 dicembre)
+- **Il Celebrante ha la barra della vita.** È un boss: i nemici comuni restano senza. (25 dicembre)
+- **Lisandra alleata è autonoma**: affronta da sola i nemici piccoli mentre il giocatore pensa agli oggetti che proteggono il boss, e si muove
+  liberamente per tutta la chiesa. (25 dicembre)
+- **La cattedrale che si rovescia è un momento «wow»**: animazione del boss, telecamera che ruota sul suo asse e poi, di colpo, il giocatore che
+  cade verso il soffitto. (25 dicembre)
 - **Battuto il Celebrante, la Morte non lascia andare Lisandra**: sa che deve ancora combattere, ma lo dice in modo ermetico. Nessuna
   battuta deve spiegare che cosa l'aspetta, né nominare l'entità. Lisandra non capisce, e resta nel cimitero. (24 dicembre)
 
@@ -93,13 +110,13 @@ vanno d'accordo, vale la decisione con la data più recente.
 
 La fede la consegna Tobia davanti al velo. Chi l'aveva già avuta da Dario, nella versione di prima, non la riceve due volte.
 
-Il Borgo Fermo racconta che Tobia era tornato indietro a prendere gli anelli: è coerente con la fede in mano sua.
+Il Borgo Fermo racconta che Tobia era andato a prendere gli anelli ed è finito in un mondo a parte: è coerente con la fede in mano sua.
 
 Lisandra dà al giocatore la falce **in prestito**: serve perché possa riaverla quando dovrà combattere (proposta di Claude, coerente con la
 decisione sulla Morte).
 
 ## Ancora aperto
 
-- L'entità finale: forma, fasi, mondi che attraversa.
+- L'entità finale, **Tetrakar** (nome deciso il 26 dicembre; la Morte e gli sposi non lo dicono mai): ultima forma, fasi, mondi che attraversa.
 - Come gli sposi combattono nella battaglia finale (la proposta è in SPOSI_E_ORCO.it.md).
 - Le battute, il mezzo di Tobia («il carrozzone») e come si difendono i tre anelli, i nomi dei passeggeri e delle anime, i prezzi e i numeri scritti da Claude: provati, mai approvati.

@@ -8,7 +8,7 @@ local L = {}
 
 L.G = 16              -- the ground's top block, inside the wall
 L.AX = 32             -- the avenue's middle
-L.DOOR_Z = 4          -- the way home, at the far end of the crypt one comes in by
+L.DOOR_Z = 3          -- the way home, at the far end of the crypt one comes in by
 L.CRIPTA_Y = L.G - 7  -- that crypt's floor
 L.PORTA_Z = 38.6      -- past here one is out of it
 L.ALTARE = { x = L.AX, y = L.CRIPTA_Y + 1, z = 11 }     -- where the shovel was left
@@ -61,7 +61,10 @@ function L.in_nave(x: number, y: number, z: number): boolean return y > G - 0.5 
 -- and the way there, by a tear before the old one's altar (duomo.luau). `y`: where one stands.
 L.DUOMO = {
     y = 20, low = 11, z0 = 1592, z1 = 1682, mid = 1636,
-    tear = { x = AX - 4.5, y = 18.4, z = 198.5 }, back = { x = AX - 5.5, y = 21.4, z = 1410.5 },
+    -- The arch in the old cathedral's side aisle that opens onto it, and those one comes out of: one for each rock, and it is
+    -- the farthest one has come to that is open (archi.luau). Each the middle of its opening.
+    arch = { x = AX - 17.5, y = G + 3, z = 180.5 },
+    outs = { { x = AX + 0.5, y = 22, z = 1406.5 }, { x = AX + 7.5, y = 22, z = 1462.5 }, { x = AX - 6.5, y = 22, z = 1518.5 }, { x = AX + 7.5, y = 22, z = 1565.5 } },
     isles = { { u = 0, z = 1413, rx = 9, rz = 9, p = 2 }, { u = 0, z = 1470, rx = 13, rz = 12, p = 2.4 }, { u = 0, z = 1526, rx = 13, rz = 12, p = 2.4 }, { u = 0, z = 1577, rx = 25, rz = 16, p = 5 } },
     enter = { 1412.5, 1462.5, 1518.5, 1566.5 },                 -- where one is put down again, by how far one had come
     -- Candles to step on: middle, radius; and those that burn, taller, on either side of them.
@@ -95,8 +98,8 @@ function L.upside(z: number): boolean return z > 1704 and z < 1840 end
 L.BORGO = {
     y = 31, low = 17, z0 = 900, z1 = 1340, half = 240,
     enter = { x = AX + 0.5, z = 1035.5 },
-    back = { x = AX + 0.5, y = 32.4, z = 1032.5 },                                       -- the tear, there and in the court
-    tear = { x = AX + 9.5, y = 18.4, z = 232.5 },
+    back = { x = AX + 0.5, y = 33, z = 1032.5 },                                         -- the opening's middle, there and in the court (archi.luau)
+    tear = { x = AX + 0.5, y = L.G + 3, z = 256.5 },
     -- Middle, half width, half depth, how square.
     islands = {
         soglia = { u = 0, z = 1040, rx = 9, rz = 9, p = 2 }, botteghe = { u = 0, z = 1074, rx = 20, rz = 15, p = 4 },
@@ -108,7 +111,7 @@ L.BORGO = {
     celso = { x = AX - 57 + 0.5, z = 1074.5 }, ada = { x = AX + 4.5, z = 1069.5 }, notaio = { x = AX + 45.5, z = 1083.5 },
     clock = { x = AX + 0.5, y = 51.5, z = 1134.9, r = 5 }, lever = { x = AX, y = 31, z = 1133 },
     -- Where that day goes on being that day: the morning, the wax, the reading, the answer, the signature.
-    echoes = { { x = AX + 47.5, z = 1070.5 }, { x = AX - 45.5, z = 1067.5 }, { x = AX - 11.5, z = 1118.5 }, { x = AX + 11.5, z = 1125.5 }, { x = AX + 19.5, z = 1036.5 } },
+    echoes = { { x = AX + 47.5, z = 1070.5 }, { x = AX - 47.5, z = 1074.5 }, { x = AX - 11.5, z = 1118.5 }, { x = AX + 11.5, z = 1125.5 }, { x = AX + 19.5, z = 1036.5 } },
     -- Whose door each letter box is by.
     doors = { { x = AX - 10, z = 1068, who = "sarta" }, { x = AX - 10, z = 1085, who = "fabbro" }, { x = AX + 10, z = 1064, who = "campanaro" }, { x = AX + 10, z = 1085, who = "forno" },
               { x = AX + 51, z = 1078, who = "sposa" } },
@@ -117,7 +120,8 @@ L.PONTE = {} :: { { number } }      -- the way to the square, which is not there
 for k = 0, 3 do
     for z = 1090 + k * 4, 1091 + k * 4 do for u = -1, 1 do table.insert(L.PONTE, { AX + u, 30, z }) end end
 end
-function L.void(x: number, z: number): boolean return math.abs(x - AX) < L.BORGO.half and (z > L.BORGO.z0 and z < L.BORGO.z1 or L.in_duomo(z)) end
+-- No field of graves from there on: nearer than one can see from the village, a strip of it showed in the void.
+function L.void(_x: number, z: number): boolean return z > 640 end
 function L.in_borgo(z: number): boolean return z > 900 and z < 1340 end
 L.TOWERS = { { x = AX - 15, y = G + 41, z = 150 }, { x = AX + 15, y = G + 26, z = 150 } }
 
@@ -1303,7 +1307,7 @@ function L.build(B: { [string]: number })
     local village, walked = false, false
     rock, rock_dark, soil = B.pietra, B.pietra_scura, B.terra
     core.register_mapgen("cimitero:campo", function(ctx)
-        if not village and ctx.min_z < 1340 and L.void(ctx.max_x, ctx.max_z) then
+        if not village and ctx.max_z > L.BORGO.z0 and ctx.min_z < 1340 and L.void(ctx.max_x, ctx.max_z) then
             village = true
             borgo(B)
         end

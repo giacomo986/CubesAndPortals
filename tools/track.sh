@@ -5,9 +5,9 @@
 # a tema sulla piazza (mods/gates), e in ognuno un portale per tornare.
 #
 #   tools/track.sh                # un server con undici stanze e un client nel sandbox,
-#                                 # tutti i mondi sbloccati (ALL_OPEN, solo qui)
-#   tools/track.sh --fresh        # butta via i mondi salvati; l'assalto con 100000 crediti;
-#                                 # tu proprietario (--owner): il catalogo creativo (C)
+#                                 # tutti i mondi sbloccati (ALL_OPEN, solo qui), tu proprietario
+#                                 # (--owner): il catalogo creativo (C) e i comandi admin
+#   tools/track.sh --fresh        # butta via i mondi salvati; l'assalto con 100000 crediti
 #   tools/track.sh --survival     # niente piazza, spawn sulla terra, portali sparsi (worlds/track-survival/)
 #   tools/track.sh -- --shot 20   # quello dopo -- va al client
 #   tools/track.sh --fresh --lap grand:2 -- --play-seconds 120
@@ -49,7 +49,6 @@ NAME="${NAME:-${USER:-giocatore}}"
 HERE="${CNP_TRACK_DIR:-$ROOT/worlds/track}"
 
 FRESH=0
-OWNER=()
 SURVIVAL=()
 CLIENT_ARGS=()
 LAP=""
@@ -109,14 +108,13 @@ if [ "$FRESH" = 1 ]; then
           "$HERE"/arena.world* "$HERE"/arpg.world* "$HERE"/chambers.world* "$HERE"/backrooms.world* "$HERE"/backrooms_deep.world* "$HERE"/parkour.world* "$HERE"/laboratorio.world* "$HERE"/front.world* "$HERE"/platformer.world* "$HERE"/shmup.world* "$HERE"/defense.world* "$HERE"/skies.world* "$HERE"/cimitero.world* "$HERE"/wasteland.world* \
           "$HERE"/home-*.world* "$HERE"/workshop-*.world* "$HERE"/rooms.conf
     echo "== mondi salvati cancellati"
-    # Proprietario del server: il permesso creative (moderatore in su) apre il
-    # catalogo con C. In survival resta chiuso (creative a nobody).
-    OWNER=(--owner "$NAME")
-    echo "== $NAME proprietario: catalogo creativo con C"
 fi
 
-# tools/film.sh: proprietario anche nelle volte dopo la prima (/look, /mark, /go).
-[ -n "${CNP_ALWAYS_OWNER:-}" ] && OWNER=(--owner "$NAME")
+# Proprietario del server, anche su un mondo già salvato: i comandi admin, e il
+# permesso creative (moderatore in su) apre il catalogo con C. In survival il
+# catalogo resta chiuso (creative a nobody).
+OWNER=(--owner "$NAME")
+echo "== $NAME proprietario: catalogo creativo con C"
 
 # L'assalto: con --fresh anche tools/assault_test, 100000 crediti per provare
 # il negozio; i suoi mod accanto, in collegamenti simbolici.
@@ -183,6 +181,24 @@ fi
 # avvicina al suo cancello sulla piazza (mods/gates) e si ferma un minuto dopo
 # che l'ultimo se n'è andato. Gli ultimi quattro caricano le mod del sandbox, e ne
 # prendono anche le texture.
+# Un mondo salvato tiene i blocchi com'erano: se il luogo di uno dei mondi degli
+# sposi è cambiato da allora (layout.luau) si rifà, come in tools/cimitero.sh:
+# lì nessuno costruisce. Borsa, monete e missioni restano.
+for g in cimitero wasteland; do
+    PLACE="$(sha1sum < "$ROOT/games/$g/mods/$g/layout.luau" | cut -c1-40)"
+    if [ -f "$HERE/$g.world" ] && [ "$(cat "$HERE/$g.place" 2>/dev/null)" != "$PLACE" ]; then
+        echo "== $g: il luogo è cambiato, lo rifaccio tenendo borsa e missioni"
+        python3 - "$HERE/$g.world" <<'PY' || { echo "track.sh: non riesco ad aggiornare $g.world; prova --fresh"; exit 1; }
+import sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+with db:
+    for table in ("chunks", "node_meta", "containers", "players"):
+        db.execute(f"DELETE FROM {table}")
+db.close()
+PY
+    fi
+    echo "$PLACE" > "$HERE/$g.place"
+done
 for g in platformer shmup defense skies cimitero wasteland; do
     grep -q "^\[room $g\]" "$HERE/rooms.conf" || {
         echo ""
@@ -235,7 +251,7 @@ trap 'exit 130' INT TERM
 for f in server.log client.log; do [ -f "$HERE/$f" ] && mv -f "$HERE/$f" "$HERE/$f.prev"; done
 echo "== avvio il server (sandbox, pista, inferno, arena, arpg, camere di prova, backrooms, parkour, laboratorio, fronte, assalto e le sale tascabili) sulla porta $PORT"
 # --ticks 0: senza, un server in ascolto si ferma dopo 50 s.
-"$SRV" --listen "$PORT" --ticks 0 --seed "$SEED" --portals --rooms-file "$HERE/rooms.conf" ${OWNER[@]+"${OWNER[@]}"} \
+"$SRV" --listen "$PORT" --ticks 0 --seed "$SEED" --portals --rooms-file "$HERE/rooms.conf" "${OWNER[@]}" \
     --room sandbox ${SURVIVAL[@]+"${SURVIVAL[@]}"} ${USER_MODS[@]+"${USER_MODS[@]}"} --mods "$SANDBOX_MODS" --world-file "$HERE/sandbox.world" --world-top 256 \
         --portal-to @pista/0 --portal-to @inferno/0 --portal-to @arena/0 --portal-to @arpg/0 \
         --portal-to @chambers/0 --portal-to @backrooms/0 --portal-to @parkour/0 \

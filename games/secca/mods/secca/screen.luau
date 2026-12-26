@@ -7,6 +7,8 @@ local WIDE = 58          -- letters a line of text holds
 local SIZE, LINE = 0.034, 0.048
 local BOTTOM = 0.79      -- above the bars, as a fraction of the height
 
+-- In the player's language before it is cut in rows and letters; an older client has no core.hud.tr.
+local tr = core.hud.tr or function(text: string): string return text end
 local name, colour = "", { 255, 255, 255 }
 local lines: { string } = {}
 local letters, said, at = 0, 1.0, 0.0   -- in all; seconds to say them; seconds gone
@@ -36,15 +38,16 @@ end
 core.event.on("core:net_message", function(ev)
     local w = string.split(ev.text, "\t")
     if w[1] == "say" then
-        name, answers, open, at = w[2], {}, true, 0
+        name, answers, open, at = tr(w[2]), {}, true, 0
         local c = string.split(w[3], ",")
         colour = { tonumber(c[1]) or 255, tonumber(c[2]) or 255, tonumber(c[3]) or 255 }
         said = (tonumber(w[4]) or 20) / 20
-        lines = wrap(w[5])
+        lines = wrap(tr(w[5]))
         letters = 0
         for _, l in lines do letters += utf8.len(l) or 0 end
     elseif w[1] == "ask" then
-        answers, open = { table.unpack(w, 2) }, true
+        answers, open = {}, true
+        for i = 2, #w do table.insert(answers, tr(w[i])) end
         lines = {}   -- read already: with both, the box would reach the faces
     elseif w[1] == "hush" or w[1] == "end" then
         open, answers, lines = false, {}, {}

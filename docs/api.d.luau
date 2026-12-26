@@ -131,6 +131,10 @@ declare core: {
     loaded: (x: number, y: number, z: number) -> boolean,
     -- Keeps the columns over that square in memory for thirty seconds, made or read back if they are not, with nobody near: ask again to keep them longer. What a robot working far from every player stands on and walks to. All the mods of a server together keep at most 256 columns: past that a column already kept is kept on and a new one is not. Returns how many columns it keeps; 0 where nothing is let go (the single-process client), or where every column asked for is new and the 256 are taken.
     keep_loaded: (x: number, z: number, r: number?) -> number,
+    -- Makes a place and sends it to a player while they are still away from it, and keeps it sent: after everything round themselves, so what they stand in never waits for it. For what would otherwise be seen arriving a piece at a time -- the far side of a portal, a castle across a void. Kept until the slot is emptied or they leave the world. False where nothing is streamed (the single-process client) or there is no such player.
+    stream_ahead: (player: number, slot: number, x: number, y: number, z: number, chunks: number?) -> boolean,
+    -- For that long no fall of that player's costs them health: a drop the mod means them to take, from however high. A fall that has begun and is not over by then counts from where it is then. False where the server does not watch falls (the single-process client) or there is no such player.
+    no_fall: (player: number, seconds: number) -> boolean,
     -- The colour a block was registered with, as 0xRRGGBB; 0 for none. What a player's machine may not know of a block only the server registers: a ghost's colour.
     node_colour: (id: number) -> number,
     -- How many turns a cell of that block may be in: core.set_facing takes 0 to this minus one. 1 for a block with no front, 4 for an upright one, 6 for a wallmounted one (a face each), 24 for one that lies any way. 0 for no block. What a screwdriver cycles through.
@@ -295,6 +299,10 @@ declare core: {
     cursor_ray: () -> (number?, number, number, number, number, number),
     -- Keeps the mouse under core.iso_view's camera, as in first person: no cursor is shown, it does not leave the window, and what it does is the mod's -- which turns the camera with it, or not. Returns how far it was moved since the last call, in degrees at the player's own mouse speed: to the right, and down. With false the cursor is free again, as it is until this is called. For a world's code on a player's machine; per world, as core.view.
     view_mouse: (hold: boolean) -> (number?, number),
+    -- Turns core.iso_view's camera, and core.fixed_view's, about the way it looks: at 180 what was the ground is over the picture's top. Asked every frame it is a turn the mod makes itself. Only what is seen: the keys and the body are as they were. For a world's code on a player's machine; per world, as core.view.
+    view_roll: (degrees: number) -> (),
+    -- Draws this player's own body turned over about its middle, in the clip it is in: somebody falling head over heels under core.iso_view's camera. Only what this machine draws of its own player: what it stands on and what everybody else sees do not change. 0, 0 sets it upright. For a world's code on a player's machine; per world, as core.view.
+    body_turn: (pitch: number, roll: number?) -> (),
     -- The creature under the mouse cursor (core.cursor_ray's ray, the nearest it passes through, in the box its model stands in): its id as a server's core.mob_ids gives it, or 0 for none. For a world's code on a player's machine.
     cursor_creature: () -> number,
     -- Draws a rim of one colour round that creature's model, the same width wherever it stands: the one under the cursor, the one being fought. Lasts a fifth of a second, so a mod calls it every frame it wants it (core.hud.pass); a second call for the same creature replaces the first. For a world's code on a player's machine.
@@ -838,6 +846,7 @@ declare core: {
                r: number?, g: number?, b: number?, a: number?) -> boolean,
         aspect: () -> number,
         scale: () -> number,
+        tr: (text: string) -> string,
         image: (name: string, x: number, y: number, w: number, h: number, a: number?) -> boolean,
         camera: (id: number, x: number, y: number, w: number, h: number) -> boolean,
         item: (name: string, x: number, y: number, side: number) -> boolean,

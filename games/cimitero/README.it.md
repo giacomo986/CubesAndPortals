@@ -55,7 +55,8 @@ nemico. Dopo il rilancio la serie ricomincia da capo.
 
 * **La pala**, dall'inizio: colpi lenti, il doppio di quelli della spada. Badilata, manrovescio e «seppellisci», che rompe la
   guardia; con W la vangata, che la rompe anche lei e respinge; con S lo sterro, che lancia in aria. In aria solo la fossa, di
-  schianto. Affilata dal Becchino, un terzo di danno in più. Dove la **terra è smossa** la pala scava: sotto c'è qualcosa.
+  schianto. Affilata dal Becchino, un terzo di danno in più. Dove la **terra è smossa** la pala scava, e sotto c'è
+  qualcosa: sono sei cumuli lunghi come una fossa, ognuno con una pala piantata e una lanterna accesa (`tools/make_tumulo.py`).
 * **La Promessa**, la spada della tabella qui sopra: la stringono due mani di pietra ai piedi della dama, a metà del viale, e si
   aprono quando due anime sono in pace.
 * **Il guanto demoniaco**, sull'altare della cattedrale.
@@ -196,8 +197,9 @@ tre tempi; `/cimitero falce` dà la falce.
 ## Il Borgo Fermo
 
 Fra l'anello e la cattedrale c'è il paese di Lisandra (`borgo.luau`, `vuoto.luau`; il luogo è `L.BORGO` in `layout.luau`): strappato alla
-collina, in pezzi nel vuoto, fermo alle undici e sette, il minuto in cui lei ha risposto. Finché quel minuto non passa le candele del
-Celebrante non si consumano. Ci si entra da uno strappo di luce contro il muro della corte; si esce da quello dove si arriva. Chi cade
+collina, in pezzi nel vuoto, fermato alle undici e sette dalla prima crepa: tutto quello che vi è
+successo, la risposta di lei compresa, è successo a orologio già fermo. Finché quel minuto non passa le candele del
+Celebrante non si consumano. Ci si entra dall'arco in fondo alla corte, un portale da cui si vede il borgo (`archi.luau`); si torna da quello dove si arriva. Chi cade
 torna sull'ultima pietra, chi butta giù un nemico l'ha battuto.
 
 Botteghe, canonica e casa della sposa hanno ognuna i suoi, due compagnie e basta. Battuti quelli, le pietre fanno un ponte per la piazza:
@@ -222,7 +224,7 @@ Cinque **ricordi** di quel giorno si rivedono dove sono successi. Tre anime hann
 ## La cattedrale del Celebrante
 
 Passato il minuto, il Celebrante scappa e si porta via una chiesa più grande di quella del cimitero (`L.DUOMO` in `layout.luau`, larga 47 blocchi,
-lunga 90, alta 43). Ci si arriva da uno strappo accanto al vecchio altare (`duomo.luau`; `gloria.luau` disegna quello che si muove). La strada
+lunga 90, alta 43). Ci si arriva da un arco nella navata laterale della vecchia (`archi.luau`, `duomo.luau`; `gloria.luau` disegna quello che si muove). La strada
 è sospesa nel vuoto e chi cade torna sull'ultima pietra:
 
 1. candele grandi come scogli, sotto una pioggia di cera segnata in rosso; poi il primo **sigillo**, le orecchie;
@@ -239,7 +241,11 @@ Lo scontro ha tre parti, e in ognuna c'è prima altro da colpire (`punti.luau`),
 | La processione | tre ancore, che travolge anche lui se corre | la grande campana gli cade addosso | il grande turibolo, tre passaggi lungo la navata |
 | La benedizione, a chiesa capovolta | tre cuori di cera, in tempo | il sole gli crolla addosso | tutto brucia, meno il cerchio che apre Lisandra |
 
-Dove il pavimento è rosso, il colpo arriva lì. Alla fine torna la Morte, e Lisandra non può andarsene: il perché non lo dice.
+Dove il pavimento è rosso, il colpo arriva lì. In alto c'è quanto gli resta: dodici candele, dorate finché qualcosa lo copre, con scritto che cosa.
+Del coro si occupa Lisandra, per tutta la chiesa. Fra la seconda parte e la terza il Celebrante strappa il pavimento e rovescia la chiesa: la
+telecamera gira con lei e si cade davvero sulle volte (`rovescio.luau`).
+
+Alla fine torna la Morte, e Lisandra non può andarsene: il perché non lo dice.
 
 `/cimitero duomo 1 | 2 | 3 | 4` (admin): dalla prima candela, dal ponte, dalle lastre, con le porte aperte. `/cimitero celebrante 1 | 2 | 3`: lo scontro.
 

@@ -84,7 +84,7 @@ local function shown_veil(p: number)
             { "Lisandra ti aspetta.", { { who = "tobia", look = "sad", say = "Le avevo detto due ore. Non una di più, le avevo detto." } } },
             { "È lei che mi manda.", { { who = "tobia", look = "happy", say = "Allora è ancora capace di mandare la gente a fare le cose. È lei, sì. È proprio lei." } } },
         } },
-        { who = "tobia", look = "sad", say = "Dario gli anelli li aveva scordati alla locanda. Sono tornato indietro io, a prenderli. Poi la strada si è aperta." },
+        { who = "tobia", look = "sad", say = "Al borgo l'orologio era già fermo, e Dario aveva scordato gli anelli. Sono andato a prenderli con una parte degli invitati, e la strada ci ha portati in un mondo a parte." },
     }
     if had then
         table.insert(steps, { who = "tobia", look = "plain", say = "Il suo l'ho perso per strada, e l'ha ritrovato Dario. Se ce l'hai tu, o ce l'ha già lei, va bene così." })

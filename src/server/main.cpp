@@ -2770,6 +2770,27 @@ int host_ride(void *ud, int player, int host, double x, double y, double z)
     return 1;
 }
 
+int host_stream_ahead(void *ud, int player, int slot, double x, double y, double z, int chunks)
+{
+    ServerState  *s    = static_cast<ServerState *>(ud);
+    net::Session *sess = s->sessions ? s->sessions->find_mutable((net::PeerId)player) : nullptr;
+    if (!sess || slot < 1 || slot > (int)sess->ahead.size()) return 0;
+    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return 0;
+    net::PlayerInterest::Window w{x, y, z, sess->interest.config().window_reach,
+                                  std::clamp(chunks, 0, sess->interest.config().radius)};
+    sess->ahead[(size_t)slot - 1] = w;
+    return 1;
+}
+
+int host_no_fall(void *ud, int player, double seconds)
+{
+    ServerState  *s    = static_cast<ServerState *>(ud);
+    net::Session *sess = s->sessions ? s->sessions->find_mutable((net::PeerId)player) : nullptr;
+    if (!sess || !std::isfinite(seconds)) return 0;
+    sess->soft_owed = std::clamp(seconds, 0.0, 60.0);
+    return 1;
+}
+
 int host_player_launch(void *ud, int player, double vx, double vy, double vz, double seconds, int add)
 {
     ServerState      *s    = static_cast<ServerState *>(ud);
@@ -5576,15 +5597,17 @@ void keep_columns(ServerState &s)
 // machine and a wall-clock budget would move it.
 // `windows` are the far ends of openings somebody is near (net::PlayerInterest::
 // set_windows), made after everybody's own columns and only as wide as what is
-// streamed round them.
+// streamed round them; `wide` are columns as they are (core.stream_ahead's).
 void advance_columns(ServerState &s, const std::vector<ColumnPos> &centres,
                      const std::vector<ColumnPos> &anchors = {},
                      double                        budget_ms = kColumnBudgetMs,
-                     const std::vector<ColumnPos> &windows = {})
+                     const std::vector<ColumnPos> &windows = {},
+                     const std::vector<ColumnPos> &wide    = {})
 {
     std::vector<ColumnPos> want = columns_near(centres, net::InterestConfig{}.radius);
     const std::vector<ColumnPos> far = columns_near(windows, net::InterestConfig{}.window_radius);
     want.insert(want.end(), far.begin(), far.end());
+    want.insert(want.end(), wide.begin(), wide.end());
     const std::vector<ColumnPos> written = s.keeper.pending_columns();
     want.insert(want.end(), written.begin(), written.end());
     want.insert(want.end(), anchors.begin(), anchors.end());
@@ -8034,6 +8057,8 @@ int serve_room(int argc, char **argv)
     host.set_day_cycle  = host_set_day_cycle;
     host.mob_leave      = host_mob_leave;
     host.player_launch  = host_player_launch;
+    host.stream_ahead   = host_stream_ahead;
+    host.no_fall        = host_no_fall;
     host.mob_hunt       = host_mob_hunt;
     host.mob_attack     = host_mob_attack;
     host.mob_pierce     = host_mob_pierce;
@@ -10757,12 +10782,18 @@ int serve_room(int argc, char **argv)
             // go of.
             {
                 ++s.column_clock;
-                std::vector<ColumnPos> centres, windows;
+                std::vector<ColumnPos> centres, windows, wide;
                 for (const net::PeerId peer : sessions.ready_peers())
                     if (const net::Session *sess = sessions.find(peer)) {
                         centres.push_back(column_of(sess->interest.centre()));
                         for (const ChunkPos w : sess->interest.window_centres())
                             windows.push_back(column_of(w));
+                        for (const net::PlayerInterest::Window &w : sess->ahead) {
+                            if (w.radius <= 0) continue;
+                            const std::vector<ColumnPos> round = columns_near(
+                                {column_of_cell((int)std::floor(w.x), (int)std::floor(w.z))}, w.radius);
+                            wide.insert(wide.end(), round.begin(), round.end());
+                        }
                     }
 
                 // And wherever something stands that is not a session: a stack
@@ -10806,7 +10837,7 @@ int serve_room(int argc, char **argv)
 
                 LightRun lights(s);
                 const double t_cols = seconds_since(t_start);
-                advance_columns(s, centres, anchors, kColumnBudgetMs, windows);
+                advance_columns(s, centres, anchors, kColumnBudgetMs, windows, wide);
                 g_tick_stats.cols += seconds_since(t_start) - t_cols;
                 centres.insert(centres.end(), windows.begin(), windows.end());
                 if (s.column_clock % kColumnUnloadEvery == 0) unload_idle(s, centres);

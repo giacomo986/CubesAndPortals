@@ -55,7 +55,8 @@ does the enemy. After the relaunch the run starts over.
 
 * **The shovel**, from the start: slow blows. A swing, a backhand and "bury", which breaks a guard; with W a thrust that breaks it
   too and pushes back; with S a scoop that launches. In the air only a crash down. Sharpened by the gravedigger, a third more
-  damage. Where the **earth is freshly turned** the shovel digs: there is something under it.
+  damage. Where the **earth is freshly turned** the shovel digs: there is something under it: six heaps as long as a grave,
+  each with a shovel standing in it and a lit lantern (`tools/make_tumulo.py`).
 * **La Promessa** (The Promise), the sword of the table above: two stone hands hold it at the lady's feet, halfway up the avenue,
   and they open when two souls are at peace.
 * **The demon's glove**, on the cathedral's altar.
@@ -187,8 +188,9 @@ the three times; `/cimitero falce` gives the scythe.
 ## The Village That Stands Still
 
 Between the ring and the cathedral there is Lisandra's village (`borgo.luau`, `vuoto.luau`; the place is `L.BORGO` in `layout.luau`): torn
-off its hill, in pieces in the void, stopped at seven past eleven, the minute she answered. Until that minute passes, the Celebrante's
-candles do not burn down. One goes in by a tear of light against the wall of the court, and out by the one where one arrives. Whoever
+off its hill, in pieces in the void, stopped at seven past eleven by the first crack: all that happened there, her
+answer too, happened with the clock already still. Until that minute passes, the Celebrante's
+candles do not burn down. One goes in by the arch at the end of the court, a portal the village is seen through (`archi.luau`), and back by the one where one arrives. Whoever
 falls is put back on the last stone; an enemy knocked over the edge is beaten.
 
 The shops, the priest's house and the bride's house each have their own, two companies and no more. When those are beaten the stones make a
@@ -213,7 +215,7 @@ Five **memories** of that day are lived again where they happened. Three souls s
 ## The Celebrante's cathedral
 
 Once the minute has passed the Celebrante flees, and takes a church with him, larger than the cemetery's (`L.DUOMO` in `layout.luau`, 47 blocks wide,
-90 long, 43 high). One goes there by a tear beside the old altar (`duomo.luau`; `gloria.luau` draws what moves). The way hangs in the void, and
+90 long, 43 high). One goes there by an arch in the old one's side aisle (`archi.luau`, `duomo.luau`; `gloria.luau` draws what moves). The way hangs in the void, and
 whoever falls is back on the last stone:
 
 1. candles as big as rocks, under a rain of wax marked in red; then the first **seal**, the ears;
@@ -230,7 +232,11 @@ The fight has three parts, and in each there is something else to be struck firs
 | The procession | three anchors, which he runs down too | the great bell falls on him | the great censer, three times down the nave |
 | The blessing, with the church turned over | three hearts of wax, in time | the sun comes down on him | everything burns, but the circle Lisandra opens |
 
-Where the floor is red, the blow lands. In the end Death comes back, and Lisandra may not leave: why, it does not say.
+Where the floor is red, the blow lands. At the top is how much of him is left: twelve candles, golden while something covers him, with what it is.
+The choir is Lisandra's to see to, all over the church. Between the second part and the third the Celebrante tears up the floor and turns the church
+over: the camera goes round with it, and one falls in earnest onto the vaults (`rovescio.luau`).
+
+In the end Death comes back, and Lisandra may not leave: why, it does not say.
 
 `/cimitero duomo 1 | 2 | 3 | 4` (admin): from the first candle, the bridge, the panes, with the doors open. `/cimitero celebrante 1 | 2 | 3`: the fight.
 

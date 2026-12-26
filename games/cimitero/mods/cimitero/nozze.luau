@@ -4,6 +4,7 @@
 -- she is; the wake of her scythe; petals, and where the roses come down; her
 -- name as she turns, and what she says as she fights.
 local cielo = require("./cielo")
+local tr = core.hud.tr or function(text: string): string return text end   -- none in an older client
 local AT = 0.0
 type Bit = { kind: string, x: number, y: number, z: number, a: number, b: number, c: number, t: number, long: number }
 local bits: { Bit } = {}
@@ -15,6 +16,15 @@ local last = 0.0
 -- The Celebrante's (celebrante.luau): how many of the twelve still burn, how whole the vow is that covers him, which vow.
 local cele = { id = 0, lit = 0, vow = 0.0, up = 5.2, ax = 0.0, az = 0.0, shown = 12.0, seen = 0.0, high = 5.2, fx = 0.0, fz = 0.0 }
 local CERO = 0
+-- And what the bar over the fight says of it: whether there is a fight; how much of the candle that is going is gone; what
+-- covers him, how whole that is, and how many are left of it.
+local bar = { on = false, worn = 0.0, guard = "", share = 0.0, left = 0, shown = 12.0, late = 12.0, seen = 0.0, hit = 9.0, a = 0.0 }
+local GUARD: { [string]: { string } } = {
+    leggio = { "Il voto lo copre: spezza i leggii", "Il voto lo copre: spezza l'ultimo leggio" },
+    ancora = { "La campana lo protegge: spezza le ancore", "La campana lo protegge: spezza l'ultima ancora" },
+    cuore = { "Il sole lo copre: spacca i cuori di cera", "Il sole lo copre: spacca l'ultimo cuore" },
+}
+local rovescio = require("./rovescio")
 local letters: { string } = {}
 local dark, dark_to = 0.0, 0.0
 
@@ -24,13 +34,16 @@ core.event.on("core:net_message", function(ev)
     local function n(i: number): number return tonumber(w[i]) or 0 end
     local k = w[2]
     if k == "anime" then whom, souls = n(3), n(4)
-    elseif k == "titolo" then title, under, title_t = w[3], w[4], 0
-    elseif k == "dice" then who, line, line_t = w[3], w[4], 0
+    elseif k == "titolo" then title, under, title_t = tr(w[3]), tr(w[4]), 0
+    elseif k == "dice" then who, line, line_t = tr(w[3]), tr(w[4]), 0
     elseif k == "ceri" then
         cele.id, cele.lit, cele.vow, cele.up, cele.ax, cele.az = n(3), n(4), n(5), n(6), n(7), n(8)
+        local was = bar.on
+        bar.on, bar.worn, bar.guard, bar.share, bar.left = n(9) == 1, n(10), w[11] or "", n(12), n(13)
+        if bar.on and not was then bar.shown, bar.late, bar.a = cele.lit - bar.worn, cele.lit - bar.worn, 0 end
     elseif k == "voto" then
         letters = {}
-        for _, c in utf8.codes(w[3] or "") do table.insert(letters, utf8.char(c)) end
+        for _, c in utf8.codes(tr(w[3] or "")) do table.insert(letters, utf8.char(c)) end
     elseif k == "buio" then dark_to = n(3)
     elseif k == "arco" then table.insert(bits, { kind = k, x = 0, y = 0, z = 0, a = n(3), b = math.atan2(n(5), n(4)), c = n(6), t = 0, long = LONG.arco })
     elseif LONG[k] then
@@ -193,11 +206,58 @@ local function draw()
     end
 end
 
+-- How much of him there is: the twelve candles, in the three parts of the fight, the one that is going worn down as it goes.
+-- Golden and dim while something covers him, with under it what it is and how much of it is left.
+local bar_at = 0.0
+local function life()
+    local dt = math.clamp(AT - bar_at, 0, 0.1)
+    bar_at = AT
+    if not bar.on or rovescio.on then
+        bar.a = 0
+        return
+    end
+    bar.a = math.min(1, bar.a + dt * 2)
+    bar.hit += dt
+    local now = cele.lit - bar.worn
+    if now < bar.shown - 0.01 then bar.hit = 0 end
+    bar.shown += (now - bar.shown) * (1 - math.exp(-dt * 16))
+    if bar.hit > 0.5 or bar.late < bar.shown then bar.late += (bar.shown - bar.late) * (1 - math.exp(-dt * 5)) end
+    bar.seen += ((if bar.guard ~= "" then 1 else 0) - bar.seen) * (1 - math.exp(-dt * 7))
+    local rect, text = core.hud.rect, core.hud.text
+    local a, wide = bar.a, math.max(core.hud.aspect(), 0.1)
+    local W, H, GAP, PART = 0.058, 0.017, 0.004, 0.010       -- a candle's piece of it, between two, and between two parts
+    local long = 12 * W + 9 * GAP + 2 * PART
+    local y = 0.078
+    local function alpha(v: number): number return v * a // 1 end
+    -- Across, from its left end, in heights of the screen.
+    local function piece(from: number, to: number, h: number, r: number, g: number, b: number, o: number)
+        if to > from then rect(0.5 + ((from + to) / 2 - long / 2) / wide, y, to - from, h, r, g, b, alpha(o)) end
+    end
+    text(0.5, 0.030, "Il Celebrante", 0.032, 1, 246, 226, 196, alpha(255))
+    rect(0.5, y, long + 0.022, H + 0.018, 10, 6, 14, alpha(190))
+    local k = bar.seen
+    for i = 1, 12 do
+        local x = (i - 1) * (W + GAP) + ((i - 1) // 4) * (PART - GAP)
+        piece(x, x + W, H, 46, 32, 44, 235)
+        piece(x, x + W * math.clamp(bar.late - (i - 1), 0, 1), H, 255, 240, 220, 210)
+        local full = math.clamp(bar.shown - (i - 1), 0, 1)
+        piece(x, x + W * full, H, 214 - 44 * k // 1, 52 + 74 * k // 1, 38 + 28 * k // 1, 255)
+        if full > 0 then rect(0.5 + (x + W * full / 2 - long / 2) / wide, y - H * 0.3, W * full, H * 0.28, 255, 170 + 40 * k // 1, 120, alpha(120)) end
+    end
+    if k > 0.05 and bar.guard ~= "" then
+        local of = GUARD[bar.guard]
+        rect(0.5, y + 0.022, long, 0.006, 40, 30, 20, alpha(200 * k))
+        rect(0.5, y + 0.022, long * math.clamp(bar.share, 0, 1), 0.006, 255, 206, 96, alpha(255 * k))
+        if of then text(0.5, y + 0.044, if bar.left == 1 then of[2] else of[1], 0.024, 1, 255, 214, 130, alpha(255 * k)) end
+    end
+end
+
 return function(pass: string)
     core.render.pass(pass, 73, draw)
     core.hud.pass(pass .. "_testi", 62, function()
         dark += math.clamp(dark_to - dark, -0.03, 0.05)
         if dark > 0.01 then core.hud.rect(0.5, 0.5, 4, 1.2, 4, 2, 8, 255 * math.min(1, dark) // 1) end
+        life()
         if title_t < 4.2 then
             local a = 255 * math.clamp(math.min(title_t * 1.4, (4.2 - title_t) * 1.2), 0, 1) // 1
             core.hud.rect(0.5, 0.215, 0.9, 0.004, 214, 180, 255, a)

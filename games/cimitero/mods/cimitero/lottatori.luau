@@ -284,6 +284,7 @@ function F.count(p: number, r: number): number
     end
     for _, t in K.all do
         for id in t.bodies do
+            if K.stile.spared[id] then continue end          -- the bride, once she is calm: nobody's enemy
             local mx, _, mz = core.mob_pos(id)
             if mx and mz and (mx - x) ^ 2 + (mz - z) ^ 2 < r * r then n += 1 end
         end

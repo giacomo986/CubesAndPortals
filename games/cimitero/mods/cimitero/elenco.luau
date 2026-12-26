@@ -3,6 +3,7 @@
 -- on the screen (missioni.luau). Nothing is kept here: it is read from what
 -- the others keep.
 local M = require("./missioni")
+local Borgo = require("./borgo") :: any
 type Task = M.Task
 local function is(key: string): boolean return core.storage_get(key) == "1" end
 local function count(stem: string, n: number): number
@@ -24,8 +25,8 @@ local function story(p: number): { Task }
         { title = "Il suo nome", hint = "Dille come si chiama: la sarta te l'ha lasciato scritto.", done = calm },
         { title = "L'anello di nozze", hint = "Ce l'ha Tobia, che corre lungo la strada della wasteland. Prima va preso, poi il velo.", done = ring or given },
         { title = "L'anello per Lisandra", hint = "Riportalo a lei, nella corte dietro l'altare.", done = given and act ~= "" },
-        { title = "Le undici e sette", hint = "Oltre lo strappo della corte: fai ripartire l'orologio del borgo.", done = is("borgo:orologio") },
-        { title = "I tre sigilli", hint = "Oltre lo strappo accanto all'altare: orecchie, occhi e bocca. Batti chi li guarda, poi rompili.", have = count("duomo:sigillo", 3), of = 3, done = is("duomo:sigillo3") or act == "fine" },
+        { title = "Le undici e sette", hint = "Passa sotto l'arco in fondo alla corte: fai ripartire l'orologio del borgo.", done = is("borgo:orologio") },
+        { title = "I tre sigilli", hint = "Oltre l'arco nella navata laterale della cattedrale: orecchie, occhi e bocca. Batti chi li guarda, poi rompili.", have = count("duomo:sigillo", 3), of = 3, done = is("duomo:sigillo3") or act == "fine" },
         { title = "La messa del Celebrante", hint = "Nella sua cattedrale, nel vuoto. Rompi quello che lo protegge, poi spegni le dodici candele.", done = act == "fine" },
     }
 end
@@ -35,7 +36,7 @@ local function sides(p: number): { Task }
     local letters = tonumber(core.storage_get("borgo:posta")) or 0
     if core.storage_get("atto2") ~= "" then
         table.insert(list, { title = "I fogli di don Celso", hint = "Il vento li ha posati sugli scogli attorno al borgo.", have = count("borgo:foglio", 3), of = 3, done = is("borgo:celso_pace") })
-        table.insert(list, { title = "La posta di Ada", hint = "Una lettera alla volta, alla porta giusta.", have = math.min(letters, 4), of = 4, done = is("borgo:ada_pace") })
+        table.insert(list, { title = "La posta di Ada", hint = Borgo.clue() or (if letters >= 4 then "Le hai consegnate tutte: torna da Ada." else "Una lettera alla volta, alla porta giusta."), have = math.min(letters, 4), of = 4, done = is("borgo:ada_pace") })
         table.insert(list, { title = "Il verbale del notaio", hint = "Guarda i cinque ricordi di quel giorno, dove l'aria luccica.", have = count("borgo:eco", 5), of = 5, done = is("borgo:notaio_pace") })
         if letters >= 4 then table.insert(list, { title = "La lettera di Tobia", hint = "Leggila a Lisandra, nella corte.", done = is("borgo:lettera") }) end
     end
@@ -43,7 +44,7 @@ local function sides(p: number): { Task }
         table.insert(list, 1, if veil then { title = "Il velo per Tobia", hint = "Tienilo: è l'unica cosa che può calmare lo sposo, nella wasteland." }
             else { title = "Il velo della sposa", hint = "È nella cripta allagata, sotto la cattedrale, in fondo all'acqua." })
     end
-    table.insert(list, { title = "La terra smossa", hint = "Scava con la pala dove la terra è fresca.", have = count("scavo:", 6), of = 6, done = count("scavo:", 6) == 6 })
+    table.insert(list, { title = "La terra smossa", hint = "Cerca le lanterne accese sui cumuli di terra, e scava con la pala.", have = count("scavo:", 6), of = 6, done = count("scavo:", 6) == 6 })
     return list
 end
 

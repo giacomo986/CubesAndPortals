@@ -23,7 +23,9 @@
 -- the wedding has not passed yet, with what happened that day, three souls and
 -- three enemies of its own (ombra, vetrata, orologiaio.luau; vuoto.luau draws it).
 -- duomo.luau: the way to the Celebrante's own cathedral (gloria.luau draws what moves
--- there, and his great blows); punti.luau: what is struck there to get at him.
+-- there, and his great blows); punti.luau: what is struck there to get at him;
+-- rovescio.luau: the church turned over. archi.luau: the arches one walks through to
+-- both; lontano.luau: what is seen from far off, there before it is seen.
 -- velo_sposa.luau: her veil, in the flooded crypt. missioni.luau: what there is to
 -- do, kept on the screen (elenco.luau).
 -- stile.luau: how well a player fights, tolled by a bell. On a player's
@@ -36,11 +38,13 @@ if core.side() == "client" then
     require("@self/hud")
     require("@self/regia")
     require("@self/scena")("cimitero:scena")
+    require("@self/mucchi")("cimitero:mucchi")
     require("@self/nozze")("cimitero:nozze")
     require("@self/rosso")("cimitero:rosso")
     require("@self/cielo").shows("cimitero:cielo")
     require("@self/vuoto")("cimitero:vuoto")
     require("@self/gloria")("cimitero:gloria")
+    require("@self/rovescio").shows("cimitero:rovescio")
     require("@self/missioni").shows("cimitero")
     return
 end
@@ -150,7 +154,12 @@ node("acqua", 24, 26, 44, false, nil, "")
 core.node_liquid(B.acqua, 190)
 -- Earth turned over not long ago: a shovel finds what is under it (scavi.luau).
 node("tumulo", 112, 82, 84, true, nil, "dirt")
-shape("tumulo", { { 0, 0, 0, 1, 0.16, 1 }, { 0.12, 0.16, 0.1, 0.88, 0.32, 0.9 }, { 0.28, 0.32, 0.25, 0.72, 0.42, 0.72 } })
+shape("tumulo", { { 0, 0, 0, 1, 0.45, 1 } })
+core.node_model(B.tumulo, core.register_model("cimitero:tumulo", "tumulo.gltf"))
+node("tumulo_aperto", 70, 48, 34, false, nil, "dirt")
+shape("tumulo_aperto", { { 0, 0, 0, 1, 0.1, 1 } })
+core.node_model(B.tumulo_aperto, core.register_model("cimitero:tumulo_aperto", "tumulo_aperto.gltf"))
+core.register_model("cimitero:zolla", "zolla.gltf")
 -- The stone hands at the lady's feet: shut round the blade, and open (duello.luau).
 node("mani_chiuse", 190, 186, 200, false, 12)
 shape("mani_chiuse", { { 0.1, 0, 0.3, 0.9, 0.12, 0.7 }, { 0.08, 0.12, 0.34, 0.24, 0.6, 0.66 }, { 0.76, 0.12, 0.34, 0.92, 0.6, 0.66 },
@@ -176,6 +185,12 @@ core.node_box(B.cera_bassa, 0, 0, 0, 1, 0.4, 1)
 node("quadrante", 255, 240, 206, true, 13, "glass")
 node("buca", 150, 44, 44, true, nil, "metal")
 shape("buca", { { 0.42, 0, 0.42, 0.58, 0.6, 0.58 }, { 0.22, 0.6, 0.3, 0.78, 1, 0.7 }, { 0.3, 0.82, 0.27, 0.7, 0.88, 0.3 } })
+-- The village's own, with what is painted over each (tools/make_buche.py): borgo.luau puts them where the plain ones are.
+for _, who in { "sarta", "fabbro", "campanaro", "forno", "sposa" } do
+    node("buca_" .. who, 150, 44, 44, true, 7, "metal")
+    shape("buca_" .. who, { { 0.1, 0, 0.1, 0.9, 1, 0.9 } })
+    core.node_model(B["buca_" .. who], core.register_model("cimitero:buca_" .. who, `buca_{who}.gltf`))
+end
 node("leva", 200, 150, 70, true, 8, "metal")
 shape("leva", { { 0.1, 0, 0.1, 0.9, 0.3, 0.9 }, { 0.3, 0.3, 0.42, 0.7, 0.9, 0.58 }, { 0.15, 0.45, 0.4, 0.85, 0.75, 0.6 }, { 0.46, 0.6, 0.1, 0.54, 0.68, 0.9 } })
 
@@ -225,9 +240,16 @@ local borgo = require("@self/borgo")
 borgo.start(B)
 local duomo = require("@self/duomo")
 duomo.start(B)
+require("@self/archi").start(B, borgo.open, duomo.reached)
+require("@self/lontano").start(borgo.open, function() return duomo.reached() > 0 end)
 -- When all is said: the falce first, then home.
 cele.done = function(p) homeward[p] = 7 end
 require("@self/velo_sposa")
+require("@self/armi").start()
+do
+    local Talk = require("@self/talk")
+    require("@self/mano").start(B, duello.looks, function(p) return Talk.of(p) ~= nil or lottatori.count(p, 12) > 0 end, duello.holds)
+end
 require("@self/elenco")
 
 -- Whoever is born here opens their eyes in the crypt. Whoever falls gets up at
@@ -275,7 +297,7 @@ core.event.on("core:tick", function(ev)
             core.player_place(p, L.AX + 0.5, L.G + 1, fell[p] + 0.5, 0, 0, 1)
             fell[p] = nil
         elseif not here[p] and not L.in_crypt(x, y, z) then
-            core.player_place(p, X, L.CRIPTA_Y + 1, L.DOOR_Z + 2, 0, 0, 1)
+            core.player_place(p, X, L.CRIPTA_Y + 1, L.DOOR_Z + 3, 0, 0, 1)
         else
             reached[p] = z
         end

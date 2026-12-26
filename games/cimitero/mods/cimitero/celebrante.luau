@@ -4,7 +4,7 @@
 -- vestments, three times as tall; and it has never finished that mass.
 --
 -- He is met in a cathedral of his own (layout.luau, L.DUOMO; the way there is duomo.luau's) once the clock has struck, and
--- the bride is on the player's side: nothing can hurt her, she cuts down those of his choir that are thrown in the air, and
+-- the bride is on the player's side: nothing can hurt her, his choir is hers to cut down, all over the church, and she
 -- answers him.
 --
 -- Twelve candles go round his head (nozze.luau draws them, there is no other
@@ -15,7 +15,7 @@
 --                    fire across the nave in bands, first some and then the others
 --   the procession   with eight left. Three anchors hold a bell over the nave; broken -- by blades, or by him, who runs without
 --                    looking -- it comes down on him.      The great blow: a censer as big as a house, down the nave and back
---   the blessing     with four he turns the church over, and it is fought on the vaults. Hearts of wax feed a sun over him:
+--   the blessing     with four he turns the church over (rovescio.luau), and it is fought on the vaults. Hearts of wax feed a sun over him:
 --                    broken in time, it falls on him.      Or else, the great blow: everywhere, but where the bride has cleared it
 --
 -- Each blow is said before, where it lands is red (zone.luau), and after most of them he is open. Whoever falls begins again
@@ -28,6 +28,7 @@ local Talk = require("./talk")
 local F = require("./faces")
 local Z = require("./zone")
 local P = require("./punti")
+local V_ = require("./rovescio")               -- the church turned over: when what happens in it does
 type Body = K.Body
 local M = {}
 -- Once all is said: the way home (init.luau).
@@ -105,6 +106,7 @@ end
 local HEAD: { [string]: { number } } = {
     aperto = { 2.7, 2.2 }, crolla = { 4.1, 1.0 }, incastrato = { 2.8, 2.4 }, corre = { 4.1, 1.4 }, corre_carica = { 4.2, 1.2 }, passo = { 4.9, 0.3 },
     schianta = { 3.7, 1.7 }, schianta_carica = { 4.8, -0.7 }, spazza = { 4.6, 0.4 }, capovolge = { 4.6, -1.1 }, cade = { 2.6, 0 }, piove = { 4.6, -1.2 },
+    afferra = { 2.9, 1.5 }, piomba = { 4.6, -0.6 }, atterra = { 2.9, 1.5 },
     litania = { 5.6, -1.2 }, suona = { 4.2, 0.6 }, raccoglie = { 4.9, 1.8 }, libera = { 5.4, -1.8 }, strappo = { 4.4, 0.4 }, si_alza = { 4.5, 0.3 },
 }
 local told: () -> ()
@@ -123,7 +125,13 @@ function told()
     local b = him
     if b == nil or stage ~= "lotta" and stage ~= "arriva" and stage ~= "attesa" and stage ~= "volta" and stage ~= "cade" then return say("ceri", 0, 0, 0, 5, 0, 0) end
     local h = HEAD[b.does] or { 5, 0 }
-    say("ceri", b.id, lit, string.format("%.2f", vow / 100), h[1], string.format("%.2f\t%.2f", b.fx * h[2], b.fz * h[2]))
+    -- And for the bar: what covers him now, how whole it is, how many are left of it.
+    local guard, stem, of = "", "", 0
+    if vow > 0 then guard, stem, of = "leggio", "cel_leggio", desks
+    elseif sun > 0 then guard, stem, of = "cuore", "cel_cuore", 3
+    elseif bell == "su" and not open(b) then guard, stem, of = "ancora", "cel_ancora", 3 end
+    say("ceri", b.id, lit, string.format("%.2f", vow / 100), h[1], string.format("%.2f\t%.2f", b.fx * h[2], b.fz * h[2]), if stage == "lotta" then 1 else 0,
+        string.format("%.3f", math.clamp(wound / WORTH[part()], 0, 1)), guard, if of > 0 then string.format("%.2f", P.left(stem, of)) else 0, if of > 0 then #P.list(stem) else 0)
 end
 
 -- ------------------------------------------------------------ the church, which he breaks and which is mended
@@ -314,14 +322,15 @@ local function frays(worth: number, p: number)
     for _, d in P.list("cel_leggio") do if one == nil or d.life < one.life then one = d end end
     if one then P.hurts(one, worth, p) end
 end
-local function silenced(b: Body, p: number, fx: number, fz: number)
+-- `worth`: what of the vow goes with it.
+local function silenced(b: Body, p: number, fx: number, fz: number, worth: number?)
     local x, y, z = core.mob_pos(b.id)
     if x and y and z then
         sound("corista_cade", x, y, z)
         C.burst("anima", x, y, z)
     end
     K.falls(T, b, fx, fz)
-    if vow > 0 then frays(11, p) end
+    if vow > 0 then frays(worth or 11, p) end
     K.stile.pay(p, 1)
 end
 local function sings(b: Body, dt: number)
@@ -480,11 +489,11 @@ function struck(p: number, worth: number, on_vow: number?)
     -- Under its bell he is all chasuble: it is worth more to bring that down.
     if bell == "su" and not open(b) then
         worth *= 0.5
-        K.teaches(p, "campana", "La campana che gli sta sopra lo protegge. Tre ancore la tengono su: spezzale, o fagliele travolgere mentre corre.")
+        K.teaches(p, "campana", "La campana lo protegge. Spezza le tre ancore, o fagliele travolgere mentre corre.")
     end
     wound += worth
     if b.does == "aperto" then K.act(b, "aperto") end
-    if wound >= WORTH[part()] then puts_out(b, p) end
+    if wound >= WORTH[part()] then puts_out(b, p) else told() end
 end
 T.hit = function(b: Body, m: any, fx: number, fz: number, _: number): (number, boolean)
     if b.g == "coro" then return K.sends(b, m, fx, fz) end
@@ -568,6 +577,7 @@ local function picks(flat: number, aside: boolean): string
     return "schianta"
 end
 local SUN = 9.5                              -- seconds there are for its hearts
+local turns: (Body) -> ()
 local MOVES: { [string]: (Body) -> () } = {
     spazza = function(b)
         does(b, "spazza_carica", "spazza_carica")
@@ -623,7 +633,7 @@ local MOVES: { [string]: (Body) -> () } = {
         end
         core.net.send(0, `gloria\tsole\t{b.id}\t{SUN}`)
         say("dice", "Lisandra", "I cuori! Spaccali, o qui non resta niente!")
-        for _, p in guests() do K.teaches(p, "sole", "Tre cuori di cera nutrono il sole sopra di lui. Se si compie, resta un solo posto dove stare: dove Lisandra apre i petali.") end
+        for _, p in guests() do K.teaches(p, "sole", "Spacca i tre cuori di cera. Se il sole si compie, si salva solo chi sta tra i petali di Lisandra.") end
     end,
     -- The procession begins: the window behind the altar goes, and what was asleep in the vault comes down on its chain.
     chiama = function(b)
@@ -655,15 +665,7 @@ local MOVES: { [string]: (Body) -> () } = {
         if x and z then warns(x, z, 7.4, 1.0 / quick()) end
     end,
     capovolge = function(b)
-        does(b, "capovolge", "capovolge")
-        b.spent = true
-        b.g.calls = nil
-        P.clear("cel_")
-        Z.clear("cel")
-        core.net.send(0, "gloria\tsolleva\t4")
-        local x, y, z = core.mob_pos(b.id)
-        if x and y and z then sound("celebrante_capovolge", x, y, z) end
-        say("dice", "Il Celebrante", ".enoizideneb aL")
+        turns(b)
     end,
 }
 -- What the censer meets at the end of its chain.
@@ -1035,30 +1037,48 @@ local function fights(b: Body, dt: number)
             owed = "corre"
             comes(b, 1.2)
         end
-    elseif d == "capovolge" then
-        -- What is under one's feet is no longer down.
-        if b.t > 0.9 and b.t - dt <= 0.9 then for _, p in guests() do core.player_launch(p, 0, 13, 0, 1.6) end end
-        if b.t > 1.7 and b.t - dt <= 1.7 then
-            say("scossa", 9)
-            say("buio", 1)
-        end
-        if b.t > 2.4 then goes("volta") end
     end
 end
 
 -- ------------------------------------------------------------ the bride, for once with somebody
+-- She fights her own fight: the choir is hers, one after the other, in the air or on the ground, wherever in the church they
+-- are, so that who plays has their hands free for what covers him. When he is open she is on him too; when nothing covers him
+-- she goes in now and then, and is gone again. What is about to burn she is not standing in when it does.
 local reaping, reap_t, rested = 0, 0.0, 0.0
-local spoke = false
-local function reaps(x: number, y: number, z: number, tx: number, ty: number, tz: number)
+local prey, cuts, dashed, jabs = 0, 0, 0.0, 4.0     -- whom she is after; the blows they have had; until she may dash, or go for him
+local back: { number }? = nil                       -- where she goes once she has struck him
+local spoke, spoke_2 = false, false
+local function flits(x: number, y: number, z: number, gx: number, gz: number)
     say("petali", at(x, y, z))
+    core.mob_place(her, gx, room.y, gz)
+    say("petali", at(gx, room.y, gz))
+end
+local function reaps(x: number, y: number, z: number, tx: number, ty: number, tz: number, near: boolean?)
     local dx, dz = tx - x, tz - z
     local l = math.max(math.sqrt(dx * dx + dz * dz), 0.1)
-    core.mob_place(her, tx - dx / l * 1.5, math.max(room.y, ty - 0.7), tz - dz / l * 1.5)
+    if near then core.mob_place(her, x, y, z) else
+        say("petali", at(x, y, z))
+        core.mob_place(her, tx - dx / l * 1.5, math.max(room.y, ty - 0.7), tz - dz / l * 1.5)
+        say("petali", at(tx, ty, tz))
+    end
     core.mob_face(her, tx, tz)
+    core.mob_act(her, "", FALCE)                    -- from its beginning, though it is the one she is in
     core.mob_act(her, "miete", FALCE)
-    say("petali", at(tx, ty, tz))
     say("arco", her, string.format("%.2f\t%.2f\t1", dx / l, dz / l))
     sound("sposa_falce", tx, ty, tz)
+end
+-- Somewhere near there that nothing is about to land on, nor in his arms.
+local function refuge(x: number, z: number): (number?, number)
+    local bx, _, bz
+    if him then bx, _, bz = core.mob_pos(him.id) end
+    for r = 2.5, 12, 1.6 do
+        for k = 0, 9 do
+            local a = k * 0.628 + r
+            local gx, gz = kept(x + math.cos(a) * r, z + math.sin(a) * r)
+            if Z.soon(gx, gz, "cel") == nil and (bx == nil or bz == nil or (gx - bx) ^ 2 + (gz - bz) ^ 2 > 16) and K.clear(gx, room.y, gz) then return gx, gz end
+        end
+    end
+    return nil, 0
 end
 local function beside(dt: number)
     local x, y, z = core.mob_pos(her)
@@ -1066,26 +1086,57 @@ local function beside(dt: number)
     if x == nil or y == nil or z == nil or px == nil or py == nil or pz == nil then return end
     reap_t += dt
     rested -= dt
+    dashed -= dt
+    jabs -= dt
     local b = him
     if reaping ~= 0 then
         local o = T.bodies[reaping]
         if reap_t > 0.16 then
+            local ox, oy, oz
+            if o then ox, oy, oz = core.mob_pos(o.id) end
             reaping = 0
-            rested = 1.2
-            if o then
-                local ox, _, oz = core.mob_pos(o.id)
-                silenced(o, target, (ox or x) - x, (oz or z) - z)
-                K.stile.gain(target, 8)
+            if o and ox and oy and oz then
+                cuts += 1
+                if cuts >= 2 or o.does == "fly" then
+                    silenced(o, target, ox - x, oz - z, 5)
+                    prey, cuts, rested = 0, 0, 2.2
+                    K.stile.gain(target, 5)
+                else
+                    core.net.send(0, string.format("urto\t%.2f\t%.2f\t%.2f\t0", ox, oy + 1.1, oz))
+                    sound("colpo", ox, oy, oz)
+                    K.does(o, "stagger", "stagger")
+                    o.out = 1.0
+                    rested = 0.62
+                end
             end
         end
         return
     end
-    if reap_t < 0.6 then return end
-    -- Whoever is up in the air is hers.
+    if reap_t < 0.5 then return end
+    if back then
+        -- She has struck him: away again.
+        flits(x, y, z, back[1], back[2])
+        core.mob_act(her, "attesa", FALCE)
+        back = nil
+        reap_t = 0
+        return
+    end
+    if b and b.does == "raccoglie" and b.g.safe then return end              -- she holds the one place left
+    local soon = Z.soon(x, z, "cel")
+    if soon and soon < 0.75 then
+        local gx, gz = refuge(x, z)
+        if gx then
+            flits(x, y, z, gx, gz)
+            core.mob_act(her, "attesa", FALCE)
+            reap_t = 0.2
+        end
+        return
+    end
+    -- Whoever is up in the air is hers, however far.
     if rested <= 0 then
         for id, o in T.bodies do
             local ox, oy, oz = core.mob_pos(id)
-            if o.g == "coro" and o.does == "fly" and ox and oy and oz and oy > room.y + 1.1 and (ox - x) ^ 2 + (oz - z) ^ 2 < 18 ^ 2 then
+            if o.g == "coro" and o.does == "fly" and ox and oy and oz and oy > room.y + 1.1 then
                 reaps(x, y, z, ox, oy, oz)
                 reaping, reap_t = id, 0
                 if not spoke then
@@ -1096,26 +1147,86 @@ local function beside(dt: number)
             end
         end
     end
-    if b and open(b) and rested <= 0 and stage == "lotta" then
+    if b and open(b) and rested <= 0 then
         local bx, by, bz = core.mob_pos(b.id)
         if bx and by and bz then
             rested, reap_t = 1.7, 0
-            reaps(x, y, z, bx - b.fz * 1.4 * (if vows % 2 == 0 then 1 else -1), by + 0.7, bz + b.fx * 1.4 * (if vows % 2 == 0 then 1 else -1))
+            local side = if vows % 2 == 0 then 1 else -1
+            reaps(x, y, z, bx - b.fz * 1.4 * side, by + 0.7, bz + b.fx * 1.4 * side)
             core.mob_face(her, bx, bz)
             struck(target, 3)
             return
         end
     end
+    -- The one she is after, or the next: the nearest, and rather one that is not by the player already.
+    local o = T.bodies[prey]
+    if o == nil or o.g ~= "coro" or o.spent then
+        prey, cuts, o = 0, 0, nil
+        local least = math.huge
+        for id, c in T.bodies do
+            if c.g ~= "coro" or c.spent then continue end
+            local ox, _, oz = core.mob_pos(id)
+            if ox == nil or oz == nil then continue end
+            local d = math.sqrt((ox - x) ^ 2 + (oz - z) ^ 2) - 0.6 * math.min(math.sqrt((ox - px) ^ 2 + (oz - pz) ^ 2), 14)
+            if d < least then prey, o, least = id, c, d end
+        end
+        if o and not spoke_2 then
+            spoke_2 = true
+            say("dice", "Lisandra", "Al coro ci penso io. Tu pensa a quello che lo copre!")
+        end
+    end
+    if o then
+        local ox, oy, oz = core.mob_pos(o.id)
+        if ox and oy and oz then
+            local d = math.sqrt((ox - x) ^ 2 + (oz - z) ^ 2)
+            if d < 2.4 then
+                if rested <= 0 then
+                    reaps(x, y, z, ox, oy, oz, true)
+                    reaping, reap_t = o.id, 0
+                end
+            elseif d > 7 and dashed <= 0 then
+                dashed = 2.6
+                local gx, gz = kept(ox + (x - ox) / d * 2, oz + (z - oz) / d * 2)
+                flits(x, y, z, gx, gz)
+                core.mob_face(her, ox, oz)
+            elseif stage_t // 0.3 ~= (stage_t - dt) // 0.3 then
+                core.mob_act(her, "incede", FALCE)
+                core.mob_goto(her, ox // 1, room.y, oz // 1)
+            end
+            return
+        end
+    end
+    -- Nobody left of the choir: him, if nothing covers him.
+    if b and jabs <= 0 and rested <= 0 and vow <= 0 and sun <= 0 and b.does == "viene" and bell ~= "su" then
+        local bx, by, bz = core.mob_pos(b.id)
+        if bx and by and bz then
+            jabs = 5.5 + math.random() * 2
+            reap_t = -0.2
+            local a = math.atan2(z - bz, x - bx)
+            local gx, gz = kept(bx + math.cos(a) * 8, bz + math.sin(a) * 8)
+            back = { gx, gz }
+            reaps(x, y, z, bx, by + 0.7, bz)
+            struck(target, 2)
+            return
+        end
+    end
     if stage_t // 0.4 == (stage_t - dt) // 0.4 then return end
-    local flat = math.sqrt((px - x) ^ 2 + (pz - z) ^ 2)
-    if flat > 13 then
-        say("petali", at(x, y, z))
-        local gx, gz = kept(px + 2.5, pz + 1.5)
-        core.mob_place(her, gx, room.y, gz)
-        say("petali", at(gx, room.y, gz))
-    elseif flat > 4.6 then
+    -- And otherwise on his other side, moving.
+    local gx, gz = px + 3, pz
+    if b then
+        local bx, _, bz = core.mob_pos(b.id)
+        if bx and bz then
+            local a = math.atan2(pz - bz, px - bx) + 2.0 + math.sin(stage_t * 0.35) * 0.9
+            gx, gz = bx + math.cos(a) * 7.5, bz + math.sin(a) * 7.5
+        end
+    end
+    gx, gz = kept(gx, gz)
+    local flat = math.sqrt((gx - x) ^ 2 + (gz - z) ^ 2)
+    if flat > 17 and dashed <= 0 then
+        dashed = 2.6
+        flits(x, y, z, gx, gz)
+    elseif flat > 2.4 then
         core.mob_act(her, "incede", FALCE)
-        local gx, gz = kept(px + (if x > px then 2.8 else -2.8), pz)
         core.mob_goto(her, gx // 1, room.y, gz // 1)
     else
         core.mob_act(her, "attesa", FALCE)
@@ -1134,6 +1245,7 @@ local function brings_her(x: number, z: number)
     V.new(her, "lisandra", "plain")
     core.mob_act(her, "attesa", FALCE)
     say("petali", at(x, room.y, z))
+    reaping, prey, cuts, back = 0, 0, 0, nil
 end
 local function sends_her()
     if her == 0 then return end
@@ -1169,8 +1281,8 @@ local function clears()
     shuts(false)
     goes("vuota")
 end
-local function appears(x: number, z: number)
-    local b = K.spawn(T, { x = 0, z = 0, vow = VOWS[1] }, "celebrante", x, room.y, z, 0)
+local function appears(x: number, z: number, y: number?)
+    local b = K.spawn(T, { x = 0, z = 0, vow = VOWS[1] }, "celebrante", x, y or room.y, z, 0)
     if b == nil then return end
     him = b
     b.weight = 0
@@ -1189,11 +1301,13 @@ local function actor(id: number, name: string, colour: string, voice: string, up
 end
 local function lisandra(): Talk.Actor return actor(her, "Lisandra", "190,170,235", "sposa_say", 1.5) end
 
+local tried = false                          -- they have seen him turn it over before
 local function on()
     local b = him
     if b == nil or stage ~= "arriva" then return end
     goes("lotta")
     b.spent = false
+    if part() == 1 then tried = false end
     if part() == 2 then owed = "chiama" elseif part() == 3 then
         -- Come back to for the last part, he does it again at once.
         owed = "capovolge"
@@ -1219,21 +1333,21 @@ local function begins(b: Body, p: number)
     met[p] = true
     Talk.start(p, { lisandra = lisandra(), lui = actor(b.id, "Il Celebrante", "255,170,90", "celebrante_say", 5) }, {
         { who = "lui", say = ".odratir ni è asops aL" },
-        { who = "lisandra", look = "scared", say = "«La sposa è in ritardo». Quel giorno ha cominciato così, e io ho chiesto scusa." },
+        { who = "lisandra", look = "scared", say = "«La sposa è in ritardo». Quel giorno ha cominciato così, e io non l'ho capito. Adesso sì." },
         { who = "lisandra", look = "angry", say = "I libri sui leggii: finché li legge lui, non lo tocca niente. Rompili. E i coristi, in alto!" },
     } :: { any }, on)
 end
 
 -- Over he turns it. In the dark everybody is taken where it is the other way up, and nobody is made there before there is a floor.
 local moved = 0.0
-local function takes_over(to: Room, x: number, z: number)
+local function takes_over(to: Room, x: number, z: number, y: number?)
     room = to
     rings, flames = {}, {}
     for i, p in core.players() do
         local px, py, pz = core.player_pos(p)
         if px and py and pz and core.health(p) > 0 and pz > D.z0 and L.in_duomo(pz) then
             K.duello.spares(p, 3)
-            core.player_place(p, x + (i - 1) % 3, to.y + 0.05, z, 0, 0, 1)
+            core.player_place(p, x + (i - 1) % 3, y or to.y + 0.05, z, 0, 0, 1)
         end
     end
 end
@@ -1244,50 +1358,131 @@ local function there(to: Room, z: number): boolean
     end
     return true
 end
+-- The church turned over, by the clock of rovescio.luau, which the lens keeps too: he pulls it up by the floor, round it goes
+-- with all who stand on it, and they fall. What they fall through is the vaults' own air (layout.luau): in the flash of it
+-- everybody is there, as high as that floor would be, and it is a fall in earnest.
+local vt, crossed, lands = 0.0, 0.0, 0.0     -- its clock; when they went across, and he came down (0: not yet)
+local landed: { [number]: boolean } = {}
+function turns(b: Body)
+    goes("volta")
+    vt, crossed, lands = if tried then V_.AGAIN else 0, 0, 0
+    tried = true
+    landed = {}
+    b.spent = true
+    b.g.calls = nil
+    P.clear("cel_")
+    Z.clear("cel")
+    rings, flames, sun = {}, {}, 0
+    if bell ~= "" then core.net.send(0, "gloria\tcampana\tvia") end
+    bell = ""
+    for _, o in table.clone(T.bodies) do if o.g == "coro" then silenced(o, target, 0, 1) end end
+    C.clear("cel_")
+    local x, z = room.x, V_.MARK.him
+    core.mob_place(b.id, x, room.y, z)
+    core.mob_face(b.id, x, z - 9)
+    b.fx, b.fz = 0, -1
+    does(b, "afferra", "afferra")
+    say("camera", 0)
+    for i, p in guests() do
+        K.duello.spares(p, 16)
+        core.no_fall(p, 20)
+        core.player_place(p, x + (i - 1) % 3, room.y + 0.05, V_.MARK.them, 0, 0, 1)
+    end
+    core.mob_place(her, x + 5, room.y, V_.MARK.them + 4)
+    core.mob_face(her, x, z)
+    core.mob_act(her, "attesa", FALCE)
+    core.net.send(0, string.format("rovescio\tcomincia\t%.2f\t%d", vt, b.id))
+    sound("celebrante_rovescia", x, room.y, z)
+    say("dice", "Il Celebrante", ".enoizideneb aL")
+end
 local function turning(dt: number)
-    moved -= dt
-    if stage_t < 0.7 then return end
-    if stage_t - dt < 0.7 then
-        bodies_go()
-        moved = 0
-    end
-    if moved <= 0 and him == nil then
-        moved = 0.4
-        takes_over(L.VOLTA, L.VOLTA.x, 1741.5)
-    end
-    if him == nil and stage_t > 1.6 and there(L.VOLTA, 1750) then
-        appears(room.x, 1762.5)
-        brings_her(room.x + 2.4, 1742)
-        -- And down on it, from where the floor used to be.
-        for i, p in core.players() do
-            local px, _, pz = core.player_pos(p)
-            if px and pz and L.upside(pz) then
-                core.player_place(p, room.x + (i - 1) % 3, room.y + 7, 1741.5, 0, 0, 1)
-                K.duello.spares(p, 3)
-            end
+    local was = vt
+    vt += dt
+    local function when(at_: number): boolean return vt >= at_ and was < at_ end
+    local TT, MARK = V_.T, V_.MARK
+    if #guests() == 0 then
+        away += dt
+        if away > 3 then
+            core.net.send(0, "rovescio\tfine")
+            return clears()
         end
-        core.net.send(0, "gloria\tsolleva\t5")
-        great = 13
-        local b = him
-        if b then
-            b.g.x, b.g.z = room.x, 1762
-            say("camera", b.id, 1)
-        end
-        say("buio", 0)
-        say("titolo", "Il Celebrante", "La benedizione capovolta")
-        say("dice", "Lisandra", "Ha girato la chiesa. Ha girato la chiesa!")
-        plays("celebrante_tema_2")
-        moved = 99
+    else
+        away = 0
     end
     local b = him
-    if b and moved > 50 then
-        if moved < 97 then
-            b.spent = false
-            goes("lotta")
-            comes(b, 0.6)
+    if crossed == 0 then
+        if b and when(TT.rips) then
+            b.does = "capovolge"
+            told()
+            sound("celebrante_spezza", room.x, room.y, MARK.him)
         end
-    elseif stage_t > 14 then
-        clears()                               -- it never came: back in the nave, to try again
+        if when(TT.turns + 0.5) then say("dice", "Lisandra", "Gira la chiesa. Sta girando la chiesa!") end
+        if vt >= TT.falls and there(L.VOLTA, 1750) then
+            crossed = vt
+            bodies_go()
+            takes_over(L.VOLTA, L.VOLTA.x, MARK.z, MARK.high)
+            sound("celebrante_libera", room.x, MARK.high - 8, MARK.z)
+        elseif vt > 14 then
+            -- It never came: back in the nave, to try again.
+            core.net.send(0, "rovescio\tfine")
+            clears()
+        end
+        return
+    end
+    if b == nil then
+        if lands == 0 and vt > crossed + 0.5 then
+            appears(room.x, MARK.his, MARK.high - 6)
+            b = him
+            if b == nil then return clears() end
+            does(b, "piomba", "piomba")
+            core.net.send(0, `rovescio\tlui\t{b.id}`)
+        end
+        return
+    end
+    local x, y, z = core.mob_pos(b.id)
+    if x == nil or y == nil or z == nil then return clears() end
+    if lands == 0 then
+        -- No slower than they: a body of his kind would come down like a leaf.
+        core.mob_velocity(b.id, 0, -math.min(26, 8 + 24 * (vt - crossed - 0.5)), 0)
+        if y < room.y + 0.6 or vt > crossed + 4 then
+            lands = vt
+            core.mob_place(b.id, x, room.y, z)
+            does(b, "atterra", "atterra")
+            sound("celebrante_atterra", x, room.y, z)
+            K.tell("botto", x, room.y, z)
+            C.burst("onda", x, room.y, z, 14, 15, 0)
+            for i = 0, 5 do C.burst("polvere", x + math.cos(i * 1.05) * 3, room.y, z + math.sin(i * 1.05) * 3) end
+        end
+    end
+    local down = vt > crossed + 5
+    for _, p in guests() do
+        if vt > crossed + 0.7 and not landed[p] and K.duello.ground(p) then
+            landed[p] = true
+            core.net.send(p, "rovescio\tatterra")
+            local ax, ay, az = core.player_pos(p)
+            if ax and ay and az then sound("celebrante_schianto", ax, ay, az) end
+        end
+        if landed[p] then down = true end
+    end
+    if down and her == 0 then
+        brings_her(room.x + 3, MARK.z + 1.5)
+        core.mob_face(her, room.x, MARK.his)
+    end
+    if lands > 0 and when(lands + 0.9) then
+        say("titolo", "Il Celebrante", "La benedizione capovolta")
+        plays("celebrante_tema_2")
+    end
+    if lands > 0 and down and vt > lands + 1.9 then
+        core.net.send(0, "rovescio\tfine")
+        say("dice", "Lisandra", "Ha girato la chiesa. Ha girato la chiesa!")
+        great = 13
+        b.g.x, b.g.z = room.x, MARK.his
+        b.spent = false
+        say("camera", b.id, 1)
+        for _, p in guests() do K.duello.spares(p, 1.5) end
+        goes("lotta")
+        comes(b, 0.8)
+        told()
     end
 end
 
@@ -1466,7 +1661,7 @@ local function step(dt: number)
         end
         return
     end
-    if him and x and y and z then censer(b, x, y, z, dt) end
+    if him and b.does ~= "afferra" and x and y and z then censer(b, x, y, z, dt) end
 end
 T.step = step
 
@@ -1478,6 +1673,7 @@ function M.start(nodes: { [string]: number })
         local n = ev.part :: number
         if stage ~= "vuota" then clears() end
         table.clear(met)
+        tried = false
         resume = ({ 12, 8, 4 })[math.max(n, 1)]
         if n > 0 then core.event.emit("cimitero:lisandra", { souls = -2 }) end
         core.storage_set("atto2", if n > 0 then "1" else "")

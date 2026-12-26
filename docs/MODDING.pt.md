@@ -2337,6 +2337,11 @@ algo **alinhado com as barras do motor**, cujos tamanhos são frações da altur
 tamanhos do motor estão em `src/client/ui/hud.cpp` (um slot é 0,075 da altura, o espaço entre dois
 0,0075, uma barra 0,0165 de altura).
 
+`core.hud.tr(texto)` é o texto na língua do jogador, de `assets/lang`, ou ele mesmo onde não há uma
+linha para ele. `core.hud.text` já procura o que desenha, inteiro: um mod que quebra uma frase em
+linhas ou a escreve letra por letra pede antes, e corta o que recebe, como faz o `screen.luau` de
+`games/cimitero`.
+
 `core.hud.scale()` é o tamanho da interface que o jogador escolheu em Opções > Vídeo, como o fator
 pelo qual crescem os slots e as barras do motor: 1 normal, 0,8 pequena, 1,25 grande, algo no meio
 em auto (1 onde não há tela). Os tamanhos acima são a 1: um mod alinhado com as barras os
@@ -2370,6 +2375,13 @@ volta para o olho. É a vista de `mods/chess` sobre o tabuleiro. Pedida de novo 
 ela vai na hora para os números novos: pedida a cada frame, é uma câmera que o próprio mod move, e é
 assim que `games/shmup` segue um caça pelo pátio e gira por cima dele enquanto ele sobe. Para todas
 essas câmeras `distance` é no máximo 64 (40 até 2026-11-14).
+
+`core.view_roll(graus)` gira essas duas câmeras em torno de para onde olham, 180 é de cabeça para
+baixo, e `core.body_turn(pitch, roll)` desenha o corpo do próprio jogador virado: as duas só na
+imagem. No servidor, `core.no_fall(jogador, segundos)` deixa alguém cair de qualquer altura sem se
+ferir, e `core.stream_ahead(jogador, posição, x, y, z, chunks)` faz um lugar distante ser criado e
+enviado antes de ele chegar, para que ninguém o veja se formar. `games/cimitero` usa as quatro para
+virar uma catedral (`rovescio.luau`, `lontano.luau`).
 
 `core.side_view(distance, yaw, fov, seconds)` é a mesma câmera sem inclinação, **de lado**, para um
 jogo de plataforma: A e D andam ao longo da imagem, W pula, S agacha, e o corpo é mantido no plano em
