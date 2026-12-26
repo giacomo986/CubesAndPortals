@@ -1197,6 +1197,17 @@ int l_hud_aspect(lua_State *L)
     return 1;
 }
 
+// core.hud.tr(text) -- the text as the player reads it (assets/lang), itself
+// where there is no line for it. core.hud.text looks up what it draws already:
+// this is for a mod that cuts the text first, in rows or a letter at a time.
+int l_hud_tr(lua_State *L)
+{
+    VmState    *vm   = host_of(L);
+    const char *text = luaL_checkstring(L, 1);
+    lua_pushstring(L, (vm && vm->host.hud_tr) ? vm->host.hud_tr(vm->host.ud, text) : text);
+    return 1;
+}
+
 // core.hud.scale() -- the interface's size the player picked (Options > Video),
 // as the factor the engine's bars and slots are grown by: 1 normal, 0.8 small,
 // 1.25 large, between them on auto. A mod sizing itself against the bars
@@ -1373,6 +1384,8 @@ void register_api(lua_State *L)
     lua_setfield(L, -2, "rect");
     lua_pushcfunction(L, l_hud_aspect, "core.hud.aspect");
     lua_setfield(L, -2, "aspect");
+    lua_pushcfunction(L, l_hud_tr, "core.hud.tr");
+    lua_setfield(L, -2, "tr");
     lua_pushcfunction(L, l_hud_scale, "core.hud.scale");
     lua_setfield(L, -2, "scale");
     lua_pushcfunction(L, l_hud_image, "core.hud.image");

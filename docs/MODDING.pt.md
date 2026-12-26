@@ -2333,6 +2333,11 @@ algo **alinhado com as barras do motor**, cujos tamanhos são frações da altur
 tamanhos do motor estão em `src/client/ui/hud.cpp` (um slot é 0,075 da altura, o espaço entre dois
 0,0075, uma barra 0,0165 de altura).
 
+`core.hud.tr(texto)` é o texto na língua do jogador, de `assets/lang`, ou ele mesmo onde não há uma
+linha para ele. `core.hud.text` já procura o que desenha, inteiro: um mod que quebra uma frase em
+linhas ou a escreve letra por letra pede antes, e corta o que recebe, como faz o `screen.luau` de
+`games/cimitero`.
+
 `core.hud.scale()` é o tamanho da interface que o jogador escolheu em Opções > Vídeo, como o fator
 pelo qual crescem os slots e as barras do motor: 1 normal, 0,8 pequena, 1,25 grande, algo no meio
 em auto (1 onde não há tela). Os tamanhos acima são a 1: um mod alinhado com as barras os

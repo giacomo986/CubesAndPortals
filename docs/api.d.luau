@@ -838,6 +838,7 @@ declare core: {
                r: number?, g: number?, b: number?, a: number?) -> boolean,
         aspect: () -> number,
         scale: () -> number,
+        tr: (text: string) -> string,
         image: (name: string, x: number, y: number, w: number, h: number, a: number?) -> boolean,
         camera: (id: number, x: number, y: number, w: number, h: number) -> boolean,
         item: (name: string, x: number, y: number, side: number) -> boolean,

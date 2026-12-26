@@ -716,7 +716,7 @@ core.hud.pass("cimitero:regia", 40, function()
     if card > 0.01 and opening <= 0 and not rovescio.on then
         local a = math.clamp(card * 1.5, 0, 1)
         local w = math.max(core.hud.aspect(), 0.1)
-        core.hud.rect(0.03 + 0.38 / w, 0.475, 0.82, 0.54, 8, 5, 14, 170 * a // 1)
+        core.hud.rect(0.03 + 0.48 / w, 0.475, 1.02, 0.54, 8, 5, 14, 170 * a // 1)
         for i, c in CARD do
             core.hud.text(0.03 + 0.01 / w, 0.215 + i * 0.038, c[1], 0.024, 0, 255, 190, 120, 255 * a // 1)
             core.hud.text(0.03 + 0.37 / w, 0.215 + i * 0.038, c[2], 0.022, 0, 235, 228, 245, 255 * a // 1)

@@ -2581,6 +2581,12 @@ quanto la hotbar, e il centro di ogni tacca va in `0.5 + dx / aspect`. Le misure
 del motore sono in `src/client/ui/hud.cpp` (uno slot è 0.075 dell'altezza, lo
 spazio fra due 0.0075, una barra alta 0.0165).
 
+`core.hud.tr(testo)` è il testo nella lingua del giocatore, da `assets/lang`, o
+lui stesso dove non c'è una riga per lui. `core.hud.text` cerca da sé quello che
+disegna, intero: un mod che manda a capo una frase o la scrive una lettera alla
+volta la chiede prima, e taglia quello che riceve, come fa `screen.luau` di
+`games/cimitero`.
+
 `core.hud.scale()` è la dimensione dell'interfaccia scelta dal giocatore in
 Opzioni > Video, come il fattore per cui crescono gli slot e le barre del motore:
 1 normale, 0.8 piccola, 1.25 grande, una via di mezzo su auto (1 dove non c'è

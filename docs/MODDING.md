@@ -2293,6 +2293,11 @@ putting something **aligned with the engine's bars**, whose sizes are fractions 
 `0.5 + dx / aspect`. The engine's sizes are in `src/client/ui/hud.cpp` (a slot is 0.075 of the
 height, the gap between two 0.0075, a bar 0.0165 high).
 
+`core.hud.tr(text)` is the text in the player's language, from `assets/lang`, or itself where there is
+no line for it. `core.hud.text` looks up what it draws, whole: a mod that breaks a sentence in rows or
+writes it a letter at a time asks for it first, and cuts what comes back, as `games/cimitero`'s
+`screen.luau` does.
+
 `core.hud.scale()` is the interface's size the player picked in Options > Video, as the factor the
 engine's slots and bars are grown by: 1 normal, 0.8 small, 1.25 large, in between on auto (1 where
 there is no screen). The engine's measures above are at 1: a mod lined up with the bars multiplies

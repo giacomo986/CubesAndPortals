@@ -4,6 +4,7 @@
 -- she is; the wake of her scythe; petals, and where the roses come down; her
 -- name as she turns, and what she says as she fights.
 local cielo = require("./cielo")
+local tr = core.hud.tr or function(text: string): string return text end   -- none in an older client
 local AT = 0.0
 type Bit = { kind: string, x: number, y: number, z: number, a: number, b: number, c: number, t: number, long: number }
 local bits: { Bit } = {}
@@ -33,8 +34,8 @@ core.event.on("core:net_message", function(ev)
     local function n(i: number): number return tonumber(w[i]) or 0 end
     local k = w[2]
     if k == "anime" then whom, souls = n(3), n(4)
-    elseif k == "titolo" then title, under, title_t = w[3], w[4], 0
-    elseif k == "dice" then who, line, line_t = w[3], w[4], 0
+    elseif k == "titolo" then title, under, title_t = tr(w[3]), tr(w[4]), 0
+    elseif k == "dice" then who, line, line_t = tr(w[3]), tr(w[4]), 0
     elseif k == "ceri" then
         cele.id, cele.lit, cele.vow, cele.up, cele.ax, cele.az = n(3), n(4), n(5), n(6), n(7), n(8)
         local was = bar.on
@@ -42,7 +43,7 @@ core.event.on("core:net_message", function(ev)
         if bar.on and not was then bar.shown, bar.late, bar.a = cele.lit - bar.worn, cele.lit - bar.worn, 0 end
     elseif k == "voto" then
         letters = {}
-        for _, c in utf8.codes(w[3] or "") do table.insert(letters, utf8.char(c)) end
+        for _, c in utf8.codes(tr(w[3] or "")) do table.insert(letters, utf8.char(c)) end
     elseif k == "buio" then dark_to = n(3)
     elseif k == "arco" then table.insert(bits, { kind = k, x = 0, y = 0, z = 0, a = n(3), b = math.atan2(n(5), n(4)), c = n(6), t = 0, long = LONG.arco })
     elseif LONG[k] then

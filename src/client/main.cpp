@@ -3146,6 +3146,8 @@ int host_hud_text(void *ud, double x, double y, const char *text, double size, i
 // (x, y) is the middle of the rectangle.
 double host_hud_scale(void *) { return ui::size_factor(); }
 
+const char *host_hud_tr(void *, const char *text) { return lang::tr(text); }
+
 double host_hud_aspect(void *)
 {
     const int h = gfx_screen_height();
@@ -25537,6 +25539,7 @@ script_host make_client_host(Scene &scene)
     host.hud_zoom      = host_hud_zoom;
     host.hud_aspect    = host_hud_aspect;
     host.hud_scale     = host_hud_scale;
+    host.hud_tr        = host_hud_tr;
     host.player_look   = host_player_look;
     host.craft_make    = host_craft_make_here;
     host.craft_keys    = host_craft_keys_here;
