@@ -1007,6 +1007,14 @@ struct Session {
 
     std::vector<Body> bodies;
 
+    // Where the right fist of each body holding something was when it was last
+    // drawn, and when (core.mob_hand).
+    struct Fist {
+        Vec3   at;
+        double when = 0.0;
+    };
+    std::unordered_map<uint64_t, Fist> fists;
+
     // The creatures drawn last frame, by id, and the ones that have gone since
     // -- killed, or out of reach -- fading out where they were last seen
     // (fade_the_gone).
@@ -1152,6 +1160,13 @@ struct Session {
     // far it went since the world's code last asked, in degrees.
     bool  iso_mouse  = false;
     float iso_look_x = 0.0f, iso_look_y = 0.0f;
+    // The camera turned by the mouse round a body that drives (core.view_free):
+    // radians to the right of straight behind, how much higher it is, and the
+    // seconds since the mouse was last moved.
+    bool  free_on   = false;
+    float free_yaw  = 0.0f;
+    float free_lift = 0.0f;
+    float free_idle = 1000.0f;
     // Those cameras turned about where they look (core.view_roll), and this
     // player's own body turned over about its middle (core.body_turn): radians.
     float iso_roll   = 0.0f;
@@ -6105,6 +6120,18 @@ int host_view_mouse(void *ud, int hold, float *dx, float *dy)
     return 1;
 }
 
+// core.view_free.
+int host_view_free(void *ud, int on, double lift, float *yaw, float *idle)
+{
+    Session &w  = static_cast<Scene *>(ud)->act();
+    w.free_on   = on != 0;
+    w.free_lift = on && std::isfinite(lift) ? (float)std::clamp(lift, 0.0, 4.0) : 0.0f;
+    if (!w.free_on) w.free_yaw = 0.0f, w.free_idle = 1000.0f;
+    *yaw  = w.free_yaw * 57.2957795f;
+    *idle = w.free_idle;
+    return 1;
+}
+
 // core.view_roll and core.body_turn: what is drawn, and nothing of where
 // anybody stands or which way they look.
 void host_view_roll(void *ud, double degrees)
@@ -6517,6 +6544,20 @@ int host_mob_pos(void *ud, int id, double *x, double *y, double *z)
                 return 1;
             }
     return 0;
+}
+
+int host_mob_hand(void *ud, int id, double *x, double *y, double *z)
+{
+    Scene     *s     = static_cast<Scene *>(ud);
+    auto      &fists = s->act().fists;
+    const auto it    = fists.find((uint64_t)(uint32_t)id);
+    if (it == fists.end()) return 0;
+    if (plat_time() - it->second.when > 0.1) {
+        fists.erase(it);
+        return 0;
+    }
+    *x = it->second.at.x, *y = it->second.at.y, *z = it->second.at.z;
+    return 1;
 }
 
 int host_slow_mobs(void *ud, double x, double y, double z, double r, double factor, double seconds)
@@ -9343,6 +9384,17 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
                     draw_worn(w.models, on.model, posed, fitted_piece(w.models, on.name, piece->name), projection, view,
                               place, b.dress_tint[k], gait);
         if (b.hand_known) {
+            const SkinnedModel &m = on.model;
+            for (int j = 0; j < m.joint_count; ++j)
+                if (m.joint_names[(size_t)j] == "hand_R") {
+                    const float *bone = &posed[(size_t)j * 12];
+                    const Vec3   grip = m.joint_rest[(size_t)j] + Vec3{0.0f, -0.05f, -0.01f};
+                    const Vec3   at{bone[0] * grip.x + bone[1] * grip.y + bone[2] * grip.z + bone[3],
+                                    bone[4] * grip.x + bone[5] * grip.y + bone[6] * grip.z + bone[7],
+                                    bone[8] * grip.x + bone[9] * grip.y + bone[10] * grip.z + bone[11]};
+                    w.fists[b.id] = {mat4_transform_point(place, at), plat_time()};
+                    break;
+                }
             const int arms_clip = b.clips[2].clip;
             const std::string arms = arms_clip >= 0 && arms_clip < (int)on.model.clips.size()
                                          ? on.model.clips[(size_t)arms_clip].name
@@ -10898,6 +10950,23 @@ void camera_follow(Scene &s, const Player &player, float dt)
         if (!player.vehicle) s.kart_w = 0.0f;
     }
 
+    // Turned by the mouse (core.view_free): held on what it looks at through a
+    // bend, and back behind some time after, once the body goes somewhere.
+    if (Session &w = s.act(); w.free_on && w.movement.drives()) {
+        constexpr float kStays = 2.5f, kBack = 0.45f;   // seconds
+        w.free_idle = std::min(w.free_idle + dt, 1000.0f);
+        if (w.free_idle < kStays) {
+            if (std::fabs(turned) <= kCamYawJump) w.free_yaw -= turned + s.cam_yaw_lag;
+            s.cam_yaw_lag = turned = 0.0f;
+        } else if (std::fabs(player.drive_speed) > 1.0f) {
+            w.free_yaw *= std::exp(-dt / kBack);
+            if (std::fabs(w.free_yaw) < 0.002f) w.free_yaw = 0.0f;
+        }
+        w.free_yaw = std::remainder(w.free_yaw, 6.2831853f);
+    } else {
+        w.free_yaw = 0.0f;
+    }
+
     if (s.act().view_distance <= 0.0f || !s.act().movement.drives()) {
         s.cam_yaw_lag = 0.0f;
         return;
@@ -10921,7 +10990,7 @@ void camera_follow(Scene &s, const Player &player, float dt)
 // and their yaw less what the camera has not caught up with yet.
 Vec3 camera_look(const Scene &s, const Player &player)
 {
-    return dir_from_angles(player.yaw - s.cam_yaw_lag, player.pitch);
+    return dir_from_angles(player.yaw - s.cam_yaw_lag + s.act().free_yaw, player.pitch);
 }
 
 // Where the camera is: the eye, or behind and a little above it when this world
@@ -11010,7 +11079,7 @@ float portal_pull(const Session &w, Vec3 head, Vec3 dir, float go)
 
 Vec3 camera_eye(const Scene &s, const Player &player)
 {
-    const Vec3  head = eye_of(s, player);
+    Vec3        head = eye_of(s, player);
     if (const Session &w = s.act(); iso_engaged(w)) {
         const Vec3 above = iso_center(w, head) - iso_look(w) * w.iso_distance;
         return head + (above - head) * iso_mix(w);
@@ -11021,6 +11090,7 @@ Vec3 camera_eye(const Scene &s, const Player &player)
     const float d    = s.act().view_distance * ks;
     if (d <= 0.0f) return s.driving_view ? s.rider_eye : s.seat_view ? s.seat_eye : head;
 
+    if (s.act().movement.drives()) head.y += s.act().free_lift;
     const Vec3  f    = camera_look(s, player);
     const Vec3  want = Vec3{head.x - f.x * d, head.y - f.y * d + d * 0.3f, head.z - f.z * d};
     const Vec3  to   = want - head;
@@ -11100,10 +11170,11 @@ Vec3 camera_forward(const Scene &s, const Player &player, Vec3 eye)
     }
     if (s.act().view_distance <= 0.0f)
         return s.driving_view ? mat4_transform_dir(kart_turn(player),
-                                                   dir_from_angles(0.0f, player.pitch - kDriverLooksDown))
+                                                   dir_from_angles(s.act().free_yaw, player.pitch - kDriverLooksDown))
                               : player.forward();
     const Vec3  f   = camera_look(s, player);
     Vec3        at  = eye_of(s, player) + f * 2.0f;
+    if (s.act().movement.drives()) at.y += s.act().free_lift;
     if (const KartView k = kart_view(s, player); k.w > 0.0f)
         at = at + (k.head + k.fwd * 2.0f - at) * k.w;
     const Vec3  to  = at - eye;
@@ -11158,6 +11229,10 @@ void steer_input(Scene &s, Player &player, PlayerInput &in)
 {
     const bool iso = iso_engaged(s.act());
     const bool held = iso && s.act().iso_mouse;
+    if (Session &w = s.act(); !iso && w.free_on && w.movement.drives() && (in.look_dx != 0.0f || in.look_dy != 0.0f)) {
+        w.free_yaw += in.look_dx * kLookSpeed;
+        w.free_idle = 0.0f;
+    }
     plat_cursor_free(iso && !held);
     if (held) {
         constexpr float kDegrees = kLookSpeed * 57.2957795f;
@@ -25467,6 +25542,7 @@ script_host make_client_host(Scene &scene)
     host.top_view_at    = host_top_view_at;
     host.cursor_ray     = host_cursor_ray;
     host.view_mouse     = host_view_mouse;
+    host.view_free      = host_view_free;
     host.view_roll      = host_view_roll;
     host.body_turn      = host_body_turn;
     host.cursor_creature = host_cursor_creature;
@@ -25476,6 +25552,7 @@ script_host make_client_host(Scene &scene)
     host.mobs_near      = host_mobs_near;
     host.mob_ids        = host_mob_ids;
     host.mob_pos        = host_mob_pos;
+    host.mob_hand       = host_mob_hand;
     host.mob_goto       = host_mob_goto;
     host.mob_going      = host_mob_going;
     host.mob_act        = host_mob_act;

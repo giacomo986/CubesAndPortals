@@ -1843,6 +1843,23 @@ local api: { Fn } = {
            .. "world's code on a player's machine; per world, as core.view.",
     },
     {
+        name = "view_free",
+        host = "view_free",
+        rets = { "float", "float" },
+        args = {
+            { name = "on", type = "bool", doc = "Whether the mouse turns the camera round a body that drives." },
+            { name = "lift", type = "float", default = 0.0,
+              doc = "Nodes the camera is put higher by meanwhile, so that what is driven is not under the crosshair. At most 4." },
+        },
+        doc = "In a world, or for a body, that drives (core.body_drive), where the keys steer and the mouse would "
+           .. "only look up and down: with true it turns the camera all the way round too, and the body goes "
+           .. "on where it was going. What is looked at stays in the picture through a bend; two and a half "
+           .. "seconds after the mouse was last moved the camera goes back behind, if the body moves. Returns how far round "
+           .. "it is from straight behind, in degrees to the right, and the seconds since the mouse was last "
+           .. "moved. What is under the crosshair is core.cursor_ray's. For a world's code on a player's machine; per "
+           .. "world, as core.view.",
+    },
+    {
         name = "view_roll",
         host = "view_roll",
         args = {
@@ -2585,6 +2602,17 @@ local api: { Fn } = {
         },
         doc = "Where that creature's feet are, or NOTHING once it is dead or gone. On a player's machine "
            .. "connected to a server, where that machine draws it: what a label over it follows.",
+    },
+    {
+        name = "mob_hand",
+        host = "mob_hand",
+        rets = { "pos", "pos", "pos" },
+        args = {
+            { name = "id", type = "int", doc = "From core.mob_ids, or sent by the world's own server half." },
+        },
+        doc = "On a player's machine: where that creature's right fist is, whatever clip it is playing, as it was "
+           .. "last drawn there -- what a rope or a chain drawn by a mod hangs from. NOTHING for one not drawn in "
+           .. "the last tenth of a second (out of view, or gone), for a model with no hand_R, and on a server.",
     },
     {
         name = "mob_goto",

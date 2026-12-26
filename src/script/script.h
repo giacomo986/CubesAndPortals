@@ -313,6 +313,8 @@ typedef struct script_host {
     // The mouse kept by the game under that camera, and how far it was moved
     // since the last call, in degrees (core.view_mouse).
     int (*view_mouse)(void *ud, int hold, float *dx, float *dy);
+    // The mouse turning the camera round a body that drives (core.view_free).
+    int (*view_free)(void *ud, int on, double lift, float *yaw, float *idle);
     // Those cameras turned about where they look (core.view_roll), and the
     // player's own body turned over as it is drawn (core.body_turn).
     void (*view_roll)(void *ud, double degrees);
@@ -393,6 +395,7 @@ typedef struct script_host {
     int (*mobs_near)(void *ud, double x, double y, double z, double r, double *out, int max);
     int (*mob_ids)(void *ud, double x, double y, double z, double r, int all, int *out, int max);
     int (*mob_pos)(void *ud, int id, double *x, double *y, double *z);
+    int (*mob_hand)(void *ud, int id, double *x, double *y, double *z);
     int (*mob_goto)(void *ud, int id, int x, int y, int z);
     int (*mob_going)(void *ud, int id);
     int (*mob_act)(void *ud, int id, const char *clip, const char *item);
