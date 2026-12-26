@@ -22,6 +22,7 @@ if core.side() == "client" then
     require("@self/corsa")
     require("@self/divora")
     require("@self/missioni").shows("wasteland")
+    require("@self/oscuro").shows("wasteland:oscuro")
     return
 end
 

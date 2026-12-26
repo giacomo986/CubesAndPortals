@@ -24,6 +24,7 @@
 local L = require("./layout")
 local K = require("./compagnia")
 local C = require("./cose")
+local oscuro = require("./oscuro")
 local V = require("./volti")
 local Talk = require("./talk")
 local Z = require("./zone")
@@ -1026,8 +1027,11 @@ local function actor(id: number, name: string, colour: string, voice: string, up
 end
 
 local death = 0
--- Death goes as it came, with no fall: under the floor first, and only there is it no more.
-local leaves, leaves_t, leaves_x, leaves_z = 0, 0.0, 0.0, 0.0
+local function death_goes()
+    local id = death
+    death = 0
+    if id ~= 0 then oscuro.goes(id, function() K.stile.spared[id] = nil end) end
+end
 local function names(b: Body, p: number)
     goes("scena")
     core.net.send(p, "nozze\tscena\t" .. b.id)
@@ -1052,7 +1056,7 @@ local function names(b: Body, p: number)
                     say("quiete")
                 end },
                 { who = "lisandra", look = "sad", say = "Lisandra. Sì. Lo diceva piano, per non sciuparlo.", run = function() actors.lisandra.name = "Lisandra" end },
-                { wait = 30, run = function()
+                { wait = 96, run = function()
                     does(b, "calma", "calma", true)
                     V.feel(b.id, "plain")
                     -- On the far side of her from whoever has named her: the three of them in one picture.
@@ -1063,15 +1067,12 @@ local function names(b: Body, p: number)
                         local l = math.max(math.sqrt((bx - px) ^ 2 + (bz - pz) ^ 2), 0.1)
                         x, z = bx + (bx - px) / l * 2.6, bz + (bz - pz) / l * 2.6
                     end
-                    death = core.spawn_mob("cimitero:morte", x, COURT.y, z)
+                    death = oscuro.comes("cimitero:morte", "cimitero:clessidra", x, COURT.y, z, bx or COURT.x, bz or COURT.z)
                     if death ~= 0 then
-                        core.mob_undying(death, true)
                         K.stile.spared[death] = true
                         V.new(death, "morte", "plain")
-                        core.mob_act(death, "clessidra", "cimitero:clessidra")
                         actors.morte = actor(death, "La Morte", "235,235,235", "morte_say", 1.7)
                         sound("morte", x, COURT.y, z)
-                        say("morte", at(x, COURT.y, z))
                     end
                 end },
                 { who = "morte", to = "lisandra", say = "Nove anime in una notte. E nessuno che me le abbia chieste per favore." },
@@ -1081,15 +1082,9 @@ local function names(b: Body, p: number)
                   run = function() if death ~= 0 then core.mob_act(death, "gira", "cimitero:clessidra") end end },
                 { who = "morte", say = "Le nozze gliele concedo. Le concedo sempre. Quanto durano, chiedilo alla sabbia.",
                   run = function() if death ~= 0 then core.mob_act(death, "clessidra", "cimitero:clessidra") end end },
-                { wait = 20, run = function()
-                    local x, y, z = core.mob_pos(death)
-                    if x and y and z then
-                        say("morte", at(x, y, z))
-                        sound("morte", x, y, z)
-                        actors.morte = nil :: any
-                        leaves, leaves_t, leaves_x, leaves_z = death, 0.6, x, z
-                    end
-                    death = 0
+                { wait = 84, run = function()
+                    actors.morte = nil :: any
+                    death_goes()
                 end },
                 { who = "lisandra", look = "plain", say = "Da qualche parte c'è il mio sposo. Se lo trovi, chiedigli dell'anello." },
                 { who = "lisandra", look = "happy", say = "Io resto qui, sotto l'arco. Questa volta aspetto senza fare male a nessuno." },
@@ -1101,10 +1096,7 @@ local function names(b: Body, p: number)
     }
     Talk.start(p, actors, steps, function(_, whole: boolean)
         core.net.send(p, "nozze\tscena\t0")
-        if death ~= 0 then
-            core.mob_remove(death)
-            death = 0
-        end
+        death_goes()
         if how == "si" then
             core.storage_set("lisandra", "calma")
             K.stile.pay(p, 40)
@@ -1211,14 +1203,6 @@ local shown: { [number]: boolean } = {}      -- who has been spoken to about the
 T.step = function(dt: number)
     stage_t += dt
     rung -= dt
-    if leaves ~= 0 then
-        leaves_t -= dt
-        core.mob_place(leaves, leaves_x, COURT.y - 8, leaves_z)
-        if leaves_t <= 0 then
-            core.mob_remove(leaves)
-            leaves = 0
-        end
-    end
     local b, f = bride, falce
     if b then b.t += dt end
     if f then f.t += dt end

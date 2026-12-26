@@ -2,7 +2,7 @@
 """The sounds of the two worlds of the bride and the groom (games/cimitero, games/wasteland), synthesised: pure
 Python to a .wav, then ffmpeg to a mono .ogg, as tools/make_weather_sounds.py. Seeded.
 
-    tools/make_sposi_sounds.py [borgo|cimitero|novelli|compagnie|sposa|celebrante|anime|pala|wasteland|predoni|inseguimento|divoratore]
+    tools/make_sposi_sounds.py [oscuro|borgo|cimitero|novelli|compagnie|sposa|celebrante|anime|pala|wasteland|predoni|inseguimento|divoratore]
 """
 import math
 import os
@@ -596,10 +596,24 @@ def divoratore():
     }
 
 
-GAMES = {"borgo": borgo, "cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "sposa": sposa, "celebrante": celebrante, "anime": anime, "pala": pala, "wasteland": wasteland, "predoni": predoni, "inseguimento": inseguimento, "divoratore": divoratore}
+def oscuro():  # heard in both worlds: copied by hand to the wasteland
+    """Death's door (oscuro.luau): the air torn under a low choir, and shut with a stone's weight."""
+    r = random.Random(26)
+    long = 3.4
+    low = choir(r, 55, long, lambda t: min(1, t / 1.3) * min(1, (long - t) / 1.2))
+    fifth = choir(r, 82.4, long, lambda t: min(1, t / 1.5) * min(1, (long - t) / 1.0))
+    tear = hiss(r, 1.7, 70, 2300, lambda t: (t / 1.7) ** 2 * (.7 + .3 * math.sin(TAU * 19 * t)))
+    suck = hiss(r, .95, 120, 3400, lambda t: (t / .95) ** 3)
+    return {
+        "oscuro_apre": mix((tear, 1.1), (low, .8), (fifth, .5, .2), (tones(1.9, ((36, 1.5, .7), (54, .7, .5))), 1.3, 1.45), (bell(73.4, 2.2), .35, 1.5)),
+        "oscuro_chiude": mix((suck, 1), (tones(2.0, ((33, 1.6, .7), (49, .9, .5), (98, .3, .3))), 1.4, .93), (bell(98, 2.4), .4, .95)),
+    }
+
+
+GAMES = {"oscuro": oscuro, "borgo": borgo, "cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "sposa": sposa, "celebrante": celebrante, "anime": anime, "pala": pala, "wasteland": wasteland, "predoni": predoni, "inseguimento": inseguimento, "divoratore": divoratore}
 
 if __name__ == "__main__":
     for game in sys.argv[1:] or GAMES:
-        home = {"borgo": "cimitero", "novelli": "cimitero", "compagnie": "cimitero", "sposa": "cimitero", "celebrante": "cimitero", "anime": "cimitero", "pala": "cimitero", "predoni": "wasteland", "inseguimento": "wasteland", "divoratore": "wasteland"}.get(game, game)
+        home = {"oscuro": "cimitero", "borgo": "cimitero", "novelli": "cimitero", "compagnie": "cimitero", "sposa": "cimitero", "celebrante": "cimitero", "anime": "cimitero", "pala": "cimitero", "predoni": "wasteland", "inseguimento": "wasteland", "divoratore": "wasteland"}.get(game, game)
         for name, samples in GAMES[game]().items():
             write(samples, os.path.join(ROOT, "games", *((home, "mods", home)), name + ".ogg"))

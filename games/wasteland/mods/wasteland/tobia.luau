@@ -16,6 +16,7 @@
 local L = require("./layout")
 local T = require("./talk")
 local F = require("./faces")
+local oscuro = require("./oscuro")
 local V = require("./volti")
 local C = require("./cose")
 type Steps = { T.Step }
@@ -33,7 +34,12 @@ local P = L.PLACES.church
 local X, Y, Z = P.x + 0.5, L.G + 1, P.z + 4.5
 local M = {}
 local id, laughs, chuckle, blows, looks = 0, 0.0, 0.0, 0, ""
-local death, leaves = 0, 0.0
+local death = 0
+local function away()
+    local id = death
+    death = 0
+    if id ~= 0 then oscuro.goes(id) end
+end
 
 -- Before he goes, once he has offered to: he has a talent, and no illusions about it.
 local READY = {
@@ -93,15 +99,11 @@ local function shown_veil(p: number)
     end
     table.insert(steps, { who = "tobia", look = "happy", say = "Il velo lo tengo io. Glielo rimetto quel giorno. Piano, così non inciampa." })
     local actors = actor()
-    table.insert(steps, { wait = 30, run = function()
-        death = core.spawn_mob("wasteland:morte", X - 2.1, Y, Z + 0.4)
+    table.insert(steps, { wait = 92, run = function()
+        death = oscuro.comes("wasteland:morte", "cimitero:clessidra", X - 2.1, Y, Z + 0.4, X, Z - 1.5, 1.3, 1.25)
         if death == 0 then return end
-        core.mob_undying(death, true)
         V.new(death, "morte", "plain")
-        core.mob_act(death, "clessidra", "cimitero:clessidra")
-        core.mob_face(death, X, Z - 1.5)
         actors.morte = { id = death, name = "La Morte", colour = "235,235,235", voice = "wasteland:morte_say", beat = 34, up = 1.7, face = F.new(death) }
-        C.burst("morte", X - 2.1, Y, Z + 0.4)
         core.play_sound("wasteland:sposa_morte", X - 2.1, Y + 1, Z + 0.4)
     end })
     for _, l in {
@@ -113,17 +115,14 @@ local function shown_veil(p: number)
         { who = "morte", say = "E tu, che vai e vieni. Quello che è passato di qua ha mangiato tutta una carovana, e una strada non si sazia mai.",
           run = function() if death ~= 0 then core.mob_act(death, "gira", "cimitero:clessidra") end end },
         { who = "morte", say = "La sabbia scende. Io ho tempo. È la strada che ha fame." },
-        { wait = 20, run = function()
-            if death == 0 then return end
-            C.burst("morte", X - 2.1, Y, Z + 0.4)
-            core.play_sound("wasteland:sposa_morte", X - 2.1, Y + 1, Z + 0.4)
+        { wait = 80, run = function()
             actors.morte = nil :: any
-            leaves = 0.6
+            away()
         end },
         { who = "tobia", look = "sad", say = "Io resto qui. Se esco e mi viene da ridere, qualcuno ci rimette." },
     } :: { any } do table.insert(steps, l) end
     T.start(p, actors, steps, function(_: any, whole: boolean)
-        if death ~= 0 and leaves <= 0 then leaves = 0.01 end
+        away()
         if not whole or calm() then return end
         if core.take_item(p, VELO, 1) == 0 then return end
         core.storage_set("tobia", "1")
@@ -179,15 +178,11 @@ local function after(p: number)
         { who = "tobia", look = "happy", say = "Dovrei essere contento. È che non mi ero mai trovato in minoranza." },
         { who = "tobia", look = "sad", say = "Nell'autobus che aveva in coda c'era ancora la nostra fotografia. La carovana intera, tutti che ridono. Io sono quello che guarda l'orologio." },
         { who = "tobia", look = "sad", say = "Due ore, avevo detto. Dieci di loro oggi hanno smesso di aspettare. È un inizio." },
-        { wait = 30, run = function()
-            death = core.spawn_mob("wasteland:morte", X - 2.1, Y, Z + 0.4)
+        { wait = 92, run = function()
+            death = oscuro.comes("wasteland:morte", "cimitero:clessidra", X - 2.1, Y, Z + 0.4, X, Z - 1.5, 1.3, 1.25)
             if death == 0 then return end
-            core.mob_undying(death, true)
             V.new(death, "morte", "plain")
-            core.mob_act(death, "clessidra", "cimitero:clessidra")
-            core.mob_face(death, X, Z - 1.5)
             actors.morte = { id = death, name = "La Morte", colour = "235,235,235", voice = "wasteland:morte_say", beat = 34, up = 1.7, face = F.new(death) }
-            C.burst("morte", X - 2.1, Y, Z + 0.4)
             core.play_sound("wasteland:sposa_morte", X - 2.1, Y + 1, Z + 0.4)
         end },
         { who = "morte", to = "tobia", say = "Uno. Finalmente un numero che so leggere." },
@@ -198,19 +193,16 @@ local function after(p: number)
         { who = "morte", to = "tobia", say = "Chi comincia dalla fine." },
         { who = "morte", say = "La strada ha smesso di mangiare. Ascolta bene, adesso: il silenzio viene da un'altra parte." },
         { who = "morte", to = "tobia", say = "Chi guida, vada. Chi aspetta, aspetti ancora." },
-        { wait = 20, run = function()
-            if death == 0 then return end
-            C.burst("morte", X - 2.1, Y, Z + 0.4)
-            core.play_sound("wasteland:sposa_morte", X - 2.1, Y + 1, Z + 0.4)
+        { wait = 80, run = function()
             actors.morte = nil :: any
-            leaves = 0.6
+            away()
         end },
         { who = "tobia", look = "plain", say = "Resto, allora. Sono uno solo: dovrebbe essere più facile stare fermo." },
         { who = "tobia", look = "plain", say = "Questa era incastrata fra i suoi denti. Apre questo posto. Io l'avevo scambiata per un mio bottone.", run = gives },
         { who = "tobia", look = "happy", say = "Se vedi Lisandra, dille che sono rimasto in uno. Dillo tu: detto da me, chiederebbe quale." },
     } :: { any }, function()
         gives()
-        if death ~= 0 and leaves <= 0 then leaves = 0.01 end
+        away()
         V.feel(id, "plain")
         core.notice(p, "La chiave della wasteland. Dieci anime si sono spente, e alla stazione è tornato il petrolio.")
     end)
@@ -236,6 +228,7 @@ end
 
 -- `ready`: whether he has been caught.
 function M.start(used: { (number, number) -> boolean }, ready: () -> boolean, worm: Eater)
+    oscuro.start("wasteland")
     eater = worm
     table.insert(used, function(p: number, what: number): boolean
         if what ~= id or id == 0 then return false end
@@ -245,14 +238,6 @@ function M.start(used: { (number, number) -> boolean }, ready: () -> boolean, wo
     local again, told = 0.0, {} :: { [number]: boolean }
     core.event.on("core:tick", function(ev)
         V.tick()
-        if leaves > 0 and death ~= 0 then
-            leaves -= ev.dt
-            core.mob_place(death, X - 2.1, Y - 8, Z + 0.4)
-            if leaves <= 0 then
-                core.mob_remove(death)
-                death = 0
-            end
-        end
         laughs -= ev.dt
         chuckle -= ev.dt
         again -= ev.dt

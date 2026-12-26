@@ -9,6 +9,7 @@
 -- buttons do as the camera sees them.
 local L = require("./layout")
 local R = require("./rise")
+local oscuro = require("./oscuro")
 local missioni = require("./missioni")
 local rovescio = require("./rovescio")
 local G, AX = L.G, L.AX
@@ -188,6 +189,10 @@ local function frame()
     local rate = 1.1
     local tx, ty, tz
     if target ~= 0 or boss ~= 0 then tx, ty, tz = core.mob_pos(if target ~= 0 then target else boss) end
+    if scene then
+        local ox, oy, oz = oscuro.where()
+        if ox then tx, ty, tz = ox, oy, oz end      -- Death comes, or goes: the picture is hers
+    end
     local veiled = ty ~= nil and ty < G - 3 and y > G - 1             -- gone into her veil
     if don > 0 then
         want, up, far, rate = math.deg(math.atan2(-dfx, dfz)) + 28, 10, 3, 7
@@ -260,7 +265,7 @@ local function frame()
             far = math.clamp(7 + flat * 0.4, 8, 12)
             -- When they talk: low, near, and from the side, with a face to see.
             if scene and want then
-                want += beside * (62 - math.clamp(44 - flat * 3, 14, 36))
+                want += beside * (62 - math.clamp((flat - 2.8) * 13, 0, 32) - math.clamp(44 - flat * 3, 14, 36))
                 up = 20
                 far = 5.2
             end
@@ -712,7 +717,7 @@ local CARD = {
 core.hud.pass("cimitero:regia", 40, function()
     frame()
     if not on then return end
-    missioni.hidden = card > 0.01 or opening > 0 or rovescio.on       -- they would be one over the other
+    missioni.hidden = card > 0.01 or opening > 0 or scene or rovescio.on       -- they would be one over the other
     if card > 0.01 and opening <= 0 and not rovescio.on then
         local a = math.clamp(card * 1.5, 0, 1)
         local w = math.max(core.hud.aspect(), 0.1)

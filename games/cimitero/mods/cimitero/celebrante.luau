@@ -23,6 +23,7 @@
 local L = require("./layout")
 local K = require("./compagnia")
 local C = require("./cose")
+local oscuro = require("./oscuro")
 local V = require("./volti")
 local Talk = require("./talk")
 local F = require("./faces")
@@ -1532,28 +1533,18 @@ local function after(p: number)
         -- On the side of the altar: between her and the way out there is nobody, and it is of no use.
         local l = math.max(math.sqrt((x - px) ^ 2 + (z - pz) ^ 2), 0.1)
         local ax, az = kept(x + (x - px) / l * 2.6 + 0.8, z + (z - pz) / l * 2.6)
-        death = core.spawn_mob("cimitero:morte", ax, room.y, az)
+        death = oscuro.comes("cimitero:morte", "cimitero:clessidra", ax, room.y, az, x, z)
         if death == 0 then return end
-        core.mob_undying(death, true)
         K.stile.spared[death] = true
         V.new(death, "morte", "plain")
-        core.mob_act(death, "clessidra", "cimitero:clessidra")
-        core.mob_face(death, x, z)
         core.mob_face(her, ax, az)
         actors.morte = actor(death, "La Morte", "235,235,235", "morte_say", 1.7)
         sound("morte", ax, room.y, az)
-        say("morte", at(ax, room.y, az))
     end
     local function goes_death()
         if death == 0 then return end
-        local x, y, z = core.mob_pos(death)
-        if x and y and z then
-            say("morte", at(x, y, z))
-            sound("morte", x, y, z)
-        end
-        K.stile.spared[death] = nil
-        for _, q in core.players() do core.mob_unseen(death, q) end
-        core.mob_remove(death)
+        local id = death
+        oscuro.goes(id, function() K.stile.spared[id] = nil end)
         actors.morte = nil :: any
         death = 0
     end
@@ -1561,7 +1552,7 @@ local function after(p: number)
         { who = "lisandra", look = "plain", say = "Senti? Le candele. Adesso bruciano e basta." },
         { who = "lisandra", look = "happy", say = "L'ho detto. Ad alta voce, e dritto. Mi tremavano le ginocchia, ma l'ho detto." },
         { who = "lisandra", look = "happy", say = "Allora è finita. Poso la falce e vado da lui. La strada la so: basta seguire la polvere." },
-        { wait = 34, run = comes_death },
+        { wait = 96, run = comes_death },
         { who = "morte", to = "lisandra", say = "La clessidra non si è fermata. Si è solo voltata." },
         { who = "lisandra", to = "morte", look = "scared", say = "Ma lui è spento. Le ho contate io, erano dodici." },
         { who = "morte", to = "lisandra", say = "Una candela spenta fa più buio. Non più notte." },
@@ -1574,7 +1565,7 @@ local function after(p: number)
         { who = "morte", say = "La falce te la presta. Le cose prestate sanno tornare." },
         { who = "lisandra", to = "morte", look = "sad", say = "Non capisco." },
         { who = "morte", to = "lisandra", say = "Non ancora." },
-        { wait = 24, run = goes_death },
+        { wait = 84, run = goes_death },
         { who = "lisandra", look = "sad", say = "Non mi ha detto no. Ha detto «non ancora». Con lei fa differenza." },
         { who = "lisandra", look = "plain", say = "Allora resto. Tieni la falce: con te sa quando smettere. E questa gli pendeva dalla cintura, è la chiave di questo posto.", run = gives },
         { who = "lisandra", look = "happy", say = "Se vedi Tobia, digli che ho detto sì. Il resto glielo dico io. Non ancora." },
