@@ -57,7 +57,7 @@ local function place(z: number, d: number, r: number): { x: number, z: number, r
 end
 L.PLACES = {
     gate = place(28, 0, 14), plane = place(74, 24, 20), pump = place(128, -17, 13), bus = place(172, 15, 11),
-    fort = place(330, 36, 27), church = place(440, -26, 24),
+    fort = place(330, 36, 27), pesa = place(394, 30, 20), church = place(440, -26, 24),
 }
 -- The wrecks of the caravan's four: which way each is off the road, and what it was.
 L.WRECKS = {
@@ -73,7 +73,7 @@ function L.calm(x: number, z: number): boolean return (x - P.church.x) ^ 2 + (z 
 L.MECCANICO = { x = P.plane.x - 9, z = P.plane.z - 3 }
 
 local flats: { { x: number, z: number, r: number } } = {}
-for _, p in { P.gate, P.plane, P.pump, P.bus, P.fort, P.church } do table.insert(flats, p) end
+for _, p in { P.gate, P.plane, P.pump, P.bus, P.fort, P.pesa, P.church } do table.insert(flats, p) end
 for _, w in L.WRECKS do table.insert(flats, w.at) end
 
 -- ------------------------------------------------ the race track
@@ -468,6 +468,39 @@ function L.build(B: { [string]: number })
         put(cx + 13, G + 1, cz + 11, B.cassa)
         put(cx + 13, G + 1, cz + 7, B.cassa)
         put(cx + 11, G + 4, cz + 9, B.lampada)
+    end
+
+    -- ------------------------------------------------ the weighbridge: a plate a lorry stands on, a hut, five lamps on a board (pesa.luau)
+    do
+        local cx, cz = P.pesa.x, P.pesa.z
+        for a = -16, 16 do
+            for b = -16, 16 do
+                local d = math.sqrt(a * a + b * b)
+                if d < 15.5 and hash(a, b, 81) % 16 > d then put(cx + a, G, cz + b, if hash(a, b, 83) % 3 == 0 then B.asfalto_rotto else B.cemento) end
+            end
+        end
+        box(cx - 3, cx + 3, G, G, cz - 6, cz + 6, function(x, _, z)
+            return if math.abs(z - cz) == 6 then (if x % 2 == 0 then B.lamiera_gialla else B.lamiera_scura) elseif math.abs(x - cx) == 3 then B.ruggine elseif hash(x, z, 85) % 6 == 0 then B.lamiera else B.lamiera_scura
+        end)
+        -- The hut, on the far side from the road, its window to the plate.
+        local hx = cx + 17
+        box(hx - 2, hx + 2, G + 1, G + 4, cz - 3, cz + 3, function(x, y, z)
+            local inside = math.abs(x - hx) < 2 and math.abs(z - cz) < 3
+            return if inside or z == cz - 3 and x == hx and y < G + 3 then AIR elseif x == hx - 2 and math.abs(z - cz) < 2 and (y == G + 2 or y == G + 3) then B.vetro_rotto
+                elseif hash(z, y, 87) % 6 == 0 then B.ruggine else B.lamiera_blu
+        end)
+        box(hx - 3, hx + 3, G + 5, G + 5, cz - 4, cz + 4, B.lamiera)
+        put(hx, G + 4, cz + 1, B.lampada)
+        put(hx, G + 1, cz + 2, B.cassa)
+        for _, s in { -1, 1 } do box(hx - 4, hx - 4, G + 1, G + 9, cz + s * 6, cz + s * 6, B.trave) end
+        box(hx - 4, hx - 4, G + 7, G + 9, cz - 5, cz + 5, function(_, y, z) return if y == G + 8 and (z - cz) % 2 == 0 and math.abs(z - cz) < 5 then B.faro else B.insegna end)
+        car(put, cx - 4, G, cz + 18, B.lamiera_gialla, "van", 41)
+        car(put, cx + 9, G, cz - 17, B.lamiera_blu, "car", 26)
+        for _, t in { { -15, 6, 3 }, { -14, 7, 2 }, { 13, 12, 4 }, { 12, 13, 2 }, { -10, -14, 3 }, { -11, -13, 1 } } do tyres(cx + t[1], cz + t[2], t[3]) end
+        put(cx + 12, G + 1, cz - 11, B.barile)
+        put(cx + 13, G + 1, cz - 11, B.barile_rosso)
+        pole(put, cx - 17, G, cz - 4, false)
+        put(cx - 17, G + 6, cz - 5, B.lampada)
     end
 
     -- ------------------------------------------------ the church: small, white once, empty

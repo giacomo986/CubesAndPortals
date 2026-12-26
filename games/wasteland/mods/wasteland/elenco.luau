@@ -23,6 +23,7 @@ local function story(p: number): { Task }
         { title = "La lista dei passeggeri", hint = "È nell'autobus mezzo sepolto, a sinistra della strada.", done = is("lista") or n == 4 },
         { title = "Quattro dispersi", hint = "Ascoltali nei rottami lungo la strada e chiamali per nome.", have = n, of = 4, done = n == 4 },
         { title = "Un mezzo per la strada", hint = "Il Meccanico ha finito qualcosa: parlagli, all'aereo capovolto.", done = is("buggy") },
+        { title = "Un signore elegante", hint = "Alla pesa dei camion, a sinistra della strada fra il forte e la chiesetta, qualcuno si sta pesando. Parlagli.", done = core.storage_get("pesa") == "fine" or is("tobia_parlato") or caught },
         { title = "Il signore della strada larga", hint = "Oltre la chiesetta, dove la strada si allarga, qualcuno aspetta accanto a un camion: parlagli.", done = is("tobia_parlato") or caught },
         { title = "Prendi Tobia", hint = "È sulla strada larga, più avanti, e non si ferma. Raggiungilo con il buggy: un arpione in ognuno dei tre anelli del suo carrozzone.", have = math.min(harpoons, 3), of = 3, done = caught },
         { title = "Il velo di Lisandra", hint = if veil then "Tobia è legato nella chiesetta. Adesso mostragli il velo: clic destro." else "Tobia è preso ma ride ancora. Il velo è nella cripta allagata del cimitero.", done = calm },

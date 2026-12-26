@@ -51,6 +51,7 @@ type Chase = {
 local S: Chase? = nil
 local made, again = 0, 0.0
 local safe: { [number]: number } = {}
+local sent: { [number]: boolean } = {}
 
 local function caught(): boolean return core.storage_get("tobia_preso") == "1" end
 -- Spoken to once already: he is on his way.
@@ -594,7 +595,8 @@ local function speaks(s: Chase, p: number)
     local actors: { [string]: T.Actor } = { tobia = { id = s.tobia, name = "Un signore elegante", colour = "255,214,170", voice = "wasteland:mormorio_man", beat = 34, up = 1.6, face = F.new(s.tobia) } }
     local function named() actors.tobia.name = "Tobia" end
     T.start(p, actors, {
-        { who = "tobia", look = "plain", say = "Buongiorno. Se è per il parcheggio, sto per ripartire. Sto sempre per ripartire." },
+        if core.storage_get("pesa") == "fine" then { who = "tobia", look = "plain", say = "Ah. Ci siamo visti alla pesa. La ruota va benissimo, grazie. Sto per ripartire. Sto sempre per ripartire." }
+            else { who = "tobia", look = "plain", say = "Buongiorno. Se è per il parcheggio, sto per ripartire. Sto sempre per ripartire." },
         { ask = {
             { "Sei Tobia?", {
                 { who = "tobia", look = "plain", say = "Dipende. Chi me lo chiede, poi, di solito vuole qualcosa.", run = named },
@@ -780,6 +782,14 @@ table.insert(W.steps, function(dt: number)
         local x, _, z = core.player_pos(p)
         if x == nil or z == nil or math.abs(x - L.road(z // 1)) > 60 then continue end
         if not gone() then
+            -- First he is met at the weighbridge (pesa.luau): he still has to find himself a wheel.
+            if core.storage_get("pesa") ~= "fine" then
+                if B.driving[p] and z > L.OPEN + 20 and not sent[p] then
+                    sent[p] = true
+                    core.notice(p, "La strada larga è vuota. Prima della chiesetta, alla pesa dei camion, c'è qualcuno che cerca una ruota.")
+                end
+                continue
+            end
             if math.abs(z - WAITS) < 330 then
                 comes(WAITS, "aspetta")
                 return
@@ -808,6 +818,7 @@ end
 function M.again(p: number)
     if S then ends(S, 0) end
     for _, k in { "tobia_preso", "tobia", "tobia_visto", "tobia_parlato", "arpioni" } do core.storage_set(k, "") end
+    core.storage_set("pesa", "fine")
     B.gives()
     if B.driving[p] then B.gets_out(p) end
     local z = WAITS - 26

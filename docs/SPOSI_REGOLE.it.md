@@ -53,6 +53,9 @@ vanno d'accordo, vale la decisione con la data più recente.
 - Non sta ad aspettare nella chiesetta: lo si insegue, lo si aggancia con **tre arpioni** e lo si **trascina fino alla
   chiesetta**. Lì gli si mostra il **velo**, smette di ridere, consegna la **fede** e arriva la Morte. Poi comincia l'atto II
   contro il Divoratore. (il 24 dicembre Giacomo ha respinto la versione con Tobia fermo ad aspettare)
+- **Prima del primo inseguimento c'è un incontro**: si conosce Tobia, si affrontano le sue copie e si vede per intero il suo potere e quello che gli
+  succede. (26 dicembre) Come è fatto è una proposta di Claude: la pesa dei camion, lui che cerca una ruota e non dice il nome, i predoni che lo
+  colpiscono apposta per diventare di più, il gigante fatto di Tobia con lui in cima, le battute.
 - **L'inseguimento parte davanti al giocatore e per un motivo.** Tobia è a piedi accanto al carrozzone, ci si parla, non vuole averci a che
   fare, sale e parte. (26 dicembre) Le battute e il motivo («finché guido, sto tornando») sono proposte di Claude.
 - **Il primo inseguimento resta sulla strada del canyon**, quella larga dopo la chiesetta, che non finisce mai: Giacomo la vuole lasciata tale. Il
@@ -118,7 +121,7 @@ vanno d'accordo, vale la decisione con la data più recente.
 |---|---|---|
 | Cimitero, atto I | viale e lapidi scambiate, campana, Lisandra, il suo nome, velo nella cripta | missioni 2 e 3 (banda del funerale, veglia di nessuno) |
 | Cimitero, atto II | anello, Borgo Fermo con tre missioni, i tre sigilli, la cattedrale del Celebrante, la Morte che trattiene Lisandra | missioni 4 e 5 |
-| Wasteland, atto I | luoghi, predoni, lista dei passeggeri, nemici, buggy, inseguimento a Tobia con i tre arpioni, traino alla chiesetta, velo, fede, la Morte | carburante, missioni 7 e 8 (la 7 parla ancora di nozze: da ripensare) |
+| Wasteland, atto I | luoghi, predoni, lista dei passeggeri, nemici, buggy, primo incontro con Tobia alla pesa dei camion, inseguimento a Tobia con i tre arpioni, traino alla chiesetta, velo, fede, la Morte | carburante, missioni 7 e 8 (la 7 parla ancora di nozze: da ripensare) |
 | Wasteland, atto II | Tobia alleato, il Divoratore di strade in tre fasi (caccia, arrembaggio, bocca nella gola), chiave, dieci anime, petrolio, la Morte | missioni 9 e 10 (da ripensare senza tema nozze) |
 | Finale | niente | battaglia con l'entità, nozze, conteggio delle anime |
 

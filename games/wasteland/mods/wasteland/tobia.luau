@@ -258,7 +258,7 @@ function M.start(used: { (number, number) -> boolean }, ready: () -> boolean, wo
             if d < far then near, far = p, d end
             if d < 11 * 11 and not told[p] and not ready() and not calm() then
                 told[p] = true
-                core.notice(p, if core.bag_count(p, VELO) > 0 then "La chiesetta è vuota. Il velo serve dopo: prima Tobia va preso, e sta più avanti, dove la strada si allarga." else "La chiesetta è vuota. Più avanti, sulla strada, si sente un motore.")
+                core.notice(p, if core.bag_count(p, VELO) > 0 then "La chiesetta è vuota. Il velo serve dopo: prima Tobia va preso, e sta più avanti, dove la strada si allarga." elseif core.storage_get("pesa") ~= "fine" and core.storage_get("tobia_parlato") ~= "1" then "La chiesetta è vuota. Poco prima, alla pesa dei camion, c'è qualcuno." else "La chiesetta è vuota. Più avanti, sulla strada, si sente un motore.")
             end
         end
         if id ~= 0 and core.mob_pos(id) == nil then id = 0 end

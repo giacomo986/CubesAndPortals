@@ -27,7 +27,7 @@ portal em frente ao ponto de partida.
   quatro, o mecânico tem o **buggy** pronto.
 
 Aqui não se cava nem se constrói.
-`/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | tobia | arpione N | autodromo N | velo | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | catena | rottami | nemici | capo` (admin).
+`/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | pesa N | tobia | arpione N | autodromo N | velo | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | catena | rottami | nemici | capo` (admin).
 
 ## As companhias da estrada
 
@@ -51,6 +51,23 @@ se rendem e fogem: já contam como vencidos, a sucata já é sua, não há mais 
 
 No buggy o mouse gira a câmera toda em volta; parado, depois de uns dois segundos ela volta para trás. O arpão pega quem está mais perto da mira enquanto
 se mira, e senão quem está mais perto de para onde o buggy aponta.
+
+## A balança dos camiões: o primeiro encontro com Tobia
+
+Entre o forte e a igrejinha, à esquerda da estrada, um senhor elegante está a pesar-se. Procura uma roda sobresselente e não diz como se chama.
+Não pode ser ferido; o que lhe acontece vê-se aqui por inteiro, antes de o perseguir:
+
+| | |
+|---|---|
+| O primeiro golpe | enquanto fala, um salteador acerta-lhe pelas costas. Ele ri, e fica mais um |
+| Mais um | outros salteadores correm a bater-lhe **a ele**, para serem mais. Cada golpe, também os teus, faz uma cópia que vem ter contigo (um abraço ou um salto, anunciados a vermelho) e se desfaz ao fim de um bocado. E acende uma luz da balança: é a gargalhada dele, que desce sozinha. Para os salteadores |
+| Todos eles | com cinco luzes, ou quando o último salteador lhe atira o cano, as cópias sobem aos ombros umas das outras: um gigante de mais de seis metros, com ele sentado no topo a rir. Derruba-se acertando nos dois que fazem de pés, três vezes. Pisa, varre com o braço, atira uma cópia; perdido um braço, ri tão alto que a onda tem de ser saltada. Quantos mais golpes ele levou, mais o gigante resiste |
+
+Depois levanta-se, compõe o laço, pede desculpa e vai-se embora a rolar a roda. Quem cai recomeça de onde tinha chegado. Só depois é que se
+encontra ao lado do seu veículo, e lembra-se de ti.
+
+`/wasteland pesa` leva até lá antes de começar, `/wasteland pesa 2` aos salteadores, `/wasteland pesa 3` ao gigante. Ficheiros: `pesa.luau` (servidor),
+`colosso.luau` (o ecrã), os clips `pesa_*`, `copia_*` e `gig_*` em `tools/make_buggy_clips.py`.
 
 ## O buggy e a perseguição a Tobia
 
@@ -99,7 +116,7 @@ cisternas e um ônibus, com quase duzentos metros. Cada golpe é marcado em verm
 |---|---|
 | A caça | sai da areia onde se acende um círculo vermelho e corre ao lado da estrada. Um arpão em cada uma das quatro cisternas, corda esticada até se arrancar. Sopra fogo para o lado e guina |
 | A abordagem | Tobia está no dorso dele e deixa-se acertar. Cada golpe deixa uma cópia, que caminha até um motor: o arpão mantém os braços longe. Cinco cópias dentro e ele tosse |
-| A boca | persegue o buggy (há um retrovisor) até uma garganta estreita demais para ele. Entalado, cospe sucata e leques de fogo; quando Tobia lhe segura a boca aberta, um arpão no coração e puxa-se. Três vezes |
+| A boca | persegue o buggy (há um retrovisor) até uma garganta estreita demais para ele. Entalado, cospe sucata e leques de fogo; quando Tobia lhe segura a boca aberta, um arpão no coração e puxa-se. Três vezes. Tobia nunca está parado: pendura-se do lábio enquanto o monstro cospe, agacha-se numa lâmina enquanto sopra fogo, e para manter a boca aberta faz duas torres de si mesmo, seis de cada lado |
 
 Não se morre: quem capota recomeça da mesma fase, e as cisternas arrancadas ficam arrancadas. Vencido, deixa a chave da wasteland, apagam-se
 dez almas e o petróleo volta à estação. Tobia fica aqui, um só.

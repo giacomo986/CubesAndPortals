@@ -24,6 +24,8 @@ W.scrap = function(_: number, _: number): boolean return false end :: (number, n
 W.steps = {} :: { (number) -> () }
 W.used = {} :: { (number, number) -> boolean }
 W.bodies = {} :: { [number]: Body }
+-- Whether a scene of its own is going on there: nobody else comes (pesa.luau).
+W.quiet = function(_: number, _: number): boolean return false end :: (number, number) -> boolean
 -- Each kind offers who of its own a harpoon can take: the creature, how high it goes in, and what taking it does.
 W.prey = {} :: { ((number, number, (number) -> Catch?) -> ()) -> () }
 

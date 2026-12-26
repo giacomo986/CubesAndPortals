@@ -292,6 +292,9 @@ prima.
 - In alto a sinistra la **Risata di Tobia**: una tacca per ogni copia viva. A cinque tacche la
   risata diventa così forte che le copie **smettono di morire** e una di loro diventa una
   sentinella da battere: è il modo di perdere, o di complicarsi molto la vita.
+- **Il giocatore lo impara al primo incontro**, prima dell'inseguimento: alla pesa dei camion i predoni colpiscono Tobia apposta, le copie si
+  moltiplicano, e a cinque luci si montano una sull'altra in un gigante con lui in cima (la sentinella di cui sopra). Si butta giù dai piedi, mai
+  colpendo lui. Poi si scusa e se ne va con la sua ruota. (nel gioco dal 26 dicembre: `pesa.luau`)
 - Tobia si batte **senza colpirlo**: arpione e catena del buggy, una rete, la gru calamita dei
   fortini, buche coperte, gabbie, spingerlo in una crepa. Sono gli stessi attrezzi che servono coi
   predoni, quindi il giocatore impara lungo tutto il mondo quello che userà col boss.

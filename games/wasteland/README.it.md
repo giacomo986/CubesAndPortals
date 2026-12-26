@@ -27,7 +27,7 @@ che apre un sandbox con il portale davanti a dove si nasce.
   predoni. Finiti tutti e quattro, il Meccanico ha pronto il **buggy**.
 
 Qui non si scava né si costruisce.
-`/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | tobia | arpione N | autodromo N | velo | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | catena | rottami | nemici | capo` (admin).
+`/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | pesa N | tobia | arpione N | autodromo N | velo | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | catena | rottami | nemici | capo` (admin).
 
 ## Le compagnie della strada
 
@@ -49,6 +49,23 @@ Sei nemici con una sfida propria (`banda.luau` la parte in comune, `incontri.lua
 Un predone su tre, e Mirella, ha una **catena** (`frusta.luau`, `catene.luau`): striscia per terra, si ferma a tre passi, la fa girare sopra la
 testa e la abbatte lungo la striscia rossa. Di lato non prende, e mentre la raccoglie è scoperto. A un quarto della vita i predoni si arrendono e
 scappano: contano già come battuti, i rottami sono già presi, non c'è altro da fare. `/wasteland catena` ne porta due.
+
+## La pesa dei camion: il primo incontro con Tobia
+
+Fra il forte e la chiesetta, a sinistra della strada, un signore elegante si sta pesando. Cerca una ruota di scorta e non dice come si chiama.
+Lui non si può ferire; quello che gli succede si vede qui per intero, prima di inseguirlo:
+
+| | |
+|---|---|
+| Il primo colpo | mentre parla, un predone lo prende alle spalle. Lui ride, e ne resta uno in più |
+| Ancora uno | altri predoni corrono a colpire **lui**, per diventare di più. Ogni colpo, anche i tuoi, fa una copia che viene verso di te (un abbraccio o un salto, annunciati in rosso) e si disfa dopo un po'. E accende una luce della pesa: è la sua risata, che da sola scende. Ferma i predoni |
+| Tutti quanti | a cinque luci, o quando l'ultimo predone gli tira il tubo, le copie si montano sulle spalle: un gigante di oltre sei metri, con lui seduto in cima che ride. Si butta giù colpendo i due che fanno da piedi, tre volte. Pesta, spazza col braccio, lancia una copia; perso un braccio, ride così forte che l'onda va saltata. Più colpi ha preso lui, più il gigante resiste |
+
+Poi si rialza, si sistema il papillon, chiede scusa e se ne va facendo rotolare la ruota. Chi cade ricomincia da dove era arrivato. Solo dopo lo
+si trova accanto al suo mezzo, e si ricorda di te.
+
+`/wasteland pesa` porta lì prima che cominci, `/wasteland pesa 2` ai predoni, `/wasteland pesa 3` al gigante. File: `pesa.luau` (server), `colosso.luau`
+(lo schermo), le clip `pesa_*`, `copia_*` e `gig_*` in `tools/make_buggy_clips.py`.
 
 ## Il buggy e l'inseguimento a Tobia
 
@@ -98,7 +115,7 @@ di camion, cisterne e un autobus, lungo quasi duecento metri. Ogni colpo è segn
 |---|---|
 | La caccia | esce dalla sabbia dove si accende un cerchio rosso e corre di fianco alla strada. Un arpione in ognuna delle quattro cisterne, corda tesa finché si strappa. Soffia fuoco di lato e sbanda |
 | L'arrembaggio | Tobia è sul suo dorso e si fa colpire. Ogni colpo lascia una copia, che cammina fino a un motore: l'arpione tiene lontani i bracci. Cinque copie dentro e tossisce |
-| La bocca | insegue il buggy (c'è uno specchietto) fino a una gola troppo stretta per lui. Incastrato, sputa rottami e ventagli di fuoco; quando Tobia gli tiene aperta la bocca, un arpione al cuore e si tira. Tre volte |
+| La bocca | insegue il buggy (c'è uno specchietto) fino a una gola troppo stretta per lui. Incastrato, sputa rottami e ventagli di fuoco; quando Tobia gli tiene aperta la bocca, un arpione al cuore e si tira. Tre volte. Tobia non sta mai fermo: si appende al labbro mentre il mostro sputa, si accuccia su una lama mentre soffia fuoco, e per tenere aperta la bocca fa due torri di sé stesso, sei per parte |
 
 Non si muore: chi si ribalta riparte dalla stessa fase, e le cisterne strappate restano strappate. Battuto, lascia la chiave della wasteland,
 si spengono dieci anime e alla stazione torna il petrolio. Tobia resta qui, uno solo.

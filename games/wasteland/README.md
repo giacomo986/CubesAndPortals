@@ -27,7 +27,7 @@ with the portal in front of the spawn.
   done, the mechanic has the **buggy** ready.
 
 No digging or building here.
-`/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | tobia | arpione N | autodromo N | velo | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | catena | rottami | nemici | capo` (admin).
+`/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | pesa N | tobia | arpione N | autodromo N | velo | chiesetta | spurgo | fila | palo | tamburino | trainati | casellante | catena | rottami | nemici | capo` (admin).
 
 ## The companies of the road
 
@@ -52,6 +52,23 @@ health raiders give up and run: they count as beaten already, their scrap is alr
 
 In the buggy the mouse turns the camera all the way round; left alone, after a couple of seconds it goes back behind. The harpoon takes whoever is nearest
 the crosshair while one aims, and otherwise whoever is nearest to where the buggy points.
+
+## The weighbridge: Tobia, first met
+
+Between the fort and the little church, left of the road, an elegant gentleman is weighing himself. He is after a spare wheel and does not say
+his name. He cannot be hurt; what happens to him is seen here whole, before anybody chases him:
+
+| | |
+|---|---|
+| The first blow | while he talks a raider clubs him from behind. He laughs, and there is one more of him |
+| One more | other raiders run to strike **him**, to become more. Every blow, yours too, makes a copy that comes for you (a hug or a leap, told in red) and crumbles after a while. And it lights a lamp of the weighbridge: that is his laugh, which goes down by itself. Stop the raiders |
+| All of him | at five lamps, or when the last raider throws his pipe at him, the copies climb on each other's shoulders: a giant over six metres tall, with him sat on top, laughing. It is brought down by striking the two that are its feet, three times. It stamps, sweeps with an arm, throws a copy; an arm lost, it laughs so hard that the wave has to be jumped. The more he was struck, the longer the giant holds |
+
+Then he gets up, does his bow tie, says he is sorry and goes, rolling his wheel. Whoever falls starts again from where they had got. Only after
+this is he found by his machine, and he remembers you.
+
+`/wasteland pesa` goes there before it begins, `/wasteland pesa 2` to the raiders, `/wasteland pesa 3` to the giant. Files: `pesa.luau` (server),
+`colosso.luau` (the screen), the clips `pesa_*`, `copia_*` and `gig_*` in `tools/make_buggy_clips.py`.
 
 ## The buggy and the chase after Tobia
 
@@ -100,7 +117,7 @@ a bus, nearly two hundred metres long. Every blow is marked in red on the ground
 |---|---|
 | The hunt | it breaks out of the sand where a red circle lights up and runs beside the road. A harpoon in each of its four tankers, the rope taut until it tears off. It breathes fire sideways, and swerves |
 | The boarding | Tobia is on its back and lets himself be struck. Every blow leaves a copy, which walks to an engine: the harpoon keeps the arms off it. Five copies in, and it chokes |
-| The mouth | it goes after the buggy (there is a mirror) up to a gorge too narrow for it. Stuck, it spits scrap and fans of fire; when Tobia holds its mouth open, a harpoon in its heart, and pull. Three times |
+| The mouth | it goes after the buggy (there is a mirror) up to a gorge too narrow for it. Stuck, it spits scrap and fans of fire; when Tobia holds its mouth open, a harpoon in its heart, and pull. Three times. Tobia never stands still: he hangs from its lip while it spits, squats on a blade while it breathes fire, and holds the mouth open with two towers of himself, six to a side |
 
 Nobody dies: whoever rolls over starts again from the same part, and tankers torn off stay off. Beaten, it leaves the key of the wasteland,
 ten souls go out, and the oil is back at the filling station. Tobia stays here, just one of him.

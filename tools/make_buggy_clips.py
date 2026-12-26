@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """What Tobia does on the back of the buggy (games/wasteland), and in the Road Eater's mouth and on its back: clips "bug_*",
-"bocca_*" and "dorso_*" written into his skeleton.
+"bocca_*" and "dorso_*"; and what those who come out of him do at the weighbridge (pesa.luau), "copia_*", "gig_*", "pesa_*": written into his skeleton.
 
     tools/make_buggy_clips.py        (needs nothing but Python; after tools/make_sposi_boss.py tobia)
 
@@ -364,6 +364,69 @@ def sfida(t):
                   foot_L=(-.19, SOLE, .06), foot_R=(.19, SOLE, -.05), knee_L=(-.5, .2, 1), knee_R=(.5, .2, 1))
 
 
+# --------------------------------------------------------------- at the weighbridge: struck, and who comes out of him
+def colpito(t):
+    """A blow from behind: thrown forward, he takes his sides, and it comes up out of him."""
+    hit, up_ = math.sin(ease(t, 0, .34) * math.pi / 2) * (1 - ease(t, .40, .74)), ease(t, .40, .80)
+    c = math.sin(t * 9 * TAU) * up_
+    hold = ease(t, .12, .30)
+    return stands(seat=(0, .53 - .12 * hit, .10 * hit), hips=(-22 * hit + 4 * up_,), spine=(-20 * hit + 8 * up_ + 2 * c,), chest=(-16 * hit + 10 * up_,), neck=(-6 * hit + 8 * up_,), head=(-14 * hit + 20 * up_ + 4 * c, 0, 5 * c),
+                  hand_L=mix(mix((-.27, .52, .05), (-.50, .80, .30), ease(t, 0, .1)), (-.10, .68, .15), hold), hand_R=mix(mix((.27, .52, .05), (.50, .80, .30), ease(t, 0, .1)), (.10, .70, .15), hold),
+                  elbow_L=(-1, -.5, -.2), elbow_R=(1, -.5, -.2), foot_L=(-.12, SOLE, .22 * hit), foot_R=(.12, SOLE, -.10 * hit))
+
+
+def esce(t):
+    """One more: out of his side doubled up, two steps to find his feet, and he looks at his own hands."""
+    up_, look = ease(t, .10, .55), math.sin(ease(t, .55, 1) * math.pi)
+    s = math.sin(t * 2.5 * TAU) * (1 - ease(t, .5, .8))
+    return stands(seat=(.05 * s, .30 + .23 * up_, 0), hips=(-40 * (1 - up_), 0, 10 * s), spine=(-26 * (1 - up_),), chest=(-10 * (1 - up_) - 6 * look,), head=(-20 * (1 - up_) - 18 * look, 0, 8 * s),
+                  hand_L=mix((-.42, .30, .20), (-.15, .84, .24), look), hand_R=mix((.42, .36, .10), (.15, .84, .24), look), elbow_L=(-1, -.6, -.3), elbow_R=(1, -.6, -.3),
+                  foot_L=(-.15, SOLE + .06 * max(0, s), .14 * s), foot_R=(.15, SOLE + .06 * max(0, -s), -.14 * s))
+
+
+def cammina(t):
+    """Towards whoever is there, arms open: he would so like to hold somebody."""
+    a = t * TAU
+    s, c = math.sin(a), math.cos(a)
+    return stands(seat=(.05 * s, .49 + .02 * math.cos(2 * a), 0), hips=(-10, 8 * s, 6 * s), spine=(-4,), chest=(2, -10 * s), head=(10, 0, 12 * s),
+                  hand_L=(-.42, .90 + .05 * s, .30), hand_R=(.42, .90 - .05 * s, .30), elbow_L=(-.6, -1, -.2), elbow_R=(.6, -1, -.2),
+                  foot_L=(-.11, SOLE + .13 * max(0, c), .26 * s), foot_R=(.11, SOLE + .13 * max(0, -c), -.26 * s))
+
+
+def abbraccia(t):
+    """Arms as wide as they go, up on his toes; and shut, on whoever is there."""
+    wide, shut = ease(t, 0, .45), ease(t, .60, .70)
+    shake = .02 * math.sin(t * 14 * TAU) * wide * (1 - shut)
+    return stands(seat=(0, .53 + .03 * wide - .11 * shut, -.06 * wide + .24 * shut), hips=(8 * wide - 30 * shut,), spine=(6 * wide - 18 * shut,), chest=(12 * wide - 20 * shut,), head=(10 * wide + 14 * shut,),
+                  hand_L=mix(mix((-.42, .90, .30), (-.62, 1.10 + shake, -.12), wide), (.06, .74, .62), shut), hand_R=mix(mix((.42, .90, .30), (.62, 1.10 - shake, -.12), wide), (-.06, .80, .62), shut),
+                  elbow_L=mix((-.4, -1, -.4), (-1, .1, .2), shut), elbow_R=mix((.4, -1, -.4), (1, .1, .2), shut), foot_L=(-.14, SOLE, .30 * shut), foot_R=(.14, SOLE, -.10))
+
+
+def ruota(t):
+    """Behind a wheel as tall as his chest, seeing it along the road with both hands."""
+    a = t * TAU
+    s, c = math.sin(a), math.cos(a)
+    return stands(seat=(.02 * s, .49 + .012 * math.cos(2 * a), -.05), hips=(-14, 5 * s), spine=(-8,), chest=(-6, -7 * s), head=(16, 0),
+                  hand_L=(-.10, .86 + .05 * s, .40), hand_R=(.10, .86 - .05 * s, .40), elbow_L=(-1, -.6, -.2), elbow_R=(1, -.6, -.2),
+                  foot_L=(-.10, SOLE + .10 * max(0, c), .22 * s), foot_R=(.10, SOLE + .10 * max(0, -c), -.22 * s))
+
+
+def catena(t):
+    """A link of an arm: straight as a plank, the next one's ankles in his hands."""
+    b = math.sin(t * TAU)
+    return stands(seat=(.015 * b, .56, 0), hips=(0, 0, 2 * b), chest=(4,), head=(12, 14 * b), hand_L=(-.12, 1.38, 0), hand_R=(.12, 1.38, 0), elbow_L=(-1, 0, .2), elbow_R=(1, 0, .2),
+                  foot_L=(-.08, SOLE, 0), foot_R=(.08, SOLE, 0))
+
+
+def seduto(t):
+    """Sat on top of them all, and cannot stop: he slaps his knee, he wipes his eyes."""
+    c, slap = math.sin(t * 6 * TAU), max(0, math.sin(t * 4 * TAU)) * (1 if t < .55 else 0)
+    wipe = math.sin(ease(t, .58, .96) * math.pi)
+    return stands(seat=(0, .10 + .012 * abs(c), 0), hips=(6 + 2 * c,), spine=(8 + 3 * c,), chest=(12 + 3 * c, 4 * c), neck=(10,), head=(16 + 5 * c - 14 * wipe, 0, 6 * c),
+                  hand_R=mix((.20, .26 + .20 * slap, .26), (.06, .70, .20), wipe), hand_L=(-.22, .10, -.12), elbow_R=(1, -.2, -.4), elbow_L=(-1, .2, -.6),
+                  foot_L=(-.16, -.20 + .05 * c, .38), foot_R=(.16, -.20 - .05 * c, .38), knee_L=(-.3, 1, .4), knee_R=(.3, 1, .4))
+
+
 def main():
     m = Body(f"{ROOT}/games/wasteland/mods/wasteland/tobia.gltf")
     for name, long, make, keys, loops in (("bug_siede", 4.0, siede, 16, True), ("bug_corre", .5, corre, 8, True), ("bug_sinistra", .8, curva(1), 4, True),
@@ -372,7 +435,10 @@ def main():
                                           ("bug_sbalza", .7, sbalza, 12, False),
                                           ("bocca_regge", 1.6, regge, 16, True), ("bocca_spinge", 1.6, spinge, 16, True), ("bocca_appeso", 1.5, appeso, 15, True),
                                           ("bocca_ripara", 1.2, ripara, 14, True), ("bocca_vola", .5, vola, 8, True), ("bocca_alza", 3.6, alza, 40, False),
-                                          ("dorso_surf", 1.4, surf, 12, True), ("dorso_sfida", 2.4, sfida, 24, True)):
+                                          ("dorso_surf", 1.4, surf, 12, True), ("dorso_sfida", 2.4, sfida, 24, True),
+                                          ("pesa_colpito", 1.0, colpito, 18, False), ("copia_esce", 1.1, esce, 14, False), ("copia_cammina", .8, cammina, 10, True),
+                                          ("copia_abbraccia", 1.25, abbraccia, 18, False), ("pesa_ruota", .9, ruota, 10, True), ("gig_catena", 1.6, catena, 6, True),
+                                          ("gig_ride", 2.0, seduto, 26, True)):
         m.write(name, long, make, keys, loops)
     m.save()
     print("tobia", [len(b) for b in m.bins])

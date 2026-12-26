@@ -185,7 +185,7 @@ core.event.on("core:tick", function(ev)
                     A.brings(m, function() return M.come(hx, G + 1, hz, { hx, G + 1, hz }) ~= 0 end)
                 end
             end
-        elseif #all < 4 and z < L.OPEN and not L.calm(x, z) and math.random() < 0.06 then     -- two, from over a dune; past there the road is Tobia's
+        elseif #all < 4 and z < L.OPEN and not L.calm(x, z) and not W.quiet(x, z) and math.random() < 0.06 then     -- two, from over a dune; past there the road is Tobia's
             local m = A.next("strada", z)
             local a = math.random() * math.pi * 2
             if m then
