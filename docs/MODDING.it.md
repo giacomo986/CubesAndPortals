@@ -2138,6 +2138,9 @@ mondo in cui si arriva a piedi e si sale su un kart parcheggiato: `games/track`.
   attraverso: è disegnato dopo il resto del modello, mescolato e senza
   scrivere la profondità (i vetri dei mezzi del fronte, 0.3). L'alpha della
   texture invece ritaglia, sotto 0.5 il pixel non c'è.
+* **Metallo lucido.** Un materiale il cui nome comincia con `metal_` è disegnato coi riflessi, nel suo
+  colore base (il set in metallo di `mods/chess`). Nei modelli disegnati uno a uno (`core.render.model`,
+  i corpi, la mano) e non nel modello fermo di un blocco.
 * **Colori e accessori del giocatore.** I materiali `tint_1`, `tint_2`,
   `tint_3` del modello del giocatore (e delle sue `_arms`) prendono il
   primario, secondario e accento scelti nel menù Personaggio (protocollo 93,

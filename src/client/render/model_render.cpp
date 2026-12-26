@@ -62,6 +62,7 @@ bool ModelRenderer::init()
     m_loc_alpha   = gfx_uniform_location(m_shader, "uAlpha");
     m_loc_dissolve = gfx_uniform_location(m_shader, "uDissolve");
     m_loc_lamp_tint = gfx_uniform_location(m_shader, "uLampTint");
+    m_loc_metal     = gfx_uniform_location(m_shader, "uMetal");
     m_loc_dissolve_red = gfx_uniform_location(m_shader, "uDissolveRed");
     m_loc_slice     = gfx_uniform_location(m_shader, "uSlice");
     m_loc_slice_on  = gfx_uniform_location(m_shader, "uSliceOn");
@@ -103,6 +104,7 @@ void ModelRenderer::shutdown()
     m_white = gfx_texture{0};
     m_shader = gfx_shader{0};
     m_index_count = 0;
+    m_metal       = false;
     m_joint_count = 0;
 }
 
@@ -168,6 +170,8 @@ bool ModelRenderer::upload(const SkinnedModel &model, std::string &why)
             std::memcpy(p.colour, mat.base_colour, sizeof(p.colour));
             p.double_sided = mat.double_sided;
             p.glow         = mat.glow;
+            p.metal        = mat.name.rfind("metal_", 0) == 0;
+            m_metal        = m_metal || p.metal;
             // "tint_1".."tint_3", and Blender's ".001" copies of them.
             if (mat.name.rfind("tint_", 0) == 0 && mat.name.size() >= 6 && mat.name[5] >= '1' &&
                 mat.name[5] <= '3')
@@ -340,6 +344,12 @@ void ModelRenderer::draw(const Mat4 &projection, const Mat4 &view, const Mat4 &p
         gfx_texture_bind(sun.map, 3);
         gfx_uniform_set_int(m_loc_shadow, 3);
     }
+    // What a metal reflects depends on where it is seen from: the same two, off
+    // the world too (in the hand, on a panel).
+    if (m_metal && !sunlit) {
+        gfx_uniform_set_mat4(m_loc_place, model.m);
+        gfx_uniform_set_mat4(m_loc_inv_vp, mat4_invert(mat4_multiply(projection, rel.view)).m);
+    }
     // Through a breach: the part still in the other world is not drawn. The
     // plane keeps the side away from `n`, given round the view's own origin
     // as the point the shader gets back from uInvViewProj is.
@@ -417,6 +427,7 @@ void ModelRenderer::draw(const Mat4 &projection, const Mat4 &view, const Mat4 &p
             }
         }
         if (m_loc_glow >= 0) gfx_uniform_set_f(m_loc_glow, p.glow ? 1.0f : 0.0f);
+        if (m_loc_metal >= 0) gfx_uniform_set_f(m_loc_metal, p.metal ? 1.0f : 0.0f);
         gfx_draw(m_mesh, (int)p.index_count, (int)p.first_index);
     }
 

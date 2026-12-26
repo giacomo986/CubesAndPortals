@@ -1915,6 +1915,9 @@ on foot and get into a parked kart: `games/track`.
   BSDF's Alpha) is see-through: it is drawn after the rest of the model, blended and without writing
   depth (the front's vehicles' windows, 0.3). Texture alpha instead cuts out: under 0.5 the pixel is
   not there.
+* **Polished metal.** A material whose name begins with `metal_` is drawn with reflections, in its base
+  colour (the metal set of `mods/chess`). In models drawn one by one -- `core.render.model`, bodies,
+  the hand -- and not in a block's still model.
 * **The player's colours and accessories.** The `tint_1`, `tint_2`, `tint_3` materials of the
   player's model (and its `_arms`) take the primary, secondary and accent chosen in the Character menu
   (protocol 93, `Hello::livery`); with no choice they keep the file's colour. Accessories are models

@@ -1315,6 +1315,7 @@ uniform vec4 uColour;
 uniform float uGlow;   // 1 for a material that gives its own light
 uniform float uLight;  // how bright the cell it stands in is; 1 for a body
 uniform vec3 uLampTint;  // the colour of the lamps on it, white for none
+uniform float uMetal;    // 1 for polished metal: what it reflects, in its colour
 uniform float uAlpha;  // 1 but for something fading out: a creature that died
 // 0, or how much of the model is gone (core.render.model's dissolve): eaten in
 // patches of a noise fixed on the model, every edge burning electric blue.
@@ -1337,6 +1338,23 @@ uniform float uSliceGlow; // 1 for a breach's, 0 for a portal's: its halves meet
 
 out vec4 fragColour;
 )" CNP_WATER_GLSL CNP_SUN_GLSL CNP_MODEL_LIGHT_GLSL R"(
+// What polished metal turned as n shows to an eye looking along `ray`, in place
+// of its light: a room of its own and not the world round it -- bright just over
+// the horizon, dimmer overhead, a dark line under it, two soft windows -- which is what
+// makes a curve read as metal. The colour goes to white at a grazing angle.
+vec3 metal_shine(vec3 rgb, vec3 n, vec3 ray, float lit, float sun)
+{
+    if (dot(n, ray) > 0.0) n = -n;
+    vec3  r     = reflect(ray, n);
+    float above = mix(0.95, 0.42, smoothstep(0.05, 0.9, r.y));
+    float below = mix(0.24, 0.66, smoothstep(0.0, 0.8, -r.y));
+    float room  = mix(below, above, smoothstep(-0.06, 0.10, r.y));
+    room += 0.9 * smoothstep(0.86, 0.95, dot(r, normalize(vec3(0.4, 0.75, 0.5))));
+    room += 0.5 * smoothstep(0.88, 0.96, dot(r, normalize(vec3(-0.7, 0.5, -0.45))));
+    float edge  = pow(1.0 - max(dot(n, -ray), 0.0), 5.0);
+    vec3  shine = mix(rgb, vec3(1.0), 0.6 * edge) * room * (0.35 + 0.75 * lit);
+    return shine + vec3(1.0, 0.96, 0.88) * sun * pow(max(dot(r, uSunDir), 0.0), 80.0);
+}
 float dissolve_hash(vec3 p)
 {
     return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
@@ -1392,6 +1410,12 @@ void main()
     vec4 tex = texture(uTexture, vUV);
     if (tex.a < 0.5) discard;
     vec3 rgb = tex.rgb * uColour.rgb * lit * mix(uLampTint, vec3(1.0), uGlow);
+    if (uMetal > 0.5) {
+        vec2 at = vClip.xy / vClip.w;
+        vec4 a = uInvViewProj * vec4(at, -1.0, 1.0), b = uInvViewProj * vec4(at, 1.0, 1.0);
+        rgb = metal_shine(tex.rgb * uColour.rgb, normalize(mat3(uPlace) * normalize(vNormal)),
+                          normalize(b.xyz / b.w - a.xyz / a.w), lit, uSunOn * ndl) * uLampTint;
+    }
     // What is left goes blue as it goes, and the edge is white-hot.
     vec3 tint = mix(vec3(0.55, 0.8, 1.3), vec3(1.4, 0.3, 0.25), uDissolveRed);
     vec3 edge = mix(vec3(0.6, 0.85, 1.0), vec3(1.0, 0.16, 0.08), uDissolveRed);

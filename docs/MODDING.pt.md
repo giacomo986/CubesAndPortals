@@ -1943,6 +1943,9 @@ a pé e entra num kart estacionado: `games/track`.
   Principled BSDF) é transparente: é desenhado depois do resto do modelo, misturado e sem escrever
   profundidade (as janelas dos veículos do front, 0,3). O alfa da textura, em vez disso, recorta:
   abaixo de 0,5 o pixel não existe.
+* **Metal polido.** Um material cujo nome começa com `metal_` é desenhado com reflexos, na sua cor base
+  (o conjunto de metal de `mods/chess`). Nos modelos desenhados um a um (`core.render.model`, os corpos,
+  a mão) e não no modelo parado de um bloco.
 * **As cores e os acessórios do jogador.** Os materiais `tint_1`, `tint_2`, `tint_3` do modelo do
   jogador (e dos seus `_arms`) pegam a Primária, a Secundária e o Detalhe escolhidos no menu
   Personagem (protocolo 93, `Hello::livery`); sem escolha, ficam com a cor do arquivo. Os acessórios
