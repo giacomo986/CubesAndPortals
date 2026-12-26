@@ -1209,6 +1209,7 @@ if serving then
     -- at +3 +3 it stood inside mods/pipes' demo, which clears z 45..67 and
     -- took it away on the second tick. Moved round
     -- the spawn if that cell is taken; left out if no cell near is free.
+    local PLAZA_CELLS = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 }, { 2, 0 }, { 0, 2 } }
     local ready, laid = false, true
     core.event.on("core:world_ready", function()
         -- Only where there is a square: mods/guard's, the sandbox's. The
@@ -1227,7 +1228,7 @@ if serving then
         end
         laid = true
         core.storage_set("plaza", "1")
-        for _, d in { { 0, 0 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 }, { 2, 0 }, { 0, 2 } } do
+        for _, d in PLAZA_CELLS do
             local x, z = x0 + d[1], z0 + d[2]
             if core.get_block(x, y, z) == 0 and core.get_block(x, y + 1, z) == 0
                 and core.get_block(x, y - 1, z) ~= 0 then
@@ -1238,6 +1239,47 @@ if serving then
             end
         end
         core.log("chess: no free cell by the spawn for a table")
+    end)
+
+    -- A lantern on a post at a corner of that table, once a world, so the pieces
+    -- are seen after dark: at a corner nobody sitting has it before them. A
+    -- world whose table was there before it gets one too; one whose table is
+    -- gone, or whose square has no mods/building, none.
+    local lit = true
+    core.event.on("core:world_ready", function()
+        lit = core.storage_get("plaza_lamp") == "1" or core.node_id("guard:cloud") == 0 or core.plaza() == nil
+    end)
+    core.event.on("core:tick", function(_)
+        local sx, sy, sz = core.world_spawn()
+        if lit or not ready or not laid or sx == nil then
+            return
+        end
+        local x0, y, z0 = math.floor(sx) + 3, math.floor(sy), math.floor(sz) + 4
+        if not core.loaded(x0, y, z0) then
+            return
+        end
+        lit = true
+        core.storage_set("plaza_lamp", "1")
+        local post, lantern = core.node_id("building:oak_fence"), core.node_id("building:lantern")
+        if post == 0 or lantern == 0 then
+            return
+        end
+        for _, d in PLAZA_CELLS do
+            local x, z = x0 + d[1], z0 + d[2]
+            if core.get_block(x, y, z) == BOARD then
+                for _, c in { { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } } do
+                    local cx, cz = x + c[1], z + c[2]
+                    if core.get_block(cx, y, cz) == 0 and core.get_block(cx, y + 1, cz) == 0
+                        and core.node_solid(core.get_block(cx, y - 1, cz)) then
+                        core.set_block(cx, y, cz, post)
+                        core.set_block(cx, y + 1, cz, lantern)
+                        core.log(`chess: a lantern by the table at {cx} {y + 1} {cz}`)
+                        return
+                    end
+                end
+                return
+            end
+        end
     end)
 
     local function board_at(x: number, y: number, z: number): (string, Board)
