@@ -42,7 +42,7 @@ Sei nemici con una sfida propria (`banda.luau` la parte in comune, `incontri.lua
 * **Il Palo** (forte, vivo): un riflesso attraversa la sabbia, si ferma su di te e parte lo sparo. All'ombra non ti trova. Due cavi
   tagliati su tre e viene giù. Se resta senza compagni si arrende da solo.
 * **Il Tamburino** (forte, vivo): finché suona, i Moltiplicati attaccano tutti insieme sul colpo. Zittito, non sanno che fare.
-* **I Trainati** (strada aperta, vivi): due moto e una catena tesa. Accucciati, salta, o mettici in mezzo un palo.
+* **I Trainati** (strada aperta, vivi): due moto e una catena tesa, ognuna guidata per conto suo. A piedi: la corsia rossa dice dove passano; accucciati, salta, o mettici in mezzo un palo. Ogni due cariche ti girano intorno con la catena bassa (salta), poi rifiatano: è il momento di colpirli. Sul buggy ti affiancano e tirano la catena: spallate o arpione.
 * **Il Casellante** (strada aperta, corrotto): sbarra bassa da saltare, alta da schivare accucciati, verde per passare. La lamiera non
   sente niente: pagalo (un rottame, clic destro) e apre la finestra. Anche una catena fra le gambe lo apre.
 

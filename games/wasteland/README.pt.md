@@ -41,7 +41,7 @@ dos dois vem sozinho, depois com o que o complica. Os vivos se rendem, os corrom
 * **Il Palo** (forte, vivo): um reflexo atravessa a areia, para em você e vem o tiro. Na sombra não acha ninguém. Com dois cabos de três
   cortados, cai. Sem companheiros, rende-se sozinho.
 * **Il Tamburino** (forte, vivo): enquanto toca, os Moltiplicati atacam todos juntos, na batida. Calado, ficam perdidos.
-* **I Trainati** (estrada aberta, vivos): duas motos e uma corrente esticada. Agache, pule, ou ponha um poste no meio.
+* **I Trainati** (estrada aberta, vivos): duas motos e uma corrente esticada, cada uma pilotada por conta própria. A pé: a faixa vermelha diz por onde passam; agache, pule, ou ponha um poste no meio. A cada duas investidas giram em volta de você com a corrente baixa (pule) e depois tomam fôlego: é a hora de bater. No buggy emparelham e puxam a corrente: encontrão ou arpão.
 * **Il Casellante** (estrada aberta, corrompido): cancela baixa para pular, alta para agachar, verde para passar. A lataria não sente
   nada: pague (uma sucata, botão direito) e a janela se abre. Uma corrente nas pernas também o abre.
 

@@ -21,6 +21,15 @@ core.mob_share("wasteland:nessuno", 1)
 for _, m in { "mobs:zombie", "mobs:skeleton", "mobs:runner" } do core.mob_share(m, 1e-9) end
 core.register_mob("wasteland:moltiplicato", core.register_model("wasteland:moltiplicato", "moltiplicato.gltf"), 22, 3.3, "worker", 3, 1.7, 1.0)
 
+-- What they come with, picked up along the road: each his own, and thrown down when he gives up.
+local ARMS = { "giratubi", "catena_arma", "piede" }
+for _, name in ARMS do
+    core.register_item("wasteland:" .. name, 1)
+    core.register_model(`wasteland:{name}_held`, name .. "_held.gltf")
+end
+M.arms = function(id: number, i: number) core.mob_act(id, "", "wasteland:" .. ARMS[(i - 1) % #ARMS + 1]) end
+local armed = 0
+
 type Raider = { id: number, home: { number }?, flees: number, after: number?, calls: number, said: string, side: number, goes: number }
 local all: { Raider } = {}
 local beaten: (number, number, number, number) -> () = function(_, _, _, _) end
@@ -56,6 +65,8 @@ function M.come(x: number, y: number, z: number, home: { number }?): number
     if h == nil then return 0 end
     local id = core.spawn_mob("wasteland:moltiplicato", x // 1 + 0.5, h, z // 1 + 0.5)
     A.born(id)
+    armed += 1
+    M.arms(id, armed)
     if id ~= 0 then table.insert(all, { id = id, home = home, flees = 0, calls = math.random() * 4, said = "", side = if #all % 2 == 0 then 1 else -1, goes = 0 }) end
     return id
 end
@@ -95,6 +106,7 @@ core.event.on("core:tick", function(ev)
             r.flees = 7
             A.beaten(r.id)
             core.mob_undying(r.id)
+            core.mob_act(r.id, "", "")
             core.mob_hunt(r.id, 0)
             local px, _, pz = core.player_pos(p)
             if px then

@@ -42,7 +42,7 @@ scrap.
 * **Il Palo** (the fort, alive): a patch of sun crosses the sand, stops on you, and the shot follows. In the shade it finds nothing. Two
   cables of three cut, and it comes down. With no companions left the lookout surrenders.
 * **Il Tamburino** (the fort, alive): while the drums go the Moltiplicati strike all together, on the beat. Silenced, they are lost.
-* **I Trainati** (the open road, alive): two motorcycles and a taut chain. Crouch, jump, or put a post in between.
+* **I Trainati** (the open road, alive): two motorcycles and a taut chain, each ridden on its own. On foot: the red lane says where they pass; crouch, jump, or put a post in between. Every two charges they circle you with the chain low (jump), then catch their breath: that is when to strike. In the buggy they come alongside and pull the chain across: ram them or use the harpoon.
 * **Il Casellante** (the open road, corrupted): a low bar to jump, a high one to duck, green to go by. The metal feels nothing: pay (a
   piece of scrap, right click) and the window opens. A chain round its legs opens it too.
 

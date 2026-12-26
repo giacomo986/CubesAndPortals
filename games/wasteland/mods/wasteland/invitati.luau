@@ -102,7 +102,7 @@ return function(B: { [string]: number }, predoni: any)
         local b = bodies[i]
         b.awake = p
         core.mob_undying(b.id, false)
-        core.mob_act(b.id, "")
+        predoni.arms(b.id, i)
         core.mob_hunt(b.id, p)
         local x, y, z = core.mob_pos(b.id)
         if x then

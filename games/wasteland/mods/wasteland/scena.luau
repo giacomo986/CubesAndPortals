@@ -5,15 +5,26 @@ type Thing = { kind: string, model: number, x: number, y: number, z: number, yaw
                tx: number, ty: number, tz: number, tyaw: number, tpitch: number, troll: number, tscale: number,
                a: { string }, b: { string }, each: number, sag: number, r: number, g: number, bl: number, heard: number }
 local things: { [string]: Thing } = {}
+-- The ground that is about to be swept: a lane ahead of two creatures, or a round.
+type Zone = { a: number, b: number, way: number, long: number, wide: number, x: number, y: number, z: number, on: boolean, t: number, heard: number }
+local zones: { [string]: Zone } = {}
 type Burst = { kind: string, x: number, y: number, z: number, a: number, b: number, c: number, t: number }
 local bursts: { Burst } = {}
-local LONG: { [string]: number } = { onda = 1.4, zampillo = 0.7, fiammata = 0.9, scoppio = 0.6, polvere = 0.8, anima = 1.0, note = 1.1, sparo = 0.35, lampo = 0.8, morte = 1.6 }
+local LONG: { [string]: number } = { onda = 1.4, zampillo = 0.7, fiammata = 0.9, scoppio = 0.6, polvere = 0.8, anima = 1.0, note = 1.1, sparo = 0.35, vapore = 1.7, lampo = 0.8, morte = 1.6 }
 local clock, last = 0.0, 0.0
 
 core.event.on("core:net_message", function(ev)
     local w = string.split(ev.text :: string, "\t")
     local function n(i: number): number return tonumber(w[i]) or 0 end
-    if w[1] == "via" then things[w[2]] = nil
+    if w[1] == "via" then
+        things[w[2]] = nil
+        zones[w[2]] = nil
+    elseif w[1] == "corsia" or w[1] == "tondo" then
+        local q = zones[w[2]] or { a = 0, b = 0, way = n(5), long = 0, wide = 0, x = n(3), y = n(4), z = n(5), on = false, t = 0, heard = clock }
+        zones[w[2]] = q
+        q.heard = clock
+        if w[1] == "corsia" then q.a, q.b, q.way, q.long, q.wide = n(3), n(4), n(5), n(6), n(7)
+        else q.a, q.x, q.y, q.z, q.wide, q.on = 0, n(3), n(4), n(5), n(6), w[7] == "1" end
     elseif w[1] == "colpo_" then table.insert(bursts, { kind = w[2], x = n(3), y = n(4), z = n(5), a = n(6), b = n(7), c = n(8), t = 0 })
     elseif w[1] == "cosa" or w[1] == "filo" or w[1] == "luce" then
         local t = things[w[2]]
@@ -38,6 +49,7 @@ end)
 core.event.on("core:tick", function(ev)
     clock += ev.dt
     for key, t in things do if clock - t.heard > 6 then things[key] = nil end end
+    for key, q in zones do if clock - q.heard > 3 then zones[key] = nil end end
 end)
 
 local function place(e: { string }): (number?, number, number)
@@ -51,10 +63,40 @@ local function round(from: number, to: number, k: number): number
     return from + ((to - from + math.pi) % (2 * math.pi) - math.pi) * k
 end
 
+-- On the ground as it lies there, a step up or a step down.
+local function ground(x: number, y: number, z: number): number
+    local _, _, _, down = core.raycast(x, y + 1.7, z, 0, -1, 0, 4)
+    return if down then y + 1.7 - down + 0.06 else y + 0.06
+end
+local function swept(dt: number)
+    for _, q in zones do
+        q.t += dt
+        local a = (0.42 + 0.25 * math.sin(q.t * (9 + math.min(q.t, 1) * 9))) * math.min(1, q.t * 5)
+        if q.a ~= 0 then
+            local ax, ay, az = core.mob_pos(q.a)
+            local bx, by, bz = core.mob_pos(q.b)
+            if ax == nil or ay == nil or az == nil or bx == nil or by == nil or bz == nil then continue end
+            local x, y, z = (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2
+            local c, s = math.cos(q.way), math.sin(q.way)
+            local n = math.ceil(q.long / 1.75)
+            for i = 0, n - 1 do
+                for _, w in { -1.5, -0.5, 0.5, 1.5 } do
+                    local px, pz = x + c * (i + 0.5) * 1.75 + s * w * q.wide / 2, z + s * (i + 0.5) * 1.75 - c * w * q.wide / 2
+                    core.render.model(core.model_id("wasteland:zona_riga_piena"), px, ground(px, y, pz), pz, math.atan2(-c, -s), 1.75, 0, 0, 0, a * math.clamp(q.t * 5 - i * 0.18, 0, 1))
+                end
+            end
+        else
+            core.render.model(core.model_id("wasteland:zona_tonda"), q.x, q.y + 0.07, q.z, 0, q.wide, 0, 0, 0, 0.8)
+            core.render.model(core.model_id("wasteland:zona_piena"), q.x, q.y + 0.06, q.z, 0, q.wide * (if q.on then 1 else math.min(1, q.t / 1.2)), 0, 0, 0, if q.on then a * 0.6 else a)
+        end
+    end
+end
+
 local function draw()
     local dt = math.clamp(clock - last, 0, 0.1)
     last = clock
     local k = 1 - math.exp(-dt * 20)
+    swept(dt)
     local fx = core.render.fx
     for _, t in things do
         if t.kind == "cosa" then
@@ -147,6 +189,14 @@ local function draw()
                 local q = math.sin(math.min(1, t * 1.2) * math.pi)
                 fx("glow", x, y + s.b, z, 0.2 + 0.7 * q, 255, 70, 60, 255, 0.2)
                 fx("glow", x, y + s.b, z, 0.1 + 0.25 * q, 255, 235, 210, 255, 0.2)
+            end
+        elseif s.kind == "vapore" then
+            -- Steam out of a flue: a: how big.
+            for j = 0, 3 do
+                local q = math.clamp(t * 1.25 - j * 0.08, 0, 1)
+                if q > 0 then
+                    fx("smoke", s.x + math.sin(j * 2.6 + s.x) * 0.25 * q * s.a + q * 0.5, s.y + q * 1.9 * s.a, s.z + math.cos(j * 2.6) * 0.25 * q * s.a, (0.25 + q * 0.8) * s.a, 226, 220, 210, 170 * (1 - q) // 1, 0.4)
+                end
             end
         elseif s.kind == "sparo" then
             fx("streak", s.x, s.y, s.z, 0.09 * (1 - t), 255, 240, 200, 255 * (1 - t) // 1, 0.3, s.a, s.b, s.c)

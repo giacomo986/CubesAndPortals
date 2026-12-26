@@ -270,6 +270,7 @@ Un'anima al suo posto. Lapidi rimesse in ordine: {} su 4. = A soul in its place.
 Fucile = Rifle
 Il Tamburino è legato. Con i piedi batte ancora, e indica i barattoli. = The Drummer is tied up. The feet still beat, and point at the cans.
 Il Velo ti è addosso! Schiva per liberarti. = The Veil is on you! Dodge to get free.
+Si è chiuso dentro, ma è ferito. La prossima volta che si apre, finiscilo. = He has shut himself in, but he is wounded. Next time it opens, finish him.
 La lamiera non sente niente. Sopra la vaschetta c'è scritto: PAGARE QUI. = The metal feels nothing. Over the tray it says: PAY HERE.
 Non hai neanche un rottame. Aspetta il verde, o qualcosa che gli prenda le gambe. = You haven't a single piece of scrap. Wait for green, or for something to catch its legs.
 Prossima fermata. Si voltano tutti verso l'uscita. = Next stop. They all turn to the exit.

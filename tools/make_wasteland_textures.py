@@ -16,6 +16,25 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "games", "w
 RUST, DARK = (150, 82, 44), (96, 50, 34)
 
 
+def seen_through(im, pane, crack=255):
+    """A pane's picture says itself how much of it is glass: whole, whatever is drawn after it would show through a wall."""
+    out = im.convert("RGBA")
+    for y in range(N):
+        for x in range(N):
+            r, g, b = im.getpixel((x, y))
+            rim = x in (0, 15) or y in (0, 15)
+            if rim or max(r, g, b) < 50:
+                a = 255
+            elif max(r, g, b) < 60:                                      # knocked out: nothing there
+                a = 0
+            elif min(r, g, b) > 230:
+                a = crack
+            else:
+                a = min(255, pane + (50 if (x + y) % 11 < 2 else 0))
+            out.putpixel((x, y), (r, g, b, a))
+    return out
+
+
 def sheet(c, rng, rust=2, rivets=True):
     """Painted sheet iron: ribs, rivets, rust running down from the seams."""
     im = Image.new("RGB", (N, N))
@@ -211,6 +230,8 @@ def main():
     t["sterpaglia"] = blobs(speckle((176, 140, 84), .2, rng), (124, 94, 56), 6, 1.2, rng)
     t["sasso"] = t["roccia"]
     for name, im in t.items():
+        if name.startswith("vetro"):
+            im = seen_through(im, {"vetro": 70, "vetro_rotto": 60, "vetro_chiesa": 205}[name], 225)
         im.resize((32, 32), Image.NEAREST).save(os.path.join(OUT, f"wasteland_{name}.png"))
     # The items, with a clear ground.
     im = Image.new("RGBA", (N, N))
@@ -236,7 +257,25 @@ def main():
                 im.putpixel((x, y), (*shade((246, 198, 84), 1.15 - (x + y) * .02), 255))
     put(im, ((7, 2), (8, 2), (7, 1), (8, 1)), (220, 244, 250, 255))
     im.resize((32, 32), Image.NEAREST).save(os.path.join(OUT, "wasteland_fede.png"))
-    print(len(t) + 3, "pictures in", os.path.relpath(OUT))
+    # What the raiders carry: a pipe wrench, a crowbar, a length of chain.
+    steel, dark, red = (190, 184, 176, 255), (112, 104, 98, 255), (178, 59, 59, 255)
+    im = Image.new("RGBA", (N, N))
+    for i in range(8):
+        put(im, ((2 + i, 13 - i), (3 + i, 13 - i)), red if i < 7 else dark)
+    put(im, ((10, 5), (11, 5), (10, 4), (11, 4), (11, 3), (12, 3), (12, 2), (13, 2), (13, 3), (9, 4), (9, 3)), steel)
+    put(im, ((8, 3), (8, 2), (9, 1), (10, 1), (11, 1)), dark)
+    im.resize((32, 32), Image.NEAREST).save(os.path.join(OUT, "wasteland_giratubi.png"))
+    im = Image.new("RGBA", (N, N))
+    for i in range(10):
+        put(im, ((2 + i, 13 - i), (3 + i, 13 - i)), (150, 92, 58, 255) if i % 4 == 2 else dark)
+    put(im, ((12, 3), (13, 3), (13, 4), (14, 4), (14, 5), (14, 6)), steel)
+    im.resize((32, 32), Image.NEAREST).save(os.path.join(OUT, "wasteland_piede.png"))
+    im = Image.new("RGBA", (N, N))
+    for i, (x, y) in enumerate(((3, 2), (5, 3), (7, 4), (9, 5), (10, 7), (11, 9), (11, 11))):
+        put(im, ((x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)), steel if i % 2 else dark)
+    put(im, [(x, y) for x in range(10, 14) for y in range(12, 15)], (196, 147, 74, 255))
+    im.resize((32, 32), Image.NEAREST).save(os.path.join(OUT, "wasteland_catena_arma.png"))
+    print(len(t) + 6, "pictures in", os.path.relpath(OUT))
 
 
 if __name__ == "__main__":

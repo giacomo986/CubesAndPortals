@@ -2934,6 +2934,7 @@ Un'anima al suo posto. Lapidi rimesse in ordine: {} su 4. = Uma alma em seu luga
 Fucile = Fuzil
 Il Tamburino è legato. Con i piedi batte ancora, e indica i barattoli. = O Tamborileiro está amarrado. Ainda bate com os pés, e aponta para as latas.
 Il Velo ti è addosso! Schiva per liberarti. = O Véu está em cima de você! Esquive para se soltar.
+Si è chiuso dentro, ma è ferito. La prossima volta che si apre, finiscilo. = Ele se trancou lá dentro, mas está ferido. Da próxima vez que abrir, acabe com ele.
 La lamiera non sente niente. Sopra la vaschetta c'è scritto: PAGARE QUI. = A lataria não sente nada. Acima da bandeja está escrito: PAGUE AQUI.
 Non hai neanche un rottame. Aspetta il verde, o qualcosa che gli prenda le gambe. = Você não tem nem uma sucata. Espere o verde, ou algo que prenda as pernas dele.
 Prossima fermata. Si voltano tutti verso l'uscita. = Próxima parada. Todos se viram para a saída.

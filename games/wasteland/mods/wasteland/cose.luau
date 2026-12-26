@@ -36,6 +36,14 @@ end
 function C.light(key: string, where: string, size: number, r: number, g: number, b: number)
     say(key, string.format("luce\t%s\t%s\t%.2f\t%d\t%d\t%d", key, where, size, r, g, b))
 end
+-- The ground a pair is about to sweep, red: ahead of the two of them, that way, so long and so wide to a side.
+function C.lane(key: string, a: number, b: number, way: number, long: number, wide: number)
+    say(key, string.format("corsia\t%s\t%d\t%d\t%.2f\t%.1f\t%.2f", key, a, b, way, long, wide))
+end
+-- And a round of it; `on` once it has begun.
+function C.ring(key: string, x: number, y: number, z: number, r: number, on: boolean)
+    say(key, string.format("tondo\t%s\t%.2f\t%.2f\t%.2f\t%.2f\t%d", key, x, y, z, r, if on then 1 else 0))
+end
 function C.drop(key: string)
     if all[key] then
         all[key] = nil
