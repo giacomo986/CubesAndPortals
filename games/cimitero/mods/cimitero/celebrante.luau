@@ -1333,7 +1333,7 @@ local function begins(b: Body, p: number)
     met[p] = true
     Talk.start(p, { lisandra = lisandra(), lui = actor(b.id, "Il Celebrante", "255,170,90", "celebrante_say", 5) }, {
         { who = "lui", say = ".odratir ni è asops aL" },
-        { who = "lisandra", look = "scared", say = "«La sposa è in ritardo». Quel giorno ha cominciato così, e io ho chiesto scusa." },
+        { who = "lisandra", look = "scared", say = "«La sposa è in ritardo». Quel giorno ha cominciato così, e io non l'ho capito. Adesso sì." },
         { who = "lisandra", look = "angry", say = "I libri sui leggii: finché li legge lui, non lo tocca niente. Rompili. E i coristi, in alto!" },
     } :: { any }, on)
 end

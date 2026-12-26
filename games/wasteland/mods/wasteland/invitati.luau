@@ -228,7 +228,7 @@ return function(B: { [string]: number }, predoni: any)
                 { who = "meccanico", say = "Se cerchi la strada è quella. Se cerchi dove porta, mettiti in fila: qui non è mai arrivato nessuno." },
                 { ask = {
                     { "Chi ci è passato?", {
-                        { who = "meccanico", say = "Una carovana. Un autobus, sette macchine, uno col giradischi. Poi il cielo si è spaccato e la strada si è allungata." },
+                        { who = "meccanico", say = "Una carovana. Un autobus, sette macchine, uno col giradischi. Venivano da una strada che qui non c'è mai stata." },
                         { who = "meccanico", say = "Uno di loro gira ancora. Tobia. Elegante, pallido, su un coso lungo così. Se lo tocchi ride, e quando ride qualcuno muore. Di solito lui." } } },
                     { "Chi c'è qui intorno?", {
                         { who = "meccanico", say = "I Moltiplicati. Erano uno, un tizio con la strada sbagliata. Adesso sono un quartiere. Vivi, però: se scappano, lasciali scappare." },
@@ -247,7 +247,7 @@ return function(B: { [string]: number }, predoni: any)
         elseif not buggy.given() then
             steps = {
                 { who = "meccanico", say = "Quattro di meno. Non ti faccio i complimenti, ma stasera il vento parla più piano." },
-                { who = "meccanico", say = "Resta quello che ride. Tobia. Non si batte: ogni colpo gli toglie una copia e a te la pazienza. Però si aggancia." },
+                { who = "meccanico", say = "Resta quello che ride. Tobia. Non si batte: ogni colpo ne aggiunge uno, e a te toglie la pazienza. Però si aggancia." },
                 { who = "meccanico", say = "Il suo carrozzone ha tre anelli rossi: uno dietro, uno a sinistra, uno a destra. Tre arpioni, e lo trascini dove vuoi. Io lo porterei alla chiesetta: quattro muri, una porta." },
                 { who = "meccanico", say = "Quel buggy l'ho fatto con un aereo, due carriole e un'idea. Trattalo male: è abituato.", run = function()
                     buggy.gives()

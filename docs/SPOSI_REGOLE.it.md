@@ -35,6 +35,9 @@ vanno d'accordo, vale la decisione con la data più recente.
   a parte quando è andato a prendere l'anello. (26 dicembre)
   Lettura di Claude: la crepa e la fermata coincidono, alle undici e sette. Il cielo non si rompe una seconda volta quando Lisandra risponde.
   Scartata la proposta della crepa la notte prima delle nozze.
+- **Tobia parte per l'anello a tempo già fermo**, e nella wasteland finisce con lui solo una parte degli invitati. (26 dicembre)
+- **Gli abiti sono due.** Uno Lisandra se l'è preso da sola "quella notte". Quello vero, bianco, del matrimonio finale, è ancora dalla
+  sarta e lei deve ritirarlo. (26 dicembre)
 - **Il finale lo decide il numero di anime** (40 su 60), senza una scelta alla fine. (22 dicembre)
 - **La Morte concede sempre le nozze**, nel sandbox dopo i titoli di coda; se le anime non bastano se li porta
   via dopo la festa. (22 dicembre)

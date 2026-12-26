@@ -23,10 +23,11 @@ I termini, approvati il 22 dicembre 2026:
 
 - **Chi ha liberato le sentinelle.** La frattura iniziale (Giacomo, 25 dicembre 2026): prima erano chiuse altrove, e da allora rubano le anime.
 - **La prima crepa** (Giacomo, 26 dicembre 2026). Ha fermato il tempo nel borgo di Lisandra: tutti gli avvenimenti sono
-  successi a tempo già fermo. Tobia è finito in un mondo a parte quando è andato a prendere l'anello.
+  successi a tempo già fermo. Tobia è partito per l'anello a tempo già fermo, con una parte degli invitati, ed è finito in un
+  mondo a parte, la wasteland. Gli altri invitati sono rimasti al borgo.
 - **Come sono morti.** La frattura e le sentinelle che ne sono uscite li hanno uccisi il giorno
   delle nozze: Lisandra sull'altare, per mano del Celebrante (la sentinella del cimitero); Tobia
-  con tutta la carovana degli invitati, inghiottita dal Divoratore di strade (la sentinella della
+  con la carovana, cioè la parte degli invitati partita con lui, inghiottita dal Divoratore di strade (la sentinella della
   wasteland).
 - **Chi ha firmato.** Il patto è di Lisandra, per non separarsi dallo sposo, e vale per tutti e
   due. Tobia lo scopre solo quando si calma. Sono "vivi" fra virgolette: tornati, non salvi.
@@ -116,8 +117,8 @@ Adatto allo stile Devil May Cry: un boss grande, in più fasi, in un'arena verti
 
 Un verme colossale fatto di camion, cisterne e autobus fusi insieme, lungo centinaia di blocchi,
 che scava sotto la sabbia e **beve il petrolio**: è per lui che nella wasteland il carburante non
-basta mai. Tobia è finito nella wasteland, un mondo a parte, quando è andato a prendere l'anello, insieme
-alla carovana degli invitati, e il
+basta mai. Tobia è finito nella wasteland, un mondo a parte, quando è andato a prendere l'anello a tempo
+già fermo, insieme alla carovana di una parte degli invitati, e il
 Divoratore l'ha inghiottita tutta. Tobia è tornato solo per il patto con la Morte, ed è per il
 patto che da allora non può morire.
 

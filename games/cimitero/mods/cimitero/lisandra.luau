@@ -1076,7 +1076,7 @@ local function names(b: Body, p: number)
                 end },
                 { who = "morte", to = "lisandra", say = "Nove anime in una notte. E nessuno che me le abbia chieste per favore." },
                 { who = "lisandra", to = "morte", look = "scared", say = "Le ho fermate io. Cioè... è stato chi è venuto. Il patto l'ho rispettato!" },
-                { who = "morte", to = "lisandra", say = "Il patto, Lisandra, l'hai firmato tu e lo pagate in due. Lui non lo sa ancora." },
+                { who = "morte", to = "lisandra", say = "Il patto, Lisandra, l'hai firmato tu e lo pagate in due. A lui non l'hai detto." },
                 { who = "morte", say = "E tu. L'hai fermata, non liberata. Ogni patto ha un prezzo, e questo si paga in anime rimesse al loro posto.",
                   run = function() if death ~= 0 then core.mob_act(death, "gira", "cimitero:clessidra") end end },
                 { who = "morte", say = "Le nozze gliele concedo. Le concedo sempre. Quanto durano, chiedilo alla sabbia.",
@@ -1322,7 +1322,8 @@ end
 local AFTER = {
     { "Ho provato a contare le stelle, ma qui non ce ne sono. Allora conto le pietre dritte. Aumentano, sai?", "plain" },
     { "La falce ogni tanto trema nel sonno. Le dico il mio nome, e smette.", "sad" },
-    { "Gli invitati sono ancora tutti seduti. Che pazienza.", "happy" },
+    { "Gli invitati che sono rimasti sono ancora tutti seduti. Che pazienza.", "happy" },
+    { "La sarta mi tiene da parte l'abito vero, quello bianco. Per le nozze devo passare a ritirarlo.", "happy" },
     { "Lui ride quando ha paura. Se senti ridere, in un posto pieno di polvere, è il mio sposo.", "plain" },
 }
 
@@ -1339,7 +1340,7 @@ local SINCE = {
 local ASKS = {
     { "Gli anelli erano rimasti indietro, e lui è andato a prenderli. È finito in un mondo a parte, dove c'è polvere. Se lo trovi, l'anello riportalo a me.", "sad" },
     { "Il mio velo è caduto nella cripta allagata. Io a cercarlo ci sono andata, ma piangevo. Tu guarda in fondo, dove l'acqua fa luce.", "sad" },
-    { "Se trovi il velo, tienilo per Tobia. Quando ride non sente più nessuno, ma quello lo conosce: ci ha riso sopra tutta la primavera.", "happy" },
+    { "Se trovi il velo, tienilo per lui. Quando ride non sente più nessuno, ma quello lo conosce: ci ha riso sopra tutta la primavera.", "happy" },
 }
 
 -- The ring she asked for: she takes it, and remembers whose hand was holding the book.
@@ -1388,15 +1389,15 @@ end
 -- While somebody is there on her behalf; and what she is told when they come back.
 local WAITS = {
     { "L'orologio è sulla torre, in fondo alla piazza. Mio padre lo regolava ogni domenica. Male.", "plain" },
-    { "Se vedi una ragazza vestita di bianco che ride, non dirle niente. Lasciala finire.", "sad" },
+    { "Se vedi una ragazza vestita da sposa che ride, non dirle niente. Lasciala finire.", "sad" },
     { "Il borgo è lì, sotto l'arco. Io da questa parte ti aspetto, è una cosa che so fare.", "happy" },
 }
 local function letter_talk(p: number, b: Body)
     core.net.send(p, "nozze\tscena\t" .. b.id)
     Talk.start(p, { lisandra = actor(b.id, "Lisandra", "190,170,235", "sposa_say", 1.5) }, {
         { who = "lisandra", look = "scared", say = "Una lettera sua? Leggimela tu. Io le mani le ho che tremano." },
-        { who = "lisandra", look = "sad", say = "Gli anelli. Era tornato indietro per gli anelli." },
-        { who = "lisandra", look = "sad", say = "Tutto questo tempo ho pensato che avesse avuto paura. E avrei capito, sai? Ne avevo anch'io." },
+        { who = "lisandra", look = "sad", say = "Due ore, scrive. Le contava lui, con l'orologio fermo." },
+        { who = "lisandra", look = "sad", say = "Tutto questo tempo ho pensato che gli anelli fossero una scusa, che avesse avuto paura. E avrei capito, sai? Ne avevo anch'io." },
         { who = "lisandra", look = "happy", say = "«Sto già ridendo.» Sì. Questo è proprio lui." },
     }, function(_: any, whole: boolean)
         core.net.send(p, "nozze\tscena\t0")
