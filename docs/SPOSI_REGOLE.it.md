@@ -107,6 +107,9 @@ vanno d'accordo, vale la decisione con la data più recente.
 - Alla guida del buggy la **telecamera è libera**: la gira il mouse, e serve a mirare l'arpione. (26 dicembre)
 - **Torretta e Tobia sono solidali col buggy**: attaccati al telaio come è disegnato, con animazioni loro (Tobia si aggrappa, gira la manovella,
   si piega in curva, salta sul Divoratore). Le ruote del Divoratore girano. (26 dicembre)
+- **Tobia non sta mai fermo contro il Divoratore**, soprattutto nella fase finale: appeso al labbro mentre sputa, accovacciato su una lama mentre soffia
+  fuoco, torre di dodici sé stessi per tenere aperta la bocca, scaraventato fuori a ogni strappo; morto il mostro si rialza, si spolvera e si
+  sistema il papillon. (26 dicembre)
 - La **catena** dei nemici penzola, striscia per terra e colpisce con una sferzata sua. (26 dicembre)
 
 ## Che cosa c'è già e che cosa manca (24 dicembre 2026)

@@ -159,6 +159,22 @@ local function line(ax: number, ay: number, az: number, bx: number, by: number, 
     end
 end
 
+local stand: (Worm) -> (number, number, number)
+-- One thing after another of what he does: the new clip comes in over the old, a fifth of a second.
+type Track = { clip: string, t: number, was: string, was_t: number, since: number }
+local function then_does(o: Track, clip: string, t: number, dt: number): Pose
+    if o.clip ~= clip then o.was, o.was_t, o.clip, o.since = o.clip, o.t, clip, 0 end
+    o.t = t
+    o.since += dt
+    if o.was == "" or o.since >= 0.2 then return { clip = clip, t = t } end
+    return { clip = o.was, t = o.was_t, over = clip, over_t = t, mix = o.since / 0.2 }
+end
+-- A place of the head's own (right, up, ahead) in the world, and which way it looks: as it was last drawn.
+local lip: ((number, number, number) -> (number, number, number))? = nil
+local lip_y, lip_yaw = 0.0, 0.0
+-- How hard it bites on whoever holds it open, 0 to 1.
+local function bites(): number return math.max(0, math.sin(clock * 4.4)) ^ 3 end
+
 -- Eight petals about the mouth: how far each is folded ahead of it, in radians.
 local function head(s: Worm, dt: number, gone: number)
     local fx = core.render.fx
@@ -174,10 +190,11 @@ local function head(s: Worm, dt: number, gone: number)
         local y2, z2 = u * cp + a * sp, u * sp - a * cp
         return ax + r * cy + z2 * sy, ay + y2, az - r * sy + z2 * cy
     end
+    lip, lip_y, lip_yaw = spot, ay, yaw
     local hard = shake * 0.12
     ax += math.sin(clock * 47) * hard
     ay += math.sin(clock * 39) * hard
-    local want = if s.on then 0.05 elseif s.does == "sputa" or s.does == "fuoco" then 0.45 elseif s.does == "incastra" then 0.2 elseif s.part == 3 then 0.8 + math.sin(clock * 9) * 0.12 else 0.75
+    local want = if s.on then 0.05 + 0.12 * bites() elseif s.does == "sputa" or s.does == "fuoco" then 0.45 elseif s.does == "incastra" then 0.2 elseif s.part == 3 then 0.8 + math.sin(clock * 9) * 0.12 else 0.75
     if s.does == "muore" then want = 0.1 end
     s.open += (want - s.open) * (1 - math.exp(-dt * 6))
     s.spin += dt * (if s.on or dead >= 0 then 0.25 else 3.5)
@@ -394,6 +411,109 @@ local function rides(dt: number)
     tobia(x, y, z, yaw, laugh > 0, if a.was == "" or mix >= 1 then { clip = a.clip, t = when(a.clip, a.t), roll = roll }
         else { clip = a.was, t = when(a.was, a.was_t), over = a.clip, over_t = when(a.clip, a.t), mix = mix * mix * (3 - 2 * mix), roll = roll }, 0, pitch)
 end
+local riding: { t: number, track: Track } = { t = 0, track = { clip = "", t = 0, was = "", was_t = 0, since = 0 } }
+
+-- In front of its mouth. While it spits he hangs from the lip; while it breathes fire he squats on a blade, out of it;
+-- and to hold it open he stands on his own shoulders, six of him on either side of the heart: twelve, as last time.
+local SIDE, TALL, UP, OUT = 3.05, 6, 1.36, 1.6
+local hold = { on = false, does = "", t = 0.0, r = 0.0, u = 0.0, a = 0.0, fr = 0.0, fu = 0.0, fa = 0.0, track = { clip = "", t = 0.0, was = "", was_t = 0.0, since = 0.0 } :: Track }
+type Thrown = { r: number, u: number, a: number, vr: number, vu: number, va: number, t: number, spin: number }
+local thrown: { Thrown } = {}
+-- Where his feet are, for what it does: right, up and ahead of the head's middle.
+function stand(s: Worm): (number, number, number)
+    local ground = Y - lip_y
+    local co, so = math.cos(s.open), math.sin(s.open)
+    if dead >= 0 then return 2.4, ground, 9 + math.max(0, dead - 3.9) * 2.1
+    elseif s.does == "sputa" then
+        -- By the bumper of the petal up at the right.
+        local d, n = 4.2 * 0.707 - 1.15 * 0.707 * so, 1.15 * co
+        return d, d - 1.86, 0.4 + n
+    elseif s.does == "fuoco" then return 4.5 + 3 * co - 0.7 * so, 1.92, 0.4 + 3 * so + 0.7 * co
+    elseif s.does == "strazio" then return 4.6, ground, 6.5 end
+    return SIDE, ground, OUT
+end
+-- Turned head over heels about his middle.
+local function tumbles(to: (number, number, number) -> (number, number, number), r: number, u: number, a: number, turn: number, laughs: boolean, gone: number)
+    local x, y, z = to(r, u + 0.6 - 0.6 * math.cos(turn), a + 0.6 * math.sin(turn))
+    tobia(x, y, z, lip_yaw, laughs, { clip = "bocca_vola", t = (clock + r) % 60 }, gone, turn)
+end
+local function mouth(s: Worm, dt: number)
+    local to = lip
+    if to == nil then return end
+    local h = hold
+    local does = if dead >= 0 then "muore" else s.does
+    if not h.on then
+        h.on, h.does, h.t = true, does, 9
+        h.r, h.u, h.a = stand(s)
+        h.track.clip = "dorso_sfida"
+    end
+    local ground = Y - lip_y
+    if h.does ~= does then
+        if h.does == "aperta" and h.t > 0.6 then
+            -- They all come down at once.
+            for side = -1, 1, 2 do for k = 0, TALL - 1 do
+                if side == 1 and k == 0 then continue end
+                table.insert(thrown, { r = side * SIDE, u = ground + k * 0.9, a = OUT, vr = side * (0.5 + math.random() * 3), vu = 2 + math.random() * 4, va = 4 + math.random() * 6, t = 0, spin = 5 + math.random() * 5 })
+            end end
+        end
+        h.does, h.t, h.fr, h.fu, h.fa = does, 0, h.r, h.u, h.a
+    end
+    h.t += dt
+    local tr, tu, ta = stand(s)
+    local far = math.sqrt((tr - h.fr) ^ 2 + (tu - h.fu) ^ 2 + (ta - h.fa) ^ 2)
+    local long = if does == "muore" then 1 elseif far < 0.3 then 0 else 0.4 + far * 0.05
+    if h.t < long then
+        local q = h.t / long
+        h.r, h.u, h.a = h.fr + (tr - h.fr) * q, h.fu + (tu - h.fu) * q + math.sin(q * math.pi) * (0.8 + far * 0.16), h.fa + (ta - h.fa) * q
+        h.track.clip, h.track.t = "bocca_vola", clock % 60
+        tumbles(to, h.r, h.u, h.a, if does == "muore" or does == "strazio" then -q * 2 * math.pi else 0, does == "strazio" or does == "muore", 0)
+    else
+        h.r, h.u, h.a = tr, tu, ta
+        local x, y, z = to(tr, tu, ta)
+        local since = h.t - long
+        -- What he does there, and how far into it he is.
+        local clip, t = "dorso_sfida", since % 2.4
+        if does == "strazio" then clip, t = "bocca_alza", math.min(0.4 + since * 1.6, 1.7)
+        elseif does == "muore" and since < 2.9 then clip, t = "bocca_alza", since * 3.59 / 2.9
+        elseif does ~= "incastra" then
+            clip = if does == "aperta" then "bocca_regge" elseif does == "sputa" then "bocca_appeso" elseif does == "fuoco" then "bocca_ripara" else "walk"
+            t = clock % 60
+        end
+        tobia(x, y, z, lip_yaw, does == "aperta" and rope.what == "cuore", then_does(h.track, clip, t :: number, dt))
+        if (does == "strazio" or does == "muore") and since - dt <= 0 then for i = 1, 8 do puff("sabbia", x + math.cos(i) * 0.5, y + 0.2, z + math.sin(i) * 0.5, 0.9, 0.9, math.cos(i) * 2, 1.4, math.sin(i) * 2) end end
+        if does == "fuoco" and math.random() < 0.25 then puff("fumo", x, y + 0.7, z, 0.35, 0.8, 0, 1.6, 0) end
+    end
+    if does == "aperta" then
+        local bite = bites()
+        local pulled = if rope.what == "cuore" then 1 else 0
+        local each = math.clamp((math.sqrt(4.2 ^ 2 - SIDE ^ 2) - ground - UP) / (TALL - 1), 0.85, 0.93) * (1 - 0.035 * bite)
+        for side = -1, 1, 2 do for k = 0, TALL - 1 do
+            if side == 1 and k == 0 then continue end
+            -- One climbs out of the other.
+            local q = math.clamp((h.t - 0.5 - k * 0.13 - (if side == 1 then 0 else 0.06)) / 0.22, 0, 1)
+            if q <= 0 then continue end
+            local sway = math.sin(clock * 1.3 + side) * 0.03 * k + math.sin(clock * 41 + k * 2) * 0.012 * (bite + pulled) * k / 3
+            local x, y, z = to(side * SIDE + sway, ground + (k - 1 + q) * each + math.sin(q * math.pi) * 0.3, OUT + math.sin(clock * 1.7 + side * 2) * 0.02 * k)
+            local top = k == TALL - 1 or h.t < 0.5 + (k + 1) * 0.13
+            tobia(x, y, z, lip_yaw + math.sin(k * 2.4 + side) * 0.14, math.sin(clock * 1.1 + k * 1.9 + side * 2) + bite * 0.8 > 0.5, { clip = if top then "bocca_spinge" else "bocca_regge", t = (clock + k * 0.37 + side) % 60 }, 0.08)
+        end end
+    end
+    for i = #thrown, 1, -1 do
+        local o = thrown[i]
+        o.t += dt
+        o.vu -= 13 * dt
+        o.r, o.u, o.a = o.r + o.vr * dt, o.u + o.vu * dt, o.a + o.va * dt
+        if o.u < ground then o.u, o.vu, o.va, o.vr = ground, math.abs(o.vu) * 0.4, o.va * 0.6, o.vr * 0.6 end
+        if o.t > 1.7 then
+            local x, y, z = to(o.r, o.u + 0.6, o.a)
+            for j = 1, 3 do puff("nero", x, y, z, 0.6, 0.7, math.cos(j * 2) * 1.5, 1, math.sin(j * 2) * 1.5) end
+            table.remove(thrown, i)
+            continue
+        end
+        tumbles(to, o.r, o.u, o.a, -o.t * o.spin * math.max(0.3, 1 - o.t * 0.4), true, math.clamp((o.t - 1.2) * 1.2, 0.08, 0.58))
+    end
+end
+
 -- Between the buggy and there, and back. True while he is in the air: he is drawn here, then, and nowhere else.
 local function leaps(dt: number, x: number, y: number, z: number, yaw: number): boolean
     local l = leap
@@ -424,7 +544,7 @@ local function leaps(dt: number, x: number, y: number, z: number, yaw: number): 
         local q = math.clamp((l.t - 0.45) / (l.long - 0.45), 0, 1)
         local ends = math.clamp((l.t - l.long + 0.3) / 0.3, 0, 1)
         tobia(l.x + (x - l.x) * q, l.y + (y - l.y) * q + math.sin(q * math.pi) * high, l.z + (z - l.z) * q, l.yaw + ((yaw - l.yaw + math.pi) % (2 * math.pi) - math.pi) * q, false,
-            { clip = "bug_salta", t = math.min(l.t, 1.09), over = "idle", over_t = clock % 60, mix = ends })
+            { clip = "bug_salta", t = math.min(l.t, 1.09), over = if where == "bocca" then "dorso_sfida" else "dorso_surf", over_t = 0, mix = ends })
     else
         -- Down onto the cushion, as from the ground.
         local q = math.clamp(l.t / (l.long - 0.3), 0, 1)
@@ -439,11 +559,10 @@ local function boarded(s: Worm, dt: number)
     local fx = core.render.fx
     do
         local x: number, y: number, z: number, yaw: number = back(V.behind(V.TOBIA))
-        if where == "bocca" then
-            local hx, hz = V.heading(places, s.head)
-            local mx, my, mz = at(-1.2)
-            x, y, z = mx + hz * 2.2, my - 2.2, mz - hx * 2.2
-            yaw = math.atan2(-hx, -hz)
+        local to = lip
+        if where == "bocca" and to then
+            x, y, z = to(stand(s))
+            yaw = lip_yaw
         end
         if leaps(dt, x, y, z, yaw) and leap.way == "via" then return end
     end
@@ -457,7 +576,11 @@ local function boarded(s: Worm, dt: number)
             if struck > 2 then struck = -1 end
         end
         local knocked = if struck > 0.68 and struck < 1.3 then math.sin((struck - 0.68) / 0.62 * math.pi) else 0
-        tobia(x, y + knocked * 0.5, z, yaw + knocked, laugh > 0 and struck ~= -1, "idle", 0, knocked * 0.7)
+        -- Between one blow and the next he asks for another.
+        riding.t += dt
+        if struck >= 0 and struck < 0.68 or riding.t > 8.4 then riding.t = 0 end
+        local how = if knocked > 0 then "bocca_vola" elseif riding.t > 6 then "dorso_sfida" else "dorso_surf"
+        tobia(x, y + knocked * 0.8, z, yaw + knocked * 1.6, laugh > 0 and struck ~= -1, then_does(riding.track, how, if how == "dorso_sfida" then riding.t - 6 else clock % 60, dt), 0, knocked * 0.9)
     end
     for i = #copies, 1, -1 do
         local c = copies[i]
@@ -479,7 +602,7 @@ local function boarded(s: Worm, dt: number)
                 table.remove(copies, i)
                 continue
             end
-            tobia(x, y, z, yaw + u * 6, true, "idle", u, u * 5)
+            tobia(x, y, z, yaw + u * 6, true, { clip = "bocca_vola", t = clock % 60 }, u, u * 5)
         else
             tobia(x, y + (if c.t < 0.4 then (0.4 - c.t) * 3 else 0), z, yaw, false, "walk", 0.12)
             if math.random() < 0.4 then puff("nero", x, y + 0.6, z, 0.5, 0.7, 0, 0.6, 0) end
@@ -502,18 +625,9 @@ local function boarded(s: Worm, dt: number)
             elseif c.arm == "prende" then arm(ax, ay, az, ayaw, -0.35 - math.min(1, c.arm_t) * 1.2, side, 0) end
         end
     end
-    if where == "bocca" and dead < 1.5 then
-        -- Standing in its mouth, his back against one blade and a hand on another.
-        local x, y, z = at(-1.2)
-        local hx, hz = V.heading(places, s.head)
-        local up = if s.on then 0 else math.sin(clock * 19) * 0.06
-        tobia(x + hz * 2.2, y - 2.2 + up, z - hx * 2.2, math.atan2(-hx, -hz), s.on or pulse > 0, "idle", 0)
-        if s.on then
-            for j = 0, 2 do
-                local jx, jy, jz = at(-1)
-                tobia(jx - hz * (j - 1) * 1.6 - hx, jy - 2.9 + (if j == 1 then 0.3 else 0), jz + hx * (j - 1) * 1.6 - hz, math.atan2(-hx, -hz) + j * 0.7, true, "idle", 0.35)
-            end
-        end
+    if where == "bocca" then mouth(s, dt) else
+        hold.on = false
+        table.clear(thrown)
     end
 end
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""What Tobia does on the back of the buggy (games/wasteland): clips "bug_*" written into his skeleton.
+"""What Tobia does on the back of the buggy (games/wasteland), and in the Road Eater's mouth and on its back: clips "bug_*",
+"bocca_*" and "dorso_*" written into his skeleton.
 
     tools/make_buggy_clips.py        (needs nothing but Python; after tools/make_sposi_boss.py tobia)
 
@@ -76,6 +77,15 @@ class Body(Rig):
                     p = add(p, spun(q, self.doc["nodes"][n].get("translation", (0, 0, 0))))
                     q = mul(q, self.rest[n])
                 self.at[name] = p
+
+    def view(self, raw, count, kind, **more):
+        """A file of the game's stays under a mebibyte: when none has room, another."""
+        if min(len(b) for b in self.bins) + len(raw) + 4 > 1 << 20:
+            uri = f"tobia_{len(self.bins) + 1}.bin"
+            self.doc["buffers"].append({"uri": uri, "byteLength": 0})
+            self.files.append(os.path.join(os.path.dirname(self.path), uri))
+            self.bins.append(bytearray())
+        return super().view(raw, count, kind, **more)
 
     def limb(self, turn, root, names, to, pole, knee, past):
         """The two turns that bring a limb from `root` to `to`, its joint towards `pole`."""
@@ -259,12 +269,110 @@ def sbalza(t):
                  foot_L=add(PEG_L, (-.05 * k, .30 * k, -.34 * k)), foot_R=add(PEG_R, (.05 * k, .24 * k, -.42 * k)))
 
 
+# --------------------------------------------------------------- against the Road Eater: from his own feet, on the ground
+SOLE = .07                                                    # his ankles over what he stands on
+
+
+def ease(t, a, b):
+    t = max(0.0, min(1.0, (t - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def stands(**more):
+    return {"seat": (0, .53, 0), "hand_L": (-.27, .52, .05), "hand_R": (.27, .52, .05), "foot_L": (-.11, SOLE, 0), "foot_R": (.11, SOLE, 0),
+            "elbow_L": (-.6, -.2, -1), "elbow_R": (.6, -.2, -1), "knee_L": (-.3, .2, 1), "knee_R": (.3, .2, 1), **more}
+
+
+def regge(t):
+    """Under another of him, who stands on his shoulders: he holds the ankles, and his knees shake."""
+    b, c = math.sin(t * TAU), math.sin(t * 5 * TAU)
+    return stands(seat=(.02 * b, .50 + .008 * c, -.02), hips=(-6, 0, 2 * b), spine=(2, 0, -2 * b), chest=(4 + b,), neck=(-8,), head=(4 + 2 * c, 9 * b, 5 * b),
+                  hand_L=(-.20, 1.00, .10), hand_R=(.20, 1.00, .10), elbow_L=(-1, -.1, .15), elbow_R=(1, -.1, .15),
+                  foot_L=(-.17, SOLE, 0), foot_R=(.17, SOLE, 0), knee_L=(-.8, .2, 1), knee_R=(.8, .2, 1))
+
+
+def spinge(t):
+    """At the top of them all: both palms against the iron that wants to shut."""
+    b, c = math.sin(t * TAU), math.sin(t * 5 * TAU)
+    return stands(seat=(.02 * b, .51 + .012 * c, 0), hips=(-4, 0, 3 * b), chest=(8 + b,), neck=(12,), head=(18 + 3 * c, 8 * b, 4 * b),
+                  hand_L=(-.24, 1.38 + .012 * c, .02), hand_R=(.24, 1.38 + .012 * c, .02), wrist_L=(70,), wrist_R=(70,), elbow_L=(-1, 0, .3), elbow_R=(1, 0, .3),
+                  foot_L=(-.17, SOLE, 0), foot_R=(.17, SOLE, 0), knee_L=(-.7, .2, 1), knee_R=(.7, .2, 1))
+
+
+def appeso(t):
+    """By his hands from a blade, legs in the air, out of the way of what it spits."""
+    s, k = math.sin(t * TAU), math.sin(t * 3 * TAU)
+    return stands(seat=(.16 * s, 1.00 + .04 * s * s, .05 + .05 * k), hips=(-8 + 10 * k, 0, 20 * s), spine=(0, 0, 8 * s), chest=(6, 0, 4 * s), neck=(-6,), head=(-6, 22 * s, -12 * s),
+                  hand_L=(-.21, 1.86, 0), hand_R=(.21, 1.86, 0), elbow_L=(-1, -.2, .2), elbow_R=(1, -.2, .2),
+                  foot_L=(-.12 + .34 * s, .62 + .10 * k, .10 + .26 * k), foot_R=(.12 + .34 * s, .62 - .10 * k, .10 - .26 * k))
+
+
+def ripara(t):
+    """Squat behind the blade while it breathes fire: a sleeve before his face, and the other hand puts his coat out."""
+    c, slap = math.sin(t * 2 * TAU), abs(math.sin(t * 3 * TAU))
+    return stands(seat=(0, .24 + .01 * c, -.10), hips=(-24, 0, 2 * c), spine=(-16,), chest=(-12, -8), neck=(-4,), head=(-6 + 3 * c, 14 * math.sin(t * TAU)),
+                  hand_L=(.05, .80 + .01 * c, .34), elbow_L=(-1, .1, .5), hand_R=(.24 + .10 * slap, .30 + .05 * slap, -.18), elbow_R=(1, .3, -.6),
+                  foot_L=(-.15, SOLE, .06), foot_R=(.15, SOLE, -.04), knee_L=(-.6, .5, 1), knee_R=(.6, .5, 1))
+
+
+def vola(t):
+    """Thrown: arms and legs each on their own business."""
+    a = t * TAU
+    return stands(seat=(0, .55, 0), hips=(8 * math.sin(a),), spine=(10,), chest=(10, 8 * math.sin(a)), head=(10, 0, 14 * math.sin(a)),
+                  hand_L=(-.50, .95 + .28 * math.sin(a), .18 * math.cos(a)), hand_R=(.50, .95 + .28 * math.sin(a + 2), .18 * math.cos(a + 2)), elbow_L=(-.3, -1, -.3), elbow_R=(.3, -1, -.3),
+                  foot_L=(-.28, .16 + .08 * math.sin(a + 1), .26 * math.sin(a)), foot_R=(.28, .16 - .08 * math.sin(a + 1), -.26 * math.sin(a)))
+
+
+def alza(t):
+    """On his back in the sand; he sits up, stands, beats the dust from his knees, and sees to his bow tie."""
+    sat, up_, bow, tie = ease(t, .16, .30), ease(t, .32, .46), ease(t, .48, .54) * (1 - ease(t, .64, .72)), ease(t, .72, .78) * (1 - ease(t, .95, 1))
+    pat = math.sin(t * 34) * bow
+    lean = 86 * (1 - sat)
+    seat = mix(mix((0, .13, -.15), (0, .13, -.15), 0), (0, .53, 0), up_)
+    rest_l, rest_r = (-.27, .52, .05), (.27, .52, .05)
+    flat_l, flat_r = (-.55, .07, -.45), (.55, .07, -.45)
+    prop_l, prop_r = (-.30, .06, -.32), (.30, .06, -.32)
+    hl, hr = mix(mix(flat_l, prop_l, sat), rest_l, up_), mix(mix(flat_r, prop_r, sat), rest_r, up_)
+    hl, hr = mix(hl, (-.15, .34 + .07 * pat, .20), bow), mix(hr, (.15, .34 - .07 * pat, .20), bow)
+    hr = mix(hr, (.035 + .012 * math.sin(t * 60), .92, .16), tie)
+    hl = mix(hl, (-.035 - .012 * math.sin(t * 60), .92, .16), tie)
+    fold = -22 * math.sin(up_ * math.pi)
+    return stands(seat=(seat[0], seat[1] - .06 * bow, seat[2] - .06 * bow), hips=(lean + fold - 34 * bow,), spine=(fold - 20 * bow,), chest=(-14 * bow + 4 * tie,), neck=(6 * tie,),
+                  head=(-10 * sat * (1 - up_) + 10 * tie - 8 * bow, 12 * math.sin(t * 40) * sat * (1 - ease(t, .28, .34)), 0),
+                  hand_L=hl, hand_R=hr, elbow_L=mix((-.6, -.2, -1), (-1, -.4, 0), tie), elbow_R=mix((.6, -.2, -1), (1, -.4, 0), tie),
+                  foot_L=mix((-.20, .08, .34), (-.11, SOLE, 0), up_), foot_R=mix((.20, .08, .30), (.11, SOLE, 0), up_), knee_L=(-.3, .9, .5), knee_R=(.3, .9, .5))
+
+
+def surf(t):
+    """On its back as it runs: side on, knees bent, arms out, and the back goes where it likes."""
+    s, k = math.sin(t * TAU), math.sin(t * 2 * TAU + .6)
+    return stands(seat=(.05 * s, .40 + .03 * k, .02 * s), hips=(-8, 62, 9 * s), spine=(-4, 6, -8 * s), chest=(0, 8, -8 * s), neck=(2, -34), head=(4, -36, 3 * s),
+                  foot_L=(-.04, SOLE, -.30), foot_R=(.02, SOLE, .30), knee_L=(-1, .3, -.2), knee_R=(-1, .3, .5), sole_L=(0, 70), sole_R=(0, 60),
+                  hand_L=(-.10 - .05 * k, .98 + .16 * s, -.52), hand_R=(.06 + .05 * k, .98 - .16 * s, .52), elbow_L=(0, -1, -.2), elbow_R=(0, -1, .2))
+
+
+def sfida(t):
+    """`Here, if you please`: a hand on his heart, then both arms wide, and a small bow."""
+    pat = (1 - ease(t, .36, .48)) * ease(t, 0, .12)
+    wide = ease(t, .40, .54) * (1 - ease(t, .88, 1))
+    beat = abs(math.sin(t * 4 * TAU)) * pat
+    nod = math.sin(ease(t, .60, .88) * math.pi)
+    hand = mix((.27, .52, .05), (.05, .80, .17 + .06 * beat), pat)
+    return stands(seat=(0, .49, -.02 * nod), hips=(-4 - 18 * nod,), spine=(-10 * nod,), chest=(8 * wide - 6 * nod,), head=(6 * wide - 10 * nod, 10 * pat),
+                  hand_R=mix(hand, (.58, .84, .16), wide), hand_L=mix((-.30, .50, .02), (-.58, .84, .16), wide), wrist_L=(40 * wide,), wrist_R=(40 * wide,),
+                  elbow_R=mix((1, -.5, -.2), (.2, -1, -.4), wide), elbow_L=mix((-.6, -.2, -1), (-.2, -1, -.4), wide),
+                  foot_L=(-.19, SOLE, .06), foot_R=(.19, SOLE, -.05), knee_L=(-.5, .2, 1), knee_R=(.5, .2, 1))
+
+
 def main():
     m = Body(f"{ROOT}/games/wasteland/mods/wasteland/tobia.gltf")
     for name, long, make, keys, loops in (("bug_siede", 4.0, siede, 16, True), ("bug_corre", .5, corre, 8, True), ("bug_sinistra", .8, curva(1), 4, True),
                                           ("bug_destra", .8, curva(-1), 4, True), ("bug_argano", .6, argano, 12, True), ("bug_ride", 1.2, ride, 18, True),
                                           ("bug_papillon", 2.6, papillon, 26, False), ("bug_sale", .95, sale, 16, False), ("bug_salta", 1.1, salta, 16, False),
-                                          ("bug_sbalza", .7, sbalza, 12, False)):
+                                          ("bug_sbalza", .7, sbalza, 12, False),
+                                          ("bocca_regge", 1.6, regge, 16, True), ("bocca_spinge", 1.6, spinge, 16, True), ("bocca_appeso", 1.5, appeso, 15, True),
+                                          ("bocca_ripara", 1.2, ripara, 14, True), ("bocca_vola", .5, vola, 8, True), ("bocca_alza", 3.6, alza, 40, False),
+                                          ("dorso_surf", 1.4, surf, 12, True), ("dorso_sfida", 2.4, sfida, 24, True)):
         m.write(name, long, make, keys, loops)
     m.save()
     print("tobia", [len(b) for b in m.bins])
