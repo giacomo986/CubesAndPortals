@@ -5,6 +5,41 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
+## 0.25.0-alpha.1 — 2026-12-26
+
+- O protocolo ainda é 139, mas atualize o cliente e o servidor: os mundos desenham com funções que só o cliente desta
+  versão tem. Os mundos são lidos como estão. Os dois mundos dos noivos têm lugares novos: num jogo salvo o terreno
+  desses dois é refeito na primeira vez que ele é aberto, mantendo bolsa e missões (o arquivo antigo fica ao lado,
+  `.old`).
+- **A wasteland de Tobia tem o segundo ato.**
+  - **A balança dos caminhões**, onde se conhece Tobia: um senhor elegante atrás de um estepe, que os saqueadores
+    golpeiam para virar mais. Cada golpe faz duas ou três cópias, que atacam você e também os saqueadores; um saqueador
+    tem um lança-chamas; e no fim todas sobem umas nas outras num gigante de mais de seis metros.
+  - **A perseguição começa por um motivo**: você fala com ele, ele não quer saber, sobe no seu veículo e vai embora.
+  - **O Devorador de Estradas**, um verme de caminhões com quase duzentos metros, enfrentado de buggy em três partes com
+    Tobia como aliado, que não para de brincar com o próprio dom.
+  - **O arpão fica numa torreta** no teto do buggy: mira-se com o mouse, dispara sempre e arrasta os inimigos.
+  - **O Grande Prêmio dos Multiplicados**, uma missão secundária num velho autódromo. Saqueadores com correntes, chaves
+    de cano e pés de cabra; as motos acorrentadas e o pedágio foram refeitos.
+- **O cemitério de Lisandra está completo.** O Celebrante tem barra de vida e vira a igreja de cabeça para baixo com
+  você dentro; Lisandra luta por conta própria ao seu lado; portais pelos quais se enxerga levam ao vilarejo e à
+  catedral; a Morte entra e sai por uma porta sombria; as cartas podem ser entregues e com Lisandra, já calma, dá para
+  falar de novo; a terra revirada tem uma lanterna em cima. Lá só voam o dono do servidor e os admins.
+- **As conversas da história são de todos.** No multiplayer quem está perto de quem fala vê as mesmas falas e respostas,
+  e o que sai dali, um objeto ou um passo da história, vai para todos eles. Também nas cenas dos add-ons (Pepe e Bruno,
+  Vela).
+- **Sinais sobre as cabeças**: `!` para quem tem uma missão nova, `?` onde uma continua, nos mundos dos noivos e nos
+  vilarejos.
+- **Idiomas**: cada fala dos dois mundos está em inglês e em português do Brasil.
+- **Gráficos**: nuvens sete vezes mais leves, e uma versão leve para PCs fracos (Opções > Vídeo > Nuvens); os modelos
+  mantêm a forma na sombra e ao entardecer; vidros quebrados e bancos são desenhados na ordem certa; aparecem os rostos
+  que os mods põem nas criaturas.
+- **Xadrez**: peças de metal, prata contra aço escuro, pelo menu da mesa, e uma lanterna ao lado da mesa da praça.
+- **Para mods**: `core.hud.tr`, `core.view_free`, `core.view_roll`, `core.mob_hand`, `core.body_turn`,
+  `core.stream_ahead`, `core.no_fall` ([docs/API.md](docs/API.md)).
+- **Ainda não testados**: os dois mundos num celular, e com vários jogadores a despedida na balança, o Celebrante e o
+  vilarejo.
+
 ## 0.24.0-alpha.5 — 2026-12-24
 
 - O protocolo é 139 (a 0.24.0-alpha.4 tinha 138). Atualize o cliente e o servidor: os mundos novos desenham com funções

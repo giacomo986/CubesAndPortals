@@ -9,6 +9,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <set>
 
 namespace cnp {
@@ -163,6 +164,32 @@ std::vector<std::string> read_block_table(::sqlite3 *db)
 }
 
 } // namespace
+
+bool forget_land(const std::string &path, std::string &err)
+{
+    sqlite3 *db = nullptr;
+    char    *why = nullptr;
+    bool     ok  = sqlite3_open_v2(path.c_str(), &db, SQLITE_OPEN_READWRITE, nullptr) == SQLITE_OK;
+    // Into the one file, or the copy would miss what the log still holds.
+    ok = ok && sqlite3_exec(db, "PRAGMA wal_checkpoint(TRUNCATE)", nullptr, nullptr, &why) == SQLITE_OK;
+    if (ok) {
+        std::error_code ec;
+        std::filesystem::copy_file(path, path + ".old", std::filesystem::copy_options::overwrite_existing, ec);
+        if (ec) {
+            err = path + ".old: " + ec.message();
+            sqlite3_close(db);
+            return false;
+        }
+    }
+    ok = ok && sqlite3_exec(db,
+                            "BEGIN IMMEDIATE; DELETE FROM chunks; DELETE FROM node_meta;"
+                            "DELETE FROM containers; DELETE FROM players; COMMIT;",
+                            nullptr, nullptr, &why) == SQLITE_OK;
+    if (!ok) err = path + ": " + (why ? why : db ? sqlite3_errmsg(db) : "cannot open");
+    sqlite3_free(why);
+    sqlite3_close(db);   // rolls back what did not commit
+    return ok;
+}
 
 WorldDb::~WorldDb()
 {

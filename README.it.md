@@ -271,11 +271,11 @@ mondi, da soli o insieme, con torrette fatte di quello che hai minato (`games/de
 delle nuvole, isole senza fine con i villaggi degli uomini gufo e, in fondo alla strada del cielo,
 la Manta delle Nuvole, che dà il deltaplano della tempesta (`games/skies`).
 
-E i due mondi degli sposi della storia, appena cominciati, nelle stanze `cimitero` e `wasteland`: il
-cimitero di Lisandra, con il Becchino e quattro anime sotto la lapide sbagliata
-([`games/cimitero`](games/cimitero/README.it.md)), e la wasteland di Tobia, una strada mezza sepolta con
-il Meccanico, i predoni, un buggy con l'arpione e Tobia da inseguire
-([`games/wasteland`](games/wasteland/README.it.md)).
+E i due mondi degli sposi della storia, nelle stanze `cimitero` e `wasteland`: il cimitero di Lisandra,
+un gioco d'azione in terza persona con anime perse, un borgo fermo alle 11:07 e la cattedrale del
+Celebrante ([`games/cimitero`](games/cimitero/README.it.md)), e la wasteland di Tobia, una strada mezza
+sepolta con i predoni, un buggy con l'arpione in torretta, Tobia e le sue copie, e il Divoratore di
+strade ([`games/wasteland`](games/wasteland/README.it.md)).
 
 **Una casa più grande dentro** (`mods/pocket`). Una porta tascabile (una porta e un rubino in un
 anello di cornici di portale) messa in un muro diventa un vano su una sala tutta tua, quindici per

@@ -70,6 +70,13 @@ struct WorldDbStats {
 // gained two tables.
 inline constexpr int kWorldSchemaVersion = 3;
 
+// Makes `path` forget the land it stored -- chunks, what stood in them, where
+// people were -- so that the server builds it again from the mods it has now.
+// Bags, coins and what the mods keep (missions) stay. The file as it was goes
+// to `path`.old first. For a world whose place is one game's and has changed
+// between two versions; no server may have the file open.
+bool forget_land(const std::string &path, std::string &err);
+
 class WorldDb {
 public:
     WorldDb() = default;

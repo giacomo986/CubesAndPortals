@@ -13656,6 +13656,19 @@ std::vector<std::string> world_mod_flags(const std::string &world_dir)
     return out;
 }
 
+// Which version of a place this file is: FNV-1a of its bytes, "" when it cannot
+// be read.
+std::string place_stamp(const std::string &file)
+{
+    std::ifstream in(file, std::ios::binary);
+    if (!in) return "";
+    uint64_t h = 1469598103934665603ull;
+    for (char c; in.get(c);) h = (h ^ (uint8_t)c) * 1099511628211ull;
+    char hex[17];
+    std::snprintf(hex, sizeof hex, "%016llx", (unsigned long long)h);
+    return hex;
+}
+
 // The rooms a world's server starts while it runs (cnp_server --rooms-file):
 // <world>/rooms.conf. The game keeps one section of it, the template every
 // player's own room is made from (mods/home, mods/portal's "my room"): a world
@@ -14929,6 +14942,24 @@ bool serve_world(Scene &s, TitleMenu &m, LocalServer &srv, const std::string &di
         for (const char *g : {"platformer", "shmup", "defense", "skies", "cimitero", "wasteland"}) {
             const std::string at = games + "/" + g;
             if (!std::filesystem::is_directory(at + "/mods", ec)) continue;
+            // The newlyweds' places still grow from one version to the next, and
+            // a saved world keeps the blocks it had: a new mission's place would
+            // be missing. When the place's file is not the one the world was made
+            // with, the land is made again (tools/track.sh does the same). Nobody
+            // builds there; bags and missions stay.
+            if (std::strcmp(g, "cimitero") == 0 || std::strcmp(g, "wasteland") == 0) {
+                const std::string db_file = dir + "/" + g + ".db", mark = dir + "/" + g + ".place";
+                const std::string now = place_stamp(at + "/mods/" + g + "/layout.luau");
+                std::string       was, why;
+                if (std::ifstream in(mark); in) std::getline(in, was);
+                bool done = !now.empty();
+                if (done && was != now && std::filesystem::exists(db_file, ec)) {
+                    done = forget_land(db_file, why);
+                    std::printf("%s: the place has changed, %s\n", g,
+                                done ? "made again" : why.c_str());
+                }
+                if (done && was != now) std::ofstream(mark) << now << "\n";
+            }
             std::vector<std::string> lines = {"world-file " + dir + "/" + g + ".db", "mods " + at + "/mods",
                                               "textures " + at + "/textures"};
             if (std::strcmp(g, "platformer") != 0 && std::strcmp(g, "shmup") != 0)

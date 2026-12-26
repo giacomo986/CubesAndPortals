@@ -5,6 +5,40 @@
 Una voce per ogni alpha consegnata, la più recente in cima. Come si numerano e come si fa
 un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
+## 0.25.0-alpha.1 — 2026-12-26
+
+- Il protocollo è ancora 139, ma vanno aggiornati sia client che server: i mondi disegnano con funzioni che ha solo il
+  client di questa versione. I mondi si leggono come sono. I due mondi degli sposi hanno luoghi nuovi: in una partita
+  salvata il terreno di quei due si rifà la prima volta che la si apre, tenendo borsa e missioni (il file vecchio resta
+  accanto, `.old`).
+- **La wasteland di Tobia ha il secondo atto.**
+  - **La pesa dei camion**, dove si conosce Tobia: un signore elegante in cerca di una ruota di scorta, che i predoni
+    colpiscono per diventare di più. Ogni colpo fa due o tre copie, che se la prendono con te e anche coi predoni; un
+    predone ha il lanciafiamme; e alla fine tutte si arrampicano in un gigante di oltre sei metri.
+  - **L'inseguimento comincia per un motivo**: gli parli, non vuole averci a che fare, sale sul suo mezzo e parte.
+  - **Il Divoratore di strade**, un verme di camion lungo quasi duecento metri, da combattere in buggy in tre parti con
+    Tobia come alleato, che non smette mai di scherzare sul proprio dono.
+  - **L'arpione sta su una torretta** sul tetto del buggy: si mira col mouse, spara sempre e trascina i nemici.
+  - **Il Gran Premio dei Moltiplicati**, una missione secondaria su un vecchio autodromo. Predoni con catene, giratubi e
+    piedi di porco; le moto incatenate e il casello sono rifatti.
+- **Il cimitero di Lisandra è completo.** Il Celebrante ha la barra della vita e capovolge la chiesa con te dentro;
+  Lisandra combatte per conto suo al tuo fianco; portali attraverso cui si vede portano al borgo e alla cattedrale; la
+  Morte entra ed esce da una porta oscura; le lettere si possono consegnare e a Lisandra, una volta calma, si può
+  riparlare; la terra smossa ha una lanterna sopra. Lì volano solo il proprietario del server e gli admin.
+- **Le conversazioni della storia sono di tutti.** In multiplayer chi è vicino a chi parla vede le stesse battute e le
+  stesse risposte, e quello che ne viene, un oggetto o un passo della storia, va a tutti loro. Anche nelle scene degli
+  add-on (Pepe e Bruno, Vela).
+- **Segni sulle teste**: `!` per chi ha una missione nuova, `?` dove una prosegue, nei mondi degli sposi e nei villaggi.
+- **Lingue**: ogni battuta dei due mondi è in inglese e in portoghese brasiliano.
+- **Grafica**: nuvole sette volte più leggere, e una versione leggera per i PC deboli (Opzioni > Video > Nuvole); i
+  modelli tengono la loro forma all'ombra e al tramonto; vetri rotti e panche sono disegnati nell'ordine giusto; si
+  vedono le facce che le mod mettono alle creature.
+- **Scacchi**: pezzi di metallo, argento contro acciaio scuro, dal menu del tavolo, e una lanterna accanto al tavolo
+  della piazza.
+- **Per le mod**: `core.hud.tr`, `core.view_free`, `core.view_roll`, `core.mob_hand`, `core.body_turn`,
+  `core.stream_ahead`, `core.no_fall` ([docs/API.md](docs/API.md)).
+- **Non ancora provati**: i due mondi su un telefono, e in più giocatori il saluto alla pesa, il Celebrante e il borgo.
+
 ## 0.24.0-alpha.5 — 2026-12-24
 
 - Il protocollo è 139 (la 0.24.0-alpha.4 aveva 138). Aggiornare sia client che server: i mondi nuovi disegnano con

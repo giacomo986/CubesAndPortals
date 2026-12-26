@@ -5,6 +5,40 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
+## 0.25.0-alpha.1 — 2026-12-26
+
+- The protocol is still 139, but update both client and server: the worlds draw with functions only this version's
+  client has. Worlds are read as they are. The two newlyweds' worlds have new places: in a saved game the land of those
+  two is made again the first time it is opened, bag and missions kept (the old file stays beside it, `.old`).
+- **Tobia's wasteland has its second act.**
+  - **The weighbridge**, where Tobia is first met: an elegant gentleman after a spare wheel, whom raiders strike to
+    become more. Every blow makes two or three copies, which go for you and for the raiders too; one raider has a
+    flamethrower; and at the end all of them climb into a giant over six metres tall.
+  - **The chase starts for a reason**: you talk to him, he will have none of it, climbs into his rig and drives off.
+  - **The Road Eater**, a worm of lorries nearly two hundred metres long, fought from the buggy in three parts with
+    Tobia as an ally, who never stops joking about his own gift.
+  - **The harpoon is on a turret** on the buggy's roof: the mouse aims it, it always fires, and it drags enemies.
+  - **The Grand Prix of the Moltiplicati**, a side mission on an old race track. Raiders with chains, pipe wrenches
+    and crowbars; the chained motorcycles and the toll booth are remade.
+- **Lisandra's cemetery is whole.** The Celebrante has a life bar and turns the church over with you in it; Lisandra
+  fights her own fight beside you; portals you can see through lead to the village and to the cathedral; Death comes
+  and goes by a dark door; the letters can be delivered and Lisandra, once calm, spoken to again; the fresh earth has a
+  lantern on it. Only the server's owner and admins fly there.
+- **The story's conversations are everybody's.** In multiplayer whoever is close to the one who talks sees the same
+  lines and answers, and what comes of it, a thing or a step of the story, goes to all of them. In the add-ons' scenes
+  too (Pepe and Bruno, Vela).
+- **Signs over the heads**: `!` for whoever has a new mission, `?` where one goes on, in the newlyweds' worlds and in
+  the villages.
+- **Languages**: every line of the two worlds is in English and Brazilian Portuguese.
+- **Graphics**: clouds seven times cheaper, and light ones for weak PCs (Options > Video > Clouds); models keep their
+  shape in the shade and at dusk; broken glass and pews are drawn in the right order; the faces mods put on creatures
+  are drawn.
+- **Chess**: a metal set, silver against dark steel, from the table's menu, and a lantern by the square's table.
+- **For mods**: `core.hud.tr`, `core.view_free`, `core.view_roll`, `core.mob_hand`, `core.body_turn`,
+  `core.stream_ahead`, `core.no_fall` ([docs/API.md](docs/API.md)).
+- **Not tried yet**: the two worlds on a phone, and with several players the weighbridge's farewell, the Celebrante and
+  the village.
+
 ## 0.24.0-alpha.5 — 2026-12-24
 
 - The protocol is 139 (0.24.0-alpha.4 had 138). Update both client and server: the new worlds draw with functions only

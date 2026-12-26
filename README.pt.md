@@ -272,11 +272,11 @@ sozinho ou junto, com torres feitas do que você minerou (`games/defense`), e o 
 ilhas sem fim com aldeias de homens-coruja e, no fim da estrada do céu, a Arraia das Nuvens, que
 dá a asa-delta da tempestade (`games/skies`).
 
-E os dois mundos dos noivos da história, recém-começados, nas salas `cimitero` e `wasteland`: o
-cemitério de Lisandra, com o coveiro e quatro almas sob a lápide errada
-([`games/cimitero`](games/cimitero/README.pt.md)), e a wasteland de Tobia, uma estrada meio enterrada
-com o mecânico, os saqueadores, um buggy com arpão e Tobia para perseguir
-([`games/wasteland`](games/wasteland/README.pt.md)).
+E os dois mundos dos noivos da história, nas salas `cimitero` e `wasteland`: o cemitério de Lisandra,
+um jogo de ação em terceira pessoa com almas perdidas, um vilarejo parado às 11:07 e a catedral do
+Celebrante ([`games/cimitero`](games/cimitero/README.pt.md)), e a wasteland de Tobia, uma estrada meio
+enterrada com saqueadores, um buggy com arpão em torreta, Tobia e suas cópias, e o Devorador de
+Estradas ([`games/wasteland`](games/wasteland/README.pt.md)).
 
 **Uma casa maior por dentro** (`mods/pocket`). Uma porta de bolso (uma porta e um rubi num anel de
 molduras de portal) colocada numa parede vira uma passagem para um salão só seu, de quinze por
