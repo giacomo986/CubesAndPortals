@@ -123,7 +123,7 @@ local function shown_veil(p: number)
         { who = "tobia", to = "morte", look = "scared", say = "Lei la conosco. Ogni volta che rido, lei passa." },
         { who = "morte", to = "tobia", say = "Passo e porto via qualcuno che ti somiglia. Il conto però è intero, ed è intestato a due." },
         { who = "tobia", to = "morte", look = "sad", say = "Due? Io non ho firmato niente." },
-        { who = "morte", to = "tobia", say = "Lo so. Ha firmato lei. Chi ama legge sempre poco." },
+        { who = "morte", to = "tobia", say = "Lo so. Ha firmato lei, il giorno che ero venuta per due. Chi ama legge sempre poco, e io aspetto." },
         { who = "morte", say = "E tu, che vai e vieni. Quello che è passato di qua ha mangiato tutta una carovana, e una strada non si sazia mai.",
           run = function() if death ~= 0 then core.mob_act(death, "gira", "cimitero:clessidra") end end },
         { who = "morte", say = "La sabbia scende. Io ho tempo. È la strada che ha fame." },

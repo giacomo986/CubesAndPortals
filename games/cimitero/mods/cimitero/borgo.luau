@@ -266,8 +266,8 @@ local ECHOES: { { lines: { { string } }, long: number } } = {
     { long = 15, lines = {
         { "Lisandra", "Sì." }, { "Gli invitati", "L'orologio! È ancora fermo!" }, { "Lisandra", "Tobia. Non tornare. Resta sulla strada." } } },
     { long = 19, lines = {
-        { "La Morte", "Una firma sola. Di solito gli sposi sono due." }, { "Lisandra", "Firmo per tutti e due. Lui non lo deve sapere." },
-        { "La Morte", "Anime perse, in cambio di tempo. Le conto io." }, { "Lisandra", "Conta." } } },
+        { "La Morte", "Una firma sola. Di solito gli sposi sono due." }, { "Lisandra", "Firmo per tutti e due, così non ci prendi nessuno dei due. Lui non lo deve sapere." },
+        { "La Morte", "Anime perse, in cambio di tempo. Le conto io. So aspettare." }, { "Lisandra", "Conta." } } },
 }
 local heard: { [number]: { [number]: number } } = {}        -- when each of them last saw it
 local function relives(p: number, x: number, y: number, z: number)

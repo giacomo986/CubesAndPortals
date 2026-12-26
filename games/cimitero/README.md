@@ -182,7 +182,7 @@ A golden exclamation mark is over whoever has a new mission to give, a question 
 ## The ring and the Celebrant
 
 Once calm, Lisandra asks for the ring: Dario, the best man, keeps it, in Tobia's world (`games/wasteland`). Brought back, it makes her
-remember who killed her, and every candle in the cathedral lights up. There the **Celebrant** says mass (`celebrante.luau`): wax and black
+remember who struck her down, and every candle in the cathedral lights up. There the **Celebrant** says mass (`celebrante.luau`): wax and black
 vestments, three times a man's height. Twelve candles go round his head and are the only sign of how it is going. Lisandra fights
 beside you: nobody can hurt her, she reaps the choristers you throw in the air and strikes him when he is on his knees.
 

@@ -25,6 +25,8 @@ vanno d'accordo, vale la decisione con la data più recente.
   opposti e non riescono a toccarsi. (21 dicembre, ribadito il 24)
 - Fino ad allora l'unico filo fra loro è **il giocatore**, che porta gli oggetti da un mondo all'altro.
 - Sono «vivi» per un patto con la Morte. Il patto l'ha firmato Lisandra e vale per tutti e due. (21 dicembre)
+- **Lisandra ha fatto il patto perché non morissero tutti e due**, e la Morte aspetta che il debito venga saldato. (26 dicembre, sostituisce «per non
+  separarsi dallo sposo») Lettura di Claude: le sentinelle li avevano colpiti a morte e la Morte era già venuta per entrambi; il debito sono le anime.
 - Il patto chiede di rimettere in ordine le anime perse. Nel **cimitero si recuperano**, nella **wasteland si
   eliminano**, perché sono corrotte per sempre. (22 dicembre)
 - **Due atti per mondo**: nel primo lo sposo è l'avversario, nel secondo è un alleato contro la sentinella.
@@ -62,7 +64,7 @@ vanno d'accordo, vale la decisione con la data più recente.
 - **Ogni attacco a Tobia crea molte copie**, e c'è un **predone col lanciafiamme** che ne crea un sacco. (26 dicembre)
 - **In multiplayer** chi è vicino a una conversazione della trama la vede anche lui e ha lo stesso avanzamento. (26 dicembre) Vale per ogni conversazione nuova: quello che un dialogo dà va dato a tutti con `T.with(scena)`.
 - **L'inseguimento parte davanti al giocatore e per un motivo.** Tobia è a piedi accanto al carrozzone, ci si parla, non vuole averci a che
-  fare, sale e parte. (26 dicembre) Il motivo non è mai la paura delle nozze. Le battute sono proposte di Claude: il
+  fare, sale e parte. (26 dicembre) Il motivo non è mai la paura delle nozze. Approvato da Giacomo il 26 dicembre: il
   Divoratore gli ha mangiato i ricordi, lui corre a un appuntamento bellissimo che non sa più quale sia, e non vuole passeggeri perché chi era
   con lui è stato mangiato.
 - **Il primo inseguimento resta sulla strada del canyon**, quella larga dopo la chiesetta, che non finisce mai: Giacomo la vuole lasciata tale. Il

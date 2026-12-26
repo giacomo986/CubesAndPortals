@@ -191,7 +191,7 @@ Un punto esclamativo dorato sta sopra chi ha una missione nuova da dare, un punt
 ## L'anello e il Celebrante
 
 Calmata, Lisandra chiede l'anello: lo tiene Dario, il testimone, nel mondo di Tobia (`games/wasteland`). Riportarglielo le fa ricordare
-chi l'ha uccisa, e nella cattedrale si accendono tutte le candele. Lì dice la messa il **Celebrante** (`celebrante.luau`): cera e paramenti
+chi l'ha colpita a morte, e nella cattedrale si accendono tutte le candele. Lì dice la messa il **Celebrante** (`celebrante.luau`): cera e paramenti
 neri, alto tre volte un uomo. Dodici candele gli girano attorno alla testa e sono l'unico segno di come va. Lisandra combatte con te:
 nessuno può farle male, miete i coristi che lanci in aria e colpisce lui quando è in ginocchio.
 

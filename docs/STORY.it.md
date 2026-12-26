@@ -159,7 +159,7 @@ morte.
   cattivo del suo mondo; nella seconda diventa un alleato e si va insieme a battere la
   **sentinella** di quel mondo.
 - **Le sentinelle** (scelte il 21 dicembre 2026): nel cimitero **il Celebrante**, la sentinella
-  che ha preso il posto del prete sull'altare e ha ucciso la sposa durante le nozze (un boss in tre
+  che ha preso il posto del prete sull'altare e ha colpito a morte la sposa durante le nozze (un boss in tre
   fasi nella cattedrale); nella wasteland **il Divoratore di strade**, un serpentone di camion e
   cisterne che beve il petrolio e ha inghiottito Tobia e la carovana di una parte degli invitati (un
   boss-inseguimento sul buggy).
@@ -169,9 +169,10 @@ morte.
   raggiungersi; solo con l'entità sconfitta si ricongiungono, e lì la maledizione si scioglie.
 - **Il patto** (deciso il 22 dicembre 2026): gli sposi devono mettere ordine nelle anime perse,
   quelle di chi è morto il giorno della frattura e non è mai arrivato dalla Morte. Nel cimitero si
-  **recuperano**; nella wasteland si **eliminano**, perché sono corrotte per sempre. Li hanno uccisi
+  **recuperano**; nella wasteland si **eliminano**, perché sono corrotte per sempre. Li hanno colpiti a morte
   le sentinelle il giorno delle nozze, lei sull'altare, lui con la carovana di una parte degli invitati. Il
-  patto è di Lisandra e vale per tutti e due; la morte di Tobia è il pegno, chiusa nella clessidra.
+  patto è di Lisandra e vale per tutti e due: l'ha fatto perché non morissero entrambi, e la Morte aspetta che
+  il debito venga saldato (deciso da Giacomo il 26 dicembre 2026); la morte di Tobia è il pegno, chiusa nella clessidra.
   Le sentinelle rubano le anime per darle all'entità: è per questo che la Morte le vuole battute, e
   che gli sposi si alleano con il giocatore. Finché c'è l'entità il patto non li lascia toccarsi.
 - **Le missioni delle anime** (approvate il 22 dicembre 2026): cinque missioni secondarie per mondo,

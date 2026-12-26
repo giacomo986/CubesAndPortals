@@ -181,7 +181,7 @@ em curso (`mods/marks`; quando, di-lo o ficheiro de cada personagem, através de
 ## O anel e o Celebrante
 
 Acalmada, Lisandra pede o anel: está com Dario, o padrinho, no mundo de Tobia (`games/wasteland`). De volta, ele a faz lembrar quem a
-matou, e na catedral se acendem todas as velas. Ali reza a missa o **Celebrante** (`celebrante.luau`): cera e paramentos negros, três vezes
+feriu de morte, e na catedral se acendem todas as velas. Ali reza a missa o **Celebrante** (`celebrante.luau`): cera e paramentos negros, três vezes
 a altura de um homem. Doze velas giram em volta da cabeça dele e são o único sinal de como vai a luta. Lisandra luta ao seu lado:
 ninguém pode feri-la, ela ceifa os coristas que você lança para o alto e o golpeia quando está de joelhos.
 

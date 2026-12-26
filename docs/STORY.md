@@ -156,7 +156,7 @@ under that pact's price. The curses mirror: he cannot die, she cannot stop bring
   villain of their world; in the second, they become an ally and the player goes with them to beat
   that world's **sentinel**.
 - **The sentinels** (chosen 21 December 2026): in the graveyard **the Celebrant**, the sentinel
-  that took the priest's place at the altar and killed the bride during the wedding (a boss in
+  that took the priest's place at the altar and mortally struck the bride during the wedding (a boss in
   three phases in the cathedral); in the wasteland **the Road Eater**, a great serpent of trucks and
   tankers that drinks the oil and swallowed Tobia and the caravan of some of the guests (a chase boss from the
   buggy).
@@ -167,8 +167,9 @@ under that pact's price. The curses mirror: he cannot die, she cannot stop bring
 - **The pact** (decided 22 December 2026): the newlyweds must put the lost souls in order, those of
   everyone who died on the day of the fracture and never reached Death. In the graveyard they are
   **recovered**; in the wasteland they are **destroyed**, being corrupted for good. The sentinels
-  killed the two on their wedding day, her at the altar, him with the caravan of some of the guests. The pact is
-  Lisandra's and holds for both; Tobia's death is the pledge, shut in the hourglass. The sentinels
+  mortally struck the two on their wedding day, her at the altar, him with the caravan of some of the guests. The pact is
+  Lisandra's and holds for both: she made it so that they would not both die, and Death waits for the debt to be
+  settled (decided by Giacomo, 26 December 2026); Tobia's death is the pledge, shut in the hourglass. The sentinels
   steal the souls to feed the entity: that is why Death wants them beaten, and why the newlyweds
   side with the player. While the entity lives, the pact will not let them touch.
 - **The soul missions** (agreed 22 December 2026): five side missions in each world, four souls
