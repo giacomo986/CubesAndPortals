@@ -77,6 +77,7 @@ struct RemotePlayer {
     double     x   = 0.0, y = 0.0, z = 0.0;
     float      yaw = 0.0f, pitch = 0.0f;
     double     last_seen = 0.0;
+    double     said_at   = 0.0;   // the server's clock when it was there, seconds: its tick
     EntityKind kind = EntityKind::Player;
 
     // Which stack this is, when it is one; on a person, what is in their hand
@@ -1021,6 +1022,7 @@ private:
     // The frame of bodies being put together (protocol 109): which, the parts
     // come so far, and who was in them.
     uint16_t                  m_ent_frame = 0;
+    int64_t  m_ent_tick = 0;   // the same, not wrapping
     uint32_t                  m_ent_mask  = 0;
     std::vector<uint64_t>     m_ent_seen;
 

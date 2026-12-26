@@ -1071,6 +1071,16 @@ struct Session {
         float  turn_from[4] = {0, 0, 0, 1}, turn_to[4] = {0, 0, 0, 1};
         double glide_at = -1.0, glide_seen = 0.0, glide_used = 0.0;
         float  glide_gap = 0.05f;
+        // The last places said, each with the server's clock when it was there,
+        // and how far that clock is from this one (glide).
+        struct Said {
+            double at = 0.0;
+            Vec3   pos;
+            float  yaw     = 0.0f;
+            float  turn[4] = {0, 0, 0, 1};
+        } said[4];
+        int    said_count = 0;
+        double said_ahead = 0.0;
 
         struct Playing {
             std::string name, was;
@@ -6556,7 +6566,11 @@ int host_mob_pos(void *ud, int id, double *x, double *y, double *z)
     if (s->conn != nullptr)
         for (const net::RemotePlayer &p : s->conn->players())
             if (p.kind == net::EntityKind::Mob && (uint32_t)p.id == (uint32_t)id) {
-                *x = p.x, *y = p.y, *z = p.z;
+                // Where it was drawn this frame (glide), not where it was last said to be.
+                const auto m = s->act().motion.find(p.id);
+                const bool drawn = m != s->act().motion.end() && plat_time() - m->second.glide_used < 0.25;
+                const Vec3 at = drawn ? m->second.shown : Vec3{p.x, p.y, p.z};
+                *x = at.x, *y = at.y, *z = at.z;
                 return 1;
             }
     return 0;
@@ -11676,46 +11690,44 @@ void quat_slerp(const float a[4], const float b[4], float t, float out[4])
 
 void glide(Session::BodyMotion &m, net::RemotePlayer &p, double now)
 {
+    // Drawn this far behind the newest place: a tick, and a little for a message that is late.
+    constexpr double kBehind = 0.06;
     const bool tumbles = p.kind == net::EntityKind::Mob && p.chassis;
-    float      turn_now[4];
-    if (tumbles) turn_quat(p.yaw, p.pitch, p.body_roll, turn_now);
     const Vec3 sent{p.x, p.y, p.z};
-    if (m.glide_at < 0.0 || now - m.glide_used > 0.5 || length(sent - m.glide_to) > 5.0f) {
-        m.glide_from = m.glide_to = m.shown = sent;
-        m.yaw_from = m.yaw_to = m.shown_yaw = p.yaw;
-        if (tumbles)
-            for (int k = 0; k < 4; ++k) m.turn_from[k] = m.turn_to[k] = turn_now[k];
-        m.glide_at   = now;
-        m.glide_seen = p.last_seen;
-    } else if (p.last_seen != m.glide_seen) {
-        const float gap = (float)std::clamp(p.last_seen - m.glide_seen, 1.0 / 120.0, 0.25);
-        m.glide_gap += (gap - m.glide_gap) * 0.2f;
-        const float was = std::min(1.0f, (float)(now - m.glide_at) / m.glide_gap);
-        if (tumbles) {
-            float shown_turn[4];
-            quat_slerp(m.turn_from, m.turn_to, was, shown_turn);
-            for (int k = 0; k < 4; ++k) m.turn_from[k] = shown_turn[k], m.turn_to[k] = turn_now[k];
+    const bool fresh = m.glide_at < 0.0 || now - m.glide_used > 0.5 || length(sent - m.glide_to) > 5.0f;
+    if (fresh || p.last_seen != m.glide_seen) {
+        const double ahead = p.said_at - p.last_seen;
+        if (fresh || std::fabs(ahead - m.said_ahead) > 0.25) m.said_count = 0, m.said_ahead = ahead;
+        m.said_ahead += (ahead - m.said_ahead) * 0.05;
+        if (m.said_count == 4) {
+            for (int k = 0; k < 3; ++k) m.said[k] = m.said[k + 1];
+            m.said_count = 3;
         }
-        // From where the last stretch has got to NOW, not from where it was
-        // drawn last frame: with a message every frame (fewer frames a second
-        // than messages) the second is the start of the last stretch, t is 0
-        // again, and the body never left the first place it was seen.
-        m.glide_from = m.glide_from + (m.glide_to - m.glide_from) * was;
+        Session::BodyMotion::Said &one = m.said[m.said_count++];
+        one.at = p.said_at, one.pos = sent, one.yaw = p.yaw;
+        if (tumbles) turn_quat(p.yaw, p.pitch, p.body_roll, one.turn);
+        m.glide_from = fresh ? sent : m.glide_to;
         m.glide_to   = sent;
-        m.yaw_from   = m.yaw_from + std::remainder(m.yaw_to - m.yaw_from, 6.2831853f) * was;
-        m.yaw_to     = p.yaw;
+        m.glide_gap  = m.said_count > 1 ? (float)std::clamp(one.at - m.said[m.said_count - 2].at, 0.01, 0.25) : 0.05f;
         m.glide_at   = now;
         m.glide_seen = p.last_seen;
     }
     m.glide_used = now;
-    const float t = std::min(1.0f, (float)(now - m.glide_at) / m.glide_gap);
-    m.shown     = m.glide_from + (m.glide_to - m.glide_from) * t;
-    m.shown_yaw = m.yaw_from + std::remainder(m.yaw_to - m.yaw_from, 6.2831853f) * t;
+    // The two places it is between at that moment; past the newest, on at the
+    // same pace for as long again.
+    const double at = now + m.said_ahead - kBehind;
+    int          k  = m.said_count - 1;
+    while (k > 1 && m.said[k - 1].at > at) --k;
+    const Session::BodyMotion::Said &b = m.said[k], &a = m.said[k > 0 ? k - 1 : 0];
+    const double span = b.at - a.at;
+    const float  t    = span > 1e-6 ? (float)std::clamp((at - a.at) / span, 0.0, 2.0) : 1.0f;
+    m.shown     = a.pos + (b.pos - a.pos) * t;
+    m.shown_yaw = a.yaw + std::remainder(b.yaw - a.yaw, 6.2831853f) * t;
     p.x = m.shown.x, p.y = m.shown.y, p.z = m.shown.z;
     p.yaw = m.shown_yaw;
     if (tumbles) {
         float q[4];
-        quat_slerp(m.turn_from, m.turn_to, t, q);
+        quat_slerp(a.turn, b.turn, std::min(t, 1.0f), q);
         quat_turn(q, p.yaw, p.pitch, p.body_roll);
     }
 }

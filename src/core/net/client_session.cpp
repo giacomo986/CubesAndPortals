@@ -1168,6 +1168,7 @@ void ClientSession::handle(const std::vector<uint8_t> &data, double now, uint8_t
         // further than the bodies sent. A part lost, and nothing is taken
         // out on that frame: the next whole one does it.
         if (e.frame != m_ent_frame || m_ent_mask == 0) {
+            m_ent_tick += (int16_t)(uint16_t)(e.frame - m_ent_frame);
             m_ent_frame = e.frame;
             m_ent_mask  = 0;
             m_ent_seen.clear();
@@ -1231,6 +1232,7 @@ void ClientSession::handle(const std::vector<uint8_t> &data, double now, uint8_t
             it->hull_l     = s.hull_l;
             it->hull_ride  = s.hull_ride;
             it->last_seen = now;
+            it->said_at   = (double)m_ent_tick / 20.0;
         }
         break;
     }
