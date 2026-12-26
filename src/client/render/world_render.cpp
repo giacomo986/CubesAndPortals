@@ -11,6 +11,7 @@
 
 #include <algorithm>
 
+#include "client/render/cloud_noise.h"
 #include "client/render/shaders.h"
 #include "client/render/model_render.h"
 
@@ -194,7 +195,14 @@ bool WorldRenderer::init(NodeRegistry &reg, const MediaSource &media)
     m_loc_cloud_origin   = gfx_uniform_location(m_cloud_shader, "uOrigin");
     m_loc_cloud_drift_xz = gfx_uniform_location(m_cloud_shader, "uDrift");
     m_loc_cloud_part     = gfx_uniform_location(m_cloud_shader, "uPart");
+    m_loc_cloud_noise    = gfx_uniform_location(m_cloud_shader, "uNoise");
+    m_loc_cloud_steps    = gfx_uniform_location(m_cloud_shader, "uSteps");
     m_cloud_water_u.locate(m_cloud_shader);
+    {
+        static const std::vector<uint8_t> noise = cloud_noise();   // the same for every world
+        m_cloud_noise = gfx_texture_create(noise.data(), kCloudNoiseSize, kCloudNoiseSize, GFX_PF_R8, GFX_FILTER_LINEAR);
+        if (!m_cloud_noise.id) return false;
+    }
 
     for (WaterBox &w : m_water) {
         w.px.assign((size_t)kWaterTexW * kWaterTexH * 4, 0);
@@ -582,6 +590,8 @@ void WorldRenderer::shutdown()
     if (m_cap_shader.id) gfx_shader_destroy(m_cap_shader);
     m_cap_shader = gfx_shader{0};
     m_cloud_shader = gfx_shader{0};
+    if (m_cloud_noise.id) gfx_texture_destroy(m_cloud_noise);
+    m_cloud_noise = gfx_texture{0};
     set_water(false);   // no shader may read a texture that is gone
     for (WaterBox &w : m_water) {
         if (w.tex.id) gfx_texture_destroy(w.tex);
@@ -1656,6 +1666,9 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
         gfx_projection_set(projection.m);
         gfx_view_set(view.m);
         m_cloud_water_u.set(projection, view);
+        gfx_texture_bind(m_cloud_noise, 5);   // 0 to 4 are the world's (bind_world)
+        gfx_uniform_set_int(m_loc_cloud_noise, 5);
+        gfx_uniform_set_int(m_loc_cloud_steps, cloud_steps);
         gfx_uniform_set_f(m_loc_cloud_drift, m_cloud_drift);
         gfx_uniform_set_f(m_loc_cloud_daylight, daylight());
         gfx_uniform_set_v4(m_loc_cloud_sky, m_cloud_sky, 1);

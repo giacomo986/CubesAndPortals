@@ -537,7 +537,9 @@ float g_volume = 1.0f;   // the whole game's, 0..1 (snd_set_volume)
 // standing near is a loop like any other, so it is left out where it is heard.
 float g_music = 1.0f;   // the music's own volume, 0..1, on top of g_volume (the options' Music)
 int   g_shadow_size = 2048;   // the sun's shadow map, texels a side; 0 is no shadows
-bool  g_clouds = true;   // the sky's cloud layer, the dearest pass on a phone (docs/ANDROID.md)
+// The sky's cloud layer: 0 none, 1 full, 2 light (fewer samples, the same
+// clouds). In this order because an older build reads anything but 0 as on.
+int   g_clouds = 1;
 bool  g_classic_light = false;   // the light as it was before the rework (WorldRenderer::set_classic)
 int   g_display       = 0;       // 0 window, 1 borderless, 2 full screen; F11 or the video options
 bool  g_window_measured = false;
@@ -633,10 +635,10 @@ std::string g_addon_species;
 // 8 ms, down while it is over 14 -- a 60 fps frame is 16.7, and the rest of
 // the game (mobs, portals, a crowd) needs the room. It stops where the
 // direction turns or a tier runs out, and saves.
-struct Tier { float res, view; int shadows; float portal; bool clouds; };
+struct Tier { float res, view; int shadows; float portal; int clouds; };
 constexpr Tier kTiers[] = {
-    {0.33f, 64.0f, 0, 0.5f, false}, {0.5f, 96.0f, 0, 0.5f, false}, {0.67f, 128.0f, 0, 0.75f, false},
-    {0.8f, 192.0f, 1024, 1.0f, true}, {1.0f, 256.0f, 2048, 1.0f, true},
+    {0.33f, 64.0f, 0, 0.5f, 0}, {0.5f, 96.0f, 0, 0.5f, 0}, {0.67f, 128.0f, 0, 0.75f, 2},
+    {0.8f, 192.0f, 1024, 1.0f, 2}, {1.0f, 256.0f, 2048, 1.0f, 1},
 };
 constexpr int kTierCount = (int)(sizeof kTiers / sizeof kTiers[0]);
 
@@ -806,7 +808,7 @@ void load_options(bool &debug)
         else if (key == "outline") g_outline = value != 0.0f;
         else if (key == "view_limit") WorldRenderer::view_limit = std::clamp(value, 64.0f, 512.0f);
         else if (key == "plain_storm") WorldRenderer::plain_storm = value != 0.0f;
-        else if (key == "clouds") g_clouds = value != 0.0f;
+        else if (key == "clouds") g_clouds = value == 0.0f ? 0 : value == 2.0f ? 2 : 1;
         else if (key == "fov") g_fov_y = g_fov_base = std::clamp(value, 60.0f, 110.0f) * kPi / 180.0f;
         else if (key == "portal_detail") g_portal_scale = std::clamp(value, 0.1f, 1.0f);
         else if (key == "update_check") g_update_check = value != 0.0f;
@@ -835,7 +837,7 @@ void save_options(bool debug)
         << "\ndisplay " << g_display << "\nres_w " << g_res_w << "\nres_h " << g_res_h
         << "\nvsync " << (g_vsync ? 1 : 0) << "\nfps_limit " << g_fps_limit
         << "\nbrightness " << g_brightness << "\ngamma " << g_gamma << "\noutline " << (g_outline ? 1 : 0) << "\nview_limit " << WorldRenderer::view_limit
-        << "\nplain_storm " << (WorldRenderer::plain_storm ? 1 : 0) << "\nclouds " << (g_clouds ? 1 : 0)
+        << "\nplain_storm " << (WorldRenderer::plain_storm ? 1 : 0) << "\nclouds " << g_clouds
         << "\nfov " << std::lround(g_fov_base * 180.0f / kPi)
         << "\nportal_detail " << g_portal_scale << "\nupdate_check " << (g_update_check ? 1 : 0)
         << "\nui_size " << g_ui_size << "\npc_tested " << (g_pc_tested ? 1 : 0)
@@ -10642,7 +10644,8 @@ void apply_clocks(Scene &s)
         w.world_render.set_sky_light(&sun);
         // Still while a gate captures: its frames compare a view against a
         // reference taken a few frames apart.
-        w.world_render.set_clouds(g_clouds, w.sky, g_capture_rt.id ? 0.0f : (float)w.wind,
+        WorldRenderer::cloud_steps = g_clouds == 2 ? 6 : 16;
+        w.world_render.set_clouds(g_clouds != 0, w.sky, g_capture_rt.id ? 0.0f : (float)w.wind,
                                   w.storm ? w.storm_rgb : nullptr);
         w.world_render.set_funnels(w.funnel);
         w.world_render.set_overcast(w.overcast);
@@ -12598,6 +12601,11 @@ std::vector<std::pair<int, int>> video_sizes()
     return out;
 }
 
+const char *clouds_label(int clouds)
+{
+    return clouds == 0 ? "Clouds: off" : clouds == 2 ? "Clouds: light" : "Clouds: full";
+}
+
 // Video settings, the options panel's second page.
 ui::Panel video_panel()
 {
@@ -12648,7 +12656,7 @@ ui::Panel video_panel()
     panel_button(p, "ui_size", kUiSizes[g_ui_size], 0.5f, y, 3.9f);
     panel_button(p, "outline", g_outline ? "Block outline: on" : "Block outline: off", 4.6f, y, 3.9f);
     y += 1.2f;
-    panel_button(p, "clouds", g_clouds ? "Clouds: on" : "Clouds: off", 0.5f, y, 3.9f);
+    panel_button(p, "clouds", clouds_label(g_clouds), 0.5f, y, 3.9f);
 #ifndef __ANDROID__
     panel_button(p, "pc_test", "Test this PC", 4.6f, y, 3.9f);
 #endif
@@ -13312,7 +13320,7 @@ bool options_click(const std::string &id, bool &debug)
         g_portal_detail_changed = true;
     }
     else if (id == "storm") WorldRenderer::plain_storm = !WorldRenderer::plain_storm;
-    else if (id == "clouds") g_clouds = !g_clouds;
+    else if (id == "clouds") g_clouds = g_clouds == 1 ? 2 : g_clouds == 2 ? 0 : 1;   // full, light, off
     else if (id == "pc_test") pc_test_start(debug);
     else if (id == "ui_size") g_ui_size = (g_ui_size + 1) % 4;
     else if (id == "darker" || id == "brighter")
@@ -18495,12 +18503,13 @@ struct PcTier {
     float       res, view;
     int         shadows;
     float       portal;
-    bool        clouds, plain_storm;
+    int         clouds;   // g_clouds
+    bool        plain_storm;
 };
 constexpr PcTier kPcTiers[] = {
-    {"minimum settings", 0.5f, 64.0f, 0, 0.5f, false, true},   {"low settings", 0.67f, 96.0f, 0, 0.5f, false, true},
-    {"medium settings", 1.0f, 128.0f, 0, 0.75f, false, true},  {"high settings", 1.0f, 256.0f, 1024, 0.75f, true, true},
-    {"highest settings", 1.0f, 512.0f, 2048, 1.0f, true, false},
+    {"minimum settings", 0.5f, 64.0f, 0, 0.5f, 0, true},   {"low settings", 0.67f, 96.0f, 0, 0.5f, 2, true},
+    {"medium settings", 1.0f, 128.0f, 0, 0.75f, 2, true},  {"high settings", 1.0f, 256.0f, 1024, 0.75f, 1, true},
+    {"highest settings", 1.0f, 512.0f, 2048, 1.0f, 1, false},
 };
 constexpr int    kPcTierCount  = (int)(sizeof kPcTiers / sizeof kPcTiers[0]);
 constexpr int    kPcFirstTier  = 3;      // most PCs are done in two tiers from here
@@ -18513,7 +18522,8 @@ constexpr int    kPcExtent     = (2 * net::InterestConfig{}.radius + 1) * kChunk
 struct VideoChoice {
     int   res_w = 0, res_h = 0, shadows = 0;
     float portal = 1.0f, view = 512.0f;
-    bool  clouds = true, plain_storm = false;
+    int   clouds = 1;
+    bool  plain_storm = false;
 };
 
 VideoChoice video_now()
@@ -18807,7 +18817,7 @@ ui::Panel pc_test_panel()
     panel_label(p, view, 6.8f, 2.4f);
     panel_label(p, t.shadows >= 2048 ? "Shadows: high" : t.shadows > 0 ? "Shadows: low" : "Shadows: off", 0.5f, 3.4f);
     panel_label(p, t.portal >= 0.99f ? "Portals: high" : t.portal >= 0.7f ? "Portals: medium" : "Portals: low", 6.8f, 3.4f);
-    panel_label(p, t.clouds ? "Clouds: on" : "Clouds: off", 0.5f, 4.4f);
+    panel_label(p, clouds_label(t.clouds), 0.5f, 4.4f);
     panel_label(p, t.plain_storm ? "Storm sky: plain" : "Storm sky: whirling", 6.8f, 4.4f);
     panel_button(p, "keep", "Use these", 0.5f, 5.8f, 5.8f);
     panel_button(p, "undo", "Leave mine as they were", 6.7f, 5.8f, 5.8f);

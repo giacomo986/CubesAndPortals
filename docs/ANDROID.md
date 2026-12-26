@@ -63,7 +63,7 @@ It runs: the title screen, a new world with its 13 rooms, the touch controls, th
   third of the screen's resolution, a 64-node view and no clouds, up to full resolution, shadows
   and clouds), times the GPU's frame with `glFinish`, and keeps the best one under 14 ms, then
   logs where a frame goes (`graphics:` in logcat) and saves the options. On the Redmi: tier 1
-  22.8 ms, tier 0 18.1 ms, settled on tier 0. Clouds had been ~45% of a frame (they are now an
+  22.8 ms, tier 0 18.1 ms, settled on tier 0. Clouds had been ~45% of a frame (before their noise was a texture, 2026-12-26: not measured on a phone since; the middle tiers have light ones. They are an
   option, on the Video page); portals are the largest part left. Everything can be changed on the
   Options page.
 - **Text and panels at the screen's own resolution.** The world is drawn at the tier's

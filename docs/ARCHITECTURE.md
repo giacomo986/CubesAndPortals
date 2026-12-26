@@ -181,10 +181,15 @@ Options > Video. It measures the machine rather than look its parts up in a list
 | Tier | Resolution | View | Shadows | Portals | Clouds | Storm sky |
 |---|---|---|---|---|---|---|
 | minimum | half the window | 64 | off | low | off | plain |
-| low | two thirds | 96 | off | low | off | plain |
-| medium | the window's | 128 | off | medium | off | plain |
-| high | the window's | 256 | low | medium | on | plain |
-| highest | the window's | 512 | high | high | on | whirling |
+| low | two thirds | 96 | off | low | light | plain |
+| medium | the window's | 128 | off | medium | light | plain |
+| high | the window's | 256 | low | medium | full | plain |
+| highest | the window's | 512 | high | high | full | whirling |
+
+The clouds' noise is a texture worked out once at the start (`cloud_noise.h`), and *light* takes 6 samples
+through the layer instead of 16. Worked out in the shader, on that RX 5700 at 1920x1080, a sky full of clouds
+cost 3.06 ms; read from the texture 0.41, light 0.28. At *high* this test, in a 1728x972 window, went from 2.86 to 1.45 ms
+(2026-12-26). *Off* takes the sun and moon with it, being drawn in the same pass.
 
 It never touches display mode, vsync, FPS limit, field of view, brightness or gamma: those are taste.
 Nothing is saved until the player accepts, except on the first run, where there is no choice to
@@ -237,7 +242,7 @@ When a change touches one of them, check it the way the line says.
   to a node, from the view's exact translation; `frustum_from`, `ViewProj::apply` and the tests
   take points less that origin in doubles. Every frustum, opening rectangle and portal score goes
   through it, never through `mat4_multiply(projection, view)`. The clouds' noise is periodic
-  (56320 nodes, lattices wrapped in the shader, drift and whirls wrapped on the CPU in doubles),
+  (a 1280-node texture that repeats; whirls and drift wrap at 56320 nodes, on the CPU in doubles),
   so its input stays small. Check: `/tp 12346500.5 60 -87653500.5`, turn round: chunks drawn
   never 0, clouds soft (2026-12-07).
 - **rlgl unbinds our shader behind our back.** `rlSetBlendMode` on a change of mode first draws

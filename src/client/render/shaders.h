@@ -695,6 +695,8 @@ uniform int   uPart;       // 1 the layer, 2 the funnels, 3 both: each pass its 
 uniform vec2  uLayer;      // the layer's bottom and top: 96..112, or the sea's
 uniform vec3  uOrigin;     // the pass's render origin (gfx.h), x and z wrapped by kCloudPeriod
 uniform vec2  uDrift;      // the wind's carry for the pattern, wrapped by kCloudPeriod
+uniform sampler2D uNoise;  // the pattern, worked out once (cloud_noise.h), kNoiseSpan nodes a side
+uniform int   uSteps;      // samples through the layer: 16, or fewer on a weak PC (set_cloud_steps)
 
 out vec4 fragColor;
 )" CNP_WATER_GLSL R"(
@@ -711,18 +713,9 @@ float hash(ivec2 p)
 
 // The sky repeats every kCloudPeriod nodes (world_render.cpp), so it is worked
 // in small numbers: far out a float steps by 8 nodes, and the clouds were
-// squares (2026-12-07, at z -87654322). A multiple of the 80-node cell and of
-// a whirl's 220; each octave's lattice wraps at its own size.
+// squares (2026-12-07, at z -87654322). A multiple of the noise's 1280 and of
+// a whirl's 220.
 ivec2 wrap(ivec2 i, int n) { return ((i % n) + n) % n; }
-
-float noise(vec2 p, int n)
-{
-    ivec2 i = ivec2(floor(p));
-    vec2  f = fract(p);
-    vec2  u = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(wrap(i, n)), hash(wrap(i + ivec2(1, 0), n)), u.x),
-               mix(hash(wrap(i + ivec2(0, 1), n)), hash(wrap(i + ivec2(1, 1), n)), u.x), u.y);
-}
 
 // Under a storm, whirls: some cells of a 220-node grid hold one, its middle
 // somewhere in the cell. Inside its reach the layer is turned whole about the
@@ -747,19 +740,11 @@ bool whirl_at(ivec2 c, out vec2 mid, out float reach, out float way)
 
 bool twister(ivec2 c) { return hash(wrap(c, kWhirls) + ivec2(41, 29)) < 0.4; }
 
-float fbm(vec2 xz)
-{
-    vec2  p = (xz + uDrift) / 80.0;
-    float s = 0.0, a = 0.5;
-    int   n = 704;   // kCloudPeriod / 80
-    for (int k = 0; k < 4; ++k) {
-        s += a * noise(p, n);
-        p  = p * 2.0 + vec2(13.7, 7.1);
-        n *= 2;
-        a *= 0.5;
-    }
-    return s;
-}
+// Four octaves of noise, read and not worked out: at every one of the 16 steps
+// that was 16 integer hashes, 256 a pixel, the dearest thing in the frame on an
+// old GPU (2026-12-26). The repeat is three times as far as the haze lets see.
+const float kNoiseSpan = 1280.0;
+float fbm(vec2 xz) { return textureLod(uNoise, (xz + uDrift) / kNoiseSpan, 0.0).r; }
 
 // How tall the cloud standing on this column is, 0..1 of the layer.
 float column(vec2 xz)
@@ -1017,7 +1002,7 @@ void main()
     if ((uPart & 2) == 0) ntw = 0;
     if ((uPart & 1) == 0) lay = vec2(1.0, 0.0);
     for (int k = 0; under && k < ntw && keep >= 0.03; ++k) march(vNear, d, twt[k], 20, true, tw[k]);
-    if (lay.y > lay.x && keep >= 0.03) march(vNear, d, lay, 16, false, ivec2(0));
+    if (lay.y > lay.x && keep >= 0.03) march(vNear, d, lay, uSteps, false, ivec2(0));
     for (int k = 0; !under && k < ntw && keep >= 0.03; ++k) march(vNear, d, twt[k], 20, true, tw[k]);
     if (hit < 0.0) { sky_only(); return; }
 

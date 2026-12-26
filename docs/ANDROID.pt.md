@@ -64,7 +64,7 @@ Funciona: a tela de título, um mundo novo com as suas 13 salas, os controles de
   níveis (de um terço da resolução, visão de 64 blocos e sem nuvens, até resolução cheia, sombras e
   nuvens), mede o quadro da GPU com `glFinish` e fica com o melhor abaixo de 14 ms; depois escreve
   para onde vai o quadro (`graphics:` no logcat) e salva as opções. No Redmi: nível 1 22,8 ms,
-  nível 0 18,1 ms, ficou no nível 0. As nuvens eram uns 45% de um quadro (agora são uma opção, na
+  nível 0 18,1 ms, ficou no nível 0. As nuvens eram uns 45% de um quadro (antes de o ruído delas ser uma textura, 2026-12-26: desde então não medidas num telefone; os níveis do meio as têm leves. São uma opção, na
   página Vídeo); os portais são a maior parte que resta. Tudo pode ser mudado na página Opções.
 - **Texto e painéis na resolução da própria tela.** O mundo é desenhado na resolução do nível, e
   o HUD, os menus e os botões de toque por cima, na da janela (`gfx_ui_native`); antes eram
