@@ -67,6 +67,8 @@ shape("appendiabiti", { { 0.44, 0, 0.44, 0.56, 1, 0.56 }, { 0.2, 0.7, 0.45, 0.8,
 node("nastro", 92, 74, 60, 4, "wood")
 -- What stands inside the station's models (postazione.luau), to be walked into.
 node("sotto", 60, 66, 74)
+shape("sotto", { { 0.1, 0, 0.1, 0.9, 0.95, 0.9 } })              -- well inside: two faces in one place flicker
+shape("nastro", { { 0.1, 0, 0.1, 0.9, 1, 0.9 } })
 node("sgabello", 70, 52, 44, 0, "wool")
 shape("sgabello", { { 0.4, 0, 0.4, 0.6, 0.45, 0.6 }, { 0.15, 0.45, 0.15, 0.85, 0.58, 0.85 }, { 0.12, 0.58, 0.2, 0.22, 1.1, 0.8 }, { 0.2, 0, 0.2, 0.8, 0.06, 0.8 } })
 node("ringhiera", 150, 154, 160)

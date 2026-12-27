@@ -9,14 +9,14 @@ local tr = core.hud.tr or function(t: string): string return t end
 
 local FACE = math.pi / 2                 -- the models look at the chair, towards -x
 local S, T, G = L.STATION, L.TAPE, L.G + 1
-local GLASS = S.wall - 0.12              -- where the picture is
+local GLASS = S.wall - 0.16              -- where the picture is
 local clock, turned, fast = 0.0, 0.0, 0.0
 local playing = 0
 C.on.gira = function(_, n) playing = n[2] end
 
 -- A picture's point: across the screen, to the right of who looks at it, and up.
-local function dot(u: number, v: number, w: number, h: number, r: number, g: number, b: number, a: number?)
-    core.render.box(GLASS, S.up + v, S.z + u, 0.03, h, w, r, g, b, a or 255)
+local function dot(u: number, v: number, w: number, h: number, r: number, g: number, b: number, a: number?, out: number?)
+    core.render.box(GLASS - (out or 0), S.up + v, S.z + u, 0.03, h, w, r, g, b, a or 255)
 end
 
 -- The slice: a cube of four dimensions turned about in them, cut where the
@@ -95,7 +95,7 @@ core.render.pass("laboratorio:postazione", 90, function()
     end
     for _, r in rows do
         local near = r[4] == 1
-        dot(-2.35 + r[1] * CELL, 0.15 + r[2] * CELL, r[3] * CELL, CELL * 0.9, if near then 50 else 130, if near then 130 else 240, if near then 160 else 255)
+        dot(-2.35 + r[1] * CELL, 0.15 + r[2] * CELL, r[3] * CELL, CELL * 0.9, if near then 50 else 130, if near then 130 else 240, if near then 160 else 255, 255, if near then 0.02 else 0.06)
     end
     for q = -1, 1, 2 do
         dot(-2.35 + q * 1.95, 0.15, 0.03, 3.9, 46, 122, 128)
@@ -109,7 +109,7 @@ core.render.pass("laboratorio:postazione", 90, function()
     end
     dot(2.2, 0.2, 4, 0.03, 46, 122, 128)
     local function line(v: number, t: string, r: number, g: number, b: number)
-        core.render.text(t, GLASS - 0.05, S.up + v, S.z + 2.2, FACE, 0.36, r, g, b, 255)
+        core.render.text(t, GLASS - 0.06, S.up + v, S.z + 2.2, FACE, 0.36, r, g, b, 255)
     end
     line(-0.25, tr("ASSE MANCANTE: 1"), 127, 233, 255)
     line(-0.8, tr("FETTE VISTE: 3 SU ?"), 127, 233, 255)

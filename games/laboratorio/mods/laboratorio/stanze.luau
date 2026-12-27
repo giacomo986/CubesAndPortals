@@ -99,6 +99,7 @@ local GIVES: { [string]: string } = {
     arpg = "Il gelo. Ferma anche una ghigliottina, per un momento.", pista = "Il banco prova: ferma la luce sul verde.",
     inferno = "La vasca è piena. La valvola è sul fondo, e la chiave del fuoco ce l'hai.",
 }
+local DONE = "Questa prova è già risolta: il suo pezzo è sul robot."
 local hit: { [number]: boolean } = {}
 local hit_at = 0.0
 table.insert(A.shots, function(_: number, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, far: number): boolean
@@ -128,7 +129,7 @@ table.insert(A.frosts, function(_: number, x: number, _: number, z: number)
 end)
 local right, seen, wrong = math.random(4), 0.0, 0.0
 table.insert(A.torches, function(p: number, x: number, _: number, z: number)
-    if x < 17 or z < 65 or z > 73 or S.is("pezzo:backrooms") then return end
+    if x < 17 or z < 65 or z > 73 then return end
     local b = L.BUTTONS[right]
     core.set_block(b[1], b[2], b[3], B.tasto_giusto)
     seen = A.clock + 6
@@ -155,8 +156,13 @@ local function button(p: number, x: number, y: number, z: number): boolean
     end
     for i, b in L.BUTTONS do
         if b[1] == x and b[2] == y and b[3] == z then
-            if S.is("pezzo:backrooms") or open.backrooms then return true end
+            if S.is("pezzo:backrooms") or open.backrooms then
+                A.sound(if i == right then "pezzo" else "sbagliato", x, y, z)
+                A.tell(p, "avviso", if S.is("pezzo:backrooms") then DONE else "Il pezzo del robot è uscito, qui a destra.")
+                return true
+            end
             if i == right then
+                A.tell(p, "avviso", "Il pezzo del robot è uscito, qui a destra.")
                 open.backrooms = true
                 A.sound("pezzo", x, y, z)
                 pieces()
@@ -195,7 +201,6 @@ end
 -- A torch in the hand is lit: the button it is pointed at shows itself, if it is
 -- the one.
 local function shines()
-    if S.is("pezzo:backrooms") or open.backrooms then return end
     for p in A.players do
         local x, y, z = core.player_pos(p)
         if x == nil or x < 17 or x > 24 or z < 65 or z > 73 or core.held_item(p) ~= "lab:torch" then continue end
@@ -209,7 +214,7 @@ local function shines()
                 A.sound("bersaglio", o[1], o[2], o[3])
                 A.tell(p, "avviso", "Il tasto acceso è quello giusto. Premilo con il destro.")
             end
-            seen = A.clock + 3
+            seen = A.clock + 4
         end
     end
 end
@@ -343,7 +348,7 @@ core.event.on("core:used", function(ev)
     for w in L.BENCHES do
         if id == B["banco_" .. w] then
             if A.give(p, w) then A.sound("preso", ev.x, ev.y, ev.z) end
-            return A.tell(p, "avviso", GIVES[w])
+            return A.tell(p, "avviso", if S.is("pezzo:" .. w) then DONE else GIVES[w])
         end
     end
     if id == B.valve_open and ev.x == L.VALVE0[1] and ev.z == L.VALVE0[3] then
