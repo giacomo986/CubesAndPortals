@@ -183,6 +183,17 @@ inline constexpr float kGlideStart    = -2.0f;   // m/s down before the wing tak
 // wide curve, 11 m in radius at the glide's speed, 22 diving, not a turn on the spot.
 inline constexpr float kGlideTurn     = 0.8f;    // rad/s
 
+// Under a wing and in a basket at once, neither: astride something with wings
+// (MovementRules::winged). Off the ground it goes where it looks, up as well as
+// down: kWingSpeed level, kWingDive faster looking straight down and kWingClimb
+// slower looking straight up; level it holds its height. Crouch does nothing:
+// getting off is the mod's.
+inline constexpr float kWingSpeed = 13.0f;   // m/s
+inline constexpr float kWingDive  = 9.0f;
+inline constexpr float kWingClimb = 4.0f;
+inline constexpr float kWingGrip  = 1.8f;    // 1/s
+inline constexpr float kWingTurn  = 1.5f;    // rad/s
+
 // A body in a balloon's basket (MovementRules::balloon), off the ground: jump
 // held lifts it at kBalloonRise, crouch lets it down at kBalloonFall, and
 // otherwise it sinks at kBalloonSink, the burner's heat going; the keys push it
@@ -333,6 +344,7 @@ struct MovementRules {
     // flies in a body that drives, nor astride a mount or in a balloon's
     // basket (a flight pack worn up there took off with the rider, its flames
     // lit, and left the pony under it), and nobody in a world that says fly 0.
+    bool winged() const { return glide && balloon && !drives(); }
     bool flies() const { return !drives() && !mount && !balloon && fly > 0.0f; }
 };
 

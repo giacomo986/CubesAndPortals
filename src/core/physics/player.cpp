@@ -446,11 +446,41 @@ void player_update(Player &player, const World &world, const NodeRegistry &reg,
         return;
     }
 
+    // Astride something with wings (MovementRules::winged): where it looks, at
+    // the pace of movement.h.
+    if (rules.winged() && !player.flying && (!player.on_ground || player.pitch > 0.12f)) {
+        player.gliding   = false;
+        player.crouching = input.descend;   // for the mod to hear: how one gets off
+        const float up   = std::clamp(player.pitch, -1.45f, 1.45f);
+        const float rise = std::sin(up);
+        const float pace = kWingSpeed + (rise < 0.0f ? -rise * kWingDive : -rise * kWingClimb);
+        const float grip = 1.0f - std::exp(-kWingGrip * dt);
+        const float spd  = std::sqrt(player.velocity.x * player.velocity.x + player.velocity.z * player.velocity.z);
+        Vec3        dir  = fwd;
+        if (spd > 0.5f) {
+            const float now_h = std::atan2(player.velocity.x, -player.velocity.z);
+            const float turn  = std::remainder(player.yaw - now_h, 6.2831853f);
+            const float h     = now_h + std::clamp(turn, -kWingTurn * dt, kWingTurn * dt);
+            dir               = Vec3{std::sin(h), 0.0f, -std::cos(h)};
+        }
+        const float to = std::min(spd, kWingSpeed + kWingDive) + (pace * std::cos(up) - spd) * grip;
+        player.velocity.x = dir.x * std::max(0.0f, to);
+        player.velocity.z = dir.z * std::max(0.0f, to);
+        player.velocity.y += (pace * rise - player.velocity.y) * grip;
+        player.body_pitch = -0.6f * up;
+        const MoveResult r = move_body(world, reg, player.pos, player.velocity * dt,
+                                       player.cb_shift, kStepHeight * rules.scale, box_half(player, rules), box_height(player, rules));
+        player.pos = r.pos;
+        if (r.on_ground || r.hit_ceiling) player.velocity.y = 0.0f;
+        player.on_ground = r.on_ground;
+        return;
+    }
+
     // Under a glider (MovementRules::glide): falling fast enough, the wing
     // takes the body and carries it where it looks, sinking slowly; looking
     // down dives, up stalls; crouch folds it. The numbers are movement.h's,
     // which the server's validator is under too.
-    if (rules.glide && !player.flying && !player.on_ground && !input.descend &&
+    if (rules.glide && !rules.balloon && !player.flying && !player.on_ground && !input.descend &&
         (player.gliding || player.velocity.y < kGlideStart)) {
         player.gliding   = true;
         const float down = std::clamp(-player.pitch / 1.2f, -1.0f, 1.0f);
@@ -484,7 +514,7 @@ void player_update(Player &player, const World &world, const NodeRegistry &reg,
     // In a balloon's basket (MovementRules::balloon), off the ground or rising
     // off it: jump lifts, crouch lets down, otherwise a slow sink; the keys
     // push it along slowly and the wind carries it.
-    if (rules.balloon && !player.flying && (!player.on_ground || input.jump)) {
+    if (rules.balloon && !rules.glide && !player.flying && (!player.on_ground || input.jump)) {
         const float want_y = input.jump ? kBalloonRise : input.descend ? -kBalloonFall : -kBalloonSink;
         player.velocity.y += (want_y - player.velocity.y) * (1.0f - std::exp(-2.0f * kBalloonGrip * dt));
         const Vec3 h = approach(Vec3{player.velocity.x, 0.0f, player.velocity.z},

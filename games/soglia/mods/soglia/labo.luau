@@ -22,6 +22,7 @@ local I, G = P.I, L.G
 local X = M.LIST[I].x
 Q.I = I
 Q.PER = 4                                   -- hits on the core each time it is held
+Q.title = "scariche"
 local EVERY = 24.0                          -- seconds from one turn to the next
 local HOLD = { 3.0, 6.0, 9.0 }              -- seconds Dado takes to get hold of it, by round
 local MEND = 3.0                            -- seconds near him to put him together

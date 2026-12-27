@@ -31,6 +31,9 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   `core.view_roll(degrees, true)` tips the view from the eye.
 - **The battle's valley** (`/battaglia 6`). Reds and blues together against the legion and the hand, which comes down as a fist
   of blocks: have it land on the charges, carry the reds' shells to the blues' tank, climb its knuckles while Basoalth holds it.
+- **The battle's islands** (`/battaglia 7`). In the air, on wings and currents: lightning rods on islands that then come down,
+  charged clouds on the Manta's back, a dive on the crack in the palm.
+- **Riding something with wings**: `core.body_glide` and `core.body_balloon` together, and one flies where one looks, up too.
 - **The Shoal, the Lantern's sea of fog** (`secca`). With the add-on `morsalto`: call the ship, go aboard and talk to Nina, at
   the bow; whoever is on deck goes. There Vela faces the sentinel that took her family, in three parts: the light, the
   boarding, the dark. The ending gives the lighthouse lens, the key that was missing for the laboratory's last act; Vela takes

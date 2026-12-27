@@ -25171,6 +25171,8 @@ int run_interactive(Scene &s, double seconds)
         } else if (player.flying) {
             // The server's rule: a flight down to the ground is not a fall.
             fall_reset(demo_fall, player.pos.y);
+        } else if (s.act().movement.winged()) {
+            fall_reset(demo_fall, player.pos.y);   // the server's rule too: its dive is no fall
         } else if ((s.act().movement.glide || s.act().movement.balloon) &&
                    player.velocity.y > -(kGlideSink + kGlideDiveSink + 1.5f)) {
             // And under a glider or in a balloon, a descent no faster than a

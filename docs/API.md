@@ -1376,7 +1376,7 @@ Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 core.body_glide(player: number, on: boolean?) -> boolean
 ```
 
-Puts a glider over ONE player, or takes it off, at any time like core.body_movement. Falling faster than 2 m/s, the wing takes the body: it is carried where it looks at 9 m/s sinking 1.6, diving up to 18 m/s and 6.6 down looking straight down, slowed towards 4 looking up; crouch folds it and it falls, the ground ends it. What the glider looks like is the mod's. Returns 1, or 0 for a player who is not in this world.
+Puts a glider over ONE player, or takes it off, at any time like core.body_movement. Falling faster than 2 m/s, the wing takes the body: it is carried where it looks at 9 m/s sinking 1.6, diving up to 18 m/s and 6.6 down looking straight down, slowed towards 4 looking up; crouch folds it and it falls, the ground ends it. What the glider looks like is the mod's. With core.body_balloon on too it is neither, but something with wings the body sits astride of: off the ground it flies where it looks, up as well as down, at 13 m/s, 22 diving, and holds its height looking level; crouch does nothing, getting off is the mod's (both off). Returns 1, or 0 for a player who is not in this world.
 
 Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 
@@ -1421,7 +1421,7 @@ Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 core.body_balloon(player: number, on: boolean?) -> boolean
 ```
 
-Puts ONE player in a balloon's basket, or out of it, at any time like core.body_movement. Jump held lifts it at 2.5 m/s, crouch lets it down at 3, and otherwise it sinks at 0.25; the keys push it along at 2.5 and the wind carries it 0.8 m/s towards +x. Any height. On the ground it walks. What the balloon looks like and getting out are the mod's. Returns 1, or 0 for a player who is not in this world.
+Puts ONE player in a balloon's basket, or out of it, at any time like core.body_movement. Jump held lifts it at 2.5 m/s, crouch lets it down at 3, and otherwise it sinks at 0.25; the keys push it along at 2.5 and the wind carries it 0.8 m/s towards +x. Any height. On the ground it walks. What the balloon looks like and getting out are the mod's. With core.body_glide on too, something with wings: see there. Returns 1, or 0 for a player who is not in this world.
 
 Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 

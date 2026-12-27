@@ -9,7 +9,8 @@
 -- the server: the fight. echi.luau: the echo, for whoever fights hand to hand,
 -- and the splinters to throw. cripta*.luau: the crypt's own battle, with Pepe and
 -- Bruno. labo*.luau: the laboratory's, with Dado, in a room that turns.
--- valle*.luau: the valley's, with the soldiers and Basoalth. mostra.luau and schermo.luau, on a player's machine:
+-- valle*.luau: the valley's, with the soldiers and Basoalth. isole*.luau: the islands', in the air, with the
+-- Manta and the owl men. mostra.luau and schermo.luau, on a player's machine:
 -- the cuts and the light; the marks of its blows, and the screen.
 if core.side() == "client" then
     core.world_glow(0.30, 0.26, 0.42)
@@ -17,6 +18,7 @@ if core.side() == "client" then
     require("@self/cripta_schermo")
     require("@self/labo_schermo")
     require("@self/valle_schermo")
+    require("@self/isole_schermo")
     require("@self/schermo")
     return
 end

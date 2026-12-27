@@ -9,6 +9,7 @@ local V = require("./mostra")
 local K = require("./cripta_schermo")
 local Q = require("./labo_schermo")
 local W = require("./valle_schermo")
+local S = require("./isole_schermo")
 local N = #M.LIST
 local G = L.G + 1
 type Mark = { kind: string, x: number, z: number, r: number, t: number, born: number, dx: number, dz: number }
@@ -401,7 +402,7 @@ core.hud.pass("soglia:battaglia", 90, function()
             local f = math.clamp(q.cracks / q.need, 0, 1)
             core.hud.rect(0.5 - 0.18 * (1 - f) * wide, 0.083, 0.36 * f, 0.007, 170, 96, 250, 245)
         end
-        word(0.5, 0.100, if not bare and V.i == K.I then K.hint() elseif V.i == Q.I then Q.hint(bare) elseif not bare and V.i == W.I then W.hint() elseif bare then "Colpisci il nocciolo. Quello dell'eco si apre dopo un suo colpo" else "Colpisci i solchi viola, o la sua eco: aprono il nocciolo", 0.019, 226, 218, 240, 225)
+        word(0.5, 0.100, if not bare and V.i == K.I then K.hint() elseif V.i == Q.I then Q.hint(bare) elseif not bare and V.i == W.I then W.hint() elseif not bare and V.i == S.I then S.hint() elseif bare then "Colpisci il nocciolo. Quello dell'eco si apre dopo un suo colpo" else "Colpisci i solchi viola, o la sua eco: aprono il nocciolo", 0.019, 226, 218, 240, 225)
     elseif q == nil then
         word(0.5, 0.082, if gone == N then "I sette mondi sono chiusi. Restano due tacche: qui non si combattono ancora." else "Scegli un mondo: ogni portale è una tacca", 0.019, 226, 218, 240, 225)
     end

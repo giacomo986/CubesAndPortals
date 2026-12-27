@@ -90,6 +90,23 @@ Dietro i sacchi al centro c'è una **mitragliatrice** per chi non ha niente per 
 `valle.luau` (server), `valle_pianta.luau` (campo e pugno), `valle_schermo.luau`. Modelli e suoni sono quelli dell'assalto.
 Battute, numeri e atti sono proposte di Claude; che Basoalth afferri la mano da dentro è nel piano approvato.
 
+### Le isole delle nuvole (vere, dal 27 dicembre 2026)
+
+Si combatte in aria. Chi si butta dal bordo apre le ali da solo; quattro correnti azzurre rimandano su; il dorso della mano fa da
+cielo. La mano chiama i fulmini dove uno sta per trovarsi: un segno rosso lo dice 1,5 secondi prima. Raffiche vive inseguono e
+spingono, e due uomini gufo in volo le colpiscono. Chi cade non muore: lo riprendono.
+
+1. **I parafulmini.** Quattro isole più in alto, un parafulmine ciascuna: basta stargli accanto poco più di un secondo. Il fulmine
+   buca la mano e dopo 5 secondi quell'isola crolla.
+2. **La Manta.** Aspetta oltre il bordo: ci si butta e si è in groppa. Si vola dove si guarda, anche in salita; accovacciandosi si
+   scende. Si attraversa una nube carica e si scarica contro la mano, quattro volte.
+3. **Il tuffo.** Si sale più in alto della mano e si picchia sulla crepa nel palmo, due volte.
+
+A nocciolo scoperto la Manta porta fin dentro la gabbia, così ci arriva anche chi ha solo la spada. `/battaglia 7 1`, `7 2`, `7 3`.
+Codice: `isole.luau` (server), `isole_pianta.luau` (isole, correnti, nubi), `isole_schermo.luau`. Il volo in groppa è del motore:
+`core.body_glide` e `core.body_balloon` insieme. Battute, numeri e atti sono proposte di Claude; Manta da cavalcare, parafulmini e
+tuffo erano nel piano approvato.
+
 ### Chi combatte da vicino
 
 * **L'eco**: una copia del corpo alta tre blocchi, con lo stesso taglio, che cammina nell'arena; una per giocatore, fino a
@@ -160,8 +177,8 @@ Le dà `/entita misura`. **Android non è misurato**, né un PC lento.
 
 ## Manca, per le prossime tappe
 
-* Le altre arene vere, una alla volta: le isole con la Manta; la Secca
-  con le navi; il cimitero e la wasteland insieme. Fuori dalla Cripta, dal laboratorio e dalla valle i personaggi oggi sono solo battute ed effetti: non si vedono.
+* Le altre arene vere, una alla volta: la Secca
+  con le navi; il cimitero e la wasteland insieme. Fuori dalla Cripta, dal laboratorio, dalla valle e dalle isole i personaggi oggi sono solo battute ed effetti: non si vedono.
 * Le ultime due tacche, il ventre e il più alto, e il finale. Chiusi i sette mondi il gioco lo dice e si ferma lì.
 * Le armi vere che ognuno porta con sé dalla storia: oggi il corredo è uguale per tutti. Il corpo non è solido: ci si passa attraverso.
 * La forza del nemico non cambia con il numero dei giocatori.

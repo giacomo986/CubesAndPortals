@@ -5,6 +5,7 @@
 local P = require("./cripta_pianta")
 local Q = require("./labo_pianta")
 local W = require("./valle_pianta")
+local S = require("./isole_pianta")
 local L = {}
 L.G = 64                                    -- the ring's top is walked on at G + 1
 L.IN, L.OUT = 31, 76                        -- the ring, from its middle at 0, 0
@@ -59,16 +60,7 @@ local GROUND: { Ground } = {
     end,
     Q.ground,
     W.ground,
-    -- One island and five round it, touching.
-    function(x, z, d, n)
-        local near = d - 14
-        for k = 0, 4 do
-            local a = math.pi / 2 + k * math.pi * 0.4
-            near = math.min(near, math.sqrt((x - 21 * math.cos(a)) ^ 2 + (z - 21 * math.sin(a)) ^ 2) - 8)
-        end
-        if near > -n then return if near < 3 and n > 0.45 then "nuvola" else nil, "nuvola", nil, nil end
-        return "prato", "terra", if wood(x, z, { { -9, -7 }, { 7, -7 }, { -9, 6 }, { 7, 6 } }, 2) then "pietra" else nil, 4
-    end,
+    S.ground,
 }
 -- A frame round a portal: its middle, 3 wide and 4 high, facing along z.
 local function frames(ctx: any, id: any, x: number, y: number, z: number)
@@ -82,8 +74,9 @@ local function frames(ctx: any, id: any, x: number, y: number, z: number)
 end
 local function arena(ctx: any, id: any, i: number)
     local X = 800 * i
-    for x = math.max(ctx.min_x, X - 34), math.min(ctx.max_x, X + 34) do
-        for z = math.max(ctx.min_z, -34), math.min(ctx.max_z, 34) do
+    local half = if i == S.I then S.HALF else 34
+    for x = math.max(ctx.min_x, X - half), math.min(ctx.max_x, X + half) do
+        for z = math.max(ctx.min_z, -half), math.min(ctx.max_z, half) do
             local dx = x - X
             local d = math.sqrt(dx * dx + z * z)
             local top, under, on, high = GROUND[i](dx, z, d, noise(x // 3, z // 3))
@@ -103,6 +96,7 @@ local function arena(ctx: any, id: any, i: number)
         if x >= ctx.min_x and x <= ctx.max_x and z >= ctx.min_z and z <= ctx.max_z then core.set_block(x, y, z, id[name]) end
     end
     if i == Q.I then Q.builds(sets) end
+    if i == S.I then S.builds(sets) end
     if i == P.I then
         P.builds(sets)
         frames(ctx, id, X + P.IN[1], L.G + 3, P.IN[2])
@@ -115,7 +109,8 @@ function L.build()
     local id = setmetatable({}, { __index = function(_, k: string) return core.node_id("soglia:" .. k) end }) :: any
     core.register_mapgen("soglia:soglia", function(ctx)
         for i = 1, #GROUND do
-            if ctx.max_x >= 800 * i - 34 and ctx.min_x <= 800 * i + 34 and ctx.max_z >= -34 and ctx.min_z <= 34 then arena(ctx, id, i) end
+            local half = if i == S.I then S.HALF else 34
+            if ctx.max_x >= 800 * i - half and ctx.min_x <= 800 * i + half and ctx.max_z >= -half and ctx.min_z <= half then arena(ctx, id, i) end
         end
         if ctx.min_x > 200 then return end
         for x = ctx.min_x, ctx.max_x do

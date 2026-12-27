@@ -745,6 +745,9 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
                                          m_limits.half_width)) {
                     // Hanging from a ledge: the fall ended in the hands.
                     fall_reset(s.fall, v.y);
+                } else if (s.movement.winged()) {
+                    // Astride something with wings, a dive is not a fall.
+                    fall_reset(s.fall, v.y);
                 } else if ((s.movement.glide || s.movement.balloon) && was_valid && now > was_when &&
                            (was_y - v.y) / (float)(now - was_when) < kGlideSink + kGlideDiveSink + 1.5f) {
                     // Under a glider's wing or in a balloon, coming down no

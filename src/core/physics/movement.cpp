@@ -634,6 +634,7 @@ MovementLimits limits_for(const MovementRules &rules)
         limits.max_vertical   = std::max(limits.max_vertical, kBalloonRise);
         limits.rise           = -1.0f;
     }
+    if (rules.winged()) limits.max_horizontal = std::max(limits.max_horizontal, kWingSpeed + kWingDive);
     return limits;
 }
 

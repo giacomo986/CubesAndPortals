@@ -9,7 +9,8 @@
 --   players the help of whoever fought there (HELP).
 --
 -- A world with a battle of its own says itself when its core is bare: the crypt
--- (cripta.luau), the laboratory (labo.luau), the valley (valle.luau). The others are still provisional.
+-- (cripta.luau), the laboratory (labo.luau), the valley (valle.luau),
+-- the islands (isole.luau). The others are still provisional.
 --
 -- Whoever cannot shoot has the echo and the splinters (echi.luau).
 --
@@ -21,6 +22,7 @@ local E = require("./echi")
 local K = require("./cripta")
 local Q = require("./labo")
 local W = require("./valle")
+local S = require("./isole")
 local B = {}
 local N = #M.LIST
 local WINDOW = 10                           -- seconds the core stays bare
@@ -51,9 +53,12 @@ type Own = {
     -- A blow that met the ground, or what stands on it: true if it was of any use. Who shoots without the gun in hand.
     struck: ((x: number, y: number, z: number, near: boolean) -> boolean)?,
     armed: ((p: number) -> boolean)?,
+    -- Whoever fell out of the bottom: true if it has seen to them. What its own blow is called (TITLE).
+    falls: ((p: number) -> boolean)?,
+    title: string?,
     blow: ((list: { number }, hard: number, mark: (kind: string, delay: number, x: number, z: number, r: number, hurt: number, high: number) -> ()) -> ())?,
 }
-local OWN: { [number]: Own } = { [K.I] = K :: any, [Q.I] = Q :: any, [W.I] = W :: any }
+local OWN: { [number]: Own } = { [K.I] = K :: any, [Q.I] = Q :: any, [W.I] = W :: any, [S.I] = S :: any }
 function B.mine(id: number): boolean
     for _, o in OWN do if o.mine(id) then return true end end
     return false
@@ -203,7 +208,7 @@ end
 -- ------------------------------------------------ the enemy's blows
 local TITLE: { [string]: string } = {
     secca = "Torri dal pavimento", cripta = "Il nocciolo cola lava", cimitero = "Sottosopra", wasteland = "Il serpente",
-    laboratorio = "Un quarto di giro", scariche = "Scariche dal soffitto", schegge = "Piovono schegge", basoalth = "Il pugno", isole = "Raffica: dietro un riparo",
+    laboratorio = "Un quarto di giro", scariche = "Scariche dal soffitto", schegge = "Piovono schegge", fulmini = "La mano chiama i fulmini", basoalth = "Il pugno", isole = "Raffica: dietro un riparo",
 }
 local function mark(i: number, kind: string, delay: number, x: number, z: number, r: number, hurt: number, p: number?, dx: number?, dz: number?)
     local b = { i = i, kind = kind, t = T + delay, x = x, z = z, r = r, hurt = hurt, p = p or 0, dx = dx or 0, dz = dz or 0 }
@@ -293,7 +298,7 @@ local function strikes(i: number)
     w.own = not w.own or #kinds == 0
     local kind = if w.own then id(i) else kinds[math.random(#kinds)]
     local special = if w.own and OWN[i] then OWN[i].blow else nil
-    tells(i, "colpo\t" .. TITLE[if special then (if i == Q.I then "scariche" else "schegge") else kind])
+    tells(i, "colpo\t" .. TITLE[if special then OWN[i].title or "schegge" else kind])
     sound(i, "avviso")
     if special then
         special(list, hard, function(what, delay, x, z, r, hurt, high) mark(i, what, delay, x, z, r, hurt, 0, high, 0) end)
@@ -618,6 +623,8 @@ function B.falls(p: number, x: number, y: number): boolean
         q.floats = 0
         core.body_movement(p)
     end
+    local o = OWN[i]
+    if o and o.falls and not closed[i] and o.falls(p) then return true end
     if i > 0 and did("isole") and not closed[i] then
         core.player_place(p, M.LIST[i].x + 0.5, L.G + 1.2, 18, 0, 0.1, -1)
         q.safe = T + 2.5

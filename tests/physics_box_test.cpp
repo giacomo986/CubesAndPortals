@@ -1082,6 +1082,33 @@ int main()
         check(turned > kGlideTurn * 0.9f && turned < kGlideTurn * 1.1f, "a glider curves wide, at kGlideTurn");
     }
 
+    // Both at once (MovementRules::winged): it flies where it looks, up too,
+    // and holds its height looking level; within what the server allows.
+    {
+        World sky;
+        const auto fly = [&](float pitch) {
+            Player p;
+            p.pos   = Vec3{0.5f, 200.0f, 0.5f};
+            p.yaw   = 1.5708f;
+            p.pitch = pitch;
+            MovementRules rules;
+            rules.glide = rules.balloon = true;
+            for (int i = 0; i < 240; ++i) player_update(p, sky, reg, rules, PlayerInput{}, 1.0f / 60.0f);
+            return p;
+        };
+        const Player level = fly(0.0f), up = fly(0.8f), down = fly(-0.8f);
+        std::printf("        on wings level: %.2f along, %.2f up; climbing %.2f, %.2f; diving %.2f, %.2f\n",
+                    (double)level.velocity.x, (double)level.velocity.y, (double)up.velocity.x, (double)up.velocity.y,
+                    (double)down.velocity.x, (double)down.velocity.y);
+        check(level.velocity.x > kWingSpeed - 0.5f && std::fabs(level.velocity.y) < 0.2f, "on wings, level, it holds its height");
+        check(up.velocity.y > 5.0f && up.pos.y > 210.0f, "looking up it climbs");
+        check(down.velocity.y < -10.0f, "looking down it dives");
+        MovementRules rules;
+        rules.glide = rules.balloon = true;
+        const MovementLimits limits = limits_for(rules);
+        check(limits.rise < 0.0f && limits.max_horizontal >= kWingSpeed + kWingDive, "and the server allows it");
+    }
+
     // In a balloon (core.body_balloon): jump held lifts it, crouch lets it
     // down, and nothing held it sinks slowly, the wind carrying it along +x;
     // the server lets it go to any height.

@@ -177,8 +177,8 @@ core.render.pass("soglia:valle", 103, function()
     aim += ((want - aim + math.pi) % (2 * math.pi) - math.pi) * 0.06
     local kick = math.clamp(1 - (V.clock - fired) / 0.5, 0, 1)
     machine("tank_hull", ax, G + 1, az, 0, 1)
-    machine("tank_turret", ax, G + 2.5, az + 0.3, aim, 1)
-    machine("tank_gun", ax + math.sin(aim) * (1.4 - kick), G + 3.1, az + 0.3 - math.cos(aim) * (1.4 - kick), aim, 1)
+    machine("tank_turret", ax, G + 2.5, az + 0.3, -aim, 1)
+    machine("tank_gun", ax + math.sin(aim) * (1.4 - kick), G + 3.1, az + 0.3 - math.cos(aim) * (1.4 - kick), -aim, 1)
     if kick > 0 then
         local mx, mz = ax + math.sin(aim) * 5.2, az - math.cos(aim) * 5.2
         fx("glow", mx, G + 3.1, mz, 3 * kick, 255, 210, 120, 255, 0)
@@ -191,7 +191,7 @@ core.render.pass("soglia:valle", 103, function()
     local lx, ly, lz = core.player_look(1)
     local at = S.at_gun()
     local mid = model("mg")
-    if mid > 0 then core.render.model(mid, gx, G + 2.2, gz, if at then math.atan2(lx or 0, -(lz or -1)) else 0, 1.1, if at then math.asin(math.clamp(ly or 0, -1, 1)) else 0) end
+    if mid > 0 then core.render.model(mid, gx, G + 2.2, gz, if at then -math.atan2(lx or 0, -(lz or -1)) else 0, 1.1, if at then math.asin(math.clamp(ly or 0, -1, 1)) else 0) end
     -- The reds' shells, and one in one's arms.
     for k = 0, 5 do
         local id = model("shell")
@@ -205,7 +205,7 @@ core.render.pass("soglia:valle", 103, function()
     local turn = V.clock * 0.22
     local hx, hy, hz = X + math.cos(turn) * 34, G + 21 + math.sin(V.clock * 0.7) * 1.5, 4 + math.sin(turn) * 26
     local heli = model("heli")
-    if heli > 0 then core.render.model(heli, hx, hy, hz, turn + math.pi, 1.1, -0.08, 0.16, 0, 1, nil, "spin", V.clock) end
+    if heli > 0 then core.render.model(heli, hx, hy, hz, math.pi - turn, 1.1, -0.08, 0.16, 0, 1, nil, "spin", V.clock) end
     if phase == "aperto" then
         local x, y, z, k = M.body(S.I, V.worlds[S.I], V.t)
         for n = 0, 1 do

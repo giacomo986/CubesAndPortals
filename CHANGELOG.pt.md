@@ -32,6 +32,9 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - **O vale da batalha** (`/battaglia 6`). Vermelhos e azuis juntos contra a legião e contra a mão, que desce como um punho de
   blocos: faça-o cair sobre as cargas, leve os projéteis dos vermelhos ao tanque dos azuis, suba nos nós dos dedos enquanto
   Basoalth o segura.
+- **As ilhas da batalha** (`/battaglia 7`). No ar, com asas e correntes: para-raios em ilhas que depois desabam, nuvens carregadas
+  nas costas da Manta, um mergulho na rachadura da palma.
+- **Montar algo com asas**: `core.body_glide` e `core.body_balloon` juntos, e se voa para onde se olha, também para cima.
 - **A Secca, o mar de névoa da Lanterna.** Com o add-on `morsalto`: chame o navio, suba e fale com Nina, na proa; vai quem está
   a bordo. Lá Vela enfrenta a sentinela que levou a família dela, em três partes: a luz, a abordagem, o escuro. O final dá a
   lente do farol, a chave que faltava para o último ato do laboratório; Vela leva para casa quem pedir. `/secca 1`, `2`, `3`,

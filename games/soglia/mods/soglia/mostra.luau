@@ -234,6 +234,13 @@ core.event.on("core:tick", function(ev)
         local m, l = w.mist, w.lamp
         core.mist(m[1], m[2], m[3], m[4], L.G - 6, 0.03, 10)
         core.mist_light(1, x, y + N * k / 2, z, 60 * glow, 2.0 * beat, 1.3 * beat, 0.38 * beat)
+        if w.id == "isole" then
+            -- One flies there: the lamps are where nobody goes.
+            core.mist_light(2, w.x, L.G + 190, 60, 270, l[1], l[2], l[3])
+            core.mist_light(3, w.x - 150, L.G + 90, 60, 250, l[1] * 0.8, l[2] * 0.8, l[3] * 0.9)
+            core.mist_light(4, w.x + 50, L.G - 95, -40, 190, 0.8, 0.4, 1.7)
+            return
+        end
         core.mist_light(2, w.x, L.G + 34, 22, 90, l[1], l[2], l[3])
         core.mist_light(3, w.x - 50, L.G + 44, 6, 110, l[1] * 0.7, l[2] * 0.7, l[3] * 0.8)
         core.mist_light(4, w.x + 40, L.G - 18, -30, 80, 0.9, 0.4, 1.8)

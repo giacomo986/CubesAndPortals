@@ -32,6 +32,9 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **La valle della battaglia** (`/battaglia 6`). Rossi e blu insieme contro la legione e contro la mano, che cala come un pugno
   di blocchi: farla cadere sulle cariche, portare i colpi dei rossi al carro dei blu, salirle sulle nocche mentre Basoalth la
   tiene giù.
+- **Le isole della battaglia** (`/battaglia 7`). In aria, con ali e correnti: parafulmini su isole che poi crollano, nubi cariche in
+  groppa alla Manta, un tuffo sulla crepa nel palmo.
+- **Cavalcare qualcosa con le ali**: `core.body_glide` e `core.body_balloon` insieme, e si vola dove si guarda, anche in salita.
 - **La Secca, il mare di nebbia della Lanterna.** Con l'add-on `morsalto`: si chiama la nave, si sale e si parla con Nina, a
   prua; parte chi è a bordo. Lì Vela affronta la sentinella che le ha preso la famiglia, in tre parti: la luce, l'abbordaggio,
   il buio. Dal finale si esce con la lente del faro, la chiave che mancava per l'ultimo atto del laboratorio; Vela riporta a
