@@ -59,7 +59,8 @@ C.on.sparo = function(w: { string })
     if x then core.play_sound(if w[2] == "shotgun" then "laboratorio:sparo_f" elseif w[2] == "chaingun" then "laboratorio:sparo_m" else "laboratorio:sparo_p", x, y + 1, z) end
 end
 C.on.barra = function(_, n) bar = n[2] end
-C.on.ripara = function(_, n) mending = n[2] > 0 end
+local fitting = false                    -- not mended: his arm put on
+C.on.ripara = function(_, n) mending, fitting = n[2] > 0, n[2] > 1 end
 C.on.pezzo = function(_, n) pieces = n[2] end
 C.on.attesa = function(_, n) wait_frost = n[2] end
 C.on.fizzle = function() note, note_left = tr("Un portale sta solo sul bianco."), 1.6 end
@@ -90,6 +91,19 @@ local function pressing(): boolean
     for _, w in PRESSED do if string.sub(name, 1, #w) == w then return true end end
     return false
 end
+-- Dado, when there is time to talk: he is asked with the same button.
+local dado_id = 0
+C.on.dado_qui = function(_, n) dado_id = math.floor(n[2]) end
+local function at_dado(): boolean
+    if dado_id == 0 then return false end
+    local x, y, z = core.player_pos(1)
+    local dx, dy, dz = core.player_look(1)
+    local mx, my, mz = core.mob_pos(dado_id)
+    if x == nil or dx == nil or mx == nil then return false end
+    local vx, vy, vz = mx - x, my + 0.8 - y - 1.5, mz - z
+    local l = math.max(math.sqrt(vx * vx + vy * vy + vz * vz), 0.1)
+    return l < 4.5 and (vx * dx + vy * dy + vz * dz) / l > 0.95
+end
 local mine = false                       -- the right button, held on Dado
 C.free = function(_: string): boolean return false end :: (action: string) -> boolean   -- somebody else's click (the kart, the grab)
 core.event.on("core:input", function(ev)
@@ -109,6 +123,11 @@ core.event.on("core:input", function(ev)
         return
     end
     if a == "mouse_right" and pressing() then return end
+    if a == "mouse_right" and at_dado() then
+        ev.cancel = true
+        core.net.send(0, "parla")
+        return
+    end
     local held = core.held_item(1)
     if held == "lab:portal_gun" and (a == "mouse_left" or a == "mouse_right") then
         ev.cancel = true
@@ -163,6 +182,14 @@ local cold: { { number } } = {}
 C.on.gelo = function(_, n) table.insert(cold, { n[2], n[3], n[4], 0 }) end
 local sparks: { { number } } = {}
 function C.spark(x: number, y: number, z: number, size: number?) table.insert(sparks, { x, y, z, 0, size or 0.8 }) end
+-- A shot of Dado's, and what the frost holds.
+local bolts: { { number } } = {}
+C.on.saetta = function(_, n)
+    table.insert(bolts, { n[2], n[3], n[4], n[5], n[6], n[7], 0 })
+    C.spark(n[5], n[6], n[7], 0.9)
+end
+local ice: { { number } } = {}
+C.on.ghiaccio = function(_, n) table.insert(ice, { n[2], n[3], n[4], 0, n[5] }) end
 C.on.scintille = function(_, n) C.spark(n[2], n[3], n[4]) end
 -- Dado in two places.
 local parts: { number }? = nil
@@ -170,7 +197,7 @@ C.on.giu = function(_, n)
     local p = parts
     local x, y, z = n[6], n[7], n[8]
     -- body and its turn, head, who carries it, how far mended; then the head as it is seen, and how much it has rolled
-    parts = { n[2], n[3], n[4], n[5], x, y, z, n[9], n[10], if p then p[10] else x, if p then p[11] else y, if p then p[12] else z, if p then p[13] else 0 }
+    parts = { n[2], n[3], n[4], n[5], x, y, z, n[9], n[10], if p then p[10] else x, if p then p[11] else y, if p then p[12] else z, if p then p[13] else 0, n[11] or 0 }
 end
 C.on.su = function() parts = nil end
 
@@ -200,6 +227,8 @@ core.event.on("core:tick", function(ev)
     ages(cones, 7, dt, 0.8)
     ages(cold, 4, dt, 0.8)
     ages(sparks, 4, dt, 0.6)
+    ages(bolts, 7, dt, 0.22)
+    ages(ice, 4, dt, 5)
     local r, g, b = wanted()
     local k = math.min(1, dt * 3)
     glow[1] += (r - glow[1]) * k; glow[2] += (g - glow[2]) * k; glow[3] += (b - glow[3]) * k
@@ -248,6 +277,15 @@ core.render.pass("laboratorio:mani", 100, function()
         core.render.fx("ring", f[1], f[2] + 0.3, f[3], 1 + 13 * k, 150, 215, 255, 255, k)
         core.render.fx("glow", f[1], f[2] + 0.8, f[3], 3 + 5 * k, 150, 215, 255, math.floor(120 * (1 - k)), k)
     end
+    for _, b in bolts do
+        local k = b[7] / 0.22
+        local q = math.max(0, k * 1.4 - 0.4)          -- its tail leaves the arm after its head has landed
+        local ax, ay, az = b[1] + (b[4] - b[1]) * q, b[2] + (b[5] - b[2]) * q, b[3] + (b[6] - b[3]) * q
+        core.render.fx("streak", ax, ay, az, 0.16 * (1 - k * 0.6), 127, 233, 255, math.floor(255 * (1 - k * 0.7)), 0.5, b[4], b[5], b[6])
+        core.render.fx("glow", b[1], b[2], b[3], 0.9 * (1 - k), 160, 240, 255, 230, 0.5)
+        core.render.fx("glow", b[4], b[5], b[6], 1.1 * (1 - k), 160, 240, 255, 230, 0.5)
+    end
+    for _, i in ice do core.render.fx("frost", i[1], i[2], i[3], 1.1, 160, 220, 255, 255, 0.4) end
     for _, s in sparks do
         core.render.fx("sparks", s[1], s[2], s[3], s[5], 255, 220, 140, 255, s[4] / 0.6)
         core.render.fx("glow", s[1], s[2], s[3], s[5] * 0.7, 255, 220, 140, math.floor(200 * (1 - s[4] / 0.6)), s[4] / 0.6)
@@ -281,11 +319,15 @@ core.render.pass("laboratorio:mani", 100, function()
             local k = C.clock * 0.7 % 1
             core.render.fx("ring", L.BEAM[1] + 0.5, L.BEAM[2] - 0.1, L.BEAM[3] + 0.5, 0.6 + 2 * (1 - k), 255, 206, 96, math.floor(255 * k), 0.5)
             core.render.fx("glow", L.BEAM[1] + 0.5, L.BEAM[2] - 0.1, L.BEAM[3] + 0.5, 1.8, 255, 206, 96, 120, 0.5)
+        elseif x and z > 75 and z < 89 then
+            local k = C.clock * 0.7 % 1
+            core.render.fx("ring", L.HOOK[1] + 0.5, L.HOOK[2] - 0.1, L.HOOK[3] + 0.5, 0.6 + 2 * (1 - k), 255, 206, 96, math.floor(255 * k), 0.5)
+            core.render.fx("glow", L.HOOK[1] + 0.5, L.HOOK[2] - 0.1, L.HOOK[3] + 0.5, 1.8, 255, 206, 96, 120, 0.5)
         end
     end
     local p = parts
     if p then
-        core.render.model(C.model("laboratorio:dado_corpo"), p[1], p[2], p[3], p[4], 1)
+        core.render.model(C.model(if p[14] > 0 then "laboratorio:dado_corpo_armato" else "laboratorio:dado_corpo"), p[1], p[2], p[3], p[4], 1)
         if p[8] == 0 then
             core.render.model(C.model("laboratorio:dado_testa"), p[10], p[11] + 0.05, p[12], p[13] * 0.4, 1, 0, p[13])
             core.render.fx("glow", p[10], p[11] + 0.4, p[12], 0.9 + 0.2 * math.sin(C.clock * 4), 127, 233, 255, 120, 0.5)
@@ -315,7 +357,7 @@ core.hud.pass("laboratorio:schermo", 100, function()
     if empty > 0 then C.text(0.5, 0.61, tr("Vuoto"), 0.03, 255, 120, 90, 255 * math.min(1, empty * 2)) end
     if wait_frost > 0 then C.text(0.5, 0.61, tr("Il gelo si ricarica"), 0.024, 150, 210, 255, 220) end
     if mending then
-        C.text(0.5, 0.56, tr("Tieni premuto il destro: ripara Dado"), 0.025, 127, 233, 255, 255)
+        C.text(0.5, 0.56, tr(if fitting then "Tieni premuto il destro: monta il braccio di Dado" else "Tieni premuto il destro: ripara Dado"), 0.025, 127, 233, 255, 255)
         if bar >= 0 then
             core.hud.rect(0.5, 0.595, 0.3, 0.018, 12, 16, 22, 210)
             core.hud.rect(0.5 - 0.145 * (1 - bar) / core.hud.aspect(), 0.595, 0.29 * bar, 0.012, 127, 233, 255, 255)

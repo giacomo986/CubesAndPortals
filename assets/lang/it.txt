@@ -2783,4 +2783,4 @@ Clessidra = Clessidra
 Lanciafiamme = Lanciafiamme
 
 # --- The engineer's laboratory (games/laboratorio, 2026-12-27) ---
-/laboratorio <chiavi|officina|studio|1|2|3|4|fuga|ritorno|nome|leva|capo> = /laboratorio <chiavi|officina|studio|1|2|3|4|fuga|ritorno|nome|leva|capo>
+/laboratorio <chiavi|officina|studio|arma|armato|1|2|3|4|fuga|ritorno|nome|leva|capo> = /laboratorio <chiavi|officina|studio|arma|armato|1|2|3|4|fuga|ritorno|nome|leva|capo>

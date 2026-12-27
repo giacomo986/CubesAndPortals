@@ -111,6 +111,80 @@ def dado(f):
         gamba(f, "leg_" + e, s * 4, CHEST)
 
 
+def cannone(f, bone="a", x=0, top=0):
+    """The welding arm, over a forearm: it points where the hand does, its sight on what is up when the arm is raised."""
+    f.box(bone, paint("steel"), (x - 4, x + 4), (-4, 4), (top - 17, top - 7))
+    f.rounded({"steel", "steel_dark", "steel_light"}, 2)
+    f.box(bone, "brass", (x - 4, x + 4), (-4, 4), (top - 9, top - 8))
+    f.box(bone, "rubber", (x - 3, x + 3), (-3, 3), (top - 20, top - 17))
+    f.box(bone, "steel_dark", (x - 2, x + 2), (-2, 2), (top - 23, top - 20))
+    f.box(bone, "eye", (x - 1, x + 1), (-1, 1), (top - 24, top - 22))
+    for s in (-5, 4):
+        f.box(bone, "eye", (x + s, x + s + 1), (-1, 1), (top - 15, top - 10))
+    f.box(bone, "pip", (x - 1, x + 1), (4, 7), (top - 14, top - 9))
+    f.box(bone, "eye", (x - 1, x + 1), (5, 7), (top - 15, top - 14))
+
+
+def armato(f):
+    dado(f)
+    cannone(f, "arm_L", -11, CHEST + 13)
+
+
+def corpo_armato(f):
+    corpo(f)
+    g = type(f)(V.COLOURS, (), V.GLOW)
+    cannone(g, "a", 0, 14)
+    f.bones["a"].update({(-20 + j, -5 + k - 2, i + 4): c for (i, j, k), c in g.bones["a"].items()})
+
+
+def canna(f):
+    f.box("a", paint("steel"), (-4, 4), (-4, 4), (6, 14))
+    f.rounded({"steel", "steel_dark", "steel_light"}, 2)
+    f.box("a", "rubber", (-3, 3), (-3, 3), (14, 17))
+    f.box("a", "steel_dark", (-2, 2), (-2, 2), (17, 21))
+    f.box("a", "brass", (-5, 5), (-5, 5), (4, 6))
+
+
+def cella(f):
+    f.box("a", "steel_dark", (-4, 4), (-4, 4), (2, 5))
+    f.box("a", "eye", (-3, 3), (-3, 3), (5, 13))
+    for x in (-4, 3):
+        for y in (-4, 3):
+            f.box("a", "steel_light", (x, x + 1), (y, y + 1), (5, 13))
+    f.box("a", "steel_dark", (-4, 4), (-4, 4), (13, 16))
+    f.box("a", "brass_light", (-1, 1), (-1, 1), (16, 18))
+
+
+def mirino(f, bone="a", up=4):
+    f.box(bone, "pip", (-3, 3), (-5, 5), (up, up + 6))
+    f.box(bone, "brass", (-4, 4), (4, 6), (up - 1, up + 7))
+    f.box(bone, "eye", (-2, 2), (5, 7), (up + 1, up + 5))
+    f.box(bone, "red", (-1, 1), (-3, -1), (up + 6, up + 7))
+
+
+def spazzino(f, sight=False):
+    """What sweeps the workshop: a low drum on wheels, two lamps for eyes, a brush in front that turns."""
+    for i in range(-10, 10):
+        for j in range(-10, 10):
+            d = math.hypot(i + .5, j + .5)
+            for k in range(3, 10):
+                if d < (10 if k < 8 else 8.5):
+                    f.put("body", "brass" if k == 5 and d > 9 else paint("ivory") if k > 5 else "steel_dark", (i, j, k))
+    for x in (-5, 3):
+        f.box("body", "pip", (x - 1, x + 3), (9, 10), (6, 9))
+        f.box("body", "eye", (x, x + 2), (10, 11), (6, 9))
+    for x in (-9, 7):
+        for y in (-6, 3):
+            f.box("body", "rubber", (x, x + 2), (y, y + 4), (0, 4))
+    f.box("body", "steel_light", (-7, -6), (-7, -6), (10, 18))
+    f.box("body", "lamp", (-8, -5), (-8, -5), (18, 20))
+    for n in range(8):
+        a = n / 8 * 2 * math.pi
+        f.limb("brush", "wire" if n % 2 else "patch", (0, 13, 2), (6 * math.cos(a), 13 + 6 * math.sin(a), 1), .8, .8)
+    if sight:
+        mirino(f, "body", 11)
+
+
 def corpo(f):
     """What is left on the floor when he goes to pieces: the trunk on its back, a leg here, an arm there."""
     busto(f)
@@ -348,6 +422,7 @@ def megaschermo(f):
 # name: (what makes it, metres to a cube, its joints)
 DADO = {"root": (None, (0, 0, 0)), "body": ("root", (0, 0, CHEST)), "head": ("body", (0, 0, HEAD)), "arm_L": ("body", (-11, 0, CHEST + 11)),
         "arm_R": ("body", (11, 0, CHEST + 11)), "leg_L": ("root", (-4, 0, CHEST)), "leg_R": ("root", (4, 0, CHEST))}
+SPAZZINO = {"root": (None, (0, 0, 0)), "body": ("root", (0, 0, 4)), "brush": ("body", (0, 13, 2))}
 SCARTO = {"root": (None, (0, 0, 0)), "body": ("root", (0, 0, 13)), "head": ("body", (0, 10, 18)), "jaw": ("head", (0, 11, 12)), "tail": ("body", (0, -14, 17)),
           "leg_FR": ("body", (5, 7, 13)), "leg_FL": ("body", (-6, 7, 13)), "leg_BR": ("body", (5, -10, 13)), "leg_BL": ("body", (-6, -10, 13))}
 
@@ -414,13 +489,19 @@ CLIPS = {
     },
 }
 CLIPS["scarto_vago"] = CLIPS["scarto"]
+CLIPS["dado_armato"] = {**CLIPS["dado"], "spara": even(.45, [{"arm_L": (90,), "head": (0, 4)}, {"arm_L": (112,), "body": (6, 8), "head": (0, -4)}, {"arm_L": (90,), "head": (0, 4)}, {"arm_L": (90,), "head": (0, 4)}])}
+SPIN = [{"brush": (0, 90 * n), "body": (0, 0, 1.5 * (-1) ** n)} for n in range(5)]
+CLIPS["spazzino"] = {"idle": even(2.0, SPIN), "walk": even(.5, SPIN), "run": even(.3, SPIN), "death": even(.5, [{}, {"body": (20,)}])}
+CLIPS["spazzino_mirino"] = CLIPS["spazzino"]
 ALL = {"dado": (dado, .03, DADO), "scarto": (scarto, .04, SCARTO), "scarto_vago": (lambda f: scarto(f, .42), .04, SCARTO),
        "dado_testa": (testa, .03, None), "dado_corpo": (corpo, .03, None),
        "pezzo_antenna": (antenna, .03, None), "pezzo_braccio": (lambda f: braccio(f, "a", 0, 18), .03, None), "pezzo_gamba": (gamba, .03, None), "pezzo_busto": (busto, .03, None),
        "pezzo_batteria": (batteria, .03, None), "segmento": (segmento, .0625, None), "punta": (punta, .0625, None), "occhio": (occhio, .06, None),
        "palpebra": (palpebra, .06, None), "fauci": (fauci, .08, None), "nocciolo": (nocciolo, .05, None), "bobina": (bobina, .014, None),
        "consolle": (consolle, .05, None), "armadio": (armadio, .05, None), "registratore": (registratore, .025, None), "rullo": (rullo, .025, None),
-       "megaschermo": (megaschermo, .05, None)}
+       "megaschermo": (megaschermo, .05, None), "dado_armato": (armato, .03, DADO), "dado_corpo_armato": (corpo_armato, .03, None),
+       "arma_canna": (canna, .03, None), "arma_cella": (cella, .03, None), "arma_mirino": (mirino, .03, None),
+       "spazzino": (spazzino, .035, SPAZZINO), "spazzino_mirino": (lambda f: spazzino(f, True), .035, SPAZZINO)}
 
 
 def clips_on(stem, joints, size):

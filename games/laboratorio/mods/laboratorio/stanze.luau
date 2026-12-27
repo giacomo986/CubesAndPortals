@@ -62,6 +62,8 @@ function R.sets()
     R.want("porta2", if S.is("dado") then 0 else -1)
     R.want("porta3", if S.is("nastro") then 0 else -1)
     R.want("lava0", if S.is("valvola0") then 0 else -1)
+    R.want("muro", if S.is("muro") then 0 else -1)
+    R.want("calcinacci", if S.is("muro") then B.calcinacci else -1)
     core.set_block(L.VALVE0[1], L.VALVE0[2], L.VALVE0[3], if S.is("valvola0") then B.valve_shut else B.valve_open)
     for _, t in L.TARGETS do core.set_block(t[1], t[2], t[3], B.bersaglio) end
     pieces()

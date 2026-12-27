@@ -40,6 +40,9 @@ node("cenere", 66, 64, 66, 0, "stone")
 node("rete", 150, 156, 164)              -- stops a body; a portal's shot and light go through
 core.node_glass(B.rete, 60)
 node("macerie", 104, 104, 106, 0, "stone")
+node("toppa", 158, 140, 116, 0, "stone")  -- a hole in a wall, filled in by somebody in a hurry
+node("calcinacci", 104, 104, 106, 0, "stone")
+shape("calcinacci", { { 0.05, 0, 0.1, 0.5, 0.28, 0.6 }, { 0.55, 0, 0.45, 0.95, 0.4, 0.9 }, { 0.6, 0, 0.05, 0.85, 0.14, 0.3 } })
 node("braccio", 176, 130, 62)
 node("braccio_giunto", 123, 91, 43)
 node("braccio_luce", 90, 70, 50)

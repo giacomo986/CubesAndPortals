@@ -231,6 +231,10 @@ aiuta e gli dice sempre "Ti farai male, Pepe." "Questa volta no!"
 - Li si incontra più volte, ogni volta con una nuova bomba fallita: fuliggine che li annerisce, un
   cratere minuscolo, un fiore, una bomba che rimbalza via, una che esplode al contrario e risucchia
   i blocchi.
+- **In laboratorio** (chiesto da Giacomo il 27 dicembre 2026, `miccia.luau` in `games/laboratorio`): li chiama un campanello
+  nello studio dell'ingegnere, con scritto di non suonarlo. La bomba numero sessantadue "non rompe: incolla", e apre un
+  muro: dentro c'era la canna del braccio di Dado. Pepe vorrebbe "incollarne uno grande"; Bruno lo sa e non spiega. Il
+  congegno al polso di Bruno lì non viene nominato.
 - **L'equivoco**: stavano provando una bomba il giorno della frattura, e Pepe è convinto di essere
   stato lui a spezzare il mondo. Si chiarisce quando l'ingegnere ritrova la memoria.
 - **Il loro ruolo**: chiedono ingredienti strani da altri mondi (zolfo dell'inferno, cristalli delle

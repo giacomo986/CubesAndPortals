@@ -4,6 +4,7 @@ local M = require("./missioni")
 local S = require("./stato")
 local D = require("./dado")
 local E = {}
+E.side = function(_: number): M.Task? return nil end      -- what is on the side (arma.luau), given by init.luau
 E.guide = function(_: number): string? return nil end    -- what Dado is saying to do now (guida.luau), given by init.luau
 function E.all(p: number): { M.Task }
     local act = tonumber(S.get("atto")) or 0
@@ -22,11 +23,16 @@ function E.all(p: number): { M.Task }
             table.insert(out, { title = "La leva", hint = "Davanti alla breccia. Su, e poi giù. Stavolta lo decidi tu.", done = act >= 3 })
         end
     end
+    local more = E.side(p)
+    if more then table.insert(out, more) end
     return out
 end
--- On the bar: the first not done.
+-- On the bar: the first not done, and what is on the side while there is no fight.
 function E.now(p: number): { M.Task }
-    for _, t in E.all(p) do if not t.done then return { t } end end
-    return {}
+    local out: { M.Task } = {}
+    for _, t in E.all(p) do
+        if not t.done and (#out == 0 or t.side and E.guide(p) == nil) then table.insert(out, t) end
+    end
+    return out
 end
 return E

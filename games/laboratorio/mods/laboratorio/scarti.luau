@@ -38,6 +38,15 @@ local function vague(s: One, on: boolean)
     core.mob_undying(s.id, on)
     s.act = ""
 end
+-- The nearest to a place, of those that are whole; and which it is.
+function M.near(x: number, y: number, z: number, far: number): (number?, number, number, number)
+    local best, bx, by, bz, id = far, nil :: number?, 0.0, 0.0, 0
+    for _, s in all do
+        local d = math.sqrt((s.x - x) ^ 2 + (s.y - y) ^ 2 + (s.z - z) ^ 2)
+        if not s.vague and s.does ~= "nasce" and d < best then best, bx, by, bz, id = d, s.x, s.y + 0.5, s.z, s.id end
+    end
+    return bx, by, bz, id
+end
 -- Whoever it goes for: a player, or Dado if he is nearer.
 local function prey(s: One): (number, number?, number, number)
     local p, far = A.nearest(s.x, s.y, s.z)

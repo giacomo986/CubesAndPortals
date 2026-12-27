@@ -19,6 +19,13 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   e o que já fez; a barra de missões a mantém escrita e uma marca azul fica no ponto a alcançar. Em pedaços, explica
   antes de tudo como consertá-lo. Dá para consertá-lo com a corda na mão, um golpe não interrompe mais a mão, e por 12
   segundos depois nada o atinge. As válvulas no fundo agora se fecham.
+- **Missão secundária no laboratório: o braço de Dado.** Consertado Dado, fala-se com ele com o botão direito: falta-lhe o
+  braço de soldador. Três peças, cada uma com uma ferramenta da oficina: a célula atrás de uma rede (portais), a mira nas
+  costas do Varredor, que foge (gelo), o cano emparedado no escritório. Monta-se à mão, experimenta-se contra quatro
+  Scarti, e daí em diante Dado atira: nos Scarti, nas esferas que vêm contra ele e no núcleo do Hóspede quando está aberto.
+- **Pepe e Bruno no laboratório.** Na prateleira alta do escritório, aonde se sobe com a corda, há uma campainha com um aviso
+  para não tocar. Quem toca os vê chegar com a bomba número sessenta e dois, que abre a parede com o cano.
+  `/laboratorio arma` começa na missão, `/laboratorio armato` a dá por terminada.
 - **Corda: sobe-se mais de três vezes mais rápido** (Shift, de 3 para 10 metros por segundo), onde houver uma corda.
 - **O laboratório, depois do primeiro teste.** As ferramentas aparecem na mão. Com uma ferramenta na mão, o botão direito aperta
   o que está à frente, e os comandos da ferramenta ficam escritos na tela. A viga da corda brilha e a lanterna acende o

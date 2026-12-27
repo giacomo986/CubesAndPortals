@@ -13,6 +13,8 @@
 --   dado.luau      the robot, whole and in pieces
 --   ospite.luau    the fight, in four parts; scarti.luau what falls off it
 --   guida.luau     what Dado tells each player to do, one step at a time
+--   arma.luau      a mission on the side: Dado's arm, and his shooting
+--   miccia.luau    Pepe and Bruno, called by a bell to open a wall; visita.luau what is seen of it
 --   fuga.luau      the kart and the road; finale.luau the last act
 --   schermo.luau, mostro.luau, ritorno.luau   a player's machine: the hands, l'Ospite, the road and the last act
 --   elenco.luau    what there is to do (missioni.luau shows it)
@@ -21,6 +23,7 @@ if core.side() == "client" then
     require("@self/schermo")
     require("@self/mostro")
     require("@self/ritorno")
+    require("@self/visita")
     require("@self/postazione")
     require("@self/missioni").shows("laboratorio")
     return
@@ -44,15 +47,19 @@ for _, n in { "consolle", "armadio", "registratore", "rullo", "megaschermo" } do
 local R = require("@self/stanze")
 local O = require("@self/ospite")
 local H = require("@self/guida")
+local W = require("@self/arma")
+local V = require("@self/miccia")
+W.wall = V.sets
 local G = require("@self/fuga")
 local Z = require("@self/finale")
 local T = require("@self/talk")
 local E = require("@self/elenco")
 E.guide = H.hint
+E.side = W.task
 require("@self/missioni").start("laboratorio", "Il laboratorio", E.now, E.all)
 
 require("@self/segni").over(function() return if D.up() then D.id else 0 end, 1.5, function(_)
-    return if S.is("dado") and not S.is("nastro") then "next" else nil
+    return W.sign() or (if S.is("dado") and not S.is("nastro") then "next" else nil)
 end)
 core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
 core.event.on("core:tick", function(ev)
@@ -67,12 +74,14 @@ core.event.on("core:tick", function(ev)
     D.step(dt)
     O.step(dt)
     H.step(dt)
+    W.step(dt)
+    V.step(dt)
     G.step(dt)
     Z.step(dt)
 end)
 
 -- For trying it: from any point of it.
-core.command("laboratorio", "<chiavi|officina|studio|1|2|3|4|fuga|ritorno|nome|leva|capo> -- the engineer's laboratory, from there", "admin")
+core.command("laboratorio", "<chiavi|officina|studio|arma|armato|1|2|3|4|fuga|ritorno|nome|leva|capo> -- the engineer's laboratory, from there", "admin")
 core.event.on("core:command", function(ev)
     if ev.name ~= "laboratorio" then return end
     local p = ev.player :: number
@@ -88,6 +97,7 @@ core.event.on("core:command", function(ev)
         S.set("vinto", if n >= 4 then "1" else "")
         S.set("fuori", if n >= 5 then "1" else "")
         for _, w in S.NEW do S.set("chiave:" .. w, "") end
+        if n < 2 then W.sets(false) end
         S.set("atto", "")
         S.set("parte", "")
         O.stops()
@@ -105,6 +115,12 @@ core.event.on("core:command", function(ev)
         upto(1)
         seven()
         to(0.5, L.G + 1, 49.5)
+    elseif word == "arma" then           -- Dado's arm, from the asking: the rest stays as it is
+        if S.is("dado") then O.stops() else upto(2) end
+        W.sets(false)
+        A.give_all(p)
+        to(0.5, L.G + 1, 55.5)
+    elseif word == "armato" then W.sets(true)
     elseif word == "studio" then
         upto(2)
         A.give_all(p)
@@ -127,7 +143,7 @@ core.event.on("core:command", function(ev)
         if word == "ritorno" then Z.keys(p) end
         if word == "nome" then to(0.5, L.G + 1, 78.5) else to(0.5, L.G + 1, 96.5) end
     else
-        core.chat(p, "/laboratorio <chiavi|officina|studio|1|2|3|4|fuga|ritorno|nome|leva|capo>")
+        core.chat(p, "/laboratorio <chiavi|officina|studio|arma|armato|1|2|3|4|fuga|ritorno|nome|leva|capo>")
         return
     end
     core.notice(p, "Laboratorio: " .. word)

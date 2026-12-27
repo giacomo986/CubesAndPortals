@@ -529,6 +529,45 @@ local function dies()
         D.says("Sette su dieci. Reggeva una volta sola. Era questa.", true)
     end)
 end
+-- So much off its life; the part ends when its share of it is gone.
+local function takes(damage: number)
+    hp -= damage
+    A.tell(0, "colpo", 1)
+    if clip_left <= 0 then act("hurt", 0.4) end
+    local least = most / 4 * (4 - O.part)
+    if hp > least then return end
+    hp = least
+    if O.part == 4 then return dies() end
+    local n = O.part + 1
+    A.sound("urlo", x, y, z)
+    A.tell(0, "scossa", 0.8)
+    clears()
+    O.part = -n                          -- between two parts: it reels, nobody is struck
+    since = 0
+end
+-- Dado's shot at the core from there, if it is open and in sight: where it lands.
+function O.strikes(sx: number, sy: number, sz: number, damage: number): (number?, number, number)
+    if O.part < 1 or O.part > 4 or not open() or shown < 0.5 then return nil, 0, 0 end
+    local cx, cy, cz = x + math.sin(yaw) * 2.7, y - 0.2, z - math.cos(yaw) * 2.7
+    local dx, dy, dz = cx - sx, cy - sy, cz - sz
+    local l = math.max(math.sqrt(dx * dx + dy * dy + dz * dz), 0.1)
+    local _, _, _, wall = core.raycast(sx, sy, sz, dx / l, dy / l, dz / l, l)
+    if wall and wall < l - 2.5 then return nil, 0, 0 end
+    takes(damage)
+    return cx, cy, cz
+end
+-- One of the things it throws, near there and not come through a portal: gone, and where it was.
+function O.fends(px: number, py: number, pz: number, far: number): (number?, number, number)
+    for i, o in orbs do
+        if o.t > 0.25 and (o.x - px) ^ 2 + (o.y - py) ^ 2 + (o.z - pz) ^ 2 < far ^ 2 and (px - o.x) * o.vx + (pz - o.z) * o.vz > 0 then
+            table.remove(orbs, i)
+            A.tell(0, "schizza", o.id, o.x, o.y, o.z)
+            core.play_sound("lab_core:ospite_splash", o.x, o.y, o.z)
+            return o.x, o.y, o.z
+        end
+    end
+    return nil, 0, 0
+end
 -- What the core takes.
 table.insert(A.shots, function(p: number, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, far: number, damage: number): boolean
     if O.part < 1 or O.part > 4 then return false end
@@ -556,22 +595,7 @@ table.insert(A.shots, function(p: number, ox: number, oy: number, oz: number, dx
     local reach = if open() then 2.7 else 1.6
     local d, along = A.near_line(ox, oy, oz, dx, dy, dz, x + fx * reach, y - 0.2, z + fz * reach)
     if open() and d < 1.35 and along > 0 and along < far + 1.5 then
-        hp -= damage
-        A.tell(0, "colpo", 1)
-        if clip_left <= 0 then act("hurt", 0.4) end
-        local least = most / 4 * (4 - O.part)
-        if hp <= least then
-            hp = least
-            if O.part == 4 then dies()
-            else
-                local n = O.part + 1
-                A.sound("urlo", x, y, z)
-                A.tell(0, "scossa", 0.8)
-                clears()
-                O.part = -n              -- between two parts: it reels, nobody is struck
-                since = 0
-            end
-        end
+        takes(damage)
         return true
     end
     local e, on = A.near_line(ox, oy, oz, dx, dy, dz, x, y, z)

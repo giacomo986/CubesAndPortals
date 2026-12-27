@@ -19,6 +19,13 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   hold and what they have already done; the mission bar keeps it written and a blue mark stands on the place meant. In
   pieces, he first explains how to mend him. He can be mended with the rope in hand, a blow no longer stops the hand, and
   for 12 seconds after it nothing touches him. The valves in the pit can now be shut.
+- **A side mission in the laboratory: Dado's arm.** Once Dado is mended, talk to him with the right button: he is without his
+  welder's arm. Three pieces, each got with one of the workshop's tools: the cell behind a net (portals), the sight on the
+  back of the Sweeper, which runs away (frost), the barrel walled in in the study. It is put on by hand, tried on four
+  Scarti, and from then on Dado shoots: at the Scarti, at the orbs that come at him, and at the Host's core when it is open.
+- **Pepe and Bruno in the laboratory.** On the study's high shelf, reached with the rope, is a bell with a sign saying not to
+  ring it. Whoever rings it sees them come with bomb number sixty-two, which opens the wall with the barrel in it.
+  `/laboratorio arma` starts from the mission, `/laboratorio armato` has it done.
 - **Rope: more than three times quicker to go up** (Shift, from 3 to 10 metres a second), wherever there is one.
 - **The laboratory, after its first trial.** Tools are seen in the hand. With a tool in the hand the right button presses what
   is in front of you, and the tool's controls are written on the screen. The rope's beam glows and the torch lights the

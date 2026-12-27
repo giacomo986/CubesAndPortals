@@ -19,6 +19,9 @@ local D = {}
 core.register_mob("laboratorio:dado", core.register_model("laboratorio:dado", "dado.gltf"), 1000, 5.2, "worker", 0, 1, 1, "", 1, nil, true, nil, false, "mod:never")
 core.register_mob("laboratorio:dado_testa", core.register_model("laboratorio:dado_testa", "dado_testa.gltf"), 1000, 0, "worker", 0, 1, 1, "", 1, nil, false, nil, false, "mod:never")
 core.register_model("laboratorio:dado_corpo", "dado_corpo.gltf")
+-- The same with his welding arm on (arma.luau).
+core.register_mob("laboratorio:dado_armato", core.register_model("laboratorio:dado_armato", "dado_armato.gltf"), 1000, 5.2, "worker", 0, 1, 1, "", 1, nil, true, nil, false, "mod:never")
+core.register_model("laboratorio:dado_corpo_armato", "dado_corpo_armato.gltf")
 
 local TIME = 3.0                         -- seconds of one hand
 local WHOLE = 5                          -- blows he takes
@@ -30,6 +33,10 @@ D.id = 0
 D.pieces = 0                             -- of the seven, on the bench
 D.hp = WHOLE
 D.patches = 0
+D.armed = false                          -- his arm is on him: he shoots
+D.fit = false                            -- and it is there to be put on, by whoever holds the button
+D.fitted = function() end :: () -> ()
+local aims = 0.0                         -- until then he stands and points
 -- What a fight has him do: where to stand, and how. Asked every half second.
 D.job = nil :: ((number) -> (number?, number, number, string))?
 local face = F.new(0)
@@ -82,17 +89,35 @@ local function gone()
 end
 local function said()
     if D.does == "giu" then
-        A.tell(0, "giu", body.x, body.y, body.z, body.yaw, head.x, head.y, head.z, head.by, done)
+        A.tell(0, "giu", body.x, body.y, body.z, body.yaw, head.x, head.y, head.z, head.by, done, if D.armed then 1 else 0)
     else A.tell(0, "su") end
 end
 function D.stands(x: number, y: number, z: number)
     gone()
     D.does, D.hp, done, head.by = "va", WHOLE, 0, 0
-    D.id = core.spawn_mob("laboratorio:dado", x, y, z)
+    D.id = core.spawn_mob(if D.armed then "laboratorio:dado_armato" else "laboratorio:dado", x, y, z)
     core.mob_undying(D.id, true)
     face = F.new(D.id)
     said()
 end
+function D.arms(on: boolean)
+    if D.armed == on then return end
+    D.armed = on
+    if D.up() and D.id ~= 0 then
+        core.mob_become(D.id, if on then "laboratorio:dado_armato" else "laboratorio:dado")
+        core.mob_undying(D.id, true)
+        clip = ""
+    end
+end
+-- One shot that way: turned to it, the arm up, a moment.
+function D.points(x: number, z: number)
+    aims = A.clock + 0.45
+    clip = ""
+    core.mob_face(D.id, x, z)
+    D.act("spara")
+end
+-- Both hands on the machine's arm: he cannot.
+function D.holds(): boolean return clip == "regge" end
 function D.on_bench()
     gone()
     D.does, done = "banco", 0
@@ -140,6 +165,10 @@ end
 local function by_hand(p: number): boolean
     if D.does == "banco" then
         if D.pieces < 7 then return false end
+    elseif D.does == "va" and D.fit then
+        local hx, hy, hz = D.place()
+        local x, y, z = core.player_pos(p)
+        return x ~= nil and (x - hx) ^ 2 + (z - hz) ^ 2 < 3 ^ 2 and math.abs(y - hy) < 2
     elseif D.does ~= "giu" or head.by == 0 then return false end
     local bx, by, bz = body.x, body.y, body.z
     if D.does == "banco" then bx, by, bz = L.DADO.x, L.DADO.y - 1, L.DADO.z end
@@ -150,24 +179,34 @@ D.mended = function(_: boolean) end :: (first: boolean) -> ()
 local function mends(dt: number)
     local hands = 0
     for p, s in A.players do
-        local word = if by_hand(p) then "1" else "0"
+        local word = if not by_hand(p) then "0" elseif D.does == "va" then "2" else "1"
         if near[p] ~= word then
             near[p] = word
             A.tell(p, "ripara", word)
         end
-        if word == "1" and s.holding > 0 then hands += 1 end
+        if word ~= "0" and s.holding > 0 then hands += 1 end
     end
+    if D.does == "va" and not D.fit then done = 0 end
     if hands == 0 then return end
     local was = done
     done = math.min(1, done + dt * hands / TIME)
     if was // 0.17 ~= done // 0.17 then
-        local x, y, z = if D.does == "banco" then L.DADO.x else body.x, if D.does == "banco" then L.DADO.y else body.y, if D.does == "banco" then L.DADO.z else body.z
+        local x, y, z = body.x, body.y, body.z
+        if D.does == "banco" then x, y, z = L.DADO.x, L.DADO.y, L.DADO.z elseif D.does == "va" then x, y, z = D.place() end
         A.sound("ripara", x, y + 0.5, z)
         A.tell(0, "scintille", x, y + 0.6, z)
     end
     A.tell(0, "barra", done)
     if done < 1 then return end
     A.tell(0, "barra", -1)
+    if D.does == "va" then
+        done, D.fit = 0, false
+        for _, s in A.players do s.holding = 0 end
+        local x, y, z = D.place()
+        A.sound("dado_torna", x, y + 1, z)
+        D.fitted()
+        return
+    end
     local first = D.does == "banco"
     if first then D.stands(L.DADO.x + 2.6, L.G + 1, L.DADO.z - 1.6)
     else
@@ -216,7 +255,20 @@ local function goes()
         core.mob_goto(D.id, D.place())
         return
     end
+    if A.clock < aims then return end
+    if clip == "spara" then D.act("") end         -- the arm down again, whatever he does next
     local x, y, z = D.place()
+    -- Still, while somebody is at his arm.
+    if D.fit then
+        local q, near_by = A.nearest(x, y, z)
+        local qx, _, qz = core.player_pos(q)
+        if near_by < 3.5 and qx then
+            if core.mob_going(D.id) then core.mob_goto(D.id, math.floor(x), math.floor(y), math.floor(z)) end
+            D.act("")
+            core.mob_face(D.id, qx, qz)
+            return
+        end
+    end
     if D.job then
         local gx, gy, gz, how = (D.job :: any)(D.id)
         if gx then

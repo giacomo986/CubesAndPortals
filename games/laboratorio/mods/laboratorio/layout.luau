@@ -98,6 +98,10 @@ L.DIAL = { x0 = -12, x1 = -6, y = 24, z = 73, button = { -9, 22, 73 } }
 L.DADO = { x = 0.5, y = 22, z = 60.5 }
 L.TAPE = { 7, 22, 77 }                   -- the recorder, a cabinet as tall as a player
 L.STATION = { x = 7.5, z = 83, wall = 9.98, up = 26.5 }     -- the desk, and the middle of the screen over it
+-- What Dado's arm is made of, walled in in the study and behind the net (arma.luau); the third runs about.
+-- And the bell that calls who can open that wall (miccia.luau), on the high shelf.
+L.ARMA = { canna = { 5.5, 22.7, 74.6 }, cella = { 9.5, 21.1, 36.0 }, campanello = { -10, 30, 85 } } :: { [string]: { number } }
+L.HOOK = { -6, 33, 85 }                  -- the lit end the rope holds on to, before that shelf
 L.VALVES = { { -23, 9, 114 }, { 23, 9, 114 }, { 0, 9, 137 } }
 L.WRITING = { x = 0.5, y = 30.5, z = 88.9 }
 L.BOARD = { x = -8.92, y = 24.5, z = 82.0 }
@@ -153,6 +157,13 @@ function L.build(B: { [string]: number })
     for _, c in { { 15, -2, 2, 0 }, { 20, -1, 2, 0 }, { 25, 1, 3, 1 }, { 29, 2, 5, 1 }, { 33, 2, 5, 1 }, { 37, 1, 3, 0 }, { 41, -1, 2, 0 }, { 45, -1, 1, 0 } } do
         for z = c[1], c[1] + 1 do box(c[2], G + 1 + c[4], z, c[3], G + 4, z, 0) end
     end
+    -- A niche off it, behind a net, white inside and white across from it.
+    room(8, 10, 34, 37, G + 1, G + 4, B.pannello_scuro, B.pavimento, B.soffitto)
+    box(7, G + 1, 35, 7, G + 3, 36, B.rete)
+    box(6, G + 1, 35, 6, G + 3, 36, 0)
+    box(11, G + 1, 34, 11, G + 3, 37, B.panel)
+    box(0, G + 1, 35, 0, G + 3, 36, B.panel)
+    put(9, G + 5, 36, B.lampada)
     -- 2: the workshop.
     room(-14, 14, 47, 72, G + 1, G + 8, B.pannello, B.pavimento, B.soffitto)
     for _, x in { -15, 15 } do box(x, G + 2, 47, x, G + 2, 72, B.pannello_riga) end
@@ -249,6 +260,21 @@ function L.build(B: { [string]: number })
     put(5, G + 1, 88, B.appendiabiti)
     put(5, G + 2, 88, B.appendiabiti)
     box(-6, 29, 89, 6, 32, 89, B.cenere)
+    box(-9, 28, 84, -8, 28, 86, B.legno)                             -- a high shelf, and the hook before it
+    put(L.HOOK[1], L.HOOK[2], L.HOOK[3], B.presa_accesa)
+    put(-10, 31, 85, B.lampada)
+    put(L.ARMA.campanello[1], L.ARMA.campanello[2], L.ARMA.campanello[3], B.pulsante)
+    -- A pillar by the door with a hole in it, patched: the barrel is in there.
+    box(3, G + 1, 75, 7, G + 3, 75, B.pannello)
+    box(4, G + 1, 74, 6, G + 3, 74, 0)
+    for x = 4, 6 do
+        for y = G + 1, G + 3 do
+            if y == G + 3 and x == 4 then continue end
+            put(x, y, 75, B.toppa)
+            note("muro", x, y, 75)
+        end
+    end
+    for _, c in { { 4, 76 }, { 6, 76 }, { 7, 76 }, { 3, 77 } } do note("calcinacci", c[1], G + 1, c[2]) end
     for _, x in { -5, 5 } do put(x, G + 4, 74, B.lampada) end
     for _, z in { 78, 83, 87 } do put(10, 32, z, B.lampada) end
     for _, z in { 77, 86 } do put(-10, G + 5, z, B.lampada) end

@@ -228,6 +228,10 @@ helps him and always says "You'll get hurt, Pepe." "Not this time!"
   contraption on his wrist, a few steps beyond them, which shuts behind them. `/incontro` plays it again; the lines are in `incontro/scene.luau`.
 - Met again and again, each time with a new failed bomb: soot that blackens them, a tiny crater,
   a flower, a bomb that bounces away, one that blows inward and pulls blocks in.
+- **In the laboratory** (asked by Giacomo on 27 December 2026, `miccia.luau` in `games/laboratorio`): a bell in the engineer's
+  study calls them, with a sign saying not to ring it. Bomb number sixty-two "doesn't break things: it glues them", and it
+  opens a wall: inside was the barrel of Dado's arm. Pepe would like to "glue a big one"; Bruno knows and does not explain.
+  What Bruno wears on his wrist is not mentioned there.
 - **The misunderstanding**: they were testing a bomb on the day of the fracture, and Pepe is sure
   he is the one who broke the world. It clears up when the engineer gets his memory back.
 - **Their part**: they ask for odd ingredients from other worlds (sulphur from the inferno,

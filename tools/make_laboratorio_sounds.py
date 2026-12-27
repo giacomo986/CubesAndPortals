@@ -110,6 +110,10 @@ ALL = {
     "generatore": lambda: mix((0, 1.6, hiss(1.0, 3200, lambda t: math.exp(-t * 5))), (0, 1, sweep(1.1, 300, 30, 2, .9)), (.1, .8, clank(240, 6))),
     "rotto": lambda: mix((0, 1, hiss(.5, 2200, lambda t: math.exp(-t * 9))), *((.04 * n, .6, clank(260 + 90 * (n % 3), 16)) for n in range(4))),
     "sparo_p": lambda: mix((0, 1.4, hiss(.22, 3400, lambda t: math.exp(-t * 26))), (0, 1, sweep(.14, 220, 60, 10))),
+    "dado_spara": lambda: mix((0, 1, sweep(.16, 1500, 320, 9, .5)), (0, .5, hiss(.1, 5200, lambda t: math.exp(-t * 40)))),
+    # Pepe and Bruno: their bell, and a bang.
+    "campanello": lambda: mix(*((.09 * n, 1, make(.7, lambda t: tone(t, 1960, 9) + .5 * tone(t, 3920 * 1.02, 12))) for n in range(7))),
+    "botto": lambda: mix((0, 2.2, hiss(1.1, 1300, lambda t: math.exp(-t * 5))), (0, 1.8, sweep(.7, 105, 26, 4)), (.02, .7, hiss(.2, 5200, lambda t: math.exp(-t * 24)))),
     "sparo_f": lambda: mix((0, 1.8, hiss(.5, 2100, lambda t: math.exp(-t * 11))), (0, 1.2, sweep(.25, 130, 36, 8))),
     "sparo_m": lambda: mix((0, 1.2, hiss(.12, 3000, lambda t: math.exp(-t * 38))), (0, 1, sweep(.09, 260, 90, 14))),
     "motore": lambda: mix((0, 1, make(1.0, lambda t: math.tanh(2 * math.sin(2 * math.pi * 62 * t)) * .6 + .3 * math.sin(2 * math.pi * 31 * t)))),

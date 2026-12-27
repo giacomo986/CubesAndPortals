@@ -193,6 +193,14 @@ def all_of():
     yield "sotto", plate((60, 66, 74), 58, False)[0]
     yield "sgabello", tile((70, 52, 44), .08, 59)[0]
     yield "scala", tile((150, 154, 160), .06, 55)[0]
+    im, d = tile((158, 140, 116), .06, 60)
+    for y in (0, 8, 16, 24):
+        d.line((0, y, 31, y), fill=(120, 104, 84))
+        for x in range(4 if y % 16 else 12, 32, 16):
+            d.line((x, y, x, y + 7), fill=(120, 104, 84))
+    d.line((3, 2, 11, 12, 9, 19, 18, 29), fill=(70, 58, 48))
+    yield "toppa", im
+    yield "calcinacci", stain(tile((132, 122, 110), .1, 61)[0], (84, 76, 68), 62, 6, 5)
     yield "macerie", stain(plate((104, 104, 106), 56)[0], (50, 48, 50), 57, 8, 6)
 
 

@@ -230,6 +230,10 @@ sempre diz "Você vai se machucar, Pepe." "Desta vez não!"
 - Encontrados várias vezes, cada vez com uma nova bomba que falha: fuligem que os deixa pretos, uma
   cratera minúscula, uma flor, uma bomba que sai quicando, uma que explode para dentro e puxa os
   blocos.
+- **No laboratório** (pedido por Giacomo em 27 de dezembro de 2026, `miccia.luau` em `games/laboratorio`): chama-os uma
+  campainha no escritório do engenheiro, com um aviso para não tocar. A bomba número sessenta e dois "não quebra: cola", e
+  abre uma parede: dentro estava o cano do braço de Dado. Pepe gostaria de "colar uma coisa grande"; Bruno sabe e não
+  explica. O aparelho no pulso de Bruno não é mencionado ali.
 - **O mal-entendido**: estavam testando uma bomba no dia da fratura, e Pepe tem certeza de que foi
   ele quem partiu o mundo. Esclarece-se quando o engenheiro recupera a memória.
 - **O papel deles**: pedem ingredientes estranhos de outros mundos (enxofre do inferno, cristais

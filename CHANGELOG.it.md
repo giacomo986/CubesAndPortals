@@ -19,6 +19,13 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   in mano e che cosa ha già fatto; la barra delle missioni la tiene scritta e un segno azzurro sta sul punto da
   raggiungere. Fatto a pezzi, spiega prima di tutto come ripararlo. Si ripara anche con la corda in mano, un colpo non
   ferma più la mano, e appena riparato non lo tocca niente per 12 secondi. Le valvole sul fondo ora si chiudono.
+- **Missione secondaria nel laboratorio: il braccio di Dado.** Riparato Dado, gli si parla con il tasto destro: gli manca il
+  braccio da saldatore. Tre pezzi, ognuno con un attrezzo dell'officina: la cella dietro una rete (portali), il mirino sulla
+  schiena dello Spazzino, che scappa (gelo), la canna murata nello studio. Lo si monta a mano, lo si prova contro quattro
+  scarti, e da lì Dado spara: agli scarti, alle sfere che gli arrivano addosso e al nocciolo dell'Ospite quando è aperto.
+- **Pepe e Bruno in laboratorio.** Sullo scaffale alto dello studio, dove si sale con la corda, c'è un campanello con scritto
+  di non suonarlo. Chi lo suona se li vede arrivare con la bomba numero sessantadue, che apre il muro con la canna.
+  `/laboratorio arma` parte dalla missione, `/laboratorio armato` la dà per finita.
 - **Corda: si risale più di tre volte più in fretta** (Maiusc, da 3 a 10 metri al secondo), ovunque ci sia una corda.
 - **Laboratorio, dopo la prima prova.** Gli attrezzi si vedono in mano. Con un attrezzo in mano il tasto destro preme ciò
   che si ha davanti, e i comandi dell'attrezzo sono scritti sullo schermo. La trave della corda brilla e la torcia
