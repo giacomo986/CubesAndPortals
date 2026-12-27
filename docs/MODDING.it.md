@@ -1996,6 +1996,9 @@ suo client e controllati dal server con quelli.
   chiusa.
 * Che aspetto hanno (`core.player_wear`), quando un deltaplano è pronto, e salire e scendere dalla
   mongolfiera sono del mod.
+* **Parkour per uno solo: `core.body_parkour(player, on)`.** Quello che `core.parkour` dà a un mondo
+  intero, per un giocatore e in qualsiasi momento: muri su cui correre e da cui darsi la spinta, scivolate,
+  `core.rope`. Per un tratto di un mondo che non è tutto parkour: le schegge di `games/soglia`.
 * **Una fune senza parkour: `core.body_rope(player, on)`.** In un mondo senza parkour, permette a un
   giocatore di appendersi con `core.rope` -- solo la fune: il salto la lascia, accovacciarsi la allunga,
   lo scatto la accorcia, e il server ammette l'oscillazione. La pistola a fune di `mods/rewards`.

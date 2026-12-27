@@ -1520,6 +1520,19 @@ local api: { Fn } = {
            .. "player's machine.",
     },
     {
+        name = "body_parkour",
+        host = "body_parkour",
+        ret  = "flag",
+        args = {
+            { name = "player", type = "int", doc = "The id every event carries in its `player` field." },
+            { name = "on", type = "bool", default = true, doc = "false and the body walks as the world's others." },
+        },
+        doc = "core.parkour for ONE player, at any time like core.body_movement: walls to run along and to "
+           .. "kick off, slides, backflips and core.rope, for a stretch of a world that is not all "
+           .. "parkour. core.body_movement keeps it. Returns 1, or 0 for a player who is not in this "
+           .. "world.",
+    },
+    {
         name = "body_rope",
         host = "body_rope",
         ret  = "flag",

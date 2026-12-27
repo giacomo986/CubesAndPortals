@@ -10,6 +10,7 @@ local S = require("./isole_pianta")
 local Y = require("./cimi_pianta")
 local Z = require("./strada_pianta")
 local V = require("./ventre_pianta")
+local F = require("./schegge_pianta")
 local L = {}
 L.G = 64                                    -- the ring's top is walked on at G + 1
 L.IN, L.OUT = 31, 76                        -- the ring, from its middle at 0, 0
@@ -109,6 +110,19 @@ function L.build()
                 for z = math.max(ctx.min_z, b[3]), math.min(ctx.max_z, b[4]) do
                     for y = 0, 17 do
                         local name = V.cell(x - V.X, y, z)
+                        if name then core.set_block(x, L.G + y, z, id[name]) end
+                    end
+                end
+            end
+        end
+        -- The splinters of the other worlds, past that.
+        for k, s in F.LIST do
+            local X = F.x(k)
+            if ctx.max_x < X - s.half or ctx.min_x > X + s.half or ctx.max_z < -s.deep or ctx.min_z > s.deep then continue end
+            for x = math.max(ctx.min_x, X - s.half), math.min(ctx.max_x, X + s.half) do
+                for z = math.max(ctx.min_z, -s.deep), math.min(ctx.max_z, s.deep) do
+                    for y = -3, 13 do
+                        local name = F.cell(k, x - X, y, z)
                         if name then core.set_block(x, L.G + y, z, id[name]) end
                     end
                 end

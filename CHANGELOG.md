@@ -38,6 +38,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **The battle's graveyard and wasteland** (`/battaglia 3`, `/battaglia 4`): two sides of one wall. In the graveyard, in third person, a
   combo throws pieces of it up to Lisandra, who reaps them; in the wasteland it runs round a ring road, and from a buggy its plates are
   torn off with the harpoon, with Tobia's copies thrown into its gears. A good blow on one side opens a weak spot on the other.
+- **The tallest, and the end** (`games/soglia`): the last notch is fought on the ring, against the taller copy of the engineer, who has the player's
+  own weapons. His guard broken, the fight falls into one of the closed worlds, and whoever fought there takes a tool from him. Then the veil, the lever, and the bride and groom. `/battaglia 9`.
 - **The belly** (`games/soglia`): with the seven worlds shut the threshold swallows whoever is on it. Five rooms in the dark, where one follows
   Vela's scream and not the voices, and what the taller copy of the engineer remembers. `/battaglia 8`.
 - **`core.view_free(on, lift, rest)`**: where the camera round a body that drives goes back to, in degrees from straight behind: what one

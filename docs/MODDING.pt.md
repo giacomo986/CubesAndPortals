@@ -1825,6 +1825,9 @@ seu cliente e conferidos pelo servidor com eles.
   (no servidor e num mundo jogado sozinho); uma asa fechada lá no alto cai de onde se fechou.
 * Como eles parecem (`core.player_wear`), quando uma asa-delta está pronta, e entrar e sair de um balão
   são coisa do mod.
+* **Parkour para um só: `core.body_parkour(player, on)`.** O que `core.parkour` dá a um mundo inteiro,
+  para um jogador e a qualquer momento: paredes para correr e tomar impulso, deslizadas, `core.rope`. Para
+  um trecho de um mundo que não é todo parkour: as lascas de `games/soglia`.
 * **Uma corda sem parkour: `core.body_rope(player, on)`.** Num mundo que não faz parkour, deixa um
   jogador se pendurar em `core.rope` -- só a corda: o pulo solta, agachar a estica, correr a recolhe,
   e o servidor permite o balanço. A arma de corda de `mods/rewards`.

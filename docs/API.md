@@ -1400,6 +1400,21 @@ Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 | `server` | string | — | A friend server, as /friend named it. |
 | `text` | string | — | Up to 4000 bytes. |
 
+## `core.body_parkour`
+
+```luau
+core.body_parkour(player: number, on: boolean?) -> boolean
+```
+
+core.parkour for ONE player, at any time like core.body_movement: walls to run along and to kick off, slides, backflips and core.rope, for a stretch of a world that is not all parkour. core.body_movement keeps it. Returns 1, or 0 for a player who is not in this world.
+
+Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `player` | number | — | The id every event carries in its `player` field. |
+| `on` | boolean | `true` | false and the body walks as the world's others. |
+
 ## `core.body_rope`
 
 ```luau

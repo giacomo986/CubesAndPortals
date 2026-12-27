@@ -15,6 +15,10 @@
 --
 -- The seven shut, the ring turns inside out and swallows whoever is on it: the belly (ventre.luau).
 --
+-- Out of it, the ninth notch is fought on the ring, with the tallest (alto.luau).
+--
+-- Between an act and the next the cut slips, onto a piece of another of the game's worlds (schegge.luau).
+--
 -- Whoever cannot shoot has the echo and the splinters (echi.luau).
 --
 -- Nobody dies: whoever falls starts from the ring, and a notch taken is kept.
@@ -30,6 +34,8 @@ local S = require("./isole")
 local Y = require("./cimi")
 local Z = require("./strada")
 local V = require("./ventre")
+local H = require("./alto")
+local F = require("./schegge")
 local B = {}
 local N = #M.LIST
 local WINDOW = 10                           -- seconds the core stays bare
@@ -75,7 +81,7 @@ type Own = {
 local OWN: { [number]: Own } = { [A.I] = A :: any, [K.I] = K :: any, [Q.I] = Q :: any, [W.I] = W :: any, [S.I] = S :: any, [Y.I] = Y :: any, [Z.I] = Z :: any }
 function B.mine(id: number): boolean
     for _, o in OWN do if o.mine(id) then return true end end
-    return false
+    return H.mine(id) or F.mine(id)
 end
 -- The gun of these arenas, provisional: the real ones will want what each player brings.
 B.GUN = "soglia:raggio"
@@ -220,6 +226,11 @@ end
 
 -- ------------------------------------------------ blows taken
 local function away(p: number, line: string)
+    if H.raises(p) then
+        player(p).safe = T + 3
+        core.net.send(p, "dice\t" .. line)
+        return
+    end
     core.player_place(p, L.SPAWN.x, L.SPAWN.y, L.SPAWN.z, 0, 0.1, -1)
     core.heal(p, 100)
     player(p).safe = T + 3
@@ -331,7 +342,7 @@ local BLOWS: { [string]: Attack } = {
 }
 local function strikes(i: number)
     local w, list, hard = worlds[i], there(i), count()
-    w.next = T + math.max(2.6, 6 - 0.55 * hard) * (0.85 + math.random() * 0.3)
+    w.next = T + math.max(2.6, 6 - 0.55 * hard) * (0.85 + math.random() * 0.3) * (if F.slow(i) then 1.8 else 1)
     if #list == 0 then return end
     local kinds = {}
     local spared = if OWN[i] then OWN[i].spares else nil
@@ -407,6 +418,7 @@ local HELP: { [string]: string } = {
 }
 -- The seven are shut: that long, and whoever is on the ring is in the belly.
 local swallow = 0.0
+local rises = 0.0                           -- when the tallest comes out, with somebody on the ring
 function B.swallows(secs: number) swallow = T + secs end
 V.finished = function()
     for _, p in core.players() do
@@ -415,11 +427,13 @@ V.finished = function()
     end
     core.net.send(0, "tacca\t0\t1")
     core.net.send(0, "passato\t1")
+    rises = T + 7
     for k = 0, N do sound(k, if k == 0 then "ruggito" else "campana") end
 end
 function B.closes(i: number)
     if closed[i] then return end
     closed[i] = true
+    H.closed(i)
     worlds[i].gone = T + 5
     core.log(`soglia: {id(i)} chiuso, {count()} su {N}`)
     worlds[i].bare = 0
@@ -446,6 +460,8 @@ function B.bares(i: number)
 end
 local function hides(i: number)
     local w = worlds[i]
+    -- An act is over: before the next, the cut slips.
+    if OWN[i] and w.took >= OWN[i].PER then F.soon(i) end
     w.bare, w.cracks = 0, 0
     goes(i, M.LIST[i].shut)
     if OWN[i] then OWN[i].hidden() end
@@ -519,11 +535,24 @@ local function aims(p: number): Aim?
         if echo then got = 0 end
         if got == C.CORE and o and o.reaches and not o.reaches(x, y, z) then got, stopped = 0, true end
     end
+    if H.on() then
+        local other, near = H.along(x, y, z, dx, dy, dz, far)
+        if other then echo, far, got, stopped = other, near, 0, false end
+    end
+    if F.inside(x) then
+        local other, near = F.along(x, y, z, dx, dy, dz, far)
+        if other then echo, far, got, stopped = other, near, 0, false end
+    end
     return { i = i, x = x, y = y, z = z, dx = dx, dy = dy, dz = dz, far = far, got = got, echo = echo, stopped = stopped }
 end
 function B.shoots(p: number)
     local q = player(p)
     if T < q.cool then return end
+    local px = core.player_pos(p)
+    if px and F.inside(px) and F.fires(p) then
+        q.cool = T + EVERY - 0.03
+        return
+    end
     local a = aims(p)
     if a == nil then return end
     local o = OWN[a.i]
@@ -578,14 +607,51 @@ function B.starts(text: string?)
     end
     for i = 1, N do core.net.send(0, state(i)) end
 end
+-- Out of a splinter, and into the act that waited.
+F.back = function(i: number, who: { number }, won: boolean, _: number)
+    local w = worlds[i]
+    if w then w.next, w.empty = T + (if won then 9 else 5), 0 end
+    for _, p in who do
+        core.net.send(p, "nero")
+        core.heal(p, if won then 100 else 8)
+        player(p).safe = T + 3
+        if i == 0 or closed[i] then core.player_place(p, L.SPAWN.x, L.SPAWN.y, L.SPAWN.z, 0, 0.1, -1)
+        else core.player_place(p, M.LIST[i].x + 0.5, L.G + 1.1, 23.5, 0, 0.1, -1) end
+        core.net.send(p, if won then "dice\tIl taglio si richiude. Là dentro si muove più piano, per un po'." else "dice\tIl taglio si richiude. Non hai perso niente: solo tempo.")
+    end
+end
+-- Whoever is in a world, onto splinter k now.
+function B.slips(p: number, k: number)
+    local x = core.player_pos(p)
+    local i = if x then math.max(0, M.where(x)) else 0
+    F.slips(i, if i > 0 then there(i) else { p }, k)
+end
 function B.resets()
+    F.resets()
     E.clears()
     for _, o in OWN do o.resets() end
     B.starts(nil)
     V.resets()
-    swallow = 0
+    H.resets()
+    swallow, rises = 0, 0
     saves()
     for _, p in core.players() do away(p, "La Morte: «Dall'inizio, allora. La clessidra non si offende.»") end
+end
+-- The seven shut and the belly behind one, with k of the tallest's tools gone (alto.luau).
+function B.last(k: number)
+    F.resets()
+    for i = 1, N do
+        if closed[i] then continue end
+        closed[i] = true
+        E.clears(i)
+        if OWN[i] then OWN[i].closed() end
+        core.net.send(0, state(i))
+    end
+    saves()
+    blows, swallow, rises = {}, 0, 0
+    core.storage_set("ventre", "9")
+    H.resets()
+    H.starts(k)
 end
 -- World i from the beginning of one of its acts (the crypt's three bombs).
 function B.act(i: number, act: number)
@@ -597,14 +663,31 @@ function B.act(i: number, act: number)
     core.net.send(0, state(i))
 end
 -- Which cut stands in the middle of the ring: a further one for every notch.
-function B.ring(): number return if count() == N then (if V.done() then 4 else 6) else math.min(6, count() + 1) end
+function B.ring(): number return if H.empty() then 0 elseif count() == N then (if V.done() then 4 else 6) else math.min(6, count() + 1) end
 
 local sweep, turned = 0.0, false
+local was_in: { [number]: number } = {}
 function B.tick(dt: number)
     T += dt
     links()
+    F.tick(T, dt)
+    for _, p in core.players() do
+        local x = core.player_pos(p)
+        if x == nil then continue end
+        local i = M.where(x)
+        if was_in[p] == 0 and i > 0 and not closed[i] and not H.on() then F.enters(i, p) end
+        was_in[p] = i
+    end
     E.tick(T, BATTLE)
     V.tick(T, dt)
+    if count() == N and V.done() and not H.done() and not H.on() and #there(0) > 0 then
+        if rises == 0 then rises = T + 5 end
+        if T > rises then
+            rises = 0
+            H.starts()
+        end
+    end
+    H.tick(T, dt, BATTLE)
     if count() == N and not V.done() then
         -- Whoever is on the ring, now or when they come back to it.
         local ring = {}
@@ -654,7 +737,7 @@ function B.tick(dt: number)
         local w = worlds[i]
         local list = there(i)
         if closed[i] then
-            if T > w.gone then for _, p in list do away(p, if count() == N then "La Morte: «Ne restano due. Quelle non hanno una porta. Vi trovano loro.»" else "La Morte: «Questo non serve più a nessuno. Chiudo.»") end end
+            if T > w.gone and not H.on() then for _, p in list do away(p, if count() == N then "La Morte: «Ne restano due. Quelle non hanno una porta. Vi trovano loro.»" else "La Morte: «Questo non serve più a nessuno. Chiudo.»") end end
             continue
         end
         if w.bare > 0 then
@@ -669,12 +752,13 @@ function B.tick(dt: number)
         end
         if #list > 0 then
             if w.empty > 0 then w.next, w.empty = T + 3.5, 0 end
-            if B.on and T > w.next then strikes(i) end
+            if B.on and T > w.next and not F.waits(i) then strikes(i) end
             if volley and w.bare == 0 then
                 cracks(i, 9)
                 tells(i, "bordata")
                 sound(i, "cannonata")
             end
+        elseif F.waits(i) then w.empty = 0
         else
             -- Left alone it mends, unless the soldiers hold it; a notch never comes back.
             w.empty += dt
@@ -697,13 +781,23 @@ function B.tick(dt: number)
     core.net.send(0, string.format("ora\t%.2f", T))
     for i = 1, N do core.net.send(0, state(i)) end
     core.net.send(0, `passato\t{if V.done() then 1 else 0}`)
+    core.net.send(0, `altofatto\t{if H.done() then 1 else 0}`)
     local now = {}
     for _, p in core.players() do now[p] = player(p) end
     who = now
 end
 -- Below the ground by enough: true if it has been seen to.
 function B.falls(p: number, x: number, y: number): boolean
+    if F.inside(x) then
+        if y > L.G - 9 then return false end
+        F.falls(p)
+        return true
+    end
     if V.inside(x) or y > L.G - OUT then return false end
+    if H.on() then
+        away(p, DEATH[math.random(#DEATH)])
+        return true
+    end
     local i = M.where(x)
     local q = player(p)
     if q.floats > 0 then

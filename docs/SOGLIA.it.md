@@ -197,6 +197,36 @@ stessa stanza, dove poi si chiude più in fretta. Chi viene preso ricomincia la 
 * Stanze, battute, numeri e il trucco delle due ombre sono proposte di Claude. L'idea del ventre e dell'urlo che guida era già nel piano approvato.
 * **Le anime** che fanno luce sono sempre tre: il conto vero sta nel mondo del cimitero e da qui non si legge ancora.
 
+## Il più alto, la nona tacca, e la fine
+
+Passato il ventre, sull'anello la forma si ripiega dentro la copia più alta dell'ingegnere (`alto.luau`, disegno in
+`alto_schermo.luau`; prova con `/battaglia 9`, che dà per chiusi i sette mondi e per passato il ventre; `9 1`..`9 7` con
+altrettanti attrezzi già tolti, `9 8` dal punto più basso, `9 9` dalla leva).
+
+* **Il duello.** Si para: finché si para un colpo vale poco. Ogni suo colpo ha un segno rosso, e quando è finito il petto resta
+  scoperto per circa due secondi: lì ogni colpo vale quattro. Vale qualunque arma, da vicino o da lontano.
+* **Gli attrezzi.** Ha la spada e sette attrezzi del giocatore, uno per mondo. Rotta la guardia si cade in uno dei mondi chiusi,
+  nell'ordine in cui sono stati chiusi (se non lo si sa, in quello della lista). Lì usa solo quell'attrezzo: se manca tutti, chi ha
+  combattuto in quel mondo lo afferra; cinque colpi e l'attrezzo è perso per sempre.
+
+| Mondo | Attrezzo | Come si scansa | Chi lo afferra |
+| --- | --- | --- | --- |
+| Secca | arpione | si esce dalla linea | Vela, con la cima |
+| Cripta | bombe | si esce dai cerchi | Pepe e Bruno |
+| Cimitero | falce | si salta | Lisandra |
+| Wasteland | copie | non si resta in mezzo | Tobia, con le copie sue |
+| Laboratorio | portali | ci si allontana dal portale blu | Dado, che gliene chiude uno addosso |
+| Basoalth | raggio | ci si sposta di lato | i soldati rossi e blu |
+| Isole | salto | si esce dal cerchio | la Manta |
+
+* **A mani vuote** gli escono di dosso i pezzi delle sentinelle: un braccio che gira basso o alto (salto o accovacciati) e le torri.
+* **Il punto più basso.** Prende tutti e non c'è più niente con cui colpire. Poi la copia ferma la propria mano, parla per la prima
+  volta e tiene aperto il taglio da dentro. Gli sposi sono ai due lati del velo: quattro colpi a tempo di tamburo, i loro e quello del giocatore.
+* **La leva** la abbassa il giocatore. La copia se ne va, il velo cade, gli sposi si toccano per la prima volta, arriva la Morte, la
+  Morsalto risale da sotto l'anello.
+* Chi cade si rialza lì vicino e lui riprende fiato (30% della guardia). La guardia cresce con il numero dei giocatori.
+* L'andamento viene dal piano approvato. Battute, numeri, quale attrezzo sta in quale mondo e il colpo a tempo sono proposte di Claude.
+
 ## Un corpo solo
 
 Tutte le forme sono tagli dello **stesso** corpo (`at(x, y, z, w)` in `corpo.luau`): un taglio è un punto e tre angoli,
@@ -250,7 +280,10 @@ Le dà `/entita misura`. **Android non è misurato**, né un PC lento.
 
 ## Manca, per le prossime tappe
 
-* L'ultima tacca, il più alto, e il finale. Passato il ventre il gioco lo dice e si ferma lì.
+* Dopo la fine: la scelta delle quaranta anime sugli sposi, la nave riparata e potenziata, le nozze. Oggi il gioco si ferma sull'anello vuoto.
+* Tarantolone che batte il tempo solo se perdonato: oggi il tamburo c'è sempre, da lontano. Dal suo mondo qui non si legge niente.
+* La copia che imita i giocatori a turno nell'aspetto: oggi cambia solo chi prende di mira.
+* Le schegge degli altri mondi (parkour, kart, sparatutto, piattaforme, arena, torri, landa, backrooms).
 * Il conto vero delle anime nel ventre.
 * Le armi vere che ognuno porta con sé dalla storia: oggi il corredo è uguale per tutti. Il corpo non è solido: ci si passa attraverso.
 * La forza del nemico non cambia con il numero dei giocatori.
