@@ -811,8 +811,14 @@ end
 
 -- Where Dado stands, part by part.
 D.job = function(_: number): (number?, number, number, string)
-    if O.part < 1 or O.part > 4 then return nil, 0, 0, "" end
     local dx, dy, dz = D.place()
+    if S.is("vinto") then
+        -- He keeps the light on: with them as far as the gallery's edge, and not a step out on the road.
+        local q = A.nearest(dx, dy, dz)
+        local _, _, qz = core.player_pos(q)
+        if qz and qz > 136 then return -6.5, L.GAL + 1, 133.5, "" end
+    end
+    if O.part < 1 or O.part > 4 then return nil, 0, 0, "" end
     if O.part == 4 then
         local ax, az = L.arm(7, 14.7)
         return ax, FLOOR, az, if arms >= 6 then "regge" else ""

@@ -92,7 +92,7 @@ core.render.pass("laboratorio:ritorno", 100, function()
     if behind then
         -- Closer than the laboratory, and nobody saw it come.
         local t = behind[4]
-        shape(behind[1], behind[2], behind[3], 1.15, if t > 1.2 and t < 1.5 or t > 3.4 and t < 4.3 then 1 else 0.2, 255)
+        shape(behind[1], behind[2], behind[3], 1.15, if t > 1.2 and t < 1.5 or t > 3.4 and t < 4.3 then 1 else 0.45, 255)
     elseif open and pz and pz > 140 then
         -- It stands where the laboratory was, over all of it, lit now and then from inside.
         local beat = clock * 0.37 % 1
