@@ -38,10 +38,13 @@ SRV="$BUILD/src/server/cnp_server"
 CLI="$BUILD/src/client/cnp_client"
 
 mkdir -p "$HERE"
-if [ "$FRESH" = 1 ]; then
+# Il terreno salvato resta com'era: quando le arene cambiano si rifa' il mondo.
+GROUND="$(cat "$ROOT"/games/soglia/mods/soglia/layout.luau "$ROOT"/games/soglia/mods/soglia/*_pianta.luau | sha1sum | cut -c1-16)"
+if [ "$FRESH" = 1 ] || [ "$(cat "$HERE/terreno" 2>/dev/null)" != "$GROUND" ]; then
     rm -f "$HERE"/soglia.world*
-    echo "== mondo salvato cancellato"
+    echo "== mondo salvato cancellato (nuovo, o le arene sono cambiate)"
 fi
+echo "$GROUND" > "$HERE/terreno"
 if ss -uln 2>/dev/null | grep -q ":$PORT "; then
     echo "soglia.sh: la porta UDP $PORT è già in uso; PORT=25466 tools/soglia.sh"
     exit 1
