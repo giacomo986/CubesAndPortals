@@ -13,6 +13,8 @@
 -- (cimi.luau, strada.luau, parete.luau), the laboratory (labo.luau), the valley (valle.luau),
 -- the islands (isole.luau).
 --
+-- The seven shut, the ring turns inside out and swallows whoever is on it: the belly (ventre.luau).
+--
 -- Whoever cannot shoot has the echo and the splinters (echi.luau).
 --
 -- Nobody dies: whoever falls starts from the ring, and a notch taken is kept.
@@ -27,6 +29,7 @@ local W = require("./valle")
 local S = require("./isole")
 local Y = require("./cimi")
 local Z = require("./strada")
+local V = require("./ventre")
 local B = {}
 local N = #M.LIST
 local WINDOW = 10                           -- seconds the core stays bare
@@ -402,6 +405,18 @@ local HELP: { [string]: string } = {
     basoalth = "Un soldato: «Rossi e blu, stesso bersaglio! Dove non ci siete voi, ci siamo noi.»",
     isole = "La Manta plana sotto i mondi rimasti: chi cade nel vuoto, lo riprende lei.",
 }
+-- The seven are shut: that long, and whoever is on the ring is in the belly.
+local swallow = 0.0
+function B.swallows(secs: number) swallow = T + secs end
+V.finished = function()
+    for _, p in core.players() do
+        local x = core.player_pos(p)
+        if x and V.inside(x) then away(p, "Nina: «Capitano! Ne è uscito uno in più. Quello più alto... chi è?»") end
+    end
+    core.net.send(0, "tacca\t0\t1")
+    core.net.send(0, "passato\t1")
+    for k = 0, N do sound(k, if k == 0 then "ruggito" else "campana") end
+end
 function B.closes(i: number)
     if closed[i] then return end
     closed[i] = true
@@ -414,6 +429,7 @@ function B.closes(i: number)
     saves()
     core.net.send(0, state(i))
     core.net.send(0, string.format("tacca\t%d\t%d", i, M.NOTCHES - count()))
+    if count() == N then B.swallows(9) end
     core.net.send(0, "dice\t" .. HELP[id(i)])
     for k = 0, N do sound(k, if k == i then "ruggito" else "campana") end
 end
@@ -566,6 +582,8 @@ function B.resets()
     E.clears()
     for _, o in OWN do o.resets() end
     B.starts(nil)
+    V.resets()
+    swallow = 0
     saves()
     for _, p in core.players() do away(p, "La Morte: «Dall'inizio, allora. La clessidra non si offende.»") end
 end
@@ -579,13 +597,37 @@ function B.act(i: number, act: number)
     core.net.send(0, state(i))
 end
 -- Which cut stands in the middle of the ring: a further one for every notch.
-function B.ring(): number return if count() == N then 4 else math.min(6, count() + 1) end
+function B.ring(): number return if count() == N then (if V.done() then 4 else 6) else math.min(6, count() + 1) end
 
-local sweep = 0.0
+local sweep, turned = 0.0, false
 function B.tick(dt: number)
     T += dt
     links()
     E.tick(T, BATTLE)
+    V.tick(T, dt)
+    if count() == N and not V.done() then
+        -- Whoever is on the ring, now or when they come back to it.
+        local ring = {}
+        for _, p in core.players() do
+            local x = core.player_pos(p)
+            if x and M.where(x) == 0 then table.insert(ring, p) end
+        end
+        if #ring > 0 then
+            if swallow == 0 then B.swallows(6) end
+            if not turned and T > swallow - 4 then
+                turned = true
+                for _, p in ring do
+                    core.net.send(p, string.format("rovescia\t%.2f", swallow))
+                    core.net.send(p, "dice\tLa soglia si rovescia come un guanto. Non c'è dove andare.")
+                end
+                sound(0, "ruggito")
+            end
+            if T > swallow then
+                swallow, turned = 0, false
+                V.takes(ring)
+            end
+        end
+    end
     for _, o in OWN do o.tick(T, dt, BATTLE) end
     for k = #blows, 1, -1 do
         local b = blows[k]
@@ -612,7 +654,7 @@ function B.tick(dt: number)
         local w = worlds[i]
         local list = there(i)
         if closed[i] then
-            if T > w.gone then for _, p in list do away(p, if count() == N then "La Morte: «Ne restano due. Quelle non hanno una porta.»" else "La Morte: «Questo non serve più a nessuno. Chiudo.»") end end
+            if T > w.gone then for _, p in list do away(p, if count() == N then "La Morte: «Ne restano due. Quelle non hanno una porta. Vi trovano loro.»" else "La Morte: «Questo non serve più a nessuno. Chiudo.»") end end
             continue
         end
         if w.bare > 0 then
@@ -654,13 +696,14 @@ function B.tick(dt: number)
     sweep = 0.5
     core.net.send(0, string.format("ora\t%.2f", T))
     for i = 1, N do core.net.send(0, state(i)) end
+    core.net.send(0, `passato\t{if V.done() then 1 else 0}`)
     local now = {}
     for _, p in core.players() do now[p] = player(p) end
     who = now
 end
 -- Below the ground by enough: true if it has been seen to.
 function B.falls(p: number, x: number, y: number): boolean
-    if y > L.G - OUT then return false end
+    if V.inside(x) or y > L.G - OUT then return false end
     local i = M.where(x)
     local q = player(p)
     if q.floats > 0 then

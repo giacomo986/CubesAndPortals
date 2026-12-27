@@ -13,6 +13,7 @@ local W = require("./valle_schermo")
 local S = require("./isole_schermo")
 local Y = require("./cimi_schermo")
 local Z = require("./strada_schermo")
+local D = require("./ventre_schermo")
 local N = #M.LIST
 local G = L.G + 1
 type Mark = { kind: string, x: number, z: number, r: number, t: number, born: number, dx: number, dz: number }
@@ -129,7 +130,7 @@ core.event.on("core:tick", function(ev)
     if held and core.held_item(1) ~= "soglia:raggio" and not W.at_gun() then held = false end
     if V.i ~= where then
         if where >= 0 or V.i > 0 then
-            title, title_t = if V.i > 0 then M.LIST[V.i].name else "La soglia", 3
+            title, title_t = if V.i > 0 then M.LIST[V.i].name elseif V.i < 0 then "Il ventre" else "La soglia", 3
         end
         where, marks, lying = V.i, {}, {}
         V.echo({})
@@ -401,6 +402,7 @@ core.hud.pass("soglia:battaglia", 90, function()
     if not A.aboard() and not Y.third() then core.hud.rect(0.5, 0.5, 0.004, 0.004, 255, 255, 255, 220) end
     local gone = 0
     for _, q in V.worlds do if q.closed then gone += 1 end end
+    if D.passed then gone += 1 end
     word(0.5, 0.022, "???", 0.026, 214, 190, 255, 235)
     for k = 1, M.NOTCHES do
         local x = 0.5 + (k - (M.NOTCHES + 1) / 2) * 0.052 * wide
@@ -420,8 +422,9 @@ core.hud.pass("soglia:battaglia", 90, function()
             core.hud.rect(0.5 - 0.18 * (1 - f) * wide, 0.083, 0.36 * f, 0.007, 170, 96, 250, 245)
         end
         word(0.5, 0.100, if V.i == A.I then A.hint(bare) elseif V.i == Y.I then Y.hint(bare) elseif V.i == Z.I then Z.hint(bare) elseif not bare and V.i == K.I then K.hint() elseif V.i == Q.I then Q.hint(bare) elseif not bare and V.i == W.I then W.hint() elseif not bare and V.i == S.I then S.hint() elseif bare then "Colpisci il nocciolo. Quello dell'eco si apre dopo un suo colpo" else "Colpisci i solchi viola, o la sua eco: aprono il nocciolo", 0.019, 226, 218, 240, 225)
+    elseif D.here() then word(0.5, 0.084, D.hint(), 0.021, 226, 218, 240, 235)
     elseif q == nil then
-        word(0.5, 0.082, if gone == N then "I sette mondi sono chiusi. Restano due tacche: qui non si combattono ancora." else "Scegli un mondo: ogni portale è una tacca", 0.019, 226, 218, 240, 225)
+        word(0.5, 0.082, if D.passed then "Resta una tacca. Qui non si combatte ancora." elseif gone == N then "I sette mondi sono chiusi. Ne restano due, e non hanno una porta" else "Scegli un mondo: ogni portale è una tacca", 0.019, 226, 218, 240, 225)
     end
     if V.i > 0 and splinters > 0 and not (A.aboard() or Y.third() or Z.drives()) then
         local y = core.hud.above(0.86)

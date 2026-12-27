@@ -11,7 +11,7 @@
 -- Secca's own battle, on the ship, with Vela. cripta*.luau: the crypt's own battle, with Pepe and
 -- Bruno. labo*.luau: the laboratory's, with Dado, in a room that turns.
 -- valle*.luau: the valley's, with the soldiers and Basoalth. isole*.luau: the islands', in the air, with the
--- Manta and the owl men. cimi*.luau and strada*.luau: the graveyard's, with Lisandra, and the
+-- Manta and the owl men. ventre*.luau: the belly, after the seven. cimi*.luau and strada*.luau: the graveyard's, with Lisandra, and the
 -- wasteland's, with Tobia, two sides of one wall (parete.luau). mostra.luau and schermo.luau, on a player's machine:
 -- the cuts and the light; the marks of its blows, and the screen.
 if core.side() == "client" then
@@ -24,6 +24,7 @@ if core.side() == "client" then
     require("@self/isole_schermo")
     require("@self/cimi_schermo")
     require("@self/strada_schermo")
+    require("@self/ventre_schermo")
     require("@self/schermo")
     return
 end
@@ -38,6 +39,7 @@ local M = require("@self/mondi")
 local C = require("@self/corpo")
 local E = require("@self/echi")
 local B = require("@self/battaglia")
+local V = require("@self/ventre")
 for i, name in C.BLOCKS do
     core.register_node("soglia:" .. name, 40, 28, 60, true, C.LIGHT[name] or 0, "", 0, 999, "stone")
 end
@@ -68,13 +70,17 @@ core.event.on("core:command", function(ev)
         core.notice(ev.player, "/entita 1-6 | 0 | giro | misura")
     end
 end)
-core.command("battaglia", "[capo | N | N atto | apri N | togli N | ferma | via] -- capo: from the start; N: into world N (1 Secca, 2 cripta, 3 cimitero, 4 wasteland, 5 laboratorio, 6 Basoalth, 7 isole; 0 the ring), from its act 1, 2 or 3; apri: its core bare; togli: its notch gone; ferma, via: the enemy's blows off and on", "admin")
+core.command("battaglia", "[capo | N | N atto | 8 | 8 stanza | apri N | togli N | ferma | via] -- capo: from the start; N: into world N (1 Secca, 2 cripta, 3 cimitero, 4 wasteland, 5 laboratorio, 6 Basoalth, 7 isole; 0 the ring), from its act 1, 2 or 3; 8: the belly, from its room 1 to 5; apri: its core bare; togli: its notch gone; ferma, via: the enemy's blows off and on", "admin")
 core.event.on("core:command", function(ev)
     if ev.name ~= "battaglia" then return end
     local w = string.split(ev.args :: string, " ")
     local n = tonumber(w[2] or w[1])
     local known = n ~= nil and n % 1 == 0 and n >= 0 and n <= #M.LIST
     if ev.args == "capo" then B.resets()
+    elseif w[1] == "8" then
+        -- With the worlds as they are: it counts for a notch only if the seven are shut.
+        V.resets()
+        V.takes({ ev.player }, math.clamp(tonumber(w[2]) or 1, 1, 5) // 1)
     elseif ev.args == "ferma" or ev.args == "via" then B.on = ev.args == "via"
     elseif known and n and n > 0 and w[1] == "apri" then B.bares(n)
     elseif known and n and n > 0 and w[1] == "togli" then B.closes(n)
@@ -84,12 +90,13 @@ core.event.on("core:command", function(ev)
         if n == 0 then core.player_place(ev.player, L.SPAWN.x, L.SPAWN.y, L.SPAWN.z, 0, 0.2, -1)
         else core.player_place(ev.player, M.LIST[n].x + 0.5, L.G + 1.1, 23.5, 0, 0.1, -1) end
     else
-        core.notice(ev.player, "/battaglia capo | 0-7 | apri N | togli N | ferma | via")
+        core.notice(ev.player, "/battaglia capo | 0-8 | apri N | togli N | ferma | via")
     end
 end)
 core.event.on("core:net_message", function(ev)
     if ev.text == "spara" then B.shoots(ev.player) return end
     if ev.text == "mena" then B.strikes(ev.player) return end
+    if ev.text == "congegno" then V.lights(ev.player) return end
     if ev.text == "lancia" then B.throws(ev.player) return end
     -- What a player's machine measured, said back to them.
     local said = string.match(ev.text :: string, "^detto\t(.+)$")

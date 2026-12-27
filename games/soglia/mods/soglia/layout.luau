@@ -9,6 +9,7 @@ local W = require("./valle_pianta")
 local S = require("./isole_pianta")
 local Y = require("./cimi_pianta")
 local Z = require("./strada_pianta")
+local V = require("./ventre_pianta")
 local L = {}
 L.G = 64                                    -- the ring's top is walked on at G + 1
 L.IN, L.OUT = 31, 76                        -- the ring, from its middle at 0, 0
@@ -100,6 +101,18 @@ function L.build()
         for i = 1, #GROUND do
             local b = box(i)
             if ctx.max_x >= 800 * i + b[1] and ctx.min_x <= 800 * i + b[2] and ctx.max_z >= b[3] and ctx.min_z <= b[4] then arena(ctx, id, i) end
+        end
+        -- The belly, past them all: its rooms are hollow in what they are made of.
+        local b = V.BOX
+        if ctx.max_x >= V.X + b[1] and ctx.min_x <= V.X + b[2] and ctx.max_z >= b[3] and ctx.min_z <= b[4] then
+            for x = math.max(ctx.min_x, V.X + b[1]), math.min(ctx.max_x, V.X + b[2]) do
+                for z = math.max(ctx.min_z, b[3]), math.min(ctx.max_z, b[4]) do
+                    for y = 0, 17 do
+                        local name = V.cell(x - V.X, y, z)
+                        if name then core.set_block(x, L.G + y, z, id[name]) end
+                    end
+                end
+            end
         end
         if ctx.min_x > 200 then return end
         for x = ctx.min_x, ctx.max_x do

@@ -175,6 +175,28 @@ tuffo erano nel piano approvato.
   Con l'arco in mano il destro tende l'arco.
 * **Corredo provvisorio**: chi entra senza riceve pistola, spada, arco e 64 frecce. Codice: `echi.luau`.
 
+## Il ventre, l'ottava tacca
+
+Chiusi i sette mondi la soglia si rovescia come un guanto e inghiotte chi è sull'anello (`ventre.luau`, pianta in
+`ventre_pianta.luau`, disegno in `ventre_schermo.luau`; prova con `/battaglia 8` o `/battaglia 8 1`..`5`). Non si combatte: si cammina al
+buio fra cinque pezzi di mondi mangiati. Ogni stanza ha tre bocche: una va avanti, le altre si ripiegano sull'inizio della
+stessa stanza, dove poi si chiude più in fretta. Chi viene preso ricomincia la stanza. Chi è dentro va avanti insieme.
+
+| Stanza | Come si trova la strada | Volte |
+| --- | --- | --- |
+| Backrooms | si segue l'urlo di Vela | 1 |
+| Ponte bruciato | l'urlo è vero, le voci dalle altre bocche mentono (sono frasi già sentite nel gioco) | 2 |
+| Camera di prova | quando ascolta bisogna restare immobili; l'urlo arriva proprio allora | 2 |
+| Cantina delle casse | l'urlo non arriva più: due ombre entrano in due bocche, si segue la più alta | 2 |
+| La piazza del sandbox, vuota | davanti alla porta vuota si accende il congegno di Bruno e si resiste 16 secondi mentre la piazza si chiude | 1 |
+
+* **I ricordi della copia più alta**: la bambina sul ponte e la giacca; il risveglio, anni prima; il congegno dato a Bruno. Nella
+  piazza lui c'è, di spalle, e quando si esce esce anche lui: Nina se ne accorge per prima.
+* **Il modello** `alto.gltf` è il robot del giocatore con le ossa allungate (`tools/make_alto.py`), con tutte le sue animazioni: è
+  pronto per l'ultima forma.
+* Stanze, battute, numeri e il trucco delle due ombre sono proposte di Claude. L'idea del ventre e dell'urlo che guida era già nel piano approvato.
+* **Le anime** che fanno luce sono sempre tre: il conto vero sta nel mondo del cimitero e da qui non si legge ancora.
+
 ## Un corpo solo
 
 Tutte le forme sono tagli dello **stesso** corpo (`at(x, y, z, w)` in `corpo.luau`): un taglio è un punto e tre angoli,
@@ -228,7 +250,8 @@ Le dà `/entita misura`. **Android non è misurato**, né un PC lento.
 
 ## Manca, per le prossime tappe
 
-* Le ultime due tacche, il ventre e il più alto, e il finale. Chiusi i sette mondi il gioco lo dice e si ferma lì.
+* L'ultima tacca, il più alto, e il finale. Passato il ventre il gioco lo dice e si ferma lì.
+* Il conto vero delle anime nel ventre.
 * Le armi vere che ognuno porta con sé dalla storia: oggi il corredo è uguale per tutti. Il corpo non è solido: ci si passa attraverso.
 * La forza del nemico non cambia con il numero dei giocatori.
 * Nessun altro mondo porta qui.

@@ -50,7 +50,11 @@ function M.wall(i: number): (number, number, number, number)
 end
 
 -- Which arena that place is in, or 0 for the ring.
-function M.where(x: number): number return math.clamp(math.floor(x / 800 + 0.5), 0, #M.LIST) end
+-- (or for the belly, which is past them all: ventre.luau).
+function M.where(x: number): number
+    local i = math.max(0, math.floor(x / 800 + 0.5))
+    return if i > #M.LIST then -1 else i
+end
 
 -- How a world's fight stands: from which cut to which, since when, and how
 -- much of the core is gone; the wasteland's wall turns, and how.

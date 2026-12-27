@@ -11,7 +11,7 @@ type Seen = M.State & { closed: boolean, cracks: number, need: number, bare: num
 -- echoes: those of the arena one is in, by id: its blow (kind, when it lands and is over, which way), when it was
 -- last struck or glanced off, till when its core is open.
 export type Echo = { kind: string, born: number, at: number, over: number, a: number, way: number, high: boolean, hurt: number, clang: number, open: number, up: boolean, shut: boolean, yaw: number, x: number, y: number, z: number, on: boolean }
-local V = { echo = (nil :: any) :: ({ number }) -> (), t = 0.0, clock = 0.0, i = 0, worlds = {} :: { Seen }, echoes = {} :: { [number]: Echo } }
+local V = { inside = (nil :: any) :: (() -> ())?, echo = (nil :: any) :: ({ number }) -> (), t = 0.0, clock = 0.0, i = 0, worlds = {} :: { Seen }, echoes = {} :: { [number]: Echo } }
 for i, w in M.LIST do V.worlds[i] = { from = w.shut, form = w.shut, at = -99, core = 0, closed = false, cracks = 0, need = 36, bare = 0 } end
 local B = L.BODY
 local N = C.N
@@ -171,7 +171,7 @@ core.event.on("core:tick", function(ev)
     if layer < 0 and (step < 0 or shown) then
         -- The one before the player first, then whichever is not as it should be.
         job = -1
-        local mine = if step >= 0 then 0 else V.i
+        local mine = if step >= 0 then 0 else math.max(0, V.i)
         if due <= 0 and (if mine == 0 then shown else not V.worlds[mine].closed) then job, due = mine, EVERY
         elseif step < 0 then
             if shown and drawn[0] ~= "fatto" and went > LONG then job = 0 end
@@ -224,6 +224,11 @@ core.event.on("core:tick", function(ev)
         end
     end
     work += core.render.time() - t0
+    if V.i < 0 then
+        -- In the belly, which has its own (ventre_schermo.luau).
+        if V.inside then V.inside() end
+        return
+    end
     -- The light: the core's own, when a cut shows it, and a cold one round it.
     local at = V.worlds[V.i]
     glow += ((if at then (if at.form ~= M.LIST[V.i].shut and not at.closed then 1 else 0) elseif gold and shown then 1 else 0) - glow) * math.min(1, ev.dt * 2)

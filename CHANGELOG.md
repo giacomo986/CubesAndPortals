@@ -38,6 +38,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **The battle's graveyard and wasteland** (`/battaglia 3`, `/battaglia 4`): two sides of one wall. In the graveyard, in third person, a
   combo throws pieces of it up to Lisandra, who reaps them; in the wasteland it runs round a ring road, and from a buggy its plates are
   torn off with the harpoon, with Tobia's copies thrown into its gears. A good blow on one side opens a weak spot on the other.
+- **The belly** (`games/soglia`): with the seven worlds shut the threshold swallows whoever is on it. Five rooms in the dark, where one follows
+  Vela's scream and not the voices, and what the taller copy of the engineer remembers. `/battaglia 8`.
 - **`core.view_free(on, lift, rest)`**: where the camera round a body that drives goes back to, in degrees from straight behind: what one
   drives round stays in the picture.
 - **Riding something with wings**: `core.body_glide` and `core.body_balloon` together, and one flies where one looks, up too.

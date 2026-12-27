@@ -40,6 +40,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   pessoa, o combo lança pedaços dela para o alto e a Lisandra os ceifa; na wasteland a parede gira no meio de uma estrada em anel, e do
   buggy arrancam-se as placas com o arpão, com as cópias do Tobia lançadas nas engrenagens. Um bom golpe de um lado abre um ponto fraco
   do outro.
+- **O ventre** (`games/soglia`): fechados os sete mundos, o limiar engole quem está nele. Cinco salas no escuro, onde se segue o grito de Vela e
+  não as vozes, e as lembranças da cópia mais alta do engenheiro. `/battaglia 8`.
 - **`core.view_free(on, lift, rest)`**: para onde volta a câmera em torno de quem dirige, em graus a partir de trás: aquilo em torno do
   que se gira continua à vista.
 - **Montar algo com asas**: `core.body_glide` e `core.body_balloon` juntos, e se voa para onde se olha, também para cima.
