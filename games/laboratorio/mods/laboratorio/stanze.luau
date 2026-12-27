@@ -313,9 +313,18 @@ end)
 core.event.on("core:pre_break", function(ev) ev.cancel = true end)
 core.event.on("core:pre_place", function(ev) ev.cancel = true end)
 
-table.insert(A.comes, function(p)
+-- Where each comes back to after dying: it moves with the fight.
+local homes: { [number]: string } = {}
+local function rehomes(p: number)
     local x, y, z = A.home(p)
+    local at = `{x} {y} {z}`
+    if homes[p] == at then return end
+    homes[p] = at
     core.player_spawn(p, x, y, z)
+end
+table.insert(A.goes, function(p) homes[p] = nil end)
+table.insert(A.comes, function(p)
+    rehomes(p)
     if S.is("dado") then A.give_all(p) end
     A.tell(p, "pezzo", D.pieces)
 end)
@@ -323,6 +332,7 @@ end)
 local again, first, wrote = 0.0, true, {} :: { [number]: boolean }
 function R.step(dt: number)
     if next(A.players) == nil then return end
+    for p in A.players do rehomes(p) end
     if first then
         first = false
         R.sets()

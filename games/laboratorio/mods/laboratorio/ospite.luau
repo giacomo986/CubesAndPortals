@@ -869,7 +869,7 @@ A.home = function(_: number): (number, number, number)
     if O.part ~= 0 and O.part < 5 then
         if O.part == 2 and not floor[3] then return MX, L.GAL + 1, MZ - 20.4 end
         return MX, FLOOR, 95.5
-    elseif O.part == 5 then return 2.5, L.GAL + 1, 133.5 end
+    elseif O.part == 5 and not S.is("fuori") then return 2.5, L.GAL + 1, 133.5 end
     return 0.5, FLOOR, 2.5
 end
 
