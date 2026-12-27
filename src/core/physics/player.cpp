@@ -142,7 +142,7 @@ void player_update(Player &player, const World &world, const NodeRegistry &reg,
             player.velocity.y = std::max(player.velocity.y, 0.0) + 3.0;
         } else {
             if (input.descend) player.rope_len += kRopeReel * dt;
-            if (input.sprint)  player.rope_len = std::max(kRopeShortest, player.rope_len - kRopeReel * dt);
+            if (input.sprint)  player.rope_len = std::max(kRopeShortest, player.rope_len - kRopeClimb * dt);
         }
     }
 
@@ -533,7 +533,7 @@ void player_update(Player &player, const World &world, const NodeRegistry &reg,
         // Let out with crouch, taken in with sprint.
         if (player.roped) {
             if (input.descend) player.rope_len += kRopeReel * dt;
-            if (input.sprint)  player.rope_len = std::max(kRopeShortest, player.rope_len - kRopeReel * dt);
+            if (input.sprint)  player.rope_len = std::max(kRopeShortest, player.rope_len - kRopeClimb * dt);
         }
 
         // Crouch pressed at more than a walk, on the ground: down on the back,
@@ -790,6 +790,10 @@ void player_update(Player &player, const World &world, const NodeRegistry &reg,
                                            box_half(player, rules), box_height(player, rules));
             player.pos       = c.pos;
             player.on_ground = player.on_ground || c.on_ground;
+            // Taken in under something that stops the body, the rope waits for it:
+            // no jerk through what was taken in meanwhile, once it is past.
+            if (input.sprint)
+                player.rope_len = std::max(player.rope_len, std::min(dist, (float)length(player.hands() - player.rope_at)));
             const float vr   = dot(player.velocity, n);
             if (vr > 0.0f) player.velocity = player.velocity - n * vr;
         }

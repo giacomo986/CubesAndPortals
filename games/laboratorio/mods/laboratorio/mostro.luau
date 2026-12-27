@@ -499,7 +499,6 @@ core.hud.pass("laboratorio:ospite", 110, function()
             core.hud.rect(bx, 0.80, 0.066, 0.02, 14, 12, 18, 210)
             if f > 0 then core.hud.rect(bx - 0.03 * (1 - f) / asp, 0.80, 0.06 * f, 0.013, 255, 206, 96, 255) end
         end
-        if arms.hands == 0 then C.text(0.5, 0.765, tr("La corda: tasto destro su di lui, sinistro per lasciare"), 0.024, 255, 226, 160, 255) end
     end
 end)
 return M

@@ -6,8 +6,8 @@
 --
 -- Down, he is in two places: his body where he fell, his head rolled some way
 -- off, talking. Whoever walks into the head has it in their arms; next to the
--- body the right button, held three seconds, puts him together. A blow stops
--- the hand, not what it has done; two hands go twice as fast. As often as it
+-- body the right button, held three seconds, puts him together. A blow throws
+-- the hand off, it does not undo what it has done; two hands go twice as fast. As often as it
 -- takes: he has a patch more each time.
 local A = require("./arnesi")
 local L = require("./layout")
@@ -22,6 +22,9 @@ core.register_model("laboratorio:dado_corpo", "dado_corpo.gltf")
 
 local TIME = 3.0                         -- seconds of one hand
 local WHOLE = 5                          -- blows he takes
+local BETWEEN = 1.5                      -- seconds from one to the next: a ray that lies on him is one blow
+local FRESH = 12.0                       -- just mended, nothing touches him for so long: time for what he was mended for
+local safe = 0.0
 D.does = "banco"                         -- banco, va, giu; "via" where there is none of him
 D.id = 0
 D.pieces = 0                             -- of the seven, on the bench
@@ -47,6 +50,16 @@ function D.says(text: string, force: boolean?)
     local x, y, z = D.place()
     A.sound("dado_parla", x, y + 1, z)
 end
+-- The same for one player only (guida.luau), and how long since they last heard him.
+local heard: { [number]: number } = {}
+function D.tells(p: number, text: string)
+    heard[p] = A.clock
+    A.tell(p, "dado", text)
+    local x, y, z = D.place()
+    A.sound("dado_parla", x, y + 1, z)
+end
+function D.quiet(p: number): number return A.clock - math.max(spoke, heard[p] or -99) end
+function D.parts() return head, body end
 -- Where he is: whole, his feet; down, his head, which is what talks.
 function D.place(): (number, number, number)
     if D.id ~= 0 then
@@ -101,7 +114,8 @@ local FALLS = { "Sono caduto. Tutto intero no.", "La testa è qui! Il resto è l
 local BACK = { "Tre secondi netti. Come al banco.", "Il braccio sinistro è storto. Lo tengo.", "Un'altra toppa. Mi dona.", "Riprendo da dove ero caduto." }
 -- One more blow. True if it took him apart.
 function D.hit(fx: number, fz: number): boolean
-    if not D.up() then return false end
+    if not D.up() or A.clock < safe then return false end
+    safe = A.clock + BETWEEN
     D.hp -= 1
     local x, y, z = D.place()
     A.sound("dado_colpo", x, y + 0.8, z)
@@ -160,6 +174,7 @@ local function mends(dt: number)
         D.patches += 1
         S.set("toppe", tostring((tonumber(S.get("toppe")) or 0) + 1))
         D.stands(body.x, body.y, body.z)
+        safe = A.clock + FRESH
         D.says(BACK[math.random(#BACK)], true)
     end
     for _, s in A.players do s.holding = 0 end

@@ -15,6 +15,11 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   escuro, a máquina) e só o núcleo dourado pode ser ferido; quem cai recomeça da parte em que estava. Depois, a fuga de kart
   em uma estrada que desaba. Com as chaves do cemitério, da wasteland e do farol você volta para o último ato. Em um jogo
   salvo o terreno do laboratório é refeito, mantendo bolsa e missões.
+- **Dado guia a luta contra l'Ospite.** Em cada parte diz a cada jogador uma coisa de cada vez, conforme o que tem na mão
+  e o que já fez; a barra de missões a mantém escrita e uma marca azul fica no ponto a alcançar. Em pedaços, explica
+  antes de tudo como consertá-lo. Dá para consertá-lo com a corda na mão, um golpe não interrompe mais a mão, e por 12
+  segundos depois nada o atinge. As válvulas no fundo agora se fecham.
+- **Corda: sobe-se mais de três vezes mais rápido** (Shift, de 3 para 10 metros por segundo), onde houver uma corda.
 - **O laboratório, depois do primeiro teste.** As ferramentas aparecem na mão. Com uma ferramenta na mão, o botão direito aperta
   o que está à frente, e os comandos da ferramenta ficam escritos na tela. A viga da corda brilha e a lanterna acende o
   botão certo. No lugar dos vidros há redes: param o corpo, não os portais. Os dois geradores do Hóspede são arrancados à

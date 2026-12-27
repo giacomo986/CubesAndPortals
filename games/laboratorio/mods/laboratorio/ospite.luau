@@ -325,6 +325,13 @@ table.insert(R.used, function(_: number, id: number, bx: number, _: number, _: n
     for n, g in L.GENS do if gens[n] > 0 and O.part == 1 and math.abs(bx - g.x) < 3 then breaks(n) end end
     return true
 end)
+-- The valves in the pit, shut by hand: with all three the lava goes down.
+table.insert(R.used, function(_: number, id: number, bx: number, by: number, bz: number): boolean
+    if id ~= B.valve_open or by > L.G - 6 then return false end
+    core.set_block(bx, by, bz, B.valve_shut)
+    A.sound("leva", bx, by, bz)
+    return true
+end)
 local function orb_said(o: Orb) A.tell(0, "sfera", o.id, o.x, o.y, o.z, o.vx, o.vy, o.vz) end
 local function throws()
     local p, px, py, pz = someone()
@@ -404,7 +411,6 @@ local function flies(dt: number)
 end
 
 -- -------------------------------------------------------------------- the parts
-local said_part = 0.0
 local next_do, wave, waves = 0.0, 0.0, 0
 local warm = false                        -- the lava has gone up
 local eye = { does = "", t = 0.0, x = 0.0, y = 0.0, z = 0.0, dx = 0.0, dz = 0.0, mx = 0.0, my = 0.0, mz = 0.0, shown = 0.0, cold = 0.0 }
@@ -469,6 +475,7 @@ local function begins(n: number)
     shown, warm, arms, holds, nailed = 1, false, 0, 0, false
     eye.does, eye.shown, eye.cold = "", 0, 0
     crowd = 1 + 0.5 * math.max(0, A.count() - 1)
+    for p in A.players do A.give_all(p) end      -- no part of it can be done without its tool
     most = PART * 4 * crowd
     hp = PART * (5 - n) * crowd
     A.tell(0, "parte", n, TITLE[n])
@@ -609,10 +616,6 @@ PARTS[1] = function(_: number)
             attacks += 1
             if attacks % 4 == 0 then spikes() else throws() end
         end
-        if since - said_part > 11 then
-            said_part = since
-            D.says(if math.random() < 0.5 then "Un portale sul bianco dietro la rete, uno sul bianco qui. Poi entra e stacca il generatore." else "I generatori sono a est e a ovest. La rete ferma te, non i portali.")
-        end
         drops_some(2, 1)
         return
     end
@@ -704,11 +707,7 @@ PARTS[3] = function(dt: number)
         x, y, z = eye.x, eye.y + 0.4, eye.z
         A.tell(0, "occhio", eye.x, eye.y, eye.z, 2.8)
         A.sound("avviso", eye.x, eye.y, eye.z)
-        if D.up() then
-            local dx, _, dz = D.place()
-            D.says(if (eye.x - dx) ^ 2 + (eye.z - dz) ^ 2 < 40 then "Lì! Lì! Lì!" else "Guarda dove punto la lampada.")
-            core.mob_face(D.id, eye.x, eye.z)
-        end
+        if D.up() then core.mob_face(D.id, eye.x, eye.z) end
     elseif eye.does == "occhio" then
         local p, px, py, pz = someone()
         if p == 0 then px, py, pz = eye.x + 3, FLOOR, eye.z end
@@ -743,16 +742,16 @@ table.insert(A.torches, function(p: number, ox: number, oy: number, oz: number, 
     local vx, vy, vz = eye.x - ox, eye.y - oy, eye.z - oz
     local l = math.sqrt(vx * vx + vy * vy + vz * vz)
     if l > 22 or (vx * dx + vy * dy + vz * dz) / math.max(l, 0.1) < 0.86 then return end
-    eye.shown = A.clock + 4
-    A.tell(0, "svela", eye.x, eye.y, eye.z, 4)
+    eye.shown = A.clock + 7               -- time to change what is in hand
+    A.tell(0, "svela", eye.x, eye.y, eye.z, 7)
     A.sound("ferita", eye.x, eye.y, eye.z)
     if eye.cold < A.clock then A.tell(p, "avviso", "La torcia la mostra. Il gelo la tiene ferma.") end
 end)
 table.insert(A.frosts, function(p: number, ox: number, oy: number, oz: number)
     if O.part ~= 3 or eye.does == "" or eye.does == "via" then return end
     if (eye.x - ox) ^ 2 + (eye.z - oz) ^ 2 > 10.5 ^ 2 then return end
-    eye.cold = A.clock + 4
-    A.tell(0, "gela", eye.x, eye.y, eye.z, 4)
+    eye.cold = A.clock + 7
+    A.tell(0, "gela", eye.x, eye.y, eye.z, 7)
     if eye.shown < A.clock then A.tell(p, "avviso", "Il gelo tiene ferma la fetta. La torcia la fa vedere tutta.") end
 end)
 A.words.aggancia = function(p: number, w: { string })
@@ -789,11 +788,6 @@ PARTS[4] = function(dt: number)
     gx, gy = MX + math.sin(A.clock * 9) * (if n > 0 then 0.5 else 0), 27.5 + math.sin(A.clock * 7) * (if n > 0 then 0.35 else 0)
     A.tell(0, "bracci", arms, holds, n)
     for p, s in A.players do A.tell(0, "gancio", p, if s.hooked > 0 then 1 else 0) end
-    if since - said_part > 13 then
-        said_part = since
-        if n == 0 then D.says("La corda! Tasto destro, addosso a lui!", true)
-        elseif stuck then A.tell(0, "avviso", "Il settimo braccio è rotto: si accende solo se Dado lo tiene.") end
-    end
     if holds >= 1 then
         holds = 0
         arms += 1
@@ -893,6 +887,12 @@ function O.stops()
     A.tell(0, "via")
     room(1)
     if S.is("vinto") then lamps(false) end
+end
+-- How it stands, for whoever has to say what to do (guida.luau).
+function O.view()
+    local fx, fz = math.sin(yaw), -math.cos(yaw)
+    return { part = O.part, open = open(), gens = gens, floor = floor, warm = warm, plants = plants, eye = eye, arms = arms, nailed = nailed,
+             x = x + fx * 2.2, y = y, z = z + fz * 2.2 }
 end
 function O.nobody()
     if O.part ~= 0 then O.stops() end

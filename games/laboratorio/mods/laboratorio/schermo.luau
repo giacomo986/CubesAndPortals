@@ -36,6 +36,18 @@ local hurt, shells, bullets, empty, bar, mending, pieces, wait_frost = 0.0, -1, 
 local got, got_left = "", 0.0
 C.on.avviso = function(w) note, note_left = tr(w[2]), math.max(4.5, 2 + #w[2] * 0.06) end
 C.on.dado = function(w) said, said_left = tr(w[2]), 3 + #w[2] * 0.03 end
+-- The place Dado means: a mark on it, and which way to turn when it is not in sight.
+local mark: { number }? = nil
+C.on.segna = function(w, n)
+    if w[4] == nil then
+        mark = nil
+        return
+    end
+    local m = mark
+    -- One that moves is followed; another place altogether is gone to at once.
+    if m and (m[4] - n[2]) ^ 2 + (m[5] - n[3]) ^ 2 + (m[6] - n[4]) ^ 2 < 9 then m[4], m[5], m[6], m[7] = n[2], n[3], n[4], 0
+    else mark = { n[2], n[3], n[4], n[2], n[3], n[4], 0 } end
+end
 C.on.colpito = function() hurt = 1; C.shake = math.max(C.shake, 0.5) end
 C.on.allarme = function(_, n) C.alarm = n[2] end
 C.on.scossa = function(_, n) C.shake = math.max(C.shake, n[2]) end
@@ -82,7 +94,8 @@ local mine = false                       -- the right button, held on Dado
 C.free = function(_: string): boolean return false end :: (action: string) -> boolean   -- somebody else's click (the kart, the grab)
 core.event.on("core:input", function(ev)
     local a = ev.action :: string
-    if C.free(a) then
+    -- Mending Dado comes before the rope: it may be in hand just then.
+    if not (mending and a == "mouse_right") and C.free(a) then
         ev.cancel = true
         return
     end
@@ -174,6 +187,13 @@ core.event.on("core:tick", function(ev)
     note_left -= dt; said_left -= dt; got_left -= dt; empty -= dt; wait_frost -= dt
     hurt = math.max(0, hurt - dt * 1.8)
     C.shake = math.max(0, C.shake - dt * 1.3)
+    local m = mark
+    if m then
+        local k = math.min(1, dt * 7)
+        for i = 1, 3 do m[i] += (m[i + 3] - m[i]) * k end
+        m[7] += dt
+        if m[7] > 1.2 then mark = nil end
+    end
     local h = core.held_item(1)
     if h ~= hand then hand, hand_left = h, 7 end
     hand_left -= dt
@@ -232,6 +252,18 @@ core.render.pass("laboratorio:mani", 100, function()
         core.render.fx("sparks", s[1], s[2], s[3], s[5], 255, 220, 140, 255, s[4] / 0.6)
         core.render.fx("glow", s[1], s[2], s[3], s[5] * 0.7, 255, 220, 140, math.floor(200 * (1 - s[4] / 0.6)), s[4] / 0.6)
     end
+    local m = mark
+    if m then
+        local x, y, z = core.player_pos(1)
+        local far = if x then math.sqrt((m[1] - x) ^ 2 + (m[2] - y) ^ 2 + (m[3] - z) ^ 2) else 10
+        local s = 0.55 + far * 0.035
+        local k = C.clock * 0.9 % 1
+        core.render.fx("ring", m[1], m[2], m[3], s * (2.4 - 1.5 * k), 127, 233, 255, math.floor(255 * k), 0.5)
+        core.render.fx("glow", m[1], m[2], m[3], s * 0.8, 127, 233, 255, 120, 0.5)
+        -- An arrow over it, pointing down.
+        local up = m[2] + s * 1.5 + 0.25 * math.abs(math.sin(C.clock * 3))
+        for i = 0, 3 do core.render.box(m[1], up + i * s * 0.2, m[3], s * 0.22 * (i + 0.6), s * 0.18, s * 0.22 * (i + 0.6), 127, 233, 255, 255) end
+    end
     if hand == "lab:torch" then
         -- The spot it makes on what it is pointed at.
         local x, y, z = core.player_pos(1)
@@ -289,7 +321,21 @@ core.hud.pass("laboratorio:schermo", 100, function()
             core.hud.rect(0.5 - 0.145 * (1 - bar) / core.hud.aspect(), 0.595, 0.29 * bar, 0.012, 127, 233, 255, 255)
         end
     end
-    if said_left > 0 then C.text(0.5, 0.71, `Dado: {said}`, 0.027, 170, 238, 255, 255 * math.min(1, said_left * 2)) end
+    local m = mark
+    if m then
+        local x, _, z = core.player_pos(1)
+        local dx, _, dz = core.player_look(1)
+        if x and dx then
+            local ax, az = m[1] - x, m[3] - z
+            local turn = math.atan2(dx * az - dz * ax, dx * ax + dz * az)
+            if math.abs(turn) > 0.75 and ax * ax + az * az > 4 then
+                core.hud.zoom(0.5, 0.5, core.hud.scale())
+                C.text(if turn > 0 then 0.64 else 0.36, 0.47, if turn > 0 then ">>" else "<<", 0.05, 127, 233, 255, 170 + 80 * math.sin(C.clock * 6))
+            end
+        end
+    end
+    core.hud.zoom(0.5, 0.62, core.hud.scale())
+    if said_left > 0 then C.text(0.5, 0.71, `Dado: {said}`, 0.03, 170, 238, 255, 255 * math.min(1, said_left * 2)) end
     local held = core.held_item(1)
     local how = HOW[held]
     if how then

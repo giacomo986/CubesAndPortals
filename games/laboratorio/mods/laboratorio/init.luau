@@ -12,6 +12,7 @@
 --   stanze.luau    the locks, the seven trials, the study
 --   dado.luau      the robot, whole and in pieces
 --   ospite.luau    the fight, in four parts; scarti.luau what falls off it
+--   guida.luau     what Dado tells each player to do, one step at a time
 --   fuga.luau      the kart and the road; finale.luau the last act
 --   schermo.luau, mostro.luau, ritorno.luau   a player's machine: the hands, l'Ospite, the road and the last act
 --   elenco.luau    what there is to do (missioni.luau shows it)
@@ -42,10 +43,12 @@ local D = require("@self/dado")
 for _, n in { "consolle", "armadio", "registratore", "rullo", "megaschermo" } do core.register_model("laboratorio:" .. n, n .. ".gltf") end
 local R = require("@self/stanze")
 local O = require("@self/ospite")
+local H = require("@self/guida")
 local G = require("@self/fuga")
 local Z = require("@self/finale")
 local T = require("@self/talk")
 local E = require("@self/elenco")
+E.guide = H.hint
 require("@self/missioni").start("laboratorio", "Il laboratorio", E.now, E.all)
 
 require("@self/segni").over(function() return if D.up() then D.id else 0 end, 1.5, function(_)
@@ -63,7 +66,7 @@ core.event.on("core:tick", function(ev)
     R.step(dt)
     D.step(dt)
     O.step(dt)
-    E.part = O.part
+    H.step(dt)
     G.step(dt)
     Z.step(dt)
 end)

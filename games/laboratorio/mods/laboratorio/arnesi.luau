@@ -56,7 +56,6 @@ function A.hurts(p: number, n: number, fx: number?, fz: number?, push: number?):
     if s == nil or A.clock < s.grace or s.driving or s.looking > 0 then return false end
     s.grace = A.clock + 0.7
     s.hooked = 0
-    s.holding = 0
     core.damage(p, n)
     if push and core.player_pos(p) then core.player_launch(p, (fx or 0) * push, 5, (fz or 0) * push, 0.4) end
     A.tell(p, "colpito")

@@ -15,6 +15,11 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   machine) and only its golden core can be hurt; whoever falls starts again from the part they were in. Then a kart escape on
   a road that comes down. With the keys of the cemetery, the wasteland and the lighthouse you go back for the last act. In a
   saved game the laboratory's land is made again, keeping bag and missions.
+- **Dado leads through the fight with l'Ospite.** In every part he tells each player one thing at a time, from what they
+  hold and what they have already done; the mission bar keeps it written and a blue mark stands on the place meant. In
+  pieces, he first explains how to mend him. He can be mended with the rope in hand, a blow no longer stops the hand, and
+  for 12 seconds after it nothing touches him. The valves in the pit can now be shut.
+- **Rope: more than three times quicker to go up** (Shift, from 3 to 10 metres a second), wherever there is one.
 - **The laboratory, after its first trial.** Tools are seen in the hand. With a tool in the hand the right button presses what
   is in front of you, and the tool's controls are written on the screen. The rope's beam glows and the torch lights the
   right button. Nets stand where glass did: they stop a body and not a portal. The Host's two generators are pulled out by

@@ -15,6 +15,11 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   macchina) e si ferisce solo il nocciolo dorato; chi cade riparte dalla parte in cui era. Poi si fugge in kart su una
   strada che crolla. Con le chiavi del cimitero, della wasteland e del faro si torna per l'ultimo atto. In una partita
   salvata il terreno del laboratorio viene rifatto, tenendo borsa e missioni.
+- **Dado guida lo scontro con l'Ospite.** In ogni fase dice a ciascun giocatore una cosa alla volta, guardando che cosa ha
+  in mano e che cosa ha già fatto; la barra delle missioni la tiene scritta e un segno azzurro sta sul punto da
+  raggiungere. Fatto a pezzi, spiega prima di tutto come ripararlo. Si ripara anche con la corda in mano, un colpo non
+  ferma più la mano, e appena riparato non lo tocca niente per 12 secondi. Le valvole sul fondo ora si chiudono.
+- **Corda: si risale più di tre volte più in fretta** (Maiusc, da 3 a 10 metri al secondo), ovunque ci sia una corda.
 - **Laboratorio, dopo la prima prova.** Gli attrezzi si vedono in mano. Con un attrezzo in mano il tasto destro preme ciò
   che si ha davanti, e i comandi dell'attrezzo sono scritti sullo schermo. La trave della corda brilla e la torcia
   illumina il tasto giusto. Al posto dei vetri ci sono reti: fermano il corpo e non i portali. I due generatori
