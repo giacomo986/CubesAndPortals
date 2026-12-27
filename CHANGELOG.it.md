@@ -5,6 +5,20 @@
 Una voce per ogni alpha consegnata, la più recente in cima. Come si numerano e come si fa
 un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
+## Non ancora uscito
+
+- Il protocollo è ancora 139. Vanno aggiornati sia client che server: ognuno fa la sua metà del primo punto.
+- **Veicoli e corpi non vibrano più.** Tutto ciò che è mosso da un'altra macchina (gli altri giocatori, alla guida o a
+  piedi, le creature, il carrozzone di Tobia nell'inseguimento, le bare e il gigante della pesa) va in modo uniforme fra
+  un messaggio del server e il successivo. Con due giocatori su un solo PC, l'irregolarità del buggy dell'altro è scesa
+  dal 35-44% al 2-3%.
+- **Dopo il Divoratore di strade, e dopo il traino di Tobia, si torna tutti alla chiesetta**, anche chi è a piedi: prima
+  un amico restava nel canyon.
+- **Storia**: Tobia è contento di sposarsi, ed è stato inghiottito dal Divoratore di strade mentre tornava: lo dicono le
+  sue battute prima dell'inseguimento e davanti al velo. Lisandra ha firmato il patto perché non morissero entrambi.
+- **Per le mod**: sulla macchina di un giocatore `core.mob_pos` dà il posto in cui la creatura è disegnata, che si muove a
+  ogni fotogramma.
+
 ## 0.25.0-alpha.1 — 2026-12-26
 
 - Il protocollo è ancora 139, ma vanno aggiornati sia client che server: i mondi disegnano con funzioni che ha solo il

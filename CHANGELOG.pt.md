@@ -5,6 +5,20 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
+## Ainda não lançado
+
+- O protocolo ainda é 139. Atualize tanto o cliente quanto o servidor: cada um faz a sua metade do primeiro ponto.
+- **Veículos e corpos não tremem mais.** Tudo o que é movido por outra máquina (os outros jogadores, dirigindo ou a pé,
+  as criaturas, a carreta de Tobia na perseguição, os caixões e o gigante da balança) anda de modo uniforme entre uma
+  mensagem do servidor e a seguinte. Com dois jogadores num só PC, a irregularidade do buggy do outro caiu de 35-44%
+  para 2-3%.
+- **Depois do Devorador de estradas, e depois que Tobia é rebocado, todos voltam à igrejinha**, também quem está a pé:
+  antes um amigo ficava no cânion.
+- **História**: Tobia está feliz em se casar, e foi engolido pelo Devorador de estradas quando voltava: é o que dizem as
+  falas dele antes da perseguição e diante do véu. Lisandra assinou o pacto para que não morressem os dois.
+- **Para mods**: na máquina de um jogador `core.mob_pos` dá o lugar em que a criatura é desenhada, que se move a cada
+  quadro.
+
 ## 0.25.0-alpha.1 — 2026-12-26
 
 - O protocolo ainda é 139, mas atualize o cliente e o servidor: os mundos desenham com funções que só o cliente desta
