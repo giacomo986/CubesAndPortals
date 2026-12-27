@@ -52,5 +52,10 @@ proposta di Claude, da giudicare; numeri in `pezzi.luau`.
 | `cabina` | una lanterna | tre lanterne e cannocchiale | stella di cristallo | la luce ti trova più piano: 100 / 85 / 70% |
 
 `/secca pezzo cannoni 3` (o `tutti`) li prova; il livello resta salvato nel mondo. Nel sandbox `/morsalto pezzo` fa lo
-stesso con la nave volante: lì contano vele (velocità) e motori (spinta). I due mondi non si passano ancora i livelli.
-**Da decidere:** come si guadagnano.
+stesso con la nave volante: lì contano vele (velocità) e motori (spinta). I due mondi non si passano ancora i livelli:
+si farà col viaggio dalla sandbox alla Secca.
+
+Come si guadagnano, deciso da Giacomo il 27 dicembre 2026: con i materiali raccolti. A bordo della Morsalto nella sandbox,
+clic destro su Ferro: un pannello mostra i sei pezzi, che cosa dà il livello dopo e che cosa costa in assi, lingotti di
+ferro e schegge di ametista (costi in `morsalto/works.luau` degli add-on, proposti da Claude). I livelli valgono per tutto
+il server.
