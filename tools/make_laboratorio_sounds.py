@@ -111,8 +111,18 @@ ALL = {
     "rotto": lambda: mix((0, 1, hiss(.5, 2200, lambda t: math.exp(-t * 9))), *((.04 * n, .6, clank(260 + 90 * (n % 3), 16)) for n in range(4))),
     "sparo_p": lambda: mix((0, 1.4, hiss(.22, 3400, lambda t: math.exp(-t * 26))), (0, 1, sweep(.14, 220, 60, 10))),
     "dado_spara": lambda: mix((0, 1, sweep(.16, 1500, 320, 9, .5)), (0, .5, hiss(.1, 5200, lambda t: math.exp(-t * 40)))),
-    # Pepe and Bruno: their bell, and a bang.
-    "campanello": lambda: mix(*((.09 * n, 1, make(.7, lambda t: tone(t, 1960, 9) + .5 * tone(t, 3920 * 1.02, 12))) for n in range(7))),
+    # The entrance: ten jerks of rusty iron, then what it says while it is stuck (portone.luau's times); and when it gives.
+    "portone": lambda: mix((0, 1.1, rumble(3.6, 210)),
+                           *((.25 * n, .75, S.lowpass(sweep(.2 + .02 * (n % 3), 330 + 47 * (n * 3 % 5), 170 + 20 * (n % 4), 4, 1.6), 1700)) for n in range(10)),
+                           *((.25 * n + .02, .5, clank(105 + 17 * (n * 2 % 5), 13)) for n in range(10)),
+                           (2.5, .8, S.lowpass(growl(1.2, 92, 1.5), 700)), (2.6, .5, sweep(1.1, 420, 760, 0, 1.2))),
+    "portone_botto": lambda: mix((0, 2.4, hiss(1.2, 1100, lambda t: math.exp(-t * 5))), (0, 2, sweep(.6, 120, 30, 4)), (.0, 1.3, clank(88, 4)), (.03, .9, clank(143, 5)),
+                                 (.22, .7, clank(97, 8)), (.4, .35, clank(118, 10)), (.1, .5, rumble(1.6, 190))),
+    # The fourth axis put out of true: everything hums, bends and comes back.
+    "disturbo": lambda: mix((0, 1, make(2.3, lambda t: math.sin(2 * math.pi * 58 * t + 9 * math.sin(2 * math.pi * 1.7 * t)) * min(1, t * 3, (2.3 - t) * 3))),
+                            (0, .5, make(2.3, lambda t: math.sin(2 * math.pi * 640 * t + 60 * math.sin(2 * math.pi * 2.3 * t)) * max(0, math.sin(2 * math.pi * 6.5 * t)) * min(1, t * 2, (2.3 - t) * 3))),
+                            (0, 1, rumble(2.3, 130)), *((.3 + .37 * n, .4, sweep(.25, 1500 - 170 * n, 240, 5, .9)) for n in range(5))),
+    # Pepe's bang.
     "botto": lambda: mix((0, 2.2, hiss(1.1, 1300, lambda t: math.exp(-t * 5))), (0, 1.8, sweep(.7, 105, 26, 4)), (.02, .7, hiss(.2, 5200, lambda t: math.exp(-t * 24)))),
     "sparo_f": lambda: mix((0, 1.8, hiss(.5, 2100, lambda t: math.exp(-t * 11))), (0, 1.2, sweep(.25, 130, 36, 8))),
     "sparo_m": lambda: mix((0, 1.2, hiss(.12, 3000, lambda t: math.exp(-t * 38))), (0, 1, sweep(.09, 260, 90, 14))),

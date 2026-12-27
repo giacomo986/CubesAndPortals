@@ -1300,6 +1300,7 @@ struct Session {
     double funnel[16]{};   // core.storm_funnel: four of x, y, z, on
     float overcast = 0.0f;   // core.overcast: how grey the sky of the hour is, 0..1
     float flash    = 0.0f;   // core.sky_flash: a bolt's light this frame, 0..1
+    float cosmos[4] = {0.0f, 0.0f, 1.0f, 0.0f};   // core.sky_cosmos: its planet's way, and how much, 0..1
     float eclipse  = 0.0f;   // core.sky_eclipse: the moon over the sun, 0..1
     float cloud_sea[2] = {0.0f, 0.0f};   // core.cloud_sea: a second layer's bottom and top
     // core.ghost_cell: blocks drawn seen-through where they would go (a
@@ -6372,6 +6373,15 @@ void host_sky_flash(void *ud, double amount)
     if (std::isfinite(amount)) static_cast<Scene *>(ud)->act().flash = (float)std::clamp(amount, 0.0, 1.0);
 }
 
+void host_sky_cosmos(void *ud, double amount, double x, double y, double z)
+{
+    const double len = std::sqrt(x * x + y * y + z * z);
+    if (!std::isfinite(amount) || !std::isfinite(len)) return;
+    float *c = static_cast<Scene *>(ud)->act().cosmos;
+    if (len > 1e-6) c[0] = (float)(x / len), c[1] = (float)(y / len), c[2] = (float)(z / len);
+    c[3] = (float)std::clamp(amount, 0.0, 1.0);
+}
+
 void host_sky_eclipse(void *ud, double amount)
 {
     if (std::isfinite(amount)) static_cast<Scene *>(ud)->act().eclipse = (float)std::clamp(amount, 0.0, 1.0);
@@ -6436,6 +6446,24 @@ void host_world_glow(void *ud, double r, double g, double b)
     float *glow = static_cast<Scene *>(ud)->act().world_glow;
     glow[0] = (float)std::clamp(r, 0.0, 1.0), glow[1] = (float)std::clamp(g, 0.0, 1.0),
     glow[2] = (float)std::clamp(b, 0.0, 1.0);
+}
+
+void host_light_beam(void *ud, double x, double y, double z, double dx, double dy, double dz, double reach, double angle,
+                     int r, int g, int b)
+{
+    for (const double v : {x, y, z, dx, dy, dz, reach, angle})
+        if (!std::isfinite(v)) return;
+    WorldRenderer::Beam beam;
+    const double len = std::sqrt(dx * dx + dy * dy + dz * dz);
+    if (reach > 0.0 && len > 1e-6) {
+        beam.at[0] = x, beam.at[1] = y, beam.at[2] = z;
+        beam.dir[0] = (float)(dx / len), beam.dir[1] = (float)(dy / len), beam.dir[2] = (float)(dz / len);
+        beam.reach  = (float)std::min(reach, 64.0);
+        beam.cosine = (float)std::cos(std::clamp(angle, 0.02, 1.5));
+        const int rgb[3] = {r, g, b};
+        for (int i = 0; i < 3; ++i) beam.rgb[i] = (float)std::clamp(rgb[i], 0, 255) / 255.0f;
+    }
+    static_cast<Scene *>(ud)->act().world_render.set_beam(beam);
 }
 
 void host_night_sight(void *ud, double amount)
@@ -10719,6 +10747,7 @@ void apply_clocks(Scene &s)
         w.world_render.forget_shadows();   // drawn again below for the world the eye is in
         w.world_render.set_night_sight(std::max(w.night_sight, g_brightness));
         w.world_render.set_world_glow(w.world_glow);
+        w.world_render.set_cosmos(w.cosmos);
         WorldRenderer::gamma = g_gamma;
         if (w.sky_fixed) {
             for (int c = 0; c < 3; ++c) w.sky[c] = w.sky_rgb[c];
@@ -25616,9 +25645,11 @@ script_host make_client_host(Scene &scene)
     host.overcast        = host_overcast;
     host.sky_flash       = host_sky_flash;
     host.sky_eclipse     = host_sky_eclipse;
+    host.sky_cosmos      = host_sky_cosmos;
     host.cloud_sea       = host_cloud_sea;
     host.night_sight     = host_night_sight;
     host.world_glow      = host_world_glow;
+    host.light_beam      = host_light_beam;
     host.ghost_cell      = host_ghost_cell;
     host.cell_look       = host_cell_look;
     host.ghost_clear     = host_ghost_clear;

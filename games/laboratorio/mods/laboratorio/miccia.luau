@@ -1,10 +1,13 @@
 --!strict
--- Pepe "Miccia" and Bruno, called by a bell on the study's high shelf. They come
--- out of a rift with one more bomb: this one, Pepe says, does not break, it
--- glues. It blows out the piece of wall where the barrel of Dado's arm
--- (arma.luau) was walled in, and off they go for more glue. Once: the wall
--- stays open. The two are the add-ons' (their models and recorded lines are
--- copied here), and nobody says here how Bruno came by what is on his wrist.
+-- Pepe "Miccia" and Bruno, and how the wall over the barrel of Dado's arm
+-- (arma.luau) comes open. Nobody calls them: a button on the study's high
+-- shelf, not to be pressed, puts the fourth axis out of true, and that opens
+-- Bruno's own portal, here, with the two of them in it and as surprised as
+-- anybody. Pepe has a new bomb: this one, he says, does not break, it glues.
+-- Bruno says not here; it is lit already, and Pepe throws it at the wall.
+-- Then off they go for more glue. Once: the wall stays open. The two are the
+-- add-ons' (their models and recorded lines are copied here), and nobody says
+-- here how Bruno came by what is on his wrist.
 --
 -- Kept (stato.luau): muro, the wall blown open.
 local A = require("./arnesi")
@@ -29,9 +32,9 @@ local ON_SOOT = 3                              -- core.mob_wear's slot: the face
 
 local FLOOR = L.G + 1
 local RIFT = { -3.5, FLOOR + 1.3, 81.5 }       -- the middle of the way they come and go by
-local STAND: { [string]: { number } } = { pepe = { 3, 78 }, bruno = { 1, 79 } }
-local AT_WALL = { 5, 77 }                      -- where Pepe kneels, and where the bomb lies
-local BOMB = { 5.5, FLOOR, 76.35 }
+local STAND: { [string]: { number } } = { pepe = { 2, 80 }, bruno = { 0, 79 } }
+local BOMB = { 5.5, FLOOR + 0.9, 76.2 }        -- where it hits the wall
+local SHAKES = 2.3                             -- seconds of the disturbance; the rift tears open near its end
 
 local function lines(who: string, of: { [string]: { number } }): { [string]: T.Line }
     local out: { [string]: T.Line } = {}
@@ -43,7 +46,7 @@ local VOICED = {
     bruno = lines("bruno", { ["Ti farai male, Pepe."] = { 1, 25 }, ["Quasi. Di nuovo."] = { 2, 30 }, ["Un attimo. Si deve scaldare."] = { 12, 42 } }),
 }
 
--- "" nobody, "opening" the rift, "here" come and waiting for somebody near,
+-- "" nobody, "shaking" the disturbance, "opening" the rift, "here" come and waiting for somebody near,
 -- "talking", "going" to the rift.
 local state, since, caller = "", 0.0, 0
 local actors: { [string]: T.Actor } = {}
@@ -58,8 +61,9 @@ local function clears()
     end
     actors = {}
 end
-local function rift(open: boolean)
-    A.tell(0, "squarcio", if open then 1 else 0, RIFT[1], RIFT[2], RIFT[3])
+-- `torn`: open by itself, and not steady.
+local function rift(open: boolean, torn: boolean?)
+    A.tell(0, "squarcio", if open then 1 else 0, RIFT[1], RIFT[2], RIFT[3], if torn then 1 else 0)
     if open then A.sound("portale", RIFT[1], RIFT[2], RIFT[3]) end
 end
 local function walk(who: string, x: number, z: number)
@@ -76,48 +80,49 @@ end
 local function blows()
     S.set("muro", "1")
     V.shows()
-    A.tell(0, "botto_muro", BOMB[1], BOMB[2] + 0.5, BOMB[3])
+    A.tell(0, "botto_muro", BOMB[1], BOMB[2], BOMB[3])
     A.tell(0, "scossa", 1)
-    A.sound("botto", BOMB[1], BOMB[2] + 0.5, BOMB[3])
+    A.sound("botto", BOMB[1], BOMB[2], BOMB[3])
     A.sound("crollo", 5.5, FLOOR + 1, 75)
     local pepe = actors.pepe
     if pepe then core.mob_wear(pepe.id, ON_SOOT, SOOT) end
 end
 
+-- The bomb leaves his hand; it goes off where it lands, against the wall.
+local FLIGHT = 0.8
+local function throws(s: T.Scene)
+    local id = s.actors.pepe.id
+    core.mob_act(id, "chop")
+    local x, y, z = core.mob_pos(id)
+    if x then A.tell(0, "lancio", x, y + 1.2, z, BOMB[1], BOMB[2], BOMB[3], FLIGHT) end
+end
 local function steps(): { T.Step }
     return {
-        { who = "bruno", to = "pepe", look = "scared", say = "Ti farai male, Pepe." },
-        { who = "pepe", to = "bruno", look = "happy", say = "Questa volta no!" },
-        { who = "pepe", look = "happy", say = "Hai suonato tu? Nessuno suona mai il campanello!" },
-        { who = "bruno", to = "pepe", look = "plain", say = "C'è scritto di non suonarlo. L'ho scritto io." },
+        { who = "pepe", to = "bruno", look = "scared", say = "Bruno! Dove ci hai portati?" },
+        { who = "bruno", to = "pepe", look = "scared", say = "Io niente. Si è aperto da solo." },
+        { who = "pepe", look = "plain", say = "Ehi, c'è qualcuno! L'hai aperto tu?" },
         { ask = {
-            { "C'è un muro da aprire.", {
-                { who = "pepe", look = "happy", say = "Solo uno?" },
-                { who = "bruno", to = "pepe", look = "angry", say = "Pepe." },
+            { "Ho premuto un pulsante.", {
+                { who = "bruno", look = "plain", say = "C'era scritto di non premerlo?" },
+                { who = "pepe", to = "bruno", look = "happy", say = "Allora l'avrei premuto anch'io." },
             } },
-            { "Ho sbagliato campanello.", {
-                { who = "pepe", look = "happy", say = "Tardi. Ho già acceso la miccia." },
-                { who = "bruno", to = "pepe", look = "scared", say = "Dimmi che non l'hai accesa." },
-                { who = "pepe", to = "bruno", look = "plain", say = "Quasi." },
+            { "Non ne ho idea.", {
+                { who = "pepe", look = "happy", say = "Nemmeno noi. Siamo in tre." },
             } },
-        }, silent = { { who = "pepe", look = "happy", say = "Non parla. Dev'essere l'emozione." } } },
+        }, silent = { { who = "pepe", look = "plain", say = "Non parla. Dev'essere lo spavento." } } },
+        { who = "pepe", to = "bruno", look = "happy", say = "Già che siamo qui, gliela faccio vedere!" },
         { who = "pepe", look = "happy", say = "Prova numero sessantadue! Questa non rompe: incolla. Le metti vicino due pezzi e, bum, un pezzo solo." },
         { who = "bruno", to = "pepe", look = "plain", say = "Sessantatré. Quella con il formaggio conta." },
-        { who = "pepe", look = "happy", say = "Quel muro laggiù ha una toppa. È perfetto!", run = function()
-            walk("pepe", AT_WALL[1], AT_WALL[2])
-        end },
-        { who = "pepe", wait = 30 },
-        { who = "pepe", look = "happy", wait = 24, run = function(s) core.mob_act(s.actors.pepe.id, "crouch_idle", "laboratorio:bomba") end },
-        { who = "pepe", look = "happy", wait = 14, run = function(s)
-            core.mob_act(s.actors.pepe.id, "crouch_idle")
-            A.tell(0, "bomba", BOMB[1], BOMB[2], BOMB[3])
-        end },
-        { who = "bruno", look = "scared", say = "Tu stai dietro di me.", run = function(s)
+        { who = "pepe", look = "happy", say = "Quel muro laggiù ha una toppa. È perfetto!", run = function(s) A.tell(0, "miccia", s.actors.pepe.id) end },
+        { who = "bruno", to = "pepe", look = "angry", say = "No, Pepe. Qui no. Non è casa nostra. Mettila via." },
+        { who = "pepe", to = "bruno", look = "scared", say = "Eh. L'ho già accesa." },
+        { who = "bruno", to = "pepe", look = "scared", say = "Ti farai male, Pepe." },
+        { who = "pepe", look = "happy", say = "Questa volta no!" },
+        { who = "pepe", look = "happy", wait = math.floor(FLIGHT * 20), run = throws },
+        { who = "pepe", to = "bruno", look = "scared", wait = 40, run = function(s)
             core.mob_act(s.actors.pepe.id, "")
-            walk("pepe", -1, 80)
+            blows()
         end },
-        { who = "pepe", look = "scared", wait = 26 },
-        { who = "pepe", to = "bruno", look = "scared", wait = 40, run = blows },
         { who = "bruno", to = "pepe", look = "plain", say = "Non è incollato." },
         { who = "pepe", to = "bruno", look = "scared", say = "È... meno incollato di prima." },
         { who = "bruno", to = "pepe", look = "sad", say = "Quasi. Di nuovo." },
@@ -140,23 +145,16 @@ function V.sets(done: boolean)
     if state == "talking" then T.stop(caller) end
     clears()
     rift(false)
+    A.tell(0, "miccia", 0)
     state = ""
     V.shows()
 end
-table.insert(R.used, function(p: number, _: number, x: number, y: number, z: number): boolean
-    local b = L.ARMA.campanello
-    if x ~= b[1] or y ~= b[2] or z ~= b[3] then return false end
-    A.sound("campanello", x + 1, y + 0.5, z + 0.5)
-    if state ~= "" then return true end
-    if S.is("muro") or O.part ~= 0 or not S.is("dado") then
-        A.tell(p, "avviso", "Lontano, un botto. Poi qualcuno dice: quasi.")
-        return true
-    end
+local function comes(): boolean
     for _, who in { "pepe", "bruno" } do
         local id = core.spawn_mob("laboratorio:" .. who, RIFT[1], FLOOR - 60, RIFT[3])
         if id == 0 then
             clears()
-            return true
+            return false
         end
         core.mob_undying(id, true)
         actors[who] = { id = id, name = if who == "pepe" then "Pepe" else "Bruno", colour = if who == "pepe" then "255,150,70" else "120,190,255",
@@ -164,12 +162,27 @@ table.insert(R.used, function(p: number, _: number, x: number, y: number, z: num
             voice = `laboratorio:{who}_talk`, beat = 20, up = if who == "pepe" then 1.1 else 1.6, face = F.new(id, who), lines = VOICED[who] }
     end
     core.mob_act(actors.pepe.id, "", "laboratorio:bomba")
-    state, since, caller = "opening", A.clock, p
-    rift(true)
+    return true
+end
+local shaken = 0.0                             -- until then the button does nothing more
+table.insert(R.used, function(p: number, _: number, x: number, y: number, z: number): boolean
+    local b = L.ARMA.pulsante
+    if x ~= b[1] or y ~= b[2] or z ~= b[3] then return false end
+    A.sound("scatto", x + 1, y + 0.5, z + 0.5)
+    if state ~= "" or A.clock < shaken then return true end
+    shaken = A.clock + SHAKES + 1
+    A.tell(0, "disturbo", SHAKES, x + 1.1, y + 0.5, z + 0.5)
+    A.tell(0, "scossa", 0.35)
+    A.sound("disturbo", x + 1, y + 0.5, z + 0.5)
+    if S.is("muro") or O.part ~= 0 or not S.is("dado") then
+        A.tell(p, "avviso", "Il laboratorio trema. Questa volta non esce nessuno.")
+    else
+        state, since, caller = "shaking", A.clock, p
+    end
     return true
 end)
 
--- Whoever is near enough to be spoken to: who rang, before others.
+-- Whoever is near enough to be spoken to: who pressed, before others.
 local function listener(): number
     local x, y, z = core.mob_pos(actors.bruno.id)
     if x == nil then return 0 end
@@ -185,6 +198,7 @@ local function listener(): number
 end
 
 local steps_at = 0.0
+local shut = false                             -- the rift they fell out of
 function V.step(_: number)
     for i = #sunk, 1, -1 do
         if A.clock >= sunk[i].at then
@@ -210,7 +224,16 @@ function V.step(_: number)
     end
     F.tick(faces)
     local age = A.clock - since
-    if state == "opening" and age > 0.7 then
+    if state == "shaking" then
+        if age < SHAKES - 0.7 then return end
+        state, since = "opening", A.clock
+        if not comes() then
+            state = ""
+            return
+        end
+        shut = false
+        rift(true, true)
+    elseif state == "opening" and age > 0.7 then
         state, since = "here", A.clock
         for who, a in actors do
             core.mob_place(a.id, RIFT[1] + (if who == "pepe" then 0.4 else -0.5), FLOOR, RIFT[3])
@@ -218,10 +241,14 @@ function V.step(_: number)
         end
         A.tell(0, "sbuffo", RIFT[1], RIFT[2], RIFT[3])
         A.sound("botto", RIFT[1], RIFT[2], RIFT[3])
-        A.tell(0, "avviso", "Un botto, giù nello studio. E due voci che litigano.")
-        D.says("Hanno risposto. Copriti le orecchie. Io non ne ho.", true)
+        A.tell(0, "avviso", "Uno squarcio, giù nello studio. E due voci spaventate.")
+        D.says("Non doveva uscire nessuno. Uno dei due ha una bomba. Prevedo un muro in meno.", true)
     elseif state == "here" then
-        if age > 2.5 and age < 3 then rift(false) end
+        if age < 2.5 then return end
+        if not shut then
+            shut = true
+            rift(false)
+        end
         if age > 90 then return leaves() end      -- nobody came down to them
         if going then return end
         local p = listener()

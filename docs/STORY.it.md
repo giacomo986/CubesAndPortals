@@ -231,10 +231,15 @@ aiuta e gli dice sempre "Ti farai male, Pepe." "Questa volta no!"
 - Li si incontra più volte, ogni volta con una nuova bomba fallita: fuliggine che li annerisce, un
   cratere minuscolo, un fiore, una bomba che rimbalza via, una che esplode al contrario e risucchia
   i blocchi.
-- **In laboratorio** (chiesto da Giacomo il 27 dicembre 2026, `miccia.luau` in `games/laboratorio`): li chiama un campanello
-  nello studio dell'ingegnere, con scritto di non suonarlo. La bomba numero sessantadue "non rompe: incolla", e apre un
-  muro: dentro c'era la canna del braccio di Dado. Pepe vorrebbe "incollarne uno grande"; Bruno lo sa e non spiega. Il
-  congegno al polso di Bruno lì non viene nominato.
+- **In laboratorio** (chiesto da Giacomo il 27 dicembre 2026, `miccia.luau` in `games/laboratorio`): nessuno li chiama. Un
+  pulsante nello studio dell'ingegnere, con scritto di non premerlo, disturba la quarta dimensione e fa aprire da solo il
+  portale di Bruno: loro due non se lo aspettano. Pepe spiega comunque la bomba numero sessantadue, che "non rompe:
+  incolla"; Bruno decide che non è il caso, ma Pepe l'ha già accesa e la lancia contro il muro, che si apre: dentro c'era la
+  canna del braccio di Dado. Pepe vorrebbe "incollarne uno grande"; Bruno lo sa e non spiega. Il congegno al polso di Bruno
+  lì non viene nominato.
+- **La fuga dal laboratorio** (chiesto da Giacomo il 27 dicembre 2026, `fuga.luau` e `cielo.luau`): battuto l'Ospite, il
+  laboratorio sta per subire una variazione di fase nella quarta dimensione. È il motivo della corsa in kart, e del cielo
+  aperto su altri universi con un pianeta tagliato a metà. Gli altri kart che corrono accanto sono un'aggiunta di Claude.
 - **L'equivoco**: stavano provando una bomba il giorno della frattura, e Pepe è convinto di essere
   stato lui a spezzare il mondo. Si chiarisce quando l'ingegnere ritrova la memoria.
 - **Il loro ruolo**: chiedono ingredienti strani da altri mondi (zolfo dell'inferno, cristalli delle

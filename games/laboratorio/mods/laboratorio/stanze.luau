@@ -14,6 +14,7 @@ local R = {}
 
 local WORLD: { [string]: string } = { pista = "la Pista", inferno = "l'Inferno", arena = "l'Arena", arpg = "il Santuario", chambers = "le Camere", backrooms = "le Backrooms", parkour = "il Parkour" }
 local PIECE: { [string]: string } = { pista = "pezzo_batteria", inferno = "pezzo_gamba", arena = "pezzo_braccio", arpg = "pezzo_gamba", chambers = "pezzo_busto", backrooms = "pezzo_antenna", parkour = "pezzo_braccio" }
+for _, name in { "portone_a", "portone_b" } do core.register_model("laboratorio:" .. name, name .. ".gltf") end
 for _, name in { "pezzo_batteria", "pezzo_gamba", "pezzo_braccio", "pezzo_busto", "pezzo_antenna" } do core.register_model("laboratorio:" .. name, name .. ".gltf") end
 local SPOT = "laboratorio:pezzo"
 core.ecs.component(SPOT, { "t" })
@@ -55,10 +56,39 @@ local function pieces()
         end
     end
 end
+-- The entrance: 0 shut, 1 opening (portone.luau draws it), 2 open.
+local gate, turned, again_at = 0, 0.0, 0.0
+local function gate_told(p: number) A.tell(p, "portone", gate, A.clock - turned) end
+local function gate_opens()
+    gate, turned = 1, A.clock
+    R.want("porta1", -1)
+    gate_told(0)
+    A.sound("portone", 0.5, 24, 14)
+end
+local function gate_step()
+    if again_at > 0 and A.clock >= again_at then
+        again_at = 0
+        gate_opens()
+    end
+    if gate ~= 1 or A.clock - turned < L.GATE.gives then return end
+    gate = 2
+    R.want("porta1", 0)
+    A.sound("portone_botto", 0.5, 24, 14)
+    A.tell(0, "scossa", 0.9)
+end
+-- Shut and opened again, to be looked at (init.luau's command).
+function R.gate()
+    gate = 0
+    R.want("porta1", -1)
+    gate_told(0)
+    again_at = A.clock + 2
+end
 -- Everything after the state: once at the start, and after a command has changed it.
 function R.sets()
     open.arena, open.backrooms, open.pista = false, false, false
-    R.want("porta1", if S.count("chiave") == 7 then 0 else -1)
+    gate = if S.count("chiave") == 7 then 2 else 0
+    R.want("porta1", if gate == 2 then 0 else -1)
+    gate_told(0)
     R.want("porta2", if S.is("dado") then 0 else -1)
     R.want("porta3", if S.is("nastro") then 0 else -1)
     R.want("lava0", if S.is("valvola0") then 0 else -1)
@@ -87,10 +117,8 @@ local function lock(p: number, key: string)
     A.sound("serratura", k.x, k.y, k.z)
     A.tell(0, "scintille", k.x + 0.5, k.y + 0.5, k.z - 0.2)
     if S.count("chiave") == 7 then
-        R.want("porta1", 0)
-        A.sound("porta", 0, 22, 14)
-        A.tell(0, "scossa", 0.5)
-        A.tell(0, "avviso", "Sette giri di chiave. La porta stagna si apre.")
+        gate_opens()
+        A.tell(0, "avviso", "Sette giri di chiave. Il portone si muove. Male.")
     end
 end
 
@@ -382,6 +410,7 @@ table.insert(A.comes, function(p)
     rehomes(p)
     if S.is("dado") then A.give_all(p) end
     A.tell(p, "pezzo", D.pieces)
+    gate_told(p)
 end)
 
 local again, first, wrote = 0.0, true, {} :: { [number]: boolean }
@@ -392,6 +421,7 @@ function R.step(dt: number)
         first = false
         R.sets()
     end
+    gate_step()
     again -= dt
     if again <= 0 then
         again = 2

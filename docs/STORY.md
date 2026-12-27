@@ -228,10 +228,15 @@ helps him and always says "You'll get hurt, Pepe." "Not this time!"
   contraption on his wrist, a few steps beyond them, which shuts behind them. `/incontro` plays it again; the lines are in `incontro/scene.luau`.
 - Met again and again, each time with a new failed bomb: soot that blackens them, a tiny crater,
   a flower, a bomb that bounces away, one that blows inward and pulls blocks in.
-- **In the laboratory** (asked by Giacomo on 27 December 2026, `miccia.luau` in `games/laboratorio`): a bell in the engineer's
-  study calls them, with a sign saying not to ring it. Bomb number sixty-two "doesn't break things: it glues them", and it
-  opens a wall: inside was the barrel of Dado's arm. Pepe would like to "glue a big one"; Bruno knows and does not explain.
-  What Bruno wears on his wrist is not mentioned there.
+- **In the laboratory** (asked by Giacomo on 27 December 2026, `miccia.luau` in `games/laboratorio`): nobody calls them. A
+  button in the engineer's study, with a sign saying not to press it, disturbs the fourth dimension and makes Bruno's portal
+  open by itself: the two of them do not expect it. Pepe explains bomb number sixty-two all the same, which "doesn't break
+  things: it glues them"; Bruno decides it is not the time, but Pepe has lit it already and throws it at the wall, which
+  opens: inside was the barrel of Dado's arm. Pepe would like to "glue a big one"; Bruno knows and does not explain. What
+  Bruno wears on his wrist is not mentioned there.
+- **The escape from the laboratory** (asked by Giacomo on 27 December 2026, `fuga.luau` and `cielo.luau`): with l'Ospite
+  beaten, the laboratory is about to undergo a phase shift in the fourth dimension. That is the reason for the kart run, and
+  for the sky open on other universes with a planet cut in half. The other karts racing alongside are Claude's addition.
 - **The misunderstanding**: they were testing a bomb on the day of the fracture, and Pepe is sure
   he is the one who broke the world. It clears up when the engineer gets his memory back.
 - **Their part**: they ask for odd ingredients from other worlds (sulphur from the inferno,

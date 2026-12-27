@@ -7,6 +7,7 @@ C.on = {} :: { [string]: (w: { string }, n: { number }) -> () }
 C.clock = 0.0
 C.dark = 0.0                     -- 0..1: the lamps are out (mostro.luau)
 C.shake = 0.0
+C.flutter = 0.0                  -- 0..1: how much the lamps are failing (visita.luau)
 C.alarm = 0.0                    -- seconds of it left
 local L = require("./layout")
 local tr = core.hud.tr or function(t: string): string return t end
@@ -164,18 +165,20 @@ local function wanted(): (number, number, number)
     elseif z >= 138 then r, g, b = 0.60, 0.54, 0.70 end
     if x > 16 and z > 65 and z < 72 then 
         r, g, b = 0.05, 0.05, 0.07
-        if hand == "lab:torch" then r, g, b = 0.26, 0.24, 0.20 end
+        if hand == "lab:torch" then r, g, b = 0.10, 0.10, 0.11 end
     end
     if C.alarm > 0 and z >= 88 and z < 138 then
         local beat = math.max(0, math.sin(C.clock * 4.2))
         return 0.16 + 0.62 * beat, 0.07 + 0.05 * beat, 0.08 + 0.05 * beat
     end
-    local k = if z >= 138 then 1 else 1 - 0.86 * C.dark      -- outside there are other lamps
+    local k = (1 - 0.75 * C.flutter) * if z >= 138 then 1 else 1 - 0.86 * C.dark      -- outside there are other lamps
     return r * k, g * k, b * k
 end
 
 local rims: { [string]: { any } } = {}
 C.on.bordo = function(w, n) rims[`{w[2]} {w[3]}`] = (if w[4] then { n[4], n[5], n[6], n[7], n[8], w[3] } else nil) :: any end
+local BEAM = 0.3                         -- the torch's, from its middle to its edge
+local beaming = false
 local cones: { { number } } = {}
 C.on.torcia = function(_, n) table.insert(cones, { n[2], n[3], n[4], n[5], n[6], n[7], 0 }) end
 local cold: { { number } } = {}
@@ -267,10 +270,8 @@ core.render.pass("laboratorio:mani", 100, function()
     end
     for _, c in cones do
         local a = 1 - c[7] / 0.8
-        for k = 2, 14 do
-            local d = k * 1.9
-            core.render.fx("glow", c[1] + c[4] * d, c[2] + c[5] * d, c[3] + c[6] * d, d * 0.17, 255, 236, 180, math.floor(44 * a), 0.5)
-        end
+        core.render.fx("cone", c[1] + c[4] * 0.6, c[2] + c[5] * 0.6 - 0.2, c[3] + c[6] * 0.6, 22 * math.tan(BEAM), 255, 240, 200, math.floor(230 * a), 0,
+            c[1] + c[4] * 22, c[2] + c[5] * 22, c[3] + c[6] * 22)
     end
     for _, f in cold do
         local k = f[4] / 0.8
@@ -303,15 +304,29 @@ core.render.pass("laboratorio:mani", 100, function()
         for i = 0, 3 do core.render.box(m[1], up + i * s * 0.2, m[3], s * 0.22 * (i + 0.6), s * 0.18, s * 0.22 * (i + 0.6), 127, 233, 255, 255) end
     end
     if hand == "lab:torch" then
-        -- The spot it makes on what it is pointed at.
+        -- Its light on what is there, in the air from the hand to it, and the
+        -- spot where it lands.
         local x, y, z = core.player_pos(1)
         local dx, dy, dz = core.player_look(1)
         if x and dx then
-            local a, _, _, d = core.raycast(x, y + 1.5, z, dx, dy, dz, 24)
+            local ey = y + 1.6
+            local a, _, _, d = core.raycast(x, ey, z, dx, dy, dz, 24)
+            local far = if a then d else 24
+            local flat = math.max(math.sqrt(dx * dx + dz * dz), 0.05)
+            -- The lamp's end of the thing in the hand: right, below and ahead of the eye.
+            local hx, hy, hz = x + dx * 0.75 - dz / flat * 0.3, ey + dy * 0.75 - 0.24, z + dz * 0.75 + dx / flat * 0.3
+            local tx, ty, tz = x + dx * far, ey + dy * far, z + dz * far
+            core.light_beam(x, ey, z, dx, dy, dz, 30, BEAM, 255, 236, 190)
+            beaming = true
+            core.render.fx("cone", hx, hy, hz, far * math.tan(BEAM), 255, 236, 190, 120, 0, tx, ty, tz)
+            core.render.fx("glow", hx, hy, hz, 0.16, 255, 244, 214, 150, 0)
             if a then
-                core.render.fx("glow", x + dx * (d - 0.15), y + 1.5 + dy * (d - 0.15), z + dz * (d - 0.15), 0.5 + d * 0.22, 255, 236, 190, math.floor(150 / (1 + d * 0.06)), 0.5)
+                core.render.fx("glow", x + dx * (d - 0.15), ey + dy * (d - 0.15), z + dz * (d - 0.15), 0.3 + d * 0.16, 255, 236, 190, math.floor(90 / (1 + d * 0.06)), 0.5)
             end
         end
+    elseif beaming then
+        beaming = false
+        core.light_beam(0, 0, 0, 0, 0, 1, 0, BEAM, 0, 0, 0)
     end
     if hand == "lab:rope_gun" then
         local x, _, z = core.player_pos(1)

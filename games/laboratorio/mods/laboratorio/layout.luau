@@ -75,6 +75,7 @@ local function note(name: string, x: number, y: number, z: number)
     table.insert(list, { x, y, z })
 end
 
+L.GATE = { sticks = 2.5, gives = 3.7 }       -- the entrance, seconds after the seventh key: stuck half way, open
 L.LOCKS = {
     { key = "pista", x = -4, y = 22, z = 14 }, { key = "inferno", x = -4, y = 24, z = 14 }, { key = "arena", x = -3, y = 26, z = 14 },
     { key = "arpg", x = 0, y = 26, z = 14 }, { key = "chambers", x = 3, y = 26, z = 14 }, { key = "backrooms", x = 4, y = 24, z = 14 },
@@ -99,8 +100,8 @@ L.DADO = { x = 0.5, y = 22, z = 60.5 }
 L.TAPE = { 7, 22, 77 }                   -- the recorder, a cabinet as tall as a player
 L.STATION = { x = 7.5, z = 83, wall = 9.98, up = 26.5 }     -- the desk, and the middle of the screen over it
 -- What Dado's arm is made of, walled in in the study and behind the net (arma.luau); the third runs about.
--- And the bell that calls who can open that wall (miccia.luau), on the high shelf.
-L.ARMA = { canna = { 5.5, 22.7, 74.6 }, cella = { 9.5, 21.1, 36.0 }, campanello = { -10, 30, 85 } } :: { [string]: { number } }
+-- And the button that brings in who can open that wall (miccia.luau), on the high shelf.
+L.ARMA = { canna = { 5.5, 22.7, 74.6 }, cella = { 9.5, 21.1, 36.0 }, pulsante = { -10, 30, 85 } } :: { [string]: { number } }
 L.HOOK = { -6, 33, 85 }                  -- the lit end the rope holds on to, before that shelf
 L.VALVES = { { -23, 9, 114 }, { 23, 9, 114 }, { 0, 9, 137 } }
 L.WRITING = { x = 0.5, y = 30.5, z = 88.9 }
@@ -126,7 +127,7 @@ function L.build(B: { [string]: number })
     box(-6, G, 14, 6, G + 8, 15, B.pannello_scuro)
     for x = -2, 2 do
         for y = G + 1, G + 4 do
-            put(x, y, 14, B.porta)
+            put(x, y, 14, B.portone)
             put(x, y, 15, 0)
             note("porta1", x, y, 14)
         end
@@ -263,7 +264,7 @@ function L.build(B: { [string]: number })
     box(-9, 28, 84, -8, 28, 86, B.legno)                             -- a high shelf, and the hook before it
     put(L.HOOK[1], L.HOOK[2], L.HOOK[3], B.presa_accesa)
     put(-10, 31, 85, B.lampada)
-    put(L.ARMA.campanello[1], L.ARMA.campanello[2], L.ARMA.campanello[3], B.pulsante)
+    put(L.ARMA.pulsante[1], L.ARMA.pulsante[2], L.ARMA.pulsante[3], B.pulsante)
     -- A pillar by the door with a hole in it, patched: the barrel is in there.
     box(3, G + 1, 75, 7, G + 3, 75, B.pannello)
     box(4, G + 1, 74, 6, G + 3, 74, 0)

@@ -1925,6 +1925,28 @@ This world's own least light, a colour: every block and creature in it drawn at 
 | `g` | number | — | 0..1; clamped |
 | `b` | number | — | 0..1; clamped |
 
+## `core.light_beam`
+
+```luau
+core.light_beam(x: number, y: number, z: number, dx: number, dy: number, dz: number, reach: number, angle: number, r: number, g: number, b: number) -> ()
+```
+
+A torch's beam: every block and creature in that cone is drawn lit by it, softly at its edge and less the farther it is. One for this player's own torch, theirs only: nothing stops it, and from their own eyes nothing needs to. It stays until it is called again, so a mod calls it every frame in a render pass, with a reach of 0 when the torch is put away. Only drawn: core.light does not read it. Its light in the air is core.render.fx's cone. For a world's code on a player's machine.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `x` | number | — | Where the beam starts |
+| `y` | number | — |  |
+| `z` | number | — |  |
+| `dx` | number | — | Which way it points, any length |
+| `dy` | number | — |  |
+| `dz` | number | — |  |
+| `reach` | number | — | How far it lights, 0 to put it out; at most 64 |
+| `angle` | number | — | From its middle to its edge, radians; 0.02 .. 1.5 |
+| `r` | number | — | 0..255 |
+| `g` | number | — | 0..255 |
+| `b` | number | — | 0..255 |
+
 ## `core.overcast`
 
 ```luau
@@ -1961,6 +1983,21 @@ Lights this world as a bolt does, this frame: the land as bright as at noon and 
 | argument | type | default | notes |
 |---|---|---|---|
 | `amount` | number | — | 0 none .. 1 a bolt's whole flash; clamped |
+
+## `core.sky_cosmos`
+
+```luau
+core.sky_cosmos(amount: number, x: number?, y: number?, z: number?) -> ()
+```
+
+Another sky, over this world's own by this much: nebulae and stars, five other universes seen through round holes in this one, and a planet cut in two with its layers showing, from which a wave goes out over everything now and then. Behind all that is drawn; it lights nothing (core.world_glow does). 0 takes it away. Called as it changes, so a mod fades it in. For a world's code on a player's machine.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `amount` | number | — | 0 none of it .. 1 nothing else; clamped |
+| `x` | number | `0` | Which way the planet hangs, any length; |
+| `y` | number | `0` | 0, 0, 0 leaves it where it was |
+| `z` | number | `0` |  |
 
 ## `core.sky_eclipse`
 

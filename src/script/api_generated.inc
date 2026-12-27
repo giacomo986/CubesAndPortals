@@ -1600,6 +1600,25 @@ int l_world_glow(lua_State *L)
     return 0;
 }
 
+// core.light_beam(x: number, y: number, z: number, dx: number, dy: number, dz: number, reach: number, angle: number, r: number, g: number, b: number) -> ()
+int l_light_beam(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const double x = (double)luaL_checknumber(L, 1);
+    const double y = (double)luaL_checknumber(L, 2);
+    const double z = (double)luaL_checknumber(L, 3);
+    const double dx = (double)luaL_checknumber(L, 4);
+    const double dy = (double)luaL_checknumber(L, 5);
+    const double dz = (double)luaL_checknumber(L, 6);
+    const float reach = (float)luaL_checknumber(L, 7);
+    const float angle = (float)luaL_checknumber(L, 8);
+    const int r = (int)luaL_checkinteger(L, 9);
+    const int g = (int)luaL_checkinteger(L, 10);
+    const int b = (int)luaL_checkinteger(L, 11);
+    if (vm && vm->host.light_beam) vm->host.light_beam(vm->host.ud, x, y, z, dx, dy, dz, reach, angle, r, g, b);
+    return 0;
+}
+
 // core.overcast(amount: number) -> ()
 int l_overcast(lua_State *L)
 {
@@ -1625,6 +1644,18 @@ int l_sky_flash(lua_State *L)
     VmState *vm = host_of(L);
     const float amount = (float)luaL_checknumber(L, 1);
     if (vm && vm->host.sky_flash) vm->host.sky_flash(vm->host.ud, amount);
+    return 0;
+}
+
+// core.sky_cosmos(amount: number, x: number?, y: number?, z: number?) -> ()
+int l_sky_cosmos(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const float amount = (float)luaL_checknumber(L, 1);
+    const double x = (double)luaL_optnumber(L, 2, 0);
+    const double y = (double)luaL_optnumber(L, 3, 0);
+    const double z = (double)luaL_optnumber(L, 4, 0);
+    if (vm && vm->host.sky_cosmos) vm->host.sky_cosmos(vm->host.ud, amount, x, y, z);
     return 0;
 }
 
@@ -4411,12 +4442,16 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "night_sight");
     lua_pushcfunction(L, l_world_glow, "core.world_glow");
     lua_setfield(L, -2, "world_glow");
+    lua_pushcfunction(L, l_light_beam, "core.light_beam");
+    lua_setfield(L, -2, "light_beam");
     lua_pushcfunction(L, l_overcast, "core.overcast");
     lua_setfield(L, -2, "overcast");
     lua_pushcfunction(L, l_cloud_sea, "core.cloud_sea");
     lua_setfield(L, -2, "cloud_sea");
     lua_pushcfunction(L, l_sky_flash, "core.sky_flash");
     lua_setfield(L, -2, "sky_flash");
+    lua_pushcfunction(L, l_sky_cosmos, "core.sky_cosmos");
+    lua_setfield(L, -2, "sky_cosmos");
     lua_pushcfunction(L, l_sky_eclipse, "core.sky_eclipse");
     lua_setfield(L, -2, "sky_eclipse");
     lua_pushcfunction(L, l_node_foliage, "core.node_foliage");

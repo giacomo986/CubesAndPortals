@@ -1,10 +1,12 @@
 --!strict
--- The way out: the machine is dead and holds nothing up any more. North from
+-- The way out: with l'Ospite dead the laboratory is about to change phase in
+-- the fourth dimension, the alarm says so, and nobody should be in it. North from
 -- the gallery, four karts and a road of track pieces out into the dark, which
 -- comes down behind whoever drives it, a piece at a time, and keeps no more
 -- than a few squares behind the last of them. Whoever falls, or is caught, is
 -- back by the karts, and goes again once the others are through. At the end a
--- platform, a look back at what has come up behind, and the way home. ritorno.luau draws the dark.
+-- platform, a look back at what has come up behind, and the way home. ritorno.luau draws what falls,
+-- cielo.luau the alarm and the sky come open.
 local A = require("./arnesi")
 local B = require("./nodi")
 local L = require("./layout")
@@ -159,11 +161,35 @@ local function along(p: number): number
     end
     return best
 end
+local siren, sirens = 0.0, 0
 function M.opens()
     on = true
     R.want("uscita", 0)
     again()
     A.tell(0, "aperta", 1)
+    siren, sirens = 0, 0
+    A.tell(0, "fase", if S.is("fuori") then 0 else 1)
+end
+-- The alarm, for whoever is still inside: the siren, close together at first,
+-- what it is about, now and then, and Dado on what that means.
+local function alarms(dt: number)
+    if S.is("fuori") then return end
+    siren -= dt
+    if siren > 0 then return end
+    siren = if sirens < 5 then 2.2 else 7
+    for p in A.players do
+        local x, y, z = core.player_pos(p)
+        if x and z < 141 then
+            core.play_sound("laboratorio:allarme", x, y + 6, z + 5)
+            if sirens % 8 == 0 then
+                A.tell(p, "avviso", "ALLARME. Il laboratorio sta per subire una variazione di fase nella quarta dimensione. Allontanarsi il più velocemente possibile.")
+            end
+        end
+    end
+    sirens += 1
+    if not D.up() or running then return end
+    if sirens == 3 then D.says("Variazione di fase. Vuol dire che fra poco il laboratorio sarà anche altrove. Con noi dentro.", true)
+    elseif sirens == 6 then D.says("Il kart è sulla galleria, a nord. Lo parcheggiavi sempre storto.", true) end
 end
 function M.stops()
     on = false
@@ -172,6 +198,7 @@ function M.stops()
     no_karts()
     R.want("uscita", -1)
     A.tell(0, "aperta", 0)
+    A.tell(0, "fase", 0)
 end
 table.insert(R.used, function(p: number, id: number, x: number, y: number, z: number): boolean
     if id ~= B.kart then return false end
@@ -187,11 +214,16 @@ table.insert(R.used, function(p: number, id: number, x: number, y: number, z: nu
     core.body_movement(p, 6, 24, 0, 8, -25, 10)
     core.body_model(p, core.model_id("lab_core:kart"))
     core.player_place(p, x + 0.5, L.GAL + 1, z + 0.5, 0, 0, 1)
+    for from = 1, #line, 20 do             -- a message is 512 bytes at most
+        local part = {}
+        for i = from, math.min(from + 19, #line) do for k = 1, 3 do table.insert(part, line[i][k]) end end
+        A.tell(p, "strada", from, table.concat(part, "\t"))
+    end
     A.tell(p, "kart", 1)
     A.sound("motore", x, y, z)
     if not running then
         running, clock, front = true, 0, 0
-        A.tell(0, "avviso", "La galleria cede. Fuori, a nord!")
+        A.tell(0, "avviso", "La strada cambia fase dietro di te. Non rallentare!")
         if D.up() then D.says("Io resto. Qualcuno deve tenere accesa la luce.", true) end
     end
     return true
@@ -215,13 +247,13 @@ function M.step(dt: number)
     if not on then
         if S.is("vinto") and not S.is("fuori") then
             said += dt
-            if said > 6 then
+            if said > 8 then
                 said = 0
                 M.opens()
-                if D.up() then D.says("Il kart è sulla galleria, a nord. Lo parcheggiavi sempre storto.", true) end
             end
         end
     else
+        alarms(dt)
         place_wait -= dt
         if place_wait <= 0 then
             place_wait = 2
@@ -262,5 +294,9 @@ function M.step(dt: number)
         end
     end
 end
-table.insert(A.goes, function(_: number) end)
+table.insert(A.comes, function(p: number)
+    if not on then return end
+    A.tell(p, "aperta", 1)
+    A.tell(p, "fase", if S.is("fuori") then 0 else 1)
+end)
 return M

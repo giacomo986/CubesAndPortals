@@ -92,4 +92,7 @@ core.node_climbable(B.scala_o)
 node("appiglio", 80, 30, 110, 0, "", true)
 core.node_model(B.appiglio, core.model_id("lab_core:hidden"))
 core.node_climbable(B.appiglio)
+-- The entrance's leaves: solid, and drawn by portone.luau.
+node("portone", 110, 66, 44)
+core.node_model(B.portone, core.model_id("lab_core:hidden"))
 return B

@@ -23,9 +23,19 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   braccio da saldatore. Tre pezzi, ognuno con un attrezzo dell'officina: la cella dietro una rete (portali), il mirino sulla
   schiena dello Spazzino, che scappa (gelo), la canna murata nello studio. Lo si monta a mano, lo si prova contro quattro
   scarti, e da lì Dado spara: agli scarti, alle sfere che gli arrivano addosso e al nocciolo dell'Ospite quando è aperto.
-- **Pepe e Bruno in laboratorio.** Sullo scaffale alto dello studio, dove si sale con la corda, c'è un campanello con scritto
-  di non suonarlo. Chi lo suona se li vede arrivare con la bomba numero sessantadue, che apre il muro con la canna.
-  `/laboratorio arma` parte dalla missione, `/laboratorio armato` la dà per finita.
+- **Pepe e Bruno in laboratorio.** Sullo scaffale alto dello studio, dove si sale con la corda, c'è un pulsante con scritto
+  di non premerlo. Disturba la quarta dimensione: le luci saltano, l'aria si strappa, e il portale di Bruno si apre da solo
+  proprio lì, con loro due dentro e più sorpresi di chi guarda. Pepe ha la bomba numero sessantadue, Bruno dice che qui no,
+  ma la miccia è già accesa: Pepe la lancia contro il muro, e dentro c'è la canna. `/laboratorio arma` parte dalla
+  missione, `/laboratorio armato` la dà per finita.
+- **Il portone del laboratorio** è di ferro arrugginito, con i denti che mordono uno nell'altro. Con la settima chiave si
+  apre a scatti, a metà si blocca, trema, e poi cede di colpo con un botto. `/laboratorio portone` lo fa rivedere.
+- **La torcia fa un cono di luce**: si vede il fascio nell'aria, con il pulviscolo, e dove arriva illumina davvero muri,
+  oggetti e creature. Per i mod: `core.light_beam` e l'effetto `"cone"`.
+- **La fuga in kart.** Battuto l'Ospite scatta l'allarme: il laboratorio sta per subire una variazione di fase nella quarta
+  dimensione, e bisogna andarsene. Fuori, intorno alla strada, il cielo si apre su altri universi: un pianeta tagliato a
+  metà con gli strati in vista, pezzi di mondi alla deriva, e altri kart che corrono la stessa strada accanto e a testa in
+  giù. Per i mod: `core.sky_cosmos`.
 - **Corda: si risale più di tre volte più in fretta** (Maiusc, da 3 a 10 metri al secondo), ovunque ci sia una corda.
 - **Laboratorio, dopo la prima prova.** Gli attrezzi si vedono in mano. Con un attrezzo in mano il tasto destro preme ciò
   che si ha davanti, e i comandi dell'attrezzo sono scritti sullo schermo. La trave della corda brilla e la torcia

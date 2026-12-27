@@ -329,6 +329,8 @@ public:
     void set_cloud_sea(float base, float top) { m_cloud_sea[0] = base, m_cloud_sea[1] = top; }
     // An eclipse (core.sky_eclipse), 0..1: the sun's disc black in a pale ring.
     void set_eclipse(float e) { m_cloud_eclipse = e; }
+    // core.sky_cosmos: how much, 0..1, and the way its cut planet hangs.
+    void set_cosmos(const float c[4]) { for (int i = 0; i < 4; ++i) m_cosmos[i] = c[i]; }
     // core.night_sight, 0..1: no block drawn darker than this, nor any model.
     void set_night_sight(float n) { m_night_sight = n; ModelRenderer::night_sight = n; }
     // core.world_glow: the least light of this world, a colour 0..1 each;
@@ -395,7 +397,15 @@ public:
     void set_hand_light(const std::vector<uint8_t> &rgba, int ox, int oy, int oz);
     void clear_hand_light() { m_hand_on = false; }
     bool hand_light_on() const { return m_hand_on; }
-    // Its brightness at a point, 0..1, for what another shader draws there.
+    // core.light_beam: the player's torch, a cone of light; reach 0 for none.
+    struct Beam {
+        double at[3]{};
+        float  dir[3]{0.0f, 0.0f, 1.0f};
+        float  reach = 0.0f, cosine = 1.0f;
+        float  rgb[3]{1.0f, 1.0f, 1.0f};
+    };
+    void set_beam(const Beam &b) { m_beam = b; }
+    // Their brightness at a point, 0..1, for what another shader draws there.
     float hand_light_at(double x, double y, double z) const;
     float view_range() const { return m_view_range; }
 
@@ -613,6 +623,8 @@ private:
     int         m_loc_classic = -1, m_loc_classic_day = -1, m_loc_foliage = -1, m_loc_night = -1;
     int         m_loc_glow = -1, m_loc_gamma = -1;
     float       m_glow[3] = {0.0f, 0.0f, 0.0f};   // set_world_glow
+    Beam        m_beam;
+    int         m_loc_beam_at = -1, m_loc_beam_dir = -1, m_loc_beam_rgb = -1;
     int         m_loc_cut = -1, m_loc_cut_eye = -1;   // core.view_cut
     float       m_night_sight = 0.0f;                         // set_night_sight
     float       m_foliage[4] = {1.0f, 1.0f, 1.0f, 0.0f};   // set_foliage
@@ -661,6 +673,9 @@ private:
     float      m_cloud_sea[2]     = {0.0f, 0.0f};               // set_cloud_sea
     int        m_loc_cloud_layer  = -1;
     float      m_cloud_eclipse    = 0.0f;                       // set_eclipse
+    gfx_shader m_cosmos_shader{};
+    float      m_cosmos[4]        = {0.0f, 0.0f, 1.0f, 0.0f};   // set_cosmos
+    int        m_loc_cosmos = -1, m_loc_cosmos_time = -1, m_loc_cosmos_noise = -1;
     friend struct WaterUniforms;
 
     // The camera the water is for (set_water), and the cells of water around

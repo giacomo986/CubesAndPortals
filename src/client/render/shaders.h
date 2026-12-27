@@ -469,6 +469,20 @@ uniform float           uClassic;
 // in G where light passes, its 48 layers in 8 x 6 tiles. uHandBox.xyz is its
 // lowest corner, w 1 when anything is lit.
 uniform vec4      uHandBox;
+// core.light_beam: a torch's cone, round the render origin as vWorld is. Its
+// start and its reach (0 for none); its way and the cosine at its edge.
+uniform vec4      uBeamAt;
+uniform vec4      uBeamDir;
+uniform vec3      uBeamRgb;
+float beam_light(vec3 p, vec3 n)
+{
+    vec3  v = p - uBeamAt.xyz;
+    float d = max(length(v), 1e-3);
+    float c = dot(v, uBeamDir.xyz) / d;
+    float inside = smoothstep(uBeamDir.w, mix(uBeamDir.w, 1.0, 0.45), c);
+    float faces  = 0.45 + 0.55 * max(dot(n, -v / d), 0.0);
+    return inside * faces * sqrt(clamp(1.0 - d / uBeamAt.w, 0.0, 1.0));
+}
 uniform sampler2D uHandCells;
 
 out vec4 fragColor;
@@ -546,13 +560,15 @@ void main()
     // The hands' light, read in the cell before the face as a lamp's is.
     float hand = uHandBox.w > 0.5 ? hand_light(vWorld + n * 0.5) : 0.0;
     lamp       = max(lamp, kLampTint * hand);
+    vec3  beam = uBeamAt.w > 0.0 ? uBeamRgb * beam_light(vWorld, n) : vec3(0.0);
+    lamp       = max(lamp, beam);
     vec3  lit    = max(max(sky, lamp), max(vec3(uNightSight * 0.55), uWorldGlow));
     // The gamma bends the light and not the colour: the dark lifted, the
     // lit nearly as it was, a texture's own colours its own.
     lit          = pow(min(lit, vec3(1.0)), vec3(1.0 / uGamma));
     vec3  rgb = texel.rgb * vAo * (kLightFloor + (1.0 - kLightFloor) * lit);
     if (uClassic > 0.5) {
-        vec3 c = max(vec3(max(max(vClassic, uNightSight * 0.55), hand * 0.85)), uWorldGlow);
+        vec3 c = max(vec3(max(max(vClassic, uNightSight * 0.55), hand * 0.85)), max(uWorldGlow, beam));
         rgb    = texel.rgb * pow(min(c, vec3(1.0)), vec3(1.0 / uGamma));
     }
     rgb *= vWave;
@@ -662,6 +678,190 @@ void main()
     float c   = dot(ray, d / len);
     if (c <= 0.0 || sqrt(max(0.0, 1.0 - c * c)) / c > uCut.w / len) discard;
     fragColor = vec4(0.07, 0.06, 0.06, 1.0);
+}
+)";
+
+// A sky with the worlds come loose in it (core.sky_cosmos), over the pixels
+// nothing covered, with kWaterSkyVS's triangle: nebulae and stars; other skies
+// seen through round holes in this one; and a planet cut in two, its halves
+// drawn apart, its layers showing. Everything turns slowly, and a wave goes
+// out over all of it from the planet, now and then. Three reads of the clouds'
+// noise a call, no loop longer than the five holes.
+inline constexpr const char *kCosmosFS = R"(#version 330 core
+in vec4 vNearH;
+in vec4 vFarH;
+in vec4 vNearD;
+
+uniform vec4      uCosmos;   // the planet's way, and how much of all this there is, 0..1
+uniform float     uTime;     // seconds
+uniform sampler2D uNoise;    // cloud_noise.h's
+
+out vec4 fragColor;
+
+float hash(vec3 p)
+{
+    p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yxz + 33.33);
+    return fract((p.x + p.y) * p.z);
+}
+// Clouded, 0..1, by a way or a point: the noise from three sides.
+float mist(vec3 p)
+{
+    vec3 w = p * p;
+    w *= w;
+    w /= w.x + w.y + w.z;
+    float n = textureLod(uNoise, p.yz, 0.0).r * w.x + textureLod(uNoise, p.zx, 0.0).r * w.y + textureLod(uNoise, p.xy, 0.0).r * w.z;
+    return smoothstep(0.2, 0.8, n);
+}
+// Stars on the six faces of a cube round the eye, one at most to a cell.
+float stars(vec3 d, float cells, float share)
+{
+    vec3 a = abs(d);
+    vec3 q = a.x > a.y && a.x > a.z ? vec3(d.yz / a.x, d.x > 0.0 ? 1.0 : 2.0)
+           : a.y > a.z              ? vec3(d.zx / a.y, d.y > 0.0 ? 3.0 : 4.0)
+                                    : vec3(d.xy / a.z, d.z > 0.0 ? 5.0 : 6.0);
+    vec2  g = q.xy * cells;
+    vec3  c = vec3(floor(g), q.z);
+    float h = hash(c);
+    if (h > share) return 0.0;
+    vec2  at = vec2(hash(c + 17.0), hash(c + 41.0)) * 0.6 + 0.2;
+    vec2  o  = fract(g) - at;
+    float big = 0.25 + 0.75 * pow(hash(c + 7.0), 6.0);
+    return big * exp(-dot(o, o) * 260.0 / big) * (0.75 + 0.25 * sin(uTime * (1.0 + 3.0 * h / share) + h * 900.0));
+}
+vec3 turn(vec3 d, vec3 k, float a)
+{
+    return d * cos(a) + cross(k, d) * sin(a) + k * dot(k, d) * (1.0 - cos(a));
+}
+
+// One universe: its deep, its two mists, its stars.
+vec3 universe(vec3 d, vec3 deep, vec3 one, vec3 two, float size)
+{
+    float a = mist(d * size + 0.03 * vec3(mist(d * size * 2.3)));
+    float b = mist(d * size * 1.7 + 0.37);
+    float lane = mist(d * size * 3.1 + 0.71);              // dark dust across them
+    vec3  rgb = deep + one * a * a * (0.35 + 0.65 * lane) + two * b * b * b * lane;
+    return rgb + vec3(1.0, 0.97, 0.92) * stars(d, 46.0, 0.35);
+}
+
+// The cut planet: rgb, and how solid.
+vec4 planet(vec3 d, vec3 way)
+{
+    const float R = 3.6, FAR = 10.0;
+    vec3  P = way * FAR;
+    vec3  side = normalize(cross(way, vec3(0.0, 1.0, 0.01)));
+    vec3  over = cross(side, way);
+    vec3  n = normalize(over * 0.86 + side * 0.34 - way * 0.52);      // the cut's, the lower face turned to the eye
+    vec3  L = normalize(side * -0.75 + over * 0.45 - way * 0.55);
+    float breath = 0.75 + 0.1 * sin(uTime * 0.23);
+    vec4  got = vec4(0.0);
+    float best = 1e9;
+    for (int k = 0; k < 2; ++k) {
+        float s = k == 0 ? 1.0 : -1.0;
+        vec3  c = P + n * s * breath + (k == 0 ? side * 0.35 : vec3(0.0));
+        // The round of this half.
+        float b = dot(d, c), h = b * b - dot(c, c) + R * R;
+        if (h > 0.0) {
+            float t = b - sqrt(h);
+            vec3  l = (d * t - c) / R;
+            if (t > 0.0 && t < best && dot(l, n) * s > 0.0) {
+                best = t;
+                vec3  m    = turn(l, n, uTime * 0.012 * s);
+                float land = mist(m * 0.13 + 0.2), fine = mist(m * 0.47);
+                vec3  sea  = vec3(0.04, 0.13, 0.27) * (0.7 + 0.6 * fine);
+                vec3  soil = mix(vec3(0.16, 0.24, 0.12), vec3(0.42, 0.31, 0.20), fine);
+                vec3  rgb  = mix(sea, soil, smoothstep(0.46, 0.56, land));
+                float cloud = smoothstep(0.55, 0.9, mist(turn(m, n, uTime * 0.02) * 0.29 + 0.6));
+                rgb = mix(rgb, vec3(0.8, 0.84, 0.9), cloud * 0.75);
+                float sun = dot(l, L), edge = 1.0 - max(dot(l, -d), 0.0);
+                rgb *= 0.07 + 1.25 * smoothstep(-0.12, 0.8, sun);
+                rgb += vec3(0.25, 0.5, 1.0) * edge * edge * edge * (0.25 + 0.9 * max(sun + 0.2, 0.0));
+                // Broken near the cut, and burning there.
+                float rim = dot(l, n) * s;
+                rgb = mix(rgb, vec3(1.0, 0.42, 0.12), smoothstep(0.07, 0.0, rim + 0.05 * (fine - 0.5)));
+                got = vec4(rgb, 1.0);
+            }
+        }
+        // The cut itself: crust, mantle, core.
+        float dn = dot(d, n);
+        if (abs(dn) > 1e-4) {
+            float t = dot(c, n) / dn;
+            vec3  l = (d * t - c) / R;
+            float r = length(l);
+            if (t > 0.0 && t < best && r < 1.0) {
+                best = t;
+                vec3  m   = turn(l, n, uTime * 0.012 * s);
+                float w   = mist(m * 0.4 + 0.1), v = mist(m * 1.1 + 0.05 * uTime * 0.1);
+                float q   = r + (w - 0.5) * 0.05;
+                float hot = 0.85 + 0.15 * sin(uTime * 0.9 + r * 14.0);
+                vec3  rgb = vec3(1.0, 0.95, 0.75) * 1.5 * hot;                                      // the core
+                rgb = mix(rgb, vec3(1.0, 0.66, 0.20) * hot, smoothstep(0.17, 0.25, q));
+                rgb = mix(rgb, vec3(0.88, 0.28, 0.07) * (0.55 + 0.7 * v), smoothstep(0.40, 0.46, q));
+                rgb = mix(rgb, vec3(0.42, 0.09, 0.06) * (0.6 + 0.8 * v), smoothstep(0.64, 0.70, q));
+                rgb = mix(rgb, vec3(0.20, 0.13, 0.10) * (0.6 + 0.8 * w), smoothstep(0.86, 0.89, q));
+                rgb = mix(rgb, vec3(0.36, 0.30, 0.24), smoothstep(0.965, 0.98, q));
+                got = vec4(rgb, 1.0);
+            }
+        }
+    }
+    // What is between the halves: light, and dust in it.
+    vec3  near = d * dot(d, P) - P;
+    float off  = dot(near, n), r = length(near - n * off) / R;
+    float beam = exp(-off * off * 2.2) * smoothstep(1.25, 0.1, r);
+    float halo = exp(-max(length(near) - R, 0.0) * 1.1) * (1.0 - got.a);
+    vec3  air  = vec3(1.0, 0.55, 0.22) * beam * (0.25 + 0.5 * mist(d * 1.9 + 0.01 * uTime)) + vec3(0.18, 0.34, 0.75) * halo * 0.35;
+    air += vec3(1.0, 0.8, 0.5) * beam * stars(d, 120.0, 0.5) * 2.0;
+    return vec4(got.rgb + air, got.a);
+}
+
+void main()
+{
+    vec3 d = normalize(vNearD.xyz / vNearD.w);   // not from the ends: see kWaterSkyVS
+    vec3 way = normalize(uCosmos.xyz);
+    // The wave: a ring going out from the planet that bends what it passes.
+    float from = acos(clamp(dot(d, way), -1.0, 1.0));
+    float ring = from - fract(uTime * 0.085) * 4.2;
+    float wave = exp(-ring * ring * 90.0);
+    d = normalize(d + (way - d * dot(d, way)) * wave * 0.09);
+
+    vec3 s   = turn(d, normalize(vec3(0.3, 1.0, 0.2)), uTime * 0.008);
+    vec3 rgb = universe(s, vec3(0.010, 0.008, 0.030), vec3(0.24, 0.08, 0.42), vec3(0.10, 0.34, 0.62), 0.11);
+    rgb += vec3(0.8, 0.85, 1.0) * stars(s, 110.0, 0.4) * 0.7;
+
+    // Other skies, through holes: a red one, a green one, a golden one, one
+    // where it is day, one nearly white.
+    for (int k = 0; k < 5; ++k) {
+        vec3  c = k == 0 ? vec3(-0.75, 0.42, 0.50) : k == 1 ? vec3(0.86, 0.22, -0.28) : k == 2 ? vec3(0.10, 0.86, -0.42)
+                : k == 3 ? vec3(-0.52, -0.38, -0.74) : vec3(0.55, -0.55, 0.60);
+        float size = k == 0 ? 0.30 : k == 1 ? 0.24 : k == 2 ? 0.34 : k == 3 ? 0.27 : 0.21;
+        c = turn(normalize(c), vec3(0.0, 1.0, 0.0), 0.02 * sin(uTime * 0.11 + float(k) * 2.0));
+        float a = acos(clamp(dot(d, c), -1.0, 1.0));
+        float wob = size * (1.0 + 0.06 * (mist(d * 0.9 + 0.02 * uTime) - 0.5));
+        if (a > wob * 1.5) continue;
+        float q = a / wob;
+        // Its own sky, bent as by a lens and turning another way.
+        vec3 in_d = turn(normalize(d - c * (0.75 - 0.5 * q * q)), c, uTime * 0.03 * (k % 2 == 0 ? 1.0 : -1.0));
+        vec3 seen, edge;
+        if (k == 0)      { seen = universe(in_d, vec3(0.10, 0.012, 0.005), vec3(0.75, 0.16, 0.04), vec3(0.95, 0.55, 0.12), 0.17); edge = vec3(1.0, 0.38, 0.14); }
+        else if (k == 1) { seen = universe(in_d, vec3(0.0, 0.045, 0.04), vec3(0.04, 0.45, 0.34), vec3(0.35, 0.85, 0.45), 0.15);    edge = vec3(0.25, 1.0, 0.70); }
+        else if (k == 2) { seen = universe(in_d, vec3(0.07, 0.045, 0.012), vec3(0.62, 0.42, 0.12), vec3(0.95, 0.75, 0.45), 0.13);  edge = vec3(1.0, 0.82, 0.40); }
+        else if (k == 3) { seen = mix(vec3(0.30, 0.56, 0.92), vec3(0.96, 0.97, 1.0), smoothstep(0.45, 0.85, mist(in_d * 0.2 + 0.004 * uTime))); edge = vec3(0.75, 0.90, 1.0); }
+        else             { seen = universe(in_d, vec3(0.10, 0.09, 0.14), vec3(0.62, 0.55, 0.78), vec3(0.95, 0.80, 0.95), 0.19);    edge = vec3(0.95, 0.75, 1.0); }
+        // In front of the hole, a spiral or not: two of them have a galaxy near.
+        if (k == 1 || k == 4) {
+            vec3  u = normalize(cross(c, vec3(0.0, 1.0, 0.0))), v = cross(c, u);
+            vec2  g = vec2(dot(d, u), dot(d, v) * 2.1) / wob;
+            float gr = length(g), arm = 0.5 + 0.5 * cos(2.0 * atan(g.y, g.x) - 7.0 * log(gr + 0.05) - uTime * 0.25);
+            seen += edge * (exp(-gr * 9.0) * 1.6 + arm * exp(-gr * 3.2) * 0.8);
+        }
+        rgb = mix(rgb, seen, smoothstep(1.0, 0.94, q));
+        rgb += edge * (exp(-abs(q - 0.985) * 42.0) * 1.1 + exp(-max(q - 1.0, 0.0) * 9.0) * step(1.0, q) * 0.28);
+    }
+
+    vec4 p = planet(d, way);
+    rgb = rgb * (1.0 - p.a) + p.rgb;
+    rgb += vec3(0.55, 0.35, 1.0) * wave * 0.30;
+    fragColor = vec4(rgb, uCosmos.w);
 }
 )";
 

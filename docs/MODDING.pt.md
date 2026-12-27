@@ -706,10 +706,12 @@ core.render.time() -> segundos                   -- o relógio desta máquina, p
 core.overcast(how_much)                          -- céu e nuvens cinzentos, 0..1: o tempo (mods/weather)
 core.sky_flash(how_much)                         -- a luz de um raio na terra e no céu, neste frame
 core.sky_eclipse(how_much)                       -- o sol negro num anel, o céu e a terra escuros, 0..1
+core.sky_cosmos(how_much, x, y, z)               -- outros universos por céu, e um planeta cortado ao meio para esse lado, 0..1
 core.cloud_sea(base, top)                        -- as nuvens do céu de novo entre essas alturas: um mar sob ilhas (games/skies)
 core.node_foliage(id, on?)                       -- um bloco que pega a cor da estação
 core.foliage(r, g, b, how_much)                  -- a cor da estação na folhagem, 0..1
 core.world_glow(r, g, b)                         -- a luz mínima deste mundo, uma cor 0..1: fraca, não preta (o inferno, yafps)
+core.light_beam(x, y, z, dx, dy, dz, alcance, angulo, r, g, b)  -- o facho da lanterna deste jogador sobre blocos e criaturas; alcance 0 apaga
 
 core.hud.pass(name, order, fn)                   -- na tela, uma vez por frame
 core.hud.text(x, y, text, size?, align?, r, g, b, a)
@@ -965,7 +967,7 @@ do vazio com um coração que pulsa e faíscas saindo, arcos saltando da borda p
 fecha num ponto com um último clarão em 0.95; misturado por cima do que está atrás: o Ospite saindo do anel de
 `games/lab`, com `t` correndo em seis segundos) ou `"beam"` (o tiro de uma arma de portais de `x, y, z` a `x2, y2, z2`, `size` metade
 da sua largura: dois filamentos enrolados num núcleo branco atrás de uma cabeça que chega ao fim em `t` 0.3, depois
-consumido a partir do começo; as armas de `games/chambers`, com um `"sparks"` e um `"glow"` onde acerta) ou `"field"` (uma bolha de força de raio `size` em volta de
+consumido a partir do começo; as armas de `games/chambers`, com um `"sparks"` e um `"glow"` onde acerta) ou `"cone"` (o facho de uma lanterna no ar, estreito em `x, y, z` e com `size` para cada lado em `x2, y2, z2`, com poeira dentro: junto com `core.light_beam`) ou `"field"` (uma bolha de força de raio `size` em volta de
 algo erguido, voltada para o olho pela frente: uma treliça de hexágonos girando sobre ela, células que acendem, uma
 faixa que a percorre, brilhante na borda; com `t` de 0 a 0.5 se forma com um clarão, em 0.5 fica, de 0.5 a 1 incha e
 solta: o cubo nas mãos de um jogador em `games/chambers`; pela metade numa abertura ele, e uma `"aura"`, é cortado na face e o resto desenhado saindo da outra ponta, as metades se encontrando) ou `"smoke"`, o

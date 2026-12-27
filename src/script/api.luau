@@ -2114,6 +2114,29 @@ local api: { Fn } = {
            .. "only drawn. For a world's code on a player's machine.",
     },
     {
+        name = "light_beam",
+        host = "light_beam",
+        args = {
+            { name = "x", type = "pos", doc = "Where the beam starts" },
+            { name = "y", type = "pos", doc = "" },
+            { name = "z", type = "pos", doc = "" },
+            { name = "dx", type = "pos", doc = "Which way it points, any length" },
+            { name = "dy", type = "pos", doc = "" },
+            { name = "dz", type = "pos", doc = "" },
+            { name = "reach", type = "float", doc = "How far it lights, 0 to put it out; at most 64" },
+            { name = "angle", type = "float", doc = "From its middle to its edge, radians; 0.02 .. 1.5" },
+            { name = "r", type = "int", doc = "0..255" },
+            { name = "g", type = "int", doc = "0..255" },
+            { name = "b", type = "int", doc = "0..255" },
+        },
+        doc = "A torch's beam: every block and creature in that cone is drawn lit by it, softly at "
+           .. "its edge and less the farther it is. One for this player's own torch, theirs only: "
+           .. "nothing stops it, and from their own eyes nothing needs to. It stays until it is "
+           .. "called again, so a mod calls it every frame in a render pass, with a reach of 0 when "
+           .. "the torch is put away. Only drawn: core.light does not read it. Its light in the air "
+           .. "is core.render.fx's cone. For a world's code on a player's machine.",
+    },
+    {
         name = "overcast",
         host = "overcast",
         args = {
@@ -2147,6 +2170,21 @@ local api: { Fn } = {
         doc = "Lights this world as a bolt does, this frame: the land as bright as at noon and the "
            .. "sky towards a pale blue by this much, by night too. Called every frame it lasts. "
            .. "For a world's code on a player's machine.",
+    },
+    {
+        name = "sky_cosmos",
+        host = "sky_cosmos",
+        args = {
+            { name = "amount", type = "float", doc = "0 none of it .. 1 nothing else; clamped" },
+            { name = "x", type = "pos", default = 0, doc = "Which way the planet hangs, any length;" },
+            { name = "y", type = "pos", default = 0, doc = "0, 0, 0 leaves it where it was" },
+            { name = "z", type = "pos", default = 0, doc = "" },
+        },
+        doc = "Another sky, over this world's own by this much: nebulae and stars, five other "
+           .. "universes seen through round holes in this one, and a planet cut in two with its "
+           .. "layers showing, from which a wave goes out over everything now and then. Behind "
+           .. "all that is drawn; it lights nothing (core.world_glow does). 0 takes it away. "
+           .. "Called as it changes, so a mod fades it in. For a world's code on a player's machine.",
     },
     {
         name = "sky_eclipse",

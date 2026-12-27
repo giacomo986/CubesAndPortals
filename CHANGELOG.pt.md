@@ -23,9 +23,19 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   braço de soldador. Três peças, cada uma com uma ferramenta da oficina: a célula atrás de uma rede (portais), a mira nas
   costas do Varredor, que foge (gelo), o cano emparedado no escritório. Monta-se à mão, experimenta-se contra quatro
   Scarti, e daí em diante Dado atira: nos Scarti, nas esferas que vêm contra ele e no núcleo do Hóspede quando está aberto.
-- **Pepe e Bruno no laboratório.** Na prateleira alta do escritório, aonde se sobe com a corda, há uma campainha com um aviso
-  para não tocar. Quem toca os vê chegar com a bomba número sessenta e dois, que abre a parede com o cano.
-  `/laboratorio arma` começa na missão, `/laboratorio armato` a dá por terminada.
+- **Pepe e Bruno no laboratório.** Na prateleira alta do escritório, aonde se sobe com a corda, há um botão com um aviso para
+  não apertar. Ele perturba a quarta dimensão: as luzes falham, o ar se rasga, e o portal de Bruno se abre sozinho bem ali,
+  com os dois dentro e mais surpresos do que quem olha. Pepe tem a bomba número sessenta e dois, Bruno diz que ali não, mas
+  o pavio já está aceso: Pepe a lança contra a parede, e dentro está o cano. `/laboratorio arma` começa na missão,
+  `/laboratorio armato` a dá por terminada.
+- **O portão do laboratório** é de ferro enferrujado, com dentes que se mordem. Com a sétima chave abre aos solavancos, trava
+  na metade, treme, e então cede de uma vez com um estrondo. `/laboratorio portone` o mostra de novo.
+- **A lanterna faz um cone de luz**: vê-se o facho no ar, com a poeira, e onde chega ilumina de verdade paredes, objetos e
+  criaturas. Para os mods: `core.light_beam` e o efeito `"cone"`.
+- **A fuga de kart.** Vencido l'Ospite, o alarme dispara: o laboratório está para sofrer uma variação de fase na quarta
+  dimensão, e é preciso ir embora. Lá fora, em volta da estrada, o céu se abre para outros universos: um planeta cortado ao
+  meio com as camadas à vista, pedaços de mundos à deriva, e outros karts correndo a mesma estrada ao lado e de cabeça para
+  baixo. Para os mods: `core.sky_cosmos`.
 - **Corda: sobe-se mais de três vezes mais rápido** (Shift, de 3 para 10 metros por segundo), onde houver uma corda.
 - **O laboratório, depois do primeiro teste.** As ferramentas aparecem na mão. Com uma ferramenta na mão, o botão direito aperta
   o que está à frente, e os comandos da ferramenta ficam escritos na tela. A viga da corda brilha e a lanterna acende o

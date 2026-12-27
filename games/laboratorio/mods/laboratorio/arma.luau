@@ -1,8 +1,8 @@
 --!strict
 -- Dado's arm: a mission on the side. He has a welding arm in his own drawings
 -- and none on him; with it he shoots. Three pieces of it, each got with a tool
--- the workshop has given: the barrel walled in in the study (the rope, up to the
--- bell that calls Pepe and Bruno: miccia.luau), the
+-- the workshop has given: the barrel walled in in the study (the rope, up to a
+-- button that brings in Pepe and Bruno: miccia.luau), the
 -- cell behind a net in the crooked corridor (the portals), the sight on the
 -- back of the Spazzino, which runs from whoever comes near (the frost). Put on
 -- by hand like the rest of him, tried on four Scarti come out of a crack; and
@@ -24,7 +24,7 @@ local W = {}
 local PARTS = { "canna", "cella", "mirino" }
 local FOUND: { [string]: string } = { canna = "La canna del braccio di Dado.", cella = "La cella del braccio di Dado.", mirino = "Il mirino del braccio di Dado." }
 local WHERE: { [string]: string } = {
-    canna = "La canna: è murata nello studio, dietro la toppa. Sullo scaffale alto c'è un campanello: sali con la corda e suonalo.",
+    canna = "La canna: è murata nello studio, dietro la toppa. Sullo scaffale alto c'è un pulsante da non premere: sali con la corda e premilo.",
     cella = "La cella: nel corridoio storto, dietro la rete. Un portale di là, uno di qua.",
     mirino = "Il mirino: in officina, sulla schiena dello Spazzino. Scappa: fermalo con il gelo e toccalo.",
 }
@@ -33,7 +33,7 @@ local function where(w: string): string return if w == "canna" and S.is("muro") 
 -- Where to go for it now, and whether it is there to be taken.
 local function spot(w: string): { number }
     if w ~= "canna" or S.is("muro") then return L.ARMA[w] end
-    local b = L.ARMA.campanello
+    local b = L.ARMA.pulsante
     return { b[1] + 1.1, b[2] - 0.1, b[3] + 0.5 }
 end
 W.wall = function(_: boolean) end :: (boolean) -> ()     -- the wall whole, or blown (init.luau: miccia.luau's)
@@ -131,7 +131,8 @@ local function offers(p: number)
         { ask = {
             { "Rimontiamolo.", {
                 { who = "dado", say = "Tre pezzi. La canna l'hanno murata nello studio, il giorno che ho mirato alla macchinetta del caffè." },
-                { who = "dado", say = "Io i muri non li apro. Sullo scaffale alto c'è il campanello di due che li aprono. C'è scritto di non suonarlo. Suonalo." },
+                { who = "dado", say = "Io i muri non li apro. Sullo scaffale alto c'è un pulsante: disturba la quarta dimensione. C'è scritto di non premerlo." },
+                { who = "dado", say = "L'ultima volta un armadio è finito in giardino. Potrebbe toccare al muro. È l'unica idea che ho." },
                 { who = "dado", say = "La cella è nel corridoio storto, dietro la rete. Portali." },
                 { who = "dado", say = "Il mirino ce l'ha lo Spazzino. Pulisce qui da anni e scappa da chiunque. Fermalo con il gelo." },
                 { run = function() if S.get("arma") == "" then S.set("arma", "1") end end } } },

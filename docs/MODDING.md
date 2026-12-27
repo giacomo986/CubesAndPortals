@@ -705,10 +705,12 @@ core.render.time() -> seconds                    -- this machine's clock, to ani
 core.overcast(how_much)                          -- grey sky and clouds, 0..1: the weather (mods/weather)
 core.sky_flash(how_much)                         -- a bolt's light on the land and the sky, this frame
 core.sky_eclipse(how_much)                       -- the sun black in a ring, the sky and the land dark, 0..1
+core.sky_cosmos(how_much, x, y, z)               -- other universes for a sky, and a planet cut in two that way, 0..1
 core.cloud_sea(base, top)                        -- the sky's clouds again between these heights: a sea under islands (games/skies)
 core.node_foliage(id, on?)                       -- a block that takes the season's colour
 core.foliage(r, g, b, how_much)                  -- the season's colour on the foliage, 0..1
 core.world_glow(r, g, b)                         -- this world's least light, a colour 0..1: dim, not black (the inferno, yafps)
+core.light_beam(x, y, z, dx, dy, dz, reach, angle, r, g, b)  -- this player's torch on blocks and creatures; reach 0 puts it out
 
 core.hud.pass(name, order, fn)                   -- on the screen, once a frame
 core.hud.text(x, y, text, size?, align?, r, g, b, a)
@@ -961,7 +963,7 @@ tears open on a maelstrom of the void with a heart that beats and motes streamin
 flashes at `t` 0.48, and shuts to a point with a last flash at 0.95; mixed over what is behind: l'Ospite coming out of
 the ring of `games/lab`, `t` running over six seconds) or `"beam"` (a portal gun's shot from `x, y, z` to `x2, y2, z2`, `size` half its
 width: two strands wound round a white core behind a head that reaches the end at `t` 0.3, then eaten away from
-the start; the guns of `games/chambers`, with a `"sparks"` and a `"glow"` where it hits) or `"field"` (a bubble of force `size` in radius about
+the start; the guns of `games/chambers`, with a `"sparks"` and a `"glow"` where it hits) or `"cone"` (a torch's beam in the air, narrow at `x, y, z` and `size` to each side at `x2, y2, z2`, dust in it: with `core.light_beam`) or `"field"` (a bubble of force `size` in radius about
 something held up, facing the eye from in front of it: a lattice of hexagons turning over it, cells lighting up, a band
 passing over it, bright at its rim; `t` 0 to 0.5 it forms with a flash, 0.5 held, 0.5 to 1 it swells and lets go:
 the cube in a player's hands in `games/chambers`; half through an opening it, and an `"aura"`, is cut at the face and the rest drawn out of the other end, the halves meeting) or `"smoke"`, the one

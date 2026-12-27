@@ -37,6 +37,7 @@ enum class FxKind : int {
     Breach,   // a ring's hole torn open on the void, a disc facing `to`: l'Ospite's arrival, mixed over what is behind
     Beam,     // a portal gun's shot: two strands wound round a core, running from the point to `to`
     Field,    // a bubble of force about a thing held up: a turning lattice, bright at its rim
+    Cone,     // a torch's light in the air: narrow at the point, `size` wide at `to`
     Count,
 };
 

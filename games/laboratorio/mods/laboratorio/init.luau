@@ -14,16 +14,19 @@
 --   ospite.luau    the fight, in four parts; scarti.luau what falls off it
 --   guida.luau     what Dado tells each player to do, one step at a time
 --   arma.luau      a mission on the side: Dado's arm, and his shooting
---   miccia.luau    Pepe and Bruno, called by a bell to open a wall; visita.luau what is seen of it
+--   miccia.luau    Pepe and Bruno, brought in by a disturbance, open a wall; visita.luau what is seen of it
 --   fuga.luau      the kart and the road; finale.luau the last act
---   schermo.luau, mostro.luau, ritorno.luau   a player's machine: the hands, l'Ospite, the road and the last act
+--   schermo.luau, mostro.luau, ritorno.luau, cielo.luau, portone.luau   a player's machine: the hands,
+--                  l'Ospite, the road and the last act, the sky over the road, the entrance
 --   elenco.luau    what there is to do (missioni.luau shows it)
 if core.side() == "client" then
     require("@self/screen")("laboratorio:lines")
     require("@self/schermo")
     require("@self/mostro")
     require("@self/ritorno")
+    require("@self/cielo")
     require("@self/visita")
+    require("@self/portone")
     require("@self/postazione")
     require("@self/missioni").shows("laboratorio")
     return
@@ -44,6 +47,8 @@ local A = require("@self/arnesi")
 local S = require("@self/stato")
 local D = require("@self/dado")
 for _, n in { "consolle", "armadio", "registratore", "rullo", "megaschermo" } do core.register_model("laboratorio:" .. n, n .. ".gltf") end
+core.register_model("laboratorio:lastra", "lastra.gltf")
+for _, n in { "borgo", "cimitero", "canyon", "inferno", "santuario", "laboratorio", "bosco" } do core.register_model("laboratorio:isola_" .. n, "isola_" .. n .. ".gltf") end
 local R = require("@self/stanze")
 local O = require("@self/ospite")
 local H = require("@self/guida")
@@ -81,7 +86,7 @@ core.event.on("core:tick", function(ev)
 end)
 
 -- For trying it: from any point of it.
-core.command("laboratorio", "<chiavi|officina|studio|arma|armato|1|2|3|4|fuga|ritorno|nome|leva|capo> -- the engineer's laboratory, from there", "admin")
+core.command("laboratorio", "<chiavi|portone|officina|studio|arma|armato|1|2|3|4|fuga|ritorno|nome|leva|capo> -- the engineer's laboratory, from there", "admin")
 core.event.on("core:command", function(ev)
     if ev.name ~= "laboratorio" then return end
     local p = ev.player :: number
@@ -111,6 +116,9 @@ core.event.on("core:command", function(ev)
     elseif word == "capo" then
         upto(0)
         to(0.5, L.G + 1, 2.5)
+    elseif word == "portone" then        -- the entrance opening, again
+        to(0.5, L.G + 1, 7.5)
+        R.gate()
     elseif word == "officina" then
         upto(1)
         seven()
@@ -143,7 +151,7 @@ core.event.on("core:command", function(ev)
         if word == "ritorno" then Z.keys(p) end
         if word == "nome" then to(0.5, L.G + 1, 78.5) else to(0.5, L.G + 1, 96.5) end
     else
-        core.chat(p, "/laboratorio <chiavi|officina|studio|arma|armato|1|2|3|4|fuga|ritorno|nome|leva|capo>")
+        core.chat(p, "/laboratorio <chiavi|portone|officina|studio|arma|armato|1|2|3|4|fuga|ritorno|nome|leva|capo>")
         return
     end
     core.notice(p, "Laboratorio: " .. word)

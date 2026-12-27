@@ -9,12 +9,12 @@ E.guide = function(_: number): string? return nil end    -- what Dado is saying 
 function E.all(p: number): { M.Task }
     local act = tonumber(S.get("atto")) or 0
     local out: { M.Task } = {
-        { title = "Le sette serrature", hint = "Ogni chiave va nella serratura con il suo colore, sulla porta stagna.", have = S.count("chiave"), of = 7, done = S.count("chiave") == 7 },
+        { title = "Le sette serrature", hint = "Ogni chiave va nella serratura con il suo colore, accanto al portone.", have = S.count("chiave"), of = 7, done = S.count("chiave") == 7 },
         { title = "Il robot sul banco", hint = "In officina ogni banco ha un attrezzo e, lì vicino, un pezzo di robot.", have = D.pieces, of = 7, done = D.pieces == 7 },
         { title = "Tre secondi", hint = "Al banco in mezzo all'officina, tieni premuto il tasto destro.", done = S.is("dado") },
         { title = "Il nastro", hint = "Nello studio c'è un registratore ancora acceso.", done = S.is("nastro") },
         { title = "Quello che è rimasto di qua", hint = E.guide(p) or "Nella sala della macchina. Si ferisce solo il nocciolo dorato.", done = S.is("vinto") },
-        { title = "Fuori di qui", hint = "Il kart è sulla galleria, a nord. La strada non dura.", done = S.is("fuori") },
+        { title = "Fuori di qui", hint = "Il laboratorio sta per cambiare fase. Il kart è sulla galleria, a nord: la strada non dura.", done = S.is("fuori") },
     }
     if S.is("fuori") then
         table.insert(out, { title = "Dieci bracci", hint = "Tre prese della macchina sono vuote. Le chiavi arrivano dal cimitero, dalla wasteland e dal faro.", have = S.count_new(), of = 3, done = S.count_new() == 3 })

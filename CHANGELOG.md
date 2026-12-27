@@ -23,9 +23,19 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   welder's arm. Three pieces, each got with one of the workshop's tools: the cell behind a net (portals), the sight on the
   back of the Sweeper, which runs away (frost), the barrel walled in in the study. It is put on by hand, tried on four
   Scarti, and from then on Dado shoots: at the Scarti, at the orbs that come at him, and at the Host's core when it is open.
-- **Pepe and Bruno in the laboratory.** On the study's high shelf, reached with the rope, is a bell with a sign saying not to
-  ring it. Whoever rings it sees them come with bomb number sixty-two, which opens the wall with the barrel in it.
-  `/laboratorio arma` starts from the mission, `/laboratorio armato` has it done.
+- **Pepe and Bruno in the laboratory.** On the study's high shelf, reached with the rope, is a button with a sign saying not
+  to press it. It disturbs the fourth dimension: the lights fail, the air tears, and Bruno's portal opens by itself right
+  there, with the two of them in it and more surprised than whoever is watching. Pepe has bomb number sixty-two, Bruno says
+  not here, but the fuse is lit already: Pepe throws it at the wall, and the barrel is inside. `/laboratorio arma` starts
+  from the mission, `/laboratorio armato` has it done.
+- **The laboratory's great door** is rusty iron, with teeth that bite into each other. At the seventh key it opens in jerks,
+  sticks half way, trembles, then gives all at once with a bang. `/laboratorio portone` shows it again.
+- **The torch casts a cone of light**: its beam is seen in the air, dust and all, and where it lands it really lights walls,
+  things and creatures. For mods: `core.light_beam` and the `"cone"` effect.
+- **The kart escape.** With l'Ospite beaten the alarm goes off: the laboratory is about to undergo a phase shift in the
+  fourth dimension, and everybody has to leave. Outside, round the road, the sky opens on other universes: a planet cut in
+  half with its layers showing, pieces of worlds adrift, and other karts racing the same road alongside and upside down.
+  For mods: `core.sky_cosmos`.
 - **Rope: more than three times quicker to go up** (Shift, from 3 to 10 metres a second), wherever there is one.
 - **The laboratory, after its first trial.** Tools are seen in the hand. With a tool in the hand the right button presses what
   is in front of you, and the tool's controls are written on the screen. The rope's beam glows and the torch lights the

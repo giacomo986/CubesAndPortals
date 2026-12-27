@@ -25,8 +25,17 @@ V.COLOURS = {"ivory": "e9e2cf", "ivory_dark": "c9bfa6", "ivory_light": "f7f2e4",
              "red": "b8412f", "wire": "c98a3a", "void": "2b1a3d", "void_dark": "1b1027", "void_light": "432a5f", "void_top": "5a3a7c", "violet": "7a35c8",
              "violet_dark": "4d1f86", "violet_light": "c58cff", "vein": "9b4dff", "sucker": "8a46e6", "white": "ece4f8", "iris": "d45cff", "iris_ring": "ff9be6",
              "pupil": "09060d", "gum": "5a1660", "gap": "12061c", "tooth": "e8dcbc", "tooth_dark": "b3a584", "gold": "ffc23a", "gold_light": "fff0a8",
-             "gold_dark": "d98a1c", "tape": "3a3430", "tape_light": "6a6058"}
-V.GLOW = ("eye", "lamp", "violet_light", "vein", "iris", "iris_ring", "sucker", "gold", "gold_light", "gold_dark")
+             "gold_dark": "d98a1c", "tape": "3a3430", "tape_light": "6a6058", "rust": "8a4a28", "rust_dark": "54301f", "rust_light": "b3683a", "iron": "5d5650", "iron_dark": "3f3a37",
+             "iron_light": "7a7068", "warn": "b48a32", "warn_dark": "7d5f27", "warn_light": "cfa648", "soot": "2c2523",
+             # the pieces of worlds along the road out
+             "earth": "5a4030", "earth_dark": "3c2a20", "earth_light": "755642", "turf": "4c7a35", "turf_dark": "36592a", "turf_light": "679a48",
+             "dead": "4a5240", "dead_dark": "343b2f", "dead_light": "616b52", "tomb": "8a8d92", "tomb_dark": "5c6066", "tomb_light": "b0b4b8",
+             "sand": "b5663c", "sand_dark": "8a4627", "sand_light": "d6905c", "road": "3a3836", "road_dark": "2c2a29", "road_light": "4c4a47",
+             "basalt": "2b2426", "basalt_dark": "1b1618", "basalt_light": "40363a", "lava": "ff7a1e", "lava_hot": "ffc648", "marble": "d9d4c4",
+             "marble_dark": "b2ab98", "marble_light": "f2eee2", "wall": "d8c3a0", "wall_dark": "b69c78", "wall_light": "ecdcc0", "tile": "a8452f",
+             "tile_dark": "7e3122", "tile_light": "c96447", "trunk": "5e4128", "trunk_dark": "432d1c", "trunk_light": "7a5838", "leaf": "3f8a3a",
+             "leaf_dark": "2c662a", "leaf_light": "5fae50", "water": "3f8fd0", "window": "ffcf70"}
+V.GLOW = ("eye", "lamp", "violet_light", "vein", "iris", "iris_ring", "sucker", "gold", "gold_light", "gold_dark", "lava", "lava_hot", "water", "window")
 
 
 
@@ -493,7 +502,197 @@ CLIPS["dado_armato"] = {**CLIPS["dado"], "spara": even(.45, [{"arm_L": (90,), "h
 SPIN = [{"brush": (0, 90 * n), "body": (0, 0, 1.5 * (-1) ** n)} for n in range(5)]
 CLIPS["spazzino"] = {"idle": even(2.0, SPIN), "walk": even(.5, SPIN), "run": even(.3, SPIN), "death": even(.5, [{}, {"body": (20,)}])}
 CLIPS["spazzino_mirino"] = CLIPS["spazzino"]
-ALL = {"dado": (dado, .03, DADO), "scarto": (scarto, .04, SCARTO), "scarto_vago": (lambda f: scarto(f, .42), .04, SCARTO),
+# ------------------------------------------- the entrance: two leaves of rusty iron whose teeth bite into each other
+def anta(side):
+    """The leaf on the left (-1) or on the right (1) of the middle, .0625 to a cube: 2.5 m and its teeth, 4 m high."""
+    def eaten(i, j, k):                  # bare iron with rust come through it in patches, and run down from the bolts
+        n = .55 * noise(i // 6, 3, k // 6) + .37 * noise(i // 3, 7, k // 4) + .08 * noise(i, j, k)
+        name = "rust" if n > .42 or noise(i, 11, k // 14) > .82 else "iron"
+        shade = noise(i // 2, 13, k // 3)      # in small scabs, not grain by grain
+        return name + "_dark" if shade < .2 else name + "_light" if shade > .9 else name
+
+    def edge(k):                         # the bite: flat tips, slanting sides
+        return max(-4, min(4, 10 - abs((k % 16) * 1.0 - 8) * 2.5))
+
+    def make(f):
+        for k in range(64):
+            e = round(edge(k))
+            for i in range(-40, 40):
+                if (i >= e) != (side > 0):
+                    continue
+                far = i - e if side > 0 else e - 1 - i      # from the teeth
+                for j in range(-5, 5):
+                    colour = "soot" if far == 0 else paint("iron", .3) if far < 3 else eaten
+                    if 4 <= far < 9 and (i + k) % 10 < 5 and noise(i // 3, 5, k // 3) > .3:
+                        colour = paint("warn", .25)         # what is left of a painted warning
+                    f.put("a", colour, (i, j, k))
+        lo, hi = (13, 38) if side > 0 else (-38, -13)
+        for k in (5, 29, 54):                               # three straps, bolted through
+            for front in (-7, 5):
+                f.box("a", paint("iron", .08), (lo, hi), (front, front + 2), (k, k + 5))
+                f.box("a", "rust_dark", (lo, hi), (front, front + 2), (k, k + 1))
+                for i in range(lo + 2, hi - 1, 5):
+                    out = -8 if front < 0 else 7
+                    f.box("a", "iron_light", (i, i + 2), (out, out + 1), (k + 1, k + 3))
+        u = 24 * side                                       # a brace across, from strap to strap
+        for a in range(24):
+            for front in (-6, 5):
+                f.box("a", paint("iron", .3), (u - 10 + a * 20 // 24, u - 6 + a * 20 // 24), (front, front + 1), (32 + a, 33 + a))
+    return make
+
+
+# ------------------------------- along the road out: pieces of other worlds, torn off and adrift, .5 m to a cube
+def zolla(f, top, under, r=15, deep=17, seed=1):
+    """A clod: flat on top at 0, ragged round, coming to broken points underneath."""
+    for i in range(-r - 3, r + 4):
+        for j in range(-r - 3, r + 4):
+            d = math.hypot(i, j) / (r + 3.5 * (noise(i // 4, seed, j // 4) - .5) * 2)
+            if d >= 1:
+                continue
+            low = -max(2, round(deep * (1 - d) ** .8 * (.55 + .8 * noise(i // 3, seed + 5, j // 3))))
+            for k in range(low, 0):
+                f.put("a", top if k == -1 else under, (i, j, k))
+
+
+def on(f, colour, x, y, z):              # a box standing on it, never past its rim
+    f.box("a", colour, x, y, z)
+
+
+def isola_borgo(f):
+    zolla(f, paint("tomb", .3), paint("earth"), 14, 16, 3)
+    for x, y, h in ((-10, -3, 9), (3, 3, 7)):
+        on(f, paint("wall"), (x, x + 8), (y, y + 7), (0, h))
+        for n in range(5):
+            on(f, paint("tile"), (x - 1 + n, x + 9 - n), (y - 1, y + 8), (h + n, h + n + 1))
+        for u in (x + 1, x + 5):
+            f.box("a", "window", (u, u + 2), (y - 1, y), (3, 6))
+            f.box("a", "window", (u, u + 2), (y + 7, y + 8), (3, 6))
+    on(f, paint("tomb"), (-3, 2), (-11, -6), (0, 20))      # the bell tower
+    on(f, "pip", (-2, 1), (-12, -5), (14, 18))
+    on(f, "gold_dark", (-1, 0), (-9, -8), (15, 17))
+    for n in range(3):
+        on(f, paint("tile"), (-4 + n, 3 - n), (-12 + n, -5 - n), (20 + n * 2, 22 + n * 2))
+
+
+def isola_cimitero(f):
+    zolla(f, paint("dead"), paint("earth", .3), 14, 18, 7)
+    for n, (x, y) in enumerate(((-9, -6), (-4, -8), (2, -8), (7, -5), (-9, 0), (8, 1))):
+        on(f, paint("tomb"), (x, x + 3), (y, y + 1), (0, 4 + n % 2))
+        on(f, paint("tomb"), (x + 1, x + 2), (y, y + 1), (4, 6 + n % 2))
+    on(f, paint("tomb", .4), (-5, 5), (3, 11), (0, 8))
+    for n in range(4):
+        on(f, paint("tomb"), (-6 + n, 6 - n), (2, 12), (8 + n, 9 + n))
+    f.box("a", "pip", (-2, 2), (2, 4), (0, 6))
+    f.box("a", "eye_soft", (-1, 1), (3, 4), (1, 4))
+    for k in range(13):                                     # a dead tree
+        on(f, paint("trunk"), (9 - k // 5, 11 - k // 5), (6, 8), (k, k + 1))
+    for a in range(6):
+        on(f, "trunk_dark", (8 - a, 9 - a), (6, 7), (10 + a // 2, 11 + a // 2))
+        on(f, "trunk_dark", (9 + a // 2, 10 + a // 2), (7 + a, 8 + a), (9 + a, 10 + a))
+
+
+def isola_canyon(f):
+    def strata(i, j, k):
+        return ("sand_dark", "sand", "sand_light", "sand", "sand_dark", "sand_light")[(k + round(2 * noise(i // 6, 4, j // 6))) % 6]
+    zolla(f, paint("sand", .2), strata, 16, 19, 11)
+    for i in range(-19, 20):                                # the road, cut off at both ends
+        for j in range(-4, 3):
+            if (i, j, -1) in f.bones["a"]:
+                f.put("a", "warn_light" if j == -1 and i % 6 < 3 else paint("road"), (i, j, -1))
+    for r, k0, k1 in ((6, 0, 7), (5, 7, 13), (3, 13, 17)):
+        for i in range(-r, r):
+            for j in range(-r // 2 - 1, r // 2 + 1):
+                if noise(i, k0, j) > .1:
+                    f.box("a", strata, (i - 5, i - 4), (j + 9, j + 10), (k0, k1 + (i * 7 + j) % 3))
+    on(f, paint("rust"), (4, 12), (-3, 1), (1, 4))          # a truck that will not get there
+    on(f, paint("rust"), (9, 12), (-3, 1), (4, 6))
+    on(f, "eye_soft", (12, 13), (-2, 0), (4, 5))
+    for x in (5, 10):
+        for y in (-4, 1):
+            on(f, "rubber", (x, x + 2), (y, y + 1), (0, 2))
+    on(f, paint("leaf"), (8, 10), (-11, -9), (0, 8))
+    on(f, paint("leaf"), (5, 8), (-11, -9), (3, 5))
+    on(f, paint("leaf"), (5, 6), (-11, -9), (5, 7))
+
+
+def isola_inferno(f):
+    def crust(i, j, k):
+        return "lava" if noise(i // 2, k // 3, j // 2) < .13 else paint("basalt")
+    zolla(f, paint("basalt"), crust, 14, 20, 17)
+    for i in range(-7, 8):
+        for j in range(-6, 7):
+            if math.hypot(i, j * 1.2) < 6.5 + 2 * noise(i // 2, 2, j // 2):
+                f.put("a", "lava_hot" if noise(i // 2, 9, j // 2) > .6 else "lava", (i, j, -1))
+    for k in range(-22, 0):                                 # and it pours off the edge
+        for j in range(-2, 2):
+            f.put("a", "lava_hot" if (k + j) % 5 == 0 else "lava", (13 + (1 if k < -3 else 0), j, k))
+    for i in range(7, 15):
+        for j in range(-2, 2):
+            f.put("a", "lava", (i, j, -1))
+    for a in range(0, 180, 3):                              # an arch of black teeth
+        x, z = math.cos(math.radians(a)) * 9, math.sin(math.radians(a)) * 12
+        f.box("a", paint("basalt"), (round(x) - 1, round(x) + 1), (7, 10), (round(z) - 1, round(z) + 2))
+    for x, h in ((-11, 8), (-9, 5), (10, 6), (0, 3)):
+        for k in range(h):
+            f.box("a", paint("basalt"), (x, x + max(1, 3 - k // 3)), (-9, -9 + max(1, 3 - k // 3)), (k, k + 1))
+
+
+def isola_santuario(f):
+    zolla(f, paint("marble", .2), paint("tomb"), 13, 15, 23)
+    for n in range(8):
+        a = n / 8 * 2 * math.pi
+        x, y, h = round(math.cos(a) * 9), round(math.sin(a) * 9), (14, 14, 6, 14, 3, 14, 14, 9)[n]
+        on(f, paint("marble"), (x - 1, x + 2), (y - 1, y + 2), (0, 1))
+        on(f, paint("marble"), (x, x + 1), (y - 1, y + 2), (1, h))
+        on(f, paint("marble"), (x - 1, x + 2), (y, y + 1), (1, h))
+        if h == 14:
+            on(f, paint("marble"), (x - 1, x + 2), (y - 1, y + 2), (h, h + 2))
+    on(f, paint("marble"), (-3, 3), (-3, 3), (0, 3))
+    f.ball("a", "gold", (0, 0, 7), (2.4, 2.4, 2.4))
+    f.box("a", "gold_light", (-1, 1), (-1, 1), (9, 13))
+
+
+def isola_laboratorio(f):
+    zolla(f, paint("steel", .3), paint("iron", .3), 13, 13, 29)
+    for k in range(12):                                     # a corner of a white room
+        for u in range(-11, 9):
+            if noise(u // 3, 1, k // 3) * 12 > k - 4:
+                f.box("a", "teal" if k == 4 else paint("ivory", .06), (u, u + 1), (8, 10), (k, k + 1))
+            if noise(u // 3, 6, k // 3) * 12 > k - 4:
+                f.box("a", "teal" if k == 4 else paint("ivory", .06), (-11, -9), (u, u + 1), (k, k + 1))
+    f.box("a", "lamp", (-4, 0), (7, 8), (7, 9))
+    on(f, paint("steel"), (-7, -2), (4, 7), (0, 4))
+    f.box("a", "eye", (-6, -3), (3, 4), (2, 4))
+    for n in range(26):                                     # what tore it off
+        f.put("a", "vein", (-10 + n, round(3 * math.sin(n * .9)) - 3, -1), (-10 + n, round(3 * math.sin(n * .9)) - 4, -1))
+
+
+def isola_bosco(f):
+    zolla(f, paint("turf"), paint("earth"), 15, 18, 31)
+    for x, y, h in ((-8, 3, 7), (5, 7, 9), (-3, -9, 6), (9, -5, 7)):
+        on(f, paint("trunk"), (x, x + 2), (y, y + 2), (0, h))
+        f.ball("a", paint("leaf"), (x + 1, y + 1, h + 3), (4.6, 4.6, 4))
+    for i in range(-3, 18):                                 # a brook that ends in nothing
+        j0 = round(2 * math.sin(i * .5))
+        for j in range(j0 - 1, j0 + 2):
+            if (i, j, -1) in f.bones["a"]:
+                f.put("a", "water", (i, j, -1))
+                edge = i
+    for k in range(-16, 0):
+        for j in range(-1, 2):
+            f.put("a", "water", (edge + 1, j + round(2 * math.sin(edge * .5)), k))
+
+
+def lastra(f):
+    """A slab of somebody else's road."""
+    f.box("a", paint("void"), (-17, 17), (-7, 8), (-2, 0))
+    for x in (-17, 15):
+        f.box("a", "vein", (x, x + 2), (-7, 8), (0, 1))
+
+
+ISLES = {"isola_borgo": isola_borgo, "isola_cimitero": isola_cimitero, "isola_canyon": isola_canyon, "isola_inferno": isola_inferno,
+         "isola_santuario": isola_santuario, "isola_laboratorio": isola_laboratorio, "isola_bosco": isola_bosco}
+ALL = {"lastra": (lastra, .125, None), **{name: (make, .5, None) for name, make in ISLES.items()}, "portone_a": (anta(-1), .0625, None), "portone_b": (anta(1), .0625, None), "dado": (dado, .03, DADO), "scarto": (scarto, .04, SCARTO), "scarto_vago": (lambda f: scarto(f, .42), .04, SCARTO),
        "dado_testa": (testa, .03, None), "dado_corpo": (corpo, .03, None),
        "pezzo_antenna": (antenna, .03, None), "pezzo_braccio": (lambda f: braccio(f, "a", 0, 18), .03, None), "pezzo_gamba": (gamba, .03, None), "pezzo_busto": (busto, .03, None),
        "pezzo_batteria": (batteria, .03, None), "segmento": (segmento, .0625, None), "punta": (punta, .0625, None), "occhio": (occhio, .06, None),

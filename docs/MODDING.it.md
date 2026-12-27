@@ -758,10 +758,12 @@ core.render.time() -> secondi                    -- l'orologio di questa macchin
 core.overcast(quanto)                            -- cielo e nuvole grigi, 0..1: il meteo (mods/weather)
 core.sky_flash(quanto)                           -- la luce di un fulmine su terra e cielo, in questo frame
 core.sky_eclipse(quanto)                         -- il sole nero in un anello, cielo e terra scuri, 0..1
+core.sky_cosmos(quanto, x, y, z)                 -- altri universi per cielo e un pianeta tagliato in due da quella parte, 0..1
 core.cloud_sea(base, top)                        -- le nuvole del cielo di nuovo tra queste altezze: un mare sotto le isole (games/skies)
 core.node_foliage(id, on?)                       -- un blocco che prende il colore della stagione
 core.foliage(r, g, b, quanto)                    -- il colore della stagione sul fogliame, 0..1
 core.world_glow(r, g, b)                         -- la luce minima di questo mondo, un colore 0..1: fioco, non nero (l'inferno, yafps)
+core.light_beam(x, y, z, dx, dy, dz, portata, angolo, r, g, b)  -- il fascio della torcia di questo giocatore su blocchi e creature; portata 0 lo spegne
 
 core.hud.pass(nome, ordine, fn)                  -- sullo schermo, una volta per frame
 core.hud.text(x, y, testo, size?, align?, r, g, b, a)
@@ -1049,7 +1051,7 @@ attraversano, si squarcia su un vortice di vuoto con un cuore che pulsa e scinti
 dentro dal bordo, un lampo a `t` 0.48, e si chiude in un punto con un ultimo lampo a 0.95; mescolato su ciò che c'è
 dietro: l'Ospite che esce dall'anello di `games/lab`, con `t` che scorre in sei secondi) o `"beam"` (il colpo di una pistola a portali da `x, y, z` a `x2, y2, z2`, `size` metà
 della sua larghezza: due filamenti avvolti attorno a un nucleo bianco dietro una testa che arriva in fondo a `t` 0.3,
-poi consumato a partire dall'inizio; le pistole di `games/chambers`, con uno `"sparks"` e un `"glow"` dove colpisce) o `"field"` (una bolla di forza di raggio `size` attorno
+poi consumato a partire dall'inizio; le pistole di `games/chambers`, con uno `"sparks"` e un `"glow"` dove colpisce) o `"cone"` (il fascio di una torcia nell'aria, stretto in `x, y, z` e largo `size` per lato in `x2, y2, z2`, con il pulviscolo dentro: insieme a `core.light_beam`) o `"field"` (una bolla di forza di raggio `size` attorno
 a qualcosa tenuto sollevato, rivolta all'occhio da davanti: un reticolo di esagoni che le gira sopra, celle che si
 accendono, una fascia che la percorre, luminosa sul bordo; con `t` da 0 a 0.5 si forma con un lampo, a 0.5 resta, da
 0.5 a 1 si gonfia e lascia andare: il cubo in mano a un giocatore in `games/chambers`; a metà in un'apertura esso, e un'`"aura"`, è tagliato alla faccia e il resto disegnato fuori dall'altra estremità, le metà che combaciano) o `"smoke"`, l'unico che non è luce: uno sbuffo che si gonfia e si dirada
