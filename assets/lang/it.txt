@@ -2781,3 +2781,6 @@ Tanica = Tanica
 Clessidra = Clessidra
 /cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | ombra | vetrata | orologiaio | lisandra N | anello | borgo N | duomo N | celebrante N | spada | falce | guanto | allagata | nemici | capo = /cimitero becchino | anima N | lapide N | novelli | prefiche | portatori | cerimoniere | campanaro | velo | ombra | vetrata | orologiaio | lisandra N | anello | borgo N | duomo N | celebrante N | spada | falce | guanto | allagata | nemici | capo
 Lanciafiamme = Lanciafiamme
+
+# --- The engineer's laboratory (games/laboratorio, 2026-12-27) ---
+/laboratorio <chiavi|officina|studio|1|2|3|4|fuga|ritorno|nome|leva|capo> = /laboratorio <chiavi|officina|studio|1|2|3|4|fuga|ritorno|nome|leva|capo>

@@ -8,6 +8,13 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 ## Ainda não lançado
 
 - O protocolo ainda é 139. Atualize tanto o cliente quanto o servidor: cada um faz a sua metade do primeiro ponto.
+- **O laboratório do engenheiro foi refeito do zero.** Cinco lugares: a entrada com sete fechaduras, a oficina com sete
+  provas, o estúdio com a fita, a sala da máquina e a galeria ao norte. Na oficina você conserta **Dado**, o velho robô
+  assistente, que depois luta ao lado dos jogadores: ele pode ser desmontado, e volta a ficar de pé quando você leva a
+  cabeça até ele e segura o botão direito por três segundos. **L'Ospite** tem quatro partes (a gaiola, o desabamento, o
+  escuro, a máquina) e só o núcleo dourado pode ser ferido; quem cai recomeça da parte em que estava. Depois, a fuga de kart
+  em uma estrada que desaba. Com as chaves do cemitério, da wasteland e do farol você volta para o último ato. Em um jogo
+  salvo o terreno do laboratório é refeito, mantendo bolsa e missões.
 - **Veículos e corpos não tremem mais.** Tudo o que é movido por outra máquina (os outros jogadores, dirigindo ou a pé,
   as criaturas, a carreta de Tobia na perseguição, os caixões e o gigante da balança) anda de modo uniforme entre uma
   mensagem do servidor e a seguinte. Com dois jogadores num só PC, a irregularidade do buggy do outro caiu de 35-44%

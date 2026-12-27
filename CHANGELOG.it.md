@@ -8,6 +8,13 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 ## Non ancora uscito
 
 - Il protocollo è ancora 139. Vanno aggiornati sia client che server: ognuno fa la sua metà del primo punto.
+- **Il laboratorio dell'ingegnere è rifatto da capo.** Cinque luoghi: l'ingresso con sette serrature, l'officina con sette
+  prove, lo studio con il nastro, la sala della macchina e la galleria a nord. In officina si ripara **Dado**, il vecchio
+  robot assistente, che poi combatte accanto ai giocatori: può essere smontato, e si rimette in piedi riportandogli la
+  testa e tenendo premuto il tasto destro per tre secondi. **L'Ospite** ha quattro parti (la gabbia, il crollo, il buio, la
+  macchina) e si ferisce solo il nocciolo dorato; chi cade riparte dalla parte in cui era. Poi si fugge in kart su una
+  strada che crolla. Con le chiavi del cimitero, della wasteland e del faro si torna per l'ultimo atto. In una partita
+  salvata il terreno del laboratorio viene rifatto, tenendo borsa e missioni.
 - **Veicoli e corpi non vibrano più.** Tutto ciò che è mosso da un'altra macchina (gli altri giocatori, alla guida o a
   piedi, le creature, il carrozzone di Tobia nell'inseguimento, le bare e il gigante della pesa) va in modo uniforme fra
   un messaggio del server e il successivo. Con due giocatori su un solo PC, l'irregolarità del buggy dell'altro è scesa

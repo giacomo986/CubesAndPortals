@@ -180,7 +180,7 @@ Under it, the flight over the plaza — `piazza-alto`.
 
 ### 5. The story, 30-45 s
 
-The seven keys; the lab and the Host (`/labphase shield|climb|fire|dark|frost|race`); the front
+The seven keys; the lab and the Host (`/laboratorio 1|2|3|4|fuga|leva`); the front
 (`/vehicle heli|plane`); the assault and the jeep escape — `lab-cancello`, `fronte`, `assalto-fuga`.
 
 ### 6. The engine, 45-60 s

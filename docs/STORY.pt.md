@@ -93,7 +93,10 @@ Decidido por Giacomo em 27 de dezembro de 2026, com possíveis mudanças depois:
 - As **sentinelas são dedos** do corpo de Tetrakar, não servos.
 - A **Morsalto** é salva, consertada e melhorada.
 - O **laboratório é refeito do zero**, para ter tudo o que a história precisa e para que a primeira luta, a contra o Ospite,
-  seja mais empolgante.
+  seja mais empolgante. Feito no mesmo dia (`games/laboratorio`), com **Dado**, o robô assistente que luta com o jogador e
+  precisa ser consertado quando cai. As outras cópias do engenheiro permanecem: são os outros jogadores.
+- Vencido o Ospite **não há um falso final**: nada de créditos. No fim da estrada você se vira, vê uma silhueta enorme onde
+  antes estava a galeria, e a história continua.
 - O **nome Tetrakar** sai do laboratório, no último ato. Antes disso ninguém o diz.
 
 ## Como é contada
@@ -109,8 +112,9 @@ Já no jogo (`mods/keys`, 11 de dezembro de 2026):
   chave é pega e relida com `/journal`; com as sete, a última lembrança conta o acidente.
 - **Os primeiros passos**: uma frase em primeira pessoa na primeira vez que um jogador entra em
   cada mundo temático ("Fui eu que ergui estes muros. Não lembro quando.").
-- **Os créditos do laboratório**: a sentinela cai, algo além dos mundos sentiu o golpe, a máquina
-  não está terminada.
+- **O laboratório**: a fita do engenheiro para antes de um nome, e na parede do estúdio há uma palavra queimada alta demais
+  para ler. Com dez chaves a corrente volta: a fita termina a frase, a luz chega à palavra, e o jogador levanta e abaixa a
+  alavanca por escolha. Do outro lado, algo se vira.
 - A pista diz "meu tempo antigo", as backrooms "minha lanterna".
 
 As páginas longas estão só em italiano: uma página é montada no servidor, que não conhece a língua

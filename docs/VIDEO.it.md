@@ -181,7 +181,7 @@ alpha. Sotto, la carrellata in volo sulla piazza — `piazza-alto`.
 
 ### 5. La storia, 30-45 s
 
-Le sette chiavi; il laboratorio e l'Ospite (`/labphase shield|climb|fire|dark|frost|race`); il fronte
+Le sette chiavi; il laboratorio e l'Ospite (`/laboratorio 1|2|3|4|fuga|leva`); il fronte
 (`/vehicle heli|plane`); l'assalto e la fuga in jeep — `lab-cancello`, `fronte`, `assalto-fuga`.
 
 ### 6. Il motore, 45-60 s

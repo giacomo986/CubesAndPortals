@@ -8,6 +8,13 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 ## Unreleased
 
 - The protocol is still 139. Update both client and server: each does its own half of the first point.
+- **The engineer's laboratory is made again from scratch.** Five places: the entrance with its seven locks, the workshop with
+  seven trials, the study with the tape, the machine room and the north gallery. In the workshop you mend **Dado**, the old
+  assistant robot, who then fights beside the players: he can be taken apart, and is put back on his feet by bringing him his
+  head and holding the right button for three seconds. **L'Ospite** has four parts (the cage, the collapse, the dark, the
+  machine) and only its golden core can be hurt; whoever falls starts again from the part they were in. Then a kart escape on
+  a road that comes down. With the keys of the cemetery, the wasteland and the lighthouse you go back for the last act. In a
+  saved game the laboratory's land is made again, keeping bag and missions.
 - **Vehicles and bodies no longer shake.** Whatever another machine moves (other players driving or on foot, creatures,
   Tobia's rig in the chase, the coffins and the weighbridge's giant) goes evenly between one message of the server and the
   next. With two players on one PC, the unevenness of the other one's buggy went from 35-44% to 2-3%.

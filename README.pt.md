@@ -297,11 +297,13 @@ entrada muda para lá. Uma sala criada antes era um mundo inteiro como o sandbox
 **As sete chaves** (`mods/keys`, o final do jogo). O engenheiro que construiu os portais trancou o
 Hóspede no laboratório e dividiu a fechadura em sete chaves, uma em cada mundo, atrás de uma
 prova. O oitavo portal da praça, uma moldura de aço escuro com sete pedestais, leva ao
-**laboratório** (`games/lab`) e recusa quem não segurou as sete chaves. Cada mundo é deixado por
-uma saída no fim da sua prova, e cada chave espera num pedestal dourado ao lado dela. No
-laboratório, o Hóspede é derrotado com um pouco de cada mundo: arma de portais, fuzil, uma escalada
-de parkour, válvulas sob a lava, uma lanterna no escuro, gelo e, por fim, uma fuga de kart por um
-túnel e os créditos. Depois disso o sandbox fica livre, e mais dois mundos se abrem:
+**laboratório** (`games/laboratorio`) e recusa quem não segurou as sete chaves. Cada mundo é
+deixado por uma saída no fim da sua prova, e cada chave espera num pedestal dourado ao lado dela.
+No laboratório você conserta Dado, o velho robô assistente, e com ele derrota o Hóspede com um
+pouco de cada mundo: arma de portais, fuzil, corda, válvulas sob a lava, uma lanterna no escuro,
+gelo e, por fim, uma fuga de kart em uma estrada que desaba. Com mais três chaves, do cemitério,
+da wasteland e do farol, você volta para o último ato. Depois disso o sandbox fica livre, e mais
+dois mundos se abrem:
 
 - **O front** (`games/front`): um campo de batalha no estilo dos grandes shooters de equipe, duas
   bases e três pontos para tomar, vermelho contra azul, com bots e veículos; cada base tem uma pista

@@ -14840,7 +14840,7 @@ bool serve_world(Scene &s, TitleMenu &m, LocalServer &srv, const std::string &di
                       parkour_mods = games + "/parkour/mods",
                       parkour_tex = games + "/parkour/textures",
                       parkour_file = dir + "/parkour.db",
-                      lab_mods = games + "/lab/mods", lab_tex = games + "/lab/textures",
+                      lab_mods = games + "/laboratorio/mods", lab_tex = games + "/laboratorio/textures",
                       lab_file = dir + "/laboratorio.db",
                       front_mods = games + "/front/mods", front_file = dir + "/front.db",
                       assault_mods = games + "/assault/mods",
@@ -14914,8 +14914,8 @@ bool serve_world(Scene &s, TitleMenu &m, LocalServer &srv, const std::string &di
                               "--mods", parkour_mods.c_str(), "--textures", parkour_tex.c_str(),
                               "--world-file", parkour_file.c_str(), "--portal-to", "@sandbox/6",
                               "--portal-to", "@sandbox/14", "--room", "laboratorio", "--mods",
-                              lab_mods.c_str(), "--textures", lab_tex.c_str(), "--world-file",
-                              lab_file.c_str(), "--portal-to", "@sandbox/7", "--portal-to", "@sandbox/7",
+                              lab_mods.c_str(), "--textures", lab_tex.c_str(), "--fallback-textures",
+                              sandbox_tex.c_str(), "--world-file", lab_file.c_str(), "--portal-to", "@sandbox/7", "--portal-to", "@sandbox/7",
                               "--room", "front", "--mods", front_mods.c_str(), "--world-file",
                               front_file.c_str(), "--portal-to", "@sandbox/15",
                               // No world file: the dimension is whole again once nobody is in it.
@@ -14940,7 +14940,25 @@ bool serve_world(Scene &s, TitleMenu &m, LocalServer &srv, const std::string &di
     // world turns off (<world>/mods.conf, `off = name, name`).
     // The pocket halls take the same: a hall is the sandbox's, indoors.
     const std::vector<std::string> mod_flags = world_mod_flags(dir);
+    // The newlyweds' places and the engineer's laboratory still grow from one
+    // version to the next, and a saved world keeps the blocks it had: a new
+    // mission's place would be missing. When the place's file is not the one the
+    // world was made with, the land is made again (tools/track.sh does the same).
+    // Nobody builds there; bags and missions stay.
+    auto renew_land = [&](const char *g) {
+        const std::string db_file = dir + "/" + g + ".db", mark = dir + "/" + g + ".place";
+        const std::string now = place_stamp(games + "/" + g + "/mods/" + g + "/layout.luau");
+        std::string       was, why;
+        if (std::ifstream in(mark); in) std::getline(in, was);
+        bool done = !now.empty();
+        if (done && was != now && std::filesystem::exists(db_file, ec)) {
+            done = forget_land(db_file, why);
+            std::printf("%s: the place has changed, %s\n", g, done ? "made again" : why.c_str());
+        }
+        if (done && was != now) std::ofstream(mark) << now << "\n";
+    };
     if (rooms) {
+        renew_land("laboratorio");
         write_home_template(rooms_file, dir, survival, depth_s, top_s, mod_flags, games, sandbox_tex);
         // The platform game, the arcade shooter, the tower defense, the sky
         // islands, the bride's cemetery and the groom's wasteland are rooms of
@@ -14952,24 +14970,7 @@ bool serve_world(Scene &s, TitleMenu &m, LocalServer &srv, const std::string &di
         for (const char *g : {"platformer", "shmup", "defense", "skies", "cimitero", "wasteland"}) {
             const std::string at = games + "/" + g;
             if (!std::filesystem::is_directory(at + "/mods", ec)) continue;
-            // The newlyweds' places still grow from one version to the next, and
-            // a saved world keeps the blocks it had: a new mission's place would
-            // be missing. When the place's file is not the one the world was made
-            // with, the land is made again (tools/track.sh does the same). Nobody
-            // builds there; bags and missions stay.
-            if (std::strcmp(g, "cimitero") == 0 || std::strcmp(g, "wasteland") == 0) {
-                const std::string db_file = dir + "/" + g + ".db", mark = dir + "/" + g + ".place";
-                const std::string now = place_stamp(at + "/mods/" + g + "/layout.luau");
-                std::string       was, why;
-                if (std::ifstream in(mark); in) std::getline(in, was);
-                bool done = !now.empty();
-                if (done && was != now && std::filesystem::exists(db_file, ec)) {
-                    done = forget_land(db_file, why);
-                    std::printf("%s: the place has changed, %s\n", g,
-                                done ? "made again" : why.c_str());
-                }
-                if (done && was != now) std::ofstream(mark) << now << "\n";
-            }
+            if (std::strcmp(g, "cimitero") == 0 || std::strcmp(g, "wasteland") == 0) renew_land(g);
             std::vector<std::string> lines = {"world-file " + dir + "/" + g + ".db", "mods " + at + "/mods",
                                               "textures " + at + "/textures"};
             if (std::strcmp(g, "platformer") != 0 && std::strcmp(g, "shmup") != 0)

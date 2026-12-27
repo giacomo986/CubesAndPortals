@@ -94,7 +94,10 @@ Deciso da Giacomo il 27 dicembre 2026, con possibili modifiche in seguito:
 - Le **sentinelle sono dita** del corpo di Tetrakar, non servi.
 - La **Morsalto** si salva, e viene riparata e potenziata.
 - Il **laboratorio si rifà da capo**, perché abbia tutto quello che serve alla storia e perché il primo combattimento, quello con
-  l'Ospite, sia più avvincente.
+  l'Ospite, sia più avvincente. Fatto lo stesso giorno (`games/laboratorio`), con **Dado**, il robot assistente che combatte
+  con il giocatore e va riparato quando cade. Le altre copie dell'ingegnere restano: sono gli altri giocatori.
+- Battuto l'Ospite **non c'è un finto finale**: niente titoli di coda. In fondo alla strada ci si volta, si vede una sagoma
+  enorme dove prima c'era la galleria, e la storia continua.
 - Il **nome Tetrakar** viene fuori dal laboratorio, nell'ultimo atto. Prima nessuno lo dice.
 
 ## Come è raccontata
@@ -109,8 +112,9 @@ Già nel gioco (`mods/keys`, 11 dicembre 2026):
   si prende e riletto con `/journal`; con tutte e sette, l'ultimo ricordo racconta l'incidente.
 - **I primi passi**: una frase in prima persona la prima volta che un giocatore entra in ogni mondo
   a tema ("Queste mura le ho alzate io. Non ricordo quando.").
-- **I titoli di coda del laboratorio**: la sentinella cade, qualcosa oltre i mondi ha sentito il
-  colpo, la macchina non è finita.
+- **Il laboratorio**: il nastro dell'ingegnere si interrompe prima di un nome, e sul muro dello studio c'è una scritta
+  bruciata troppo in alto. Con dieci chiavi torna la corrente: il nastro finisce la frase, la luce arriva alla scritta, e
+  il giocatore alza e riabbassa la leva per scelta. Dall'altra parte qualcosa si gira.
 - La pista dice "il mio vecchio tempo", le backrooms "la mia torcia".
 
 Le pagine lunghe sono solo in italiano: una pagina è impaginata sul server, che non conosce la

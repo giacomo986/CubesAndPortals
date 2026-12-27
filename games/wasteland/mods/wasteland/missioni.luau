@@ -6,7 +6,8 @@
 -- the groom.
 export type Task = { title: string, hint: string, have: number?, of: number?, done: boolean?, side: boolean? }
 -- The key in that slot, as the player moved it (lang::tr).
-local KEYS: { [string]: string } = { cimitero = "{key:cimitero:missioni}: tutte le missioni", wasteland = "{key:wasteland:missioni}: tutte le missioni" }
+local KEYS: { [string]: string } = { cimitero = "{key:cimitero:missioni}: tutte le missioni", wasteland = "{key:wasteland:missioni}: tutte le missioni",
+                                 laboratorio = "{key:laboratorio:missioni}: tutte le missioni" }
 local M = {}
 M.hidden = false                 -- on a player's machine: something else is there
 

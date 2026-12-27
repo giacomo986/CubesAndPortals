@@ -1,0 +1,128 @@
+--!strict
+-- laboratorio: the engineer's laboratory, where it all began, met twice.
+--
+-- First with seven keys: the door, the workshop where Dado is put together
+-- again, the study and its tape, then the machine and l'Ospite, and out over a
+-- road that falls. Then, at the end of the story, with three keys more: the
+-- machine whole, the word that was missing, and the lever.
+--
+--   layout.luau    the place, block by block; nodi.luau its blocks
+--   arnesi.luau    the players, their tools, the portals, what lies about
+--   stato.luau     what the world remembers
+--   stanze.luau    the locks, the seven trials, the study
+--   dado.luau      the robot, whole and in pieces
+--   ospite.luau    the fight, in four parts; scarti.luau what falls off it
+--   fuga.luau      the kart and the road; finale.luau the last act
+--   schermo.luau, mostro.luau, ritorno.luau   a player's machine: the hands, l'Ospite, the road and the last act
+--   elenco.luau    what there is to do (missioni.luau shows it)
+if core.side() == "client" then
+    require("@self/screen")("laboratorio:lines")
+    require("@self/schermo")
+    require("@self/mostro")
+    require("@self/ritorno")
+    require("@self/missioni").shows("laboratorio")
+    return
+end
+
+core.net.open()
+core.world_sky(4, 4, 8)
+core.mapgen_core(false)
+core.mapgen_only("laboratorio")
+
+local B = require("@self/nodi")
+local L = require("@self/layout")
+L.build(B)
+core.register_mapgen("laboratorio:luogo", L.ground)
+core.set_portal(0, 0.5, L.G + 2, -0.4)
+
+local A = require("@self/arnesi")
+local S = require("@self/stato")
+local D = require("@self/dado")
+local R = require("@self/stanze")
+local O = require("@self/ospite")
+local G = require("@self/fuga")
+local Z = require("@self/finale")
+local T = require("@self/talk")
+local E = require("@self/elenco")
+require("@self/missioni").start("laboratorio", "Il laboratorio", E.now, E.all)
+
+require("@self/segni").over(function() return if D.up() then D.id else 0 end, 1.5, function(_)
+    return if S.is("dado") and not S.is("nastro") then "next" else nil
+end)
+core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
+core.event.on("core:tick", function(ev)
+    local dt = ev.dt :: number
+    A.step(dt)
+    T.tick()
+    if next(A.players) == nil then
+        O.nobody()
+        return
+    end
+    R.step(dt)
+    D.step(dt)
+    O.step(dt)
+    G.step(dt)
+    Z.step(dt)
+end)
+
+-- For trying it: from any point of it.
+core.command("laboratorio", "<chiavi|officina|studio|1|2|3|4|fuga|ritorno|nome|leva|capo> -- the engineer's laboratory, from there", "admin")
+core.event.on("core:command", function(ev)
+    if ev.name ~= "laboratorio" then return end
+    local p = ev.player :: number
+    local word = string.lower(string.match(ev.args :: string, "^%s*(%S*)") or "")
+    local function upto(n: number)        -- done: 1 the keys, 2 Dado, 3 the tape, 4 l'Ospite, 5 out
+        for _, w in S.WORLDS do
+            S.set("chiave:" .. w, if n >= 1 then "1" else "")
+            S.set("pezzo:" .. w, if n >= 2 then "1" else "")
+        end
+        S.set("valvola0", if n >= 2 then "1" else "")
+        S.set("dado", if n >= 2 then "1" else "")
+        S.set("nastro", if n >= 3 then "1" else "")
+        S.set("vinto", if n >= 4 then "1" else "")
+        S.set("fuori", if n >= 5 then "1" else "")
+        for _, w in S.NEW do S.set("chiave:" .. w, "") end
+        S.set("atto", "")
+        S.set("parte", "")
+        O.stops()
+        G.stops()
+        Z.stops()
+        R.sets()
+    end
+    local function to(x: number, y: number, z: number) core.player_place(p, x, y, z, 0, 0, 1) end
+    local function seven() for _, w in S.WORLDS do if core.bag_count(p, "keys:" .. w) == 0 then core.give_item(p, "keys:" .. w, 1) end end end
+    if word == "chiavi" then seven()
+    elseif word == "capo" then
+        upto(0)
+        to(0.5, L.G + 1, 2.5)
+    elseif word == "officina" then
+        upto(1)
+        seven()
+        to(0.5, L.G + 1, 49.5)
+    elseif word == "studio" then
+        upto(2)
+        A.give_all(p)
+        to(0.5, L.G + 1, 76.5)
+    elseif word == "1" or word == "2" or word == "3" or word == "4" then
+        upto(3)
+        A.give_all(p)
+        seven()
+        to(0.5, L.G + 1, 95.5)
+        O.from(tonumber(word) or 1)
+    elseif word == "fuga" then
+        upto(4)
+        A.give_all(p)
+        to(2.5, L.GAL + 1, 133.5)
+        G.opens()
+    elseif word == "ritorno" or word == "nome" or word == "leva" then
+        upto(5)
+        A.give_all(p)
+        Z.sets(if word == "ritorno" then 0 elseif word == "nome" then 1 else 2)
+        if word == "ritorno" then Z.keys(p) end
+        if word == "nome" then to(0.5, L.G + 1, 78.5) else to(0.5, L.G + 1, 96.5) end
+    else
+        core.chat(p, "/laboratorio <chiavi|officina|studio|1|2|3|4|fuga|ritorno|nome|leva|capo>")
+        return
+    end
+    core.notice(p, "Laboratorio: " .. word)
+end)

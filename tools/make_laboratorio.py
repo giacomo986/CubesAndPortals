@@ -1,0 +1,357 @@
+#!/usr/bin/env python3
+"""What moves in the engineer's laboratory (games/laboratorio), in cubes: Dado, the helper, whole and in pieces; the Scarti,
+the small ones l'Ospite sheds; and what its big tentacles, its eye in the wall, its jaws and its golden core are put
+together from (tentacoli.luau).
+
+    tools/make_laboratorio.py [NAME ...]    (needs Python and PIL; all of them without a name)
+
+Drawn as creature_cubes.py says: x to its right, y ahead, z up, the origin between the feet. A body here has a few joints
+of its own (JOINTS) and its clips are written below, turns in degrees about its own x (forward and back), y and z."""
+import json
+import math
+import os
+import struct
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import make_veicoli as V  # noqa: E402
+from species_cubes import noise  # noqa: E402
+
+V.OUT = os.path.join(os.path.dirname(HERE), "games", "laboratorio", "mods", "laboratorio")
+V.COLOURS = {"ivory": "e9e2cf", "ivory_dark": "c9bfa6", "ivory_light": "f7f2e4", "pip": "23262e", "eye": "7fe9ff", "eye_soft": "3aa7c4", "teal": "2e7a80",
+             "teal_dark": "1f565b", "teal_light": "55a8ac", "steel": "8f969d", "steel_dark": "565c64", "steel_light": "bcc3c9", "rubber": "2a2c31",
+             "rubber_light": "43464d", "brass": "b0823e", "brass_dark": "7c5a28", "brass_light": "dcb066", "lamp": "ffd27a", "patch": "a8623c", "patch_dark": "7d4527",
+             "red": "b8412f", "wire": "c98a3a", "void": "2b1a3d", "void_dark": "1b1027", "void_light": "432a5f", "void_top": "5a3a7c", "violet": "7a35c8",
+             "violet_dark": "4d1f86", "violet_light": "c58cff", "vein": "9b4dff", "sucker": "8a46e6", "white": "ece4f8", "iris": "d45cff", "iris_ring": "ff9be6",
+             "pupil": "09060d", "gum": "5a1660", "gap": "12061c", "tooth": "e8dcbc", "tooth_dark": "b3a584", "gold": "ffc23a", "gold_light": "fff0a8",
+             "gold_dark": "d98a1c", "tape": "3a3430", "tape_light": "6a6058"}
+V.GLOW = ("eye", "lamp", "violet_light", "vein", "iris", "iris_ring", "sucker", "gold", "gold_light", "gold_dark")
+
+
+
+# --------------------------------------------------------------- Dado: a die on a square body, .03 to a cube, 1.3 m high
+HEAD, CHEST = 26, 11                     # where they begin, up
+
+
+def paint(name, share=.12):
+    def colour(i, j, k):
+        n = noise(i, j, k)
+        return name + "_dark" if n < share else name + "_light" if n > .9 else name
+    return colour
+
+
+def pips(f, bone, face, at, where):
+    """The dots of a die on one side: `face` puts (u, v) on it."""
+    for u, v in where:
+        for a in range(3):
+            for b in range(3):
+                f.put(bone, at, face(u + a, v + b))
+
+
+def testa(f, bone="a", up=0):
+    lo, hi = -9, 9
+    f.box(bone, paint("ivory"), (lo, hi), (lo, hi), (up, up + 18))
+    f.rounded({"ivory", "ivory_dark", "ivory_light"}, 3)
+    m, a, b = -2, -7, 4                                     # middle, one side, the other
+    ks = {m: up + 7, a: up + 2, b: up + 13}
+    pips(f, bone, lambda u, v: (hi - 1, u, v), "pip", [(p, ks[q]) for p in (a, b) for q in (a, b)] + [(m, ks[m])])
+    pips(f, bone, lambda u, v: (lo, u, v), "pip", [(a, ks[a]), (b, ks[b])])
+    pips(f, bone, lambda u, v: (u, lo, v), "pip", [(p, ks[q]) for p in (a, b) for q in (a, b)])
+    pips(f, bone, lambda u, v: (u, v, up + 17), "pip", [(p, q) for p in (a, b) for q in (a, m, b)])
+    # The face: three on a slant, two of them his eyes and the third, low, what he speaks from.
+    for u in (-7, 3):
+        for n in range(4):
+            for k in range(4):
+                f.put(bone, "eye" if 0 < n < 3 or 0 < k < 3 else "eye_soft", (u + n, hi - 1, up + 9 + k))
+    f.box(bone, "pip", (-2, 2), (hi - 1, hi), (up + 3, up + 5))
+    f.box(bone, "patch", (4, 8), (hi - 1, hi), (up + 1, up + 4))
+    f.box(bone, "steel_light", (4, 5), (hi, hi + 1), (up + 1, up + 2))
+
+
+def antenna(f, bone="a", x=0, up=0):
+    f.box(bone, "steel_dark", (x - 2, x + 2), (-2, 2), (up, up + 2))
+    f.box(bone, "steel_light", (x - 1, x + 1), (-1, 1), (up + 2, up + 9))
+    f.ball(bone, "lamp", (x, 0, up + 11), (2.2, 2.2, 2.2))
+
+
+def busto(f, bone="a", up=0):
+    f.box(bone, paint("teal"), (-8, 8), (-6, 6), (up, up + 14))
+    f.rounded({"teal", "teal_dark", "teal_light"}, 3)
+    f.box(bone, "steel_dark", (-5, 5), (6, 7), (up + 3, up + 11))
+    f.box(bone, "steel", (-4, 4), (6, 8), (up + 4, up + 10))
+    for n, c in enumerate(("lamp", "brass", "brass_dark")):
+        f.box(bone, c, (-3 + n * 2, -1 + n * 2), (8, 9), (up + 7, up + 9))
+    f.box(bone, "steel_dark", (-3, 3), (-3, 3), (up + 14, up + 16))
+    f.box(bone, paint("brass"), (-5, 5), (-10, -6), (up + 2, up + 12))              # his battery, on his back
+    f.box(bone, "wire", (-1, 1), (-9, -7), (up + 12, up + 14))
+
+
+def braccio(f, bone="a", x=0, top=0):
+    f.ball(bone, "steel_dark", (x, 0, top - 2), (2.6, 2.6, 2.6))
+    f.box(bone, "rubber", (x - 1, x + 1), (-1, 1), (top - 9, top - 3))
+    f.box(bone, paint("ivory"), (x - 2, x + 2), (-2, 2), (top - 14, top - 8))
+    for s in (-2, 1):
+        f.box(bone, "steel", (x + s, x + s + 1), (-2, 2), (top - 17, top - 14))
+
+
+def gamba(f, bone="a", x=0, top=11):
+    f.box(bone, "steel_dark", (x - 2, x + 2), (-2, 2), (top - 3, top))
+    f.box(bone, "rubber", (x - 1, x + 1), (-1, 1), (top - 8, top - 3))
+    f.box(bone, paint("ivory"), (x - 3, x + 3), (-4, 5), (top - 11, top - 8))
+    f.box(bone, "rubber_light", (x - 3, x + 3), (4, 5), (top - 11, top - 10))
+
+
+def dado(f):
+    testa(f, "head", HEAD)
+    antenna(f, "head", 5, HEAD + 18)
+    busto(f, "body", CHEST)
+    for s, e in ((1, "R"), (-1, "L")):
+        braccio(f, "arm_" + e, s * 11, CHEST + 13)
+        gamba(f, "leg_" + e, s * 4, CHEST)
+
+
+def corpo(f):
+    """What is left on the floor when he goes to pieces: the trunk on its back, a leg here, an arm there."""
+    busto(f)
+    f.bones["a"] = {(i, k - 7, -j + 6): c for (i, j, k), c in f.bones["a"].items()}
+    lay = {}
+    for x, y, make in ((13, 4, braccio), (-15, -5, braccio), (6, -14, gamba), (-7, 13, gamba)):
+        g = type(f)(V.COLOURS, (), V.GLOW)
+        make(g, "a", 0, 14)
+        for (i, j, k), c in g.bones["a"].items():
+            lay[(x + (k - 7 if x > 0 else j), y + (j if x > 0 else k - 7), i + 3)] = c
+    f.bones["a"].update(lay)
+
+
+def batteria(f):
+    f.box("a", paint("brass"), (-5, 5), (-3, 3), (0, 11))
+    f.box("a", "steel_dark", (-6, 6), (-4, 4), (3, 5))
+    f.box("a", "lamp", (-2, 2), (3, 4), (6, 9))
+    for x in (-3, 1):
+        f.box("a", "steel_light", (x, x + 2), (-1, 1), (11, 13))
+
+
+# ------------------------------------------------------------- the Scarti: dogs of cubes that are not all there
+def scarto(f, share=1.0):
+    def bit(i, j, k):
+        return noise(i // 3, j // 3, k // 3 + 5) < share
+
+    def skin(i, j, k):
+        n = noise(i // 2, j // 2, k // 2)
+        return "vein" if abs(math.sin(i * .5 + k * .35)) < .08 and n < .8 else "void_dark" if n < .25 else "void_top" if k > 17 and n > .5 else "void_light" if n > .8 else "void"
+    f.ball("body", skin, (0, -4, 15), (6.5, 12, 6), power=2.6)
+    f.ball("body", skin, (0, 6, 17), (7.5, 7, 7), power=2.6)
+    for y in range(-13, 10, 4):                                                 # a ridge, each block apart from the next
+        f.box("body", "violet", (-1, 1), (y, y + 2), (21 + (y > 0), 25 + (y > 0)))
+    f.box("head", skin, (-5, 5), (10, 20), (15, 23))
+    f.box("head", "gap", (-4, 4), (14, 20), (14, 16))
+    for x in (-4, -1, 2):
+        f.box("head", "tooth", (x, x + 1), (18, 20), (12, 15))
+    f.ball("head", "iris", (0, 20, 20), (2.4, 1.6, 2.4))                        # one eye, in the middle
+    f.box("head", "pupil", (0, 1), (21, 22), (19, 21))
+    f.box("jaw", skin, (-4, 4), (11, 19), (9, 12))
+    for x in (-3, 0, 2):
+        f.box("jaw", "tooth", (x, x + 1), (17, 19), (12, 14))
+    for e, x, y in (("leg_FR", 5, 6), ("leg_FL", -6, 6), ("leg_BR", 5, -11), ("leg_BL", -6, -11)):
+        f.box(e, skin, (x - 1, x + 2), (y - 1, y + 3), (5, 14))
+        f.box(e, "violet_dark", (x - 1, x + 2), (y, y + 4), (0, 3))             # and nothing between shin and foot
+        f.box(e, "violet_light", (x, x + 1), (y + 1, y + 2), (3, 5))
+    f.limb("tail", skin, (0, -15, 17), (0, -24, 23), 2, 1)
+    f.box("tail", "violet_light", (-1, 1), (-28, -26), (24, 26))
+    if share < 1:
+        for b in list(f.bones):
+            f.cut(b, lambda i, j, k: not bit(i, j, k))
+
+
+# --------------------------------------------------------- what l'Ospite is put together from, here
+def segmento(f):
+    """A link of a great tentacle: along y, one long; suckers under."""
+    def skin(i, j, k):
+        n = noise(i // 2, j // 2, k // 2)
+        return "sucker" if k < -4 and j % 4 < 2 and (i // 2) % 2 == 0 else "void_dark" if n < .24 else "void_top" if k > 4 and n > .55 else "void_light" if n > .82 else "void"
+    for j in range(-9, 9):
+        r = 7.4 if j % 6 < 4 else 6.6
+        for i in range(-8, 8):
+            for k in range(-8, 8):
+                if abs((i + .5) / r) ** 2.8 + abs((k + .5) / r) ** 2.8 <= 1:
+                    f.put("a", skin, (i, j, k))
+    f.box("a", "vein", (-1, 1), (-7, -1), (7, 8))
+    f.box("a", "violet_light", (-1, 1), (4, 7), (7, 10))
+
+
+def punta(f):
+    f.limb("a", lambda i, j, k: "void_dark" if noise(i, j, k) < .3 else "void", (0, -9, 0), (0, 3, 0), 6.5, 4)
+    f.limb("a", lambda i, j, k: "violet_light" if j > 14 else "violet", (0, 3, 0), (0, 20, 0), 3.6, .8)
+    for s in (-1, 1):
+        f.limb("a", "violet_dark", (s * 4, 0, 0), (s * 7, 10, 2), 2, .8)
+
+
+def occhio(f):
+    """Looking along y."""
+    f.ball("a", "white", (0, 0, 0), (14, 14, 14))
+    for (i, j, k) in list(f.bones["a"]):
+        d = math.hypot(i + .5, k + .5)
+        if j > 0 and d < 9:
+            f.put("a", "pupil" if abs(i + .5) < 1.5 + .5 * max(0, 5 - abs(k + .5)) and abs(k + .5) < 7 else "iris" if d < 7 else "iris_ring", (i, j, k))
+        elif noise(i, j, k) < .06:
+            f.put("a", "vein", (i, j, k))
+
+
+def palpebra(f):
+    """Half of what shuts over the eye: the upper; the other is this one upside down."""
+    f.ball("a", lambda i, j, k: "void_dark" if noise(i // 2, j // 2, k // 2) < .3 else "void_light" if noise(i, j, k) > .85 else "void",
+           (0, 0, 0), (17, 17, 17), where=lambda i, j, k: k >= 0 and math.dist((i + .5, j + .5, k + .5), (0, 0, 0)) > 14.6)
+    f.over(("a",), "violet", lambda i, j, k: k == 0)
+
+
+def fauci(f):
+    """Half a mouth, the upper: it opens along y."""
+    f.ball("a", lambda i, j, k: "void_dark" if noise(i // 2, j // 2, k // 2) < .3 else "void_top" if noise(i, j, k) > .88 else "void", (0, 0, 0), (18, 24, 12),
+           power=2.4, where=lambda i, j, k: k >= 0)
+    f.cut("a", lambda i, j, k: k < 6 and abs(i + .5) < 14 and j > -16)
+    f.dye(("a",), "gum", lambda i, j, k: k <= 7 and abs(i + .5) < 15 and j > -17)
+    for n in range(-7, 8):
+        a = n * .2
+        f.tuft("tooth", (15 * math.sin(a), 3 + 17 * math.cos(a), 5), (0, 0, -1), 9 if n % 2 else 6, 3.4, "a", tip="tooth_dark", curl=0)
+
+
+def nocciolo(f):
+    """The golden core: one cube, turning, in a broken shell of others."""
+    f.box("a", lambda i, j, k: "gold_light" if noise(i, j, k) > .6 else "gold", (-5, 5), (-5, 5), (-5, 5))
+    for i in (-8, 5):
+        for j in (-8, 5):
+            for k in (-8, 5):
+                f.box("a", "gold_dark", (i, i + 3), (j, j + 3), (k, k + 3))
+
+
+def bobina(f):
+    for a in range(-9, 9):
+        for b in range(-9, 9):
+            d = math.hypot(a + .5, b + .5)
+            if d < 9 and not (3.4 < d < 7.4 and int((math.atan2(b + .5, a + .5) + math.pi) / (2 * math.pi) * 6) % 2):
+                f.box("a", "tape" if d > 7.2 else "steel_light" if d < 3.4 else "steel", (a, a + 1), (b, b + 1), (0, 3))
+
+
+# name: (what makes it, metres to a cube, its joints)
+DADO = {"root": (None, (0, 0, 0)), "body": ("root", (0, 0, CHEST)), "head": ("body", (0, 0, HEAD)), "arm_L": ("body", (-11, 0, CHEST + 11)),
+        "arm_R": ("body", (11, 0, CHEST + 11)), "leg_L": ("root", (-4, 0, CHEST)), "leg_R": ("root", (4, 0, CHEST))}
+SCARTO = {"root": (None, (0, 0, 0)), "body": ("root", (0, 0, 13)), "head": ("body", (0, 10, 18)), "jaw": ("head", (0, 11, 12)), "tail": ("body", (0, -14, 17)),
+          "leg_FR": ("body", (5, 7, 13)), "leg_FL": ("body", (-6, 7, 13)), "leg_BR": ("body", (5, -10, 13)), "leg_BL": ("body", (-6, -10, 13))}
+
+
+def quat(turn):
+    """Degrees about x (its front going down is minus), then up, then along: ahead is the model's -z."""
+    out = (0, 0, 0, 1)
+    for deg, axis in zip((turn + (0, 0, 0))[:3], ((1, 0, 0), (0, 1, 0), (0, 0, 1))):
+        s, c = math.sin(math.radians(deg) / 2), math.cos(math.radians(deg) / 2)
+        x, y, z, w = *(a * s for a in axis), c
+        a, b, d, e = out
+        out = (e * x + a * w + b * z - d * y, e * y - a * z + b * w + d * x, e * z + a * y - b * x + d * w, e * w - a * x - b * y - d * z)
+    return out
+
+
+def walk(n, wide, arms):
+    s = math.sin(n / 8 * 2 * math.pi)
+    return {"leg_R": (wide * s,), "leg_L": (-wide * s,), "arm_R": (-arms * s,), "arm_L": (arms * s,), "body": (0, 5 * s), "up": abs(math.cos(n / 8 * 2 * math.pi)) * .04}
+
+
+def lope(n, wide):
+    a = n / 8 * 2 * math.pi
+    s, c = math.sin(a), math.sin(a + 1.2)
+    return {"leg_FR": (wide * s,), "leg_FL": (wide * c,), "leg_BR": (-wide * c,), "leg_BL": (-wide * s,), "body": (6 * s,), "head": (-8 * s,), "tail": (0, 18 * c), "up": .05 * (1 + s)}
+
+
+def even(long, poses):
+    return [(long * n / (len(poses) - 1), p) for n, p in enumerate(poses)]
+
+
+WORK = {"arm_R": (82, 0, 10), "arm_L": (74, 0, -10), "body": (-14,), "head": (-16,)}
+CLIPS = {
+    "dado": {
+        "idle": even(2.4, [{}, {"body": (0, 0, 0), "head": (0, 9), "up": .015}, {"head": (0, 9, 4)}, {"head": (0, -8), "up": .015}, {}]),
+        "walk": even(.62, [walk(n, 34, 26) for n in range(9)]),
+        "run": even(.42, [walk(n, 48, 40) for n in range(9)]),
+        "talk": even(1.2, [{"arm_R": (24, 0, 8)}, {"arm_R": (58, 0, 14), "head": (4, 6)}, {"arm_R": (30, 0, 8), "arm_L": (36, 0, -10), "head": (-3, -5)}, {"arm_R": (24, 0, 8)}]),
+        "ripara": even(.5, [WORK, {**WORK, "arm_R": (62, 0, 6), "head": (-20, 8)}, WORK]),
+        # The arm of the machine that is broken: held up with both hands, shaking.
+        "regge": even(.24, [{"arm_R": (168, 0, 8), "arm_L": (168, 0, -8), "head": (24,), "body": (4, 0, 1), "leg_R": (-8,), "leg_L": (10,)},
+                            {"arm_R": (164, 0, 10), "arm_L": (172, 0, -6), "head": (24, 2), "body": (4, 0, -1.5), "leg_R": (-8,), "leg_L": (10,), "up": -.012},
+                            {"arm_R": (168, 0, 8), "arm_L": (168, 0, -8), "head": (24,), "body": (4, 0, 1), "leg_R": (-8,), "leg_L": (10,)}]),
+        "lampada": even(1.6, [{"arm_R": (92, 0, 0), "head": (0, 14), "body": (0, 8)}, {"arm_R": (96, 0, 4), "head": (0, -14), "body": (0, -8)}, {"arm_R": (92, 0, 0), "head": (0, 14), "body": (0, 8)}]),
+        "lancia": even(.7, [{}, {"arm_R": (-70, 0, 10), "body": (8, -24)}, {"arm_R": (130, 0, 0), "body": (-16, 22)}, {}]),
+        "paura": even(.5, [{"arm_R": (140, 0, -26), "arm_L": (140, 0, 26), "head": (-18, 4), "up": -.05, "leg_R": (16,), "leg_L": (-16,)},
+                           {"arm_R": (144, 0, -22), "arm_L": (136, 0, 30), "head": (-18, -4), "up": -.05, "leg_R": (16,), "leg_L": (-16,)},
+                           {"arm_R": (140, 0, -26), "arm_L": (140, 0, 26), "head": (-18, 4), "up": -.05, "leg_R": (16,), "leg_L": (-16,)}]),
+        "saluta": even(.9, [{"arm_R": (160, 0, 10)}, {"arm_R": (160, 0, 40), "head": (0, 0, 8)}, {"arm_R": (160, 0, 10)}]),
+        "seduto": even(2.2, [{"leg_R": (88,), "leg_L": (88,), "up": -.27}, {"leg_R": (92,), "leg_L": (84,), "up": -.27, "head": (-6, 10)}, {"leg_R": (88,), "leg_L": (88,), "up": -.27}]),
+        "death": even(.6, [{}, {"body": (-30, 0, 14), "head": (-40,)}, {"body": (-86,), "head": (-20, 40), "up": -.25}]),
+    },
+    "scarto": {
+        "idle": even(1.2, [{}, {"head": (6, 10), "tail": (0, 20), "up": .02}, {"head": (-4, -10), "tail": (0, -20)}, {}]),
+        "walk": even(.5, [lope(n, 30) for n in range(9)]),
+        "run": even(.34, [lope(n, 46) for n in range(9)]),
+        # Low, the mouth open, shaking: it is about to jump.
+        "punta": even(.24, [{"body": (-12,), "head": (20,), "jaw": (-30,), "leg_FR": (34,), "leg_FL": (34,), "leg_BR": (-20,), "leg_BL": (-20,), "up": -.10, "tail": (30, 14)},
+                            {"body": (-12, 3), "head": (22,), "jaw": (-36,), "leg_FR": (34,), "leg_FL": (34,), "leg_BR": (-20,), "leg_BL": (-20,), "up": -.12, "tail": (30, -14)},
+                            {"body": (-12,), "head": (20,), "jaw": (-30,), "leg_FR": (34,), "leg_FL": (34,), "leg_BR": (-20,), "leg_BL": (-20,), "up": -.10, "tail": (30, 14)}]),
+        "salto": even(.6, [{"body": (16,), "jaw": (-40,), "leg_FR": (70,), "leg_FL": (70,), "leg_BR": (-60,), "leg_BL": (-60,)}, {"body": (0,), "jaw": (-44,), "leg_FR": (50,), "leg_FL": (50,), "leg_BR": (-40,), "leg_BL": (-40,)},
+                           {"body": (-14,), "jaw": (-6,), "leg_FR": (20,), "leg_FL": (20,), "leg_BR": (20,), "leg_BL": (20,)}]),
+        "hurt": even(.3, [{}, {"body": (10, 0, 14), "head": (30, 20), "jaw": (-30,)}, {}]),
+        "death": even(.7, [{}, {"body": (14, 0, 30), "up": .1, "jaw": (-40,)}, {"body": (0, 0, 88), "up": -.22, "leg_FR": (40,), "leg_BR": (-40,)}]),
+    },
+}
+CLIPS["scarto_vago"] = CLIPS["scarto"]
+ALL = {"dado": (dado, .03, DADO), "scarto": (scarto, .04, SCARTO), "scarto_vago": (lambda f: scarto(f, .42), .04, SCARTO),
+       "dado_testa": (testa, .03, None), "dado_corpo": (corpo, .03, None),
+       "pezzo_antenna": (antenna, .03, None), "pezzo_braccio": (lambda f: braccio(f, "a", 0, 18), .03, None), "pezzo_gamba": (gamba, .03, None), "pezzo_busto": (busto, .03, None),
+       "pezzo_batteria": (batteria, .03, None), "segmento": (segmento, .0625, None), "punta": (punta, .0625, None), "occhio": (occhio, .06, None),
+       "palpebra": (palpebra, .06, None), "fauci": (fauci, .08, None), "nocciolo": (nocciolo, .05, None), "bobina": (bobina, .014, None)}
+
+
+def clips_on(stem, joints, size):
+    """The clips written on a model just made."""
+    path = f"{V.OUT}/{stem}.gltf"
+    doc = json.load(open(path))
+    data = bytearray(open(f"{V.OUT}/{stem}.bin", "rb").read())
+    node = {n.get("name"): i for i, n in enumerate(doc["nodes"])}
+
+    def new(vals, typ, count, **more):
+        data.extend(bytes(-len(data) % 4))
+        raw = struct.pack(f"<{len(vals)}f", *vals)
+        doc["bufferViews"].append({"buffer": 0, "byteOffset": len(data), "byteLength": len(raw)})
+        data.extend(raw)
+        doc["accessors"].append({"bufferView": len(doc["bufferViews"]) - 1, "componentType": 5126, "type": typ, "count": count, **more})
+        return len(doc["accessors"]) - 1
+    doc["animations"] = []
+    for name, keys in CLIPS[stem].items():
+        times = [t for t, _ in keys]
+        at = new(times, "SCALAR", len(times), min=[times[0]], max=[times[-1]])
+        anim = {"name": name, "channels": [], "samplers": []}
+        for b in joints:
+            if b == "root":
+                rest = doc["nodes"][node["root"]].get("translation", [0, 0, 0])
+                vals, path_, typ = [v for _, p in keys for v in (rest[0], rest[1] + p.get("up", 0), rest[2])], "translation", "VEC3"
+            else:
+                vals, path_, typ = [v for _, p in keys for v in quat(tuple(p.get(b, ())))], "rotation", "VEC4"
+            anim["samplers"].append({"input": at, "output": new(vals, typ, len(keys)), "interpolation": "LINEAR"})
+            anim["channels"].append({"sampler": len(anim["samplers"]) - 1, "target": {"node": node[b], "path": path_}})
+        doc["animations"].append(anim)
+    doc["buffers"][0]["byteLength"] = len(data)
+    open(f"{V.OUT}/{stem}.bin", "wb").write(data)
+    json.dump(doc, open(path, "w"), separators=(",", ":"))
+
+
+def made(name):
+    make, size, joints = ALL[name]
+    if joints:
+        names = list(joints)
+        V.joints_of = lambda _: [(b, names.index(up) if up else -1, (x * size, z * size, -y * size), (0, 0, 0, 1)) for b, (up, (x, y, z)) in joints.items()]
+    V.write(name, make, size, bool(joints))
+    if joints:
+        clips_on(name, joints, size)
+
+
+if __name__ == "__main__":
+    for one in sys.argv[1:] or ALL:
+        made(one)

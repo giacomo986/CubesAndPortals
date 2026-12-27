@@ -181,7 +181,7 @@ Luau, open source, em alpha. Por baixo, o voo sobre a praça — `piazza-alto`.
 
 ### 5. A história, 30-45 s
 
-As sete chaves; o laboratório e o Hóspede (`/labphase shield|climb|fire|dark|frost|race`); o front
+As sete chaves; o laboratório e o Hóspede (`/laboratorio 1|2|3|4|fuga|leva`); o front
 (`/vehicle heli|plane`); o assalto e a fuga de jipe — `lab-cancello`, `fronte`, `assalto-fuga`.
 
 ### 6. O motor, 45-60 s

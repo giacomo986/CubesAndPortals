@@ -93,7 +93,10 @@ Decided by Giacomo on 27 December 2026, with changes possible later:
 - The **sentinels are fingers** of Tetrakar's body, not servants.
 - The **Morsalto** is saved, repaired and made stronger.
 - The **laboratory is made again from scratch**, so that it has all the story needs, and so that the first fight, the one with
-  l'Ospite, is more gripping.
+  l'Ospite, is more gripping. Done the same day (`games/laboratorio`), with **Dado**, the assistant robot who fights beside the
+  player and has to be mended when he falls. The engineer's other copies remain: they are the other players.
+- Once l'Ospite is beaten there is **no false ending**: no credits. At the end of the road you turn round, see an enormous
+  shape where the gallery was, and the story goes on.
 - The **name Tetrakar** comes out of the laboratory, in the last act. Nobody says it before.
 
 ## How it is told
@@ -108,8 +111,9 @@ Already in the game (`mods/keys`, 2026-12-11):
   read again with `/journal`; with all seven, the last memory tells the accident.
 - **First steps**: a line in the first person the first time a player comes into each themed world
   ("I raised these walls. I do not remember when.").
-- **The laboratory's credits**: the sentinel falls, something beyond the worlds felt the blow, the
-  machine is not finished.
+- **The laboratory**: the engineer's tape stops before a name, and on the study's wall there is something burnt too high up to
+  read. With ten keys the power returns: the tape ends its sentence, the light reaches the writing, and the player raises
+  and lowers the lever by choice. On the other side something turns round.
 - The track says "my old time", the backrooms "my torch".
 
 The long pages are in Italian only: a page is laid out on the server, which does not know the

@@ -295,12 +295,13 @@ si sposta lì. Una stanza creata prima era un mondo intero come il sandbox, e re
 **Le sette chiavi** (`mods/keys`, la fine del gioco). L'ingegnere che ha costruito i portali ha
 chiuso l'Ospite nel laboratorio e ha diviso la serratura in sette chiavi, una in ogni mondo,
 dietro una prova. L'ottavo portale della piazza, una cornice d'acciaio scuro con sette
-piedistalli, porta al **laboratorio** (`games/lab`) e respinge chi non ha mai tenuto tutte e sette
-le chiavi. Ogni mondo si lascia da un'uscita in fondo alla sua prova, e ogni chiave aspetta su un
-piedistallo dorato accanto. Nel laboratorio l'Ospite si batte con un po' di ogni mondo: portal
-gun, fucile, una salita di parkour, valvole sotto la lava, una torcia nel buio, il gelo, e infine
-la fuga in kart in un tunnel e i titoli di coda. Dopo, il sandbox resta libero e si aprono altri
-due mondi:
+piedistalli, porta al **laboratorio** (`games/laboratorio`) e respinge chi non ha mai tenuto tutte
+e sette le chiavi. Ogni mondo si lascia da un'uscita in fondo alla sua prova, e ogni chiave
+aspetta su un piedistallo dorato accanto. Nel laboratorio si ripara Dado, il vecchio robot
+assistente, e con lui si batte l'Ospite con un po' di ogni mondo: portal gun, fucile, corda,
+valvole sotto la lava, una torcia nel buio, il gelo, e infine la fuga in kart su una strada che
+crolla. Con altre tre chiavi, dal cimitero, dalla wasteland e dal faro, si torna per l'ultimo
+atto. Dopo, il sandbox resta libero e si aprono altri due mondi:
 
 - **Il fronte** (`games/front`): un campo di battaglia nello stile dei grandi sparatutto a
   squadre, due basi e tre punti da prendere, rossi contro blu, con bot e mezzi; ogni base ha una

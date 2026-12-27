@@ -182,9 +182,9 @@ fi
 # che l'ultimo se n'è andato. Gli ultimi quattro caricano le mod del sandbox, e ne
 # prendono anche le texture.
 # Un mondo salvato tiene i blocchi com'erano: se il luogo di uno dei mondi degli
-# sposi è cambiato da allora (layout.luau) si rifà, come in tools/cimitero.sh:
+# sposi, o il laboratorio, è cambiato da allora (layout.luau) si rifà, come in tools/cimitero.sh:
 # lì nessuno costruisce. Borsa, monete e missioni restano.
-for g in cimitero wasteland; do
+for g in cimitero wasteland laboratorio; do
     PLACE="$(sha1sum < "$ROOT/games/$g/mods/$g/layout.luau" | cut -c1-40)"
     if [ -f "$HERE/$g.world" ] && [ "$(cat "$HERE/$g.place" 2>/dev/null)" != "$PLACE" ]; then
         echo "== $g: il luogo è cambiato, lo rifaccio tenendo borsa e missioni"
@@ -282,7 +282,7 @@ echo "== avvio il server (sandbox, pista, inferno, arena, arpg, camere di prova,
         --world-file "$HERE/backrooms_deep.world" --portal-to @backrooms/2 --portal-to @backrooms/2 \
     --room parkour --mods "$ROOT/games/parkour/mods" --textures "$ROOT/games/parkour/textures" \
         --world-file "$HERE/parkour.world" --portal-to @sandbox/6 --portal-to @sandbox/14 \
-    --room laboratorio --mods "$ROOT/games/lab/mods" --textures "$ROOT/games/lab/textures" \
+    --room laboratorio --mods "$ROOT/games/laboratorio/mods" --textures "$ROOT/games/laboratorio/textures" --fallback-textures "$ROOT/assets/textures" \
         --world-file "$HERE/laboratorio.world" --portal-to @sandbox/7 --portal-to @sandbox/7 \
     --room front --mods "$ROOT/games/front/mods" \
         --world-file "$HERE/front.world" --portal-to @sandbox/15 \
