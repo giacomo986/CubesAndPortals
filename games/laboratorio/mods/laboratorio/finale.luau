@@ -110,6 +110,7 @@ end
 -- The tape, to its end.
 R.tape_whole = function(p: number)
     A.sound("nastro", L.TAPE[1], L.TAPE[2], L.TAPE[3])
+    A.tell(0, "gira", 2)
     local a = D.actor()
     T.start(p, { nastro = { id = a.id, name = "Nastro", colour = "214,196,150", voice = "laboratorio:nastro", beat = 24, up = 1, face = a.face }, dado = a }, {
         { who = "nastro", say = "Si muove in una direzione che qui non c'è. Se ne vedono soltanto le fette." },

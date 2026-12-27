@@ -195,7 +195,7 @@ end
 
 -- -------------------------------------------------------------- the portals
 -- The test chambers' gun: two white panels one over the other, left blue, right
--- orange, a pair for each player. Glass does not stop it.
+-- orange, a pair for each player. A net does not stop it.
 local function solid(x: number, y: number, z: number): boolean return core.node_solid(core.get_block(x, y, z)) end
 local function white(a: number, b: number, c: number): boolean
     local k = core.get_block(a, b, c)
@@ -213,11 +213,11 @@ local function aim(p: number): Portal?
         local a, b, c, d = core.raycast(ox, oy, oz, dx, dy, dz, 80 - gone)
         if a == nil then return nil end
         cx, cy, cz, t = a, b, c, d
-        if core.get_block(a, b, c) ~= B.glass then break end
-        -- Through the pane, and on from its far side.
+        if core.get_block(a, b, c) ~= B.rete then break end
+        -- Through the net, and on from its far side.
         local step = d + 1.05
         for _ = 1, 40 do
-            if core.get_block(math.floor(ox + dx * step), math.floor(oy + dy * step), math.floor(oz + dz * step)) ~= B.glass then break end
+            if core.get_block(math.floor(ox + dx * step), math.floor(oy + dy * step), math.floor(oz + dz * step)) ~= B.rete then break end
             step += 0.1
         end
         ox, oy, oz, gone = ox + dx * step, oy + dy * step, oz + dz * step, gone + step

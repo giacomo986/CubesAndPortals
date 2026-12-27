@@ -45,6 +45,18 @@ def plate(base, seed, rivets=True, half=False):
     return im, d
 
 
+def net():
+    """Wire netting in a frame: what stops a body and nothing else."""
+    im = Image.new("RGBA", (32, 32), (150, 156, 164, 0))
+    for y in range(32):
+        for x in range(32):
+            if (x + y) % 8 == 0 or (x - y) % 8 == 0:
+                im.putpixel((x, y), (*tone((168, 174, 182), .8 if (x + y) % 8 else 1.05), 255))
+            if x in (0, 31) or y in (0, 31):
+                im.putpixel((x, y), (*tone((112, 118, 126), 1.1 if x == 0 or y == 0 else .8), 255))
+    return im
+
+
 def stain(im, colour, seed, n=5, r=5):
     rnd = random.Random(seed)
     for _ in range(n):
@@ -177,6 +189,9 @@ def all_of():
     yield "nastro", plate((92, 74, 60), 52, False)[0]
     yield "leva", plate((172, 52, 44), 53, False)[0]
     yield "appendiabiti", tile((96, 70, 48), .07, 54)[0]
+    yield "rete", net()
+    yield "sotto", plate((60, 66, 74), 58, False)[0]
+    yield "sgabello", tile((70, 52, 44), .08, 59)[0]
     yield "scala", tile((150, 154, 160), .06, 55)[0]
     yield "macerie", stain(plate((104, 104, 106), 56)[0], (50, 48, 50), 57, 8, 6)
 

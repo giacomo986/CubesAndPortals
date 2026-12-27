@@ -24,7 +24,7 @@ L.BREACH = { x = 0.5, y = 27.5, z = 114.5 }
 L.LEVER = { x = 0, y = 22, z = 106 }
 L.KART = { x = 0, y = 29, z = 134 }
 L.ARMS = 10
--- The two generators of its cage, each behind glass; and where a tentacle is planted (ospite.luau): between two arms.
+-- The two generators of its cage, each behind a net; and where a tentacle is planted (ospite.luau): between two arms.
 L.GENS = { { x = -26, y = 21, z = 110 }, { x = 26, y = 21, z = 110 } }
 L.PLANTS = {} :: { { x: number, z: number } }
 for _, i in { 2, 5, 8 } do
@@ -90,12 +90,14 @@ L.BENCHES = {
     backrooms = { x = 13, z = 72, px = 21.5, py = 21, pz = 70.5 },
     pista = { x = -5, z = 71, px = -8.5, py = 22, pz = 71.5 },
 } :: { [string]: { x: number, z: number, px: number, py: number, pz: number } }
+L.BEAM = { 17, 37, 51 }                  -- where the rope is meant to hold: the lit middle of the beam
 L.VALVE0 = { -22, 16, 51 }               -- the workshop's, under its lava
 L.TARGETS = { { -27, 22, 58 }, { -27, 24, 60 }, { -27, 23, 62 } }
 L.BUTTONS = { { 23, 22, 66 }, { 23, 22, 67 }, { 23, 22, 68 }, { 23, 22, 69 } }
 L.DIAL = { x0 = -12, x1 = -6, y = 24, z = 73, button = { -9, 22, 73 } }
 L.DADO = { x = 0.5, y = 22, z = 60.5 }
-L.TAPE = { 6, 22, 80 }
+L.TAPE = { 7, 22, 77 }                   -- the recorder, a cabinet as tall as a player
+L.STATION = { x = 7.5, z = 83, wall = 9.98, up = 26.5 }     -- the desk, and the middle of the screen over it
 L.VALVES = { { -23, 9, 114 }, { 23, 9, 114 }, { 0, 9, 137 } }
 L.WRITING = { x = 0.5, y = 30.5, z = 88.9 }
 L.BOARD = { x = -8.92, y = 24.5, z = 82.0 }
@@ -206,12 +208,13 @@ function L.build(B: { [string]: number })
     box(15, G + 1, 49, 15, G + 5, 53, 0)
     box(19, 31, 48, 22, 31, 53, B.steel)
     box(19, 31, 48, 19, 31, 53, B.hazard)
-    box(18, 37, 48, 18, 37, 54, B.legno)
+    box(17, 37, 48, 17, 37, 54, B.legno)
+    box(L.BEAM[1], L.BEAM[2], 50, L.BEAM[1], L.BEAM[2], 52, B.presa_accesa)
     put(17, 39, 49, B.lampada)
     put(21, 39, 52, B.lampada)
-    -- chambers: glass three high, white behind it.
+    -- chambers: a net three high, white behind it.
     room(16, 20, 57, 62, G + 1, G + 7, B.pannello_scuro, B.pavimento, B.soffitto)
-    box(15, G + 1, 58, 15, G + 3, 61, B.glass)
+    box(15, G + 1, 58, 15, G + 3, 61, B.rete)
     box(15, G + 4, 58, 15, G + 7, 61, 0)
     box(21, G + 1, 58, 21, G + 3, 61, B.panel)
     box(21, G + 5, 58, 21, G + 7, 61, B.panel)
@@ -237,15 +240,17 @@ function L.build(B: { [string]: number })
     end
     box(-10, G + 2, 78, -10, G + 6, 85, B.lavagna)
     box(-10, G + 1, 78, -10, G + 1, 85, B.legno)
-    box(4, G + 1, 80, 8, G + 1, 80, B.banco)
-    box(8, G + 1, 81, 8, G + 1, 82, B.banco)
-    put(L.TAPE[1], L.TAPE[2], L.TAPE[3], B.nastro)
+    -- The engineer's station (postazione.luau draws it over these).
+    box(7, G + 1, 79, 7, G + 1, 86, B.sotto)
+    box(9, G + 1, 79, 9, G + 2, 86, B.sotto)
+    box(L.TAPE[1], G + 1, L.TAPE[3], L.TAPE[1], G + 2, L.TAPE[3], B.nastro)
+    put(5, G + 1, 82, B.sgabello)
     box(-9, G + 1, 76, -8, G + 1, 77, B.coperta)
-    put(8, G + 1, 87, B.appendiabiti)
-    put(8, G + 2, 87, B.appendiabiti)
+    put(5, G + 1, 88, B.appendiabiti)
+    put(5, G + 2, 88, B.appendiabiti)
     box(-6, 29, 89, 6, 32, 89, B.cenere)
     for _, x in { -5, 5 } do put(x, G + 4, 74, B.lampada) end
-    for _, z in { 78, 81, 86 } do put(10, G + 4, z, B.lampada) end
+    for _, z in { 78, 83, 87 } do put(10, 32, z, B.lampada) end
     for _, z in { 77, 86 } do put(-10, G + 5, z, B.lampada) end
     for _, x in { -4, 4 } do put(x, G + 4, 89, B.lampada) end
     put(-10, 28, 82, B.lampada_rossa)
@@ -365,18 +370,19 @@ function L.build(B: { [string]: number })
         if L.at(x, L.GAL, z) ~= 0 and L.at(x, L.GAL + 1, z) == 0 then put(x, L.GAL + 1, z, B.ringhiera) end
     end
     for _, v in L.VALVES do put(v[1], v[2], v[3], B.valve_open) end
-    -- The generators' niches, east and west: a pane in front, white at one end, the generator at the other.
+    -- The generators' niches, east and west: a net in front, white at one end, the generator at the other.
     for n, g in L.GENS do
         local s = if n == 1 then -1 else 1
         room(if s < 0 then -28 else 24, if s < 0 then -24 else 28, 110, 118, G + 1, G + 4, B.pannello_scuro, B.pavimento, B.soffitto)
         for x = 21, 23 do
             for z = 111, 117 do
                 for y = G + 1, G + 4 do
-                    if L.at(s * x, y, z) ~= 0 then put(s * x, y, z, if L.at(s * (x + 1), y, z) == 0 or x == 23 then B.glass else 0) end
+                    if L.at(s * x, y, z) ~= 0 then put(s * x, y, z, if L.at(s * (x + 1), y, z) == 0 or x == 23 then B.rete else 0) end
                 end
             end
         end
         box(s * 24, G + 1, 119, s * 28, G + 3, 119, B.panel)
+        box(s * 29, G + 1, 111, s * 29, G + 3, 117, B.panel)      -- and across the back, in plain sight of the room
         box(s * 26, G + 5, 112, s * 26, G + 5, 116, B.lampada)
         put(g.x, g.y, g.z, B.generator)
         put(g.x, g.y + 1, g.z, B.generator)

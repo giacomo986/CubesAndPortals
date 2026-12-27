@@ -294,8 +294,8 @@ si sposta lì. Una stanza creata prima era un mondo intero come il sandbox, e re
 
 **Le sette chiavi** (`mods/keys`, la fine del gioco). L'ingegnere che ha costruito i portali ha
 chiuso l'Ospite nel laboratorio e ha diviso la serratura in sette chiavi, una in ogni mondo,
-dietro una prova. L'ottavo portale della piazza, una cornice d'acciaio scuro con sette
-piedistalli, porta al **laboratorio** (`games/laboratorio`) e respinge chi non ha mai tenuto tutte
+dietro una prova. L'ottavo portale della piazza, una cornice d'acciaio scuro,
+porta al **laboratorio** (`games/laboratorio`) e respinge chi non ha mai tenuto tutte
 e sette le chiavi. Ogni mondo si lascia da un'uscita in fondo alla sua prova, e ogni chiave
 aspetta su un piedistallo dorato accanto. Nel laboratorio si ripara Dado, il vecchio robot
 assistente, e con lui si batte l'Ospite con un po' di ogni mondo: portal gun, fucile, corda,

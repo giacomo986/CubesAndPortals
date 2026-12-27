@@ -95,6 +95,7 @@ ALL = {
     "spegne": lambda: mix((0, 1, sweep(2.2, 240, 24, .6, .8)), (.4, .5, clank(110, 5))),
     "crollo": lambda: mix((0, 1, rumble(2.2, 170)), *((.12 + .17 * n, .7, clank(90 + 23 * (n * 3 % 5), 8)) for n in range(8))),
     "avviso": lambda: beeps((370, 294, 370, 294), .13),
+    "allarme": lambda: make(1.5, lambda t: math.tanh(3 * math.sin(2 * math.pi * (430 * t + 90 / math.pi * -math.cos(2 * math.pi * t / 1.5)))) * min(1, t * 30, (1.5 - t) * 12)),
     "urlo": lambda: growl(1.7, 74, .55),
     "ferita": lambda: mix((0, 1, growl(.6, 120, .5)), (0, .6, make(.5, lambda t: tone(t, 1240, 9) + tone(t, 1860, 11)))),
     "tentacolo": lambda: mix((0, 1, hiss(.7, 1300, lambda t: math.sin(math.pi * min(1, t / .7)) ** 2)), (0, .6, growl(.6, 60, .8))),

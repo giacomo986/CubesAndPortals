@@ -15,6 +15,13 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   escuro, a máquina) e só o núcleo dourado pode ser ferido; quem cai recomeça da parte em que estava. Depois, a fuga de kart
   em uma estrada que desaba. Com as chaves do cemitério, da wasteland e do farol você volta para o último ato. Em um jogo
   salvo o terreno do laboratório é refeito, mantendo bolsa e missões.
+- **O laboratório, depois do primeiro teste.** As ferramentas aparecem na mão. Com uma ferramenta na mão, o botão direito aperta
+  o que está à frente, e os comandos da ferramenta ficam escritos na tela. A viga da corda brilha e a lanterna acende o
+  botão certo. No lugar dos vidros há redes: param o corpo, não os portais. Os dois geradores do Hóspede são arrancados à
+  mão, entrando pelo portal, ou quebrados por uma das suas esferas. Ao entrar na sala o alarme dispara e o Hóspede sai da
+  brecha atacando. No escritório há o posto do engenheiro: console, telão, gravador de fita. Os sete pedestais diante do
+  portal sumiram, também nos mundos salvos.
+- **Um portal, um corpo ou um modelo atrás de um vidro é visto através do vidro**: antes era desenhado por cima.
 - **Veículos e corpos não tremem mais.** Tudo o que é movido por outra máquina (os outros jogadores, dirigindo ou a pé,
   as criaturas, a carreta de Tobia na perseguição, os caixões e o gigante da balança) anda de modo uniforme entre uma
   mensagem do servidor e a seguinte. Com dois jogadores num só PC, a irregularidade do buggy do outro caiu de 35-44%

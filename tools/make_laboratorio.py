@@ -233,6 +233,118 @@ def bobina(f):
                 f.box("a", "tape" if d > 7.2 else "steel_light" if d < 3.4 else "steel", (a, a + 1), (b, b + 1), (0, 3))
 
 
+# ------------------------------------------------------------- the engineer's station: ahead is towards who sits at it
+def keys(f, xs, y, z, colour, every=3):
+    """A row of keys, two cubes wide each."""
+    for x in range(xs[0], xs[1] - 1, every):
+        f.box("a", colour, (x, x + 2), (y, y + 2), (z, z + 1))
+
+
+def consolle(f):
+    """The desk, 8.2 m of it: drawers below, a sloping board of switches at the back, two small screens, a keyboard."""
+    w = 82
+    f.box("a", "steel_dark", (-w, w), (-11, 11), (0, 2))
+    for x in range(-w, w, 41):
+        f.box("a", "steel", (x + 1, x + 40), (-10, 10), (2, 19))
+        for k in (3, 11):
+            f.box("a", "steel_light", (x + 4, x + 37), (10, 11), (k, k + 7))
+            f.box("a", "steel_dark", (x + 17, x + 24), (11, 12), (k + 4, k + 5))
+    f.box("a", "patch_dark", (-w, w), (-11, 14), (19, 21))
+    f.box("a", "patch", (-w + 1, w - 1), (-10, 13), (21, 22))
+    # The board: three steps up, away from the chair.
+    for n in range(3):
+        f.box("a", "ivory_dark", (-w + 2, w - 2), (-10, -1 - 3 * n), (22 + 2 * n, 24 + 2 * n))
+    for x in range(-w + 5, w - 8, 9):
+        lit = noise(x, 1, 2)
+        f.box("a", "teal", (x, x + 2), (-4, -2), (24, 25))
+        f.box("a", "red" if lit < .3 else "pip", (x + 4, x + 6), (-4, -2), (24, 25))
+        f.box("a", "lamp" if lit > .55 else "brass_dark", (x, x + 2), (-7, -5), (26, 27))
+        f.box("a", "eye" if lit < .2 else "steel_dark", (x + 4, x + 6), (-7, -5), (26, 27))
+        f.box("a", "steel_light", (x + 2, x + 3), (-10, -8), (28, 31))
+    # Two screens on feet, their glass dark: what is on them is drawn live.
+    for x in (-46, 46):
+        f.box("a", "ivory_dark", (x - 6, x + 6), (-9, 1), (28, 30))
+        f.box("a", "ivory", (x - 13, x + 13), (-9, 3), (30, 50))
+        f.box("a", "ivory_dark", (x - 9, x + 9), (-13, -9), (33, 47))
+        f.box("a", "pip", (x - 11, x + 11), (3, 4), (33, 48))
+        f.box("a", "red", (x + 9, x + 11), (3, 4), (31, 32))
+    # The keyboard, in the middle, and what is lying about.
+    f.box("a", "ivory_dark", (-20, 20), (3, 12), (22, 23))
+    for n, y in enumerate((4, 7, 10)):
+        keys(f, (-18, 18), y - (n == 2), 23, "ivory_light" if n else "teal_light")
+    f.box("a", "red", (15, 18), (9, 11), (23, 24))
+    f.box("a", "teal", (28, 32), (6, 10), (22, 27))                # a mug, what was in it dry by now
+    f.box("a", "patch_dark", (29, 31), (7, 9), (26, 27))
+    f.box("a", "teal", (32, 34), (7, 9), (23, 26))
+    f.box("a", "ivory_light", (-38, -27), (2, 11), (22, 23))       # sheets, one over the other
+    f.box("a", "ivory", (-36, -26), (4, 13), (23, 24))
+    for y in (6, 8, 10):
+        f.box("a", "steel", (-34, -29), (y, y + 1), (24, 25))
+    f.limb("a", "brass", (66, 2, 22), (66, 2, 40), 1.2)             # the lamp
+    f.limb("a", "brass", (66, 2, 40), (60, 9, 46), 1.2)
+    f.box("a", "teal_dark", (55, 64), (6, 14), (43, 47))
+    f.box("a", "lamp", (56, 63), (7, 13), (42, 43))
+
+
+def armadio(f):
+    """A cabinet of the computer, 2 m wide: four fit under the screen."""
+    f.box("a", "steel_dark", (-20, 20), (-10, 10), (0, 2))
+    f.box("a", "steel", (-20, 20), (-10, 10), (2, 41))
+    for x in (-19, 1):
+        f.box("a", "teal", (x, x + 18), (10, 11), (4, 20))
+        for k in range(6, 19, 2):
+            f.box("a", "teal_dark", (x + 2, x + 16), (11, 12), (k, k + 1))
+        f.box("a", "pip", (x, x + 18), (10, 11), (22, 39))
+        for k in (26, 31, 36):
+            f.box("a", "steel_dark", (x, x + 18), (11, 12), (k, k + 1))
+
+
+def registratore(f):
+    """The recorder: a cabinet 2.1 m tall, its two reels put on it apart, for they turn."""
+    f.box("a", "steel_dark", (-21, 21), (-21, 20), (0, 3))
+    f.box("a", "ivory", (-21, 21), (-21, 20), (3, 84))
+    f.box("a", "teal", (-19, 19), (20, 21), (5, 30))
+    for k in range(8, 28, 3):
+        f.box("a", "teal_dark", (-16, 16), (21, 22), (k, k + 1))
+    f.box("a", "pip", (-19, 19), (20, 21), (33, 82))
+    f.box("a", "steel", (-18, 18), (21, 22), (34, 45))              # the heads and the keys under the reels
+    f.box("a", "steel_light", (-6, 6), (22, 24), (40, 45))
+    f.box("a", "tape", (-17, 17), (22, 23), (46, 47))
+    for x, c in ((-15, "red"), (-10, "ivory"), (-5, "ivory"), (0, "ivory"), (5, "ivory"), (10, "lamp")):
+        f.box("a", c, (x, x + 4), (22, 24), (35, 38))
+    for x in (-15, 9):
+        f.box("a", "lamp", (x, x + 6), (22, 23), (40, 44))          # two dials
+        f.box("a", "red", (x + 3, x + 4), (23, 24), (40, 43))
+    f.box("a", "steel_light", (-21, 21), (-21, 20), (84, 86))
+
+
+def rullo(f):
+    """One reel, on edge, turning about what is ahead of it."""
+    for a in range(-10, 10):
+        for b in range(-10, 10):
+            d = math.hypot(a + .5, b + .5)
+            if d >= 10:
+                continue
+            hole = 3.6 < d < 8.4 and int((math.atan2(b + .5, a + .5) + math.pi) / (2 * math.pi) * 6) % 2
+            f.box("a", "tape" if d < 7.4 else "tape_light", (a, a + 1), (0, 1), (b, b + 1))
+            if not hole:
+                f.box("a", "brass" if d < 2 else "steel_light", (a, a + 1), (1, 2), (b, b + 1))
+
+
+def megaschermo(f):
+    """The frame of the big screen, 9.6 m by 5.6, its middle at 0; the glass is dark, what is on it is drawn live."""
+    w, h = 96, 56
+    f.box("a", "pip", (-w, w), (0, 2), (-h, h))
+    for a, b, c, d in ((-w, w, h - 4, h), (-w, w, -h, -h + 6), (-w, -w + 4, -h, h), (w - 4, w, -h, h)):
+        f.box("a", "steel", (a, b), (0, 5), (c, d))
+    for x in range(-w + 6, w - 6, 23):
+        f.box("a", "steel_dark", (x, x + 3), (5, 6), (-h + 2, -h + 4))
+    f.box("a", "eye", (w - 12, w - 9), (5, 6), (-h + 2, -h + 4))
+    f.box("a", "red", (w - 18, w - 15), (5, 6), (-h + 2, -h + 4))
+    for x in (-60, 60):
+        f.box("a", "steel_dark", (x - 5, x + 5), (0, 4), (h, h + 8))
+
+
 # name: (what makes it, metres to a cube, its joints)
 DADO = {"root": (None, (0, 0, 0)), "body": ("root", (0, 0, CHEST)), "head": ("body", (0, 0, HEAD)), "arm_L": ("body", (-11, 0, CHEST + 11)),
         "arm_R": ("body", (11, 0, CHEST + 11)), "leg_L": ("root", (-4, 0, CHEST)), "leg_R": ("root", (4, 0, CHEST))}
@@ -306,7 +418,9 @@ ALL = {"dado": (dado, .03, DADO), "scarto": (scarto, .04, SCARTO), "scarto_vago"
        "dado_testa": (testa, .03, None), "dado_corpo": (corpo, .03, None),
        "pezzo_antenna": (antenna, .03, None), "pezzo_braccio": (lambda f: braccio(f, "a", 0, 18), .03, None), "pezzo_gamba": (gamba, .03, None), "pezzo_busto": (busto, .03, None),
        "pezzo_batteria": (batteria, .03, None), "segmento": (segmento, .0625, None), "punta": (punta, .0625, None), "occhio": (occhio, .06, None),
-       "palpebra": (palpebra, .06, None), "fauci": (fauci, .08, None), "nocciolo": (nocciolo, .05, None), "bobina": (bobina, .014, None)}
+       "palpebra": (palpebra, .06, None), "fauci": (fauci, .08, None), "nocciolo": (nocciolo, .05, None), "bobina": (bobina, .014, None),
+       "consolle": (consolle, .05, None), "armadio": (armadio, .05, None), "registratore": (registratore, .025, None), "rullo": (rullo, .025, None),
+       "megaschermo": (megaschermo, .05, None)}
 
 
 def clips_on(stem, joints, size):

@@ -3,9 +3,9 @@
 -- in four parts. Only the golden core hurts it, and the core is only seen when
 -- something has been done to it:
 --
---   1 la gabbia    it hangs in a cage of light; two generators behind glass feed
---                  it. What it throws goes through a player's portals: into one
---                  that stands before it, out of the other behind the glass.
+--   1 la gabbia    it hangs in a cage of light; two generators behind nets feed
+--                  it. A portal in there and one out here: what it throws goes
+--                  through and breaks one, or a player does and pulls it out.
 --   2 il crollo    the floor goes ring by ring, red first. It plants three
 --                  tentacles: a way up, and cut at the knot they uncover it. The
 --                  lava comes up, and whoever has the fire's key can shut it off.
@@ -308,7 +308,23 @@ end
 type Orb = { id: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, t: number, through: number }
 local orbs: { Orb } = {}
 local orb_id = 0
-local gens = { 2, 2 }
+local gens = { 1, 1 }
+local function breaks(n: number)
+    local g = L.GENS[n]
+    gens[n] = 0
+    A.sound("generatore", g.x, g.y, g.z)
+    A.sound("rotto", g.x, g.y, g.z)
+    A.tell(0, "generatore", n, 0)
+    A.tell(0, "scossa", 0.6)
+    L.set("generatore" .. n, 0)
+    D.says(if gens[1] + gens[2] > 0 then "Uno. Ne resta un altro, dalla parte opposta." else "Zero generatori. Zero gabbia. Forse era meglio la gabbia.", true)
+end
+-- Pulled out by hand, by whoever went in there through their own portals.
+table.insert(R.used, function(_: number, id: number, bx: number, _: number, _: number): boolean
+    if id ~= B.generator then return false end
+    for n, g in L.GENS do if gens[n] > 0 and O.part == 1 and math.abs(bx - g.x) < 3 then breaks(n) end end
+    return true
+end)
 local function orb_said(o: Orb) A.tell(0, "sfera", o.id, o.x, o.y, o.z, o.vx, o.vy, o.vz) end
 local function throws()
     local p, px, py, pz = someone()
@@ -360,15 +376,7 @@ local function flies(dt: number)
             gone = true
             for n, g in L.GENS do
                 if gens[n] > 0 and b == B.generator and math.abs(nx - g.x) < 3 then
-                    gens[n] -= 1
-                    A.sound("generatore", g.x, g.y, g.z)
-                    A.tell(0, "generatore", n, gens[n])
-                    if gens[n] == 0 then
-                        L.set("generatore" .. n, 0)
-                        A.sound("rotto", g.x, g.y, g.z)
-                        A.tell(0, "scossa", 0.6)
-                        D.says(if gens[1] + gens[2] > 0 then "Uno. Ne restava uno anche prima." else "Zero generatori. Zero gabbia. Forse era meglio la gabbia.", true)
-                    else D.says("Bene. Un altro così.") end
+                    breaks(n)
                 end
             end
         else o.x, o.y, o.z = nx, ny, nz end
@@ -414,7 +422,7 @@ end
 local function room(n: number)
     lamps(n ~= 3)
     if n == 1 then
-        gens = { 2, 2 }
+        gens = { 1, 1 }
         for i = 1, 2 do L.back("generatore" .. i) end
         L.back("bianchi")
     end
@@ -439,7 +447,12 @@ local function room(n: number)
     if n >= 2 then
         gens = { 0, 0 }
         for i = 1, 2 do L.set("generatore" .. i, 0) end
-        for p in A.players do A.close(p) end
+        for p in A.players do
+            A.close(p)
+            -- Nobody is left behind a net without a way out.
+            local px, _, pz = core.player_pos(p)
+            if px and math.abs(px - MX) > 22.5 and math.abs(pz - MZ) < 6 then core.player_place(p, MX + (if px > MX then 16 else -16), FLOOR + 0.2, MZ) end
+        end
         L.set("bianchi", 0)
     end
     for _, v in L.VALVES do core.set_block(v[1], v[2], v[3], B.valve_open) end
@@ -462,7 +475,9 @@ local function begins(n: number)
     x, y, z = MX, 27.5, MZ
     gx, gy, gz = x, y, z
     A.tell(0, "gabbia", if n == 1 then 1 else 0)
-    if n == 1 then D.says("Quello non l'ho assunto io.", true)
+    if n == 1 then
+        D.says("Quello non l'ho assunto io.", true)
+        after(3.4, function() D.says("La gabbia prende corrente dai due generatori. Pistola dei portali: attraverso la rete si spara.", true) end)
     elseif n == 2 then
         D.says("Il pavimento è a tre anelli. Quando è rosso, è già tardi.", true)
         after(2, function() falls(1, 3) end)
@@ -594,9 +609,9 @@ PARTS[1] = function(_: number)
             attacks += 1
             if attacks % 4 == 0 then spikes() else throws() end
         end
-        if since - said_part > 16 then
+        if since - said_part > 11 then
             said_part = since
-            D.says(if math.random() < 0.5 then "Le sue sfere passano dai tuoi portali. Uno qui sul bianco, uno dietro il vetro." else "I generatori sono a est e a ovest. Il vetro ferma te, non i portali.")
+            D.says(if math.random() < 0.5 then "Un portale sul bianco dietro la rete, uno sul bianco qui. Poi entra e stacca il generatore." else "I generatori sono a est e a ovest. La rete ferma te, non i portali.")
         end
         drops_some(2, 1)
         return
@@ -839,23 +854,34 @@ end
 -- --------------------------------------------------------------------- its time
 local waits = 0.0
 local begun = false
-local function arrives()
-    begun = true
-    waits = 6.2
+local into = 1
+-- The alarm, the lamps gone, and it comes out of the breach already striking.
+local function arrives(n: number)
+    begun, into = true, n
+    waits = 7.2
     O.part = -1
     since = 0
-    A.tell(0, "arriva", L.BREACH.x, L.BREACH.y, L.BREACH.z)
-    core.play_sound("lab_core:ospite_arrive", L.BREACH.x, L.BREACH.y, L.BREACH.z)
+    shut = -1
+    R.want("porta3", -1)
+    for k = 0, 3 do after(k * 1.5, function() A.sound("allarme", MX, 30, MZ) end) end
+    A.tell(0, "allarme", 6)
+    A.tell(0, "avviso", "ALLARME. Qualcosa sta passando dalla breccia.")
     lamps(false)
-    after(2.9, function()
-        lamps(true)
-        A.tell(0, "scossa", 1)
+    after(1.6, function()
+        A.tell(0, "arriva", L.BREACH.x, L.BREACH.y, L.BREACH.z)
+        core.play_sound("lab_core:ospite_arrive", L.BREACH.x, L.BREACH.y, L.BREACH.z)
     end)
+    after(4.5, function()
+        A.tell(0, "scossa", 1)
+        A.sound("urlo", MX, 27, MZ)
+        spikes()
+    end)
+    after(6, function() lamps(true) end)
 end
 function O.from(n: number)
     clears()
-    begun = true
-    begins(n)
+    room(n)
+    arrives(n)
 end
 function O.stops()
     clears()
@@ -895,7 +921,7 @@ function O.step(dt: number)
             local px, _, pz = inside(p)
             if px and pz > 94.5 then
                 local n = math.clamp(tonumber(S.get("parte")) or 0, 0, 4)
-                if n > 1 then O.from(n) else arrives() end
+                if n > 1 then O.from(n) else arrives(1) end
                 break
             end
         end
@@ -905,8 +931,11 @@ function O.step(dt: number)
     clip_left -= dt
     if clip_left <= 0 then clip = "" end
     if O.part == -1 then
-        if since >= 1.9 then A.tell(0, "osp", x, y, z, yaw, 0, 1, if since < 4.4 then "arrive" else "", hp, most, 0) end
-        if since >= waits then begins(1) end
+        if since >= 3.5 then A.tell(0, "osp", x, y, z, yaw, 0, 1, if since < 6 then "arrive" else "", hp, most, 0) end
+        if since >= waits then
+            begins(into)
+            next_do = A.clock + 0.8
+        end
         return
     elseif O.part < 0 then
         gx, gy, gz = MX, 27.5, MZ

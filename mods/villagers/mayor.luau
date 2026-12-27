@@ -53,7 +53,7 @@ AID.pt = {
         chambers = "a wall of white panels with a door in it",
         backrooms = "a doorway in a wall of yellow wallpaper",
         parkour = "an orange and black scaffold with a bar over it",
-        laboratorio = "a dead frame of dark steel with seven pedestals before it",
+        laboratorio = "a dead frame of dark steel, its seven locks inside",
         front = "a bunker door between sandbags and two flags",
         assalto = "a gate of black basalt with violet fire on its towers",
     } :: { [string]: string },

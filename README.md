@@ -292,7 +292,7 @@ was a whole world like the sandbox, and stays so.
 
 **The seven keys** (`mods/keys`, the game's ending). The engineer who built the portals locked the
 Host in the laboratory and split the lock into seven keys, one in each world, behind a trial. The
-eighth portal on the plaza, a dark steel frame with seven pedestals, leads to the **laboratory**
+eighth portal on the plaza, a dark steel frame, leads to the **laboratory**
 (`games/laboratorio`) and turns away anyone who has not held all seven keys. Each world is left
 through an exit at the end of its trial, and each key waits on a golden pedestal beside it. In the
 laboratory you mend Dado, the old assistant robot, and with him beat the Host with a little of

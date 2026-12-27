@@ -94,8 +94,8 @@ end
 
 -- ---------------------------------------------------------------- the trials
 local GIVES: { [string]: string } = {
-    chambers = "La pistola dei portali. Oltre il vetro si spara, non si cammina.", arena = "Pistola e fucile. Tre bersagli, tutti insieme.",
-    parkour = "La corda. In alto c'è una trave.", backrooms = "La torcia. Dei quattro tasti uno solo si lascia vedere.",
+    chambers = "La pistola dei portali. La rete ferma te, non i colpi: un portale di là, uno di qua.", arena = "Pistola e fucile. Tre bersagli, tutti insieme.",
+    parkour = "La corda. Nel pozzo qui accanto aggancia la trave che brilla, in alto.", backrooms = "La torcia. Nello stanzino buio puntala sui quattro tasti: quello giusto si accende.",
     arpg = "Il gelo. Ferma anche una ghigliottina, per un momento.", pista = "Il banco prova: ferma la luce sul verde.",
     inferno = "La vasca è piena. La valvola è sul fondo, e la chiave del fuoco ce l'hai.",
 }
@@ -131,8 +131,8 @@ table.insert(A.torches, function(p: number, x: number, _: number, z: number)
     if x < 17 or z < 65 or z > 73 or S.is("pezzo:backrooms") then return end
     local b = L.BUTTONS[right]
     core.set_block(b[1], b[2], b[3], B.tasto_giusto)
-    seen = A.clock + 2.5
-    A.tell(p, "avviso", "Uno dei tasti tiene la luce.")
+    seen = A.clock + 6
+    A.tell(p, "avviso", "Il tasto acceso è quello giusto. Premilo con il destro.")
 end)
 local light, way, tick = 0, 1, 0.0
 local MID = (L.DIAL.x1 - L.DIAL.x0) // 2
@@ -166,6 +166,7 @@ local function button(p: number, x: number, y: number, z: number): boolean
                 right = math.random(4)
                 A.sound("sbagliato", x, y, z)
                 A.hurts(p, 1)
+                A.tell(p, "avviso", "Non era quello. Punta la torcia sui tasti: quello giusto si accende.")
             end
             return true
         end
@@ -173,7 +174,52 @@ local function button(p: number, x: number, y: number, z: number): boolean
     return false
 end
 
+-- Somebody at a trial with that bench's tool still in the bag, or on the bench.
+local asked = 0.0
+local PLACE: { { any } } = {
+    { "parkour", "lab:rope_gun", 16, 23, 48, 55, "Qui serve la corda: prendila in mano (tasti da 1 a 9, borsa con E).", "Qui serve la corda. È sul banco accanto al pozzo." },
+    { "backrooms", "lab:torch", 17, 23, 66, 72, "Qui serve la torcia: prendila in mano (tasti da 1 a 9, borsa con E).", "Qui serve la torcia. È sul banco fuori dallo stanzino." },
+}
+local function reminds()
+    for _, w in PLACE do
+        if S.is("pezzo:" .. w[1]) or open[w[1]] then continue end
+        for p in A.players do
+            local x, _, z = core.player_pos(p)
+            if x and x > w[3] and x < w[4] and z > w[5] and z < w[6] and core.held_item(p) ~= w[2] then
+                A.tell(p, "avviso", if core.bag_count(p, w[2]) > 0 then w[7] else w[8])
+            end
+        end
+    end
+end
+
+-- A torch in the hand is lit: the button it is pointed at shows itself, if it is
+-- the one.
+local function shines()
+    if S.is("pezzo:backrooms") or open.backrooms then return end
+    for p in A.players do
+        local x, y, z = core.player_pos(p)
+        if x == nil or x < 17 or x > 24 or z < 65 or z > 73 or core.held_item(p) ~= "lab:torch" then continue end
+        local dx, dy, dz = core.player_look(p)
+        if dx == nil then continue end
+        local a, b, c = core.raycast(x, y + A.EYE, z, dx, dy, dz, 8)
+        local o = L.BUTTONS[right]
+        if a == o[1] and b == o[2] and c == o[3] then
+            if core.get_block(o[1], o[2], o[3]) ~= B.tasto_giusto then
+                core.set_block(o[1], o[2], o[3], B.tasto_giusto)
+                A.sound("bersaglio", o[1], o[2], o[3])
+                A.tell(p, "avviso", "Il tasto acceso è quello giusto. Premilo con il destro.")
+            end
+            seen = A.clock + 3
+        end
+    end
+end
+
 local function trials(dt: number)
+    shines()
+    if A.clock > asked then
+        asked = A.clock + 5
+        reminds()
+    end
     if next(hit) and not open.arena and A.clock - hit_at > 6 then
         hit = {}
         for _, t in L.TARGETS do core.set_block(t[1], t[2], t[3], B.bersaglio) end
@@ -259,12 +305,13 @@ local function plays(p: number)
     if not D.up() then return A.tell(p, "avviso", "Il nastro gira a vuoto.") end
     if S.get("atto") ~= "" and S.get("atto") ~= "0" then return R.tape_whole(p) end
     A.sound("nastro", L.TAPE[1], L.TAPE[2], L.TAPE[3])
+    A.tell(0, "gira", 1)
     T.start(p, { nastro = voice(), dado = D.actor() }, {
         { who = "nastro", say = "Giorno quattromila e qualcosa. Sette chiavi su dieci, e la macchina si accende lo stesso." },
         { who = "nastro", say = "Ho guardato dentro. Una cosa di là ha guardato me." },
         { who = "nastro", say = "Si muove in una direzione che qui non c'è. Se ne vedono soltanto le fette." },
         { who = "nastro", say = "Le ho dato un nome. Una cosa con un nome si può fermare. L'ho chiamata..." },
-        { run = function() A.sound("nastro_taglio", L.TAPE[1], L.TAPE[2], L.TAPE[3]) end },
+        { run = function() A.sound("nastro_taglio", L.TAPE[1], L.TAPE[2], L.TAPE[3]) A.tell(0, "gira", 0) end },
         { wait = 26 },
         { who = "dado", say = "Il nastro finisce lì." },
         { ask = {
@@ -276,6 +323,7 @@ local function plays(p: number)
         } },
         { who = "dado", say = "La porta della macchina è aperta. La leva è già giù. Io non l'ho toccata." },
     }, function(s, whole)
+        A.tell(0, "gira", 0)
         if not whole then return end
         S.set("nastro", "1")
         R.want("porta3", 0)

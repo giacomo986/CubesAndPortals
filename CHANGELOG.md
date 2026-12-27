@@ -15,6 +15,13 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   machine) and only its golden core can be hurt; whoever falls starts again from the part they were in. Then a kart escape on
   a road that comes down. With the keys of the cemetery, the wasteland and the lighthouse you go back for the last act. In a
   saved game the laboratory's land is made again, keeping bag and missions.
+- **The laboratory, after its first trial.** Tools are seen in the hand. With a tool in the hand the right button presses what
+  is in front of you, and the tool's controls are written on the screen. The rope's beam glows and the torch lights the
+  right button. Nets stand where glass did: they stop a body and not a portal. The Host's two generators are pulled out by
+  hand, going in through the portal, or broken by one of its orbs. Entering its room sets off the alarm, and the Host comes
+  out of the breach striking. The study has the engineer's station: desk, big screen, tape recorder. The seven pedestals
+  before the portal are gone, in saved worlds too.
+- **An opening, a body or a model behind glass is seen through the glass**: it was drawn over it.
 - **Vehicles and bodies no longer shake.** Whatever another machine moves (other players driving or on foot, creatures,
   Tobia's rig in the chase, the coffins and the weighbridge's giant) goes evenly between one message of the server and the
   next. With two players on one PC, the unevenness of the other one's buggy went from 35-44% to 2-3%.

@@ -151,7 +151,7 @@ Under it, the flight over the plaza — `piazza-alto`.
   (84.5 21 84.5), backrooms (16.5 21 28.5), parkour (16.5 21 52.5), front (90.5 21 58.5), green pipe
   (40.5 21 26.5), arcade cabinet (56.5 21 26.5) — `piazza-cancelli`;
 - in a portal the world is seen live — `piazza-finestra`;
-- the lab gate with the seven pedestals — `piazza-chiavi`.
+- the lab gate, a dead frame of dark steel — `piazza-chiavi`.
 
 ### 3. The worlds, 30-45 s each
 

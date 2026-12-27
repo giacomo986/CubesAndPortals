@@ -152,7 +152,7 @@ alpha. Sotto, la carrellata in volo sulla piazza — `piazza-alto`.
   (84.5 21 84.5), backrooms (16.5 21 28.5), parkour (16.5 21 52.5), fronte (90.5 21 58.5), tubo verde
   (40.5 21 26.5), cabinato (56.5 21 26.5) — `piazza-cancelli`;
 - in un portale si vede il mondo dal vivo — `piazza-finestra`;
-- il cancello del laboratorio con i sette piedistalli — `piazza-chiavi`.
+- il cancello del laboratorio, una cornice spenta d'acciaio scuro — `piazza-chiavi`.
 
 ### 3. I mondi, 30-45 s l'uno
 

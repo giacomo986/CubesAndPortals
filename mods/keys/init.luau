@@ -788,6 +788,8 @@ for k = 0, 7 do
 end
 if LAB < 0 then return end
 
+-- Seven of these stood before the laboratory until its locks were inside it:
+-- taken away (below) from the worlds that still have them.
 local PEDESTAL = core.register_node("keys:pedestal", 70, 72, 78, true, 3, "", 0, 0, "stone")
 core.register_node("keys:frame", 38, 40, 46, true, 0, "", 0, 0, "stone")
 core.node_box(PEDESTAL, 0.15, 0, 0.15, 0.85, 0.9, 0.85)
@@ -826,23 +828,9 @@ local function update(player: number)
     if n == 7 and before < 7 then
         core.notice(player, "Le sette chiavi vibrano insieme. Il portale del laboratorio si e' acceso.")
     elseif n > before then
-        core.notice(player, `Un incavo del piedistallo si illumina: {n} chiavi su 7.`)
+        core.notice(player, `Da qualche parte scatta una serratura: {n} chiavi su 7.`)
     end
 end
-
-core.event.on("core:used", function(ev)
-    if ev.id ~= PEDESTAL then return end
-    ev.cancel = true
-    update(ev.player)
-    local got = record(ev.player)
-    local pages = {}
-    for _, w in WORLDS do
-        table.insert(pages, { TITLE[w] .. (if got[w] then "" else "  -- manca"),
-                              if got[w] then PAGE[w] else "Un incavo vuoto nella pietra." })
-    end
-    if count(got) == 7 then table.insert(pages, { "L'ultimo ricordo", ALL_SEVEN }) end
-    show_pages(ev.player, `Il portale del laboratorio: {count(got)} chiavi su 7`, pages)
-end)
 
 -- The front (games/front) and the assault (games/assault) open once l'Ospite
 -- is beaten. FRONT_OPEN keeps both open to everybody while they are tested;
@@ -857,6 +845,19 @@ end
 -- The lock. A body within reach of the opening without all seven is put back
 -- out in front of it, facing it; told at most every three seconds.
 local told: { [number]: number } = {}
+local swept = false
+local function sweep(ox: number, oy: number, oz: number)
+    local x0, y0, z0 = math.floor(ox), math.floor(oy), math.floor(oz)
+    if core.get_block(x0, y0, z0) == nil or core.get_block(x0 + 5, y0, z0) == nil then return end   -- not in memory yet
+    swept = true
+    for x = x0 - 1, x0 + 6 do
+        for z = z0 - 4, z0 + 4 do
+            for y = y0 - 3, y0 + 3 do
+                if core.get_block(x, y, z) == PEDESTAL then core.set_block(x, y, z, 0) end
+            end
+        end
+    end
+end
 local clock = 0
 local since = 0
 core.event.on("core:tick", function(ev)
@@ -865,6 +866,7 @@ core.event.on("core:tick", function(ev)
     local scan = since >= 1
     if scan then since = 0 end
     local ox, oy, oz = core.get_portal(LAB, 0), core.get_portal(LAB, 1), core.get_portal(LAB, 2)
+    if scan and not swept then sweep(ox, oy, oz) end
     for _, p in core.players() do
         if scan then update(p) end
         for _, a in ARCHES do core.portal_seal(p, a.k, not (ALL_OPEN or record(p)[a.room])) end

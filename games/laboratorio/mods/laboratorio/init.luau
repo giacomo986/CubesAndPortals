@@ -20,6 +20,7 @@ if core.side() == "client" then
     require("@self/schermo")
     require("@self/mostro")
     require("@self/ritorno")
+    require("@self/postazione")
     require("@self/missioni").shows("laboratorio")
     return
 end
@@ -38,6 +39,7 @@ core.set_portal(0, 0.5, L.G + 2, -0.4)
 local A = require("@self/arnesi")
 local S = require("@self/stato")
 local D = require("@self/dado")
+for _, n in { "consolle", "armadio", "registratore", "rullo", "megaschermo" } do core.register_model("laboratorio:" .. n, n .. ".gltf") end
 local R = require("@self/stanze")
 local O = require("@self/ospite")
 local G = require("@self/fuga")
@@ -61,6 +63,7 @@ core.event.on("core:tick", function(ev)
     R.step(dt)
     D.step(dt)
     O.step(dt)
+    E.part = O.part
     G.step(dt)
     Z.step(dt)
 end)

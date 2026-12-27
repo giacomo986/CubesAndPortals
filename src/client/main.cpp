@@ -8322,6 +8322,17 @@ std::vector<int8_t> tools_shown(const SkinnedModel &m, const std::string &hand)
     return show;
 }
 
+bool has_joint(const SkinnedModel &m, const std::string &name)
+{
+    return std::find(m.joint_names.begin(), m.joint_names.end(), name) != m.joint_names.end();
+}
+
+// Whether a model carries the tool `hand` itself.
+bool arms_tool(const SkinnedModel &m, const std::string &hand)
+{
+    return has_joint(m, "tool_" + item_short_name(hand));
+}
+
 // A joint named "gaze" or "gaze_<anything>" looks at whoever is watching: each
 // machine turns it towards its own camera, after the clip has posed it -- a
 // blink or a dart of the clip's stays on top. It turns about where it stands,
@@ -12316,6 +12327,16 @@ void draw_arms(Scene &s, const Mat4 &projection)
     }
     const bool carried = carrier != nullptr;
     if (arms == nullptr) arms = plain_arms;
+    // What those arms have no tool of ("tool_<item>") and the world has a
+    // "<item>_held" of goes in the fist as in any other world: the lab's
+    // portal gun and torch, on arms made for the arena's guns. The world's own
+    // arms have no hand_R to hold it, so they are their "_hands" while it is held.
+    const bool own_tool = arms_tool(carried ? carrier->model : arms != nullptr ? arms->model : SkinnedModel{}, s.hand);
+    if (!carried && arms != nullptr && !own_tool && !s.hand.empty() && model_named(w, s.hand + "_held") != nullptr &&
+        arms->model.skinned() && !has_joint(arms->model, "hand_R")) {
+        ModelStore::Entry *hands = model_named(w, plain->name + "_arms_hands");
+        if (hands != nullptr && hands->model.skinned() && has_joint(hands->model, "hand_R")) arms = hands;
+    }
     if (arms == nullptr) return;
 
     ClipAt clips[2];
@@ -12388,7 +12409,8 @@ void draw_arms(Scene &s, const Mat4 &projection)
         }
         carrier->renderer.draw(proj, mat4_identity(), bob, carrying, gfx_texture{0}, light, 1.0f,
                                   livery_tag(net::g_client_livery));
-    } else {
+    }
+    if (!carried || (!own_tool && model_named(w, s.hand + "_held") != nullptr)) {
         draw_held_block(s.held_arms, w, arms->model, posed, s.hand, s.hand_block, proj, mat4_identity(), bob,
                         s.held_model, s.hand_tag, light);
     }
@@ -15409,8 +15431,6 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         draw_bodies(s, ws, projection, view);
         if (own) ws.bodies.pop_back(), s.own_part = 0;
     }
-    // Glass and water over them: a body behind a crystal is seen through it.
-    s.act().world_render.draw_translucent(projection, view);
     ModelRenderer::cut_now = false;
     ModelRenderer::recording = false;
 
@@ -15430,6 +15450,45 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         draw_mod_passes(s, s.active, projection, view);
         s.fx_later = false;
     }
+
+    // The openings go INSIDE the opaque pass, never after the glass: a picture
+    // painted last lies over a pane standing in front of the portal, whose
+    // frame and tint are then missing just there.
+    uint32_t mouths_drawn = 0;
+    if (draw_portals && s.act().portals) {
+        diag::ProfScope _("openings");
+        if (!s.act().more_links.empty()) {
+            PortalLink links[2 + Scene::kMoreShown];
+            const int  count = shown_links(s, eye, view_proj(projection, view), links);
+            for (int k = 0; k < count; ++k)
+                s.portal_render.draw_opening(links[k], eye, projection, view);
+        } else {
+            // With mouths onto several worlds, only those drawn into this frame.
+            const bool many = s.act().many_mouths();
+            const auto shown = [&](int m) {
+                return !(s.act().sealed >> m & 1u) && (!many || mouth_shown(s.act(), m, eye));
+            };
+            if ((!s.act().two_mouths() || s.act().links_elsewhere()) && shown(0)) {
+                s.portal_render.draw_opening(s.act().link_ab, eye, projection, view);
+                mouths_drawn |= 1u;
+            }
+            if (s.act().link_count >= 2 && shown(1)) {
+                s.portal_render.draw_opening(s.act().link_ba, eye, projection, view);
+                mouths_drawn |= 2u;
+            }
+            for (int m = 2; m < net::kMaxMouths; ++m)
+                if (mouth_world(s.act(), m) >= 0 && shown(m)) {
+                    s.portal_render.draw_opening(mouth_link(s.act(), m), eye, projection, view);
+                    mouths_drawn |= 1u << m;
+                }
+        }
+    }
+    if (draw_portals)
+        for (int k = 0; k < s.local_shown_count; ++k)
+            s.portal_render.draw_opening(s.local_shown[k], eye, projection, view);
+    // Glass and water over all of it: a body, a mod's model or an opening behind
+    // a pane is seen through it.
+    s.act().world_render.draw_translucent(projection, view);
 
     // Around the BOXES of what is aimed at, and not around its cell. A slab
     // outlined at its cell is an outline around half a node of air, and the
@@ -15572,41 +15631,6 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         }
     }
 
-    // The openings go INSIDE the opaque pass, never after it: transparent
-    // geometry writes depth, and an opening drawn afterwards is z-culled by any
-    // glass standing in front of the portal.
-    uint32_t mouths_drawn = 0;
-    if (draw_portals && s.act().portals) {
-        diag::ProfScope _("openings");
-        if (!s.act().more_links.empty()) {
-            PortalLink links[2 + Scene::kMoreShown];
-            const int  count = shown_links(s, eye, view_proj(projection, view), links);
-            for (int k = 0; k < count; ++k)
-                s.portal_render.draw_opening(links[k], eye, projection, view);
-        } else {
-            // With mouths onto several worlds, only those drawn into this frame.
-            const bool many = s.act().many_mouths();
-            const auto shown = [&](int m) {
-                return !(s.act().sealed >> m & 1u) && (!many || mouth_shown(s.act(), m, eye));
-            };
-            if ((!s.act().two_mouths() || s.act().links_elsewhere()) && shown(0)) {
-                s.portal_render.draw_opening(s.act().link_ab, eye, projection, view);
-                mouths_drawn |= 1u;
-            }
-            if (s.act().link_count >= 2 && shown(1)) {
-                s.portal_render.draw_opening(s.act().link_ba, eye, projection, view);
-                mouths_drawn |= 2u;
-            }
-            for (int m = 2; m < net::kMaxMouths; ++m)
-                if (mouth_world(s.act(), m) >= 0 && shown(m)) {
-                    s.portal_render.draw_opening(mouth_link(s.act(), m), eye, projection, view);
-                    mouths_drawn |= 1u << m;
-                }
-        }
-    }
-    if (draw_portals)
-        for (int k = 0; k < s.local_shown_count; ++k)
-            s.portal_render.draw_opening(s.local_shown[k], eye, projection, view);
     if (draw_portals) {
         // Green, blue, orange, and red for a mouth sealed to this player.
         static constexpr float kClosed[4][3] = {{0.20f, 0.90f, 0.35f},

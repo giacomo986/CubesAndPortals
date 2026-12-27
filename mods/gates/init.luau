@@ -199,11 +199,10 @@ local THEMES: { [string]: (Put) -> () } = {
         end
     end,
 
-    -- The laboratory: a dead frame of dark steel, and the seven pedestals of
-    -- mods/keys in front of it, four on the left of the way in, three on the
-    -- right. Only in a world that has the laboratory (and so mods/keys).
+    -- The laboratory: a dead frame of dark steel. Its seven locks are inside
+    -- (games/laboratorio). Only in a world that has it (and so mods/keys).
     laboratorio = function(put)
-        local FRAME, PEDESTAL = id("keys:frame"), id("keys:pedestal")
+        local FRAME = id("keys:frame")
         frame(put, function() return FRAME end)
         for v = -1, 4 do
             put(-2, v, 0, FRAME)
@@ -217,8 +216,6 @@ local THEMES: { [string]: (Put) -> () } = {
                 if w ~= 0 or math.abs(u) >= 2 then put(u, -1, w, if math.abs(u) <= 1 then FRAME else DEEPSLATE) end
             end
         end
-        for w = 1, 4 do put(-3, 0, w, PEDESTAL) end
-        for w = 1, 3 do put(3, 0, w, PEDESTAL) end
     end,
 
     -- The front: a concrete bunker door in a wall of sandbags, a red flag on

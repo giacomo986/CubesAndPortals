@@ -26,12 +26,12 @@ on.via = function() boss.heard, boss.dead = -9, -1 end
 local cage = 0.0
 local caged = false
 on.gabbia = function(_, n) caged = n[2] > 0 end
-local gen = { 2, 2, 0, 0 }                -- the generators' blows left, and the flash of the last
+local gen = { 1, 1, 0, 0 }                -- the generators' blows left, and the flash of the last
 on.generatore = function(_, n) gen[n[2]] = n[3]; gen[n[2] + 2] = 1 end
 local title, title_t = "", 9.0
 on.parte = function(w, n)
     title, title_t = tr(w[3]), 0
-    if n[2] == 1 then gen = { 2, 2, 0, 0 } end
+    if n[2] == 1 then gen = { 1, 1, 0, 0 } end
 end
 on.colpo = function(_, n) if n[2] > 0 then boss.hit = 1 end end
 
@@ -321,6 +321,9 @@ core.render.pass("laboratorio:ospite", 100, function()
             if gen[n] <= 0 then continue end
             local s = if n == 1 then 1 else -1
             local gxx, gyy, gzz = g.x + 0.5, g.y + 1.2, g.z + 0.9
+            -- Which one it is, and how far down, from across the room.
+            local fall = clock * 0.8 % 1
+            for k = 0, 2 do core.render.fx("ring", gxx, g.y + 5.2 - (fall + k) % 3, gzz, 1.1, 220, 170, 255, 200, 0.5) end
             core.render.fx("glow", gxx, gyy, gzz, 1.6 + 0.2 * math.sin(clock * 11) + gen[n + 2] * 2, 190, 120, 255, 200, 0.5)
             core.render.fx("bolt", gxx, gyy, gzz, 0.09, 200, 140, 255, 220, clock * 6 % 1, x - s * 4, y - 1.5, z)
             core.render.fx("streak", gxx, gyy, gzz, 0.14, 170, 90, 255, 140, 0.5, x - s * 4, y - 1.5, z)

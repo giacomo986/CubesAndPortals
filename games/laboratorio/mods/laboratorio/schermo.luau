@@ -7,6 +7,8 @@ C.on = {} :: { [string]: (w: { string }, n: { number }) -> () }
 C.clock = 0.0
 C.dark = 0.0                     -- 0..1: the lamps are out (mostro.luau)
 C.shake = 0.0
+C.alarm = 0.0                    -- seconds of it left
+local L = require("./layout")
 local tr = core.hud.tr or function(t: string): string return t end
 
 core.event.on("core:net_message", function(ev)
@@ -32,9 +34,10 @@ end
 local note, note_left, said, said_left = "", 0.0, "", 0.0
 local hurt, shells, bullets, empty, bar, mending, pieces, wait_frost = 0.0, -1, 0, 0.0, -1.0, false, 0, 0.0
 local got, got_left = "", 0.0
-C.on.avviso = function(w) note, note_left = tr(w[2]), 4.5 end
+C.on.avviso = function(w) note, note_left = tr(w[2]), math.max(4.5, 2 + #w[2] * 0.06) end
 C.on.dado = function(w) said, said_left = tr(w[2]), 3 + #w[2] * 0.03 end
 C.on.colpito = function() hurt = 1; C.shake = math.max(C.shake, 0.5) end
+C.on.allarme = function(_, n) C.alarm = n[2] end
 C.on.scossa = function(_, n) C.shake = math.max(C.shake, n[2]) end
 C.on.colpi = function(_, n) shells, bullets = n[2], n[3] end
 C.on.vuoto = function() empty = 1 end
@@ -52,6 +55,29 @@ local GOT: { [string]: string } = { shells = "Cartucce", bullets = "Proiettili",
 C.on.preso = function(w) got, got_left = tr(GOT[w[2]] or w[2]), 1.6 end
 
 -- ------------------------------------------------------------------ the hands
+-- What each tool does with which button: written while it is new in the hand,
+-- and all the while in the workshop.
+local HOW: { [string]: string } = {
+    ["lab:portal_gun"] = "Sinistro: portale blu. Destro: portale arancione.",
+    ["lab:pistol"] = "Sinistro: spara.", ["lab:shotgun"] = "Sinistro: spara.", ["lab:chaingun"] = "Sinistro: spara.",
+    ["lab:rope_gun"] = "Destro: aggancia. Maiusc: sali. Ctrl: scendi. Spazio: lascia con un salto.",
+    ["lab:torch"] = "Puntala: fa luce. Destro: un lampo.", ["lab:frost"] = "Destro: gela quello che hai attorno.",
+}
+local hand, hand_left = "", 0.0
+-- A tool's right button is also the button that presses things: what is there
+-- to be pressed, under the crosshair and within reach, comes first.
+local PRESSED = { "banco_", "tasto", "pulsante", "valve_", "nastro", "leva_", "lavagna", "serratura_", "presa", "generator" }
+local function pressing(): boolean
+    local x, y, z = core.player_pos(1)
+    local dx, dy, dz = core.player_look(1)
+    if x == nil or dx == nil then return false end
+    local a, b, c = core.raycast(x, y + 1.5, z, dx, dy, dz, 5)
+    if a == nil then return false end
+    local name = string.match(core.node_name(core.get_block(a, b, c)), "^[%w_]+:(.*)$")
+    if name == nil then return false end
+    for _, w in PRESSED do if string.sub(name, 1, #w) == w then return true end end
+    return false
+end
 local mine = false                       -- the right button, held on Dado
 C.free = function(_: string): boolean return false end :: (action: string) -> boolean   -- somebody else's click (the kart, the grab)
 core.event.on("core:input", function(ev)
@@ -69,6 +95,7 @@ core.event.on("core:input", function(ev)
         core.net.send(0, "tiene 1")
         return
     end
+    if a == "mouse_right" and pressing() then return end
     local held = core.held_item(1)
     if held == "lab:portal_gun" and (a == "mouse_left" or a == "mouse_right") then
         ev.cancel = true
@@ -103,7 +130,14 @@ local function wanted(): (number, number, number)
         r, g, b = 0.47, 0.47, 0.55
         if y < 18 then r, g, b = 0.46, 0.33, 0.33 end
     elseif z >= 138 then r, g, b = 0.60, 0.54, 0.70 end
-    if x > 16 and z > 65 and z < 72 then r, g, b = 0.05, 0.05, 0.07 end
+    if x > 16 and z > 65 and z < 72 then 
+        r, g, b = 0.05, 0.05, 0.07
+        if hand == "lab:torch" then r, g, b = 0.26, 0.24, 0.20 end
+    end
+    if C.alarm > 0 and z >= 88 and z < 138 then
+        local beat = math.max(0, math.sin(C.clock * 4.2))
+        return 0.16 + 0.62 * beat, 0.07 + 0.05 * beat, 0.08 + 0.05 * beat
+    end
     local k = if z >= 138 then 1 else 1 - 0.86 * C.dark      -- outside there are other lamps
     return r * k, g * k, b * k
 end
@@ -136,9 +170,13 @@ end
 core.event.on("core:tick", function(ev)
     local dt = ev.dt :: number
     C.clock += dt
+    C.alarm -= dt
     note_left -= dt; said_left -= dt; got_left -= dt; empty -= dt; wait_frost -= dt
     hurt = math.max(0, hurt - dt * 1.8)
     C.shake = math.max(0, C.shake - dt * 1.3)
+    local h = core.held_item(1)
+    if h ~= hand then hand, hand_left = h, 7 end
+    hand_left -= dt
     ages(cones, 7, dt, 0.8)
     ages(cold, 4, dt, 0.8)
     ages(sparks, 4, dt, 0.6)
@@ -168,6 +206,16 @@ core.render.pass("laboratorio:mani", 100, function()
             core.render.box(px, y + hh * s, pz, t + ax, t, t + az, r, g, b, 255)
         end
     end
+    if C.alarm > 0 then
+        -- Four red lamps going round on the wall.
+        for i = 0, 3 do
+            local a = i * math.pi / 2 + math.pi / 4
+            local x, z = L.CX + 0.5 + math.cos(a) * 20.5, L.CZ + 0.5 + math.sin(a) * 20.5
+            local s = C.clock * 4.2 + i
+            core.render.fx("glow", x, 32, z, 2.2, 255, 50, 30, 255, 0.5)
+            core.render.fx("streak", x, 32, z, 0.9, 255, 60, 36, 150, 0.5, x + math.cos(s) * 13, 29, z + math.sin(s) * 13)
+        end
+    end
     for _, c in cones do
         local a = 1 - c[7] / 0.8
         for k = 2, 14 do
@@ -183,6 +231,25 @@ core.render.pass("laboratorio:mani", 100, function()
     for _, s in sparks do
         core.render.fx("sparks", s[1], s[2], s[3], s[5], 255, 220, 140, 255, s[4] / 0.6)
         core.render.fx("glow", s[1], s[2], s[3], s[5] * 0.7, 255, 220, 140, math.floor(200 * (1 - s[4] / 0.6)), s[4] / 0.6)
+    end
+    if hand == "lab:torch" then
+        -- The spot it makes on what it is pointed at.
+        local x, y, z = core.player_pos(1)
+        local dx, dy, dz = core.player_look(1)
+        if x and dx then
+            local a, _, _, d = core.raycast(x, y + 1.5, z, dx, dy, dz, 24)
+            if a then
+                core.render.fx("glow", x + dx * (d - 0.15), y + 1.5 + dy * (d - 0.15), z + dz * (d - 0.15), 0.5 + d * 0.22, 255, 236, 190, math.floor(150 / (1 + d * 0.06)), 0.5)
+            end
+        end
+    end
+    if hand == "lab:rope_gun" then
+        local x, _, z = core.player_pos(1)
+        if x and x > 11 and x < 23 and z > 47 and z < 56 then
+            local k = C.clock * 0.7 % 1
+            core.render.fx("ring", L.BEAM[1] + 0.5, L.BEAM[2] - 0.1, L.BEAM[3] + 0.5, 0.6 + 2 * (1 - k), 255, 206, 96, math.floor(255 * k), 0.5)
+            core.render.fx("glow", L.BEAM[1] + 0.5, L.BEAM[2] - 0.1, L.BEAM[3] + 0.5, 1.8, 255, 206, 96, 120, 0.5)
+        end
     end
     local p = parts
     if p then
@@ -224,6 +291,13 @@ core.hud.pass("laboratorio:schermo", 100, function()
     end
     if said_left > 0 then C.text(0.5, 0.71, `Dado: {said}`, 0.027, 170, 238, 255, 255 * math.min(1, said_left * 2)) end
     local held = core.held_item(1)
+    local how = HOW[held]
+    if how then
+        local _, _, z = core.player_pos(1)
+        local a = if z and z > 47 and z < 74 then 1 else math.min(1, hand_left)
+        core.hud.zoom(0.5, 0.8, core.hud.scale())
+        if a > 0 and not mending then C.text(0.5, 0.8, tr(how), 0.024, 255, 226, 150, 235 * a) end
+    end
     if shells >= 0 and (held == "lab:shotgun" or held == "lab:chaingun") then
         core.hud.zoom(0.9, 0.86, core.hud.scale())
         C.text(0.9, 0.86, if held == "lab:shotgun" then `{math.floor(shells)}` else `{math.floor(bullets)}`, 0.045, 255, 226, 150, 255)

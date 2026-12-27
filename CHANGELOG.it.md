@@ -15,6 +15,13 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   macchina) e si ferisce solo il nocciolo dorato; chi cade riparte dalla parte in cui era. Poi si fugge in kart su una
   strada che crolla. Con le chiavi del cimitero, della wasteland e del faro si torna per l'ultimo atto. In una partita
   salvata il terreno del laboratorio viene rifatto, tenendo borsa e missioni.
+- **Laboratorio, dopo la prima prova.** Gli attrezzi si vedono in mano. Con un attrezzo in mano il tasto destro preme ciò
+  che si ha davanti, e i comandi dell'attrezzo sono scritti sullo schermo. La trave della corda brilla e la torcia
+  illumina il tasto giusto. Al posto dei vetri ci sono reti: fermano il corpo e non i portali. I due generatori
+  dell'Ospite si staccano a mano entrando dal portale, o con una sua sfera. Entrando nella sala scatta l'allarme e
+  l'Ospite esce dalla breccia attaccando. Nello studio c'è la postazione dell'ingegnere: consolle, megaschermo,
+  registratore a nastro. I sette piedistalli davanti al portale non ci sono più, neanche nelle partite salvate.
+- **Un portale, un corpo o un modello dietro un vetro si vede attraverso il vetro**: prima gli era disegnato sopra.
 - **Veicoli e corpi non vibrano più.** Tutto ciò che è mosso da un'altra macchina (gli altri giocatori, alla guida o a
   piedi, le creature, il carrozzone di Tobia nell'inseguimento, le bare e il gigante della pesa) va in modo uniforme fra
   un messaggio del server e il successivo. Con due giocatori su un solo PC, l'irregolarità del buggy dell'altro è scesa

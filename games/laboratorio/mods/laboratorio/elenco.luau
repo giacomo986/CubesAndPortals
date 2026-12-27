@@ -3,7 +3,7 @@
 local M = require("./missioni")
 local S = require("./stato")
 local D = require("./dado")
-local E = {}
+local E = { part = 0 }                    -- the fight's, told by init.luau
 function E.all(_: number): { M.Task }
     local act = tonumber(S.get("atto")) or 0
     local out: { M.Task } = {
@@ -11,7 +11,7 @@ function E.all(_: number): { M.Task }
         { title = "Il robot sul banco", hint = "In officina ogni banco ha un attrezzo e, lì vicino, un pezzo di robot.", have = D.pieces, of = 7, done = D.pieces == 7 },
         { title = "Tre secondi", hint = "Al banco in mezzo all'officina, tieni premuto il tasto destro.", done = S.is("dado") },
         { title = "Il nastro", hint = "Nello studio c'è un registratore ancora acceso.", done = S.is("nastro") },
-        { title = "Quello che è rimasto di qua", hint = "Nella sala della macchina. Si ferisce solo il nocciolo dorato.", done = S.is("vinto") },
+        { title = "Quello che è rimasto di qua", hint = if E.part == 1 then "Due generatori dietro le reti. Un portale sul bianco là dentro, uno qui: entra e staccali con il destro." else "Nella sala della macchina. Si ferisce solo il nocciolo dorato.", done = S.is("vinto") },
         { title = "Fuori di qui", hint = "Il kart è sulla galleria, a nord. La strada non dura.", done = S.is("fuori") },
     }
     if S.is("fuori") then
