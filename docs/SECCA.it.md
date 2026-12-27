@@ -16,9 +16,16 @@ La sentinella dell'entità finale che si sconfigge con Vela. Mondo: `games/secca
 * Il faro riacceso come guida, e il pezzo della macchina incastrato nella lente (`secca:chiave_faro`).
 * Numeri: tre catene da quattro colpi, cinque colpi al cuore, tempi del fascio e delle cariche; i tasti.
 
+## Il viaggio
+
+I portali non raggiungono la Secca, la Morsalto sì. Nel sandbox (add-on `morsalto`) si parla con Nina, la vedetta, a
+prua: parte chi è sul ponte (`core.room_send`). Al ritorno ci pensa Vela, con la risposta "Riportami a casa.", prima
+della battaglia e dopo il finale; riporta solo chi glielo chiede, nel punto d'arrivo del sandbox. Per ora parte
+chiunque abbia la nave, senza aver fatto prima altro. Battute di Nina e di Vela sono proposte di Claude, da giudicare.
+Si prova con `tools/secca.sh --viaggio`.
+
 ## Buchi lasciati apposta
 
-* **Come ci si arriva dal sandbox.** I portali non raggiungono la Secca, la Morsalto sì: manca il viaggio.
 * **L'entità finale non è nominata** da nessuno nella Secca. Il nome è deciso, Tetrakar (26 dicembre 2026); l'ultima forma pure (la copia più alta dell'ingegnere, allungata), e qui non si anticipa.
 * `secca:chiave_faro` per ora è solo un oggetto: non apre niente.
 
@@ -51,9 +58,9 @@ proposta di Claude, da giudicare; numeri in `pezzi.luau`.
 | `prua` | teschio | sperone e zanne | corna e corona | respiro fra due urli 6,5 / 5,5 / 4,5 s |
 | `cabina` | una lanterna | tre lanterne e cannocchiale | stella di cristallo | la luce ti trova più piano: 100 / 85 / 70% |
 
-`/secca pezzo cannoni 3` (o `tutti`) li prova; il livello resta salvato nel mondo. Nel sandbox `/morsalto pezzo` fa lo
-stesso con la nave volante: lì contano vele (velocità) e motori (spinta). I due mondi non si passano ancora i livelli:
-si farà col viaggio dalla sandbox alla Secca.
+`/secca pezzo cannoni 3` (o `tutti`) li prova; il livello resta salvato per tutto il server. Nel sandbox `/morsalto pezzo` fa lo
+stesso con la nave volante: lì contano vele (velocità) e motori (spinta). I livelli sono gli stessi
+nei due mondi: li tiene `mods/shipyard`, che sta in entrambi.
 
 Come si guadagnano, deciso da Giacomo il 27 dicembre 2026: con i materiali raccolti. A bordo della Morsalto nella sandbox,
 clic destro su Ferro: un pannello mostra i sei pezzi, che cosa dà il livello dopo e che cosa costa in assi, lingotti di

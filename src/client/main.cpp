@@ -15137,12 +15137,15 @@ bool serve_world(Scene &s, TitleMenu &m, LocalServer &srv, const std::string &di
         // that file too, not of the command line: each starts when somebody
         // comes near its gate on the plaza (mods/gates, a portal between rooms)
         // and stops a minute after the last one left. The sandbox has no mouth
-        // to spare. The last four load the sandbox's mods, so they draw its
+        // to spare. The Shoal has no gate: the Morsalto goes there
+        // (core.room_send). The last five load the sandbox's mods, so they draw its
         // blocks and items with its textures.
-        for (const char *g : {"platformer", "shmup", "defense", "skies", "cimitero", "wasteland"}) {
+        for (const char *g : {"platformer", "shmup", "defense", "skies", "cimitero", "wasteland", "secca"}) {
             const std::string at = games + "/" + g;
             if (!std::filesystem::is_directory(at + "/mods", ec)) continue;
-            if (std::strcmp(g, "cimitero") == 0 || std::strcmp(g, "wasteland") == 0) renew_land(g);
+            if (std::strcmp(g, "cimitero") == 0 || std::strcmp(g, "wasteland") == 0 ||
+                std::strcmp(g, "secca") == 0)
+                renew_land(g);
             std::vector<std::string> lines = {"world-file " + dir + "/" + g + ".db", "mods " + at + "/mods",
                                               "textures " + at + "/textures"};
             if (std::strcmp(g, "platformer") != 0 && std::strcmp(g, "shmup") != 0)

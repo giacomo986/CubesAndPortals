@@ -2,8 +2,8 @@
 -- The six parts of the Morsalto, each at one of three levels: what she is
 -- drawn with (tools/make_morsalto.py: no two parts have a cube in common, so
 -- any level goes with any other) and what each level is worth in the fight.
--- The first is the ship as Vela had her. Kept with the world, told to every
--- machine, and the same on both sides: `P.at` is right wherever it is asked.
+-- The first is the ship as Vela had her. Kept by mods/shipyard, for every
+-- world of the server; told to every machine, and the same on both sides: `P.at` is right wherever it is asked.
 local P = {}
 P.PARTS = { "scafo", "cabina", "prua", "cannoni", "motori", "vele" }
 P.TOP = 3
@@ -51,16 +51,13 @@ end
 function P.set(name: string, n: number): boolean
     if n ~= n // 1 or n < 1 or n > P.TOP or (name ~= "tutti" and P.at[name] == nil) then return false end
     for _, q in P.PARTS do if name == "tutti" or name == q then P.at[q] = n end end
-    core.storage_set("morsalto_pezzi", text())
     core.net.send(0, text())
+    core.event.emit("shipyard:set", { levels = string.gsub(string.sub(text(), 7), "\t", " ") })
     return true
 end
-local read, tell = false, 0.0
+core.event.on("shipyard:levels", function(ev) reads(ev.levels) end)
+local tell = 0.0
 core.event.on("core:tick", function(ev)
-    if not read then
-        read = true
-        reads(core.storage_get("morsalto_pezzi") or "")
-    end
     -- Again and again: whoever comes in late has it too.
     tell -= ev.dt
     if tell > 0 then return end

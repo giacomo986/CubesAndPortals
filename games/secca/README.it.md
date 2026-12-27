@@ -10,8 +10,11 @@ scelte sono in `docs/SECCA.it.md`.
 
 ## Come arrivarci
 
-`tools/secca.sh`: si comincia a bordo della Morsalto. I portali qui non arrivano, e un collegamento
-dal sandbox con la nave **non c'è ancora**.
+I portali qui non arrivano, la Morsalto sì. Nel sandbox, con l'add-on `morsalto`: `/morsalto`, si sale a
+bordo e clic destro su **Nina**, a prua; parte chi è sul ponte. Vela riporta a casa chi glielo chiede, prima
+della battaglia e dopo. I pezzi della nave migliorati con Ferro valgono anche qui (`mods/shipyard`).
+
+`tools/secca.sh --viaggio` prova il viaggio; `tools/secca.sh` da solo comincia già a bordo.
 
 ## La battaglia
 

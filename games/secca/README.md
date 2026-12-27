@@ -10,8 +10,11 @@ fish's shape, `lotta.luau` the fight (server), `scene.luau` Vela before and afte
 
 ## Getting there
 
-`tools/secca.sh`: you start aboard the Morsalto. Portals do not reach here, and a way in from the
-sandbox by ship **is not made yet**.
+Portals do not reach here, the Morsalto does. In the sandbox, with the add-on `morsalto`: `/morsalto`, go
+aboard and right click **Nina**, at the bow; whoever is on the deck goes. Vela takes home whoever asks her,
+before the battle and after it. The parts bettered with Ferro count here too (`mods/shipyard`).
+
+`tools/secca.sh --viaggio` tries the voyage; `tools/secca.sh` alone starts aboard already.
 
 ## The fight
 

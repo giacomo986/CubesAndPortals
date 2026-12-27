@@ -3,6 +3,9 @@
 # Si comincia già a bordo della Morsalto: i portali qui non arrivano.
 #
 #   tools/secca.sh                 # un server e un client
+#   tools/secca.sh --viaggio       # si parte dalla sandbox: /morsalto, si sale
+#                                  # e si parla con Nina, a prua (serve la
+#                                  # cartella degli add-on, ADDONS=...)
 #   tools/secca.sh --fresh         # butta via il mondo salvato
 #   tools/secca.sh -- --shot 20    # quello dopo -- va al client
 #
@@ -16,14 +19,18 @@ PORT="${PORT:-25471}"
 NAME="${NAME:-${USER:-giocatore}}"
 HERE="${CNP_SECCA_DIR:-$ROOT/worlds/secca}"
 
+ADDONS="${ADDONS:-$ROOT/../CubesAndPortals-addons}"
+
 FRESH=0
+TRIP=0
 CLIENT_ARGS=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --fresh) FRESH=1 ;;
+        --viaggio) TRIP=1 ;;
         --)      shift; CLIENT_ARGS=("$@"); break ;;
-        -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-        *) echo "secca.sh: non conosco '$1' (--fresh, -- ARGOMENTI DEL CLIENT)"; exit 2 ;;
+        -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "secca.sh: non conosco '$1' (--viaggio, --fresh, -- ARGOMENTI DEL CLIENT)"; exit 2 ;;
     esac
     shift
 done
@@ -40,7 +47,7 @@ CLI="$BUILD/src/client/cnp_client"
 
 mkdir -p "$HERE"
 if [ "$FRESH" = 1 ]; then
-    rm -f "$HERE"/secca.world*
+    rm -f "$HERE"/secca.world* "$HERE"/sandbox.world*
     echo "== mondo salvato cancellato"
 fi
 if ss -uln 2>/dev/null | grep -q ":$PORT "; then
@@ -77,13 +84,24 @@ trap 'exit 130' INT TERM
 
 echo "== avvio il server sulla porta $PORT"
 # --ticks 0: senza, un server in ascolto si ferma dopo 50 s.
-"$SRV" --listen "$PORT" --ticks 0 --seed "$SEED" \
+ROOMS=() SECCA=() WORLDS=1
+if [ "$TRIP" = 1 ]; then
+    WORLDS=2
+    mkdir -p "$HERE/addons"
+    for m in morsalto vela; do
+        [ -d "$ADDONS/$m" ] || { echo "secca.sh: non trovo $ADDONS/$m; ADDONS=CARTELLA tools/secca.sh --viaggio"; exit 1; }
+        ln -sfn "$(cd "$ADDONS/$m" && pwd)" "$HERE/addons/$m"
+    done
+    ROOMS=(--room sandbox --mods "$ROOT/mods" --user-mods "$HERE/addons" --world-file "$HERE/sandbox.world")
+    SECCA=(--room secca)
+fi
+"$SRV" --listen "$PORT" --ticks 0 --seed "$SEED" ${ROOMS[@]+"${ROOMS[@]}"} ${SECCA[@]+"${SECCA[@]}"} \
     --mods "$ROOT/games/secca/mods" --textures "$ROOT/games/secca/textures" \
     --fallback-textures "$ROOT/assets/textures" --world-file "$HERE/secca.world" \
     > "$HERE/server.log" 2>&1 &
 SERVER=$!
 for _ in $(seq 1 300); do
-    grep -q "listening on UDP" "$HERE/server.log" 2>/dev/null && break
+    [ "$(grep -c "listening on UDP" "$HERE/server.log" 2>/dev/null)" -ge "$WORLDS" ] && break
     if ! kill -0 "$SERVER" 2>/dev/null; then
         echo "secca.sh: il server si è fermato:"; tail -20 "$HERE/server.log"; exit 1
     fi
@@ -97,6 +115,8 @@ cat <<INFO
   Vela è a prua: clic destro per parlarle, e si comincia. Al timone: W e S
   le vele, A e D il timone, clic sinistro i cannoni, clic destro l'urlo di
   Vela (al buio). /secca 1, 2, 3 o fine (da amministratore) saltano alle parti.
+  Con --viaggio si nasce nella sandbox: /morsalto, /morsalto sali, poi clic
+  destro su Nina, a prua. Vela riporta a casa chi glielo chiede.
   Log: $HERE/server.log
 
 INFO

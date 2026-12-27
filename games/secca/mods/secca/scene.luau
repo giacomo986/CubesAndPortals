@@ -76,8 +76,12 @@ local AFTER = {
     { "Dove andiamo adesso lo scegli tu. Io tengo il timone perché mi piace.", "happy" },
 }
 
+-- The way back: on a server where there is somewhere to go back to.
+local function home(p: number)
+    if not core.room_send(p, "") then core.notice(p, "Vela: «Con questa nebbia non si parte. Riproviamo fra un momento.»") end
+end
 local function goes(p: number)
-    local yes = false
+    local yes, back = false, false
     local first = core.storage_get("secca_detto") ~= "1"
     local steps: { any } = if first then {
         { who = "vela", look = "plain", say = "Piano con la voce. Qui la nebbia ascolta." },
@@ -90,14 +94,18 @@ local function goes(p: number)
         { who = "vela", look = "plain", say = "Chiama con le voci di chi si è presa. Sentirai la mia gente che dà ordini. Non sono ordini. Ascolta solo me." },
         { who = "vela", look = "plain", say = "Tre catene le reggono il faro. Tu prendi il timone, Ferro sta ai cannoni. Dove cade la luce, i relitti mordono: tieniti dietro alle carcasse." },
     } else { { who = "vela", look = "plain", say = "La luce gira ancora. Riprendiamo da dove eravamo?" } }
-    table.insert(steps, { ask = {
+    local answers: { any } = {
         { "Andiamo a spegnerla.", { { who = "vela", look = "angry", say = "Vele al vento, ragazzi. E a chi vi chiama per nome, non rispondete.", run = function() yes = true end } } },
         { "Non ancora.", { { who = "vela", look = "plain", say = "Ho aspettato anni. Un altro po' non mi uccide." } } },
-    } })
+    }
+    if core.room() ~= "" then
+        table.insert(answers, { "Riportami a casa.", { { who = "vela", look = "plain", say = "Va bene. La luce non scappa. Quando vuoi, si torna qui.", run = function() back = true end } } })
+    end
+    table.insert(steps, { ask = answers })
     T.start(p, actor(), steps, function()
         V.feel(id, "plain")
         core.storage_set("secca_detto", "1")
-        if yes then fight.starts(p) end
+        if yes then fight.starts(p) elseif back then home(p) end
     end)
 end
 
@@ -164,7 +172,18 @@ function M.start(f: any)
         if T.of(p) or fight.on() or ending then return end
         if fight.over() then
             local l = AFTER[math.random(#AFTER)]
-            T.start(p, actor(), { { who = "vela", look = l[2], say = l[1] } :: any }, function() V.feel(id, "plain") end)
+            local back = false
+            local steps: { any } = { { who = "vela", look = l[2], say = l[1] } }
+            if core.room() ~= "" then
+                table.insert(steps, { ask = {
+                    { "Resto ancora un po'.", {} },
+                    { "Riportami a casa.", { { who = "vela", look = "happy", say = "Tieniti forte. Il vento è buono.", run = function() back = true end } } },
+                } })
+            end
+            T.start(p, actor(), steps, function()
+                V.feel(id, "plain")
+                if back then home(p) end
+            end)
         else goes(p) end
     end)
     local again = 0.0

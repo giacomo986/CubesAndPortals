@@ -10,8 +10,11 @@ forma do peixe, `lotta.luau` a batalha (servidor), `scene.luau` a Vela antes e d
 
 ## Como chegar
 
-`tools/secca.sh`: começa-se a bordo do Morsalto. Os portais não chegam aqui, e um caminho desde o
-sandbox com o navio **ainda não existe**.
+Os portais não chegam aqui, o Morsalto sim. No sandbox, com o add-on `morsalto`: `/morsalto`, suba a bordo
+e clique direito em **Nina**, na proa; vai quem está no convés. Vela leva para casa quem pedir, antes da
+batalha e depois. As partes melhoradas com Ferro valem aqui também (`mods/shipyard`).
+
+`tools/secca.sh --viaggio` experimenta a viagem; `tools/secca.sh` sozinho já começa a bordo.
 
 ## A batalha
 
