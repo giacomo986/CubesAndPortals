@@ -1500,7 +1500,7 @@ Un soldato: «Rossi e blu, stesso bersaglio! Dove non ci siete voi, ci siamo noi
 La Manta plana sotto i mondi rimasti: chi cade nel vuoto, lo riprende lei. = The Manta glides under the worlds that are left: whoever falls into the void, she catches.
 /battaglia capo | 0-7 | apri N | togli N | ferma | via = /battaglia capo | 0-7 | apri N | togli N | ferma | via
 soglia:raggio = Beam gun
-Colpisci il nocciolo, suo o della sua eco = Hit the core, its own or its echo's
+Colpisci il nocciolo. Quello dell'eco si apre dopo un suo colpo = Hit the core. The echo's opens after a blow of its own
 Colpisci i solchi viola, o la sua eco: aprono il nocciolo = Hit the purple seams, or its echo: they open the core
 Schegge: con l'arco in mano non si lanciano = Splinters: not thrown with a bow in hand
 Tasto destro: lancia una scheggia = Right button: throw a splinter

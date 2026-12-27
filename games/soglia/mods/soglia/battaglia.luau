@@ -24,7 +24,7 @@ local OUT = 16                              -- below the ground by this: fallen
 
 type Arena = M.State & { cracks: number, bare: number, took: number, next: number, own: boolean, empty: number, gone: number, sent: number }
 type Blow = { i: number, kind: string, t: number, x: number, z: number, r: number, hurt: number, p: number, dx: number, dz: number }
-type Player = { cool: number, safe: number, copy: number, dado: number, floats: number }
+type Player = { cool: number, safe: number, copy: number, dado: number, floats: number, down: number }
 local T = 0.0                               -- the battle's clock, which the players' machines follow
 local worlds: { Arena } = {}
 local closed: { boolean } = {}
@@ -56,7 +56,7 @@ end
 local function player(p: number): Player
     local q = who[p]
     if q == nil then
-        q = { cool = 0, safe = 0, copy = 0, dado = 0, floats = 0 }
+        q = { cool = 0, safe = 0, copy = 0, dado = 0, floats = 0, down = 0 }
         who[p] = q
     end
     return q
@@ -272,6 +272,8 @@ local function strikes(i: number)
     tells(i, "colpo\t" .. TITLE[kind])
     sound(i, "avviso")
     BLOWS[kind](i, list, hard)
+    -- Five seconds of it in the air: the same again on one's feet before the next.
+    if kind == "cimitero" then w.next += 4.5 end
 end
 local function lands(b: Blow)
     local X = M.LIST[b.i].x
@@ -375,6 +377,11 @@ end
 local BATTLE = {
     there = there, tells = tells, sound = sound, hurts = hurts, ground = ground, cracks = cracks, core = core_hit,
     bare = function(i: number): boolean return worlds[i].bare > 0 end,
+    -- Up, or just down again: nobody to strike.
+    floats = function(p: number): boolean
+        local q = player(p)
+        return q.floats > 0 or T < q.down + 1.6
+    end,
     open = function(i: number): boolean return not closed[i] end,
 }
 -- What a player's look meets: which part of the body (0 none) or which echo, and how far.
@@ -476,7 +483,16 @@ function B.tick(dt: number)
             if T > w.gone then for _, p in list do away(p, if count() == N then "La Morte: «Ne restano due. Quelle non hanno una porta.»" else "La Morte: «Questo non serve più a nessuno. Chiudo.»") end end
             continue
         end
-        if w.bare > 0 and T > w.bare then hides(i) end
+        if w.bare > 0 then
+            -- In the air nobody gets at the echo: the core waits for them.
+            for _, p in list do
+                if player(p).floats > 0 then
+                    w.bare += dt
+                    break
+                end
+            end
+            if T > w.bare then hides(i) end
+        end
         if #list > 0 then
             if w.empty > 0 then w.next, w.empty = T + 3.5, 0 end
             if B.on and T > w.next then strikes(i) end
@@ -497,7 +513,7 @@ function B.tick(dt: number)
     end
     for p, q in who do
         if q.floats > 0 and T > q.floats then
-            q.floats = 0
+            q.floats, q.down = 0, T
             core.body_movement(p)
         end
     end

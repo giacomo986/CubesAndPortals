@@ -43,9 +43,15 @@ dall'altra: cambiare stanza costa almeno 3 secondi, un portale nello stesso mond
 ### Chi combatte da vicino
 
 * **L'eco**: una copia del corpo alta tre blocchi, con lo stesso taglio, che cammina nell'arena; una per giocatore, fino a
-  tre. Conta ogni arma del gioco, pugni e frecce compresi. Un colpo vale 2 solchi più il suo danno (fino a 8); a nocciolo
-  scoperto l'eco sta ferma e ogni colpo vale 1 nocciolo, 2 se fa almeno 4 danni. Se le si sta addosso si gonfia e dopo 0,7
-  secondi colpisce tutto intorno (4 danni). Dopo 34 danni si rompe e ne torna un'altra in 7 secondi.
+  tre. Conta ogni arma del gioco, pugni e frecce compresi: un colpo vale 2 solchi più il suo danno (fino a 8). Dopo 34 danni
+  si rompe e ne torna un'altra in 7 secondi.
+* **I suoi colpi**, alternati, ognuno annunciato in rosso: un tentacolo che le gira tutto attorno (7 blocchi, 4 danni), basso
+  da saltare o alto da schivare abbassandosi; un affondo in linea retta su un giocatore (10 blocchi, 5 danni), da schivare
+  di lato.
+* **Il suo nocciolo**: anche quando quello grande è scoperto, l'eco tiene chiuso il suo e i colpi rimbalzano. Si apre per 1,7
+  secondi dopo ogni suo colpo, e ogni volta se ne prendono al massimo 2.
+* **Sottosopra**: vola anche l'eco, e non colpisce nessuno finché non si è a terra da 1,6 secondi. Il colpo dopo arriva 4,5
+  secondi più tardi del solito, e il tempo del nocciolo scoperto si ferma finché si è in aria.
 * **Le schegge**: tre da ogni eco rotta, una dal pugno, dalla scheggia del cimitero e, tre volte su dieci, da una torre. Si
   raccolgono passandoci sopra, fino a cinque, e si lanciano col destro: 10 solchi, 3 colpi al nocciolo o 10 danni a un'eco.
   Con l'arco in mano il destro tende l'arco.

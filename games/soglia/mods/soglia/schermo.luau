@@ -58,7 +58,19 @@ core.event.on("core:net_message", function(ev)
         V.echo(ids)
     elseif w[1] == "ecocolpo" then
         local e = V.echoes[n(2)]
-        if e then e.blow = n(3) end
+        if e then
+            e.kind = if w[3] == "-" then "" else w[3]
+            e.born, e.at, e.over, e.a, e.way, e.high = V.t, n(4), n(5), n(6), n(7), n(8) == 1
+        end
+    elseif w[1] == "ecoaperta" then
+        local e = V.echoes[n(2)]
+        if e then e.open = n(3) end
+    elseif w[1] == "ecochiusa" then
+        local e = V.echoes[n(2)]
+        if e then e.clang = V.clock end
+    elseif w[1] == "ecosu" then
+        local e = V.echoes[n(2)]
+        if e then e.up = n(3) == 1 end
     elseif w[1] == "ecoferita" then
         local e = V.echoes[n(2)]
         if e then e.hurt = V.clock end
@@ -138,6 +150,51 @@ local function splinter(x: number, y: number, z: number)
     core.render.box(x, y, z, 0.26, 0.62, 0.26, 150, 78, 230, 255)
     core.render.box(x + 0.12, y - 0.16, z + 0.08, 0.2, 0.34, 0.2, 58, 42, 84, 255)
     core.render.box(x, y + 0.36, z, 0.13, 0.16, 0.13, 240, 200, 255, 255)
+end
+-- An echo's tentacle: in red where it will pass, then link by link.
+local function lash(e: V.Echo)
+    local before = V.t < e.at
+    local k = math.clamp((V.t - e.born) / math.max(0.1, e.at - e.born), 0, 1)
+    local out = if V.t > e.over then math.max(0, 1 - (V.t - e.over) / 0.35) else 1
+    local a, reach, h = e.a, 7.0, if e.high then 1.7 else 0.4
+    if e.kind == "giro" then
+        a += math.clamp((V.t - e.at) / (e.over - e.at), 0, 1) * 2 * math.pi * e.way
+        if before then
+            -- High, the red hangs at the head: that is what says crouch.
+            for r = 2.4, 6.8, 1.45 do
+                for i = 0, 23 do
+                    local u = (i + 0.5) / 24
+                    local q = e.a + u * 2 * math.pi * e.way
+                    core.render.box(e.x + math.cos(q) * r, if e.high then G + h else G + 0.06, e.z + math.sin(q) * r, 0.42, 0.03, 0.42, 255, 50, 36, if u <= k then 215 else 85)
+                end
+            end
+            a -= 0.5 * k * e.way
+            out = 0.35 + 0.65 * k
+        end
+    else
+        reach, h = 10.0, 0.9
+        if before then
+            for i = 0, 19 do
+                local r = 1.4 + i * 0.45
+                for s = -1, 1 do
+                    core.render.box(e.x + math.cos(a) * r - math.sin(a) * s * 0.7, G + 0.06, e.z + math.sin(a) * r + math.cos(a) * s * 0.7, 0.38, 0.03, 0.38, 255, 50, 36, if i / 20 <= k then 220 else 95)
+                end
+            end
+            out = 0.2 * k
+        else out *= math.clamp((V.t - e.at) / 0.1, 0.2, 1) end
+    end
+    local links = math.floor(reach / 0.42 * out)
+    for i = 3, links do
+        local r = i * 0.42
+        local q = a - (if before then 0 else e.way * i * 0.012)
+        local up = h + (1.5 - h) * math.max(0, 1 - i / 8) + (if before then (1 - k) * 1.4 else 0) + math.sin(i * 0.8 + V.clock * 9) * 0.07
+        local w = 0.72 - 0.4 * i / (reach / 0.42)
+        block(e.x + math.cos(q) * r, G + up, e.z + math.sin(q) * r, w, w, w, if i == links or i % 5 == 0 then 3 elseif i % 2 == 0 then 1 else 2)
+    end
+    if e.kind == "affondo" and not before then
+        local u = math.clamp((V.t - e.at) / 0.6, 0, 1)
+        core.render.fx("ring", e.x + math.cos(a) * 9.6, G + 0.2, e.z + math.sin(a) * 9.6, 2.2, 214, 130, 255, 255, u)
+    end
 end
 core.render.pass("soglia:battaglia", 100, function()
     local fx = core.render.fx
@@ -236,13 +293,17 @@ core.render.pass("soglia:battaglia", 100, function()
         end
     end
     for _, e in V.echoes do
-        local wait = e.blow - V.t
-        if wait > 0 and wait < 0.75 then disc(e.x, e.z, 3.7, 255, 60, 30, 70 + 120 * (1 - wait / 0.75) // 1)
-        elseif wait <= 0 and wait > -0.4 then fx("ring", e.x, G + 0.1, e.z, 4.6, 214, 130, 255, 255, -wait / 0.4) end
+        if e.kind ~= "" and V.t < e.over + 0.35 then lash(e) end
         local ache = V.clock - e.hurt
         if ache < 0.3 then fx("sparks", e.x, e.y + 1.5, e.z, 1.8, 214, 130, 255, 255, ache / 0.3) end
         local q = V.worlds[V.i]
-        if q and q.bare > 0 then fx("glow", e.x, e.y + 1.5, e.z, 1.7, 255, 190, 80, 160, 0.3) end
+        if q and q.bare > 0 and V.t > e.open then
+            local clang = V.clock - e.clang
+            if clang < 0.35 then
+                fx("ring", e.x, e.y + 1.5, e.z, 2.4, 190, 200, 230, 255, clang / 0.35)
+                fx("sparks", e.x, e.y + 1.7, e.z, 1.2, 230, 235, 255, 255, clang / 0.35)
+            end
+        elseif q and q.bare > 0 then fx("glow", e.x, e.y + 1.5, e.z, 2.6, 255, 200, 90, 255, 0.3) end
     end
     for _, b in broken do
         local u = (V.clock - b.t) / 0.9
@@ -340,7 +401,7 @@ core.hud.pass("soglia:battaglia", 90, function()
             local f = math.clamp(q.cracks / q.need, 0, 1)
             core.hud.rect(0.5 - 0.18 * (1 - f) * wide, 0.083, 0.36 * f, 0.007, 170, 96, 250, 245)
         end
-        word(0.5, 0.100, if bare then "Colpisci il nocciolo, suo o della sua eco" else "Colpisci i solchi viola, o la sua eco: aprono il nocciolo", 0.019, 226, 218, 240, 225)
+        word(0.5, 0.100, if bare then "Colpisci il nocciolo. Quello dell'eco si apre dopo un suo colpo" else "Colpisci i solchi viola, o la sua eco: aprono il nocciolo", 0.019, 226, 218, 240, 225)
     elseif q == nil then
         word(0.5, 0.082, if gone == N then "I sette mondi sono chiusi. Restano due tacche: qui non si combattono ancora." else "Scegli un mondo: ogni portale è una tacca", 0.019, 226, 218, 240, 225)
     end

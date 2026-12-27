@@ -4162,7 +4162,7 @@ Un soldato: «Rossi e blu, stesso bersaglio! Dove non ci siete voi, ci siamo noi
 La Manta plana sotto i mondi rimasti: chi cade nel vuoto, lo riprende lei. = A Manta plana sob os mundos que restam: quem cai no vazio, ela pega.
 /battaglia capo | 0-7 | apri N | togli N | ferma | via = /battaglia capo | 0-7 | apri N | togli N | ferma | via
 soglia:raggio = Arma de raio
-Colpisci il nocciolo, suo o della sua eco = Acerte o núcleo, o dele ou o do seu eco
+Colpisci il nocciolo. Quello dell'eco si apre dopo un suo colpo = Acerte o núcleo. O do eco se abre depois de um golpe dele
 Colpisci i solchi viola, o la sua eco: aprono il nocciolo = Acerte os sulcos roxos, ou o seu eco: eles abrem o núcleo
 Schegge: con l'arco in mano non si lanciano = Lascas: não se lançam com o arco na mão
 Tasto destro: lancia una scheggia = Botão direito: lance uma lasca

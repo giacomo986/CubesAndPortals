@@ -3,8 +3,14 @@
 -- big one behind it, and what is done to it is done to that. It is how whoever
 -- has no way to shoot fights: any blow the game has counts on it, a fist, a
 -- blade, an arrow (the engine's own body and health: core.mob_life), and the
--- harder the weapon the more it opens the seams. With the core bare the echo
--- stands still, its own core bare too.
+-- harder the weapon the more it opens the seams. It strikes in two ways, in turn:
+-- a tentacle all the way round it, low (jumped) or high (crouched under), and a
+-- thrust along the ground at one player, who steps aside. With the body's core
+-- bare the echo keeps its own shut, and blows glance off it; a blow of its own
+-- leaves it open a moment, and that is when its core is struck.
+--
+-- Whoever the graveyard's blow has sent up cannot get away: the echo is up too,
+-- and strikes nobody till a while after they are down.
 --
 -- And the splinters: an echo that comes apart leaves three, and some of the
 -- enemy's blows leave one where they land. Walked over they are picked up, and
@@ -17,9 +23,15 @@ local LIFE = 34                             -- points of damage it stands before
 local BACK = 7                              -- seconds till the next
 local WHOLE = 1000                          -- what the engine thinks it has
 E.HOLDS = 5                                 -- splinters in one's hands
+local ROUND, FAR = 7.0, 10.0                -- how far the tentacle goes, round it and along the ground
+local WARN, TURN, THRUST = 1.0, 1.2, 0.8    -- seconds: the red of the first, its going round, the red of the second
+local OPEN, TAKES = 1.7, 2                  -- how long a blow leaves it open, and the hits on its core it takes then
 local LYING = 8                             -- on the ground of an arena
 
-type Echo = { i: number, id: number, life: number, cool: number, blow: number, x: number, z: number, look: number }
+type Echo = { i: number, id: number, life: number, cool: number, x: number, z: number, look: number,
+    -- Its blow: which ("" none), when it lands and is over, which way, and who it has struck.
+    kind: string, turn: number, at: number, over: number, a: number, way: number, high: boolean, was: number, hit: { [number]: boolean },
+    open: number, took: number, up: boolean }
 type Splinter = { i: number, n: number, x: number, z: number, t: number }
 type Thrown = { i: number, t: number, p: number, body: number, echo: number }
 local echoes: { Echo } = {}
@@ -34,7 +46,7 @@ local T = 0.0
 type Battle = {
     there: (i: number) -> { number }, tells: (i: number, text: string) -> (), sound: (i: number, name: string) -> (),
     hurts: (p: number, n: number) -> (), ground: (i: number, dx: number, dz: number) -> (number, number),
-    cracks: (i: number, n: number) -> (), core: (i: number, n: number) -> (), bare: (i: number) -> boolean, open: (i: number) -> boolean,
+    cracks: (i: number, n: number) -> (), core: (i: number, n: number) -> (), bare: (i: number) -> boolean, floats: (p: number) -> boolean, open: (i: number) -> boolean,
 }
 local B: Battle
 
@@ -68,7 +80,16 @@ end
 -- What that much damage on an echo is worth on the body.
 local function struck(e: Echo, damage: number)
     if B.bare(e.i) then
-        B.core(e.i, if damage >= 4 then 2 else 1)
+        if T > e.open then
+            B.tells(e.i, `ecochiusa\t{e.id}`)
+            return
+        end
+        e.took += 1
+        B.core(e.i, 1)
+        if e.took >= TAKES then
+            e.open = 0
+            B.tells(e.i, `ecoaperta\t{e.id}\t0`)
+        end
         return
     end
     e.life -= damage
@@ -102,6 +123,35 @@ function E.clears(i: number?)
 end
 
 local sweep = 0.0
+-- The tentacle of an echo on whoever it meets.
+local function lashes(e: Echo, list: { number }, x: number, y: number, z: number)
+    local gone = math.clamp((T - e.at) / TURN, 0, 1) * 2 * math.pi
+    for _, p in list do
+        local px, py, pz = core.player_pos(p)
+        if px == nil or e.hit[p] then continue end
+        local dx, dz, over = px - x, pz - z, py - y
+        local d = math.sqrt(dx * dx + dz * dz)
+        if e.kind == "affondo" then
+            local ax, az = math.cos(e.a), math.sin(e.a)
+            local along = dx * ax + dz * az
+            if along > -0.5 and along < FAR and math.abs(dx * az - dz * ax) < 1.1 and over > -1.5 and over < 2 then
+                e.hit[p] = true
+                core.player_launch(p, ax * 9, 4, az * 9, 0.6)
+                B.hurts(p, 5)
+            end
+        elseif d < ROUND then
+            local at = (math.atan2(dz, dx) - e.a) * e.way % (2 * math.pi)
+            if at < e.was - 0.04 or at > gone + 0.04 then continue end
+            if if e.high then over > -0.5 and over < 2.6 and not core.player_crouching(p) else over > -1 and over < 0.7 then
+                e.hit[p] = true
+                local q = e.a + gone * e.way
+                core.player_launch(p, -math.sin(q) * e.way * 8, 4, math.cos(q) * e.way * 8, 0.6)
+                B.hurts(p, 4)
+            end
+        end
+    end
+    e.was = gone
+end
 local function walks(e: Echo, list: { number })
     local x, y, z = core.mob_pos(e.id)
     if x == nil then return end
@@ -110,38 +160,62 @@ local function walks(e: Echo, list: { number })
         core.mob_place(e.id, M.LIST[e.i].x + 0.5, L.G + 1.05, 0.5)
         return
     end
-    if e.blow > 0 then
-        if T < e.blow then return end
-        -- Down on whoever is still there.
-        e.blow, e.cool = 0, T + 2.0
-        B.sound(e.i, "botto")
-        for _, p in list do
-            local px, py, pz = core.player_pos(p)
-            if px == nil or math.abs(py - y) > 2.6 then continue end
-            local dx, dz = px - x, pz - z
-            local d = math.sqrt(dx * dx + dz * dz)
-            if d < 3.7 then
-                core.player_launch(p, dx / math.max(d, 0.4) * 8, 4, dz / math.max(d, 0.4) * 8, 0.6)
-                B.hurts(p, 4)
-            end
-        end
-        return
-    end
-    if B.bare(e.i) then core.mob_hunt(e.id, 0) return end
-    local to, best = 0, 1e9
+    -- Upside down with everybody else.
+    local up, near, best = false, 0, 1e9
     for _, p in list do
         local px, _, pz = core.player_pos(p)
         if px == nil then continue end
+        if B.floats(p) then up = true continue end
         local d = (px - x) ^ 2 + (pz - z) ^ 2
-        if d < best then to, best = p, d end
+        if d < best then near, best = p, d end
     end
-    if best < 3.1 * 3.1 and T > e.cool then
-        e.blow = T + 0.7
+    if up ~= e.up then
+        e.up = up
+        B.tells(e.i, `ecosu\t{e.id}\t{if up then 1 else 0}`)
+    end
+    if up then
+        if e.kind ~= "" then B.tells(e.i, `ecocolpo\t{e.id}\t-`) end
+        e.kind, e.cool, e.open = "", T + 1, 0
         core.mob_hunt(e.id, 0)
-        B.tells(e.i, string.format("ecocolpo\t%d\t%.2f", e.id, e.blow))
+        return
+    end
+    if e.kind ~= "" then
+        if T >= e.at then lashes(e, list, x, y, z) end
+        if T >= e.over then
+            e.kind, e.open, e.took = "", T + OPEN, 0
+            e.cool = e.open + 0.7 + math.random() * 0.6
+            B.tells(e.i, string.format("ecoaperta\t%d\t%.2f", e.id, e.open))
+        end
+        return
+    end
+    if T < e.open or near == 0 then return end
+    if T > e.cool and best < (if e.turn % 2 == 0 then ROUND - 1.5 else FAR - 1.5) ^ 2 then
+        core.mob_hunt(e.id, 0)
+        e.turn += 1
+        e.hit = {}
+        if e.turn % 2 == 1 then
+            -- All the way round, from behind whoever is nearest.
+            local px, _, pz = core.player_pos(near)
+            e.kind, e.high, e.way = "giro", math.random() < 0.45, if math.random() < 0.5 then 1 else -1
+            e.a = math.atan2((pz or z) - z, (px or x) - x) + math.pi
+            e.at, e.over, e.was = T + WARN, T + WARN + TURN, 0
+        else
+            -- At one of those it can reach.
+            local some = {}
+            for _, p in list do
+                local px, _, pz = core.player_pos(p)
+                if px and (px - x) ^ 2 + (pz - z) ^ 2 < (FAR - 1) ^ 2 then table.insert(some, p) end
+            end
+            local px, _, pz = core.player_pos(some[math.random(#some)] or near)
+            e.kind, e.high, e.way = "affondo", false, 1
+            e.a = math.atan2((pz or z) - z, (px or x) - x)
+            e.at, e.over = T + THRUST, T + THRUST + 0.3
+        end
+        B.tells(e.i, string.format("ecocolpo\t%d\t%s\t%.2f\t%.2f\t%.3f\t%d\t%d", e.id, e.kind, e.at, e.over, e.a, e.way, if e.high then 1 else 0))
+        B.sound(e.i, "tentacolo")
     elseif T > e.look then
         e.look = T + 0.4
-        core.mob_hunt(e.id, to)
+        core.mob_hunt(e.id, near)
     end
 end
 
@@ -216,7 +290,9 @@ function E.tick(t: number, battle: Battle)
             local id = core.spawn_mob(KIND, M.LIST[i].x + dx + 0.5, L.G + 1.05, dz + 0.5)
             if id > 0 then
                 core.mob_undying(id)
-                table.insert(echoes, { i = i, id = id, life = LIFE, cool = T + 1.5, blow = 0, x = 0, z = 0, look = 0 })
+                local e: Echo = { i = i, id = id, life = LIFE, cool = T + 1.5, x = 0, z = 0, look = 0,
+                    kind = "", turn = 0, at = 0, over = 0, a = 0, way = 1, high = false, was = 0, hit = {}, open = 0, took = 0, up = false }
+                table.insert(echoes, e)
             end
         end
         local ids = ""
