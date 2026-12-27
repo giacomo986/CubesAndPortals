@@ -8,10 +8,13 @@
 --   the enemy strikes faster and has the closed world's blow too (BLOWS), and the
 --   players the help of whoever fought there (HELP).
 --
+-- Whoever cannot shoot has the echo and the splinters (echi.luau).
+--
 -- Nobody dies: whoever falls starts from the ring, and a notch taken is kept.
 local C = require("./corpo")
 local L = require("./layout")
 local M = require("./mondi")
+local E = require("./echi")
 local B = {}
 local N = #M.LIST
 local WINDOW = 10                           -- seconds the core stays bare
@@ -32,6 +35,8 @@ local gates: { { a: number, b: number } } = {}
 local doors: { { number } } = {}            -- by world: the doors on its side 1 and on its side -1
 local broad, troops = 14.0, 0.0
 B.on = true
+-- The gun of these arenas, provisional: the real ones will want what each player brings.
+B.GUN = "soglia:raggio"
 
 local function count(): number
     local n = 0
@@ -306,6 +311,8 @@ local function lands(b: Blow)
         b.t = T + 5
         table.insert(pools, b)
     end
+    -- What comes down hard leaves a splinter to throw back.
+    if b.kind == "pugno" or b.kind == "scheggia" or (b.kind == "torre" and math.random() < 0.3) then E.leaves(b.i, b.x, b.z) end
     sound(b.i, if b.kind == "torre" or b.kind == "serpente" or b.kind == "pugno" then "botto" else "ferita")
 end
 
@@ -326,6 +333,7 @@ function B.closes(i: number)
     core.log(`soglia: {id(i)} chiuso, {count()} su {N}`)
     worlds[i].bare = 0
     for k = #blows, 1, -1 do if blows[k].i == i then table.remove(blows, k) end end
+    E.clears(i)
     saves()
     core.net.send(0, state(i))
     core.net.send(0, string.format("tacca\t%d\t%d", i, M.NOTCHES - count()))
@@ -354,39 +362,68 @@ local function cracks(i: number, n: number)
     w.cracks += n
     if w.cracks >= need() then B.bares(i) end
 end
-function B.shoots(p: number)
-    local q = player(p)
-    if T < q.cool then return end
+-- Hits on the core, when it is bare.
+local function core_hit(i: number, n: number)
+    local w = worlds[i]
+    if closed[i] or w.bare <= 0 or n <= 0 then return end
+    w.core += n
+    w.took += n
+    if w.core >= M.CORE then B.closes(i)
+    elseif w.took >= (if did("cripta") then 4 else AT_ONCE) then hides(i)
+    else core.net.send(0, state(i)) end
+end
+local BATTLE = {
+    there = there, tells = tells, sound = sound, hurts = hurts, ground = ground, cracks = cracks, core = core_hit,
+    bare = function(i: number): boolean return worlds[i].bare > 0 end,
+    open = function(i: number): boolean return not closed[i] end,
+}
+-- What a player's look meets: which part of the body (0 none) or which echo, and how far.
+type Aim = { i: number, x: number, y: number, z: number, dx: number, dy: number, dz: number, far: number, got: number, echo: number? }
+local function aims(p: number): Aim?
     local x, y, z = core.player_pos(p)
     local dx, dy, dz = core.player_look(p)
-    if x == nil or y == nil or z == nil or dx == nil then return end
-    q.cool = T + EVERY - 0.03
+    if x == nil or y == nil or z == nil or dx == nil then return nil end
     y += 1.62
     local i = M.where(x)
     local far = 130
     local _, _, _, wall = core.raycast(x, y, z, dx, dy, dz, far)
     if wall then far = wall end
-    local got = 0
+    local got, echo = 0, nil
     if i > 0 and not closed[i] then
-        local w = worlds[i]
-        local bx, by, bz, s = M.body(i, w, T)
+        local bx, by, bz, s = M.body(i, worlds[i], T)
         local along
-        got, along = C.hits(M.cut(i, w, T), (x - bx) / s, (y - by) / s - C.N / 2, (z - bz) / s, dx, dy, dz, far / s)
+        got, along = C.hits(M.cut(i, worlds[i], T), (x - bx) / s, (y - by) / s - C.N / 2, (z - bz) / s, dx, dy, dz, far / s)
         if got > 0 then far = along * s end
-        if got == C.CORE then
-            if w.bare > 0 then
-                w.core += 1
-                w.took += 1
-                if w.core >= M.CORE then B.closes(i)
-                elseif w.took >= (if did("cripta") then 4 else AT_ONCE) then hides(i)
-                else core.net.send(0, state(i)) end
-            end
-        elseif got > 0 then
-            cracks(i, if got == C.SEAM then 3 else 1)
-        end
+        echo, far = E.along(i, x, y, z, dx, dy, dz, far)
+        if echo then got = 0 end
     end
-    core.play_sound("soglia:colpo", x, y, z)
-    tells(i, string.format("sparo\t%d\t%.1f\t%.1f\t%.1f\t%d", p, x + dx * far, y + dy * far, z + dz * far, if got == C.CORE then 2 elseif got == C.SEAM then 3 elseif got > 0 then 1 else 0))
+    return { i = i, x = x, y = y, z = z, dx = dx, dy = dy, dz = dz, far = far, got = got, echo = echo }
+end
+function B.shoots(p: number)
+    local q = player(p)
+    if T < q.cool or core.held_item(p) ~= B.GUN then return end
+    local a = aims(p)
+    if a == nil then return end
+    q.cool = T + EVERY - 0.03
+    if a.echo then E.hits(a.echo, 2, a.x, a.z)
+    elseif a.got == C.CORE then core_hit(a.i, 1)
+    elseif a.got > 0 then cracks(a.i, if a.got == C.SEAM then 3 else 1) end
+    core.play_sound("soglia:colpo", a.x, a.y, a.z)
+    tells(a.i, string.format("sparo\t%d\t%.1f\t%.1f\t%.1f\t%d", p, a.x + a.dx * a.far, a.y + a.dy * a.far, a.z + a.dz * a.far,
+        if a.got == C.CORE then 2 elseif a.got == C.SEAM then 3 elseif a.got > 0 or a.echo then 1 else 0))
+end
+-- A splinter thrown: it goes where the look goes, and takes its time.
+function B.throws(p: number)
+    local q = player(p)
+    if T < q.cool then return end
+    local a = aims(p)
+    if a == nil or a.i == 0 or closed[a.i] then return end
+    local secs = math.max(0.12, a.far / 48)
+    if not E.throws(p, a.i, secs, if a.got == C.CORE then 2 elseif a.got > 0 then 1 else 0, a.echo) then return end
+    q.cool = T + 0.45
+    core.play_sound("soglia:lancio", a.x, a.y, a.z)
+    tells(a.i, string.format("lancio\t%d\t%.1f\t%.1f\t%.1f\t%.2f\t%d", p, a.x + a.dx * a.far, a.y + a.dy * a.far, a.z + a.dz * a.far, secs,
+        if a.got == C.CORE then 2 elseif a.got > 0 or a.echo then 1 else 0))
 end
 
 function B.starts(text: string?)
@@ -398,6 +435,7 @@ function B.starts(text: string?)
     for i = 1, N do core.net.send(0, state(i)) end
 end
 function B.resets()
+    E.clears()
     B.starts(nil)
     saves()
     for _, p in core.players() do away(p, "La Morte: «Dall'inizio, allora. La clessidra non si offende.»") end
@@ -409,6 +447,7 @@ local sweep = 0.0
 function B.tick(dt: number)
     T += dt
     links()
+    E.tick(T, BATTLE)
     for k = #blows, 1, -1 do
         local b = blows[k]
         if T >= b.t then

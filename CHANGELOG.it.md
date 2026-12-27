@@ -20,7 +20,8 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   corpo a quattro dimensioni dell'ultimo nemico, `/entita` da `1` a `6`.
 - **La battaglia dei sette mondi paralleli** (`tools/soglia.sh`, provvisoria). Dall'anello della Soglia sette portali portano ad
   altrettanti mondi, ognuno con una fetta dell'ultimo nemico e una tacca. Tolta la tacca il mondo si chiude: il suo colpo
-  passa agli altri, che si fanno più duri, e chi ci combatteva viene ad aiutare. `/battaglia` (admin). Più corpi di
+  passa agli altri, che si fanno più duri, e chi ci combatteva viene ad aiutare. Chi non ha da sparare colpisce la sua
+  eco, una copia piccola che cammina nell'arena, con qualsiasi arma, o lancia le schegge che lascia. `/battaglia` (admin). Più corpi di
   `core.render.blocks` con numeri vicini ora si vedono tutti: prima ogni coppia diventava uno solo.
 - **La Secca, il mare di nebbia della Lanterna.** Con l'add-on `morsalto`: si chiama la nave, si sale e si parla con Nina, a
   prua; parte chi è a bordo. Lì Vela affronta la sentinella che le ha preso la famiglia, in tre parti: la luce, l'abbordaggio,

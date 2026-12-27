@@ -20,7 +20,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   four-dimensional body, `/entita 1` to `6`.
 - **The battle of the seven parallel worlds** (`tools/soglia.sh`, provisional). From the Threshold's ring seven portals lead to
   as many worlds, each with a slice of the last enemy and a notch. With the notch gone the world closes: its blow goes on
-  to the others, which get harder, and whoever fought there comes to help. `/battaglia` (admin). Several bodies of
+  to the others, which get harder, and whoever fought there comes to help. Whoever has nothing to shoot with strikes
+  its echo, a small copy that walks the arena, with any weapon, or throws the splinters it leaves. `/battaglia` (admin). Several bodies of
   `core.render.blocks` with ids next to each other are now all drawn: before, each pair became one.
 - **The Shoal, the Lantern's sea of fog** (`secca`). With the add-on `morsalto`: call the ship, go aboard and talk to Nina, at
   the bow; whoever is on deck goes. There Vela faces the sentinel that took her family, in three parts: the light, the

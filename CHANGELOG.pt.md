@@ -20,7 +20,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   corpo de quatro dimensões do último inimigo, `/entita` de `1` a `6`.
 - **A batalha dos sete mundos paralelos** (`tools/soglia.sh`, provisória). Do anel do Limiar sete portais levam a outros tantos
   mundos, cada um com uma fatia do último inimigo e uma marca. Tirada a marca o mundo se fecha: seu golpe passa para os
-  outros, que ficam mais duros, e quem lutava ali vem ajudar. `/battaglia` (admin). Vários corpos de
+  outros, que ficam mais duros, e quem lutava ali vem ajudar. Quem não tem com que atirar golpeia o eco
+  dele, uma cópia pequena que anda pela arena, com qualquer arma, ou lança os estilhaços que ele deixa. `/battaglia` (admin). Vários corpos de
   `core.render.blocks` com números vizinhos agora aparecem todos: antes, cada par virava um só.
 - **A Secca, o mar de névoa da Lanterna.** Com o add-on `morsalto`: chame o navio, suba e fale com Nina, na proa; vai quem está
   a bordo. Lá Vela enfrenta a sentinela que levou a família dela, em três partes: a luz, a abordagem, o escuro. O final dá a

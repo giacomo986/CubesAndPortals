@@ -12,6 +12,13 @@ type Mark = { kind: string, x: number, z: number, r: number, t: number, born: nu
 type Shot = { x: number, y: number, z: number, fx: number, fy: number, fz: number, t: number, got: number }
 local marks: { Mark } = {}
 local shots: { Shot } = {}
+type Lying = { x: number, z: number, seen: number }
+type Thrown = { x: number, y: number, z: number, fx: number, fy: number, fz: number, t: number, secs: number, got: number }
+type Broken = { x: number, z: number, t: number }
+local lying: { [number]: Lying } = {}       -- the splinters on the ground
+local thrown: { Thrown } = {}
+local broken: { Broken } = {}
+local splinters = 0                         -- and those in hand
 local held, cool = false, 0.0
 local hit, black, flash = 0.0, 0.0, 0.0
 local title, title_t, blow, blow_t = "", 0.0, "", 0.0
@@ -23,10 +30,17 @@ local AFTER = { torre = 3.0, lava = 5.0, scheggia = 0.7, serpente = 0.9, scarica
 
 core.event.on("core:input", function(ev)
     local a = ev.action :: string
-    if a == "mouse_left" then
+    local hand = core.held_item(1)
+    -- With the gun the left button shoots; with anything else it strikes, as everywhere.
+    if a == "mouse_left" and hand == "soglia:raggio" then
         held = true
         ev.cancel = true
-    elseif a == "mouse_left_up" then held = false end
+    elseif a == "mouse_left_up" then held = false
+    -- A bow is drawn with the right one.
+    elseif a == "mouse_right" and splinters > 0 and V.i > 0 and hand ~= "archery:bow" then
+        core.net.send(0, "lancia")
+        ev.cancel = true
+    end
 end)
 core.event.on("core:net_message", function(ev)
     local w = string.split(ev.text :: string, "\t")
@@ -37,6 +51,29 @@ core.event.on("core:net_message", function(ev)
         local x, y, z = core.player_pos(n(2))
         if x and y and z then
             table.insert(shots, { x = n(3), y = n(4), z = n(5), fx = x, fy = y + 1.25, fz = z, t = V.clock, got = n(6) })
+        end
+    elseif w[1] == "echi" then
+        local ids = {}
+        for k = 2, #w do table.insert(ids, n(k)) end
+        V.echo(ids)
+    elseif w[1] == "ecocolpo" then
+        local e = V.echoes[n(2)]
+        if e then e.blow = n(3) end
+    elseif w[1] == "ecoferita" then
+        local e = V.echoes[n(2)]
+        if e then e.hurt = V.clock end
+    elseif w[1] == "ecorotta" then
+        table.insert(broken, { x = n(3), z = n(4), t = V.clock })
+        local ids = {}
+        for id in V.echoes do if id ~= n(2) then table.insert(ids, id) end end
+        V.echo(ids)
+    elseif w[1] == "scheggia" then lying[n(2)] = { x = n(3), z = n(4), seen = V.clock }
+    elseif w[1] == "raccolta" then lying[n(2)] = nil
+    elseif w[1] == "mie" then splinters = n(2)
+    elseif w[1] == "lancio" then
+        local x, y, z = core.player_pos(n(2))
+        if x and y and z then
+            table.insert(thrown, { x = n(3), y = n(4), z = n(5), fx = x, fy = y + 1.3, fz = z, t = V.clock, secs = n(6), got = n(7) })
         end
     elseif w[1] == "colpo" then blow, blow_t = w[2], 2.4
     elseif w[1] == "scoperto" then blow, blow_t = "Il nocciolo è scoperto!", 2.4
@@ -68,11 +105,15 @@ core.event.on("core:tick", function(ev)
         if V.t > m.t + (AFTER[m.kind] or 0) then table.remove(marks, k) end
     end
     for k = #shots, 1, -1 do if V.clock - shots[k].t > 0.4 then table.remove(shots, k) end end
+    for k = #thrown, 1, -1 do if V.clock - thrown[k].t > thrown[k].secs + 0.5 then table.remove(thrown, k) end end
+    for k = #broken, 1, -1 do if V.clock - broken[k].t > 0.9 then table.remove(broken, k) end end
+    if held and core.held_item(1) ~= "soglia:raggio" then held = false end
     if V.i ~= where then
         if where >= 0 or V.i > 0 then
             title, title_t = if V.i > 0 then M.LIST[V.i].name else "La soglia", 3
         end
-        where, marks = V.i, {}
+        where, marks, lying = V.i, {}, {}
+        V.echo({})
     end
 end)
 
@@ -92,6 +133,11 @@ local function block(x: number, y: number, z: number, w: number, h: number, d: n
     if ex and ey and ez and math.abs(ex - x) < w / 2 + 0.2 and math.abs(ey - y) < h / 2 + 0.2 and math.abs(ez - z) < d / 2 + 0.2 then return end
     local c = PLATE[k]
     core.render.box(x, y, z, w, h, d, c[1], c[2], c[3], 255)
+end
+local function splinter(x: number, y: number, z: number)
+    core.render.box(x, y, z, 0.26, 0.62, 0.26, 150, 78, 230, 255)
+    core.render.box(x + 0.12, y - 0.16, z + 0.08, 0.2, 0.34, 0.2, 58, 42, 84, 255)
+    core.render.box(x, y + 0.36, z, 0.13, 0.16, 0.13, 240, 200, 255, 255)
 end
 core.render.pass("soglia:battaglia", 100, function()
     local fx = core.render.fx
@@ -189,6 +235,40 @@ core.render.pass("soglia:battaglia", 100, function()
             end
         end
     end
+    for _, e in V.echoes do
+        local wait = e.blow - V.t
+        if wait > 0 and wait < 0.75 then disc(e.x, e.z, 3.7, 255, 60, 30, 70 + 120 * (1 - wait / 0.75) // 1)
+        elseif wait <= 0 and wait > -0.4 then fx("ring", e.x, G + 0.1, e.z, 4.6, 214, 130, 255, 255, -wait / 0.4) end
+        local ache = V.clock - e.hurt
+        if ache < 0.3 then fx("sparks", e.x, e.y + 1.5, e.z, 1.8, 214, 130, 255, 255, ache / 0.3) end
+        local q = V.worlds[V.i]
+        if q and q.bare > 0 then fx("glow", e.x, e.y + 1.5, e.z, 1.7, 255, 190, 80, 160, 0.3) end
+    end
+    for _, b in broken do
+        local u = (V.clock - b.t) / 0.9
+        fx("sparks", b.x, G + 1.5, b.z, 5, 214, 130, 255, 255, u)
+        fx("vortex", b.x, G + 1.5, b.z, 2.6 * (1 - u) + 0.2, 214, 130, 255, 255, 0.5)
+    end
+    for n, s in lying do
+        local up = G + 0.75 + math.sin(V.clock * 2.4 + n) * 0.12
+        splinter(s.x, up, s.z)
+        fx("glow", s.x, up, s.z, 0.75, 170, 110, 255, 170, 0.3)
+        fx("streak", s.x, G + 0.1, s.z, 0.12, 190, 140, 255, 120, 0.5, s.x, G + 3.4, s.z)
+    end
+    for _, s in thrown do
+        local u = (V.clock - s.t) / s.secs
+        if u < 1 then
+            local x, y, z = s.fx + (s.x - s.fx) * u, s.fy + (s.y - s.fy) * u + math.sin(u * math.pi) * s.secs * 1.2, s.fz + (s.z - s.fz) * u
+            splinter(x, y, z)
+            local v = math.max(0, u - 0.09 / s.secs)
+            fx("jet", x, y, z, 0.3, 190, 120, 255, 255, 0.5, s.fx + (s.x - s.fx) * v, s.fy + (s.y - s.fy) * v + math.sin(v * math.pi) * s.secs * 1.2, s.fz + (s.z - s.fz) * v)
+        else
+            local v = math.clamp((V.clock - s.t - s.secs) / 0.5, 0, 1)
+            local g = if s.got == 2 then 210 else 130
+            fx("sparks", s.x, s.y, s.z, if s.got > 0 then 4.5 else 1.5, 255, g, if s.got == 2 then 90 else 255, 255, v)
+            if s.got > 0 then fx("glow", s.x, s.y, s.z, 3.5, 230, g, 200, 255 * (1 - v) // 1, v) end
+        end
+    end
     for _, s in shots do
         local u = (V.clock - s.t) / 0.4
         local r, g, b = 150, 214, 255
@@ -260,9 +340,15 @@ core.hud.pass("soglia:battaglia", 90, function()
             local f = math.clamp(q.cracks / q.need, 0, 1)
             core.hud.rect(0.5 - 0.18 * (1 - f) * wide, 0.083, 0.36 * f, 0.007, 170, 96, 250, 245)
         end
-        word(0.5, 0.100, if bare then "Colpisci il nocciolo" else "Colpisci i solchi viola: aprono il nocciolo", 0.019, 226, 218, 240, 225)
+        word(0.5, 0.100, if bare then "Colpisci il nocciolo, suo o della sua eco" else "Colpisci i solchi viola, o la sua eco: aprono il nocciolo", 0.019, 226, 218, 240, 225)
     elseif q == nil then
         word(0.5, 0.082, if gone == N then "I sette mondi sono chiusi. Restano due tacche: qui non si combattono ancora." else "Scegli un mondo: ogni portale è una tacca", 0.019, 226, 218, 240, 225)
+    end
+    if V.i > 0 and splinters > 0 then
+        local y = core.hud.above(0.86)
+        local text = if core.held_item(1) == "archery:bow" then "Schegge: con l'arco in mano non si lanciano" else "Tasto destro: lancia una scheggia"
+        word(0.5, y, text, 0.019, 226, 200, 255, 235)
+        for k = 1, splinters do core.hud.rect(0.5 + (k - (splinters + 1) / 2) * 0.022 * wide, y - 0.016, 0.012, 0.02, 176, 100, 255, 245) end
     end
     if title_t > 0 then word(0.5, 0.26, title, 0.062, 255, 236, 200, 255 * math.clamp(title_t, 0, 1) // 1) end
     if blow_t > 0 then

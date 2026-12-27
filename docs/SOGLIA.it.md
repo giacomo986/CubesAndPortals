@@ -14,7 +14,7 @@ provati.
 ## Come funziona oggi
 
 * **L'anello** ha sette portali, uno per mondo, e in mezzo il corpo. Il corpo dell'anello avanza di un taglio per ogni tacca.
-* **In ogni mondo** si tiene premuto il sinistro per sparare. La pelle vale 1, i solchi viola 3. Arrivati a 36 (5 in più per
+* **In ogni mondo** si colpisce il corpo. Con la pistola dei portali in mano si tiene premuto il sinistro per sparare: la pelle vale 1, i solchi viola 3. Arrivati a 36 (5 in più per
   ogni mondo già chiuso) il taglio scivola e il nocciolo resta scoperto per 10 secondi, mezzo in meno per ogni mondo chiuso.
 * **La tacca** cade dopo 12 colpi al nocciolo, 6 al massimo ogni volta che si scopre.
 * **Il mondo si chiude**: dopo cinque secondi si torna all'anello, il portale si spegne, la partita è salvata.
@@ -39,6 +39,17 @@ tacca, `ferma` e `via` i colpi del nemico.
 Codice: `mondi.luau` (i sette mondi e il taglio in ognuno, uguale su server e schermo), `battaglia.luau` (server),
 `mostra.luau` (il corpo e la luce), `schermo.luau` (colpi, segni, barra). Un mondo solo, con le arene a 800 blocchi l'una
 dall'altra: cambiare stanza costa almeno 3 secondi, un portale nello stesso mondo niente, e ci si vede attraverso.
+
+### Chi combatte da vicino
+
+* **L'eco**: una copia del corpo alta tre blocchi, con lo stesso taglio, che cammina nell'arena; una per giocatore, fino a
+  tre. Conta ogni arma del gioco, pugni e frecce compresi. Un colpo vale 2 solchi più il suo danno (fino a 8); a nocciolo
+  scoperto l'eco sta ferma e ogni colpo vale 1 nocciolo, 2 se fa almeno 4 danni. Se le si sta addosso si gonfia e dopo 0,7
+  secondi colpisce tutto intorno (4 danni). Dopo 34 danni si rompe e ne torna un'altra in 7 secondi.
+* **Le schegge**: tre da ogni eco rotta, una dal pugno, dalla scheggia del cimitero e, tre volte su dieci, da una torre. Si
+  raccolgono passandoci sopra, fino a cinque, e si lanciano col destro: 10 solchi, 3 colpi al nocciolo o 10 danni a un'eco.
+  Con l'arco in mano il destro tende l'arco.
+* **Corredo provvisorio**: chi entra senza riceve pistola, spada, arco e 64 frecce. Codice: `echi.luau`.
 
 ## Un corpo solo
 
@@ -89,12 +100,13 @@ Le dà `/entita misura`. **Android non è misurato**, né un PC lento.
 
 * Le sagome delle dita, i colori, i solchi viola accesi, il pozzo e i pezzi di mondi attorno.
 * La grandezza: 39 blocchi per lato.
+* L'eco e le schegge (Giacomo ha chiesto un modo di combattere da vicino, fra avatar e cose da lanciare): i numeri e l'aspetto.
 
 ## Manca, per le prossime tappe
 
 * Le arene vere, una alla volta: la Cripta con la bomba di Bruno; il laboratorio, la valle e le isole da cavalcare; la Secca
   con le navi; il cimitero e la wasteland insieme. I personaggi oggi sono solo battute ed effetti: non si vedono.
 * Le ultime due tacche, il ventre e il più alto, e il finale. Chiusi i sette mondi il gioco lo dice e si ferma lì.
-* L'arma: oggi è un raggio uguale per tutti, senza munizioni. Il corpo non è solido: ci si passa attraverso.
+* Le armi vere che ognuno porta con sé dalla storia: oggi il corredo è uguale per tutti. Il corpo non è solido: ci si passa attraverso.
 * La forza del nemico non cambia con il numero dei giocatori.
 * Nessun altro mondo porta qui.

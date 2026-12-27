@@ -2785,3 +2785,4 @@ Lanciafiamme = Lanciafiamme
 
 # --- The engineer's laboratory (games/laboratorio, 2026-12-27) ---
 /laboratorio <chiavi|portone|officina|studio|arma|armato|1|2|3|4|fuga|ritorno|nome|leva|capo> = /laboratorio <chiavi|portone|officina|studio|arma|armato|1|2|3|4|fuga|ritorno|nome|leva|capo>
+soglia:raggio = Raggio

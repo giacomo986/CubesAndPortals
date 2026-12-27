@@ -8,7 +8,9 @@ local C = require("./corpo")
 local L = require("./layout")
 local M = require("./mondi")
 type Seen = M.State & { closed: boolean, cracks: number, need: number, bare: number }
-local V = { t = 0.0, clock = 0.0, i = 0, worlds = {} :: { Seen } }
+-- echoes: those of the arena one is in, by id: when each last struck, was struck, and strikes next.
+type Echo = { blow: number, hurt: number, yaw: number, x: number, y: number, z: number, on: boolean }
+local V = { echo = (nil :: any) :: ({ number }) -> (), t = 0.0, clock = 0.0, i = 0, worlds = {} :: { Seen }, echoes = {} :: { [number]: Echo } }
 for i, w in M.LIST do V.worlds[i] = { from = w.shut, form = w.shut, at = -99, core = 0, closed = false, cracks = 0, need = 36, bare = 0 } end
 local B = L.BODY
 local N = C.N
@@ -49,6 +51,44 @@ local function goes(n: number)
         to, shown = C.CUTS[n], true
     end
     form = n
+end
+
+-- The echoes: each where its creature is, hopping as it goes, swelling before it strikes.
+local ECHO = 2.9 / N
+local turn = 0
+local function echoing(dt: number)
+    for id, e in V.echoes do
+        local x, y, z = core.mob_pos(id)
+        if x == nil then continue end
+        local dx, dz = x - e.x, z - e.z
+        local went2 = math.sqrt(dx * dx + dz * dz)
+        if went2 > 0.004 and went2 < 3 then
+            local want = math.atan2(dx, -dz)
+            e.yaw += ((want - e.yaw + math.pi) % (2 * math.pi) - math.pi) * math.min(1, dt * 6)
+        end
+        e.x, e.y, e.z = x, y, z
+        if not e.on then continue end
+        local hop = if went2 > 0.004 then math.abs(math.sin(clock * 7 + id)) * 0.35 else math.sin(clock * 2 + id) * 0.05 + 0.05
+        local wide, yaw = 1.0, e.yaw
+        local wait = e.blow - V.t
+        if wait > 0 and wait < 0.75 then
+            local k = 1 - wait / 0.75
+            hop, wide = 1.9 * k, 1 + 0.35 * k
+            yaw += k * k * 6.283
+        elseif wait <= 0 and wait > -0.25 then hop, wide = 0, 1.35 + wait * 1.4 end
+        local ache = clock - e.hurt
+        if ache < 0.25 then
+            wide *= 1 - 0.16 * math.sin(ache / 0.25 * math.pi)
+            x += math.sin(clock * 70) * 0.07
+        end
+        core.render.blocks(100 + id % 100000, x, y + hop, z, yaw, ECHO * wide)
+    end
+end
+function V.echo(ids: { number })
+    local now = {}
+    for _, id in ids do now[id] = V.echoes[id] or { blow = -9, hurt = -9, yaw = 0, x = 0, y = 0, z = 0, on = false } end
+    for id in V.echoes do if now[id] == nil then core.render.blocks(100 + id % 100000) end end
+    V.echoes = now
 end
 
 -- The measure: nothing, then every form, five seconds each once it is there.
@@ -150,10 +190,19 @@ core.event.on("core:tick", function(ev)
                 local q = V.worlds[job]
                 local x, y, z, k = M.body(job, q, V.t)
                 if not q.closed then core.render.blocks(10 + job, x, y, z, 0, k, N, N, N, out) end
+                -- The echoes are the same cut, a few times a second.
+                turn += 1
+                if job == V.i and turn % 3 == 0 then
+                    for id, e in V.echoes do
+                        core.render.blocks(100 + id % 100000, e.x, e.y, e.z, e.yaw, ECHO, N, N, N, out)
+                        e.on = true
+                    end
+                end
                 drawn[job] = if job == V.i then "" else `{q.form}`
             end
         end
     end
+    echoing(ev.dt)
     for i, q in V.worlds do
         if q.closed and drawn[i] then
             drawn[i] = nil :: any

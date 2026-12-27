@@ -7,14 +7,15 @@
 # "death" clip, as every creature needs (mods/mobs, docs/MODDING "Creature");
 # the death is the mod's dissolve, drawn where the ghost was.
 #
-# usage: make_ghost_body.py [out.gltf]   (default mods/ghost/ghost_body.gltf)
+# usage: make_ghost_body.py [out.gltf [half tall]]   (default mods/ghost/ghost_body.gltf)
 import base64
 import json
 import os
 import struct
 import sys
 
-HALF, TALL = 0.4, 1.8
+# Another body of the kind has its own size: the echo of games/soglia, 1.15 and 2.9.
+HALF, TALL = (float(sys.argv[2]), float(sys.argv[3])) if len(sys.argv) > 3 else (0.4, 1.8)
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..", "mods", "ghost", "ghost_body.gltf")
 
