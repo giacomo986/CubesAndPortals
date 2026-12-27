@@ -240,6 +240,12 @@ bool WorldRenderer::init(NodeRegistry &reg, const MediaSource &media)
 void WorldRenderer::rebuild_atlas(World &world, NodeRegistry &reg, const MediaSource &media,
                                   ItemRegistry *items)
 {
+    // Nobody meshes a grid meanwhile: this changes the registry it reads. And
+    // all are meshed again, with the new numbers.
+    for (auto &entry : m_grids) {
+        if (entry.second.next.valid()) entry.second.next.get();
+        entry.second.of = nullptr;
+    }
     build_atlas(reg, media, items);
 
     // And every mesh built against the old numbering is wrong, because the
@@ -526,19 +532,23 @@ void WorldRenderer::draw_shadows(Vec3 eye, Vec3 forward, bool casters, const Vec
     // and anywhere between the far side and kAbove towards the sun.
     const float half = 0.5f * (float)kChunkSize;
     const float diag = half * 1.7321f;
-    const auto cast = [&](const ChunkMesh &cm) {
+    const auto cast = [&](const ChunkMesh &cm, float wide) {
         const Vec3 rel{(float)((double)cm.origin.x - o[0]), (float)((double)cm.origin.y - o[1]),
                        (float)((double)cm.origin.z - o[2])};
         const Vec3 mid = mat4_transform_point(turn, rel + Vec3{half, half, half});
-        if (std::fabs(mid.x - c.x) > kReach + diag || std::fabs(mid.y - c.y) > kReach + diag) return;
-        if (mid.z - c.z > kAbove + diag || c.z - mid.z > kReach + 32.0f + diag) return;
+        if (std::fabs(mid.x - c.x) > kReach + wide || std::fabs(mid.y - c.y) > kReach + wide) return;
+        if (mid.z - c.z > kAbove + wide || c.z - mid.z > kReach + 32.0f + wide) return;
 
         gfx_model_set(cm.place().m);
         if (cm.opaque.vertex_count > 0 && cm.opaque.mesh.id) gfx_draw(cm.opaque.mesh, cm.opaque.vertex_count, 0);
         if (cm.alpha.vertex_count > 0 && cm.alpha.mesh.id) gfx_draw(cm.alpha.mesh, cm.alpha.vertex_count, 0);
     };
-    for (const auto &entry : m_meshes) cast(entry.second);
-    for (const auto &entry : m_grids) if (entry.second.here) cast(entry.second.mesh);
+    for (const auto &entry : m_meshes) cast(entry.second, diag);
+    // A mod's may be drawn bigger than its cells (core.render.blocks).
+    for (const auto &entry : m_grids) {
+        const Mat4 &t = entry.second.mesh.turned;
+        if (entry.second.here) cast(entry.second.mesh, diag * std::max(1.0f, std::fabs(t.at(1, 1))));
+    }
     // ponytail: the box bodies cast none, and the openings' maps have no models.
     if (casters) ModelRenderer::draw_casters(m_shadow_vp, o);
 
@@ -730,8 +740,7 @@ void WorldRenderer::place_grid(uint64_t id, const std::shared_ptr<const BlockGri
     constexpr int kIn = 2;
     static_assert(BlockGrid::kMaxSide + 2 * kIn <= kChunkSize);
     GridMesh &g = m_grids[id];
-    if (g.of != grid) {
-        g.of = grid;
+    const auto build = [grid, &reg] {
         World alone;
         for (int y = 0; y < grid->h; ++y)
             for (int z = 0; z < grid->l; ++z)
@@ -741,17 +750,26 @@ void WorldRenderer::place_grid(uint64_t id, const std::shared_ptr<const BlockGri
                     alone.set_block(x + kIn, y + kIn, z + kIn, grid->blocks[i]);
                     alone.set_facing(x + kIn, y + kIn, z + kIn, grid->facings[i]);
                 }
-        std::vector<Vertex> opaque, alpha;
+        GridMesh::Built made;
         if (alone.find_chunk(ChunkPos{0, 0, 0}) != nullptr) {
             constexpr int kTop = kChunkSize - 1;
             compute_lighting(alone, reg, 0, 0, 0, kTop, kTop, kTop);
             ChunkSnapshot snap;
             snapshot_chunk_into(alone, ChunkPos{0, 0, 0}, snap);
-            mesh_snapshot_into(snap, reg, opaque, &alpha);
+            mesh_snapshot_into(snap, reg, made.opaque, &made.alpha);
         }
-        upload(g.mesh.opaque, opaque);
-        upload(g.mesh.alpha, alpha);
+        return made;
+    };
+    const auto wear = [&](const GridMesh::Built &made) {
+        upload(g.mesh.opaque, made.opaque);
+        upload(g.mesh.alpha, made.alpha);
         g.mesh.is_grid = true;
+    };
+    if (g.next.valid() && g.next.wait_for(std::chrono::seconds(0)) == std::future_status::ready) wear(g.next.get());
+    if (g.of != grid && !g.next.valid()) {
+        if (g.of == nullptr) wear(build());
+        else g.next = std::async(std::launch::async, build);
+        g.of = grid;
     }
     const Vec3 corner{-0.5f * (float)grid->w - (float)kIn, -(float)kIn, -0.5f * (float)grid->l - (float)kIn};
     g.mesh.turned = mat4_multiply(place, mat4_translate(corner));

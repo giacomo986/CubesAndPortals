@@ -695,6 +695,7 @@ core.render.fx(kind, x, y, z, size?, r?, g?, b?, a?, t?, x2?, y2?, z2?)   -- a l
 core.render.camera(id, x, y, z, yaw?, pitch?, fov?, still?)   -- a camera's picture, drawn now and then (still: once)
 core.render.camera_drop(id)                      -- and forgotten
 core.render.slice(id, x, y, z, nx, ny, nz, radius, r?, g?, b?, depth?)   -- models half through a breach: not drawn beyond it; (id) alone takes it away
+core.render.blocks(id, x, y, z, yaw?, scale?, w?, h?, l?, blocks?)   -- a body of blocks, textured and lit as the world is, at any time; (id) alone takes it away
 core.render.screen(id, x, y, z, yaw?, w?, h?, plain?)   -- a camera's picture on a rectangle, only inside a pass
 core.render.mirror(x, y, z, yaw?, w?, h?)                -- a mirror, only inside a pass
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- words in the world, only inside a pass
@@ -977,6 +978,13 @@ that is not light: a puff that swells and thins as `t` goes, mixed over what is 
 nodes (for the bolt its width), `t` how much of its life has passed, 0 to 1: the shader grows,
 sweeps and fades with it, and the mod only counts time. Returns false for a kind that does not
 exist.
+
+**Bodies of blocks.** `core.render.blocks(id, x, y, z, yaw, scale, w, h, l, blocks)` -- any time, not only in a
+pass -- draws `w * h * l` blocks as one body, with the world's textures, light and shadows: `blocks` is a list
+of block ids, x fastest, then z, then y (nil or 0 is air), at most 28 a side and whole cubes only, `x, y, z` the
+middle of its base and `scale` how wide each block is. It stays until `core.render.blocks(id)` takes it away.
+Called without `w, h, l, blocks` it only moves; with the same blocks again it is not built again. A block that
+gives light lights the body it is in, not the world round it. Only drawn: nobody walks on it or bumps into it.
 
 **Breaches.** `core.render.slice(id, x, y, z, nx, ny, nz, radius, r, g, b, depth)` -- any time, not only in a
 pass -- is a breach in the sky at `x, y, z` that things pass through, a ship or a body: a model whose

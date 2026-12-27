@@ -696,6 +696,7 @@ core.render.fx(kind, x, y, z, size?, r?, g?, b?, a?, t?, x2?, y2?, z2?)   -- um 
 core.render.camera(id, x, y, z, yaw?, pitch?, fov?, still?)   -- a imagem de uma câmera, desenhada de vez em quando (still: uma vez)
 core.render.camera_drop(id)                      -- e esquecida
 core.render.slice(id, x, y, z, nx, ny, nz, radius, r?, g?, b?, depth?)   -- modelos no meio de uma fenda: não desenhados além dela; (id) sozinho a tira
+core.render.blocks(id, x, y, z, yaw?, scale?, w?, h?, l?, blocks?)   -- um corpo de blocos, com texturas e luz como o mundo, a qualquer momento; (id) sozinho o tira
 core.render.screen(id, x, y, z, yaw?, w?, h?, plain?)   -- a imagem de uma câmera num retângulo, só dentro de um pass
 core.render.mirror(x, y, z, yaw?, w?, h?)                -- um espelho, só dentro de um pass
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- palavras no mundo, só dentro de um pass
@@ -981,6 +982,13 @@ que está atrás na sua própria cor (fumaça cinza escurece e esconde; o fumiga
 `size` é o raio em nós (para o raio, a sua largura), `t` quanto da sua vida já passou, de 0 a 1: o
 shader cresce, varre e se apaga com ele, e o mod só conta o tempo. Devolve false para um tipo que
 não existe.
+
+**Corpos de blocos.** `core.render.blocks(id, x, y, z, yaw, scale, w, h, l, blocks)` -- a qualquer momento, não só
+em uma passada -- desenha `w * h * l` blocos como um corpo só, com as texturas, a luz e as sombras do mundo:
+`blocks` é uma lista de ids de blocos, primeiro x, depois z, depois y (nil ou 0 é ar), no máximo 28 por lado e só
+cubos inteiros, `x, y, z` o centro da base e `scale` a largura de cada bloco. Fica até `core.render.blocks(id)`
+tirá-lo. Sem `w, h, l, blocks` só se move; com os mesmos blocos não é refeito. Um bloco que dá luz ilumina o corpo
+em que está, não o mundo em volta. É só desenhado: não se anda nele nem se bate nele.
 
 **Fendas.** `core.render.slice(id, x, y, z, nx, ny, nz, radius, r, g, b, depth)` -- a qualquer momento, não só
 num pass -- é uma fenda no céu em `x, y, z` por onde as coisas passam, um navio ou um corpo: um modelo

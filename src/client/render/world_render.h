@@ -17,6 +17,7 @@
 
 #include <array>
 #include <functional>
+#include <future>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -301,7 +302,8 @@ public:
 
     // Machines made of blocks (BlockGrid): each frame begin_grids(), then each
     // one where it is, `place` taking the grid's frame -- its base at 0, x to
-    // the right, z to the stern -- to the world. Meshed when its blocks change;
+    // the right, z to the stern -- to the world. Meshed when its blocks change,
+    // the first time at once and then on a thread of its own, a frame or two late;
     // one not placed since the last begin_grids() is let go.
     // ponytail: lit as if it stood in the open; under a roof it is too bright.
     void begin_grids();
@@ -731,6 +733,9 @@ private:
         std::shared_ptr<const BlockGrid> of;
         ChunkMesh                        mesh;
         bool                             here = false;
+        // Its next shape, meshed off the frame thread while the last one is drawn.
+        struct Built { std::vector<Vertex> opaque, alpha; };
+        std::future<Built>               next;
     };
     static void destroy(ChunkMesh &cm);
     std::unordered_map<uint64_t, GridMesh> m_grids;

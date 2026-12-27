@@ -1110,6 +1110,12 @@ struct Session {
     // The machines made of blocks, and the boxes solid of each (grid_boxes).
     std::unordered_map<uint64_t, std::pair<std::shared_ptr<const BlockGrid>,
                                            std::shared_ptr<const std::vector<World::GridBox>>>> grid_solid;
+    // The bodies of blocks a mod draws (core.render.blocks), by its code and id.
+    struct ModGrid {
+        std::shared_ptr<const BlockGrid> grid;
+        Mat4                             place;
+    };
+    std::map<std::pair<const void *, int>, ModGrid> mod_grids;
     // Every machine's hull as it is drawn this frame, this player's own with
     // them: what a body on one moves along with (animate_body).
     std::vector<World::Mover> hulls;
@@ -2936,6 +2942,37 @@ int host_render_slice(void *ud, int id, int on, double x, double y, double z, do
     c.rgb[0] = std::clamp(r, 0, 255) / 255.0f, c.rgb[1] = std::clamp(g, 0, 255) / 255.0f,
     c.rgb[2] = std::clamp(b, 0, 255) / 255.0f;
     all.push_back(c);
+    return 1;
+}
+
+// core.render.blocks: a body of blocks, drawn by the world's renderer with its
+// textures and its light until the mod takes it away.
+int host_render_blocks(void *ud, int id, int on, double x, double y, double z, double yaw, double scale, int w, int h,
+                       int l, const int *blocks)
+{
+    Scene     *s   = static_cast<Scene *>(ud);
+    auto      &all = s->act().mod_grids;
+    const auto key = std::make_pair(mod_host_current_vm(), id);
+    if (!on) return all.erase(key) ? 1 : 0;
+    for (const double v : {x, y, z, yaw, scale})
+        if (!std::isfinite(v)) return 0;
+    auto at = all.find(key);
+    if (at == all.end() && (blocks == nullptr || all.size() >= 64)) return 0;
+    Session::ModGrid &g = at == all.end() ? all[key] : at->second;
+    if (blocks != nullptr) {
+        auto made = std::make_shared<BlockGrid>();
+        made->w = w, made->h = h, made->l = l;
+        made->blocks.resize(made->cells());
+        made->facings.assign(made->cells(), 0);
+        for (size_t i = 0; i < made->cells(); ++i) made->blocks[i] = (BlockId)std::max(blocks[i], 0);
+        // The same ones again are not meshed again.
+        if (!g.grid || g.grid->w != w || g.grid->h != h || g.grid->l != l || g.grid->blocks != made->blocks) g.grid = made;
+    }
+    const float k = (float)std::clamp(scale, 0.01, 16.0), c = (float)std::cos(yaw) * k, n = (float)std::sin(yaw) * k;
+    g.place = mat4_translate(Vec3{x, y, z});
+    g.place.at(0, 0) = c, g.place.at(0, 2) = n;
+    g.place.at(1, 1) = k;
+    g.place.at(2, 0) = -n, g.place.at(2, 2) = c;
     return 1;
 }
 
@@ -20177,6 +20214,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 s.lua_ecs.drop_vm(vm);
                 s.passes.drop_vm(vm);
                 s.hud_passes.drop_vm(vm);
+                std::erase_if(here.mod_grids, [vm](const auto &g) { return g.first.first == vm; });
                 // Its stages dead too: matched by VM address, they would
                 // run in the next VM given the same one (see the server's).
                 for (Session::LuaStage &st : here.mapgen_stages)
@@ -21365,6 +21403,9 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         }
         s.act().stood_on = stood_on;
         s.act().world_render.begin_grids();
+        for (const auto &[key, g] : s.act().mod_grids)
+            s.act().world_render.place_grid((1ull << 63) | (std::hash<const void *>{}(key.first) * 31u + (uint64_t)key.second) >> 1,
+                                            g.grid, s.act().registry, g.place);
         std::erase_if(s.act().grid_solid, [&](const auto &e) { return !conn->grid_of(e.first); });
         // The machine this player drives, where it is going to be (Scene::
         // Predicted), and the way from where it is drawn to there, which what
@@ -25893,6 +25934,7 @@ script_host make_client_host(Scene &scene)
     host.render_camera      = host_render_camera;
     host.render_camera_drop = host_render_camera_drop;
     host.render_slice       = host_render_slice;
+    host.render_blocks      = host_render_blocks;
     host.render_mirror      = host_render_mirror;
     host.render_screen      = host_render_screen;
     host.render_text        = host_render_text;
@@ -27336,6 +27378,7 @@ int client_main(int argc, char **argv)
             stop_own_loops_of(scene, vm);
             scene.passes.drop_vm(vm);
             scene.hud_passes.drop_vm(vm);
+            std::erase_if(sess->mod_grids, [vm](const auto &g) { return g.first.first == vm; });
             for (Session::LuaStage &st : sess->mapgen_stages)
                 if (st.vm == vm) st.vm = nullptr;
         });

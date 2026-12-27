@@ -4123,3 +4123,4 @@ GIÙ! = BAIXA-TE!
 SALTA! = SALTA!
 cimitero:chiave = Chave do cemitério
 wasteland:chiave_mondo = Chave da wasteland
+/entita 1-6 | 0 | giro | misura = /entita 1-6 | 0 | giro | misura

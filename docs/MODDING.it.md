@@ -748,6 +748,7 @@ core.render.fx(tipo, x, y, z, misura?, r?, g?, b?, a?, t?, x2?, y2?, z2?)   -- u
 core.render.camera(id, x, y, z, yaw?, pitch?, fov?, still?)   -- l'immagine di una telecamera, disegnata ogni tanto (still: una volta)
 core.render.camera_drop(id)                      -- e dimenticata
 core.render.slice(id, x, y, z, nx, ny, nz, radius, r?, g?, b?, depth?)   -- modelli a metà in uno squarcio: non disegnati oltre; (id) da solo lo toglie
+core.render.blocks(id, x, y, z, yaw?, scale?, w?, h?, l?, blocks?)   -- un corpo di blocchi, con texture e luce come il mondo, in ogni momento; (id) da solo lo toglie
 core.render.screen(id, x, y, z, yaw?, w?, h?, plain?)   -- l'immagine di una telecamera su un rettangolo, solo dentro un pass
 core.render.mirror(x, y, z, yaw?, w?, h?)                -- uno specchio, solo dentro un pass
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- scritte nel mondo, solo dentro un pass
@@ -1065,6 +1066,14 @@ copre; l'affumicatore di `mods/bees`). `misura` è il raggio in
 nodi (per il fulmine la sua larghezza), `t` quanto della sua vita è passato, da 0
 a 1: lo shader cresce, spazza e sfuma con quello, e il mod conta solo il tempo.
 Restituisce false per un tipo che non c'è.
+
+**Corpi di blocchi.** `core.render.blocks(id, x, y, z, yaw, scale, w, h, l, blocks)` -- in ogni momento, non solo
+in una passata -- disegna `w * h * l` blocchi come un corpo solo, con le texture, la luce e le ombre del mondo:
+`blocks` è una lista di id di blocchi, prima x, poi z, poi y (nil o 0 è aria), al massimo 28 per lato e solo cubi
+interi, `x, y, z` il centro della base e `scale` quanto è largo ogni blocco. Resta finché `core.render.blocks(id)`
+non lo toglie. Senza `w, h, l, blocks` si sposta soltanto; con gli stessi blocchi non viene ricostruito. Un blocco
+che fa luce illumina il corpo in cui sta, non il mondo attorno. È solo disegnato: non ci si cammina e non ci si
+sbatte contro.
 
 **Squarci.** `core.render.slice(id, x, y, z, nx, ny, nz, radius, r, g, b, depth)` -- in ogni momento, non solo
 in una passata -- è uno squarcio nel cielo in `x, y, z` attraverso cui passano le cose, una nave o un

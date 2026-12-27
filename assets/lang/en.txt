@@ -1461,3 +1461,4 @@ GIÙ! = DOWN!
 SALTA! = JUMP!
 cimitero:chiave = Cemetery key
 wasteland:chiave_mondo = Wasteland key
+/entita 1-6 | 0 | giro | misura = /entita 1-6 | 0 | giro | misura

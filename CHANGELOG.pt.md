@@ -15,6 +15,9 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   escuro, a máquina) e só o núcleo dourado pode ser ferido; quem cai recomeça da parte em que estava. Depois, a fuga de kart
   em uma estrada que desaba. Com as chaves do cemitério, da wasteland e do farol você volta para o último ato. Em um jogo
   salvo o terreno do laboratório é refeito, mantendo bolsa e missões.
+- **`core.render.blocks`**: um mod desenha um corpo de até 28 x 28 x 28 blocos, com as texturas e a luz do mundo, do tamanho e
+  virado como quiser; construído fora do thread dos quadros. `tools/soglia.sh` mostra para que serve: um mundo preto com o
+  corpo de quatro dimensões do último inimigo, `/entita` de `1` a `6`.
 - **A Secca, o mar de névoa da Lanterna.** Com o add-on `morsalto`: chame o navio, suba e fale com Nina, na proa; vai quem está
   a bordo. Lá Vela enfrenta a sentinela que levou a família dela, em três partes: a luz, a abordagem, o escuro. O final dá a
   lente do farol, a chave que faltava para o último ato do laboratório; Vela leva para casa quem pedir. `/secca 1`, `2`, `3`,

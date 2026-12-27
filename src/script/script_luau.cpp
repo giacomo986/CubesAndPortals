@@ -945,6 +945,43 @@ int l_render_slice(lua_State *L)
     return 1;
 }
 
+// core.render.blocks(id, x, y, z, yaw?, scale?, w?, h?, l?, blocks?), or (id) to take it away
+int l_render_blocks(lua_State *L)
+{
+    constexpr int    kMaxSide = 28;   // BlockGrid::kMaxSide, as in l_craft_blocks
+    VmState         *vm = host_of(L);
+    const int        id = (int)luaL_checkinteger(L, 1);
+    const int        on = lua_isnoneornil(L, 2) ? 0 : 1;
+    double           v[5] = {0.0, 0.0, 0.0, 0.0, 1.0};
+    int              side[3] = {0, 0, 0};
+    std::vector<int> cells;
+    if (on) {
+        for (int k = 0; k < 3; ++k) v[k] = luaL_checknumber(L, 2 + k);
+        v[3] = luaL_optnumber(L, 5, 0.0);
+        v[4] = luaL_optnumber(L, 6, 1.0);
+        if (!lua_isnoneornil(L, 7)) {
+            for (int i = 0; i < 3; ++i) {
+                side[i] = (int)luaL_checkinteger(L, 7 + i);
+                if (side[i] < 1 || side[i] > kMaxSide)
+                    luaL_error(L, "core.render.blocks: a side is 1 to %d", kMaxSide);
+            }
+            luaL_checktype(L, 10, LUA_TTABLE);
+            cells.assign((size_t)(side[0] * side[1] * side[2]), 0);
+            for (size_t i = 0; i < cells.size(); ++i) {
+                lua_rawgeti(L, 10, (int)i + 1);
+                cells[i] = (int)lua_tointeger(L, -1);   // nil is 0: air
+                lua_pop(L, 1);
+            }
+        }
+    }
+    const int ok = (vm && vm->host.render_blocks)
+                       ? vm->host.render_blocks(vm->host.ud, id, on, v[0], v[1], v[2], v[3], v[4], side[0], side[1],
+                                                side[2], cells.empty() ? nullptr : cells.data())
+                       : 0;
+    lua_pushboolean(L, ok);
+    return 1;
+}
+
 // core.render.screen(id, x, y, z, yaw?, w?, h?, plain?)
 int l_render_screen(lua_State *L)
 {
@@ -1397,6 +1434,8 @@ void register_api(lua_State *L)
     lua_setfield(L, -2, "camera_drop");
     lua_pushcfunction(L, l_render_slice, "core.render.slice");
     lua_setfield(L, -2, "slice");
+    lua_pushcfunction(L, l_render_blocks, "core.render.blocks");
+    lua_setfield(L, -2, "blocks");
     lua_pushcfunction(L, l_render_screen, "core.render.screen");
     lua_setfield(L, -2, "screen");
     lua_pushcfunction(L, l_render_mirror, "core.render.mirror");

@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""The pictures of the threshold (games/soglia/textures): the last enemy's skin, seams and core, the ring's
+stone, and the blocks of the worlds it has eaten, taken from those worlds and dimmed.
+
+    tools/make_soglia_textures.py"""
+import os
+import random
+
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "games", "soglia", "textures")
+os.makedirs(OUT, exist_ok=True)
+N = 16
+
+
+def save(name, dot):
+    im = Image.new("RGB", (N, N))
+    for y in range(N):
+        for x in range(N):
+            im.putpixel((x, y), tuple(max(0, min(255, int(c))) for c in dot(x, y)))
+    im.resize((32, 32), Image.NEAREST).save(os.path.join(OUT, f"soglia_{name}.png"))
+
+
+def stone(colour, seed, rough, rim):
+    rng = random.Random(seed)
+    grain = [[rng.uniform(1 - rough, 1 + rough) for _ in range(N)] for _ in range(N)]
+
+    def dot(x, y):
+        k = grain[y // 2 * 2][x // 2 * 2] * .6 + grain[y][x] * .4
+        if x == 0 or y == 0:
+            k *= 1 + rim          # each cube's edge catches a little light: it is made of cubes, and shows it
+        if x == N - 1 or y == N - 1:
+            k *= 1 - rim
+        return [c * k for c in colour]
+    return dot
+
+
+def seam(x, y):
+    k = 1 - min(1, abs((x + (y * 7 // 5) % 5) % 8 - 4) / 4)
+    return 96 + 120 * k * k, 34 + 74 * k * k, 170 + 85 * k
+
+
+def core(x, y):
+    d = max(abs(x - 7.5), abs(y - 7.5)) / 7.5
+    k = 1.12 - .5 * d * d
+    return 255 * k, 196 * k, 78 * k * k
+
+
+save("pelle", stone((58, 42, 84), 3, .22, .35))
+save("pelle_b", stone((30, 22, 44), 4, .2, .25))
+save("vena", seam)
+save("nocciolo", core)
+save("pietra", stone((52, 48, 62), 5, .16, .18))
+save("pietra_b", stone((38, 35, 48), 6, .2, .18))
+save("riga", lambda x, y: [c * (1.0 - .35 * (max(abs(x - 7.5), abs(y - 7.5)) / 7.5) ** 2) for c in (118, 84, 196)])
+EATEN = {
+    "camera": ("games/chambers/textures/chambers_core_panel.png", .92),
+    "parati": ("games/backrooms/textures/backrooms_wallpaper.png", .9),
+    "moquette": ("games/backrooms/textures/backrooms_carpet.png", .9),
+    "brace": ("games/inferno/textures/inferno_bricks.png", 1.15),
+    "prato": ("assets/textures/core_grass_top.png", .95),
+    "terra": ("assets/textures/core_dirt.png", .9),
+}
+for name, (path, k) in EATEN.items():
+    im = Image.open(os.path.join(ROOT, path)).convert("RGB")
+    im.point(lambda v, k=k: min(255, int(v * k))).save(os.path.join(OUT, f"soglia_{name}.png"))

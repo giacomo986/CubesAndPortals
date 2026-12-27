@@ -15,6 +15,9 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   machine) and only its golden core can be hurt; whoever falls starts again from the part they were in. Then a kart escape on
   a road that comes down. With the keys of the cemetery, the wasteland and the lighthouse you go back for the last act. In a
   saved game the laboratory's land is made again, keeping bag and missions.
+- **`core.render.blocks`**: a mod draws a body of up to 28 x 28 x 28 blocks, with the world's textures and light, any size and
+  turned as it likes; built off the frame thread. `tools/soglia.sh` shows what it is for: a black world with the last enemy's
+  four-dimensional body, `/entita 1` to `6`.
 - **The Shoal, the Lantern's sea of fog** (`secca`). With the add-on `morsalto`: call the ship, go aboard and talk to Nina, at
   the bow; whoever is on deck goes. There Vela faces the sentinel that took her family, in three parts: the light, the
   boarding, the dark. The ending gives the lighthouse lens, the key that was missing for the laboratory's last act; Vela takes

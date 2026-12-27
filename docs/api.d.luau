@@ -840,6 +840,7 @@ declare core: {
                  fov: number?, still: boolean?) -> boolean,
         camera_drop: (id: number) -> boolean,
         slice: (id: number, x: number?, y: number?, z: number?, nx: number?, ny: number?, nz: number?, radius: number?, r: number?, g: number?, b: number?, depth: number?) -> boolean,
+        blocks: (id: number, x: number?, y: number?, z: number?, yaw: number?, scale: number?, w: number?, h: number?, l: number?, blocks: {number}?) -> boolean,
         screen: (id: number, x: number, y: number, z: number, yaw: number?, w: number?,
                  h: number?, plain: boolean?) -> boolean,
         mirror: (x: number, y: number, z: number, yaw: number?, w: number?, h: number?) -> boolean,

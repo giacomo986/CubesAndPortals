@@ -831,6 +831,12 @@ typedef struct script_host {
     // the rest are ignored).
     int (*render_slice)(void *ud, int id, int on, double x, double y, double z, double nx, double ny,
                         double nz, double radius, int r, int g, int b, double depth);
+    // A body made of blocks (core.render.blocks), at any time and until taken
+    // away: grid `id`, its base's middle at (x, y, z), turned by `yaw`, every
+    // block `scale` wide. `blocks` is w * h * l ids, x fastest, then z, then y;
+    // null keeps the ones it had. `on` 0 takes it away.
+    int (*render_blocks)(void *ud, int id, int on, double x, double y, double z, double yaw, double scale, int w,
+                         int h, int l, const int *blocks);
     int (*render_screen)(void *ud, int id, double x, double y, double z, double yaw, double w, double h,
                          int plain);
     // A mirror (core.render.mirror), inside a pass: an upright rectangle about
