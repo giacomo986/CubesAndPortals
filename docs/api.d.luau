@@ -302,7 +302,7 @@ declare core: {
     -- In a world, or for a body, that drives (core.body_drive), where the keys steer and the mouse would only look up and down: with true it turns the camera all the way round too, and the body goes on where it was going. What is looked at stays in the picture through a bend; two and a half seconds after the mouse was last moved the camera goes back behind, and level, if the body moves. Returns how far round it is from straight behind, in degrees to the right, and the seconds since the mouse was last moved. What is under the crosshair is core.cursor_ray's. For a world's code on a player's machine; per world, as core.view.
     view_free: (on: boolean, lift: number?) -> (number?, number),
     -- Turns core.iso_view's camera, and core.fixed_view's, about the way it looks: at 180 what was the ground is over the picture's top. Asked every frame it is a turn the mod makes itself. Only what is seen: the keys and the body are as they were. For a world's code on a player's machine; per world, as core.view.
-    view_roll: (degrees: number) -> (),
+    view_roll: (degrees: number, eye: boolean?) -> (),
     -- Draws this player's own body turned over about its middle, in the clip it is in: somebody falling head over heels under core.iso_view's camera. Only what this machine draws of its own player: what it stands on and what everybody else sees do not change. 0, 0 sets it upright. For a world's code on a player's machine; per world, as core.view.
     body_turn: (pitch: number, roll: number?) -> (),
     -- The creature under the mouse cursor (core.cursor_ray's ray, the nearest it passes through, in the box its model stands in): its id as a server's core.mob_ids gives it, or 0 for none. For a world's code on a player's machine.

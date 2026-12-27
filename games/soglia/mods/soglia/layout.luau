@@ -3,6 +3,7 @@
 -- pieces of the worlds already eaten hanging in the black round it; and, 800
 -- nodes apart, the ground of the seven worlds it is fought in (mondi.luau).
 local P = require("./cripta_pianta")
+local Q = require("./labo_pianta")
 local L = {}
 L.G = 64                                    -- the ring's top is walked on at G + 1
 L.IN, L.OUT = 31, 76                        -- the ring, from its middle at 0, 0
@@ -56,11 +57,7 @@ local GROUND: { Ground } = {
         if d > 29 - n * 4 then return nil, nil, nil, nil end
         return if math.abs(z) < 4 then "asfalto" else "sabbia", "sabbia", if inside(x, z, WRECKS) then "ruggine" else nil, 2 + (x * x + z) % 2
     end,
-    function(x, z, d, _)
-        if d > 29 then return nil, nil, nil, nil end
-        local line = math.abs(d - 18) < 0.6 or ((x == 0 or z == 0) and d < 18)
-        return if line then "riga" else "pavimento", "pannello", if wood(x, z, CORNERS, 3) then "pannello" else nil, 5
-    end,
+    Q.ground,
     function(x, z, d, n)
         if d > 29 - n * 3 then return nil, nil, nil, nil end
         local mud = n < 0.35
@@ -105,11 +102,13 @@ local function arena(ctx: any, id: any, i: number)
             end
         end
     end
+    local function sets(x: number, y: number, z: number, name: string)
+        x, y = X + x, L.G + y
+        if x >= ctx.min_x and x <= ctx.max_x and z >= ctx.min_z and z <= ctx.max_z then core.set_block(x, y, z, id[name]) end
+    end
+    if i == Q.I then Q.builds(sets) end
     if i == P.I then
-        P.builds(function(x, y, z, name)
-            x, y = X + x, L.G + y
-            if x >= ctx.min_x and x <= ctx.max_x and z >= ctx.min_z and z <= ctx.max_z then core.set_block(x, y, z, id[name]) end
-        end)
+        P.builds(sets)
         frames(ctx, id, X + P.IN[1], L.G + 3, P.IN[2])
         frames(ctx, id, X + P.OUT[1], L.G + P.UP + 3, P.OUT[2])
     end

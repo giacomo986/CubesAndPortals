@@ -1388,12 +1388,13 @@ int l_view_free(lua_State *L)
     return 2;
 }
 
-// core.view_roll(degrees: number) -> ()
+// core.view_roll(degrees: number, eye: boolean?) -> ()
 int l_view_roll(lua_State *L)
 {
     VmState *vm = host_of(L);
     const float degrees = (float)luaL_checknumber(L, 1);
-    if (vm && vm->host.view_roll) vm->host.view_roll(vm->host.ud, degrees);
+    const int eye = lua_isnoneornil(L, 2) ? 0 : (lua_toboolean(L, 2) ? 1 : 0);
+    if (vm && vm->host.view_roll) vm->host.view_roll(vm->host.ud, degrees, eye);
     return 0;
 }
 

@@ -26,6 +26,9 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **La Cripta della battaglia** (`tools/soglia.sh`, `/battaglia 2`). La prima delle sette arene fatta davvero: Pepe e Bruno sono
   lì, la polvere nera che cade dai solchi si porta alla pentola e diventa la bomba che apre il guscio, in tre atti: le rovine,
   la lava che sale, le stanze di prova appese dove Bruno entra e la accende. `/battaglia 2 3` parte dal terzo.
+- **Il laboratorio della battaglia** (`/battaglia 5`). La stanza gira con la gabbia, un quarto alla volta, e una parete diventa
+  il pavimento: su ogni lato c'è un freno da tirare. Poi Dado tiene ferma la gabbia e una piastra lancia dentro, davanti al
+  nocciolo. Per i mod: `core.view_roll(gradi, true)` inclina la vista in prima persona.
 - **La Secca, il mare di nebbia della Lanterna.** Con l'add-on `morsalto`: si chiama la nave, si sale e si parla con Nina, a
   prua; parte chi è a bordo. Lì Vela affronta la sentinella che le ha preso la famiglia, in tre parti: la luce, l'abbordaggio,
   il buio. Dal finale si esce con la lente del faro, la chiave che mancava per l'ultimo atto del laboratorio; Vela riporta a

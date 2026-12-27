@@ -59,6 +59,17 @@ local function has(p: number, n: number)
     held[p] = math.clamp(n, 0, E.HOLDS)
     core.net.send(p, `mie\t{held[p]}`)
 end
+-- The echoes of a world, put somewhere else all at once (labo.luau's turn); they strike nobody for a while.
+function E.moves(i: number, to: (x: number, y: number, z: number) -> (number, number, number))
+    for _, e in echoes do
+        if e.i ~= i then continue end
+        local x, y, z = core.mob_pos(e.id)
+        if x == nil then continue end
+        if e.kind ~= "" then B.tells(i, `ecocolpo\t{e.id}\t-`) end
+        e.kind, e.cool, e.open = "", T + 3, 0
+        core.mob_place(e.id, to(x, y, z))
+    end
+end
 function E.count(p: number): number return held[p] or 0 end
 function E.leaves(i: number, x: number, z: number)
     local dx, dz = B.ground(i, x - M.LIST[i].x, z)

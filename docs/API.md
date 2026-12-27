@@ -1668,7 +1668,7 @@ In a world, or for a body, that drives (core.body_drive), where the keys steer a
 ## `core.view_roll`
 
 ```luau
-core.view_roll(degrees: number) -> ()
+core.view_roll(degrees: number, eye: boolean?) -> ()
 ```
 
 Turns core.iso_view's camera, and core.fixed_view's, about the way it looks: at 180 what was the ground is over the picture's top. Asked every frame it is a turn the mod makes itself. Only what is seen: the keys and the body are as they were. For a world's code on a player's machine; per world, as core.view.
@@ -1676,6 +1676,7 @@ Turns core.iso_view's camera, and core.fixed_view's, about the way it looks: at 
 | argument | type | default | notes |
 |---|---|---|---|
 | `degrees` | number | — | How far the picture is turned about its middle; 180 is upside down, 0 level. |
+| `eye` | boolean | `false` | Turns the picture seen from the eye instead: a room that tips over with whoever is in it. The two are kept apart. |
 
 ## `core.body_turn`
 

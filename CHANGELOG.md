@@ -26,6 +26,9 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **The battle's Crypt** (`tools/soglia.sh`, `/battaglia 2`). The first of the seven arenas built for real: Pepe and Bruno are
   there, the black powder that falls from the seams is carried to the cauldron and becomes the bomb that opens the shell, in three
   acts: the ruins, the rising lava, the hanging test chambers where Bruno goes in and lights it. `/battaglia 2 3` starts at the third.
+- **The battle's laboratory** (`/battaglia 5`). The room turns with the cage, a quarter at a time, and a wall becomes the floor:
+  every side has a brake to pull. Then Dado holds the cage still and a plate throws one inside, before the core. For mods:
+  `core.view_roll(degrees, true)` tips the view from the eye.
 - **The Shoal, the Lantern's sea of fog** (`secca`). With the add-on `morsalto`: call the ship, go aboard and talk to Nina, at
   the bow; whoever is on deck goes. There Vela faces the sentinel that took her family, in three parts: the light, the
   boarding, the dark. The ending gives the lighthouse lens, the key that was missing for the laboratory's last act; Vela takes

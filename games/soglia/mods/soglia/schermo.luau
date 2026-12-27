@@ -7,6 +7,7 @@ local L = require("./layout")
 local M = require("./mondi")
 local V = require("./mostra")
 local K = require("./cripta_schermo")
+local Q = require("./labo_schermo")
 local N = #M.LIST
 local G = L.G + 1
 type Mark = { kind: string, x: number, z: number, r: number, t: number, born: number, dx: number, dz: number }
@@ -37,6 +38,8 @@ core.event.on("core:input", function(ev)
         held = true
         ev.cancel = true
     elseif a == "mouse_left_up" then held = false
+    -- Next to the core itself, which is no creature: the blow is told to the server.
+    elseif a == "mouse_left" and V.i > 0 and V.worlds[V.i].bare > 0 then core.net.send(0, "mena")
     -- A bow is drawn with the right one.
     elseif a == "mouse_right" and splinters > 0 and V.i > 0 and hand ~= "archery:bow" then
         core.net.send(0, "lancia")
@@ -126,11 +129,11 @@ end)
 
 -- ------------------------------------------------ in the world
 -- A disc on the ground, of strips: nothing else here lies flat and see-through.
-local function disc(x: number, z: number, r: number, red: number, g: number, b: number, a: number)
+local function disc(x: number, z: number, r: number, red: number, g: number, b: number, a: number, up: number?)
     local rows = math.max(5, math.floor(r * 2.4))
     for k = 0, rows - 1 do
         local dz = ((k + 0.5) / rows * 2 - 1) * r
-        core.render.box(x, G + 0.05, z + dz, 2 * math.sqrt(r * r - dz * dz), 0.02, 2 * r / rows, red, g, b, a)
+        core.render.box(x, G + 0.05 + (up or 0), z + dz, 2 * math.sqrt(r * r - dz * dz), 0.02, 2 * r / rows, red, g, b, a)
     end
 end
 local PLATE = { { 58, 42, 84 }, { 30, 22, 44 }, { 150, 78, 230 } }
@@ -239,8 +242,9 @@ core.render.pass("soglia:battaglia", 100, function()
         elseif m.kind == "giro" then
             fx("vortex", m.x, G + 1.2, m.z, 2.4 * k + 0.4, 160, 90, 255, 255, 0.5)
         elseif before then
-            disc(m.x, m.z, m.r, 255, 40, 24, 60 + 80 * beat // 1)
-            disc(m.x, m.z, m.r * k, 255, 90, 40, 90)
+            local up = if m.kind == "scarica" then m.dx else 0
+            disc(m.x, m.z, m.r, 255, 40, 24, 60 + 80 * beat // 1, up)
+            disc(m.x, m.z, m.r * k, 255, 90, 40, 90, up)
             if m.kind == "lava" then
                 local h = 26 * (1 - k)
                 fx("flame", m.x, G + h, m.z, 1.4, 255, 150, 40, 255, 0.4)
@@ -275,7 +279,7 @@ core.render.pass("soglia:battaglia", 100, function()
             if m.kind == "scarica" then
                 for f = 0, 3 do
                     local a = f * 1.57 + V.clock * 7
-                    fx("bolt", m.x + math.cos(a) * m.r, G + 9, m.z + math.sin(a) * m.r, 0.3, 150, 210, 255, 255, u, m.x, G, m.z)
+                    fx("bolt", m.x + math.cos(a) * m.r, G + 9 + m.dx, m.z + math.sin(a) * m.r, 0.3, 150, 210, 255, 255, u, m.x, G + m.dx, m.z)
                 end
             elseif m.kind == "pugno" then
                 block(m.x, G + 6, m.z, 11, 6, 9, 1)
@@ -396,7 +400,7 @@ core.hud.pass("soglia:battaglia", 90, function()
             local f = math.clamp(q.cracks / q.need, 0, 1)
             core.hud.rect(0.5 - 0.18 * (1 - f) * wide, 0.083, 0.36 * f, 0.007, 170, 96, 250, 245)
         end
-        word(0.5, 0.100, if not bare and V.i == K.I then K.hint() elseif bare then "Colpisci il nocciolo. Quello dell'eco si apre dopo un suo colpo" else "Colpisci i solchi viola, o la sua eco: aprono il nocciolo", 0.019, 226, 218, 240, 225)
+        word(0.5, 0.100, if not bare and V.i == K.I then K.hint() elseif V.i == Q.I then Q.hint(bare) elseif bare then "Colpisci il nocciolo. Quello dell'eco si apre dopo un suo colpo" else "Colpisci i solchi viola, o la sua eco: aprono il nocciolo", 0.019, 226, 218, 240, 225)
     elseif q == nil then
         word(0.5, 0.082, if gone == N then "I sette mondi sono chiusi. Restano due tacche: qui non si combattono ancora." else "Scegli un mondo: ogni portale è una tacca", 0.019, 226, 218, 240, 225)
     end

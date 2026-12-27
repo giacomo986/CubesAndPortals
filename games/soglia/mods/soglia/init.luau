@@ -8,12 +8,13 @@
 -- seven worlds, and the cut in each. layout.luau: the ground. battaglia.luau, on
 -- the server: the fight. echi.luau: the echo, for whoever fights hand to hand,
 -- and the splinters to throw. cripta*.luau: the crypt's own battle, with Pepe and
--- Bruno. mostra.luau and schermo.luau, on a player's machine:
+-- Bruno. labo*.luau: the laboratory's, with Dado, in a room that turns. mostra.luau and schermo.luau, on a player's machine:
 -- the cuts and the light; the marks of its blows, and the screen.
 if core.side() == "client" then
     core.world_glow(0.30, 0.26, 0.42)
     require("@self/mostra")
     require("@self/cripta_schermo")
+    require("@self/labo_schermo")
     require("@self/schermo")
     return
 end
@@ -28,7 +29,6 @@ local M = require("@self/mondi")
 local C = require("@self/corpo")
 local E = require("@self/echi")
 local B = require("@self/battaglia")
-local K = require("@self/cripta")
 for i, name in C.BLOCKS do
     core.register_node("soglia:" .. name, 40, 28, 60, true, C.LIGHT[name] or 0, "", 0, 999, "stone")
 end
@@ -80,6 +80,7 @@ core.event.on("core:command", function(ev)
 end)
 core.event.on("core:net_message", function(ev)
     if ev.text == "spara" then B.shoots(ev.player) return end
+    if ev.text == "mena" then B.strikes(ev.player) return end
     if ev.text == "lancia" then B.throws(ev.player) return end
     -- What a player's machine measured, said back to them.
     local said = string.match(ev.text :: string, "^detto\t(.+)$")
@@ -122,7 +123,7 @@ core.event.on("core:tick", function(ev)
             for _, k in KIT do if core.bag_count(p, k[1]) == 0 then core.give_item(p, k[1], k[2]) end end
         else B.falls(p, x, y) end
         now[p] = true
-        for _, id in core.mob_ids(x, y, z, 64, true) do if not E.mine(id) and not K.mine(id) then core.mob_remove(id) end end
+        for _, id in core.mob_ids(x, y, z, 64, true) do if not E.mine(id) and not B.mine(id) then core.mob_remove(id) end end
     end
     seen = now
 end)

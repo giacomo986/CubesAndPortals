@@ -26,6 +26,9 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - **A Cripta da batalha** (`tools/soglia.sh`, `/battaglia 2`). A primeira das sete arenas feita de verdade: Pepe e Bruno estão
   lá, a pólvora preta que cai dos sulcos vai para o caldeirão e vira a bomba que abre a casca, em três atos: as ruínas, a lava
   que sobe, as salas de teste suspensas onde Bruno entra e a acende. `/battaglia 2 3` começa no terceiro.
+- **O laboratório da batalha** (`/battaglia 5`). A sala gira com a jaula, um quarto por vez, e uma parede vira o chão: em cada
+  lado há um freio para puxar. Depois Dado segura a jaula e uma placa lança você para dentro, diante do núcleo. Para mods:
+  `core.view_roll(graus, true)` inclina a visão em primeira pessoa.
 - **A Secca, o mar de névoa da Lanterna.** Com o add-on `morsalto`: chame o navio, suba e fale com Nina, na proa; vai quem está
   a bordo. Lá Vela enfrenta a sentinela que levou a família dela, em três partes: a luz, a abordagem, o escuro. O final dá a
   lente do farol, a chave que faltava para o último ato do laboratório; Vela leva para casa quem pedir. `/secca 1`, `2`, `3`,

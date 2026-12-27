@@ -1864,6 +1864,7 @@ local api: { Fn } = {
         host = "view_roll",
         args = {
             { name = "degrees", type = "float", doc = "How far the picture is turned about its middle; 180 is upside down, 0 level." },
+            { name = "eye", type = "bool", default = false, doc = "Turns the picture seen from the eye instead: a room that tips over with whoever is in it. The two are kept apart." },
         },
         doc = "Turns core.iso_view's camera, and core.fixed_view's, about the way it looks: at 180 what was "
            .. "the ground is over the picture's top. Asked every frame it is a turn the mod makes itself. Only "

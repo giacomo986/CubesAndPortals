@@ -1185,6 +1185,7 @@ struct Session {
     // Those cameras turned about where they look (core.view_roll), and this
     // player's own body turned over about its middle (core.body_turn): radians.
     float iso_roll   = 0.0f;
+    float eye_roll   = 0.0f;   // the same from the eye
     float own_turn_x = 0.0f, own_turn_z = 0.0f;
     // What the camera from the side looks at (core.side_view): not the head,
     // but a point that lags it, as a platform game's screen does -- the body
@@ -6263,9 +6264,10 @@ int host_view_free(void *ud, int on, double lift, float *yaw, float *idle)
 
 // core.view_roll and core.body_turn: what is drawn, and nothing of where
 // anybody stands or which way they look.
-void host_view_roll(void *ud, double degrees)
+void host_view_roll(void *ud, double degrees, int eye)
 {
-    static_cast<Scene *>(ud)->act().iso_roll =
+    Session &w = static_cast<Scene *>(ud)->act();
+    (eye ? w.eye_roll : w.iso_roll) =
         std::isfinite(degrees) ? (float)(std::remainder(degrees, 360.0) * 3.14159265358979 / 180.0) : 0.0f;
 }
 
@@ -15403,7 +15405,8 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
     eye = eye + camera_warp(s);
     eye.y += s.step.lag;
 
-    up = camera_up(s.roll, forward, up);
+    const Session &here = s.act();
+    up = camera_up(s.roll + (iso_engaged(here) ? 0.0f : here.eye_roll), forward, up);
 
     // The ear is the camera. Set here rather than at the call sites so that a
     // sound played from anywhere is heard from where the last frame was drawn,

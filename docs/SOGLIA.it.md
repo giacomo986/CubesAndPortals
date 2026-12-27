@@ -55,6 +55,24 @@ mucchi portati nella pentola, accanto a Pepe e Bruno, fanno una bomba. Ogni bomb
 `cripta_schermo.luau`, `faces.luau`. Modelli e battute registrate sono quelli del laboratorio. Le battute nuove, i tre atti
 e i numeri sono proposte di Claude; che sia Bruno ad accendere la bomba è deciso.
 
+### Il laboratorio (vero, dal 27 dicembre 2026)
+
+Una stanza alta quanto è larga, aperta verso la gabbia. La gabbia gira e la stanza gira con lei: un quarto alla volta,
+ogni 24 secondi o prima se si colpiscono i solchi o l'eco. Una parete diventa il pavimento, e chi c'è dentro cade fin lì
+senza farsi male. Ogni lato ha le sue cose sopra e **un freno**: gradoni, pilastri da saltare, condotte, lampade con il
+pavimento che morde fra l'una e l'altra. Tirati i freni che servono, Dado afferra la gabbia con le braccia della macchina
+e una **piastra lancia dentro** chi ci sale: da fuori le scariche fermano ogni colpo, dentro il nocciolo si colpisce con
+qualsiasi arma, anche di spada. Quattro colpi e la gabbia si libera.
+
+1. Due freni, nessuno in giro.
+2. Tre freni, e a ogni giro arrivano gli Scarti.
+3. Tutti e quattro, la stanza gira da tutte e due le parti. Mentre tiene la gabbia, Scarti ed eco vanno da Dado: a pezzi
+   la lascia, e si rimonta standogli accanto tre secondi.
+
+`/battaglia 5 1`, `5 2` e `5 3` partono da lì. Codice: `labo.luau` (server), `labo_pianta.luau` (i quattro lati),
+`labo_schermo.luau`. Il motore ha imparato a inclinare la vista in prima persona: `core.view_roll(gradi, true)`. Battute,
+numeri e forma dei lati sono proposte di Claude.
+
 ### Chi combatte da vicino
 
 * **L'eco**: una copia del corpo alta tre blocchi, con lo stesso taglio, che cammina nell'arena; una per giocatore, fino a
@@ -125,8 +143,8 @@ Le dà `/entita misura`. **Android non è misurato**, né un PC lento.
 
 ## Manca, per le prossime tappe
 
-* Le altre arene vere, una alla volta: il laboratorio, la valle e le isole da cavalcare; la Secca
-  con le navi; il cimitero e la wasteland insieme. Fuori dalla Cripta i personaggi oggi sono solo battute ed effetti: non si vedono.
+* Le altre arene vere, una alla volta: la valle e le isole da cavalcare; la Secca
+  con le navi; il cimitero e la wasteland insieme. Fuori dalla Cripta e dal laboratorio i personaggi oggi sono solo battute ed effetti: non si vedono.
 * Le ultime due tacche, il ventre e il più alto, e il finale. Chiusi i sette mondi il gioco lo dice e si ferma lì.
 * Le armi vere che ognuno porta con sé dalla storia: oggi il corredo è uguale per tutti. Il corpo non è solido: ci si passa attraverso.
 * La forza del nemico non cambia con il numero dei giocatori.

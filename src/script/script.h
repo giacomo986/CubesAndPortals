@@ -317,7 +317,7 @@ typedef struct script_host {
     int (*view_free)(void *ud, int on, double lift, float *yaw, float *idle);
     // Those cameras turned about where they look (core.view_roll), and the
     // player's own body turned over as it is drawn (core.body_turn).
-    void (*view_roll)(void *ud, double degrees);
+    void (*view_roll)(void *ud, double degrees, int eye);
     void (*body_turn)(void *ud, double pitch, double roll);
     // The creature under the cursor's ray (core.cursor_creature), 0 for none;
     // and a rim round one for a moment (core.outline).
