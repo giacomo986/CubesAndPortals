@@ -700,6 +700,7 @@ core.render.mirror(x, y, z, yaw?, w?, h?)                -- a mirror, only insid
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- words in the world, only inside a pass
 core.render.camera_read(id)                      -- its last picture, 64 x 64 in base64 ("" for none yet)
 core.render.photo(id, data)                      -- a camera made of such a picture, never drawn
+core.render.own_body(x, y, z, yaw?, scale?, pitch?, roll?)   -- this player's own body as it is now, dressed, painted and posed, with what it drives, drawn again somewhere else; turned as render.model turns
 core.render.eye() -> x, y, z, here, lx, ly, lz   -- inside a pass: the eye in the world drawn (through a portal, its far end; here false then) and its look
 core.render.time() -> seconds                    -- this machine's clock, to animate what a pass draws (a world seen through a portal is not ticked)
 core.overcast(how_much)                          -- grey sky and clouds, 0..1: the weather (mods/weather)
@@ -2307,6 +2308,14 @@ writes it a letter at a time asks for it first, and cuts what comes back, as `ga
 engine's slots and bars are grown by: 1 normal, 0.8 small, 1.25 large, in between on auto (1 where
 there is no screen). The engine's measures above are at 1: a mod lined up with the bars multiplies
 them by it, as `mods/hunger` does. The margin under the hotbar (0.02) does not grow.
+
+`core.hud.above(y)` keeps a line of words clear of the bars. How many there are over the hotbar changes
+from one moment to the next -- the health, what is worn, a kart's nitro, a mod's hunger, breath or
+experience -- and the engine keeps count: given where the foot of the lowest line would be, it answers
+the same `y`, or the one just over the highest bar when that is higher up. Draw the whole block moved
+by as much: `local up = foot - core.hud.above(foot)`. A mod that draws a bar of its own up there says
+where it ends, every frame, with `core.hud.bar(top)`, as `mods/hunger` does. Both speak in what the
+pass draws in, `core.hud.zoom` included, and the engine's own notice (`core.notice`) already does it.
 
 `core.hud.zoom(x, y, k)` grows what the pass draws after it by `k` round the point `x, y` (fractions
 of the screen, like `text`'s): positions move away from that point and text, rectangles, pictures

@@ -104,6 +104,17 @@ L.STATION = { x = 7.5, z = 83, wall = 9.98, up = 26.5 }     -- the desk, and the
 L.ARMA = { canna = { 5.5, 22.7, 74.6 }, cella = { 9.5, 21.1, 36.0 }, pulsante = { -10, 30, 85 } } :: { [string]: { number } }
 L.HOOK = { -6, 33, 85 }                  -- the lit end the rope holds on to, before that shelf
 L.VALVES = { { -23, 9, 114 }, { 23, 9, 114 }, { 0, 9, 137 } }
+-- The platform that comes up out of the pit when the floor has fallen: seconds before it starts, and on its way.
+L.LIFT = { waits = 1.6, takes = 6.4 }
+-- Where its top is, so long after the lava began to go down.
+function L.lift(t: number): number
+    local k = math.clamp((t - L.LIFT.waits) / L.LIFT.takes, 0, 1)
+    k = if k < 0.1 then k * k / 0.2 else math.min(1, (k - 0.05) / 0.95)
+    return L.PIT + 1 + (L.G - L.PIT) * k
+end
+-- The three arms that never started, and the coil each still has.
+L.COILS = { 8, 9, 10 }
+L.COIL_R = 12.0                          -- how far out it lies
 L.WRITING = { x = 0.5, y = 30.5, z = 88.9 }
 L.BOARD = { x = -8.92, y = 24.5, z = 82.0 }
 

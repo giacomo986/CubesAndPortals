@@ -701,6 +701,7 @@ core.render.mirror(x, y, z, yaw?, w?, h?)                -- um espelho, só dent
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- palavras no mundo, só dentro de um pass
 core.render.camera_read(id)                      -- a sua última imagem, 64 x 64 em base64 ("" se ainda não há)
 core.render.photo(id, data)                      -- uma câmera feita dessa imagem, nunca desenhada
+core.render.own_body(x, y, z, yaw?, escala?, pitch?, roll?)   -- o corpo deste jogador como está agora, vestido, pintado e em pose, com o que dirige, desenhado de novo em outro lugar; girado como render.model
 core.render.eye() -> x, y, z, aqui, lx, ly, lz   -- dentro de um pass: o olho no mundo desenhado (por um portal, a ponta de lá; aqui false então) e para onde olha
 core.render.time() -> segundos                   -- o relógio desta máquina, para animar o que um pass desenha (um mundo visto por um portal não recebe ticks)
 core.overcast(how_much)                          -- céu e nuvens cinzentos, 0..1: o tempo (mods/weather)
@@ -2347,6 +2348,14 @@ linhas ou a escreve letra por letra pede antes, e corta o que recebe, como faz o
 pelo qual crescem os slots e as barras do motor: 1 normal, 0,8 pequena, 1,25 grande, algo no meio
 em auto (1 onde não há tela). Os tamanhos acima são a 1: um mod alinhado com as barras os
 multiplica por ele, como faz `mods/hunger`. A margem sob a hotbar (0,02) não cresce.
+
+`core.hud.above(y)` mantém uma fala longe das barras. Quantas há sobre a barra de itens muda de um
+momento para o outro (a saúde, a armadura, o nitro de um kart, a fome, o fôlego ou a experiência de um
+mod) e o motor faz a conta: dá-se onde ficaria o pé da linha mais baixa, e ele responde o mesmo `y`, ou o
+que fica logo acima da barra mais alta quando esta sobe mais. Desloca-se o bloco inteiro do mesmo tanto:
+`local up = foot - core.hud.above(foot)`. Um mod que desenha ali uma barra sua diz onde ela termina, a
+cada quadro, com `core.hud.bar(topo)`, como faz `mods/hunger`. As duas falam nas medidas do pass,
+`core.hud.zoom` incluído, e o aviso do motor (`core.notice`) já faz isso.
 
 `core.hud.zoom(x, y, k)` aumenta por `k` o que o pass desenha depois, em volta do ponto `x, y`
 (frações da tela, como as de `text`): as posições se afastam desse ponto e texto, retângulos,

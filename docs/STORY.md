@@ -234,6 +234,10 @@ helps him and always says "You'll get hurt, Pepe." "Not this time!"
   things: it glues them"; Bruno decides it is not the time, but Pepe has lit it already and throws it at the wall, which
   opens: inside was the barrel of Dado's arm. Pepe would like to "glue a big one"; Bruno knows and does not explain. What
   Bruno wears on his wrist is not mentioned there.
+- **L'Ospite, two passages explained** (asked by Giacomo on 27 December 2026, `ospite.luau` in `games/laboratorio`): the
+  floor that fell into the lava comes back because Dado sends the spare platform up out of the pit, bringing whoever is down
+  there. In the last part the rope alone is not enough: it takes the coil of one of the three arms that never started, fitted
+  on the grapple. Each shock makes l'Ospite a little more solid on this side, until one more arm grabs it.
 - **The escape from the laboratory** (asked by Giacomo on 27 December 2026, `fuga.luau` and `cielo.luau`): with l'Ospite
   beaten, the laboratory is about to undergo a phase shift in the fourth dimension. That is the reason for the kart run, and
   for the sky open on other universes with a planet cut in half. The other karts racing alongside are Claude's addition.

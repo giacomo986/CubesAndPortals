@@ -417,7 +417,82 @@ local eye = { does = "", t = 0.0, x = 0.0, y = 0.0, z = 0.0, dx = 0.0, dz = 0.0,
 local arms, holds, nailed = 0, 0.0, false -- the last part's
 local TITLE = { "La gabbia", "Il crollo", "Il buio", "La macchina" }
 
+-- The platform: the floor that has fallen comes back as the plates kept down in
+-- the pit, up through where the lava was, with whoever is down there on them.
+-- Drawn by mostro.luau; what bears them is a layer nobody sees, a step under
+-- its top, and a push at a time keeps them level with it.
+local lift = { on = false, t = 0.0, mask = 0, layer = 0, push = 0.0, say = 0.0, drain = 0.0, rings = {} :: { { number } } }
+local function bears(at: number)
+    if at == lift.layer then return end
+    for _, c in lift.rings do
+        if lift.layer > L.PIT and core.get_block(c[1], lift.layer, c[2]) == B.sostegno then core.set_block(c[1], lift.layer, c[2], 0) end
+        if at > L.PIT then
+            local now = core.get_block(c[1], at, c[2])
+            if now == 0 or now == B.lava then core.set_block(c[1], at, c[2], B.sostegno) end
+        end
+    end
+    lift.layer = at
+end
+local function on_plate(px: number, pz: number): boolean
+    local r = math.sqrt((px - MX) ^ 2 + (pz - MZ) ^ 2)
+    local n = if r < 11 then 1 elseif r < 16 then 2 else 3
+    return r > L.DAIS - 0.4 and bit32.band(lift.mask, bit32.lshift(1, n - 1)) ~= 0
+end
+local function lifts()
+    if floor[1] and floor[2] and floor[3] then return end
+    unplants()
+    lift.on, lift.t, lift.mask, lift.layer, lift.push, lift.say, lift.drain, lift.rings = true, 0, 0, 0, 0, 0, 0, {}
+    for n = 1, 3 do
+        if floor[n] then continue end
+        lift.mask += bit32.lshift(1, n - 1)
+        for _, c in L.cells["anello" .. n] do if c[2] == G then table.insert(lift.rings, { c[1], c[3] }) end end
+    end
+    for k = 0, 1 do after(k * 1.5, function() A.sound("allarme", MX, 24, MZ) end) end
+    after(L.LIFT.waits, function()
+        A.sound("piattaforma", MX, 16, MZ)
+        A.tell(0, "scossa", 0.5)
+    end)
+    D.says("Mando su la piattaforma di riserva. Chi è giù si tenga: sale anche lui.", true)
+end
+local function unlifts()
+    if not lift.on then return end
+    bears(0)
+    lift.on = false
+    A.tell(0, "piatto", 0, 0)
+end
+-- True when it is up and locked.
+local function lifting(dt: number): boolean
+    lift.t += dt
+    lift.push -= dt; lift.say -= dt; lift.drain -= dt
+    if lift.drain <= 0 and lava > 6 then
+        lift.drain = 0.12
+        lava_to(6)
+    end
+    local top = L.lift(lift.t)
+    if lift.say <= 0 then
+        lift.say = 0.2
+        A.tell(0, "piatto", lift.mask, lift.t)
+    end
+    if lift.t < L.LIFT.waits then return false end
+    bears(math.floor(top - 1.35))
+    if lift.push <= 0 then
+        lift.push = 0.1
+        for p, s in A.players do
+            local px, py, pz = inside(p)
+            s.grace = math.max(s.grace, A.clock + 0.5)
+            if px and py < top + 0.25 and on_plate(px, pz) then
+                core.player_launch(p, 0, math.clamp(3.3 + (top + 0.12 - py) * 4, 1, 9), 0, 0.6, true)
+            end
+        end
+    end
+    if D.up() then
+        local dx, dy, dz = D.place()
+        if dy < top and dy < FLOOR - 0.5 and on_plate(dx, dz) then D.moves(dx, top, dz) end
+    end
+    return lift.t >= L.LIFT.waits + L.LIFT.takes
+end
 local function clears()
+    unlifts()
     for _, o in orbs do A.tell(0, "schizza", o.id, o.x, o.y, o.z) end
     orbs, later = {}, {}
     sweep.on, ray.on, open_until, attacks = false, false, 0, 0
@@ -444,7 +519,9 @@ local function room(n: number)
         while lava > 6 do lava_to(6) end
         for p in A.players do
             local px, py, pz = inside(p)
-            if px and py < G then
+            if px and py < FLOOR and on_plate(px, pz) then      -- (come up with the platform: where they are)
+                core.player_place(p, px, FLOOR + 0.05, pz)
+            elseif px and py < G then
                 local l = math.max(math.sqrt((px - MX) ^ 2 + (pz - MZ) ^ 2), 0.1)
                 core.player_place(p, MX + (px - MX) / l * 14, FLOOR + 0.2, MZ + (pz - MZ) / l * 14)
             end
@@ -499,10 +576,12 @@ local function begins(n: number)
         end)
         after(35, function() warm = true end)
     elseif n == 3 then
-        D.says("Ho rimesso il pavimento. La luce no. La luce era sua.", true)
+        D.says("Piattaforma agganciata. La luce no. La luce era sua.", true)
         A.sound("spegne", MX, 26, MZ)
     else
-        D.says("Vuole tornare di là. Se torna, impara. Tienilo con la corda!", true)
+        for _, s in A.players do s.coil, s.hooked = false, 0 end
+        D.says("Vuole tornare di là. Se torna, impara. La corda lo tiene, ma ci vuole la scossa.", true)
+        after(4.2, function() D.says("Tre bracci non sono mai partiti. Le bobine però sono buone. Montane una sul rampino!", true) end)
         A.sound("macchina", MX, 26, MZ)
     end
 end
@@ -544,6 +623,7 @@ local function takes(damage: number)
     clears()
     O.part = -n                          -- between two parts: it reels, nobody is struck
     since = 0
+    if n == 3 then lifts() end
 end
 -- Dado's shot at the core from there, if it is open and in sight: where it lands.
 function O.strikes(sx: number, sy: number, sz: number, damage: number): (number?, number, number)
@@ -630,7 +710,7 @@ local function drops_some(n: number, per: number)
     end
 end
 
-local rises, helped = 0.0, 0.0
+local rises, helped, jolt = 0.0, 0.0, 0.0
 local PARTS = {} :: { (dt: number) -> () }
 PARTS[1] = function(_: number)
     if gens[1] + gens[2] > 0 then
@@ -800,18 +880,37 @@ PARTS[4] = function(dt: number)
         open_until = A.clock + 1
         return
     end
-    local n = 0
+    local n = 0                           -- how many ropes give it the shock: those with a coil on the gun
     for p, s in A.players do
-        if s.hooked > 0 then
-            if inside(p) and core.held_item(p) == "lab:rope_gun" then n += 1 else s.hooked = 0 end
+        local px, py, pz = inside(p)
+        if px and not s.coil then
+            for _, i in L.COILS do
+                local cx, cz = L.arm(i, L.COIL_R)
+                if (px - cx) ^ 2 + (pz - cz) ^ 2 < 1.7 ^ 2 and math.abs(py - FLOOR) < 2.5 then
+                    s.coil = true
+                    A.sound("ripara", cx, FLOOR + 1, cz)
+                    A.sound("preso", cx, FLOOR + 1, cz)
+                    A.tell(p, "avviso", "Bobina montata sul rampino. Adesso la corda dà la scossa.")
+                    break
+                end
+            end
         end
+        A.tell(p, "bobina", if s.coil then 1 else 0)
+        if s.hooked > 0 then
+            if px and core.held_item(p) == "lab:rope_gun" then n += if s.coil then 1 else 0 else s.hooked = 0 end
+        end
+    end
+    -- What it takes, a shock after another: each makes it a little more of this side, until an arm can hold it.
+    if n > 0 and A.clock >= jolt then
+        jolt = A.clock + 0.8
+        A.sound("scarica", x, y, z)
     end
     local stuck = arms == 6 and not D.up()
     if n > 0 and not (stuck and holds > 0.92) then holds += dt / 5.5 * (0.7 + 0.3 * n)
     elseif n == 0 then holds = math.max(0, holds - dt / 9) end
     gx, gy = MX + math.sin(A.clock * 9) * (if n > 0 then 0.5 else 0), 27.5 + math.sin(A.clock * 7) * (if n > 0 then 0.35 else 0)
     A.tell(0, "bracci", arms, holds, n)
-    for p, s in A.players do A.tell(0, "gancio", p, if s.hooked > 0 then 1 else 0) end
+    for p, s in A.players do A.tell(0, "gancio", p, if s.hooked <= 0 then 0 elseif s.coil then 2 else 1) end
     if holds >= 1 then
         holds = 0
         arms += 1
@@ -923,7 +1022,7 @@ function O.nobody()
 end
 A.home = function(_: number): (number, number, number)
     if O.part ~= 0 and O.part < 5 then
-        if O.part == 2 and not floor[3] then return MX, L.GAL + 1, MZ - 20.4 end
+        if not floor[3] then return MX, L.GAL + 1, MZ - 20.4 end
         return MX, FLOOR, 95.5
     elseif O.part == 5 and not S.is("fuori") then return 2.5, L.GAL + 1, 133.5 end
     return 0.5, FLOOR, 2.5
@@ -963,7 +1062,14 @@ function O.step(dt: number)
         return
     elseif O.part < 0 then
         gx, gy, gz = MX, 27.5, MZ
-        if since > 3.2 then begins(-O.part) end
+        if lift.on then
+            if lifting(dt) then
+                begins(-O.part)
+                A.sound("portone_botto", MX, FLOOR, MZ)
+                A.tell(0, "scossa", 1)
+                A.tell(0, "agganciata")
+            end
+        elseif since > 3.2 then begins(-O.part) end
     end
     -- The door is shut behind them, and opens for whoever comes up to it from outside.
     door -= dt

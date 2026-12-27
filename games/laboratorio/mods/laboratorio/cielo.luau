@@ -178,8 +178,9 @@ core.render.pass("laboratorio:cielo", 80, function()
             for s = -1, 1, 2 do core.render.fx("glow", px + cx * 2.2 * s, py, pz + cz * 2.2 * s, 0.6, o[5], o[6], o[7], math.floor(230 * fade), 0) end
         end
         local kx, ky, kz, yaw = place(me)
-        core.render.model(C.model("lab_core:kart"), kx, ky + 0.05 * over, kz, yaw, 1.5, 0, if flip then math.pi else 0)
-        core.render.model(C.model("lab_core:robot"), kx, ky + 0.05 * over, kz, yaw, 1.5, 0, if flip then math.pi else 0, 0, 1, 0, "drive_idle", t % 10)
+        -- Who drives there is whoever looks: the same kart, the same clothes. A
+        -- model's front is -z, so it is turned round to face the way it goes.
+        core.render.own_body(kx, ky + 0.05 * over, kz, yaw + math.pi, 1, 0, if flip then math.pi else 0)
         local bx, bz = math.sin(yaw), math.cos(yaw)
         core.render.fx("jet", kx - bx * 1.3, ky + 0.5 * over, kz - bz * 1.3, 0.4, o[5], o[6], o[7], 255, 0, kx - bx * 3.6, ky + 0.5 * over, kz - bz * 3.6)
         core.render.fx("glow", kx, ky + 0.8 * over, kz, 2.4, o[5], o[6], o[7], 90, 0)

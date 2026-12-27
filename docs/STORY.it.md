@@ -237,6 +237,10 @@ aiuta e gli dice sempre "Ti farai male, Pepe." "Questa volta no!"
   incolla"; Bruno decide che non è il caso, ma Pepe l'ha già accesa e la lancia contro il muro, che si apre: dentro c'era la
   canna del braccio di Dado. Pepe vorrebbe "incollarne uno grande"; Bruno lo sa e non spiega. Il congegno al polso di Bruno
   lì non viene nominato.
+- **L'Ospite, due passaggi spiegati** (chiesto da Giacomo il 27 dicembre 2026, `ospite.luau` in `games/laboratorio`): il
+  pavimento caduto nella lava torna perché Dado manda su dal pozzo la piattaforma di riserva, che porta su anche chi è là
+  sotto. Nell'ultima parte la corda da sola non basta: serve la bobina di uno dei tre bracci che non sono mai partiti,
+  montata sul rampino. Ogni scossa rende l'Ospite un po' più solido da questa parte, finché un braccio in più lo afferra.
 - **La fuga dal laboratorio** (chiesto da Giacomo il 27 dicembre 2026, `fuga.luau` e `cielo.luau`): battuto l'Ospite, il
   laboratorio sta per subire una variazione di fase nella quarta dimensione. È il motivo della corsa in kart, e del cielo
   aperto su altri universi con un pianeta tagliato a metà. Gli altri kart che corrono accanto sono un'aggiunta di Claude.

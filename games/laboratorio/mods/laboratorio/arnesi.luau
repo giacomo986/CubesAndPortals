@@ -9,7 +9,7 @@ local A = {}
 
 export type Portal = { x: number, y: number, z: number, axis: number, sign: number, cells: { { number } }, face: number, idx: number }
 export type P = { name: string, blue: Portal?, orange: Portal?, firing: boolean, next: number, torch: number, frost: number, burnt: number,
-                  shells: number, bullets: number, dry: boolean, hp: number, grace: number, holding: number, driving: boolean, looking: number, run: number, hooked: number, still: number }
+                  shells: number, bullets: number, dry: boolean, hp: number, grace: number, holding: number, driving: boolean, looking: number, run: number, hooked: number, still: number, coil: boolean }
 A.players = {} :: { [number]: P }
 A.clock = 0.0
 A.EYE = 1.5
@@ -351,7 +351,7 @@ end)
 -- ------------------------------------------------------------------- the time
 local function arrives(p: number)
     local s: P = { name = core.player_name(p), firing = false, next = 0, torch = 0, frost = 0, burnt = 0, shells = 16, bullets = 0, dry = false, hp = 20,
-                   grace = A.clock + 2, holding = 0, driving = false, looking = 0, run = 0, hooked = 0, still = 0 }
+                   grace = A.clock + 2, holding = 0, driving = false, looking = 0, run = 0, hooked = 0, still = 0, coil = false }
     A.players[p] = s
     for q, o in A.players do
         if o.blue then rim(q, "blue", o.blue) end

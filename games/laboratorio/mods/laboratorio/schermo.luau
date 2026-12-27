@@ -391,15 +391,23 @@ core.hud.pass("laboratorio:schermo", 100, function()
             end
         end
     end
-    core.hud.zoom(0.5, 0.62, core.hud.scale())
-    if said_left > 0 then C.text(0.5, 0.71, `Dado: {said}`, 0.03, 170, 238, 255, 255 * math.min(1, said_left * 2)) end
+    local k = core.hud.scale()
+    local over = 1.0                           -- the top of the tool's hint, when it is up
     local held = core.held_item(1)
     local how = HOW[held]
     if how then
         local _, _, z = core.player_pos(1)
         local a = if z and z > 47 and z < 74 then 1 else math.min(1, hand_left)
-        core.hud.zoom(0.5, 0.8, core.hud.scale())
-        if a > 0 and not mending then C.text(0.5, 0.8, tr(how), 0.024, 255, 226, 150, 235 * a) end
+        core.hud.zoom(0.5, 0.8, k)
+        if a > 0 and not mending then
+            local y = core.hud.above(0.814) - 0.014
+            C.text(0.5, y, tr(how), 0.024, 255, 226, 150, 235 * a)
+            over = 0.8 + (y - 0.018 - 0.8) * k
+        end
+    end
+    core.hud.zoom(0.5, 0.62, k)
+    if said_left > 0 then
+        C.text(0.5, math.min(core.hud.above(0.727), 0.62 + (over - 0.62) / k) - 0.017, `Dado: {said}`, 0.03, 170, 238, 255, 255 * math.min(1, said_left * 2))
     end
     if shells >= 0 and (held == "lab:shotgun" or held == "lab:chaingun") then
         core.hud.zoom(0.9, 0.86, core.hud.scale())

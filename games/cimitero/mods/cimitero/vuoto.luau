@@ -669,7 +669,7 @@ return function(pass: string)
                 core.hud.rect(0.5, 1 - 0.012 * (k + 0.5), 4, 0.012, c[1], c[2], c[3], a)
             end
             local a = 255 * math.clamp(math.min(inside_t * 5, 1), 0, 1) * (if inside_t > 3.5 then 0.6 else 1) // 1
-            core.hud.text(0.5, 0.835, RULES[inside], 0.032, 1, c[1] // 2 + 127, c[2] // 2 + 127, c[3] // 2 + 127, a)
+            core.hud.text(0.5, (if core.hud.above then core.hud.above(0.853) else 0.853) - 0.018, RULES[inside], 0.032, 1, c[1] // 2 + 127, c[2] // 2 + 127, c[3] // 2 + 127, a)
         end
     end)
 end

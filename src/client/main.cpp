@@ -2079,6 +2079,12 @@ struct Scene {
     BlockId     off_block  = kAir;
     uint32_t    off_tag    = 0;
     uint8_t     piece_turn = 0;      // quarter turns a track piece in hand is given (Z / X)
+    // The top of the bars over the hotbar, a fraction of the height: the
+    // engine's own this frame, and what the mods said of theirs (core.hud.bar)
+    // this frame and the last -- a pass may ask before the bar's own is drawn.
+    float       bars_top       = 1.0f;
+    float       mod_bars_now   = 1.0f;
+    float       mod_bars_last  = 1.0f;
     float       nitro      = -1.0f;  // the kart's nitro gauge, 0..1; -1 on foot
     bool        working    = false;  // the left button down on something: a dig, a hit
     // What the arms seen in first person are doing with the body, when that
@@ -2688,6 +2694,46 @@ int host_render_model(void *ud, int model, double x, double y, double z, double 
     return 1;
 }
 
+// core.render.own_body: this machine's own body as it was last put together
+// (own_seen), whole -- whatever the eye leaves out of it from inside -- and
+// somewhere else.
+bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection, const Mat4 &view);
+int  host_render_own_body(void *ud, double x, double y, double z, double yaw, double scale, double pitch, double roll)
+{
+    Scene *s = static_cast<Scene *>(ud);
+    if (!s->in_pass) {
+        std::printf("[mod] render.own_body: only a render pass may draw\n");
+        return 0;
+    }
+    for (const double v : {x, y, z, yaw, pitch, roll})
+        if (!std::isfinite(v)) return 0;
+    if (!(scale > 0.0) || scale > 16.0 || !s->own_seen.has_value()) return 0;
+    Body b = *s->own_seen;
+    b.tumbles        = false;
+    b.center         = Vec3{x, y + (double)b.half.y, z};
+    b.yaw            = (float)-yaw;   // body_place turns a body's yaw the other way
+    b.pitch          = (float)pitch;
+    b.roll           = (float)-roll;
+    b.scale         *= (float)scale;
+    b.arms_only      = false;
+    b.rider_headless = false;
+    b.boosting       = false;   // its flames and its marks on the road are the real one's
+    b.sliding        = false;
+    // Where its fist is stays the real one's too (core.mob_hand).
+    auto      &fists = s->act().fists;
+    const auto it    = fists.find(b.id);
+    const auto fist  = it != fists.end() ? std::optional(it->second) : std::nullopt;
+    auto &marks      = s->act().mark_last;
+    const auto mark  = marks.find(b.id);
+    const auto last  = mark != marks.end() ? std::optional(mark->second) : std::nullopt;
+    if (last) marks.erase(b.id);
+    const bool ok = draw_body_model(*s, s->act(), b, s->pass_projection, s->pass_view);
+    if (fist) fists[b.id] = *fist;
+    else fists.erase(b.id);
+    if (last) marks[b.id] = *last;
+    return ok ? 1 : 0;
+}
+
 // core.render.fx: an effect of light, inside a pass (render/fx_render.h).
 int host_render_fx(void *ud, const char *kind, double x, double y, double z, double size, int r, int g,
                    int b, int a, double t, double x2, double y2, double z2)
@@ -3154,6 +3200,25 @@ void host_hud_zoom(void *ud, double x, double y, double k)
     s->hud_zx = x;
     s->hud_zy = y;
     s->hud_zk = std::clamp(k, 0.1, 10.0);
+}
+
+// core.hud.bar: the top of a bar a mod drew over the hotbar; core.hud.above:
+// where a line whose foot would be at y goes instead, to be over all of them.
+// Both in what the pass draws in, zoom and all.
+void host_hud_bar(void *ud, double top)
+{
+    Scene *s = static_cast<Scene *>(ud);
+    if (!s->in_hud_pass || !std::isfinite(top)) return;
+    top             = s->hud_zy + (top - s->hud_zy) * s->hud_zk;
+    s->mod_bars_now = std::min(s->mod_bars_now, (float)std::clamp(top, 0.3, 1.0));
+}
+
+double host_hud_above(void *ud, double y)
+{
+    const Scene *s = static_cast<Scene *>(ud);
+    const double top  = std::min({s->bars_top, s->mod_bars_last, s->mod_bars_now});
+    const double clear = s->hud_zy + (top - 0.008 - s->hud_zy) / s->hud_zk;
+    return top < 1.0 ? std::min(y, clear) : y;
 }
 
 // (x, y) is the middle of the line; `align` 0 puts its left end there instead,
@@ -15909,19 +15974,23 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
             for (size_t i = Inventory::kDefaultSlots; i < s.hotbar.slots.size(); ++i)
                 if (!s.hotbar.slots[i].empty())
                     armor += s.hotbar.items->get(s.hotbar.slots[i].item).armor;
-            ui::draw_armor(armor, bar);
+            const float worn = ui::draw_armor(armor, bar);
+            const float tall = (float)gfx_screen_height();
+            s.bars_top       = (bar.pips > 0 ? worn : bar_at.y - bar_at.pad) / tall;
 
             // The kart's nitro (shift), over the health: blue while there is
             // some, a dark trough for what has been burnt.
             if (s.nitro >= 0.0f) {
                 const float h      = bar.h * 0.6f;
-                const float y      = bar.y - h * 2.2f;
+                // Over whatever else is up there: what is worn, a mod's hunger.
+                const float y      = std::min(s.bars_top, s.mod_bars_last) * tall - h * 1.5f;
                 const float trough[4] = {0.05f, 0.05f, 0.08f, 0.75f};
                 const float fill[4]   = {0.25f, 0.65f, 1.0f, 0.95f};
                 gfx_2d_rect(bar.x, y, bar.w, h, trough);
                 gfx_2d_rect(bar.x, y, bar.w * s.nitro, h, fill);
                 const float size = h * 2.2f;
                 gfx_2d_text("NITRO", bar.x - gfx_2d_text_width("NITRO", size) - h, y - h * 0.6f, size, fill);
+                s.bars_top = y / tall;
             }
 
             // Where a click lands, in first person and with nothing over the
@@ -15935,8 +16004,11 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         // mod's panel: it is an answer to something they did, so it belongs
         // where their eyes already are, and it must not sit on top of a thing
         // they are trying to click.
-        ui::draw_notice(s.notice.text, s.notice.alpha(s.notice_clock), gfx_screen_width(),
-                        gfx_screen_height());
+        // A mod's line goes over this one too (core.hud.above).
+        s.bars_top = ui::draw_notice(s.notice.text, s.notice.alpha(s.notice_clock), gfx_screen_width(),
+                        gfx_screen_height(),
+                        std::min(s.bars_top, s.mod_bars_last) * (float)gfx_screen_height()) /
+                     (float)gfx_screen_height();
 
         // And how far through a dig is, which is the only thing on screen while
         // one runs. Both loops fill s.dig_progress from the same function, so
@@ -15953,6 +16025,8 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         draw_hud_passes(s);
         gfx_2d_end();
     }
+    s.mod_bars_last = s.mod_bars_now;
+    s.mod_bars_now = s.bars_top = 1.0f;
 
     // The chat, over what the world's code drew and under a panel.
     gfx_2d_begin(gfx_screen_width(), gfx_screen_height());
@@ -25762,6 +25836,7 @@ script_host make_client_host(Scene &scene)
     host.render_camera_read = host_render_camera_read;
     host.render_photo       = host_render_photo;
     host.render_model  = host_render_model;
+    host.render_own_body = host_render_own_body;
     host.portal_ray    = host_portal_ray;
     host.hud_pass      = host_hud_pass;
     host.hud_text      = host_hud_text;
@@ -25772,6 +25847,8 @@ script_host make_client_host(Scene &scene)
     host.hud_mouse     = host_hud_mouse;
     host.hud_zoom      = host_hud_zoom;
     host.hud_aspect    = host_hud_aspect;
+    host.hud_bar       = host_hud_bar;
+    host.hud_above     = host_hud_above;
     host.hud_scale     = host_hud_scale;
     host.hud_tr        = host_hud_tr;
     host.player_look   = host_player_look;

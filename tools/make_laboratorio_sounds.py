@@ -116,6 +116,11 @@ ALL = {
                            *((.25 * n, .75, S.lowpass(sweep(.2 + .02 * (n % 3), 330 + 47 * (n * 3 % 5), 170 + 20 * (n % 4), 4, 1.6), 1700)) for n in range(10)),
                            *((.25 * n + .02, .5, clank(105 + 17 * (n * 2 % 5), 13)) for n in range(10)),
                            (2.5, .8, S.lowpass(growl(1.2, 92, 1.5), 700)), (2.6, .5, sweep(1.1, 420, 760, 0, 1.2))),
+    # The platform out of the pit (layout.luau's L.LIFT): a winch under load, teeth going by, slower at the end.
+    "piattaforma": lambda: mix((0, 1.2, rumble(6.4, 150)), (0, .5, make(6.4, lambda t: math.tanh(2 * math.sin(2 * math.pi * 52 * t) + math.sin(2 * math.pi * 78.5 * t)) * min(1, t * 2, (6.4 - t) * 3))),
+                               *((.34 * n, .6, clank(128 + 19 * (n * 3 % 4), 15)) for n in range(18)), (0, .7, hiss(1.8, 1900, lambda t: math.exp(-t * 1.8)))),
+    # A shock out of the coil, along the rope and into it.
+    "scarica": lambda: mix((0, 1.1, hiss(.3, 5200, lambda t: math.exp(-t * 14) * (1 if math.sin(2 * math.pi * 47 * t) > -.2 else .2))), (0, .8, make(.34, lambda t: math.tanh(4 * math.sin(2 * math.pi * 100 * t)) * math.exp(-t * 9)))),
     "portone_botto": lambda: mix((0, 2.4, hiss(1.2, 1100, lambda t: math.exp(-t * 5))), (0, 2, sweep(.6, 120, 30, 4)), (.0, 1.3, clank(88, 4)), (.03, .9, clank(143, 5)),
                                  (.22, .7, clank(97, 8)), (.4, .35, clank(118, 10)), (.1, .5, rumble(1.6, 190))),
     # The fourth axis put out of true: everything hums, bends and comes back.

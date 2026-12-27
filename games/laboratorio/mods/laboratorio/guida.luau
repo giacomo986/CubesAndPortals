@@ -112,15 +112,22 @@ local function dark(p: number, v: any): Step?
     if held ~= "lab:frost" then return step("gelo_ora", "Si vede! Adesso prendi in mano il gelo.", e.x, e.y, e.z, true) end
     return step("gela", "Vai vicino all'occhio e premi il destro: il gelo lo ferma.", e.x, e.y, e.z, true)
 end
--- 4: the rope on it until the seven arms are lit.
+-- 4: a coil on the rope gun, then the rope on it until the seven arms are lit.
 local function machine(p: number, v: any): Step?
     if v.nailed then return shoot(p, v) end
     if v.arms >= 6 and not D.up() then return pieces(p) end
+    if not A.players[p].coil then
+        local px, _, pz = core.player_pos(p)
+        local coils = {}
+        for _, i in L.COILS do table.insert(coils, { L.arm(i, L.COIL_R) }) end
+        local cx, cz = near(px or MX, pz or MZ, coils)
+        return step("bobina", "La corda da sola lo tiene e basta. Passa sopra una bobina, ai bracci spenti: si monta sul rampino.", cx, L.G + 2.2, cz, true)
+    end
     if A.players[p].hooked > 0 then
         if v.arms >= 6 then return step("ultimo", "Ultimo braccio. Lo tengo io: tu non mollare la corda.", nil) end
-        return step("tieni", "Agganciato! Tieni in mano la corda e schiva. Un braccio alla volta si accendono tutti.")
+        return step("tieni", "Agganciato! Tieni in mano la corda e schiva: ogni scossa lo rende più solido, e un braccio in più lo afferra.")
     end
-    if core.held_item(p) ~= "lab:rope_gun" then return step("corda", "Prendi in mano la corda. Serve a tenerlo fermo.", v.x, v.y, v.z, true) end
+    if core.held_item(p) ~= "lab:rope_gun" then return step("corda", "Prendi in mano la corda con la bobina. È quella che gli dà la scossa.", v.x, v.y, v.z, true) end
     return step("aggancia", "Mira alla creatura e premi il destro una volta. Se ti colpisce, si sgancia: riaggancia.", v.x, v.y, v.z, true)
 end
 

@@ -794,6 +794,10 @@ typedef struct script_host {
                         double scale, double pitch, double roll, double dissolve, double alpha,
                         int tint, const char *clip, double time, const char *clip2, double time2, double mix,
                         int on);
+    // And this player's own body as it is now (core.render.own_body), somewhere
+    // else: what it wears, its paint, its pose, and what it drives with it.
+    int (*render_own_body)(void *ud, double x, double y, double z, double yaw, double scale, double pitch,
+                           double roll);
     // And an effect of light (core.render.fx): a kind by name ("glow", "flame",
     // "ring", "frost", "bolt", "slash", "sparks", "vortex", "jet", "streak",
     // "aurora", "smoke", "aura", "rift", "breach", "beam", "field", "cone"), where and how big, its colour, how far through its life it is
@@ -852,6 +856,10 @@ typedef struct script_host {
     double (*hud_aspect)(void *ud);   // the screen's width over its height; 0 with no screen
     const char *(*hud_tr)(void *ud, const char *text);   // the text in the player's language
     double (*hud_scale)(void *ud);    // the interface's size factor (Options > Video); 1 normal
+    // core.hud.bar(top) and core.hud.above(y): the bars over the hotbar, kept
+    // count of, and where a line goes to be over them.
+    void (*hud_bar)(void *ud, double top);
+    double (*hud_above)(void *ud, double y);
     int (*hud_rect)(void *ud, double x, double y, double w, double h, int r, int g, int b,
                     int a);
     // A picture from this world's media (a mod's textures), by file name.

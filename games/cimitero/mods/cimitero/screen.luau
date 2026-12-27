@@ -94,9 +94,10 @@ return function(pass: string) core.hud.pass(pass, 200, function()
     local others = #answers > 0 and whose ~= ""
     local rows = if #answers > 0 then #answers + (if others then 1 else 0) else #lines + (if took ~= "" then 2 else 1)
     local high = LINE * rows + 0.03
-    core.hud.rect(0.5, BOTTOM - high / 2, 1.3, high, 12, 14, 20, 205)
+    local foot = if core.hud.above then core.hud.above(BOTTOM) else BOTTOM   -- over however many bars there are
+    core.hud.rect(0.5, foot - high / 2, 1.3, high, 12, 14, 20, 205)
     local left = 0.5 - wide / 2 + 0.03 / math.max(core.hud.aspect(), 0.1)
-    local y = BOTTOM - high + 0.015 + LINE / 2
+    local y = foot - high + 0.015 + LINE / 2
     if others then
         core.hud.text(left, y, if free then tr("Puoi rispondere anche tu") else tr("Sceglie") .. " " .. whose, SIZE * 0.85, 0, 170, 176, 190, 255)
         y += LINE

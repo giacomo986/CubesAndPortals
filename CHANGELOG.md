@@ -35,7 +35,17 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **The kart escape.** With l'Ospite beaten the alarm goes off: the laboratory is about to undergo a phase shift in the
   fourth dimension, and everybody has to leave. Outside, round the road, the sky opens on other universes: a planet cut in
   half with its layers showing, pieces of worlds adrift, and other karts racing the same road alongside and upside down.
-  For mods: `core.sky_cosmos`.
+  Whoever looks drives them, in their own kart and clothes. For mods: `core.sky_cosmos` and `core.render.own_body`.
+- **Spoken lines no longer end up under the bars.** The game keeps count of the bars over the hotbar (health, armour,
+  nitro, hunger, experience, breath) and the words move just over the last of them; nitro and armour no longer cover each
+  other. For mods: `core.hud.above` and `core.hud.bar`.
+- **L'Ospite, last part:** hooked, it shows the real rope, orange, with the grapnel stuck in, and the machine's arms hold
+  it with iron cables. The links of its tentacles now follow the curve on a slant too.
+- **After the lava, the floor comes back for a reason.** Dado sends the spare platform up: the lava drains, the plates rise
+  smoking out of the pit and lock into place, and whoever has fallen down there rides up on them.
+- **A coil for the grapple, in the last part of l'Ospite.** By the machine's three dead arms lie coils that still work: walk
+  over one and it is fitted on the rope gun, where it is seen. Only then does the rope, hooked, send it a shock after another;
+  each makes it a little more solid, until one more arm can grab it. A player each, as many as they are.
 - **Rope: more than three times quicker to go up** (Shift, from 3 to 10 metres a second), wherever there is one.
 - **The laboratory, after its first trial.** Tools are seen in the hand. With a tool in the hand the right button presses what
   is in front of you, and the tool's controls are written on the screen. The rope's beam glows and the torch lights the

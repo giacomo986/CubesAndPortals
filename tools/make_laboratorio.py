@@ -26,7 +26,7 @@ V.COLOURS = {"ivory": "e9e2cf", "ivory_dark": "c9bfa6", "ivory_light": "f7f2e4",
              "violet_dark": "4d1f86", "violet_light": "c58cff", "vein": "9b4dff", "sucker": "8a46e6", "white": "ece4f8", "iris": "d45cff", "iris_ring": "ff9be6",
              "pupil": "09060d", "gum": "5a1660", "gap": "12061c", "tooth": "e8dcbc", "tooth_dark": "b3a584", "gold": "ffc23a", "gold_light": "fff0a8",
              "gold_dark": "d98a1c", "tape": "3a3430", "tape_light": "6a6058", "rust": "8a4a28", "rust_dark": "54301f", "rust_light": "b3683a", "iron": "5d5650", "iron_dark": "3f3a37",
-             "iron_light": "7a7068", "warn": "b48a32", "warn_dark": "7d5f27", "warn_light": "cfa648", "soot": "2c2523",
+             "iron_light": "7a7068", "warn": "b48a32", "warn_dark": "7d5f27", "warn_light": "cfa648", "soot": "2c2523", "hemp": "e07a26", "hemp_dark": "a8521a", "hemp_light": "f59a45",
              # the pieces of worlds along the road out
              "earth": "5a4030", "earth_dark": "3c2a20", "earth_light": "755642", "turf": "4c7a35", "turf_dark": "36592a", "turf_light": "679a48",
              "dead": "4a5240", "dead_dark": "343b2f", "dead_light": "616b52", "tomb": "8a8d92", "tomb_dark": "5c6066", "tomb_light": "b0b4b8",
@@ -690,9 +690,76 @@ def lastra(f):
         f.box("a", "vein", (x, x + 2), (-7, 8), (0, 1))
 
 
+def fune(name, r):
+    """A length of rope or cable, along y and one long: three strands wound twice round, so one begins as the last ends."""
+    def make(f):
+        for j in range(-40, 40):
+            for s in range(3):
+                a = (j / 40 + s / 3) * 2 * math.pi
+                x, z = r * math.cos(a), r * math.sin(a)
+                f.box("a", name if s else name + "_light" if j % 4 else name + "_dark", (round(x) - 1, round(x) + 1), (j, j + 1), (round(z) - 1, round(z) + 1))
+    return make
+
+
+def rampino(f):
+    """The grapnel it ends in: a shank along y and three claws bent back."""
+    f.limb("a", "iron_dark", (0, -10, 0), (0, 12, 0), 1.6, 1.6)
+    f.box("a", "iron_light", (-3, 3), (-12, -8), (-3, 3))
+    for s in range(3):
+        c, d = math.cos(s * 2 * math.pi / 3), math.sin(s * 2 * math.pi / 3)
+        f.limb("a", "iron", (0, 12, 0), (8 * c, 8, 8 * d), 1.6, 1.4)
+        f.limb("a", "iron_light", (8 * c, 8, 8 * d), (11 * c, -1, 11 * d), 1.4, .7)
+
+
+def bobina_scossa(f):
+    """The coil out of a dead arm of the machine: copper wound on a core that is still alive."""
+    f.limb("a", "eye", (0, 0, -9), (0, 0, 10), 1.8, 1.8)
+    for s in range(150):
+        a = s / 150 * 7 * 2 * math.pi
+        r = 5.2
+        f.limb("a", "wire" if s % 5 else "brass_light", (r * math.cos(a), r * math.sin(a), -7 + s / 150 * 14), (r * math.cos(a), r * math.sin(a), -6.9 + s / 150 * 14), 1.1, 1.1)
+    for k in (-10, 8):
+        for a in range(-7, 7):
+            for b in range(-7, 7):
+                if math.hypot(a + .5, b + .5) < 7:
+                    f.box("a", "steel_dark" if math.hypot(a + .5, b + .5) > 5 else "steel", (a, a + 1), (b, b + 1), (k, k + 2))
+    f.box("a", "steel_light", (-2, 2), (-2, 2), (-13, 13))
+
+
+def piattaforma(n):
+    """A ring of the floor kept in the pit, two cubes to a block, its top at 0: plates, a hazard edge, lamps, beams under."""
+    r0, r1 = ((5.5, 11), (11, 16), (16, 22.5))[n - 1]
+
+    def make(f):
+        for x in range(-23, 24):
+            for y in range(-23, 24):              # ahead is -z: the block at z - y
+                r = math.hypot(x, y)
+                if not r0 <= r < r1 or abs(x) <= 1 and abs(y - 8) <= 1:
+                    continue
+                edge = r < r0 + 1 or r >= r1 - 1
+                spoke = abs((math.atan2(y, x) * 5 / math.pi) % 1 - .5) < .5 * 1.1 / max(r, 1) * 5 / math.pi
+                for i in range(2):
+                    for j in range(2):
+                        a, b = 2 * x - 1 + i, 2 * y - 1 + j
+                        seam = (a // 4 + b // 4) % 2
+                        top = ("warn" if (a + b) // 2 % 2 else "soot") if edge else "rubber_light" if seam else "steel_dark"
+                        f.box("a", top, (a, a + 1), (b, b + 1), (-1, 0))
+                        f.box("a", "rust_dark" if noise(a, b, 3) < .3 else "iron_dark", (a, a + 1), (b, b + 1), (-2, -1))
+                        if edge or spoke:
+                            f.box("a", "lava" if edge and noise(a, b, 9) < .22 else "iron", (a, a + 1), (b, b + 1), (-4, -2))
+        for i in range(20):
+            a = i / 20 * 2 * math.pi
+            x, y = round(2 * (r0 + r1) / 2 * math.cos(a)), round(2 * (r0 + r1) / 2 * math.sin(a))
+            if not (abs(x) <= 4 and abs(y - 16) <= 4):
+                f.box("a", "lamp", (x, x + 1), (y, y + 1), (-1, 0))
+    return make
+
+
 ISLES = {"isola_borgo": isola_borgo, "isola_cimitero": isola_cimitero, "isola_canyon": isola_canyon, "isola_inferno": isola_inferno,
          "isola_santuario": isola_santuario, "isola_laboratorio": isola_laboratorio, "isola_bosco": isola_bosco}
-ALL = {"lastra": (lastra, .125, None), **{name: (make, .5, None) for name, make in ISLES.items()}, "portone_a": (anta(-1), .0625, None), "portone_b": (anta(1), .0625, None), "dado": (dado, .03, DADO), "scarto": (scarto, .04, SCARTO), "scarto_vago": (lambda f: scarto(f, .42), .04, SCARTO),
+ALL = {"lastra": (lastra, .125, None), "corda": (fune("hemp", 1.2), 1 / 80, None), "cavo": (fune("iron", 1.2), 1 / 80, None), "rampino": (rampino, .025, None),
+       "bobina_scossa": (bobina_scossa, .03, None), **{f"piattaforma{n}": (piattaforma(n), .5, None) for n in (1, 2, 3)},
+       **{name: (make, .5, None) for name, make in ISLES.items()}, "portone_a": (anta(-1), .0625, None), "portone_b": (anta(1), .0625, None), "dado": (dado, .03, DADO), "scarto": (scarto, .04, SCARTO), "scarto_vago": (lambda f: scarto(f, .42), .04, SCARTO),
        "dado_testa": (testa, .03, None), "dado_corpo": (corpo, .03, None),
        "pezzo_antenna": (antenna, .03, None), "pezzo_braccio": (lambda f: braccio(f, "a", 0, 18), .03, None), "pezzo_gamba": (gamba, .03, None), "pezzo_busto": (busto, .03, None),
        "pezzo_batteria": (batteria, .03, None), "segmento": (segmento, .0625, None), "punta": (punta, .0625, None), "occhio": (occhio, .06, None),

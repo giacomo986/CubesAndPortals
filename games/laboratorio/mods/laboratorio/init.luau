@@ -48,6 +48,8 @@ local S = require("@self/stato")
 local D = require("@self/dado")
 for _, n in { "consolle", "armadio", "registratore", "rullo", "megaschermo" } do core.register_model("laboratorio:" .. n, n .. ".gltf") end
 core.register_model("laboratorio:lastra", "lastra.gltf")
+for _, n in { "corda", "cavo", "rampino", "bobina_scossa", "piattaforma1", "piattaforma2", "piattaforma3" } do core.register_model("laboratorio:" .. n, n .. ".gltf") end
+core.register_model("laboratorio:rampino_bobina_held", "rampino_bobina_held.gltf")
 for _, n in { "borgo", "cimitero", "canyon", "inferno", "santuario", "laboratorio", "bosco" } do core.register_model("laboratorio:isola_" .. n, "isola_" .. n .. ".gltf") end
 local R = require("@self/stanze")
 local O = require("@self/ospite")

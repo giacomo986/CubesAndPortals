@@ -236,6 +236,10 @@ sempre diz "Você vai se machucar, Pepe." "Desta vez não!"
   cola"; Bruno decide que não é o caso, mas Pepe já a acendeu e a lança contra a parede, que se abre: dentro estava o cano do
   braço de Dado. Pepe gostaria de "colar uma coisa grande"; Bruno sabe e não explica. O aparelho no pulso de Bruno não é
   mencionado ali.
+- **O Ospite, duas passagens explicadas** (pedido por Giacomo em 27 de dezembro de 2026, `ospite.luau` em
+  `games/laboratorio`): o chão que caiu na lava volta porque Dado manda subir do poço a plataforma de reserva, que traz
+  também quem está lá embaixo. Na última parte a corda sozinha não basta: é preciso a bobina de um dos três braços que nunca
+  arrancaram, montada no gancho. Cada choque torna o Ospite um pouco mais sólido deste lado, até que mais um braço o agarra.
 - **A fuga do laboratório** (pedido por Giacomo em 27 de dezembro de 2026, `fuga.luau` e `cielo.luau`): vencido l'Ospite, o
   laboratório está para sofrer uma variação de fase na quarta dimensão. É o motivo da corrida de kart, e do céu aberto para
   outros universos com um planeta cortado ao meio. Os outros karts que correm ao lado são um acréscimo de Claude.

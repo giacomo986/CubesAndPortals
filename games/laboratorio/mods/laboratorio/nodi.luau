@@ -95,4 +95,7 @@ core.node_climbable(B.appiglio)
 -- The entrance's leaves: solid, and drawn by portone.luau.
 node("portone", 110, 66, 44)
 core.node_model(B.portone, core.model_id("lab_core:hidden"))
+-- What is under the feet of whoever the platform brings up: the platform itself is drawn (mostro.luau).
+node("sostegno", 110, 110, 120)
+core.node_model(B.sostegno, core.model_id("lab_core:hidden"))
 return B

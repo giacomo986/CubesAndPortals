@@ -35,7 +35,17 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - **A fuga de kart.** Vencido l'Ospite, o alarme dispara: o laboratório está para sofrer uma variação de fase na quarta
   dimensão, e é preciso ir embora. Lá fora, em volta da estrada, o céu se abre para outros universos: um planeta cortado ao
   meio com as camadas à vista, pedaços de mundos à deriva, e outros karts correndo a mesma estrada ao lado e de cabeça para
-  baixo. Para os mods: `core.sky_cosmos`.
+  baixo: quem os dirige é quem olha, com o seu kart e o seu aspecto. Para os mods: `core.sky_cosmos` e `core.render.own_body`.
+- **As falas já não ficam debaixo das barras.** O jogo conta quantas barras há sobre os itens (saúde, armadura, nitro,
+  fome, experiência, fôlego) e as palavras vão logo acima da última; nitro e armadura já não se cobrem. Para os mods:
+  `core.hud.above` e `core.hud.bar`.
+- **L'Ospite, última parte:** ao enganchá-lo vê-se a corda de verdade, laranja, com o gancho cravado, e os braços da
+  máquina o seguram com cabos de ferro. Os pedaços dos tentáculos agora seguem a curva também na diagonal.
+- **Depois da lava o chão volta por um motivo.** Dado manda subir a plataforma de reserva: a lava escoa, as placas sobem
+  fumegando do poço e se encaixam, e quem tinha caído lá embaixo sobe com elas.
+- **Uma bobina para o gancho, na última parte do Ospite.** Nos três braços apagados da máquina há bobinas ainda boas: passe
+  por cima e uma se monta na arma de corda, onde se vê. Só assim a corda, enganchada, manda um choque após o outro; cada um o
+  torna um pouco mais sólido, até que mais um braço consiga agarrá-lo. Uma para cada jogador.
 - **Corda: sobe-se mais de três vezes mais rápido** (Shift, de 3 para 10 metros por segundo), onde houver uma corda.
 - **O laboratório, depois do primeiro teste.** As ferramentas aparecem na mão. Com uma ferramenta na mão, o botão direito aperta
   o que está à frente, e os comandos da ferramenta ficam escritos na tela. A viga da corda brilha e a lanterna acende o

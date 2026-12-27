@@ -89,14 +89,25 @@ on.svela = function(_, n) eye.lit = n[5]; splash(n[2], n[3], n[4], 1.6) end
 on.gela = function(_, n) boss.cold = n[5] end
 on.sparisce = function() eye.long, boss.cold = 0, 0 end
 
-local hooks: { [number]: boolean } = {}
-on.gancio = function(_, n) hooks[n[2]] = (if n[3] > 0 then true else nil) :: any end
+local hooks: { [number]: number } = {}    -- 1 the rope alone, 2 with the coil that gives it the shock
+on.gancio = function(_, n) hooks[n[2]] = (if n[3] > 0 then n[3] else nil) :: any end
+local coil = false                        -- on this player's own gun
+on.bobina = function(_, n) coil = n[2] > 0 end
+-- The platform on its way up (ospite.luau): which rings of it, and how long it has been coming.
+local lift = { mask = 0, t = 0.0, lock = 9.0, left = 0.0 }
+on.piatto = function(_, n)
+    if n[2] > 0 and (lift.mask == 0 or math.abs(lift.t - n[3]) > 0.35) then lift.t = n[3] end
+    -- Up there, it is drawn a moment more, until the blocks that take its place are seen.
+    if n[2] == 0 and lift.mask > 0 and lift.t > L.LIFT.waits + L.LIFT.takes - 0.5 then lift.left = 1.5 else lift.mask, lift.left = n[2], 0 end
+end
+on.agganciata = function() lift.lock = 0 end
 local arms = { n = 0, k = 0.0, hands = 0, nailed = false, flash = 0.0 }
 on.bracci = function(_, n) arms.n, arms.k, arms.hands = n[2], n[3], n[4] end
 on.braccio = function(_, n) arms.flash = 1; arms.n = n[2] end
 on.inchioda = function() arms.nailed, arms.flash = true, 2 end
 local pull = { id = 0, p = 0, t = 9.0 }
 on.tira = function(_, n) pull.id, pull.p, pull.t = n[2], n[3], 0 end
+local in_hand = ""
 local came: { number }? = nil
 on.arriva = function(_, n) came = { n[2], n[3], n[4], 0 } end
 on.muore = function(_, n)
@@ -121,6 +132,16 @@ core.event.on("core:tick", function(ev)
     cage += ((if caged then 1 else 0) - cage) * math.min(1, dt * 4)
     gen[3] = math.max(0, gen[3] - dt * 2); gen[4] = math.max(0, gen[4] - dt * 2)
     title_t += dt; pull.t += dt
+    lift.t += dt; lift.lock += dt
+    if lift.left > 0 then
+        lift.left -= dt
+        if lift.left <= 0 then lift.mask = 0 end
+    end
+    local shows = if coil and boss.part == 4 and core.held_item(1) == "lab:rope_gun" then "laboratorio:rampino_bobina_held" else ""
+    if shows ~= in_hand then
+        in_hand = shows
+        core.held_model(shows)
+    end
     arms.flash = math.max(0, arms.flash - dt * 1.4)
     C.dark += (dark - C.dark) * math.min(1, dt * 2.5)
     for id, o in orbs do
@@ -184,7 +205,20 @@ end
 local function link(ax: number, ay: number, az: number, bx: number, by: number, bz: number, s: number, name: string?)
     local dx, dy, dz = bx - ax, by - ay, bz - az
     local flat = math.sqrt(dx * dx + dz * dz)
-    core.render.model(C.model(name or "laboratorio:segmento"), (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, math.atan2(dx, -dz), s, math.atan2(dy, flat), 0, if dark > 0.8 then 0.1 else 0)
+    core.render.model(C.model(name or "laboratorio:segmento"), (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, math.atan2(-dx, -dz), s, math.atan2(dy, flat), 0, if dark > 0.8 then 0.1 else 0)
+end
+-- A rope or a cable of it, taut and trembling by `shakes`.
+local function line(ax: number, ay: number, az: number, bx: number, by: number, bz: number, name: string, shakes: number)
+    local long = math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2 + (bz - az) ^ 2)
+    local n = math.clamp(math.ceil(long / 0.8), 1, 60)
+    local px, py, pz = ax, ay, az
+    for i = 1, n do
+        local k = i / n
+        local off = math.sin(k * math.pi) * shakes * math.sin(clock * 17 + k * 9)
+        local qx, qy, qz = ax + (bx - ax) * k, ay + (by - ay) * k + off, az + (bz - az) * k
+        link(px, py, pz, qx, qy, qz, math.sqrt((qx - px) ^ 2 + (qy - py) ^ 2 + (qz - pz) ^ 2) * 1.02, name)
+        px, py, pz = qx, qy, qz
+    end
 end
 type V = { number }
 local function chain(pts: { V }, s0: number, s1: number)
@@ -384,6 +418,33 @@ core.render.pass("laboratorio:ospite", 100, function()
             core.render.fx("sparks", ex + dx * d, ey + dy * d, ez + dz * d, 1.6, 255, 190, 120, 255, clock * 3 % 1)
         end
     end
+    -- The floor coming back: the plates out of the pit, what is left of the lava running off them, and the lock.
+    if lift.mask > 0 and lift.t > L.LIFT.waits - 0.4 then
+        local top = L.lift(lift.t)
+        local jar = if lift.t > L.LIFT.waits then 0.02 * math.sin(clock * 60) else 0
+        for n = 1, 3 do
+            if bit32.band(lift.mask, bit32.lshift(1, n - 1)) ~= 0 then core.render.model(C.model("laboratorio:piattaforma" .. n), MX, top + jar - (if lift.left > 0 then 0.03 else 0.01), MZ, 0, 1) end
+        end
+        local cools = math.clamp(1 - (lift.t - L.LIFT.waits) / L.LIFT.takes, 0, 1)
+        for i = 0, if lift.left > 0 then -1 else 27 do
+            local a = i / 28 * 2 * math.pi
+            local r = if i % 2 == 0 then 21.6 else 6
+            local q = (clock * 0.8 + i * 0.37) % 1
+            local sx, sz = MX + math.cos(a) * r, MZ + math.sin(a) * r
+            core.render.fx("smoke", sx, top + q * 2.2, sz, 0.7 + q * 1.4, 190, 180, 172, math.floor(90 * (1 - q)), q)
+            if cools > 0.1 then core.render.fx("glow", sx, top - 0.5 - q * 2, sz, 0.5 * (1 - q) + 0.15, 255, 130, 40, math.floor(220 * cools), 0.5) end
+            if i % 7 == 0 then core.render.fx("sparks", MX + math.cos(a) * 21.9, top - 0.6, MZ + math.sin(a) * 21.9, 1.1, 255, 200, 120, 255, q) end
+        end
+    end
+    if lift.lock < 1.2 then
+        local q = lift.lock / 1.2
+        core.render.fx("ring", MX, FLOOR + 0.3, MZ, 8 + 15 * q, 235, 225, 210, math.floor(200 * (1 - q)), q)
+        for i = 0, 23 do
+            local a = i / 24 * 2 * math.pi
+            local r = if i % 2 == 0 then 21 else 13.5
+            core.render.fx("smoke", MX + math.cos(a) * r, FLOOR + 0.3 + q * 2, MZ + math.sin(a) * r, 1 + q * 2, 200, 195, 190, math.floor(170 * (1 - q)), q)
+        end
+    end
     -- What it has planted.
     for i, p in plants do
         local qx, qz = L.PLANTS[i].x + 0.5, L.PLANTS[i].z + 0.5
@@ -426,32 +487,67 @@ core.render.pass("laboratorio:ospite", 100, function()
     end
     -- The rope, and the arms that hold it.
     if boss.part == 4 then
-        for p in hooks do
+        if not coil and not arms.nailed then
+            for _, i in L.COILS do
+                local cx, cz = L.arm(i, L.COIL_R)
+                local up = FLOOR + 1.15 + 0.12 * math.sin(clock * 2 + i)
+                core.render.model(C.model("laboratorio:bobina_scossa"), cx, up, cz, clock * 1.2, 1.5, 0.3)
+                core.render.fx("glow", cx, up, cz, 1.1 + 0.15 * math.sin(clock * 9 + i), 110, 220, 255, 150, 0.5)
+                core.render.fx("ring", cx, FLOOR + 0.05, cz, 0.6 + 1.1 * (clock * 0.7 % 1), 110, 220, 255, 190, clock * 0.7 % 1)
+                -- Out of the dead arm it was in, a spark now and then.
+                if (clock * 1.3 + i * 0.37) % 1 < 0.22 then
+                    local ax, az = L.arm(i, L.COIL_R + 2.5)
+                    core.render.fx("bolt", ax, FLOOR + 3, az, 0.2, 150, 230, 255, 255, clock * 9 % 1, cx, up, cz)
+                end
+            end
+        end
+        for p, how in hooks do
             local hx, hy, hz = core.body_spot(p, 0.35, 1.05, 0.4)
             if hx == nil then
+                -- Out of the gun as its own holder sees it: ahead of the eye, right and low.
                 hx, hy, hz = core.player_pos(1)
-                local lx, _, lz = core.player_look(1)
-                if hx and lx then hx, hy, hz = hx + lx * 0.6 - lz * 0.3, hy + 1.15, hz + lz * 0.6 + lx * 0.3 end
+                local lx, ly, lz = core.player_look(1)
+                if hx and lx then
+                    local flat = math.max(0.01, math.sqrt(lx * lx + lz * lz))
+                    local rx, rz = -lz / flat, lx / flat
+                    hx = hx + lx * 0.9 + rx * 0.3 + ly * lx / flat * 0.33
+                    hy = hy + 1.62 + ly * 0.9 - flat * 0.33
+                    hz = hz + lz * 0.9 + rz * 0.3 + ly * lz / flat * 0.33
+                end
             end
             if hx then
-                local n = 14
-                for i = 0, n - 1 do
-                    local q, r = i / n, (i + 1) / n
-                    local fx, fy, fz = hx :: number, hy :: number, hz :: number
-                    local function at(k: number): (number, number, number)
-                        local sag = math.sin(k * math.pi) * 0.25 * math.sin(clock * 17 + k * 9)
-                        return fx + (x - fx) * k, fy + (y - fy) * k + sag, fz + (z - fz) * k
+                local fx, fy, fz = hx :: number, hy :: number, hz :: number
+                local long = math.sqrt((x - fx) ^ 2 + (y - fy) ^ 2 + (z - fz) ^ 2)
+                -- It ends in the flesh round the core, with the grapnel in it.
+                local reach = math.max(0.3, 1 - 1.7 / math.max(long, 2))
+                local tx, ty, tz = fx + (x - fx) * reach, fy + (y - fy) * reach, fz + (z - fz) * reach
+                line(fx, fy, fz, tx, ty, tz, "laboratorio:corda", 0.14)
+                link(tx, ty, tz, tx + (x - fx) / long, ty + (y - fy) / long, tz + (z - fz) / long, 1, "laboratorio:rampino")
+                if how > 1 then
+                    -- The coil's shocks, one after another along the rope, and into it.
+                    for k = 0, 1 do
+                        local q = (clock / 0.8 + k * 0.5) % 1
+                        local e = math.min(1, q + 0.16)
+                        local ax, ay, az = fx + (tx - fx) * q, fy + (ty - fy) * q, fz + (tz - fz) * q
+                        core.render.fx("bolt", ax, ay, az, 0.22, 150, 230, 255, 255, clock * 9 % 1, fx + (tx - fx) * e, fy + (ty - fy) * e, fz + (tz - fz) * e)
+                        core.render.fx("glow", ax, ay, az, 0.25 + 0.5 * q, 130, 225, 255, 200, 0.5)
                     end
-                    local ax, ay, az = at(q)
-                    local bx, by, bz = at(r)
-                    core.render.fx("streak", ax, ay, az, 0.07, 255, 206, 120, 230, 0.5, bx, by, bz)
+                    local q = clock / 0.8 % 0.5 * 2
+                    core.render.fx("glow", x, y, z, 3.2 + q, 120, 215, 255, math.floor(130 * (1 - q)), 0.5)
+                    for k = 0, 2 do
+                        local a, b = clock * 3.1 + k * 2.1, math.sin(clock * 5 + k * 1.7)
+                        if (clock * 4 + k * 0.33) % 1 < 0.55 then
+                            core.render.fx("bolt", tx, ty, tz, 0.3, 150, 230, 255, 255, (clock * 8 + k * 0.3) % 1, x + math.cos(a) * 2.4, y + b * 2, z + math.sin(a) * 2.4)
+                        end
+                    end
                 end
             end
         end
         for i = 1, arms.n do
             local ax, az = L.arm(i, 7.2)
-            local s = if arms.nailed then 0.42 + 0.1 * math.sin(clock * 30 + i) else 0.12
-            core.render.fx("streak", ax, 31.8, az, s, 255, 206, 100, if arms.nailed then 255 else 150, 0.5, x, y, z)
+            local s = 0.42 + 0.1 * math.sin(clock * 30 + i)
+            line(ax, 31.8, az, x, y, z, "laboratorio:cavo", 0.04)
+            if arms.nailed then core.render.fx("streak", ax, 31.8, az, s, 255, 206, 100, 255, 0.5, x, y, z) end
             core.render.fx("glow", ax, 31.8, az, if arms.nailed then 1.6 else 0.9, 255, 214, 120, 190, 0.5)
         end
         if arms.nailed then
@@ -499,6 +595,7 @@ core.hud.pass("laboratorio:ospite", 110, function()
             core.hud.rect(bx, 0.80, 0.066, 0.02, 14, 12, 18, 210)
             if f > 0 then core.hud.rect(bx - 0.03 * (1 - f) / asp, 0.80, 0.06 * f, 0.013, 255, 206, 96, 255) end
         end
+        core.hud.bar(0.79)
     end
 end)
 return M

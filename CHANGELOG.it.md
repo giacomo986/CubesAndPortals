@@ -35,7 +35,17 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **La fuga in kart.** Battuto l'Ospite scatta l'allarme: il laboratorio sta per subire una variazione di fase nella quarta
   dimensione, e bisogna andarsene. Fuori, intorno alla strada, il cielo si apre su altri universi: un pianeta tagliato a
   metà con gli strati in vista, pezzi di mondi alla deriva, e altri kart che corrono la stessa strada accanto e a testa in
-  giù. Per i mod: `core.sky_cosmos`.
+  giù: li guida chi guarda, con il suo kart e il suo aspetto. Per i mod: `core.sky_cosmos` e `core.render.own_body`.
+- **Le battute non finiscono più sotto le barre.** Il gioco tiene il conto di quante barre ci sono sopra gli oggetti
+  (salute, armatura, nitro, fame, esperienza, fiato) e le scritte si spostano appena sopra l'ultima; nitro e armatura
+  non si coprono più a vicenda. Per i mod: `core.hud.above` e `core.hud.bar`.
+- **L'Ospite, ultima parte:** agganciandolo si vede la corda vera, arancione, con il rampino piantato, e i bracci della
+  macchina lo tengono con cavi di ferro. I pezzi dei tentacoli ora seguono la curva anche in diagonale.
+- **Dopo la lava il pavimento torna per un motivo.** Dado manda su la piattaforma di riserva: la lava scende, i lastroni
+  salgono fumando dal pozzo e si agganciano, e chi era caduto là sotto sale con loro.
+- **Una bobina per il rampino, nell'ultima parte dell'Ospite.** Ai tre bracci spenti della macchina ci sono bobine ancora
+  buone: ci si passa sopra e una si monta sul rampino, dove si vede. Solo così la corda, agganciata, gli manda una scossa dopo
+  l'altra; ognuna lo rende un po' più solido, finché un braccio in più riesce ad afferrarlo. Una per ogni giocatore.
 - **Corda: si risale più di tre volte più in fretta** (Maiusc, da 3 a 10 metri al secondo), ovunque ci sia una corda.
 - **Laboratorio, dopo la prima prova.** Gli attrezzi si vedono in mano. Con un attrezzo in mano il tasto destro preme ciò
   che si ha davanti, e i comandi dell'attrezzo sono scritti sullo schermo. La trave della corda brilla e la torcia

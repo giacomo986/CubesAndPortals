@@ -753,6 +753,7 @@ core.render.mirror(x, y, z, yaw?, w?, h?)                -- uno specchio, solo d
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- scritte nel mondo, solo dentro un pass
 core.render.camera_read(id)                      -- la sua ultima immagine, 64 x 64 in base64 ("" se non ancora)
 core.render.photo(id, dati)                      -- una telecamera fatta di quell'immagine, mai disegnata
+core.render.own_body(x, y, z, yaw?, scala?, pitch?, roll?)   -- il corpo di questo giocatore com'è adesso, vestito, dipinto e in posa, con ciò che guida, disegnato ancora altrove; girato come fa render.model
 core.render.eye() -> x, y, z, qui, lx, ly, lz    -- dentro un pass: l'occhio nel mondo disegnato (da un portale, il suo capo lontano; qui false allora) e dove guarda
 core.render.time() -> secondi                    -- l'orologio di questa macchina, per animare ciò che un pass disegna (un mondo visto da un portale non riceve tick)
 core.overcast(quanto)                            -- cielo e nuvole grigi, 0..1: il meteo (mods/weather)
@@ -2598,6 +2599,14 @@ Opzioni > Video, come il fattore per cui crescono gli slot e le barre del motore
 schermo). Le misure qui sopra sono a 1: un mod allineato alle barre le
 moltiplica per questo, come fa `mods/hunger`. Il margine sotto la hotbar (0.02)
 non cresce.
+
+`core.hud.above(y)` tiene una battuta lontana dalle barre. Quante ce ne siano sopra la barra degli oggetti
+cambia da un momento all'altro (la salute, l'armatura, il nitro di un kart, la fame, il fiato o l'esperienza
+di un mod) e il motore ne tiene il conto: gli si dà dove starebbe il piede della riga più bassa, e risponde
+la stessa `y`, o quella appena sopra la barra più alta quando questa arriva più su. Si sposta di
+altrettanto tutto il blocco: `local up = foot - core.hud.above(foot)`. Un mod che disegna lassù una barra
+sua dice dove finisce, a ogni fotogramma, con `core.hud.bar(cima)`, come fa `mods/hunger`. Tutte e due
+parlano nelle misure del pass, `core.hud.zoom` compreso, e l'avviso del motore (`core.notice`) lo fa già.
 
 `core.hud.zoom(x, y, k)` ingrandisce di `k` ciò che il pass disegna dopo,
 attorno al punto `x, y` (frazioni dello schermo, come quelle di `text`): le
