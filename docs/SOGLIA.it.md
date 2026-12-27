@@ -40,6 +40,21 @@ Codice: `mondi.luau` (i sette mondi e il taglio in ognuno, uguale su server e sc
 `mostra.luau` (il corpo e la luce), `schermo.luau` (colpi, segni, barra). Un mondo solo, con le arene a 800 blocchi l'una
 dall'altra: cambiare stanza costa almeno 3 secondi, un portale nello stesso mondo niente, e ci si vede attraverso.
 
+### La Cripta (vera, dal 27 dicembre 2026)
+
+Il guscio non si apre a colpi: lo aprono le bombe di Pepe. I colpi ai solchi, o all'eco, ne staccano **polvere nera**; tre
+mucchi portati nella pentola, accanto a Pepe e Bruno, fanno una bomba. Ogni bomba scopre il nocciolo per quattro colpi:
+
+1. **Le rovine.** Pepe la lancia da fuori.
+2. **La lava sale** ogni 17 secondi e resta 6 secondi: ci si salva sulle tombe. Bruno apre un varco nel guscio, ma il
+   congegno deve scaldarsi per 9 secondi: se l'eco arriva sotto il palco ne perde 4. Un colpo la ferma un momento.
+3. **Le stanze di prova.** La polvere cade su quattro pezzi appesi sopra la cripta: ci si arriva da un portale e si salta
+   dall'uno all'altro. Da fuori non passa più niente: Bruno prende la bomba, entra lui e la accende.
+
+`/battaglia 2 1`, `2 2` e `2 3` partono da lì. Codice: `cripta.luau` (server), `cripta_pianta.luau` (il terreno e la marea),
+`cripta_schermo.luau`, `faces.luau`. Modelli e battute registrate sono quelli del laboratorio. Le battute nuove, i tre atti
+e i numeri sono proposte di Claude; che sia Bruno ad accendere la bomba è deciso.
+
 ### Chi combatte da vicino
 
 * **L'eco**: una copia del corpo alta tre blocchi, con lo stesso taglio, che cammina nell'arena; una per giocatore, fino a
@@ -110,8 +125,8 @@ Le dà `/entita misura`. **Android non è misurato**, né un PC lento.
 
 ## Manca, per le prossime tappe
 
-* Le arene vere, una alla volta: la Cripta con la bomba di Bruno; il laboratorio, la valle e le isole da cavalcare; la Secca
-  con le navi; il cimitero e la wasteland insieme. I personaggi oggi sono solo battute ed effetti: non si vedono.
+* Le altre arene vere, una alla volta: il laboratorio, la valle e le isole da cavalcare; la Secca
+  con le navi; il cimitero e la wasteland insieme. Fuori dalla Cripta i personaggi oggi sono solo battute ed effetti: non si vedono.
 * Le ultime due tacche, il ventre e il più alto, e il finale. Chiusi i sette mondi il gioco lo dice e si ferma lì.
 * Le armi vere che ognuno porta con sé dalla storia: oggi il corredo è uguale per tutti. Il corpo non è solido: ci si passa attraverso.
 * La forza del nemico non cambia con il numero dei giocatori.

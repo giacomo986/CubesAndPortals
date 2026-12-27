@@ -6,6 +6,7 @@ local C = require("./corpo")
 local L = require("./layout")
 local M = require("./mondi")
 local V = require("./mostra")
+local K = require("./cripta_schermo")
 local N = #M.LIST
 local G = L.G + 1
 type Mark = { kind: string, x: number, z: number, r: number, t: number, born: number, dx: number, dz: number }
@@ -48,10 +49,7 @@ core.event.on("core:net_message", function(ev)
     if w[1] == "segno" then
         table.insert(marks, { kind = w[2], x = n(3), z = n(4), r = n(5), t = n(6), born = V.t, dx = n(7), dz = n(8) })
     elseif w[1] == "sparo" then
-        local x, y, z = core.player_pos(n(2))
-        if x and y and z then
-            table.insert(shots, { x = n(3), y = n(4), z = n(5), fx = x, fy = y + 1.25, fz = z, t = V.clock, got = n(6) })
-        end
+        table.insert(shots, { x = n(5), y = n(6), z = n(7), fx = n(2), fy = n(3), fz = n(4), t = V.clock, got = n(8) })
     elseif w[1] == "echi" then
         local ids = {}
         for k = 2, #w do table.insert(ids, n(k)) end
@@ -83,10 +81,7 @@ core.event.on("core:net_message", function(ev)
     elseif w[1] == "raccolta" then lying[n(2)] = nil
     elseif w[1] == "mie" then splinters = n(2)
     elseif w[1] == "lancio" then
-        local x, y, z = core.player_pos(n(2))
-        if x and y and z then
-            table.insert(thrown, { x = n(3), y = n(4), z = n(5), fx = x, fy = y + 1.3, fz = z, t = V.clock, secs = n(6), got = n(7) })
-        end
+        table.insert(thrown, { x = n(5), y = n(6), z = n(7), fx = n(2), fy = n(3), fz = n(4), t = V.clock, secs = n(8), got = n(9) })
     elseif w[1] == "colpo" then blow, blow_t = w[2], 2.4
     elseif w[1] == "scoperto" then blow, blow_t = "Il nocciolo è scoperto!", 2.4
     elseif w[1] == "bordata" then volley = V.clock
@@ -401,7 +396,7 @@ core.hud.pass("soglia:battaglia", 90, function()
             local f = math.clamp(q.cracks / q.need, 0, 1)
             core.hud.rect(0.5 - 0.18 * (1 - f) * wide, 0.083, 0.36 * f, 0.007, 170, 96, 250, 245)
         end
-        word(0.5, 0.100, if bare then "Colpisci il nocciolo. Quello dell'eco si apre dopo un suo colpo" else "Colpisci i solchi viola, o la sua eco: aprono il nocciolo", 0.019, 226, 218, 240, 225)
+        word(0.5, 0.100, if not bare and V.i == K.I then K.hint() elseif bare then "Colpisci il nocciolo. Quello dell'eco si apre dopo un suo colpo" else "Colpisci i solchi viola, o la sua eco: aprono il nocciolo", 0.019, 226, 218, 240, 225)
     elseif q == nil then
         word(0.5, 0.082, if gone == N then "I sette mondi sono chiusi. Restano due tacche: qui non si combattono ancora." else "Scegli un mondo: ogni portale è una tacca", 0.019, 226, 218, 240, 225)
     end

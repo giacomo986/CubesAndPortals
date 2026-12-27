@@ -31,7 +31,7 @@ local LYING = 8                             -- on the ground of an arena
 type Echo = { i: number, id: number, life: number, cool: number, x: number, z: number, look: number,
     -- Its blow: which ("" none), when it lands and is over, which way, and who it has struck.
     kind: string, turn: number, at: number, over: number, a: number, way: number, high: boolean, was: number, hit: { [number]: boolean },
-    open: number, took: number, up: boolean }
+    open: number, took: number, up: boolean, shy: number }
 type Splinter = { i: number, n: number, x: number, z: number, t: number }
 type Thrown = { i: number, t: number, p: number, body: number, echo: number }
 local echoes: { Echo } = {}
@@ -47,6 +47,8 @@ type Battle = {
     there: (i: number) -> { number }, tells: (i: number, text: string) -> (), sound: (i: number, name: string) -> (),
     hurts: (p: number, n: number) -> (), ground: (i: number, dx: number, dz: number) -> (number, number),
     cracks: (i: number, n: number) -> (), core: (i: number, n: number) -> (), bare: (i: number) -> boolean, floats: (p: number) -> boolean, open: (i: number) -> boolean,
+    -- Where it goes instead of after a player, and what happens if it gets there (cripta.luau).
+    lure: (i: number) -> (number?, number?), caught: (i: number) -> (),
 }
 local B: Battle
 
@@ -79,6 +81,11 @@ local function gone(k: number)
 end
 -- What that much damage on an echo is worth on the body.
 local function struck(e: Echo, damage: number)
+    if B.lure(e.i) then
+        -- Struck on its way there, it stops a moment.
+        e.shy = T + 1.8
+        core.mob_hunt(e.id, 0)
+    end
     if B.bare(e.i) then
         if T > e.open then
             B.tells(e.i, `ecochiusa\t{e.id}`)
@@ -189,6 +196,19 @@ local function walks(e: Echo, list: { number })
         return
     end
     if T < e.open or near == 0 then return end
+    local lx, lz = B.lure(e.i)
+    if lx and lz then
+        if T < e.shy then return end
+        if (lx - x) ^ 2 + (lz - z) ^ 2 < 5 then
+            e.shy = T + 5
+            B.caught(e.i)
+        elseif T > e.look then
+            e.look = T + 0.5
+            core.mob_hunt(e.id, 0)
+            core.mob_goto(e.id, math.floor(lx), math.floor(y + 0.5), math.floor(lz))
+        end
+        return
+    end
     if T > e.cool and best < (if e.turn % 2 == 0 then ROUND - 1.5 else FAR - 1.5) ^ 2 then
         core.mob_hunt(e.id, 0)
         e.turn += 1
@@ -291,7 +311,7 @@ function E.tick(t: number, battle: Battle)
             if id > 0 then
                 core.mob_undying(id)
                 local e: Echo = { i = i, id = id, life = LIFE, cool = T + 1.5, x = 0, z = 0, look = 0,
-                    kind = "", turn = 0, at = 0, over = 0, a = 0, way = 1, high = false, was = 0, hit = {}, open = 0, took = 0, up = false }
+                    kind = "", turn = 0, at = 0, over = 0, a = 0, way = 1, high = false, was = 0, hit = {}, open = 0, took = 0, up = false, shy = 0 }
                 table.insert(echoes, e)
             end
         end

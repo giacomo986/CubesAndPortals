@@ -23,6 +23,9 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   passa agli altri, che si fanno più duri, e chi ci combatteva viene ad aiutare. Chi non ha da sparare colpisce la sua
   eco, una copia piccola che cammina nell'arena, con qualsiasi arma, o lancia le schegge che lascia. `/battaglia` (admin). Più corpi di
   `core.render.blocks` con numeri vicini ora si vedono tutti: prima ogni coppia diventava uno solo.
+- **La Cripta della battaglia** (`tools/soglia.sh`, `/battaglia 2`). La prima delle sette arene fatta davvero: Pepe e Bruno sono
+  lì, la polvere nera che cade dai solchi si porta alla pentola e diventa la bomba che apre il guscio, in tre atti: le rovine,
+  la lava che sale, le stanze di prova appese dove Bruno entra e la accende. `/battaglia 2 3` parte dal terzo.
 - **La Secca, il mare di nebbia della Lanterna.** Con l'add-on `morsalto`: si chiama la nave, si sale e si parla con Nina, a
   prua; parte chi è a bordo. Lì Vela affronta la sentinella che le ha preso la famiglia, in tre parti: la luce, l'abbordaggio,
   il buio. Dal finale si esce con la lente del faro, la chiave che mancava per l'ultimo atto del laboratorio; Vela riporta a

@@ -23,6 +23,9 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   outros, que ficam mais duros, e quem lutava ali vem ajudar. Quem não tem com que atirar golpeia o eco
   dele, uma cópia pequena que anda pela arena, com qualquer arma, ou lança os estilhaços que ele deixa. `/battaglia` (admin). Vários corpos de
   `core.render.blocks` com números vizinhos agora aparecem todos: antes, cada par virava um só.
+- **A Cripta da batalha** (`tools/soglia.sh`, `/battaglia 2`). A primeira das sete arenas feita de verdade: Pepe e Bruno estão
+  lá, a pólvora preta que cai dos sulcos vai para o caldeirão e vira a bomba que abre a casca, em três atos: as ruínas, a lava
+  que sobe, as salas de teste suspensas onde Bruno entra e a acende. `/battaglia 2 3` começa no terceiro.
 - **A Secca, o mar de névoa da Lanterna.** Com o add-on `morsalto`: chame o navio, suba e fale com Nina, na proa; vai quem está
   a bordo. Lá Vela enfrenta a sentinela que levou a família dela, em três partes: a luz, a abordagem, o escuro. O final dá a
   lente do farol, a chave que faltava para o último ato do laboratório; Vela leva para casa quem pedir. `/secca 1`, `2`, `3`,

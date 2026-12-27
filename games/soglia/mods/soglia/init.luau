@@ -7,11 +7,13 @@
 -- corpo.luau: the body, four-dimensional, and how it is cut. mondi.luau: the
 -- seven worlds, and the cut in each. layout.luau: the ground. battaglia.luau, on
 -- the server: the fight. echi.luau: the echo, for whoever fights hand to hand,
--- and the splinters to throw. mostra.luau and schermo.luau, on a player's machine:
+-- and the splinters to throw. cripta*.luau: the crypt's own battle, with Pepe and
+-- Bruno. mostra.luau and schermo.luau, on a player's machine:
 -- the cuts and the light; the marks of its blows, and the screen.
 if core.side() == "client" then
     core.world_glow(0.30, 0.26, 0.42)
     require("@self/mostra")
+    require("@self/cripta_schermo")
     require("@self/schermo")
     return
 end
@@ -26,6 +28,7 @@ local M = require("@self/mondi")
 local C = require("@self/corpo")
 local E = require("@self/echi")
 local B = require("@self/battaglia")
+local K = require("@self/cripta")
 for i, name in C.BLOCKS do
     core.register_node("soglia:" .. name, 40, 28, 60, true, C.LIGHT[name] or 0, "", 0, 999, "stone")
 end
@@ -56,7 +59,7 @@ core.event.on("core:command", function(ev)
         core.notice(ev.player, "/entita 1-6 | 0 | giro | misura")
     end
 end)
-core.command("battaglia", "[capo | N | apri N | togli N | ferma | via] -- capo: from the start; N: into world N (1 Secca, 2 cripta, 3 cimitero, 4 wasteland, 5 laboratorio, 6 Basoalth, 7 isole; 0 the ring); apri: its core bare; togli: its notch gone; ferma, via: the enemy's blows off and on", "admin")
+core.command("battaglia", "[capo | N | N atto | apri N | togli N | ferma | via] -- capo: from the start; N: into world N (1 Secca, 2 cripta, 3 cimitero, 4 wasteland, 5 laboratorio, 6 Basoalth, 7 isole; 0 the ring), from its act 1, 2 or 3; apri: its core bare; togli: its notch gone; ferma, via: the enemy's blows off and on", "admin")
 core.event.on("core:command", function(ev)
     if ev.name ~= "battaglia" then return end
     local w = string.split(ev.args :: string, " ")
@@ -66,7 +69,9 @@ core.event.on("core:command", function(ev)
     elseif ev.args == "ferma" or ev.args == "via" then B.on = ev.args == "via"
     elseif known and n and n > 0 and w[1] == "apri" then B.bares(n)
     elseif known and n and n > 0 and w[1] == "togli" then B.closes(n)
-    elseif known and n and w[2] == nil then
+    elseif known and n and (w[2] == nil or tonumber(w[1])) then
+        n = tonumber(w[1]) or n
+        if w[2] and n > 0 and n <= #M.LIST then B.act(n, math.clamp(tonumber(w[2]) or 1, 1, 3) // 1) end
         if n == 0 then core.player_place(ev.player, L.SPAWN.x, L.SPAWN.y, L.SPAWN.z, 0, 0.2, -1)
         else core.player_place(ev.player, M.LIST[n].x + 0.5, L.G + 1.1, 23.5, 0, 0.1, -1) end
     else
@@ -117,7 +122,7 @@ core.event.on("core:tick", function(ev)
             for _, k in KIT do if core.bag_count(p, k[1]) == 0 then core.give_item(p, k[1], k[2]) end end
         else B.falls(p, x, y) end
         now[p] = true
-        for _, id in core.mob_ids(x, y, z, 64, true) do if not E.mine(id) then core.mob_remove(id) end end
+        for _, id in core.mob_ids(x, y, z, 64, true) do if not E.mine(id) and not K.mine(id) then core.mob_remove(id) end end
     end
     seen = now
 end)

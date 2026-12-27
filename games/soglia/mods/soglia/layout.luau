@@ -2,6 +2,7 @@
 -- The threshold: a ring of dark stone round a pit, broken at the rim, and
 -- pieces of the worlds already eaten hanging in the black round it; and, 800
 -- nodes apart, the ground of the seven worlds it is fought in (mondi.luau).
+local P = require("./cripta_pianta")
 local L = {}
 L.G = 64                                    -- the ring's top is walked on at G + 1
 L.IN, L.OUT = 31, 76                        -- the ring, from its middle at 0, 0
@@ -27,7 +28,6 @@ local function wood(x: number, z: number, at: { { number } }, w: number): boolea
     return false
 end
 local CORNERS = { { -14, -13 }, { 12, -13 }, { -14, 11 }, { 12, 11 } }
-local SIX = { { -18, 0 }, { 16, 0 }, { -10, -16 }, { 8, -16 }, { -10, 14 }, { 8, 14 } }
 local WRECKS = { { -15, -9, 5, 3 }, { 9, -12, 3, 5 }, { -12, 10, 3, 5 }, { 11, 9, 6, 3 }, { -2, -17, 5, 3 } }
 local BAGS = { { -14, -12, 7, 1 }, { 6, -12, 7, 1 }, { -4, -4, 7, 1 }, { -17, 3, 7, 1 }, { 10, 3, 7, 1 }, { -4, 12, 7, 1 } }
 local function inside(x: number, z: number, list: { { number } }): boolean
@@ -45,12 +45,7 @@ local GROUND: { Ground } = {
         local mast = wood(x, z, CORNERS, 2)
         return if z % 4 == 0 then "albero" else "assi", "albero", if mast or rail then "albero" else nil, if rail then 1 else 7 + x % 3
     end,
-    -- The crypt: a channel of lava with four ways over it.
-    function(x, z, d, n)
-        if d > 29 - n * 3 then return nil, nil, nil, nil end
-        local lava = d > 21 and d < 24.5 and math.abs(x) > 4 and math.abs(z) > 4 and z < 12
-        return if lava then "lava" else "mattone", "mattone", if wood(x, z, SIX, 2) then "mattone" else nil, 5 + z % 3
-    end,
+    P.ground,
     function(x, z, d, n)
         if d > 29 - n * 4 then return nil, nil, nil, nil end
         local path = math.abs(x) < 2
@@ -109,6 +104,14 @@ local function arena(ctx: any, id: any, i: number)
                 for y = L.G + 1, L.G + high do core.set_block(x, y, z, id[on]) end
             end
         end
+    end
+    if i == P.I then
+        P.builds(function(x, y, z, name)
+            x, y = X + x, L.G + y
+            if x >= ctx.min_x and x <= ctx.max_x and z >= ctx.min_z and z <= ctx.max_z then core.set_block(x, y, z, id[name]) end
+        end)
+        frames(ctx, id, X + P.IN[1], L.G + 3, P.IN[2])
+        frames(ctx, id, X + P.OUT[1], L.G + P.UP + 3, P.OUT[2])
     end
     frames(ctx, id, X, L.G + 3, 26)
 end
