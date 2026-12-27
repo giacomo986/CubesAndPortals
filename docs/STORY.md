@@ -63,7 +63,7 @@ Decided by Giacomo (12 and 26 December 2026):
   sleeves too long, found after the Lantern, is the clue that prepares it. The guilt of the engineer, who
   split the world and fights what he would have become had the entity taken him. And the whole game.
 
-Links proposed by Claude, to approve:
+Links proposed by Claude, approved by Giacomo on 27 December 2026:
 
 1. **The lever.** The accident forced him, but it was he who pulled the lever. That is the guilt he
    carries, and in the keys' last memory he says it.
@@ -86,6 +86,15 @@ Links proposed by Claude, to approve:
 
 With the entity beaten, the finished machine **joins the world back**. Every split world stays
 reachable: what was built and won is kept, and the sandbox goes on after the credits.
+
+Decided by Giacomo on 27 December 2026, with changes possible later:
+
+- The fight in five phases and the way there are confirmed, as in the working document about the entity.
+- The **sentinels are fingers** of Tetrakar's body, not servants.
+- The **Morsalto** is saved, repaired and made stronger.
+- The **laboratory is made again from scratch**, so that it has all the story needs, and so that the first fight, the one with
+  l'Ospite, is more gripping.
+- The **name Tetrakar** comes out of the laboratory, in the last act. Nobody says it before.
 
 ## How it is told
 
@@ -246,9 +255,7 @@ helps him and always says "You'll get hurt, Pepe." "Not this time!"
 
 ## Still to decide
 
-- Tetrakar: the phases before the last, and which worlds the final fight crosses.
-- Who is the first to say the name Tetrakar in the game.
-- The links in the engineer's story, and what becomes of the other copies when the world is joined back.
+- What becomes of the engineer's other copies when the world is joined back.
 - The graveyard and the wasteland in detail (the proposals above and in SPOSI_E_ORCO.it.md).
 - How the newlyweds fight in the final battle: from opposite sides of the entity, each in their own
   style, and which phase brings them closer.

@@ -64,7 +64,7 @@ Deciso da Giacomo (12 e 26 dicembre 2026):
   dell'ingegnere, che ha spezzato il mondo e combatte quello che sarebbe diventato se l'entità avesse
   preso lui. E tutto il gioco.
 
-Raccordi proposti da Claude, da approvare:
+Raccordi proposti da Claude, approvati da Giacomo il 27 dicembre 2026:
 
 1. **La leva.** L'incidente l'ha costretto, ma la leva l'ha abbassata lui. È la colpa che si porta dietro,
    e nell'ultimo ricordo delle chiavi la dice.
@@ -87,6 +87,15 @@ Raccordi proposti da Claude, da approvare:
 
 Battuta l'entità, la macchina completa **ricompone il mondo**. Tutti i mondi divisi restano
 raggiungibili: ciò che è stato costruito e vinto resta, e il sandbox continua dopo i titoli di coda.
+
+Deciso da Giacomo il 27 dicembre 2026, con possibili modifiche in seguito:
+
+- Lo scontro in cinque fasi e il modo in cui ci si arriva sono confermati, come nel documento di lavoro sull'entità.
+- Le **sentinelle sono dita** del corpo di Tetrakar, non servi.
+- La **Morsalto** si salva, e viene riparata e potenziata.
+- Il **laboratorio si rifà da capo**, perché abbia tutto quello che serve alla storia e perché il primo combattimento, quello con
+  l'Ospite, sia più avvincente.
+- Il **nome Tetrakar** viene fuori dal laboratorio, nell'ultimo atto. Prima nessuno lo dice.
 
 ## Come è raccontata
 
@@ -249,9 +258,7 @@ aiuta e gli dice sempre "Ti farai male, Pepe." "Questa volta no!"
 
 ## Ancora da decidere
 
-- Tetrakar: le fasi prima dell'ultima, e quali mondi attraversa lo scontro finale.
-- Chi dice per primo il nome Tetrakar nel gioco.
-- I raccordi della storia dell'ingegnere, e che ne è delle altre copie quando il mondo si ricompone.
+- Che ne è delle altre copie dell'ingegnere quando il mondo si ricompone.
 - Il cimitero e la wasteland nel dettaglio (le proposte qui sopra e in SPOSI_E_ORCO.it.md).
 - Come gli sposi combattono nella battaglia finale: da lati opposti dell'entità, ognuno con il
   suo stile, e quale fase li avvicina.

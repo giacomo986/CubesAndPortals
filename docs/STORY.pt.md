@@ -62,7 +62,7 @@ Decidido por Giacomo (12 e 26 de dezembro de 2026):
   engenheiro, que partiu o mundo e luta contra o que teria se tornado se a entidade o tivesse levado. E o
   jogo inteiro.
 
-Ligações propostas por Claude, a aprovar:
+Ligações propostas por Claude, aprovadas por Giacomo em 27 de dezembro de 2026:
 
 1. **A alavanca.** O acidente o obrigou, mas foi ele quem baixou a alavanca. É a culpa que carrega, e na
    última lembrança das chaves ele a diz.
@@ -86,6 +86,15 @@ Ligações propostas por Claude, a aprovar:
 Vencida a entidade, a máquina completa **junta o mundo de novo**. Todos os mundos partidos
 continuam acessíveis: o que foi construído e conquistado fica, e o sandbox continua depois dos
 créditos.
+
+Decidido por Giacomo em 27 de dezembro de 2026, com possíveis mudanças depois:
+
+- A luta em cinco fases e o caminho até ela estão confirmados, como no documento de trabalho sobre a entidade.
+- As **sentinelas são dedos** do corpo de Tetrakar, não servos.
+- A **Morsalto** é salva, consertada e melhorada.
+- O **laboratório é refeito do zero**, para ter tudo o que a história precisa e para que a primeira luta, a contra o Ospite,
+  seja mais empolgante.
+- O **nome Tetrakar** sai do laboratório, no último ato. Antes disso ninguém o diz.
 
 ## Como é contada
 
@@ -249,9 +258,7 @@ sempre diz "Você vai se machucar, Pepe." "Desta vez não!"
 
 ## Ainda a decidir
 
-- Tetrakar: as fases antes da última, e por quais mundos passa a luta final.
-- Quem é o primeiro a dizer o nome Tetrakar no jogo.
-- As ligações da história do engenheiro, e o que acontece com as outras cópias quando o mundo se junta.
+- O que acontece com as outras cópias do engenheiro quando o mundo se junta.
 - O cemitério e a terra devastada em detalhe (as propostas acima e em SPOSI_E_ORCO.it.md).
 - Como os noivos lutam na batalha final: de lados opostos da entidade, cada um no seu estilo, e
   qual fase os aproxima.

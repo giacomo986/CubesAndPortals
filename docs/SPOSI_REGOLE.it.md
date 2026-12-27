@@ -148,6 +148,7 @@ decisione sulla Morte).
 
 ## Ancora aperto
 
-- L'entità finale, **Tetrakar** (nome deciso il 26 dicembre; la Morte e gli sposi non lo dicono mai): ultima forma, fasi, mondi che attraversa.
+- L'entità finale, **Tetrakar** (nome deciso il 26 dicembre; la Morte e gli sposi non lo dicono mai): fasi e ultima forma sono
+  confermate da Giacomo (27 dicembre), il nome viene fuori dal laboratorio nell'ultimo atto. Tutto da costruire.
 - Come gli sposi combattono nella battaglia finale (la proposta è in SPOSI_E_ORCO.it.md).
 - Le battute, il mezzo di Tobia («il carrozzone») e come si difendono i tre anelli, i nomi dei passeggeri e delle anime, i prezzi e i numeri scritti da Claude: provati, mai approvati.
