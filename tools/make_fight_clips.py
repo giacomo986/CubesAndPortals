@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The moves of a stylish fight: written into the robot's skeleton and the graveyard's.
 
-    tools/make_fight_clips.py [robot|pala|novelli|anime|trascinato]    (needs nothing but Python; with a name, that one alone)
+    tools/make_fight_clips.py [robot|pala|novelli|anime|trascinato|pubblico]    (needs nothing but Python; with a name, that one alone)
 
 Poses by hand, a few to a move, and the turns between them left to the
 engine. A pose says how each bone is turned from the way it hangs at rest, in
@@ -616,6 +616,27 @@ BURN = {
 }
 
 
+# The race's public (games/wasteland, pista.luau): it hops with its arms up, and the bomb in one of them; and throws it, with a
+# step and the whole back, letting go at .75. And who has somebody on a rope, on a trike: hauling at it, hand over hand.
+PUBLIC = {
+    "tifo": [(t, pose(legs(6 - 16 * up, -6 + 14 * up, .14 * (1 - up)), {SPINE: (4 * up, 8 * s), HEAD: (12 * up, -6 * s), AR: (146 + 14 * up, 0, 36 + 8 * s), FR: (24 - 16 * up,),
+                                                                       AL: (146 + 14 * up, 0, -36 + 8 * s), FL: (24 - 16 * up,)}))
+             for t, up, s in ((0, 0, 0), (.16, 1, 1), (.34, 0, 0), (.5, 1, -1), (.68, 0, 0))],
+    "bomba": [(0, pose(legs(-6, 8), {AR: (60, 0, 12), FR: (50,), AL: (40, 0, -10), FL: (60,)})),
+              (.28, pose(legs(-34, 40, .2), {SPINE: (14, -30), CHEST: (10, -20), HEAD: (-6, 34), AR: (-40, 0, 40), FR: (50,), HR: (16,), AL: (84, 10, -8), FL: (12,)})),
+              (.55, pose(legs(-40, 48, .26), {SPINE: (20, -36), CHEST: (14, -24), HEAD: (-10, 40), AR: (-58, 0, 52), FR: (64,), HR: (24,), AL: (100, 14, -6), FL: (6,)})),
+              (.75, pose(legs(-46, 50, .24), {SPINE: (-12, 14), CHEST: (-8, 14), HEAD: (10, -8), AR: (146, 0, 6), FR: (10,), HR: (-20,), AL: (10, 0, -26), FL: (34,)})),
+              (.92, pose(legs(-48, 52, .3), {SPINE: (-30, 30), CHEST: (-16, 20), HEAD: (22, -20), AR: (50, 24, -14), FR: (6,), HR: (-20,), AL: (-30, 0, -30), FL: (30,)})),
+              (1.2, pose(legs(-24, 28, .1), {SPINE: (-12, 10), HEAD: (14, -4), AR: (30, 0, 4), FR: (30,), AL: (0, 0, -16), FL: (30,)})),
+              (1.5, pose(legs(-6, 8), {AR: (60, 0, 12), FR: (50,), AL: (40, 0, -10), FL: (60,)}))],
+}
+HAULS = {
+    "tira": [(t, pose(legs(34, 40, .1), {SPINE: (12 + 10 * b, 14 * s), CHEST: (6 + 4 * b, 8 * s), HEAD: (-6 - 8 * b, -14 * s), AR: (74 - 26 * s, -8), FR: (18 + 42 * (s + 1) / 2,),
+                                         AL: (74 + 26 * s, 8), FL: (18 + 42 * (1 - s) / 2,)}))
+             for t, s, b in ((0, 0, 0), (.14, 1, 1), (.28, 0, .2), (.42, -1, 1), (.56, 0, 0))],
+}
+
+
 # On a harpoon's rope, behind the buggy (games/wasteland, arpione.luau): flat out on the belly and head first, both hands to
 # the rope, wriggling to be off it, the legs kicking by turns. It goes round without a seam.
 def thrown(t, s, k):
@@ -629,7 +650,7 @@ def thrown(t, s, k):
 DRAGGED = {"trascinato": [thrown(round(i * .08, 2), math.sin(i * math.pi / 6), math.cos(i * math.pi / 3)) for i in range(13)]}
 # Whoever can be harpooned; and the same ones when they are half undone: their own cubes, painted otherwise.
 HARPOONED = ("moltiplicato", "invitato_cugina", "invitato_parroco", "invitato_testimone", "invitato_zio", "esattore", "fila_testa", "fila_corpo",
-             "fila_coda", "vedetta", "spurgo", "tamburino", "trainato", "trainato_piedi", "tobia")
+             "fila_coda", "vedetta", "spurgo", "tamburino", "trainato", "trainato_piedi", "tobia", "abitante")
 UNDONE = {"esattore": "esattore_rotto", "vedetta": "vedetta_rotta", "spurgo": "spurgo_rotto", "tamburino": "tamburino_rotto", "trainato": "trainato_rotto"}
 
 
@@ -675,6 +696,12 @@ def main():
         m = Rig(f"{ROOT}/games/wasteland/mods/wasteland/moltiplicato.gltf")
         dead(m, BURN)
         return print("moltiplicato", [len(b) for b in m.bins])
+    if sys.argv[1:] == ["pubblico"]:
+        for kind, clips in (("abitante", PUBLIC), ("moltiplicato", HAULS)):
+            m = Rig(f"{ROOT}/games/wasteland/mods/wasteland/{kind}.gltf")
+            dead(m, clips)
+            print(kind, [len(b) for b in m.bins])
+        return
     if sys.argv[1:] == ["novelli"]:
         return novelli()
     r = Rig(os.path.realpath(f"{ROOT}/mods/robot/robot.gltf"))

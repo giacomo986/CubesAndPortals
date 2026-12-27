@@ -102,10 +102,28 @@ fino alla chiesetta: Tobia è legato lì, e ride ancora. Il velo di Lisandra, pr
 ## Il Gran Premio dei Moltiplicati
 
 Missione secondaria, appena si ha il buggy. A sinistra della strada, dopo la chiesetta, c'è un vecchio **autodromo**: due giri contro tre tricicli, tutti
-guidati dallo stesso uomo, che non sa mai se ha vinto. L'arpione è ammesso e manda in testacoda. Chi esce di pista ci viene rimesso, chi scende si
-ritira. La prima vittoria dà 25 rottami e una marmitta che fa andare il buggy più forte per sempre; poi resta il proprio record da battere.
+guidati dallo stesso uomo, che non sa mai se ha vinto. Chi esce di pista ci viene rimesso, chi scende si ritira.
 
-`/wasteland autodromo` porta lì con il buggy, `/wasteland autodromo 2` direttamente in griglia.
+**Tre coppe**, ognuna più dura della precedente (più bombe, attese più corte, avversari più veloci). Il **bronzo** dà 25 rottami e una marmitta che fa andare
+il buggy più forte per sempre; l'**argento** 40 rottami e un verricello che rende la fionda più forte; l'**oro** 80 rottami, e la coppa viaggia sul buggy.
+Quelle vinte stanno accanto a chi dà il via. Poi resta il proprio record da battere, uno per coppa.
+
+- **Il rampino degli avversari**: prendono di mira chi è davanti (una fila di luci rosse, per quasi un secondo: chi scarta non viene preso), poi per due
+  secondi si fanno tirare e lo rallentano. Può toccare al giocatore o a un altro di loro. Una sterzata secca o il nitro spezzano la corda prima, e chi la
+  teneva sbanda.
+- **La fionda**: l'arpione su chi è davanti fa lo stesso per il giocatore. Dopo due secondi, o sparando di nuovo, la corda si stacca e si parte di scatto.
+  Su chi è di fianco o dietro manda in testacoda.
+- **I tre**: il rosso sperona (suona, si accende di rosso e punta), il giallo usa sempre il rampino, il blu lascia chiazze d'olio.
+- **Il pubblico**: gli abitanti delle wasteland lanciano bombe dal bordo, dove sta per passare qualcuno; il cerchio rosso dice dove cadono. Chi c'è dentro
+  rallenta, il giocatore si fa anche male, ma non muore mai. Un arpione alla bomba in volo, o a chi l'ha in mano, la manda a chi segue. Si possono anche
+  trascinare o investire; alla corsa dopo ci sono di nuovo.
+- **La scorciatoia**: prima dell'ultima curva, a sinistra, un passaggio fra i rottami: più corto di una trentina di metri, stretto, e con gente sui muri che
+  tira solo al giocatore.
+
+Codice: `gara.luau` (la corsa), `pista.luau` (rampini, bombe, i tre caratteri, la fionda; le tre coppe in `LEVELS`), `pubblico.luau` (schermo), `L.short` in
+`layout.luau` (la scorciatoia).
+
+`/wasteland autodromo` porta lì con il buggy; `/wasteland autodromo bronzo`, `argento` o `oro` direttamente in griglia.
 
 ## Tobia alleato e il Divoratore di strade
 

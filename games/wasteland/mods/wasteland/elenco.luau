@@ -10,7 +10,10 @@ local HUNT = {
     "Ti insegue: portalo nella gola. Quando resta incastrato, tre strappi al cuore.",
 }
 local function race(): Task
-    return { title = "Il Gran Premio dei Moltiplicati", hint = "Al vecchio autodromo, a sinistra della strada dopo la chiesetta: due giri contro tre uguali. Parla con chi dà il via.", done = is("gara"), side = true }
+    local hint = if not is("gara") then "Al vecchio autodromo, a sinistra della strada dopo la chiesetta: due giri contro tre uguali. Parla con chi dà il via."
+        elseif core.storage_get("gara_coppa") == "2" then "Resta la coppa d'oro. Chi dà il via, all'autodromo, è già in ansia."
+        else "Adesso c'è la coppa d'argento: più bombe e più rampini. Parla con chi dà il via, all'autodromo."
+    return { title = "Il Gran Premio dei Moltiplicati", hint = hint, done = false, side = true }
 end
 local function story(p: number): { Task }
     local n = 0
@@ -41,7 +44,7 @@ M.start("wasteland", "Le missioni della wasteland", function(p)
             break
         end
     end
-    if is("buggy") and not is("gara") then table.insert(list, race()) end
+    if is("buggy") and core.storage_get("gara_coppa") ~= "3" then table.insert(list, race()) end
     return list
 end, story)
 return nil

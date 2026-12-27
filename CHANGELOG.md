@@ -18,6 +18,11 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   friend used to stay behind in the canyon.
 - **Story**: Tobia is happy to get married, and was swallowed by the Road Eater on his way back: his lines before the
   chase and at the veil say so. Lisandra signed the pact so that they would not both die.
+- **The Grand Prix is meaner**: the trikes have a grapple, and for two seconds are pulled along by whoever is ahead, the
+  player too, slowing them (a sharp turn or the nitro snaps the rope); from the edge the locals throw bombs, with a red
+  circle where they fall. The harpoon on whoever is ahead is now a slingshot, and on a bomb it sends it to whoever is behind.
+  One of the three rams, one grapples, one leaks oil. There is a short way through the wrecks, and three cups: bronze, silver
+  and gold. The trikes' wheels turn. In a saved game the wasteland's land is made again, bag and missions kept.
 - **For mods**: on a player's machine `core.mob_pos` gives the place the creature is drawn at, moving at every picture;
   `core.player_body` gives the number the others know a player's body by, for `core.body_spot`.
 

@@ -143,6 +143,67 @@ local line_x, line_z = (function(): (number, number)
 end)()
 table.insert(flats, { x = line_x + 25, z = line_z, r = 17 })
 table.insert(flats, { x = line_x - 27, z = line_z + 14, r = 11 })
+-- The short way, across the track's far bend and inside it: narrow, between walls of wrecks. It leaves the track's middle
+-- and comes back to it; `s` is metres along it, and there is a third of a metre in every sample.
+local CUT_FROM, CUT_TO, CUT_BEND = 0.62 * LAP, 0.86 * LAP, 42
+local cx, cz = {} :: { number }, {} :: { number }
+local cut_x: { [number]: number } = {}                       -- for each metre of x, the sample that is there
+local CUT = 0.0
+local cut_x0, cut_x1 = 1e9, -1e9
+local cut_z0, cut_z1 = 1e9, -1e9
+do
+    local ax, az, ah, ak = L.track(CUT_FROM)
+    local bx, bz, bh, bk = L.track(CUT_TO)
+    local ox, oz = ax, az
+    for i = 0, 2000 do
+        local t = i / 2000
+        local u = 1 - t
+        local p, q, r, s = u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t
+        local x = p * ax + q * (ax + ah * CUT_BEND) + r * (bx - bh * CUT_BEND) + s * bx
+        local z = p * az + q * (az + ak * CUT_BEND) + r * (bz - bk * CUT_BEND) + s * bz
+        CUT += math.sqrt((x - ox) ^ 2 + (z - oz) ^ 2)
+        ox, oz = x, z
+        if CUT * 3 >= #cx then
+            table.insert(cx, x)
+            table.insert(cz, z)
+            cut_x[math.floor(x)] = cut_x[math.floor(x)] or #cx
+            cut_x0, cut_x1, cut_z0, cut_z1 = math.min(cut_x0, x), math.max(cut_x1, x), math.min(cut_z0, z), (math.max(cut_z1, z))
+        end
+    end
+end
+L.CUT = CUT
+function L.short_at(s: number): (number, number, number, number)
+    local i = math.clamp(math.floor(s * 3) + 1, 2, #cx - 1)
+    local hx, hz = cx[i + 1] - cx[i - 1], cz[i + 1] - cz[i - 1]
+    local l = math.max(math.sqrt(hx * hx + hz * hz), 1e-6)
+    return cx[i], cz[i], hx / l, hz / l
+end
+-- How far along it a place is, and how far to its right; nothing, away from it.
+function L.short(x: number, z: number): (number?, number)
+    if x < cut_x0 - 12 or x > cut_x1 + 12 or z < cut_z0 - 12 or z > cut_z1 + 12 then return nil, 0 end
+    local known = cut_x[math.floor(math.clamp(x, cut_x0 + 1, cut_x1 - 1))]
+    if known == nil then return nil, 0 end
+    local from: number = known
+    local best, far = 0, 13.0 * 13
+    for i = math.max(2, from - 66), math.min(#cx - 1, from + 66), 2 do
+        local d = (x - cx[i]) ^ 2 + (z - cz[i]) ^ 2
+        if d < far then best, far = i, d end
+    end
+    if best == 0 then return nil, 0 end
+    local ax, az, hx, hz = L.short_at((best - 1) / 3)
+    return (best - 1) / 3, -(x - ax) * hz + (z - az) * hx
+end
+-- Where it is a way of its own, off the track; and who throws from on top of its walls (pista.luau).
+L.OFF = 19
+L.POSTS = {}  :: { { s: number, l: number } }
+for i, q in { 0.36, 0.44, 0.52, 0.6, 0.67 } do table.insert(L.POSTS, { s = CUT * q, l = if i % 2 == 1 then 5.6 else -5.6 }) end
+-- Whether somebody there is in it.
+function L.cutting(x: number, z: number): boolean
+    local s, l = L.short(x, z)
+    if s == nil or math.abs(l) > 6 then return false end
+    local _, off = L.near(x, z)
+    return off < -15
+end
 -- How far a place is from the level ground of the track and its lane; and whether it is inside the ring.
 local lane_x = L.track(0)
 function L.beside(x: number, z: number): (number, boolean)
@@ -150,6 +211,10 @@ function L.beside(x: number, z: number): (number, boolean)
     local d, off = L.near(x, z)
     local far = math.abs(off) - RING.wide
     if x < lane_x and x > road(z) then far = math.min(far, math.abs(z - RING.z) - RING.lane) end
+    if far > 0 and off < 0 then
+        local s, l = L.short(x, z)
+        if s then far = math.min(far, math.abs(l) - 8) end
+    end
     return far, off < 0
 end
 
@@ -793,7 +858,27 @@ function L.build(B: { [string]: number })
                     elseif lane and w > 8.2 and math.abs(z - RING.z) <= 4 and hash(x, z, 49) % 5 ~= 0 then id = B.asfalto end
                     if id then core.set_block(x, h, z, id) end
                     -- Tyres at its edges, where they have not been carried off.
-                    if w >= 17.4 and w < 18.6 and not (side > 0 and (d < 52 or d > LAP - 14)) and hash(d // 5, if side > 0 then 1 else 2, 57) % 4 ~= 0 then
+                    local s: number?, l = nil, 0.0
+                    if side < -8 then s, l = L.short(x, z) end
+                    if s then
+                        -- The short way: its own worn road, and the walls of wrecks once it is off the track.
+                        local a = math.abs(l)
+                        if a < 3.4 and side < -8.2 and hash(x, z, 91) % 5 < 3 then core.set_block(x, h, z, B.asfalto_rotto) end
+                        if side < -L.OFF and a >= 4.6 and a < 6.6 then
+                            local high = 1 + hash(s // 4, if l > 0 then 1 else 2, 93) % 3
+                            for _, q in L.POSTS do if math.abs(s - q.s) < 2.4 and l * q.l > 0 then high = 3 end end
+                            local kind = hash(s // 4, if l > 0 then 3 else 4, 95) % 5
+                            for k = 1, high do
+                                local n = hash(x * 3 + k, z, 97) % 9
+                                core.set_block(x, h + k, z, if n == 0 then B.ruggine elseif n == 1 then B.gomma elseif kind == 4 then B.gomma else PAINTS[kind + 1])
+                            end
+                        elseif a >= 4.6 and a < 6.6 and side < -L.OFF + 1.3 then
+                            -- At either end, two posts with a lamp.
+                            for k = 1, 5 do core.set_block(x, h + k, z, if k % 2 == 1 then B.lamiera_rossa else B.lamiera_bianca) end
+                            core.set_block(x, h + 6, z, B.faro_acceso)
+                        end
+                    end
+                    if w >= 17.4 and w < 18.6 and not (s and math.abs(l) < 6.6) and not (side > 0 and (d < 52 or d > LAP - 14)) and hash(d // 5, if side > 0 then 1 else 2, 57) % 4 ~= 0 then
                         for k = 1, 1 + hash(x, z, 59) % 2 do core.set_block(x, h + k, z, B.gomma) end
                     end
                 elseif not rock and hash(x, z, 53) % 211 == 0 then

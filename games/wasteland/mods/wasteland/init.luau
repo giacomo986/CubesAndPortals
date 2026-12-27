@@ -10,7 +10,8 @@
 -- the first mission. buggy.luau, inseguimento.luau, tobia.luau: what is driven, the
 -- chase after Tobia and what the veil does once he is caught. arpione.luau: the harpoon, for all of them.
 -- pesa.luau: before it, at the weighbridge, how he is met and what comes out of him (colosso.luau draws it).
--- gara.luau: the race at the old track. divoratore.luau: the
+-- gara.luau: the race at the old track; pista.luau: the rivals' grapples and the public's bombs (pubblico.luau draws them).
+-- divoratore.luau: the
 -- Road Eater, fought with him (verme.luau is its shape, divora.luau how it is drawn). spurgo, fila, palo, tamburino, trainati, casellante.luau: the
 -- companies met along the road (incontri.luau says where), which have
 -- banda.luau in common, and cose.luau for what they carry.
@@ -23,6 +24,7 @@ if core.side() == "client" then
     require("@self/scena")("wasteland:scena")
     require("@self/catene")("wasteland:catene")
     require("@self/corsa")
+    require("@self/pubblico")
     require("@self/divora")
     require("@self/colosso")
     require("@self/missioni").shows("wasteland")

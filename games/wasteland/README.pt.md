@@ -103,10 +103,27 @@ Entrega o anel para ela, e chega a Morte.
 ## O Grande Prêmio dos Moltiplicati
 
 Missão secundária, assim que se tem o buggy. À esquerda da estrada, depois da igrejinha, há um velho **autódromo**: duas voltas contra três triciclos, todos
-guiados pelo mesmo homem, que nunca sabe se venceu. O arpão é permitido, e faz rodar. Quem sai da pista é posto de volta, quem desce abandona. A primeira
-vitória dá 25 sucatas e um escapamento que deixa o buggy mais rápido para sempre; depois resta o próprio recorde.
+guiados pelo mesmo homem, que nunca sabe se venceu. Quem sai da pista é posto de volta, quem desce abandona.
 
-`/wasteland autodromo` leva até lá com o buggy, `/wasteland autodromo 2` direto para o grid.
+**Três taças**, cada uma mais difícil que a anterior (mais bombas, esperas mais curtas, rivais mais rápidos). O **bronze** dá 25 sucatas e um escapamento que
+deixa o buggy mais rápido para sempre; a **prata** 40 sucatas e um guincho que torna o estilingue mais forte; o **ouro** 80 sucatas, e a taça viaja no buggy.
+As vencidas ficam ao lado de quem dá a largada. Depois resta o próprio recorde, um para cada taça.
+
+- **O gancho dos rivais**: miram em quem está à frente (uma fila de luzes vermelhas, por quase um segundo: quem desvia não é pego), depois por dois segundos
+  são puxados e o atrasam. Pode ser o jogador ou outro deles. Uma virada brusca ou o nitro arrebenta a corda antes, e quem a segurava derrapa.
+- **O estilingue**: o arpão em quem está à frente faz o mesmo pelo jogador. Depois de dois segundos, ou atirando de novo, a corda se solta e se dispara.
+  Em quem está ao lado ou atrás, faz rodar.
+- **Os três**: o vermelho abalroa (buzina, acende de vermelho e vem), o amarelo usa sempre o gancho, o azul deixa manchas de óleo.
+- **O público**: os habitantes das wastelands jogam bombas da borda, onde alguém está para passar; o círculo vermelho diz onde caem. Quem está dentro fica mais
+  lento, e o jogador também se machuca, mas nunca morre. Um arpão na bomba em voo, ou em quem a tem na mão, manda a bomba para quem vem atrás. Também dá para
+  arrastá-los ou atropelá-los; na corrida seguinte estão lá de novo.
+- **O atalho**: antes da última curva, à esquerda, uma passagem entre as sucatas: uns trinta metros mais curta, estreita, e com gente nos muros que só joga no
+  jogador.
+
+Código: `gara.luau` (a corrida), `pista.luau` (ganchos, bombas, os três jeitos, o estilingue; as três taças em `LEVELS`), `pubblico.luau` (tela), `L.short` em
+`layout.luau` (o atalho).
+
+`/wasteland autodromo` leva até lá com o buggy; `/wasteland autodromo bronzo`, `argento` ou `oro` direto para o grid.
 
 ## Tobia aliado e o Devorador de Estradas
 

@@ -104,10 +104,27 @@ nothing before he is caught). He hands over the ring for her, and Death comes.
 ## The Grand Prix of the Moltiplicati
 
 A side mission, as soon as there is a buggy. Left of the road, past the little church, is an old **race track**: two laps against three trikes, all driven by
-the same man, who never knows whether he has won. The harpoon is allowed, and spins them round. Whoever leaves the track is put back on it, whoever gets
-out is out. The first win gives 25 scraps and an exhaust that makes the buggy faster for good; after that there is one's own record to beat.
+the same man, who never knows whether he has won. Whoever leaves the track is put back on it, whoever gets out is out.
 
-`/wasteland autodromo` goes there with the buggy, `/wasteland autodromo 2` straight to the grid.
+**Three cups**, each harder than the one before (more bombs, shorter waits, faster rivals). **Bronze** gives 25 scraps and an exhaust that makes the buggy
+faster for good; **silver** 40 scraps and a winch that makes the slingshot stronger; **gold** 80 scraps, and the cup rides on the buggy. Those won stand beside
+whoever starts the race. After that there is one's own record to beat, one for each cup.
+
+- **The rivals' grapple**: they aim at whoever is ahead (a row of red lights, for most of a second: who swerves is missed), then for two seconds are pulled
+  along and slow them down. It may be the player or another of them. A sharp turn or the nitro snaps the rope early, and whoever held it skids.
+- **The slingshot**: the harpoon on whoever is ahead does the same for the player. After two seconds, or firing again, the rope comes off and one is flung on.
+  On whoever is beside or behind it spins them round.
+- **The three**: the red one rams (he sounds his horn, glows red and comes), the yellow one is always at his grapple, the blue one leaves patches of oil.
+- **The public**: the people of the wasteland throw bombs from the edge at where somebody is about to be; the red circle says where they fall. Whoever is in it
+  is slowed, and the player hurt too, though never killed. A harpoon on a bomb in the air, or on whoever has one in hand, sends it to whoever is behind. They
+  can be dragged or run down too, and are there again at the next race.
+- **The short way**: before the last bend, on the left, a passage through the wrecks: some thirty metres shorter, narrow, and with people on its walls who throw
+  at nobody but the player.
+
+Code: `gara.luau` (the race), `pista.luau` (grapples, bombs, the three manners, the slingshot; the three cups in `LEVELS`), `pubblico.luau` (screen), `L.short`
+in `layout.luau` (the short way).
+
+`/wasteland autodromo` goes there with the buggy; `/wasteland autodromo bronzo`, `argento` or `oro` straight to the grid.
 
 ## Tobia as an ally, and the Road Eater
 

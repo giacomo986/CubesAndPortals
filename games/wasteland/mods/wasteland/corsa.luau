@@ -50,7 +50,7 @@ local TAU = 2 * math.pi
 -- The guns on the others' buggies.
 type Gun = { yaw: number, pitch: number, fired: number, winch: number, x: number, y: number, z: number, on: boolean, heard: number }
 local others: { [number]: Gun } = {}
-type Trike = { id: number, yaw: number, now: number, v: number, spin: number, turn: number }
+type Trike = { id: number, yaw: number, now: number, v: number, spin: number, turn: number, gone: number?, steer: number? }
 local race = { on = false, lap = 1, laps = 2, place = 1, of = 4, time = 0.0, goes = false }
 local trikes: { Trike } = {}
 local count, count_t = 0, 0.0
@@ -141,8 +141,9 @@ core.event.on("core:net_message", function(ev)
             local id, yaw = n(9 + k * 4), n(10 + k * 4)
             local o = trikes[k + 1]
             if o == nil or o.id ~= id then
-                o = { id = id, yaw = yaw, now = yaw, v = 0, spin = 0, turn = 0 }
-                trikes[k + 1] = o
+                local new: Trike = { id = id, yaw = yaw, now = yaw, v = 0, spin = 0, turn = 0 }
+                o = new
+                trikes[k + 1] = new
             end
             o.yaw, o.v, o.spin = yaw, n(11 + k * 4), n(12 + k * 4)
         end
@@ -389,14 +390,29 @@ local function shoots(dt: number)
         end
     end
 end
+-- A trike, standing on the ground, and its three wheels: `gone` is how far it has rolled, `steer` where the one in front points.
+local function trike(x: number, y: number, z: number, yaw: number, gone: number, steer: number, who: number?)
+    core.render.model(model(if who then "biga_telaio_" .. who else "biga_telaio"), x, y, z, yaw, 1)
+    local s, c = math.sin(yaw), math.cos(yaw)
+    core.render.model(model("biga_avanti"), x - s * 1.6, y + 0.4, z - c * 1.6, yaw + steer, 1, -gone / 0.42 % (2 * math.pi), 0)
+    for _, side in { -0.6, 0.6 } do
+        core.render.model(model("biga_dietro"), x + s * 0.72 + c * side, y + 0.44, z + c * 0.72 - s * side, yaw, 1, -gone / 0.46 % (2 * math.pi), 0)
+    end
+end
 -- The trikes of the race, under those who ride them.
 local function races(dt: number)
     for i, o in trikes do
         local x, y, z = core.mob_pos(o.id)
         if x == nil or y == nil or z == nil then continue end
+        local was = o.now
         o.now = turned(o.now, o.yaw, 1 - math.exp(-dt * 10))
+        -- Its front wheel into the bend, more than it would have to, so that it is seen.
+        local bend = ((o.now - was + math.pi) % (2 * math.pi) - math.pi) / math.max(dt, 0.001)
+        local steer = (o.steer or 0) + (math.clamp(bend * 1.3, -0.5, 0.5) - (o.steer or 0)) * (1 - math.exp(-dt * 6))
+        local gone = (o.gone or 0) + o.v * dt
+        o.steer, o.gone = steer, gone
         o.turn = if o.spin > 0 then o.turn + dt * 11 * math.min(1, o.spin) else o.turn + ((-o.turn + math.pi) % (2 * math.pi) - math.pi) * (1 - math.exp(-dt * 8))
-        core.render.model(model("biga"), x, Y + math.abs(math.sin(clock * 15 + i)) * 0.03 * math.min(1, o.v / 5), z, o.now + o.turn, 1)
+        trike(x, Y + math.abs(math.sin(clock * 15 + i)) * 0.03 * math.min(1, o.v / 5), z, o.now + o.turn, gone, steer, math.min(i, 3))
         if o.v > 4 and math.random() < 0.4 then table.insert(puffs, { x = x + math.sin(o.now) * 1.3, y = Y + 0.2, z = z + math.cos(o.now) * 1.3, t = 0, s = 0.7, fire = false }) end
         if o.spin > 0 then core.render.fx("sparks", x, Y + 0.2, z, 0.9, 255, 200, 120, 220, (clock * 3) % 1) end
     end
@@ -521,7 +537,7 @@ local function machine(s: Machine, dt: number)
     for i, id in s.bikes do
         local ax, ay, az = core.mob_pos(id)
         if ax == nil or ay == nil or az == nil then continue end
-        core.render.model(model("biga"), ax, Y + math.abs(math.sin(clock * 15 + i)) * 0.03, az, s.yaw, 1)
+        trike(ax, Y + math.abs(math.sin(clock * 15 + i)) * 0.03, az, s.yaw, travelled, 0)
         if math.random() < 0.35 then table.insert(puffs, { x = ax - hx * 1.3, y = Y + 0.2, z = az - hz * 1.3, t = 0, s = 0.6, fire = false }) end
         local wait = points[id]
         if wait then
@@ -717,4 +733,7 @@ return {
     end,
     crank = function(): (boolean, number) return gun.works, gun.crank / TAU end,
     works = function() gun.works = true end,
+    -- For pubblico.luau.
+    line = line, model = model,
+    trikes = function(): { Trike } return trikes end,
 }

@@ -610,10 +610,22 @@ def oscuro():  # heard in both worlds: copied by hand to the wasteland
     }
 
 
-GAMES = {"oscuro": oscuro, "borgo": borgo, "cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "sposa": sposa, "celebrante": celebrante, "anime": anime, "pala": pala, "wasteland": wasteland, "predoni": predoni, "inseguimento": inseguimento, "divoratore": divoratore}
+def pubblico():
+    """The race's public (pista.luau): a bomb thrown, and a tin of paint that goes off."""
+    r = random.Random(47)
+    clank = lambda f, n=.6: tones(n, ((f, 1, .1), (f * 2.76, .6, .06), (f * 5.4, .3, .03), (f * 1.5, .3, .14)), .001)      # noqa: E731
+    thud = lambda f, n, k: [math.sin(TAU * (f * t + 7 * (1 - math.exp(-t * 14)))) * math.exp(-t * k) for t in (i / RATE for i in range(int(n * RATE)))]        # noqa: E731
+    return {
+        "bomba_lancia": mix((hiss(r, .4, 500, 4200, lambda t: math.sin(math.pi * t / .4) ** 2), .9), (hiss(r, .7, 2600, 9000, lambda t: .35 * math.exp(-t * 3)), .8, .1)),
+        "bomba_scoppia": mix((thud(44, 1.3, 3.4), 1.7), (hiss(r, 1.2, 60, 3200, lambda t: min(1, t / .01) * math.exp(-t * 4.2)), 1.6), (clank(210, .8), .5, .04),
+                             (clank(330, .6), .35, .16), (clank(270, .6), .25, .34)),
+    }
+
+
+GAMES = {"oscuro": oscuro, "borgo": borgo, "cimitero": cimitero, "novelli": novelli, "compagnie": compagnie, "sposa": sposa, "celebrante": celebrante, "anime": anime, "pala": pala, "wasteland": wasteland, "predoni": predoni, "inseguimento": inseguimento, "divoratore": divoratore, "pubblico": pubblico}
 
 if __name__ == "__main__":
     for game in sys.argv[1:] or GAMES:
-        home = {"oscuro": "cimitero", "borgo": "cimitero", "novelli": "cimitero", "compagnie": "cimitero", "sposa": "cimitero", "celebrante": "cimitero", "anime": "cimitero", "pala": "cimitero", "predoni": "wasteland", "inseguimento": "wasteland", "divoratore": "wasteland"}.get(game, game)
+        home = {"oscuro": "cimitero", "borgo": "cimitero", "novelli": "cimitero", "compagnie": "cimitero", "sposa": "cimitero", "celebrante": "cimitero", "anime": "cimitero", "pala": "cimitero", "predoni": "wasteland", "inseguimento": "wasteland", "divoratore": "wasteland", "pubblico": "wasteland"}.get(game, game)
         for name, samples in GAMES[game]().items():
             write(samples, os.path.join(ROOT, "games", *((home, "mods", home)), name + ".ogg"))

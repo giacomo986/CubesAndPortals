@@ -71,6 +71,9 @@ vanno d'accordo, vale la decisione con la data più recente.
 - **Il primo inseguimento resta sulla strada del canyon**, quella larga dopo la chiesetta, che non finisce mai: Giacomo la vuole lasciata tale. Il
   vecchio autodromo non c'entra con Tobia: è una **missione secondaria**, il Gran Premio dei Moltiplicati. (26 dicembre, corregge il «circuito» scritto
   lo stesso giorno, che era un malinteso)
+- **Il Gran Premio è difficile**: gli avversari hanno un rampino che si aggancia a chi è davanti, anche al giocatore, per un paio di secondi; gli
+  abitanti lanciano bombe dal bordo; le loro ruote girano. Accolte le proposte di Claude: fionda, bombe da rispedire, tre avversari diversi, scorciatoia
+  rischiosa, coppa in tre gare. (27 dicembre)
 - **L'arpione sta sopra il buggy, spara sempre, aggancia i nemici e li trascina fino a ucciderli.** (26 dicembre)
 - **Niente camion-altare e niente processione**: viaggia su un mezzo da wasteland, fatto di rottami. (24 dicembre, sostituisce
   quello che si leggeva in SPOSI_E_ORCO, sezione 2)

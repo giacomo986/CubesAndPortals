@@ -355,11 +355,11 @@ return function(B: { [string]: number }, predoni: any)
     end)
     core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
 
-    core.command("wasteland", "-- meccanico | autobus | ospite N | forte | chiesa | buggy | pesa N | tobia | arpione N | chiesetta | velo | autodromo N | divoratore N | spurgo, fila, palo, tamburino, trainati, casellante | rottami | nemici | capo: to each of them; the buggy, here; the weighbridge, where he is first met (2: the raiders, 3: the giant); him before he has gone, by his machine; the chase at that harpoon, 4 with him in tow; him caught, and the veil; the veil alone; the Road Eater, from its N-th part on (4: stuck in the gorge); one of the companies, there; some scrap; all the enemies again; the mission over again, and they too", "admin")
+    core.command("wasteland", "-- meccanico | autobus | ospite N | forte | chiesa | buggy | pesa N | tobia | arpione N | chiesetta | velo | autodromo [bronzo, argento, oro] | divoratore N | spurgo, fila, palo, tamburino, trainati, casellante | rottami | nemici | capo: to each of them; the buggy, here; the weighbridge, where he is first met (2: the raiders, 3: the giant); him before he has gone, by his machine; the chase at that harpoon, 4 with him in tow; him caught, and the veil; the veil alone; the Road Eater, from its N-th part on (4: stuck in the gorge); one of the companies, there; some scrap; all the enemies again; the mission over again, and they too", "admin")
     core.event.on("core:command", function(ev)
         if ev.name ~= "wasteland" then return end
         local p = ev.player :: number
-        local what, n = string.match(ev.args :: string, "^(%a+)%s*(%d*)$")
+        local what, n = string.match(ev.args :: string, "^(%a+)%s*(%w*)$")
         local i = math.clamp(tonumber(n or "") or 1, 1, 4)
         local P = L.PLACES
         if what == "meccanico" then core.player_place(p, L.MECCANICO.x - 3, G + 1, L.MECCANICO.z - 3.5, 1, 0, 0)
@@ -380,7 +380,7 @@ return function(B: { [string]: number }, predoni: any)
             for k = 1, 4 do core.storage_set("invitato:" .. k, "1") end
             core.storage_set("dario", "1")
             chase.again(p)
-        elseif what == "autodromo" then race.tries(p, n == "2")
+        elseif what == "autodromo" then race.tries(p, n or "")
         elseif what == "velo" then
             if core.bag_count(p, "cimitero:velo_sposa") == 0 then core.give_item(p, "cimitero:velo_sposa", 1) end
         elseif what == "divoratore" then
@@ -413,9 +413,9 @@ return function(B: { [string]: number }, predoni: any)
             for k = 1, 4 do core.storage_set("invitato:" .. k, "") end
             core.storage_set("lista", "")
             core.storage_set("anime", "0")
-            for _, k in { "dario", "tobia", "tobia_visto", "tobia_preso", "tobia_parlato", "arpioni", "buggy", "gara", "gara_tempo", "pesa", "atto2_w", "divora_parte", "divora_cisterne" } do core.storage_set(k, "") end
+            for _, k in { "dario", "tobia", "tobia_visto", "tobia_preso", "tobia_parlato", "arpioni", "buggy", "gara", "gara_coppa", "gara_tempo", "gara_tempo2", "gara_tempo3", "pesa", "atto2_w", "divora_parte", "divora_cisterne" } do core.storage_set(k, "") end
             table.clear(met)
-        else core.chat(p, "/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | pesa N | tobia | arpione N | chiesetta | velo | autodromo N | divoratore N | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo") end
+        else core.chat(p, "/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | pesa N | tobia | arpione N | chiesetta | velo | autodromo [bronzo, argento, oro] | divoratore N | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo") end
     end)
 
     local ticks = 0

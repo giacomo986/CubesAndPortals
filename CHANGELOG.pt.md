@@ -19,6 +19,11 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   antes um amigo ficava no cânion.
 - **História**: Tobia está feliz em se casar, e foi engolido pelo Devorador de estradas quando voltava: é o que dizem as
   falas dele antes da perseguição e diante do véu. Lisandra assinou o pacto para que não morressem os dois.
+- **O Grande Prêmio está mais cruel**: os triciclos têm um gancho e por dois segundos são puxados por quem está à frente,
+  também o jogador, atrasando-o (uma virada brusca ou o nitro arrebenta a corda); da borda os habitantes jogam bombas, com
+  um círculo vermelho onde caem. O arpão em quem está à frente agora é um estilingue, e numa bomba a devolve a quem vem atrás.
+  Um dos três abalroa, um engancha, um vaza óleo. Há um atalho entre as sucatas, e três taças: bronze, prata e ouro. As rodas
+  dos triciclos giram. Num jogo salvo o terreno da wasteland é refeito, mantendo bolsa e missões.
 - **Para mods**: na máquina de um jogador `core.mob_pos` dá o lugar em que a criatura é desenhada, que se move a cada
   quadro; `core.player_body` dá o número pelo qual os outros conhecem o corpo de um jogador, para `core.body_spot`.
 
