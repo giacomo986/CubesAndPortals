@@ -2,13 +2,14 @@
 
 *[Read in English](README.md) · [Leia em português](README.pt.md)*
 
-Un mondo nero e vuoto, con un anello di pietra attorno a un pozzo: qui si prova il corpo dell'ultimo nemico.
-Il corpo ha quattro dimensioni e se ne vede la fetta che attraversa il nostro spazio. Non cambia mai: cambia il
-taglio. Una mod, `mods/soglia`: `corpo.luau` il corpo e i tagli, `mostra.luau` lo schermo, `layout.luau` il luogo.
-Per ora si guarda e basta: non colpisce, non si colpisce e ci si passa attraverso.
+Dove si combatte l'ultimo nemico. Un anello di pietra nel nero, il suo corpo a quattro dimensioni in mezzo, e sette portali
+verso altrettanti mondi, ognuno con una fetta del corpo e una delle sue nove tacche. Si spara tenendo premuto il
+sinistro: i solchi viola aprono il nocciolo, il nocciolo toglie la tacca. Il mondo allora si chiude: il suo colpo passa agli
+altri mondi, e chi ci combatteva viene ad aiutare. Le arene sono provvisorie e le ultime due tacche non ci sono ancora.
 
-`tools/soglia.sh`, poi `/entita` (admin): `1` le dita, `2` la mano, `3` il guscio, `4` la gabbia, `5` la gabbia
-girata, `6` la parete, `0` niente, `giro` tutte di seguito, `misura` quanto costa ogni forma su questo computer
-(un minuto e mezzo, stando fermi).
+`tools/soglia.sh`; `/battaglia` (admin): `capo`, `0`-`7`, `apri N`, `togli N`, `ferma`, `via`. Il corpo da solo, da guardare e
+misurare: `/entita` `1`-`6`, `0`, `giro`, `misura`.
 
-Non si raggiunge da nessun altro mondo. Le scelte sono in `docs/SOGLIA.it.md`.
+Una mod, `mods/soglia`: `corpo.luau` il corpo e i tagli, `mondi.luau` i sette mondi, `layout.luau` il terreno,
+`battaglia.luau` lo scontro, `mostra.luau` e `schermo.luau` lo schermo. I suoni sono copie di quelli di `laboratorio`,
+`secca` e `wasteland`. Non si raggiunge da nessun altro mondo. Le scelte sono in `docs/SOGLIA.it.md`.

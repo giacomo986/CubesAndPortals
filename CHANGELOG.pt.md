@@ -18,6 +18,10 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - **`core.render.blocks`**: um mod desenha um corpo de até 28 x 28 x 28 blocos, com as texturas e a luz do mundo, do tamanho e
   virado como quiser; construído fora do thread dos quadros. `tools/soglia.sh` mostra para que serve: um mundo preto com o
   corpo de quatro dimensões do último inimigo, `/entita` de `1` a `6`.
+- **A batalha dos sete mundos paralelos** (`tools/soglia.sh`, provisória). Do anel do Limiar sete portais levam a outros tantos
+  mundos, cada um com uma fatia do último inimigo e uma marca. Tirada a marca o mundo se fecha: seu golpe passa para os
+  outros, que ficam mais duros, e quem lutava ali vem ajudar. `/battaglia` (admin). Vários corpos de
+  `core.render.blocks` com números vizinhos agora aparecem todos: antes, cada par virava um só.
 - **A Secca, o mar de névoa da Lanterna.** Com o add-on `morsalto`: chame o navio, suba e fale com Nina, na proa; vai quem está
   a bordo. Lá Vela enfrenta a sentinela que levou a família dela, em três partes: a luz, a abordagem, o escuro. O final dá a
   lente do farol, a chave que faltava para o último ato do laboratório; Vela leva para casa quem pedir. `/secca 1`, `2`, `3`,

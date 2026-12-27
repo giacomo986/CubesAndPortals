@@ -61,7 +61,23 @@ EATEN = {
     "brace": ("games/inferno/textures/inferno_bricks.png", 1.15),
     "prato": ("assets/textures/core_grass_top.png", .95),
     "terra": ("assets/textures/core_dirt.png", .9),
+    # The seven worlds it is fought in.
+    "assi": ("assets/textures/woods_spruce_planks.png", 1.0),
+    "albero": ("assets/textures/woods_dark_oak_planks.png", 1.0),
+    "mattone": ("assets/textures/ruins_mossy_brick.png", 1.0),
+    "lava": ("games/inferno/textures/inferno_lava.png", 1.0),
+    "erba": ("games/cimitero/textures/cimitero_erba_top.png", 1.0),
+    "lapide": ("games/cimitero/textures/cimitero_marmo.png", .95),
+    "ghiaia": ("games/cimitero/textures/cimitero_ghiaia.png", 1.0),
+    "sabbia": ("games/wasteland/textures/wasteland_sabbia.png", 1.0),
+    "asfalto": ("games/wasteland/textures/wasteland_asfalto.png", 1.0),
+    "ruggine": ("games/wasteland/textures/wasteland_ruggine.png", 1.0),
+    "pannello": ("games/laboratorio/textures/laboratorio_pannello.png", 1.0),
+    "pavimento": ("games/laboratorio/textures/laboratorio_pavimento.png", 1.0),
+    "cemento": ("games/wasteland/textures/wasteland_cemento.png", .8),
+    "nuvola": ("games/platformer/textures/platformer_cloud.png", 1.0),
 }
 for name, (path, k) in EATEN.items():
     im = Image.open(os.path.join(ROOT, path)).convert("RGB")
+    im = im.crop((0, 0, im.width, im.width))   # one frame, of those that move
     im.point(lambda v, k=k: min(255, int(v * k))).save(os.path.join(OUT, f"soglia_{name}.png"))

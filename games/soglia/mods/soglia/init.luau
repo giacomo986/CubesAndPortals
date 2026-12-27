@@ -1,14 +1,17 @@
 --!strict
--- soglia: the threshold, a black empty world for the last enemy. For now only
--- its body, to be looked at and measured: `/entita 1` to `6` are six cuts of
--- the one body (corpo.luau), `/entita giro` goes through them and
--- `/entita misura` says what they cost (docs/SOGLIA.it.md).
+-- soglia: the threshold, where the last enemy is fought (docs/SOGLIA.it.md): a
+-- ring in the black with its body in the middle, and seven portals to as many
+-- worlds, each with a cut of it and one of its notches (`/battaglia`). The
+-- body alone, to be looked at and measured: `/entita 1` to `6`.
 --
--- corpo.luau: the body, four-dimensional, and how it is cut. mostra.luau, on a
--- player's machine: draws the cut, and the light round it.
+-- corpo.luau: the body, four-dimensional, and how it is cut. mondi.luau: the
+-- seven worlds, and the cut in each. layout.luau: the ground. battaglia.luau, on
+-- the server: the fight. mostra.luau and schermo.luau, on a player's machine:
+-- the cuts and the light; the marks of its blows, and the screen.
 if core.side() == "client" then
     core.world_glow(0.30, 0.26, 0.42)
     require("@self/mostra")
+    require("@self/schermo")
     return
 end
 
@@ -18,7 +21,9 @@ core.mapgen_core(false)
 core.mapgen_only("soglia")
 
 local L = require("@self/layout")
+local M = require("@self/mondi")
 local C = require("@self/corpo")
+local B = require("@self/battaglia")
 for i, name in C.BLOCKS do
     core.register_node("soglia:" .. name, 40, 28, 60, true, C.LIGHT[name] or 0, "", 0, 999, "stone")
 end
@@ -26,9 +31,9 @@ L.build()
 core.event.on("core:pre_break", function(ev) ev.cancel = true end)
 core.event.on("core:pre_place", function(ev) ev.cancel = true end)
 
-local form, tour = 1, 0.0
-local function tell(p: number) core.net.send(p, `forma\t{form}`) end
-core.command("entita", "[1 dita | 2 mano | 3 guscio | 4 gabbia | 5 girata | 6 parete | 0 niente | giro | misura] -- the last enemy's body, cut in that way; giro: one after the other; misura: how much each costs this machine", "admin")
+local form, tour = -1, 0.0                  -- -1: the battle's own cut
+local function tell(p: number) core.net.send(p, `forma\t{if form < 0 then B.ring() else form}`) end
+core.command("entita", "[1 dita | 2 mano | 3 guscio | 4 gabbia | 5 girata | 6 parete | 0 niente | giro | misura] -- the last enemy's body, cut in that way; giro: one after the other, then the battle's own; misura: how much each costs this machine", "admin")
 core.event.on("core:command", function(ev)
     if ev.name ~= "entita" then return end
     local n = tonumber(ev.args)
@@ -45,7 +50,25 @@ core.event.on("core:command", function(ev)
         core.notice(ev.player, "/entita 1-6 | 0 | giro | misura")
     end
 end)
+core.command("battaglia", "[capo | N | apri N | togli N | ferma | via] -- capo: from the start; N: into world N (1 Secca, 2 cripta, 3 cimitero, 4 wasteland, 5 laboratorio, 6 Basoalth, 7 isole; 0 the ring); apri: its core bare; togli: its notch gone; ferma, via: the enemy's blows off and on", "admin")
+core.event.on("core:command", function(ev)
+    if ev.name ~= "battaglia" then return end
+    local w = string.split(ev.args :: string, " ")
+    local n = tonumber(w[2] or w[1])
+    local known = n ~= nil and n % 1 == 0 and n >= 0 and n <= #M.LIST
+    if ev.args == "capo" then B.resets()
+    elseif ev.args == "ferma" or ev.args == "via" then B.on = ev.args == "via"
+    elseif known and n and n > 0 and w[1] == "apri" then B.bares(n)
+    elseif known and n and n > 0 and w[1] == "togli" then B.closes(n)
+    elseif known and n and w[2] == nil then
+        if n == 0 then core.player_place(ev.player, L.SPAWN.x, L.SPAWN.y, L.SPAWN.z, 0, 0.2, -1)
+        else core.player_place(ev.player, M.LIST[n].x + 0.5, L.G + 1.1, 23.5, 0, 0.1, -1) end
+    else
+        core.notice(ev.player, "/battaglia capo | 0-7 | apri N | togli N | ferma | via")
+    end
+end)
 core.event.on("core:net_message", function(ev)
+    if ev.text == "spara" then B.shoots(ev.player) return end
     -- What a player's machine measured, said back to them.
     local said = string.match(ev.text :: string, "^detto\t(.+)$")
     if said then
@@ -64,11 +87,13 @@ core.event.on("core:tick", function(ev)
         core.set_time(0.5)
         core.set_peaceful(true)
     end
+    B.tick(ev.dt)
     if tour > 0 then
         tour -= ev.dt
         if tour <= 0 then
-            form = form % #C.CUTS + 1
-            tour = if form == 1 then 0 else 9
+            form += 1
+            tour = 9
+            if form > #C.CUTS then form, tour = -1, 0 end
             tell(0)
         end
     end
@@ -80,7 +105,7 @@ core.event.on("core:tick", function(ev)
     for _, p in core.players() do
         local x, y, z = core.player_pos(p)
         if x == nil or y == nil or z == nil then continue end
-        if not seen[p] or y < L.G - 24 then puts(p) end
+        if not seen[p] then puts(p) else B.falls(p, x, y) end
         now[p] = true
         for _, id in core.mob_ids(x, y, z, 64, true) do core.mob_remove(id) end
     end

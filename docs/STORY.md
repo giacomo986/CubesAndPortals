@@ -29,6 +29,8 @@ face the entity.
 | Parkour | The fall, when the lab's floor gave way |
 | Kart track | Where you tested the machine's engines; the time to beat is your own |
 | Laboratory | The room of the accident, the breach |
+| Basoalth's valley (assault, front) | A defence of the machine: soldiers the engineer put there, split by the fracture into red and blue |
+| Cloud islands | Land left up high when the world split; the Manta defends it |
 
 The **seven keys** are parts of the machine and memories. Each waits behind its world's trial;
 taking it gives a memory back.
@@ -39,9 +41,39 @@ taking it gives a memory back.
   last wave) are the entity's **sentinels**. Two more will come in the newlyweds' worlds, the
   Celebrant in the graveyard and the Road Eater in the wasteland, and one with Vela, the Lantern.
 - The **entity** is called **Tetrakar** (decided on 26 December 2026), from "tetra", four. Death and
-  the newlyweds never say its name. It is not in the game yet. It is a shape-shifter from the fourth dimension, seen as
-  the 3D cross-section of a 4D body that keeps changing without moving, and it is fought across
-  several worlds in turn. The newlyweds fight it with the player, from opposite sides.
+  the newlyweds never say its name. It is being built (`games/soglia`). It is a shape-shifter from the fourth dimension, seen as
+  the 3D cross-section of a 4D body that keeps changing without moving, and it is fought
+  on parallel worlds (below). The newlyweds fight it with the player, from opposite sides.
+
+### The battle of the parallel worlds
+
+Decided by Giacomo on 27 December 2026; it takes the place of the first three phases one after the other:
+
+- Tetrakar is fought on **parallel worlds**, each with a section of it. The player goes from one to another through **portals**.
+- With every **notch** it loses, the world where it lost it **closes** and the battles in the others get harder.
+- Every character of the story has a part of their own. The battle must be varied and recall the game's worlds.
+- Basoalth's valley with its soldiers and the cloud islands with the Manta are part of it.
+
+Proposed by Claude on that basis, and liked by Giacomo the same day: nine notches, seven in the worlds, in any order, then the
+belly and the tallest. In the middle is the **Threshold**, the ring with the seven portals and the body. Death closes the
+worlds with the hourglass and sends back whoever falls: a notch taken never comes back.
+
+| World | Tetrakar's section | Who helps |
+|---|---|---|
+| Shoal | A finger, the Lantern | Vela and the Morsalto |
+| Crypt | The shell | Pepe and Bruno, who lights the bomb |
+| Cemetery | Half the wall | Lisandra |
+| Wasteland | The wall's other half, running | Tobia and his copies |
+| Laboratory | The turning cage | Dado |
+| Basoalth's valley | The palm, a giant fist | The soldiers, and Basoalth from inside |
+| Cloud islands | The back of the hand, as wide as the sky | The Manta and the owl men |
+
+- **A closed world stays in the battle**: it gives Tetrakar a move and the player an ally, in all the others.
+- **The soldiers**, red and blue, were one defence, put there by the engineer. When they see who is before them they stop
+  fighting each other and can be sent to hold a world.
+- **Basoalth is not a sentinel.** He had a splinter of Tetrakar's core, which is why he was so strong. Tetrakar takes it back
+  and swallows him with it; Basoalth grabs it from inside, out of pride and not kindness.
+- **The Manta** was not attacking travellers: it was defending the islands. In the end it lets itself be ridden.
 
 ## Multiplayer
 
@@ -90,6 +122,7 @@ reachable: what was built and won is kept, and the sandbox goes on after the cre
 Decided by Giacomo on 27 December 2026, with changes possible later:
 
 - The fight in five phases and the way there are confirmed, as in the working document about the entity.
+  The first three phases have since given way to the parallel worlds (above).
 - The **sentinels are fingers** of Tetrakar's body, not servants.
 - The **Morsalto** is saved, repaired and made stronger.
 - The **laboratory is made again from scratch**, so that it has all the story needs, and so that the first fight, the one with

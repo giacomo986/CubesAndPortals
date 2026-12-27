@@ -1,8 +1,44 @@
-# La soglia e il corpo di Tetrakar
+# La soglia e la battaglia di Tetrakar
 
-Prima tappa dello scontro finale: il corpo a quattro dimensioni in un mondo vuoto, da guardare, con gli FPS
-misurati. Mondo: `games/soglia` (`tools/soglia.sh`, comando `/entita`). Il progetto intero (cinque fasi, ultima
-forma, personaggi) è confermato da Giacomo il 27 dicembre 2026, che lo stesso giorno ha detto di cominciare.
+Mondo: `games/soglia` (`tools/soglia.sh`, comandi `/battaglia` ed `/entita`). Prima tappa: il corpo a quattro
+dimensioni, da guardare. Seconda tappa: i sette mondi paralleli, in arene **provvisorie**. Tutte e due del 27 dicembre 2026.
+
+## Che cosa ha deciso Giacomo
+
+Il 27 dicembre 2026: si combatte su mondi paralleli, ognuno con una sezione di Tetrakar; si passa dall'uno all'altro con i
+portali; a ogni tacca persa quel mondo si chiude e le battaglie negli altri si intensificano; molta varietà, richiami ai
+mondi del gioco, un ruolo per ogni personaggio. La valle di Basoalth coi soldati e le isole con la Manta ne fanno
+parte. Il resto qui sotto è una proposta di Claude che gli è piaciuta come piano; numeri, battute e colpi non li ha ancora
+provati.
+
+## Come funziona oggi
+
+* **L'anello** ha sette portali, uno per mondo, e in mezzo il corpo. Il corpo dell'anello avanza di un taglio per ogni tacca.
+* **In ogni mondo** si tiene premuto il sinistro per sparare. La pelle vale 1, i solchi viola 3. Arrivati a 36 (5 in più per
+  ogni mondo già chiuso) il taglio scivola e il nocciolo resta scoperto per 10 secondi, mezzo in meno per ogni mondo chiuso.
+* **La tacca** cade dopo 12 colpi al nocciolo, 6 al massimo ogni volta che si scopre.
+* **Il mondo si chiude**: dopo cinque secondi si torna all'anello, il portale si spegne, la partita è salvata.
+* **Chi cade** riparte dall'anello con la salute piena; una tacca tolta non torna mai.
+* **Un mondo lasciato solo** per 25 secondi si ricuce piano, e dopo 40 il nocciolo comincia a guarire.
+
+| Mondo | Sezione | Colpo suo, che resta negli altri quando si chiude | Aiuto che dà quando si chiude |
+| --- | --- | --- | --- |
+| Secca | le dita | torri dal pavimento, segnate in rosso | bordata della Morsalto ogni 14 secondi |
+| Cripta | il guscio | colate di lava che restano; il nocciolo si nasconde dopo 4 colpi | porte di Bruno fra i mondi aperti |
+| Cimitero | la parete | sottosopra: si vola cinque secondi, e una scheggia cade dove si era | nocciolo scoperto 3 secondi in più (Lisandra) |
+| Wasteland | la parete che corre | il serpente attraversa il mondo | una copia di Tobia prende un colpo ogni 18 secondi |
+| Laboratorio | il guscio che gira | un quarto di giro attorno al centro, con la scarica dove si esce | Dado rimonta chi cade, ogni 40 secondi |
+| Basoalth | la mano | il pugno dall'alto | i soldati colpiscono in ogni mondo e tengono quelli vuoti |
+| Isole | il dorso, sopra la testa, che scende | la raffica: ci si salva dietro un riparo | la Manta riprende chi cade nel vuoto |
+
+I colpi arrivano ogni 6 secondi circa, fino a 2,6 con sei mondi chiusi, e si alternano quello del mondo e uno ereditato.
+
+`/battaglia` (admin): `capo` da capo, `1`-`7` nel mondo, `0` sull'anello, `apri N` scopre il nocciolo, `togli N` toglie la
+tacca, `ferma` e `via` i colpi del nemico.
+
+Codice: `mondi.luau` (i sette mondi e il taglio in ognuno, uguale su server e schermo), `battaglia.luau` (server),
+`mostra.luau` (il corpo e la luce), `schermo.luau` (colpi, segni, barra). Un mondo solo, con le arene a 800 blocchi l'una
+dall'altra: cambiare stanza costa almeno 3 secondi, un portale nello stesso mondo niente, e ci si vede attraverso.
 
 ## Un corpo solo
 
@@ -44,6 +80,9 @@ altro thread mentre si vede quello di prima.
 
 Altri 0,1 ms circa, già compresi, sono il calcolo del taglio. Senza l'altro thread il peggiore 1% scendeva a 92.
 
+Combattendo, con un corpo sull'anello e uno in ogni mondo aperto (stesso PC, schermo vero, registrazione ogni due
+secondi): da 710 a 1130 FPS in media ogni venti secondi, peggiore 1% mai sotto 177 dopo il caricamento.
+
 Le dà `/entita misura`. **Android non è misurato**, né un PC lento.
 
 ## Proposte di Claude, da giudicare
@@ -51,9 +90,11 @@ Le dà `/entita misura`. **Android non è misurato**, né un PC lento.
 * Le sagome delle dita, i colori, i solchi viola accesi, il pozzo e i pezzi di mondi attorno.
 * La grandezza: 39 blocchi per lato.
 
-## Manca, per lasciarlo alle prossime tappe
+## Manca, per le prossime tappe
 
-* Non è solido, non colpisce e non si ferisce. La formula è già la stessa per server e schermo, quindi un colpo
-  potrà andare a segno dove si vede il cubo.
-* La quinta forma, la copia più alta dell'ingegnere: sarà un modello che indossa questi tagli, non un taglio.
+* Le arene vere, una alla volta: la Cripta con la bomba di Bruno; il laboratorio, la valle e le isole da cavalcare; la Secca
+  con le navi; il cimitero e la wasteland insieme. I personaggi oggi sono solo battute ed effetti: non si vedono.
+* Le ultime due tacche, il ventre e il più alto, e il finale. Chiusi i sette mondi il gioco lo dice e si ferma lì.
+* L'arma: oggi è un raggio uguale per tutti, senza munizioni. Il corpo non è solido: ci si passa attraverso.
+* La forza del nemico non cambia con il numero dei giocatori.
 * Nessun altro mondo porta qui.

@@ -29,6 +29,8 @@ affrontare l'entità.
 | Parkour | La caduta, quando il pavimento del laboratorio ha ceduto |
 | Pista dei kart | Dove provavi i motori della macchina; il tempo da battere è il tuo |
 | Laboratorio | La stanza dell'incidente, la breccia |
+| Valle di Basoalth (assalto, fronte) | Una difesa della macchina: soldati messi lì dall'ingegnere, che la frattura ha diviso in rossi e blu |
+| Isole delle nuvole | Terra rimasta in alto quando il mondo si è spezzato; la Manta la difende |
 
 Le **sette chiavi** sono pezzi della macchina e ricordi. Ognuna aspetta dietro la prova del suo
 mondo; prenderla restituisce un ricordo.
@@ -39,9 +41,39 @@ mondo; prenderla restituisce un ricordo.
   dell'arena) sono le **sentinelle** dell'entità. Ne verranno altre due nei mondi degli sposi, il
   Celebrante nel cimitero e il Divoratore di strade nella wasteland, e una con Vela, la Lanterna.
 - L'**entità** si chiama **Tetrakar** (deciso il 26 dicembre 2026), da "tetra", quattro. La Morte e
-  gli sposi non la nominano mai. Non è ancora nel gioco. È un mutaforma della quarta dimensione, visto come la
-  sezione 3D di un corpo 4D che cambia continuamente senza muoversi, e si combatte attraverso più
-  mondi, uno dopo l'altro. Gli sposi combattono con il giocatore, da lati opposti.
+  gli sposi non la nominano mai. In costruzione (`games/soglia`). È un mutaforma della quarta dimensione, visto come la
+  sezione 3D di un corpo 4D che cambia continuamente senza muoversi, e si combatte su mondi paralleli
+  (qui sotto). Gli sposi combattono con il giocatore, da lati opposti.
+
+### La battaglia dei mondi paralleli
+
+Deciso da Giacomo il 27 dicembre 2026; prende il posto delle prime tre fasi in fila:
+
+- Tetrakar si combatte su **mondi paralleli**, ognuno con una sua sezione. Si passa da un mondo all'altro con i **portali**.
+- A ogni **tacca** che perde, il mondo dove l'ha persa **si chiude** e le battaglie negli altri si fanno più dure.
+- Ogni personaggio della storia ha un ruolo suo. La battaglia deve essere molto varia e richiamare i mondi del gioco.
+- Ne fanno parte anche la valle di Basoalth con i suoi soldati e le isole delle nuvole con la Manta.
+
+Proposto da Claude su questa base, piaciuto a Giacomo lo stesso giorno: nove tacche, sette nei mondi, in qualunque ordine,
+poi il ventre e il più alto. In mezzo c'è la **Soglia**, l'anello con i sette portali e il corpo. La Morte chiude i mondi
+con la clessidra e rimanda indietro chi cade: una tacca tolta non torna mai.
+
+| Mondo | Sezione di Tetrakar | Chi aiuta |
+|---|---|---|
+| Secca | Un dito, la Lanterna | Vela e la Morsalto |
+| Cripta | Il guscio | Pepe e Bruno, che accende la bomba |
+| Cimitero | Mezza parete | Lisandra |
+| Wasteland | L'altra mezza parete, in corsa | Tobia e le sue copie |
+| Laboratorio | La gabbia che gira | Dado |
+| Valle di Basoalth | Il palmo, un pugno gigante | I soldati, e Basoalth da dentro |
+| Isole delle nuvole | Il dorso della mano, grande come il cielo | La Manta e gli uomini gufo |
+
+- **Il mondo chiuso resta nella battaglia**: dà una mossa a Tetrakar e un alleato al giocatore, in tutti gli altri.
+- **I soldati** rossi e blu erano una difesa sola, messa dall'ingegnere. Quando capiscono chi hanno davanti smettono di
+  combattersi e si possono mandare a tenere un mondo.
+- **Basoalth non è una sentinella.** Aveva una scheggia del nocciolo di Tetrakar, per questo era così forte. Tetrakar se la
+  riprende e lo inghiotte con lei; Basoalth lo afferra da dentro, per orgoglio, non per bontà.
+- **La Manta** non attaccava i viaggiatori: difendeva le isole. Alla fine si lascia cavalcare.
 
 ## Multiplayer
 
@@ -91,6 +123,7 @@ raggiungibili: ciò che è stato costruito e vinto resta, e il sandbox continua 
 Deciso da Giacomo il 27 dicembre 2026, con possibili modifiche in seguito:
 
 - Lo scontro in cinque fasi e il modo in cui ci si arriva sono confermati, come nel documento di lavoro sull'entità.
+  Le prime tre fasi hanno poi lasciato il posto ai mondi paralleli (sopra).
 - Le **sentinelle sono dita** del corpo di Tetrakar, non servi.
 - La **Morsalto** si salva, e viene riparata e potenziata.
 - Il **laboratorio si rifà da capo**, perché abbia tutto quello che serve alla storia e perché il primo combattimento, quello con

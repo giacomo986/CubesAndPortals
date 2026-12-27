@@ -28,6 +28,8 @@ enfrentar a entidade.
 | Parkour | A queda, quando o piso do laboratório cedeu |
 | Pista de kart | Onde você testava os motores da máquina; o tempo a bater é o seu |
 | Laboratório | A sala do acidente, a brecha |
+| Vale de Basoalth (assalto, frente) | Uma defesa da máquina: soldados postos ali pelo engenheiro, que a fratura dividiu em vermelhos e azuis |
+| Ilhas das nuvens | Terra que ficou no alto quando o mundo se partiu; a Manta a defende |
 
 As **sete chaves** são peças da máquina e lembranças. Cada uma espera atrás da prova do seu
 mundo; pegá-la devolve uma lembrança.
@@ -38,9 +40,39 @@ mundo; pegá-la devolve uma lembrança.
   arena) são as **sentinelas** da entidade. Virão mais duas nos mundos dos noivos, o
   Celebrante no cemitério e o Devorador de estradas na terra devastada, e uma com Vela, a Lanterna.
 - A **entidade** se chama **Tetrakar** (decidido em 26 de dezembro de 2026), de "tetra", quatro. A
-  Morte e os noivos nunca dizem seu nome. Ainda não está no jogo. É um metamorfo da quarta dimensão, visto como a seção 3D
-  de um corpo 4D que muda sem se mover, e é enfrentada em vários mundos, um após o outro. Os noivos
+  Morte e os noivos nunca dizem seu nome. Em construção (`games/soglia`). É um metamorfo da quarta dimensão, visto como a seção 3D
+  de um corpo 4D que muda sem se mover, e é enfrentada em mundos paralelos (abaixo). Os noivos
   lutam contra ela com o jogador, de lados opostos.
+
+### A batalha dos mundos paralelos
+
+Decidido por Giacomo em 27 de dezembro de 2026; toma o lugar das três primeiras fases em sequência:
+
+- Tetrakar é enfrentado em **mundos paralelos**, cada um com uma seção dele. Passa-se de um a outro pelos **portais**.
+- A cada **marca** que ele perde, o mundo onde a perdeu **se fecha** e as batalhas nos outros ficam mais duras.
+- Cada personagem da história tem um papel próprio. A batalha deve ser muito variada e lembrar os mundos do jogo.
+- Fazem parte dela também o vale de Basoalth com seus soldados e as ilhas das nuvens com a Manta.
+
+Proposto por Claude sobre essa base, e Giacomo gostou no mesmo dia: nove marcas, sete nos mundos, em qualquer ordem, depois
+o ventre e o mais alto. No meio está o **Limiar**, o anel com os sete portais e o corpo. A Morte fecha os mundos com a
+ampulheta e manda de volta quem cai: uma marca tirada nunca volta.
+
+| Mundo | Seção de Tetrakar | Quem ajuda |
+|---|---|---|
+| Secca | Um dedo, a Lanterna | Vela e o Morsalto |
+| Cripta | A casca | Pepe e Bruno, que acende a bomba |
+| Cemitério | Meia parede | Lisandra |
+| Wasteland | A outra meia parede, em corrida | Tobia e suas cópias |
+| Laboratório | A gaiola que gira | Dado |
+| Vale de Basoalth | A palma, um punho gigante | Os soldados, e Basoalth por dentro |
+| Ilhas das nuvens | O dorso da mão, do tamanho do céu | A Manta e os homens-coruja |
+
+- **O mundo fechado continua na batalha**: dá um golpe a Tetrakar e um aliado ao jogador, em todos os outros.
+- **Os soldados** vermelhos e azuis eram uma defesa só, posta pelo engenheiro. Quando entendem quem têm diante de si param
+  de lutar entre si e podem ser mandados para segurar um mundo.
+- **Basoalth não é uma sentinela.** Tinha uma lasca do núcleo de Tetrakar, por isso era tão forte. Tetrakar a toma de volta e
+  o engole com ela; Basoalth o agarra por dentro, por orgulho e não por bondade.
+- **A Manta** não atacava os viajantes: defendia as ilhas. No fim se deixa montar.
 
 ## Multijogador
 
@@ -90,6 +122,7 @@ créditos.
 Decidido por Giacomo em 27 de dezembro de 2026, com possíveis mudanças depois:
 
 - A luta em cinco fases e o caminho até ela estão confirmados, como no documento de trabalho sobre a entidade.
+  As três primeiras fases deram depois lugar aos mundos paralelos (acima).
 - As **sentinelas são dedos** do corpo de Tetrakar, não servos.
 - A **Morsalto** é salva, consertada e melhorada.
 - O **laboratório é refeito do zero**, para ter tudo o que a história precisa e para que a primeira luta, a contra o Ospite,

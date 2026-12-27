@@ -17,10 +17,11 @@ local C = {}
 C.N = 26                                    -- cubes a side of a cut
 -- What it is made of, by the numbers fill gives: its skin, dark and light, its
 -- seams, the core, and the worlds it has eaten, on its inner walls.
-C.BLOCKS = { "pelle", "pelle_b", "vena", "nocciolo", "camera", "parati", "moquette", "prato", "brace", "terra", "pietra", "pietra_b", "riga" }
-C.LIGHT = { vena = 10, nocciolo = 15, riga = 8 } :: { [string]: number }
+C.BLOCKS = { "pelle", "pelle_b", "vena", "nocciolo", "camera", "parati", "moquette", "prato", "brace", "terra", "pietra", "pietra_b", "riga",
+    "assi", "albero", "mattone", "lava", "erba", "lapide", "ghiaia", "sabbia", "asfalto", "ruggine", "pannello", "pavimento", "cemento", "nuvola" }
+C.LIGHT = { vena = 10, nocciolo = 15, riga = 8, lava = 13 } :: { [string]: number }
 local SKIN, SKIN_B, SEAM, CORE, TILES, PAPER, CARPET, GRASS, EMBER = 1, 2, 3, 4, 5, 6, 7, 8, 9
-C.CORE = CORE
+C.CORE, C.SEAM = CORE, SEAM
 
 local HALF = (C.N - 1) / 2
 local EDGE, WALL = 12.6, 9.6                -- the box: from its middle to its outside, and to its walls' inside
@@ -127,15 +128,42 @@ local function at(x: number, y: number, z: number, w: number): number
 end
 C.at = at
 
--- One layer of a cut after the other, from `from` to `to` (0 to N - 1 going
--- up), into `out` as core.render.blocks wants them. True if the core is in it.
-function C.fill(out: { number }, cut: { number }, ids: { number }, from: number, to: number): boolean
+-- The cut's own axes, in the body's four dimensions.
+local function axes(cut: { number }): ({ number }, { number }, { number })
     local U, V, W = { 1, 0, 0, 0 }, { 0, 1, 0, 0 }, { 0, 0, 1, 0 }
     for axis = 1, 3 do
         local a = cut[4 + axis]
         local c, s = math.cos(a), math.sin(a)
         for _, v in { U, V, W } do v[axis], v[4] = c * v[axis] - s * v[4], s * v[axis] + c * v[4] end
     end
+    return U, V, W
+end
+
+-- What a line meets first in a cut, as fill draws it: from x, y, z along dx,
+-- dy, dz (length 1), in cubes from the cut's middle, for at most `far`. What,
+-- and how far along; 0 for nothing.
+function C.hits(cut: { number }, x: number, y: number, z: number, dx: number, dy: number, dz: number, far: number): (number, number)
+    local U, V, W = axes(cut)
+    local R = C.N / 2
+    local t = max(0, -(x * dx + y * dy + z * dz) - R * 1.8)
+    local stop = min(far, t + R * 3.6)
+    while t < stop do
+        local px, py, pz = x + dx * t, y + dy * t, z + dz * t
+        if abs(px) < R and abs(py) < R and abs(pz) < R then
+            local a, b, c = floor(px) + 0.5, floor(py) + 0.5, floor(pz) + 0.5
+            local got = at(cut[1] + U[1] * a + V[1] * b + W[1] * c, cut[2] + U[2] * a + V[2] * b + W[2] * c,
+                cut[3] + U[3] * a + V[3] * b + W[3] * c, cut[4] + U[4] * a + V[4] * b + W[4] * c)
+            if got ~= 0 then return got, t end
+        end
+        t += 0.34
+    end
+    return 0, far
+end
+
+-- One layer of a cut after the other, from `from` to `to` (0 to N - 1 going
+-- up), into `out` as core.render.blocks wants them. True if the core is in it.
+function C.fill(out: { number }, cut: { number }, ids: { number }, from: number, to: number): boolean
+    local U, V, W = axes(cut)
     local ux, uy, uz, uw = U[1], U[2], U[3], U[4]
     local N, core_seen = C.N, false
     for j = from, to do

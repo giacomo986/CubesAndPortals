@@ -1,0 +1,493 @@
+--!strict
+-- The battle of the parallel worlds, on the server. Seven worlds (mondi.luau),
+-- in any order; each has one of the enemy's notches:
+--
+--   its seams are shot until the cut slips and the core is bare; the core is
+--   shot, a few hits each time it shows, until the notch is gone. Then that
+--   world closes, whoever is in it is sent back to the ring, and in the ones left
+--   the enemy strikes faster and has the closed world's blow too (BLOWS), and the
+--   players the help of whoever fought there (HELP).
+--
+-- Nobody dies: whoever falls starts from the ring, and a notch taken is kept.
+local C = require("./corpo")
+local L = require("./layout")
+local M = require("./mondi")
+local B = {}
+local N = #M.LIST
+local WINDOW = 10                           -- seconds the core stays bare
+local AT_ONCE = 6                           -- hits it takes before it hides again
+local EVERY = 0.3                           -- seconds between two shots
+local OUT = 16                              -- below the ground by this: fallen
+
+type Arena = M.State & { cracks: number, bare: number, took: number, next: number, own: boolean, empty: number, gone: number, sent: number }
+type Blow = { i: number, kind: string, t: number, x: number, z: number, r: number, hurt: number, p: number, dx: number, dz: number }
+type Player = { cool: number, safe: number, copy: number, dado: number, floats: number }
+local T = 0.0                               -- the battle's clock, which the players' machines follow
+local worlds: { Arena } = {}
+local closed: { boolean } = {}
+local blows: { Blow } = {}
+local pools: { Blow } = {}                  -- lava that stays
+local who: { [number]: Player } = {}
+local gates: { { a: number, b: number } } = {}
+local doors: { { number } } = {}            -- by world: the doors on its side 1 and on its side -1
+local broad, troops = 14.0, 0.0
+B.on = true
+
+local function count(): number
+    local n = 0
+    for i = 1, N do if closed[i] then n += 1 end end
+    return n
+end
+B.count = count
+local function need(): number return 36 + 5 * count() end
+local function id(i: number): string return M.LIST[i].id end
+local function did(name: string): boolean
+    for i = 1, N do if id(i) == name then return closed[i] end end
+    return false
+end
+local function fresh(i: number): Arena
+    return { from = M.LIST[i].shut, form = M.LIST[i].shut, at = -99, core = 0, cracks = 0, bare = 0, took = 0, next = 4, own = false, empty = 0, gone = 0, sent = 0 }
+end
+local function player(p: number): Player
+    local q = who[p]
+    if q == nil then
+        q = { cool = 0, safe = 0, copy = 0, dado = 0, floats = 0 }
+        who[p] = q
+    end
+    return q
+end
+-- Everybody standing in a world (0: on the ring).
+local function there(i: number): { number }
+    local list = {}
+    for _, p in core.players() do
+        local x = core.player_pos(p)
+        if x and M.where(x) == i then table.insert(list, p) end
+    end
+    return list
+end
+local function tells(i: number, text: string) for _, p in there(i) do core.net.send(p, text) end end
+local function sound(i: number, name: string)
+    for _, p in there(i) do
+        local x, y, z = core.player_pos(p)
+        if x and y and z then core.play_sound("soglia:" .. name, x, y + 2, z) end
+    end
+end
+local function state(i: number): string
+    local w = worlds[i]
+    return string.format("mondo\t%d\t%d\t%d\t%d\t%.2f\t%.1f\t%d\t%d\t%.1f", i, if closed[i] then 1 else 0, w.from, w.form, w.at, w.cracks, need(), w.core, math.max(0, w.bare - T))
+end
+local function goes(i: number, form: number)
+    local w = worlds[i]
+    if w.form == form then return end
+    w.from, w.form, w.at = w.form, form, T
+    core.net.send(0, state(i))
+end
+local function saves()
+    local s = ""
+    for i = 1, N do s ..= if closed[i] then "1" else "0" end
+    core.storage_set("battaglia", s)
+end
+
+-- ------------------------------------------------ the portals
+local function links()
+    for i = 1, N do
+        local g = gates[i]
+        if g == nil and not closed[i] then
+            local ax, ay, az = M.gate(i)
+            local bx, by, bz = M.back(i)
+            local a = core.portal_open(ax, ay, az, 0, 1, 0, 1.5, 2, 1)
+            local b = core.portal_open(bx, by, bz, 0, -1, 0, 1.5, 2, 1)
+            if a >= 0 and b >= 0 then
+                gates[i] = { a = a, b = b }
+                core.portal_link(a, b)
+            end
+        elseif g and closed[i] then
+            core.portal_close(M.gate(i))
+            core.portal_close(M.back(i))
+            gates[i] = nil :: any
+        end
+    end
+    -- Bruno's: every world left opens on the next one left.
+    local left = {}
+    for i = 1, N do
+        if not closed[i] then table.insert(left, i)
+        elseif doors[i] then
+            core.portal_close(M.door(i, 1))
+            core.portal_close(M.door(i, -1))
+            doors[i] = nil :: any
+        end
+    end
+    if not did("cripta") or #left < 2 then
+        for i in doors do
+            core.portal_close(M.door(i, 1))
+            core.portal_close(M.door(i, -1))
+        end
+        doors = {}
+        return
+    end
+    for _, i in left do
+        if doors[i] == nil then
+            local x, y, z = M.door(i, 1)
+            local a = core.portal_open(x, y, z, 1, -1, 0, 1, 1.5, 2)
+            x, y, z = M.door(i, -1)
+            local b = core.portal_open(x, y, z, 1, 1, 0, 1, 1.5, 2)
+            if a >= 0 and b >= 0 then doors[i] = { a, b } end
+        end
+    end
+    for k, i in left do
+        local to = left[k % #left + 1]
+        if doors[i] and doors[to] then core.portal_link(doors[i][1], doors[to][2]) end
+    end
+end
+
+-- ------------------------------------------------ blows taken
+local function away(p: number, line: string)
+    core.player_place(p, L.SPAWN.x, L.SPAWN.y, L.SPAWN.z, 0, 0.1, -1)
+    core.heal(p, 100)
+    player(p).safe = T + 3
+    core.net.send(p, "nero")
+    core.net.send(p, "dice\t" .. line)
+end
+local DEATH = { "La Morte: «Non ancora. Risali.»", "La Morte: «Ti ho già visto cadere. Più in alto di così.»", "La Morte: «Il posto è occupato. Torna a lavorare.»" }
+local function hurts(p: number, n: number)
+    local q = player(p)
+    if T < q.safe or n <= 0 then return end
+    if did("wasteland") and T > q.copy then
+        q.copy, q.safe = T + 18, T + 1.2
+        core.net.send(p, "dice\tTobia: «Quello l'ha preso una mia copia. Tanto ricresce.»")
+        return
+    end
+    q.safe = T + 0.9
+    core.net.send(p, "botta")
+    local x, y, z = core.player_pos(p)
+    if x and y and z then core.play_sound("soglia:ferita", x, y + 1, z) end
+    if core.health(p) - n >= 1 then
+        core.damage(p, n)
+    elseif did("laboratorio") and T > q.dado then
+        q.dado, q.safe = T + 40, T + 4
+        core.heal(p, 12)
+        core.net.send(p, "dice\tDado: «Rimontato. Non farne un'abitudine.»")
+    else
+        away(p, DEATH[math.random(#DEATH)])
+    end
+end
+
+-- ------------------------------------------------ the enemy's blows
+local TITLE: { [string]: string } = {
+    secca = "Torri dal pavimento", cripta = "Il nocciolo cola lava", cimitero = "Sottosopra", wasteland = "Il serpente",
+    laboratorio = "Un quarto di giro", basoalth = "Il pugno", isole = "Raffica: dietro un riparo",
+}
+local function mark(i: number, kind: string, delay: number, x: number, z: number, r: number, hurt: number, p: number?, dx: number?, dz: number?)
+    local b = { i = i, kind = kind, t = T + delay, x = x, z = z, r = r, hurt = hurt, p = p or 0, dx = dx or 0, dz = dz or 0 }
+    table.insert(blows, b)
+    tells(i, string.format("segno\t%s\t%.1f\t%.1f\t%.1f\t%.2f\t%.2f\t%.2f", kind, x, z, r, b.t, b.dx, b.dz))
+end
+-- The nearest place with ground under it, from there towards the middle.
+local function ground(i: number, dx: number, dz: number): (number, number)
+    for k = 10, 0, -1 do
+        local x, z = dx * k / 10, dz * k / 10
+        if core.raycast(M.LIST[i].x + x, L.G + 2.5, z, 0, -1, 0, 4) then return x, z end
+    end
+    return 0, 0
+end
+type Attack = (i: number, list: { number }, hard: number) -> ()
+local function at(p: number): (number, number, number)
+    local x, y, z = core.player_pos(p)
+    return x or 0, y or 0, z or 0
+end
+local BLOWS: { [string]: Attack } = {
+    -- Wrecks' towers through the ground: one under each, others about.
+    secca = function(i, list, hard)
+        for _, p in list do
+            local x, _, z = at(p)
+            mark(i, "torre", 1.25, x, z, 2.3, 5)
+            for _ = 1, 2 + hard do
+                local a, d = math.random() * math.pi * 2, 5 + math.random() * 8
+                mark(i, "torre", 1.25 + math.random() * 0.8, x + math.cos(a) * d, z + math.sin(a) * d, 2.3, 5)
+            end
+        end
+    end,
+    -- Gouts of the core's fire, which burn where they land.
+    cripta = function(i, list, hard)
+        for _, p in list do
+            local x, _, z = at(p)
+            for n = 0, 1 + hard // 2 do
+                local a, d = math.random() * math.pi * 2, n * 5
+                mark(i, "lava", 1.3 + n * 0.25, x + math.cos(a) * d, z + math.sin(a) * d, 3, 4)
+            end
+        end
+    end,
+    -- The world upside down for a while, and splinters where each was.
+    cimitero = function(i, list, _)
+        for _, p in list do
+            local x, _, z = at(p)
+            player(p).floats = T + 5.2
+            core.player_launch(p, 0, 8.5, 0, 1.5)
+            core.body_movement(p, 6, 9, 0, 8, -2.2, 24)
+            mark(i, "scheggia", 5.4, x, z, 4.5, 6)
+        end
+    end,
+    -- It crosses from one side to the other: a strip of the ground.
+    wasteland = function(i, list, hard)
+        for n, p in list do
+            if n > 2 then break end
+            local x, _, z = at(p)
+            local along = math.random() < 0.5
+            mark(i, "serpente", 1.5, x, z, 2.6, 6, 0, if along then 1 else 0, if along then 0 else 1)
+            if hard >= 3 then mark(i, "serpente", 2.6, x, z, 2.6, 6, 0, if along then 0 else 1, if along then 1 else 0) end
+        end
+    end,
+    -- Whoever is there is a quarter of the way round; the discharge is where they come out.
+    laboratorio = function(i, list, _)
+        for _, p in list do
+            local x, _, z = at(p)
+            local nx, nz = ground(i, -z, x - M.LIST[i].x)
+            mark(i, "giro", 1.5, x, z, 0, 0, p)
+            mark(i, "scarica", 2.9, M.LIST[i].x + nx, nz, 3.6, 5)
+        end
+    end,
+    basoalth = function(i, list, _)
+        local x, _, z = at(list[math.random(#list)])
+        mark(i, "pugno", 1.9, x, z, 7, 8)
+    end,
+    isole = function(i, _, _)
+        local a = math.random() * math.pi * 2
+        mark(i, "raffica", 1.7, M.LIST[i].x, 0, 0, 2, 0, math.cos(a), math.sin(a))
+    end,
+}
+local function strikes(i: number)
+    local w, list, hard = worlds[i], there(i), count()
+    w.next = T + math.max(2.6, 6 - 0.55 * hard) * (0.85 + math.random() * 0.3)
+    if #list == 0 then return end
+    local kinds = {}
+    for k = 1, N do if closed[k] then table.insert(kinds, id(k)) end end
+    -- Its own blow and one of the others', in turn.
+    w.own = not w.own or #kinds == 0
+    local kind = if w.own then id(i) else kinds[math.random(#kinds)]
+    tells(i, "colpo\t" .. TITLE[kind])
+    sound(i, "avviso")
+    BLOWS[kind](i, list, hard)
+end
+local function lands(b: Blow)
+    local X = M.LIST[b.i].x
+    if b.kind == "giro" then
+        local x, y, z = core.player_pos(b.p)
+        if x == nil or y == nil or z == nil or M.where(x) ~= b.i then return end
+        local lx, ly, lz = core.player_look(b.p)
+        local nx, nz = ground(b.i, -z, x - X)
+        core.player_place(b.p, X + nx, math.max(y, L.G + 1.1), nz, -lz, ly, lx or -1)
+        return
+    end
+    for _, p in there(b.i) do
+        local x, y, z = at(p)
+        if b.kind == "raffica" then
+            -- Behind something as high as a man, the wind goes by.
+            if y < L.G + 1.6 and core.raycast(x, L.G + 1.9, z, -b.dx, 0, -b.dz, 4) then continue end
+            core.player_launch(p, b.dx * 14, 5, b.dz * 14, 1.2)
+            hurts(p, b.hurt)
+            continue
+        end
+        if y > L.G + 9 then continue end
+        local dx, dz = x - b.x, z - b.z
+        if b.kind == "serpente" then
+            if math.abs(dx * b.dz - dz * b.dx) < b.r + 0.3 and y < L.G + 4.5 then
+                core.player_launch(p, b.dx * 9, 6, b.dz * 9, 0.8)
+                hurts(p, b.hurt)
+            end
+            continue
+        end
+        local d = math.sqrt(dx * dx + dz * dz)
+        if d > b.r + 0.3 then continue end
+        if b.kind == "torre" then core.player_launch(p, 0, 11, 0, 0.8)
+        elseif b.kind == "pugno" then core.player_launch(p, dx / math.max(d, 0.5) * 11, 7, dz / math.max(d, 0.5) * 11, 0.9) end
+        hurts(p, b.hurt)
+    end
+    if b.kind == "lava" then
+        b.t = T + 5
+        table.insert(pools, b)
+    end
+    sound(b.i, if b.kind == "torre" or b.kind == "serpente" or b.kind == "pugno" then "botto" else "ferita")
+end
+
+-- ------------------------------------------------ its notches
+local HELP: { [string]: string } = {
+    secca = "Vela: «Un dito di meno! Morsalto, bordata: da adesso spariamo dentro tutti gli altri mondi!»",
+    cripta = "Bruno: «Bum. Vi ho aperto delle porte: da un mondo all'altro senza tornare all'anello.»",
+    cimitero = "Lisandra: «La gabbia la tengo aperta io. Voi pensate al nocciolo.»",
+    wasteland = "Tobia: «Una mia copia per ognuno. Prende lei il primo colpo.»",
+    laboratorio = "Dado: «Se cadete vi rimonto. Per una volta tocca a me.»",
+    basoalth = "Un soldato: «Rossi e blu, stesso bersaglio! Dove non ci siete voi, ci siamo noi.»",
+    isole = "La Manta plana sotto i mondi rimasti: chi cade nel vuoto, lo riprende lei.",
+}
+function B.closes(i: number)
+    if closed[i] then return end
+    closed[i] = true
+    worlds[i].gone = T + 5
+    core.log(`soglia: {id(i)} chiuso, {count()} su {N}`)
+    worlds[i].bare = 0
+    for k = #blows, 1, -1 do if blows[k].i == i then table.remove(blows, k) end end
+    saves()
+    core.net.send(0, state(i))
+    core.net.send(0, string.format("tacca\t%d\t%d", i, M.NOTCHES - count()))
+    core.net.send(0, "dice\t" .. HELP[id(i)])
+    for k = 0, N do sound(k, if k == i then "ruggito" else "campana") end
+end
+function B.bares(i: number)
+    local w = worlds[i]
+    if closed[i] or w.bare > 0 then return end
+    goes(i, M.LIST[i].open)
+    w.bare = T + M.CHANGE + math.max(6, WINDOW - 0.5 * count()) + (if did("cimitero") then 3 else 0)
+    w.took = 0
+    core.net.send(0, state(i))
+    tells(i, "scoperto")
+    sound(i, "nocciolo")
+end
+local function hides(i: number)
+    local w = worlds[i]
+    w.bare, w.cracks = 0, 0
+    goes(i, M.LIST[i].shut)
+    core.net.send(0, state(i))
+end
+local function cracks(i: number, n: number)
+    local w = worlds[i]
+    if closed[i] or w.bare > 0 then return end
+    w.cracks += n
+    if w.cracks >= need() then B.bares(i) end
+end
+function B.shoots(p: number)
+    local q = player(p)
+    if T < q.cool then return end
+    local x, y, z = core.player_pos(p)
+    local dx, dy, dz = core.player_look(p)
+    if x == nil or y == nil or z == nil or dx == nil then return end
+    q.cool = T + EVERY - 0.03
+    y += 1.62
+    local i = M.where(x)
+    local far = 130
+    local _, _, _, wall = core.raycast(x, y, z, dx, dy, dz, far)
+    if wall then far = wall end
+    local got = 0
+    if i > 0 and not closed[i] then
+        local w = worlds[i]
+        local bx, by, bz, s = M.body(i, w, T)
+        local along
+        got, along = C.hits(M.cut(i, w, T), (x - bx) / s, (y - by) / s - C.N / 2, (z - bz) / s, dx, dy, dz, far / s)
+        if got > 0 then far = along * s end
+        if got == C.CORE then
+            if w.bare > 0 then
+                w.core += 1
+                w.took += 1
+                if w.core >= M.CORE then B.closes(i)
+                elseif w.took >= (if did("cripta") then 4 else AT_ONCE) then hides(i)
+                else core.net.send(0, state(i)) end
+            end
+        elseif got > 0 then
+            cracks(i, if got == C.SEAM then 3 else 1)
+        end
+    end
+    core.play_sound("soglia:colpo", x, y, z)
+    tells(i, string.format("sparo\t%d\t%.1f\t%.1f\t%.1f\t%d", p, x + dx * far, y + dy * far, z + dz * far, if got == C.CORE then 2 elseif got == C.SEAM then 3 elseif got > 0 then 1 else 0))
+end
+
+function B.starts(text: string?)
+    closed, worlds, blows, pools = {}, {}, {}, {}
+    for i = 1, N do
+        closed[i] = text ~= nil and string.sub(text, i, i) == "1"
+        worlds[i] = fresh(i)
+    end
+    for i = 1, N do core.net.send(0, state(i)) end
+end
+function B.resets()
+    B.starts(nil)
+    saves()
+    for _, p in core.players() do away(p, "La Morte: «Dall'inizio, allora. La clessidra non si offende.»") end
+end
+-- Which cut stands in the middle of the ring: a further one for every notch.
+function B.ring(): number return if count() == N then 4 else math.min(6, count() + 1) end
+
+local sweep = 0.0
+function B.tick(dt: number)
+    T += dt
+    links()
+    for k = #blows, 1, -1 do
+        local b = blows[k]
+        if T >= b.t then
+            table.remove(blows, k)
+            lands(b)
+        end
+    end
+    for k = #pools, 1, -1 do
+        local b = pools[k]
+        if T > b.t or closed[b.i] then table.remove(pools, k) continue end
+        for _, p in there(b.i) do
+            local x, y, z = at(p)
+            if y < L.G + 1.6 and (x - b.x) ^ 2 + (z - b.z) ^ 2 < b.r * b.r then hurts(p, 2) end
+        end
+    end
+    local volley, held = false, did("basoalth")
+    broad -= dt
+    if broad <= 0 then broad, volley = 14, did("secca") end
+    troops += dt
+    local shot = held and troops > 1.5
+    if troops > 1.5 then troops = 0 end
+    for i = 1, N do
+        local w = worlds[i]
+        local list = there(i)
+        if closed[i] then
+            if T > w.gone then for _, p in list do away(p, if count() == N then "La Morte: «Ne restano due. Quelle non hanno una porta.»" else "La Morte: «Questo non serve più a nessuno. Chiudo.»") end end
+            continue
+        end
+        if w.bare > 0 and T > w.bare then hides(i) end
+        if #list > 0 then
+            if w.empty > 0 then w.next, w.empty = T + 3.5, 0 end
+            if B.on and T > w.next then strikes(i) end
+            if volley and w.bare == 0 then
+                cracks(i, 9)
+                tells(i, "bordata")
+                sound(i, "cannonata")
+            end
+        else
+            -- Left alone it mends, unless the soldiers hold it; a notch never comes back.
+            w.empty += dt
+            if w.empty > 25 and not held then
+                w.cracks = math.max(0, w.cracks - 2 * dt)
+                if w.empty > 40 and w.core > 0 then w.core, w.empty = w.core - 1, 30 end
+            end
+        end
+        if shot then cracks(i, 1) end
+    end
+    for p, q in who do
+        if q.floats > 0 and T > q.floats then
+            q.floats = 0
+            core.body_movement(p)
+        end
+    end
+    sweep -= dt
+    if sweep > 0 then return end
+    sweep = 0.5
+    core.net.send(0, string.format("ora\t%.2f", T))
+    for i = 1, N do core.net.send(0, state(i)) end
+    local now = {}
+    for _, p in core.players() do now[p] = player(p) end
+    who = now
+end
+-- Below the ground by enough: true if it has been seen to.
+function B.falls(p: number, x: number, y: number): boolean
+    if y > L.G - OUT then return false end
+    local i = M.where(x)
+    local q = player(p)
+    if q.floats > 0 then
+        q.floats = 0
+        core.body_movement(p)
+    end
+    if i > 0 and did("isole") and not closed[i] then
+        core.player_place(p, M.LIST[i].x + 0.5, L.G + 1.2, 18, 0, 0.1, -1)
+        q.safe = T + 2.5
+        core.net.send(p, "dice\tLa Manta ti riprende al volo e ti riposa sul mondo.")
+    else
+        away(p, DEATH[math.random(#DEATH)])
+    end
+    return true
+end
+B.starts(core.storage_get("battaglia"))
+return B

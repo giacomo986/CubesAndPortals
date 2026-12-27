@@ -1,5 +1,5 @@
 #!/bin/bash
-# La soglia: il mondo vuoto dove si prova il corpo dell'ultimo nemico (games/soglia).
+# La soglia: la battaglia dell'ultimo nemico, su sette mondi paralleli (games/soglia).
 #
 #   tools/soglia.sh                # un server e un client
 #   tools/soglia.sh --fresh        # butta via il mondo salvato
@@ -93,10 +93,11 @@ cat <<INFO
 
 == La soglia
 
-  /entita 1 dita, 2 mano, 3 guscio, 4 gabbia, 5 gabbia girata, 6 parete:
-  è sempre lo stesso corpo, cambia il taglio. /entita giro le passa tutte,
-  /entita 0 lo toglie, /entita misura dice quanto costa ogni forma (un minuto
-  e mezzo, stando fermi). F3 mostra gli FPS.
+  Sette portali, sette mondi, una tacca ciascuno. Sinistro premuto: si spara.
+  I solchi viola aprono il nocciolo, il nocciolo toglie la tacca e chiude il mondo.
+  /battaglia capo ricomincia; /battaglia 1-7 porta in un mondo, 0 sull'anello;
+  apri N scopre il nocciolo, togli N toglie la tacca, ferma e via i suoi colpi.
+  /entita 1-6, giro, misura: solo il corpo, da guardare e misurare.
   Log: $HERE/server.log
 
 INFO

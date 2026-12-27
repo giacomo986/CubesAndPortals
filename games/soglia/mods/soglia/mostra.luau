@@ -1,8 +1,15 @@
 --!strict
--- What is seen of the last enemy: the cut of its body, worked out here a few
--- layers a frame and handed to core.render.blocks, and the light on it.
+-- What is seen of the last enemy: the cuts of its body, one on the ring and one
+-- in every world still open, worked out here a few layers a frame and handed
+-- to core.render.blocks, and the light on them. The one the player stands
+-- before moves; the others, seen through the portals, are worked out when
+-- they change. What the server says of the battle is kept here (V).
 local C = require("./corpo")
 local L = require("./layout")
+local M = require("./mondi")
+type Seen = M.State & { closed: boolean, cracks: number, need: number, bare: number }
+local V = { t = 0.0, clock = 0.0, i = 0, worlds = {} :: { Seen } }
+for i, w in M.LIST do V.worlds[i] = { from = w.shut, form = w.shut, at = -99, core = 0, closed = false, cracks = 0, need = 36, bare = 0 } end
 local B = L.BODY
 local N = C.N
 local ids: { number } = {}
@@ -14,6 +21,8 @@ local form = -1
 local from, to = table.clone(C.CUTS[1]), C.CUTS[1]
 local went, clock, shown = LONG, 0.0, false
 local out, layer, cut, gold, core_in = table.create(N * N * N, 0), -1, {} :: { number }, false, false
+local job = 0                               -- whose cut is being worked out: 0 the ring's, or a world's
+local drawn: { [number]: string } = {}      -- by world: the cut its body was last made from, "" while it moves
 local due, glow = 0.0, 0.0
 local work = 0.0                            -- seconds spent on it, for the measure
 
@@ -34,6 +43,7 @@ local function goes(n: number)
         shown = false
         core.render.blocks(1)
     else
+        drawn[0] = ""
         if form < 1 then went = LONG else from, went = now(), 0 end
         if form < 1 then from = C.CUTS[n] end
         to, shown = C.CUTS[n], true
@@ -67,11 +77,25 @@ core.event.on("core:net_message", function(ev)
     elseif w[1] == "misura" then
         step, left = 0, 6
         goes(0)
+        for i in M.LIST do core.render.blocks(10 + i) end
+        drawn = {}
+    elseif w[1] == "ora" then
+        local t = tonumber(w[2]) or 0
+        V.t = if math.abs(t - V.t) > 0.4 then t else V.t + (t - V.t) * 0.15
+    elseif w[1] == "mondo" then
+        local q = V.worlds[tonumber(w[2]) or 0]
+        if q == nil then return end
+        local function n(k: number): number return tonumber(w[k]) or 0 end
+        q.closed, q.from, q.form, q.at, q.cracks, q.need, q.core, q.bare = n(3) == 1, n(4), n(5), n(6), n(7), n(8), n(9), n(10)
     end
 end)
 
 core.event.on("core:tick", function(ev)
     clock += ev.dt
+    V.t += ev.dt
+    V.clock = clock
+    local px = core.player_pos(1)
+    V.i = if px then M.where(px) else 0
     went += ev.dt
     if #ids == 0 then
         for i, name in C.BLOCKS do ids[i] = core.node_id("soglia:" .. name) end
@@ -95,24 +119,67 @@ core.event.on("core:tick", function(ev)
         end
     end
     local t0 = core.render.time()
-    if shown then
-        due -= ev.dt
-        if layer < 0 and due <= 0 then layer, cut, core_in, due = 0, now(), false, EVERY end
-        if layer >= 0 then
-            local last = math.min(N - 1, layer + math.ceil(N / FRAMES) - 1)
-            if C.fill(out, cut, ids, layer, last) then core_in = true end
-            layer = last + 1
-            if layer >= N then
-                layer, gold = -1, core_in
-                core.render.blocks(1, B.x, B.y, B.z, 0, B.scale, N, N, N, out)
+    due -= ev.dt
+    if layer < 0 and (step < 0 or shown) then
+        -- The one before the player first, then whichever is not as it should be.
+        job = -1
+        local mine = if step >= 0 then 0 else V.i
+        if due <= 0 and (if mine == 0 then shown else not V.worlds[mine].closed) then job, due = mine, EVERY
+        elseif step < 0 then
+            if shown and drawn[0] ~= "fatto" and went > LONG then job = 0 end
+            for i, q in V.worlds do
+                if job < 0 and i ~= mine and not q.closed and drawn[i] ~= `{q.form}` and V.t - q.at > M.CHANGE then job = i end
             end
+        end
+        if job >= 0 then
+            layer, core_in = 0, false
+            cut = if job == 0 then now() else M.cut(job, V.worlds[job], V.t)
+        end
+    end
+    if layer >= 0 then
+        local last = math.min(N - 1, layer + math.ceil(N / FRAMES) - 1)
+        if C.fill(out, cut, ids, layer, last) then core_in = true end
+        layer = last + 1
+        if layer >= N then
+            layer = -1
+            if job == 0 then
+                gold = core_in
+                if shown then core.render.blocks(1, B.x, B.y, B.z, 0, B.scale, N, N, N, out) end
+                drawn[0] = if went > LONG then "fatto" else ""
+            else
+                local q = V.worlds[job]
+                local x, y, z, k = M.body(job, q, V.t)
+                if not q.closed then core.render.blocks(10 + job, x, y, z, 0, k, N, N, N, out) end
+                drawn[job] = if job == V.i then "" else `{q.form}`
+            end
+        end
+    end
+    for i, q in V.worlds do
+        if q.closed and drawn[i] then
+            drawn[i] = nil :: any
+            core.render.blocks(10 + i)
+        elseif drawn[i] and i == V.i then
+            local x, y, z, k = M.body(i, q, V.t)
+            core.render.blocks(10 + i, x, y, z, 0, k)
         end
     end
     work += core.render.time() - t0
     -- The light: the core's own, when a cut shows it, and a cold one round it.
-    glow += ((if gold and shown then 1 else 0) - glow) * math.min(1, ev.dt * 2)
-    local mid = B.y + N * B.scale / 2
+    local at = V.worlds[V.i]
+    glow += ((if at then (if at.form ~= M.LIST[V.i].shut and not at.closed then 1 else 0) elseif gold and shown then 1 else 0) - glow) * math.min(1, ev.dt * 2)
     local beat = 1 + math.sin(clock * 2.1) * 0.12
+    if at then
+        local w = M.LIST[V.i]
+        local x, y, z, k = M.body(V.i, at, V.t)
+        local m, l = w.mist, w.lamp
+        core.mist(m[1], m[2], m[3], m[4], L.G - 6, 0.03, 10)
+        core.mist_light(1, x, y + N * k / 2, z, 60 * glow, 2.0 * beat, 1.3 * beat, 0.38 * beat)
+        core.mist_light(2, w.x, L.G + 34, 22, 90, l[1], l[2], l[3])
+        core.mist_light(3, w.x - 50, L.G + 44, 6, 110, l[1] * 0.7, l[2] * 0.7, l[3] * 0.8)
+        core.mist_light(4, w.x + 40, L.G - 18, -30, 80, 0.9, 0.4, 1.8)
+        return
+    end
+    local mid = B.y + N * B.scale / 2
     core.mist(0.010, 0.006, 0.022, 0.0013, L.G - 10, 0.02, 12)
     core.mist_light(1, B.x, mid, B.z, 44 * glow, 1.7 * beat, 1.1 * beat, 0.32 * beat)
     -- From the pit under it, and from over whoever looks: where no halo is looked into.
@@ -122,4 +189,4 @@ core.event.on("core:tick", function(ev)
     core.mist_light(3, 30, mid + 84, 80, 170, 0.42 * cold, 0.40 * cold, 0.62 * cold)
     core.mist_light(4, -84, mid + 60, 96, 190, 0.22 * cold, 0.34 * cold, 0.62 * cold)
 end)
-return true
+return V

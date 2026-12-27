@@ -18,6 +18,10 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **`core.render.blocks`**: a mod draws a body of up to 28 x 28 x 28 blocks, with the world's textures and light, any size and
   turned as it likes; built off the frame thread. `tools/soglia.sh` shows what it is for: a black world with the last enemy's
   four-dimensional body, `/entita 1` to `6`.
+- **The battle of the seven parallel worlds** (`tools/soglia.sh`, provisional). From the Threshold's ring seven portals lead to
+  as many worlds, each with a slice of the last enemy and a notch. With the notch gone the world closes: its blow goes on
+  to the others, which get harder, and whoever fought there comes to help. `/battaglia` (admin). Several bodies of
+  `core.render.blocks` with ids next to each other are now all drawn: before, each pair became one.
 - **The Shoal, the Lantern's sea of fog** (`secca`). With the add-on `morsalto`: call the ship, go aboard and talk to Nina, at
   the bow; whoever is on deck goes. There Vela faces the sentinel that took her family, in three parts: the light, the
   boarding, the dark. The ending gives the lighthouse lens, the key that was missing for the laboratory's last act; Vela takes

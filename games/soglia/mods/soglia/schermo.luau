@@ -1,0 +1,279 @@
+--!strict
+-- The battle on a player's machine: the shots, the marks where the enemy's blows
+-- will land and what lands there, the names over the portals, the notches
+-- and the words. mostra.luau keeps what is known of the battle, and draws the body.
+local C = require("./corpo")
+local L = require("./layout")
+local M = require("./mondi")
+local V = require("./mostra")
+local N = #M.LIST
+local G = L.G + 1
+type Mark = { kind: string, x: number, z: number, r: number, t: number, born: number, dx: number, dz: number }
+type Shot = { x: number, y: number, z: number, fx: number, fy: number, fz: number, t: number, got: number }
+local marks: { Mark } = {}
+local shots: { Shot } = {}
+local held, cool = false, 0.0
+local hit, black, flash = 0.0, 0.0, 0.0
+local title, title_t, blow, blow_t = "", 0.0, "", 0.0
+local says, says_t = "", 0.0
+local volley, turned = -9.0, 0.0
+local where = -1
+local fell, fell_i = -9.0, 0                -- the last notch taken: when, and in which world
+local AFTER = { torre = 3.0, lava = 5.0, scheggia = 0.7, serpente = 0.9, scarica = 0.6, pugno = 1.1, raffica = 0.7 } :: { [string]: number }
+
+core.event.on("core:input", function(ev)
+    local a = ev.action :: string
+    if a == "mouse_left" then
+        held = true
+        ev.cancel = true
+    elseif a == "mouse_left_up" then held = false end
+end)
+core.event.on("core:net_message", function(ev)
+    local w = string.split(ev.text :: string, "\t")
+    local function n(i: number): number return tonumber(w[i]) or 0 end
+    if w[1] == "segno" then
+        table.insert(marks, { kind = w[2], x = n(3), z = n(4), r = n(5), t = n(6), born = V.t, dx = n(7), dz = n(8) })
+    elseif w[1] == "sparo" then
+        local x, y, z = core.player_pos(n(2))
+        if x and y and z then
+            table.insert(shots, { x = n(3), y = n(4), z = n(5), fx = x, fy = y + 1.25, fz = z, t = V.clock, got = n(6) })
+        end
+    elseif w[1] == "colpo" then blow, blow_t = w[2], 2.4
+    elseif w[1] == "scoperto" then blow, blow_t = "Il nocciolo è scoperto!", 2.4
+    elseif w[1] == "bordata" then volley = V.clock
+    elseif w[1] == "botta" then hit = 1
+    elseif w[1] == "nero" then
+        black, marks = 1, {}
+    elseif w[1] == "dice" then says, says_t = w[2], 6
+    elseif w[1] == "tacca" then
+        flash, title, title_t = 1, "Una tacca di meno", 4
+        fell, fell_i = V.clock, n(2)
+        marks = {}
+    end
+end)
+core.event.on("core:tick", function(ev)
+    local dt = ev.dt
+    cool -= dt
+    if held and cool <= 0 then
+        cool = 0.3
+        core.net.send(0, "spara")
+    end
+    hit, black, flash = math.max(0, hit - dt * 2.5), math.max(0, black - dt * 1.2), math.max(0, flash - dt * 0.7)
+    title_t -= dt
+    blow_t -= dt
+    says_t -= dt
+    for k = #marks, 1, -1 do
+        local m = marks[k]
+        if m.kind == "giro" and V.t >= m.t and turned < m.t then turned, black = m.t, 0.55 end
+        if V.t > m.t + (AFTER[m.kind] or 0) then table.remove(marks, k) end
+    end
+    for k = #shots, 1, -1 do if V.clock - shots[k].t > 0.4 then table.remove(shots, k) end end
+    if V.i ~= where then
+        if where >= 0 or V.i > 0 then
+            title, title_t = if V.i > 0 then M.LIST[V.i].name else "La soglia", 3
+        end
+        where, marks = V.i, {}
+    end
+end)
+
+-- ------------------------------------------------ in the world
+-- A disc on the ground, of strips: nothing else here lies flat and see-through.
+local function disc(x: number, z: number, r: number, red: number, g: number, b: number, a: number)
+    local rows = math.max(5, math.floor(r * 2.4))
+    for k = 0, rows - 1 do
+        local dz = ((k + 0.5) / rows * 2 - 1) * r
+        core.render.box(x, G + 0.05, z + dz, 2 * math.sqrt(r * r - dz * dz), 0.02, 2 * r / rows, red, g, b, a)
+    end
+end
+local PLATE = { { 58, 42, 84 }, { 30, 22, 44 }, { 150, 78, 230 } }
+local function block(x: number, y: number, z: number, w: number, h: number, d: number, k: number)
+    -- What has come down on somebody is not drawn round their eyes.
+    local ex, ey, ez = core.render.eye()
+    if ex and ey and ez and math.abs(ex - x) < w / 2 + 0.2 and math.abs(ey - y) < h / 2 + 0.2 and math.abs(ez - z) < d / 2 + 0.2 then return end
+    local c = PLATE[k]
+    core.render.box(x, y, z, w, h, d, c[1], c[2], c[3], 255)
+end
+core.render.pass("soglia:battaglia", 100, function()
+    local fx = core.render.fx
+    if V.i == 0 then
+        for i, w in M.LIST do
+            local x, y, z = M.gate(i)
+            local q = V.worlds[i]
+            core.render.text(w.name, x, y + 3.2, z + 0.55, 0, 0.55, 232, 222, 255, if q.closed then 90 else 255, 8, 2)
+            if q.closed then core.render.text("chiuso", x, y, z + 0.1, 0, 0.7, 150, 120, 200, 200)
+            elseif q.core > 0 then core.render.text(`{q.core} / {M.CORE}`, x, y + 2.5, z + 0.55, 0, 0.4, 255, 200, 90, 255) end
+        end
+    end
+    for _, m in marks do
+        local k = math.clamp((V.t - m.born) / math.max(0.1, m.t - m.born), 0, 1)
+        local late = V.t - m.t
+        local before = late < 0
+        local beat = if before then 0.55 + 0.45 * math.sin(V.clock * (8 + k * 14)) else 0
+        if m.kind == "serpente" then
+            local ax, az = m.dx, m.dz
+            local X = M.LIST[math.max(V.i, 1)].x
+            local along = if ax > 0.5 then X else m.x
+            if before then
+                core.render.box(if ax > 0.5 then along else m.x, G + 0.05, if ax > 0.5 then m.z else 0, if ax > 0.5 then 62 else m.r * 2, 0.02, if ax > 0.5 then m.r * 2 else 62, 255, 40, 24, 70 + 90 * beat // 1)
+            end
+            -- The body runs in as the red goes, and out the other side.
+            local head = (V.t - m.t) * 60
+            if head > -60 then
+                for s = 0, 13 do
+                    local d = head - s * 3.2
+                    if math.abs(d) > 42 then continue end
+                    local up = 1.8 + math.sin(V.clock * 9 + s * 0.9) * 0.7
+                    local px, pz = if ax > 0.5 then along + d else m.x, if ax > 0.5 then m.z else d
+                    local wide = if s == 0 then 4.6 else 3.9 - s * 0.12
+                    block(px, G + up, pz, wide, wide, wide, if s % 3 == 0 then 2 else 1)
+                    block(px, G + up + wide / 2, pz, wide * 0.5, 0.3, wide * 0.5, 3)
+                end
+            end
+        elseif m.kind == "raffica" then
+            local X = M.LIST[math.max(V.i, 1)].x
+            for s = 0, 21 do
+                local u = (s * 7.37 + V.clock * (if before then 9 else 46)) % 60 - 30
+                local v = (s * 13.1) % 52 - 26
+                local x, z = X + m.dx * u - m.dz * v, m.dz * u + m.dx * v
+                local y = G + 0.6 + s % 5 * 0.7
+                fx("streak", x, y, z, 0.25, 210, 232, 255, if before then 150 else 255, 0.5, x + m.dx * 5, y, z + m.dz * 5)
+            end
+        elseif m.kind == "giro" then
+            fx("vortex", m.x, G + 1.2, m.z, 2.4 * k + 0.4, 160, 90, 255, 255, 0.5)
+        elseif before then
+            disc(m.x, m.z, m.r, 255, 40, 24, 60 + 80 * beat // 1)
+            disc(m.x, m.z, m.r * k, 255, 90, 40, 90)
+            if m.kind == "lava" then
+                local h = 26 * (1 - k)
+                fx("flame", m.x, G + h, m.z, 1.4, 255, 150, 40, 255, 0.4)
+            elseif m.kind == "pugno" then
+                -- The palm, coming down.
+                local h = 46 * (1 - k) ^ 1.6 + 3
+                block(m.x, G + h + 3, m.z, 11, 6, 9, 1)
+                for f = -2, 1 do block(m.x + f * 2.8 + 1.4, G + h + 0.4, m.z + 3.4, 2.3, 5, 4, 2) end
+                block(m.x, G + h + 6.1, m.z, 7, 0.4, 5, 3)
+            elseif m.kind == "scheggia" then
+                block(m.x, G + 34 * (1 - k) + 3, m.z, 4, 9, 4, 1)
+            end
+        elseif m.kind == "torre" then
+            -- Up in a blow, and down slowly.
+            local h = if late < 0.18 then late / 0.18 else math.clamp((3.0 - late) / 1.2, 0, 1)
+            local tall = 7.2 * h
+            local x, y, z = core.player_pos(1)
+            -- Never round the eyes of whoever it has thrown up: they ride it.
+            if x and y and z and math.abs(x - m.x) < 2.4 and math.abs(z - m.z) < 2.4 then tall = math.clamp(y - G - 1, 0, tall) end
+            block(m.x, G + tall / 2, m.z, 2.8, tall, 2.8, 1)
+            block(m.x, G + tall, m.z, 3.4, 0.9, 3.4, 2)
+            if tall > 6 then block(m.x, G + tall + 0.9, m.z, 1.6, 0.9, 1.6, 3) end
+            if late < 0.5 then fx("ring", m.x, G + 0.1, m.z, 4, 200, 140, 255, 255, late / 0.5) end
+        elseif m.kind == "lava" then
+            local a = math.clamp((5 - late) * 2, 0, 1)
+            disc(m.x, m.z, m.r, 255, 110, 20, 190 * a // 1)
+            for f = 0, 2 do fx("flame", m.x + math.cos(f * 2.1 + m.x) * m.r * 0.5, G + 0.5, m.z + math.sin(f * 2.1 + m.x) * m.r * 0.5, 0.8, 255, 140, 30, 255 * a // 1, (V.clock * 0.8 + f * 0.3) % 1) end
+        else
+            local far = (AFTER[m.kind] or 0.6)
+            local u = math.clamp(late / far, 0, 1)
+            fx("ring", m.x, G + 0.1, m.z, m.r * 1.6, 255, 190, 120, 255, u)
+            if m.kind == "scarica" then
+                for f = 0, 3 do
+                    local a = f * 1.57 + V.clock * 7
+                    fx("bolt", m.x + math.cos(a) * m.r, G + 9, m.z + math.sin(a) * m.r, 0.3, 150, 210, 255, 255, u, m.x, G, m.z)
+                end
+            elseif m.kind == "pugno" then
+                block(m.x, G + 6, m.z, 11, 6, 9, 1)
+                for f = -2, 1 do block(m.x + f * 2.8 + 1.4, G + 3, m.z + 3.4, 2.3, 5, 4, 2) end
+                fx("sparks", m.x, G + 1, m.z, 7, 255, 200, 130, 255, u)
+            elseif m.kind == "scheggia" then
+                block(m.x, G + 3.4, m.z, 4, 9, 4, 1)
+                fx("sparks", m.x, G + 1, m.z, 5, 190, 150, 255, 255, u)
+            end
+        end
+    end
+    for _, s in shots do
+        local u = (V.clock - s.t) / 0.4
+        local r, g, b = 150, 214, 255
+        if s.got == 2 then r, g, b = 255, 210, 90 elseif s.got == 3 then r, g, b = 214, 130, 255 end
+        fx("beam", s.fx, s.fy, s.fz, 0.09, r, g, b, 255, u, s.x, s.y, s.z)
+        if s.got > 0 then
+            fx("sparks", s.x, s.y, s.z, if s.got == 1 then 1.2 else 2.6, r, g, b, 255, u)
+            if s.got > 1 then fx("glow", s.x, s.y, s.z, 2.4, r, g, b, 255 * (1 - u) // 1, u) end
+        end
+    end
+    -- The body going, where a notch has just been taken.
+    local gone = (V.clock - fell) / 2.6
+    if gone < 1 and fell_i > 0 then
+        local x, y, z, k = M.body(fell_i, V.worlds[fell_i], V.t)
+        y += C.N * k / 2
+        fx("vortex", x, y, z, 30 * (1 - gone) + 1, 214, 130, 255, 255, 0.5)
+        fx("sparks", x, y, z, 26, 255, 200, 110, 255, gone)
+        fx("glow", x, y, z, 18 * (1 - gone), 255, 190, 80, 255, gone)
+        fx("ring", x, G + 0.2, z + 24, 46, 200, 140, 255, 255, gone)
+    end
+    -- The Morsalto's broadside: five shells from over the player's back.
+    local since = V.clock - volley
+    if V.i > 0 and since < 1.6 then
+        local x, y, z, k = M.body(V.i, V.worlds[V.i], V.t)
+        y += C.N * k / 2
+        for s = 0, 4 do
+            local u = (since - s * 0.12) / 0.7
+            local tx, ty = x + (s - 2) * 6, y + (s * 7 % 5 - 2) * 4
+            if u > 0 and u < 1 then
+                local px, py, pz = tx + (s - 2) * 4 * (1 - u), G + 26 + (ty - G - 26) * u, 46 + (z + 15 - 46) * u
+                fx("jet", px, py, pz, 0.8, 255, 190, 90, 255, 0.5, px, py - (ty - G - 26) * 0.06, pz + 4)
+            elseif u >= 1 and u < 1.7 then
+                fx("sparks", tx, ty, z + 16, 6, 255, 180, 80, 255, (u - 1) / 0.7)
+                fx("glow", tx, ty, z + 16, 6, 255, 170, 80, 255, (u - 1) / 0.7)
+            end
+        end
+    end
+end)
+
+-- ------------------------------------------------ on the screen
+core.hud.pass("soglia:battaglia", 90, function()
+    local wide = 1 / math.max(core.hud.aspect(), 0.1)
+    local function word(x: number, y: number, text: string, size: number, r: number, g: number, b: number, a: number)
+        core.hud.text(x + 0.0015 * wide, y + 0.002, text, size, 1, 0, 0, 0, a * 0.75 // 1)
+        core.hud.text(x, y, text, size, 1, r, g, b, a)
+    end
+    if black > 0 then core.hud.rect(0.5, 0.5, 4, 1.2, 6, 3, 12, 255 * math.min(1, black * 1.4) // 1) end
+    if flash > 0 then core.hud.rect(0.5, 0.5, 4, 1.2, 255, 226, 160, 150 * flash * flash // 1) end
+    if hit > 0 then core.hud.rect(0.5, 0.5, 4, 1.2, 190, 30, 40, 90 * hit // 1) end
+    -- The crosshair, the notches, and nobody's name.
+    core.hud.rect(0.5, 0.5, 0.004, 0.004, 255, 255, 255, 220)
+    local gone = 0
+    for _, q in V.worlds do if q.closed then gone += 1 end end
+    word(0.5, 0.022, "???", 0.026, 214, 190, 255, 235)
+    for k = 1, M.NOTCHES do
+        local x = 0.5 + (k - (M.NOTCHES + 1) / 2) * 0.052 * wide
+        core.hud.rect(x, 0.058, 0.046, 0.014, 10, 6, 18, 200)
+        if k <= M.NOTCHES - gone then core.hud.rect(x, 0.058, 0.042, 0.009, 255, 196, 78, 245) end
+    end
+    local q = V.worlds[V.i]
+    if q and not q.closed then
+        local bare = q.bare > 0
+        core.hud.rect(0.5, 0.083, 0.364, 0.012, 10, 6, 18, 190)
+        if bare then
+            for k = 1, M.CORE do
+                if k > q.core then core.hud.rect(0.5 + (k - (M.CORE + 1) / 2) * 0.03 * wide, 0.083, 0.026, 0.007, 255, 214, 110, 250) end
+            end
+        else
+            local f = math.clamp(q.cracks / q.need, 0, 1)
+            core.hud.rect(0.5 - 0.18 * (1 - f) * wide, 0.083, 0.36 * f, 0.007, 170, 96, 250, 245)
+        end
+        word(0.5, 0.100, if bare then "Colpisci il nocciolo" else "Colpisci i solchi viola: aprono il nocciolo", 0.019, 226, 218, 240, 225)
+    elseif q == nil then
+        word(0.5, 0.082, if gone == N then "I sette mondi sono chiusi. Restano due tacche: qui non si combattono ancora." else "Scegli un mondo: ogni portale è una tacca", 0.019, 226, 218, 240, 225)
+    end
+    if title_t > 0 then word(0.5, 0.26, title, 0.062, 255, 236, 200, 255 * math.clamp(title_t, 0, 1) // 1) end
+    if blow_t > 0 then
+        local gold = blow == "Il nocciolo è scoperto!"
+        word(0.5, 0.17, blow, 0.036, 255, if gold then 210 else 96, if gold then 100 else 80, 255 * math.clamp(blow_t, 0, 1) // 1)
+    end
+    if says_t > 0 then
+        local y = core.hud.above(0.80)
+        local a = math.clamp(says_t, 0, 1)
+        core.hud.rect(0.5, y + 0.012, ((utf8.len(core.hud.tr(says)) or 80) * 0.0142 + 0.06), 0.046, 8, 5, 14, 170 * a // 1)
+        word(0.5, y, says, 0.024, 244, 238, 255, 255 * a // 1)
+    end
+end)
+return true

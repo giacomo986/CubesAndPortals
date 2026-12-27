@@ -21404,7 +21404,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         s.act().stood_on = stood_on;
         s.act().world_render.begin_grids();
         for (const auto &[key, g] : s.act().mod_grids)
-            s.act().world_render.place_grid((1ull << 63) | (std::hash<const void *>{}(key.first) * 31u + (uint64_t)key.second) >> 1,
+            s.act().world_render.place_grid((1ull << 63) | (std::hash<const void *>{}(key.first) * 31u + (uint64_t)key.second),
                                             g.grid, s.act().registry, g.place);
         std::erase_if(s.act().grid_solid, [&](const auto &e) { return !conn->grid_of(e.first); });
         // The machine this player drives, where it is going to be (Scene::
