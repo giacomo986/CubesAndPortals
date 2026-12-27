@@ -2,6 +2,7 @@
 -- The threshold: a ring of dark stone round a pit, broken at the rim, and
 -- pieces of the worlds already eaten hanging in the black round it; and, 800
 -- nodes apart, the ground of the seven worlds it is fought in (mondi.luau).
+local A = require("./secca_pianta")
 local P = require("./cripta_pianta")
 local Q = require("./labo_pianta")
 local W = require("./valle_pianta")
@@ -26,11 +27,6 @@ local PIECES = {
     { -52, 44, -84, 6, 4, 4, "brace", "brace" }, { 84, 118, -8, 5, 3, 5, "prato", "terra" },
 }
 -- ------------------------------------------------ the seven arenas
-local function wood(x: number, z: number, at: { { number } }, w: number): boolean
-    for _, q in at do if x >= q[1] and x < q[1] + w and z >= q[2] and z < q[2] + w then return true end end
-    return false
-end
-local CORNERS = { { -14, -13 }, { 12, -13 }, { -14, 11 }, { 12, 11 } }
 local WRECKS = { { -15, -9, 5, 3 }, { 9, -12, 3, 5 }, { -12, 10, 3, 5 }, { 11, 9, 6, 3 }, { -2, -17, 5, 3 } }
 local function inside(x: number, z: number, list: { { number } }): boolean
     for _, q in list do if x >= q[1] and x < q[1] + q[3] and z >= q[2] and z < q[2] + q[4] then return true end end
@@ -40,13 +36,7 @@ end
 -- what stands on it and how high. Nothing where there is no ground.
 type Ground = (x: number, z: number, d: number, n: number) -> (string?, string?, string?, number?)
 local GROUND: { Ground } = {
-    -- A deck adrift, its masts broken.
-    function(x, z, d, _)
-        if math.abs(x) > 26 or d > 32 then return nil, nil, nil, nil end
-        local rail = math.abs(x) >= 26 and z % 3 ~= 0
-        local mast = wood(x, z, CORNERS, 2)
-        return if z % 4 == 0 then "albero" else "assi", "albero", if mast or rail then "albero" else nil, if rail then 1 else 7 + x % 3
-    end,
+    A.ground,
     P.ground,
     function(x, z, d, n)
         if d > 29 - n * 4 then return nil, nil, nil, nil end
@@ -83,7 +73,7 @@ local function arena(ctx: any, id: any, i: number)
             if top == nil then continue end
             core.set_block(x, L.G, z, id[top])
             if top ~= "nuvola" then
-                for y = L.G - 1 - math.floor(math.max(0, 28 - d) * (if i == 1 then 0.08 else 0.3) + noise(x // 2, z // 2) * 2), L.G - 1 do core.set_block(x, y, z, id[under :: string]) end
+                for y = L.G - 1 - math.floor(math.max(0, 28 - d) * (if i == A.I then 0 else 0.3) + noise(x // 2, z // 2) * 2), L.G - 1 do core.set_block(x, y, z, id[under :: string]) end
             end
             -- Clear about the portal back.
             if on and high and not (z > 21 and math.abs(dx) < 5) then
@@ -95,6 +85,7 @@ local function arena(ctx: any, id: any, i: number)
         x, y = X + x, L.G + y
         if x >= ctx.min_x and x <= ctx.max_x and z >= ctx.min_z and z <= ctx.max_z then core.set_block(x, y, z, id[name]) end
     end
+    if i == A.I then A.builds(sets) end
     if i == Q.I then Q.builds(sets) end
     if i == S.I then S.builds(sets) end
     if i == P.I then

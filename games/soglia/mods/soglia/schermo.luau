@@ -6,6 +6,7 @@ local C = require("./corpo")
 local L = require("./layout")
 local M = require("./mondi")
 local V = require("./mostra")
+local A = require("./secca_schermo")
 local K = require("./cripta_schermo")
 local Q = require("./labo_schermo")
 local W = require("./valle_schermo")
@@ -35,6 +36,10 @@ local AFTER = { torre = 3.0, lava = 5.0, scheggia = 0.7, serpente = 0.9, scarica
 core.event.on("core:input", function(ev)
     local a = ev.action :: string
     local hand = core.held_item(1)
+    if A.aboard() then
+        held = false
+        return
+    end
     -- With the gun the left button shoots; with anything else it strikes, as everywhere.
     if a == "mouse_left" and (hand == "soglia:raggio" or W.at_gun()) then
         held = true
@@ -215,9 +220,11 @@ core.render.pass("soglia:battaglia", 100, function()
         if m.kind == "serpente" then
             local ax, az = m.dx, m.dz
             local X = M.LIST[math.max(V.i, 1)].x
-            local along = if ax > 0.5 then X else m.x
+            -- From one side of the ground to the other; at sea, about where it was meant.
+            local along = if ax > 0.5 and V.i ~= A.I then X else m.x
+            local across = if V.i == A.I then m.z else 0
             if before then
-                core.render.box(if ax > 0.5 then along else m.x, G + 0.05, if ax > 0.5 then m.z else 0, if ax > 0.5 then 62 else m.r * 2, 0.02, if ax > 0.5 then m.r * 2 else 62, 255, 40, 24, 70 + 90 * beat // 1)
+                core.render.box(if ax > 0.5 then along else m.x, G + 0.05, if ax > 0.5 then m.z else across, if ax > 0.5 then 62 else m.r * 2, 0.02, if ax > 0.5 then m.r * 2 else 62, 255, 40, 24, 70 + 90 * beat // 1)
             end
             -- The body runs in as the red goes, and out the other side.
             local head = (V.t - m.t) * 60
@@ -226,18 +233,22 @@ core.render.pass("soglia:battaglia", 100, function()
                     local d = head - s * 3.2
                     if math.abs(d) > 42 then continue end
                     local up = 1.8 + math.sin(V.clock * 9 + s * 0.9) * 0.7
-                    local px, pz = if ax > 0.5 then along + d else m.x, if ax > 0.5 then m.z else d
+                    local px, pz = if ax > 0.5 then along + d else m.x, if ax > 0.5 then m.z else across + d
                     local wide = if s == 0 then 4.6 else 3.9 - s * 0.12
                     block(px, G + up, pz, wide, wide, wide, if s % 3 == 0 then 2 else 1)
                     block(px, G + up + wide / 2, pz, wide * 0.5, 0.3, wide * 0.5, 3)
                 end
             end
         elseif m.kind == "raffica" then
-            local X = M.LIST[math.max(V.i, 1)].x
+            local X, mid = M.LIST[math.max(V.i, 1)].x, 0.0
+            if V.i == A.I then
+                local ex, _, ez = core.render.eye()
+                X, mid = ex or X, ez or 0
+            end
             for s = 0, 21 do
                 local u = (s * 7.37 + V.clock * (if before then 9 else 46)) % 60 - 30
                 local v = (s * 13.1) % 52 - 26
-                local x, z = X + m.dx * u - m.dz * v, m.dz * u + m.dx * v
+                local x, z = X + m.dx * u - m.dz * v, mid + m.dz * u + m.dx * v
                 local y = G + 0.6 + s % 5 * 0.7
                 fx("streak", x, y, z, 0.25, 210, 232, 255, if before then 150 else 255, 0.5, x + m.dx * 5, y, z + m.dz * 5)
             end
@@ -381,7 +392,7 @@ core.hud.pass("soglia:battaglia", 90, function()
     if flash > 0 then core.hud.rect(0.5, 0.5, 4, 1.2, 255, 226, 160, 150 * flash * flash // 1) end
     if hit > 0 then core.hud.rect(0.5, 0.5, 4, 1.2, 190, 30, 40, 90 * hit // 1) end
     -- The crosshair, the notches, and nobody's name.
-    core.hud.rect(0.5, 0.5, 0.004, 0.004, 255, 255, 255, 220)
+    if not A.aboard() then core.hud.rect(0.5, 0.5, 0.004, 0.004, 255, 255, 255, 220) end
     local gone = 0
     for _, q in V.worlds do if q.closed then gone += 1 end end
     word(0.5, 0.022, "???", 0.026, 214, 190, 255, 235)
@@ -402,7 +413,7 @@ core.hud.pass("soglia:battaglia", 90, function()
             local f = math.clamp(q.cracks / q.need, 0, 1)
             core.hud.rect(0.5 - 0.18 * (1 - f) * wide, 0.083, 0.36 * f, 0.007, 170, 96, 250, 245)
         end
-        word(0.5, 0.100, if not bare and V.i == K.I then K.hint() elseif V.i == Q.I then Q.hint(bare) elseif not bare and V.i == W.I then W.hint() elseif not bare and V.i == S.I then S.hint() elseif bare then "Colpisci il nocciolo. Quello dell'eco si apre dopo un suo colpo" else "Colpisci i solchi viola, o la sua eco: aprono il nocciolo", 0.019, 226, 218, 240, 225)
+        word(0.5, 0.100, if V.i == A.I then A.hint(bare) elseif not bare and V.i == K.I then K.hint() elseif V.i == Q.I then Q.hint(bare) elseif not bare and V.i == W.I then W.hint() elseif not bare and V.i == S.I then S.hint() elseif bare then "Colpisci il nocciolo. Quello dell'eco si apre dopo un suo colpo" else "Colpisci i solchi viola, o la sua eco: aprono il nocciolo", 0.019, 226, 218, 240, 225)
     elseif q == nil then
         word(0.5, 0.082, if gone == N then "I sette mondi sono chiusi. Restano due tacche: qui non si combattono ancora." else "Scegli un mondo: ogni portale è una tacca", 0.019, 226, 218, 240, 225)
     end

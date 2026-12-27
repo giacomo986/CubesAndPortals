@@ -46,7 +46,7 @@ local T = 0.0
 type Battle = {
     there: (i: number) -> { number }, tells: (i: number, text: string) -> (), sound: (i: number, name: string) -> (),
     hurts: (p: number, n: number) -> (), ground: (i: number, dx: number, dz: number) -> (number, number),
-    cracks: (i: number, n: number) -> (), core: (i: number, n: number) -> (), bare: (i: number) -> boolean, floats: (p: number) -> boolean, open: (i: number) -> boolean,
+    cracks: (i: number, n: number) -> (), core: (i: number, n: number) -> (), bare: (i: number) -> boolean, still: (i: number) -> boolean, floats: (p: number) -> boolean, open: (i: number) -> boolean,
     -- Where it goes instead of after a player, and what happens if it gets there (cripta.luau).
     lure: (i: number) -> (number?, number?), caught: (i: number) -> (),
 }
@@ -310,7 +310,7 @@ function E.tick(t: number, battle: Battle)
     sweep = 10
     for i = 1, #M.LIST do
         local list = B.there(i)
-        if #list == 0 or not B.open(i) then again[i] = T + 2.5 continue end
+        if #list == 0 or not B.open(i) or B.still(i) then again[i] = T + 2.5 continue end
         local n = 0
         for _, e in echoes do if e.i == i then n += 1 end end
         -- One for each player, up to three.

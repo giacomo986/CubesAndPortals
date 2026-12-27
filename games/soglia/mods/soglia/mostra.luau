@@ -232,8 +232,15 @@ core.event.on("core:tick", function(ev)
         local w = M.LIST[V.i]
         local x, y, z, k = M.body(V.i, at, V.t)
         local m, l = w.mist, w.lamp
-        core.mist(m[1], m[2], m[3], m[4], L.G - 6, 0.03, 10)
+        if w.id == "secca" then core.mist(m[1], m[2], m[3], m[4], L.G - 5, 0.05, 7) else core.mist(m[1], m[2], m[3], m[4], L.G - 6, 0.03, 10) end
         core.mist_light(1, x, y + N * k / 2, z, 60 * glow, 2.0 * beat, 1.3 * beat, 0.38 * beat)
+        if w.id == "secca" then
+            -- The open sea: from high over it, and from under the enemy.
+            core.mist_light(2, w.x, L.G + 95, w.z + 60, 170, l[1] * 1.3, l[2] * 1.3, l[3] * 1.3)
+            core.mist_light(3, w.x, L.G + 90, w.z - 60, 150, l[1], l[2], l[3])
+            core.mist_light(4, w.x, L.G + 10, w.z, 62, 0.6, 0.28, 1.3)
+            return
+        end
         if w.id == "isole" then
             -- One flies there: the lamps are where nobody goes.
             core.mist_light(2, w.x, L.G + 190, 60, 270, l[1], l[2], l[3])

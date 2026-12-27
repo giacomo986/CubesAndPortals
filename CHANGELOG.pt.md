@@ -32,6 +32,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - **O vale da batalha** (`/battaglia 6`). Vermelhos e azuis juntos contra a legião e contra a mão, que desce como um punho de
   blocos: faça-o cair sobre as cargas, leve os projéteis dos vermelhos ao tanque dos azuis, suba nos nós dos dedos enquanto
   Basoalth o segura.
+- **A Secca da batalha** (`/battaglia 1`). Na Morsalto consertada, com a Vela na proa: bordadas contra torres de destroços, um arpão em
+  duas torres ao mesmo tempo para derrubá-las, depois de proa na brecha que o grito dela mantém parada.
 - **As ilhas da batalha** (`/battaglia 7`). No ar, com asas e correntes: para-raios em ilhas que depois desabam, nuvens carregadas
   nas costas da Manta, um mergulho na rachadura da palma.
 - **Montar algo com asas**: `core.body_glide` e `core.body_balloon` juntos, e se voa para onde se olha, também para cima.

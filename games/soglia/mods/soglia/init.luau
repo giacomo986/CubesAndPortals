@@ -7,7 +7,8 @@
 -- corpo.luau: the body, four-dimensional, and how it is cut. mondi.luau: the
 -- seven worlds, and the cut in each. layout.luau: the ground. battaglia.luau, on
 -- the server: the fight. echi.luau: the echo, for whoever fights hand to hand,
--- and the splinters to throw. cripta*.luau: the crypt's own battle, with Pepe and
+-- and the splinters to throw. secca*.luau: the
+-- Secca's own battle, on the ship, with Vela. cripta*.luau: the crypt's own battle, with Pepe and
 -- Bruno. labo*.luau: the laboratory's, with Dado, in a room that turns.
 -- valle*.luau: the valley's, with the soldiers and Basoalth. isole*.luau: the islands', in the air, with the
 -- Manta and the owl men. mostra.luau and schermo.luau, on a player's machine:
@@ -15,6 +16,7 @@
 if core.side() == "client" then
     core.world_glow(0.30, 0.26, 0.42)
     require("@self/mostra")
+    require("@self/secca_schermo")
     require("@self/cripta_schermo")
     require("@self/labo_schermo")
     require("@self/valle_schermo")

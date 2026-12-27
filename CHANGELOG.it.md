@@ -32,6 +32,8 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **La valle della battaglia** (`/battaglia 6`). Rossi e blu insieme contro la legione e contro la mano, che cala come un pugno
   di blocchi: farla cadere sulle cariche, portare i colpi dei rossi al carro dei blu, salirle sulle nocche mentre Basoalth la
   tiene giù.
+- **La Secca della battaglia** (`/battaglia 1`). Sulla Morsalto riparata, con Vela a prua: bordate contro torri di relitti, un arpione
+  in due torri insieme per tirarle giù, poi di prua nel varco che il suo urlo tiene fermo.
 - **Le isole della battaglia** (`/battaglia 7`). In aria, con ali e correnti: parafulmini su isole che poi crollano, nubi cariche in
   groppa alla Manta, un tuffo sulla crepa nel palmo.
 - **Cavalcare qualcosa con le ali**: `core.body_glide` e `core.body_balloon` insieme, e si vola dove si guarda, anche in salita.

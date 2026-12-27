@@ -133,8 +133,21 @@ local function draws(x: number, y: number, z: number, face: number, up: number, 
     end
     fx("glow", x, y + 1, z, 3.4 + math.sin(V.clock * 20) * 0.4, 150, 200, 255, 150, 0.3)
 end
+-- Under the middle of whoever lies on her, along her own down.
+local function carries(): boolean
+    local x, y, z = core.player_pos(1)
+    if how ~= 2 or x == nil then return false end
+    local a = pitch * 0.8
+    local d = 1.4 * math.sin(a)
+    draws(x + d * math.sin(yaw), y + 0.9 - 1.4 * math.cos(a), z - d * math.cos(yaw), yaw, a, lean, 0.8, charged)
+    return true
+end
 core.render.pass("soglia:isole", 104, function()
-    if V.i ~= S.I or V.worlds[S.I].closed then return end
+    if V.i ~= S.I then return end
+    if V.worlds[S.I].closed then
+        carries()
+        return
+    end
     local fx = core.render.fx
     -- The currents: puffs in a spiral, and light running up through them.
     local low, span = G - 18, P.WIND_TOP + 20
@@ -201,18 +214,12 @@ core.render.pass("soglia:isole", 104, function()
         end
     end
     -- The Manta: round the hand by herself, waiting beyond the edge, or under whoever rides.
-    local x, y, z = core.player_pos(1)
-    if how == 2 and x and y and z then
-        -- Under the middle of whoever lies on her, along her own down.
-        local a = pitch * 0.8
-        local d = 1.4 * math.sin(a)
-        draws(x + d * math.sin(yaw), y + 0.9 - 1.4 * math.cos(a), z - d * math.cos(yaw), yaw, a, lean, 0.8, charged)
-    elseif waits then
+    if not carries() and waits then
         local wx, wy, wz = X + P.WAIT[1], G + P.WAIT[2] + math.sin(V.clock * 1.4) * 0.5, P.WAIT[3]
         draws(wx, wy - 1.4, wz, 0, 0, math.sin(V.clock * 0.9) * 0.08, 0.8, false)
         fx("streak", wx, wy + 2, wz, 0.3, 150, 215, 255, 200, 0.5, wx, wy + 14, wz)
         fx("ring", wx, wy, wz, 6, 150, 215, 255, 210, 0.4)
-    elseif next(others) == nil then
+    elseif how ~= 2 and next(others) == nil then
         local a = V.clock * 0.16
         draws(X + math.cos(a) * 46, G + 24 + math.sin(V.clock * 0.4) * 5, -8 + math.sin(a) * 40, a + math.pi, 0, -0.25, 1, false)
     end

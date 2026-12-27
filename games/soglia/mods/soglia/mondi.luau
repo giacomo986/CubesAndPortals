@@ -18,7 +18,7 @@ export type World = {
 -- shut and open: the cut with the core hidden, and with it bare. y, z: the
 -- middle of the body's base, from the arena's.
 M.LIST = {
-    { id = "secca", name = "La Secca", x = 0, shut = 1, open = 4, scale = 1.5, y = -4, z = -52, mist = { 0.030, 0.062, 0.070, 0.0050 }, lamp = { 0.55, 1.0, 1.0 } },
+    { id = "secca", name = "La Secca", x = 0, shut = 1, open = 4, scale = 2.3, y = -20, z = -92, mist = { 0.055, 0.115, 0.130, 0.0058 }, lamp = { 0.55, 1.0, 1.0 } },
     { id = "cripta", name = "La cripta", x = 0, shut = 3, open = 4, scale = 1.5, y = -4, z = -52, mist = { 0.060, 0.018, 0.010, 0.0035 }, lamp = { 1.6, 0.75, 0.35 } },
     { id = "cimitero", name = "Il cimitero", x = 0, shut = 6, open = 4, scale = 1.5, y = -4, z = -52, mist = { 0.026, 0.034, 0.052, 0.0045 }, lamp = { 0.7, 0.8, 1.25 } },
     { id = "wasteland", name = "La wasteland", x = 0, shut = 6, open = 5, scale = 1.5, y = -4, z = -54, mist = { 0.110, 0.058, 0.026, 0.0045 }, lamp = { 1.5, 1.0, 0.6 } },
@@ -36,7 +36,8 @@ end
 function M.back(i: number): (number, number, number) return M.LIST[i].x + 0.5, L.G + 3, 26.5 end
 -- Bruno's doors, on an arena's two sides (side 1 and -1).
 function M.door(i: number, side: number): (number, number, number)
-    -- Against the walls, in the laboratory's room.
+    -- Against the walls, in the laboratory's room; at the quay's ends, in the Secca.
+    if M.LIST[i].id == "secca" then return M.LIST[i].x + side * 11 + 0.5, L.G + 2.5, 21.5 end
     return M.LIST[i].x + side * (if M.LIST[i].id == "laboratorio" then 16 else 21) + 0.5, L.G + 2.5, 8.5
 end
 

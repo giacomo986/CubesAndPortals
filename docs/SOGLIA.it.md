@@ -40,6 +40,24 @@ Codice: `mondi.luau` (i sette mondi e il taglio in ognuno, uguale su server e sc
 `mostra.luau` (il corpo e la luce), `schermo.luau` (colpi, segni, barra). Un mondo solo, con le arene a 800 blocchi l'una
 dall'altra: cambiare stanza costa almeno 3 secondi, un portale nello stesso mondo niente, e ci si vede attraverso.
 
+### La Secca (vera, dal 27 dicembre 2026)
+
+Si combatte dalla Morsalto, riparata e potenziata (tutte le parti al terzo livello), con Vela a prua. La nave aspetta al molo: si
+sale dalla passerella. Il primo a bordo tiene il timone; tutti quelli a bordo hanno cannoni e arpione, e più si è più in fretta si
+ricarica. Accovacciandosi vicino al molo si scende. I cannoni sono sui fianchi: spara il fianco verso cui si guarda.
+
+1. **Le bordate.** Quattro torri di relitti attorno alla mano. Una torre si abbatte come un'ascia dove la nave sta andando (piastre
+   rosse sul mare); finché è a terra ogni bordata vale doppio. Col legno di ogni torre caduta Vela ripara un po' la nave.
+2. **L'arpione.** Le torri sono rifatte più grosse e le palle rimbalzano. Si arpionano due torri insieme e ci si allontana da
+   tutte e due a tutte vele, finché cadono l'una sull'altra. Due volte. Una corda regge 26 secondi. Si aprono dei gorghi.
+3. **La speronata.** Le dita sono chiuse, con un varco che gira. L'urlo di Vela lo ferma per 6 secondi, il faro lo illumina, e ci si
+   entra di prua con la rincorsa. Due volte. La mano manda onde: si prendono di prua.
+
+A nocciolo scoperto bastano due bordate. Qui l'eco non viene: non c'è dove camminare. `/battaglia 1 1`, `1 2`, `1 3`. Codice:
+`secca.luau` (server), `secca_pianta.luau` (molo, torri, misure), `secca_schermo.luau` (timone, telecamera e quel che si vede).
+Modelli e suoni sono quelli di `games/secca`. Battute, numeri e atti sono proposte di Claude; che la nave torni riparata e
+potenziata è deciso, e l'arpione fra due torri era nel piano approvato.
+
 ### La Cripta (vera, dal 27 dicembre 2026)
 
 Il guscio non si apre a colpi: lo aprono le bombe di Pepe. I colpi ai solchi, o all'eco, ne staccano **polvere nera**; tre
@@ -177,8 +195,7 @@ Le dà `/entita misura`. **Android non è misurato**, né un PC lento.
 
 ## Manca, per le prossime tappe
 
-* Le altre arene vere, una alla volta: la Secca
-  con le navi; il cimitero e la wasteland insieme. Fuori dalla Cripta, dal laboratorio, dalla valle e dalle isole i personaggi oggi sono solo battute ed effetti: non si vedono.
+* Le altre arene vere: il cimitero e la wasteland, insieme. Lisandra e Tobia oggi sono solo battute ed effetti: non si vedono.
 * Le ultime due tacche, il ventre e il più alto, e il finale. Chiusi i sette mondi il gioco lo dice e si ferma lì.
 * Le armi vere che ognuno porta con sé dalla storia: oggi il corredo è uguale per tutti. Il corpo non è solido: ci si passa attraverso.
 * La forza del nemico non cambia con il numero dei giocatori.

@@ -8,8 +8,8 @@
 --   the enemy strikes faster and has the closed world's blow too (BLOWS), and the
 --   players the help of whoever fought there (HELP).
 --
--- A world with a battle of its own says itself when its core is bare: the crypt
--- (cripta.luau), the laboratory (labo.luau), the valley (valle.luau),
+-- A world with a battle of its own says itself when its core is bare: the Secca
+-- (secca.luau), the crypt (cripta.luau), the laboratory (labo.luau), the valley (valle.luau),
 -- the islands (isole.luau). The others are still provisional.
 --
 -- Whoever cannot shoot has the echo and the splinters (echi.luau).
@@ -19,6 +19,7 @@ local C = require("./corpo")
 local L = require("./layout")
 local M = require("./mondi")
 local E = require("./echi")
+local A = require("./secca")
 local K = require("./cripta")
 local Q = require("./labo")
 local W = require("./valle")
@@ -56,9 +57,14 @@ type Own = {
     -- Whoever fell out of the bottom: true if it has seen to them. What its own blow is called (TITLE).
     falls: ((p: number) -> boolean)?,
     title: string?,
+    -- Where whoever is not where they seem is to be looked for, and what a push does to them; no echo there; seconds
+    -- more of the bare core; the others' blows it is spared.
+    at: ((p: number) -> (number?, number?, number?))?,
+    pushed: ((p: number, dx: number, dy: number, dz: number) -> boolean)?,
+    still: boolean?, longer: number?, spares: { [string]: boolean }?,
     blow: ((list: { number }, hard: number, mark: (kind: string, delay: number, x: number, z: number, r: number, hurt: number, high: number) -> ()) -> ())?,
 }
-local OWN: { [number]: Own } = { [K.I] = K :: any, [Q.I] = Q :: any, [W.I] = W :: any, [S.I] = S :: any }
+local OWN: { [number]: Own } = { [A.I] = A :: any, [K.I] = K :: any, [Q.I] = Q :: any, [W.I] = W :: any, [S.I] = S :: any }
 function B.mine(id: number): boolean
     for _, o in OWN do if o.mine(id) then return true end end
     return false
@@ -99,10 +105,23 @@ local function there(i: number): { number }
     return list
 end
 local function tells(i: number, text: string) for _, p in there(i) do core.net.send(p, text) end end
+local function at(p: number): (number, number, number)
+    local x, y, z = core.player_pos(p)
+    local o = OWN[M.where(x or 0)]
+    if o and o.at then
+        local ax, ay, az = o.at(p)
+        if ax and ay and az then return ax, ay, az end
+    end
+    return x or 0, y or 0, z or 0
+end
+local function pushes(p: number, dx: number, dy: number, dz: number, secs: number)
+    local o = OWN[M.where((core.player_pos(p)) or 0)]
+    if not (o and o.pushed and o.pushed(p, dx, dy, dz)) then core.player_launch(p, dx, dy, dz, secs) end
+end
 local function sound(i: number, name: string)
     for _, p in there(i) do
-        local x, y, z = core.player_pos(p)
-        if x and y and z then core.play_sound("soglia:" .. name, x, y + 2, z) end
+        local x, y, z = at(p)
+        core.play_sound("soglia:" .. name, x, y + 2, z)
     end
 end
 local function state(i: number): string
@@ -192,8 +211,8 @@ local function hurts(p: number, n: number)
     end
     q.safe = T + 0.9
     core.net.send(p, "botta")
-    local x, y, z = core.player_pos(p)
-    if x and y and z then core.play_sound("soglia:ferita", x, y + 1, z) end
+    local x, y, z = at(p)
+    core.play_sound("soglia:ferita", x, y + 1, z)
     if core.health(p) - n >= 1 then
         core.damage(p, n)
     elseif did("laboratorio") and T > q.dado then
@@ -208,7 +227,7 @@ end
 -- ------------------------------------------------ the enemy's blows
 local TITLE: { [string]: string } = {
     secca = "Torri dal pavimento", cripta = "Il nocciolo cola lava", cimitero = "Sottosopra", wasteland = "Il serpente",
-    laboratorio = "Un quarto di giro", scariche = "Scariche dal soffitto", schegge = "Piovono schegge", fulmini = "La mano chiama i fulmini", basoalth = "Il pugno", isole = "Raffica: dietro un riparo",
+    laboratorio = "Un quarto di giro", scariche = "Scariche dal soffitto", schegge = "Piovono schegge", fulmini = "La mano chiama i fulmini", torri = "Una torre si abbatte", gorgo = "Si apre un gorgo", onda = "Arriva l'onda: di prua!", basoalth = "Il pugno", isole = "Raffica: dietro un riparo",
 }
 local function mark(i: number, kind: string, delay: number, x: number, z: number, r: number, hurt: number, p: number?, dx: number?, dz: number?)
     local b = { i = i, kind = kind, t = T + delay, x = x, z = z, r = r, hurt = hurt, p = p or 0, dx = dx or 0, dz = dz or 0 }
@@ -224,10 +243,6 @@ local function ground(i: number, dx: number, dz: number): (number, number)
     return 0, 0
 end
 type Attack = (i: number, list: { number }, hard: number) -> ()
-local function at(p: number): (number, number, number)
-    local x, y, z = core.player_pos(p)
-    return x or 0, y or 0, z or 0
-end
 local BLOWS: { [string]: Attack } = {
     -- Wrecks' towers through the ground: one under each, others about.
     secca = function(i, list, hard)
@@ -293,7 +308,8 @@ local function strikes(i: number)
     w.next = T + math.max(2.6, 6 - 0.55 * hard) * (0.85 + math.random() * 0.3)
     if #list == 0 then return end
     local kinds = {}
-    for k = 1, N do if closed[k] then table.insert(kinds, id(k)) end end
+    local spared = if OWN[i] then OWN[i].spares else nil
+    for k = 1, N do if closed[k] and not (spared and spared[id(k)]) then table.insert(kinds, id(k)) end end
     -- Its own blow and one of the others', in turn.
     w.own = not w.own or #kinds == 0
     local kind = if w.own then id(i) else kinds[math.random(#kinds)]
@@ -323,7 +339,7 @@ local function lands(b: Blow)
         if b.kind == "raffica" then
             -- Behind something as high as a man, the wind goes by.
             if y < L.G + 1.6 and core.raycast(x, L.G + 1.9, z, -b.dx, 0, -b.dz, 4) then continue end
-            core.player_launch(p, b.dx * 14, 5, b.dz * 14, 1.2)
+            pushes(p, b.dx * 14, 5, b.dz * 14, 1.2)
             hurts(p, b.hurt)
             continue
         end
@@ -331,15 +347,15 @@ local function lands(b: Blow)
         local dx, dz = x - b.x, z - b.z
         if b.kind == "serpente" then
             if math.abs(dx * b.dz - dz * b.dx) < b.r + 0.3 and y < L.G + 4.5 then
-                core.player_launch(p, b.dx * 9, 6, b.dz * 9, 0.8)
+                pushes(p, b.dx * 9, 6, b.dz * 9, 0.8)
                 hurts(p, b.hurt)
             end
             continue
         end
         local d = math.sqrt(dx * dx + dz * dz)
         if d > b.r + 0.3 then continue end
-        if b.kind == "torre" then core.player_launch(p, 0, 11, 0, 0.8)
-        elseif b.kind == "pugno" then core.player_launch(p, dx / math.max(d, 0.5) * 11, 7, dz / math.max(d, 0.5) * 11, 0.9) end
+        if b.kind == "torre" then pushes(p, 0, 11, 0, 0.8)
+        elseif b.kind == "pugno" then pushes(p, dx / math.max(d, 0.5) * 11, 7, dz / math.max(d, 0.5) * 11, 0.9) end
         hurts(p, b.hurt)
     end
     if b.kind == "lava" then
@@ -380,7 +396,7 @@ function B.bares(i: number)
     local w = worlds[i]
     if closed[i] or w.bare > 0 then return end
     goes(i, M.LIST[i].open)
-    w.bare = T + M.CHANGE + math.max(6, WINDOW - 0.5 * count()) + (if did("cimitero") then 3 else 0)
+    w.bare = T + M.CHANGE + math.max(6, WINDOW - 0.5 * count()) + (if did("cimitero") then 3 else 0) + (if OWN[i] then OWN[i].longer or 0 else 0)
     w.took = 0
     core.net.send(0, state(i))
     if OWN[i] then OWN[i].opened() end
@@ -417,6 +433,7 @@ end
 local BATTLE = {
     there = there, tells = tells, sound = sound, hurts = hurts, ground = ground, cracks = cracks, core = core_hit,
     bare = function(i: number): boolean return worlds[i].bare > 0 end,
+    still = function(i: number): boolean return OWN[i] ~= nil and OWN[i].still == true end,
     -- Up, or just down again: nobody to strike.
     floats = function(p: number): boolean
         local q = player(p)
