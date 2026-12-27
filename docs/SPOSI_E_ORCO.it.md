@@ -25,12 +25,12 @@ I termini, approvati il 22 dicembre 2026:
 - **La prima crepa** (Giacomo, 26 dicembre 2026). Ha fermato il tempo nel borgo di Lisandra: tutti gli avvenimenti sono
   successi a tempo già fermo. Tobia è partito per l'anello a tempo già fermo, con una parte degli invitati, ed è finito in un
   mondo a parte, la wasteland. Gli altri invitati sono rimasti al borgo.
-- **Come sono morti.** La frattura e le sentinelle che ne sono uscite li hanno uccisi il giorno
+- **Come stavano per morire.** La frattura e le sentinelle che ne sono uscite li hanno colpiti a morte il giorno
   delle nozze: Lisandra sull'altare, per mano del Celebrante (la sentinella del cimitero); Tobia
   con la carovana, cioè la parte degli invitati partita con lui, inghiottita dal Divoratore di strade (la sentinella della
   wasteland).
-- **Chi ha firmato.** Il patto è di Lisandra, per non separarsi dallo sposo, e vale per tutti e
-  due. Tobia lo scopre solo quando si calma. Sono "vivi" fra virgolette: tornati, non salvi.
+- **Chi ha firmato.** Il patto è di Lisandra: l'ha fatto perché non morissero tutti e due (Giacomo, 26 dicembre 2026), e vale per tutti e
+  due. La Morte aspetta che il debito venga saldato. Tobia lo scopre solo quando si calma. Sono "vivi" fra virgolette: trattenuti, non salvi.
 - **Chi sono le anime perse.** Chi è morto il giorno della frattura non è arrivato dalla Morte: è
   rimasto sparso fra i pezzi del mondo, e le sentinelle lo raccolgono per darlo all'entità.
   Un'anima arrivata all'entità è persa per sempre, anche per la Morte.
@@ -81,7 +81,7 @@ restano una proposta.
 suoi non morti contro il giocatore, Tobia guida i Moltiplicati. L'atto finisce quando lo sposo si
 calma (Lisandra con la fede e il suo nome, Tobia trascinato alla chiesetta davanti al velo). In
 quel momento si fa vedere per la prima volta la Morte, con la clessidra in mano, e ricorda il
-prezzo del patto: "Ogni patto ha un prezzo." La sentinella che li ha uccisi il giorno delle nozze
+prezzo del patto: "Ogni patto ha un prezzo." La sentinella che li ha colpiti a morte il giorno delle nozze
 si nasconde nel cuore di quel mondo, e batterla è il prezzo da pagare.
 
 **Atto II, lo sposo con te.** Le regole dell'atto I **si rovesciano**, e la maledizione che prima
@@ -97,7 +97,7 @@ quelle regole.
 ### La sentinella del cimitero: il Celebrante (scelta)
 
 Il prete che doveva sposarli. Durante la frattura la sentinella ha preso il suo posto sull'altare,
-ha pronunciato la benedizione al contrario e ha ucciso la sposa. Lisandra è tornata solo per il
+ha pronunciato la benedizione al contrario e ha colpito a morte la sposa. Lisandra è ancora qui solo per il
 patto con la Morte, e la sua falce porta alla Morte le vite che il patto chiede. Una figura alta tre
 piani di paramenti neri e cera di candela colata, un turibolo a catena come arma, un'aureola di
 candele accese.
@@ -119,7 +119,8 @@ Un verme colossale fatto di camion, cisterne e autobus fusi insieme, lungo centi
 che scava sotto la sabbia e **beve il petrolio**: è per lui che nella wasteland il carburante non
 basta mai. Tobia è finito nella wasteland, un mondo a parte, quando è andato a prendere l'anello a tempo
 già fermo, insieme alla carovana di una parte degli invitati, e il
-Divoratore l'ha inghiottita tutta. Tobia è tornato solo per il patto con la Morte, ed è per il
+Divoratore l'ha inghiottita tutta. Tobia è una sua vittima: di sposarsi era contento e stava tornando da lei,
+non scappava (Giacomo, 26 dicembre 2026). È ancora qui solo per il patto con la Morte, ed è per il
 patto che da allora non può morire.
 
 Adatto al combattimento su veicoli: un inseguimento-boss come le battaglie contro i giganti in
@@ -292,6 +293,9 @@ prima.
 - In alto a sinistra la **Risata di Tobia**: una tacca per ogni copia viva. A cinque tacche la
   risata diventa così forte che le copie **smettono di morire** e una di loro diventa una
   sentinella da battere: è il modo di perdere, o di complicarsi molto la vita.
+- **Il giocatore lo impara al primo incontro**, prima dell'inseguimento: alla pesa dei camion i predoni colpiscono Tobia apposta, le copie si
+  moltiplicano, e a cinque luci si montano una sull'altra in un gigante con lui in cima (la sentinella di cui sopra). Si butta giù dai piedi, mai
+  colpendo lui. Poi si scusa e se ne va con la sua ruota. (nel gioco dal 26 dicembre: `pesa.luau`)
 - Tobia si batte **senza colpirlo**: arpione e catena del buggy, una rete, la gru calamita dei
   fortini, buche coperte, gabbie, spingerlo in una crepa. Sono gli stessi attrezzi che servono coi
   predoni, quindi il giocatore impara lungo tutto il mondo quello che userà col boss.

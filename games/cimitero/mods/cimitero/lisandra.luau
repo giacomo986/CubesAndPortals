@@ -24,8 +24,10 @@
 local L = require("./layout")
 local K = require("./compagnia")
 local C = require("./cose")
+local oscuro = require("./oscuro")
 local V = require("./volti")
 local Talk = require("./talk")
+local signs = require("./segni")
 local Z = require("./zone")
 local F = require("./faces")
 type Body = K.Body
@@ -1026,11 +1028,17 @@ local function actor(id: number, name: string, colour: string, voice: string, up
 end
 
 local death = 0
--- Death goes as it came, with no fall: under the floor first, and only there is it no more.
-local leaves, leaves_t, leaves_x, leaves_z = 0, 0.0, 0.0, 0.0
+local function death_goes()
+    local id = death
+    death = 0
+    if id ~= 0 then oscuro.goes(id, function() K.stile.spared[id] = nil end) end
+end
+-- The lens comes near for everybody who hears it.
+local function lens(id: number): (number, boolean) -> ()
+    return function(q: number, on: boolean) core.net.send(q, "nozze\tscena\t" .. (if on then id else 0)) end
+end
 local function names(b: Body, p: number)
     goes("scena")
-    core.net.send(p, "nozze\tscena\t" .. b.id)
     local actors: { [string]: Talk.Actor } = { lisandra = actor(b.id, "Lisandra", "190,170,235", "sposa_say", 1.5) }
     actors.lisandra.name = "La sposa"
     local how = ""
@@ -1052,26 +1060,22 @@ local function names(b: Body, p: number)
                     say("quiete")
                 end },
                 { who = "lisandra", look = "sad", say = "Lisandra. Sì. Lo diceva piano, per non sciuparlo.", run = function() actors.lisandra.name = "Lisandra" end },
-                { wait = 30, run = function()
+                { wait = 96, run = function()
                     does(b, "calma", "calma", true)
                     V.feel(b.id, "plain")
-                    -- On the far side of her from whoever has named her: the three of them in one picture.
+                    -- Beside her, seen from whoever has named her: the three of them in one picture.
                     local px, _, pz = core.player_pos(p)
                     local bx, _, bz = core.mob_pos(b.id)
                     local x, z = COURT.x, COURT.z + 3
                     if px and pz and bx and bz then
-                        local l = math.max(math.sqrt((bx - px) ^ 2 + (bz - pz) ^ 2), 0.1)
-                        x, z = bx + (bx - px) / l * 2.6, bz + (bz - pz) / l * 2.6
+                        x, z = oscuro.beside(bx, COURT.y, bz, px, pz)
                     end
-                    death = core.spawn_mob("cimitero:morte", x, COURT.y, z)
+                    death = oscuro.comes("cimitero:morte", "cimitero:clessidra", x, COURT.y, z, bx or COURT.x, bz or COURT.z)
                     if death ~= 0 then
-                        core.mob_undying(death, true)
                         K.stile.spared[death] = true
                         V.new(death, "morte", "plain")
-                        core.mob_act(death, "clessidra", "cimitero:clessidra")
                         actors.morte = actor(death, "La Morte", "235,235,235", "morte_say", 1.7)
                         sound("morte", x, COURT.y, z)
-                        say("morte", at(x, COURT.y, z))
                     end
                 end },
                 { who = "morte", to = "lisandra", say = "Nove anime in una notte. E nessuno che me le abbia chieste per favore." },
@@ -1079,17 +1083,11 @@ local function names(b: Body, p: number)
                 { who = "morte", to = "lisandra", say = "Il patto, Lisandra, l'hai firmato tu e lo pagate in due. A lui non l'hai detto." },
                 { who = "morte", say = "E tu. L'hai fermata, non liberata. Ogni patto ha un prezzo, e questo si paga in anime rimesse al loro posto.",
                   run = function() if death ~= 0 then core.mob_act(death, "gira", "cimitero:clessidra") end end },
-                { who = "morte", say = "Le nozze gliele concedo. Le concedo sempre. Quanto durano, chiedilo alla sabbia.",
+                { who = "morte", say = "Una campana suonerà. Suona sempre. Per che cosa, chiedilo alla sabbia.",
                   run = function() if death ~= 0 then core.mob_act(death, "clessidra", "cimitero:clessidra") end end },
-                { wait = 20, run = function()
-                    local x, y, z = core.mob_pos(death)
-                    if x and y and z then
-                        say("morte", at(x, y, z))
-                        sound("morte", x, y, z)
-                        actors.morte = nil :: any
-                        leaves, leaves_t, leaves_x, leaves_z = death, 0.6, x, z
-                    end
-                    death = 0
+                { wait = 84, run = function()
+                    actors.morte = nil :: any
+                    death_goes()
                 end },
                 { who = "lisandra", look = "plain", say = "Da qualche parte c'è il mio sposo. Se lo trovi, chiedigli dell'anello." },
                 { who = "lisandra", look = "happy", say = "Io resto qui, sotto l'arco. Questa volta aspetto senza fare male a nessuno." },
@@ -1099,19 +1097,15 @@ local function names(b: Body, p: number)
             } },
         } },
     }
-    Talk.start(p, actors, steps, function(_, whole: boolean)
-        core.net.send(p, "nozze\tscena\t0")
-        if death ~= 0 then
-            core.mob_remove(death)
-            death = 0
-        end
+    Talk.start(p, actors, steps, function(s: Talk.Scene, whole: boolean)
+        death_goes()
         if how == "si" then
             core.storage_set("lisandra", "calma")
-            K.stile.pay(p, 40)
+            for _, q in Talk.with(s) do K.stile.pay(q, 40) end
             does(b, "calma", "calma", true)
             V.feel(b.id, "plain")
             goes("calma")
-            core.notice(p, "Lisandra ha di nuovo un nome. La falce dorme.  (+40 lumini)")
+            for _, q in Talk.with(s) do core.notice(q, "Lisandra ha di nuovo un nome. La falce dorme.  (+40 lumini)") end
         elseif how == "no" then
             -- It has heard a name, and none that holds it.
             goes("lotta")
@@ -1127,7 +1121,7 @@ local function names(b: Body, p: number)
             goes("nome")
             stage_t = if how == "poi" or whole then -6 else -2
         end
-    end)
+    end, lens(b.id))
 end
 
 -- ------------------------------------------------------------ from the first step in there to the last
@@ -1202,7 +1196,10 @@ local function begins(b: Body, p: number)
         met[p] = true
         local steps: { any } = {}
         for _, line in LINES[1] do table.insert(steps, { who = "lisandra", say = line }) end
-        Talk.start(p, { lisandra = actor(b.id, "La sposa", "190,170,235", "sposa_say", 1.5) }, steps, on)
+        Talk.start(p, { lisandra = actor(b.id, "La sposa", "190,170,235", "sposa_say", 1.5) }, steps, function(s: Talk.Scene)
+            for _, q in Talk.with(s) do met[q] = true end
+            on()
+        end)
     end
 end
 
@@ -1211,14 +1208,6 @@ local shown: { [number]: boolean } = {}      -- who has been spoken to about the
 T.step = function(dt: number)
     stage_t += dt
     rung -= dt
-    if leaves ~= 0 then
-        leaves_t -= dt
-        core.mob_place(leaves, leaves_x, COURT.y - 8, leaves_z)
-        if leaves_t <= 0 then
-            core.mob_remove(leaves)
-            leaves = 0
-        end
-    end
     local b, f = bride, falce
     if b then b.t += dt end
     if f then f.t += dt end
@@ -1304,6 +1293,8 @@ T.step = function(dt: number)
                 if px == nil or pz == nil or x == nil or z == nil then continue end
                 local d2 = (px - x) ^ 2 + (pz - z) ^ 2
                 if d2 > 9 ^ 2 then shown[p] = nil end
+                -- Several who heard Tobia have each brought it, and one of them has given it to her already.
+                if d2 < 9 ^ 2 and Talk.of(p) == nil and core.storage_get("fede") == "1" and core.bag_count(p, "wasteland:fede") > 0 then core.take_item(p, "wasteland:fede", 1) end
                 if d2 < 4 ^ 2 and not shown[p] and Talk.of(p) == nil and K.F.count(p, 10) == 0 and core.storage_get("atto2") == ""
                     and (core.storage_get("fede") == "1" or core.bag_count(p, "wasteland:fede") > 0) then
                     shown[p] = true
@@ -1324,7 +1315,7 @@ local AFTER = {
     { "La falce ogni tanto trema nel sonno. Le dico il mio nome, e smette.", "sad" },
     { "Gli invitati che sono rimasti sono ancora tutti seduti. Che pazienza.", "happy" },
     { "La sarta mi tiene da parte l'abito vero, quello bianco. Per le nozze devo passare a ritirarlo.", "happy" },
-    { "Lui ride quando ha paura. Se senti ridere, in un posto pieno di polvere, è il mio sposo.", "plain" },
+    { "Lui ride quando è contento. Se senti ridere, in un posto pieno di polvere, è il mio sposo.", "plain" },
 }
 
 -- After the Celebrante has gone out.
@@ -1344,7 +1335,7 @@ local ASKS = {
 }
 
 -- The ring she asked for: she takes it, and remembers whose hand was holding the book.
-local go: (number, Body) -> ()
+local go: ({ number }, Body) -> ()
 function ring_talk(p: number, b: Body)
     local brought = core.storage_get("fede") ~= "1"
     local yes = false
@@ -1358,12 +1349,12 @@ function ring_talk(p: number, b: Body)
     } }
     local steps: { any } = if brought then {
         { who = "lisandra", look = "scared", say = "Quello dove l'hai trovato?" },
-        { who = "lisandra", look = "sad", say = "Aspetta. C'è scritto dentro, è così piccolo. «Tobia e Lisandra».", run = function()
-            if core.take_item(p, "wasteland:fede", 1) > 0 then core.storage_set("fede", "1") end
+        { who = "lisandra", look = "sad", say = "Aspetta. C'è scritto dentro, è così piccolo. «Tobia e Lisandra».", run = function(s: Talk.Scene)
+            for _, q in Talk.with(s) do if core.take_item(q, "wasteland:fede", 1) > 0 then core.storage_set("fede", "1") end end
             does(b, "ascolta", "ascolta", true)
             sound("nome", COURT.x, COURT.y, COURT.z + 8)
         end },
-        { who = "lisandra", look = "happy", say = "Tobia. Si chiama Tobia. Ride quando ha paura, e quella mattina rideva tantissimo." },
+        { who = "lisandra", look = "happy", say = "Tobia. Si chiama Tobia. Ride quando è contento, e quella mattina rideva tantissimo." },
         { who = "lisandra", look = "sad", say = "Io ero già all'altare. Il prete leggeva, e io pensavo: che voce strana. Non capivo una parola.", run = function() does(b, "calma", "calma", true) end },
         { who = "lisandra", look = "scared", say = "Le diceva al contrario. Le promesse, dalla fine al principio. E io ho risposto." },
         { who = "lisandra", look = "angry", say = "Non era il prete. Il prete aveva le mani calde. Quello era cera, e sotto la cera non c'era nessuno." },
@@ -1371,20 +1362,18 @@ function ring_talk(p: number, b: Body)
         { who = "lisandra", look = "angry", say = "È ancora di là, vestito a messa, con dodici candele in testa. La messa non l'ha mai finita." },
         ask,
     } else { { who = "lisandra", look = "plain", say = "Eccoti. È ancora là dentro: di notte lo sento leggere." }, ask }
-    core.net.send(p, "nozze\tscena\t" .. b.id)
-    Talk.start(p, { lisandra = actor(b.id, "Lisandra", "190,170,235", "sposa_say", 1.5) }, steps, function()
-        core.net.send(p, "nozze\tscena\t0")
+    Talk.start(p, { lisandra = actor(b.id, "Lisandra", "190,170,235", "sposa_say", 1.5) }, steps, function(s: Talk.Scene)
         V.feel(b.id, "plain")
         does(b, "calma", "calma", true)
-        if yes and core.storage_get("fede") == "1" then go(p, b) end
-    end)
+        if yes and core.storage_get("fede") == "1" then go(Talk.with(s), b) end
+    end, lens(b.id))
 end
 -- To the village first (borgo.luau). She goes on ahead to the cathedral when the clock there has struck.
-function go(p: number, b: Body)
+function go(all: { number }, b: Body)
     core.storage_set("atto2", "borgo")
     local x, y, z = core.mob_pos(b.id)
     if x and y and z then core.play_sound("cimitero:borgo_strappo", x, y + 2, z) end
-    core.notice(p, "Sotto l'arco delle nozze si è aperto un portale. Dall'altra parte c'è il borgo di Lisandra.")
+    for _, q in all do core.notice(q, "Sotto l'arco delle nozze si è aperto un portale. Dall'altra parte c'è il borgo di Lisandra.") end
 end
 -- While somebody is there on her behalf; and what she is told when they come back.
 local WAITS = {
@@ -1393,26 +1382,31 @@ local WAITS = {
     { "Il borgo è lì, sotto l'arco. Io da questa parte ti aspetto, è una cosa che so fare.", "happy" },
 }
 local function letter_talk(p: number, b: Body)
-    core.net.send(p, "nozze\tscena\t" .. b.id)
     Talk.start(p, { lisandra = actor(b.id, "Lisandra", "190,170,235", "sposa_say", 1.5) }, {
         { who = "lisandra", look = "scared", say = "Una lettera sua? Leggimela tu. Io le mani le ho che tremano." },
         { who = "lisandra", look = "sad", say = "Due ore, scrive. Le contava lui, con l'orologio fermo." },
-        { who = "lisandra", look = "sad", say = "Tutto questo tempo ho pensato che gli anelli fossero una scusa, che avesse avuto paura. E avrei capito, sai? Ne avevo anch'io." },
+        { who = "lisandra", look = "sad", say = "Tutto questo tempo mi sono chiesta che cosa l'avesse fermato. Lui no di certo: di sposarsi non vedeva l'ora, ancora più di me." },
         { who = "lisandra", look = "happy", say = "«Sto già ridendo.» Sì. Questo è proprio lui." },
-    }, function(_: any, whole: boolean)
-        core.net.send(p, "nozze\tscena\t0")
+    }, function(s: Talk.Scene, whole: boolean)
         V.feel(b.id, "plain")
         if whole then
             core.storage_set("borgo:lettera", "1")
-            K.stile.pay(p, 15)
+            for _, q in Talk.with(s) do K.stile.pay(q, 15) end
         end
-    end)
+    end, lens(b.id))
 end
 
 local asked = 0
 function M.start(nodes: { [string]: number })
     B = nodes
     Z.reaches = K.duello.reaches
+    signs.over(function() return if bride then bride.id else 0 end, 2.05, function(p: number): signs.Sign
+        if stage == "nome" then return "next" elseif stage ~= "calma" then return nil end
+        local act, fede = core.storage_get("atto2"), core.storage_get("fede")
+        if act == "" and (fede == "1" or core.bag_count(p, "wasteland:fede") > 0) then return "next" end
+        if core.storage_get("borgo:posta") == "4" and core.storage_get("borgo:lettera") ~= "1" then return "next" end
+        return if act == "" and asked == 0 then "new" else nil
+    end)
     core.event.on("core:used_mob", function(ev)
         local p, b = ev.player :: number, bride
         if b == nil or ev.target ~= b.id or stage ~= "calma" or Talk.of(p) or K.F.count(p, 10) > 1 then return end

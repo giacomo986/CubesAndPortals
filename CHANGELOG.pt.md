@@ -5,6 +5,110 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
+## Ainda não lançado
+
+- O protocolo ainda é 139. Atualize tanto o cliente quanto o servidor: cada um faz a sua metade do primeiro ponto.
+- **O laboratório do engenheiro foi refeito do zero.** Cinco lugares: a entrada com sete fechaduras, a oficina com sete
+  provas, o estúdio com a fita, a sala da máquina e a galeria ao norte. Na oficina você conserta **Dado**, o velho robô
+  assistente, que depois luta ao lado dos jogadores: ele pode ser desmontado, e volta a ficar de pé quando você leva a
+  cabeça até ele e segura o botão direito por três segundos. **L'Ospite** tem quatro partes (a gaiola, o desabamento, o
+  escuro, a máquina) e só o núcleo dourado pode ser ferido; quem cai recomeça da parte em que estava. Depois, a fuga de kart
+  em uma estrada que desaba. Com as chaves do cemitério, da wasteland e do farol você volta para o último ato. Em um jogo
+  salvo o terreno do laboratório é refeito, mantendo bolsa e missões.
+- **Dado guia a luta contra l'Ospite.** Em cada parte diz a cada jogador uma coisa de cada vez, conforme o que tem na mão
+  e o que já fez; a barra de missões a mantém escrita e uma marca azul fica no ponto a alcançar. Em pedaços, explica
+  antes de tudo como consertá-lo. Dá para consertá-lo com a corda na mão, um golpe não interrompe mais a mão, e por 12
+  segundos depois nada o atinge. As válvulas no fundo agora se fecham.
+- **Missão secundária no laboratório: o braço de Dado.** Consertado Dado, fala-se com ele com o botão direito: falta-lhe o
+  braço de soldador. Três peças, cada uma com uma ferramenta da oficina: a célula atrás de uma rede (portais), a mira nas
+  costas do Varredor, que foge (gelo), o cano emparedado no escritório. Monta-se à mão, experimenta-se contra quatro
+  Scarti, e daí em diante Dado atira: nos Scarti, nas esferas que vêm contra ele e no núcleo do Hóspede quando está aberto.
+- **Pepe e Bruno no laboratório.** Na prateleira alta do escritório, aonde se sobe com a corda, há um botão com um aviso para
+  não apertar. Ele perturba a quarta dimensão: as luzes falham, o ar se rasga, e o portal de Bruno se abre sozinho bem ali,
+  com os dois dentro e mais surpresos do que quem olha. Pepe tem a bomba número sessenta e dois, Bruno diz que ali não, mas
+  o pavio já está aceso: Pepe a lança contra a parede, e dentro está o cano. `/laboratorio arma` começa na missão,
+  `/laboratorio armato` a dá por terminada.
+- **O portão do laboratório** é de ferro enferrujado, com dentes que se mordem. Com a sétima chave abre aos solavancos, trava
+  na metade, treme, e então cede de uma vez com um estrondo. `/laboratorio portone` o mostra de novo.
+- **A lanterna faz um cone de luz**: vê-se o facho no ar, com a poeira, e onde chega ilumina de verdade paredes, objetos e
+  criaturas. Para os mods: `core.light_beam` e o efeito `"cone"`.
+- **A fuga de kart.** Vencido l'Ospite, o alarme dispara: o laboratório está para sofrer uma variação de fase na quarta
+  dimensão, e é preciso ir embora. Lá fora, em volta da estrada, o céu se abre para outros universos: um planeta cortado ao
+  meio com as camadas à vista, pedaços de mundos à deriva, e outros karts correndo a mesma estrada ao lado e de cabeça para
+  baixo: quem os dirige é quem olha, com o seu kart e o seu aspecto. Para os mods: `core.sky_cosmos` e `core.render.own_body`.
+- **As falas já não ficam debaixo das barras.** O jogo conta quantas barras há sobre os itens (saúde, armadura, nitro,
+  fome, experiência, fôlego) e as palavras vão logo acima da última; nitro e armadura já não se cobrem. Para os mods:
+  `core.hud.above` e `core.hud.bar`.
+- **L'Ospite, última parte:** ao enganchá-lo vê-se a corda de verdade, laranja, com o gancho cravado, e os braços da
+  máquina o seguram com cabos de ferro. Os pedaços dos tentáculos agora seguem a curva também na diagonal.
+- **Depois da lava o chão volta por um motivo.** Dado manda subir a plataforma de reserva: a lava escoa, as placas sobem
+  fumegando do poço e se encaixam, e quem tinha caído lá embaixo sobe com elas.
+- **Uma bobina para o gancho, na última parte do Ospite.** Nos três braços apagados da máquina há bobinas ainda boas: passe
+  por cima e uma se monta na arma de corda, onde se vê. Só assim a corda, enganchada, manda um choque após o outro; cada um o
+  torna um pouco mais sólido, até que mais um braço consiga agarrá-lo. Uma para cada jogador.
+- **Corda: sobe-se mais de três vezes mais rápido** (Shift, de 3 para 10 metros por segundo), onde houver uma corda.
+- **O laboratório, depois do primeiro teste.** As ferramentas aparecem na mão. Com uma ferramenta na mão, o botão direito aperta
+  o que está à frente, e os comandos da ferramenta ficam escritos na tela. A viga da corda brilha e a lanterna acende o
+  botão certo. No lugar dos vidros há redes: param o corpo, não os portais. Os dois geradores do Hóspede são arrancados à
+  mão, entrando pelo portal, ou quebrados por uma das suas esferas. Ao entrar na sala o alarme dispara e o Hóspede sai da
+  brecha atacando. No escritório há o posto do engenheiro: console, telão, gravador de fita. Os sete pedestais diante do
+  portal sumiram, também nos mundos salvos.
+- **Um portal, um corpo ou um modelo atrás de um vidro é visto através do vidro**: antes era desenhado por cima.
+- **Veículos e corpos não tremem mais.** Tudo o que é movido por outra máquina (os outros jogadores, dirigindo ou a pé,
+  as criaturas, a carreta de Tobia na perseguição, os caixões e o gigante da balança) anda de modo uniforme entre uma
+  mensagem do servidor e a seguinte. Com dois jogadores num só PC, a irregularidade do buggy do outro caiu de 35-44%
+  para 2-3%.
+- **Quem é arrastado fica deitado e se debate**, seja quem for: alguns nadavam no ar e outros eram arrastados de pé.
+- **Cordas e arpões são de quem os dispara.** A corda que reboca a carreta de Tobia é vista por todos; a que prende o
+  Devorador de estradas sai do buggy de quem atirou, e só ele vê a barra; a torreta aparece também nos buggies dos outros.
+- **Depois do Devorador de estradas, e depois que Tobia é rebocado, todos voltam à igrejinha**, também quem está a pé:
+  antes um amigo ficava no cânion.
+- **História**: Tobia está feliz em se casar, e foi engolido pelo Devorador de estradas quando voltava: é o que dizem as
+  falas dele antes da perseguição e diante do véu. Lisandra assinou o pacto para que não morressem os dois.
+- **O Grande Prêmio está mais cruel**: os triciclos têm um gancho e por dois segundos são puxados por quem está à frente,
+  também o jogador, atrasando-o (uma virada brusca ou o nitro arrebenta a corda); da borda os habitantes jogam bombas, com
+  um círculo vermelho onde caem. O arpão em quem está à frente agora é um estilingue, e numa bomba a devolve a quem vem atrás.
+  Um dos três abalroa, um engancha, um vaza óleo. Há um atalho entre as sucatas, e três taças: bronze, prata e ouro. A areia
+  deixa mais lento, e quem passa do muro de pneus volta à pista e fica parado, de castigo; **N** põe de volta quem ficou preso. As rodas
+  dos triciclos giram. Num jogo salvo o terreno da wasteland é refeito, mantendo bolsa e missões.
+- **Para mods**: na máquina de um jogador `core.mob_pos` dá o lugar em que a criatura é desenhada, que se move a cada
+  quadro; `core.player_body` dá o número pelo qual os outros conhecem o corpo de um jogador, para `core.body_spot`.
+
+## 0.25.0-alpha.1 — 2026-12-26
+
+- O protocolo ainda é 139, mas atualize o cliente e o servidor: os mundos desenham com funções que só o cliente desta
+  versão tem. Os mundos são lidos como estão. Os dois mundos dos noivos têm lugares novos: num jogo salvo o terreno
+  desses dois é refeito na primeira vez que ele é aberto, mantendo bolsa e missões (o arquivo antigo fica ao lado,
+  `.old`).
+- **A wasteland de Tobia tem o segundo ato.**
+  - **A balança dos caminhões**, onde se conhece Tobia: um senhor elegante atrás de um estepe, que os saqueadores
+    golpeiam para virar mais. Cada golpe faz duas ou três cópias, que atacam você e também os saqueadores; um saqueador
+    tem um lança-chamas; e no fim todas sobem umas nas outras num gigante de mais de seis metros.
+  - **A perseguição começa por um motivo**: você fala com ele, ele não quer saber, sobe no seu veículo e vai embora.
+  - **O Devorador de Estradas**, um verme de caminhões com quase duzentos metros, enfrentado de buggy em três partes com
+    Tobia como aliado, que não para de brincar com o próprio dom.
+  - **O arpão fica numa torreta** no teto do buggy: mira-se com o mouse, dispara sempre e arrasta os inimigos.
+  - **O Grande Prêmio dos Multiplicados**, uma missão secundária num velho autódromo. Saqueadores com correntes, chaves
+    de cano e pés de cabra; as motos acorrentadas e o pedágio foram refeitos.
+- **O cemitério de Lisandra está completo.** O Celebrante tem barra de vida e vira a igreja de cabeça para baixo com
+  você dentro; Lisandra luta por conta própria ao seu lado; portais pelos quais se enxerga levam ao vilarejo e à
+  catedral; a Morte entra e sai por uma porta sombria; as cartas podem ser entregues e com Lisandra, já calma, dá para
+  falar de novo; a terra revirada tem uma lanterna em cima. Lá só voam o dono do servidor e os admins.
+- **As conversas da história são de todos.** No multiplayer quem está perto de quem fala vê as mesmas falas e respostas,
+  e o que sai dali, um objeto ou um passo da história, vai para todos eles. Também nas cenas dos add-ons (Pepe e Bruno,
+  Vela).
+- **Sinais sobre as cabeças**: `!` para quem tem uma missão nova, `?` onde uma continua, nos mundos dos noivos e nos
+  vilarejos.
+- **Idiomas**: cada fala dos dois mundos está em inglês e em português do Brasil.
+- **Gráficos**: nuvens sete vezes mais leves, e uma versão leve para PCs fracos (Opções > Vídeo > Nuvens); os modelos
+  mantêm a forma na sombra e ao entardecer; vidros quebrados e bancos são desenhados na ordem certa; aparecem os rostos
+  que os mods põem nas criaturas.
+- **Xadrez**: peças de metal, prata contra aço escuro, pelo menu da mesa, e uma lanterna ao lado da mesa da praça.
+- **Para mods**: `core.hud.tr`, `core.view_free`, `core.view_roll`, `core.mob_hand`, `core.body_turn`,
+  `core.stream_ahead`, `core.no_fall` ([docs/API.md](docs/API.md)).
+- **Ainda não testados**: os dois mundos num celular, e com vários jogadores a despedida na balança, o Celebrante e o
+  vilarejo.
+
 ## 0.24.0-alpha.5 — 2026-12-24
 
 - O protocolo é 139 (a 0.24.0-alpha.4 tinha 138). Atualize o cliente e o servidor: os mundos novos desenham com funções

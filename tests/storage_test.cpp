@@ -801,6 +801,34 @@ int main()
         remove_db(broken);
     }
 
+    std::printf("a place made again: the land goes, what people have stays\n");
+    {
+        const std::string place = temp_path("place");
+        remove_db(place);
+        std::string err, why;
+        ModStore    store;
+        store.set("wasteland", "act", "2", why);
+        {
+            WorldDb db;
+            db.open(place, kSeed, registry, err);
+            db.save_all_chunks(world, err);
+            db.save_mod_store(store.take_touched(), err);
+            db.close();
+        }
+        check(forget_land(place, err), "the land is forgotten");
+        WorldDb db;
+        check(db.open(place, kSeed, registry, err) && db.stats().chunks == 0, "no chunk is left in the file");
+        ModStore back;
+        check(db.load_mod_store(back, err) == 1, "and what the mods keep is still there");
+        db.close();
+        check(db.open(place + ".old", kSeed, registry, err) && db.stats().chunks > 0,
+              "the file as it was is beside it, whole");
+        db.close();
+        check(!forget_land(place + ".missing", err) && !err.empty(), "a file that is not there is an error");
+        remove_db(place);
+        remove_db(place + ".old");
+    }
+
     remove_db(path);
 
     std::printf("\n%s\n", g_failures == 0 ? "all storage checks passed" : "STORAGE CHECKS FAILED");

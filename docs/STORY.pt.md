@@ -62,7 +62,7 @@ Decidido por Giacomo (12 e 26 de dezembro de 2026):
   engenheiro, que partiu o mundo e luta contra o que teria se tornado se a entidade o tivesse levado. E o
   jogo inteiro.
 
-Ligações propostas por Claude, a aprovar:
+Ligações propostas por Claude, aprovadas por Giacomo em 27 de dezembro de 2026:
 
 1. **A alavanca.** O acidente o obrigou, mas foi ele quem baixou a alavanca. É a culpa que carrega, e na
    última lembrança das chaves ele a diz.
@@ -87,6 +87,18 @@ Vencida a entidade, a máquina completa **junta o mundo de novo**. Todos os mund
 continuam acessíveis: o que foi construído e conquistado fica, e o sandbox continua depois dos
 créditos.
 
+Decidido por Giacomo em 27 de dezembro de 2026, com possíveis mudanças depois:
+
+- A luta em cinco fases e o caminho até ela estão confirmados, como no documento de trabalho sobre a entidade.
+- As **sentinelas são dedos** do corpo de Tetrakar, não servos.
+- A **Morsalto** é salva, consertada e melhorada.
+- O **laboratório é refeito do zero**, para ter tudo o que a história precisa e para que a primeira luta, a contra o Ospite,
+  seja mais empolgante. Feito no mesmo dia (`games/laboratorio`), com **Dado**, o robô assistente que luta com o jogador e
+  precisa ser consertado quando cai. As outras cópias do engenheiro permanecem: são os outros jogadores.
+- Vencido o Ospite **não há um falso final**: nada de créditos. No fim da estrada você se vira, vê uma silhueta enorme onde
+  antes estava a galeria, e a história continua.
+- O **nome Tetrakar** sai do laboratório, no último ato. Antes disso ninguém o diz.
+
 ## Como é contada
 
 Por enquanto texto: páginas, avisos, os comentários do próprio engenheiro. Cenas animadas curtas
@@ -100,8 +112,9 @@ Já no jogo (`mods/keys`, 11 de dezembro de 2026):
   chave é pega e relida com `/journal`; com as sete, a última lembrança conta o acidente.
 - **Os primeiros passos**: uma frase em primeira pessoa na primeira vez que um jogador entra em
   cada mundo temático ("Fui eu que ergui estes muros. Não lembro quando.").
-- **Os créditos do laboratório**: a sentinela cai, algo além dos mundos sentiu o golpe, a máquina
-  não está terminada.
+- **O laboratório**: a fita do engenheiro para antes de um nome, e na parede do estúdio há uma palavra queimada alta demais
+  para ler. Com dez chaves a corrente volta: a fita termina a frase, a luz chega à palavra, e o jogador levanta e abaixa a
+  alavanca por escolha. Do outro lado, algo se vira.
 - A pista diz "meu tempo antigo", as backrooms "minha lanterna".
 
 As páginas longas estão só em italiano: uma página é montada no servidor, que não conhece a língua
@@ -145,7 +158,9 @@ mundo à parte (decidido por Giacomo em 26 de dezembro de 2026). Estão "vivos" 
 o preço desse pacto. As maldições se espelham: ele não pode morrer, ela não pode parar de trazer a
 morte.
 
-- **Tobia** é imortal. Cada golpe deixa no chão uma cópia dele morrendo, que se move e pode agir
+- **Tobia** está feliz por se casar, e não foge de nada: voltava com a aliança quando o Devorador de
+  estradas, a sentinela da terra devastada, o engoliu (decidido por Giacomo em 26 de dezembro de 2026).
+  É imortal. Cada golpe deixa no chão uma cópia dele morrendo, que se move e pode agir
   (bater, agarrar, rastejar) por alguns segundos antes de morrer, e quanto mais apanha mais ri como
   um louco. É vencido sem golpeá-lo (empurrado, amarrado, preso), pois cada golpe o multiplica.
 - **Lisandra** é uma bruxa com uma foice, cercada de mortos-vivos e espectros.
@@ -156,7 +171,7 @@ morte.
   do seu mundo; no segundo, torna-se um aliado e o jogador vai com ele derrotar a **sentinela**
   daquele mundo.
 - **As sentinelas** (escolhidas em 21 de dezembro de 2026): no cemitério **o Celebrante**, a
-  sentinela que tomou o lugar do padre no altar e matou a noiva durante o casamento (um chefe em
+  sentinela que tomou o lugar do padre no altar e feriu a noiva de morte durante o casamento (um chefe em
   três fases na catedral); na terra devastada **o Devorador de estradas**, uma serpente enorme de
   caminhões e tanques que bebe o petróleo e engoliu Tobia e a caravana de uma parte dos convidados (um chefe
   de perseguição a bordo do buggy).
@@ -167,8 +182,9 @@ morte.
 - **O pacto** (decidido em 22 de dezembro de 2026): os noivos precisam pôr em ordem as almas
   perdidas, as de quem morreu no dia da fratura e nunca chegou à Morte. No cemitério elas são
   **recuperadas**; na terra devastada são **eliminadas**, porque estão corrompidas para sempre. As
-  sentinelas mataram os dois no dia do casamento, ela no altar, ele com a caravana de uma parte dos convidados.
-  O pacto é de Lisandra e vale para os dois; a morte de Tobia é o penhor, fechada na ampulheta. As
+  sentinelas feriram os dois de morte no dia do casamento, ela no altar, ele com a caravana de uma parte dos convidados.
+  O pacto é de Lisandra e vale para os dois: ela o fez para que não morressem ambos, e a Morte espera que a
+  dívida seja paga (decidido por Giacomo em 26 de dezembro de 2026); a morte de Tobia é o penhor, fechada na ampulheta. As
   sentinelas roubam as almas para dá-las à entidade: é por isso que a Morte as quer derrotadas, e
   que os noivos se aliam ao jogador. Enquanto a entidade existir, o pacto não os deixa se tocar.
 - **As missões das almas** (aprovadas em 22 de dezembro de 2026): cinco missões secundárias em cada
@@ -214,6 +230,19 @@ sempre diz "Você vai se machucar, Pepe." "Desta vez não!"
 - Encontrados várias vezes, cada vez com uma nova bomba que falha: fuligem que os deixa pretos, uma
   cratera minúscula, uma flor, uma bomba que sai quicando, uma que explode para dentro e puxa os
   blocos.
+- **No laboratório** (pedido por Giacomo em 27 de dezembro de 2026, `miccia.luau` em `games/laboratorio`): ninguém os chama.
+  Um botão no escritório do engenheiro, com um aviso para não apertar, perturba a quarta dimensão e faz o portal de Bruno se
+  abrir sozinho: os dois não esperam por isso. Pepe explica mesmo assim a bomba número sessenta e dois, que "não quebra:
+  cola"; Bruno decide que não é o caso, mas Pepe já a acendeu e a lança contra a parede, que se abre: dentro estava o cano do
+  braço de Dado. Pepe gostaria de "colar uma coisa grande"; Bruno sabe e não explica. O aparelho no pulso de Bruno não é
+  mencionado ali.
+- **O Ospite, duas passagens explicadas** (pedido por Giacomo em 27 de dezembro de 2026, `ospite.luau` em
+  `games/laboratorio`): o chão que caiu na lava volta porque Dado manda subir do poço a plataforma de reserva, que traz
+  também quem está lá embaixo. Na última parte a corda sozinha não basta: é preciso a bobina de um dos três braços que nunca
+  arrancaram, montada no gancho. Cada choque torna o Ospite um pouco mais sólido deste lado, até que mais um braço o agarra.
+- **A fuga do laboratório** (pedido por Giacomo em 27 de dezembro de 2026, `fuga.luau` e `cielo.luau`): vencido l'Ospite, o
+  laboratório está para sofrer uma variação de fase na quarta dimensão. É o motivo da corrida de kart, e do céu aberto para
+  outros universos com um planeta cortado ao meio. Os outros karts que correm ao lado são um acréscimo de Claude.
 - **O mal-entendido**: estavam testando uma bomba no dia da fratura, e Pepe tem certeza de que foi
   ele quem partiu o mundo. Esclarece-se quando o engenheiro recupera a memória.
 - **O papel deles**: pedem ingredientes estranhos de outros mundos (enxofre do inferno, cristais
@@ -246,9 +275,7 @@ sempre diz "Você vai se machucar, Pepe." "Desta vez não!"
 
 ## Ainda a decidir
 
-- Tetrakar: as fases antes da última, e por quais mundos passa a luta final.
-- Quem é o primeiro a dizer o nome Tetrakar no jogo.
-- As ligações da história do engenheiro, e o que acontece com as outras cópias quando o mundo se junta.
+- O que acontece com as outras cópias do engenheiro quando o mundo se junta.
 - O cemitério e a terra devastada em detalhe (as propostas acima e em SPOSI_E_ORCO.it.md).
 - Como os noivos lutam na batalha final: de lados opostos da entidade, cada um no seu estilo, e
   qual fase os aproxima.

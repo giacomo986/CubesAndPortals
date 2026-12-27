@@ -14,6 +14,10 @@ local lines: { string } = {}
 local letters, said, at = 0, 1.0, 0.0   -- in all; seconds to say them; seconds gone
 local answers: { string } = {}
 local open = false
+-- One hears what is said to somebody else (their name; "" when it is said to oneself): the clicks stay one's own, and
+-- the answers are theirs, until they have taken so long that anybody's will do.
+local whose, free = "", false
+local took, took_new = "", false          -- what they answered, over the line that comes of it
 
 local function wrap(text: string): { string }
     local out: { string }, line = {}, ""
@@ -37,7 +41,14 @@ end
 
 core.event.on("core:net_message", function(ev)
     local w = string.split(ev.text, "\t")
-    if w[1] == "say" then
+    if w[1] == "hear" then
+        whose = w[2] or ""
+    elseif w[1] == "free" then
+        free = true
+    elseif w[1] == "took" then
+        took, took_new = w[2] .. ": " .. tr(w[3]), true
+    elseif w[1] == "say" then
+        if took_new then took_new = false else took = "" end
         name, answers, open, at = tr(w[2]), {}, true, 0
         local c = string.split(w[3], ",")
         colour = { tonumber(c[1]) or 255, tonumber(c[2]) or 255, tonumber(c[3]) or 255 }
@@ -48,16 +59,18 @@ core.event.on("core:net_message", function(ev)
     elseif w[1] == "ask" then
         answers, open = {}, true
         for i = 2, #w do table.insert(answers, tr(w[i])) end
+        free, took = false, ""
         lines = {}   -- read already: with both, the box would reach the faces
     elseif w[1] == "hush" or w[1] == "end" then
         open, answers, lines = false, {}, {}
+        if w[1] == "end" then whose, took, took_new = "", "", false end
     end
 end)
 
 core.event.on("core:tick", function(ev) at += ev.dt end)
 
 core.event.on("core:input", function(ev)
-    if not open then return end
+    if not open or whose ~= "" and not (free and #answers > 0) then return end
     if #answers > 0 then
         local n = tonumber(string.match(ev.action, "^key_([1-4])$") or "")
         if n and answers[n] then
@@ -78,13 +91,23 @@ return function(pass: string) core.hud.pass(pass, 200, function()
     if not open then return end
     local wide = 1.3 / math.max(core.hud.aspect(), 0.1)   -- the box's, as a fraction of the screen's width
     -- The answers alone, or who speaks and the lines.
-    local rows = if #answers > 0 then #answers else #lines + 1
+    local others = #answers > 0 and whose ~= ""
+    local rows = if #answers > 0 then #answers + (if others then 1 else 0) else #lines + (if took ~= "" then 2 else 1)
     local high = LINE * rows + 0.03
-    core.hud.rect(0.5, BOTTOM - high / 2, 1.3, high, 12, 14, 20, 205)
+    local foot = if core.hud.above then core.hud.above(BOTTOM) else BOTTOM   -- over however many bars there are
+    core.hud.rect(0.5, foot - high / 2, 1.3, high, 12, 14, 20, 205)
     local left = 0.5 - wide / 2 + 0.03 / math.max(core.hud.aspect(), 0.1)
-    local y = BOTTOM - high + 0.015 + LINE / 2
+    local y = foot - high + 0.015 + LINE / 2
+    if others then
+        core.hud.text(left, y, if free then tr("Puoi rispondere anche tu") else tr("Sceglie") .. " " .. whose, SIZE * 0.85, 0, 170, 176, 190, 255)
+        y += LINE
+    elseif #answers == 0 and took ~= "" then
+        core.hud.text(left, y, first(took, WIDE + 8), SIZE * 0.85, 0, 200, 190, 150, 255)
+        y += LINE
+    end
+    local mine = not others or free
     for i, a in answers do
-        core.hud.text(left, y, `[{i}]  {a}`, SIZE, 0, 255, 214, 110, 255)
+        core.hud.text(left, y, if mine then `[{i}]  {a}` else `-  {a}`, SIZE, 0, if mine then 255 else 190, if mine then 214 else 180, if mine then 110 else 150, 255)
         y += LINE
     end
     if #answers > 0 then return end

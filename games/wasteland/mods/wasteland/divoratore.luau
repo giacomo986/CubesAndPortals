@@ -17,9 +17,10 @@ local L = require("./layout")
 local C = require("./cose")
 local W = require("./banda")
 local B = require("./buggy")
+local H = require("./arpione")
 local V = require("./verme")
 local M = {}
-for _, m in { "gola", "collo", "denti", "cuore", "benna", "cisterna", "telaio", "cassone", "coda", "tanica", "braccio" } do core.register_model("wasteland:verme_" .. m, "verme_" .. m .. ".gltf") end
+for _, m in { "gola", "collo", "denti", "cuore", "benna", "cisterna", "telaio", "cassone", "coda", "tanica", "braccio", "ruote" } do core.register_model("wasteland:verme_" .. m, "verme_" .. m .. ".gltf") end
 
 local Y = L.G + 1
 local SIDE = 8.5                       -- how far from the road's middle it runs
@@ -35,7 +36,6 @@ type Fight = {
 }
 local S: Fight? = nil
 local made, again = 0, 0.0
-local cool: { [number]: number } = {}
 local safe: { [number]: number } = {}
 local function is(key: string): boolean return core.storage_get(key) == "1" end
 function M.allied(): boolean return is("atto2_w") end
@@ -316,9 +316,10 @@ begins = function(s: Fight, n: number)
         else says(s.p, "Quattro delle sue cisterne hanno un anello rosso. Affiancalo, arpione, e tieni la corda tesa finché si strappano.") end
     end
 end
+-- Whether that player is about something else out there: the race.
+M.elsewhere = function(_: number): boolean return false end :: (number) -> boolean
 function M.starts(p: number)
     if S then ends(S, 0) end
-    table.clear(cool)
     table.clear(safe)
     local x, _, z = core.player_pos(p)
     if x == nil or z == nil then return end
@@ -339,13 +340,13 @@ function M.starts(p: number)
 end
 
 -- ------------------------------------------------ the harpoon
-local function fires(p: number)
+local function fires(p: number): boolean
     local s = S
-    if s == nil or B.driving[p] == nil or s.t < (cool[p] or 0) or s.rope then return end
+    if s == nil then return false end
+    if s.rope then return true end
     local x, y, z = core.player_pos(p)
     local lx, _, lz = core.player_look(p)
-    if x == nil or y == nil or z == nil or lx == nil or lz == nil then return end
-    cool[p] = s.t + 1
+    if x == nil or y == nil or z == nil or lx == nil or lz == nil then return false end
     local tx, ty, tz, hit = x + lx * 20, Y + 1.6, z + lz * 20, "no"
     local far = 17
     local rope: Rope? = nil
@@ -356,14 +357,14 @@ local function fires(p: number)
                 if s.torn[k] then continue end
                 local ax, ay, az = V.point(s.places, s.head, V.behind(i), s.swing)
                 local d = math.sqrt((ax - x) ^ 2 + (az - z) ^ 2)
-                if d < far and ay > Y + 1 and ay < Y + 9 then far, tx, ty, tz, hit, rope = d, ax, ay + 0.4, az, "anello", { p = p, t = 0, what = "cisterna", i = k } end
+                if d < far and ay > Y + 1 and ay < Y + 9 and H.on(p, ax, ay + 0.4, az, 1.6) then far, tx, ty, tz, hit, rope = d, ax, ay + 0.4, az, "anello", { p = p, t = 0, what = "cisterna", i = k } end
             end
         else
             for _, c in s.copies do
                 if c.arm ~= "alza" then continue end
                 local ax, ay, az = V.point(s.places, s.head, (c.from + c.to) / 2, s.swing)
                 local d = math.sqrt((ax - x) ^ 2 + (az - z) ^ 2)
-                if d < far + 3 then far, tx, ty, tz, hit, arm = d, ax, ay + 4, az, "braccio", c end
+                if d < far + 3 and H.on(p, ax, ay + 3, az, 2.6) then far, tx, ty, tz, hit, arm = d, ax, ay + 4, az, "braccio", c end
             end
         end
     elseif s.does == "aperta" then
@@ -371,10 +372,10 @@ local function fires(p: number)
         local ax, ay, az = V.point(s.places, s.head, 3)
         local dx, dz = x - ax, z - az
         local d = math.sqrt(dx * dx + dz * dz)
-        if d < 27 and (dx * hx + dz * hz) / math.max(d, 0.1) > 0.55 then tx, ty, tz, hit, rope = ax, ay, az, "anello", { p = p, t = 0, what = "cuore", i = 0 } end
+        if d < 27 and (dx * hx + dz * hz) / math.max(d, 0.1) > 0.55 and H.on(p, ax, ay, az, 2.6) then tx, ty, tz, hit, rope = ax, ay, az, "anello", { p = p, t = 0, what = "cuore", i = 0 } end
     end
-    all(string.format("tiro\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%s", x, y + 0.9, z, tx, ty, tz, hit))
-    sound("arpione_spara", x, z)
+    if hit == "no" then return false end
+    B.shot(p, tx, ty, tz, hit)
     if arm then
         arm.arm = "rotto"
         all("braccio\t" .. arm.id .. "\trotto")
@@ -383,9 +384,10 @@ local function fires(p: number)
     elseif rope then
         s.rope = rope
         sound("arpione_prende", tx, tz)
-        all(string.format("fune\t%s\t%d\t%.1f", rope.what, rope.i, if rope.what == "cuore" then 2.2 else 2.5))
+        B.tells(p, string.format("fune\t%s\t%d\t%.1f", rope.what, rope.i, if rope.what == "cuore" then 2.2 else 2.5))
         says(p, if rope.what == "cuore" then "Preso il cuore. Vai via, tira!" else "Preso. Resta vicino e tieni la corda tesa!")
     end
+    return true
 end
 local function rope_holds(s: Fight, dt: number)
     local r = s.rope
@@ -723,13 +725,7 @@ local function rests(s: Fight)
     core.storage_set("anime", tostring((tonumber(core.storage_get("anime")) or 0) + 10))
     local c, p = L.PLACES.church, s.p
     ends(s, 5)
-    local i = 0
-    for q in table.clone(B.driving) do
-        B.gets_out(q, { x = c.x + 9 + i * 3, y = Y, z = c.z - 18, yaw = math.pi })
-        core.heal(q, 100)
-        core.player_place(q, c.x + 0.5 + i, Y, c.z - 1.5, 0, 0, 1)
-        i += 1
-    end
+    B.to_church(p, true)
     core.play_sound("wasteland:campana", c.x, L.G + 17, c.z)
     all("petrolio\t1")
     M.ended(p)
@@ -785,7 +781,7 @@ local function moves(s: Fight, dt: number)
     if s.does == "muore" then core.sound_loop_gain(s.drums, 0) end
 end
 
-core.event.on("core:net_message", function(ev) if ev.text == "arpione" then fires(ev.player :: number) end end)
+table.insert(H.first, fires)
 local rides = false
 table.insert(W.steps, function(dt: number)
     local s = S
@@ -797,8 +793,8 @@ table.insert(W.steps, function(dt: number)
     if not M.allied() then return end
     for p in B.driving do
         core.net.send(p, "passeggero\t1")
-        local _, _, z = core.player_pos(p)
-        if z and z > L.OPEN + 60 then return M.starts(p) end
+        local x, _, z = core.player_pos(p)
+        if x and z and z > L.OPEN + 60 and math.abs(x - L.road(z // 1)) < 45 and not M.elsewhere(p) then return M.starts(p) end
         if not rides then
             rides = true
             says(p, "Tobia: «Sto comodo. Guida pure: se cado, ne resta un altro.»")

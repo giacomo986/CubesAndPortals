@@ -46,6 +46,7 @@ if core.side() == "client" then
     require("@self/gloria")("cimitero:gloria")
     require("@self/rovescio").shows("cimitero:rovescio")
     require("@self/missioni").shows("cimitero")
+    require("@self/oscuro").shows("cimitero:oscuro")
     return
 end
 
@@ -66,8 +67,9 @@ local function node(name: string, r: number, g: number, b: number, solid: boolea
     return id
 end
 type Box = { number }
+-- Not core.node_glass: a shape lets light by as it is, and the alpha pass
+-- draws its boxes over one another in any order.
 local function shape(name: string, boxes: { Box })
-    core.node_glass(B[name])
     for _, b in boxes do core.node_box(B[name], b[1], b[2], b[3], b[4], b[5], b[6]) end
 end
 
@@ -251,6 +253,18 @@ do
     require("@self/mano").start(B, duello.looks, function(p) return Talk.of(p) ~= nil or lottatori.count(p, 12) > 0 end, duello.holds)
 end
 require("@self/elenco")
+require("@self/oscuro").start("cimitero")
+-- Nobody flies here but who runs the place, the server's admins and its owner (asked by Giacomo, 26 December). Said again now
+-- and then: a role is given while one plays, and whoever has just come in has a body of their own.
+do
+    local again = 0.0
+    core.event.on("core:tick", function(ev)
+        again -= ev.dt
+        if again > 0 then return end
+        again = 0.5
+        for _, p in core.players() do core.player_fly(p, core.has_perm(p, "admin")) end
+    end)
+end
 
 -- Whoever is born here opens their eyes in the crypt. Whoever falls gets up at
 -- the last place on the way they had come to, not back at the beginning.

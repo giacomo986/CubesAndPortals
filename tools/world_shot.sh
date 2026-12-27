@@ -8,7 +8,7 @@
 # LUAU=file aggiunge alla mod di prova dei passi suoi: riceve `p`, il giocatore, e `t`, i secondi da
 # quando è stato messo lì, a ogni tick. CLIENT="..." sono altre opzioni del client. SRV_ARGS="..."
 # del server. NODEBUG=1 toglie le scritte di servizio (F3); DO="9 click 3;14 key 1" preme tasti e bottoni del
-# mouse (xdotool) a quei secondi; "9 down w;12 up w" li tiene giù. GRAB="6 11 16" fotografa la finestra anche a quei secondi dall'avvio del client, e FILM="5 20"
+# mouse (xdotool) a quei secondi; "9 down w;12 up w" li tiene giù, "9 move 6,-2" gira la testa (dieci volte tanto). GRAB="6 11 16" fotografa la finestra anche a quei secondi dall'avvio del client, e FILM="5 20"
 # ne fa un video dal quinto secondo, lungo venti. BUILD=... per altri binari (di solito build-release; non ricompila). La foto va in
 # worlds/world_shot/<mondo>_<nome>.png (ignorato da git), con accanto server.log e client.log.
 set -eu
@@ -73,6 +73,7 @@ cd "$T/run"
             key*)   xdotool keydown "$b"; sleep 0.09; xdotool keyup "$b" ;;
             down*)  case "$b" in [123]) xdotool mousedown "$b" ;; *) xdotool keydown "$b" ;; esac ;;
             up*)    case "$b" in [123]) xdotool mouseup "$b" ;; *) xdotool keyup "$b" ;; esac ;;
+            move*)  for _ in 1 2 3 4 5 6 7 8 9 10; do xdotool mousemove_relative -- "${b%,*}" "${b#*,}"; sleep 0.03; done ;;
             click*) xdotool mousedown "$b"; sleep 0.09; xdotool mouseup "$b" ;;
         esac
     done

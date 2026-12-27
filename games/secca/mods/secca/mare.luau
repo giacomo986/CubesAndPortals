@@ -145,9 +145,10 @@ local function person(name: string, h: Hull, r: number, u: number, a: number, tu
         draw_model(model("vela_mouth_" .. (if clip == "point" then "open" else "angry")), x, y, z, h.yaw + turned, 1, h.pitch, h.roll)
     end
 end
+local screws = 0.0                           -- how far round her propellers are, in seconds of their clip
 local function ship(h: Hull, crew: boolean, screaming: boolean)
-    draw_model(model("morsalto"), h.x, h.y, h.z, h.yaw, h.s, h.pitch, h.roll)
-    draw_model(model("morsalto_rig"), h.x, h.y, h.z, h.yaw, h.s, h.pitch, h.roll)
+    draw_model(model("morsalto"), h.x, h.y, h.z, h.yaw, h.s, h.pitch, h.roll, 0, 1, nil, "idle", screws)
+    draw_model(model("morsalto_rig"), h.x, h.y, h.z, h.yaw, h.s, h.pitch, h.roll, 0, 1, nil, "idle", N.clock % 6)
     if not crew then return end
     person("robot:robot", h, 0, L.HIGH, -5.9, 0, "idle")
     person("vela", h, 0, L.HIGH + 0.02, 10.6, 0, if screaming then "point" else "idle")
@@ -379,10 +380,10 @@ local function dust(dt: number)
     end
 end
 
--- Rags of mist that go by, near: what tells the eye it is moving.
-local function rags(x: number, y: number, z: number, wide: number)
+-- Rags of mist that go by, near: what tells the eye it is moving. `wind`: how fast they go, by themselves.
+local function rags(x: number, y: number, z: number, wide: number, wind: number)
     for i = 0, 13 do
-        local gx = (i * 37.7 + N.clock * 1.1) % (wide * 2) - wide
+        local gx = (i * 37.7 + N.clock * wind) % (wide * 2) - wide
         local gz = (i * 61.3 + i * i * 7) % (wide * 2) - wide
         local px, pz = x + (gx - x) % (wide * 2) - wide, z + (gz - z) % (wide * 2) - wide
         local d = math.sqrt((px - x) ^ 2 + (pz - z) ^ 2)
@@ -481,28 +482,38 @@ local function on_back(dt: number, fight: boolean)
         end
     end
     local ex, _, ez = core.render.eye()
-    rags(ex or 0, L.BACK.y - 3, ez or 0, 60)
+    rags(ex or 0, L.BACK.y - 3, ez or 0, 60, 1.1)
 end
+-- She rides at anchor. One stands on blocks, which do not move: so it is the sea, and all that is on it, that goes
+-- up and down and leans, and of herself only as much as feet on her deck can bear.
 local function waiting(dt: number)
     local D = L.DECK
-    fog(dt, if guide then 0.10 else 0.055, if guide then 0.135 else 0.115, if guide then 0.135 else 0.13, if guide then 0.0045 else 0.0075, D.y - 4, 0.05)
+    local t = N.clock
+    local heave = math.sin(t * 0.62) * 0.75 + math.sin(t * 1.03 + 1) * 0.3
+    local leans, dips = math.sin(t * 0.47) * 0.016, math.sin(t * 0.62 + 1.2) * 0.012
+    local function rides(x: number, z: number): number return -heave + x * leans + z * dips end
+    local h: Hull = { x = D.x, y = D.y, z = D.z, yaw = 0, roll = leans * 0.45, pitch = dips * 0.3, s = 1 }
+    fog(dt, if guide then 0.10 else 0.055, if guide then 0.135 else 0.115, if guide then 0.135 else 0.13, if guide then 0.0045 else 0.0075, D.y - 4 - heave, 0.05)
     for i = 1, 8 do core.mist_shade(i, 0, 0, 0, 0) end
-    ship({ x = D.x, y = D.y, z = D.z, yaw = 0, roll = 0, pitch = 0, s = 1 }, false, false)
-    person("cannoniere", { x = D.x, y = D.y, z = D.z, yaw = 0, roll = 0, pitch = 0, s = 1 }, 2.2, L.HIGH, 3.0, -1.2, "idle")
-    person("mozzo", { x = D.x, y = D.y, z = D.z, yaw = 0, roll = 0, pitch = 0, s = 1 }, -1.9, L.HIGH, -5.5, 2.2, "swab")
+    ship(h, false, false)
+    person("cannoniere", h, 2.2, L.HIGH, -2.5, -1.2, "idle")
+    person("mozzo", h, -1.9, L.HIGH, 5.2, 2.2, "swab")
     for i = 0, 1 do
         local x, y, z = D.x + (if i == 0 then -2.9 else 2.9), D.y + L.HIGH + 3.4, D.z + 9.2
-        glow(3 + i, x, y, z, 15, 0.85, 0.6, 0.3)
+        local k = 0.93 + 0.07 * math.sin(t * 7 + i * 2) * math.sin(t * 3.1)
+        glow(3 + i, x, y, z, 15, 0.85 * k, 0.6 * k, 0.3 * k)
     end
+    -- And one before Vela, for her face: the light in the mist is all behind her.
+    glow(6, D.x + 0.2, D.y + L.HIGH + 2.5, D.z - 4.9, 7, 0.8, 0.6, 0.36)
     -- Far ahead of the bow, turning in the mist.
-    local f: Fish = { x = D.x + 26, y = D.y + 6, z = D.z - 150, yaw = -2.2, pitch = 0, swing = math.sin(N.clock * 0.2) * 0.3, mouth = 0.4, heart = 0, beam = 0, down = 0, shown = 0 }
+    local f: Fish = { x = D.x + 26, y = D.y + 6 + rides(26, -150), z = D.z - 150, yaw = -2.2, pitch = 0, swing = math.sin(N.clock * 0.2) * 0.3, mouth = 0.4, heart = 0, beam = 0, down = 0, shown = 0 }
     local x, y, z = lantern(f, 1, false, not guide)
     if guide then lamp(x, y, z, 1.9, 0.02, 260, 0.9) else lamp(x, y, z, N.clock * 0.35, 0.2, 230, 1) end
     for i, w in { { -44, -52, 1.1, 0.5 }, { 52, -70, 2.6, -0.6 }, { -70, 30, 0.3, 0.4 }, { 48, 34, 4, -0.5 } } do
-        draw_model(model("relitto"), D.x + w[1], D.y - 3, D.z + w[2], w[3], 1.1, 0.1, w[4])
-        if i == 1 then fire(D.x + w[1], D.y + 4, D.z + w[2], 2.4, 1) end
+        draw_model(model("relitto"), D.x + w[1], D.y - 3 + rides(w[1], w[2]), D.z + w[2], w[3], 1.1, 0.1 + math.sin(t * 0.5 + i) * 0.03, w[4] + math.sin(t * 0.4 + i * 2) * 0.05)
+        if i == 1 then fire(D.x + w[1], D.y + 4 + rides(w[1], w[2]), D.z + w[2], 2.4, 1) end
     end
-    rags(D.x, D.y + 0.5, D.z, 60)
+    rags(D.x, D.y + 0.5, D.z, 60, 4.5)
 end
 local function sailing(dt: number)
     local dark = N.part == 3
@@ -557,11 +568,12 @@ local function sailing(dt: number)
             puff("nebbia", x, SEA - 0.2, z, 1.6, 2.2, math.cos(N.yaw) * side * 1.3, 1.1, -math.sin(N.yaw) * side * 1.3)
         end
     end
-    rags(N.x, SEA + 1, N.z, 70)
+    rags(N.x, SEA + 1, N.z, 70, 1.1)
 end
 
 core.render.pass("secca:mare", 72, function()
     local dt = N.frame()
+    screws = (screws + dt * (0.35 + (if N.mode == "nave" then math.abs(N.v) / 6 else 0))) % (4 / 3)
     local k = 1 - math.exp(-dt * 11)
     now.x, now.y, now.z = now.x + (to.x - now.x) * k, now.y + (to.y - now.y) * k, now.z + (to.z - now.z) * k
     now.yaw, now.beam = now.yaw + F.off(now.yaw, to.yaw) * k, now.beam + F.off(now.beam, to.beam) * k

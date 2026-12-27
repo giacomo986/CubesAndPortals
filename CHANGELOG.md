@@ -5,6 +5,107 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
+## Unreleased
+
+- The protocol is still 139. Update both client and server: each does its own half of the first point.
+- **The engineer's laboratory is made again from scratch.** Five places: the entrance with its seven locks, the workshop with
+  seven trials, the study with the tape, the machine room and the north gallery. In the workshop you mend **Dado**, the old
+  assistant robot, who then fights beside the players: he can be taken apart, and is put back on his feet by bringing him his
+  head and holding the right button for three seconds. **L'Ospite** has four parts (the cage, the collapse, the dark, the
+  machine) and only its golden core can be hurt; whoever falls starts again from the part they were in. Then a kart escape on
+  a road that comes down. With the keys of the cemetery, the wasteland and the lighthouse you go back for the last act. In a
+  saved game the laboratory's land is made again, keeping bag and missions.
+- **Dado leads through the fight with l'Ospite.** In every part he tells each player one thing at a time, from what they
+  hold and what they have already done; the mission bar keeps it written and a blue mark stands on the place meant. In
+  pieces, he first explains how to mend him. He can be mended with the rope in hand, a blow no longer stops the hand, and
+  for 12 seconds after it nothing touches him. The valves in the pit can now be shut.
+- **A side mission in the laboratory: Dado's arm.** Once Dado is mended, talk to him with the right button: he is without his
+  welder's arm. Three pieces, each got with one of the workshop's tools: the cell behind a net (portals), the sight on the
+  back of the Sweeper, which runs away (frost), the barrel walled in in the study. It is put on by hand, tried on four
+  Scarti, and from then on Dado shoots: at the Scarti, at the orbs that come at him, and at the Host's core when it is open.
+- **Pepe and Bruno in the laboratory.** On the study's high shelf, reached with the rope, is a button with a sign saying not
+  to press it. It disturbs the fourth dimension: the lights fail, the air tears, and Bruno's portal opens by itself right
+  there, with the two of them in it and more surprised than whoever is watching. Pepe has bomb number sixty-two, Bruno says
+  not here, but the fuse is lit already: Pepe throws it at the wall, and the barrel is inside. `/laboratorio arma` starts
+  from the mission, `/laboratorio armato` has it done.
+- **The laboratory's great door** is rusty iron, with teeth that bite into each other. At the seventh key it opens in jerks,
+  sticks half way, trembles, then gives all at once with a bang. `/laboratorio portone` shows it again.
+- **The torch casts a cone of light**: its beam is seen in the air, dust and all, and where it lands it really lights walls,
+  things and creatures. For mods: `core.light_beam` and the `"cone"` effect.
+- **The kart escape.** With l'Ospite beaten the alarm goes off: the laboratory is about to undergo a phase shift in the
+  fourth dimension, and everybody has to leave. Outside, round the road, the sky opens on other universes: a planet cut in
+  half with its layers showing, pieces of worlds adrift, and other karts racing the same road alongside and upside down.
+  Whoever looks drives them, in their own kart and clothes. For mods: `core.sky_cosmos` and `core.render.own_body`.
+- **Spoken lines no longer end up under the bars.** The game keeps count of the bars over the hotbar (health, armour,
+  nitro, hunger, experience, breath) and the words move just over the last of them; nitro and armour no longer cover each
+  other. For mods: `core.hud.above` and `core.hud.bar`.
+- **L'Ospite, last part:** hooked, it shows the real rope, orange, with the grapnel stuck in, and the machine's arms hold
+  it with iron cables. The links of its tentacles now follow the curve on a slant too.
+- **After the lava, the floor comes back for a reason.** Dado sends the spare platform up: the lava drains, the plates rise
+  smoking out of the pit and lock into place, and whoever has fallen down there rides up on them.
+- **A coil for the grapple, in the last part of l'Ospite.** By the machine's three dead arms lie coils that still work: walk
+  over one and it is fitted on the rope gun, where it is seen. Only then does the rope, hooked, send it a shock after another;
+  each makes it a little more solid, until one more arm can grab it. A player each, as many as they are.
+- **Rope: more than three times quicker to go up** (Shift, from 3 to 10 metres a second), wherever there is one.
+- **The laboratory, after its first trial.** Tools are seen in the hand. With a tool in the hand the right button presses what
+  is in front of you, and the tool's controls are written on the screen. The rope's beam glows and the torch lights the
+  right button. Nets stand where glass did: they stop a body and not a portal. The Host's two generators are pulled out by
+  hand, going in through the portal, or broken by one of its orbs. Entering its room sets off the alarm, and the Host comes
+  out of the breach striking. The study has the engineer's station: desk, big screen, tape recorder. The seven pedestals
+  before the portal are gone, in saved worlds too.
+- **An opening, a body or a model behind glass is seen through the glass**: it was drawn over it.
+- **Vehicles and bodies no longer shake.** Whatever another machine moves (other players driving or on foot, creatures,
+  Tobia's rig in the chase, the coffins and the weighbridge's giant) goes evenly between one message of the server and the
+  next. With two players on one PC, the unevenness of the other one's buggy went from 35-44% to 2-3%.
+- **A dragged enemy lies flat and thrashes**, whoever it is: some swam in the air and some were dragged standing.
+- **Ropes and harpoons belong to who fires them.** The rope that tows Tobia's rig is seen by everybody; one tied to the
+  Road Eater starts from the buggy of whoever shot it, and only they get its bar; the turret shows on the others' buggies.
+- **After the Road Eater, and after Tobia is towed in, everybody is taken to the little church**, those on foot too: a
+  friend used to stay behind in the canyon.
+- **Story**: Tobia is happy to get married, and was swallowed by the Road Eater on his way back: his lines before the
+  chase and at the veil say so. Lisandra signed the pact so that they would not both die.
+- **The Grand Prix is meaner**: the trikes have a grapple, and for two seconds are pulled along by whoever is ahead, the
+  player too, slowing them (a sharp turn or the nitro snaps the rope); from the edge the locals throw bombs, with a red
+  circle where they fall. The harpoon on whoever is ahead is now a slingshot, and on a bomb it sends it to whoever is behind.
+  One of the three rams, one grapples, one leaks oil. There is a short way through the wrecks, and three cups: bronze, silver
+  and gold. The sand slows; whoever goes past the wall of tyres is put back on the track and made to stand; **N** puts whoever is stuck back on it. The trikes' wheels turn. In a saved game the wasteland's land is made again, bag and missions kept.
+- **For mods**: on a player's machine `core.mob_pos` gives the place the creature is drawn at, moving at every picture;
+  `core.player_body` gives the number the others know a player's body by, for `core.body_spot`.
+
+## 0.25.0-alpha.1 — 2026-12-26
+
+- The protocol is still 139, but update both client and server: the worlds draw with functions only this version's
+  client has. Worlds are read as they are. The two newlyweds' worlds have new places: in a saved game the land of those
+  two is made again the first time it is opened, bag and missions kept (the old file stays beside it, `.old`).
+- **Tobia's wasteland has its second act.**
+  - **The weighbridge**, where Tobia is first met: an elegant gentleman after a spare wheel, whom raiders strike to
+    become more. Every blow makes two or three copies, which go for you and for the raiders too; one raider has a
+    flamethrower; and at the end all of them climb into a giant over six metres tall.
+  - **The chase starts for a reason**: you talk to him, he will have none of it, climbs into his rig and drives off.
+  - **The Road Eater**, a worm of lorries nearly two hundred metres long, fought from the buggy in three parts with
+    Tobia as an ally, who never stops joking about his own gift.
+  - **The harpoon is on a turret** on the buggy's roof: the mouse aims it, it always fires, and it drags enemies.
+  - **The Grand Prix of the Moltiplicati**, a side mission on an old race track. Raiders with chains, pipe wrenches
+    and crowbars; the chained motorcycles and the toll booth are remade.
+- **Lisandra's cemetery is whole.** The Celebrante has a life bar and turns the church over with you in it; Lisandra
+  fights her own fight beside you; portals you can see through lead to the village and to the cathedral; Death comes
+  and goes by a dark door; the letters can be delivered and Lisandra, once calm, spoken to again; the fresh earth has a
+  lantern on it. Only the server's owner and admins fly there.
+- **The story's conversations are everybody's.** In multiplayer whoever is close to the one who talks sees the same
+  lines and answers, and what comes of it, a thing or a step of the story, goes to all of them. In the add-ons' scenes
+  too (Pepe and Bruno, Vela).
+- **Signs over the heads**: `!` for whoever has a new mission, `?` where one goes on, in the newlyweds' worlds and in
+  the villages.
+- **Languages**: every line of the two worlds is in English and Brazilian Portuguese.
+- **Graphics**: clouds seven times cheaper, and light ones for weak PCs (Options > Video > Clouds); models keep their
+  shape in the shade and at dusk; broken glass and pews are drawn in the right order; the faces mods put on creatures
+  are drawn.
+- **Chess**: a metal set, silver against dark steel, from the table's menu, and a lantern by the square's table.
+- **For mods**: `core.hud.tr`, `core.view_free`, `core.view_roll`, `core.mob_hand`, `core.body_turn`,
+  `core.stream_ahead`, `core.no_fall` ([docs/API.md](docs/API.md)).
+- **Not tried yet**: the two worlds on a phone, and with several players the weighbridge's farewell, the Celebrante and
+  the village.
+
 ## 0.24.0-alpha.5 — 2026-12-24
 
 - The protocol is 139 (0.24.0-alpha.4 had 138). Update both client and server: the new worlds draw with functions only

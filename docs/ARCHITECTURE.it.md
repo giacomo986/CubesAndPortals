@@ -180,10 +180,15 @@ Opzioni > Video. Misura il computer invece di cercarne i componenti in un elenco
 | Livello | Risoluzione | Distanza | Ombre | Portali | Nuvole | Tempesta |
 |---|---|---|---|---|---|---|
 | minime | metà finestra | 64 | no | bassi | no | semplice |
-| basse | due terzi | 96 | no | bassi | no | semplice |
-| medie | della finestra | 128 | no | medi | no | semplice |
-| alte | della finestra | 256 | basse | medi | sì | semplice |
-| massime | della finestra | 512 | alte | alti | sì | vortici |
+| basse | due terzi | 96 | no | bassi | leggere | semplice |
+| medie | della finestra | 128 | no | medi | leggere | semplice |
+| alte | della finestra | 256 | basse | medi | complete | semplice |
+| massime | della finestra | 512 | alte | alti | complete | vortici |
+
+Il rumore delle nuvole è una texture calcolata una volta sola all'avvio (`cloud_noise.h`), e *leggere* prende 6
+campioni nello strato invece di 16. Calcolato nello shader, su quella RX 5700 a 1920x1080, un cielo pieno di
+nuvole costava 3,06 ms; letto dalla texture 0,41, leggere 0,28. Ad *alte* questa prova, in una finestra da 1728x972, è passata da 2,86 a
+1,45 ms a fotogramma (2026-12-26). *No* toglie anche sole e luna, disegnati nello stesso pass.
 
 Non tocca mai modalità dello schermo, vsync, limite FPS, campo visivo, luminosità e gamma: sono gusti.
 Non salva niente finché il giocatore non accetta, tranne al primo avvio, dove non c'è una scelta da
@@ -239,8 +244,8 @@ di tornare. Quando una modifica tocca una di queste, va verificata come dice la 
   (`core/math/frustum.h`) fa il prodotto attorno all'occhio arrotondato a un nodo, dalla
   traslazione esatta della vista; `frustum_from`, `ViewProj::apply` e i test tolgono quell'origine
   in double. Ogni frustum, rettangolo di apertura e punteggio dei portali passa da lì, mai da
-  `mat4_multiply(projection, view)`. Il rumore delle nuvole è periodico (56320 nodi, reticoli
-  avvolti nello shader, deriva e vortici avvolti sulla CPU in double), così il suo ingresso resta
+  `mat4_multiply(projection, view)`. Il rumore delle nuvole è periodico (una texture di
+  1280 nodi che si ripete; deriva e vortici si avvolgono a 56320, sulla CPU in double), così il suo ingresso resta
   piccolo. Verifica: `/tp 12346500.5 60 -87653500.5`, girarsi: chunk disegnati mai 0, nuvole
   morbide (2026-12-07).
 - **rlgl ci stacca lo shader alle spalle.** `rlSetBlendMode`, quando cambia modalità, prima
@@ -309,11 +314,18 @@ di tornare. Quando una modifica tocca una di queste, va verificata come dice la 
   `Player::wall_at_any_speed` (vehicle.cpp, la presa sulle pareti anche a passo d'uomo) la imposta
   solo il `"kart"` di `core.craft`; non viene mandata, e il server che rifà il kart di un giocatore
   la ha falsa. Su un giocatore sarebbe un kart corretto dal server per tutto ogni loop.
-- **Un corpo remoto scivola da dove era arrivato.** `glide` (`main.cpp` del client) fa partire
-  ogni nuovo tratto dal punto raggiunto dal precedente, mai da dove il corpo era disegnato al frame
-  prima con l'orologio azzerato: con un messaggio a ogni frame (sotto i ~20 fps) quella ripartenza
-  lasciava ogni altro corpo fermo dove era apparso (2026-11-07). Verifica: gli insetti del
-  giardino si muovono in Xephyr.
+- **Un corpo remoto si disegna sull'orologio del server.** `glide` (`main.cpp` del client) percorre
+  gli ultimi posti detti nei tick a cui si riferiscono, 0,06 s indietro, mai nei momenti in cui
+  arrivano: con gli arrivi un corpo a passo costante era disegnato irregolare del 23-33%
+  (2026-12-26). Ciò che un mondo disegna attorno a una creatura chiede `core.mob_pos`, che dà il
+  posto disegnato e non l'ultimo detto; ciò di cui una mod manda il posto a ogni tick si disegna con
+  `passo.luau` (wasteland), non rincorrendolo con un esponenziale.
+- **Un giocatore è detto dove è arrivato a quel tick.** Dichiarazioni e tick sono entrambi venti al
+  secondo su due orologi: `entities_for` porta avanti ogni giocatore dalla sua ultima dichiarazione
+  con la velocità che aveva (`Session::pace`, 0,15 s al massimo, mai dentro un blocco solido), e chi
+  guida dice quando la dichiarazione era vera coi passi guidati (`DriveShadow::own_at`): una letta
+  tardi da un server occupato non sbaglia di mezzo metro. Prima un tick su dieci trovava il buggy
+  fermo e il successivo lo vedeva saltare.
 - **Il centro di un'apertura è il mezzo di un nodo.** Lungo il suo fronte, `Portal::center` è il
   centro di un nodo e l'immagine sta sulla faccia lontana di quel nodo (`plane` in
   `config/portal.cfg`). Un centro sul confine tra due nodi mette l'apertura mezzo nodo fuori dal muro
@@ -429,6 +441,7 @@ di tornare. Quando una modifica tocca una di queste, va verificata come dice la 
 | `steps` | Lastra, scala e un blocco disegnato come modello |
 | `timber` | Tronchi orientabili, pioli sulla faccia cliccata, muschio con ABM/LBM |
 | `cave`, `ore`, `trees`, `lakes`, `ruins` | Grotte collegate, minerali, alberi, laghi e torri diroccate come stage del mapgen, una colonna alla volta |
+| `marks` | Segni dorati sopra chi ha una missione da dare (!) o il suo passo successivo (?): lo dicono le altre mod, con l'evento `marks:mark` |
 | `depths` | Miniere abbandonate e cripte sotto terra, pianificate per regione e costruite una colonna alla volta |
 | `portal` | Portali costruiti a blocchi: una cornice di `portal:frame` attorno a un buco d'aria, in piedi o coricata, apre un'apertura; tasto destro sulla cornice per il menù |
 | `furnace` | Una fornace: il carbone fonde il grezzo in lingotti, la sabbia in vetro e il cibo; tiene l'esperienza della fusione e la dà a chi la apre (`furnace:xp`) |

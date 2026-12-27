@@ -5,18 +5,24 @@
 -- The bell and the yellow light say the bar is coming, low (to be jumped) or
 -- high (to be ducked); only while its light is green does the bar let anybody
 -- by. Metal takes no harm. Paid (a scrap, right click) it opens the window, and
--- there is the man.
+-- there is the man, inside: he is what drives it, and once he is dead it comes down.
 local W = require("./banda")
 local C = require("./cose")
 local chain = require("./trainati")
-local HP = 52
+local HP = 26
+local INSIDE = 0.62              -- how high he stands in there, for his chest to be over the counter
 W.kind("casellante", 2.6)
 W.kind("esattore", 1)
 W.kind("esattore_rotto", 1)
 W.model("sbarra")
+-- What the two of them are held by while he is in there. Creatures that stand in each
+-- other are pushed apart, and he came out through the wall: put on a seat (core.mob_ride)
+-- they are set back after that push, every tick.
+local SEAT = "wasteland:posto"
+core.ecs.component(SEAT, { "kind" })
 
 local T = {}
-type Booth = { b: W.Body, man: W.Body?, key: string, fx: number, fz: number, high: boolean, sweeps: number, a: number, hit: { [number]: boolean }, lamp: string, trip: number, told: boolean, away: number, x: number, y: number, z: number }
+type Booth = { b: W.Body, man: W.Body?, seat: number, key: string, fx: number, fz: number, high: boolean, sweeps: number, a: number, hit: { [number]: boolean }, lamp: string, puffs: number, trip: number, told: boolean, warned: boolean, away: number, x: number, y: number, z: number }
 local all: { Booth } = {}
 local made = 0
 function T.add(x: number, y: number, z: number): boolean
@@ -26,7 +32,7 @@ function T.add(x: number, y: number, z: number): boolean
     if b == nil then return false end
     made += 1
     W.does(b, "walks", "cammina")
-    local k: Booth = { b = b, man = nil, key = "casello" .. made, fx = 0, fz = 1, high = false, sweeps = 0, a = 1.5, hit = {}, lamp = "red", trip = 0, told = false, away = 0, x = x, y = h, z = z }
+    local k: Booth = { b = b, man = nil, seat = 0, key = "casello" .. made, fx = 0, fz = 1, high = false, sweeps = 0, a = 1.5, hit = {}, lamp = "red", puffs = 0, trip = 0, told = false, warned = false, away = 0, x = x, y = h, z = z }
     table.insert(all, k)
     W.sound("casellante_say", x, y, z)
     return true
@@ -35,6 +41,11 @@ local function shuts(k: Booth)
     if k.man then
         W.gone(k.man)
         k.man = nil
+    end
+    if k.seat ~= 0 then
+        core.mob_ride(k.b.id, 0)
+        core.ecs.kill(k.seat)
+        k.seat = 0
     end
 end
 local function opens(k: Booth)
@@ -89,10 +100,10 @@ local function step(k: Booth, dt: number): boolean
     end
     if b.hp <= 0 and b.does ~= "ends" then
         W.does(b, "ends", "vacilla")
+        C.burst("scoppio", x, y + 2, z)
         if man then
             W.sound("esattore_death", x, y, z)
-            W.falls(man)
-            k.man = nil
+            W.act(man, "death")                      -- over his counter, and there he stays
         end
     end
     -- A chain round the legs: as good as paid.
@@ -161,18 +172,26 @@ local function step(k: Booth, dt: number): boolean
         up = 1.35
         if b.t > 0.35 then
             W.does(b, "open", "aperto")
-            local m = W.spawn(if b.broken then "esattore_rotto" else "esattore", x + k.fx * 0.35, y, z + k.fz * 0.35, HP)
-            if m then W.does(m, "leans", "sporge") end
+            local m = W.spawn(if b.broken then "esattore_rotto" else "esattore", x, y + INSIDE, z, HP)
+            if m then
+                W.does(m, "leans", "sporge")
+                k.seat = core.ecs.spawn(SEAT, x, y, z) or 0
+                core.mob_ride(b.id, k.seat, 0, 0, 0)
+                core.mob_ride(m.id, k.seat, 0, INSIDE, 0)
+            end
             k.man = m
         end
     elseif b.does == "open" then
         k.lamp = "green"
         up = 1.35
-        if man then
-            core.mob_place(man.id, x + k.fx * 0.35, y, z + k.fz * 0.35)
-            core.mob_face(man.id, x + k.fx * 30, z + k.fz * 30)
+        if man and b.t > 6.6 and b.t - dt <= 6.6 then
+            W.act(man, "rientra")
+            if b.hp < HP and not k.warned then
+                k.warned = true
+                core.notice(p, "Si è chiuso dentro, ma è ferito. La prossima volta che si apre, finiscilo.")
+            end
         end
-        if b.t > 5.5 then
+        if b.t > 7 then
             shuts(k)
             W.does(b, "receipt", "scontrino")
             W.sound("casellante_scontrino", x, y, z)
@@ -184,11 +203,28 @@ local function step(k: Booth, dt: number): boolean
             W.sound("casellante_cade", x, y, z)
             C.burst("polvere", x, y, z)
             C.clear(k.key)
+            C.burst("vapore", x, y + 1.5, z, 3)
+            C.burst("fiammata", x, y + 0.5, z, 1.4)
+            if man then W.falls(man) end
+            k.man = nil
+            shuts(k)
             W.falls(b)
             for _ = 1, 2 do W.beaten(p, x, y, z) end
             return false
         end
         up = 0.4
+    end
+    man = k.man
+    if man then
+        core.mob_face(man.id, x + k.fx * 30, z + k.fz * 30)
+    end
+    -- Its flue, over the back: quicker the more it works.
+    k.puffs -= dt
+    if k.puffs <= 0 then
+        local works = b.does == "rings" or b.does == "sweeps" or b.does == "ends"
+        k.puffs = if works then 0.22 else 0.7
+        local fx, fz = if b.does == "walks" then dx / flat else k.fx, if b.does == "walks" then dz / flat else k.fz
+        C.burst("vapore", x - fx * 0.68, y + 3.5, z - fz * 0.68, if works then 1.2 else 0.7)
     end
     if b.does ~= "walks" then
         core.mob_place(b.id, x, y, z)
@@ -226,6 +262,48 @@ local function step(k: Booth, dt: number): boolean
     return true
 end
 table.insert(W.steps, function(dt: number) for i = #all, 1, -1 do if not step(all[i], dt) then table.remove(all, i) end end end)
+-- By a harpoon: his legs go, and it opens; and with it open, out he comes through the window.
+table.insert(W.prey, function(offer)
+    for _, k in all do
+        local b, man = k.b, k.man
+        if b.does == "open" and man then
+            offer(man.id, 0.9, function()
+                core.mob_ride(man.id, 0)
+                k.man = nil
+                b.hp = 0
+                local x, y, z = core.mob_pos(man.id)
+                if x and y and z then W.sound("esattore_hurt", x, y, z) end
+                local gone = false
+                local function dies()
+                    if gone then return end
+                    gone = true
+                    W.falls(man)
+                end
+                man.hp = HP
+                local c = W.caught(man, HP, dies)
+                c.hurts = function(n: number)
+                    man.hp -= n
+                    if man.hp <= 0 then dies() end
+                end
+                return c
+            end)
+        elseif b.does ~= "opens" and b.does ~= "open" and b.does ~= "trips" and b.does ~= "ends" then
+            offer(b.id, 0.7, function(p: number)
+                local px, _, pz = core.player_pos(p)
+                if px and pz then
+                    local dx, dz = px - k.x, pz - k.z
+                    local d = math.max(math.sqrt(dx * dx + dz * dz), 0.1)
+                    k.fx, k.fz = dx / d, dz / d
+                end
+                core.mob_place(b.id, k.x, k.y, k.z)
+                W.does(b, "trips", "vacilla")
+                W.sound("casellante_sbarra", k.x, k.y, k.z)
+                core.net.send(p, "grida\tGli hai preso le gambe: si apre. Il prossimo arpione è per l'uomo alla finestra.")
+                return nil
+            end)
+        end
+    end
+end)
 table.insert(W.used, function(p: number, id: number): boolean
     for _, k in all do
         if k.b.id ~= id then continue end

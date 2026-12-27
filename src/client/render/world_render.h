@@ -335,6 +335,8 @@ public:
     const Mist &mist() const { return m_mist; }
     // The mist of the world being drawn, or null: for the effects.
     static const Mist *mist_now();
+    // core.sky_cosmos: how much, 0..1, and the way its cut planet hangs.
+    void set_cosmos(const float c[4]) { for (int i = 0; i < 4; ++i) m_cosmos[i] = c[i]; }
     // core.night_sight, 0..1: no block drawn darker than this, nor any model.
     void set_night_sight(float n) { m_night_sight = n; ModelRenderer::night_sight = n; }
     // core.world_glow: the least light of this world, a colour 0..1 each;
@@ -386,6 +388,9 @@ public:
     // its whirls and twisters (the costliest thing the sky draws).
     static inline float view_limit  = 512.0f;
     static inline bool  plain_storm = false;
+    // Samples through the cloud layer, for every world drawn: 16, or 6 for the
+    // light clouds (Options > Video), grainier up close and otherwise the same.
+    static inline int   cloud_steps = 16;
     // Light carried in hands (a torch held, by this player or anybody near):
     // the cells of a box round the eye, kHandBox a side, spread from each hand
     // as a lamp's light is -- round corners and stopped by what is opaque --
@@ -398,7 +403,15 @@ public:
     void set_hand_light(const std::vector<uint8_t> &rgba, int ox, int oy, int oz);
     void clear_hand_light() { m_hand_on = false; }
     bool hand_light_on() const { return m_hand_on; }
-    // Its brightness at a point, 0..1, for what another shader draws there.
+    // core.light_beam: the player's torch, a cone of light; reach 0 for none.
+    struct Beam {
+        double at[3]{};
+        float  dir[3]{0.0f, 0.0f, 1.0f};
+        float  reach = 0.0f, cosine = 1.0f;
+        float  rgb[3]{1.0f, 1.0f, 1.0f};
+    };
+    void set_beam(const Beam &b) { m_beam = b; }
+    // Their brightness at a point, 0..1, for what another shader draws there.
     float hand_light_at(double x, double y, double z) const;
     float view_range() const { return m_view_range; }
 
@@ -616,6 +629,8 @@ private:
     int         m_loc_classic = -1, m_loc_classic_day = -1, m_loc_foliage = -1, m_loc_night = -1;
     int         m_loc_glow = -1, m_loc_gamma = -1;
     float       m_glow[3] = {0.0f, 0.0f, 0.0f};   // set_world_glow
+    Beam        m_beam;
+    int         m_loc_beam_at = -1, m_loc_beam_dir = -1, m_loc_beam_rgb = -1;
     int         m_loc_cut = -1, m_loc_cut_eye = -1;   // core.view_cut
     float       m_night_sight = 0.0f;                         // set_night_sight
     float       m_foliage[4] = {1.0f, 1.0f, 1.0f, 0.0f};   // set_foliage
@@ -652,6 +667,8 @@ private:
 
     // The clouds (shaders::kCloudFS), on the same triangle as the sky above.
     gfx_shader m_cloud_shader{0};
+    gfx_texture m_cloud_noise{0};   // cloud_noise.h
+    int        m_loc_cloud_noise = -1, m_loc_cloud_steps = -1;
     int        m_loc_cloud_drift = -1, m_loc_cloud_daylight = -1, m_loc_cloud_sky = -1;
     bool       m_clouds          = false;
     float      m_cloud_drift     = 0.0f;
@@ -663,6 +680,9 @@ private:
     int        m_loc_cloud_layer  = -1;
     Mist       m_mist;                                          // set_mist
     float      m_cloud_eclipse    = 0.0f;                       // set_eclipse
+    gfx_shader m_cosmos_shader{};
+    float      m_cosmos[4]        = {0.0f, 0.0f, 1.0f, 0.0f};   // set_cosmos
+    int        m_loc_cosmos = -1, m_loc_cosmos_time = -1, m_loc_cosmos_noise = -1;
     friend struct WaterUniforms;
 
     // The camera the water is for (set_water), and the cells of water around

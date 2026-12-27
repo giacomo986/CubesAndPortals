@@ -767,6 +767,23 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
         set_look(s.look(), move.look_x, move.look_y, move.look_z);
         s.heading          = s.drive.body.vehicle ? s.drive.body.yaw
                                                   : std::atan2(move.look_x, -move.look_z);
+        // How it goes, to be carried on by (entities_for): its own copy's, driving;
+        // else what it says, no faster than it may go.
+        if (s.movement.drives() && s.drive.body.vehicle) {
+            s.pace = s.drive.body.velocity;
+            DriveShadow &d     = s.drive;
+            const double ahead = now - d.own_at;
+            if (!d.ahead_known || std::abs(ahead - d.ahead) > 0.15) d.ahead = ahead;
+            else d.ahead += (ahead - d.ahead) * 0.05;
+            d.ahead_known = true;
+            s.pace_at     = d.own_at + d.ahead;
+        } else {
+            const MovementLimits lim = limits_of(s, now);
+            const double         h   = lim.max_horizontal * lim.tolerance, up = lim.max_vertical * lim.tolerance;
+            s.pace = Vec3{std::clamp<double>(move.vx, -h, h), std::clamp<double>(move.vy, -up, up),
+                          std::clamp<double>(move.vz, -h, h)};
+            s.pace_at = now;
+        }
         s.interest.set_position(move.x, move.y, move.z, move.look_x, move.look_y, move.look_z);
         aim_windows(s, Vec3{move.x, move.y, move.z});
         s.interest.forget_distant();
@@ -3442,6 +3459,8 @@ ServerSessions::Drive ServerSessions::drive_claim(Session &s, const Move &move, 
         return at < 0.0 || now - at < kChunkInFlight;
     };
 
+    float yaw_was = d.body.yaw;
+    int   steps   = 0;
     for (size_t i = from; i < move.drive.size() && !lost; ++i) {
         const DriveRecord   &r     = move.drive[i];
         const MovementRules &rules = rules_of_gen(s, r.gen, now);
@@ -3456,6 +3475,8 @@ ServerSessions::Drive ServerSessions::drive_claim(Session &s, const Move &move, 
             d.body.yaw      = r.event.yaw;
             vehicle_put(d.body, *m_world, *m_registry, rules, r.event, may_miss);
             d.pending = false;
+            yaw_was   = d.body.yaw;
+            steps     = 0;
             continue;
         }
         if (!d.body.vehicle) {
@@ -3468,7 +3489,11 @@ ServerSessions::Drive ServerSessions::drive_claim(Session &s, const Move &move, 
             return Drive::Refuse;
         }
         vehicle_step(d.body, *m_world, *m_registry, rules, r.event, may_miss);
+        ++steps;
+        ++d.steps;
     }
+    d.yaw_rate = steps > 0 ? std::remainder(d.body.yaw - yaw_was, 6.2831853f) / ((float)steps * (float)vehicle_step_seconds())
+                           : 0.0f;
 
     if (!rules_of_gen(s, move.gen, now).drives()) {
         d.body.vehicle.reset();
@@ -3496,6 +3521,11 @@ ServerSessions::Drive ServerSessions::drive_claim(Session &s, const Move &move, 
         why = buf;
         return Drive::Refuse;
     }
+    // The claim is drawn between the last two steps: how far along says when.
+    const Vec3  last = at - was;
+    const float long2 = dot(last, last);
+    const float into  = long2 > 1e-6f ? std::clamp((float)dot(claim - was, last) / long2, 0.0f, 1.0f) : 0.5f;
+    d.own_at = ((double)d.steps + into) * (double)vehicle_step_seconds();
     return Drive::Accept;
 }
 
@@ -4954,7 +4984,7 @@ void ServerSessions::set_world(const World *world, const NodeRegistry *registry)
     m_registry = registry;
 }
 
-std::vector<EntityState> ServerSessions::entities_for(PeerId peer, float radius) const
+std::vector<EntityState> ServerSessions::entities_for(PeerId peer, float radius, double now) const
 {
     std::vector<EntityState> out;
 
@@ -5169,6 +5199,20 @@ std::vector<EntityState> ServerSessions::entities_for(PeerId peer, float radius)
                 const DriveLook drive = vehicle_look(b);   // 103
                 s.boosting = drive.boosting;
                 s.sliding  = drive.sliding;
+            }
+            // On from the last claim to now. Not who is carried: there already.
+            if (now >= 0.0 && o != nullptr && o->riding == 0 && !e.has<ecs::Aboard>()) {
+                const MovementState &said  = o->authority();
+                const double         since = std::clamp(now - o->pace_at, -0.1, kCarryOn);
+                const Vec3           to    = Vec3{s.x, s.y, s.z} + o->pace * since;
+                // Never into the ground or a wall: the next claim says where it stopped.
+                // Wheels take a rise in the road as they go: a wall is what is higher.
+                if (said.valid && !said.placed && has_authority() &&
+                    !m_registry->is_solid(m_world->get_block((int)std::floor(to.x), (int)std::floor(to.y + (s.chassis ? 0.6 : 0.05)),
+                                                             (int)std::floor(to.z)))) {
+                    s.x = to.x, s.y = to.y, s.z = to.z;
+                    if (s.chassis) s.yaw += o->drive.yaw_rate * (float)since;
+                }
             }
         }
 

@@ -63,7 +63,7 @@ Decided by Giacomo (12 and 26 December 2026):
   sleeves too long, found after the Lantern, is the clue that prepares it. The guilt of the engineer, who
   split the world and fights what he would have become had the entity taken him. And the whole game.
 
-Links proposed by Claude, to approve:
+Links proposed by Claude, approved by Giacomo on 27 December 2026:
 
 1. **The lever.** The accident forced him, but it was he who pulled the lever. That is the guilt he
    carries, and in the keys' last memory he says it.
@@ -87,6 +87,18 @@ Links proposed by Claude, to approve:
 With the entity beaten, the finished machine **joins the world back**. Every split world stays
 reachable: what was built and won is kept, and the sandbox goes on after the credits.
 
+Decided by Giacomo on 27 December 2026, with changes possible later:
+
+- The fight in five phases and the way there are confirmed, as in the working document about the entity.
+- The **sentinels are fingers** of Tetrakar's body, not servants.
+- The **Morsalto** is saved, repaired and made stronger.
+- The **laboratory is made again from scratch**, so that it has all the story needs, and so that the first fight, the one with
+  l'Ospite, is more gripping. Done the same day (`games/laboratorio`), with **Dado**, the assistant robot who fights beside the
+  player and has to be mended when he falls. The engineer's other copies remain: they are the other players.
+- Once l'Ospite is beaten there is **no false ending**: no credits. At the end of the road you turn round, see an enormous
+  shape where the gallery was, and the story goes on.
+- The **name Tetrakar** comes out of the laboratory, in the last act. Nobody says it before.
+
 ## How it is told
 
 Text for now: pages, notices, the engineer's own comments. Short animated scenes later.
@@ -99,8 +111,9 @@ Already in the game (`mods/keys`, 2026-12-11):
   read again with `/journal`; with all seven, the last memory tells the accident.
 - **First steps**: a line in the first person the first time a player comes into each themed world
   ("I raised these walls. I do not remember when.").
-- **The laboratory's credits**: the sentinel falls, something beyond the worlds felt the blow, the
-  machine is not finished.
+- **The laboratory**: the engineer's tape stops before a name, and on the study's wall there is something burnt too high up to
+  read. With ten keys the power returns: the tape ends its sentence, the light reaches the writing, and the player raises
+  and lowers the lever by choice. On the other side something turns round.
 - The track says "my old time", the backrooms "my torch".
 
 The long pages are in Italian only: a page is laid out on the server, which does not know the
@@ -142,7 +155,9 @@ world apart (decided by Giacomo, 26 December 2026). They are "alive"
 through a **pact with Death** (decided by Giacomo, 21 December 2026), and they look for each other
 under that pact's price. The curses mirror: he cannot die, she cannot stop bringing death.
 
-- **Tobia** is immortal. Every blow leaves a dying copy of him on the ground, which moves and can
+- **Tobia** is happy to be getting married, and runs from nothing: he was on his way back with the ring
+  when the Road Eater, the wasteland's sentinel, swallowed him (decided by Giacomo, 26 December 2026).
+  He is immortal. Every blow leaves a dying copy of him on the ground, which moves and can
   act (strike, grab, crawl) for a few seconds before it dies, and the more he is hit the madder he
   laughs. He is beaten without hitting him (pushed, tied, trapped), since every blow makes more of
   him.
@@ -154,7 +169,7 @@ under that pact's price. The curses mirror: he cannot die, she cannot stop bring
   villain of their world; in the second, they become an ally and the player goes with them to beat
   that world's **sentinel**.
 - **The sentinels** (chosen 21 December 2026): in the graveyard **the Celebrant**, the sentinel
-  that took the priest's place at the altar and killed the bride during the wedding (a boss in
+  that took the priest's place at the altar and mortally struck the bride during the wedding (a boss in
   three phases in the cathedral); in the wasteland **the Road Eater**, a great serpent of trucks and
   tankers that drinks the oil and swallowed Tobia and the caravan of some of the guests (a chase boss from the
   buggy).
@@ -165,8 +180,9 @@ under that pact's price. The curses mirror: he cannot die, she cannot stop bring
 - **The pact** (decided 22 December 2026): the newlyweds must put the lost souls in order, those of
   everyone who died on the day of the fracture and never reached Death. In the graveyard they are
   **recovered**; in the wasteland they are **destroyed**, being corrupted for good. The sentinels
-  killed the two on their wedding day, her at the altar, him with the caravan of some of the guests. The pact is
-  Lisandra's and holds for both; Tobia's death is the pledge, shut in the hourglass. The sentinels
+  mortally struck the two on their wedding day, her at the altar, him with the caravan of some of the guests. The pact is
+  Lisandra's and holds for both: she made it so that they would not both die, and Death waits for the debt to be
+  settled (decided by Giacomo, 26 December 2026); Tobia's death is the pledge, shut in the hourglass. The sentinels
   steal the souls to feed the entity: that is why Death wants them beaten, and why the newlyweds
   side with the player. While the entity lives, the pact will not let them touch.
 - **The soul missions** (agreed 22 December 2026): five side missions in each world, four souls
@@ -212,6 +228,19 @@ helps him and always says "You'll get hurt, Pepe." "Not this time!"
   contraption on his wrist, a few steps beyond them, which shuts behind them. `/incontro` plays it again; the lines are in `incontro/scene.luau`.
 - Met again and again, each time with a new failed bomb: soot that blackens them, a tiny crater,
   a flower, a bomb that bounces away, one that blows inward and pulls blocks in.
+- **In the laboratory** (asked by Giacomo on 27 December 2026, `miccia.luau` in `games/laboratorio`): nobody calls them. A
+  button in the engineer's study, with a sign saying not to press it, disturbs the fourth dimension and makes Bruno's portal
+  open by itself: the two of them do not expect it. Pepe explains bomb number sixty-two all the same, which "doesn't break
+  things: it glues them"; Bruno decides it is not the time, but Pepe has lit it already and throws it at the wall, which
+  opens: inside was the barrel of Dado's arm. Pepe would like to "glue a big one"; Bruno knows and does not explain. What
+  Bruno wears on his wrist is not mentioned there.
+- **L'Ospite, two passages explained** (asked by Giacomo on 27 December 2026, `ospite.luau` in `games/laboratorio`): the
+  floor that fell into the lava comes back because Dado sends the spare platform up out of the pit, bringing whoever is down
+  there. In the last part the rope alone is not enough: it takes the coil of one of the three arms that never started, fitted
+  on the grapple. Each shock makes l'Ospite a little more solid on this side, until one more arm grabs it.
+- **The escape from the laboratory** (asked by Giacomo on 27 December 2026, `fuga.luau` and `cielo.luau`): with l'Ospite
+  beaten, the laboratory is about to undergo a phase shift in the fourth dimension. That is the reason for the kart run, and
+  for the sky open on other universes with a planet cut in half. The other karts racing alongside are Claude's addition.
 - **The misunderstanding**: they were testing a bomb on the day of the fracture, and Pepe is sure
   he is the one who broke the world. It clears up when the engineer gets his memory back.
 - **Their part**: they ask for odd ingredients from other worlds (sulphur from the inferno,
@@ -243,9 +272,7 @@ helps him and always says "You'll get hurt, Pepe." "Not this time!"
 
 ## Still to decide
 
-- Tetrakar: the phases before the last, and which worlds the final fight crosses.
-- Who is the first to say the name Tetrakar in the game.
-- The links in the engineer's story, and what becomes of the other copies when the world is joined back.
+- What becomes of the engineer's other copies when the world is joined back.
 - The graveyard and the wasteland in detail (the proposals above and in SPOSI_E_ORCO.it.md).
 - How the newlyweds fight in the final battle: from opposite sides of the entity, each in their own
   style, and which phase brings them closer.

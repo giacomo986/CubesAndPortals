@@ -23,6 +23,7 @@
 local L = require("./layout")
 local K = require("./compagnia")
 local C = require("./cose")
+local oscuro = require("./oscuro")
 local V = require("./volti")
 local Talk = require("./talk")
 local F = require("./faces")
@@ -1335,7 +1336,10 @@ local function begins(b: Body, p: number)
         { who = "lui", say = ".odratir ni è asops aL" },
         { who = "lisandra", look = "scared", say = "«La sposa è in ritardo». Quel giorno ha cominciato così, e io non l'ho capito. Adesso sì." },
         { who = "lisandra", look = "angry", say = "I libri sui leggii: finché li legge lui, non lo tocca niente. Rompili. E i coristi, in alto!" },
-    } :: { any }, on)
+    } :: { any }, function(s: Talk.Scene)
+        for _, q in Talk.with(s) do met[q] = true end
+        on()
+    end)
 end
 
 -- Over he turns it. In the dark everybody is taken where it is the other way up, and nobody is made there before there is a floor.
@@ -1514,7 +1518,12 @@ end
 -- not, and says it so that nobody could tell what she means: what is still to be fought is not to be known yet.
 local function after(p: number)
     goes("dopo")
-    core.net.send(p, "nozze\tscena\t" .. her)
+    -- Everybody who is in the church has been through it, however far they stand from her.
+    local function all(): { number }
+        local list = guests()
+        if not table.find(list, p) then table.insert(list, p) end
+        return list
+    end
     local gave = false
     local death = 0
     local actors: { [string]: Talk.Actor } = { lisandra = lisandra() }
@@ -1522,38 +1531,28 @@ local function after(p: number)
         if gave then return end
         gave = true
         core.storage_set("atto2", "fine")
-        K.stile.pay(p, 60)
-        if core.bag_count(p, "cimitero:chiave") == 0 then core.give_item(p, "cimitero:chiave", 1) end
+        for _, q in all() do
+            K.stile.pay(q, 60)
+            if core.bag_count(q, "cimitero:chiave") == 0 then core.give_item(q, "cimitero:chiave", 1) end
+        end
     end
     local function comes_death()
         local x, y, z = core.mob_pos(her)
         local px, _, pz = core.player_pos(p)
         if x == nil or y == nil or z == nil or px == nil or pz == nil then return end
-        -- On the side of the altar: between her and the way out there is nobody, and it is of no use.
-        local l = math.max(math.sqrt((x - px) ^ 2 + (z - pz) ^ 2), 0.1)
-        local ax, az = kept(x + (x - px) / l * 2.6 + 0.8, z + (z - pz) / l * 2.6)
-        death = core.spawn_mob("cimitero:morte", ax, room.y, az)
+        local ax, az = kept(oscuro.beside(x, room.y, z, px, pz))
+        death = oscuro.comes("cimitero:morte", "cimitero:clessidra", ax, room.y, az, x, z)
         if death == 0 then return end
-        core.mob_undying(death, true)
         K.stile.spared[death] = true
         V.new(death, "morte", "plain")
-        core.mob_act(death, "clessidra", "cimitero:clessidra")
-        core.mob_face(death, x, z)
         core.mob_face(her, ax, az)
         actors.morte = actor(death, "La Morte", "235,235,235", "morte_say", 1.7)
         sound("morte", ax, room.y, az)
-        say("morte", at(ax, room.y, az))
     end
     local function goes_death()
         if death == 0 then return end
-        local x, y, z = core.mob_pos(death)
-        if x and y and z then
-            say("morte", at(x, y, z))
-            sound("morte", x, y, z)
-        end
-        K.stile.spared[death] = nil
-        for _, q in core.players() do core.mob_unseen(death, q) end
-        core.mob_remove(death)
+        local id = death
+        oscuro.goes(id, function() K.stile.spared[id] = nil end)
         actors.morte = nil :: any
         death = 0
     end
@@ -1561,7 +1560,7 @@ local function after(p: number)
         { who = "lisandra", look = "plain", say = "Senti? Le candele. Adesso bruciano e basta." },
         { who = "lisandra", look = "happy", say = "L'ho detto. Ad alta voce, e dritto. Mi tremavano le ginocchia, ma l'ho detto." },
         { who = "lisandra", look = "happy", say = "Allora è finita. Poso la falce e vado da lui. La strada la so: basta seguire la polvere." },
-        { wait = 34, run = comes_death },
+        { wait = 96, run = comes_death },
         { who = "morte", to = "lisandra", say = "La clessidra non si è fermata. Si è solo voltata." },
         { who = "lisandra", to = "morte", look = "scared", say = "Ma lui è spento. Le ho contate io, erano dodici." },
         { who = "morte", to = "lisandra", say = "Una candela spenta fa più buio. Non più notte." },
@@ -1574,24 +1573,26 @@ local function after(p: number)
         { who = "morte", say = "La falce te la presta. Le cose prestate sanno tornare." },
         { who = "lisandra", to = "morte", look = "sad", say = "Non capisco." },
         { who = "morte", to = "lisandra", say = "Non ancora." },
-        { wait = 24, run = goes_death },
+        { wait = 84, run = goes_death },
         { who = "lisandra", look = "sad", say = "Non mi ha detto no. Ha detto «non ancora». Con lei fa differenza." },
         { who = "lisandra", look = "plain", say = "Allora resto. Tieni la falce: con te sa quando smettere. E questa gli pendeva dalla cintura, è la chiave di questo posto.", run = gives },
         { who = "lisandra", look = "happy", say = "Se vedi Tobia, digli che ho detto sì. Il resto glielo dico io. Non ancora." },
     } :: { any }, function()
         gives()
         goes_death()
-        core.net.send(p, "nozze\tscena\t0")
+        local there_ = all()
         local x, y, z = core.mob_pos(her)
         if x and y and z then
             say("petali", at(x, y, z))
             sound("sposa_svanisce", x, y, z)
         end
         clears()
-        if core.bag_count(p, FALCE) == 0 then K.duello.finds(p, FALCE) end
-        core.notice(p, "La falce di Lisandra, in prestito, e la chiave del cimitero.  (+60 lumini)")
-        M.done(p)
-    end)
+        for _, q in there_ do
+            if core.bag_count(q, FALCE) == 0 then K.duello.finds(q, FALCE) end
+            core.notice(q, "La falce di Lisandra, in prestito, e la chiave del cimitero.  (+60 lumini)")
+            M.done(q)
+        end
+    end, function(q: number, on_: boolean) core.net.send(q, "nozze\tscena\t" .. (if on_ then her else 0)) end)
 end
 
 local function step(dt: number)

@@ -151,7 +151,7 @@ Under it, the flight over the plaza — `piazza-alto`.
   (84.5 21 84.5), backrooms (16.5 21 28.5), parkour (16.5 21 52.5), front (90.5 21 58.5), green pipe
   (40.5 21 26.5), arcade cabinet (56.5 21 26.5) — `piazza-cancelli`;
 - in a portal the world is seen live — `piazza-finestra`;
-- the lab gate with the seven pedestals — `piazza-chiavi`.
+- the lab gate, a dead frame of dark steel — `piazza-chiavi`.
 
 ### 3. The worlds, 30-45 s each
 
@@ -180,7 +180,7 @@ Under it, the flight over the plaza — `piazza-alto`.
 
 ### 5. The story, 30-45 s
 
-The seven keys; the lab and the Host (`/labphase shield|climb|fire|dark|frost|race`); the front
+The seven keys; the lab and the Host (`/laboratorio 1|2|3|4|fuga|leva`); the front
 (`/vehicle heli|plane`); the assault and the jeep escape — `lab-cancello`, `fronte`, `assalto-fuga`.
 
 ### 6. The engine, 45-60 s

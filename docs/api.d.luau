@@ -299,6 +299,8 @@ declare core: {
     cursor_ray: () -> (number?, number, number, number, number, number),
     -- Keeps the mouse under core.iso_view's camera, as in first person: no cursor is shown, it does not leave the window, and what it does is the mod's -- which turns the camera with it, or not. Returns how far it was moved since the last call, in degrees at the player's own mouse speed: to the right, and down. With false the cursor is free again, as it is until this is called. For a world's code on a player's machine; per world, as core.view.
     view_mouse: (hold: boolean) -> (number?, number),
+    -- In a world, or for a body, that drives (core.body_drive), where the keys steer and the mouse would only look up and down: with true it turns the camera all the way round too, and the body goes on where it was going. What is looked at stays in the picture through a bend; two and a half seconds after the mouse was last moved the camera goes back behind, and level, if the body moves. Returns how far round it is from straight behind, in degrees to the right, and the seconds since the mouse was last moved. What is under the crosshair is core.cursor_ray's. For a world's code on a player's machine; per world, as core.view.
+    view_free: (on: boolean, lift: number?) -> (number?, number),
     -- Turns core.iso_view's camera, and core.fixed_view's, about the way it looks: at 180 what was the ground is over the picture's top. Asked every frame it is a turn the mod makes itself. Only what is seen: the keys and the body are as they were. For a world's code on a player's machine; per world, as core.view.
     view_roll: (degrees: number) -> (),
     -- Draws this player's own body turned over about its middle, in the clip it is in: somebody falling head over heels under core.iso_view's camera. Only what this machine draws of its own player: what it stands on and what everybody else sees do not change. 0, 0 sets it upright. For a world's code on a player's machine; per world, as core.view.
@@ -339,6 +341,8 @@ declare core: {
     night_sight: (amount: number) -> (),
     -- This world's own least light, a colour: every block and creature in it drawn at least as lit as this, wherever no lamp or sky reaches -- a cave's lava glow, a base's emergency lights. 0, 0, 0 (the default) takes it away. As core.night_sight but the world's and not the player's, and tinted. Around 0.1 to 0.25 is dim; only drawn. For a world's code on a player's machine.
     world_glow: (r: number, g: number, b: number) -> (),
+    -- A torch's beam: every block and creature in that cone is drawn lit by it, softly at its edge and less the farther it is. One for this player's own torch, theirs only: nothing stops it, and from their own eyes nothing needs to. It stays until it is called again, so a mod calls it every frame in a render pass, with a reach of 0 when the torch is put away. Only drawn: core.light does not read it. Its light in the air is core.render.fx's cone. For a world's code on a player's machine.
+    light_beam: (x: number, y: number, z: number, dx: number, dy: number, dz: number, reach: number, angle: number, r: number, g: number, b: number) -> (),
     -- Weather over this world's sky: the sky and its clouds go grey by this much, the sun's light on the ground weaker and its shadows fainter, the hours kept. 0 takes it away. Called as it changes, so a mod fades it in, on a player's machine. On a server it darkens the day the creatures and core.light read: at 1 the sun's share is 0.4 of the hour's, so the dark's creatures come out in a storm and do not burn.
     overcast: (amount: number) -> (),
     -- A sea of cloud under this world: the sky's own layer of cumulus drawn a second time between these heights, drifting with the same wind, lit by the same sun, hiding what is under it from above -- for a world of islands in the sky (games/skies). Only drawn: it stops nothing. Kept until called again. For a world's code on a player's machine.
@@ -353,6 +357,8 @@ declare core: {
     mist_light: (slot: number, x: number, y: number, z: number, reach: number, r: number?, g: number?, b: number?) -> (),
     -- Lights this world as a bolt does, this frame: the land as bright as at noon and the sky towards a pale blue by this much, by night too. Called every frame it lasts. For a world's code on a player's machine.
     sky_flash: (amount: number) -> (),
+    -- Another sky, over this world's own by this much: nebulae and stars, five other universes seen through round holes in this one, and a planet cut in two with its layers showing, from which a wave goes out over everything now and then. Behind all that is drawn; it lights nothing (core.world_glow does). 0 takes it away. Called as it changes, so a mod fades it in. For a world's code on a player's machine.
+    sky_cosmos: (amount: number, x: number?, y: number?, z: number?) -> (),
     -- An eclipse over this world, by this much: the sun's disc goes black inside a pale ring, the sky towards a dusk blue, the sun's light and the sky's on the land nearly gone. Kept until called again, so a mod fades it in and out. Only what this machine draws: the server's day, which the creatures read, is core.overcast's. For a world's code on a player's machine.
     sky_eclipse: (amount: number) -> (),
     -- Marks a block as foliage: it takes the colour core.foliage gives -- leaves that turn in autumn. Only drawn; the world around is drawn again with it. Returns 1, or 0 for an id that is not a block. For a world's code on a player's machine.
@@ -415,6 +421,10 @@ declare core: {
     mob_ids: (x: number, y: number, z: number, r: number, all: boolean?) -> { number },
     -- Where that creature's feet are, or NOTHING once it is dead or gone. On a player's machine connected to a server, where that machine draws it: what a label over it follows.
     mob_pos: (id: number) -> (number?, number, number),
+    -- On a player's machine: where that creature's right fist is, whatever clip it is playing, as it was last drawn there -- what a rope or a chain drawn by a mod hangs from. NOTHING for one not drawn in the last tenth of a second (out of view, or gone), for a model with no hand_R, and on a server.
+    mob_hand: (id: number) -> (number?, number, number),
+    -- On a player's machine, inside a render pass: that place of a body as it is drawn in this very picture, tipped and leaning with it (x, y, z), and the yaw, pitch and roll to give core.render.model for what is fixed to it there. A gun on a buggy's roof or a passenger on its back are drawn so, and never slide off it, whatever it drives over. NOTHING for a body not in the picture (one's own, seen from its eyes), and on a server.
+    body_spot: (id: number, right: number?, up: number?, ahead: number?, yaw: number?, pitch: number?, roll: number?) -> (number?, number, number, number, number, number),
     -- Sends a worker (register_mob with fight "worker") to that cell, along a way core.find_path finds, opening doors if its kind does; it stops in the middle of it. Where there is no way it walks as near as it can and keeps trying: core.mob_going says when it is there. Returns 1, or 0 for one that is gone or not a worker.
     mob_goto: (id: number, x: number, y: number, z: number) -> boolean,
     -- 1 while a worker is still on its way to where core.mob_goto sent it; 0 once it is there, and for one that is gone.
@@ -455,6 +465,8 @@ declare core: {
     player_crouching: (player: number) -> boolean,
     -- The player whose body that is, or 0 for a creature, a thing or nothing: who was struck, when core:hit's target is a player. On a server.
     body_player: (id: number) -> number,
+    -- That player's body, by the number everybody else's machine knows it by, or 0 for somebody who is not here: sent to the others, core.body_spot and core.mob_pos find it there (their own body is 0 there, whatever this says). A rope or a gun of another player's is drawn from it. On a server.
+    player_body: (player: number) -> number,
     -- What kind a creature is, by the name it was registered under (register_mob), or an empty string for one that is gone or no creature. What a mod answering core:used_mob reads to know a cow from a sheep.
     mob_kind: (id: number) -> string,
     -- Puts a creature in love as if a player had fed it its food (core.mob_breed): only a grown one, not in love already and not within five minutes of its last young. A trough, a robot tending a pen. Returns 1 if it is in love now.
@@ -821,7 +833,7 @@ declare core: {
               r: number?, g: number?, b: number?, a: number?) -> boolean,
         model: (model: number, x: number, y: number, z: number, yaw: number?, scale: number?,
                 pitch: number?, roll: number?, gone: number?, alpha: number?, tint: number?,
-                clip: string?, time: number?) -> boolean,
+                clip: string?, time: number?, clip2: string?, time2: number?, mix: number?, on: number?) -> boolean,
         fx: (kind: string, x: number, y: number, z: number, size: number?, r: number?, g: number?,
              b: number?, a: number?, t: number?, x2: number?, y2: number?, z2: number?) -> boolean,
         camera: (id: number, x: number, y: number, z: number, yaw: number?, pitch: number?,
@@ -835,6 +847,7 @@ declare core: {
                r: number?, g: number?, b: number?, a: number?, max_w: number?, max_h: number?) -> boolean,
         camera_read: (id: number) -> string,
         photo: (id: number, data: string) -> boolean,
+        own_body: (x: number, y: number, z: number, yaw: number?, scale: number?, pitch: number?, roll: number?) -> boolean,
         eye: () -> (number?, number?, number?, boolean?, number?, number?, number?),
         time: () -> number,
     },
@@ -846,6 +859,8 @@ declare core: {
                r: number?, g: number?, b: number?, a: number?) -> boolean,
         aspect: () -> number,
         scale: () -> number,
+        bar: (top: number) -> (),
+        above: (y: number) -> number,
         tr: (text: string) -> string,
         image: (name: string, x: number, y: number, w: number, h: number, a: number?) -> boolean,
         camera: (id: number, x: number, y: number, w: number, h: number) -> boolean,

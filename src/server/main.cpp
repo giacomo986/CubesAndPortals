@@ -5328,6 +5328,14 @@ int host_body_player(void *ud, int id)
     return 0;
 }
 
+int host_player_body(void *ud, int player)
+{
+    ServerState *s = static_cast<ServerState *>(ud);
+    if (!s->sessions || player <= 0) return 0;
+    const net::Session *sess = s->sessions->find((net::PeerId)player);
+    return sess && sess->avatar.is_alive() ? (int)(uint32_t)sess->avatar.id() : 0;
+}
+
 const char *host_mob_kind(void *ud, int id)
 {
     ServerState *s = static_cast<ServerState *>(ud);
@@ -8034,6 +8042,7 @@ int serve_room(int argc, char **argv)
     host.mob_remove     = host_mob_remove;
     host.mob_kind       = host_mob_kind;
     host.body_player    = host_body_player;
+    host.player_body    = host_player_body;
     host.mob_love       = host_mob_love;
     host.mob_keep       = host_mob_keep;
     host.mob_shear_now  = host_mob_shear_now;
@@ -11502,9 +11511,14 @@ int serve_room(int argc, char **argv)
             // of range -- and not after five seconds of silence (TODO.md
             // OPEN-20). An empty frame is how the last goes. In parts of
             // kEntitiesPerPart (protocol 109), each under one datagram.
+            //
+            // Said of the moment the tick was due, not of now: whoever draws
+            // them goes by the tick's number, and a busy tick ends late.
+            const double after   = seconds_since(t_start);
+            const double said_at = after - next_tick_at < 0.1 ? next_tick_at : after;
             for (const net::PeerId peer : sessions.ready_peers()) {
                 const std::vector<net::EntityState> others =
-                    sessions.entities_for(peer, kEntityRadius);
+                    sessions.entities_for(peer, kEntityRadius, said_at);
 
                 const size_t parts = std::max<size_t>(1, (others.size() + net::kEntitiesPerPart - 1) /
                                                              net::kEntitiesPerPart);

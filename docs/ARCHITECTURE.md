@@ -181,10 +181,15 @@ Options > Video. It measures the machine rather than look its parts up in a list
 | Tier | Resolution | View | Shadows | Portals | Clouds | Storm sky |
 |---|---|---|---|---|---|---|
 | minimum | half the window | 64 | off | low | off | plain |
-| low | two thirds | 96 | off | low | off | plain |
-| medium | the window's | 128 | off | medium | off | plain |
-| high | the window's | 256 | low | medium | on | plain |
-| highest | the window's | 512 | high | high | on | whirling |
+| low | two thirds | 96 | off | low | light | plain |
+| medium | the window's | 128 | off | medium | light | plain |
+| high | the window's | 256 | low | medium | full | plain |
+| highest | the window's | 512 | high | high | full | whirling |
+
+The clouds' noise is a texture worked out once at the start (`cloud_noise.h`), and *light* takes 6 samples
+through the layer instead of 16. Worked out in the shader, on that RX 5700 at 1920x1080, a sky full of clouds
+cost 3.06 ms; read from the texture 0.41, light 0.28. At *high* this test, in a 1728x972 window, went from 2.86 to 1.45 ms
+(2026-12-26). *Off* takes the sun and moon with it, being drawn in the same pass.
 
 It never touches display mode, vsync, FPS limit, field of view, brightness or gamma: those are taste.
 Nothing is saved until the player accepts, except on the first run, where there is no choice to
@@ -237,7 +242,7 @@ When a change touches one of them, check it the way the line says.
   to a node, from the view's exact translation; `frustum_from`, `ViewProj::apply` and the tests
   take points less that origin in doubles. Every frustum, opening rectangle and portal score goes
   through it, never through `mat4_multiply(projection, view)`. The clouds' noise is periodic
-  (56320 nodes, lattices wrapped in the shader, drift and whirls wrapped on the CPU in doubles),
+  (a 1280-node texture that repeats; whirls and drift wrap at 56320 nodes, on the CPU in doubles),
   so its input stays small. Check: `/tp 12346500.5 60 -87653500.5`, turn round: chunks drawn
   never 0, clouds soft (2026-12-07).
 - **rlgl unbinds our shader behind our back.** `rlSetBlendMode` on a change of mode first draws
@@ -301,10 +306,16 @@ When a change touches one of them, check it the way the line says.
   (vehicle.cpp, the wall-ride hold from a crawl) is set by `core.craft`'s `"kart"` only; it is not
   sent, and the server replaying a player's kart has it false. Set on a player it would be a kart
   the server corrects all the way round every loop.
-- **A remote body glides from where it had got to.** `glide` (client `main.cpp`) starts each new
-  stretch from the point the old one had reached, never from where the body was drawn last frame
-  with the clock reset: with a message every frame (under ~20 fps) that restart left every other
-  body standing where it was first seen (2026-11-07). Check: the garden's insects move in Xephyr.
+- **A remote body is drawn on the server's clock.** `glide` (client `main.cpp`) runs through the last
+  places said at the ticks they were said of, 0.06 s behind, never at the moments they arrived: by
+  arrivals a body at an even pace was drawn 23-33% uneven (2026-12-26). What a world draws around a
+  creature asks `core.mob_pos`, which gives the place drawn, not the last one said; what a mod sends
+  a place of every tick is drawn with `passo.luau` (wasteland), not run after with an exponential.
+- **A player is said where they have got to by the tick.** Claims and ticks are both twenty a second
+  on two clocks: `entities_for` carries each player on from their last claim by its velocity
+  (`Session::pace`, 0.15 s at most, never into a solid block), and whoever drives says when the claim
+  was true by the steps driven (`DriveShadow::own_at`): one read late by a busy server is not half a
+  metre off. Before, a tick in ten saw a buggy still and the next saw it jump.
 - **An opening's centre is the middle of a node.** Along its front, `Portal::center` is a node's
   centre and the picture is on that node's far face (`plane` in `config/portal.cfg`). A centre on a
   node boundary puts the opening half a node out of the wall and the picture half a node into it:
@@ -411,6 +422,7 @@ When a change touches one of them, check it the way the line says.
 | `steps` | A slab, a stair and a block drawn as a model |
 | `timber` | Logs that turn, rungs on the clicked face, moss with ABM/LBM |
 | `cave`, `ore`, `trees`, `lakes`, `ruins` | Joined caves, ores, trees, lakes and ruined towers as mapgen stages, a column at a time |
+| `marks` | Golden signs over whoever has a quest to give (!) or its next step (?): other mods say who, by the event `marks:mark` |
 | `depths` | Abandoned mines and crypts underground, planned by region and built a column at a time |
 | `portal` | Portals built of blocks: a frame of `portal:frame` round a hole of air, standing or lying, opens an opening; right click on the frame for the menu |
 | `furnace` | A furnace: coal smelts raw ore into ingots, sand into glass, and food; it keeps the smelting's experience and gives it to whoever opens it (`furnace:xp`) |

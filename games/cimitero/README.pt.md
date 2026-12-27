@@ -165,10 +165,23 @@ Na cripta inundada, ao fundo da água junto à estela (`velo_sposa.luau`): é pa
 À esquerda está sempre a próxima coisa a fazer, com as outras já começadas (`missioni.luau`, igual nos dois mundos; o que há vem de
 `elenco.luau`). J abre a lista.
 
+### Com outros jogadores
+
+Uma conversa da história é ouvida também por quem está perto (a menos de 9 nós de quem fala): as mesmas falas, as mesmas
+respostas no ecrã, com o nome de quem está a escolher. O que dela resulta, um objeto ou uma etapa da história, vai para todos os
+que lá estavam. Quem começou faz avançar as falas, um pouco mais devagar; se não responder em 15 segundos pode fazê-lo qualquer
+um, e se se for embora a conversa passa para quem está mais perto. Quem chega a meio junta-se a partir dali. As etapas dos dois
+mundos (`core.storage`) são de todo o servidor, mesmo para quem não estava (`talk.luau`, igual nos dois mundos).
+
+### Os sinais sobre as cabeças
+
+Um ponto de exclamação dourado fica sobre quem tem uma missão nova para dar, um ponto de interrogação sobre quem faz avançar a que está
+em curso (`mods/marks`; quando, di-lo o ficheiro de cada personagem, através de `segni.luau`, igual nos dois mundos).
+
 ## O anel e o Celebrante
 
 Acalmada, Lisandra pede o anel: está com Dario, o padrinho, no mundo de Tobia (`games/wasteland`). De volta, ele a faz lembrar quem a
-matou, e na catedral se acendem todas as velas. Ali reza a missa o **Celebrante** (`celebrante.luau`): cera e paramentos negros, três vezes
+feriu de morte, e na catedral se acendem todas as velas. Ali reza a missa o **Celebrante** (`celebrante.luau`): cera e paramentos negros, três vezes
 a altura de um homem. Doze velas giram em volta da cabeça dele e são o único sinal de como vai a luta. Lisandra luta ao seu lado:
 ninguém pode feri-la, ela ceifa os coristas que você lança para o alto e o golpeia quando está de joelhos.
 

@@ -11,7 +11,7 @@ languages: [MODDING.md](MODDING.md), [MODDING.it.md](MODDING.it.md),
 **What is not here.** The calls that take tables or functions are written
 by hand in `src/script/script_luau.cpp` and documented in
 [MODDING.md](MODDING.md); the generator refuses to run if one is missing there.
-They are: `core.register_mapgen`, `core.register_abm`, `core.register_lbm`, `core.event.define`, `core.event.on`, `core.event.emit`, `core.ecs.component`, `core.ecs.phase`, `core.ecs.system`, `core.ecs.spawn`, `core.ecs.set`, `core.ecs.get`, `core.ecs.kill`, `core.ecs.visible`, `core.ecs.model`, `core.ecs.health`, `core.ecs.clip`, `core.ecs.wear`, `core.ecs.livery`, `core.ecs.box`, `core.ecs.count`, `core.craft.make`, `core.craft.keys`, `core.craft.pose`, `core.craft.push`, `core.craft.place`, `core.craft.mount`, `core.craft.aim`, `core.craft.seat`, `core.craft.blocks`, `core.net.open`, `core.net.send`, `core.render.pass`, `core.render.box`, `core.render.model`, `core.render.fx`, `core.render.camera`, `core.render.camera_drop`, `core.render.slice`, `core.render.screen`, `core.render.mirror`, `core.render.text`, `core.render.camera_read`, `core.render.photo`, `core.render.eye`, `core.render.time`, `core.hud.pass`, `core.hud.text`, `core.hud.rect`, `core.hud.aspect`, `core.hud.tr`, `core.hud.scale`, `core.hud.image`, `core.hud.camera`, `core.hud.item`, `core.hud.zoom`, `core.hud.mouse`.
+They are: `core.register_mapgen`, `core.register_abm`, `core.register_lbm`, `core.event.define`, `core.event.on`, `core.event.emit`, `core.ecs.component`, `core.ecs.phase`, `core.ecs.system`, `core.ecs.spawn`, `core.ecs.set`, `core.ecs.get`, `core.ecs.kill`, `core.ecs.visible`, `core.ecs.model`, `core.ecs.health`, `core.ecs.clip`, `core.ecs.wear`, `core.ecs.livery`, `core.ecs.box`, `core.ecs.count`, `core.craft.make`, `core.craft.keys`, `core.craft.pose`, `core.craft.push`, `core.craft.place`, `core.craft.mount`, `core.craft.aim`, `core.craft.seat`, `core.craft.blocks`, `core.net.open`, `core.net.send`, `core.render.pass`, `core.render.box`, `core.render.model`, `core.render.fx`, `core.render.camera`, `core.render.camera_drop`, `core.render.slice`, `core.render.screen`, `core.render.mirror`, `core.render.text`, `core.render.camera_read`, `core.render.photo`, `core.render.own_body`, `core.render.eye`, `core.render.time`, `core.hud.pass`, `core.hud.text`, `core.hud.rect`, `core.hud.aspect`, `core.hud.tr`, `core.hud.bar`, `core.hud.above`, `core.hud.scale`, `core.hud.image`, `core.hud.camera`, `core.hud.item`, `core.hud.zoom`, `core.hud.mouse`.
 
 ## `core.set_block`
 
@@ -1652,6 +1652,19 @@ Keeps the mouse under core.iso_view's camera, as in first person: no cursor is s
 |---|---|---|---|
 | `hold` | boolean | — | Whether the game keeps the mouse while the camera is core.iso_view's. |
 
+## `core.view_free`
+
+```luau
+core.view_free(on: boolean, lift: number?) -> (number?, number)
+```
+
+In a world, or for a body, that drives (core.body_drive), where the keys steer and the mouse would only look up and down: with true it turns the camera all the way round too, and the body goes on where it was going. What is looked at stays in the picture through a bend; two and a half seconds after the mouse was last moved the camera goes back behind, and level, if the body moves. Returns how far round it is from straight behind, in degrees to the right, and the seconds since the mouse was last moved. What is under the crosshair is core.cursor_ray's. For a world's code on a player's machine; per world, as core.view.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `on` | boolean | — | Whether the mouse turns the camera round a body that drives. |
+| `lift` | number | `0` | Nodes the camera is put higher by meanwhile, so that what is driven is not under the crosshair. At most 4. |
+
 ## `core.view_roll`
 
 ```luau
@@ -1912,6 +1925,28 @@ This world's own least light, a colour: every block and creature in it drawn at 
 | `g` | number | — | 0..1; clamped |
 | `b` | number | — | 0..1; clamped |
 
+## `core.light_beam`
+
+```luau
+core.light_beam(x: number, y: number, z: number, dx: number, dy: number, dz: number, reach: number, angle: number, r: number, g: number, b: number) -> ()
+```
+
+A torch's beam: every block and creature in that cone is drawn lit by it, softly at its edge and less the farther it is. One for this player's own torch, theirs only: nothing stops it, and from their own eyes nothing needs to. It stays until it is called again, so a mod calls it every frame in a render pass, with a reach of 0 when the torch is put away. Only drawn: core.light does not read it. Its light in the air is core.render.fx's cone. For a world's code on a player's machine.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `x` | number | — | Where the beam starts |
+| `y` | number | — |  |
+| `z` | number | — |  |
+| `dx` | number | — | Which way it points, any length |
+| `dy` | number | — |  |
+| `dz` | number | — |  |
+| `reach` | number | — | How far it lights, 0 to put it out; at most 64 |
+| `angle` | number | — | From its middle to its edge, radians; 0.02 .. 1.5 |
+| `r` | number | — | 0..255 |
+| `g` | number | — | 0..255 |
+| `b` | number | — | 0..255 |
+
 ## `core.overcast`
 
 ```luau
@@ -2023,6 +2058,21 @@ Lights this world as a bolt does, this frame: the land as bright as at noon and 
 | argument | type | default | notes |
 |---|---|---|---|
 | `amount` | number | — | 0 none .. 1 a bolt's whole flash; clamped |
+
+## `core.sky_cosmos`
+
+```luau
+core.sky_cosmos(amount: number, x: number?, y: number?, z: number?) -> ()
+```
+
+Another sky, over this world's own by this much: nebulae and stars, five other universes seen through round holes in this one, and a planet cut in two with its layers showing, from which a wave goes out over everything now and then. Behind all that is drawn; it lights nothing (core.world_glow does). 0 takes it away. Called as it changes, so a mod fades it in. For a world's code on a player's machine.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `amount` | number | — | 0 none of it .. 1 nothing else; clamped |
+| `x` | number | `0` | Which way the planet hangs, any length; |
+| `y` | number | `0` | 0, 0, 0 leaves it where it was |
+| `z` | number | `0` |  |
 
 ## `core.sky_eclipse`
 
@@ -2510,6 +2560,36 @@ Where that creature's feet are, or NOTHING once it is dead or gone. On a player'
 |---|---|---|---|
 | `id` | number | — | From core.mob_ids. |
 
+## `core.mob_hand`
+
+```luau
+core.mob_hand(id: number) -> (number?, number, number)
+```
+
+On a player's machine: where that creature's right fist is, whatever clip it is playing, as it was last drawn there -- what a rope or a chain drawn by a mod hangs from. NOTHING for one not drawn in the last tenth of a second (out of view, or gone), for a model with no hand_R, and on a server.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `id` | number | — | From core.mob_ids, or sent by the world's own server half. |
+
+## `core.body_spot`
+
+```luau
+core.body_spot(id: number, right: number?, up: number?, ahead: number?, yaw: number?, pitch: number?, roll: number?) -> (number?, number, number, number, number, number)
+```
+
+On a player's machine, inside a render pass: that place of a body as it is drawn in this very picture, tipped and leaning with it (x, y, z), and the yaw, pitch and roll to give core.render.model for what is fixed to it there. A gun on a buggy's roof or a passenger on its back are drawn so, and never slide off it, whatever it drives over. NOTHING for a body not in the picture (one's own, seen from its eyes), and on a server.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `id` | number | — | 0, this machine's own body; or a creature's id, from core.mob_ids. |
+| `right` | number | `0` | Where on its model, in metres from the middle of its foot: to its right, |
+| `up` | number | `0` | up, |
+| `ahead` | number | `0` | and ahead. |
+| `yaw` | number | `0` | How what stands there is turned from it, radians, as core.render.model turns a model: to the left, |
+| `pitch` | number | `0` | its nose up, |
+| `roll` | number | `0` | and tipped to the left. |
+
 ## `core.mob_goto`
 
 ```luau
@@ -2781,6 +2861,18 @@ The player whose body that is, or 0 for a creature, a thing or nothing: who was 
 | argument | type | default | notes |
 |---|---|---|---|
 | `id` | number | — | A body's id, as core:hit's target. |
+
+## `core.player_body`
+
+```luau
+core.player_body(player: number) -> number
+```
+
+That player's body, by the number everybody else's machine knows it by, or 0 for somebody who is not here: sent to the others, core.body_spot and core.mob_pos find it there (their own body is 0 there, whatever this says). A rope or a gun of another player's is drawn from it. On a server.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `player` | number | — | A player here, from core.players. |
 
 ## `core.mob_kind`
 

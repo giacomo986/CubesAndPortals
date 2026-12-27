@@ -36,8 +36,8 @@ No Gradle: there is no Java. `android.app.NativeActivity` loads `libcnp_client.s
 - **Data.** `mods/`, `games/` and `assets/` (the files `stage.sh` ships on the desktop) go into
   the APK under `data/`, listed in `data/files.txt`. Each content goes in once: the tree shares
   files by symlink (507 MB followed, 123 MB of different files), so `files.txt` lists the others
-  as `path<TAB>the path holding it`, copied from that one on the phone. The APK is 55 MB; the
-  copy out is ~500 MB. Not symlinks: a world's server will not offer a mod's code to clients when
+  as `path<TAB>the path holding it`, copied from that one on the phone. The APK is ~80 MB; the
+  copy out is ~830 MB. Not symlinks: a world's server will not offer a mod's code to clients when
   the mod holds a link out of it, and the shooter's fire stopped working. Hard links are refused
   by Android's app storage. On the first run of each new APK,
   `client/android_boot.cpp` copies them to the app's storage, and `CNP_DATA_ROOT` points
@@ -63,7 +63,7 @@ It runs: the title screen, a new world with its 13 rooms, the touch controls, th
   third of the screen's resolution, a 64-node view and no clouds, up to full resolution, shadows
   and clouds), times the GPU's frame with `glFinish`, and keeps the best one under 14 ms, then
   logs where a frame goes (`graphics:` in logcat) and saves the options. On the Redmi: tier 1
-  22.8 ms, tier 0 18.1 ms, settled on tier 0. Clouds had been ~45% of a frame (they are now an
+  22.8 ms, tier 0 18.1 ms, settled on tier 0. Clouds had been ~45% of a frame (before their noise was a texture, 2026-12-26: not measured on a phone since; the middle tiers have light ones. They are an
   option, on the Video page); portals are the largest part left. Everything can be changed on the
   Options page.
 - **Text and panels at the screen's own resolution.** The world is drawn at the tier's

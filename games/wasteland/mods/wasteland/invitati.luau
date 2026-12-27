@@ -18,10 +18,14 @@ local L = require("./layout")
 local T = require("./talk")
 local F = require("./faces")
 local W = require("./banda")
+local frusta = require("./frusta")
 local meetings = require("./incontri")
 local buggy = require("./buggy")
 local eater = require("./divoratore")
 local chase = require("./inseguimento")
+local pesa = require("./pesa")
+local race = require("./gara")
+local signs = require("./segni")
 type Steps = { T.Step }
 
 type Guest = { kind: string, name: string, line: string, voice: string, last: string }
@@ -94,7 +98,7 @@ return function(B: { [string]: number }, predoni: any)
     end
 
     -- ---------------------------------------------------------- the guests
-    type Body = { id: number, x: number, z: number, awake: number?, mumbles: number, cry: number }
+    type Body = { id: number, x: number, z: number, awake: number?, towed: boolean?, mumbles: number, cry: number }
     local bodies: { Body } = {}
     for i, w in L.WRECKS do bodies[i] = { id = 0, x = w.at.x - 2.5, z = w.at.z + 0.5, mumbles = i, cry = 0 } end
 
@@ -102,8 +106,10 @@ return function(B: { [string]: number }, predoni: any)
         local b = bodies[i]
         b.awake = p
         core.mob_undying(b.id, false)
-        core.mob_act(b.id, "")
+        predoni.arms(b.id, i)
         core.mob_hunt(b.id, p)
+        local id = b.id
+        if predoni.chained(i) then frusta.bears(id, 4, function() return if b.id == id then b.awake else nil, b.id == id and not b.towed end) end
         local x, y, z = core.mob_pos(b.id)
         if x then
             core.play_sound("wasteland:urlo", x, y + 1.5, z)
@@ -115,8 +121,8 @@ return function(B: { [string]: number }, predoni: any)
         local g, b = GUESTS[i], bodies[i]
         local a = { ospite = actor(b.id, "Un disperso", "196,170,150", `wasteland:mormorio_{g.voice}`, 20, 1.5) }
         if not has_list() then
-            return T.start(p, a, { { who = "ospite", say = g.line } }, function()
-                core.notice(p, "Non ti vede nemmeno. Forse, chiamato per nome... Da qualche parte ci sarà una lista dei passeggeri.")
+            return T.start(p, a, { { who = "ospite", say = g.line } }, function(s: T.Scene)
+                for _, q in T.with(s) do core.notice(q, "Non ti vede nemmeno. Forse, chiamato per nome... Da qualche parte ci sarà una lista dei passeggeri.") end
             end)
         end
         local answers = {}
@@ -143,6 +149,20 @@ return function(B: { [string]: number }, predoni: any)
         T.start(p, a, { { who = "ospite", say = g.line }, { ask = answers } }, function() end)
     end
 
+    table.insert(W.prey, function(offer)
+        for i, b in bodies do
+            if b.id == 0 or b.awake == nil or b.towed then continue end
+            offer(b.id, 1.1, function(p: number)
+                b.towed = true
+                return predoni.towed(b.id, function(left: number)
+                    b.towed, b.awake = nil, p
+                    predoni.arms(b.id, i)
+                    core.mob_hunt(b.id, p)
+                    core.mob_hurt(b.id, math.max(1, (core.mob_life(b.id) or 1) - left), 0, 0)
+                end, function() end)
+            end)
+        end
+    end)
     local function guests_move(dt: number)
         for i, b in bodies do
             if gone(i) then continue end
@@ -165,7 +185,7 @@ return function(B: { [string]: number }, predoni: any)
             if b.awake then
                 local p = b.awake :: number
                 if x == nil or core.mob_life(b.id) == nil then        -- put an end to
-                    b.id, b.awake = 0, nil
+                    b.id, b.awake, b.towed = 0, nil, nil
                     core.storage_set("invitato:" .. i, "1")
                     if i == 3 then core.storage_set("dario", "1") end     -- no ring from him: tobia.luau
                     core.storage_set("anime", tostring((tonumber(core.storage_get("anime")) or 0) + 1))
@@ -177,6 +197,7 @@ return function(B: { [string]: number }, predoni: any)
                     end
                     continue
                 end
+                if b.towed then continue end
                 local px, _, pz = core.player_pos(p)
                 if px == nil or (px - x) ^ 2 + (pz - z) ^ 2 > 55 * 55 then     -- lost: back to its seat, whole
                     core.mob_remove(b.id)
@@ -235,9 +256,11 @@ return function(B: { [string]: number }, predoni: any)
                         { who = "meccanico", say = "E gli altri. Quelli seduti nei rottami. Parlano, ma dentro non c'è più nessuno da salvare. Quelli vanno spenti." } } },
                 } },
                 { who = "meccanico", say = "C'è un autobus mezzo sepolto, più avanti. Dentro deve esserci la lista dei passeggeri. Chiamali per nome, e finisci quello che la crepa ha cominciato." },
-                { who = "meccanico", say = "Tieni questa. Stringe, allenta, e se serve convince.", run = function()
-                    if not met[p] then core.give_item(p, "wasteland:chiave", 1) end
-                    met[p] = true
+                { who = "meccanico", say = "Tieni questa. Stringe, allenta, e se serve convince.", run = function(s: T.Scene)
+                    for _, q in T.with(s) do
+                        if not met[q] then core.give_item(q, "wasteland:chiave", 1) end
+                        met[q] = true
+                    end
                 end },
             }
         elseif n < 4 then
@@ -249,10 +272,12 @@ return function(B: { [string]: number }, predoni: any)
                 { who = "meccanico", say = "Quattro di meno. Non ti faccio i complimenti, ma stasera il vento parla più piano." },
                 { who = "meccanico", say = "Resta quello che ride. Tobia. Non si batte: ogni colpo ne aggiunge uno, e a te toglie la pazienza. Però si aggancia." },
                 { who = "meccanico", say = "Il suo carrozzone ha tre anelli rossi: uno dietro, uno a sinistra, uno a destra. Tre arpioni, e lo trascini dove vuoi. Io lo porterei alla chiesetta: quattro muri, una porta." },
-                { who = "meccanico", say = "Quel buggy l'ho fatto con un aereo, due carriole e un'idea. Trattalo male: è abituato.", run = function()
+                { who = "meccanico", say = "Quel buggy l'ho fatto con un aereo, due carriole e un'idea. Trattalo male: è abituato.", run = function(s: T.Scene)
                     buggy.gives()
-                    buggy.to_yard(p)
-                    core.notice(p, "Il buggy è nel cortile. Clic sinistro lancia l'arpione, Maiusc dà gas. Tobia corre oltre la chiesetta, dove la strada si allarga.")
+                    for _, q in T.with(s) do
+                        buggy.to_yard(q)
+                        core.notice(q, "Il buggy è nel cortile. Clic sinistro lancia l'arpione, Maiusc dà gas. Chi resta agganciato lo trascini. Tobia sta oltre la chiesetta, dove la strada si allarga.")
+                    end
                 end },
             }
         else
@@ -304,6 +329,14 @@ return function(B: { [string]: number }, predoni: any)
         end
     end
 
+    signs.over(function() return mec end, 1.85, function(p: number): signs.Sign
+        local n = count()
+        if n == 4 then return if buggy.given() then nil else "next" end
+        return if n == 0 and not has_list() and not met[p] then "new" else nil
+    end)
+    for i, b in bodies do
+        signs.over(function() return b.id end, 1.9, function(): signs.Sign return if has_list() and b.awake == nil and not gone(i) then "next" else nil end)
+    end
     core.event.on("core:used_mob", function(ev)
         local p, id = ev.player :: number, ev.target :: number
         if T.of(p) then return end
@@ -315,20 +348,18 @@ return function(B: { [string]: number }, predoni: any)
         if ev.id ~= B.lista then return end
         ev.cancel = true
         local p = ev.player :: number
-        if not has_list() then
-            core.storage_set("lista", "1")
-            core.give_item(p, "wasteland:lista_passeggeri", 1)
-        end
+        core.storage_set("lista", "1")
+        if core.bag_count(p, "wasteland:lista_passeggeri") == 0 then core.give_item(p, "wasteland:lista_passeggeri", 1) end
         for _, l in LIST do core.chat(p, l) end
         core.notice(p, "Hai la lista. Quattro passeggeri aspettano nei rottami lungo la strada: ascoltali e chiamali per nome.")
     end)
     core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
 
-    core.command("wasteland", "-- meccanico | autobus | ospite N | forte | chiesa | buggy | arpione N | chiesetta | divoratore N | spurgo, fila, palo, tamburino, trainati, casellante | rottami | nemici | capo: to each of them; the buggy, here; the chase at that harpoon, 4 with him in tow; him caught, and the veil; the Road Eater, from its N-th part on (4: stuck in the gorge); one of the companies, there; some scrap; all the enemies again; the mission over again, and they too", "admin")
+    core.command("wasteland", "-- meccanico | autobus | ospite N | forte | chiesa | buggy | pesa N | tobia | arpione N | chiesetta | velo | autodromo [bronzo, argento, oro] | divoratore N | spurgo, fila, palo, tamburino, trainati, casellante | rottami | nemici | capo: to each of them; the buggy, here; the weighbridge, where he is first met (2: the raiders, 3: the giant); him before he has gone, by his machine; the chase at that harpoon, 4 with him in tow; him caught, and the veil; the veil alone; the Road Eater, from its N-th part on (4: stuck in the gorge); one of the companies, there; some scrap; all the enemies again; the mission over again, and they too", "admin")
     core.event.on("core:command", function(ev)
         if ev.name ~= "wasteland" then return end
         local p = ev.player :: number
-        local what, n = string.match(ev.args :: string, "^(%a+)%s*(%d*)$")
+        local what, n = string.match(ev.args :: string, "^(%a+)%s*(%w*)$")
         local i = math.clamp(tonumber(n or "") or 1, 1, 4)
         local P = L.PLACES
         if what == "meccanico" then core.player_place(p, L.MECCANICO.x - 3, G + 1, L.MECCANICO.z - 3.5, 1, 0, 0)
@@ -340,10 +371,18 @@ return function(B: { [string]: number }, predoni: any)
             buggy.gives()
             local x, y, z = core.player_pos(p)
             if x and y and z then buggy.leaves(p, x + 2, predoni.floor_near(x + 2, y, z) or y, z, math.pi) end
+        elseif what == "pesa" then pesa.tries(p, i)
         elseif what == "arpione" then
             for k = 1, 4 do core.storage_set("invitato:" .. k, "1") end
             core.storage_set("dario", "1")
             chase.tries(p, i)
+        elseif what == "tobia" then
+            for k = 1, 4 do core.storage_set("invitato:" .. k, "1") end
+            core.storage_set("dario", "1")
+            chase.again(p)
+        elseif what == "autodromo" then race.tries(p, n or "")
+        elseif what == "velo" then
+            if core.bag_count(p, "cimitero:velo_sposa") == 0 then core.give_item(p, "cimitero:velo_sposa", 1) end
         elseif what == "divoratore" then
             for k = 1, 4 do core.storage_set("invitato:" .. k, "1") end
             for _, k in { "dario", "tobia_preso", "tobia" } do core.storage_set(k, "1") end
@@ -361,6 +400,10 @@ return function(B: { [string]: number }, predoni: any)
             end
             if not meetings.calls(what, p) then core.chat(p, "Qui non c'è posto.") end
         elseif what == "rottami" then pay(p, 10)
+        elseif what == "catena" then
+            local x, y, z = core.player_pos(p)
+            local lx, _, lz = core.player_look(p)
+            if x and y and z then for _, s in { -2, 2 } do predoni.come(x + (lx or 0) * 11 - (lz or 1) * s, y, z + (lz or 1) * 11 + (lx or 0) * s, nil, 2) end end
         elseif what == "nemici" then
             local left = A.remain()
             A.again()
@@ -370,9 +413,9 @@ return function(B: { [string]: number }, predoni: any)
             for k = 1, 4 do core.storage_set("invitato:" .. k, "") end
             core.storage_set("lista", "")
             core.storage_set("anime", "0")
-            for _, k in { "dario", "tobia", "tobia_visto", "tobia_preso", "arpioni", "buggy", "atto2_w", "divora_parte", "divora_cisterne" } do core.storage_set(k, "") end
+            for _, k in { "dario", "tobia", "tobia_visto", "tobia_preso", "tobia_parlato", "arpioni", "buggy", "gara", "gara_coppa", "gara_tempo", "gara_tempo2", "gara_tempo3", "pesa", "atto2_w", "divora_parte", "divora_cisterne" } do core.storage_set(k, "") end
             table.clear(met)
-        else core.chat(p, "/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | arpione N | chiesetta | divoratore N | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo") end
+        else core.chat(p, "/wasteland meccanico | autobus | ospite N | forte | chiesa | buggy | pesa N | tobia | arpione N | chiesetta | velo | autodromo [bronzo, argento, oro] | divoratore N | spurgo | fila | palo | tamburino | trainati | casellante | rottami | nemici | capo") end
     end)
 
     local ticks = 0

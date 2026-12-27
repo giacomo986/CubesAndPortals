@@ -691,7 +691,7 @@ core.net.send(player, text) -> bool              -- 0 = todos neste mundo
 
 core.render.pass(name, order, fn)                -- só num cliente
 core.render.box(x, y, z, w, h, d, r, g, b, a)    -- só dentro de um pass
-core.render.model(id, x, y, z, yaw?, scale?, pitch?, roll?, dissolve?, alpha?, tint?, clip?, time?)   -- um modelo do mundo, só dentro de um pass; posado por um clip dele naquele tempo
+core.render.model(id, x, y, z, yaw?, scale?, pitch?, roll?, dissolve?, alpha?, tint?, clip?, time?, clip2?, time2?, mix?, on?)   -- um modelo do mundo, só dentro de um pass; posado por um clip dele naquele tempo
 core.render.fx(kind, x, y, z, size?, r?, g?, b?, a?, t?, x2?, y2?, z2?)   -- um efeito de luz, só dentro de um pass
 core.render.camera(id, x, y, z, yaw?, pitch?, fov?, still?)   -- a imagem de uma câmera, desenhada de vez em quando (still: uma vez)
 core.render.camera_drop(id)                      -- e esquecida
@@ -701,11 +701,13 @@ core.render.mirror(x, y, z, yaw?, w?, h?)                -- um espelho, só dent
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- palavras no mundo, só dentro de um pass
 core.render.camera_read(id)                      -- a sua última imagem, 64 x 64 em base64 ("" se ainda não há)
 core.render.photo(id, data)                      -- uma câmera feita dessa imagem, nunca desenhada
+core.render.own_body(x, y, z, yaw?, escala?, pitch?, roll?)   -- o corpo deste jogador como está agora, vestido, pintado e em pose, com o que dirige, desenhado de novo em outro lugar; girado como render.model
 core.render.eye() -> x, y, z, aqui, lx, ly, lz   -- dentro de um pass: o olho no mundo desenhado (por um portal, a ponta de lá; aqui false então) e para onde olha
 core.render.time() -> segundos                   -- o relógio desta máquina, para animar o que um pass desenha (um mundo visto por um portal não recebe ticks)
 core.overcast(how_much)                          -- céu e nuvens cinzentos, 0..1: o tempo (mods/weather)
 core.sky_flash(how_much)                         -- a luz de um raio na terra e no céu, neste frame
 core.sky_eclipse(how_much)                       -- o sol negro num anel, o céu e a terra escuros, 0..1
+core.sky_cosmos(how_much, x, y, z)               -- outros universos por céu, e um planeta cortado ao meio para esse lado, 0..1
 core.cloud_sea(base, top)                        -- as nuvens do céu de novo entre essas alturas: um mar sob ilhas (games/skies)
 core.node_foliage(id, on?)                       -- um bloco que pega a cor da estação
 core.foliage(r, g, b, how_much)                  -- a cor da estação na folhagem, 0..1
@@ -714,6 +716,7 @@ core.mist(r, g, b, thickness, top, bank)          -- um nevoeiro sobre este mund
 core.mist_beam(x, y, z, dx, dy, dz, degrees, reach, r, g, b) -- o feixe de um farol, que se vê no nevoeiro; um de cada vez, reach 0 apaga-o
 core.mist_shade(slot, x, y, z, radius)           -- uma bola que pára esse feixe e faz sombra atrás de si; 1..8
 core.mist_light(slot, x, y, z, reach, r, g, b)   -- uma lâmpada ou um fogo que se move, com o seu halo; 1..8
+core.light_beam(x, y, z, dx, dy, dz, alcance, angulo, r, g, b)  -- o facho da lanterna deste jogador sobre blocos e criaturas; alcance 0 apaga
 
 core.hud.pass(name, order, fn)                   -- na tela, uma vez por frame
 core.hud.text(x, y, text, size?, align?, r, g, b, a)
@@ -969,7 +972,7 @@ do vazio com um coração que pulsa e faíscas saindo, arcos saltando da borda p
 fecha num ponto com um último clarão em 0.95; misturado por cima do que está atrás: o Ospite saindo do anel de
 `games/lab`, com `t` correndo em seis segundos) ou `"beam"` (o tiro de uma arma de portais de `x, y, z` a `x2, y2, z2`, `size` metade
 da sua largura: dois filamentos enrolados num núcleo branco atrás de uma cabeça que chega ao fim em `t` 0.3, depois
-consumido a partir do começo; as armas de `games/chambers`, com um `"sparks"` e um `"glow"` onde acerta) ou `"field"` (uma bolha de força de raio `size` em volta de
+consumido a partir do começo; as armas de `games/chambers`, com um `"sparks"` e um `"glow"` onde acerta) ou `"cone"` (o facho de uma lanterna no ar, estreito em `x, y, z` e com `size` para cada lado em `x2, y2, z2`, com poeira dentro: junto com `core.light_beam`) ou `"field"` (uma bolha de força de raio `size` em volta de
 algo erguido, voltada para o olho pela frente: uma treliça de hexágonos girando sobre ela, células que acendem, uma
 faixa que a percorre, brilhante na borda; com `t` de 0 a 0.5 se forma com um clarão, em 0.5 fica, de 0.5 a 1 incha e
 solta: o cubo nas mãos de um jogador em `games/chambers`; pela metade numa abertura ele, e uma `"aura"`, é cortado na face e o resto desenhado saindo da outra ponta, as metades se encontrando) ou `"smoke"`, o
@@ -1947,6 +1950,9 @@ a pé e entra num kart estacionado: `games/track`.
   Principled BSDF) é transparente: é desenhado depois do resto do modelo, misturado e sem escrever
   profundidade (as janelas dos veículos do front, 0,3). O alfa da textura, em vez disso, recorta:
   abaixo de 0,5 o pixel não existe.
+* **Metal polido.** Um material cujo nome começa com `metal_` é desenhado com reflexos, na sua cor base
+  (o conjunto de metal de `mods/chess`). Nos modelos desenhados um a um (`core.render.model`, os corpos,
+  a mão) e não no modelo parado de um bloco.
 * **As cores e os acessórios do jogador.** Os materiais `tint_1`, `tint_2`, `tint_3` do modelo do
   jogador (e dos seus `_arms`) pegam a Primária, a Secundária e o Detalhe escolhidos no menu
   Personagem (protocolo 93, `Hello::livery`); sem escolha, ficam com a cor do arquivo. Os acessórios
@@ -2058,7 +2064,7 @@ a pé e entra num kart estacionado: `games/track`.
   em arquivos Luau feitos para serem copiados, sem código do motor feito para eles ([como, no guia dos add-ons](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/GUIDE.pt.md#414-um-personagem-da-história--a-partir-de-pepe-e-incontro)).
   Um rosto são dois modelos vestidos pela criatura (`core.mob_wear`), trocados por `faces.luau`: pisca, olha de lado,
   fala e sente os golpes. Um diálogo é uma lista de falas, cada uma com um rosto, e de respostas a escolher
-  (`incontro/talk.luau` e `screen.luau`). A bordo de uma máquina `core.mob_ride(id, coisa, direita, cima, frente)`, chamada de novo a cada
+  (`incontro/talk.luau` e `screen.luau`); ouve-o também quem está perto, e o que dele resulta vai para todos (`T.with(cena)`). A bordo de uma máquina `core.mob_ride(id, coisa, direita, cima, frente)`, chamada de novo a cada
   tick com um lugar novo, leva um trabalhador que anda pelo convés (`morsalto/crew.luau`); a animação de andar toca sozinha,
   conforme a velocidade dele no convés, e `core.mob_act` lhe dá outra (Vela ao leme). Um mod que também o vira
   (`core.mob_face`) faz isso depois dos outros, num tratador de `core:tick` de prioridade 100: vale a última chamada.
@@ -2346,6 +2352,14 @@ linhas ou a escreve letra por letra pede antes, e corta o que recebe, como faz o
 pelo qual crescem os slots e as barras do motor: 1 normal, 0,8 pequena, 1,25 grande, algo no meio
 em auto (1 onde não há tela). Os tamanhos acima são a 1: um mod alinhado com as barras os
 multiplica por ele, como faz `mods/hunger`. A margem sob a hotbar (0,02) não cresce.
+
+`core.hud.above(y)` mantém uma fala longe das barras. Quantas há sobre a barra de itens muda de um
+momento para o outro (a saúde, a armadura, o nitro de um kart, a fome, o fôlego ou a experiência de um
+mod) e o motor faz a conta: dá-se onde ficaria o pé da linha mais baixa, e ele responde o mesmo `y`, ou o
+que fica logo acima da barra mais alta quando esta sobe mais. Desloca-se o bloco inteiro do mesmo tanto:
+`local up = foot - core.hud.above(foot)`. Um mod que desenha ali uma barra sua diz onde ela termina, a
+cada quadro, com `core.hud.bar(topo)`, como faz `mods/hunger`. As duas falam nas medidas do pass,
+`core.hud.zoom` incluído, e o aviso do motor (`core.notice`) já faz isso.
 
 `core.hud.zoom(x, y, k)` aumenta por `k` o que o pass desenha depois, em volta do ponto `x, y`
 (frações da tela, como as de `text`): as posições se afastam desse ponto e texto, retângulos,

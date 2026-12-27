@@ -444,6 +444,8 @@ if drawing then
         local w = WIDE / aspect   -- in widths
         core.hud.rect(0.5, Y, WIDE + PAD * 2, TALL * 0.6 + PAD, 20, 20, 24, 150)
         core.hud.rect(0.5, Y, WIDE, TALL * 0.6, 30, 50, 30, 255)
+        -- Nobody's line over it, nor over the level written on it.
+        if core.hud.bar then core.hud.bar(Y - TALL * 0.9 - (if level > 0 then 0.014 else 0)) end
         if part > 0 then
             local fill = WIDE * part
             core.hud.rect(0.5 - w / 2 + (fill / aspect) / 2, Y, fill, TALL * 0.6, 110, 220, 70, 255)

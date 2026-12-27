@@ -81,7 +81,7 @@ local function step(s: Swollen, dt: number): boolean
     local pool = T.under(x, y, z)
     if pool and pool.burns > 0 then
         b.hp -= 7 * dt
-        if b.does ~= "burns" then
+        if b.does ~= "burns" and not b.towed then
             W.does(b, "burns", "brucia")
             W.sound("spurgo_conato", x, y, z)
         end
@@ -103,6 +103,7 @@ local function step(s: Swollen, dt: number): boolean
         W.beaten(p, x, y, z)
         return false
     end
+    if b.towed then return true end
     s.slid -= dt
     local dx, dz = px - x, pz - z
     local flat = math.max(math.sqrt(dx * dx + dz * dz), 0.01)
@@ -165,6 +166,15 @@ local function step(s: Swollen, dt: number): boolean
     end
     return true
 end
+
+table.insert(W.prey, function(offer)
+    for _, s in all do
+        offer(s.b.id, 1, function() return W.caught(s.b, HP, function()
+            W.does(s.b, "comes", "")
+            s.b.rests = 1.5
+        end) end)
+    end
+end)
 
 local was: { [number]: { number } } = {}
 local slips: { [number]: number } = {}

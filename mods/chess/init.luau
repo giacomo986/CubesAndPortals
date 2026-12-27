@@ -1007,6 +1007,7 @@ if serving then
     for _, c in { "w", "b" } do
         for _, k in { "p", "n", "b", "r", "q", "k", "m", "d", "o" } do
             core.register_model(`chess:{c}_{k}`, `{c}_{k}.gltf`)
+            core.register_model(`chess:{c}_{k}_metal`, `{c}_{k}_metal.gltf`)   -- tools/make_chess_metal.py
         end
     end
     core.register_model("chess:blast", "blast.gltf")   -- atomic's explosion
@@ -1030,6 +1031,7 @@ if serving then
         plies: number,              -- moves made this game
         offered: number,            -- the move at which a draw was last offered
         duo: boolean,               -- two players have sat at this game
+        metal: boolean,             -- its pieces are the silver and steel ones
         gone: number?,              -- `now` when one of the two got up and the other stayed
     }
     local boards: { [string]: Board } = {}
@@ -1091,6 +1093,7 @@ if serving then
         local s = (if bd.white then "w" else "") .. (if bd.black then "b" else "")
             .. (if running(bd.st) and paused(bd) then "!" else "")   -- the clock stopped
             .. (if bd.duo then "2" else "")                         -- a game of two
+            .. (if bd.metal then "m" else "")                       -- the metal pieces
         return if s == "" then "-" else s
     end
 
@@ -1134,7 +1137,7 @@ if serving then
 
     -- A board a line: its cell, its facing, its game, the positions seen
     -- since the last capture or pawn move ("<position>=<times>;...") and
-    -- whether two have played it.
+    -- whether two have played it (1), plus 2 with the metal pieces.
     local function keep()
         local lines = {}
         for key, bd in boards do
@@ -1142,7 +1145,7 @@ if serving then
             for pos, n in bd.seen do
                 table.insert(seen, `{pos}={n}`)
             end
-            table.insert(lines, `{key} {bd.facing} {save(bd.st)} {table.concat(seen, ";")} {if bd.duo then 1 else 0}`)
+            table.insert(lines, `{key} {bd.facing} {save(bd.st)} {table.concat(seen, ";")} {(if bd.duo then 1 else 0) + (if bd.metal then 2 else 0)}`)
         end
         core.storage_set("boards", table.concat(lines, "\n"))
     end
@@ -1169,7 +1172,7 @@ if serving then
 
     local function make(facing: number, st: State): Board
         local bd: Board = { facing = facing, st = st, since = now, seen = {}, plies = 0, offered = -1,
-                            duo = false }
+                            duo = false, metal = false }
         bd.seen[position(st)] = 1
         return bd
     end
@@ -1198,7 +1201,8 @@ if serving then
                         bd.seen[pos] = tonumber(n) :: number
                     end
                 end
-                bd.duo = w[tail + 1] == "1"
+                local flags = tonumber(w[tail + 1]) or 0
+                bd.duo, bd.metal = flags % 2 == 1, flags >= 2
                 boards[w[1]] = bd
             end
         end
@@ -1209,6 +1213,7 @@ if serving then
     -- at +3 +3 it stood inside mods/pipes' demo, which clears z 45..67 and
     -- took it away on the second tick. Moved round
     -- the spawn if that cell is taken; left out if no cell near is free.
+    local PLAZA_CELLS = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 }, { 2, 0 }, { 0, 2 } }
     local ready, laid = false, true
     core.event.on("core:world_ready", function()
         -- Only where there is a square: mods/guard's, the sandbox's. The
@@ -1227,7 +1232,7 @@ if serving then
         end
         laid = true
         core.storage_set("plaza", "1")
-        for _, d in { { 0, 0 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 }, { 2, 0 }, { 0, 2 } } do
+        for _, d in PLAZA_CELLS do
             local x, z = x0 + d[1], z0 + d[2]
             if core.get_block(x, y, z) == 0 and core.get_block(x, y + 1, z) == 0
                 and core.get_block(x, y - 1, z) ~= 0 then
@@ -1238,6 +1243,47 @@ if serving then
             end
         end
         core.log("chess: no free cell by the spawn for a table")
+    end)
+
+    -- A lantern on a post at a corner of that table, once a world, so the pieces
+    -- are seen after dark: at a corner nobody sitting has it before them. A
+    -- world whose table was there before it gets one too; one whose table is
+    -- gone, or whose square has no mods/building, none.
+    local lit = true
+    core.event.on("core:world_ready", function()
+        lit = core.storage_get("plaza_lamp") == "1" or core.node_id("guard:cloud") == 0 or core.plaza() == nil
+    end)
+    core.event.on("core:tick", function(_)
+        local sx, sy, sz = core.world_spawn()
+        if lit or not ready or not laid or sx == nil then
+            return
+        end
+        local x0, y, z0 = math.floor(sx) + 3, math.floor(sy), math.floor(sz) + 4
+        if not core.loaded(x0, y, z0) then
+            return
+        end
+        lit = true
+        core.storage_set("plaza_lamp", "1")
+        local post, lantern = core.node_id("building:oak_fence"), core.node_id("building:lantern")
+        if post == 0 or lantern == 0 then
+            return
+        end
+        for _, d in PLAZA_CELLS do
+            local x, z = x0 + d[1], z0 + d[2]
+            if core.get_block(x, y, z) == BOARD then
+                for _, c in { { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } } do
+                    local cx, cz = x + c[1], z + c[2]
+                    if core.get_block(cx, y, cz) == 0 and core.get_block(cx, y + 1, cz) == 0
+                        and core.node_solid(core.get_block(cx, y - 1, cz)) then
+                        core.set_block(cx, y, cz, post)
+                        core.set_block(cx, y + 1, cz, lantern)
+                        core.log(`chess: a lantern by the table at {cx} {y + 1} {cz}`)
+                        return
+                    end
+                end
+                return
+            end
+        end
     end)
 
     local function board_at(x: number, y: number, z: number): (string, Board)
@@ -1448,6 +1494,7 @@ if serving then
                 table.insert(rows, { `tc{i}`, c[3] })
             end
         end
+        table.insert(rows, { "set", if bd.metal then "Pieces: metal (change)" else "Pieces: wood (change)" })
         table.insert(rows, { "up", "Get up" })
         table.insert(rows, { "close", "Close" })
         panel(`chess:m{p}`, rows, p)
@@ -1509,6 +1556,10 @@ if serving then
         elseif tc and CLOCKS[tc] and (st.result ~= "" or st.from == 0) then
             restart(bd, CLOCKS[tc][1], CLOCKS[tc][2], st.var)
             told(key, bd)
+        elseif id == "set" then
+            bd.metal = not bd.metal   -- only how they look: at any time, the game goes on
+            told(key, bd)
+            show_menu(p, key, bd)
         elseif id == "var" and (st.result ~= "" or st.from == 0) then
             -- The next game round the list, set up now with the same clock.
             local next = VARIANTS[(table.find(VARIANTS, st.var) or 0) % #VARIANTS + 1]
@@ -1715,7 +1766,7 @@ if drawing then
     -- falls out of sight.
     type Blast = { x: number, y: number, z: number, t0: number, spin: number }
     type Flung = { p: string, x: number, y: number, z: number, vx: number, vy: number, vz: number,
-                   spin: number, t0: number }
+                   spin: number, t0: number, metal: boolean }
     local blasts: { Blast } = {}
     local flung: { Flung } = {}
 
@@ -1748,7 +1799,8 @@ if drawing then
             end
             local speed = 1.2 + math.random() * 0.8   -- off the table before they come down
             table.insert(flung, { p = p, x = x, y = y, z = z, vx = dx / d * speed, vy = 1.4 + math.random() * 0.8,
-                                  vz = dz / d * speed, spin = (math.random() - 0.5) * 24, t0 = clock })
+                                  vz = dz / d * speed, spin = (math.random() - 0.5) * 24, t0 = clock,
+                                  metal = string.find(s.seats, "m", 1, true) ~= nil })
         end
     end
 
@@ -1879,8 +1931,8 @@ if drawing then
     end)
 
     local MODELS: { [string]: number } = {}
-    local function model(p: string): number
-        local name = `chess:{colour(p)}_{string.lower(p)}`
+    local function model(p: string, metal: boolean): number
+        local name = `chess:{colour(p)}_{string.lower(p)}{if metal then "_metal" else ""}`
         local id = MODELS[name]
         if id == nil or id == 0 then
             id = core.model_id(name)
@@ -1922,6 +1974,7 @@ if drawing then
             end
             local st = s.st
             local here = key == sitting
+            local metal = string.find(s.seats, "m", 1, true) ~= nil
             if st.from > 0 then
                 mark(s, st.from, 0.98, 205, 200, 90, 255)
                 mark(s, st.to, 0.98, 215, 210, 80, 255)
@@ -1969,11 +2022,11 @@ if drawing then
                 -- Knights look across the board at the other side.
                 local yaw = turn + (if colour(p) == "b" then math.pi else 0)
                 if here and dragging and i == picked and hover ~= nil then
-                    core.render.model(model(p), cx :: number, (cy :: number) + 0.03, cz :: number, yaw)
+                    core.render.model(model(p, metal), cx :: number, (cy :: number) + 0.03, cz :: number, yaw)
                 else
                     local f, r = fr(i)
                     local x, y, z = world_of(s, f, r)
-                    core.render.model(model(p), x, y, z, yaw)
+                    core.render.model(model(p, metal), x, y, z, yaw)
                 end
             end
             -- The crazyhouse hands: a tray beside the table each, a piece a
@@ -1996,11 +2049,11 @@ if drawing then
                         local f, r = place(base + k)
                         local yaw = turn + (if c == "b" then math.pi else 0)
                         if here and dragging and picked == base + k and hover ~= nil then
-                            core.render.model(model(p), cx :: number, (cy :: number) + 0.03, cz :: number, yaw)
+                            core.render.model(model(p, metal), cx :: number, (cy :: number) + 0.03, cz :: number, yaw)
                         end
                         if not (here and dragging and picked == base + k and hover ~= nil) or n > 1 then
                             local px, py, pz = world_of(s, f, r)
-                            core.render.model(model(p), px, py, pz, yaw)
+                            core.render.model(model(p, metal), px, py, pz, yaw)
                         end
                         for j = 2, math.min(n, 9) do
                             local qx, qy, qz = world_of(s, f + (if c == "w" then -0.42 else 0.42), r - 0.4 + (j - 1) * 0.16)
@@ -2037,7 +2090,7 @@ if drawing then
                 continue
             end
             -- Half gravity: the pieces float a little, like a cartoon's.
-            core.render.model(model(f.p), f.x + f.vx * t, f.y + f.vy * t - 2.45 * t * t, f.z + f.vz * t, f.spin * t)
+            core.render.model(model(f.p, f.metal), f.x + f.vx * t, f.y + f.vy * t - 2.45 * t * t, f.z + f.vz * t, f.spin * t)
         end
     end)
 

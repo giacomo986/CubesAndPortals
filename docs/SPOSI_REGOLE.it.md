@@ -25,6 +25,9 @@ vanno d'accordo, vale la decisione con la data più recente.
   opposti e non riescono a toccarsi. (21 dicembre, ribadito il 24)
 - Fino ad allora l'unico filo fra loro è **il giocatore**, che porta gli oggetti da un mondo all'altro.
 - Sono «vivi» per un patto con la Morte. Il patto l'ha firmato Lisandra e vale per tutti e due. (21 dicembre)
+- **Lisandra ha fatto il patto perché non morissero tutti e due**, e la Morte aspetta che il debito venga saldato. (26 dicembre, sostituisce «per non
+  separarsi dallo sposo») Le sentinelle li avevano colpiti a morte e la Morte era già venuta per entrambi: Lisandra ha firmato appena in
+  tempo. Il debito sono le anime. (approvato da Giacomo il 26 dicembre, con le battute)
 - Il patto chiede di rimettere in ordine le anime perse. Nel **cimitero si recuperano**, nella **wasteland si
   eliminano**, perché sono corrotte per sempre. (22 dicembre)
 - **Due atti per mondo**: nel primo lo sposo è l'avversario, nel secondo è un alleato contro la sentinella.
@@ -41,9 +44,12 @@ vanno d'accordo, vale la decisione con la data più recente.
 - **Il finale lo decide il numero di anime** (40 su 60), senza una scelta alla fine. (22 dicembre)
 - **La Morte concede sempre le nozze**, nel sandbox dopo i titoli di coda; se le anime non bastano se li porta
   via dopo la festa. (22 dicembre)
+  Nel gioco la Morte **non lo dice mai apertamente**: su questo parla solo per enigmi. (26 dicembre)
 
 ### Tobia
 
+- **Non ha paura di sposarsi: è contento di farlo.** È **rimasto vittima della sentinella**, il Divoratore di strade, che l'ha inghiottito
+  mentre tornava con l'anello. Nessuna battuta, sua o di altri, deve far pensare che scappi dalle nozze. (26 dicembre)
 - Elegante, pallido e **serio**. Ride soltanto **quando viene colpito**, e ogni colpo lascia una copia morente.
   Non può morire. (12 dicembre)
 - **Non si colpisce**: si aggancia, si lega, si intrappola.
@@ -52,6 +58,24 @@ vanno d'accordo, vale la decisione con la data più recente.
 - Non sta ad aspettare nella chiesetta: lo si insegue, lo si aggancia con **tre arpioni** e lo si **trascina fino alla
   chiesetta**. Lì gli si mostra il **velo**, smette di ridere, consegna la **fede** e arriva la Morte. Poi comincia l'atto II
   contro il Divoratore. (il 24 dicembre Giacomo ha respinto la versione con Tobia fermo ad aspettare)
+- **Prima del primo inseguimento c'è un incontro**: si conosce Tobia, si affrontano le sue copie e si vede per intero il suo potere e quello che gli
+  succede. (26 dicembre) Come è fatto è una proposta di Claude: la pesa dei camion, lui che cerca una ruota e non dice il nome, i predoni che lo
+  colpiscono apposta per diventare di più, il gigante fatto di Tobia con lui in cima, le battute.
+- **Le copie di Tobia attaccano anche i predoni**, non solo il giocatore. (26 dicembre)
+- **Ogni attacco a Tobia crea molte copie**, e c'è un **predone col lanciafiamme** che ne crea un sacco. (26 dicembre)
+- **In multiplayer** chi è vicino a una conversazione della trama la vede anche lui e ha lo stesso avanzamento. (26 dicembre) Vale per ogni conversazione nuova: quello che un dialogo dà va dato a tutti con `T.with(scena)`.
+- **L'inseguimento parte davanti al giocatore e per un motivo.** Tobia è a piedi accanto al carrozzone, ci si parla, non vuole averci a che
+  fare, sale e parte. (26 dicembre) Il motivo non è mai la paura delle nozze. Approvato da Giacomo il 26 dicembre: il
+  Divoratore gli ha mangiato i ricordi, lui corre a un appuntamento bellissimo che non sa più quale sia, e non vuole passeggeri perché chi era
+  con lui è stato mangiato.
+- **Il primo inseguimento resta sulla strada del canyon**, quella larga dopo la chiesetta, che non finisce mai: Giacomo la vuole lasciata tale. Il
+  vecchio autodromo non c'entra con Tobia: è una **missione secondaria**, il Gran Premio dei Moltiplicati. (26 dicembre, corregge il «circuito» scritto
+  lo stesso giorno, che era un malinteso)
+- **Il Gran Premio è difficile**: gli avversari hanno un rampino che si aggancia a chi è davanti, anche al giocatore, per un paio di secondi; gli
+  abitanti lanciano bombe dal bordo; le loro ruote girano. Accolte le proposte di Claude: fionda, bombe da rispedire, tre avversari diversi, scorciatoia
+  rischiosa, coppa in tre gare. Giacomo ha provato il bronzo: divertente. Le bombe scoppiano più largo a ogni coppa, chi esce dal circuito ha una
+  penalità (il rientro parte solo oltre il muro di gomme, non sulla sabbia), e un tasto rimette in pista chi si incastra. (27 dicembre)
+- **L'arpione sta sopra il buggy, spara sempre, aggancia i nemici e li trascina fino a ucciderli.** (26 dicembre)
 - **Niente camion-altare e niente processione**: viaggia su un mezzo da wasteland, fatto di rottami. (24 dicembre, sostituisce
   quello che si leggeva in SPOSI_E_ORCO, sezione 2)
 
@@ -97,6 +121,13 @@ vanno d'accordo, vale la decisione con la data più recente.
 - Ogni arma ha mosse e uso suoi: prima la pala, poi la spada. (24 dicembre)
 - Non troppo punitivo: ogni colpo è annunciato. Il mouse resta bloccato e gira la visuale. (23 dicembre)
 - Le missioni dei due mondi stanno **fisse nella barra** a sinistra. (24 dicembre)
+- Alla guida del buggy la **telecamera è libera**: la gira il mouse, e serve a mirare l'arpione. (26 dicembre)
+- **Torretta e Tobia sono solidali col buggy**: attaccati al telaio come è disegnato, con animazioni loro (Tobia si aggrappa, gira la manovella,
+  si piega in curva, salta sul Divoratore). Le ruote del Divoratore girano. (26 dicembre)
+- **Tobia non sta mai fermo contro il Divoratore**, soprattutto nella fase finale: appeso al labbro mentre sputa, accovacciato su una lama mentre soffia
+  fuoco, torre di dodici sé stessi per tenere aperta la bocca, scaraventato fuori a ogni strappo; morto il mostro si rialza, si spolvera e si
+  sistema il papillon. (26 dicembre)
+- La **catena** dei nemici penzola, striscia per terra e colpisce con una sferzata sua. (26 dicembre)
 
 ## Che cosa c'è già e che cosa manca (24 dicembre 2026)
 
@@ -104,7 +135,7 @@ vanno d'accordo, vale la decisione con la data più recente.
 |---|---|---|
 | Cimitero, atto I | viale e lapidi scambiate, campana, Lisandra, il suo nome, velo nella cripta | missioni 2 e 3 (banda del funerale, veglia di nessuno) |
 | Cimitero, atto II | anello, Borgo Fermo con tre missioni, i tre sigilli, la cattedrale del Celebrante, la Morte che trattiene Lisandra | missioni 4 e 5 |
-| Wasteland, atto I | luoghi, predoni, lista dei passeggeri, nemici, buggy, inseguimento a Tobia con i tre arpioni, traino alla chiesetta, velo, fede, la Morte | carburante, missioni 7 e 8 (la 7 parla ancora di nozze: da ripensare) |
+| Wasteland, atto I | luoghi, predoni, lista dei passeggeri, nemici, buggy, primo incontro con Tobia alla pesa dei camion, inseguimento a Tobia con i tre arpioni, traino alla chiesetta, velo, fede, la Morte | carburante, missioni 7 e 8 (la 7 parla ancora di nozze: da ripensare) |
 | Wasteland, atto II | Tobia alleato, il Divoratore di strade in tre fasi (caccia, arrembaggio, bocca nella gola), chiave, dieci anime, petrolio, la Morte | missioni 9 e 10 (da ripensare senza tema nozze) |
 | Finale | niente | battaglia con l'entità, nozze, conteggio delle anime |
 
@@ -117,6 +148,8 @@ decisione sulla Morte).
 
 ## Ancora aperto
 
-- L'entità finale, **Tetrakar** (nome deciso il 26 dicembre; la Morte e gli sposi non lo dicono mai): ultima forma, fasi, mondi che attraversa.
+- L'entità finale, **Tetrakar** (nome deciso il 26 dicembre; la Morte e gli sposi non lo dicono mai): fasi e ultima forma sono
+  confermate da Giacomo (27 dicembre), il nome viene fuori dal laboratorio nell'ultimo atto. Il laboratorio è costruito (`games/laboratorio`), il combattimento
+  finale no. Dopo l'Ospite non c'è un finto finale (27 dicembre): niente titoli di coda.
 - Come gli sposi combattono nella battaglia finale (la proposta è in SPOSI_E_ORCO.it.md).
 - Le battute, il mezzo di Tobia («il carrozzone») e come si difendono i tre anelli, i nomi dei passeggeri e delle anime, i prezzi e i numeri scritti da Claude: provati, mai approvati.

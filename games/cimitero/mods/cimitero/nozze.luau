@@ -266,16 +266,19 @@ return function(pass: string)
         end
         if line_t < 3.8 then
             local a = 255 * math.clamp(math.min(line_t * 4, (3.8 - line_t) * 2), 0, 1) // 1
-            core.hud.text(0.5, 0.72, who, 0.030, 1, 190, 170, 235, a)
--- A long one goes on two rows, broken near its middle.
+            -- A long one goes on two rows, broken near its middle.
             local cut: number? = nil
             if #line > 62 then
                 for at = 1, #line do
                     if string.sub(line, at, at) == " " and (cut == nil or math.abs(at - #line / 2) < math.abs(cut - #line / 2)) then cut = at end
                 end
             end
-            core.hud.text(0.5, 0.765, if cut then string.sub(line, 1, cut - 1) else line, 0.038, 1, 244, 240, 250, a)
-            if cut then core.hud.text(0.5, 0.808, string.sub(line, cut + 1), 0.038, 1, 244, 240, 250, a) end
+            -- Over however many bars there are.
+            local foot = if cut then 0.83 else 0.787
+            local up = if core.hud.above then foot - core.hud.above(foot) else 0
+            core.hud.text(0.5, 0.72 - up, who, 0.030, 1, 190, 170, 235, a)
+            core.hud.text(0.5, 0.765 - up, if cut then string.sub(line, 1, cut - 1) else line, 0.038, 1, 244, 240, 250, a)
+            if cut then core.hud.text(0.5, 0.808 - up, string.sub(line, cut + 1), 0.038, 1, 244, 240, 250, a) end
         end
     end)
 end

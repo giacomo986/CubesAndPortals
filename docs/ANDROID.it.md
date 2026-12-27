@@ -38,7 +38,7 @@ l'`android_main` di raylib chiama il nostro `main()`, `aapt2` crea l'APK e `apks
   desktop) entrano nell'APK sotto `data/`, elencati in `data/files.txt`. Ogni contenuto entra una volta sola: l'albero
   condivide file con i symlink (507 MB seguendoli, 123 MB di file diversi), quindi `files.txt`
   elenca gli altri come `percorso<TAB>il percorso che lo contiene`, copiati da quello sul
-  telefono. L'APK pesa 55 MB; la copia sul telefono circa 500 MB. Non symlink: il server di un mondo
+  telefono. L'APK pesa circa 80 MB; la copia sul telefono circa 830 MB. Non symlink: il server di un mondo
   non offre ai client il codice di una mod che contiene un link verso fuori, e lo sparo dello
   sparatutto smetteva di funzionare. Gli hard link la memoria delle app Android li rifiuta. Al primo avvio di ogni
   nuovo APK, `client/android_boot.cpp` li copia nella memoria dell'app, e `CNP_DATA_ROOT` indica
@@ -66,7 +66,8 @@ Funziona: la schermata del titolo, un mondo nuovo con le sue 13 stanze, i contro
   nuvole), misura il fotogramma della GPU con `glFinish` e tiene il migliore sotto i 14 ms; poi
   scrive dove va il fotogramma (`graphics:` in logcat) e salva le opzioni. Sul Redmi: livello 1
   22,8 ms, livello 0 18,1 ms, scelto il livello 0. Le nuvole erano circa il 45% di un fotogramma
-  (ora sono un'opzione, nella pagina Video); i portali sono la parte più grande rimasta. Tutto si
+  (prima che il loro rumore fosse una texture, 2026-12-26: da allora non misurate su un telefono; i livelli di
+  mezzo le hanno leggere. Sono un'opzione, nella pagina Video); i portali sono la parte più grande rimasta. Tutto si
   può cambiare dalla pagina Opzioni.
 - **Testo e pannelli alla risoluzione dello schermo.** Il mondo è disegnato alla risoluzione del
   livello, poi HUD, menu e pulsanti touch sopra, a quella della finestra (`gfx_ui_native`); prima

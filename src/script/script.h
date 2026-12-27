@@ -313,6 +313,8 @@ typedef struct script_host {
     // The mouse kept by the game under that camera, and how far it was moved
     // since the last call, in degrees (core.view_mouse).
     int (*view_mouse)(void *ud, int hold, float *dx, float *dy);
+    // The mouse turning the camera round a body that drives (core.view_free).
+    int (*view_free)(void *ud, int on, double lift, float *yaw, float *idle);
     // Those cameras turned about where they look (core.view_roll), and the
     // player's own body turned over as it is drawn (core.body_turn).
     void (*view_roll)(void *ud, double degrees);
@@ -340,6 +342,7 @@ typedef struct script_host {
     void (*storm_funnel)(void *ud, int slot, double x, double y, double z, int on);   // a twister drawn
     void (*overcast)(void *ud, double amount);   // a grey sky over the hours, 0..1
     void (*sky_flash)(void *ud, double amount);  // a bolt lighting the land, this frame, 0..1
+    void (*sky_cosmos)(void *ud, double amount, double x, double y, double z);   // other universes for a sky
     void (*sky_eclipse)(void *ud, double amount);   // the moon over the sun, 0..1
     void (*cloud_sea)(void *ud, double base, double top);   // the sky's clouds again, lower
     // A mist over this world, and the lights that show in it: its thickness
@@ -352,6 +355,8 @@ typedef struct script_host {
     void (*mist_light)(void *ud, int slot, double x, double y, double z, double reach, double r, double g, double b);
     void (*night_sight)(void *ud, double amount);   // drawn no darker than this, 0..1
     void (*world_glow)(void *ud, double r, double g, double b);   // this world's least light
+    // The player's torch: a cone of light on the world, reach 0 for none.
+    void (*light_beam)(void *ud, double x, double y, double z, double dx, double dy, double dz, double reach, double angle, int r, int g, int b);
     int (*held_id)(void *ud, int player);   // core.held_id: the hand's stack's number
     int (*held_set_id)(void *ud, int player, int id);
     int (*ghost_cell)(void *ud, int x, int y, int z, int colour);   // a block seen through where it would go
@@ -401,6 +406,10 @@ typedef struct script_host {
     int (*mobs_near)(void *ud, double x, double y, double z, double r, double *out, int max);
     int (*mob_ids)(void *ud, double x, double y, double z, double r, int all, int *out, int max);
     int (*mob_pos)(void *ud, int id, double *x, double *y, double *z);
+    int (*mob_hand)(void *ud, int id, double *x, double *y, double *z);
+    // A place of a body as this picture has it, and how what is fixed there is turned (core.body_spot).
+    int (*body_spot)(void *ud, int id, float right, float up, float ahead, float yaw, float pitch, float roll,
+                     double *x, double *y, double *z, float *out_yaw, float *out_pitch, float *out_roll);
     int (*mob_goto)(void *ud, int id, int x, int y, int z);
     int (*mob_going)(void *ud, int id);
     int (*mob_act)(void *ud, int id, const char *clip, const char *item);
@@ -409,6 +418,7 @@ typedef struct script_host {
     // A herder's (core.mob_kind, mob_love, mob_keep, mob_shear_now).
     const char *(*mob_kind)(void *ud, int id);
     int (*body_player)(void *ud, int id);   // whose body an entity is: a player id, 0 none
+    int (*player_body)(void *ud, int player);   // and the other way about: the entity, 0 none
     int (*mob_love)(void *ud, int id);
     int (*mob_keep)(void *ud, int id, int on);
     int (*mob_shear_now)(void *ud, int id, int drop);
@@ -784,13 +794,21 @@ typedef struct script_host {
     // what is behind it, seen through (a kart's ghost); `tint` is its
     // tint_1..3 colours, as a worn piece's (core.player_wear). `clip`, when
     // not empty, poses it by that clip of its model at `time` seconds,
-    // wrapped round the clip's length (a creature a mod draws, mods/ghost).
+    // wrapped round the clip's length (a creature a mod draws, mods/ghost);
+    // `clip2` at `time2` laid over it by `mix`, 0..1: one passing into the other.
+    // `on`, when not 0, is the model whose clips those are and which wears this one: a
+    // piece made on its bones (a face) goes where they do.
     int (*render_model)(void *ud, int model, double x, double y, double z, double yaw,
                         double scale, double pitch, double roll, double dissolve, double alpha,
-                        int tint, const char *clip, double time);
+                        int tint, const char *clip, double time, const char *clip2, double time2, double mix,
+                        int on);
+    // And this player's own body as it is now (core.render.own_body), somewhere
+    // else: what it wears, its paint, its pose, and what it drives with it.
+    int (*render_own_body)(void *ud, double x, double y, double z, double yaw, double scale, double pitch,
+                           double roll);
     // And an effect of light (core.render.fx): a kind by name ("glow", "flame",
     // "ring", "frost", "bolt", "slash", "sparks", "vortex", "jet", "streak",
-    // "aurora", "smoke", "aura", "rift", "breach", "beam", "field"), where and how big, its colour, how far through its life it is
+    // "aurora", "smoke", "aura", "rift", "breach", "beam", "field", "cone"), where and how big, its colour, how far through its life it is
     // (0..1), and for a bolt, a jet, a streak or an aurora where it ends.
     int (*render_fx)(void *ud, const char *kind, double x, double y, double z, double size, int r,
                      int g, int b, int a, double t, double x2, double y2, double z2);
@@ -846,6 +864,10 @@ typedef struct script_host {
     double (*hud_aspect)(void *ud);   // the screen's width over its height; 0 with no screen
     const char *(*hud_tr)(void *ud, const char *text);   // the text in the player's language
     double (*hud_scale)(void *ud);    // the interface's size factor (Options > Video); 1 normal
+    // core.hud.bar(top) and core.hud.above(y): the bars over the hotbar, kept
+    // count of, and where a line goes to be over them.
+    void (*hud_bar)(void *ud, double top);
+    double (*hud_above)(void *ud, double y);
     int (*hud_rect)(void *ud, double x, double y, double w, double h, int r, int g, int b,
                     int a);
     // A picture from this world's media (a mod's textures), by file name.

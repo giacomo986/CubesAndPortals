@@ -16,7 +16,7 @@ W.kind("fila_corpo", 3)
 W.kind("fila_coda", 3)
 
 local T = {}
-type Row = { all: { W.Body }, trail: { { x: number, y: number, z: number } }, x: number, y: number, z: number, a: number, does: string, t: number, rests: number, fast: number, word: number, p: number, hit: boolean, next: number, steps: number, lash: number, stops: number, fx: number, fz: number }
+type Row = { all: { W.Body }, trail: { { x: number, y: number, z: number } }, x: number, y: number, z: number, a: number, does: string, t: number, rests: number, fast: number, word: number, p: number, hit: boolean, next: number, steps: number, lash: number, stops: number, fx: number, fz: number, loose: number, paid: boolean }
 local all: { Row } = {}
 function T.add(x: number, y: number, z: number): boolean
     local h = W.floor(x, y, z)
@@ -25,7 +25,7 @@ function T.add(x: number, y: number, z: number): boolean
     local px, _, pz = core.player_pos(p)
     if px == nil then return false end
     local a = math.atan2(pz - z, px - x)
-    local g: Row = { all = {}, trail = {}, x = x, y = h, z = z, a = a, does = "comes", t = 0, rests = 2, fast = 0, word = 0, p = p, hit = false, next = 0, steps = 0, lash = 3, stops = 0, fx = 0, fz = 0 }
+    local g: Row = { all = {}, trail = {}, x = x, y = h, z = z, a = a, does = "comes", t = 0, rests = 2, fast = 0, word = 0, p = p, hit = false, next = 0, steps = 0, lash = 3, stops = 0, fx = 0, fz = 0, loose = 0, paid = false }
     for i = 1, LONG do
         local b = W.spawn(if i == 1 then "fila_testa" elseif i == LONG then "fila_coda" else "fila_corpo", x, h, z, HP)
         if b == nil then break end
@@ -118,7 +118,7 @@ local function step(g: Row, dt: number): boolean
             C.burst("polvere", x, y + 0.5, z)
             g.fast = math.max(0, g.fast - 0.3)
             if #g.all == 0 then
-                for _ = 1, 3 do W.beaten(p, x, y, z) end
+                if g.loose == 0 then for _ = 1, 3 do W.beaten(p, x, y, z) end end
                 return false
             end
             kinds(g)
@@ -228,6 +228,41 @@ local function step(g: Row, dt: number): boolean
     return true
 end
 table.insert(W.steps, function(dt: number) for i = #all, 1, -1 do if not step(all[i], dt) then table.remove(all, i) end end end)
+-- A harpoon tears a seat off, whichever it is; the rest closes up and goes on.
+table.insert(W.prey, function(offer)
+    for _, g in all do
+        for _, b in g.all do
+            offer(b.id, 0.9, function(p: number)
+                local i = table.find(g.all, b)
+                if i then table.remove(g.all, i) end
+                g.loose += 1
+                g.fast = math.min(3, g.fast + 0.2)
+                kinds(g)
+                for _, o in g.all do o.clip = "" end
+                local x, y, z = core.mob_pos(b.id)
+                if x and y and z then W.sound("fila_stacca", x, y, z) end
+                local gone = false
+                local function dies()
+                    if gone then return end
+                    gone = true
+                    g.loose -= 1
+                    local ax, ay, az = core.mob_pos(b.id)
+                    W.falls(b)
+                    if #g.all == 0 and g.loose == 0 and not g.paid then
+                        g.paid = true
+                        for _ = 1, 3 do W.beaten(p, ax or x or 0, ay or y or 0, az or z or 0) end
+                    end
+                end
+                local c = W.caught(b, HP, dies)
+                c.hurts = function(n: number)
+                    b.hp -= n
+                    if b.hp <= 0 then dies() end
+                end
+                return c
+            end)
+        end
+    end
+end)
 table.insert(W.used, function(p: number, id: number): boolean
     for _, g in all do
         for i, b in g.all do

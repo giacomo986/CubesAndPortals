@@ -66,6 +66,17 @@ void main()
         vec3 right = normalize(cross(up0, n));
         vec3 up    = cross(n, right);
         p = C + (right * aCorner.x + up * aCorner.y) * uSize * 1.3;
+    } else if (uKind == 17) {
+        // A cone is mostly looked along, from beside its lamp: it widens
+        // across the line its two ends make on the screen, not across the
+        // line itself, so its far end is as wide as the spot it lights.
+        vec3 a     = (uView * vec4(C, 1.0)).xyz;
+        vec3 b     = (uView * vec4(E, 1.0)).xyz;
+        vec2 along = b.xy / max(-b.z, 0.05) - a.xy / max(-a.z, 0.05);
+        vec2 over  = length(along) > 1e-4 ? normalize(vec2(-along.y, along.x)) : vec2(1.0, 0.0);
+        vec3 right = vec3(uView[0][0], uView[1][0], uView[2][0]);
+        vec3 up    = vec3(uView[0][1], uView[1][1], uView[2][1]);
+        p = mix(C, E, aCorner.y * 0.5 + 0.5) + (right * over.x + up * over.y) * aCorner.x * uSize;
     } else if (uKind == 16) {
         // A field faces the eye from in front of what it holds -- brought a
         // radius nearer and shrunk to look as wide -- so its lattice is seen
@@ -439,6 +450,17 @@ void main()
                + rim * shell * 0.75 + halo * 0.5) * shim * lit
             + flash * (shell * (0.25 + rim) + halo) * 0.9;
         hot = rim * 0.35 + lines * sweep * 0.6 + flash * 0.8;
+    } else if (uKind == 17) {    // cone: light in the air, brightest at the lamp, motes of dust in it
+        float along = uv.y * 0.5 + 0.5;
+        float wide  = mix(0.02, 1.0, along);
+        float d     = abs(uv.x) / wide;
+        float body  = smoothstep(1.0, 0.35, d) * (0.75 + 0.25 * smoothstep(0.55, 0.95, d));
+        float haze  = 0.8 + 0.4 * (fbm(vec2(uv.x * 3.0 + uTime * 0.05, along * 7.0 - uTime * 0.12)) - 0.5);
+        vec2  dc    = vec2(uv.x * 26.0, along * 60.0 - uTime * 0.7);
+        vec2  df    = fract(dc) - 0.5;
+        float dust  = step(0.965, hash(floor(dc))) * exp(-dot(df, df) * 40.0);
+        b   = body * (haze + dust * 1.5) * 1.2 * smoothstep(0.0, 0.012, along) * smoothstep(1.0, 0.3, along) * fade;
+        hot = 0.0;
     } else {                     // vortex: arms wound about the middle
         float arms = 0.5 + 0.5 * sin(ang * 3.0 + r * 9.0 - uTime * 6.0);
         float n    = fbm(vec2(ang * 2.0 + uTime, r * 4.0));
@@ -497,7 +519,7 @@ void main()
 int fx_kind_named(const char *name)
 {
     static const char *const kNames[] = {"glow", "flame", "ring", "frost", "bolt", "slash", "sparks", "vortex", "jet",
-                                         "streak", "aurora", "smoke", "aura", "rift", "breach", "beam", "field"};
+                                         "streak", "aurora", "smoke", "aura", "rift", "breach", "beam", "field", "cone"};
     for (int k = 0; k < (int)FxKind::Count; ++k)
         if (name && std::strcmp(name, kNames[k]) == 0) return k;
     return -1;

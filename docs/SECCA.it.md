@@ -31,3 +31,6 @@ La sentinella dell'entità finale che si sconfigge con Vela. Mondo: `games/secca
 * I modelli li scrivono `tools/make_lanterna.py` e `tools/make_secca_ships.py` (che parte dalla Morsalto degli
   add-on), i suoni `tools/make_secca_sounds.py`, le trame `tools/make_secca_textures.py`.
 * Nel mondo non nasce nessun'altra creatura.
+* Mentre Vela aspetta, il ponte è fatto di blocchi e non può muoversi: si muove il mare con tutto quello che ha sopra,
+  e la nave solo quanto reggono i piedi. Vele e bandiere hanno ossa proprie (`windy` in `tools/make_secca_ships.py`).
+* I volti sono pezzi indossati (`core.mob_wear`): serve un motore con il commit 812d2aaf, prima non si disegnavano.

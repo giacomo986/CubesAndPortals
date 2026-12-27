@@ -537,7 +537,9 @@ float g_volume = 1.0f;   // the whole game's, 0..1 (snd_set_volume)
 // standing near is a loop like any other, so it is left out where it is heard.
 float g_music = 1.0f;   // the music's own volume, 0..1, on top of g_volume (the options' Music)
 int   g_shadow_size = 2048;   // the sun's shadow map, texels a side; 0 is no shadows
-bool  g_clouds = true;   // the sky's cloud layer, the dearest pass on a phone (docs/ANDROID.md)
+// The sky's cloud layer: 0 none, 1 full, 2 light (fewer samples, the same
+// clouds). In this order because an older build reads anything but 0 as on.
+int   g_clouds = 1;
 bool  g_classic_light = false;   // the light as it was before the rework (WorldRenderer::set_classic)
 int   g_display       = 0;       // 0 window, 1 borderless, 2 full screen; F11 or the video options
 bool  g_window_measured = false;
@@ -633,10 +635,10 @@ std::string g_addon_species;
 // 8 ms, down while it is over 14 -- a 60 fps frame is 16.7, and the rest of
 // the game (mobs, portals, a crowd) needs the room. It stops where the
 // direction turns or a tier runs out, and saves.
-struct Tier { float res, view; int shadows; float portal; bool clouds; };
+struct Tier { float res, view; int shadows; float portal; int clouds; };
 constexpr Tier kTiers[] = {
-    {0.33f, 64.0f, 0, 0.5f, false}, {0.5f, 96.0f, 0, 0.5f, false}, {0.67f, 128.0f, 0, 0.75f, false},
-    {0.8f, 192.0f, 1024, 1.0f, true}, {1.0f, 256.0f, 2048, 1.0f, true},
+    {0.33f, 64.0f, 0, 0.5f, 0}, {0.5f, 96.0f, 0, 0.5f, 0}, {0.67f, 128.0f, 0, 0.75f, 2},
+    {0.8f, 192.0f, 1024, 1.0f, 2}, {1.0f, 256.0f, 2048, 1.0f, 1},
 };
 constexpr int kTierCount = (int)(sizeof kTiers / sizeof kTiers[0]);
 
@@ -806,7 +808,7 @@ void load_options(bool &debug)
         else if (key == "outline") g_outline = value != 0.0f;
         else if (key == "view_limit") WorldRenderer::view_limit = std::clamp(value, 64.0f, 512.0f);
         else if (key == "plain_storm") WorldRenderer::plain_storm = value != 0.0f;
-        else if (key == "clouds") g_clouds = value != 0.0f;
+        else if (key == "clouds") g_clouds = value == 0.0f ? 0 : value == 2.0f ? 2 : 1;
         else if (key == "fov") g_fov_y = g_fov_base = std::clamp(value, 60.0f, 110.0f) * kPi / 180.0f;
         else if (key == "portal_detail") g_portal_scale = std::clamp(value, 0.1f, 1.0f);
         else if (key == "update_check") g_update_check = value != 0.0f;
@@ -835,7 +837,7 @@ void save_options(bool debug)
         << "\ndisplay " << g_display << "\nres_w " << g_res_w << "\nres_h " << g_res_h
         << "\nvsync " << (g_vsync ? 1 : 0) << "\nfps_limit " << g_fps_limit
         << "\nbrightness " << g_brightness << "\ngamma " << g_gamma << "\noutline " << (g_outline ? 1 : 0) << "\nview_limit " << WorldRenderer::view_limit
-        << "\nplain_storm " << (WorldRenderer::plain_storm ? 1 : 0) << "\nclouds " << (g_clouds ? 1 : 0)
+        << "\nplain_storm " << (WorldRenderer::plain_storm ? 1 : 0) << "\nclouds " << g_clouds
         << "\nfov " << std::lround(g_fov_base * 180.0f / kPi)
         << "\nportal_detail " << g_portal_scale << "\nupdate_check " << (g_update_check ? 1 : 0)
         << "\nui_size " << g_ui_size << "\npc_tested " << (g_pc_tested ? 1 : 0)
@@ -1005,6 +1007,14 @@ struct Session {
 
     std::vector<Body> bodies;
 
+    // Where the right fist of each body holding something was when it was last
+    // drawn, and when (core.mob_hand).
+    struct Fist {
+        Vec3   at;
+        double when = 0.0;
+    };
+    std::unordered_map<uint64_t, Fist> fists;
+
     // The creatures drawn last frame, by id, and the ones that have gone since
     // -- killed, or out of reach -- fading out where they were last seen
     // (fade_the_gone).
@@ -1050,17 +1060,26 @@ struct Session {
         float  stepped   = 0.0f;   // and how many at its last step heard (sound_steps)
         Vec3   velocity;           // m/s, eased: what somebody else's flight leans by
 
-        // Somebody else's body glides from where it was drawn to each new
-        // position the server sends, over the time between two of them
-        // (glide), instead of jumping twenty times a second.
+        // Somebody else's body is drawn gliding through the positions the
+        // server sends (glide), instead of jumping twenty times a second: the
+        // last two of them, and where it was drawn.
         Vec3   glide_from, glide_to, shown;
-        float  yaw_from = 0.0f, yaw_to = 0.0f, shown_yaw = 0.0f;
-        // And a tumbling creature's whole turn (protocol 114), as a
-        // quaternion x y z w: a box rolling over turns about any axis, and its
-        // three angles cannot be eased one at a time.
-        float  turn_from[4] = {0, 0, 0, 1}, turn_to[4] = {0, 0, 0, 1};
+        float  shown_yaw = 0.0f;
         double glide_at = -1.0, glide_seen = 0.0, glide_used = 0.0;
         float  glide_gap = 0.05f;
+        // The last places said, each with the server's clock when it was there,
+        // and how far that clock is from this one (glide). A tumbling
+        // creature's whole turn (protocol 114) as a quaternion x y z w: a box
+        // rolling over turns about any axis, and its three angles cannot be
+        // eased one at a time.
+        struct Said {
+            double at = 0.0;
+            Vec3   pos;
+            float  yaw     = 0.0f;
+            float  turn[4] = {0, 0, 0, 1};
+        } said[4];
+        int    said_count = 0;
+        double said_ahead = 0.0;
 
         struct Playing {
             std::string name, was;
@@ -1150,6 +1169,13 @@ struct Session {
     // far it went since the world's code last asked, in degrees.
     bool  iso_mouse  = false;
     float iso_look_x = 0.0f, iso_look_y = 0.0f;
+    // The camera turned by the mouse round a body that drives (core.view_free):
+    // radians to the right of straight behind, how much higher it is, and the
+    // seconds since the mouse was last moved.
+    bool  free_on   = false;
+    float free_yaw  = 0.0f;
+    float free_lift = 0.0f;
+    float free_idle = 1000.0f;
     // Those cameras turned about where they look (core.view_roll), and this
     // player's own body turned over about its middle (core.body_turn): radians.
     float iso_roll   = 0.0f;
@@ -1274,6 +1300,7 @@ struct Session {
     double funnel[16]{};   // core.storm_funnel: four of x, y, z, on
     float overcast = 0.0f;   // core.overcast: how grey the sky of the hour is, 0..1
     float flash    = 0.0f;   // core.sky_flash: a bolt's light this frame, 0..1
+    float cosmos[4] = {0.0f, 0.0f, 1.0f, 0.0f};   // core.sky_cosmos: its planet's way, and how much, 0..1
     float eclipse  = 0.0f;   // core.sky_eclipse: the moon over the sun, 0..1
     Mist  mist;                            // core.mist, core.mist_beam, core.mist_shade, core.mist_light
     float cloud_sea[2] = {0.0f, 0.0f};   // core.cloud_sea: a second layer's bottom and top
@@ -2053,6 +2080,12 @@ struct Scene {
     BlockId     off_block  = kAir;
     uint32_t    off_tag    = 0;
     uint8_t     piece_turn = 0;      // quarter turns a track piece in hand is given (Z / X)
+    // The top of the bars over the hotbar, a fraction of the height: the
+    // engine's own this frame, and what the mods said of theirs (core.hud.bar)
+    // this frame and the last -- a pass may ask before the bar's own is drawn.
+    float       bars_top       = 1.0f;
+    float       mod_bars_now   = 1.0f;
+    float       mod_bars_last  = 1.0f;
     float       nitro      = -1.0f;  // the kart's nitro gauge, 0..1; -1 on foot
     bool        working    = false;  // the left button down on something: a dig, a hit
     // What the arms seen in first person are doing with the body, when that
@@ -2550,6 +2583,9 @@ struct BodyWay {
 };
 std::vector<BodyWay> body_ways(Scene &s, Session &w);
 PortalCut            body_cut(const std::vector<BodyWay> &ways, const AABB &box, bool &copy);
+void draw_worn(ModelStore &models, const SkinnedModel &body, const std::vector<float> &posed, const std::string &name,
+               const Mat4 &projection, const Mat4 &view, const Mat4 &place, uint16_t tint, const char *clip = nullptr,
+               std::vector<float> *out = nullptr);
 
 // core.portal_ray: through the openings of this world a body is carried
 // through (body_ways): what a pass draws held up to one goes where it does.
@@ -2578,7 +2614,7 @@ int host_portal_ray(void *ud, double x, double y, double z, float dx, float dy, 
 // block's model is drawn (wire_model_draw) -- or posed by one of its clips.
 int host_render_model(void *ud, int model, double x, double y, double z, double yaw, double scale,
                       double pitch, double roll, double dissolve, double alpha, int tint, const char *clip,
-                      double time)
+                      double time, const char *clip2, double time2, double mix, int on)
 {
     Scene *s = static_cast<Scene *>(ud);
     if (!s->in_pass) {
@@ -2587,19 +2623,27 @@ int host_render_model(void *ud, int model, double x, double y, double z, double 
     }
     if (model <= 0 || model > 0xffff || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z) ||
         !std::isfinite(yaw) || !std::isfinite(pitch) || !std::isfinite(roll) || !(scale > 0.0) ||
-        scale > 16.0 || !std::isfinite(dissolve) || !std::isfinite(alpha) || !std::isfinite(time))
+        scale > 16.0 || !std::isfinite(dissolve) || !std::isfinite(alpha) || !std::isfinite(time) ||
+        !std::isfinite(time2) || !std::isfinite(mix))
         return 0;
     ModelStore::Entry *e = s->act().models.entry((uint16_t)model);
     if (e == nullptr) return 0;
     // Posed by a clip, its time wrapped round the clip's length; a name the
     // model does not have is its bind pose.
-    const SkinnedModel &m = e->model;
+    ModelStore::Entry *wearer = on > 0 && on <= 0xffff ? s->act().models.entry((uint16_t)on) : nullptr;
+    if (on > 0 && wearer == nullptr) return 0;
+    const SkinnedModel &m = wearer != nullptr ? wearer->model : e->model;
     const int           c = (clip != nullptr && clip[0] != '\0') ? m.clip(clip) : -1;
     static std::vector<float> bones;
     if (c >= 0) {
-        const float  d  = m.clips[(size_t)c].duration;
-        const ClipAt at = {c, d > 0.0f ? (float)std::fmod(std::max(time, 0.0), (double)d) : 0.0f, 1.0f};
-        pose(m, &at, 1, nullptr, nullptr, bones);
+        const auto when = [&](int k, double t) {
+            const float d = m.clips[(size_t)k].duration;
+            return d > 0.0f ? (float)std::fmod(std::max(t, 0.0), (double)d) : 0.0f;
+        };
+        ClipAt    at[2] = {{c, when(c, time), 1.0f}, {}};
+        const int over  = (clip2 != nullptr && clip2[0] != '\0' && mix > 0.0) ? m.clip(clip2) : -1;
+        if (over >= 0) at[1] = {over, when(over, time2), (float)std::min(mix, 1.0)};
+        pose(m, at, over >= 0 ? 2 : 1, nullptr, nullptr, bones);
     }
     const Mat4 turn  = mat4_multiply(mat4_multiply(mat4_rotate_y((float)yaw), mat4_rotate_x((float)pitch)),
                                      mat4_rotate_z((float)roll));
@@ -2608,6 +2652,11 @@ int host_render_model(void *ud, int model, double x, double y, double z, double 
     // Seen through at under 1 (a kart's ghost), and never quite gone: a
     // model drawn at 0 is one a mod meant to stop drawing.
     const auto draw = [&] {
+        if (wearer != nullptr) {
+            draw_worn(s->act().models, m, c >= 0 ? bones : m.bind_pose, e->name, s->pass_projection, s->pass_view, place,
+                      (uint16_t)std::max(tint, 0));
+            return;
+        }
         e->renderer.draw(s->pass_projection, s->pass_view, place, c >= 0 ? bones : m.bind_pose, gfx_texture{0},
                          1.0f, (float)std::clamp(alpha, 0.05, 1.0), (uint32_t)std::max(tint, 0),
                          (float)std::clamp(dissolve, 0.0, 1.0));
@@ -2644,6 +2693,46 @@ int host_render_model(void *ud, int model, double x, double y, double z, double 
     }
     k.on = false;
     return 1;
+}
+
+// core.render.own_body: this machine's own body as it was last put together
+// (own_seen), whole -- whatever the eye leaves out of it from inside -- and
+// somewhere else.
+bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection, const Mat4 &view);
+int  host_render_own_body(void *ud, double x, double y, double z, double yaw, double scale, double pitch, double roll)
+{
+    Scene *s = static_cast<Scene *>(ud);
+    if (!s->in_pass) {
+        std::printf("[mod] render.own_body: only a render pass may draw\n");
+        return 0;
+    }
+    for (const double v : {x, y, z, yaw, pitch, roll})
+        if (!std::isfinite(v)) return 0;
+    if (!(scale > 0.0) || scale > 16.0 || !s->own_seen.has_value()) return 0;
+    Body b = *s->own_seen;
+    b.tumbles        = false;
+    b.center         = Vec3{x, y + (double)b.half.y, z};
+    b.yaw            = (float)-yaw;   // body_place turns a body's yaw the other way
+    b.pitch          = (float)pitch;
+    b.roll           = (float)-roll;
+    b.scale         *= (float)scale;
+    b.arms_only      = false;
+    b.rider_headless = false;
+    b.boosting       = false;   // its flames and its marks on the road are the real one's
+    b.sliding        = false;
+    // Where its fist is stays the real one's too (core.mob_hand).
+    auto      &fists = s->act().fists;
+    const auto it    = fists.find(b.id);
+    const auto fist  = it != fists.end() ? std::optional(it->second) : std::nullopt;
+    auto &marks      = s->act().mark_last;
+    const auto mark  = marks.find(b.id);
+    const auto last  = mark != marks.end() ? std::optional(mark->second) : std::nullopt;
+    if (last) marks.erase(b.id);
+    const bool ok = draw_body_model(*s, s->act(), b, s->pass_projection, s->pass_view);
+    if (fist) fists[b.id] = *fist;
+    else fists.erase(b.id);
+    if (last) marks[b.id] = *last;
+    return ok ? 1 : 0;
 }
 
 // core.render.fx: an effect of light, inside a pass (render/fx_render.h).
@@ -3112,6 +3201,25 @@ void host_hud_zoom(void *ud, double x, double y, double k)
     s->hud_zx = x;
     s->hud_zy = y;
     s->hud_zk = std::clamp(k, 0.1, 10.0);
+}
+
+// core.hud.bar: the top of a bar a mod drew over the hotbar; core.hud.above:
+// where a line whose foot would be at y goes instead, to be over all of them.
+// Both in what the pass draws in, zoom and all.
+void host_hud_bar(void *ud, double top)
+{
+    Scene *s = static_cast<Scene *>(ud);
+    if (!s->in_hud_pass || !std::isfinite(top)) return;
+    top             = s->hud_zy + (top - s->hud_zy) * s->hud_zk;
+    s->mod_bars_now = std::min(s->mod_bars_now, (float)std::clamp(top, 0.3, 1.0));
+}
+
+double host_hud_above(void *ud, double y)
+{
+    const Scene *s = static_cast<Scene *>(ud);
+    const double top  = std::min({s->bars_top, s->mod_bars_last, s->mod_bars_now});
+    const double clear = s->hud_zy + (top - 0.008 - s->hud_zy) / s->hud_zk;
+    return top < 1.0 ? std::min(y, clear) : y;
 }
 
 // (x, y) is the middle of the line; `align` 0 puts its left end there instead,
@@ -6104,6 +6212,18 @@ int host_view_mouse(void *ud, int hold, float *dx, float *dy)
     return 1;
 }
 
+// core.view_free.
+int host_view_free(void *ud, int on, double lift, float *yaw, float *idle)
+{
+    Session &w  = static_cast<Scene *>(ud)->act();
+    w.free_on   = on != 0;
+    w.free_lift = on && std::isfinite(lift) ? (float)std::clamp(lift, 0.0, 4.0) : 0.0f;
+    if (!w.free_on) w.free_yaw = 0.0f, w.free_idle = 1000.0f;
+    *yaw  = w.free_yaw * 57.2957795f;
+    *idle = w.free_idle;
+    return 1;
+}
+
 // core.view_roll and core.body_turn: what is drawn, and nothing of where
 // anybody stands or which way they look.
 void host_view_roll(void *ud, double degrees)
@@ -6319,6 +6439,15 @@ void host_sky_flash(void *ud, double amount)
     if (std::isfinite(amount)) static_cast<Scene *>(ud)->act().flash = (float)std::clamp(amount, 0.0, 1.0);
 }
 
+void host_sky_cosmos(void *ud, double amount, double x, double y, double z)
+{
+    const double len = std::sqrt(x * x + y * y + z * z);
+    if (!std::isfinite(amount) || !std::isfinite(len)) return;
+    float *c = static_cast<Scene *>(ud)->act().cosmos;
+    if (len > 1e-6) c[0] = (float)(x / len), c[1] = (float)(y / len), c[2] = (float)(z / len);
+    c[3] = (float)std::clamp(amount, 0.0, 1.0);
+}
+
 void host_sky_eclipse(void *ud, double amount)
 {
     if (std::isfinite(amount)) static_cast<Scene *>(ud)->act().eclipse = (float)std::clamp(amount, 0.0, 1.0);
@@ -6437,6 +6566,24 @@ void host_world_glow(void *ud, double r, double g, double b)
     float *glow = static_cast<Scene *>(ud)->act().world_glow;
     glow[0] = (float)std::clamp(r, 0.0, 1.0), glow[1] = (float)std::clamp(g, 0.0, 1.0),
     glow[2] = (float)std::clamp(b, 0.0, 1.0);
+}
+
+void host_light_beam(void *ud, double x, double y, double z, double dx, double dy, double dz, double reach, double angle,
+                     int r, int g, int b)
+{
+    for (const double v : {x, y, z, dx, dy, dz, reach, angle})
+        if (!std::isfinite(v)) return;
+    WorldRenderer::Beam beam;
+    const double len = std::sqrt(dx * dx + dy * dy + dz * dz);
+    if (reach > 0.0 && len > 1e-6) {
+        beam.at[0] = x, beam.at[1] = y, beam.at[2] = z;
+        beam.dir[0] = (float)(dx / len), beam.dir[1] = (float)(dy / len), beam.dir[2] = (float)(dz / len);
+        beam.reach  = (float)std::min(reach, 64.0);
+        beam.cosine = (float)std::cos(std::clamp(angle, 0.02, 1.5));
+        const int rgb[3] = {r, g, b};
+        for (int i = 0; i < 3; ++i) beam.rgb[i] = (float)std::clamp(rgb[i], 0, 255) / 255.0f;
+    }
+    static_cast<Scene *>(ud)->act().world_render.set_beam(beam);
 }
 
 void host_night_sight(void *ud, double amount)
@@ -6566,9 +6713,52 @@ int host_mob_pos(void *ud, int id, double *x, double *y, double *z)
     if (s->conn != nullptr)
         for (const net::RemotePlayer &p : s->conn->players())
             if (p.kind == net::EntityKind::Mob && (uint32_t)p.id == (uint32_t)id) {
-                *x = p.x, *y = p.y, *z = p.z;
+                // Where it was drawn this frame (glide), not where it was last said to be.
+                const auto m = s->act().motion.find(p.id);
+                const bool drawn = m != s->act().motion.end() && plat_time() - m->second.glide_used < 0.25;
+                const Vec3 at = drawn ? m->second.shown : Vec3{p.x, p.y, p.z};
+                *x = at.x, *y = at.y, *z = at.z;
                 return 1;
             }
+    return 0;
+}
+
+int host_mob_hand(void *ud, int id, double *x, double *y, double *z)
+{
+    Scene     *s     = static_cast<Scene *>(ud);
+    auto      &fists = s->act().fists;
+    const auto it    = fists.find((uint64_t)(uint32_t)id);
+    if (it == fists.end()) return 0;
+    if (plat_time() - it->second.when > 0.1) {
+        fists.erase(it);
+        return 0;
+    }
+    *x = it->second.at.x, *y = it->second.at.y, *z = it->second.at.z;
+    return 1;
+}
+
+// core.body_spot: a place of a body as this picture has it (body_place).
+Mat4 body_place(const Body &b);
+int  host_body_spot(void *ud, int id, float right, float up, float ahead, float yaw, float pitch, float roll,
+                    double *x, double *y, double *z, float *out_yaw, float *out_pitch, float *out_roll)
+{
+    Scene *s = static_cast<Scene *>(ud);
+    for (const float v : {right, up, ahead, yaw, pitch, roll})
+        if (!std::isfinite(v)) return 0;
+    for (const Body &b : s->act().bodies) {
+        if (id == 0 ? b.id != kOwnBody : (b.id == kOwnBody || (uint32_t)b.id != (uint32_t)id)) continue;
+        const Mat4 body = body_place(b);
+        const Vec3 at   = mat4_transform_point(body, Vec3{right, up, -ahead});
+        const Mat4 on   = mat4_multiply(
+            body, mat4_multiply(mat4_rotate_y(yaw), mat4_multiply(mat4_rotate_x(pitch), mat4_rotate_z(roll))));
+        // Out of Ry Rx Rz, as host_render_model puts them together.
+        const float k = b.scale > 0.0f ? b.scale : 1.0f;
+        *x = at.x, *y = at.y, *z = at.z;
+        *out_pitch = std::asin(std::clamp(-on.at(1, 2) / k, -1.0f, 1.0f));
+        *out_yaw   = std::atan2(on.at(0, 2), on.at(2, 2));
+        *out_roll  = std::atan2(on.at(1, 0), on.at(1, 1));
+        return 1;
+    }
     return 0;
 }
 
@@ -8280,6 +8470,17 @@ std::vector<int8_t> tools_shown(const SkinnedModel &m, const std::string &hand)
     return show;
 }
 
+bool has_joint(const SkinnedModel &m, const std::string &name)
+{
+    return std::find(m.joint_names.begin(), m.joint_names.end(), name) != m.joint_names.end();
+}
+
+// Whether a model carries the tool `hand` itself.
+bool arms_tool(const SkinnedModel &m, const std::string &hand)
+{
+    return has_joint(m, "tool_" + item_short_name(hand));
+}
+
 // A joint named "gaze" or "gaze_<anything>" looks at whoever is watching: each
 // machine turns it towards its own camera, after the clip has posed it -- a
 // blink or a dart of the clip's stays on top. It turns about where it stands,
@@ -8488,8 +8689,8 @@ struct WornLit {
 };
 void draw_worn(ModelStore &models, const SkinnedModel &body, const std::vector<float> &posed,
                const std::string &name, const Mat4 &projection, const Mat4 &view,
-               const Mat4 &place, uint16_t tint, const char *clip = nullptr,
-               std::vector<float> *out = nullptr)
+               const Mat4 &place, uint16_t tint, const char *clip,
+               std::vector<float> *out)
 {
     ModelStore::Entry *piece = model_named(models, name);
     if (piece == nullptr || !piece->model.skinned()) return;
@@ -8643,7 +8844,6 @@ void draw_pack_tools(ModelStore &models, const SkinnedModel &piece, const std::v
     }
 }
 
-Mat4 body_place(const Body &b);
 
 // The extras a livery names (net::kLiveryHeadShift), 1 on: the model
 // "<player model>_<extra>" (tools/make_wear_cubes.py). Their order is the
@@ -9342,8 +9542,15 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
     // What is worn and held goes on whoever wears it: the rider when there is
     // one, never the vehicle -- a kart has no chest, and a pack bound to one
     // stood where it was made, about the driver's head.
+    ModelStore::Entry *r       = b.rider != 0 ? w.models.entry(b.rider) : nullptr;
+    const bool         vehicle = e->model.skinned() && (r != nullptr || has_wheels(e->model));
     static std::vector<float> posed;   // one draw at a time
     const auto face = [&](const ModelStore::Entry &on) {
+        // A mod that dresses it in looks of its own (core.mob_wear) moves the
+        // whole face: a blink of ours would be drawn over them.
+        for (const uint16_t id : b.dress)
+            if (const ModelStore::Entry *piece = id != 0 ? w.models.entry(id) : nullptr)
+                if (piece->name.rfind(on.name + "_eyes_", 0) == 0 || piece->name.rfind(on.name + "_mouth_", 0) == 0) return;
         const auto it = w.motion.find(b.id);
         if (it == w.motion.end()) return;
         const bool weak = b.id == kOwnBody && s.hotbar.health_max > 0 && s.hotbar.health * 4 <= s.hotbar.health_max;
@@ -9383,10 +9590,23 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
         const char *gait = b.speed > 6.0f ? "worn_run" : b.speed > 0.6f ? "worn_walk" : "worn_idle";
         for (int k = 0; k < 10; ++k)
             if (const ModelStore::Entry *piece = b.dress[k] != 0 ? w.models.entry(b.dress[k]) : nullptr)
-                if (b.dress[k] != b.model && vehicle_part(e->name, piece->name).empty())   // the vehicle's own
+                // Not a vehicle's own part -- and only a vehicle has any: a face
+                // named for its body (tobia_eyes_sad on tobia) is worn.
+                if (b.dress[k] != b.model && (!vehicle || vehicle_part(e->name, piece->name).empty()))
                     draw_worn(w.models, on.model, posed, fitted_piece(w.models, on.name, piece->name), projection, view,
                               place, b.dress_tint[k], gait);
         if (b.hand_known) {
+            const SkinnedModel &m = on.model;
+            for (int j = 0; j < m.joint_count; ++j)
+                if (m.joint_names[(size_t)j] == "hand_R") {
+                    const float *bone = &posed[(size_t)j * 12];
+                    const Vec3   grip = m.joint_rest[(size_t)j] + Vec3{0.0f, -0.05f, -0.01f};
+                    const Vec3   at{bone[0] * grip.x + bone[1] * grip.y + bone[2] * grip.z + bone[3],
+                                    bone[4] * grip.x + bone[5] * grip.y + bone[6] * grip.z + bone[7],
+                                    bone[8] * grip.x + bone[9] * grip.y + bone[10] * grip.z + bone[11]};
+                    w.fists[b.id] = {mat4_transform_point(place, at), plat_time()};
+                    break;
+                }
             const int arms_clip = b.clips[2].clip;
             const std::string arms = arms_clip >= 0 && arms_clip < (int)on.model.clips.size()
                                          ? on.model.clips[(size_t)arms_clip].name
@@ -9400,10 +9620,9 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
                                 b.off_tag, light, &arms, true);
         }
     };
-    ModelStore::Entry *r = b.rider != 0 ? w.models.entry(b.rider) : nullptr;
     // A vehicle with nobody in it too: a kart parked (games/track's podium)
     // wears its parts and its paint as a driven one does.
-    if (e->model.skinned() && (r != nullptr || has_wheels(e->model))) {
+    if (vehicle) {
         // A vehicle: its own pieces on its own bones, the parts they replace
         // left out of it, and painted when it wears itself (vehicle_part).
         wheel_pose(e->model, b, posed);
@@ -10649,6 +10868,7 @@ void apply_clocks(Scene &s)
         w.world_render.set_night_sight(std::max(w.night_sight, g_brightness));
         w.world_render.set_world_glow(w.world_glow);
         w.world_render.set_mist(w.mist);
+        w.world_render.set_cosmos(w.cosmos);
         WorldRenderer::gamma = g_gamma;
         if (w.sky_fixed) {
             for (int c = 0; c < 3; ++c) w.sky[c] = w.sky_rgb[c];
@@ -10698,7 +10918,8 @@ void apply_clocks(Scene &s)
         w.world_render.set_sky_light(&sun);
         // Still while a gate captures: its frames compare a view against a
         // reference taken a few frames apart.
-        w.world_render.set_clouds(g_clouds, w.sky, g_capture_rt.id ? 0.0f : (float)w.wind,
+        WorldRenderer::cloud_steps = g_clouds == 2 ? 6 : 16;
+        w.world_render.set_clouds(g_clouds != 0, w.sky, g_capture_rt.id ? 0.0f : (float)w.wind,
                                   w.storm ? w.storm_rgb : nullptr);
         w.world_render.set_funnels(w.funnel);
         w.world_render.set_overcast(w.overcast);
@@ -10876,7 +11097,7 @@ void side_follow(Session &w, Vec3 head, float dt)
     w.side_cam.y += overy * (1.0f - std::exp(-dt / (overy < 0.0f ? kSideEaseDown : kSideEaseUp)));
 }
 
-void camera_follow(Scene &s, const Player &player, float dt)
+void camera_follow(Scene &s, Player &player, float dt)
 {
     side_follow(s.act(), eye_of(s, player), dt);
     // The camera from above coming or going (core.iso_view): how far it has
@@ -10943,6 +11164,24 @@ void camera_follow(Scene &s, const Player &player, float dt)
         if (!player.vehicle) s.kart_w = 0.0f;
     }
 
+    // Turned by the mouse (core.view_free): held on what it looks at through a
+    // bend, and back behind some time after, once the body goes somewhere.
+    if (Session &w = s.act(); w.free_on && w.movement.drives()) {
+        constexpr float kStays = 2.5f, kBack = 0.45f;   // seconds
+        w.free_idle = std::min(w.free_idle + dt, 1000.0f);
+        if (w.free_idle < kStays) {
+            if (std::fabs(turned) <= kCamYawJump) w.free_yaw -= turned + s.cam_yaw_lag;
+            s.cam_yaw_lag = turned = 0.0f;
+        } else if (std::fabs(player.drive_speed) > 1.0f) {
+            w.free_yaw *= std::exp(-dt / kBack);
+            if (std::fabs(w.free_yaw) < 0.002f) w.free_yaw = 0.0f;
+            player.pitch *= std::exp(-dt / kBack);   // and level: it had aimed at the ground
+        }
+        w.free_yaw = std::remainder(w.free_yaw, 6.2831853f);
+    } else {
+        w.free_yaw = 0.0f;
+    }
+
     if (s.act().view_distance <= 0.0f || !s.act().movement.drives()) {
         s.cam_yaw_lag = 0.0f;
         return;
@@ -10966,7 +11205,7 @@ void camera_follow(Scene &s, const Player &player, float dt)
 // and their yaw less what the camera has not caught up with yet.
 Vec3 camera_look(const Scene &s, const Player &player)
 {
-    return dir_from_angles(player.yaw - s.cam_yaw_lag, player.pitch);
+    return dir_from_angles(player.yaw - s.cam_yaw_lag + s.act().free_yaw, player.pitch);
 }
 
 // Where the camera is: the eye, or behind and a little above it when this world
@@ -11055,7 +11294,7 @@ float portal_pull(const Session &w, Vec3 head, Vec3 dir, float go)
 
 Vec3 camera_eye(const Scene &s, const Player &player)
 {
-    const Vec3  head = eye_of(s, player);
+    Vec3        head = eye_of(s, player);
     if (const Session &w = s.act(); iso_engaged(w)) {
         const Vec3 above = iso_center(w, head) - iso_look(w) * w.iso_distance;
         return head + (above - head) * iso_mix(w);
@@ -11066,6 +11305,7 @@ Vec3 camera_eye(const Scene &s, const Player &player)
     const float d    = s.act().view_distance * ks;
     if (d <= 0.0f) return s.driving_view ? s.rider_eye : s.seat_view ? s.seat_eye : head;
 
+    if (s.act().movement.drives()) head.y += s.act().free_lift;
     const Vec3  f    = camera_look(s, player);
     const Vec3  want = Vec3{head.x - f.x * d, head.y - f.y * d + d * 0.3f, head.z - f.z * d};
     const Vec3  to   = want - head;
@@ -11145,10 +11385,11 @@ Vec3 camera_forward(const Scene &s, const Player &player, Vec3 eye)
     }
     if (s.act().view_distance <= 0.0f)
         return s.driving_view ? mat4_transform_dir(kart_turn(player),
-                                                   dir_from_angles(0.0f, player.pitch - kDriverLooksDown))
+                                                   dir_from_angles(s.act().free_yaw, player.pitch - kDriverLooksDown))
                               : player.forward();
     const Vec3  f   = camera_look(s, player);
     Vec3        at  = eye_of(s, player) + f * 2.0f;
+    if (s.act().movement.drives()) at.y += s.act().free_lift;
     if (const KartView k = kart_view(s, player); k.w > 0.0f)
         at = at + (k.head + k.fwd * 2.0f - at) * k.w;
     const Vec3  to  = at - eye;
@@ -11203,6 +11444,10 @@ void steer_input(Scene &s, Player &player, PlayerInput &in)
 {
     const bool iso = iso_engaged(s.act());
     const bool held = iso && s.act().iso_mouse;
+    if (Session &w = s.act(); !iso && w.free_on && w.movement.drives() && (in.look_dx != 0.0f || in.look_dy != 0.0f)) {
+        w.free_yaw += in.look_dx * kLookSpeed;
+        w.free_idle = 0.0f;
+    }
     plat_cursor_free(iso && !held);
     if (held) {
         constexpr float kDegrees = kLookSpeed * 57.2957795f;
@@ -11547,11 +11792,6 @@ void glide_bank(Session::BodyMotion &m, Body &b, bool gliding, Vec3 v, double no
     b.center = b.center + was - tipped;
 }
 
-// Where somebody else is drawn this frame (BodyMotion::glide_from): from where
-// they were drawn when the last position came to where it says, over the time
-// positions have been coming apart, so a body moves every frame and arrives as
-// the next one does. A body put somewhere -- far, or after a silence -- is put
-// there.
 // A turn as yaw, pitch and roll -- Ry(-yaw) Rx(pitch) Rz(-roll), a body's
 // model's -- and as a quaternion, both ways (rigid_angles for the angles).
 void turn_quat(float yaw, float pitch, float roll, float q[4])
@@ -11603,48 +11843,50 @@ void quat_slerp(const float a[4], const float b[4], float t, float out[4])
     for (int k = 0; k < 4; ++k) out[k] /= n > 1e-6f ? n : 1.0f;
 }
 
+// Where somebody else is drawn this frame: along the last places the server said
+// (BodyMotion::said), at the ticks it said them of and not at the moments they
+// came, which the network and this machine's frames shake by as much as a third
+// of the way. A body put somewhere -- far, or after a silence -- is put there.
 void glide(Session::BodyMotion &m, net::RemotePlayer &p, double now)
 {
+    // Drawn this far behind the newest place: a tick, and a little for a message that is late.
+    constexpr double kBehind = 0.06;
     const bool tumbles = p.kind == net::EntityKind::Mob && p.chassis;
-    float      turn_now[4];
-    if (tumbles) turn_quat(p.yaw, p.pitch, p.body_roll, turn_now);
     const Vec3 sent{p.x, p.y, p.z};
-    if (m.glide_at < 0.0 || now - m.glide_used > 0.5 || length(sent - m.glide_to) > 5.0f) {
-        m.glide_from = m.glide_to = m.shown = sent;
-        m.yaw_from = m.yaw_to = m.shown_yaw = p.yaw;
-        if (tumbles)
-            for (int k = 0; k < 4; ++k) m.turn_from[k] = m.turn_to[k] = turn_now[k];
-        m.glide_at   = now;
-        m.glide_seen = p.last_seen;
-    } else if (p.last_seen != m.glide_seen) {
-        const float gap = (float)std::clamp(p.last_seen - m.glide_seen, 1.0 / 120.0, 0.25);
-        m.glide_gap += (gap - m.glide_gap) * 0.2f;
-        const float was = std::min(1.0f, (float)(now - m.glide_at) / m.glide_gap);
-        if (tumbles) {
-            float shown_turn[4];
-            quat_slerp(m.turn_from, m.turn_to, was, shown_turn);
-            for (int k = 0; k < 4; ++k) m.turn_from[k] = shown_turn[k], m.turn_to[k] = turn_now[k];
+    const bool fresh = m.glide_at < 0.0 || now - m.glide_used > 0.5 || length(sent - m.glide_to) > 5.0f;
+    if (fresh || p.last_seen != m.glide_seen) {
+        const double ahead = p.said_at - p.last_seen;
+        if (fresh || std::fabs(ahead - m.said_ahead) > 0.25) m.said_count = 0, m.said_ahead = ahead;
+        m.said_ahead += (ahead - m.said_ahead) * 0.05;
+        if (m.said_count == 4) {
+            for (int k = 0; k < 3; ++k) m.said[k] = m.said[k + 1];
+            m.said_count = 3;
         }
-        // From where the last stretch has got to NOW, not from where it was
-        // drawn last frame: with a message every frame (fewer frames a second
-        // than messages) the second is the start of the last stretch, t is 0
-        // again, and the body never left the first place it was seen.
-        m.glide_from = m.glide_from + (m.glide_to - m.glide_from) * was;
+        Session::BodyMotion::Said &one = m.said[m.said_count++];
+        one.at = p.said_at, one.pos = sent, one.yaw = p.yaw;
+        if (tumbles) turn_quat(p.yaw, p.pitch, p.body_roll, one.turn);
+        m.glide_from = fresh ? sent : m.glide_to;
         m.glide_to   = sent;
-        m.yaw_from   = m.yaw_from + std::remainder(m.yaw_to - m.yaw_from, 6.2831853f) * was;
-        m.yaw_to     = p.yaw;
+        m.glide_gap  = m.said_count > 1 ? (float)std::clamp(one.at - m.said[m.said_count - 2].at, 0.01, 0.25) : 0.05f;
         m.glide_at   = now;
         m.glide_seen = p.last_seen;
     }
     m.glide_used = now;
-    const float t = std::min(1.0f, (float)(now - m.glide_at) / m.glide_gap);
-    m.shown     = m.glide_from + (m.glide_to - m.glide_from) * t;
-    m.shown_yaw = m.yaw_from + std::remainder(m.yaw_to - m.yaw_from, 6.2831853f) * t;
+    // The two places it is between at that moment; past the newest, on at the
+    // same pace for as long again.
+    const double at = now + m.said_ahead - kBehind;
+    int          k  = m.said_count - 1;
+    while (k > 1 && m.said[k - 1].at > at) --k;
+    const Session::BodyMotion::Said &b = m.said[k], &a = m.said[k > 0 ? k - 1 : 0];
+    const double span = b.at - a.at;
+    const float  t    = span > 1e-6 ? (float)std::clamp((at - a.at) / span, 0.0, 2.0) : 1.0f;
+    m.shown     = a.pos + (b.pos - a.pos) * t;
+    m.shown_yaw = a.yaw + std::remainder(b.yaw - a.yaw, 6.2831853f) * t;
     p.x = m.shown.x, p.y = m.shown.y, p.z = m.shown.z;
     p.yaw = m.shown_yaw;
     if (tumbles) {
         float q[4];
-        quat_slerp(m.turn_from, m.turn_to, t, q);
+        quat_slerp(a.turn, b.turn, std::min(t, 1.0f), q);
         quat_turn(q, p.yaw, p.pitch, p.body_roll);
     }
 }
@@ -12235,6 +12477,16 @@ void draw_arms(Scene &s, const Mat4 &projection)
     }
     const bool carried = carrier != nullptr;
     if (arms == nullptr) arms = plain_arms;
+    // What those arms have no tool of ("tool_<item>") and the world has a
+    // "<item>_held" of goes in the fist as in any other world: the lab's
+    // portal gun and torch, on arms made for the arena's guns. The world's own
+    // arms have no hand_R to hold it, so they are their "_hands" while it is held.
+    const bool own_tool = arms_tool(carried ? carrier->model : arms != nullptr ? arms->model : SkinnedModel{}, s.hand);
+    if (!carried && arms != nullptr && !own_tool && !s.hand.empty() && model_named(w, s.hand + "_held") != nullptr &&
+        arms->model.skinned() && !has_joint(arms->model, "hand_R")) {
+        ModelStore::Entry *hands = model_named(w, plain->name + "_arms_hands");
+        if (hands != nullptr && hands->model.skinned() && has_joint(hands->model, "hand_R")) arms = hands;
+    }
     if (arms == nullptr) return;
 
     ClipAt clips[2];
@@ -12307,7 +12559,8 @@ void draw_arms(Scene &s, const Mat4 &projection)
         }
         carrier->renderer.draw(proj, mat4_identity(), bob, carrying, gfx_texture{0}, light, 1.0f,
                                   livery_tag(net::g_client_livery));
-    } else {
+    }
+    if (!carried || (!own_tool && model_named(w, s.hand + "_held") != nullptr)) {
         draw_held_block(s.held_arms, w, arms->model, posed, s.hand, s.hand_block, proj, mat4_identity(), bob,
                         s.held_model, s.hand_tag, light);
     }
@@ -12654,6 +12907,11 @@ std::vector<std::pair<int, int>> video_sizes()
     return out;
 }
 
+const char *clouds_label(int clouds)
+{
+    return clouds == 0 ? "Clouds: off" : clouds == 2 ? "Clouds: light" : "Clouds: full";
+}
+
 // Video settings, the options panel's second page.
 ui::Panel video_panel()
 {
@@ -12704,7 +12962,7 @@ ui::Panel video_panel()
     panel_button(p, "ui_size", kUiSizes[g_ui_size], 0.5f, y, 3.9f);
     panel_button(p, "outline", g_outline ? "Block outline: on" : "Block outline: off", 4.6f, y, 3.9f);
     y += 1.2f;
-    panel_button(p, "clouds", g_clouds ? "Clouds: on" : "Clouds: off", 0.5f, y, 3.9f);
+    panel_button(p, "clouds", clouds_label(g_clouds), 0.5f, y, 3.9f);
 #ifndef __ANDROID__
     panel_button(p, "pc_test", "Test this PC", 4.6f, y, 3.9f);
 #endif
@@ -13368,7 +13626,7 @@ bool options_click(const std::string &id, bool &debug)
         g_portal_detail_changed = true;
     }
     else if (id == "storm") WorldRenderer::plain_storm = !WorldRenderer::plain_storm;
-    else if (id == "clouds") g_clouds = !g_clouds;
+    else if (id == "clouds") g_clouds = g_clouds == 1 ? 2 : g_clouds == 2 ? 0 : 1;   // full, light, off
     else if (id == "pc_test") pc_test_start(debug);
     else if (id == "ui_size") g_ui_size = (g_ui_size + 1) % 4;
     else if (id == "darker" || id == "brighter")
@@ -13578,6 +13836,19 @@ std::vector<std::string> world_mod_flags(const std::string &world_dir)
             out.push_back(n);
         }
     return out;
+}
+
+// Which version of a place this file is: FNV-1a of its bytes, "" when it cannot
+// be read.
+std::string place_stamp(const std::string &file)
+{
+    std::ifstream in(file, std::ios::binary);
+    if (!in) return "";
+    uint64_t h = 1469598103934665603ull;
+    for (char c; in.get(c);) h = (h ^ (uint8_t)c) * 1099511628211ull;
+    char hex[17];
+    std::snprintf(hex, sizeof hex, "%016llx", (unsigned long long)h);
+    return hex;
 }
 
 // The rooms a world's server starts while it runs (cnp_server --rooms-file):
@@ -14741,7 +15012,7 @@ bool serve_world(Scene &s, TitleMenu &m, LocalServer &srv, const std::string &di
                       parkour_mods = games + "/parkour/mods",
                       parkour_tex = games + "/parkour/textures",
                       parkour_file = dir + "/parkour.db",
-                      lab_mods = games + "/lab/mods", lab_tex = games + "/lab/textures",
+                      lab_mods = games + "/laboratorio/mods", lab_tex = games + "/laboratorio/textures",
                       lab_file = dir + "/laboratorio.db",
                       front_mods = games + "/front/mods", front_file = dir + "/front.db",
                       assault_mods = games + "/assault/mods",
@@ -14815,8 +15086,8 @@ bool serve_world(Scene &s, TitleMenu &m, LocalServer &srv, const std::string &di
                               "--mods", parkour_mods.c_str(), "--textures", parkour_tex.c_str(),
                               "--world-file", parkour_file.c_str(), "--portal-to", "@sandbox/6",
                               "--portal-to", "@sandbox/14", "--room", "laboratorio", "--mods",
-                              lab_mods.c_str(), "--textures", lab_tex.c_str(), "--world-file",
-                              lab_file.c_str(), "--portal-to", "@sandbox/7", "--portal-to", "@sandbox/7",
+                              lab_mods.c_str(), "--textures", lab_tex.c_str(), "--fallback-textures",
+                              sandbox_tex.c_str(), "--world-file", lab_file.c_str(), "--portal-to", "@sandbox/7", "--portal-to", "@sandbox/7",
                               "--room", "front", "--mods", front_mods.c_str(), "--world-file",
                               front_file.c_str(), "--portal-to", "@sandbox/15",
                               // No world file: the dimension is whole again once nobody is in it.
@@ -14841,7 +15112,25 @@ bool serve_world(Scene &s, TitleMenu &m, LocalServer &srv, const std::string &di
     // world turns off (<world>/mods.conf, `off = name, name`).
     // The pocket halls take the same: a hall is the sandbox's, indoors.
     const std::vector<std::string> mod_flags = world_mod_flags(dir);
+    // The newlyweds' places and the engineer's laboratory still grow from one
+    // version to the next, and a saved world keeps the blocks it had: a new
+    // mission's place would be missing. When the place's file is not the one the
+    // world was made with, the land is made again (tools/track.sh does the same).
+    // Nobody builds there; bags and missions stay.
+    auto renew_land = [&](const char *g) {
+        const std::string db_file = dir + "/" + g + ".db", mark = dir + "/" + g + ".place";
+        const std::string now = place_stamp(games + "/" + g + "/mods/" + g + "/layout.luau");
+        std::string       was, why;
+        if (std::ifstream in(mark); in) std::getline(in, was);
+        bool done = !now.empty();
+        if (done && was != now && std::filesystem::exists(db_file, ec)) {
+            done = forget_land(db_file, why);
+            std::printf("%s: the place has changed, %s\n", g, done ? "made again" : why.c_str());
+        }
+        if (done && was != now) std::ofstream(mark) << now << "\n";
+    };
     if (rooms) {
+        renew_land("laboratorio");
         write_home_template(rooms_file, dir, survival, depth_s, top_s, mod_flags, games, sandbox_tex);
         // The platform game, the arcade shooter, the tower defense, the sky
         // islands, the bride's cemetery and the groom's wasteland are rooms of
@@ -14853,6 +15142,7 @@ bool serve_world(Scene &s, TitleMenu &m, LocalServer &srv, const std::string &di
         for (const char *g : {"platformer", "shmup", "defense", "skies", "cimitero", "wasteland"}) {
             const std::string at = games + "/" + g;
             if (!std::filesystem::is_directory(at + "/mods", ec)) continue;
+            if (std::strcmp(g, "cimitero") == 0 || std::strcmp(g, "wasteland") == 0) renew_land(g);
             std::vector<std::string> lines = {"world-file " + dir + "/" + g + ".db", "mods " + at + "/mods",
                                               "textures " + at + "/textures"};
             if (std::strcmp(g, "platformer") != 0 && std::strcmp(g, "shmup") != 0)
@@ -15291,8 +15581,6 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         draw_bodies(s, ws, projection, view);
         if (own) ws.bodies.pop_back(), s.own_part = 0;
     }
-    // Glass and water over them: a body behind a crystal is seen through it.
-    s.act().world_render.draw_translucent(projection, view);
     ModelRenderer::cut_now = false;
     ModelRenderer::recording = false;
 
@@ -15312,6 +15600,45 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         draw_mod_passes(s, s.active, projection, view);
         s.fx_later = false;
     }
+
+    // The openings go INSIDE the opaque pass, never after the glass: a picture
+    // painted last lies over a pane standing in front of the portal, whose
+    // frame and tint are then missing just there.
+    uint32_t mouths_drawn = 0;
+    if (draw_portals && s.act().portals) {
+        diag::ProfScope _("openings");
+        if (!s.act().more_links.empty()) {
+            PortalLink links[2 + Scene::kMoreShown];
+            const int  count = shown_links(s, eye, view_proj(projection, view), links);
+            for (int k = 0; k < count; ++k)
+                s.portal_render.draw_opening(links[k], eye, projection, view);
+        } else {
+            // With mouths onto several worlds, only those drawn into this frame.
+            const bool many = s.act().many_mouths();
+            const auto shown = [&](int m) {
+                return !(s.act().sealed >> m & 1u) && (!many || mouth_shown(s.act(), m, eye));
+            };
+            if ((!s.act().two_mouths() || s.act().links_elsewhere()) && shown(0)) {
+                s.portal_render.draw_opening(s.act().link_ab, eye, projection, view);
+                mouths_drawn |= 1u;
+            }
+            if (s.act().link_count >= 2 && shown(1)) {
+                s.portal_render.draw_opening(s.act().link_ba, eye, projection, view);
+                mouths_drawn |= 2u;
+            }
+            for (int m = 2; m < net::kMaxMouths; ++m)
+                if (mouth_world(s.act(), m) >= 0 && shown(m)) {
+                    s.portal_render.draw_opening(mouth_link(s.act(), m), eye, projection, view);
+                    mouths_drawn |= 1u << m;
+                }
+        }
+    }
+    if (draw_portals)
+        for (int k = 0; k < s.local_shown_count; ++k)
+            s.portal_render.draw_opening(s.local_shown[k], eye, projection, view);
+    // Glass and water over all of it: a body, a mod's model or an opening behind
+    // a pane is seen through it.
+    s.act().world_render.draw_translucent(projection, view);
 
     // Around the BOXES of what is aimed at, and not around its cell. A slab
     // outlined at its cell is an outline around half a node of air, and the
@@ -15454,41 +15781,6 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         }
     }
 
-    // The openings go INSIDE the opaque pass, never after it: transparent
-    // geometry writes depth, and an opening drawn afterwards is z-culled by any
-    // glass standing in front of the portal.
-    uint32_t mouths_drawn = 0;
-    if (draw_portals && s.act().portals) {
-        diag::ProfScope _("openings");
-        if (!s.act().more_links.empty()) {
-            PortalLink links[2 + Scene::kMoreShown];
-            const int  count = shown_links(s, eye, view_proj(projection, view), links);
-            for (int k = 0; k < count; ++k)
-                s.portal_render.draw_opening(links[k], eye, projection, view);
-        } else {
-            // With mouths onto several worlds, only those drawn into this frame.
-            const bool many = s.act().many_mouths();
-            const auto shown = [&](int m) {
-                return !(s.act().sealed >> m & 1u) && (!many || mouth_shown(s.act(), m, eye));
-            };
-            if ((!s.act().two_mouths() || s.act().links_elsewhere()) && shown(0)) {
-                s.portal_render.draw_opening(s.act().link_ab, eye, projection, view);
-                mouths_drawn |= 1u;
-            }
-            if (s.act().link_count >= 2 && shown(1)) {
-                s.portal_render.draw_opening(s.act().link_ba, eye, projection, view);
-                mouths_drawn |= 2u;
-            }
-            for (int m = 2; m < net::kMaxMouths; ++m)
-                if (mouth_world(s.act(), m) >= 0 && shown(m)) {
-                    s.portal_render.draw_opening(mouth_link(s.act(), m), eye, projection, view);
-                    mouths_drawn |= 1u << m;
-                }
-        }
-    }
-    if (draw_portals)
-        for (int k = 0; k < s.local_shown_count; ++k)
-            s.portal_render.draw_opening(s.local_shown[k], eye, projection, view);
     if (draw_portals) {
         // Green, blue, orange, and red for a mouth sealed to this player.
         static constexpr float kClosed[4][3] = {{0.20f, 0.90f, 0.35f},
@@ -15738,19 +16030,23 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
             for (size_t i = Inventory::kDefaultSlots; i < s.hotbar.slots.size(); ++i)
                 if (!s.hotbar.slots[i].empty())
                     armor += s.hotbar.items->get(s.hotbar.slots[i].item).armor;
-            ui::draw_armor(armor, bar);
+            const float worn = ui::draw_armor(armor, bar);
+            const float tall = (float)gfx_screen_height();
+            s.bars_top       = (bar.pips > 0 ? worn : bar_at.y - bar_at.pad) / tall;
 
             // The kart's nitro (shift), over the health: blue while there is
             // some, a dark trough for what has been burnt.
             if (s.nitro >= 0.0f) {
                 const float h      = bar.h * 0.6f;
-                const float y      = bar.y - h * 2.2f;
+                // Over whatever else is up there: what is worn, a mod's hunger.
+                const float y      = std::min(s.bars_top, s.mod_bars_last) * tall - h * 1.5f;
                 const float trough[4] = {0.05f, 0.05f, 0.08f, 0.75f};
                 const float fill[4]   = {0.25f, 0.65f, 1.0f, 0.95f};
                 gfx_2d_rect(bar.x, y, bar.w, h, trough);
                 gfx_2d_rect(bar.x, y, bar.w * s.nitro, h, fill);
                 const float size = h * 2.2f;
                 gfx_2d_text("NITRO", bar.x - gfx_2d_text_width("NITRO", size) - h, y - h * 0.6f, size, fill);
+                s.bars_top = y / tall;
             }
 
             // Where a click lands, in first person and with nothing over the
@@ -15764,8 +16060,11 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         // mod's panel: it is an answer to something they did, so it belongs
         // where their eyes already are, and it must not sit on top of a thing
         // they are trying to click.
-        ui::draw_notice(s.notice.text, s.notice.alpha(s.notice_clock), gfx_screen_width(),
-                        gfx_screen_height());
+        // A mod's line goes over this one too (core.hud.above).
+        s.bars_top = ui::draw_notice(s.notice.text, s.notice.alpha(s.notice_clock), gfx_screen_width(),
+                        gfx_screen_height(),
+                        std::min(s.bars_top, s.mod_bars_last) * (float)gfx_screen_height()) /
+                     (float)gfx_screen_height();
 
         // And how far through a dig is, which is the only thing on screen while
         // one runs. Both loops fill s.dig_progress from the same function, so
@@ -15782,6 +16081,8 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
         draw_hud_passes(s);
         gfx_2d_end();
     }
+    s.mod_bars_last = s.mod_bars_now;
+    s.mod_bars_now = s.bars_top = 1.0f;
 
     // The chat, over what the world's code drew and under a panel.
     gfx_2d_begin(gfx_screen_width(), gfx_screen_height());
@@ -18551,12 +18852,13 @@ struct PcTier {
     float       res, view;
     int         shadows;
     float       portal;
-    bool        clouds, plain_storm;
+    int         clouds;   // g_clouds
+    bool        plain_storm;
 };
 constexpr PcTier kPcTiers[] = {
-    {"minimum settings", 0.5f, 64.0f, 0, 0.5f, false, true},   {"low settings", 0.67f, 96.0f, 0, 0.5f, false, true},
-    {"medium settings", 1.0f, 128.0f, 0, 0.75f, false, true},  {"high settings", 1.0f, 256.0f, 1024, 0.75f, true, true},
-    {"highest settings", 1.0f, 512.0f, 2048, 1.0f, true, false},
+    {"minimum settings", 0.5f, 64.0f, 0, 0.5f, 0, true},   {"low settings", 0.67f, 96.0f, 0, 0.5f, 2, true},
+    {"medium settings", 1.0f, 128.0f, 0, 0.75f, 2, true},  {"high settings", 1.0f, 256.0f, 1024, 0.75f, 1, true},
+    {"highest settings", 1.0f, 512.0f, 2048, 1.0f, 1, false},
 };
 constexpr int    kPcTierCount  = (int)(sizeof kPcTiers / sizeof kPcTiers[0]);
 constexpr int    kPcFirstTier  = 3;      // most PCs are done in two tiers from here
@@ -18569,7 +18871,8 @@ constexpr int    kPcExtent     = (2 * net::InterestConfig{}.radius + 1) * kChunk
 struct VideoChoice {
     int   res_w = 0, res_h = 0, shadows = 0;
     float portal = 1.0f, view = 512.0f;
-    bool  clouds = true, plain_storm = false;
+    int   clouds = 1;
+    bool  plain_storm = false;
 };
 
 VideoChoice video_now()
@@ -18863,7 +19166,7 @@ ui::Panel pc_test_panel()
     panel_label(p, view, 6.8f, 2.4f);
     panel_label(p, t.shadows >= 2048 ? "Shadows: high" : t.shadows > 0 ? "Shadows: low" : "Shadows: off", 0.5f, 3.4f);
     panel_label(p, t.portal >= 0.99f ? "Portals: high" : t.portal >= 0.7f ? "Portals: medium" : "Portals: low", 6.8f, 3.4f);
-    panel_label(p, t.clouds ? "Clouds: on" : "Clouds: off", 0.5f, 4.4f);
+    panel_label(p, clouds_label(t.clouds), 0.5f, 4.4f);
     panel_label(p, t.plain_storm ? "Storm sky: plain" : "Storm sky: whirling", 6.8f, 4.4f);
     panel_button(p, "keep", "Use these", 0.5f, 5.8f, 5.8f);
     panel_button(p, "undo", "Leave mine as they were", 6.7f, 5.8f, 5.8f);
@@ -25472,6 +25775,7 @@ script_host make_client_host(Scene &scene)
     host.overcast        = host_overcast;
     host.sky_flash       = host_sky_flash;
     host.sky_eclipse     = host_sky_eclipse;
+    host.sky_cosmos      = host_sky_cosmos;
     host.cloud_sea       = host_cloud_sea;
     host.mist            = host_mist;
     host.mist_beam       = host_mist_beam;
@@ -25479,6 +25783,7 @@ script_host make_client_host(Scene &scene)
     host.mist_light      = host_mist_light;
     host.night_sight     = host_night_sight;
     host.world_glow      = host_world_glow;
+    host.light_beam      = host_light_beam;
     host.ghost_cell      = host_ghost_cell;
     host.cell_look       = host_cell_look;
     host.ghost_clear     = host_ghost_clear;
@@ -25509,6 +25814,7 @@ script_host make_client_host(Scene &scene)
     host.top_view_at    = host_top_view_at;
     host.cursor_ray     = host_cursor_ray;
     host.view_mouse     = host_view_mouse;
+    host.view_free      = host_view_free;
     host.view_roll      = host_view_roll;
     host.body_turn      = host_body_turn;
     host.cursor_creature = host_cursor_creature;
@@ -25518,6 +25824,8 @@ script_host make_client_host(Scene &scene)
     host.mobs_near      = host_mobs_near;
     host.mob_ids        = host_mob_ids;
     host.mob_pos        = host_mob_pos;
+    host.mob_hand       = host_mob_hand;
+    host.body_spot      = host_body_spot;
     host.mob_goto       = host_mob_goto;
     host.mob_going      = host_mob_going;
     host.mob_act        = host_mob_act;
@@ -25588,6 +25896,7 @@ script_host make_client_host(Scene &scene)
     host.render_camera_read = host_render_camera_read;
     host.render_photo       = host_render_photo;
     host.render_model  = host_render_model;
+    host.render_own_body = host_render_own_body;
     host.portal_ray    = host_portal_ray;
     host.hud_pass      = host_hud_pass;
     host.hud_text      = host_hud_text;
@@ -25598,6 +25907,8 @@ script_host make_client_host(Scene &scene)
     host.hud_mouse     = host_hud_mouse;
     host.hud_zoom      = host_hud_zoom;
     host.hud_aspect    = host_hud_aspect;
+    host.hud_bar       = host_hud_bar;
+    host.hud_above     = host_hud_above;
     host.hud_scale     = host_hud_scale;
     host.hud_tr        = host_hud_tr;
     host.player_look   = host_player_look;

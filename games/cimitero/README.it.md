@@ -175,10 +175,23 @@ fare. `/cimitero allagata` (admin) porta lì.
 A sinistra resta sempre la prossima cosa da fare, con quelle in più già cominciate (`missioni.luau`, uguale nei due mondi; che cosa c'è lo dice
 `elenco.luau`). J apre l'elenco.
 
+### In più giocatori
+
+Una conversazione della storia la sente anche chi è vicino (entro 9 nodi da chi parla): stesse battute, stesse risposte sullo
+schermo, col nome di chi sta scegliendo. Quello che ne viene, un oggetto o una tappa della storia, va a tutti quelli che erano lì.
+Le battute le fa scorrere chi ha cominciato, ma un po' più piano; se per 15 secondi non risponde può farlo chiunque, e se se ne va
+la conversazione passa a chi è più vicino. Chi arriva a metà si unisce da quel punto. Le tappe dei due mondi (`core.storage`) sono
+di tutto il server, anche per chi non c'era (`talk.luau`, uguale nei due mondi).
+
+### I segni sopra le teste
+
+Un punto esclamativo dorato sta sopra chi ha una missione nuova da dare, un punto di domanda sopra chi fa andare avanti quella in corso
+(`mods/marks`; quando, lo dice il file di ogni personaggio, tramite `segni.luau`, uguale nei due mondi).
+
 ## L'anello e il Celebrante
 
 Calmata, Lisandra chiede l'anello: lo tiene Dario, il testimone, nel mondo di Tobia (`games/wasteland`). Riportarglielo le fa ricordare
-chi l'ha uccisa, e nella cattedrale si accendono tutte le candele. Lì dice la messa il **Celebrante** (`celebrante.luau`): cera e paramenti
+chi l'ha colpita a morte, e nella cattedrale si accendono tutte le candele. Lì dice la messa il **Celebrante** (`celebrante.luau`): cera e paramenti
 neri, alto tre volte un uomo. Dodici candele gli girano attorno alla testa e sono l'unico segno di come va. Lisandra combatte con te:
 nessuno può farle male, miete i coristi che lanci in aria e colpisce lui quando è in ginocchio.
 

@@ -65,7 +65,7 @@ local function step(g: Drum, dt: number): boolean
         if not b.broken and b.hp < HP / 2 then
             b.broken = true
             W.becomes(b, "tamburino_rotto")
-            now(g, "stuck", "incastrato")
+            if g.does ~= "towed" then now(g, "stuck", "incastrato") end
             W.sound("tamburo_muto", x, y, z)
         elseif g.does == "plays" and g.solo <= 0 then
             now(g, "raises", "segnale")
@@ -73,6 +73,17 @@ local function step(g: Drum, dt: number): boolean
             W.glint(b)
             W.sound("tamburo_clic", x, y, z)
         end
+    end
+    if g.does == "towed" then
+        -- Off his roof, on a harpoon's rope, and the car left there without him.
+        g.says = "lost"
+        if b.hp > 0 then return true end
+        A.beaten(b.id)
+        for _ = 1, 2 do W.beaten(p, x, y, z) end
+        C.clear(g.key)
+        C.burst("polvere", g.x, g.y, g.z)
+        W.falls(b)
+        return false
     end
     if b.hp <= HP / 6 and g.does ~= "tied" then
         now(g, "tied", "legato")
@@ -151,6 +162,16 @@ local function step(g: Drum, dt: number): boolean
 end
 table.insert(W.steps, function(dt: number)
     for i = #all, 1, -1 do if not step(all[i], dt) then table.remove(all, i) end end
+end)
+table.insert(W.prey, function(offer)
+    for _, g in all do
+        if g.does == "tied" then continue end
+        offer(g.b.id, 1, function()
+            g.does, g.t = "towed", 0
+            W.sound("tamburo_piatto", g.x, g.y, g.z)
+            return W.caught(g.b, HP, function() now(g, "stuck", "incastrato") end)
+        end)
+    end
 end)
 -- What a drum within hearing of there says to do.
 function T.says(x: number, z: number): string

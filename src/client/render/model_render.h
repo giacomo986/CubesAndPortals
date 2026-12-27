@@ -250,6 +250,7 @@ private:
         float       colour[4] = {1.0f, 1.0f, 1.0f, 1.0f};
         bool        double_sided = false;
         bool        glow = false;
+        bool        metal = false;   // a material named metal_*: drawn with reflections
         int         tint = -1;   // 0..2 for a material named tint_1..tint_3: a stack's colour
     };
 
@@ -276,6 +277,8 @@ private:
     int m_loc_alpha = -1;
     int m_loc_dissolve = -1;
     int m_loc_lamp_tint = -1;
+    int  m_loc_metal = -1;
+    bool m_metal     = false;   // whether any part is
     int m_loc_dissolve_red = -1;
     int m_loc_slice = -1, m_loc_slice_on = -1, m_loc_slice_rgb = -1, m_loc_slice_glow = -1;
     int m_loc_sun_on = -1, m_loc_sun_dir = -1, m_loc_place = -1, m_loc_inv_vp = -1;

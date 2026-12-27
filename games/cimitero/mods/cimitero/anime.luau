@@ -16,6 +16,7 @@ local T = require("./talk")
 local F = require("./faces")
 local rise = require("./rise")
 local duello = require("./duello")
+local signs = require("./segni")
 type Steps = { T.Step }
 
 local EPITAPHS = {
@@ -156,13 +157,14 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
         core.play_sound("cimitero:fiamma", x, y, z)
         core.net.send(0, string.format("fiamma\t%.2f\t%.2f\t%.2f", x + 0.5, y + 1, z + 0.5))
         g.follows = nil
-        T.start(p, { anima = actor(g.id, s.who, s.colour, "cimitero:anima_say", 16, s.up) }, s.home, function()
-            if i == 4 then core.give_item(p, "cimitero:cartellino", 1) end
+        T.start(p, { anima = actor(g.id, s.who, s.colour, "cimitero:anima_say", 16, s.up) }, s.home, function(heard: T.Scene)
+            local all = T.with(heard)
+            if i == 4 then for _, q in all do core.give_item(q, "cimitero:cartellino", 1) end end
             local n = brought()
             g.risen = function()
-                core.notice(p, if n == 2 then "Due anime in pace. In mezzo al viale, ai piedi della Dama, le mani di pietra si sono aperte."
+                for _, q in all do core.notice(q, if n == 2 then "Due anime in pace. In mezzo al viale, ai piedi della Dama, le mani di pietra si sono aperte."
                     elseif n < 4 then `Un'anima al suo posto. Lapidi rimesse in ordine: {n} su 4.`
-                    else "Le quattro lapidi sono in ordine. Torna dal Becchino.")
+                    else "Le quattro lapidi sono in ordine. Torna dal Becchino.") end
             end
             rises(g)
         end)
@@ -313,9 +315,11 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
                 { who = "becchino", say = "Leggi le pietre, ascolta chi erano, e riportali a casa. I cadaveri di queste parti non gradiranno." },
                 { who = "becchino", say = "Quella è la mia pala. Tienila: dal lato piatto è un attrezzo, dall'altro è un argomento." },
                 { who = "becchino", say = "E se vedi terra smossa di fresco, scava. Qui c'è chi seppellisce le cose al posto delle persone.",
-                  run = function()
-                      if core.bag_count(p, "cimitero:pala") + core.bag_count(p, "cimitero:pala_affilata") == 0 then core.give_item(p, "cimitero:pala", 1) end
-                      met[p] = true
+                  run = function(s: T.Scene)
+                      for _, q in T.with(s) do
+                          if core.bag_count(q, "cimitero:pala") + core.bag_count(q, "cimitero:pala_affilata") + core.bag_count(q, "cimitero:promessa") == 0 then core.give_item(q, "cimitero:pala", 1) end
+                          met[q] = true
+                      end
                   end },
             }
         elseif n < 4 then
@@ -323,6 +327,7 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
                 else `{n} su quattro. Dormono già meglio, si sente dal silenzio.` },
                 { ask = { { "Cosa vendi?", shop() }, { "Vado.", {} } } } }
         else
+            core.storage_set("lapidi:dette", "1")
             steps = {
                 { who = "becchino", say = "Quattro su quattro. Era un pezzo che non sentivo il viale respirare." },
                 { who = "becchino", say = "Lisandra, dunque. Adesso lo sai anche tu. Vedi di usarlo con garbo: è l'unica cosa intera che le resta." },
@@ -375,6 +380,14 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
         end
     end
 
+    signs.over(function() return bec end, 1.95, function(p: number): signs.Sign
+        local n = brought()
+        if n == 4 then return if core.storage_get("lapidi:dette") == "1" or core.storage_get("campana") == "1" then nil else "next" end
+        return if n == 0 and not met[p] then "new" else nil
+    end)
+    for i, g in souls do
+        signs.over(function() return g.id end, 1.95, function(): signs.Sign return if g.follows == nil and g.rising == nil and not lit(i) then "next" else nil end)
+    end
     core.event.on("core:used_mob", function(ev)
         local p, id = ev.player :: number, ev.target :: number
         if T.of(p) or foes.count(p, 10) > 0 then return end       -- not with the dead at one's throat
@@ -464,6 +477,7 @@ return function(B: { [string]: number }, stile: any, monsters: any, unfound: () 
                 core.set_block(({ brazier(k) })[1], G + 1, L.GRAVES[k].z - 2, B.braciere)
                 souls[k].flame = 0
             end
+            core.storage_set("lapidi:dette", "")
             core.storage_set("anime", "0")
             core.take_item(p, "cimitero:velo_sposa", 1)
             core.event.emit("cimitero:celebrante", { part = 0 })

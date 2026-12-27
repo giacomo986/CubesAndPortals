@@ -11,6 +11,7 @@
 
 #include <algorithm>
 
+#include "client/render/cloud_noise.h"
 #include "client/render/shaders.h"
 #include "client/render/model_render.h"
 
@@ -139,6 +140,9 @@ bool WorldRenderer::init(NodeRegistry &reg, const MediaSource &media)
     m_loc_ambient      = gfx_uniform_location(m_shader, "uAmbient");
     m_loc_hand_box     = gfx_uniform_location(m_shader, "uHandBox");
     m_loc_hand_cells   = gfx_uniform_location(m_shader, "uHandCells");
+    m_loc_beam_at      = gfx_uniform_location(m_shader, "uBeamAt");
+    m_loc_beam_dir     = gfx_uniform_location(m_shader, "uBeamDir");
+    m_loc_beam_rgb     = gfx_uniform_location(m_shader, "uBeamRgb");
     m_loc_shadow_vp    = gfx_uniform_location(m_shader, "uShadowVP");
     m_loc_shadow       = gfx_uniform_location(m_shader, "uShadow");
     m_loc_shadow_on    = gfx_uniform_location(m_shader, "uShadowOn");
@@ -179,6 +183,14 @@ bool WorldRenderer::init(NodeRegistry &reg, const MediaSource &media)
         std::fprintf(stderr, "world renderer: cloud shader compilation failed\n");
         return false;
     }
+    m_cosmos_shader = gfx_shader_create(shaders::kWaterSkyVS, shaders::kCosmosFS);
+    if (!m_cosmos_shader.id) {
+        std::fprintf(stderr, "world renderer: cosmos shader compilation failed\n");
+        return false;
+    }
+    m_loc_cosmos       = gfx_uniform_location(m_cosmos_shader, "uCosmos");
+    m_loc_cosmos_time  = gfx_uniform_location(m_cosmos_shader, "uTime");
+    m_loc_cosmos_noise = gfx_uniform_location(m_cosmos_shader, "uNoise");
     m_loc_cloud_drift    = gfx_uniform_location(m_cloud_shader, "uCloudDrift");
     m_loc_cloud_daylight = gfx_uniform_location(m_cloud_shader, "uDaylight");
     m_loc_cloud_sky      = gfx_uniform_location(m_cloud_shader, "uSkyColor");
@@ -194,7 +206,14 @@ bool WorldRenderer::init(NodeRegistry &reg, const MediaSource &media)
     m_loc_cloud_origin   = gfx_uniform_location(m_cloud_shader, "uOrigin");
     m_loc_cloud_drift_xz = gfx_uniform_location(m_cloud_shader, "uDrift");
     m_loc_cloud_part     = gfx_uniform_location(m_cloud_shader, "uPart");
+    m_loc_cloud_noise    = gfx_uniform_location(m_cloud_shader, "uNoise");
+    m_loc_cloud_steps    = gfx_uniform_location(m_cloud_shader, "uSteps");
     m_cloud_water_u.locate(m_cloud_shader);
+    {
+        static const std::vector<uint8_t> noise = cloud_noise();   // the same for every world
+        m_cloud_noise = gfx_texture_create(noise.data(), kCloudNoiseSize, kCloudNoiseSize, GFX_PF_R8, GFX_FILTER_LINEAR);
+        if (!m_cloud_noise.id) return false;
+    }
 
     for (WaterBox &w : m_water) {
         w.px.assign((size_t)kWaterTexW * kWaterTexH * 4, 0);
@@ -543,12 +562,20 @@ void WorldRenderer::set_hand_light(const std::vector<uint8_t> &rgba, int ox, int
 
 float WorldRenderer::hand_light_at(double x, double y, double z) const
 {
-    if (!m_hand_on || m_hand_px.empty()) return 0.0f;
+    float beam = 0.0f;
+    if (m_beam.reach > 0.0f) {   // the shader's beam_light, for a whole body
+        const float v[3] = {(float)(x - m_beam.at[0]), (float)(y - m_beam.at[1]), (float)(z - m_beam.at[2])};
+        const float d    = std::max(std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]), 1e-3f);
+        const float c    = (v[0] * m_beam.dir[0] + v[1] * m_beam.dir[1] + v[2] * m_beam.dir[2]) / d;
+        const float in   = std::clamp((c - m_beam.cosine) / std::max(0.45f * (1.0f - m_beam.cosine), 1e-5f), 0.0f, 1.0f);
+        beam = in * in * (3.0f - 2.0f * in) * std::sqrt(std::clamp(1.0f - d / m_beam.reach, 0.0f, 1.0f));
+    }
+    if (!m_hand_on || m_hand_px.empty()) return beam;
     const int cx = (int)std::floor(x) - m_hand_o[0], cy = (int)std::floor(y) - m_hand_o[1],
               cz = (int)std::floor(z) - m_hand_o[2];
-    if (cx < 0 || cy < 0 || cz < 0 || cx >= kHandBox || cy >= kHandBox || cz >= kHandBox) return 0.0f;
+    if (cx < 0 || cy < 0 || cz < 0 || cx >= kHandBox || cy >= kHandBox || cz >= kHandBox) return beam;
     const size_t px = (size_t)((cy % 8) * kHandBox + cx), py = (size_t)((cy / 8) * kHandBox + cz);
-    return (float)m_hand_px[(py * (size_t)kHandTexW + px) * 4] / 255.0f;
+    return std::max(beam, (float)m_hand_px[(py * (size_t)kHandTexW + px) * 4] / 255.0f);
 }
 
 void WorldRenderer::shutdown()
@@ -575,6 +602,8 @@ void WorldRenderer::shutdown()
     if (m_sky_mesh.id) gfx_mesh_destroy(m_sky_mesh);
     if (m_sky_vb.id) gfx_buffer_destroy(m_sky_vb);
     if (m_sky_shader.id) gfx_shader_destroy(m_sky_shader);
+    if (m_cosmos_shader.id) gfx_shader_destroy(m_cosmos_shader);
+    m_cosmos_shader = gfx_shader{0};
     m_sky_mesh   = gfx_mesh{0};
     m_sky_vb     = gfx_buffer{0};
     m_sky_shader = gfx_shader{0};
@@ -582,6 +611,8 @@ void WorldRenderer::shutdown()
     if (m_cap_shader.id) gfx_shader_destroy(m_cap_shader);
     m_cap_shader = gfx_shader{0};
     m_cloud_shader = gfx_shader{0};
+    if (m_cloud_noise.id) gfx_texture_destroy(m_cloud_noise);
+    m_cloud_noise = gfx_texture{0};
     set_water(false);   // no shader may read a texture that is gone
     for (WaterBox &w : m_water) {
         if (w.tex.id) gfx_texture_destroy(w.tex);
@@ -1652,6 +1683,11 @@ void WorldRenderer::bind_world(const Mat4 &projection, const Mat4 &view)
         const float box[4] = {(float)(m_hand_o[0] - o[0]), (float)(m_hand_o[1] - o[1]), (float)(m_hand_o[2] - o[2]),
                               m_hand_on && m_hand_tex.id != 0 ? 1.0f : 0.0f};
         if (m_loc_hand_box >= 0) gfx_uniform_set_v4(m_loc_hand_box, box, 1);
+        const float at[4]  = {(float)(m_beam.at[0] - o[0]), (float)(m_beam.at[1] - o[1]), (float)(m_beam.at[2] - o[2]), m_beam.reach};
+        const float dir[4] = {m_beam.dir[0], m_beam.dir[1], m_beam.dir[2], m_beam.cosine};
+        if (m_loc_beam_at >= 0) gfx_uniform_set_v4(m_loc_beam_at, at, 1);
+        if (m_loc_beam_dir >= 0) gfx_uniform_set_v4(m_loc_beam_dir, dir, 1);
+        if (m_loc_beam_rgb >= 0) gfx_uniform_set_v3(m_loc_beam_rgb, m_beam.rgb);
         if (m_hand_tex.id != 0) {
             gfx_texture_bind(m_hand_tex, 3);
             if (m_loc_hand_cells >= 0) gfx_uniform_set_int(m_loc_hand_cells, 3);
@@ -1721,6 +1757,28 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
     // ground, and before the translucent one so a lake behind one is hidden by
     // it. The water in front of them they fade themselves: the pixel is no
     // longer at the cleared depth fade_sky looks for.
+    const auto draw_cosmos = [&]() {   // before the clouds, on the pixels still at the cleared depth
+        if (m_cosmos[3] <= 0.0f || !m_cosmos_shader.id || !m_sky_mesh.id) return;
+        diag::ProfScope _("cosmos");
+        gfx_shader_bind(m_cosmos_shader);
+        gfx_projection_set(projection.m);
+        gfx_view_set(view.m);
+        gfx_texture_bind(m_cloud_noise, 5);
+        gfx_uniform_set_int(m_loc_cosmos_noise, 5);
+        gfx_uniform_set_v4(m_loc_cosmos, m_cosmos, 1);
+        static const auto start = std::chrono::steady_clock::now();
+        const double      t = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        gfx_uniform_set_f(m_loc_cosmos_time, (float)std::fmod(t, 36000.0));
+        gfx_state sky   = gfx_state_default();
+        sky.depth_write = false;
+        sky.cull        = GFX_CULL_NONE;
+        sky.blend       = GFX_BLEND_ALPHA;
+        gfx_state_set(&sky);
+        gfx_draw(m_sky_mesh, 3, 0);
+        const gfx_state back = gfx_state_default();
+        gfx_state_set(&back);
+        gfx_texture_bind(m_texture, 0);
+    };
     const auto draw_clouds = [&]() {
         if (!m_clouds || !m_cloud_shader.id || !m_sky_mesh.id) return;
         diag::ProfScope _("clouds");
@@ -1728,6 +1786,9 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
         gfx_projection_set(projection.m);
         gfx_view_set(view.m);
         m_cloud_water_u.set(projection, view);
+        gfx_texture_bind(m_cloud_noise, 5);   // 0 to 4 are the world's (bind_world)
+        gfx_uniform_set_int(m_loc_cloud_noise, 5);
+        gfx_uniform_set_int(m_loc_cloud_steps, cloud_steps);
         gfx_uniform_set_f(m_loc_cloud_drift, m_cloud_drift);
         gfx_uniform_set_f(m_loc_cloud_daylight, daylight());
         gfx_uniform_set_v4(m_loc_cloud_sky, m_cloud_sky, 1);
@@ -2166,6 +2227,7 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
         gfx_state_set(&back);
         bind_world(projection, view);   // the world's shader again, for what follows (draw_translucent)
     }
+    draw_cosmos();
     draw_clouds();
     fade_sky();
 }

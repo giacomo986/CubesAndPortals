@@ -104,7 +104,9 @@ struct Notice {
 
 // Centred above the bar. `alpha` is what Notice::alpha returned; at 0 this
 // draws nothing at all rather than a transparent rectangle.
-void draw_notice(const std::string &text, float alpha, int screen_w, int screen_h);
+// `top` is where the bars over the hotbar end, in pixels: it goes over them.
+// Returns where it ends itself, or `top` when it is not up.
+float draw_notice(const std::string &text, float alpha, int screen_w, int screen_h, float top);
 
 // The chat, the classic block game's: T opens it, / opens it with the slash typed.
 //
@@ -469,7 +471,7 @@ struct HealthLayout {
 HealthLayout draw_health(int health, int max, int screen_w, int screen_h);
 
 // The armour worn, as a second bar of ten over the health bar; nothing at 0.
-void draw_armor(int armor, const HealthLayout &health);
+float draw_armor(int armor, const HealthLayout &health);   // the top of it, or of the health's when there is none
 
 // How many of a stack a right drag carries: half of it, rounded UP.
 //

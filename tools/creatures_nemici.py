@@ -285,61 +285,117 @@ def trainato(broken=False, bike=True):
     return f
 
 
+def cog(f, bone, x, y, z, r, colour, dark, across="x", teeth=8):
+    """A gear, flat across that axis, with a hole for its shaft."""
+    n = int(r) + 3
+    for a in range(-n, n + 1):
+        for b in range(-n, n + 1):
+            d, o = math.hypot(a, b), math.atan2(b, a)
+            if d < 1.2 or d > r + 1.6 or d > r - .2 and math.cos(o * teeth) < .1:
+                continue
+            c = dark if d < r - 1.6 and d > 2.4 and math.cos(o * 4) < .2 else colour
+            at_ = {"x": (x, y + a, z + b), "y": (x + a, y, z + b)}[across]
+            f.put(bone, c, at_)
+
+
 def casellante():
-    """A toll booth that walks on four lengths of guard rail. The arms are its hind legs."""
-    f = Body({**SAND, "wall": "d8c9a4", "wall_dark": "b8a67f", "red": "b23b3b", "red_dark": "862b2c", "glass": "6f8f93", "glass_dark": "4d666b", "roof": "7b6a58",
-              "off": "3a322c", "paper": "efe7d2", "tray": "a7a094"}, (), (), seed=312)
-    rail = (lambda i, j, k: "metal_light" if k % 9 == 0 else "rust" if noise(i // 2, j // 2, k // 3) < .22 else "metal")
-    # Four legs: a knee in each, and a post's foot.
-    for bone_a, bone_b, foot, x, y in (("thigh_R", "shin_R", "foot_R", 9, 7), ("thigh_L", "shin_L", "foot_L", -10, 7)):
-        f.box(bone_a, rail, (x - 2, x + 3), (y - 2, y + 2), (18, 38))
-        f.box(bone_a, "metal_dark", (x, x + 1), (y + 2, y + 3), (18, 38))
-        f.box(bone_b, rail, (x - 2, x + 3), (y - 2, y + 2), (4, 21))
-        f.box(foot, "metal_dark", (x - 3, x + 4), (y - 4, y + 5), (0, 4))
-    for bone_a, bone_b, foot, x in (("upper_arm_R", "forearm_R", "hand_R", 14), ("upper_arm_L", "forearm_L", "hand_L", -15)):
-        f.box(bone_a, rail, (x - 2, x + 3), (-12, -8), (42, 66))
-        f.box(bone_a, "rust", (min(x, 9 if x > 0 else -14), max(x, 14 if x > 0 else -9)), (-12, -8), (60, 66))
-        f.box(bone_b, rail, (x - 2, x + 3), (-12, -8), (22, 45))
-        f.box(foot, rail, (x - 2, x + 3), (-12, -8), (4, 24))
-        f.box(foot, "metal_dark", (x - 3, x + 4), (-14, -6), (0, 4))
-    # The booth: striped below, glass all round, a shutter ahead (the neck's, so that it goes up), and a roof.
-    stripe = (lambda i, j, k: "red" if (i + j + k) // 4 % 3 == 0 else "wall_dark" if noise(i // 3, j // 3, k // 3) < .2 else "wall")
-    for k in range(38, 44):
-        f.box("hips", "metal_dark" if k < 40 else stripe, (-13, 13), (-13, 13), (k, k + 1))
-    f.box("spine", stripe, (-13, 13), (-13, 13), (44, 55))
-    f.box("chest", lambda i, j, k: "wall" if abs(i + .5) > 11 or k > 73 else "glass_dark" if noise(i // 4, k // 5) < .2 else "glass", (-13, 13), (-13, -11), (55, 76))
+    """A toll booth that has been given an engine: four pistons for legs, a boiler on its back and a flue that smokes.
+    The arms are its hind legs."""
+    f = Body({**SAND, "iron": "4b4644", "iron_dark": "34302f", "iron_light": "6a625c", "brass": "c4934a", "brass_dark": "8d6430", "brass_light": "f0cc7c", "copper": "b4623a",
+              "copper_dark": "7e3f26", "copper_light": "dc9062", "green": "5c8f7c", "wood": "6b4630", "wood_dark": "4c3122", "red": "b23b3b", "red_dark": "862b2c",
+              "glass": "6f8f93", "glass_dark": "4d666b", "off": "2b2523", "paper": "efe7d2", "tray": "d2a45c", "fire": "ff8a35", "fire_light": "ffd070", "dial": "f4ead0"},
+             (), ("fire", "fire_light"), seed=312)
+    rod = (lambda i, j, k: "brass_light" if k % 9 == 0 else "brass_dark" if noise(i // 2, j // 2, k // 3) < .2 else "brass")
+    sleeve = (lambda i, j, k: "iron_light" if k % 8 == 0 else "iron_dark" if noise(i, j, k // 2) < .2 else "iron")
+    def leg(upper, lower, foot, x, y, top, knee):
+        s = 1 if x > 0 else -1
+        f.box(upper, sleeve, (x - 3, x + 4), (y - 3, y + 3), (knee, top))                       # the cylinder
+        f.box(upper, "brass", (x - 4, x + 5), (y - 4, y + 4), (knee, knee + 2))
+        f.box(lower, rod, (x - 1, x + 2), (y - 1, y + 1), (5, knee + 3))                        # the rod that comes out of it
+        f.box(lower, sleeve, (x - 2, x + 3), (y - 2, y + 2), (5, 13))
+        cog(f, upper, x + (4 if s > 0 else -4), y, knee + 3, 4.4, "brass", "brass_dark")
+        f.box(foot, "iron_dark", (x - 4, x + 5), (y - 5, y + 6), (0, 3))
+        f.box(foot, "brass", (x - 2, x + 3), (y - 2, y + 3), (3, 6))
+    leg("thigh_R", "shin_R", "foot_R", 9, 7, 38, 20)
+    leg("thigh_L", "shin_L", "foot_L", -10, 7, 38, 20)
+    leg("upper_arm_R", "forearm_R", "hand_R", 14, -10, 60, 40)
+    leg("upper_arm_L", "forearm_L", "hand_L", -15, -10, 60, 40)
+    # The booth: riveted plate, brass at every edge, planks below the counter.
+    edge = (lambda i, j: abs(i + .5) > 11 and abs(j + .5) > 11)
+    plate = (lambda i, j, k: "brass" if edge(i, j) else "brass_light" if (i * 3 + j * 5) % 12 == 0 and k % 5 == 0 else "iron_dark" if noise(i // 3, j // 3, k // 3) < .22 else "iron")
+    planks = (lambda i, j, k: "brass" if edge(i, j) else "wood_dark" if (i + j) % 5 == 0 or noise(i // 2, j // 2, k // 5) < .2 else "wood")
+    f.box("hips", plate, (-13, 13), (-13, 13), (38, 42))
+    f.box("hips", "brass", (-14, 14), (-14, 14), (42, 44))
+    f.box("spine", planks, (-13, 13), (-13, 13), (44, 54))
+    f.box("spine", "brass", (-14, 14), (-14, 14), (54, 55))
+    wall = (lambda i, j, k: "brass" if edge(i, j) or k > 73 or k < 57 else "brass_dark" if (i + j) % 9 == 0 else "glass_dark" if noise(i // 4, j // 4, k // 5) < .25 else "glass")
+    f.box("chest", wall, (-13, 13), (-13, -11), (55, 76))
     for s in (1, -1):
-        x = (11, 13) if s > 0 else (-13, -11)
-        f.box("chest", lambda i, j, k: "wall" if abs(j + .5) > 11 or k > 73 or k < 57 else "glass_dark" if (j + k) % 9 == 0 else "glass", x, (-13, 13), (55, 76))
-    f.box("chest", "wall", (-13, 13), (11, 13), (74, 76))
-    f.box("chest", "hole", (-11, 11), (-11, -10), (55, 74))
-    f.box("chest", "hole", (-11, 11), (-10, 9), (55, 56))
-    f.box("neck", lambda i, j, k: "metal_dark" if k % 3 == 0 else "metal_light", (-11, 11), (11, 13), (56, 74))
-    f.box("spine", "tray", (-7, 7), (13, 18), (50, 52))                  # where one pays
-    f.box("spine", "hole", (-5, 5), (14, 17), (51, 52))
-    f.box("chest", "roof", (-16, 16), (-16, 16), (76, 79))
-    f.box("chest", "red_dark", (-16, 16), (15, 17), (76, 82))
-    for x in range(-13, 13):                                             # PEDAGGIO, near enough
+        f.box("chest", wall, (11, 13) if s > 0 else (-13, -11), (-13, 13), (55, 76))
+    f.box("chest", "brass", (-13, 13), (11, 13), (74, 76))
+    f.box("chest", "off", (-11, 11), (-11, -10), (55, 74))
+    f.box("chest", "off", (-11, 11), (-10, 9), (55, 56))
+    f.box("neck", lambda i, j, k: "brass_dark" if k % 3 == 0 else "brass_light" if k % 3 == 1 else "brass", (-11, 11), (11, 13), (56, 74))
+    f.box("spine", "tray", (-6, 6), (13, 18), (50, 52))                  # where one pays
+    f.box("spine", "off", (-4, 4), (14, 17), (51, 52))
+    # Under the window: a gauge one side, two gears the other.
+    for a in range(-4, 5):
+        for b in range(-4, 5):
+            d = math.hypot(a, b)
+            if d < 4.5:
+                f.put("spine", "brass" if d > 3.3 else "dial", (-9 + a, 13, 49 + b))
+    for n in range(4):
+        f.put("spine", "red", (-9 + n // 2, 14, 49 + n))
+    cog(f, "spine", 9, 13, 50, 3, "copper", "copper_dark", "y", 6)
+    cog(f, "hips", 4, 14, 41, 3, "brass_light", "brass_dark", "y", 6)
+    for s in (13, -14):                                                  # and a great one on each side
+        cog(f, "spine", s, 3, 49, 7, "brass", "copper_dark", "x", 10)
+    # Pipes up the corners.
+    for s in (1, -1):
+        x = (14, 16) if s > 0 else (-16, -14)
+        f.box("chest", lambda i, j, k: "brass_light" if k % 10 == 0 else "copper_dark" if k % 10 == 1 else "copper", x, (8, 10), (46, 80))
+        f.box("chest", "copper", (12, 16) if s > 0 else (-16, -12), (8, 10), (44, 46))
+        f.box("chest", "green", x, (7, 11), (60, 62))
+    # The roof, stepped, and the sign.
+    f.box("chest", lambda i, j, k: "copper_light" if (i + j) % 7 == 0 else "copper", (-16, 16), (-16, 16), (76, 78))
+    f.box("chest", lambda i, j, k: "green" if noise(i // 3, j // 3) < .25 else "copper", (-12, 12), (-12, 12), (78, 80))
+    f.box("chest", "brass", (-14, 14), (15, 17), (75, 83))
+    f.box("chest", "iron_dark", (-13, 13), (17, 18), (76, 82))
+    for x in range(-12, 12):                                             # PEDAGGIO, near enough
         if x % 4 != 3:
-            f.box("chest", "white", (x, x + 1), (17, 18), (77 + (x * 7) % 2, 81))
-    # The light on its back.
-    f.box("chest", "off", (-4, 4), (-20, -14), (72, 96))
-    f.box("chest", "metal_dark", (-1, 1), (-17, -15), (60, 72))
-    for n, k in enumerate((75, 82, 89)):
-        f.box("chest", "hole", (-3, 3), (-21, -20), (k, k + 6))
-        f.box("chest", "hole", (-3, 3), (-14, -13), (k, k + 6))
-    f.box("spine", "paper", (5, 8), (13, 14), (30, 50))                  # the receipt that does not end
-    for k in range(32, 50, 2):
-        f.put("spine", "off", (5 + k % 3, 14, k))
-    f.stains("wall", "rust", 26, 2)
-    f.stains("metal", "rust", 20, 1.8)
+            f.box("chest", "brass_light", (x, x + 1), (18, 19), (77 + (x * 7) % 2, 81))
+    # The boiler on its back, its fire, and the flue.
+    for k in range(44, 74):
+        for i in range(-9, 9):
+            for j in range(-28, -12):
+                d = math.hypot(i + .5, j + 20.5)
+                if d < 7.6 - max(0, k - 70):
+                    f.put("chest", "brass" if k in (47, 48, 58, 59, 68, 69) else "brass_light" if k in (46, 60) and (i + j) % 3 == 0 else "copper_dark" if noise(i // 2, k // 4, j // 3) < .2 else "copper", (i, j, k))
+    f.box("chest", "iron_dark", (-4, 4), (-30, -26), (49, 56))
+    f.box("chest", lambda i, j, k: "fire_light" if (i + k) % 3 == 0 else "fire", (-3, 3), (-31, -29), (50, 55))
+    for k in range(50, 55, 2):
+        f.box("chest", "iron_dark", (-3, 3), (-32, -31), (k, k + 1))
+    f.tube("chest", lambda i, j, k: "brass" if k % 11 < 2 else "iron_dark" if noise(i, j, k // 3) < .3 else "iron", (73, 100), (0, -20, 3.2, 3.2), (0, -20, 3, 3))
+    f.tube("chest", "brass", (98, 102), (0, -20, 4.4, 4.4), (0, -20, 5.4, 5.4))
+    # The signal: a lantern of brass in the middle of the roof.
+    f.box("chest", "brass_dark", (-5, 5), (-5, 5), (80, 83))
+    for x, y in ((-5, -5), (4, -5), (-5, 4), (4, 4)):
+        f.box("chest", "brass", (x, x + 1), (y, y + 1), (83, 102))
+    f.box("chest", "off", (-3, 3), (-3, 3), (83, 94))
+    f.box("chest", "brass", (-5, 5), (-5, 5), (102, 104))
+    f.box("chest", "brass_light", (-2, 2), (-2, 2), (104, 106))
+    f.box("spine", "paper", (-13, -10), (14, 15), (28, 44))              # the receipt that does not end
+    for k in range(30, 44, 2):
+        f.put("spine", "off", (-12 + k % 2, 15, k))
+    f.stains("iron", "rust", 16, 1.8)
+    f.stains("copper", "green", 10, 1.8)
     return f
 
 
 def esattore(broken=False):
-    """The man in it: from the belt up, a cap, a tie, and black oil where he has grown into the counter."""
-    f = body({**SAND, "shirt": "b9c4c0", "shirt_dark": "93a09c", "cap": "35506a", "cap_dark": "263b50", "tie": "862b2c", "eye": "f2ead2", "oilglow": "8a5cff"},
-             {"shirt": "3a2a4a", "skin": "2a2628"}, broken, ("oilglow",), 313)
+    """The man in it: from the belt up, a cap, goggles, an arm of brass, and black oil where he has grown into the counter."""
+    f = body({**SAND, "shirt": "b9c4c0", "shirt_dark": "93a09c", "cap": "35506a", "cap_dark": "263b50", "tie": "862b2c", "eye": "f2ead2", "oilglow": "8a5cff", "brass": "c4934a", "brass_dark": "8d6430", "brass_light": "f0cc7c", "glow": "ffb24a", "vest": "5b3a2a", "vest_dark": "432a1e"},
+             {"shirt": "3a2a4a", "skin": "2a2628"}, broken, ("oilglow", "glow"), 313)
     f.trunk("shirt", "oil", w=.2)
     f.arms("shirt", "skin", to=36, cuff="shirt_dark", w=.2)
     f.mirror()
@@ -347,6 +403,12 @@ def esattore(broken=False):
     f.eyes(iris="hole", white="eye", lash="hole", brow="cap_dark", pupil=None, glint=None, sad=1.4)
     f.nose("skin_dark", big=1)
     f.on_front("head", "oil", *((x, k) for x in range(-3, 3) for k in (69, 70)))
+    for s in (1, -1):                                                    # goggles, lit from behind
+        f.on_front("head", "brass", *((f.side(s, x), k) for x in range(1, 8) for k in range(74, 81)), out=1)
+        f.on_front("head", "glow", *((f.side(s, x), k) for x in range(2, 7) for k in range(75, 80)), out=1)
+    f.tube("head", "vest_dark", (76, 79), (0, 0, 9.6, 9.2), power=4)
+    f.over(("chest", "spine"), lambda i, j, k: "brass_light" if abs(i + .5) < 3 and k % 5 == 0 else "vest_dark" if (i + k) % 7 == 0 else "vest", lambda i, j, k: 40 <= k < 63 and abs(i + .5) > 1.6)
+    f.over(("upper_arm_R", "forearm_R", "hand_R"), lambda i, j, k: "brass_light" if k % 6 == 0 else "brass_dark" if k % 6 == 1 else "brass", lambda i, j, k: k < 58)
     f.tube("head", "cap", (82, 88), (0, -.6, 10, 10), (0, -.6, 10.6, 10.6), power=3)
     f.box("head", "cap_dark", (-7, 7), (8, 13), (82, 84))
     f.on_front("chest", "tie", *((x, k) for x in (-1, 0) for k in range(48, 65)), out=1)
@@ -576,10 +638,72 @@ def catena(f):
     f.box("a", "metal_dark", (-1, 1), (5, 10), (-2, 3))
 
 
+def giratubi(f):
+    """A pipe wrench: a red shaft, a jaw that is fixed and one that slides."""
+    f.box("a", lambda i, j, k: "red_dark" if k % 6 == 0 else "red", (-1, 2), (-2, 2), (-10, 24))
+    f.box("a", "metal_dark", (-2, 3), (-3, 3), (-13, -10))
+    f.box("a", "metal_light", (-1, 2), (-2, 3), (24, 38))
+    f.box("a", lambda i, j, k: "metal_dark" if (j + k) % 2 else "metal_light", (-1, 2), (-9, -1), (34, 38))
+    f.box("a", "metal", (-2, 3), (-4, 4), (22, 26))
+    f.box("a", lambda i, j, k: "metal_dark" if (j + k) % 2 else "metal", (-1, 2), (-9, -3), (26, 30))
+    f.box("a", "brass", (-2, 3), (-6, -4), (22, 25))
+    f.bones = {b: {(i, -k - 1, j): v for (i, j, k), v in cells.items()} for b, cells in f.bones.items()}
+
+
+def piede(f):
+    """A crowbar, a claw at the end."""
+    f.box("a", lambda i, j, k: "rust" if noise(k // 3, i) < .3 else "metal_dark", (-1, 1), (-1, 1), (-12, 36))
+    f.box("a", "wrap", (-2, 2), (-2, 2), (-6, 4))
+    for n in range(7):
+        f.box("a", "metal", (-1, 1), (-1 - n, 1 - n), (36 + min(n, 3), 38 + min(n, 3)))
+    f.box("a", "metal_light", (-2, 2), (-9, -7), (37, 42))
+    f.bones = {b: {(i, -k - 1, j): v for (i, j, k), v in cells.items()} for b, cells in f.bones.items()}
+
+
+def lanciafiamme(f):
+    """A flamethrower of scrap: a drum of fuel under a length of pipe, a trigger, and at the end a little flame that never goes out."""
+    f.box("a", lambda i, j, k: "metal_dark" if k % 9 == 0 else "metal", (-2, 2), (-1, 3), (-10, 36))
+    for k in range(-8, 20):
+        for i in range(-6, 6):
+            for j in range(-14, -2):
+                d = math.hypot(i + .5, j + 8)
+                if d < 6 and (d > 4.4 or k in (-8, 19)):
+                    f.put("a", "metal_light" if k in (-8, 19) else "brass" if k in (-3, 14) else "red_dark" if (i + j) % 5 == 0 else "red", (i, j, k))
+    for k in range(20, 32):
+        f.box("a", "brass", (-1, 1), (-7 + (k - 20) // 2, -5 + (k - 20) // 2), (k, k + 1))
+    f.box("a", "metal_dark", (-4, 4), (-3, 5), (34, 42))
+    f.box("a", "metal_light", (-3, 3), (-2, 4), (42, 44))
+    f.box("a", "flame", (-1, 1), (5, 8), (39, 42))
+    f.box("a", "wrap", (-2, 3), (-5, 4), (-16, -9))
+    f.bones = {b: {(i, -k - 1, j): v for (i, j, k), v in cells.items()} for b, cells in f.bones.items()}
+
+
+def catena_arma(f):
+    """Two turns of chain round a fist, and the link the rest hangs from (catene.luau)."""
+    for n in range(9):
+        a = n / 9 * 2 * math.pi
+        for x in (-2.2, 1.6):
+            f.ball("a", "metal" if n % 2 else "metal_dark", (x, 3.4 * math.cos(a), 3.4 * math.sin(a)), (1.7, 1.6, 1.6))
+    f.box("a", "metal_light", (-1, 1), (-7, -3), (-1, 2))
+
+
+def lucchetto(f):
+    """The padlock at the end of a chain."""
+    f.box("a", "brass", (-4, 4), (-3, 3), (-9, -1))
+    f.box("a", "metal_dark", (-1, 1), (3, 4), (-6, -3))
+    for x in (-3, 2):
+        f.box("a", "metal_light", (x, x + 1), (-1, 1), (-1, 3))
+    f.box("a", "metal_light", (-3, 3), (-1, 1), (3, 4))
+
+
 def sbarra(f):
     """The toll's bar: from its hinge ahead."""
     f.box("a", lambda i, j, k: "red" if j // 12 % 2 else "white", (-2, 2), (0, 150), (-2, 2))
-    f.box("a", "metal_dark", (-4, 4), (-14, 4), (-4, 4))
+    f.box("a", lambda i, j, k: "brass" if j % 4 else "metal_dark", (-4, 4), (-14, 4), (-4, 4))
+    cog(f, "a", 4, -4, 0, 6, "brass", "metal_dark")
+    cog(f, "a", -5, -4, 0, 6, "brass", "metal_dark")
+    for y in (30, 70, 110):
+        f.box("a", "brass", (-3, 3), (y, y + 3), (-3, 3))
     f.box("a", "lamp", (-1, 1), (148, 151), (-3, 3))
 
 
@@ -742,7 +866,7 @@ def tanica(f):
 
 ROPE = {"rope": "b39a78", "rope_dark": "8f7859"}
 WOOD = {"wood": "7a5a40", "wood_dark": "5a4230"}
-RED = {"red": "b23b3b", "red_dark": "862b2c", "lamp": "ffe7a8"}
+RED = {"red": "b23b3b", "red_dark": "862b2c", "lamp": "ffe7a8", "brass": "c4934a"}
 BRASS = {"brass": "c48e4a", "brass_dark": "93652f", "brass_light": "f0c070"}
 
 
@@ -1237,4 +1361,5 @@ THINGS = {
     "tamburi": (thing(RED, tamburi), "wasteland"),
     "pozza": (thing({"oil": "1f1b22", "oil_light": "3a3044", "sheen": "7a5cff"}, pozza), "wasteland"),
     "fune_w": (thing(ROPE, fune), "wasteland"), "fucile_held": (fucile, "wasteland"), "tanica_held": (thing(RED, tanica), "wasteland"),
+    "giratubi_held": (thing({**RED, "brass": "c4934a"}, giratubi), "wasteland"), "piede_held": (thing({}, piede), "wasteland"), "lanciafiamme_held": (thing({**RED, "brass": "c4934a", "flame": "ffb04a"}, lanciafiamme, ("flame",)), "wasteland"), "catena_arma_held": (thing({"brass": "c4934a"}, catena_arma), "wasteland"), "lucchetto": (thing({"brass": "c4934a"}, lucchetto), "wasteland"),
 }

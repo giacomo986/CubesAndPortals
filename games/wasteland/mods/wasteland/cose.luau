@@ -20,8 +20,9 @@ local function say(key: string, text: string)
 end
 
 -- A model, there: its length (-z in its file) turned by yaw, all in radians.
+-- To the millimetre: at a walk a tick is a few centimetres, and one rounded off was a third of its pace.
 function C.thing(key: string, model: string, x: number, y: number, z: number, yaw: number?, pitch: number?, roll: number?, scale: number?)
-    say(key, string.format("cosa\t%s\t%s\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f", key, model, x, y, z, yaw or 0, pitch or 0, roll or 0, scale or 1))
+    say(key, string.format("cosa\t%s\t%s\t%.3f\t%.3f\t%.3f\t%.3f\t%.3f\t%.3f\t%.2f", key, model, x, y, z, yaw or 0, pitch or 0, roll or 0, scale or 1))
 end
 -- An end of a line: on a creature, `up` over its feet and `ahead` towards x, z; or a place.
 function C.on(id: number, up: number, ax: number?, az: number?): string
@@ -35,6 +36,14 @@ end
 -- A light on a creature, or a place.
 function C.light(key: string, where: string, size: number, r: number, g: number, b: number)
     say(key, string.format("luce\t%s\t%s\t%.2f\t%d\t%d\t%d", key, where, size, r, g, b))
+end
+-- The ground a pair is about to sweep, red: ahead of the two of them, that way, so long and so wide to a side.
+function C.lane(key: string, a: number, b: number, way: number, long: number, wide: number)
+    say(key, string.format("corsia\t%s\t%d\t%d\t%.2f\t%.1f\t%.2f", key, a, b, way, long, wide))
+end
+-- And a round of it; `on` once it has begun.
+function C.ring(key: string, x: number, y: number, z: number, r: number, on: boolean)
+    say(key, string.format("tondo\t%s\t%.2f\t%.2f\t%.2f\t%.2f\t%d", key, x, y, z, r, if on then 1 else 0))
 end
 function C.drop(key: string)
     if all[key] then

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The moves of a stylish fight: written into the robot's skeleton and the graveyard's.
 
-    tools/make_fight_clips.py [robot|pala|novelli|anime]    (needs nothing but Python; with a name, that one alone)
+    tools/make_fight_clips.py [robot|pala|novelli|anime|trascinato|pubblico]    (needs nothing but Python; with a name, that one alone)
 
 Poses by hand, a few to a move, and the turns between them left to the
 engine. A pose says how each bone is turned from the way it hangs at rest, in
@@ -591,6 +591,89 @@ def anime():
         print(kind, [len(b) for b in m.bins])
 
 
+# The chain in a raider's fist (games/wasteland, frusta.luau): whirled over the head, and brought down ahead at .8.
+LASH = {
+    "frusta": [(0, pose(legs(-8, 10), {AR: (20, 0, 14), FR: (26,), AL: (8, 0, -12), FL: (22,)})),
+               (.18, pose(LUNGE_R, {SPINE: (4, -14), CHEST: (4, -12), AR: (128, 0, 34), FR: (34,), HR: (10,), AL: (34, 0, -22), FL: (40,)})),
+               (.32, pose(LUNGE_R, {SPINE: (6, -6), CHEST: (6, 0), AR: (150, 0, 10), FR: (46,), HR: (-14,), AL: (40, 0, -26), FL: (36,)})),
+               (.46, pose(LUNGE_R, {SPINE: (6, -18), CHEST: (6, -14), AR: (138, 0, 40), FR: (30,), HR: (12,), AL: (44, 0, -20), FL: (30,)})),
+               (.62, pose(LUNGE_R, {SPINE: (14, -22), CHEST: (12, -18), HEAD: (-6, 16), AR: (166, 0, 26), FR: (62,), HR: (20,), AL: (58, 0, -14), FL: (16,)})),
+               (.8, pose(legs(-52, 58, .30), {SPINE: (-30, 16), CHEST: (-16, 16), HEAD: (24, -14), AR: (66, 0, -6), FR: (4,), HR: (-18,), AL: (-38, 0, -20), FL: (24,)})),
+               (1.0, pose(legs(-50, 56, .32), {SPINE: (-34, 20), CHEST: (-18, 18), HEAD: (28, -16), AR: (40, 0, -12), FR: (6,), AL: (-40, 0, -22), FL: (30,)})),
+               (1.25, pose(legs(-26, 30, .12), {SPINE: (-14, 4), CHEST: (-8,), HEAD: (12,), AR: (12, 0, 18), FR: (52,), AL: (-8, 0, -14), FL: (28,)})),
+               (1.5, pose(legs(-8, 10), {AR: (20, 0, 14), FR: (26,), AL: (8, 0, -12), FL: (22,)}))],
+}
+
+
+# The one with the flamethrower (games/wasteland, pesa.luau): it is brought to the hip, and shakes him while it burns; and he
+# finds out what is on fire.
+BURN = {
+    "fiamma": [(t, pose(legs(-30 + 2 * b, 34, .16), {SPINE: (8 + 3 * b, -12 + 9 * s), CHEST: (4,), HEAD: (-8, 10), AR: (-4 + 3 * b, 0, 10), FR: (66,), HR: (-64 - 4 * b,),
+                                                    AL: (44 + 3 * b, -22), FL: (46,)}))
+               for t, b, s in ((0, 0, -1), (.12, 1, -.6), (.24, 0, 0), (.36, 1, .6), (.48, 0, 1), (.60, 1, .6), (.72, 0, 0), (.84, 1, -.6), (.96, 0, -1))],
+    "brucia": [(t, pose(legs(26 * s, -26 * s, .06), {SPINE: (12, 26 * s), HEAD: (14, 30 * s), AR: (150, 0, 24 + 12 * s), FR: (40 + 30 * s,), AL: (150, 0, -24 + 12 * s), FL: (40 - 30 * s,)}))
+               for t, s in ((0, 0), (.11, 1), (.22, 0), (.33, -1), (.44, 0))],
+}
+
+
+# The race's public (games/wasteland, pista.luau): it hops with its arms up, and the bomb in one of them; and throws it, with a
+# step and the whole back, letting go at .75. And who has somebody on a rope, on a trike: hauling at it, hand over hand.
+PUBLIC = {
+    "tifo": [(t, pose(legs(6 - 16 * up, -6 + 14 * up, .14 * (1 - up)), {SPINE: (4 * up, 8 * s), HEAD: (12 * up, -6 * s), AR: (146 + 14 * up, 0, 36 + 8 * s), FR: (24 - 16 * up,),
+                                                                       AL: (146 + 14 * up, 0, -36 + 8 * s), FL: (24 - 16 * up,)}))
+             for t, up, s in ((0, 0, 0), (.16, 1, 1), (.34, 0, 0), (.5, 1, -1), (.68, 0, 0))],
+    "bomba": [(0, pose(legs(-6, 8), {AR: (60, 0, 12), FR: (50,), AL: (40, 0, -10), FL: (60,)})),
+              (.28, pose(legs(-34, 40, .2), {SPINE: (14, -30), CHEST: (10, -20), HEAD: (-6, 34), AR: (-40, 0, 40), FR: (50,), HR: (16,), AL: (84, 10, -8), FL: (12,)})),
+              (.55, pose(legs(-40, 48, .26), {SPINE: (20, -36), CHEST: (14, -24), HEAD: (-10, 40), AR: (-58, 0, 52), FR: (64,), HR: (24,), AL: (100, 14, -6), FL: (6,)})),
+              (.75, pose(legs(-46, 50, .24), {SPINE: (-12, 14), CHEST: (-8, 14), HEAD: (10, -8), AR: (146, 0, 6), FR: (10,), HR: (-20,), AL: (10, 0, -26), FL: (34,)})),
+              (.92, pose(legs(-48, 52, .3), {SPINE: (-30, 30), CHEST: (-16, 20), HEAD: (22, -20), AR: (50, 24, -14), FR: (6,), HR: (-20,), AL: (-30, 0, -30), FL: (30,)})),
+              (1.2, pose(legs(-24, 28, .1), {SPINE: (-12, 10), HEAD: (14, -4), AR: (30, 0, 4), FR: (30,), AL: (0, 0, -16), FL: (30,)})),
+              (1.5, pose(legs(-6, 8), {AR: (60, 0, 12), FR: (50,), AL: (40, 0, -10), FL: (60,)}))],
+}
+HAULS = {
+    "tira": [(t, pose(legs(34, 40, .1), {SPINE: (12 + 10 * b, 14 * s), CHEST: (6 + 4 * b, 8 * s), HEAD: (-6 - 8 * b, -14 * s), AR: (74 - 26 * s, -8), FR: (18 + 42 * (s + 1) / 2,),
+                                         AL: (74 + 26 * s, 8), FL: (18 + 42 * (1 - s) / 2,)}))
+             for t, s, b in ((0, 0, 0), (.14, 1, 1), (.28, 0, .2), (.42, -1, 1), (.56, 0, 0))],
+}
+
+
+# On a harpoon's rope, behind the buggy (games/wasteland, arpione.luau): flat out on the belly and head first, both hands to
+# the rope, wriggling to be off it, the legs kicking by turns. It goes round without a seam.
+def thrown(t, s, k):
+    """`s`: to which side it writhes, -1 to 1; `k`: which leg is up, -1 to 1."""
+    return (t, pose({HIPS: (-84 - 3 * abs(s), 9 * s, 0), "low": .60 - .05 * abs(s), "side": .05 * s,
+                     SPINE: (9, -24 * s, 7 * s), CHEST: (8, -20 * s, 6 * s), HEAD: (22 + 8 * abs(s), 26 * s, 0),
+                     AR: (158 + 14 * s, 0, 8), FR: (22 - 18 * s,), HR: (12 * k,), AL: (158 - 14 * s, 0, -8), FL: (22 + 18 * s,), HL: (-12 * k,),
+                     TR: (4 - 24 * k, 0, 10), SR: (-34 - 30 * k,), "foot_R": (-34,), TL: (4 + 24 * k, 0, -10), SL: (-34 + 30 * k,), "foot_L": (-34,)}))
+
+
+DRAGGED = {"trascinato": [thrown(round(i * .08, 2), math.sin(i * math.pi / 6), math.cos(i * math.pi / 3)) for i in range(13)]}
+# Whoever can be harpooned; and the same ones when they are half undone: their own cubes, painted otherwise.
+HARPOONED = ("moltiplicato", "invitato_cugina", "invitato_parroco", "invitato_testimone", "invitato_zio", "esattore", "fila_testa", "fila_corpo",
+             "fila_coda", "vedetta", "spurgo", "tamburino", "trainato", "trainato_piedi", "tobia", "abitante")
+UNDONE = {"esattore": "esattore_rotto", "vedetta": "vedetta_rotta", "spurgo": "spurgo_rotto", "tamburino": "tamburino_rotto", "trainato": "trainato_rotto"}
+
+
+def dragged():
+    at = f"{ROOT}/games/wasteland/mods/wasteland/"
+    for kind in HARPOONED:
+        m = Rig(f"{at}{kind}.gltf")
+        dead(m, DRAGGED)
+        print(kind, [len(b) for b in m.bins])
+        if kind in UNDONE:
+            with open(f"{at}{kind}.gltf") as f:
+                whole = f.read()
+            with open(f"{at}{UNDONE[kind]}.gltf", "w") as f:
+                f.write(whole.replace(f"{kind}_cubes.png", f"{UNDONE[kind]}_cubes.png"))
+
+
+def lash():
+    for kind in ("moltiplicato", "invitato_cugina"):
+        m = Rig(f"{ROOT}/games/wasteland/mods/wasteland/{kind}.gltf")
+        dead(m, LASH)
+        print(kind, [len(b) for b in m.bins])
+
+
 def still(r):
     """The pack's flame is out, as gltf_add_clips has it, in the clip just written."""
     if "jet_flame" not in r.node:
@@ -605,6 +688,20 @@ def still(r):
 def main():
     if sys.argv[1:] == ["anime"]:
         return anime()
+    if sys.argv[1:] == ["trascinato"]:
+        return dragged()
+    if sys.argv[1:] == ["frusta"]:
+        return lash()
+    if sys.argv[1:] == ["fiamma"]:
+        m = Rig(f"{ROOT}/games/wasteland/mods/wasteland/moltiplicato.gltf")
+        dead(m, BURN)
+        return print("moltiplicato", [len(b) for b in m.bins])
+    if sys.argv[1:] == ["pubblico"]:
+        for kind, clips in (("abitante", PUBLIC), ("moltiplicato", HAULS)):
+            m = Rig(f"{ROOT}/games/wasteland/mods/wasteland/{kind}.gltf")
+            dead(m, clips)
+            print(kind, [len(b) for b in m.bins])
+        return
     if sys.argv[1:] == ["novelli"]:
         return novelli()
     r = Rig(os.path.realpath(f"{ROOT}/mods/robot/robot.gltf"))

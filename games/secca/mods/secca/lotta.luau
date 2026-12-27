@@ -67,6 +67,7 @@ local VOICES = {
     "Una voce: «Ammaina, siamo arrivati! Siamo arrivati!»",
     "Una voce: «Esci da lì dietro. Fatti vedere. Quanto sei cresciuta?»",
 }
+M.VOICES = VOICES                           -- heard from the deck too, before (scene.luau)
 local SAID: { [string]: { string } } = {
     vista = { "Vela: «Ci vede! Dietro una carcassa, presto!»", "Vela: «Fuori dalla luce! Il rosso morde!»", "Vela: «Gira! Metti un relitto fra noi e lei!»" },
     ombra = { "Vela: «Brava gente, qui dietro non arriva. Aspetta che passi.»", "Vela: «Zitti e fermi. Adesso gira dall'altra parte.»" },

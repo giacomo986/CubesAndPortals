@@ -1373,6 +1373,21 @@ int l_view_mouse(lua_State *L)
     return 2;
 }
 
+// core.view_free(on: boolean, lift: number?) -> (number?, number)
+int l_view_free(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int on = lua_isnoneornil(L, 1) ? 0 : (lua_toboolean(L, 1) ? 1 : 0);
+    const float lift = (float)luaL_optnumber(L, 2, 0);
+    float out1 = (float)0;
+    float out2 = (float)0;
+    const int answered = (vm && vm->host.view_free) ? vm->host.view_free(vm->host.ud, on, lift, &out1, &out2) : 0;
+    if (!answered) return 0;
+    lua_pushnumber(L, out1);
+    lua_pushnumber(L, out2);
+    return 2;
+}
+
 // core.view_roll(degrees: number) -> ()
 int l_view_roll(lua_State *L)
 {
@@ -1585,6 +1600,25 @@ int l_world_glow(lua_State *L)
     return 0;
 }
 
+// core.light_beam(x: number, y: number, z: number, dx: number, dy: number, dz: number, reach: number, angle: number, r: number, g: number, b: number) -> ()
+int l_light_beam(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const double x = (double)luaL_checknumber(L, 1);
+    const double y = (double)luaL_checknumber(L, 2);
+    const double z = (double)luaL_checknumber(L, 3);
+    const double dx = (double)luaL_checknumber(L, 4);
+    const double dy = (double)luaL_checknumber(L, 5);
+    const double dz = (double)luaL_checknumber(L, 6);
+    const float reach = (float)luaL_checknumber(L, 7);
+    const float angle = (float)luaL_checknumber(L, 8);
+    const int r = (int)luaL_checkinteger(L, 9);
+    const int g = (int)luaL_checkinteger(L, 10);
+    const int b = (int)luaL_checkinteger(L, 11);
+    if (vm && vm->host.light_beam) vm->host.light_beam(vm->host.ud, x, y, z, dx, dy, dz, reach, angle, r, g, b);
+    return 0;
+}
+
 // core.overcast(amount: number) -> ()
 int l_overcast(lua_State *L)
 {
@@ -1673,6 +1707,18 @@ int l_sky_flash(lua_State *L)
     VmState *vm = host_of(L);
     const float amount = (float)luaL_checknumber(L, 1);
     if (vm && vm->host.sky_flash) vm->host.sky_flash(vm->host.ud, amount);
+    return 0;
+}
+
+// core.sky_cosmos(amount: number, x: number?, y: number?, z: number?) -> ()
+int l_sky_cosmos(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const float amount = (float)luaL_checknumber(L, 1);
+    const double x = (double)luaL_optnumber(L, 2, 0);
+    const double y = (double)luaL_optnumber(L, 3, 0);
+    const double z = (double)luaL_optnumber(L, 4, 0);
+    if (vm && vm->host.sky_cosmos) vm->host.sky_cosmos(vm->host.ud, amount, x, y, z);
     return 0;
 }
 
@@ -2102,6 +2148,50 @@ int l_mob_pos(lua_State *L)
     return 3;
 }
 
+// core.mob_hand(id: number) -> (number?, number, number)
+int l_mob_hand(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int id = (int)luaL_checkinteger(L, 1);
+    double out1 = (double)0;
+    double out2 = (double)0;
+    double out3 = (double)0;
+    const int answered = (vm && vm->host.mob_hand) ? vm->host.mob_hand(vm->host.ud, id, &out1, &out2, &out3) : 0;
+    if (!answered) return 0;
+    lua_pushnumber(L, out1);
+    lua_pushnumber(L, out2);
+    lua_pushnumber(L, out3);
+    return 3;
+}
+
+// core.body_spot(id: number, right: number?, up: number?, ahead: number?, yaw: number?, pitch: number?, roll: number?) -> (number?, number, number, number, number, number)
+int l_body_spot(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int id = (int)luaL_checkinteger(L, 1);
+    const float right = (float)luaL_optnumber(L, 2, 0);
+    const float up = (float)luaL_optnumber(L, 3, 0);
+    const float ahead = (float)luaL_optnumber(L, 4, 0);
+    const float yaw = (float)luaL_optnumber(L, 5, 0);
+    const float pitch = (float)luaL_optnumber(L, 6, 0);
+    const float roll = (float)luaL_optnumber(L, 7, 0);
+    double out1 = (double)0;
+    double out2 = (double)0;
+    double out3 = (double)0;
+    float out4 = (float)0;
+    float out5 = (float)0;
+    float out6 = (float)0;
+    const int answered = (vm && vm->host.body_spot) ? vm->host.body_spot(vm->host.ud, id, right, up, ahead, yaw, pitch, roll, &out1, &out2, &out3, &out4, &out5, &out6) : 0;
+    if (!answered) return 0;
+    lua_pushnumber(L, out1);
+    lua_pushnumber(L, out2);
+    lua_pushnumber(L, out3);
+    lua_pushnumber(L, out4);
+    lua_pushnumber(L, out5);
+    lua_pushnumber(L, out6);
+    return 6;
+}
+
 // core.mob_goto(id: number, x: number, y: number, z: number) -> boolean
 int l_mob_goto(lua_State *L)
 {
@@ -2328,6 +2418,16 @@ int l_body_player(lua_State *L)
     VmState *vm = host_of(L);
     const int id = (int)luaL_checkinteger(L, 1);
     const int result = (vm && vm->host.body_player) ? vm->host.body_player(vm->host.ud, id) : (int)0;
+    lua_pushinteger(L, result);
+    return 1;
+}
+
+// core.player_body(player: number) -> number
+int l_player_body(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int player = (int)luaL_checkinteger(L, 1);
+    const int result = (vm && vm->host.player_body) ? vm->host.player_body(vm->host.ud, player) : (int)0;
     lua_pushinteger(L, result);
     return 1;
 }
@@ -4363,6 +4463,8 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "cursor_ray");
     lua_pushcfunction(L, l_view_mouse, "core.view_mouse");
     lua_setfield(L, -2, "view_mouse");
+    lua_pushcfunction(L, l_view_free, "core.view_free");
+    lua_setfield(L, -2, "view_free");
     lua_pushcfunction(L, l_view_roll, "core.view_roll");
     lua_setfield(L, -2, "view_roll");
     lua_pushcfunction(L, l_body_turn, "core.body_turn");
@@ -4403,6 +4505,8 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "night_sight");
     lua_pushcfunction(L, l_world_glow, "core.world_glow");
     lua_setfield(L, -2, "world_glow");
+    lua_pushcfunction(L, l_light_beam, "core.light_beam");
+    lua_setfield(L, -2, "light_beam");
     lua_pushcfunction(L, l_overcast, "core.overcast");
     lua_setfield(L, -2, "overcast");
     lua_pushcfunction(L, l_cloud_sea, "core.cloud_sea");
@@ -4417,6 +4521,8 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "mist_light");
     lua_pushcfunction(L, l_sky_flash, "core.sky_flash");
     lua_setfield(L, -2, "sky_flash");
+    lua_pushcfunction(L, l_sky_cosmos, "core.sky_cosmos");
+    lua_setfield(L, -2, "sky_cosmos");
     lua_pushcfunction(L, l_sky_eclipse, "core.sky_eclipse");
     lua_setfield(L, -2, "sky_eclipse");
     lua_pushcfunction(L, l_node_foliage, "core.node_foliage");
@@ -4479,6 +4585,10 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "mob_ids");
     lua_pushcfunction(L, l_mob_pos, "core.mob_pos");
     lua_setfield(L, -2, "mob_pos");
+    lua_pushcfunction(L, l_mob_hand, "core.mob_hand");
+    lua_setfield(L, -2, "mob_hand");
+    lua_pushcfunction(L, l_body_spot, "core.body_spot");
+    lua_setfield(L, -2, "body_spot");
     lua_pushcfunction(L, l_mob_goto, "core.mob_goto");
     lua_setfield(L, -2, "mob_goto");
     lua_pushcfunction(L, l_mob_going, "core.mob_going");
@@ -4519,6 +4629,8 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "player_crouching");
     lua_pushcfunction(L, l_body_player, "core.body_player");
     lua_setfield(L, -2, "body_player");
+    lua_pushcfunction(L, l_player_body, "core.player_body");
+    lua_setfield(L, -2, "player_body");
     lua_pushcfunction(L, l_mob_kind, "core.mob_kind");
     lua_setfield(L, -2, "mob_kind");
     lua_pushcfunction(L, l_mob_love, "core.mob_love");

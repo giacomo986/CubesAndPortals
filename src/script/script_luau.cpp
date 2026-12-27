@@ -1023,6 +1023,24 @@ int l_render_photo(lua_State *L)
     return 1;
 }
 
+// core.render.own_body(x, y, z, yaw?, scale?, pitch?, roll?) -> boolean
+int l_render_own_body(lua_State *L)
+{
+    VmState     *vm    = host_of(L);
+    const double x     = luaL_checknumber(L, 1);
+    const double y     = luaL_checknumber(L, 2);
+    const double z     = luaL_checknumber(L, 3);
+    const double yaw   = luaL_optnumber(L, 4, 0.0);
+    const double scale = luaL_optnumber(L, 5, 1.0);
+    const double pitch = luaL_optnumber(L, 6, 0.0);
+    const double roll  = luaL_optnumber(L, 7, 0.0);
+    const int    ok    = (vm && vm->host.render_own_body)
+                             ? vm->host.render_own_body(vm->host.ud, x, y, z, yaw, scale, pitch, roll)
+                             : 0;
+    lua_pushboolean(L, ok);
+    return 1;
+}
+
 int l_render_model(lua_State *L)
 {
     VmState     *vm    = host_of(L);
@@ -1039,10 +1057,14 @@ int l_render_model(lua_State *L)
     const int    tint  = (int)luaL_optinteger(L, 11, 0);
     const char  *clip  = luaL_optstring(L, 12, "");
     const double time  = luaL_optnumber(L, 13, 0.0);
+    const char  *clip2 = luaL_optstring(L, 14, "");
+    const double time2 = luaL_optnumber(L, 15, 0.0);
+    const double mix   = luaL_optnumber(L, 16, 0.0);
+    const int    on    = (int)luaL_optinteger(L, 17, 0);
 
     const int ok = (vm && vm->host.render_model)
                        ? vm->host.render_model(vm->host.ud, model, x, y, z, yaw, scale, pitch, roll, gone,
-                                               alpha, tint, clip, time)
+                                               alpha, tint, clip, time, clip2, time2, mix, on)
                        : 0;
     lua_pushboolean(L, ok);
     return 1;
@@ -1208,6 +1230,23 @@ int l_hud_tr(lua_State *L)
     return 1;
 }
 
+// core.hud.bar(top) and core.hud.above(y) -> number
+int l_hud_bar(lua_State *L)
+{
+    VmState     *vm  = host_of(L);
+    const double top = luaL_checknumber(L, 1);
+    if (vm && vm->host.hud_bar) vm->host.hud_bar(vm->host.ud, top);
+    return 0;
+}
+
+int l_hud_above(lua_State *L)
+{
+    VmState     *vm = host_of(L);
+    const double y  = luaL_checknumber(L, 1);
+    lua_pushnumber(L, vm && vm->host.hud_above ? vm->host.hud_above(vm->host.ud, y) : y);
+    return 1;
+}
+
 // core.hud.scale() -- the interface's size the player picked (Options > Video),
 // as the factor the engine's bars and slots are grown by: 1 normal, 0.8 small,
 // 1.25 large, between them on auto. A mod sizing itself against the bars
@@ -1368,6 +1407,8 @@ void register_api(lua_State *L)
     lua_setfield(L, -2, "camera_read");
     lua_pushcfunction(L, l_render_photo, "core.render.photo");
     lua_setfield(L, -2, "photo");
+    lua_pushcfunction(L, l_render_own_body, "core.render.own_body");
+    lua_setfield(L, -2, "own_body");
     lua_pushcfunction(L, l_render_eye, "core.render.eye");
     lua_setfield(L, -2, "eye");
     lua_pushcfunction(L, l_render_time, "core.render.time");
@@ -1386,6 +1427,10 @@ void register_api(lua_State *L)
     lua_setfield(L, -2, "aspect");
     lua_pushcfunction(L, l_hud_tr, "core.hud.tr");
     lua_setfield(L, -2, "tr");
+    lua_pushcfunction(L, l_hud_bar, "core.hud.bar");
+    lua_setfield(L, -2, "bar");
+    lua_pushcfunction(L, l_hud_above, "core.hud.above");
+    lua_setfield(L, -2, "above");
     lua_pushcfunction(L, l_hud_scale, "core.hud.scale");
     lua_setfield(L, -2, "scale");
     lua_pushcfunction(L, l_hud_image, "core.hud.image");

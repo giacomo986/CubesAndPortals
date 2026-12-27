@@ -21,15 +21,38 @@ core.register_model(KEY .. "_held", "chiave_faro_held.gltf")
 local D = L.DECK
 local BOW = { x = D.x + 0.9, y = D.y + L.HIGH, z = D.z - 7.5 }
 local OLD = { x = L.BACK.x + 0.5, y = L.BACK.y + L.old_deck(), z = L.BACK.z - (L.OLD.a + 6) }
-local ARRIVE = { x = D.x - 0.9, y = D.y + L.HIGH, z = D.z - 1 }
-type Fight = { on: () -> boolean, over: () -> boolean, starts: (number, number?) -> (), ended: (number) -> (), again: (number) -> () }
+local ARRIVE = { x = D.x + 1.5, y = D.y + L.HIGH, z = D.z - 1.6 }   -- clear of the foremast: she is seen, and the light behind her
+type Fight = { on: () -> boolean, over: () -> boolean, starts: (number, number?) -> (), ended: (number) -> (), again: (number) -> (), VOICES: { string } }
 local fight: Fight
 local id, where = 0, ""
 local ending: number? = nil
 local since = 0.0
+-- While she waits: the sea, how long each has been aboard, and the voices out of the mist.
+local sea, aboard, calls = 0, {} :: { [number]: number }, 24.0
+local function waits(dt: number)
+    if sea == 0 then sea = core.sound_loop("secca:mare", D.x, D.y + 2, D.z, 90, 0.55) end
+    if fight.over() then return end
+    local first = core.storage_get("secca_detto") ~= "1"
+    calls -= dt
+    for _, p in core.players() do
+        local was = aboard[p] or 0
+        aboard[p] = was + dt
+        if first and was < 2.5 and was + dt >= 2.5 and T.of(p) == nil then core.net.send(p, "grida\tVela: «Quassù, a prua. Vieni a vedere una cosa.»") end
+        if calls <= 0 and T.of(p) == nil then core.net.send(p, "voce\t" .. fight.VOICES[math.random(#fight.VOICES)]) end
+    end
+    if calls <= 0 then
+        calls = 26 + math.random() * 10
+        core.play_sound("secca:voce", D.x + 6, D.y + L.HIGH + 2, D.z - 22)
+    end
+end
 
 local function vela(at: { x: number, y: number, z: number }, name: string)
-    if id ~= 0 and core.mob_pos(id) ~= nil and where == name then return end
+    local x, y, z = core.mob_pos(id)
+    if id ~= 0 and x and y and z and where == name then
+        -- A blow throws her as it throws anybody: she goes back to where she stood.
+        if (x - at.x) ^ 2 + (z - at.z) ^ 2 > 0.5 or y < at.y - 0.5 then core.mob_place(id, at.x, at.y, at.z) end
+        return
+    end
     if id ~= 0 then core.mob_remove(id) end
     id = core.spawn_mob("secca:vela", at.x, at.y, at.z)
     where = name
@@ -135,7 +158,7 @@ function M.start(f: any)
     fight = f
     fight.ended = function(p: number) ending, since = p, 0 end
     core.event.on("core:used_mob", function(ev)
-        if ev.id ~= id or id == 0 then return end
+        if ev.target ~= id or id == 0 then return end
         ev.cancel = true
         local p = ev.player :: number
         if T.of(p) or fight.on() or ending then return end
@@ -154,6 +177,8 @@ function M.start(f: any)
         if fight.on() then
             if id ~= 0 then core.mob_remove(id) end
             id, where = 0, ""
+            if sea ~= 0 then core.sound_loop_stop(sea) end
+            sea = 0
             return
         end
         if ending then
@@ -165,6 +190,7 @@ function M.start(f: any)
             return
         end
         vela(BOW, "prua")
+        waits(0.25)
         -- Whoever is nowhere comes to on the deck.
         for _, p in core.players() do
             local x, y, z = core.player_pos(p)

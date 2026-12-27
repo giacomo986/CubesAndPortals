@@ -152,7 +152,7 @@ Luau, open source, em alpha. Por baixo, o voo sobre a praça — `piazza-alto`.
   (84.5 21 84.5), backrooms (16.5 21 28.5), parkour (16.5 21 52.5), front (90.5 21 58.5), cano verde
   (40.5 21 26.5), fliperama (56.5 21 26.5) — `piazza-cancelli`;
 - num portal se vê o mundo ao vivo — `piazza-finestra`;
-- o portão do laboratório com os sete pedestais — `piazza-chiavi`.
+- o portão do laboratório, uma moldura apagada de aço escuro — `piazza-chiavi`.
 
 ### 3. Os mundos, 30-45 s cada
 
@@ -181,7 +181,7 @@ Luau, open source, em alpha. Por baixo, o voo sobre a praça — `piazza-alto`.
 
 ### 5. A história, 30-45 s
 
-As sete chaves; o laboratório e o Hóspede (`/labphase shield|climb|fire|dark|frost|race`); o front
+As sete chaves; o laboratório e o Hóspede (`/laboratorio 1|2|3|4|fuga|leva`); o front
 (`/vehicle heli|plane`); o assalto e a fuga de jipe — `lab-cancello`, `fronte`, `assalto-fuga`.
 
 ### 6. O motor, 45-60 s

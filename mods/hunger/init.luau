@@ -282,6 +282,7 @@ if drawing then
         local step = (WIDE + gap) / 10
         local w = step - gap
         core.hud.rect(0.5, Y, (WIDE + PAD * 2) / 1, TALL + PAD * 2, 20, 20, 24, 150)
+        if core.hud.bar then core.hud.bar(Y - TALL / 2 - PAD) end   -- nobody's line over it
         for i = 0, 9 do
             -- x is a fraction of the width, sizes of the height.
             local cx = 0.5 + (-WIDE / 2 + i * step + w / 2) / aspect

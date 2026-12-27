@@ -1843,6 +1843,23 @@ local api: { Fn } = {
            .. "world's code on a player's machine; per world, as core.view.",
     },
     {
+        name = "view_free",
+        host = "view_free",
+        rets = { "float", "float" },
+        args = {
+            { name = "on", type = "bool", doc = "Whether the mouse turns the camera round a body that drives." },
+            { name = "lift", type = "float", default = 0.0,
+              doc = "Nodes the camera is put higher by meanwhile, so that what is driven is not under the crosshair. At most 4." },
+        },
+        doc = "In a world, or for a body, that drives (core.body_drive), where the keys steer and the mouse would "
+           .. "only look up and down: with true it turns the camera all the way round too, and the body goes "
+           .. "on where it was going. What is looked at stays in the picture through a bend; two and a half "
+           .. "seconds after the mouse was last moved the camera goes back behind, and level, if the body moves. Returns how far round "
+           .. "it is from straight behind, in degrees to the right, and the seconds since the mouse was last "
+           .. "moved. What is under the crosshair is core.cursor_ray's. For a world's code on a player's machine; per "
+           .. "world, as core.view.",
+    },
+    {
         name = "view_roll",
         host = "view_roll",
         args = {
@@ -2097,6 +2114,29 @@ local api: { Fn } = {
            .. "only drawn. For a world's code on a player's machine.",
     },
     {
+        name = "light_beam",
+        host = "light_beam",
+        args = {
+            { name = "x", type = "pos", doc = "Where the beam starts" },
+            { name = "y", type = "pos", doc = "" },
+            { name = "z", type = "pos", doc = "" },
+            { name = "dx", type = "pos", doc = "Which way it points, any length" },
+            { name = "dy", type = "pos", doc = "" },
+            { name = "dz", type = "pos", doc = "" },
+            { name = "reach", type = "float", doc = "How far it lights, 0 to put it out; at most 64" },
+            { name = "angle", type = "float", doc = "From its middle to its edge, radians; 0.02 .. 1.5" },
+            { name = "r", type = "int", doc = "0..255" },
+            { name = "g", type = "int", doc = "0..255" },
+            { name = "b", type = "int", doc = "0..255" },
+        },
+        doc = "A torch's beam: every block and creature in that cone is drawn lit by it, softly at "
+           .. "its edge and less the farther it is. One for this player's own torch, theirs only: "
+           .. "nothing stops it, and from their own eyes nothing needs to. It stays until it is "
+           .. "called again, so a mod calls it every frame in a render pass, with a reach of 0 when "
+           .. "the torch is put away. Only drawn: core.light does not read it. Its light in the air "
+           .. "is core.render.fx's cone. For a world's code on a player's machine.",
+    },
+    {
         name = "overcast",
         host = "overcast",
         args = {
@@ -2202,6 +2242,21 @@ local api: { Fn } = {
         doc = "Lights this world as a bolt does, this frame: the land as bright as at noon and the "
            .. "sky towards a pale blue by this much, by night too. Called every frame it lasts. "
            .. "For a world's code on a player's machine.",
+    },
+    {
+        name = "sky_cosmos",
+        host = "sky_cosmos",
+        args = {
+            { name = "amount", type = "float", doc = "0 none of it .. 1 nothing else; clamped" },
+            { name = "x", type = "pos", default = 0, doc = "Which way the planet hangs, any length;" },
+            { name = "y", type = "pos", default = 0, doc = "0, 0, 0 leaves it where it was" },
+            { name = "z", type = "pos", default = 0, doc = "" },
+        },
+        doc = "Another sky, over this world's own by this much: nebulae and stars, five other "
+           .. "universes seen through round holes in this one, and a planet cut in two with its "
+           .. "layers showing, from which a wave goes out over everything now and then. Behind "
+           .. "all that is drawn; it lights nothing (core.world_glow does). 0 takes it away. "
+           .. "Called as it changes, so a mod fades it in. For a world's code on a player's machine.",
     },
     {
         name = "sky_eclipse",
@@ -2659,6 +2714,36 @@ local api: { Fn } = {
            .. "connected to a server, where that machine draws it: what a label over it follows.",
     },
     {
+        name = "mob_hand",
+        host = "mob_hand",
+        rets = { "pos", "pos", "pos" },
+        args = {
+            { name = "id", type = "int", doc = "From core.mob_ids, or sent by the world's own server half." },
+        },
+        doc = "On a player's machine: where that creature's right fist is, whatever clip it is playing, as it was "
+           .. "last drawn there -- what a rope or a chain drawn by a mod hangs from. NOTHING for one not drawn in "
+           .. "the last tenth of a second (out of view, or gone), for a model with no hand_R, and on a server.",
+    },
+    {
+        name = "body_spot",
+        host = "body_spot",
+        rets = { "pos", "pos", "pos", "float", "float", "float" },
+        args = {
+            { name = "id", type = "int", doc = "0, this machine's own body; or a creature's id, from core.mob_ids." },
+            { name = "right", type = "float", default = 0.0, doc = "Where on its model, in metres from the middle of its foot: to its right," },
+            { name = "up", type = "float", default = 0.0, doc = "up," },
+            { name = "ahead", type = "float", default = 0.0, doc = "and ahead." },
+            { name = "yaw", type = "float", default = 0.0, doc = "How what stands there is turned from it, radians, as core.render.model turns a model: to the left," },
+            { name = "pitch", type = "float", default = 0.0, doc = "its nose up," },
+            { name = "roll", type = "float", default = 0.0, doc = "and tipped to the left." },
+        },
+        doc = "On a player's machine, inside a render pass: that place of a body as it is drawn in this very picture, "
+           .. "tipped and leaning with it (x, y, z), and the yaw, pitch and roll to give core.render.model for what "
+           .. "is fixed to it there. A gun on a buggy's roof or a passenger on its back are drawn so, and never slide "
+           .. "off it, whatever it drives over. NOTHING for a body not in the picture (one's own, seen from its eyes), "
+           .. "and on a server.",
+    },
+    {
         name = "mob_goto",
         host = "mob_goto",
         ret  = "flag",
@@ -2895,6 +2980,16 @@ local api: { Fn } = {
         args = { { name = "id", type = "int", doc = "A body's id, as core:hit's target." } },
         doc = "The player whose body that is, or 0 for a creature, a thing or nothing: who "
            .. "was struck, when core:hit's target is a player. On a server.",
+    },
+    {
+        name = "player_body",
+        host = "player_body",
+        ret  = "int",
+        args = { { name = "player", type = "int", doc = "A player here, from core.players." } },
+        doc = "That player's body, by the number everybody else's machine knows it by, or 0 for "
+           .. "somebody who is not here: sent to the others, core.body_spot and core.mob_pos find "
+           .. "it there (their own body is 0 there, whatever this says). A rope or a gun of another "
+           .. "player's is drawn from it. On a server.",
     },
     {
         name = "mob_kind",

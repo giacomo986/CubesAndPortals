@@ -1,0 +1,1 @@
+../../../wasteland/mods/wasteland/talk.luau

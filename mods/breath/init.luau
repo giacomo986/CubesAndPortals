@@ -130,6 +130,7 @@ if drawing then
         end
         local step = WIDE / MAX
         local w = TALL * 1.3
+        if core.hud.bar then core.hud.bar(Y - w / 2) end   -- nobody's line over it
         for i = 0, MAX - 1 do
             local cx = 0.5 + (WIDE / 2 - (i + 0.5) * step) / aspect
             if i < shown then

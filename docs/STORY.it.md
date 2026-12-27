@@ -64,7 +64,7 @@ Deciso da Giacomo (12 e 26 dicembre 2026):
   dell'ingegnere, che ha spezzato il mondo e combatte quello che sarebbe diventato se l'entità avesse
   preso lui. E tutto il gioco.
 
-Raccordi proposti da Claude, da approvare:
+Raccordi proposti da Claude, approvati da Giacomo il 27 dicembre 2026:
 
 1. **La leva.** L'incidente l'ha costretto, ma la leva l'ha abbassata lui. È la colpa che si porta dietro,
    e nell'ultimo ricordo delle chiavi la dice.
@@ -88,6 +88,18 @@ Raccordi proposti da Claude, da approvare:
 Battuta l'entità, la macchina completa **ricompone il mondo**. Tutti i mondi divisi restano
 raggiungibili: ciò che è stato costruito e vinto resta, e il sandbox continua dopo i titoli di coda.
 
+Deciso da Giacomo il 27 dicembre 2026, con possibili modifiche in seguito:
+
+- Lo scontro in cinque fasi e il modo in cui ci si arriva sono confermati, come nel documento di lavoro sull'entità.
+- Le **sentinelle sono dita** del corpo di Tetrakar, non servi.
+- La **Morsalto** si salva, e viene riparata e potenziata.
+- Il **laboratorio si rifà da capo**, perché abbia tutto quello che serve alla storia e perché il primo combattimento, quello con
+  l'Ospite, sia più avvincente. Fatto lo stesso giorno (`games/laboratorio`), con **Dado**, il robot assistente che combatte
+  con il giocatore e va riparato quando cade. Le altre copie dell'ingegnere restano: sono gli altri giocatori.
+- Battuto l'Ospite **non c'è un finto finale**: niente titoli di coda. In fondo alla strada ci si volta, si vede una sagoma
+  enorme dove prima c'era la galleria, e la storia continua.
+- Il **nome Tetrakar** viene fuori dal laboratorio, nell'ultimo atto. Prima nessuno lo dice.
+
 ## Come è raccontata
 
 Per ora testo: pagine, avvisi, i commenti dell'ingegnere stesso. Brevi scene animate più avanti.
@@ -100,8 +112,9 @@ Già nel gioco (`mods/keys`, 11 dicembre 2026):
   si prende e riletto con `/journal`; con tutte e sette, l'ultimo ricordo racconta l'incidente.
 - **I primi passi**: una frase in prima persona la prima volta che un giocatore entra in ogni mondo
   a tema ("Queste mura le ho alzate io. Non ricordo quando.").
-- **I titoli di coda del laboratorio**: la sentinella cade, qualcosa oltre i mondi ha sentito il
-  colpo, la macchina non è finita.
+- **Il laboratorio**: il nastro dell'ingegnere si interrompe prima di un nome, e sul muro dello studio c'è una scritta
+  bruciata troppo in alto. Con dieci chiavi torna la corrente: il nastro finisce la frase, la luce arriva alla scritta, e
+  il giocatore alza e riabbassa la leva per scelta. Dall'altra parte qualcosa si gira.
 - La pista dice "il mio vecchio tempo", le backrooms "la mia torcia".
 
 Le pagine lunghe sono solo in italiano: una pagina è impaginata sul server, che non conosce la
@@ -145,7 +158,9 @@ un **patto con la Morte** (deciso da Giacomo il 21 dicembre 2026), e si cercano 
 quel patto. Le maledizioni sono speculari: lui non può morire, lei non può smettere di portare la
 morte.
 
-- **Tobia** è immortale. Ogni colpo lascia a terra una sua copia morente, che si muove e può agire
+- **Tobia** è contento di sposarsi, e non scappa da niente: tornava con l'anello quando il Divoratore di
+  strade, la sentinella della wasteland, l'ha inghiottito (deciso da Giacomo il 26 dicembre 2026).
+  È immortale. Ogni colpo lascia a terra una sua copia morente, che si muove e può agire
   (colpire, afferrare, strisciare) per qualche secondo prima di morire, e più viene colpito più
   ride come un pazzo. Si batte senza colpirlo (spinto, legato, intrappolato), perché ogni colpo lo
   moltiplica.
@@ -157,7 +172,7 @@ morte.
   cattivo del suo mondo; nella seconda diventa un alleato e si va insieme a battere la
   **sentinella** di quel mondo.
 - **Le sentinelle** (scelte il 21 dicembre 2026): nel cimitero **il Celebrante**, la sentinella
-  che ha preso il posto del prete sull'altare e ha ucciso la sposa durante le nozze (un boss in tre
+  che ha preso il posto del prete sull'altare e ha colpito a morte la sposa durante le nozze (un boss in tre
   fasi nella cattedrale); nella wasteland **il Divoratore di strade**, un serpentone di camion e
   cisterne che beve il petrolio e ha inghiottito Tobia e la carovana di una parte degli invitati (un
   boss-inseguimento sul buggy).
@@ -167,9 +182,10 @@ morte.
   raggiungersi; solo con l'entità sconfitta si ricongiungono, e lì la maledizione si scioglie.
 - **Il patto** (deciso il 22 dicembre 2026): gli sposi devono mettere ordine nelle anime perse,
   quelle di chi è morto il giorno della frattura e non è mai arrivato dalla Morte. Nel cimitero si
-  **recuperano**; nella wasteland si **eliminano**, perché sono corrotte per sempre. Li hanno uccisi
+  **recuperano**; nella wasteland si **eliminano**, perché sono corrotte per sempre. Li hanno colpiti a morte
   le sentinelle il giorno delle nozze, lei sull'altare, lui con la carovana di una parte degli invitati. Il
-  patto è di Lisandra e vale per tutti e due; la morte di Tobia è il pegno, chiusa nella clessidra.
+  patto è di Lisandra e vale per tutti e due: l'ha fatto perché non morissero entrambi, e la Morte aspetta che
+  il debito venga saldato (deciso da Giacomo il 26 dicembre 2026); la morte di Tobia è il pegno, chiusa nella clessidra.
   Le sentinelle rubano le anime per darle all'entità: è per questo che la Morte le vuole battute, e
   che gli sposi si alleano con il giocatore. Finché c'è l'entità il patto non li lascia toccarsi.
 - **Le missioni delle anime** (approvate il 22 dicembre 2026): cinque missioni secondarie per mondo,
@@ -215,6 +231,19 @@ aiuta e gli dice sempre "Ti farai male, Pepe." "Questa volta no!"
 - Li si incontra più volte, ogni volta con una nuova bomba fallita: fuliggine che li annerisce, un
   cratere minuscolo, un fiore, una bomba che rimbalza via, una che esplode al contrario e risucchia
   i blocchi.
+- **In laboratorio** (chiesto da Giacomo il 27 dicembre 2026, `miccia.luau` in `games/laboratorio`): nessuno li chiama. Un
+  pulsante nello studio dell'ingegnere, con scritto di non premerlo, disturba la quarta dimensione e fa aprire da solo il
+  portale di Bruno: loro due non se lo aspettano. Pepe spiega comunque la bomba numero sessantadue, che "non rompe:
+  incolla"; Bruno decide che non è il caso, ma Pepe l'ha già accesa e la lancia contro il muro, che si apre: dentro c'era la
+  canna del braccio di Dado. Pepe vorrebbe "incollarne uno grande"; Bruno lo sa e non spiega. Il congegno al polso di Bruno
+  lì non viene nominato.
+- **L'Ospite, due passaggi spiegati** (chiesto da Giacomo il 27 dicembre 2026, `ospite.luau` in `games/laboratorio`): il
+  pavimento caduto nella lava torna perché Dado manda su dal pozzo la piattaforma di riserva, che porta su anche chi è là
+  sotto. Nell'ultima parte la corda da sola non basta: serve la bobina di uno dei tre bracci che non sono mai partiti,
+  montata sul rampino. Ogni scossa rende l'Ospite un po' più solido da questa parte, finché un braccio in più lo afferra.
+- **La fuga dal laboratorio** (chiesto da Giacomo il 27 dicembre 2026, `fuga.luau` e `cielo.luau`): battuto l'Ospite, il
+  laboratorio sta per subire una variazione di fase nella quarta dimensione. È il motivo della corsa in kart, e del cielo
+  aperto su altri universi con un pianeta tagliato a metà. Gli altri kart che corrono accanto sono un'aggiunta di Claude.
 - **L'equivoco**: stavano provando una bomba il giorno della frattura, e Pepe è convinto di essere
   stato lui a spezzare il mondo. Si chiarisce quando l'ingegnere ritrova la memoria.
 - **Il loro ruolo**: chiedono ingredienti strani da altri mondi (zolfo dell'inferno, cristalli delle
@@ -246,9 +275,7 @@ aiuta e gli dice sempre "Ti farai male, Pepe." "Questa volta no!"
 
 ## Ancora da decidere
 
-- Tetrakar: le fasi prima dell'ultima, e quali mondi attraversa lo scontro finale.
-- Chi dice per primo il nome Tetrakar nel gioco.
-- I raccordi della storia dell'ingegnere, e che ne è delle altre copie quando il mondo si ricompone.
+- Che ne è delle altre copie dell'ingegnere quando il mondo si ricompone.
 - Il cimitero e la wasteland nel dettaglio (le proposte qui sopra e in SPOSI_E_ORCO.it.md).
 - Come gli sposi combattono nella battaglia finale: da lati opposti dell'entità, ognuno con il
   suo stile, e quale fase li avvicina.

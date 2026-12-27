@@ -26,6 +26,7 @@ local C = require("./cose")
 local T = require("./talk")
 local F = require("./faces")
 local rise = require("./rise")
+local signs = require("./segni")
 type Steps = { T.Step }
 local M = {}
 
@@ -82,6 +83,18 @@ local function says(p: number, lines: { { string } }, first: number?, every: num
     local all: { Line } = {}
     for i, l in lines do table.insert(all, { at = (first or 0) + (i - 1) * (every or 4), who = l[1], says = l[2] }) end
     saying[p] = { lines = all, t = 0 }
+end
+
+-- Who is close enough to hear it too, and is hearing nothing else.
+local function about(p: number): { number }
+    local list = { p }
+    local x, y, z = core.player_pos(p)
+    if x == nil or y == nil or z == nil then return list end
+    for _, q in core.players() do
+        local qx, qy, qz = core.player_pos(q)
+        if q ~= p and qx and qy and qz and (qx - x) ^ 2 + (qy - y) ^ 2 + (qz - z) ^ 2 < 9 * 9 and not saying[q] and not T.of(q) then table.insert(list, q) end
+    end
+    return list
 end
 
 -- ------------------------------------------------------------ going there, and back
@@ -243,7 +256,7 @@ end
 -- ------------------------------------------------------------ that day, again
 local ECHOES: { { lines: { { string } }, long: number } } = {
     { long = 19, lines = {
-        { "Tobia", "Rido perché ho paura. Rido, e non riesco a smettere." }, { "Lisandra", "Allora ridi forte, così ti sento anche dall'altare." },
+        { "Tobia", "Rido perché sono contento. Rido, e non riesco a smettere." }, { "Lisandra", "Allora ridi forte, così ti sento anche dall'altare." },
         { "Tobia", "L'orologio è fermo, e Dario ha scordato gli anelli alla locanda. Due ore, contate da me, e sono qui." }, { "Lisandra", "Due ore. Io non mi muovo." } } },
     { long = 19, lines = {
         { "Don Celso", "Il cielo si è crepato, e l'orologio si è fermato. E qui, chi ha acceso tutte queste candele?" }, { "Una voce", "Stavo chiuso di là. La crepa mi ha aperto. Adesso mi serve una faccia." },
@@ -253,8 +266,8 @@ local ECHOES: { { lines: { { string } }, long: number } } = {
     { long = 15, lines = {
         { "Lisandra", "Sì." }, { "Gli invitati", "L'orologio! È ancora fermo!" }, { "Lisandra", "Tobia. Non tornare. Resta sulla strada." } } },
     { long = 19, lines = {
-        { "La Morte", "Una firma sola. Di solito gli sposi sono due." }, { "Lisandra", "Firmo per tutti e due. Lui non lo deve sapere." },
-        { "La Morte", "Anime perse, in cambio di tempo. Le conto io." }, { "Lisandra", "Conta." } } },
+        { "La Morte", "Una firma sola. Di solito gli sposi sono due." }, { "Lisandra", "Firmo per tutti e due, così non ci prendi nessuno dei due. Lui non lo deve sapere." },
+        { "La Morte", "Anime perse, in cambio di tempo. Le conto io. So aspettare." }, { "Lisandra", "Conta." } } },
 }
 local heard: { [number]: { [number]: number } } = {}        -- when each of them last saw it
 local function relives(p: number, x: number, y: number, z: number)
@@ -267,43 +280,49 @@ local function relives(p: number, x: number, y: number, z: number)
     for i, e in P.echoes do
         local d = (x - e.x) ^ 2 + (z - e.z) ^ 2
         if d > 3 * 3 or now < (mine[i] or 0) or saying[p] or T.of(p) or K.F.count(p, 18) > 0 then continue end
-        mine[i] = now + ECHOES[i].long + 25
-        core.net.send(p, `borgo\teco\t{i}\t{ECHOES[i].long}`)
+        local all = about(p)
+        for _, q in all do
+            heard[q] = heard[q] or {}
+            heard[q][i] = now + ECHOES[i].long + 25
+            core.net.send(q, `borgo\teco\t{i}\t{ECHOES[i].long}`)
+            says(q, ECHOES[i].lines, 1.4, 4.1)
+        end
         core.play_sound("cimitero:borgo_ricordo", e.x, P.y + 1, e.z)
-        says(p, ECHOES[i].lines, 1.4, 4.1)
         if not is("eco" .. i) then
             mark("eco" .. i)
             local n = count("eco", 5)
-            tells(p)
-            core.notice(p, `Un ricordo di quel giorno: {n} su 5.`)
+            for _, q in all do
+                tells(q)
+                core.notice(q, `Un ricordo di quel giorno: {n} su 5.`)
+            end
         end
         return
     end
 end
 
 -- ------------------------------------------------------------ the three who stayed
-type Soul = { kind: string, key: string, who: string, colour: string, x: number, z: number, look: { number }, clip: string, up: number, id: number, rising: number?, x0: number, y0: number, z0: number, by: number, after: (number) -> () }
+type Soul = { kind: string, key: string, who: string, colour: string, x: number, z: number, look: { number }, clip: string, up: number, id: number, rising: number?, x0: number, y0: number, z0: number, by: { number }, after: (number) -> () }
 local souls: { [string]: Soul } = {
-    celso = { kind = "anima_prete", key = "celso_pace", who = "Don Celso", colour = "255,217,160", x = P.celso.x, z = P.celso.z, look = { 6, 0 }, clip = "attesa", up = 1.5, id = 0, x0 = 0, y0 = 0, z0 = 0, by = 0,
+    celso = { kind = "anima_prete", key = "celso_pace", who = "Don Celso", colour = "255,217,160", x = P.celso.x, z = P.celso.z, look = { 6, 0 }, clip = "attesa", up = 1.5, id = 0, x0 = 0, y0 = 0, z0 = 0, by = {},
               after = function(p) core.notice(p, "Le promesse dette per dritto pesano di più: adesso i voti del Celebrante partono già incrinati.") end },
-    ada = { kind = "anima_postina", key = "ada_pace", who = "Ada, la postina", colour = "184,255,217", x = P.ada.x, z = P.ada.z, look = { -4, -4 }, clip = "attesa", up = 1.45, id = 0, x0 = 0, y0 = 0, z0 = 0, by = 0,
+    ada = { kind = "anima_postina", key = "ada_pace", who = "Ada, la postina", colour = "184,255,217", x = P.ada.x, z = P.ada.z, look = { -4, -4 }, clip = "attesa", up = 1.45, id = 0, x0 = 0, y0 = 0, z0 = 0, by = {},
             after = function(p)
                 K.stile.pay(p, 20)
                 core.notice(p, "La posta di quel giorno è arrivata tutta. Quello che c'era nell'ultima lettera, Lisandra non lo sa ancora.")
             end },
-    notaio = { kind = "anima_notaio", key = "notaio_pace", who = "Il notaio", colour = "217,200,255", x = P.notaio.x, z = P.notaio.z, look = { 0, -5 }, clip = "firma", up = 1.5, id = 0, x0 = 0, y0 = 0, z0 = 0, by = 0,
+    notaio = { kind = "anima_notaio", key = "notaio_pace", who = "Il notaio", colour = "217,200,255", x = P.notaio.x, z = P.notaio.z, look = { 0, -5 }, clip = "firma", up = 1.5, id = 0, x0 = 0, y0 = 0, z0 = 0, by = {},
                after = function(p) core.notice(p, "Chi sa come sono andate le cose regge meglio i colpi: hai due cuori in più.") end },
 }
-local function goes_home(s: Soul, p: number)
+local function goes_home(s: Soul, all: { number })
     local x, y, z = core.mob_pos(s.id)
     if x == nil or y == nil or z == nil or s.rising then return end
     mark(s.key)
     soul_home()
-    s.rising, s.x0, s.y0, s.z0, s.by = 0, x, y, z, p
+    s.rising, s.x0, s.y0, s.z0, s.by = 0, x, y, z, all
     core.mob_place(s.id, x, y, z)
     core.mob_act(s.id, "pace")
     core.play_sound("cimitero:ascesa", x, y + 2, z)
-    K.duello.spares(p, rise.GONE + 2)
+    for _, q in all do K.duello.spares(q, rise.GONE + 2) end
     core.net.send(0, string.format("ascende\t%d\t%.2f\t%.2f\t%.2f", s.id, x, y, z))
 end
 local function souls_go(dt: number)
@@ -318,7 +337,7 @@ local function souls_go(dt: number)
                 K.stile.spared[s.id] = nil
                 core.mob_remove(s.id)
                 s.id, s.rising = 0, nil
-                s.after(s.by)
+                for _, q in s.by do s.after(q) end
             end
             continue
         end
@@ -344,14 +363,14 @@ local function souls_go(dt: number)
         end
     end
 end
-local function talks(p: number, s: Soul, steps: Steps, done: (() -> ())?)
+local function talks(p: number, s: Soul, steps: Steps, done: (({ number }) -> ())?)
     core.mob_act(s.id, "")
-    T.start(p, { anima = { id = s.id, name = s.who, colour = s.colour, voice = "cimitero:anima_say", beat = 16, up = s.up, face = F.new(s.id) } }, steps, function(_, whole)
+    T.start(p, { anima = { id = s.id, name = s.who, colour = s.colour, voice = "cimitero:anima_say", beat = 16, up = s.up, face = F.new(s.id) } }, steps, function(heard_, whole)
         if s.rising == nil then
             core.mob_act(s.id, s.clip)
             core.mob_face(s.id, s.x + s.look[1], s.z + s.look[2])
         end
-        if whole and done then done() end
+        if whole and done then done(T.with(heard_)) end
     end)
 end
 local function line(text: string): T.Step return { who = "anima", say = text } end
@@ -364,7 +383,7 @@ local function celso(p: number)
             line("Tutti e tre. Dammi qui, che ho aspettato abbastanza."),
             line("«Prometto di esserti fedele sempre.» Vedi? Comincia da «prometto». Si comincia sempre da lì."),
             line("Quando sente il principio, la fine non gli regge più. Diglielo tu: io le gambe le ho lasciate nella cera."),
-        }, function() goes_home(s, p) end)
+        }, function(all) goes_home(s, all) end)
     elseif is("celso") then
         return talks(p, s, { line(if n == 0 then "I tre fogli sono finiti sugli scogli attorno al borgo. Guarda dove brilla, e salta." else `Ne hai {n} su tre. Gli altri brillano ancora, là fuori.`) })
     end
@@ -411,10 +430,10 @@ local function ada(p: number)
     local n = posta()
     if n >= 4 then
         return talks(p, s, {
-            line("Consegnate tutte? Allora adesso so una cosa: lui non è scappato."),
-            line("Era andato a prendere gli anelli con una parte degli invitati, e la strada li ha portati in un mondo a parte. Là c'era quello che mangia le carovane."),
+            line("Consegnate tutte? Allora adesso so una cosa: lui non vedeva l'ora di tornare."),
+            line("Era andato a prendere gli anelli con una parte degli invitati, e la strada li ha portati in un mondo a parte. Là c'era quello che mangia le carovane, e li ha inghiottiti."),
             line("Diglielo, a lei. Io porto le lettere. Le cose dette a voce no."),
-        }, function() goes_home(s, p) end)
+        }, function(all) goes_home(s, all) end)
     elseif is("ada") then
         return talks(p, s, { line(LETTERS[n + 1].clue), line("Le cassette sono rosse, accanto alle porte. Guarda cosa c'è dipinto sopra.") })
     end
@@ -442,9 +461,11 @@ local function letter_box(p: number, who: string)
     core.storage_set("borgo:posta", tostring(n + 1))
     local x, y, z = core.player_pos(p)
     if x and y and z then core.play_sound("cimitero:borgo_lettera", x, y + 1, z) end
-    says(p, l.reads, 0.4, 4.2)
-    K.stile.pay(p, 3)
-    core.notice(p, if n + 1 < 4 then `Consegnata: {n + 1} su 4. Ada ha la prossima.` else "Consegnate tutte e quattro. Torna da Ada.")
+    for _, q in about(p) do
+        says(q, l.reads, 0.4, 4.2)
+        K.stile.pay(q, 3)
+        core.notice(q, if n + 1 < 4 then `Consegnata: {n + 1} su 4. Ada ha la prossima.` else "Consegnate tutte e quattro. Torna da Ada.")
+    end
 end
 
 -- The report: the five, in the order they came.
@@ -496,7 +517,7 @@ local function notaio(p: number)
         end
     end
     seals(steps)
-    talks(p, s, steps, function() if right then goes_home(s, p) end end)
+    talks(p, s, steps, function(all) if right then goes_home(s, all) end end)
 end
 
 -- ------------------------------------------------------------ every player, every moment
@@ -585,6 +606,16 @@ function M.start(nodes: { [string]: number })
     -- Whoever had already been sent to the Celebrante, when there was nothing in between: the clock first.
     if core.storage_get("atto2") == "1" and not is("orologio") then core.storage_set("atto2", "borgo") end
     if core.storage_get("atto2") == "borgo" and is("orologio") then core.storage_set("atto2", "1") end      -- left while it was striking
+    local ready: { [string]: () -> boolean } = {
+        celso = function() return count("foglio", 3) == 3 end, ada = function() return posta() >= 4 end, notaio = function() return count("eco", 5) == 5 end,
+    }
+    for name, s in souls do
+        signs.over(function() return s.id end, 1.95, function(): signs.Sign
+            if s.rising or is(s.key) then return nil end
+            -- The notary has to be asked first, even by whoever has seen them all.
+            return if ready[name]() and (name ~= "notaio" or is(name)) then "next" elseif is(name) then nil else "new"
+        end)
+    end
     core.event.on("core:used_mob", function(ev)
         local p, id = ev.player :: number, ev.target :: number
         if T.of(p) or K.F.count(p, 10) > 0 or saying[p] then return end

@@ -1,8 +1,9 @@
 --!strict
 -- Tobia, the cursed groom, in the little church he has been dragged to
--- (inseguimento.luau): beaten and tied, and laughing still. He laughs when he
--- is struck and when he is afraid, and has been for a long time; nothing said
--- to him gets through. Only now does the bride's veil bring him to his senses
+-- (inseguimento.luau): beaten and tied, and laughing still. He was happy to
+-- be getting married, and still would be: the Road Eater swallowed him on his
+-- way back. He laughs when he is struck, and has been for a long time; nothing
+-- said to him gets through. Only now does the bride's veil bring him to his senses
 -- (games/cimitero, velo_sposa.luau): it is not what beats him, and before he
 -- is beaten there is nobody here to show it to. He gives up her ring, which he
 -- had gone back for that day; and Death comes to say what it costs.
@@ -15,7 +16,9 @@
 -- He cannot be hurt; struck, he laughs the more.
 local L = require("./layout")
 local T = require("./talk")
+local signs = require("./segni")
 local F = require("./faces")
+local oscuro = require("./oscuro")
 local V = require("./volti")
 local C = require("./cose")
 type Steps = { T.Step }
@@ -33,7 +36,12 @@ local P = L.PLACES.church
 local X, Y, Z = P.x + 0.5, L.G + 1, P.z + 4.5
 local M = {}
 local id, laughs, chuckle, blows, looks = 0, 0.0, 0.0, 0, ""
-local death, leaves = 0, 0.0
+local death = 0
+local function away()
+    local id = death
+    death = 0
+    if id ~= 0 then oscuro.goes(id) end
+end
 
 -- Before he goes, once he has offered to: he has a talent, and no illusions about it.
 local READY = {
@@ -70,6 +78,15 @@ local function laugh() core.play_sound("wasteland:tobia_ride", X, Y + 1.6, Z) en
 local function actor(): { [string]: T.Actor }
     return { tobia = { id = id, name = if calm() then "Tobia" else "Lo sposo", colour = "255,214,170", voice = "wasteland:mormorio_man", beat = 34, up = 1.6, face = F.new(id) } }
 end
+-- Whoever has it, of those who are there: a friend may be the one to carry it.
+local function veiled(p: number): boolean
+    if core.bag_count(p, VELO) > 0 then return true end
+    for _, q in core.players() do
+        local x, y, z = core.player_pos(q)
+        if x and y and z and (x - X) ^ 2 + (z - Z) ^ 2 < 9 * 9 and math.abs(y - Y) < 5 and core.bag_count(q, VELO) > 0 then return true end
+    end
+    return false
+end
 local function shown_veil(p: number)
     -- Whoever put an end to Dario before it was the groom who had them (invitati.luau) has had the ring from there.
     local had = core.storage_get("invitato:3") == "1" and core.storage_get("dario") ~= "1"
@@ -85,6 +102,7 @@ local function shown_veil(p: number)
             { "È lei che mi manda.", { { who = "tobia", look = "happy", say = "Allora è ancora capace di mandare la gente a fare le cose. È lei, sì. È proprio lei." } } },
         } },
         { who = "tobia", look = "sad", say = "Al borgo l'orologio era già fermo, e Dario aveva scordato gli anelli. Sono andato a prenderli con una parte degli invitati, e la strada ci ha portati in un mondo a parte." },
+        { who = "tobia", look = "sad", say = "Non vedevo l'ora di tornare da lei. Poi la strada si è aperta, e quello che c'era sotto ci ha inghiottiti tutti. Ci tengo a dirlo: non sono scappato. Sono stato mangiato." },
     }
     if had then
         table.insert(steps, { who = "tobia", look = "plain", say = "Il suo l'ho perso per strada, e l'ha ritrovato Dario. Se ce l'hai tu, o ce l'ha già lei, va bene così." })
@@ -93,15 +111,11 @@ local function shown_veil(p: number)
     end
     table.insert(steps, { who = "tobia", look = "happy", say = "Il velo lo tengo io. Glielo rimetto quel giorno. Piano, così non inciampa." })
     local actors = actor()
-    table.insert(steps, { wait = 30, run = function()
-        death = core.spawn_mob("wasteland:morte", X - 2.1, Y, Z + 0.4)
+    table.insert(steps, { wait = 92, run = function()
+        death = oscuro.comes("wasteland:morte", "cimitero:clessidra", X - 2.1, Y, Z + 0.4, X, Z - 1.5, 1.3, 1.25)
         if death == 0 then return end
-        core.mob_undying(death, true)
         V.new(death, "morte", "plain")
-        core.mob_act(death, "clessidra", "cimitero:clessidra")
-        core.mob_face(death, X, Z - 1.5)
         actors.morte = { id = death, name = "La Morte", colour = "235,235,235", voice = "wasteland:morte_say", beat = 34, up = 1.7, face = F.new(death) }
-        C.burst("morte", X - 2.1, Y, Z + 0.4)
         core.play_sound("wasteland:sposa_morte", X - 2.1, Y + 1, Z + 0.4)
     end })
     for _, l in {
@@ -109,31 +123,30 @@ local function shown_veil(p: number)
         { who = "tobia", to = "morte", look = "scared", say = "Lei la conosco. Ogni volta che rido, lei passa." },
         { who = "morte", to = "tobia", say = "Passo e porto via qualcuno che ti somiglia. Il conto però è intero, ed è intestato a due." },
         { who = "tobia", to = "morte", look = "sad", say = "Due? Io non ho firmato niente." },
-        { who = "morte", to = "tobia", say = "Lo so. Ha firmato lei. Chi ama legge sempre poco." },
+        { who = "morte", to = "tobia", say = "Lo so. Ha firmato lei, il giorno che ero venuta per due. Chi ama legge sempre poco, e io aspetto." },
         { who = "morte", say = "E tu, che vai e vieni. Quello che è passato di qua ha mangiato tutta una carovana, e una strada non si sazia mai.",
           run = function() if death ~= 0 then core.mob_act(death, "gira", "cimitero:clessidra") end end },
         { who = "morte", say = "La sabbia scende. Io ho tempo. È la strada che ha fame." },
-        { wait = 20, run = function()
-            if death == 0 then return end
-            C.burst("morte", X - 2.1, Y, Z + 0.4)
-            core.play_sound("wasteland:sposa_morte", X - 2.1, Y + 1, Z + 0.4)
+        { wait = 80, run = function()
             actors.morte = nil :: any
-            leaves = 0.6
+            away()
         end },
         { who = "tobia", look = "sad", say = "Io resto qui. Se esco e mi viene da ridere, qualcuno ci rimette." },
     } :: { any } do table.insert(steps, l) end
-    T.start(p, actors, steps, function(_: any, whole: boolean)
-        if death ~= 0 and leaves <= 0 then leaves = 0.01 end
+    T.start(p, actors, steps, function(s: T.Scene, whole: boolean)
+        away()
         if not whole or calm() then return end
-        if core.take_item(p, VELO, 1) == 0 then return end
+        local all, given = T.with(s), 0
+        for _, q in all do given += core.take_item(q, VELO, 1) end
+        if given == 0 then return end
         core.storage_set("tobia", "1")
         V.feel(id, "plain")
-        if not had then
-            core.give_item(p, FEDE, 1)
-            core.notice(p, "L'anello di Lisandra. Dentro c'è scritto qualcosa, molto piccolo. Riportalo a lei, nel cimitero.")
+        for _, q in all do if not had then
+            if core.bag_count(q, FEDE) == 0 then core.give_item(q, FEDE, 1) end
+            core.notice(q, "L'anello di Lisandra. Dentro c'è scritto qualcosa, molto piccolo. Riportalo a lei, nel cimitero.")
         else
-            core.notice(p, "Tobia ha smesso di ridere. L'anello di Lisandra va a lei, nel cimitero.")
-        end
+            core.notice(q, "Tobia ha smesso di ridere. L'anello di Lisandra va a lei, nel cimitero.")
+        end end
     end)
 end
 -- What he can do, offered.
@@ -153,11 +166,11 @@ local function offers(p: number)
             { "Andiamo.", { { who = "tobia", look = "happy", say = "Prendi il buggy e corri oltre la chiesetta. Se vedi cadere uno di me non fermarti: non sono io quello importante. Credo.", run = function() yes = true end } } },
             { "Non ancora.", { { who = "tobia", look = "plain", say = "Con calma. Di me ce n'è per tutti." } } },
         } },
-    } :: { any }, function()
+    } :: { any }, function(s: T.Scene)
         V.feel(id, "plain")
         if not yes then return end
         core.storage_set("atto2_w", "1")
-        core.notice(p, "Tobia viene con te. Sali sul buggy e corri sulla strada larga, oltre la chiesetta.")
+        for _, q in T.with(s) do core.notice(q, "Tobia viene con te. Sali sul buggy e corri sulla strada larga, oltre la chiesetta.") end
     end)
 end
 local KEY = "wasteland:chiave_mondo"
@@ -169,25 +182,21 @@ function M.ended(p: number) ended, since = p, 0 end
 local function after(p: number)
     local gave = false
     local actors = actor()
-    local function gives()
+    local function gives(s: T.Scene)
         if gave then return end
         gave = true
-        if core.bag_count(p, KEY) == 0 then core.give_item(p, KEY, 1) end
+        for _, q in T.with(s) do if core.bag_count(q, KEY) == 0 then core.give_item(q, KEY, 1) end end
     end
     T.start(p, actors, {
         { who = "tobia", look = "plain", say = "Mi sono contato tre volte. Viene sempre uno." },
         { who = "tobia", look = "happy", say = "Dovrei essere contento. È che non mi ero mai trovato in minoranza." },
         { who = "tobia", look = "sad", say = "Nell'autobus che aveva in coda c'era ancora la nostra fotografia. La carovana intera, tutti che ridono. Io sono quello che guarda l'orologio." },
         { who = "tobia", look = "sad", say = "Due ore, avevo detto. Dieci di loro oggi hanno smesso di aspettare. È un inizio." },
-        { wait = 30, run = function()
-            death = core.spawn_mob("wasteland:morte", X - 2.1, Y, Z + 0.4)
+        { wait = 92, run = function()
+            death = oscuro.comes("wasteland:morte", "cimitero:clessidra", X - 2.1, Y, Z + 0.4, X, Z - 1.5, 1.3, 1.25)
             if death == 0 then return end
-            core.mob_undying(death, true)
             V.new(death, "morte", "plain")
-            core.mob_act(death, "clessidra", "cimitero:clessidra")
-            core.mob_face(death, X, Z - 1.5)
             actors.morte = { id = death, name = "La Morte", colour = "235,235,235", voice = "wasteland:morte_say", beat = 34, up = 1.7, face = F.new(death) }
-            C.burst("morte", X - 2.1, Y, Z + 0.4)
             core.play_sound("wasteland:sposa_morte", X - 2.1, Y + 1, Z + 0.4)
         end },
         { who = "morte", to = "tobia", say = "Uno. Finalmente un numero che so leggere." },
@@ -198,21 +207,18 @@ local function after(p: number)
         { who = "morte", to = "tobia", say = "Chi comincia dalla fine." },
         { who = "morte", say = "La strada ha smesso di mangiare. Ascolta bene, adesso: il silenzio viene da un'altra parte." },
         { who = "morte", to = "tobia", say = "Chi guida, vada. Chi aspetta, aspetti ancora." },
-        { wait = 20, run = function()
-            if death == 0 then return end
-            C.burst("morte", X - 2.1, Y, Z + 0.4)
-            core.play_sound("wasteland:sposa_morte", X - 2.1, Y + 1, Z + 0.4)
+        { wait = 80, run = function()
             actors.morte = nil :: any
-            leaves = 0.6
+            away()
         end },
         { who = "tobia", look = "plain", say = "Resto, allora. Sono uno solo: dovrebbe essere più facile stare fermo." },
         { who = "tobia", look = "plain", say = "Questa era incastrata fra i suoi denti. Apre questo posto. Io l'avevo scambiata per un mio bottone.", run = gives },
         { who = "tobia", look = "happy", say = "Se vedi Lisandra, dille che sono rimasto in uno. Dillo tu: detto da me, chiederebbe quale." },
-    } :: { any }, function()
-        gives()
-        if death ~= 0 and leaves <= 0 then leaves = 0.01 end
+    } :: { any }, function(s: T.Scene)
+        gives(s)
+        away()
         V.feel(id, "plain")
-        core.notice(p, "La chiave della wasteland. Dieci anime si sono spente, e alla stazione è tornato il petrolio.")
+        for _, q in T.with(s) do core.notice(q, "La chiave della wasteland. Dieci anime si sono spente, e alla stazione è tornato il petrolio.") end
     end)
 end
 local function talks(p: number)
@@ -225,17 +231,24 @@ local function talks(p: number)
         return T.start(p, actor(), { { who = "tobia", look = l[2], say = l[1] } :: any }, function() V.feel(id, "plain") end)
     end
     core.storage_set("tobia_visto", "1")
-    if core.bag_count(p, VELO) > 0 then return shown_veil(p) end
+    if veiled(p) then return shown_veil(p) end
     T.start(p, actor(), {
         { who = "tobia", look = "mad", say = "Ah ah ah! Legato! Me lo merito. No, non me lo merito. No, sì. Ah ah ah!" },
         { who = "tobia", look = "mad", say = "Due ore, avevo detto. Vado e torno. Vado e torno! Ah ah... ah." },
-    } :: Steps, function()
-        core.notice(p, "L'hai preso, ma ride e non sente niente. Ci vuole qualcosa di lei: il velo. È nella cripta allagata del cimitero.")
+    } :: Steps, function(s: T.Scene)
+        for _, q in T.with(s) do core.notice(q, "L'hai preso, ma ride e non sente niente. Ci vuole qualcosa di lei: il velo. È nella cripta allagata del cimitero.") end
     end)
 end
 
+signs.over(function() return id end, 1.95, function(p: number): signs.Sign
+    if not calm() then return if core.bag_count(p, VELO) > 0 then "next" elseif core.storage_get("tobia_visto") ~= "1" then "new" else nil end
+    if eater.over() then return if core.bag_count(p, KEY) == 0 then "next" else nil end
+    return if eater.allied() then nil else "new"
+end)
+
 -- `ready`: whether he has been caught.
 function M.start(used: { (number, number) -> boolean }, ready: () -> boolean, worm: Eater)
+    oscuro.start("wasteland")
     eater = worm
     table.insert(used, function(p: number, what: number): boolean
         if what ~= id or id == 0 then return false end
@@ -245,14 +258,6 @@ function M.start(used: { (number, number) -> boolean }, ready: () -> boolean, wo
     local again, told = 0.0, {} :: { [number]: boolean }
     core.event.on("core:tick", function(ev)
         V.tick()
-        if leaves > 0 and death ~= 0 then
-            leaves -= ev.dt
-            core.mob_place(death, X - 2.1, Y - 8, Z + 0.4)
-            if leaves <= 0 then
-                core.mob_remove(death)
-                death = 0
-            end
-        end
         laughs -= ev.dt
         chuckle -= ev.dt
         again -= ev.dt
@@ -266,7 +271,7 @@ function M.start(used: { (number, number) -> boolean }, ready: () -> boolean, wo
             if d < far then near, far = p, d end
             if d < 11 * 11 and not told[p] and not ready() and not calm() then
                 told[p] = true
-                core.notice(p, if core.bag_count(p, VELO) > 0 then "La chiesetta è vuota. Il velo serve dopo: prima Tobia va preso, e corre lungo la strada, più avanti." else "La chiesetta è vuota. Chi passa di qua corre, e ride.")
+                core.notice(p, if core.bag_count(p, VELO) > 0 then "La chiesetta è vuota. Il velo serve dopo: prima Tobia va preso, e sta più avanti, dove la strada si allarga." elseif core.storage_get("pesa") ~= "fine" and core.storage_get("tobia_parlato") ~= "1" then "La chiesetta è vuota. Poco prima, alla pesa dei camion, c'è qualcuno." else "La chiesetta è vuota. Più avanti, sulla strada, si sente un motore.")
             end
         end
         if id ~= 0 and core.mob_pos(id) == nil then id = 0 end

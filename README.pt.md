@@ -272,11 +272,11 @@ sozinho ou junto, com torres feitas do que você minerou (`games/defense`), e o 
 ilhas sem fim com aldeias de homens-coruja e, no fim da estrada do céu, a Arraia das Nuvens, que
 dá a asa-delta da tempestade (`games/skies`).
 
-E os dois mundos dos noivos da história, recém-começados, nas salas `cimitero` e `wasteland`: o
-cemitério de Lisandra, com o coveiro e quatro almas sob a lápide errada
-([`games/cimitero`](games/cimitero/README.pt.md)), e a wasteland de Tobia, uma estrada meio enterrada
-com o mecânico, os saqueadores, um buggy com arpão e Tobia para perseguir
-([`games/wasteland`](games/wasteland/README.pt.md)).
+E os dois mundos dos noivos da história, nas salas `cimitero` e `wasteland`: o cemitério de Lisandra,
+um jogo de ação em terceira pessoa com almas perdidas, um vilarejo parado às 11:07 e a catedral do
+Celebrante ([`games/cimitero`](games/cimitero/README.pt.md)), e a wasteland de Tobia, uma estrada meio
+enterrada com saqueadores, um buggy com arpão em torreta, Tobia e suas cópias, e o Devorador de
+Estradas ([`games/wasteland`](games/wasteland/README.pt.md)).
 
 **Uma casa maior por dentro** (`mods/pocket`). Uma porta de bolso (uma porta e um rubi num anel de
 molduras de portal) colocada numa parede vira uma passagem para um salão só seu, de quinze por
@@ -296,12 +296,14 @@ entrada muda para lá. Uma sala criada antes era um mundo inteiro como o sandbox
 
 **As sete chaves** (`mods/keys`, o final do jogo). O engenheiro que construiu os portais trancou o
 Hóspede no laboratório e dividiu a fechadura em sete chaves, uma em cada mundo, atrás de uma
-prova. O oitavo portal da praça, uma moldura de aço escuro com sete pedestais, leva ao
-**laboratório** (`games/lab`) e recusa quem não segurou as sete chaves. Cada mundo é deixado por
-uma saída no fim da sua prova, e cada chave espera num pedestal dourado ao lado dela. No
-laboratório, o Hóspede é derrotado com um pouco de cada mundo: arma de portais, fuzil, uma escalada
-de parkour, válvulas sob a lava, uma lanterna no escuro, gelo e, por fim, uma fuga de kart por um
-túnel e os créditos. Depois disso o sandbox fica livre, e mais dois mundos se abrem:
+prova. O oitavo portal da praça, uma moldura de aço escuro, leva ao
+**laboratório** (`games/laboratorio`) e recusa quem não segurou as sete chaves. Cada mundo é
+deixado por uma saída no fim da sua prova, e cada chave espera num pedestal dourado ao lado dela.
+No laboratório você conserta Dado, o velho robô assistente, e com ele derrota o Hóspede com um
+pouco de cada mundo: arma de portais, fuzil, corda, válvulas sob a lava, uma lanterna no escuro,
+gelo e, por fim, uma fuga de kart em uma estrada que desaba. Com mais três chaves, do cemitério,
+da wasteland e do farol, você volta para o último ato. Depois disso o sandbox fica livre, e mais
+dois mundos se abrem:
 
 - **O front** (`games/front`): um campo de batalha no estilo dos grandes shooters de equipe, duas
   bases e três pontos para tomar, vermelho contra azul, com bots e veículos; cada base tem uma pista

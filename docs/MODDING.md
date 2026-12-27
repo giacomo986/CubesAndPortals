@@ -690,7 +690,7 @@ core.net.send(player, text) -> bool              -- 0 = everybody in this world
 
 core.render.pass(name, order, fn)                -- only on a client
 core.render.box(x, y, z, w, h, d, r, g, b, a)    -- only inside a pass
-core.render.model(id, x, y, z, yaw?, scale?, pitch?, roll?, dissolve?, alpha?, tint?, clip?, time?)   -- a model of the world, only inside a pass; posed by a clip of it at that time
+core.render.model(id, x, y, z, yaw?, scale?, pitch?, roll?, dissolve?, alpha?, tint?, clip?, time?, clip2?, time2?, mix?, on?)   -- a model of the world, only inside a pass; posed by a clip of it at that time
 core.render.fx(kind, x, y, z, size?, r?, g?, b?, a?, t?, x2?, y2?, z2?)   -- a light effect, only inside a pass
 core.render.camera(id, x, y, z, yaw?, pitch?, fov?, still?)   -- a camera's picture, drawn now and then (still: once)
 core.render.camera_drop(id)                      -- and forgotten
@@ -700,11 +700,13 @@ core.render.mirror(x, y, z, yaw?, w?, h?)                -- a mirror, only insid
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- words in the world, only inside a pass
 core.render.camera_read(id)                      -- its last picture, 64 x 64 in base64 ("" for none yet)
 core.render.photo(id, data)                      -- a camera made of such a picture, never drawn
+core.render.own_body(x, y, z, yaw?, scale?, pitch?, roll?)   -- this player's own body as it is now, dressed, painted and posed, with what it drives, drawn again somewhere else; turned as render.model turns
 core.render.eye() -> x, y, z, here, lx, ly, lz   -- inside a pass: the eye in the world drawn (through a portal, its far end; here false then) and its look
 core.render.time() -> seconds                    -- this machine's clock, to animate what a pass draws (a world seen through a portal is not ticked)
 core.overcast(how_much)                          -- grey sky and clouds, 0..1: the weather (mods/weather)
 core.sky_flash(how_much)                         -- a bolt's light on the land and the sky, this frame
 core.sky_eclipse(how_much)                       -- the sun black in a ring, the sky and the land dark, 0..1
+core.sky_cosmos(how_much, x, y, z)               -- other universes for a sky, and a planet cut in two that way, 0..1
 core.cloud_sea(base, top)                        -- the sky's clouds again between these heights: a sea under islands (games/skies)
 core.node_foliage(id, on?)                       -- a block that takes the season's colour
 core.foliage(r, g, b, how_much)                  -- the season's colour on the foliage, 0..1
@@ -713,6 +715,7 @@ core.mist(r, g, b, thickness, top, bank)          -- a mist over this world, wit
 core.mist_beam(x, y, z, dx, dy, dz, degrees, reach, r, g, b) -- a lighthouse's beam, seen in the mist; one at a time, reach 0 puts it out
 core.mist_shade(slot, x, y, z, radius)           -- a ball that stops that beam and throws a shadow behind it; 1..8
 core.mist_light(slot, x, y, z, reach, r, g, b)   -- a lamp or a fire that moves, with its halo; 1..8
+core.light_beam(x, y, z, dx, dy, dz, reach, angle, r, g, b)  -- this player's torch on blocks and creatures; reach 0 puts it out
 
 core.hud.pass(name, order, fn)                   -- on the screen, once a frame
 core.hud.text(x, y, text, size?, align?, r, g, b, a)
@@ -965,7 +968,7 @@ tears open on a maelstrom of the void with a heart that beats and motes streamin
 flashes at `t` 0.48, and shuts to a point with a last flash at 0.95; mixed over what is behind: l'Ospite coming out of
 the ring of `games/lab`, `t` running over six seconds) or `"beam"` (a portal gun's shot from `x, y, z` to `x2, y2, z2`, `size` half its
 width: two strands wound round a white core behind a head that reaches the end at `t` 0.3, then eaten away from
-the start; the guns of `games/chambers`, with a `"sparks"` and a `"glow"` where it hits) or `"field"` (a bubble of force `size` in radius about
+the start; the guns of `games/chambers`, with a `"sparks"` and a `"glow"` where it hits) or `"cone"` (a torch's beam in the air, narrow at `x, y, z` and `size` to each side at `x2, y2, z2`, dust in it: with `core.light_beam`) or `"field"` (a bubble of force `size` in radius about
 something held up, facing the eye from in front of it: a lattice of hexagons turning over it, cells lighting up, a band
 passing over it, bright at its rim; `t` 0 to 0.5 it forms with a flash, 0.5 held, 0.5 to 1 it swells and lets go:
 the cube in a player's hands in `games/chambers`; half through an opening it, and an `"aura"`, is cut at the face and the rest drawn out of the other end, the halves meeting) or `"smoke"`, the one
@@ -1919,6 +1922,9 @@ on foot and get into a parked kart: `games/track`.
   BSDF's Alpha) is see-through: it is drawn after the rest of the model, blended and without writing
   depth (the front's vehicles' windows, 0.3). Texture alpha instead cuts out: under 0.5 the pixel is
   not there.
+* **Polished metal.** A material whose name begins with `metal_` is drawn with reflections, in its base
+  colour (the metal set of `mods/chess`). In models drawn one by one -- `core.render.model`, bodies,
+  the hand -- and not in a block's still model.
 * **The player's colours and accessories.** The `tint_1`, `tint_2`, `tint_3` materials of the
   player's model (and its `_arms`) take the primary, secondary and accent chosen in the Character menu
   (protocol 93, `Hello::livery`); with no choice they keep the file's colour. Accessories are models
@@ -2022,7 +2028,7 @@ on foot and get into a parked kart: `games/track`.
   to be copied, with no engine code of their own ([how, in the add-ons' guide](https://github.com/giacomo986/CubesAndPortals-addons/blob/main/GUIDE.md#414-a-storys-character--from-pepe-and-incontro)).
   A face is two models worn by the creature (`core.mob_wear`), changed by `faces.luau`: it blinks, looks aside, talks and
   feels a blow. A dialogue is a list of lines, each with a face, and of answers to choose (`incontro/talk.luau` and
-  `screen.luau`). Aboard a machine `core.mob_ride(id, thing, right, up, ahead)`, called again with a new place every tick, carries a
+  `screen.luau`); whoever is close hears it too, and what it brings goes to all of them (`T.with(scene)`). Aboard a machine `core.mob_ride(id, thing, right, up, ahead)`, called again with a new place every tick, carries a
   worker that walks about the deck (`morsalto/crew.luau`); its walking clip plays by itself, by how fast it goes on the deck,
   and `core.mob_act` gives it another (Vela at the wheel). A mod that also turns it (`core.mob_face`) does so after the others, in a
   `core:tick` handler of priority 100: the last one called wins.
@@ -2306,6 +2312,14 @@ writes it a letter at a time asks for it first, and cuts what comes back, as `ga
 engine's slots and bars are grown by: 1 normal, 0.8 small, 1.25 large, in between on auto (1 where
 there is no screen). The engine's measures above are at 1: a mod lined up with the bars multiplies
 them by it, as `mods/hunger` does. The margin under the hotbar (0.02) does not grow.
+
+`core.hud.above(y)` keeps a line of words clear of the bars. How many there are over the hotbar changes
+from one moment to the next -- the health, what is worn, a kart's nitro, a mod's hunger, breath or
+experience -- and the engine keeps count: given where the foot of the lowest line would be, it answers
+the same `y`, or the one just over the highest bar when that is higher up. Draw the whole block moved
+by as much: `local up = foot - core.hud.above(foot)`. A mod that draws a bar of its own up there says
+where it ends, every frame, with `core.hud.bar(top)`, as `mods/hunger` does. Both speak in what the
+pass draws in, `core.hud.zoom` included, and the engine's own notice (`core.notice`) already does it.
 
 `core.hud.zoom(x, y, k)` grows what the pass draws after it by `k` round the point `x, y` (fractions
 of the screen, like `text`'s): positions move away from that point and text, rectangles, pictures

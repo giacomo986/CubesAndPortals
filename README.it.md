@@ -271,11 +271,11 @@ mondi, da soli o insieme, con torrette fatte di quello che hai minato (`games/de
 delle nuvole, isole senza fine con i villaggi degli uomini gufo e, in fondo alla strada del cielo,
 la Manta delle Nuvole, che dà il deltaplano della tempesta (`games/skies`).
 
-E i due mondi degli sposi della storia, appena cominciati, nelle stanze `cimitero` e `wasteland`: il
-cimitero di Lisandra, con il Becchino e quattro anime sotto la lapide sbagliata
-([`games/cimitero`](games/cimitero/README.it.md)), e la wasteland di Tobia, una strada mezza sepolta con
-il Meccanico, i predoni, un buggy con l'arpione e Tobia da inseguire
-([`games/wasteland`](games/wasteland/README.it.md)).
+E i due mondi degli sposi della storia, nelle stanze `cimitero` e `wasteland`: il cimitero di Lisandra,
+un gioco d'azione in terza persona con anime perse, un borgo fermo alle 11:07 e la cattedrale del
+Celebrante ([`games/cimitero`](games/cimitero/README.it.md)), e la wasteland di Tobia, una strada mezza
+sepolta con i predoni, un buggy con l'arpione in torretta, Tobia e le sue copie, e il Divoratore di
+strade ([`games/wasteland`](games/wasteland/README.it.md)).
 
 **Una casa più grande dentro** (`mods/pocket`). Una porta tascabile (una porta e un rubino in un
 anello di cornici di portale) messa in un muro diventa un vano su una sala tutta tua, quindici per
@@ -294,13 +294,14 @@ si sposta lì. Una stanza creata prima era un mondo intero come il sandbox, e re
 
 **Le sette chiavi** (`mods/keys`, la fine del gioco). L'ingegnere che ha costruito i portali ha
 chiuso l'Ospite nel laboratorio e ha diviso la serratura in sette chiavi, una in ogni mondo,
-dietro una prova. L'ottavo portale della piazza, una cornice d'acciaio scuro con sette
-piedistalli, porta al **laboratorio** (`games/lab`) e respinge chi non ha mai tenuto tutte e sette
-le chiavi. Ogni mondo si lascia da un'uscita in fondo alla sua prova, e ogni chiave aspetta su un
-piedistallo dorato accanto. Nel laboratorio l'Ospite si batte con un po' di ogni mondo: portal
-gun, fucile, una salita di parkour, valvole sotto la lava, una torcia nel buio, il gelo, e infine
-la fuga in kart in un tunnel e i titoli di coda. Dopo, il sandbox resta libero e si aprono altri
-due mondi:
+dietro una prova. L'ottavo portale della piazza, una cornice d'acciaio scuro,
+porta al **laboratorio** (`games/laboratorio`) e respinge chi non ha mai tenuto tutte
+e sette le chiavi. Ogni mondo si lascia da un'uscita in fondo alla sua prova, e ogni chiave
+aspetta su un piedistallo dorato accanto. Nel laboratorio si ripara Dado, il vecchio robot
+assistente, e con lui si batte l'Ospite con un po' di ogni mondo: portal gun, fucile, corda,
+valvole sotto la lava, una torcia nel buio, il gelo, e infine la fuga in kart su una strada che
+crolla. Con altre tre chiavi, dal cimitero, dalla wasteland e dal faro, si torna per l'ultimo
+atto. Dopo, il sandbox resta libero e si aprono altri due mondi:
 
 - **Il fronte** (`games/front`): un campo di battaglia nello stile dei grandi sparatutto a
   squadre, due basi e tre punti da prendere, rossi contro blu, con bot e mezzi; ogni base ha una

@@ -408,9 +408,9 @@ float Notice::alpha(double now) const
     return (float)(1.0 - (age - kNoticeHold) / kNoticeFade);
 }
 
-void draw_notice(const std::string &text, float alpha, int screen_w, int screen_h)
+float draw_notice(const std::string &text, float alpha, int screen_w, int screen_h, float top)
 {
-    if (alpha <= 0.0f || text.empty()) return;
+    if (alpha <= 0.0f || text.empty()) return top;
 
     const float shorter = (float)(screen_w < screen_h ? screen_w : screen_h);
     const float size    = shorter * 0.035f * size_factor();
@@ -421,10 +421,13 @@ void draw_notice(const std::string &text, float alpha, int screen_w, int screen_
     // from the same fractions the bar uses rather than from a number that would
     // drift away from it.
     const float slot = shorter * kSlotOfHeight * size_factor();
-    const float y    = (float)screen_h - shorter * kBottomMargin - slot * 1.20f - size * 2.2f;
+    const float pad  = size * 0.45f;
+    // And over every bar there is above it now: the health, what is worn, a
+    // kart's nitro, a mod's (core.hud.bar).
+    const float y    = std::min((float)screen_h - shorter * kBottomMargin - slot * 1.20f - size * 2.2f,
+                                top - size - pad);
     const float x    = ((float)screen_w - tw) * 0.5f;
 
-    const float pad = size * 0.45f;
     const float bg[4]     = {0.05f, 0.05f, 0.06f, 0.72f * alpha};
     const float shadow[4] = {0.00f, 0.00f, 0.00f, 0.85f * alpha};
     const float ink[4]    = {1.00f, 0.86f, 0.55f, 1.00f * alpha};
@@ -432,6 +435,7 @@ void draw_notice(const std::string &text, float alpha, int screen_w, int screen_
     gfx_2d_rect(x - pad, y - pad * 0.5f, tw + pad * 2.0f, size + pad, bg);
     gfx_2d_text(text.c_str(), x + 1.0f, y + 1.0f, size, shadow);
     gfx_2d_text(text.c_str(), x, y, size, ink);
+    return y - pad * 0.5f;
 }
 
 void Chat::add(const std::string &text, double now)
@@ -1230,9 +1234,9 @@ HealthLayout draw_health(int health, int max, int screen_w, int screen_h)
     return out;
 }
 
-void draw_armor(int armor, const HealthLayout &health)
+float draw_armor(int armor, const HealthLayout &health)
 {
-    if (armor <= 0 || health.pips <= 0) return;
+    if (armor <= 0 || health.pips <= 0) return health.y - health.h * 0.5f;
     if (armor > 20) armor = 20;
 
     // The health bar's own segments, one bar higher: ten of two points.
@@ -1252,6 +1256,7 @@ void draw_armor(int armor, const HealthLayout &health)
         gfx_2d_rect(px, py, wide, tall, kNone);
         if (fill > 0.0f) gfx_2d_rect(px, py, wide * fill, tall, kPlate);
     }
+    return at.y - pad;
 }
 
 uint16_t half_of(uint16_t count) { return (uint16_t)((count + 1) / 2); }

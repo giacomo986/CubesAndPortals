@@ -51,7 +51,7 @@ table.insert(W.steps, function(dt: number)
         if x == nil then continue end
         local place = place_of(x, z)
         due[p] = (due[p] or 6) - 1
-        if place == nil or due[p] > 0 then continue end
+        if place == nil or due[p] > 0 or W.quiet(x, z) then continue end
         due[p] = 6
         if W.count(x, z, 60) > 0 then continue end
         local m = A.next(place, 0)

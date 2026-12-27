@@ -85,7 +85,40 @@ function M.gets_out(p: number, leave: Parked?)
         parked[p] = { x = x, y = y, z = z, yaw = yaw }
     end
 end
+-- Said to everybody, and at the end whose buggy it is about: 0, their own; otherwise that player's body, as the machine
+-- of who hears it knows it (core.body_spot). A rope is drawn from whoever's it is, and nobody takes another's for theirs.
+function M.tells(p: number, text: string)
+    local body = core.player_body(p)
+    for _, q in core.players() do core.net.send(q, `{text}\t{if q == p then 0 elseif body == 0 then -1 else body}`) end
+end
+-- The harpoon seen to go from that player's roof to there: "no", it comes back; anything else, it holds.
+function M.shot(p: number, tx: number, ty: number, tz: number, hit: string)
+    local x, y, z = core.player_pos(p)
+    if x == nil or y == nil or z == nil then return end
+    M.tells(p, string.format("tiro\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%s", x, y + 1.9, z, tx, ty, tz, hit))
+    core.play_sound("wasteland:arpione_spara", x, y + 1.9, z)
+end
 function M.leaves(p: number, x: number, y: number, z: number, yaw: number) parked[p] = { x = x, y = y, z = z, yaw = yaw } end
+-- When something on the wide road is over: everybody who is out there is taken to the little church, `first` before the
+-- others, driving or on foot (fallen off, or come to look: it is a long way back). Not who is racing. To the aisle, or
+-- to in front of the door; their buggies wait outside. Who they were.
+M.elsewhere = function(_: number): boolean return false end :: (number) -> boolean
+function M.to_church(first: number, inside: boolean): { number }
+    local c, who = L.PLACES.church, { first }
+    for _, p in core.players() do
+        local _, _, z = core.player_pos(p)
+        if p ~= first and z and (M.driving[p] or z > L.OPEN) and not M.elsewhere(p) then table.insert(who, p) end
+    end
+    for i, p in who do
+        local n = i - 1
+        local at = { x = c.x + 9 + n * 3, y = L.G + 1, z = c.z - 18, yaw = math.pi }
+        if M.driving[p] then M.gets_out(p, at) else parked[p] = at end
+        core.heal(p, 100)
+        -- Two by two, one row behind the other.
+        core.player_place(p, c.x + 0.5 + (if n == 0 then 0 elseif n % 2 == 1 then 0.9 else -0.9), L.G + 1, c.z - (if inside then 1.5 else 13) - (n + 1) // 2 * 1.2, 0, 0, 1)
+    end
+    return who
+end
 function M.to_yard(p: number)
     parked[p] = { x = L.BUGGY.x, y = L.G + 1, z = L.BUGGY.z + (p % 4) * 3, yaw = math.pi / 2 }
 end
@@ -111,6 +144,14 @@ end)
 local again = 0
 table.insert(W.steps, function(dt: number)
     again += 1
+    if again % 10 == 0 then
+        -- Who else drives one: their guns are drawn too (corsa.luau).
+        for _, q in core.players() do
+            local text = "guidano"
+            for p in M.driving do if p ~= q then text ..= "\t" .. core.player_body(p) end end
+            core.net.send(q, text)
+        end
+    end
     local here: { [number]: boolean } = {}
     for _, p in core.players() do
         here[p] = true

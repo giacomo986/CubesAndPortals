@@ -368,6 +368,55 @@ def moltiplicato():
     return f
 
 
+def abitante():
+    """Somebody who lives in the wasteland and has come to see the race: a wide hat of scrap, a gas mask, a poncho made of
+    a road sign's sheeting, and tins of paint that are bombs on a belt across the chest."""
+    f = villager({"skin": "8f6a4c", "skin_dark": "735238", "iris": "4a3a22", "lash": "2a1f18", "brow": "4b3524", "hair": "5a4a3a",
+                  "hair_dark": "3f3327", "poncho": "4f8a80", "poncho_dark": "386860", "stripe": "e0b23c", "cloth": "9a8258", "cloth_dark": "786543",
+                  "leather": "5b4232", "leather_dark": "412e24", "metal": "a19a8c", "metal_dark": "6d675c", "rust": "94532f", "lens": "8fe6c8",
+                  "rubber": "2b2b30", "rubber_light": "44444c", "tin": "c0452e", "tin_dark": "8d3020", "wrap": "b9a583", "boot": "4a3a2c",
+                  "boot_dark": "32271d"}, ("lens",), ("lens",), seed=247)
+    f.legs("cloth", "boot", "boot_dark", "leather", top=12, w=.2)
+    f.trunk("cloth", "cloth", "leather_dark", w=.3)
+    f.arms("cloth", "skin", to=44, w=.3)
+    f.mirror()
+    for s in "RL":
+        f.over(("forearm_" + s,), lambda i, j, k: "wrap" if k % 3 else "cloth_dark", lambda i, j, k: 34 <= k < 44)
+    # The poncho: over the shoulders and down to the hips, longer behind, with its yellow stripe.
+    cape = (lambda i, j, k: "stripe" if 47 <= k < 50 or (i + k) % 11 == 0 and k > 58 else "poncho_dark" if noise(i // 2, j // 2, k // 4) < .25 else "poncho")
+    f.tube("chest", cape, (52, 66), (0, -.2, 13.6, 9.2), (0, -.4, 7.4, 6))
+    f.tube("spine", cape, (42, 53), (0, -.2, 13.8, 9.6), (0, -.2, 13.4, 9.2), where=lambda i, j, k: math.hypot((i + .5) / 13, (j + .5) / 9) > .84)
+    for s, x in (("R", 1), ("L", -1)):
+        f.ball("upper_arm_" + s, cape, (13.6 * x, 0, 59), (5.4, 6, 6.4))
+    f.ragged("spine", 42, 7, ("poncho", "poncho_dark", "stripe"))
+    # Tins on a belt, from a shoulder to the other hip.
+    for n in range(4):
+        x, k = 7 - n * 5, 62 - n * 5
+        f.box("chest" if k > 54 else "spine", "tin" if n % 2 == 0 else "tin_dark", (x - 2, x + 2), (9, 13), (k - 3, k + 2))
+        f.box("chest" if k > 54 else "spine", "metal", (x - 2, x + 2), (9, 13), (k + 2, k + 3))
+    f.over(("chest", "spine"), "leather_dark", lambda i, j, k: abs(k - 55 - (i + .5) * .95) < 1.5 and j > 0)
+    f.skull("skin", jaw=6)
+    f.hair("hair", low=70, brow=84)
+    # The mask: two round glasses and a tin for a mouth.
+    f.over(("head",), "rubber", lambda i, j, k: 64 <= k < 82 and j > 1)
+    for s in (1, -1):
+        for x in range(1, 8):
+            for k in range(74, 82):
+                r = math.hypot(x + .5 - 4.4, k + .5 - 78)
+                if r < 3.8:
+                    f.on_front("head", "metal_dark" if r > 2.6 else "lens", (f.side(s, x), k), out=1)
+    f.tube("head", "rubber_light", (66, 73), (0, 10, 3.4, 4.4))
+    f.box("head", "metal", (-3, 3), (13, 15), (67, 72))
+    f.box("head", "metal_dark", (-1, 1), (15, 16), (68, 71))
+    # The hat: a hubcap with a brim of sheet metal.
+    f.tube("head", lambda i, j, k: "rust" if noise(i // 2, j // 2, 3) < .3 else "metal_dark", (85, 87), (0, 0, 15.4, 15), (0, 0, 14.6, 14.2))
+    f.tube("head", lambda i, j, k: "metal" if (i + j) % 5 else "metal_dark", (87, 92), (0, 0, 9.6, 9.6), (0, 0, 6.4, 6.4))
+    f.stains("poncho", "poncho_dark", 14, 2)
+    f.stains("cloth", "cloth_dark", 14, 2)
+    f.stains("metal", "rust", 10, 1.6)
+    return f
+
+
 def meccanico():
     """The mechanic of the overturned plane: round, a flight cap, a beard that oil has settled in, a spanner in the belt."""
     f = villager({"skin": "9d6b48", "skin_dark": "7d5237", "iris": "35506b", "lash": "20150f", "brow": "d8d2c4", "hair": "d8d2c4",
@@ -689,6 +738,7 @@ SPOSI = {
     "sposi_cugina": {"make": invitato("8a5a3c", "4a4650", "c8b89c", "3f7f7a", "6a3a22", 243, woman=True, trade="cibo"), "model": at("wasteland", "invitato_cugina")},
     "sposi_parroco": {"make": invitato("4a5a44", "34402f", "a89c84", "d86a2c", "5a544c", 244, trade="radio"), "model": at("wasteland", "invitato_parroco")},
     "sposi_moltiplicato": {"make": moltiplicato, "model": at("wasteland", "moltiplicato")},
+    "sposi_abitante": {"make": abitante, "model": at("wasteland", "abitante")},
     "sposi_meccanico": {"make": meccanico, "model": at("wasteland", "meccanico"), "keep": TOOLS},
     "sposi_foglio": {"make": foglio, "model": at("wasteland", "lista_held"), "rigid": True, "size": .008},
     "sposi_cartellino": {"make": cartellino, "model": at("cimitero", "cartellino_held"), "rigid": True, "size": .009},

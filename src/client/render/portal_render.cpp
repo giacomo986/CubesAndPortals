@@ -663,7 +663,6 @@ bool PortalRenderer::render_into(WorldRenderer &world_render, const PortalLink *
     // a crate standing in front of the destination is as much a thing that must
     // not leak into the image as the destination's own frame is.
     if (m_extra) m_extra(m_extra_ud, projection, view);
-    world_render.draw_translucent(projection, view);   // over them, as the main pass
 
     // Clearing before the openings, not after the whole pass: the openings are
     // drawn from the virtual camera's point of view and have no business being
@@ -687,11 +686,10 @@ bool PortalRenderer::render_into(WorldRenderer &world_render, const PortalLink *
         else
             draw_opening_terminal(links[j], vcam.pos, projection, view);
     }
-    if (m_after) {
-        if (applied_clip) gfx_clip_planes_set_at(&clip.local[0].x, clip.count, &clip.anchor.x);
-        m_after(m_extra_ud, projection, view);
-        gfx_clip_planes_set(nullptr, 0);
-    }
+    if (applied_clip) gfx_clip_planes_set_at(&clip.local[0].x, clip.count, &clip.anchor.x);
+    world_render.draw_translucent(projection, view);   // over bodies and openings, as the main pass
+    if (m_after) m_after(m_extra_ud, projection, view);
+    gfx_clip_planes_set(nullptr, 0);
     world_render.set_water(false);
 
     if (cropped) gfx_scissor_off();
