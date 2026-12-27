@@ -104,9 +104,12 @@ nothing before he is caught). He hands over the ring for her, and Death comes.
 ## The Grand Prix of the Moltiplicati
 
 A side mission, as soon as there is a buggy. Left of the road, past the little church, is an old **race track**: two laps against three trikes, all driven by
-the same man, who never knows whether he has won. Whoever leaves the track is put back on it, whoever gets out is out.
+the same man, who never knows whether he has won. On the sand, past the kerbs, the buggy goes slower, and past the tyres at half speed; after four seconds on the
+sand, or two and a half past the tyres, one is put back on the track and
+stands still for 2 to 4 seconds, longer each time. Whoever is stuck presses **N** and is back at the nearest point of the track, standing for a second and a
+half. Whoever gets out is out.
 
-**Three cups**, each harder than the one before (more bombs, shorter waits, faster rivals). **Bronze** gives 25 scraps and an exhaust that makes the buggy
+**Three cups**, each harder than the one before (more bombs, with a wider blast: 3, 4 and 5 metres; shorter waits, faster rivals). **Bronze** gives 25 scraps and an exhaust that makes the buggy
 faster for good; **silver** 40 scraps and a winch that makes the slingshot stronger; **gold** 80 scraps, and the cup rides on the buggy. Those won stand beside
 whoever starts the race. After that there is one's own record to beat, one for each cup.
 

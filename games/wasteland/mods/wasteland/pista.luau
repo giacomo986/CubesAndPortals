@@ -42,12 +42,12 @@ local peace = 0.0                         -- and when the player may be taken ag
 local burnt = 0.0                         -- until when a bomb slows the player
 local slips = 0.0                         -- and until when they are on oil
 -- For each cup: how many throw, along the track and on the short way; how many bombs at once; how long they, and those with
--- the grapples, wait; and how much faster the three are.
-type Level = { posts: number, walls: number, bombs: number, waits: number, faster: number }
+-- the grapples, wait; how much faster the three are; and how far from a bomb one is caught by it, in metres.
+type Level = { posts: number, walls: number, bombs: number, waits: number, faster: number, round: number }
 local LEVELS: { Level } = {
-    { posts = 8, walls = 3, bombs = 2, waits = 1.35, faster = 0.6 },
-    { posts = 12, walls = 4, bombs = 3, waits = 1, faster = 1.6 },
-    { posts = 16, walls = 5, bombs = 4, waits = 0.7, faster = 2.6 },
+    { posts = 8, walls = 3, bombs = 2, waits = 1.35, faster = 0.6, round = 3 },
+    { posts = 12, walls = 4, bombs = 3, waits = 1, faster = 1.6, round = 4 },
+    { posts = 16, walls = 5, bombs = 4, waits = 0.7, faster = 2.6, round = 5 },
 }
 local level = LEVELS[1]
 function M.harder(): number return level.faster end
@@ -328,10 +328,11 @@ W.kind("abitante", 3)
 core.register_item("wasteland:bomba", 1)
 W.model("bomba_held")
 local SEEN = 115
-local THROWS, FLIES, ROUND = 0.75, 1.3, 3.0      -- the clip's own moment of letting go; in the air; metres
+local THROWS, FLIES = 0.75, 1.3                  -- the clip's own moment of letting go; in the air
+local NARROW = 0.72                              -- of a bomb's round, on the short way: there is no room there
 type Watcher = { id: number, d: number, lat: number, x: number, y: number, z: number, does: string, t: number, next: number, tx: number, tz: number, hp: number, out: boolean, towed: boolean, wall: number?, empty: number }
 -- `to`: sent back by the player, and at whom.
-type Bomb = { n: number, x0: number, y0: number, z0: number, x: number, z: number, t: number, long: number, to: Racer? }
+type Bomb = { n: number, x0: number, y0: number, z0: number, x: number, z: number, t: number, long: number, r: number, to: Racer? }
 local watchers: { Watcher } = {}
 local bombs: { Bomb } = {}
 local thrown = 0
@@ -388,13 +389,13 @@ table.insert(W.prey, function(offer: (number, number, (number) -> W.Catch?) -> (
 end)
 
 local function bursts(p: number, all: { Racer }, b: Bomb)
-    core.net.send(0, string.format("scoppia\t%.2f\t%.2f", b.x, b.z))
+    core.net.send(0, string.format("scoppia\t%.2f\t%.2f\t%.1f", b.x, b.z, b.r))
     sound("bomba_scoppia", b.x, b.z)
     for _, o in all do
         if o.id == 0 then continue end
         local x, z = at(o.d, o.lat)
         local far = (x - b.x) ^ 2 + (z - b.z) ^ 2
-        if far < ROUND * ROUND or b.to == o and far < 81 then
+        if far < b.r * b.r or b.to == o and far < 81 then
             if b.to then o.spin = 2 end
             o.spin = math.max(o.spin, 1.2)
             o.v *= 0.5
@@ -405,7 +406,7 @@ local function bursts(p: number, all: { Racer }, b: Bomb)
         if x == nil or y == nil or z == nil or math.abs(y - Y) > 3 then continue end
         local dx, dz = x - b.x, z - b.z
         local d = math.sqrt(dx * dx + dz * dz)
-        if d > ROUND + 0.4 or b.to and q == p then continue end
+        if d > b.r + 0.4 or b.to and q == p then continue end
         -- It hurts, and never kills: the race is what is lost by it.
         local hp = core.health(q)
         if hp > 2 then core.damage(q, math.min(3, hp - 2)) end
@@ -414,10 +415,10 @@ local function bursts(p: number, all: { Racer }, b: Bomb)
         else core.player_launch(q, dx / math.max(d, 0.1) * 7, 4, dz / math.max(d, 0.1) * 7, 0.4) end
     end
 end
-local function flies(x0: number, y0: number, z0: number, x: number, z: number, long: number, to: Racer?)
+local function flies(x0: number, y0: number, z0: number, x: number, z: number, long: number, r: number, to: Racer?)
     thrown += 1
-    table.insert(bombs, { n = thrown, x0 = x0, y0 = y0, z0 = z0, x = x, z = z, t = long, long = long, to = to })
-    core.net.send(0, string.format("bomba\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.1f\t%d", x0, y0, z0, x, z, long, ROUND, thrown))
+    table.insert(bombs, { n = thrown, x0 = x0, y0 = y0, z0 = z0, x = x, z = z, t = long, long = long, r = r, to = to })
+    core.net.send(0, string.format("bomba\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.1f\t%d", x0, y0, z0, x, z, long, r, thrown))
     sound("bomba_lancia", x0, z0)
 end
 -- The player's harpoon on a bomb in the air, or on whoever has one in their hand: it goes to whoever is behind, or, there
@@ -469,7 +470,7 @@ function M.snatches(p: number, all: { Racer }, sure: number): boolean
     end
     if to then
         local x, z = at(to.d + to.v * 1.1, to.lat)
-        flies(bx, by, bz, x, z, 1.1, to)
+        flies(bx, by, bz, x, z, 1.1, level.round, to)
     end
     core.net.send(p, "grida\tRispedita!")
     return true
@@ -514,7 +515,7 @@ local function throws(p: number, all: { Racer }, dt: number)
             core.mob_face(w.id, w.tx, w.tz)
             if w.t >= THROWS and w.t - dt < THROWS then
                 core.mob_act(w.id, "bomba", "")
-                flies(w.x, w.y + 2, w.z, w.tx, w.tz, FLIES)
+                flies(w.x, w.y + 2, w.z, w.tx, w.tz, FLIES, level.round * (if w.wall then NARROW else 1))
             elseif w.t > 1.5 then
                 w.does, w.next = "tifo", W.clock + (3.5 + math.random() * 3) * level.waits
                 core.mob_act(w.id, "tifo", "wasteland:bomba")
@@ -586,6 +587,23 @@ function M.steps(p: number, all: { Racer }, dt: number)
     rams(p, all, dt)
     leaks(p, all, dt)
     throws(p, all, dt)
+end
+-- The player has been put back on the track, and stands there for so long: no rope is left on them, and nobody goes for
+-- them until they are off again.
+function M.spares(p: number, long: number)
+    for i = #hooks, 1, -1 do if hooks[i].to.id == 0 then lets(p, i) end end
+    if tow then
+        tow = nil
+        B.tells(p, "traino\t0")
+    end
+    local a = ram
+    if a and a.to.id == 0 then
+        ram = nil
+        core.net.send(0, "sperona\t0\t0")
+    end
+    local till = W.clock + long + 2
+    peace, mine, rams_at = math.max(peace, till), math.max(mine, till), math.max(rams_at, till)
+    slung, slips, burnt = 0, 0, 0
 end
 -- Whether any of the ropes is still out: the race is over, and they are let go.
 function M.quiet(p: number)

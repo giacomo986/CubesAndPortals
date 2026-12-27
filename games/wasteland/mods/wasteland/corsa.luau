@@ -736,4 +736,6 @@ return {
     -- For pubblico.luau.
     line = line, model = model,
     trikes = function(): { Trike } return trikes end,
+    racing = function(): boolean return race.on and race.goes and driving end,
+    racing_for = function(): number return race.time end,
 }

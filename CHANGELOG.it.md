@@ -24,8 +24,8 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **Il Gran Premio è più cattivo**: i tricicli hanno un rampino e per due secondi si fanno tirare da chi è davanti, anche dal
   giocatore, rallentandolo (una sterzata secca o il nitro spezzano la corda); dal bordo gli abitanti lanciano bombe, con il
   cerchio rosso dove cadono. L'arpione su chi è davanti ora fa da fionda, e su una bomba la rispedisce a chi segue. Uno dei tre
-  sperona, uno aggancia, uno perde olio. C'è una scorciatoia fra i rottami, e tre coppe: bronzo, argento e oro. Le ruote dei
-  tricicli girano. In una partita salvata il terreno della wasteland viene rifatto, tenendo borsa e missioni.
+  sperona, uno aggancia, uno perde olio. C'è una scorciatoia fra i rottami, e tre coppe: bronzo, argento e oro. Chi esce
+  dalla pista rallenta e poi resta fermo per penalità; **N** rimette in pista chi si è incastrato. Le ruote dei tricicli girano. In una partita salvata il terreno della wasteland viene rifatto, tenendo borsa e missioni.
 - **Per le mod**: sulla macchina di un giocatore `core.mob_pos` dà il posto in cui la creatura è disegnata, che si muove a
   ogni fotogramma; `core.player_body` dà il numero con cui gli altri conoscono il corpo di un giocatore, per
   `core.body_spot`.

@@ -10,13 +10,19 @@ type Hook = { to: number, body: number, state: number, t: number, x: number, y: 
 local hooks: { [number]: Hook } = {}
 type Bomb = { x0: number, y0: number, z0: number, x: number, z: number, t: number, long: number, r: number, n: number }
 local bombs: { Bomb } = {}
-type Burst = { x: number, z: number, t: number }
+type Burst = { x: number, z: number, t: number, k: number }
 local bursts: { Burst } = {}
 local strain, left = 0.0, 0.0
 local tow: { [number]: { id: number, t: number } } = {}         -- by whose buggy, 0 this player's: whom it has on its rope
 local rammer, at_me, slung = 0, false, -9.0
 local gold: { [number]: number } = {}                           -- whose buggy carries the cup, and when it was last said
 local clock, last = 0.0, 0.0
+-- Off the track: for how long one still may be, how long one has yet to stand, and whether they are stuck.
+local out, hold, stuck = 0.0, 0.0, false
+core.register_key("wasteland:in_pista", "N", "Gran Premio: torna in pista")
+core.event.on("core:input", function(ev)
+    if ev.action == "key_wasteland:in_pista" and R.racing() then core.net.send(0, "in_pista") end
+end)
 
 core.event.on("core:net_message", function(ev)
     local w = string.split(ev.text :: string, "\t")
@@ -31,9 +37,10 @@ core.event.on("core:net_message", function(ev)
         if state == 2 then strain, left = 0, 1 end
     elseif w[1] == "strappo" then strain, left = n(2), n(3)
     elseif w[1] == "bomba" then table.insert(bombs, { x0 = n(2), y0 = n(3), z0 = n(4), x = n(5), z = n(6), t = 0, long = n(7), r = n(8), n = n(9) })
-    elseif w[1] == "scoppia" then table.insert(bursts, { x = n(2), z = n(3), t = 0 })
+    elseif w[1] == "scoppia" then table.insert(bursts, { x = n(2), z = n(3), t = 0, k = n(4) / 3 })
     elseif w[1] == "traino" then
         if n(2) == 0 then tow[n(3)] = nil else tow[n(3)] = { id = n(2), t = 0 } end
+    elseif w[1] == "fuori" then out, hold, stuck = n(2), n(3), n(4) == 1
     elseif w[1] == "fionda" then slung = clock
     elseif w[1] == "sperona" then
         if n(2) ~= rammer then at_me = false end
@@ -200,7 +207,7 @@ local function draw()
     for i = #bursts, 1, -1 do
         local b = bursts[i]
         b.t += dt
-        local t = b.t / 1.1
+        local t, k = b.t / 1.1, b.k
         if t >= 1 then
             table.remove(bursts, i)
             continue
@@ -208,15 +215,15 @@ local function draw()
         if t < 0.35 then
             for j = 0, 8 do
                 local o = j * 2.4
-                local r = 1.9 * math.sqrt(j / 9) * (0.5 + t * 2)
-                fx("glow", b.x + math.cos(o) * r, Y + 0.5 + t * 3 + j % 3 * 0.4, b.z + math.sin(o) * r, 2.1 * (1 - t * 2), 255, 190 - j * 12, 80, 250 * (1 - t * 2.6) // 1, 0.3)
+                local r = 1.9 * k * math.sqrt(j / 9) * (0.5 + t * 2)
+                fx("glow", b.x + math.cos(o) * r, Y + 0.5 + t * 3 + j % 3 * 0.4, b.z + math.sin(o) * r, 2.1 * k * (1 - t * 2), 255, 190 - j * 12, 80, 250 * (1 - t * 2.6) // 1, 0.3)
             end
         end
-        fx("ring", b.x, Y + 0.15, b.z, 3.4, 255, 200, 130, 230, t)
-        fx("sparks", b.x, Y + 0.8, b.z, 3, 255, 200, 110, 255, t)
+        fx("ring", b.x, Y + 0.15, b.z, 3.4 * k, 255, 200, 130, 230, t)
+        fx("sparks", b.x, Y + 0.8, b.z, 3 * k, 255, 200, 110, 255, t)
         for j = 0, 9 do
             local o = j * 0.63
-            fx("smoke", b.x + math.cos(o) * (0.8 + t * 2.2), Y + 0.5 + t * (1.4 + j % 3), b.z + math.sin(o) * (0.8 + t * 2.2), 1.1 + t * 1.8, 58, 48, 44, 215 * (1 - t) // 1, 0.4)
+            fx("smoke", b.x + math.cos(o) * (0.8 + t * 2.2) * k, Y + 0.5 + t * (1.4 + j % 3), b.z + math.sin(o) * (0.8 + t * 2.2) * k, (1.1 + t * 1.8) * k, 58, 48, 44, 215 * (1 - t) // 1, 0.4)
         end
     end
 end
@@ -228,6 +235,12 @@ core.hud.pass("wasteland:pubblico", 91, function()
         core.hud.text(0.5 + 0.0015 * wide, y + 0.002, text, size, 1, 0, 0, 0, a * 0.7 // 1)
         core.hud.text(0.5, y, text, size, 1, r, g, b, a)
     end
+    if hold > 0 then shadow(0.42, `Fermo: {string.format("%.1f", hold)}`, 0.045, 255, 214, 120, 250)
+    elseif out > 0 then
+        shadow(0.4, "Fuori pista!", 0.045, 255, 110, 84, 250)
+        shadow(0.455, `Rientra: {string.format("%.1f", out)}`, 0.03, 255, 226, 190, 250)
+    end
+    if hold <= 0 and (out > 0 or stuck or R.racing() and R.racing_for() < 7) then shadow(if out > 0 or stuck then 0.505 else 0.135, "{key:wasteland:in_pista}: torna in pista", 0.022, 255, 236, 200, 225) end
     if at_me and rammer ~= 0 then shadow(0.57, "Ti sperona: spostati!", 0.03, 255, 110, 84, 190 + 65 * math.sin(clock * 24) // 1) end
     if clock - slung < 1 then shadow(0.5, "Fionda!", 0.05, 150, 222, 255, 255 * (1 - (clock - slung)) // 1) end
     for _, h in hooks do

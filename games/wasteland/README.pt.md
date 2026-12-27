@@ -103,9 +103,12 @@ Entrega o anel para ela, e chega a Morte.
 ## O Grande Prêmio dos Moltiplicati
 
 Missão secundária, assim que se tem o buggy. À esquerda da estrada, depois da igrejinha, há um velho **autódromo**: duas voltas contra três triciclos, todos
-guiados pelo mesmo homem, que nunca sabe se venceu. Quem sai da pista é posto de volta, quem desce abandona.
+guiados pelo mesmo homem, que nunca sabe se venceu. Na areia, além das zebras, o buggy anda mais devagar, e depois dos pneus pela metade; após quatro segundos na areia,
+ou dois e meio depois dos pneus, se é posto de volta na pista e se fica
+parado, de 2 a 4 segundos, mais a cada vez. Quem fica preso aperta **N** e volta ao ponto mais próximo da pista, parado por um segundo e meio. Quem desce
+abandona.
 
-**Três taças**, cada uma mais difícil que a anterior (mais bombas, esperas mais curtas, rivais mais rápidos). O **bronze** dá 25 sucatas e um escapamento que
+**Três taças**, cada uma mais difícil que a anterior (mais bombas, com explosão mais larga: 3, 4 e 5 metros; esperas mais curtas, rivais mais rápidos). O **bronze** dá 25 sucatas e um escapamento que
 deixa o buggy mais rápido para sempre; a **prata** 40 sucatas e um guincho que torna o estilingue mais forte; o **ouro** 80 sucatas, e a taça viaja no buggy.
 As vencidas ficam ao lado de quem dá a largada. Depois resta o próprio recorde, um para cada taça.
 
