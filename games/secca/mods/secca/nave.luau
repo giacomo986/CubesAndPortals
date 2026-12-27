@@ -4,6 +4,7 @@
 -- (lotta.luau); mare.luau draws it where this says. Their body is meanwhile
 -- somewhere below, and the camera hers: behind the ship, turned by the mouse.
 local L = require("./layout")
+local P = require("./pezzi")
 local missioni = require("./missioni")
 local N = {}
 N.mode = "ponte"                             -- "ponte": waiting on her deck; "nave": at the wheel; "piedi": on its back
@@ -13,7 +14,7 @@ N.clock = 0.0
 N.jacket = false
 -- mare.luau's, for the camera and for what one runs into.
 N.fish = { x = 0.0, y = 0.0, z = 0.0, yaw = 0.0, on = false, does = "" }
-local FAST, BACK = 12.5, -3.5
+local BACK = -3.5
 local want, turn = 0.0, 0.0
 local down: { [string]: boolean } = {}
 local pushx, pushz = 0.0, 0.0
@@ -89,12 +90,12 @@ core.event.on("core:input", function(ev)
     if N.mode == "nave" then
         if a == "mouse_left" then
             core.net.send(0, "fuoco")
-            if N.clock > loaded then loaded = N.clock + 1.15 end
+            if N.clock > loaded then loaded = N.clock + P.reload() end
             ev.cancel = true
         elseif a == "mouse_right" then
             if N.part == 3 then
                 core.net.send(0, "urlo")
-                if N.clock > voiced then voiced = N.clock + 6.5 end
+                if N.clock > voiced then voiced = N.clock + P.breath() end
             end
             ev.cancel = true
         end
@@ -103,11 +104,11 @@ end)
 
 local function sail(dt: number)
     -- W and S are the sails: how much is up stays, till it is changed.
-    if down.key_w then want = math.min(FAST, want + 9 * dt) elseif down.key_s then want = math.max(BACK, want - 11 * dt)
+    if down.key_w then want = math.min(P.fast(), want + 9 * dt) elseif down.key_s then want = math.max(BACK, want - 11 * dt)
     elseif want < 0 then want = math.min(0, want + 6 * dt) end
-    N.v += math.clamp(want - N.v, -5.5 * dt, 4.2 * dt)
+    N.v += math.clamp(want - N.v, -5.5 * dt * P.push(), 4.2 * dt * P.push())
     local wheel = (if down.key_a then 1 else 0) - (if down.key_d then 1 else 0)
-    turn += (wheel * (0.34 + 0.34 * math.min(1, math.abs(N.v) / 8)) - turn) * (1 - math.exp(-dt * 2.6))
+    turn += (wheel * P.push() * (0.34 + 0.34 * math.min(1, math.abs(N.v) / 8)) - turn) * (1 - math.exp(-dt * 2.6))
     N.yaw += turn * dt
     N.x += (-math.sin(N.yaw) * N.v + pushx) * dt
     N.z += (-math.cos(N.yaw) * N.v + pushz) * dt
@@ -243,10 +244,10 @@ core.hud.pass("secca:nave", 90, function()
             core.hud.rect(0.5 - 0.128 * (1 - q) * wide, y, 0.256 * q, 0.009, r, g, b, 245)
             core.hud.text(0.5 - 0.145 * wide, y, name, 0.019, 2, 214, 226, 230, 230)
         end
-        bar(0.93, math.clamp(1 - (loaded - N.clock) / 1.15, 0, 1), "Cannoni", 130, 206, 255)
-        bar(0.955, math.clamp(N.v / FAST, 0, 1), "Vele", 226, 214, 184)
+        bar(0.93, math.clamp(1 - (loaded - N.clock) / P.reload(), 0, 1), "Cannoni", 130, 206, 255)
+        bar(0.955, math.clamp(N.v / P.fast(), 0, 1), "Vele", 226, 214, 184)
         if N.part == 3 then
-            bar(0.905, math.clamp(1 - (voiced - N.clock) / 6.5, 0, 1), "Urlo", 196, 236, 246)
+            bar(0.905, math.clamp(1 - (voiced - N.clock) / P.breath(), 0, 1), "Urlo", 196, 236, 246)
             local q = math.clamp(noise / 1.5, 0, 1)
             bar(0.88, q, "Rumore", 120 + 135 * q // 1, 214 - 140 * q // 1, 110)
         end

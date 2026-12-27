@@ -28,9 +28,29 @@ La sentinella dell'entità finale che si sconfigge con Vela. Mondo: `games/secca
   `core.mist_shade`, `core.mist_light` (`docs/API.md`).
 * La nave si governa sulla macchina di chi gioca e dice al server dov'è; intanto il corpo sta fermo sotto a tutto.
   Non è fatta di blocchi. Dove si cammina ci sono blocchi invisibili sotto i modelli.
-* I modelli li scrivono `tools/make_lanterna.py` e `tools/make_secca_ships.py` (che parte dalla Morsalto degli
-  add-on), i suoni `tools/make_secca_sounds.py`, le trame `tools/make_secca_textures.py`.
+* I modelli li scrivono `tools/make_lanterna.py`, `tools/make_morsalto.py` (la nave e i relitti) e
+  `tools/make_secca_ships.py` (Vela e l'equipaggio, dagli add-on), i suoni `tools/make_secca_sounds.py`, le trame `tools/make_secca_textures.py`.
 * Nel mondo non nasce nessun'altra creatura.
 * Mentre Vela aspetta, il ponte è fatto di blocchi e non può muoversi: si muove il mare con tutto quello che ha sopra,
-  e la nave solo quanto reggono i piedi. Vele e bandiere hanno ossa proprie (`windy` in `tools/make_secca_ships.py`).
+  e la nave solo quanto reggono i piedi. Vele e bandiere hanno ossa proprie (`tools/make_morsalto.py`).
 * I volti sono pezzi indossati (`core.mob_wear`): serve un motore con il commit 812d2aaf, prima non si disegnavano.
+
+## I pezzi della Morsalto
+
+Chiesto da Giacomo il 27 dicembre 2026: nave rifatta, più dettagliata, senza facce che sfarfallano e scomposta in parti
+da potenziare. Sono sei, ognuna a tre livelli, e stanno bene insieme in qualunque combinazione: un cubo appartiene a una
+parte sola (`OWNS` in `tools/make_morsalto.py`), quindi due facce non coincidono mai. Aspetto ed effetti sono una
+proposta di Claude, da giudicare; numeri in `pezzi.luau`.
+
+| Parte | 1 (com'è adesso) | 2 | 3 | In battaglia, per livello |
+| --- | --- | --- | --- | --- |
+| `scafo` | legno rattoppato | cintura di ferro | legno scuro, vene di cristallo | un punto di danno in meno per colpo (mai sotto uno) |
+| `vele` | pezze | a strisce, col teschio, una vela in più per albero | tela blu orlata di cristallo | velocità massima 12,5 / 14 / 15,5 |
+| `cannoni` | cinque per lato, di ferro | doppi, di bronzo | di cristallo | ricarica 1,15 / 1 / 0,85 s; al terzo la catena prende due colpi |
+| `motori` | due | tre, eliche in un cerchio | di cristallo | accelerazione e virata +20% per livello |
+| `prua` | teschio | sperone e zanne | corna e corona | respiro fra due urli 6,5 / 5,5 / 4,5 s |
+| `cabina` | una lanterna | tre lanterne e cannocchiale | stella di cristallo | la luce ti trova più piano: 100 / 85 / 70% |
+
+`/secca pezzo cannoni 3` (o `tutti`) li prova; il livello resta salvato nel mondo. Nel sandbox `/morsalto pezzo` fa lo
+stesso con la nave volante: lì contano vele (velocità) e motori (spinta). I due mondi non si passano ancora i livelli.
+**Da decidere:** come si guadagnano.

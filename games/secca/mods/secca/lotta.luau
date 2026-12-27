@@ -14,10 +14,11 @@
 -- the same part. The players' machines say where their ship is (nave.luau);
 -- forma.luau has the Lantern's shape, mare.luau draws it.
 local L = require("./layout")
+local P = require("./pezzi")
 local F = require("./forma")
 local M = {}
 local HITS, HEARTS = 4, 5                    -- shots for a chain; for the heart
-local RANGE, RELOAD = 112, 1.15              -- how far the guns carry; seconds between shots
+local RANGE = 112              -- how far the guns carry; seconds between shots
 local TEETH = 1.35                           -- seconds between the red and the bite
 local R_TEETH = 8.5
 local TURNING = 1.05                         -- radians a second of the lamp, on its back
@@ -105,6 +106,7 @@ local function hurts(s: Fight, p: number, n: number): boolean
     local q = s.ships[p]
     if q == nil or s.t < q.safe or s.does == "nero" or s.does == "muore" then return false end
     q.safe = s.t + 1.4
+    if s.part ~= 2 then n = P.blow(n) end
     core.net.send(p, "botta")
     if core.health(p) - n < 1 then
         core.heal(p, 100)
@@ -216,7 +218,7 @@ local function fires(p: number)
     local s = S
     local q = if s then s.ships[p] else nil
     if s == nil or q == nil or s.part == 2 or s.does == "nero" or s.does == "muore" or s.does == "morde" or s.t < q.cool then return end
-    q.cool = s.t + RELOAD
+    q.cool = s.t + P.reload()
     local sy = L.SEA + 3
     local hx, hz = -math.sin(q.yaw), -math.cos(q.yaw)
     local tx, ty, tz, what = q.x + hx * 80, L.SEA + 1.0, q.z + hz * 80, "acqua"
@@ -232,7 +234,7 @@ local function fires(p: number)
                 tx, ty, tz = x + math.random() * 24 - 12, y + 6, z + math.random() * 24 - 12
             else
                 tx, ty, tz, what = x, y - 3 - i, z, "catena"
-                table.insert(s.shots, { t = 0.75, chain = i })
+                for k = 1, P.hits() do table.insert(s.shots, { t = 0.6 + 0.15 * k, chain = i }) end
             end
         elseif i and s.t > q.told then
             q.told = s.t + 6
@@ -257,7 +259,7 @@ local function screams(p: number)
     local s = S
     local q = if s then s.ships[p] else nil
     if s == nil or q == nil or s.part ~= 3 or s.does == "nero" or s.does == "muore" or s.t < q.scream then return end
-    q.scream = s.t + 6.5
+    q.scream = s.t + P.breath()
     q.loud += 0.5
     s.shown = 3.6
     s.tx, s.tz = q.x, q.z
@@ -329,7 +331,7 @@ local function light(s: Fight, dt: number)
     local function on(q: Ship): boolean return F.lit(lx, ly, lz, dx, dy, dz, q.x, L.SEA + 4, q.z, WALLS) end
     for p, q in s.ships do
         local was = q.seen
-        q.seen = math.clamp(q.seen + (if on(q) then dt else -dt * 1.6), 0, 1.6)
+        q.seen = math.clamp(q.seen + (if on(q) then dt * P.found() else -dt * 1.6), 0, 1.6)
         if on(q) then found = q end
         if was <= 0.05 and q.seen > 0.05 then core.net.send(p, "vista\t1") sound("faro_trova", q.x, L.SEA + 6, q.z)
         elseif was > 0.05 and q.seen <= 0.05 then core.net.send(p, "vista\t0") end
@@ -670,7 +672,7 @@ core.event.on("core:net_message", function(ev)
     local x, z, yaw, v = tonumber(w[2]), tonumber(w[3]), tonumber(w[4]), tonumber(w[5])
     if s == nil or q == nil or s.part == 2 or s.does == "nero" then return end
     if x == nil or z == nil or yaw == nil or v == nil or x ~= x or z ~= z or yaw ~= yaw or v ~= v or x * x + z * z > 200 * 200 or math.abs(yaw) > 1000 then return end
-    q.x, q.z, q.yaw, q.v = x, z, yaw, math.clamp(v, -6, 14)
+    q.x, q.z, q.yaw, q.v = x, z, yaw, math.clamp(v, -6, 18)
 end)
 core.event.on("core:tick", function(ev)
     local s = S
@@ -682,10 +684,15 @@ core.event.on("core:died", function(ev)
 end)
 
 -- For trying it.
-core.command("secca", "1 | 2 | 3 | fine | capo -- the Lantern from that part on; the ending; all of it over again", "admin")
+core.command("secca", "1 | 2 | 3 | fine | capo | pezzo <scafo|cabina|prua|cannoni|motori|vele|tutti> <1-3> -- the Lantern from that part on; the ending; all of it over again; a part of the Morsalto at that level", "admin")
 core.event.on("core:command", function(ev)
     if ev.name ~= "secca" then return end
     local p, what = ev.player :: number, ev.args :: string
+    local part, level = string.match(what, "^pezzo (%a+) (%d)$")
+    if part and level then
+        P.set(part, tonumber(level) or 0)
+        return
+    end
     if what == "capo" or what == "1" or what == "2" or what == "3" or what == "fine" then
         for _, k in { "lanterna", "lanterna_parte", "lanterna_catene" } do core.storage_set(k, "") end
         all("guida\t0")

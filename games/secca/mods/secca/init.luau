@@ -6,6 +6,7 @@
 --
 -- layout.luau: where things are, and what one walks on. forma.luau: the
 -- Lantern's shape. lotta.luau: the fight, in three parts, on the server.
+-- pezzi.luau: the parts of the Morsalto and how good each is.
 -- scene.luau: Vela, before and after. On a player's machine nave.luau is the
 -- ship under their hands and what is on the screen, mare.luau all that is
 -- drawn: mist, beam, wrecks, Lantern, ships.
@@ -48,7 +49,7 @@ core.event.on("core:pre_place", function(ev) ev.cancel = true end)
 for _, name in { "corpo", "corpo_a", "mandibola", "coda", "pinna_l", "pinna_r", "braccio", "faro", "lume", "catena", "nocciolo", "dente" } do
     core.register_model("secca:" .. name, `lanterna_{name}.gltf`)
 end
-for _, name in { "morsalto", "morsalto_rig", "relitto", "relitto_vele", "niente", "zona_tonda", "zona_piena", "cannoniere", "mozzo", "giacca" } do
+for _, name in { "relitto", "relitto_vele", "niente", "zona_tonda", "zona_piena", "cannoniere", "mozzo", "giacca" } do
     core.register_model("secca:" .. name, name .. ".gltf")
 end
 
@@ -73,6 +74,7 @@ core.event.on("core:tick", function(ev)
     end
 end)
 
+require("@self/pezzi")
 local fight = require("@self/lotta")
 local scene = require("@self/scene")
 scene.start(fight)

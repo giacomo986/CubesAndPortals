@@ -3,6 +3,7 @@
 -- (core.mist and its kin), the wrecks, the ships, the Lantern in its pieces
 -- (forma.luau), the red and the teeth, Vela's scream.
 local L = require("./layout")
+local P = require("./pezzi")
 local F = require("./forma")
 local N = require("./nave")
 local SEA = L.SEA
@@ -37,6 +38,7 @@ type Puff = { x: number, y: number, z: number, vx: number, vy: number, vz: numbe
 local puffs: { Puff } = {}
 local burst, dead, whisper, flash = 0.0, -1.0, -1.0, 0.0
 local wake = 0.0
+local fired = -9.0                           -- when a ship last did: the guns spring back
 local vela = { a = -38.0, l = 1.5, yaw = 0.0, moves = 0.0 }
 
 local function puff(kind: string, x: number, y: number, z: number, s: number, long: number, vx: number?, vy: number?, vz: number?)
@@ -73,6 +75,7 @@ core.event.on("core:net_message", function(ev)
             table.insert(shots, { x = n(3), y = n(4), z = n(5), tx = n(6) + k * 1.4, ty = n(7) + math.abs(k), tz = n(8) - k * 1.4, what = w[9], t = -math.abs(k) * 0.09, long = if w[9] == "cuore" then 0.6 elseif w[9] == "catena" then 0.75 else math.clamp(d / 120, 0.4, 0.9) })
         end
         flash = 1
+        fired = N.clock
         for _ = 1, 7 do puff("fumo", n(3) + math.random() * 5 - 2.5, n(4) + math.random(), n(5) + math.random() * 5 - 2.5, 1.7, 1.6, math.random() * 4 - 2, 1.2, math.random() * 4 - 2) end
     elseif w[1] == "rompe" then
         broken[n(2)] = N.clock
@@ -147,8 +150,12 @@ local function person(name: string, h: Hull, r: number, u: number, a: number, tu
 end
 local screws = 0.0                           -- how far round her propellers are, in seconds of their clip
 local function ship(h: Hull, crew: boolean, screaming: boolean)
-    draw_model(model("morsalto"), h.x, h.y, h.z, h.yaw, h.s, h.pitch, h.roll, 0, 1, nil, "idle", screws)
-    draw_model(model("morsalto_rig"), h.x, h.y, h.z, h.yaw, h.s, h.pitch, h.roll, 0, 1, nil, "idle", N.clock % 6)
+    for _, name in P.PARTS do
+        local clip, at = "idle", N.clock % 6
+        if name == "motori" then at = screws
+        elseif name == "cannoni" and N.clock - fired < 1.1 then clip, at = "fire", N.clock - fired end
+        draw_model(model(`morsalto_{name}_{P.at[name]}`), h.x, h.y, h.z, h.yaw, h.s, h.pitch, h.roll, 0, 1, nil, clip, at)
+    end
     if not crew then return end
     person("robot:robot", h, 0, L.HIGH, -5.9, 0, "idle")
     person("vela", h, 0, L.HIGH + 0.02, 10.6, 0, if screaming then "point" else "idle")
