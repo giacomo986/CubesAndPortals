@@ -15,6 +15,11 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   escuro, a máquina) e só o núcleo dourado pode ser ferido; quem cai recomeça da parte em que estava. Depois, a fuga de kart
   em uma estrada que desaba. Com as chaves do cemitério, da wasteland e do farol você volta para o último ato. Em um jogo
   salvo o terreno do laboratório é refeito, mantendo bolsa e missões.
+- **A Secca, o mar de névoa da Lanterna.** Com o add-on `morsalto`: chame o navio, suba e fale com Nina, na proa; vai quem está
+  a bordo. Lá Vela enfrenta a sentinela que levou a família dela, em três partes: a luz, a abordagem, o escuro. O final dá a
+  lente do farol, a chave que faltava para o último ato do laboratório; Vela leva para casa quem pedir. `/secca 1`, `2`, `3`,
+  `fine` ou `capo` (admin) começam dali.
+- **O Morsalto em seis partes**, cada uma com três níveis: as melhoradas com Ferro a bordo valem no sandbox e na batalha.
 - **Dado guia a luta contra l'Ospite.** Em cada parte diz a cada jogador uma coisa de cada vez, conforme o que tem na mão
   e o que já fez; a barra de missões a mantém escrita e uma marca azul fica no ponto a alcançar. Em pedaços, explica
   antes de tudo como consertá-lo. Dá para consertá-lo com a corda na mão, um golpe não interrompe mais a mão, e por 12

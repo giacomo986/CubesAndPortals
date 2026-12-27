@@ -27,7 +27,9 @@ Si prova con `tools/secca.sh --viaggio`.
 ## Buchi lasciati apposta
 
 * **L'entità finale non è nominata** da nessuno nella Secca. Il nome è deciso, Tetrakar (26 dicembre 2026); l'ultima forma pure (la copia più alta dell'ingegnere, allungata), e qui non si anticipa.
-* `secca:chiave_faro` per ora è solo un oggetto: non apre niente.
+* `secca:chiave_faro` è la terza delle chiavi che il laboratorio vuole per l'ultimo atto (`finale.luau`, decimo braccio).
+  Nel sandbox non si vede nella borsa, che non la conosce: resta da parte e ricompare in laboratorio.
+* Il client e `tools/track.sh` rifanno il terreno di una partita salvata quando cambia `layout.luau`, non `schiena.luau`.
 
 ## Come è fatta
 

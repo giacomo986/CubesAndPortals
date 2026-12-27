@@ -15,6 +15,11 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   machine) and only its golden core can be hurt; whoever falls starts again from the part they were in. Then a kart escape on
   a road that comes down. With the keys of the cemetery, the wasteland and the lighthouse you go back for the last act. In a
   saved game the laboratory's land is made again, keeping bag and missions.
+- **The Shoal, the Lantern's sea of fog** (`secca`). With the add-on `morsalto`: call the ship, go aboard and talk to Nina, at
+  the bow; whoever is on deck goes. There Vela faces the sentinel that took her family, in three parts: the light, the
+  boarding, the dark. The ending gives the lighthouse lens, the key that was missing for the laboratory's last act; Vela takes
+  home whoever asks her. `/secca 1`, `2`, `3`, `fine` or `capo` (admin) start from there.
+- **The Morsalto in six parts**, three levels each: the ones bettered with Ferro aboard count in the sandbox and in battle.
 - **Dado leads through the fight with l'Ospite.** In every part he tells each player one thing at a time, from what they
   hold and what they have already done; the mission bar keeps it written and a blue mark stands on the place meant. In
   pieces, he first explains how to mend him. He can be mended with the rope in hand, a blow no longer stops the hand, and

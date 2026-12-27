@@ -276,7 +276,8 @@ E os dois mundos dos noivos da história, nas salas `cimitero` e `wasteland`: o 
 um jogo de ação em terceira pessoa com almas perdidas, um vilarejo parado às 11:07 e a catedral do
 Celebrante ([`games/cimitero`](games/cimitero/README.pt.md)), e a wasteland de Tobia, uma estrada meio
 enterrada com saqueadores, um buggy com arpão em torreta, Tobia e suas cópias, e o Devorador de
-Estradas ([`games/wasteland`](games/wasteland/README.pt.md)).
+Estradas ([`games/wasteland`](games/wasteland/README.pt.md)). À Secca, o mar de névoa da Lanterna, só se chega
+com o navio de Vela ([`games/secca`](games/secca/README.pt.md)).
 
 **Uma casa maior por dentro** (`mods/pocket`). Uma porta de bolso (uma porta e um rubi num anel de
 molduras de portal) colocada numa parede vira uma passagem para um salão só seu, de quinze por

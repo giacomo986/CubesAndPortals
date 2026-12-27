@@ -273,7 +273,8 @@ And the two worlds of the story's newlyweds, in the rooms `cimitero` and `wastel
 cemetery, a third person action game with lost souls, a village stopped at 11:07 and the Celebrante's
 cathedral ([`games/cimitero`](games/cimitero/README.md)), and Tobia's wasteland, a half-buried road
 with raiders, a buggy with a harpoon turret, Tobia and his copies, and the Road Eater
-([`games/wasteland`](games/wasteland/README.md)).
+([`games/wasteland`](games/wasteland/README.md)). The Shoal, the Lantern's sea of fog, is reached only by Vela's
+ship ([`games/secca`](games/secca/README.md)).
 
 **A house bigger inside** (`mods/pocket`). A pocket door (a door and a ruby in a ring of portal
 frames) put down in a wall becomes a doorway onto a hall of your own, fifteen by fifteen and six

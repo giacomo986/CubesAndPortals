@@ -275,7 +275,8 @@ E i due mondi degli sposi della storia, nelle stanze `cimitero` e `wasteland`: i
 un gioco d'azione in terza persona con anime perse, un borgo fermo alle 11:07 e la cattedrale del
 Celebrante ([`games/cimitero`](games/cimitero/README.it.md)), e la wasteland di Tobia, una strada mezza
 sepolta con i predoni, un buggy con l'arpione in torretta, Tobia e le sue copie, e il Divoratore di
-strade ([`games/wasteland`](games/wasteland/README.it.md)).
+strade ([`games/wasteland`](games/wasteland/README.it.md)). Alla Secca, il mare di nebbia della Lanterna, si
+arriva solo con la nave di Vela ([`games/secca`](games/secca/README.it.md)).
 
 **Una casa più grande dentro** (`mods/pocket`). Una porta tascabile (una porta e un rubino in un
 anello di cornici di portale) messa in un muro diventa un vano su una sala tutta tua, quindici per

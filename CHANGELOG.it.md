@@ -15,6 +15,11 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   macchina) e si ferisce solo il nocciolo dorato; chi cade riparte dalla parte in cui era. Poi si fugge in kart su una
   strada che crolla. Con le chiavi del cimitero, della wasteland e del faro si torna per l'ultimo atto. In una partita
   salvata il terreno del laboratorio viene rifatto, tenendo borsa e missioni.
+- **La Secca, il mare di nebbia della Lanterna.** Con l'add-on `morsalto`: si chiama la nave, si sale e si parla con Nina, a
+  prua; parte chi è a bordo. Lì Vela affronta la sentinella che le ha preso la famiglia, in tre parti: la luce, l'abbordaggio,
+  il buio. Dal finale si esce con la lente del faro, la chiave che mancava per l'ultimo atto del laboratorio; Vela riporta a
+  casa chi glielo chiede. `/secca 1`, `2`, `3`, `fine` o `capo` (admin) partono da lì.
+- **La Morsalto in sei parti**, ognuna a tre livelli: i pezzi migliorati con Ferro a bordo valgono nel sandbox e in battaglia.
 - **Dado guida lo scontro con l'Ospite.** In ogni fase dice a ciascun giocatore una cosa alla volta, guardando che cosa ha
   in mano e che cosa ha già fatto; la barra delle missioni la tiene scritta e un segno azzurro sta sul punto da
   raggiungere. Fatto a pezzi, spiega prima di tutto come ripararlo. Si ripara anche con la corda in mano, un colpo non
