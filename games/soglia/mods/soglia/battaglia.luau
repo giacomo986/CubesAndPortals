@@ -9,7 +9,7 @@
 --   players the help of whoever fought there (HELP).
 --
 -- A world with a battle of its own says itself when its core is bare: the crypt
--- (cripta.luau), the laboratory (labo.luau). The others are still provisional.
+-- (cripta.luau), the laboratory (labo.luau), the valley (valle.luau). The others are still provisional.
 --
 -- Whoever cannot shoot has the echo and the splinters (echi.luau).
 --
@@ -20,6 +20,7 @@ local M = require("./mondi")
 local E = require("./echi")
 local K = require("./cripta")
 local Q = require("./labo")
+local W = require("./valle")
 local B = {}
 local N = #M.LIST
 local WINDOW = 10                           -- seconds the core stays bare
@@ -47,9 +48,12 @@ type Own = {
     -- Whether a shot from there gets to the core; whoever else can be shot; its own blow.
     reaches: ((x: number, y: number, z: number) -> boolean)?,
     along: ((x: number, y: number, z: number, dx: number, dy: number, dz: number, far: number) -> (number?, number))?,
+    -- A blow that met the ground, or what stands on it: true if it was of any use. Who shoots without the gun in hand.
+    struck: ((x: number, y: number, z: number, near: boolean) -> boolean)?,
+    armed: ((p: number) -> boolean)?,
     blow: ((list: { number }, hard: number, mark: (kind: string, delay: number, x: number, z: number, r: number, hurt: number, high: number) -> ()) -> ())?,
 }
-local OWN: { [number]: Own } = { [K.I] = K :: any, [Q.I] = Q :: any }
+local OWN: { [number]: Own } = { [K.I] = K :: any, [Q.I] = Q :: any, [W.I] = W :: any }
 function B.mine(id: number): boolean
     for _, o in OWN do if o.mine(id) then return true end end
     return false
@@ -199,7 +203,7 @@ end
 -- ------------------------------------------------ the enemy's blows
 local TITLE: { [string]: string } = {
     secca = "Torri dal pavimento", cripta = "Il nocciolo cola lava", cimitero = "Sottosopra", wasteland = "Il serpente",
-    laboratorio = "Un quarto di giro", scariche = "Scariche dal soffitto", basoalth = "Il pugno", isole = "Raffica: dietro un riparo",
+    laboratorio = "Un quarto di giro", scariche = "Scariche dal soffitto", schegge = "Piovono schegge", basoalth = "Il pugno", isole = "Raffica: dietro un riparo",
 }
 local function mark(i: number, kind: string, delay: number, x: number, z: number, r: number, hurt: number, p: number?, dx: number?, dz: number?)
     local b = { i = i, kind = kind, t = T + delay, x = x, z = z, r = r, hurt = hurt, p = p or 0, dx = dx or 0, dz = dz or 0 }
@@ -289,7 +293,7 @@ local function strikes(i: number)
     w.own = not w.own or #kinds == 0
     local kind = if w.own then id(i) else kinds[math.random(#kinds)]
     local special = if w.own and OWN[i] then OWN[i].blow else nil
-    tells(i, "colpo\t" .. TITLE[if special then "scariche" else kind])
+    tells(i, "colpo\t" .. TITLE[if special then (if i == Q.I then "scariche" else "schegge") else kind])
     sound(i, "avviso")
     if special then
         special(list, hard, function(what, delay, x, z, r, hurt, high) mark(i, what, delay, x, z, r, hurt, 0, high, 0) end)
@@ -454,14 +458,17 @@ local function aims(p: number): Aim?
 end
 function B.shoots(p: number)
     local q = player(p)
-    if T < q.cool or core.held_item(p) ~= B.GUN then return end
+    if T < q.cool then return end
     local a = aims(p)
     if a == nil then return end
+    local o = OWN[a.i]
+    if core.held_item(p) ~= B.GUN and not (o and o.armed and o.armed(p)) then return end
     q.cool = T + EVERY - 0.03
     if a.stopped then tells(a.i, string.format("fermato\t%.1f\t%.1f\t%.1f", a.x + a.dx * a.far * 0.6, a.y + a.dy * a.far * 0.6, a.z + a.dz * a.far * 0.6)) end
     if a.echo then E.hits(a.echo, if E.mine(a.echo) then 2 else 7, a.x, a.z)
     elseif a.got == C.CORE then core_hit(a.i, 1)
-    elseif a.got > 0 then cracks(a.i, if a.got == C.SEAM then 3 else 1) end
+    elseif a.got > 0 then cracks(a.i, if a.got == C.SEAM then 3 else 1)
+    elseif o and o.struck then o.struck(a.x + a.dx * a.far, a.y + a.dy * a.far, a.z + a.dz * a.far, false) end
     core.play_sound("soglia:colpo", a.x, a.y, a.z)
     tells(a.i, string.format("sparo\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%d", a.x, a.y - 0.37, a.z, a.x + a.dx * a.far, a.y + a.dy * a.far, a.z + a.dz * a.far,
         if a.got == C.CORE then 2 elseif a.got == C.SEAM then 3 elseif a.got > 0 or a.echo then 1 else 0))
@@ -471,7 +478,14 @@ function B.strikes(p: number)
     local q = player(p)
     if T < q.cool then return end
     local a = aims(p)
-    if a == nil or a.got ~= C.CORE or a.far > 5.5 then return end
+    if a == nil or a.far > 5.5 then return end
+    local o = OWN[a.i]
+    if a.got == 0 and a.echo == nil and o and o.struck and o.struck(a.x + a.dx * a.far, a.y + a.dy * a.far, a.z + a.dz * a.far, true) then
+        q.cool = T + 0.45
+        sound(a.i, "ferita")
+        return
+    end
+    if a.got ~= C.CORE then return end
     q.cool = T + 0.45
     core_hit(a.i, 1)
     tells(a.i, string.format("sparo\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t2", a.x + a.dx * a.far * 0.9, a.y + a.dy * a.far * 0.9, a.z + a.dz * a.far * 0.9, a.x + a.dx * a.far, a.y + a.dy * a.far, a.z + a.dz * a.far))

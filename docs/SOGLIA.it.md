@@ -73,6 +73,23 @@ qualsiasi arma, anche di spada. Quattro colpi e la gabbia si libera.
 `labo_schermo.luau`. Il motore ha imparato a inclinare la vista in prima persona: `core.view_roll(gradi, true)`. Battute,
 numeri e forma dei lati sono proposte di Claude.
 
+### La valle di Basoalth (vera, dal 27 dicembre 2026)
+
+Guerra aperta: rossi e blu, dietro gli stessi sacchi, sparano alla legione che avanza e alla mano. La mano cala come un
+**pugno** su qualcuno, dov'era un attimo prima (l'ombra rossa lo dice 1,9 secondi prima), resta a terra 5 secondi e risale.
+A terra è di blocchi: ci si sale e lo si colpisce con qualsiasi arma. Colpire i solchi o l'eco la fa arrabbiare: cala subito.
+Crepata abbastanza si apre, e il nocciolo resta scoperto per quattro colpi.
+
+1. **Le cariche.** Tre cariche sul campo: farci cadere sopra il pugno. Ne servono due.
+2. **Il carro.** Il carro dei blu è senza colpi, i colpi li hanno i rossi: portarne due da un lato all'altro. Spara da solo
+   appena il pugno è a terra.
+3. **Basoalth.** Inghiottito con la scheggia, tiene giù il pugno da dietro per 10 secondi: si sale dalle nocche e si colpisce la
+   crepa in cima.
+
+Dietro i sacchi al centro c'è una **mitragliatrice** per chi non ha niente per sparare. `/battaglia 6 1`, `6 2`, `6 3`. Codice:
+`valle.luau` (server), `valle_pianta.luau` (campo e pugno), `valle_schermo.luau`. Modelli e suoni sono quelli dell'assalto.
+Battute, numeri e atti sono proposte di Claude; che Basoalth afferri la mano da dentro è nel piano approvato.
+
 ### Chi combatte da vicino
 
 * **L'eco**: una copia del corpo alta tre blocchi, con lo stesso taglio, che cammina nell'arena; una per giocatore, fino a
@@ -143,8 +160,8 @@ Le dà `/entita misura`. **Android non è misurato**, né un PC lento.
 
 ## Manca, per le prossime tappe
 
-* Le altre arene vere, una alla volta: la valle e le isole da cavalcare; la Secca
-  con le navi; il cimitero e la wasteland insieme. Fuori dalla Cripta e dal laboratorio i personaggi oggi sono solo battute ed effetti: non si vedono.
+* Le altre arene vere, una alla volta: le isole con la Manta; la Secca
+  con le navi; il cimitero e la wasteland insieme. Fuori dalla Cripta, dal laboratorio e dalla valle i personaggi oggi sono solo battute ed effetti: non si vedono.
 * Le ultime due tacche, il ventre e il più alto, e il finale. Chiusi i sette mondi il gioco lo dice e si ferma lì.
 * Le armi vere che ognuno porta con sé dalla storia: oggi il corredo è uguale per tutti. Il corpo non è solido: ci si passa attraverso.
 * La forza del nemico non cambia con il numero dei giocatori.

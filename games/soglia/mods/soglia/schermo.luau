@@ -8,6 +8,7 @@ local M = require("./mondi")
 local V = require("./mostra")
 local K = require("./cripta_schermo")
 local Q = require("./labo_schermo")
+local W = require("./valle_schermo")
 local N = #M.LIST
 local G = L.G + 1
 type Mark = { kind: string, x: number, z: number, r: number, t: number, born: number, dx: number, dz: number }
@@ -34,12 +35,12 @@ core.event.on("core:input", function(ev)
     local a = ev.action :: string
     local hand = core.held_item(1)
     -- With the gun the left button shoots; with anything else it strikes, as everywhere.
-    if a == "mouse_left" and hand == "soglia:raggio" then
+    if a == "mouse_left" and (hand == "soglia:raggio" or W.at_gun()) then
         held = true
         ev.cancel = true
     elseif a == "mouse_left_up" then held = false
     -- Next to the core itself, which is no creature: the blow is told to the server.
-    elseif a == "mouse_left" and V.i > 0 and V.worlds[V.i].bare > 0 then core.net.send(0, "mena")
+    elseif a == "mouse_left" and V.i > 0 and (V.worlds[V.i].bare > 0 or W.near()) then core.net.send(0, "mena")
     -- A bow is drawn with the right one.
     elseif a == "mouse_right" and splinters > 0 and V.i > 0 and hand ~= "archery:bow" then
         core.net.send(0, "lancia")
@@ -117,7 +118,7 @@ core.event.on("core:tick", function(ev)
     for k = #shots, 1, -1 do if V.clock - shots[k].t > 0.4 then table.remove(shots, k) end end
     for k = #thrown, 1, -1 do if V.clock - thrown[k].t > thrown[k].secs + 0.5 then table.remove(thrown, k) end end
     for k = #broken, 1, -1 do if V.clock - broken[k].t > 0.9 then table.remove(broken, k) end end
-    if held and core.held_item(1) ~= "soglia:raggio" then held = false end
+    if held and core.held_item(1) ~= "soglia:raggio" and not W.at_gun() then held = false end
     if V.i ~= where then
         if where >= 0 or V.i > 0 then
             title, title_t = if V.i > 0 then M.LIST[V.i].name else "La soglia", 3
@@ -400,7 +401,7 @@ core.hud.pass("soglia:battaglia", 90, function()
             local f = math.clamp(q.cracks / q.need, 0, 1)
             core.hud.rect(0.5 - 0.18 * (1 - f) * wide, 0.083, 0.36 * f, 0.007, 170, 96, 250, 245)
         end
-        word(0.5, 0.100, if not bare and V.i == K.I then K.hint() elseif V.i == Q.I then Q.hint(bare) elseif bare then "Colpisci il nocciolo. Quello dell'eco si apre dopo un suo colpo" else "Colpisci i solchi viola, o la sua eco: aprono il nocciolo", 0.019, 226, 218, 240, 225)
+        word(0.5, 0.100, if not bare and V.i == K.I then K.hint() elseif V.i == Q.I then Q.hint(bare) elseif not bare and V.i == W.I then W.hint() elseif bare then "Colpisci il nocciolo. Quello dell'eco si apre dopo un suo colpo" else "Colpisci i solchi viola, o la sua eco: aprono il nocciolo", 0.019, 226, 218, 240, 225)
     elseif q == nil then
         word(0.5, 0.082, if gone == N then "I sette mondi sono chiusi. Restano due tacche: qui non si combattono ancora." else "Scegli un mondo: ogni portale è una tacca", 0.019, 226, 218, 240, 225)
     end

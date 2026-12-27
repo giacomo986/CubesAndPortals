@@ -1,0 +1,48 @@
+--!strict
+-- The valley's ground, for its battle (valle.luau): a battlefield, the blues'
+-- side on the left of whoever faces the enemy and the reds' on the right, and
+-- the shape of the fist that comes down on it.
+local P = {}
+P.I = 6                                     -- its place in mondi.luau's list
+P.CHARGES = { { 0.5, -9.5 }, { -11.5, -4.5 }, { 12.5, -4.5 } }
+P.NEAR = 5.2                                -- how close to a charge the fist has to land
+P.TANK = { -13.5, 15.5 }
+P.DUMP = { 16.5, 9.5 }                      -- the reds' shells
+P.GUN = { 0.5, 15.5 }                       -- the mounted one, for whoever has none
+P.MEN = { { -12.5, 5.5, "blu" }, { -5.5, 14.5, "blu" }, { 13.5, 5.5, "rosso" }, { 6.5, 14.5, "rosso" } } :: { { any } }
+P.WARN, P.STAYS, P.HELD = 1.9, 5.0, 10.0    -- the fist: seconds of its shadow, on the ground, and there with Basoalth on it
+P.REACH = 19                                -- it comes down no further from the middle
+local BAGS = { { -15, -12, 6, 1 }, { 10, -12, 6, 1 }, { -4, -3, 9, 1 }, { -16, 3, 7, 1 }, { 11, 3, 7, 1 }, { -8, 12, 5, 1 }, { 4, 12, 5, 1 }, { -2, 13, 5, 1 }, { -21, -2, 1, 5 }, { 21, -2, 1, 5 } }
+local TEETH = { { -20, -14 }, { -17, -17 }, { -13, -20 }, { -8, -22 }, { -3, -21 }, { 3, -21 }, { 8, -22 }, { 13, -20 }, { 17, -17 }, { 20, -14 } }
+local BUNKERS = { { -25, 6, 5, 8 }, { 21, 14, 6, 5 } }
+local HOLES = { { -6, -16, 3 }, { 7, -15, 3 }, { -18, -8, 3 }, { 19, -7, 3 }, { -5, 4, 2 }, { 5, 5, 3 } }
+local function within(x: number, z: number, q: { number }): boolean return x >= q[1] and x < q[1] + q[3] and z >= q[2] and z < q[2] + q[4] end
+function P.ground(x: number, z: number, d: number, n: number): (string?, string?, string?, number?)
+    if d > 30 - n * 3 then return nil, nil, nil, nil end
+    for _, b in BUNKERS do
+        if within(x, z, b) then
+            local rim = x == b[1] or x == b[1] + b[3] - 1 or z == b[2] or z == b[2] + b[4] - 1
+            return "cemento", "terra", if rim and (x + z) % 5 ~= 0 then "cemento" else nil, 2 + (x * 3 + z) % 3
+        end
+    end
+    for _, t in TEETH do if x >= t[1] and x < t[1] + 2 and z >= t[2] and z < t[2] + 2 then return "terra", "terra", "cemento", 1 + (x + z) % 2 end end
+    for _, b in BAGS do if within(x, z, b) then return "terra", "terra", "sabbia", if (x + z) % 4 == 0 then 1 else 2 end end
+    if math.abs(x - 16) <= 2 and math.abs(z - 9) <= 1 then return "assi", "terra", nil, nil end
+    if math.abs(x + 14) <= 3 and math.abs(z - 15) <= 4 then return "cemento", "terra", nil, nil end
+    for _, h in HOLES do if (x - h[1]) ^ 2 + (z - h[2]) ^ 2 < h[3] * h[3] then return "ghiaia", "terra", nil, nil end end
+    return if math.abs(x) < 2 or n < 0.4 then "terra" else "erba", "terra", nil, nil
+end
+-- The fist on the ground, from where it lands: knuckles to climb on the side of
+-- the field, and the crack on top. h: 1 is stood in.
+P.WIDE, P.DEEP, P.FRONT = 4, -4, 6
+function P.fist(sets: (x: number, h: number, z: number, name: string) -> ())
+    for x = -P.WIDE, P.WIDE do for z = P.DEEP, P.FRONT do
+        local top = if z <= 2 then 5 elseif z == 3 then 4 else 7 - z
+        for h = 1, top do
+            local crack = h == top and top == 5 and math.abs(x) <= 1 and z >= -2 and z <= 1
+            local gap = z >= 3 and (x == -2 or x == 1)
+            sets(x, h, z, if crack then "vena" elseif gap or (h % 3 == 0 and z < 3) then "pelle_b" else "pelle")
+        end
+    end end
+end
+return P

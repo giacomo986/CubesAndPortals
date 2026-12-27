@@ -4,6 +4,7 @@
 -- nodes apart, the ground of the seven worlds it is fought in (mondi.luau).
 local P = require("./cripta_pianta")
 local Q = require("./labo_pianta")
+local W = require("./valle_pianta")
 local L = {}
 L.G = 64                                    -- the ring's top is walked on at G + 1
 L.IN, L.OUT = 31, 76                        -- the ring, from its middle at 0, 0
@@ -30,7 +31,6 @@ local function wood(x: number, z: number, at: { { number } }, w: number): boolea
 end
 local CORNERS = { { -14, -13 }, { 12, -13 }, { -14, 11 }, { 12, 11 } }
 local WRECKS = { { -15, -9, 5, 3 }, { 9, -12, 3, 5 }, { -12, 10, 3, 5 }, { 11, 9, 6, 3 }, { -2, -17, 5, 3 } }
-local BAGS = { { -14, -12, 7, 1 }, { 6, -12, 7, 1 }, { -4, -4, 7, 1 }, { -17, 3, 7, 1 }, { 10, 3, 7, 1 }, { -4, 12, 7, 1 } }
 local function inside(x: number, z: number, list: { { number } }): boolean
     for _, q in list do if x >= q[1] and x < q[1] + q[3] and z >= q[2] and z < q[2] + q[4] then return true end end
     return false
@@ -58,11 +58,7 @@ local GROUND: { Ground } = {
         return if math.abs(z) < 4 then "asfalto" else "sabbia", "sabbia", if inside(x, z, WRECKS) then "ruggine" else nil, 2 + (x * x + z) % 2
     end,
     Q.ground,
-    function(x, z, d, n)
-        if d > 29 - n * 3 then return nil, nil, nil, nil end
-        local mud = n < 0.35
-        return if mud then "terra" else "erba", "terra", if inside(x, z, BAGS) then "cemento" else nil, 2
-    end,
+    W.ground,
     -- One island and five round it, touching.
     function(x, z, d, n)
         local near = d - 14
