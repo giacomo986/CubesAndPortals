@@ -205,7 +205,7 @@ function M.towed(id: number, after: (number) -> (), ends: () -> ()): W.Catch
     local left, gone = hp or 1, false
     core.mob_undying(id, true)
     core.mob_hunt(id, 0)
-    core.mob_act(id, "swim", "")
+    core.mob_act(id, "trascinato", "")
     return {
         whole = whole,
         hurts = function(n: number)

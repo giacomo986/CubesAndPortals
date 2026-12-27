@@ -32,7 +32,7 @@ type Puff = { kind: string, x: number, y: number, z: number, vx: number, vy: num
 local puffs: { Puff } = {}
 local breach = { x = 0.0, z = 0.0, t = -1.0, wait = 1.0, r = 7.0 }
 local fan = { odd = 0, t = -1.0, wait = 1.0, long = 1.0 }
-local rope = { what = "no", i = 0, long = 0.0, t = 0.0 }
+local rope = { what = "no", i = 0, long = 0.0, t = 0.0, by = 0 }        -- by: whose it is, as corsa.luau has it
 local where, laugh, struck = "", 0.0, -1.0
 local rider, oil, pulse, dead, shake = 0.0, false, 0.0, -1.0, 0.0
 local me = { x = 0.0, z = 0.0, yaw = math.pi, seen = false }
@@ -85,7 +85,7 @@ core.event.on("core:net_message", function(ev)
             table.insert(tanks, { x = x, y = y + 1, z = z, vx = n(3) * 7, vy = 8, vz = (if w then w.v else 0) * 0.5, t = 0, yaw = math.pi })
             for _ = 1, 10 do puff("olio", x, y + 1, z, 1.2, 1.4, math.random() * 8 - 4 + n(3) * 3, math.random() * 6, math.random() * 6) end
         end
-    elseif m[1] == "fune" then rope = { what = m[2], i = n(3), long = n(4), t = 0 }
+    elseif m[1] == "fune" then rope = { what = m[2], i = n(3), long = n(4), t = 0, by = n(5) }
     elseif m[1] == "tobia" then
         if where ~= "" and where ~= "dietro" and m[2] == "dietro" and w then leap.way, leap.t, leap.long = "torna", 0, 0 end
         where = m[2]
@@ -723,7 +723,7 @@ local function draw()
         end
         if dt > 0 then aboard.v += (math.min(math.sqrt(dx * dx + dz * dz) / dt, 40) - aboard.v) * (1 - math.exp(-dt * 6)) end
         me.x, me.z, me.seen = px, pz, true
-        if rope.what ~= "no" then corsa.works() end
+        if rope.what ~= "no" and rope.by == 0 then corsa.works() end
         rides(dt)
     end
     local s = w
@@ -742,13 +742,13 @@ local function draw()
             for _ = 1, 3 do puff("sabbia", x + math.random() * 5 - 2.5, Y + 0.2, z + math.random() * 6, 1.7, 1.3, math.random() * 6 - 3, 3, s.v * 0.3) end
             for j = 0, 5 do fx("glow", x + math.sin(j * 2 + clock) * 1.4, Y + 0.15, z - j * 2, 0.8, 255, 120, 40, 120, 0.3) end
         end
-        if rope.what ~= "no" and px and py and pz then
+        if rope.what ~= "no" then
             local x, y, z
             if rope.what == "cuore" then x, y, z = at(0.4) else
                 x, y, z = at(V.behind(V.CISTERNS[math.clamp(rope.i, 1, 4)]))
             end
-            local gx, gy, gz = corsa.gun()
-            line(gx, gy, gz, x, y + math.sin(clock * 50) * 0.03, z, 0.12, 1.7)
+            local gx, gy, gz = corsa.mouth(rope.by, x, y, z)
+            if gx then line(gx, gy, gz, x, y + math.sin(clock * 50) * 0.03, z, 0.12, 1.7) end
             fx("sparks", x, y, z, 1.6, 255, 210, 130, 230, clock * 3 % 1)
         end
         -- What comes after shows in a mirror.
@@ -818,7 +818,7 @@ core.hud.pass("wasteland:divora", 89, function()
         core.hud.rect(x, 0.051, 0.034, 0.034, 20, 14, 10, 200)
         core.hud.rect(x, 0.051, 0.024, 0.024, if lit then 255 else 80, if lit then 170 else 56, if lit then 60 else 46, 250)
     end
-    if rope.what ~= "no" and rope.long > 0 then
+    if rope.what ~= "no" and rope.by == 0 and rope.long > 0 then
         local q = math.min(1, rope.t / rope.long)
         core.hud.rect(0.5, 0.651, 0.34, 0.022, 20, 14, 10, 200)
         core.hud.rect(0.5 - 0.166 * (1 - q) * wide, 0.651, 0.332 * q, 0.014, 255 - 150 * q // 1, 150 + 100 * q // 1, 70, 250)

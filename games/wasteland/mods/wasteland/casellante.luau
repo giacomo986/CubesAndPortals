@@ -280,7 +280,7 @@ table.insert(W.prey, function(offer)
                     W.falls(man)
                 end
                 man.hp = HP
-                local c = W.caught(man, HP, "stagger", dies)
+                local c = W.caught(man, HP, dies)
                 c.hurts = function(n: number)
                     man.hp -= n
                     if man.hp <= 0 then dies() end

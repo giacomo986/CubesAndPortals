@@ -12,12 +12,18 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   piedi, le creature, il carrozzone di Tobia nell'inseguimento, le bare e il gigante della pesa) va in modo uniforme fra
   un messaggio del server e il successivo. Con due giocatori su un solo PC, l'irregolarità del buggy dell'altro è scesa
   dal 35-44% al 2-3%.
+- **Chi è trascinato sta disteso e si dimena**, chiunque sia: alcuni nuotavano nell'aria e altri venivano trascinati in
+  piedi.
+- **Corde e arpioni sono di chi li spara.** La corda che traina il carrozzone di Tobia la vedono tutti; quella legata al
+  Divoratore di strade parte dal buggy di chi ha sparato, e solo lui ne vede la barra; la torretta si vede anche sui
+  buggy degli altri.
 - **Dopo il Divoratore di strade, e dopo il traino di Tobia, si torna tutti alla chiesetta**, anche chi è a piedi: prima
   un amico restava nel canyon.
 - **Storia**: Tobia è contento di sposarsi, ed è stato inghiottito dal Divoratore di strade mentre tornava: lo dicono le
   sue battute prima dell'inseguimento e davanti al velo. Lisandra ha firmato il patto perché non morissero entrambi.
 - **Per le mod**: sulla macchina di un giocatore `core.mob_pos` dà il posto in cui la creatura è disegnata, che si muove a
-  ogni fotogramma.
+  ogni fotogramma; `core.player_body` dà il numero con cui gli altri conoscono il corpo di un giocatore, per
+  `core.body_spot`.
 
 ## 0.25.0-alpha.1 — 2026-12-26
 

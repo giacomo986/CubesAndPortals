@@ -253,7 +253,7 @@ table.insert(W.prey, function(offer)
                         for _ = 1, 3 do W.beaten(p, ax or x or 0, ay or y or 0, az or z or 0) end
                     end
                 end
-                local c = W.caught(b, HP, "stagger", dies)
+                local c = W.caught(b, HP, dies)
                 c.hurts = function(n: number)
                     b.hp -= n
                     if b.hp <= 0 then dies() end

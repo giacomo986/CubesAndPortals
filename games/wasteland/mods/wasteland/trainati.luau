@@ -616,11 +616,11 @@ table.insert(W.prey, function(offer)
         both(g, function(r)
             offer(r.b.id, 1.1, function()
                 lets_go(g)
-                goes(g, "towed", "down")
+                goes(g, "towed", "trascinato")
                 g.towed = r.b.id
                 g.low = false
                 W.sound("trainati_groviglio", r.x, r.y, r.z)
-                local c = W.caught(r.b, HP, "down", function() lines(g) end)
+                local c = W.caught(r.b, HP, function() lines(g) end)
                 c.hurts = function(n: number) both(g, function(o) o.b.hp -= n end) end
                 return c
             end)

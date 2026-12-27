@@ -169,7 +169,7 @@ table.insert(W.prey, function(offer)
         offer(g.b.id, 1, function()
             g.does, g.t = "towed", 0
             W.sound("tamburo_piatto", g.x, g.y, g.z)
-            return W.caught(g.b, HP, "down", function() now(g, "stuck", "incastrato") end)
+            return W.caught(g.b, HP, function() now(g, "stuck", "incastrato") end)
         end)
     end
 end)

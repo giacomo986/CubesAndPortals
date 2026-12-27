@@ -11,11 +11,15 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **Vehicles and bodies no longer shake.** Whatever another machine moves (other players driving or on foot, creatures,
   Tobia's rig in the chase, the coffins and the weighbridge's giant) goes evenly between one message of the server and the
   next. With two players on one PC, the unevenness of the other one's buggy went from 35-44% to 2-3%.
+- **A dragged enemy lies flat and thrashes**, whoever it is: some swam in the air and some were dragged standing.
+- **Ropes and harpoons belong to who fires them.** The rope that tows Tobia's rig is seen by everybody; one tied to the
+  Road Eater starts from the buggy of whoever shot it, and only they get its bar; the turret shows on the others' buggies.
 - **After the Road Eater, and after Tobia is towed in, everybody is taken to the little church**, those on foot too: a
   friend used to stay behind in the canyon.
 - **Story**: Tobia is happy to get married, and was swallowed by the Road Eater on his way back: his lines before the
   chase and at the veil say so. Lisandra signed the pact so that they would not both die.
-- **For mods**: on a player's machine `core.mob_pos` gives the place the creature is drawn at, moving at every picture.
+- **For mods**: on a player's machine `core.mob_pos` gives the place the creature is drawn at, moving at every picture;
+  `core.player_body` gives the number the others know a player's body by, for `core.body_spot`.
 
 ## 0.25.0-alpha.1 — 2026-12-26
 

@@ -12,12 +12,15 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   as criaturas, a carreta de Tobia na perseguição, os caixões e o gigante da balança) anda de modo uniforme entre uma
   mensagem do servidor e a seguinte. Com dois jogadores num só PC, a irregularidade do buggy do outro caiu de 35-44%
   para 2-3%.
+- **Quem é arrastado fica deitado e se debate**, seja quem for: alguns nadavam no ar e outros eram arrastados de pé.
+- **Cordas e arpões são de quem os dispara.** A corda que reboca a carreta de Tobia é vista por todos; a que prende o
+  Devorador de estradas sai do buggy de quem atirou, e só ele vê a barra; a torreta aparece também nos buggies dos outros.
 - **Depois do Devorador de estradas, e depois que Tobia é rebocado, todos voltam à igrejinha**, também quem está a pé:
   antes um amigo ficava no cânion.
 - **História**: Tobia está feliz em se casar, e foi engolido pelo Devorador de estradas quando voltava: é o que dizem as
   falas dele antes da perseguição e diante do véu. Lisandra assinou o pacto para que não morressem os dois.
 - **Para mods**: na máquina de um jogador `core.mob_pos` dá o lugar em que a criatura é desenhada, que se move a cada
-  quadro.
+  quadro; `core.player_body` dá o número pelo qual os outros conhecem o corpo de um jogador, para `core.body_spot`.
 
 ## 0.25.0-alpha.1 — 2026-12-26
 

@@ -300,7 +300,7 @@ table.insert(W.prey, function(offer)
         if c.b.towed then continue end
         offer(c.b.id, 0.9, function()
             C.drop(c.key)
-            return W.caught(c.b, 7, "bocca_vola", function() W.does(c.b, "resta", "idle") end)
+            return W.caught(c.b, 7, function() W.does(c.b, "resta", "idle") end)
         end)
     end
 end)

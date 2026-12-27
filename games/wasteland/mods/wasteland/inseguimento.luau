@@ -126,7 +126,7 @@ local function begins(s: Chase, ring: number)
         bike(s, -5, 3)
         bike(s, -5, -4)
     end
-    core.net.send(s.p, `arpioni\t{ring - 1}`)
+    core.net.send(0, `arpioni\t{ring - 1}`)
     says(s.p, WANTS[ring])
 end
 -- The machine, there on the road: with him beside it, or on it and going.
@@ -177,7 +177,7 @@ local function pursued(s: Chase, p: number, ring: number)
 end
 -- And is no more.
 local function lost(s: Chase)
-    if s.rope then core.net.send(s.rope.p, "corda\t0\t0") end
+    if s.rope then B.tells(s.rope.p, "corda\t0\t0") end
     says(s.p, "Il carrozzone è sparito nella tempesta. Più avanti, sulla strada, si sente ancora ridere.")
     ends(s, 6)
 end
@@ -190,7 +190,7 @@ local function hurts(s: Chase, p: number, n: number, fx: number, fz: number, pus
     core.net.send(p, "botta")
     if s.rope and s.rope.p == p then
         s.rope = nil
-        core.net.send(p, "corda\t0\t0")
+        B.tells(p, "corda\t0\t0")
         sound("corda_strappa", s.x, s.z)
         says(p, "La corda è saltata.")
     end
@@ -268,7 +268,7 @@ local function fires(p: number): boolean
     elseif hit == "anello" then
         s.rope = { p = p, t = 0, ring = s.ring }
         sound("arpione_prende", rx, rz)
-        core.net.send(p, `corda\t{s.ring}\t{ring.holds}`)
+        B.tells(p, `corda\t{s.ring}\t{ring.holds}`)
         says(p, "Preso. Resta vicino e tieni la corda tesa!")
     end
     return true
@@ -416,8 +416,8 @@ local function dragged(s: Chase)
         i += 1
     end
     B.pulls(s.p, 14, 1.9)
-    core.net.send(s.p, "corda\t4\t0")
-    core.net.send(s.p, "arpioni\t3")
+    B.tells(s.p, "corda\t4\t0")
+    core.net.send(0, "arpioni\t3")
     says(s.p, "Tre su tre. Il carrozzone è legato al tuo buggy: trascinalo alla chiesetta, in fondo alla strada.")
 end
 local function arrives(s: Chase)
@@ -465,6 +465,8 @@ local function moves(s: Chase, dt: number): ()
         local hx, hz = s.hx + (dx / l - s.hx) * k, s.hz + (dz / l - s.hz) * k
         local m = math.max(math.sqrt(hx * hx + hz * hz), 0.01)
         s.hx, s.hz = hx / m, hz / m
+        -- Said again now and then: for whoever comes to look when it is already on its way.
+        if s.dt % 1 < dt then B.tells(s.p, "corda\t4\t0") end
         s.tug -= dt
         if s.tug <= 0 then
             -- It digs its wheels in, and lets go.
@@ -528,12 +530,12 @@ local function moves(s: Chase, dt: number): ()
             local rx, rz = at(s, ring.side, ring.ahead)
             if x == nil or z == nil or (x - rx) ^ 2 + (z - rz) ^ 2 > (ring.far + 9) ^ 2 then
                 s.rope = nil
-                core.net.send(r.p, "corda\t0\t0")
+                B.tells(r.p, "corda\t0\t0")
                 sound("corda_strappa", rx, rz)
                 says(s.p, "Troppo lontano: la corda è saltata.")
             elseif r.t >= ring.holds then
                 s.rope = nil
-                core.net.send(r.p, "corda\t0\t0")
+                B.tells(r.p, "corda\t0\t0")
                 sound("arpione_prende", rx, rz)
                 if s.ring < 3 then
                     core.storage_set("arpioni", tostring(s.ring))

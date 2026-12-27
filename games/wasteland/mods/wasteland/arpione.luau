@@ -136,7 +136,7 @@ local function fires(p: number)
     if c == nil then return end
     local d = math.sqrt((s.x - x) ^ 2 + (s.z - z) ^ 2)
     table.insert(hauls, { p = p, id = s.id, c = c, x = s.x, y = s.y - s.up, z = s.z, vy = 0, len = d, still = 0, dust = 0, slam = 0 })
-    core.net.send(p, `traina\t{s.id}\t1`)
+    B.tells(p, `traina\t{s.id}\t1`)
     c.hurts(c.whole * 0.1)
     if not taught[p] then
         taught[p] = true
@@ -146,7 +146,7 @@ end
 core.event.on("core:net_message", function(ev) if ev.text == "arpione" then fires(ev.player :: number) end end)
 
 local function done(h: Haul, dead: boolean)
-    core.net.send(h.p, `traina\t{h.id}\t0`)
+    B.tells(h.p, `traina\t{h.id}\t0`)
     if dead then
         C.burst("polvere", h.x, h.y, h.z)
         W.sound("lamiera_urto", h.x, h.y, h.z)

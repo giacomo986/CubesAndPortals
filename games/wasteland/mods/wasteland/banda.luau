@@ -89,9 +89,9 @@ function W.falls(b: Body)
     core.mob_hurt(b.id, 9, x or 0, z or 0)
 end
 -- One of these bodies taken: its own step sees to the wounds and to the end, and does nothing else while it is towed.
-function W.caught(b: Body, whole: number, clip: string, lets: () -> ()): Catch
+function W.caught(b: Body, whole: number, lets: () -> ()): Catch
     b.towed, b.clip = true, ""
-    W.act(b, clip)
+    W.act(b, "trascinato")
     return {
         whole = whole,
         hurts = function(n: number) b.hp -= n end,

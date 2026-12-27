@@ -5328,6 +5328,14 @@ int host_body_player(void *ud, int id)
     return 0;
 }
 
+int host_player_body(void *ud, int player)
+{
+    ServerState *s = static_cast<ServerState *>(ud);
+    if (!s->sessions || player <= 0) return 0;
+    const net::Session *sess = s->sessions->find((net::PeerId)player);
+    return sess && sess->avatar.is_alive() ? (int)(uint32_t)sess->avatar.id() : 0;
+}
+
 const char *host_mob_kind(void *ud, int id)
 {
     ServerState *s = static_cast<ServerState *>(ud);
@@ -8034,6 +8042,7 @@ int serve_room(int argc, char **argv)
     host.mob_remove     = host_mob_remove;
     host.mob_kind       = host_mob_kind;
     host.body_player    = host_body_player;
+    host.player_body    = host_player_body;
     host.mob_love       = host_mob_love;
     host.mob_keep       = host_mob_keep;
     host.mob_shear_now  = host_mob_shear_now;

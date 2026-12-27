@@ -264,7 +264,7 @@ table.insert(W.prey, function(offer)
             C.drop(g.key .. "_l")
             C.drop(g.key .. "_m")
             g.b.held = ""
-            return W.caught(g.b, 20, "down", function()
+            return W.caught(g.b, 20, function()
                 now(g, "tied")
                 W.act(g.b, "arrende")
                 A.beaten(g.b.id)

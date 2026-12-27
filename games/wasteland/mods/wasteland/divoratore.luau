@@ -384,7 +384,7 @@ local function fires(p: number): boolean
     elseif rope then
         s.rope = rope
         sound("arpione_prende", tx, tz)
-        all(string.format("fune\t%s\t%d\t%.1f", rope.what, rope.i, if rope.what == "cuore" then 2.2 else 2.5))
+        B.tells(p, string.format("fune\t%s\t%d\t%.1f", rope.what, rope.i, if rope.what == "cuore" then 2.2 else 2.5))
         says(p, if rope.what == "cuore" then "Preso il cuore. Vai via, tira!" else "Preso. Resta vicino e tieni la corda tesa!")
     end
     return true

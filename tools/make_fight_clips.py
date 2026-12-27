@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The moves of a stylish fight: written into the robot's skeleton and the graveyard's.
 
-    tools/make_fight_clips.py [robot|pala|novelli|anime]    (needs nothing but Python; with a name, that one alone)
+    tools/make_fight_clips.py [robot|pala|novelli|anime|trascinato]    (needs nothing but Python; with a name, that one alone)
 
 Poses by hand, a few to a move, and the turns between them left to the
 engine. A pose says how each bone is turned from the way it hangs at rest, in
@@ -616,6 +616,36 @@ BURN = {
 }
 
 
+# On a harpoon's rope, behind the buggy (games/wasteland, arpione.luau): flat out on the belly and head first, both hands to
+# the rope, wriggling to be off it, the legs kicking by turns. It goes round without a seam.
+def thrown(t, s, k):
+    """`s`: to which side it writhes, -1 to 1; `k`: which leg is up, -1 to 1."""
+    return (t, pose({HIPS: (-84 - 3 * abs(s), 9 * s, 0), "low": .60 - .05 * abs(s), "side": .05 * s,
+                     SPINE: (9, -24 * s, 7 * s), CHEST: (8, -20 * s, 6 * s), HEAD: (22 + 8 * abs(s), 26 * s, 0),
+                     AR: (158 + 14 * s, 0, 8), FR: (22 - 18 * s,), HR: (12 * k,), AL: (158 - 14 * s, 0, -8), FL: (22 + 18 * s,), HL: (-12 * k,),
+                     TR: (4 - 24 * k, 0, 10), SR: (-34 - 30 * k,), "foot_R": (-34,), TL: (4 + 24 * k, 0, -10), SL: (-34 + 30 * k,), "foot_L": (-34,)}))
+
+
+DRAGGED = {"trascinato": [thrown(round(i * .08, 2), math.sin(i * math.pi / 6), math.cos(i * math.pi / 3)) for i in range(13)]}
+# Whoever can be harpooned; and the same ones when they are half undone: their own cubes, painted otherwise.
+HARPOONED = ("moltiplicato", "invitato_cugina", "invitato_parroco", "invitato_testimone", "invitato_zio", "esattore", "fila_testa", "fila_corpo",
+             "fila_coda", "vedetta", "spurgo", "tamburino", "trainato", "trainato_piedi", "tobia")
+UNDONE = {"esattore": "esattore_rotto", "vedetta": "vedetta_rotta", "spurgo": "spurgo_rotto", "tamburino": "tamburino_rotto", "trainato": "trainato_rotto"}
+
+
+def dragged():
+    at = f"{ROOT}/games/wasteland/mods/wasteland/"
+    for kind in HARPOONED:
+        m = Rig(f"{at}{kind}.gltf")
+        dead(m, DRAGGED)
+        print(kind, [len(b) for b in m.bins])
+        if kind in UNDONE:
+            with open(f"{at}{kind}.gltf") as f:
+                whole = f.read()
+            with open(f"{at}{UNDONE[kind]}.gltf", "w") as f:
+                f.write(whole.replace(f"{kind}_cubes.png", f"{UNDONE[kind]}_cubes.png"))
+
+
 def lash():
     for kind in ("moltiplicato", "invitato_cugina"):
         m = Rig(f"{ROOT}/games/wasteland/mods/wasteland/{kind}.gltf")
@@ -637,6 +667,8 @@ def still(r):
 def main():
     if sys.argv[1:] == ["anime"]:
         return anime()
+    if sys.argv[1:] == ["trascinato"]:
+        return dragged()
     if sys.argv[1:] == ["frusta"]:
         return lash()
     if sys.argv[1:] == ["fiamma"]:

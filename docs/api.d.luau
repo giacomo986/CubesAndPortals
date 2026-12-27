@@ -453,6 +453,8 @@ declare core: {
     player_crouching: (player: number) -> boolean,
     -- The player whose body that is, or 0 for a creature, a thing or nothing: who was struck, when core:hit's target is a player. On a server.
     body_player: (id: number) -> number,
+    -- That player's body, by the number everybody else's machine knows it by, or 0 for somebody who is not here: sent to the others, core.body_spot and core.mob_pos find it there (their own body is 0 there, whatever this says). A rope or a gun of another player's is drawn from it. On a server.
+    player_body: (player: number) -> number,
     -- What kind a creature is, by the name it was registered under (register_mob), or an empty string for one that is gone or no creature. What a mod answering core:used_mob reads to know a cow from a sheep.
     mob_kind: (id: number) -> string,
     -- Puts a creature in love as if a player had fed it its food (core.mob_breed): only a grown one, not in love already and not within five minutes of its last young. A trough, a robot tending a pen. Returns 1 if it is in love now.

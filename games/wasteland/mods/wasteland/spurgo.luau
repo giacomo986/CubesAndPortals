@@ -169,7 +169,7 @@ end
 
 table.insert(W.prey, function(offer)
     for _, s in all do
-        offer(s.b.id, 1, function() return W.caught(s.b, HP, "down", function()
+        offer(s.b.id, 1, function() return W.caught(s.b, HP, function()
             W.does(s.b, "comes", "")
             s.b.rests = 1.5
         end) end)

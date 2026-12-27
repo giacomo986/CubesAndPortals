@@ -4,7 +4,8 @@
     tools/make_nemici.py [NAME ...]         (needs Python and PIL; all of them without a name)
 
 A body is the stone bride's skeleton (games/cimitero) with a few of her clips, new cubes on it and the clips of its own;
-then tools/gltf_compact.py. Its wounded twin is the same file with another picture."""
+then tools/gltf_compact.py. Its wounded twin is the same file with another picture. The ones of the groom's world that can be
+harpooned need `tools/make_fight_clips.py trascinato` run after this."""
 import json
 import os
 import struct

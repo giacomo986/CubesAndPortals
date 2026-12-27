@@ -2750,6 +2750,18 @@ The player whose body that is, or 0 for a creature, a thing or nothing: who was 
 |---|---|---|---|
 | `id` | number | — | A body's id, as core:hit's target. |
 
+## `core.player_body`
+
+```luau
+core.player_body(player: number) -> number
+```
+
+That player's body, by the number everybody else's machine knows it by, or 0 for somebody who is not here: sent to the others, core.body_spot and core.mob_pos find it there (their own body is 0 there, whatever this says). A rope or a gun of another player's is drawn from it. On a server.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `player` | number | — | A player here, from core.players. |
+
 ## `core.mob_kind`
 
 ```luau

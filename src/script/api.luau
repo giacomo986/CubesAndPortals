@@ -2872,6 +2872,16 @@ local api: { Fn } = {
            .. "was struck, when core:hit's target is a player. On a server.",
     },
     {
+        name = "player_body",
+        host = "player_body",
+        ret  = "int",
+        args = { { name = "player", type = "int", doc = "A player here, from core.players." } },
+        doc = "That player's body, by the number everybody else's machine knows it by, or 0 for "
+           .. "somebody who is not here: sent to the others, core.body_spot and core.mob_pos find "
+           .. "it there (their own body is 0 there, whatever this says). A rope or a gun of another "
+           .. "player's is drawn from it. On a server.",
+    },
+    {
         name = "mob_kind",
         host = "mob_kind",
         ret  = "string",
