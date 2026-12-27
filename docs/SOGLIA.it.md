@@ -1,7 +1,8 @@
 # La soglia e la battaglia di Tetrakar
 
 Mondo: `games/soglia` (`tools/soglia.sh`, comandi `/battaglia` ed `/entita`). Prima tappa: il corpo a quattro
-dimensioni, da guardare. Seconda tappa: i sette mondi paralleli, in arene **provvisorie**. Tutte e due del 27 dicembre 2026.
+dimensioni, da guardare. Seconda tappa: i sette mondi paralleli, prima in arene provvisorie e poi veri, uno dopo l'altro. Tutto del 27
+dicembre 2026.
 
 ## Che cosa ha deciso Giacomo
 
@@ -72,6 +73,38 @@ mucchi portati nella pentola, accanto a Pepe e Bruno, fanno una bomba. Ogni bomb
 `/battaglia 2 1`, `2 2` e `2 3` partono da lì. Codice: `cripta.luau` (server), `cripta_pianta.luau` (il terreno e la marea),
 `cripta_schermo.luau`, `faces.luau`. Modelli e battute registrate sono quelli del laboratorio. Le battute nuove, i tre atti
 e i numeri sono proposte di Claude; che sia Bruno ad accendere la bomba è deciso.
+
+### Il cimitero e la wasteland (veri, dal 27 dicembre 2026)
+
+Sono **i due lati dello stesso muro**. Ogni colpo buono da una parte apre per 25 secondi un punto debole dall'altra: il primo che lo
+prende vale 1,6 volte. Un portale nel mezzo porta di là finché i due mondi sono aperti; vicino a quel passaggio si intravede chi
+combatte dall'altra parte, ma gli sposi non si incontrano e non si toccano. Codice: `parete.luau`.
+
+**Il cimitero**, con Lisandra. Terza persona, come nel suo mondo: sinistro per la combo, destro per il guanto che afferra e lancia, Ctrl
+per lo scatto. Il muro è a metà fra due mondi e solo la falce lo taglia.
+
+1. **I pezzi.** Il muro lascia cadere pezzi che saltano addosso. Il terzo colpo della combo ne lancia uno in aria: Lisandra salta e lo
+   falcia contro il muro. Più colpi prende in aria, più vale.
+2. **Le travi.** Il muro spinge una trave lungo la navata (la corsia rossa lo dice 1,6 secondi prima). È un blocco vero: cinque colpi
+   sulla punta la alzano, e lei la taglia.
+3. **La falce piantata.** Lisandra è appesa alla falce, piantata nella crepa: le si lanciano i pezzi col guanto, e lei li usa come mazze.
+
+A nocciolo scoperto valgono i pezzi: due colpi se li falcia lei, uno se si lanciano col guanto.
+
+**La wasteland**, con Tobia. Il muro gira su ruote in mezzo a una strada ad anello, e lo si insegue in buggy (aspetta nel piazzale: ci si
+sale andandoci sopra, o con G). Sinistro: arpione. Una piastra si strappa tenendo la corda tesa, cioè andando nel verso opposto al muro.
+
+1. **Le piastre.** Tre da strappare.
+2. **Gli ingranaggi.** Il muro corre il doppio e tiene chiuse le piastre. Si affianca il camion di Tobia e si suona (destro): lancia una
+   sua copia negli ingranaggi, il muro rallenta per 11 secondi. Due piastre.
+3. **Il tiro alla fune.** Tobia ha arpionato il muro e tira nel suo verso: si tira nell'altro. Ogni 14 secondi il muro si gira. Due piastre.
+
+A nocciolo scoperto, due arpioni. Chi cade torna in strada più avanti e perde la corda.
+
+`/battaglia 3 1`-`3 3`, `/battaglia 4 1`-`4 3`. In questi due mondi l'eco non viene e non restano schegge da raccogliere: le mani sono già
+occupate. Codice: `cimi.luau`, `cimi_pianta.luau`, `cimi_schermo.luau`; `strada.luau`, `strada_pianta.luau`, `strada_schermo.luau`.
+Modelli e suoni sono quelli dei loro mondi. Il muro a due lati, la falce, le copie negli ingranaggi e gli sposi che si intravedono erano
+nel piano approvato; atti, battute e numeri sono proposte di Claude.
 
 ### Il laboratorio (vero, dal 27 dicembre 2026)
 
@@ -195,7 +228,6 @@ Le dà `/entita misura`. **Android non è misurato**, né un PC lento.
 
 ## Manca, per le prossime tappe
 
-* Le altre arene vere: il cimitero e la wasteland, insieme. Lisandra e Tobia oggi sono solo battute ed effetti: non si vedono.
 * Le ultime due tacche, il ventre e il più alto, e il finale. Chiusi i sette mondi il gioco lo dice e si ferma lì.
 * Le armi vere che ognuno porta con sé dalla storia: oggi il corredo è uguale per tutti. Il corpo non è solido: ci si passa attraverso.
 * La forza del nemico non cambia con il numero dei giocatori.

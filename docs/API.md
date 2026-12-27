@@ -1655,15 +1655,16 @@ Keeps the mouse under core.iso_view's camera, as in first person: no cursor is s
 ## `core.view_free`
 
 ```luau
-core.view_free(on: boolean, lift: number?) -> (number?, number)
+core.view_free(on: boolean, lift: number?, rest: number?) -> (number?, number)
 ```
 
-In a world, or for a body, that drives (core.body_drive), where the keys steer and the mouse would only look up and down: with true it turns the camera all the way round too, and the body goes on where it was going. What is looked at stays in the picture through a bend; two and a half seconds after the mouse was last moved the camera goes back behind, and level, if the body moves. Returns how far round it is from straight behind, in degrees to the right, and the seconds since the mouse was last moved. What is under the crosshair is core.cursor_ray's. For a world's code on a player's machine; per world, as core.view.
+In a world, or for a body, that drives (core.body_drive), where the keys steer and the mouse would only look up and down: with true it turns the camera all the way round too, and the body goes on where it was going. What is looked at stays in the picture through a bend; two and a half seconds after the mouse was last moved the camera goes back behind, or to `rest`, and level, if the body moves. Returns how far round it is from straight behind, in degrees to the right, and the seconds since the mouse was last moved. What is under the crosshair is core.cursor_ray's. For a world's code on a player's machine; per world, as core.view.
 
 | argument | type | default | notes |
 |---|---|---|---|
 | `on` | boolean | — | Whether the mouse turns the camera round a body that drives. |
 | `lift` | number | `0` | Nodes the camera is put higher by meanwhile, so that what is driven is not under the crosshair. At most 4. |
+| `rest` | number | `0` | Where the camera goes back to, in degrees to the right of straight behind: what one drives round stays in the picture. At most 120 either way; asked every frame it follows. |
 
 ## `core.view_roll`
 

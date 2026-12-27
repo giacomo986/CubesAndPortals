@@ -1176,10 +1176,11 @@ struct Session {
     bool  iso_mouse  = false;
     float iso_look_x = 0.0f, iso_look_y = 0.0f;
     // The camera turned by the mouse round a body that drives (core.view_free):
-    // radians to the right of straight behind, how much higher it is, and the
+    // radians to the right of straight behind, where it goes back to, how much higher it is, and the
     // seconds since the mouse was last moved.
     bool  free_on   = false;
     float free_yaw  = 0.0f;
+    float free_rest = 0.0f;
     float free_lift = 0.0f;
     float free_idle = 1000.0f;
     // Those cameras turned about where they look (core.view_roll), and this
@@ -6251,11 +6252,12 @@ int host_view_mouse(void *ud, int hold, float *dx, float *dy)
 }
 
 // core.view_free.
-int host_view_free(void *ud, int on, double lift, float *yaw, float *idle)
+int host_view_free(void *ud, int on, double lift, double rest, float *yaw, float *idle)
 {
     Session &w  = static_cast<Scene *>(ud)->act();
     w.free_on   = on != 0;
     w.free_lift = on && std::isfinite(lift) ? (float)std::clamp(lift, 0.0, 4.0) : 0.0f;
+    w.free_rest = on && std::isfinite(rest) ? (float)std::clamp(rest, -120.0, 120.0) / 57.2957795f : 0.0f;
     if (!w.free_on) w.free_yaw = 0.0f, w.free_idle = 1000.0f;
     *yaw  = w.free_yaw * 57.2957795f;
     *idle = w.free_idle;
@@ -11212,8 +11214,8 @@ void camera_follow(Scene &s, Player &player, float dt)
             if (std::fabs(turned) <= kCamYawJump) w.free_yaw -= turned + s.cam_yaw_lag;
             s.cam_yaw_lag = turned = 0.0f;
         } else if (std::fabs(player.drive_speed) > 1.0f) {
-            w.free_yaw *= std::exp(-dt / kBack);
-            if (std::fabs(w.free_yaw) < 0.002f) w.free_yaw = 0.0f;
+            const float off = std::remainder(w.free_yaw - w.free_rest, 6.2831853f) * std::exp(-dt / kBack);
+            w.free_yaw = std::fabs(off) < 0.002f ? w.free_rest : w.free_rest + off;
             player.pitch *= std::exp(-dt / kBack);   // and level: it had aimed at the ground
         }
         w.free_yaw = std::remainder(w.free_yaw, 6.2831853f);

@@ -5,6 +5,8 @@
 -- clock: a shot is judged where the cube is seen.
 local C = require("./corpo")
 local L = require("./layout")
+local P = require("./strada_pianta")
+local Y = require("./cimi_pianta")
 local M = {}
 M.R = 30                                    -- an arena, from its middle
 M.CHANGE = 2.4                              -- seconds from one cut to the next
@@ -21,7 +23,7 @@ M.LIST = {
     { id = "secca", name = "La Secca", x = 0, shut = 1, open = 4, scale = 2.3, y = -20, z = -92, mist = { 0.055, 0.115, 0.130, 0.0058 }, lamp = { 0.55, 1.0, 1.0 } },
     { id = "cripta", name = "La cripta", x = 0, shut = 3, open = 4, scale = 1.5, y = -4, z = -52, mist = { 0.060, 0.018, 0.010, 0.0035 }, lamp = { 1.6, 0.75, 0.35 } },
     { id = "cimitero", name = "Il cimitero", x = 0, shut = 6, open = 4, scale = 1.5, y = -4, z = -52, mist = { 0.026, 0.034, 0.052, 0.0045 }, lamp = { 0.7, 0.8, 1.25 } },
-    { id = "wasteland", name = "La wasteland", x = 0, shut = 6, open = 5, scale = 1.5, y = -4, z = -54, mist = { 0.110, 0.058, 0.026, 0.0045 }, lamp = { 1.5, 1.0, 0.6 } },
+    { id = "wasteland", name = "La wasteland", x = 0, shut = 6, open = 5, scale = 1.5, y = -4, z = P.Z, mist = { 0.110, 0.058, 0.026, 0.0045 }, lamp = { 1.5, 1.0, 0.6 } },
     { id = "laboratorio", name = "Il laboratorio", x = 0, shut = 3, open = 4, scale = 1.5, y = -3, z = -52, mist = { 0.022, 0.030, 0.040, 0.0030 }, lamp = { 0.95, 1.1, 1.25 } },
     { id = "basoalth", name = "La valle di Basoalth", x = 0, shut = 2, open = 4, scale = 1.6, y = -4, z = -54, mist = { 0.062, 0.052, 0.034, 0.0040 }, lamp = { 1.25, 1.05, 0.75 } },
     { id = "isole", name = "Le isole delle nuvole", x = 0, shut = 2, open = 4, scale = 2.4, y = 31, z = -12, mist = { 0.105, 0.150, 0.215, 0.0026 }, lamp = { 1.0, 1.2, 1.5 } },
@@ -41,21 +43,26 @@ function M.door(i: number, side: number): (number, number, number)
     return M.LIST[i].x + side * (if M.LIST[i].id == "laboratorio" then 16 else 21) + 0.5, L.G + 2.5, 8.5
 end
 
+-- The way through the wall between the graveyard and the wasteland, from either side, and which way it looks.
+function M.wall(i: number): (number, number, number, number)
+    if i == Y.I then return M.LIST[i].x + Y.THROUGH[1] + 0.5, L.G + 3, Y.THROUGH[2] + 0.5, 1 end
+    return M.LIST[P.I].x + P.THROUGH[1] + 0.5, L.G + 3, P.THROUGH[2] + 0.5, -1
+end
+
 -- Which arena that place is in, or 0 for the ring.
 function M.where(x: number): number return math.clamp(math.floor(x / 800 + 0.5), 0, #M.LIST) end
 
 -- How a world's fight stands: from which cut to which, since when, and how
--- much of the core is gone.
-export type State = { from: number, form: number, at: number, core: number }
+-- much of the core is gone; the wasteland's wall turns, and how.
+export type State = { from: number, form: number, at: number, core: number, turn: P.Turn? }
 
--- The middle of the body's base at t, and how wide a cube of it is.
-function M.body(i: number, s: State, t: number): (number, number, number, number)
+-- The middle of the body's base at t, how wide a cube of it is, and how far it is turned.
+function M.body(i: number, s: State, t: number): (number, number, number, number, number)
     local w = M.LIST[i]
     local x, y, z = w.x + 0.5, L.G + 1 + w.y, w.z
-    if w.id == "wasteland" then x += math.sin(t * 0.42) * 17            -- it runs beside the road
-    elseif w.id == "isole" then y -= 9 * s.core / M.CORE + math.sin(t * 0.3) * 1.2   -- it comes down
+    if w.id == "isole" then y -= 9 * s.core / M.CORE + math.sin(t * 0.3) * 1.2   -- it comes down
     elseif w.id == "secca" then y += math.sin(t * 0.5) * 0.8 end
-    return x, y, z, w.scale
+    return x, y, z, w.scale, P.turn(s.turn, t)
 end
 -- How it is cut at t.
 function M.cut(i: number, s: State, t: number): { number }

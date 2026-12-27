@@ -9,8 +9,9 @@
 --   players the help of whoever fought there (HELP).
 --
 -- A world with a battle of its own says itself when its core is bare: the Secca
--- (secca.luau), the crypt (cripta.luau), the laboratory (labo.luau), the valley (valle.luau),
--- the islands (isole.luau). The others are still provisional.
+-- (secca.luau), the crypt (cripta.luau), the graveyard and the wasteland, two sides of one wall
+-- (cimi.luau, strada.luau, parete.luau), the laboratory (labo.luau), the valley (valle.luau),
+-- the islands (isole.luau).
 --
 -- Whoever cannot shoot has the echo and the splinters (echi.luau).
 --
@@ -24,6 +25,8 @@ local K = require("./cripta")
 local Q = require("./labo")
 local W = require("./valle")
 local S = require("./isole")
+local Y = require("./cimi")
+local Z = require("./strada")
 local B = {}
 local N = #M.LIST
 local WINDOW = 10                           -- seconds the core stays bare
@@ -41,6 +44,7 @@ local blows: { Blow } = {}
 local pools: { Blow } = {}                  -- lava that stays
 local who: { [number]: Player } = {}
 local gates: { { a: number, b: number } } = {}
+local passage = false                       -- the way through the wall, open
 local doors: { { number } } = {}            -- by world: the doors on its side 1 and on its side -1
 local broad, troops = 14.0, 0.0
 B.on = true
@@ -61,10 +65,11 @@ type Own = {
     -- more of the bare core; the others' blows it is spared.
     at: ((p: number) -> (number?, number?, number?))?,
     pushed: ((p: number, dx: number, dy: number, dz: number) -> boolean)?,
-    still: boolean?, longer: number?, spares: { [string]: boolean }?,
+    turn: any,
+    still: boolean?, longer: number?, busy: boolean?, spares: { [string]: boolean }?,
     blow: ((list: { number }, hard: number, mark: (kind: string, delay: number, x: number, z: number, r: number, hurt: number, high: number) -> ()) -> ())?,
 }
-local OWN: { [number]: Own } = { [A.I] = A :: any, [K.I] = K :: any, [Q.I] = Q :: any, [W.I] = W :: any, [S.I] = S :: any }
+local OWN: { [number]: Own } = { [A.I] = A :: any, [K.I] = K :: any, [Q.I] = Q :: any, [W.I] = W :: any, [S.I] = S :: any, [Y.I] = Y :: any, [Z.I] = Z :: any }
 function B.mine(id: number): boolean
     for _, o in OWN do if o.mine(id) then return true end end
     return false
@@ -85,7 +90,7 @@ local function did(name: string): boolean
     return false
 end
 local function fresh(i: number): Arena
-    return { from = M.LIST[i].shut, form = M.LIST[i].shut, at = -99, core = 0, cracks = 0, bare = 0, took = 0, next = 4, own = false, empty = 0, gone = 0, sent = 0 }
+    return { from = M.LIST[i].shut, form = M.LIST[i].shut, at = -99, core = 0, cracks = 0, bare = 0, took = 0, next = 4, own = false, empty = 0, gone = 0, sent = 0, turn = if OWN[i] then OWN[i].turn else nil }
 end
 local function player(p: number): Player
     local q = who[p]
@@ -157,6 +162,24 @@ local function links()
             core.portal_close(M.gate(i))
             core.portal_close(M.back(i))
             gates[i] = nil :: any
+        end
+    end
+    -- The graveyard and the wasteland are the two sides of one wall.
+    local both = not closed[Y.I] and not closed[Z.I]
+    if both and not passage then
+        local ax, ay, az, aw = M.wall(Y.I)
+        local bx, by, bz, bw = M.wall(Z.I)
+        local a = core.portal_open(ax, ay, az, 0, aw, 0, 1.5, 2, 1)
+        local b = core.portal_open(bx, by, bz, 0, bw, 0, 1.5, 2, 1)
+        if a >= 0 and b >= 0 then
+            passage = true
+            core.portal_link(a, b)
+        end
+    elseif passage and not both then
+        passage = false
+        for _, i in { Y.I, Z.I } do
+            local x, y, z = M.wall(i)
+            core.portal_close(x, y, z)
         end
     end
     -- Bruno's: every world left opens on the next one left.
@@ -363,7 +386,9 @@ local function lands(b: Blow)
         table.insert(pools, b)
     end
     -- What comes down hard leaves a splinter to throw back.
-    if b.kind == "pugno" or b.kind == "scheggia" or (b.kind == "torre" and math.random() < 0.3) then E.leaves(b.i, b.x, b.z) end
+    -- Not where the hands are busy with something else.
+    local busy = OWN[b.i] ~= nil and OWN[b.i].busy == true
+    if not busy and (b.kind == "pugno" or b.kind == "scheggia" or (b.kind == "torre" and math.random() < 0.3)) then E.leaves(b.i, b.x, b.z) end
     sound(b.i, if b.kind == "torre" or b.kind == "serpente" or b.kind == "pugno" then "botto" else "ferita")
 end
 
@@ -463,9 +488,11 @@ local function aims(p: number): Aim?
     if wall then far = wall end
     local got, echo, stopped = 0, nil, false
     if i > 0 and not closed[i] then
-        local bx, by, bz, s = M.body(i, worlds[i], T)
+        local bx, by, bz, s, yaw = M.body(i, worlds[i], T)
         local along
-        got, along = C.hits(M.cut(i, worlds[i], T), (x - bx) / s, (y - by) / s - C.N / 2, (z - bz) / s, dx, dy, dz, far / s)
+        local c, n = math.cos(yaw), math.sin(yaw)
+        local ox, oz = x - bx, z - bz
+        got, along = C.hits(M.cut(i, worlds[i], T), (ox * c - oz * n) / s, (y - by) / s - C.N / 2, (ox * n + oz * c) / s, dx * c - dz * n, dy, dx * n + dz * c, far / s)
         if got > 0 then far = along * s end
         echo, far = E.along(i, x, y, z, dx, dy, dz, far)
         local o = OWN[i]

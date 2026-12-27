@@ -35,6 +35,11 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   two towers at once to pull them down, then bow first through the gap her scream holds still.
 - **The battle's islands** (`/battaglia 7`). In the air, on wings and currents: lightning rods on islands that then come down,
   charged clouds on the Manta's back, a dive on the crack in the palm.
+- **The battle's graveyard and wasteland** (`/battaglia 3`, `/battaglia 4`): two sides of one wall. In the graveyard, in third person, a
+  combo throws pieces of it up to Lisandra, who reaps them; in the wasteland it runs round a ring road, and from a buggy its plates are
+  torn off with the harpoon, with Tobia's copies thrown into its gears. A good blow on one side opens a weak spot on the other.
+- **`core.view_free(on, lift, rest)`**: where the camera round a body that drives goes back to, in degrees from straight behind: what one
+  drives round stays in the picture.
 - **Riding something with wings**: `core.body_glide` and `core.body_balloon` together, and one flies where one looks, up too.
 - **The Shoal, the Lantern's sea of fog** (`secca`). With the add-on `morsalto`: call the ship, go aboard and talk to Nina, at
   the bow; whoever is on deck goes. There Vela faces the sentinel that took her family, in three parts: the light, the

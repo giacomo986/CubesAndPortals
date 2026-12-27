@@ -196,8 +196,8 @@ core.event.on("core:tick", function(ev)
                 drawn[0] = if went > LONG then "fatto" else ""
             else
                 local q = V.worlds[job]
-                local x, y, z, k = M.body(job, q, V.t)
-                if not q.closed then core.render.blocks(10 + job, x, y, z, 0, k, N, N, N, out) end
+                local x, y, z, k, yaw = M.body(job, q, V.t)
+                if not q.closed then core.render.blocks(10 + job, x, y, z, yaw, k, N, N, N, out) end
                 -- The echoes are the same cut, a few times a second.
                 turn += 1
                 if job == V.i and turn % 3 == 0 then
@@ -219,8 +219,8 @@ core.event.on("core:tick", function(ev)
             drawn[i] = nil :: any
             core.render.blocks(10 + i)
         elseif drawn[i] and i == V.i then
-            local x, y, z, k = M.body(i, q, V.t)
-            core.render.blocks(10 + i, x, y, z, 0, k)
+            local x, y, z, k, yaw = M.body(i, q, V.t)
+            core.render.blocks(10 + i, x, y, z, yaw, k)
         end
     end
     work += core.render.time() - t0
@@ -246,6 +246,13 @@ core.event.on("core:tick", function(ev)
             core.mist_light(2, w.x, L.G + 190, 60, 270, l[1], l[2], l[3])
             core.mist_light(3, w.x - 150, L.G + 90, 60, 250, l[1] * 0.8, l[2] * 0.8, l[3] * 0.9)
             core.mist_light(4, w.x + 50, L.G - 95, -40, 190, 0.8, 0.4, 1.7)
+            return
+        end
+        if w.id == "wasteland" then
+            -- Over the whole ring, higher than anybody driving looks.
+            core.mist_light(2, w.x, L.G + 95, w.z, 165, l[1] * 1.2, l[2] * 1.2, l[3] * 1.2)
+            core.mist_light(3, w.x - 60, L.G + 80, 40, 150, l[1] * 0.7, l[2] * 0.7, l[3] * 0.8)
+            core.mist_light(4, w.x, L.G - 22, w.z, 70, 0.9, 0.4, 1.8)
             return
         end
         core.mist_light(2, w.x, L.G + 34, 22, 90, l[1], l[2], l[3])

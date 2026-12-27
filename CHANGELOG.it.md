@@ -36,6 +36,12 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   in due torri insieme per tirarle giù, poi di prua nel varco che il suo urlo tiene fermo.
 - **Le isole della battaglia** (`/battaglia 7`). In aria, con ali e correnti: parafulmini su isole che poi crollano, nubi cariche in
   groppa alla Manta, un tuffo sulla crepa nel palmo.
+- **Il cimitero e la wasteland della battaglia** (`/battaglia 3`, `/battaglia 4`): i due lati dello stesso muro. Nel cimitero, in terza
+  persona, la combo lancia in aria i pezzi del muro e Lisandra li falcia; nella wasteland il muro gira in mezzo a una strada ad anello, e
+  dal buggy gli si strappano le piastre con l'arpione, con le copie di Tobia lanciate negli ingranaggi. Un colpo buono da una parte apre
+  un punto debole dall'altra.
+- **`core.view_free(on, lift, rest)`**: dove torna la telecamera attorno a chi guida, in gradi da dietro: ciò attorno a cui si gira resta
+  in vista.
 - **Cavalcare qualcosa con le ali**: `core.body_glide` e `core.body_balloon` insieme, e si vola dove si guarda, anche in salita.
 - **La Secca, il mare di nebbia della Lanterna.** Con l'add-on `morsalto`: si chiama la nave, si sale e si parla con Nina, a
   prua; parte chi è a bordo. Lì Vela affronta la sentinella che le ha preso la famiglia, in tre parti: la luce, l'abbordaggio,

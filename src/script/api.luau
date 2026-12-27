@@ -1853,11 +1853,13 @@ local api: { Fn } = {
             { name = "on", type = "bool", doc = "Whether the mouse turns the camera round a body that drives." },
             { name = "lift", type = "float", default = 0.0,
               doc = "Nodes the camera is put higher by meanwhile, so that what is driven is not under the crosshair. At most 4." },
+            { name = "rest", type = "float", default = 0.0,
+              doc = "Where the camera goes back to, in degrees to the right of straight behind: what one drives round stays in the picture. At most 120 either way; asked every frame it follows." },
         },
         doc = "In a world, or for a body, that drives (core.body_drive), where the keys steer and the mouse would "
            .. "only look up and down: with true it turns the camera all the way round too, and the body goes "
            .. "on where it was going. What is looked at stays in the picture through a bend; two and a half "
-           .. "seconds after the mouse was last moved the camera goes back behind, and level, if the body moves. Returns how far round "
+           .. "seconds after the mouse was last moved the camera goes back behind, or to `rest`, and level, if the body moves. Returns how far round "
            .. "it is from straight behind, in degrees to the right, and the seconds since the mouse was last "
            .. "moved. What is under the crosshair is core.cursor_ray's. For a world's code on a player's machine; per "
            .. "world, as core.view.",

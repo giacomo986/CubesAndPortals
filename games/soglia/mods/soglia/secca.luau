@@ -22,6 +22,7 @@ local X = M.LIST[I].x
 W.I = I
 W.PER = 4                                   -- hits on the core each time it is open: two broadsides
 W.title = "torri"
+W.busy = true
 W.still = true                              -- no echo: there is nowhere to walk
 W.longer = 6                                -- the core stays bare more, for a ship to come round
 W.spares = { cimitero = true, laboratorio = true } :: { [string]: boolean }   -- what means nothing to a ship

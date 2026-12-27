@@ -1373,15 +1373,16 @@ int l_view_mouse(lua_State *L)
     return 2;
 }
 
-// core.view_free(on: boolean, lift: number?) -> (number?, number)
+// core.view_free(on: boolean, lift: number?, rest: number?) -> (number?, number)
 int l_view_free(lua_State *L)
 {
     VmState *vm = host_of(L);
     const int on = lua_isnoneornil(L, 1) ? 0 : (lua_toboolean(L, 1) ? 1 : 0);
     const float lift = (float)luaL_optnumber(L, 2, 0);
+    const float rest = (float)luaL_optnumber(L, 3, 0);
     float out1 = (float)0;
     float out2 = (float)0;
-    const int answered = (vm && vm->host.view_free) ? vm->host.view_free(vm->host.ud, on, lift, &out1, &out2) : 0;
+    const int answered = (vm && vm->host.view_free) ? vm->host.view_free(vm->host.ud, on, lift, rest, &out1, &out2) : 0;
     if (!answered) return 0;
     lua_pushnumber(L, out1);
     lua_pushnumber(L, out2);

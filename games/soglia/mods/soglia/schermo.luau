@@ -11,6 +11,8 @@ local K = require("./cripta_schermo")
 local Q = require("./labo_schermo")
 local W = require("./valle_schermo")
 local S = require("./isole_schermo")
+local Y = require("./cimi_schermo")
+local Z = require("./strada_schermo")
 local N = #M.LIST
 local G = L.G + 1
 type Mark = { kind: string, x: number, z: number, r: number, t: number, born: number, dx: number, dz: number }
@@ -36,7 +38,7 @@ local AFTER = { torre = 3.0, lava = 5.0, scheggia = 0.7, serpente = 0.9, scarica
 core.event.on("core:input", function(ev)
     local a = ev.action :: string
     local hand = core.held_item(1)
-    if A.aboard() then
+    if A.aboard() or Y.third() or Z.drives() then
         held = false
         return
     end
@@ -148,6 +150,9 @@ local function block(x: number, y: number, z: number, w: number, h: number, d: n
     -- What has come down on somebody is not drawn round their eyes.
     local ex, ey, ez = core.render.eye()
     if ex and ey and ez and math.abs(ex - x) < w / 2 + 0.2 and math.abs(ey - y) < h / 2 + 0.2 and math.abs(ez - z) < d / 2 + 0.2 then return end
+    -- Nor between somebody and the camera that follows them.
+    local far = if Y.third() then 9.5 elseif Z.drives() then 7.5 else 0
+    if far > 0 and ex and ez and (ex - x) ^ 2 + (ez - z) ^ 2 < far * far then return end
     local c = PLATE[k]
     core.render.box(x, y, z, w, h, d, c[1], c[2], c[3], 255)
 end
@@ -203,6 +208,7 @@ local function lash(e: V.Echo)
 end
 core.render.pass("soglia:battaglia", 100, function()
     local fx = core.render.fx
+    local thin = if Y.third() then 2.2 elseif Z.drives() then 2.8 else 4       -- a splinter that falls, less of it before a camera
     if V.i == 0 then
         for i, w in M.LIST do
             local x, y, z = M.gate(i)
@@ -268,7 +274,7 @@ core.render.pass("soglia:battaglia", 100, function()
                 for f = -2, 1 do block(m.x + f * 2.8 + 1.4, G + h + 0.4, m.z + 3.4, 2.3, 5, 4, 2) end
                 block(m.x, G + h + 6.1, m.z, 7, 0.4, 5, 3)
             elseif m.kind == "scheggia" then
-                block(m.x, G + 34 * (1 - k) + 3, m.z, 4, 9, 4, 1)
+                block(m.x, G + 34 * (1 - k) + 3, m.z, thin, 9, thin, 1)
             end
         elseif m.kind == "torre" then
             -- Up in a blow, and down slowly.
@@ -299,7 +305,7 @@ core.render.pass("soglia:battaglia", 100, function()
                 for f = -2, 1 do block(m.x + f * 2.8 + 1.4, G + 3, m.z + 3.4, 2.3, 5, 4, 2) end
                 fx("sparks", m.x, G + 1, m.z, 7, 255, 200, 130, 255, u)
             elseif m.kind == "scheggia" then
-                block(m.x, G + 3.4, m.z, 4, 9, 4, 1)
+                block(m.x, G + 3.4, m.z, thin, 9, thin, 1)
                 fx("sparks", m.x, G + 1, m.z, 5, 190, 150, 255, 255, u)
             end
         end
@@ -392,7 +398,7 @@ core.hud.pass("soglia:battaglia", 90, function()
     if flash > 0 then core.hud.rect(0.5, 0.5, 4, 1.2, 255, 226, 160, 150 * flash * flash // 1) end
     if hit > 0 then core.hud.rect(0.5, 0.5, 4, 1.2, 190, 30, 40, 90 * hit // 1) end
     -- The crosshair, the notches, and nobody's name.
-    if not A.aboard() then core.hud.rect(0.5, 0.5, 0.004, 0.004, 255, 255, 255, 220) end
+    if not A.aboard() and not Y.third() then core.hud.rect(0.5, 0.5, 0.004, 0.004, 255, 255, 255, 220) end
     local gone = 0
     for _, q in V.worlds do if q.closed then gone += 1 end end
     word(0.5, 0.022, "???", 0.026, 214, 190, 255, 235)
@@ -413,11 +419,11 @@ core.hud.pass("soglia:battaglia", 90, function()
             local f = math.clamp(q.cracks / q.need, 0, 1)
             core.hud.rect(0.5 - 0.18 * (1 - f) * wide, 0.083, 0.36 * f, 0.007, 170, 96, 250, 245)
         end
-        word(0.5, 0.100, if V.i == A.I then A.hint(bare) elseif not bare and V.i == K.I then K.hint() elseif V.i == Q.I then Q.hint(bare) elseif not bare and V.i == W.I then W.hint() elseif not bare and V.i == S.I then S.hint() elseif bare then "Colpisci il nocciolo. Quello dell'eco si apre dopo un suo colpo" else "Colpisci i solchi viola, o la sua eco: aprono il nocciolo", 0.019, 226, 218, 240, 225)
+        word(0.5, 0.100, if V.i == A.I then A.hint(bare) elseif V.i == Y.I then Y.hint(bare) elseif V.i == Z.I then Z.hint(bare) elseif not bare and V.i == K.I then K.hint() elseif V.i == Q.I then Q.hint(bare) elseif not bare and V.i == W.I then W.hint() elseif not bare and V.i == S.I then S.hint() elseif bare then "Colpisci il nocciolo. Quello dell'eco si apre dopo un suo colpo" else "Colpisci i solchi viola, o la sua eco: aprono il nocciolo", 0.019, 226, 218, 240, 225)
     elseif q == nil then
         word(0.5, 0.082, if gone == N then "I sette mondi sono chiusi. Restano due tacche: qui non si combattono ancora." else "Scegli un mondo: ogni portale è una tacca", 0.019, 226, 218, 240, 225)
     end
-    if V.i > 0 and splinters > 0 then
+    if V.i > 0 and splinters > 0 and not (A.aboard() or Y.third() or Z.drives()) then
         local y = core.hud.above(0.86)
         local text = if core.held_item(1) == "archery:bow" then "Schegge: con l'arco in mano non si lanciano" else "Tasto destro: lancia una scheggia"
         word(0.5, y, text, 0.019, 226, 200, 255, 235)

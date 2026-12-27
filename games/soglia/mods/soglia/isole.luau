@@ -197,7 +197,7 @@ local function flash(x: number, y: number, z: number, tx: number, ty: number, tz
     B.tells(I, string.format("isole_fulmine\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f", x, y, z, tx, ty, tz, size))
     B.sound(I, "thunder")
 end
-local function body(): (number, number, number, number) return M.body(I, { from = 2, form = 2, at = 0, core = B.points(I) }, T) end
+local function body(): (number, number, number, number, number) return M.body(I, { from = 2, form = 2, at = 0, core = B.points(I) }, T) end
 
 -- An island put back, or taken away from its edge inwards.
 local function isle(k: number, there: boolean)

@@ -7,6 +7,8 @@ local P = require("./cripta_pianta")
 local Q = require("./labo_pianta")
 local W = require("./valle_pianta")
 local S = require("./isole_pianta")
+local Y = require("./cimi_pianta")
+local Z = require("./strada_pianta")
 local L = {}
 L.G = 64                                    -- the ring's top is walked on at G + 1
 L.IN, L.OUT = 31, 76                        -- the ring, from its middle at 0, 0
@@ -27,27 +29,14 @@ local PIECES = {
     { -52, 44, -84, 6, 4, 4, "brace", "brace" }, { 84, 118, -8, 5, 3, 5, "prato", "terra" },
 }
 -- ------------------------------------------------ the seven arenas
-local WRECKS = { { -15, -9, 5, 3 }, { 9, -12, 3, 5 }, { -12, 10, 3, 5 }, { 11, 9, 6, 3 }, { -2, -17, 5, 3 } }
-local function inside(x: number, z: number, list: { { number } }): boolean
-    for _, q in list do if x >= q[1] and x < q[1] + q[3] and z >= q[2] and z < q[2] + q[4] then return true end end
-    return false
-end
 -- For a place of an arena, from its middle: the ground, what is under it, and
 -- what stands on it and how high. Nothing where there is no ground.
 type Ground = (x: number, z: number, d: number, n: number) -> (string?, string?, string?, number?)
 local GROUND: { Ground } = {
     A.ground,
     P.ground,
-    function(x, z, d, n)
-        if d > 29 - n * 4 then return nil, nil, nil, nil end
-        local path = math.abs(x) < 2
-        local stone = not path and math.abs(x) > 5 and x % 7 < 2 and z % 6 == 0 and d < 25 and z < 20
-        return if path then "ghiaia" else "erba", "terra", if stone then "lapide" else nil, 2 + n * 2 // 1
-    end,
-    function(x, z, d, n)
-        if d > 29 - n * 4 then return nil, nil, nil, nil end
-        return if math.abs(z) < 4 then "asfalto" else "sabbia", "sabbia", if inside(x, z, WRECKS) then "ruggine" else nil, 2 + (x * x + z) % 2
-    end,
+    Y.ground,
+    Z.ground,
     Q.ground,
     W.ground,
     S.ground,
@@ -62,11 +51,17 @@ local function frames(ctx: any, id: any, x: number, y: number, z: number)
         end
     end
 end
+-- How far an arena goes from its middle: x from, to; z from, to.
+local function box(i: number): { number }
+    if i == Z.I then return Z.BOX end
+    local half = if i == S.I then S.HALF else 34
+    return { -half, half, -half, half }
+end
 local function arena(ctx: any, id: any, i: number)
     local X = 800 * i
-    local half = if i == S.I then S.HALF else 34
-    for x = math.max(ctx.min_x, X - half), math.min(ctx.max_x, X + half) do
-        for z = math.max(ctx.min_z, -half), math.min(ctx.max_z, half) do
+    local b = box(i)
+    for x = math.max(ctx.min_x, X + b[1]), math.min(ctx.max_x, X + b[2]) do
+        for z = math.max(ctx.min_z, b[3]), math.min(ctx.max_z, b[4]) do
             local dx = x - X
             local d = math.sqrt(dx * dx + z * z)
             local top, under, on, high = GROUND[i](dx, z, d, noise(x // 3, z // 3))
@@ -93,6 +88,9 @@ local function arena(ctx: any, id: any, i: number)
         frames(ctx, id, X + P.IN[1], L.G + 3, P.IN[2])
         frames(ctx, id, X + P.OUT[1], L.G + P.UP + 3, P.OUT[2])
     end
+    -- The way through the wall, from the graveyard to the wasteland.
+    if i == Y.I then frames(ctx, id, X + Y.THROUGH[1], L.G + 3, Y.THROUGH[2]) end
+    if i == Z.I then frames(ctx, id, X + Z.THROUGH[1], L.G + 3, Z.THROUGH[2]) end
     frames(ctx, id, X, L.G + 3, 26)
 end
 
@@ -100,8 +98,8 @@ function L.build()
     local id = setmetatable({}, { __index = function(_, k: string) return core.node_id("soglia:" .. k) end }) :: any
     core.register_mapgen("soglia:soglia", function(ctx)
         for i = 1, #GROUND do
-            local half = if i == S.I then S.HALF else 34
-            if ctx.max_x >= 800 * i - half and ctx.min_x <= 800 * i + half and ctx.max_z >= -half and ctx.min_z <= half then arena(ctx, id, i) end
+            local b = box(i)
+            if ctx.max_x >= 800 * i + b[1] and ctx.min_x <= 800 * i + b[2] and ctx.max_z >= b[3] and ctx.min_z <= b[4] then arena(ctx, id, i) end
         end
         if ctx.min_x > 200 then return end
         for x = ctx.min_x, ctx.max_x do

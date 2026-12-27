@@ -36,6 +36,12 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   duas torres ao mesmo tempo para derrubá-las, depois de proa na brecha que o grito dela mantém parada.
 - **As ilhas da batalha** (`/battaglia 7`). No ar, com asas e correntes: para-raios em ilhas que depois desabam, nuvens carregadas
   nas costas da Manta, um mergulho na rachadura da palma.
+- **O cemitério e a wasteland da batalha** (`/battaglia 3`, `/battaglia 4`): os dois lados da mesma parede. No cemitério, em terceira
+  pessoa, o combo lança pedaços dela para o alto e a Lisandra os ceifa; na wasteland a parede gira no meio de uma estrada em anel, e do
+  buggy arrancam-se as placas com o arpão, com as cópias do Tobia lançadas nas engrenagens. Um bom golpe de um lado abre um ponto fraco
+  do outro.
+- **`core.view_free(on, lift, rest)`**: para onde volta a câmera em torno de quem dirige, em graus a partir de trás: aquilo em torno do
+  que se gira continua à vista.
 - **Montar algo com asas**: `core.body_glide` e `core.body_balloon` juntos, e se voa para onde se olha, também para cima.
 - **A Secca, o mar de névoa da Lanterna.** Com o add-on `morsalto`: chame o navio, suba e fale com Nina, na proa; vai quem está
   a bordo. Lá Vela enfrenta a sentinela que levou a família dela, em três partes: a luz, a abordagem, o escuro. O final dá a
