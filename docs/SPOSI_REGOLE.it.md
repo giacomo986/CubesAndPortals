@@ -74,7 +74,7 @@ vanno d'accordo, vale la decisione con la data più recente.
 - **Il Gran Premio è difficile**: gli avversari hanno un rampino che si aggancia a chi è davanti, anche al giocatore, per un paio di secondi; gli
   abitanti lanciano bombe dal bordo; le loro ruote girano. Accolte le proposte di Claude: fionda, bombe da rispedire, tre avversari diversi, scorciatoia
   rischiosa, coppa in tre gare. Giacomo ha provato il bronzo: divertente. Le bombe scoppiano più largo a ogni coppa, chi esce dal circuito ha una
-  penalità, e un tasto rimette in pista chi si incastra. (27 dicembre)
+  penalità (il rientro parte solo oltre il muro di gomme, non sulla sabbia), e un tasto rimette in pista chi si incastra. (27 dicembre)
 - **L'arpione sta sopra il buggy, spara sempre, aggancia i nemici e li trascina fino a ucciderli.** (26 dicembre)
 - **Niente camion-altare e niente processione**: viaggia su un mezzo da wasteland, fatto di rottami. (24 dicembre, sostituisce
   quello che si leggeva in SPOSI_E_ORCO, sezione 2)

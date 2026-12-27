@@ -5,11 +5,11 @@
 -- it. Two laps. The harpoon is allowed: whoever is ahead and is taken by it
 -- pulls the buggy along, and it is slung past; whoever is beside or behind
 -- spins round for a while. One of the three rams, one is always at his
--- grapple, one leaks oil; and the public throws bombs (pista.luau). Off the
--- track, on the sand past its kerbs, one goes slower, and past its tyres at
--- half; whoever stays there is put back on it and stands still for a while,
--- longer each time. A key does the
--- same for whoever is stuck, for less. There is a short way across the far bend
+-- grapple, one leaks oil; and the public throws bombs (pista.luau). On
+-- the sand past the kerbs one goes slower, and that is all; past the wall of
+-- tyres at half, and whoever stays out there is put back on the track and
+-- stands still for a while, longer each time. A key does the same for whoever
+-- is stuck, for less. There is a short way across the far bend
 -- (L.short). Three cups, each harder than the one before: the first gives a
 -- better exhaust, for good; the second a better winch; the third is of gold,
 -- and rides on the buggy. Afterwards there is one's own time to beat.
@@ -119,13 +119,13 @@ local function ends(r: Race)
 end
 
 -- Back on it, at the nearest point: of the short way, for whoever is in there. Standing still for so long.
--- Seconds one may be on the sand, and past the tyres; and how much of the speed there is on each.
-local KERB, SANDS, OUT, SAND, HALF = 8.9, 4, 2.5, 0.72, 0.5
+-- Seconds one may be past the wall of tyres; and how much of the speed there is on the sand, and out there.
+local KERB, WALL, OUT, SAND, HALF = 8.9, 1.6, 2.5, 0.72, 0.5
 -- 0 on the track, or the short way; 1 on the sand beside it; 2 past the tyres.
 local function where(x: number, z: number): number
     local s, l = L.short(x, z)
     if s and math.abs(l) < 6.6 then return 0 end
-    if (L.beside(x, z)) > 1 then return 2 end
+    if (L.beside(x, z)) > WALL then return 2 end
     local _, lat = L.near(x, z)
     return if math.abs(lat) > KERB then 1 else 0
 end
@@ -231,13 +231,12 @@ local function races(r: Race, dt: number)
             local driven = B.driving[r.p]
             r.hold = math.max(0, r.hold - dt)
             local out = if r.hold > 0 then 0 elseif math.abs(go) >= 30 then 2 else where(x, z)
-            r.off = if out > 0 then r.off + dt else 0
+            r.off = if out == 2 then r.off + dt else 0
             r.out = out
-            local may = if out == 2 then OUT else SANDS
             r.stuck = if r.hold <= 0 and r.dt > 4 and driven and driven.v < 1.2 then r.stuck + dt else 0
-            if r.off > 0.5 or r.hold > 0 or r.stuck > 1.2 then
+            if r.off > 0 or r.hold > 0 or r.stuck > 1.2 then
                 r.told = true
-                core.net.send(r.p, string.format("fuori\t%.2f\t%.2f\t%d", if r.off > 0.5 then math.max(0.01, may - r.off) else 0, r.hold, if r.stuck > 1.2 then 1 else 0))
+                core.net.send(r.p, string.format("fuori\t%.2f\t%.2f\t%d", if r.off > 0 then math.max(0.01, OUT - r.off) else 0, r.hold, if r.stuck > 1.2 then 1 else 0))
             elseif r.told then
                 r.told = false
                 core.net.send(r.p, "fuori\t0\t0\t0")
@@ -245,7 +244,7 @@ local function races(r: Race, dt: number)
             if r.asked then
                 r.asked = false
                 back_on(r, x, z, 1.5)
-            elseif r.off > may then
+            elseif r.off > OUT then
                 r.outs += 1
                 -- Nothing is gained by it: from where the furthest was that they had got.
                 r.d = math.min(r.d, r.top)
@@ -346,7 +345,7 @@ local function speaks(p: number)
             { who = "via", say = "Due giri. L'arpione è ammesso: aggancia chi hai davanti, ti fai tirare, e quando la corda si stacca parti come una fionda." },
             { who = "via", say = "Il rampino ce l'abbiamo anche noi. Se uno di me ti aggancia, sterza di scatto o dai il nitro: la corda non regge." },
             { who = "via", say = "E occhio al pubblico, che tira le bombe. Non è cattiveria: applaudire non gliel'ha insegnato nessuno. Con l'arpione gliele rimandi, e finiscono a chi ti segue." },
-            { who = "via", say = "Sulla sabbia si va piano, e se ci resti ti rimettiamo in pista noi, fermo a riflettere: ogni volta di più. Se scendi, ti ritiri. Se vinci, prendi la marmitta: era di un me che non aveva la macchina." },
+            { who = "via", say = "Sulla sabbia si va piano, e oltre il muro di gomme ti rimettiamo in pista noi, fermo a riflettere: ogni volta di più. Se scendi, ti ritiri. Se vinci, prendi la marmitta: era di un me che non aveva la macchina." },
         } },
         { "Chi corre?", {
             { who = "via", say = "Io, tre volte. Quello rosso sperona. Quello giallo vive attaccato al rampino. Quello blu perde olio, e dice che è una strategia." },

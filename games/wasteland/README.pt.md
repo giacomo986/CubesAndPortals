@@ -103,8 +103,8 @@ Entrega o anel para ela, e chega a Morte.
 ## O Grande Prêmio dos Moltiplicati
 
 Missão secundária, assim que se tem o buggy. À esquerda da estrada, depois da igrejinha, há um velho **autódromo**: duas voltas contra três triciclos, todos
-guiados pelo mesmo homem, que nunca sabe se venceu. Na areia, além das zebras, o buggy anda mais devagar, e depois dos pneus pela metade; após quatro segundos na areia,
-ou dois e meio depois dos pneus, se é posto de volta na pista e se fica
+guiados pelo mesmo homem, que nunca sabe se venceu. Na areia, além das zebras, o buggy só anda mais devagar. Depois do muro de pneus anda pela metade,
+e após dois segundos e meio se é posto de volta na pista e se fica
 parado, de 2 a 4 segundos, mais a cada vez. Quem fica preso aperta **N** e volta ao ponto mais próximo da pista, parado por um segundo e meio. Quem desce
 abandona.
 

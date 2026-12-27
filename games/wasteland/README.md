@@ -104,8 +104,8 @@ nothing before he is caught). He hands over the ring for her, and Death comes.
 ## The Grand Prix of the Moltiplicati
 
 A side mission, as soon as there is a buggy. Left of the road, past the little church, is an old **race track**: two laps against three trikes, all driven by
-the same man, who never knows whether he has won. On the sand, past the kerbs, the buggy goes slower, and past the tyres at half speed; after four seconds on the
-sand, or two and a half past the tyres, one is put back on the track and
+the same man, who never knows whether he has won. On the sand, past the kerbs, the buggy only goes slower. Past the wall of tyres it goes at half speed,
+and after two and a half seconds one is put back on the track and
 stands still for 2 to 4 seconds, longer each time. Whoever is stuck presses **N** and is back at the nearest point of the track, standing for a second and a
 half. Whoever gets out is out.
 

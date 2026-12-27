@@ -102,8 +102,8 @@ fino alla chiesetta: Tobia è legato lì, e ride ancora. Il velo di Lisandra, pr
 ## Il Gran Premio dei Moltiplicati
 
 Missione secondaria, appena si ha il buggy. A sinistra della strada, dopo la chiesetta, c'è un vecchio **autodromo**: due giri contro tre tricicli, tutti
-guidati dallo stesso uomo, che non sa mai se ha vinto. Sulla sabbia, oltre i cordoli, il buggy va più piano, e oltre le gomme a metà velocità; dopo quattro secondi sulla
-sabbia, o due e mezzo oltre le gomme, si viene rimessi in pista e si resta fermi,
+guidati dallo stesso uomo, che non sa mai se ha vinto. Sulla sabbia, oltre i cordoli, il buggy va soltanto più piano. Oltre il muro di gomme va a metà velocità,
+e dopo due secondi e mezzo si viene rimessi in pista e si resta fermi,
 da 2 a 4 secondi, di più ogni volta. Chi si incastra preme **N** e torna nel punto più vicino della pista, fermo per un secondo e mezzo. Chi scende si ritira.
 
 **Tre coppe**, ognuna più dura della precedente (più bombe, che scoppiano più largo: 3, 4 e 5 metri; attese più corte, avversari più veloci). Il **bronzo** dà 25 rottami e una marmitta che fa andare

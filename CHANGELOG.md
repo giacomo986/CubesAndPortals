@@ -22,7 +22,7 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   player too, slowing them (a sharp turn or the nitro snaps the rope); from the edge the locals throw bombs, with a red
   circle where they fall. The harpoon on whoever is ahead is now a slingshot, and on a bomb it sends it to whoever is behind.
   One of the three rams, one grapples, one leaks oil. There is a short way through the wrecks, and three cups: bronze, silver
-  and gold. Whoever leaves the track is slowed, then made to stand; **N** puts whoever is stuck back on it. The trikes' wheels turn. In a saved game the wasteland's land is made again, bag and missions kept.
+  and gold. The sand slows; whoever goes past the wall of tyres is put back on the track and made to stand; **N** puts whoever is stuck back on it. The trikes' wheels turn. In a saved game the wasteland's land is made again, bag and missions kept.
 - **For mods**: on a player's machine `core.mob_pos` gives the place the creature is drawn at, moving at every picture;
   `core.player_body` gives the number the others know a player's body by, for `core.body_spot`.
 
