@@ -115,7 +115,10 @@ function S.taunt(p: number, seen: number)
 end
 core.event.on("core:hit", function(ev)
     local p = ev.player :: number
-    S.hit(p, core.held_item(p), ev.target :: number, ev.killed == true)
+    local held = core.held_item(p)
+    -- Only what belongs to this world is worth anything.
+    if string.sub(held, 1, 9) ~= "cimitero:" then return end
+    S.hit(p, held, ev.target :: number, ev.killed == true)
 end)
 core.event.on("core:hurt", function(ev) S.struck(ev.player :: number) end)
 core.event.on("core:died", function(ev)

@@ -59,6 +59,9 @@ if serving then
     core.recipe_shapeless("archery:string", 4, "animals:wool")
     core.mob_drop("mobs:skeleton", ARROW, 2)
 
+    -- Somebody about to draw: a world with its own way of fighting may say no.
+    core.event.define("archery:pre_draw", { fields = { player = "number" }, cancellable = true })
+
     local FLIGHT = core.model_id("mobs:arrow")
     local since: { [number]: number } = {}   -- player -> when they began to draw
 
@@ -79,6 +82,9 @@ if serving then
     pull = function(p: number, down: boolean)
         if down then
             if core.held_item(p) ~= BOW then
+                return
+            end
+            if core.event.emit("archery:pre_draw", { player = p }) then
                 return
             end
             -- An arrow in the bag, and put back where it was.

@@ -8,6 +8,9 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 ## Non ancora uscito
 
 - Il protocollo è ancora 139. Vanno aggiornati sia client che server: ognuno fa la sua metà del primo punto.
+- **Cimitero: si combatte solo con le armi di quel mondo.** Pala, La Promessa e falce fanno combo e danno, il guanto colpisce
+  come prima. Con qualsiasi altro oggetto in mano non parte nessun colpo né luce, e l'arco non si tende: lo dice un avviso.
+  Per i mod: `archery:pre_draw`, che si può annullare.
 - **Il laboratorio dell'ingegnere è rifatto da capo.** Cinque luoghi: l'ingresso con sette serrature, l'officina con sette
   prove, lo studio con il nastro, la sala della macchina e la galleria a nord. In officina si ripara **Dado**, il vecchio
   robot assistente, che poi combatte accanto ai giocatori: può essere smontato, e si rimette in piedi riportandogli la
