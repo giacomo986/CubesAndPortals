@@ -38,6 +38,10 @@ local loads: { [number]: number } = {}      -- by body: what is on the roof
 local thrown: { { by: number, kind: number, tx: number, ty: number, tz: number, t: number, sx: number, sy: number, sz: number } } = {}
 local swung: { [number]: number } = {}
 local laughs = -9.0
+-- Tobia thrown: not on his truck; since when he is on a roof, in the core, and on his way back from where.
+local away, up, inside = false, -9.0, -9.0
+local back = { t = -9.0, x = 0.0, y = 0.0, z = 0.0, many = false }
+local HOME = 1.4
 type Puff = { x: number, y: number, z: number, t: number, s: number }
 local puffs: { Puff } = {}
 local ids: { [string]: number } = {}
@@ -84,7 +88,7 @@ core.event.on("core:net_message", function(ev)
         truck = { a = n(7), rate = n(8), t = n(9) }
         V.worlds[P.I].turn = turn
         for k = 1, 4 do gone[k] = string.sub(w[10], k, k) == "1" end
-        jam, horn, weak = n(11), n(12), n(13)
+        jam, horn, weak, away = n(11), n(12), n(13), n(14) == 1
     elseif w[1] == "strada_guida" then
         driving = w[2] == "1"
         core.view(if driving then 6.5 else 0)
@@ -117,7 +121,14 @@ core.event.on("core:net_message", function(ev)
         end
     elseif w[1] == "strada_botto" then table.insert(booms, { x = n(2), y = n(3), z = n(4), t = V.clock, s = 11 })
     elseif w[1] == "strada_vuoto" then empty[n(2)] = n(3)
-    elseif w[1] == "strada_carico" then loads[n(2)] = if n(3) > 0 then n(3) else nil
+    elseif w[1] == "strada_carico" then
+        loads[n(2)] = if n(3) > 0 then n(3) else nil
+        if n(3) == P.TOBIA then up, away = V.clock, true end
+    elseif w[1] == "strada_dentro" then inside = V.clock
+    elseif w[1] == "strada_fuori" then
+        back = { t = V.clock, x = n(2), y = n(3), z = n(4), many = n(5) == 1 }
+        inside, away = -9, false
+        if back.many then table.insert(booms, { x = back.x, y = back.y, z = back.z, t = V.clock, s = 22 }) end
     elseif w[1] == "strada_lancio" then
         table.insert(thrown, { by = n(2), kind = n(6), tx = n(3), ty = n(4), tz = n(5), t = V.clock, sx = 0, sy = 0, sz = 0 })
         if n(2) == 0 then gun.fired = V.clock end
@@ -155,8 +166,10 @@ end)
 -- What to do now, under the enemy's notches.
 function S.hint(bare: boolean): string
     if not driving then return "Sali sul buggy, accanto al portale" end
+    if loads[0] == P.TOBIA then return "Guarda il nocciolo e lancia Tobia: tasto sinistro" end
+    if V.clock - inside < P.INSIDE + 0.5 then return "Tobia è nel nocciolo, e non è solo" end
     if loads[0] then return if bare then "Guarda il nocciolo e lancia: tasto sinistro" else "Lancia la carcassa contro il muro: tasto sinistro" end
-    if bare then return "Mira al nocciolo: tasto sinistro, arpione" end
+    if bare then return if away then "Mira al nocciolo: tasto sinistro, arpione" else "Arpiona Tobia sul suo camion e lancialo nel nocciolo: tasto sinistro" end
     if strain >= 0 then
         return if round == 3 then "Corda tesa: vai nel verso opposto a Tobia!" else "Corda tesa: vai nel verso opposto al muro!"
     end
@@ -288,6 +301,81 @@ local function one(id: number, dt: number)
         put("arpione", px, py, pz, math.atan2(-(s.tx - gx), -(s.tz - gz)), 2.2)
     end
 end
+local function person(x: number, y: number, z: number, yaw: number, clip: string, at: number, eyes: string, mouth: string, scale: number?, alpha: number?)
+    core.render.model(model("tobia"), x, y, z, yaw, scale or 1, 0, 0, 0, alpha or 1, nil, clip, at)
+    core.render.model(model("tobia_eyes_" .. eyes), x, y, z, yaw, scale or 1, 0, 0, 0, alpha or 1, nil, clip, at, nil, nil, nil, model("tobia"))
+    core.render.model(model("tobia_mouth_" .. mouth), x, y, z, yaw, scale or 1, 0, 0, 0, alpha or 1, nil, clip, at, nil, nil, nil, model("tobia"))
+end
+-- Where he stands on his truck.
+local function deck(): (number, number, number)
+    local b = P.turn(truck, V.t)
+    local way = if truck.rate >= 0 then 1 else -1
+    local r = P.TRUCK
+    return X + math.sin(b) * r - math.cos(b) * way * 1.2, G + 2.92, P.Z + math.cos(b) * r + math.sin(b) * way * 1.2
+end
+-- The k-th of him round the core, that far from it, from its middle.
+local function round_it(k: number, r: number): (number, number, number)
+    local h = 1 - 2 * ((k * 0.618034) % 1)
+    local c = k * 2.39996 + V.clock * (if k % 2 == 0 then 0.9 else -0.7)
+    local f = math.sqrt(math.max(0, 1 - h * h))
+    return math.sin(c) * f * r, h * r * 0.8, math.cos(c) * f * r
+end
+local FITS: { { clip: string, long: number } } = { { clip = "pesa_colpito", long = 1.0 }, { clip = "laugh", long = 3.0 }, { clip = "bocca_vola", long = 0.5 }, { clip = "bug_ride", long = 1.2 } }
+local function him()
+    -- Up on the roof of whoever took him.
+    for id, kind in loads do
+        if kind ~= P.TOBIA then continue end
+        local x, y, z, yaw = core.body_spot(id, 0, 1.75, -1.15, 0, 0, 0)
+        if x == nil then continue end
+        local u = soft((V.clock - up) / 0.55)
+        if u < 1 then
+            local ax, ay, az = deck()
+            person(ax + (x - ax) * u, ay + (y - ay) * u + math.sin(u * math.pi) * 6, az + (z - az) * u, V.clock * 9, "bocca_vola", V.clock % 0.5, "scared", "open", 1.35)
+        else
+            person(x, y, z, yaw, "dorso_surf", V.clock % 1.4, if V.clock % 3.7 < 0.13 then "shut" else "plain", "plain", 1.2)
+        end
+    end
+    -- In the core: one, two, four, and so on, each laughing at every blow.
+    local t = V.clock - inside
+    local cx, cy, cz = X + 0.5, G + P.CORE, P.Z
+    if t < P.INSIDE + 0.6 then
+        local a = P.turn(turn, V.t)
+        local step = P.INSIDE / 6
+        local many = math.min(P.MANY, 2 ^ (t // step + 1))
+        for k = 1, many do
+            local born = if k < 3 then 0 else (math.ceil(math.log(k, 2) - 1e-6) - 1) * step
+            local fresh = math.clamp((t - born) / 0.3, 0, 1)
+            -- They come out of both faces of the wall, where whoever threw him sees them.
+            local side = if k % 2 == 0 then 1 else -1
+            local r = if k < 3 then 0 else 2 + 11 * math.sqrt(k / P.MANY)
+            local c = k * 2.39996 + V.clock * 0.8 * side
+            local px, py, pz = wall(a, math.cos(c) * r * soft(fresh), P.CORE - 2 + math.sin(c) * r * 0.85 * soft(fresh), side * (8 + r * soft(fresh) + math.sin(V.clock * 14 + k) * 0.5))
+            local fit = FITS[k % #FITS + 1]
+            person(px, py, pz, a + (if side > 0 then math.pi else 0), fit.clip, (V.clock + k * 0.37) % fit.long, if k % 3 == 0 then "shut" else "happy", "open", 2.4)
+            if fresh < 1 then fx("smoke", px, py + 2, pz, 3.4, 214, 178, 255, 200 * (1 - fresh) // 1, fresh) end
+        end
+        local beat = t / step % 1
+        fx("ring", cx, cy, cz, 6 + t * 3, 214, 178, 255, 255 * (1 - beat) // 1, beat)
+        fx("sparks", cx, cy, cz, 7 + t * 2, 255, 200, 120, 255, beat)
+    end
+    -- Out of it: all of them every way, and the one that counts back to his truck.
+    local u = (V.clock - back.t) / HOME
+    if u < 1 then
+        local ax, ay, az = deck()
+        local s = soft(u)
+        local x, y, z = back.x + (ax - back.x) * s, back.y + (ay - back.y) * s + math.sin(u * math.pi) * 9, back.z + (az - back.z) * s
+        person(x, y, z, V.clock * 7, "bocca_vola", V.clock % 0.5, "happy", "open", 1.35)
+        fx("smoke", x, y + 1, z, 1.6, 214, 178, 255, 150, 0.4)
+        if back.many then
+            for k = 2, P.MANY do
+                local px, py, pz = round_it(k, 13 + u * 32)
+                local v = math.clamp(u * 1.25 - k % 5 * 0.05, 0, 1)
+                if v < 0.8 then person(back.x + px, back.y + py + u * 7 - u * u * 16, back.z + pz, V.clock * 8 + k, "bocca_vola", (V.clock + k * 0.1) % 0.5, "scared", "open", 2.4)
+                else fx("smoke", back.x + px, back.y + py + u * 7 - u * u * 16, back.z + pz, 3, 214, 178, 255, 200 * (1 - v) * 5 // 1, v) end
+            end
+        end
+    end
+end
 -- What has been taken off the road, how big and how high it sits.
 local SIZE = { jeep_wreck = 0.42, ruota = 0.85, rottame = 1.0 } :: { [string]: number }
 local function load(kind: number, x: number, y: number, z: number, yaw: number, pitch: number, roll: number, k: number)
@@ -307,7 +395,9 @@ local function throwing()
             fx("glow", x, G + 4.2 + math.sin(V.clock * 3 + k) * 0.2, z, 0.8, 120, 214, 255, 255, 0.2)
         end
     end
+    him()
     for id, kind in loads do
+        if kind == P.TOBIA then continue end
         local x, y, z, a, b, c = core.body_spot(id, 0, 3.2 + math.sin(V.clock * 9) * 0.04, -0.5, 0.4, 0, 0)
         if x then load(kind, x, y, z, a, b, c, 1) end
     end
@@ -318,7 +408,8 @@ local function throwing()
         end
         local u = math.clamp((V.clock - o.t) / 0.7, 0, 1)
         local x, y, z = o.sx + (o.tx - o.sx) * u, o.sy + (o.ty - o.sy) * u + math.sin(u * math.pi) * 3, o.sz + (o.tz - o.sz) * u
-        load(o.kind, x, y, z, V.clock * 9, V.clock * 7, 0, 1 + u * 0.8)
+        if o.kind == P.TOBIA then person(x, y, z, V.clock * 9, "bocca_vola", V.clock % 0.5, "scared", "open", 1.35 + u * 0.35)
+        else load(o.kind, x, y, z, V.clock * 9, V.clock * 7, 0, 1 + u * 0.8) end
         fx("smoke", x, y, z, 2.2, 150, 122, 88, 120, 0.4)
     end
     for _, b in bombs do
@@ -392,11 +483,6 @@ local function gear(a: number, along: number, up: number, face: number, r: numbe
         end
     end
     fx("glow", x, y, z, 1.2, 214, 130, 255, 230, 0.2)
-end
-local function person(x: number, y: number, z: number, yaw: number, clip: string, at: number, eyes: string, mouth: string, scale: number?, alpha: number?)
-    core.render.model(model("tobia"), x, y, z, yaw, scale or 1, 0, 0, 0, alpha or 1, nil, clip, at)
-    core.render.model(model("tobia_eyes_" .. eyes), x, y, z, yaw, scale or 1, 0, 0, 0, alpha or 1, nil, clip, at, nil, nil, nil, model("tobia"))
-    core.render.model(model("tobia_mouth_" .. mouth), x, y, z, yaw, scale or 1, 0, 0, 0, alpha or 1, nil, clip, at, nil, nil, nil, model("tobia"))
 end
 local GEARS = { { -4.0, 8.5, 4.0 }, { 4.6, 7.0, 3.4 } }
 local DECK = 1.92                           -- the truck's
@@ -492,8 +578,13 @@ core.render.pass("soglia:strada", 105, function()
         local laugh = V.clock - laughs
         local ex, _, ez = core.player_pos(1)
         local face = if ex and ez then math.atan2(-(ex - lx), -(ez - lz)) else yaw
-        person(lx, ly, lz, face, if laugh < 1.1 then "copia_esce" else "idle", if laugh < 1.1 then laugh else V.clock % 2,
-            if V.clock % 4.3 < 0.13 then "shut" elseif phase == "fine" then "sad" else "plain", if laugh < 0.8 then "open" else "plain", 1.35)
+        if not away and V.clock - back.t > HOME then person(lx, ly, lz, face, if laugh < 1.1 then "copia_esce" else "idle", if laugh < 1.1 then laugh else V.clock % 2,
+            if V.clock % 4.3 < 0.13 then "shut" elseif phase == "fine" then "sad" else "plain", if laugh < 0.8 then "open" else "plain", 1.35) end
+        -- The core is open: he is what to throw.
+        if driving and q.bare > 0 and not away and loads[0] == nil and V.clock - back.t > HOME then
+            fx("ring", lx, ly + 0.2, lz, 3.4 + math.sin(V.clock * 5) * 0.4, 255, 206, 96, 255, 0.3)
+            fx("glow", lx, ly + 4.6 + math.sin(V.clock * 3) * 0.3, lz, 1.4, 255, 206, 96, 255, 0.2)
+        end
         for _, t0 in copies do
             local u = math.clamp((V.clock - t0) / 1.3, 0, 1)
             local wx, wy, wz = wall(a, 0.6, 7.0, (P.FACE + 1.6) * (if math.cos(b - a) >= 0 then 1 else -1))

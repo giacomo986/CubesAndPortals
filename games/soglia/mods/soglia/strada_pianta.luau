@@ -20,6 +20,10 @@ P.PULLS = 2.1                               -- seconds of a good pull for a plat
 P.BOMB = 2.6                                -- seconds a bomb is on its way
 P.STRIKE, P.SOON = 0.75, 1.5                -- struck back from that long before it is here; and when it is only too soon
 P.LOADS = { "jeep_wreck", "ruota", "rottame", "ruota", "jeep_wreck", "rottame", "ruota", "rottame" }  -- what lies on the road
+P.TOBIA = 99                                -- what is on the roof, when it is him
+P.MANY = 32                                 -- of him, in the core, before it bursts
+P.PER_TOBIA = 4                             -- what he takes off it, in as many blows
+P.INSIDE = 2.9                              -- seconds he is in there
 P.NEW = 14                                  -- seconds before there is another where one was
 -- Where the k-th of them lies, from the arena's middle.
 function P.lies(k: number): (number, number)

@@ -43,7 +43,7 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   persona, la combo lancia in aria i pezzi del muro e Lisandra li falcia; nella wasteland il muro gira in mezzo a una strada ad anello, e
   dal buggy gli si strappano le piastre con l'arpione, con le copie di Tobia lanciate negli ingranaggi. Un colpo buono da una parte apre
   un punto debole dall'altra. Lisandra combatte anche da sola, fra cripte, cappelle e tombe; nella wasteland si rimandano indietro le bombe
-  del muro (destro, quando il cerchio si chiude) e si arpionano le carcasse per lanciargliele.
+  del muro (destro, quando il cerchio si chiude) e si arpionano le carcasse per lanciargliele. Quando il nocciolo si scopre si può arpionare Tobia e lanciarlo dentro: si moltiplica, fa moltissimi danni e torna sul suo camion.
 - **La fine, e le nozze.** Dalla leva del laboratorio si passa all'ultima battaglia, in una partita normale. Le anime rimesse in ordine nel
   cimitero e nella wasteland si contano insieme (`mods/pact`): la Morte, sull'anello, dice quante ne mancano, e alla fine decidono la sorte
   degli sposi; ne bastano 21 delle 31 che ci sono oggi. La Morsalto della battaglia è quella potenziata dal giocatore, e il finale la

@@ -42,7 +42,7 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   combo throws pieces of it up to Lisandra, who reaps them; in the wasteland it runs round a ring road, and from a buggy its plates are
   torn off with the harpoon, with Tobia's copies thrown into its gears. A good blow on one side opens a weak spot on the other.
   Lisandra fights on her own as well, among crypts, chapels and tombs; in the wasteland the wall's bombs are struck back (right button, as the
-  circle closes) and wrecks are harpooned and thrown at it.
+  circle closes) and wrecks are harpooned and thrown at it. When the core is bare, Tobia himself can be harpooned and thrown in: he multiplies, does a great deal of damage, and goes back to his truck.
 - **The end, and the wedding.** From the laboratory's lever one goes on to the last battle, in an ordinary game. The souls put right in the
   graveyard and in the wasteland are counted together (`mods/pact`): Death, on the ring, says how many are missing, and in the end they decide
   what becomes of the bride and groom; 21 of the 31 there are today are enough. The Morsalto in the battle is the one the player has

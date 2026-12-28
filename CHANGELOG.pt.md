@@ -43,7 +43,7 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   pessoa, o combo lança pedaços dela para o alto e a Lisandra os ceifa; na wasteland a parede gira no meio de uma estrada em anel, e do
   buggy arrancam-se as placas com o arpão, com as cópias do Tobia lançadas nas engrenagens. Um bom golpe de um lado abre um ponto fraco
   do outro. A Lisandra também luta sozinha, entre criptas, capelas e túmulos; na wasteland devolvem-se as bombas da parede (botão direito,
-  quando o círculo se fecha) e arpoam-se carcaças para jogar nela.
+  quando o círculo se fecha) e arpoam-se carcaças para jogar nela. Quando o núcleo se abre, dá para arpoar o próprio Tobia e lançá-lo lá dentro: ele se multiplica, causa um dano enorme e volta para o seu caminhão.
 - **O fim, e o casamento.** Da alavanca do laboratório se passa à última batalha, em uma partida normal. As almas postas em ordem no
   cemitério e na wasteland são contadas juntas (`mods/pact`): a Morte, no anel, diz quantas faltam, e no fim elas decidem a sorte dos
   noivos; bastam 21 das 31 que existem hoje. A Morsalto da batalha é a que o jogador melhorou, e o final a deixa como nova. Depois dos

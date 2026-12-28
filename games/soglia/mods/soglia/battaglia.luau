@@ -497,6 +497,13 @@ end
 local BATTLE = {
     there = there, tells = tells, sound = sound, hurts = hurts, ground = ground, cracks = cracks, core = core_hit,
     bare = function(i: number): boolean return worlds[i].bare > 0 end,
+    -- It does not close for that long yet, unless it has had enough.
+    holds = function(i: number, secs: number)
+        local w = worlds[i]
+        if w.bare <= 0 or w.bare >= T + secs then return end
+        w.bare = T + secs
+        core.net.send(0, state(i))
+    end,
     still = function(i: number): boolean return OWN[i] ~= nil and OWN[i].still == true end,
     -- Up, or just down again: nobody to strike.
     floats = function(p: number): boolean

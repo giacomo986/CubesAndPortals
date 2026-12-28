@@ -118,7 +118,12 @@ destro al momento giusto, la bomba torna indietro; troppo presto non vale. L'arp
 jeep): restano sospese sopra il buggy e il sinistro le lancia contro il muro. Nel secondo atto una carcassa blocca gli ingranaggi per 6
 secondi, come una copia di Tobia.
 
-A nocciolo scoperto, due arpioni, oppure bombe e carcasse. Chi cade torna in strada più avanti e perde la corda.
+**Lanciare Tobia** (chiesto da Giacomo il 28 dicembre). A nocciolo scoperto Tobia, sul camion, è segnato d'oro: lo si arpiona (o ci si
+affianca e si suona) e sale sul tetto del buggy; col sinistro, mirando al nocciolo, lo si lancia dentro. Là si moltiplica fino a 32, toglie
+quattro tacche in tre secondi (un atto intero, da solo) ed esce portandosi via una piastra dell'atto dopo; le copie svaniscono e lui torna
+sul camion. Se si sbaglia mira torna sul camion e si può riprovare. Finché è sul tetto o dentro, il nocciolo resta aperto.
+
+Tutto il resto, a nocciolo scoperto, vale meno: arpione e bomba una tacca, carcassa due. Chi cade torna in strada più avanti e perde la corda.
 
 `/battaglia 3 1`-`3 3`, `/battaglia 4 1`-`4 3`. In questi due mondi l'eco non viene e non restano frammenti da raccogliere: le mani sono già
 occupate. Codice: `cimi.luau`, `cimi_pianta.luau`, `cimi_schermo.luau`; `strada.luau`, `strada_pianta.luau`, `strada_schermo.luau`.
