@@ -33,7 +33,7 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   litigano su chi accende la miccia, e l'ultima porta si apre nel nocciolo.
 - **Il laboratorio della battaglia** (`/battaglia 5`). La stanza gira con la gabbia, un quarto alla volta, e una parete diventa
   il pavimento: su ogni lato c'è un freno da tirare. Poi Dado tiene ferma la gabbia e una piastra lancia dentro, davanti al
-  nocciolo. Per i mod: `core.view_roll(gradi, true)` inclina la vista in prima persona.
+  nocciolo. Oppure si lancia Dado (tasto destro): è un dado, rimbalza da una parete all'altra, e ogni volta che gli si gira la stanza sotto ricade sul nocciolo più grande. È truccato. Per i mod: `core.view_roll(gradi, true)` inclina la vista in prima persona.
 - **La valle della battaglia** (`/battaglia 6`). Rossi e blu insieme contro la legione e contro la mano, che cala come un pugno
   di blocchi: farla cadere sulle cariche, portare i colpi dei rossi al carro dei blu, salirle sulle nocche mentre Basoalth la
   tiene giù.

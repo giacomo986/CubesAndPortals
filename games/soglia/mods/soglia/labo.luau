@@ -14,6 +14,10 @@
 --      and the echo go for: taken apart, he is put together by staying near him.
 --
 -- What is done to the seams, or to the echo, hurries the next turn.
+--
+-- And while the cage is held, Dado himself can be taken up (right button) and thrown in: a die. He goes from the core to a wall;
+-- turn the room while he is on it (either button) and that wall is the ceiling, and down he comes, bigger every time.
+-- Five walls, and he stops on a face. He is loaded.
 local L = require("./layout")
 local M = require("./mondi")
 local P = require("./labo_pianta")
@@ -23,18 +27,20 @@ local X = M.LIST[I].x
 Q.I = I
 Q.PER = 4                                   -- hits on the core each time it is held
 Q.title = "scariche"
+Q.late = 0.0
 local EVERY = 24.0                          -- seconds from one turn to the next
 local HOLD = { 3.0, 6.0, 9.0 }              -- seconds Dado takes to get hold of it, by round
 local MEND = 3.0                            -- seconds near him to put him together
 local WHOLE = 4                             -- blows he takes
 
 core.register_mob("soglia:dado", core.register_model("soglia:dado", "dado.gltf"), 1000, 5.2, "worker", 0, 1, 1, "", 1, nil, false, nil, false, "soglia:never")
+core.register_model("soglia:dado_tiro", "dado_tiro.gltf")
 core.register_mob("soglia:scarto", core.register_model("soglia:scarto", "scarto.gltf"), 20, 5.0, "worker", 0, 1, 1, "", 1, nil, false, nil, false, "soglia:never")
 
 type Battle = {
     there: (i: number) -> { number }, tells: (i: number, text: string) -> (), sound: (i: number, name: string) -> (),
-    hurts: (p: number, n: number) -> (), bares: (i: number) -> (), points: (i: number) -> number, count: () -> number, open: (i: number) -> boolean,
-    waits: (i: number, secs: number) -> (), moves: (i: number, to: (x: number, y: number, z: number) -> (number, number, number)) -> (),
+    hurts: (p: number, n: number) -> (), bares: (i: number) -> (), bare: (i: number) -> boolean, holds: (i: number, secs: number) -> (), core: (i: number, n: number) -> (), points: (i: number) -> number, count: () -> number, open: (i: number) -> boolean,
+    waits: (i: number, secs: number) -> (), alone: (i: number, secs: number) -> (), moves: (i: number, to: (x: number, y: number, z: number) -> (number, number, number)) -> (),
 }
 type Scarto = { id: number, does: string, t: number, tx: number, tz: number, struck: boolean, x: number, y: number, z: number }
 local B: Battle
@@ -47,6 +53,7 @@ local pulled: { boolean } = {}
 local cracks, hold, empty, was = 0.0, 0.0, 0.0, 1
 local dado, dado_hp, dado_down, dado_safe, mended = 0, WHOLE, false, 0.0, 0.0
 local clip = ""
+local giddy = 0.0
 local scarti: { Scarto } = {}
 local shelf = false
 local flying: { [number]: { t: number, high: boolean } } = {}
@@ -54,6 +61,10 @@ local said: { { t: number, text: string } } = {}
 local spoken = 0.0
 local after: { { t: number, run: () -> () } } = {}
 
+-- Dado as a die. does: "" | "mano" | "volo" | "parete" | "gira" | "scivola" | "salta" | "fermo" | "torna"; till when; on how many
+-- walls he has been, how many times well; on which wall (-1 left, 1 right); how many turns the act after this one is spared.
+local die = { does = "", at = 0.0, till = 0.0, n = 0, good = 0, side = -1, early = 0.0, blows = 0 }
+local prize = false
 function Q.mine(id: number): boolean
     local kind = core.mob_kind(id)
     return kind == "soglia:dado" or kind == "soglia:scarto"
@@ -130,6 +141,7 @@ local function clears()
     for _, s in scarti do core.mob_remove(s.id) end
     dado, scarti, after, clip = 0, {}, {}, ""
     dado_hp, dado_down, mended = WHOLE, false, 0
+    die.does, prize = "", false
     hush()
 end
 local function comes(): boolean
@@ -142,7 +154,7 @@ local FALLS = { "Testa qui. Il resto là. Venite voi, io non posso.", "Smontato.
 local HIT = { "Ahi. Annotato.", "Quel pannello era originale.", "Sto lavorando." }
 -- A blow on him. Taken apart he lets go.
 local function knocks(n: number)
-    if dado == 0 or dado_down or T < dado_safe then return end
+    if dado == 0 or dado_down or T < dado_safe or die.does ~= "" then return end
     dado_safe = T + 1.5
     dado_hp -= n
     sound("dado_colpo", P.DADO[1], 2, P.DADO[2])
@@ -161,6 +173,10 @@ end
 
 local function begins(first: boolean)
     cracks, hold, pulled = 0, 0, {}
+    Q.late = 0
+    -- On his way back he pulled one himself.
+    if prize then pulled[P.WANTS[round()][1]] = true end
+    prize = false
     goes("freni")
     next_turn = T + EVERY - 4
     if not first then return end
@@ -257,6 +273,148 @@ local function falls(dir: number)
     sends()
 end
 
+-- ------------------------------------------------ the die
+local function dies(does: string, secs: number)
+    die.does, die.at, die.till = does, T, T + secs
+    B.tells(I, string.format("labo_dado\t%s\t%.2f\t%d\t%d\t%d", does, T, die.n, die.good, die.side))
+end
+local CX, CY, CZ = P.CORE_AT[1], P.CORE_AT[2], P.CORE_AT[3]
+local function strikes(n: number)
+    sound("lamiera_urto", CX, CY, CZ + 8)
+    B.sound(I, "dado_colpo")
+    if n > 0 and phase == "aperto" then B.core(I, n) end
+end
+-- The room goes over once, quick, and nobody with it: what was on the left or on the right is over their heads.
+local function whirls()
+    local dir = -die.side
+    q = (q + dir) % 4
+    core.storage_set("labo", tostring(q))
+    paints(q)
+    for _, p in B.there(I) do
+        local x, y, z = core.player_pos(p)
+        if x and z > -30 and not free(x, y, z) then
+            core.no_fall(p, 3)
+            core.player_place(p, X + 0.5, G + 1.1, -21, 0, 0.2, -1)
+        end
+    end
+    for _, s in scarti do core.mob_place(s.id, X + (if s.x > X then 12 else -12), G + 3, math.clamp(s.z, -14, 18)) end
+    B.tells(I, `labo_girata\t{q}\t1`)
+end
+local function comes_home()
+    dies("torna", P.HOME)
+    later(P.HOME, function()
+        if dado == 0 then return end
+        die.does = ""
+        core.mob_place(dado, X + P.DADO[1], G + 1, P.DADO[2])
+        core.mob_face(dado, X, P.DADO[2] + 12)
+        acts("dad_apre")
+        sound("dado_torna", P.DADO[1], 2, P.DADO[2])
+        giddy = T + 2.2
+    end)
+end
+local function taken()
+    if phase ~= "aperto" or die.does ~= "" or dado == 0 or dado_down or T < giddy or not B.bare(I) then return end
+    die.n, die.good, die.side, die.early, die.blows = 0, 0, -1, 0, 0
+    B.holds(I, 34)
+    B.waits(I, 40)
+    B.alone(I, 30)
+    hush()
+    says(0, "Attenzione alle viti.")
+    acts("dad_piega")
+    -- The ledge is in the way of seeing it, if nobody is on it.
+    local inside = false
+    for _, p in B.there(I) do
+        local _, _, z = core.player_pos(p)
+        if flying[p] or (z and z < -30) then inside = true end
+    end
+    if not inside then ledge(false) end
+    dies("mano", P.FOLDS)
+end
+local function wall()
+    die.n += 1
+    die.side = -die.side
+    dies("parete", P.STAYS)
+    sound("dado_colpo", CX + die.side * 14, CY, CZ)
+    if die.n == 1 then
+        hush()
+        says(0, "Sulla parete! Adesso girate la stanza!")
+    end
+end
+-- He has come down on it.
+local function lands()
+    strikes(if die.n % 2 == 0 then 1 else 0)
+    if die.does == "" or die.does == "torna" then return end
+    if die.n < P.WALLS then
+        dies("salta", P.HOPS)
+        if die.n == 3 and die.good >= 2 then
+            hush()
+            says(0, "Sto crescendo. È imbarazzante.")
+        end
+        return
+    end
+    Q.late = 5.5
+    dies("fermo", 99)
+    hush()
+    spoken = T + P.ONE - 0.1
+    says(0, "Uno.")
+    spoken = T + P.SIX - 0.1
+    says(0, "...No. Sei.")
+end
+local function rolls()
+    if die.does == "" then return end
+    -- He is not to be seen meanwhile.
+    if die.does ~= "mano" and die.does ~= "torna" and dado ~= 0 then core.mob_place(dado, X + P.DADO[1], G + 50, P.DADO[2]) end
+    if die.does == "fermo" then
+        local all = if die.good >= 3 then 2 else 1
+        while die.blows < all and T >= die.at + P.BLOWS[die.blows + 1] do
+            die.blows += 1
+            prize = true
+            local last = die.blows == all
+            B.sound(I, if last then "cannonata" else "botto")
+            strikes(1)
+            if last and die.does == "fermo" then
+                -- Not enough, this time: the core is still there, for a while.
+                prize = false
+                comes_home()
+                B.holds(I, 11)
+                ledge(true)
+                hush()
+                says(1.4, "Sei, ma piccolo. Finite voi: la piastra è là.")
+            end
+            if die.does ~= "fermo" then break end
+        end
+        return
+    end
+    if T < die.till then return end
+    if die.does == "mano" then
+        dies("volo", P.FLIES)
+        sound("lancio", P.DADO[1], 2, P.DADO[2])
+    elseif die.does == "volo" then
+        strikes(0)
+        dies("salta", P.HOPS)
+    elseif die.does == "salta" then wall()
+    elseif die.does == "parete" then dies("scivola", P.DROPS)       -- nobody turned it
+    elseif die.does == "gira" then lands()
+    elseif die.does == "scivola" then lands() end
+end
+core.event.on("core:used_mob", function(ev)
+    if dado == 0 or ev.target ~= dado then return end
+    ev.cancel = true
+    taken()
+end)
+core.event.on("core:net_message", function(ev)
+    if ev.text ~= "labo_gira" or die.does == "" or phase ~= "aperto" or not table.find(B.there(I), ev.player :: number) then return end
+    if die.does ~= "parete" then
+        if die.does == "salta" then die.early = T + 0.5 end     -- too soon
+        return
+    end
+    if T < die.early then return end
+    die.good += 1
+    dies("gira", P.ROLLS + P.DROPS)
+    B.sound(I, "macchina")
+    later(P.ROLLS, function() if die.does == "gira" then whirls() end end)
+end)
+
 -- ------------------------------------------------ its core
 function Q.cracks(n: number)
     if phase ~= "freni" or turning then return end
@@ -264,7 +422,7 @@ function Q.cracks(n: number)
     if cracks >= Q.need() then turns() end
 end
 -- Whether a shot from there gets to the core.
-function Q.reaches(_x: number, _y: number, z: number): boolean return z < P.IN_CAGE end
+function Q.reaches(_x: number, _y: number, z: number): boolean return z < P.IN_CAGE and die.does == "" end
 local function grips()
     for _, s in P.WANTS[round()] do if not pulled[s] then return end end
     hold = 0
@@ -279,6 +437,7 @@ function Q.opened()
     goes("aperto")
     hush()
     says(0.3, if round() == 1 then "Presa! Sulla piastra: vi lancio dentro. Da fuori non passa niente." else "Ferma. Sulla piastra, svelti!")
+    says(0, "Oppure lanciate me. Sono un dado, è il mio mestiere.")
 end
 local function back(p: number)
     flying[p] = nil
@@ -300,7 +459,11 @@ end
 function Q.hidden()
     empties()
     local r = round()
-    if r == was then says(0, "Si è liberata. Riproviamo: i freni si tirano di nuovo.") end
+    if die.does ~= "" and die.does ~= "torna" then
+        comes_home()
+        says(P.HOME + 0.3, "Truccato? Calibrato.")
+        if prize then says(0, "E tornando ho tirato un freno. Prego.") end
+    elseif r == was then says(0, "Si è liberata. Riproviamo: i freni si tirano di nuovo.") end
     begins(r ~= was)
     was = r
     next_turn = T + 6
@@ -312,8 +475,14 @@ function Q.closed()
     hush()
     for _, s in scarti do core.mob_remove(s.id) end
     scarti = {}
-    acts("saluta")
-    later(4.5, clears)
+    local long = 0.0
+    if die.does ~= "" then
+        comes_home()
+        says(P.HOME + 0.3, "Truccato? Calibrato.")
+        long = 3.6
+    end
+    later(long, function() acts("saluta") end)
+    later(long + 4.5, clears)
 end
 function Q.resets()
     if B == nil then return end
@@ -497,6 +666,14 @@ local function mends(list: { number }, dt: number)
 end
 
 local sweep = 0.0
+local function talks()
+    local s = said[1]
+    if s and T >= s.t then
+        table.remove(said, 1)
+        sound("dado_parla", P.DADO[1], 2, P.DADO[2])
+        B.tells(I, `dice\tDado: «{s.text}»`)
+    end
+end
 function Q.tick(t: number, dt: number, battle: Battle)
     T, B = t, battle
     for k = #after, 1, -1 do
@@ -510,6 +687,7 @@ function Q.tick(t: number, dt: number, battle: Battle)
     if phase == "fine" then
         -- Whoever is on their way into the cage as it goes.
         for p in flying do back(p) end
+        talks()
         return
     end
     if #list == 0 or not B.open(I) then
@@ -531,12 +709,8 @@ function Q.tick(t: number, dt: number, battle: Battle)
         was = round()
         if phase ~= "aperto" then begins(true) end
     end
-    local s = said[1]
-    if s and T >= s.t then
-        table.remove(said, 1)
-        sound("dado_parla", P.DADO[1], 2, P.DADO[2])
-        B.tells(I, `dice\tDado: «{s.text}»`)
-    end
+    talks()
+    rolls()
     if turning and T >= turning.at + P.TURN then falls(turning.dir) end
     if phase == "freni" then
         if not turning and T > next_turn then turns() end
@@ -545,7 +719,7 @@ function Q.tick(t: number, dt: number, battle: Battle)
         if not dado_down then hold += dt end
         if hold >= HOLD[round()] then B.bares(I) end
     end
-    if not dado_down then acts(if turning then "paura" elseif phase == "blocca" or phase == "aperto" then "regge" elseif #said > 0 or T < spoken then "talk" else "") end
+    if not dado_down and die.does == "" and T > giddy then acts(if turning then "paura" elseif phase == "blocca" or phase == "aperto" then "regge" elseif #said > 0 or T < spoken then "talk" else "") end
     bites(list)
     throws(list)
     mends(list, dt)
@@ -556,6 +730,7 @@ function Q.tick(t: number, dt: number, battle: Battle)
     -- Whoever stays up on a wall's things gets down when they like.
     for _, p in list do core.no_fall(p, 3) end
     sends()
+    if die.does ~= "" or T < giddy then return end
     if clip == "" or clip == "talk" then
         local x, _, z = core.player_pos(list[1])
         if x then core.mob_face(dado, x, z) end

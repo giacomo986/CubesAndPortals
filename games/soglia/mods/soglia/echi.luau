@@ -135,6 +135,17 @@ function E.throws(p: number, i: number, secs: number, body: number, echo: number
     table.insert(flying, { i = i, t = T + secs, p = p, body = body, echo = echo or 0 })
     return true
 end
+-- Out of the way, for so long: something is to be seen.
+function E.away(i: number, secs: number)
+    for k = #echoes, 1, -1 do
+        local e = echoes[k]
+        if e.i == i then
+            B.tells(i, string.format("ecorotta\t%d\t%.1f\t%.1f", e.id, e.x, e.z))
+            gone(k)
+        end
+    end
+    again[i] = math.max(again[i] or 0, T + secs)
+end
 function E.clears(i: number?)
     for k = #echoes, 1, -1 do if i == nil or echoes[k].i == i then gone(k) end end
     for k = #lying, 1, -1 do if i == nil or lying[k].i == i then drops(k) end end

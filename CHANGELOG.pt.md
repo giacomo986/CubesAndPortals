@@ -32,7 +32,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   Com o núcleo aberto, mais três montes fazem a bomba grande do Pepe: Bruno a faz cair entre duas portas, cada vez mais rápido, enquanto
   os dois discutem quem acende o pavio, e a última porta se abre dentro do núcleo.
 - **O laboratório da batalha** (`/battaglia 5`). A sala gira com a jaula, um quarto por vez, e uma parede vira o chão: em cada
-  lado há um freio para puxar. Depois Dado segura a jaula e uma placa lança você para dentro, diante do núcleo. Para mods:
+  lado há um freio para puxar. Depois Dado segura a jaula e uma placa lança você para dentro, diante do núcleo.
+  Ou se joga o próprio Dado (botão direito): ele é um dado, quica de parede em parede, e cada vez que a sala gira sob ele cai maior sobre o núcleo. É viciado. Para mods:
   `core.view_roll(graus, true)` inclina a visão em primeira pessoa.
 - **O vale da batalha** (`/battaglia 6`). Vermelhos e azuis juntos contra a legião e contra a mão, que desce como um punho de
   blocos: faça-o cair sobre as cargas, leve os projéteis dos vermelhos ao tanque dos azuis, suba nos nós dos dedos enquanto

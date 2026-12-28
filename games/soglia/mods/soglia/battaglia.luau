@@ -517,7 +517,7 @@ local BATTLE = {
     end,
     caught = function(i: number) if OWN[i] then OWN[i].caught() end end,
     waits = function(i: number, secs: number) worlds[i].next = math.max(worlds[i].next, T + secs) end,
-    moves = E.moves,
+    moves = E.moves, alone = E.away,
     bares = B.bares, count = count,
     points = function(i: number): number return worlds[i].core end,
 }

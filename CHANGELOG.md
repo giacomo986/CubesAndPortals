@@ -32,7 +32,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   With the core bare, three more lumps make Pepe's big bomb: Bruno drops it between two doors, faster and faster, while they argue about who
   lights the fuse, and the last door opens into the core.
 - **The battle's laboratory** (`/battaglia 5`). The room turns with the cage, a quarter at a time, and a wall becomes the floor:
-  every side has a brake to pull. Then Dado holds the cage still and a plate throws one inside, before the core. For mods:
+  every side has a brake to pull. Then Dado holds the cage still and a plate throws one inside, before the core.
+  Or throw Dado in (right button): he is a die, he bounces from wall to wall, and every time the room is turned under him he falls on the core bigger. He is loaded. For mods:
   `core.view_roll(degrees, true)` tips the view from the eye.
 - **The battle's valley** (`/battaglia 6`). Reds and blues together against the legion and the hand, which comes down as a fist
   of blocks: have it land on the charges, carry the reds' shells to the blues' tank, climb its knuckles while Basoalth holds it.

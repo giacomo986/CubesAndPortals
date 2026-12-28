@@ -179,6 +179,14 @@ qualsiasi arma, anche di spada. Quattro colpi e la gabbia si libera.
 3. Tutti e quattro, la stanza gira da tutte e due le parti. Mentre tiene la gabbia, Scarti ed eco vanno da Dado: a pezzi
    la lascia, e si rimonta standogli accanto tre secondi.
 
+**Tiro critico** (la supermossa di Dado, chiesta da Giacomo il 28 dicembre). Mentre la gabbia è ferma, tasto destro su Dado: si ripiega,
+diventa un dado e vola nella gabbia. Rimbalza dal nocciolo a una parete; se si clicca mentre è sulla parete (1,6 secondi) la stanza gira
+di un quarto, quella parete diventa il soffitto, e lui ricade sul nocciolo più grande di prima. Cinque pareti. Poi si ferma su una faccia:
+uno, anzi no, sei. Tacche: una al secondo rimbalzo, una al quarto, e la faccia ne toglie due se la stanza è stata girata almeno tre volte,
+altrimenti una sola (e l'ultima si finisce dalla piastra). Se chiude l'atto, tornando tira un freno dell'atto dopo. Tempi in
+`labo_pianta.luau`, il resto in `labo.luau` (`rolls`) e `labo_tiro.luau` (il disegno); il dado e le animazioni `dad_*` li fa
+`tools/make_tiro_clips.py`.
+
 `/battaglia 5 1`, `5 2` e `5 3` partono da lì. Codice: `labo.luau` (server), `labo_pianta.luau` (i quattro lati),
 `labo_schermo.luau`. Il motore ha imparato a inclinare la vista in prima persona: `core.view_roll(gradi, true)`. Battute,
 numeri e forma dei lati sono proposte di Claude.

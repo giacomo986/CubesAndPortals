@@ -40,7 +40,7 @@ local SOOT = core.register_model("soglia:pepe_soot", "pepe_soot_1.gltf")
 type Battle = {
     there: (i: number) -> { number }, tells: (i: number, text: string) -> (), sound: (i: number, name: string) -> (),
     hurts: (p: number, n: number) -> (), bares: (i: number) -> (), points: (i: number) -> number, count: () -> number, open: (i: number) -> boolean,
-    core: (i: number, n: number) -> (), bare: (i: number) -> boolean, holds: (i: number, secs: number) -> (), waits: (i: number, secs: number) -> (),
+    core: (i: number, n: number) -> (), bare: (i: number) -> boolean, holds: (i: number, secs: number) -> (), waits: (i: number, secs: number) -> (), alone: (i: number, secs: number) -> (),
 }
 type Lump = { n: number, x: number, y: number, z: number, t: number, by: number }
 type Actor = { id: number, face: F.Face, up: number }
@@ -281,6 +281,7 @@ local function falls()
     stage("cade")
     B.holds(I, P.BOOMS[#P.BOOMS] + 2)
     B.waits(I, P.BOOMS[#P.BOOMS] + 6)
+    B.alone(I, P.BOOMS[#P.BOOMS] + 6)
     B.tells(I, string.format("crip_cade\t%.2f", T))
     K.late = 4.6
     hush()

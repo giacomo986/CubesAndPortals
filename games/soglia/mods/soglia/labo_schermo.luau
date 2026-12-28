@@ -6,6 +6,7 @@ local L = require("./layout")
 local M = require("./mondi")
 local P = require("./labo_pianta")
 local V = require("./mostra")
+local D = require("./labo_tiro")
 local S = { I = P.I }
 local G, X = L.G, M.LIST[P.I].x
 local phase, round, q, next_turn, hold, dado, mend, since = "", 1, 0, 0.0, 0.0, 0, -1.0, 0.0
@@ -23,7 +24,7 @@ core.event.on("core:net_message", function(ev)
         for s = 1, 4 do pulled[s] = string.sub(w[5], s, s) == "1" end
     elseif w[1] == "labo_giro" then turn = { at = n(2), dir = n(3) }
     elseif w[1] == "labo_girata" then
-        q, turn, blink = n(2), nil, 1
+        q, turn, blink = n(2), nil, if n(3) == 1 then 0 else 1
     elseif w[1] == "labo_leva" then
         pulled[n(2)] = true
         local x, y, z = P.brake(n(2), q, 1)
@@ -52,6 +53,7 @@ core.event.on("core:tick", function(ev)
         angle = 90 * k * t.dir * (if lz < 0 then -1 else 1) * math.min(1, math.abs(lz) * 1.3)
         if math.abs(lz) < 0.7 then blink = math.max(blink, k * (1 - math.abs(lz))) end
     end
+    if V.i == S.I and angle == 0 then angle = D.rolls() end
     if angle ~= 0 or rolled then
         core.view_roll(angle, true)
         rolled = angle ~= 0
@@ -65,9 +67,11 @@ local SIDES = {
 }
 -- What to do now, under the enemy's notches.
 function S.hint(bare: boolean): string
+    local said = D.hint()
+    if said then return said end
     if bare then
         local _, _, z = core.player_pos(1)
-        return if z and z < P.IN_CAGE then "Colpisci il nocciolo!" else "Sali sulla piastra: ti lancia nella gabbia. Da fuori i colpi non passano"
+        return if z and z < P.IN_CAGE then "Colpisci il nocciolo!" else "Tasto destro su Dado: lancialo nella gabbia. O sali tu sulla piastra"
     end
     if mend >= 0 then return "Dado è a pezzi: stagli accanto e si rimonta" end
     if phase == "blocca" then return if round == 1 then "Dado sta fermando la gabbia" else "Dado ferma la gabbia: tieni lontano tutto da lui" end
@@ -108,6 +112,7 @@ end
 core.render.pass("soglia:labo", 102, function()
     if V.i ~= S.I then return end
     local fx = core.render.fx
+    D.draw(phase == "aperto" and mend < 0)
     local wants = P.WANTS[round] or P.WANTS[1]
     if phase == "freni" or phase == "blocca" then
         for _, s in wants do
@@ -202,6 +207,7 @@ end)
 core.hud.pass("soglia:labo", 92, function()
     if V.i ~= S.I then return end
     if blink > 0 then core.hud.rect(0.5, 0.5, 4, 1.2, 4, 6, 10, 255 * math.min(1, blink * 1.1) // 1) end
+    D.hud()
     if V.worlds[S.I].closed or phase == "aperto" or phase == "fine" or phase == "" then return end
     local wide = 1 / math.max(core.hud.aspect(), 0.1)
     local wants = P.WANTS[round] or P.WANTS[1]

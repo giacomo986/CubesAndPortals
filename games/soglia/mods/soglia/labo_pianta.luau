@@ -16,6 +16,16 @@ P.PAD = { 0.5, -24.5 }                      -- what throws one into the cage, x 
 P.SHELF = { -4, 4, 13, -44, -37 }           -- what one lands on there: x from and to, y, z from and to
 P.DADO = { 7.5, -21.5 }
 P.IN_CAGE = -36                             -- from here on it is inside
+-- Dado thrown as a die (labo.luau, labo_tiro.luau): how near one takes him up; seconds he takes to fold, to fly to the core, to
+-- fall on it once the room has gone over, and from it to a wall; how long he keeps to a wall; how many walls.
+P.FOLDS, P.FLIES, P.ROLLS, P.DROPS, P.HOPS, P.STAYS, P.WALLS = 0.55, 0.9, 0.55, 0.45, 0.6, 1.6, 5
+P.WIDE, P.GROWS = 1.15, 1.33                -- his side, and by how much he grows each time the room is turned under him
+P.CORE_AT = { 0.5, 17.5, -52 }
+P.CORE_R, P.CAGE_R = 6.4, 14.2
+function P.wide(good: number): number return P.WIDE * P.GROWS ^ good end
+-- At the end, from when he leaves the core: a one; a six; and in.
+P.ONE, P.SIX, P.SLAMS, P.HOME = 1.5, 2.5, 3.3, 1.5
+P.BLOWS = { 3.5, 4.1 }
 local FRONT, BACK = -28, 28
 
 type Box = { number | string }
