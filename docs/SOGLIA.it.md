@@ -120,8 +120,14 @@ secondi, come una copia di Tobia.
 
 **Lanciare Tobia** (chiesto da Giacomo il 28 dicembre). A nocciolo scoperto Tobia, sul camion, è segnato d'oro: lo si arpiona (o ci si
 affianca e si suona) e sale sul tetto del buggy; col sinistro, mirando al nocciolo, lo si lancia dentro. Là si moltiplica fino a 32, toglie
-quattro tacche in tre secondi (un atto intero, da solo) ed esce portandosi via una piastra dell'atto dopo; le copie svaniscono e lui torna
+quattro tacche in cinque secondi (un atto intero, da solo) ed esce portandosi via una piastra dell'atto dopo; le copie svaniscono e lui torna
 sul camion. Se si sbaglia mira torna sul camion e si può riprovare. Finché è sul tetto o dentro, il nocciolo resta aperto.
+
+Ha animazioni sue (`tools/make_nocciolo_clips.py`, clip `noc_*` in `nocciolo_tobia.gltf`, che è solo uno scheletro indossato dal corpo e dal
+viso di sempre): in posa sul tetto, a palla e di testa in volo; bussa tre volte e ascolta; colpito, ride e si sdoppia; poi c'è chi strappa
+blocchi d'oro, chi dà testate o pugni, chi salta o pesta col tacco in cima, chi si tuffa; caricano tutti insieme per l'ultimo colpo, volano
+via a stella, e lui atterra sul camion, si spolvera e si raddrizza il papillon. Chi guida lo vede in un riquadro a destra
+(`core.render.camera`); intanto il muro non lancia bombe, e la scheggia di un altro mondo aspetta che sia tornato.
 
 Tutto il resto, a nocciolo scoperto, vale meno: arpione e bomba una tacca, carcassa due. Chi cade torna in strada più avanti e perde la corda.
 

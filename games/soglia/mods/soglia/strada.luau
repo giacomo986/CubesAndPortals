@@ -28,6 +28,7 @@ W.PER = 4
 W.busy = true
 W.still = true
 W.longer = 8
+W.late = 0                                  -- longer before the cut slips: he is on his way back
 W.spares = { cimitero = true, laboratorio = true, basoalth = true } :: { [string]: boolean }
 local NEED = 100
 local RATE = { 0.20, 0.42, 0.26 }           -- how fast the wall goes round, by act: radians a second
@@ -37,8 +38,8 @@ local BY = 17                               -- how near the truck the horn is he
 
 local BUGGY = core.register_model("soglia:buggy", "buggy.gltf")
 for _, n in { "buggy_fermo", "torretta", "torretta_argano", "torretta_culla", "torretta_braccio_d", "torretta_braccio_s", "arpione", "fune_w", "manovella",
-    "camion", "ruota", "tobia", "rottame", "antenna", "vedetta", "jeep_wreck", "bomb_held" } do core.register_model("soglia:" .. n, n .. ".gltf") end
-for _, l in { "plain", "happy", "angry", "scared", "sad", "shut" } do core.register_model("soglia:tobia_eyes_" .. l, "tobia_eyes_" .. l .. ".gltf") end
+    "camion", "ruota", "tobia", "rottame", "antenna", "vedetta", "jeep_wreck", "bomb_held", "nocciolo_tobia" } do core.register_model("soglia:" .. n, n .. ".gltf") end
+for _, l in { "plain", "happy", "angry", "scared", "sad", "shut", "right" } do core.register_model("soglia:tobia_eyes_" .. l, "tobia_eyes_" .. l .. ".gltf") end
 for _, l in { "plain", "happy", "angry", "scared", "sad", "open" } do core.register_model("soglia:tobia_mouth_" .. l, "tobia_mouth_" .. l .. ".gltf") end
 
 type Battle = {
@@ -270,12 +271,14 @@ local function enters()
     hush()
     says(0.3, "Permesso. Buonasera. Buonasera. Buonasera. Vedo che ci conosciamo tutti.")
     -- He laughs when he is struck, and in there he is struck a great deal.
-    for k = 1, P.PER_TOBIA do
-        later(P.INSIDE * k / P.PER_TOBIA, function()
+    W.late = 2.6
+    next_bomb = math.max(next_bomb, T + P.INSIDE + 2)
+    for k, at in P.BLOWS do
+        later(at, function()
             if not inside then return end
             sound("tobia_ride", 0.5, G + P.CORE, P.Z)
             sound("lamiera_urto", 0.5, G + P.CORE, P.Z)
-            if k == P.PER_TOBIA then bursts() end
+            if k == #P.BLOWS then bursts() end
             B.core(I, 1)
         end)
     end
@@ -539,6 +542,7 @@ local function begins(first: boolean)
     turns = T + 12
     next_bomb = math.max(next_bomb, T + (if first then 14 else 5))
     local r = round()
+    W.late = 0
     if prize then
         prize = false
         gone[1], cracks = true, if r == 1 then 34 else 50

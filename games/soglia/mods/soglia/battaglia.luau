@@ -60,7 +60,7 @@ local broad, troops = 14.0, 0.0
 B.on = true
 -- The worlds with a battle of their own.
 type Own = {
-    PER: number, need: () -> number, cracked: () -> number, cracks: (n: number) -> (), opened: () -> (), hidden: () -> (), closed: () -> (), resets: () -> (),
+    PER: number, late: number?, need: () -> number, cracked: () -> number, cracks: (n: number) -> (), opened: () -> (), hidden: () -> (), closed: () -> (), resets: () -> (),
     lure: () -> (number?, number?), caught: () -> (), tick: (t: number, dt: number, battle: any) -> (), mine: (id: number) -> boolean,
     -- Whether a shot from there gets to the core; whoever else can be shot; its own blow.
     reaches: ((x: number, y: number, z: number) -> boolean)?,
@@ -468,7 +468,7 @@ end
 local function hides(i: number)
     local w = worlds[i]
     -- An act is over: before the next, the cut slips.
-    if OWN[i] and w.took >= OWN[i].PER then F.soon(i) end
+    if OWN[i] and w.took >= OWN[i].PER then F.soon(i, OWN[i].late) end
     w.bare, w.cracks = 0, 0
     goes(i, M.LIST[i].shut)
     if OWN[i] then OWN[i].hidden() end

@@ -223,8 +223,8 @@ function F.slips(i: number, who: { number }, n: number?)
     end
 end
 -- Between an act and the next: not at once, the core is still closing.
-function F.soon(i: number)
-    if phase == "" then F.I, due = i, T + 1.6 end
+function F.soon(i: number, late: number?)
+    if phase == "" then F.I, due = i, T + 1.6 + (late or 0) end
 end
 -- Somebody goes in by a portal of the ring's: one of them is badly sewn.
 function F.enters(i: number, p: number)

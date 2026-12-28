@@ -313,15 +313,159 @@ local function deck(): (number, number, number)
     local r = P.TRUCK
     return X + math.sin(b) * r - math.cos(b) * way * 1.2, G + 2.92, P.Z + math.cos(b) * r + math.sin(b) * way * 1.2
 end
--- The k-th of him round the core, that far from it, from its middle.
-local function round_it(k: number, r: number): (number, number, number)
-    local h = 1 - 2 * ((k * 0.618034) % 1)
-    local c = k * 2.39996 + V.clock * (if k % 2 == 0 then 0.9 else -0.7)
-    local f = math.sqrt(math.max(0, 1 - h * h))
-    return math.sin(c) * f * r, h * r * 0.8, math.cos(c) * f * r
+-- Him in one of the clips made for this (tools/make_nocciolo_clips.py): his body and his face on a skeleton that has them.
+local function noc(x: number, y: number, z: number, yaw: number, pitch: number, clip: string, at: number, eyes: string, mouth: string, scale: number, clip2: string?, at2: number?, mix: number?)
+    local on = model("nocciolo_tobia")
+    for _, name in { "tobia", "tobia_eyes_" .. eyes, "tobia_mouth_" .. mouth } do
+        core.render.model(model(name), x, y, z, yaw, scale, pitch, 0, 0, 1, nil, clip, at, clip2, at2 or 0, mix or 0, on)
+    end
 end
-local FITS: { { clip: string, long: number } } = { { clip = "pesa_colpito", long = 1.0 }, { clip = "laugh", long = 3.0 }, { clip = "bocca_vola", long = 0.5 }, { clip = "bug_ride", long = 1.2 } }
+-- The core as they find it: its middle up from the ground, how far out its face is, and how big they are beside it.
+local HEART, FACE, BIG = P.CORE + 1, 6.4, 2.2
+local WALL, REACH = 0.42, 0.80              -- its face ahead of whoever hangs on it, and how far up he is at it
+-- Who does what: round from where it is looked at, up from the middle, the clip, how long it is and where in it it lands.
+type Job = { round: number, up: number, clip: string, long: number, hit: number, at: string }
+local JOBS: { Job } = {}
+do
+    local SIDE = { { "noc_strappa", 1.2, 0.58 }, { "noc_testata", 0.9, 0.60 }, { "noc_pugni", 0.6, 0.23 } }
+    local TOP = { { "noc_salto", 1.0, 0.72 }, { "noc_tacco", 1.0, 0.58 } }
+    local function add(round: number, high: number, kind: { any }, at: string) table.insert(JOBS, { round = round, up = high, clip = kind[1], long = kind[2], hit = kind[3], at = at }) end
+    local DIVE = { "noc_ariete", 1.1, 0.45 }
+    -- In the order they come: from in front outwards, a few of each.
+    add(0, 0, SIDE[1], "lato")
+    add(0.62, 0.05, SIDE[2], "lato")
+    add(0.2, 1.36, TOP[1], "cima") add(-0.60, 0.08, SIDE[3], "lato")
+    add(0.95, 0.35, DIVE, "tuffo") add(0.32, 0.66, SIDE[1], "lato") add(-0.36, -0.55, SIDE[2], "lato") add(-1.7, 1.30, TOP[2], "cima")
+    add(-1.0, 0.45, DIVE, "tuffo") add(1.22, 0, SIDE[1], "lato") add(-1.24, 0.02, SIDE[2], "lato") add(-0.42, 0.68, SIDE[3], "lato")
+    add(0.40, -0.55, SIDE[1], "lato") add(2.2, 1.25, TOP[1], "cima") add(0.1, 0.95, DIVE, "tuffo") add(1.0, -0.50, SIDE[3], "lato")
+    for k = #JOBS + 1, P.MANY do
+        local r = 1.5 + (k * 0.618034 % 1) * 3.3
+        if k % 5 == 0 then add(r, 0.2 + (k % 3) * 0.3, DIVE, "tuffo")
+        elseif k % 7 == 0 then add(r, 1.2, TOP[k % 2 + 1], "cima")
+        else add(r, (k % 4 - 1.5) * 0.42, SIDE[k % 3 + 1], "lato") end
+    end
+end
+local SPLITS = { 1.5, 1.9, 2.3, 2.7, 3.1 }  -- when there are twice as many
+local LAST = 4.08                           -- when they all draw back together
+local seen = 0.0                            -- where the core is looked at from, round it
+local close = false                         -- whether there is something to look at closely
+-- Out from the core's middle at that place, and up along its face.
+local function normal(q: Job): (number, number, number, number, number, number)
+    local a = seen + q.round
+    local cu, su = math.cos(q.up), math.sin(q.up)
+    local dx, dz = math.sin(a), math.cos(a)
+    return dx * cu, su, dz * cu, -dx * su, cu, -dz * su
+end
+-- Where he stands to be at that place, and how he is turned.
+local function post(q: Job): (number, number, number, number, number)
+    local nx, ny, nz, ux, uy, uz = normal(q)
+    local cx, cy, cz = X + 0.5, G + HEART, P.Z
+    if q.at == "cima" then return cx + nx * FACE, cy + ny * FACE - 0.1, cz + nz * FACE, math.atan2(nx, nz) + q.round, 0 end
+    local out, high = FACE + WALL * BIG, REACH * BIG
+    return cx + nx * out - ux * high, cy + ny * out - uy * high, cz + nz * out - uz * high, math.atan2(nx, nz), -q.up
+end
+-- The place in his arms, from that post: up and ahead of his feet.
+local function before(q: Job, high: number, ahead: number): (number, number, number)
+    local x, y, z = post(q)
+    local nx, ny, nz, ux, uy, uz = normal(q)
+    return x + (ux * high - nx * ahead) * BIG, y + (uy * high - ny * ahead) * BIG, z + (uz * high - nz * ahead) * BIG
+end
+local function gold(x: number, y: number, z: number, s: number, a: number)
+    core.render.box(x, y, z, s, s, s, 255, 196, 84, a)
+    core.render.box(x, y, z, s * 1.12, s * 0.5, s * 0.5, 255, 232, 150, a)
+end
+local function works(k: number, t: number)
+    local q = JOBS[k]
+    local n = if k == 1 then 0 else math.ceil(math.log(k, 2) - 1e-6)
+    local born = if n == 0 then 0 else SPLITS[n]
+    local x, y, z, yaw, pitch = post(q)
+    local since = t - born
+    local nx, ny, nz = normal(q)
+    if n > 0 and since < 0.5 then
+        -- Out of the one he comes from, laughing, and over to his own place.
+        local fx0, fy0, fz0 = post(JOBS[k - 2 ^ (n - 1)])
+        local u = soft(since / 0.5)
+        local far = math.sin(u * math.pi) * 3.2
+        noc(fx0 + (x - fx0) * u + nx * far, fy0 + (y - fy0) * u + ny * far + far * 0.4, fz0 + (z - fz0) * u + nz * far, yaw, pitch * u, "noc_sdoppia", 0.12 + since * 0.8, "shut", "open", BIG * (0.55 + 0.45 * u))
+        fx("smoke", fx0, fy0 + 1.6, fz0, 3, 214, 178, 255, 210 * (1 - u) // 1, u)
+        return
+    end
+    if k == 1 and t < SPLITS[1] then
+        -- He knocks first. Nobody comes to the door.
+        noc(x, y, z, yaw, pitch, "noc_bussa", t, if t > 1.1 then "right" else "plain", "plain", BIG)
+        for _, at in { 0.32, 0.54, 0.76 } do
+            if t > at and t < at + 0.25 then
+                local px, py, pz = before(q, 1.2, WALL)
+                fx("ring", px, py, pz, 0.7, 255, 240, 190, 255, (t - at) / 0.25)
+            end
+        end
+        return
+    end
+    -- Struck, and laughing: whoever another comes out of.
+    for m, at in SPLITS do
+        if t >= at and t < at + 0.5 and k <= 2 ^ (m - 1) and (m < 3 or k % 3 == m % 3) then
+            noc(x, y, z, yaw, pitch, "noc_sdoppia", (t - at) * 1.35, "shut", "open", BIG)
+            fx("sparks", x + nx * 0.6, y + 1.8, z + nz * 0.6, 2, 214, 178, 255, 255, (t - at) / 0.5)
+            return
+        end
+    end
+    local beat = (t + k * 0.29) / q.long % 1
+    local turns = (t + k * 0.29) // q.long
+    if q.at == "tuffo" then
+        -- Off, in with his head, and back out in a ball.
+        beat = if t > LAST then math.min(q.hit, (t - LAST) / (P.INSIDE - LAST) * q.hit) else beat
+        local into = beat < q.hit
+        local far = if into then 9 * (1 - (beat / q.hit) ^ 2) else 9 * math.sin((beat - q.hit) / (1 - q.hit) * math.pi / 2)
+        local out = FACE + 1.7 + far
+        local up = if into then 0 else math.sin((beat - q.hit) / (1 - q.hit) * math.pi) * 1.6
+        local px, py, pz = X + 0.5 + nx * out, G + HEART + ny * out + up - 1.2, P.Z + nz * out
+        noc(px, py, pz, yaw, -q.up, if into then "noc_ariete" else "noc_palla", if into then V.clock % 0.4 else V.clock % 0.5, if into then "angry" else "shut", if into then "plain" else "open", BIG)
+        if beat > q.hit and beat < q.hit + 0.25 then fx("sparks", X + 0.5 + nx * FACE, G + HEART + ny * FACE, P.Z + nz * FACE, 3, 255, 210, 120, 255, (beat - q.hit) * 4) end
+        return
+    end
+    local hx, hy, hz = before(q, 0.95, WALL)
+    if q.at == "cima" then hx, hy, hz = x, y + 0.2, z end
+    if t > LAST and q.at == "lato" then
+        local at = t - LAST
+        noc(x, y, z, yaw, pitch, "noc_tutti", math.min(at, 0.99), if at < 0.8 then "angry" else "shut", if at < 0.8 then "plain" else "open", BIG, q.clip, beat * q.long, math.clamp(1 - at / 0.2, 0, 1))
+        return
+    end
+    noc(x, y, z, yaw, pitch, q.clip, beat * q.long, if q.clip == "noc_tacco" then "plain" elseif k % 2 == 0 then "angry" else "plain", if q.clip == "noc_strappa" and beat > 0.1 and beat < 0.6 then "angry" else "plain", BIG)
+    if q.clip == "noc_strappa" then
+        -- What he tears off it, and the hole that stays.
+        if beat > 0.5 and beat < 0.72 then
+            local g = soft((beat - 0.52) / 0.18)
+            local px, py, pz = before(q, 0.9 + 0.62 * g, 0.42 - 0.44 * g)
+            gold(px, py, pz, 1.1, 255)
+        elseif beat >= 0.72 then
+            local f = (beat - 0.72) * q.long
+            local px, py, pz = before(q, 1.52, -0.02)
+            gold(px + nx * f * 16, py + f * 9 - f * f * 26, pz + nz * f * 16, 1.1, 255)
+        end
+        if turns > (born + 0.5 + k * 0.29) // q.long or beat > 0.55 then
+            for c = 0, math.min(2, turns // 1) do
+                local px, py, pz = before(q, 0.88 + (c % 2) * 0.3, WALL + 0.12)
+                core.render.box(px + (c - 1) * nz * 0.7, py, pz - (c - 1) * nx * 0.7, 1.15, 1.15, 1.15, 74, 34, 92, 255)
+            end
+        end
+    end
+    local after = (beat - q.hit) * q.long
+    if q.clip == "noc_pugni" and after < 0 then after = (beat + 0.5 - q.hit) * q.long - 0.3 end
+    if after > 0 and after < 0.28 then
+        local v = after / 0.28
+        fx("sparks", hx + nx * 0.4, hy, hz + nz * 0.4, 2.6, 255, 210, 120, 255, v)
+        if q.at == "cima" then fx("ring", hx, hy, hz, 2.6, 255, 220, 140, 255 * (1 - v) // 1, v) end
+    end
+end
+-- The picture beside the road: near him while he is in there, then after him home.
+local LENS = 41
+local function looks(px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov: number)
+    local dx, dy, dz = tx - px, ty - py, tz - pz
+    core.render.camera(LENS, px, py, pz, math.atan2(dx, -dz), math.atan2(dy, math.sqrt(dx * dx + dz * dz)), fov)
+    close = true
+end
 local function him()
+    close = false
     -- Up on the roof of whoever took him.
     for id, kind in loads do
         if kind ~= P.TOBIA then continue end
@@ -330,50 +474,67 @@ local function him()
         local u = soft((V.clock - up) / 0.55)
         if u < 1 then
             local ax, ay, az = deck()
-            person(ax + (x - ax) * u, ay + (y - ay) * u + math.sin(u * math.pi) * 6, az + (z - az) * u, V.clock * 9, "bocca_vola", V.clock % 0.5, "scared", "open", 1.35)
+            noc(ax + (x - ax) * u, ay + (y - ay) * u + math.sin(u * math.pi) * 6, az + (z - az) * u, math.atan2(ax - x, az - z), 0, "noc_palla", V.clock % 0.5, "scared", "open", 1.3)
         else
-            person(x, y, z, yaw, "dorso_surf", V.clock % 1.4, if V.clock % 3.7 < 0.13 then "shut" else "plain", "plain", 1.2)
+            noc(x, y, z, yaw, 0, "noc_tetto", V.clock % 2, if V.clock % 3.7 < 0.13 then "shut" else "plain", "plain", 1.2)
         end
     end
-    -- In the core: one, two, four, and so on, each laughing at every blow.
     local t = V.clock - inside
-    local cx, cy, cz = X + 0.5, G + P.CORE, P.Z
-    if t < P.INSIDE + 0.6 then
-        local a = P.turn(turn, V.t)
-        local step = P.INSIDE / 6
-        local many = math.min(P.MANY, 2 ^ (t // step + 1))
-        for k = 1, many do
-            local born = if k < 3 then 0 else (math.ceil(math.log(k, 2) - 1e-6) - 1) * step
-            local fresh = math.clamp((t - born) / 0.3, 0, 1)
-            -- They come out of both faces of the wall, where whoever threw him sees them.
-            local side = if k % 2 == 0 then 1 else -1
-            local r = if k < 3 then 0 else 2 + 11 * math.sqrt(k / P.MANY)
-            local c = k * 2.39996 + V.clock * 0.8 * side
-            local px, py, pz = wall(a, math.cos(c) * r * soft(fresh), P.CORE - 2 + math.sin(c) * r * 0.85 * soft(fresh), side * (8 + r * soft(fresh) + math.sin(V.clock * 14 + k) * 0.5))
-            local fit = FITS[k % #FITS + 1]
-            person(px, py, pz, a + (if side > 0 then math.pi else 0), fit.clip, (V.clock + k * 0.37) % fit.long, if k % 3 == 0 then "shut" else "happy", "open", 2.4)
-            if fresh < 1 then fx("smoke", px, py + 2, pz, 3.4, 214, 178, 255, 200 * (1 - fresh) // 1, fresh) end
+    local cx, cy, cz = X + 0.5, G + HEART, P.Z
+    if t < P.INSIDE + 0.4 then
+        if t < 0.05 then
+            -- From whichever face of the wall one is on.
+            local a = P.turn(turn, V.t)
+            local x, _, z = core.player_pos(1)
+            seen = if x and z and math.sin(a) * (x - cx) + math.cos(a) * (z - cz) < 0 then a + math.pi else a
         end
-        local beat = t / step % 1
-        fx("ring", cx, cy, cz, 6 + t * 3, 214, 178, 255, 255 * (1 - beat) // 1, beat)
-        fx("sparks", cx, cy, cz, 7 + t * 2, 255, 200, 120, 255, beat)
-    end
-    -- Out of it: all of them every way, and the one that counts back to his truck.
-    local u = (V.clock - back.t) / HOME
-    if u < 1 then
-        local ax, ay, az = deck()
-        local s = soft(u)
-        local x, y, z = back.x + (ax - back.x) * s, back.y + (ay - back.y) * s + math.sin(u * math.pi) * 9, back.z + (az - back.z) * s
-        person(x, y, z, V.clock * 7, "bocca_vola", V.clock % 0.5, "happy", "open", 1.35)
-        fx("smoke", x, y + 1, z, 1.6, 214, 178, 255, 150, 0.4)
-        if back.many then
-            for k = 2, P.MANY do
-                local px, py, pz = round_it(k, 13 + u * 32)
-                local v = math.clamp(u * 1.25 - k % 5 * 0.05, 0, 1)
-                if v < 0.8 then person(back.x + px, back.y + py + u * 7 - u * u * 16, back.z + pz, V.clock * 8 + k, "bocca_vola", (V.clock + k * 0.1) % 0.5, "scared", "open", 2.4)
-                else fx("smoke", back.x + px, back.y + py + u * 7 - u * u * 16, back.z + pz, 3, 214, 178, 255, 200 * (1 - v) * 5 // 1, v) end
+        local many = 1
+        for _, at in SPLITS do if t >= at then many *= 2 end end
+        for k = 1, math.min(many, P.MANY) do works(k, math.min(t, P.INSIDE - 0.01)) end
+        if t < 0.3 then fx("smoke", cx + math.sin(seen) * FACE, cy, cz + math.cos(seen) * FACE, 4, 255, 220, 150, 220 * (1 - t / 0.3) // 1, t / 0.3) end
+        for _, at in P.BLOWS do
+            local v = (t - at) / 0.4
+            if v > 0 and v < 1 then
+                fx("ring", cx, cy, cz, 9 + at, 255, 214, 140, 255 * (1 - v) // 1, v)
+                fx("glow", cx, cy, cz, 9 * (1 - v), 255, 240, 200, 200 * (1 - v) // 1, v)
             end
         end
+        -- From beside the first of him, and then back to have them all in it.
+        local w = soft((t - 1.4) / 1.3)
+        local a = seen + 0.42 * (1 - w) + 0.10 * math.sin(t * 0.8) * w
+        local far = 10.4 + 3.6 * w
+        local shake = 0.0
+        for _, at in P.BLOWS do if t > at and t < at + 0.3 then shake = 0.22 * (1 - (t - at) / 0.3) end end
+        looks(cx + math.sin(a) * far, cy + 0.6 + 2.2 * w + math.sin(V.clock * 70) * shake, cz + math.cos(a) * far,
+            cx + math.sin(seen) * 7.4 * (1 - w), cy + 0.1 + 0.9 * w, cz + math.cos(seen) * 7.4 * (1 - w), 48 + 34 * w)
+    end
+    -- Out of it: all of them every way, and the one that counts back to his truck.
+    local gone_for = V.clock - back.t
+    local u = gone_for / HOME
+    local ax, ay, az = deck()
+    if u < 1 then
+        local s = soft(u)
+        local x, y, z = back.x + (ax - back.x) * s, back.y + (ay - back.y) * s + math.sin(u * math.pi) * 9, back.z + (az - back.z) * s
+        local yaw = math.atan2(back.x - ax, back.z - az)
+        noc(x, y, z, yaw, 0, "noc_palla", V.clock % 0.5, "happy", "open", 1.35 + 0.85 * (1 - s))
+        fx("smoke", x, y + 1, z, 1.6, 214, 178, 255, 150, 0.4)
+        if back.many then
+            for k, q in JOBS do
+                if k == 1 then continue end
+                local nx, ny, nz = normal(q)
+                local v = math.clamp(u * 1.25 - k % 5 * 0.05, 0, 1)
+                local out = FACE + 2 + u * 34
+                local px, py, pz = back.x + nx * out, back.y + ny * out + u * 9 - u * u * 18, back.z + nz * out
+                if v < 0.8 then noc(px, py, pz, math.atan2(nx, nz), 0, "noc_stella", (V.clock + k * 0.1) % 0.6, "shut", "open", BIG)
+                else fx("smoke", px, py + 1, pz, 3, 214, 178, 255, 200 * (1 - v) * 5 // 1, v) end
+            end
+            local w = soft(u * 1.6)
+            local bx, bz = math.sin(seen), math.cos(seen)
+            local px, py, pz = cx + bx * 14, cy + 2.8, cz + bz * 14
+            looks(px + (ax + (cx - ax) * 0.12 - px) * w, py + (ay + 3.4 - py) * w, pz + (az + (cz - az) * 0.12 - pz) * w, x, y + 1.2, z, 74 - 20 * w)
+        end
+    elseif back.many and gone_for < HOME + P.LANDS then
+        looks(ax + (cx - ax) * 0.12, ay + 2.2, az + (cz - az) * 0.12, ax, ay + 1.1, az, 44)
     end
 end
 -- What has been taken off the road, how big and how high it sits.
@@ -408,7 +569,9 @@ local function throwing()
         end
         local u = math.clamp((V.clock - o.t) / 0.7, 0, 1)
         local x, y, z = o.sx + (o.tx - o.sx) * u, o.sy + (o.ty - o.sy) * u + math.sin(u * math.pi) * 3, o.sz + (o.tz - o.sz) * u
-        if o.kind == P.TOBIA then person(x, y, z, V.clock * 9, "bocca_vola", V.clock % 0.5, "scared", "open", 1.35 + u * 0.35)
+        if o.kind == P.TOBIA then
+            local dx, dz = o.tx - o.sx, o.tz - o.sz
+            noc(x, y - 0.7, z, math.atan2(-dx, -dz), math.atan2(o.ty - o.sy + math.cos(u * math.pi) * 9, math.sqrt(dx * dx + dz * dz)), "noc_ariete", V.clock % 0.4, "plain", "plain", 1.3 + u * 0.9)
         else load(o.kind, x, y, z, V.clock * 9, V.clock * 7, 0, 1 + u * 0.8) end
         fx("smoke", x, y, z, 2.2, 150, 122, 88, 120, 0.4)
     end
@@ -560,7 +723,8 @@ core.render.pass("soglia:strada", 105, function()
         end
     end
     -- Tobia, his truck, and his own rope in the last act.
-    if not q.closed then
+    -- (Closed by him, it waits until he is back on it.)
+    if not q.closed or (back.many and V.clock - back.t < HOME + P.LANDS + 4) then
         local b = P.turn(truck, V.t)
         local way = if truck.rate >= 0 then 1 else -1
         local tx, tz = X + math.sin(b) * P.TRUCK, P.Z + math.cos(b) * P.TRUCK
@@ -578,7 +742,11 @@ core.render.pass("soglia:strada", 105, function()
         local laugh = V.clock - laughs
         local ex, _, ez = core.player_pos(1)
         local face = if ex and ez then math.atan2(-(ex - lx), -(ez - lz)) else yaw
-        if not away and V.clock - back.t > HOME then person(lx, ly, lz, face, if laugh < 1.1 then "copia_esce" else "idle", if laugh < 1.1 then laugh else V.clock % 2,
+        local home_for = V.clock - back.t - HOME
+        if not away and home_for > 0 and home_for < P.LANDS then
+            noc(lx, ly, lz, face, 0, "noc_atterra", math.min(home_for, P.LANDS - 0.02), if home_for < 0.5 then "shut" else "plain", "plain", 1.35)
+            if home_for < 0.35 then fx("smoke", lx, ly + 0.2, lz, 2.6, 150, 122, 88, 190 * (1 - home_for / 0.35) // 1, home_for / 0.35) end
+        elseif not away and home_for > 0 then person(lx, ly, lz, face, if laugh < 1.1 then "copia_esce" else "idle", if laugh < 1.1 then laugh else V.clock % 2,
             if V.clock % 4.3 < 0.13 then "shut" elseif phase == "fine" then "sad" else "plain", if laugh < 0.8 then "open" else "plain", 1.35) end
         -- The core is open: he is what to throw.
         if driving and q.bare > 0 and not away and loads[0] == nil and V.clock - back.t > HOME then
@@ -641,6 +809,20 @@ core.hud.pass("soglia:strada", 94, function()
     if V.i ~= P.I then return end
     local wide = 1 / math.max(core.hud.aspect(), 0.1)
     if V.t < weak and phase == "lotta" then core.hud.text(0.5, 0.13, "Punto debole: colpisci adesso", 0.024, 1, 255, 200, 110, 200 + 50 * math.sin(V.clock * 8) // 1) end
+    if close then
+        -- The picture: on the right, clear of what one drives by.
+        local w, h = 0.60, 0.38
+        local x = 1 - (w / 2 + 0.03) * wide
+        core.hud.rect(x, 0.50, w + 0.022, h + 0.022, 28, 20, 18, 255)
+        core.hud.rect(x, 0.50, w + 0.010, h + 0.010, 214, 160, 84, 255)
+        core.hud.camera(LENS, x, 0.50, w, h)
+        local t = V.clock - inside
+        if t < P.INSIDE + 0.4 then
+            local many = 1
+            for _, at in SPLITS do if t >= at then many *= 2 end end
+            core.hud.text(x, 0.50 + h / 2 + 0.034, `Tobia × {many}`, 0.03, 1, 255, 226, 160, 255)
+        end
+    end
     if V.clock - verso < 2 then core.hud.text(0.5, 0.3, "Il muro si gira!", 0.05, 1, 255, 120, 90, 255) end
     if not driving then return end
     core.hud.text(0.5, core.hud.above(0.84), if round == 2 then "Sinistro: arpione, lancio   Destro: rimanda le bombe, clacson   G: scendi" else "Sinistro: arpione, lancio   Destro: rimanda le bombe   G: scendi", 0.017, 1, 226, 218, 240, 170)
