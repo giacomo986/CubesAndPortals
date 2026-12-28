@@ -1719,7 +1719,15 @@ Lisandra: «Adesso spinge le travi. Scansatele, poi colpite la punta: la alzate,
 Lisandra: «Quello che togliamo di qua, si apre di là.» = Lisandra: “What we take away here opens over there.”
 Lisandra: «La falce è piantata nella crepa, e io con lei. Lanciatemi i pezzi col guanto!» = Lisandra: “The scythe is stuck in the crack, and I with it. Throw me the pieces with the glove!”
 Lisandra: «Uno alla volta. Come i chiodi di una bara.» = Lisandra: “One at a time. Like the nails of a coffin.”
-Lisandra: «È aperto! I pezzi, contro il nocciolo: in aria a me, o col guanto!» = Lisandra: “It is open! The pieces, at the core: up to me, or with the glove!”
+Lisandra chiama i morti: tienile lontani i pezzi, il terzo colpo li spezza = Lisandra is calling the dead: keep the pieces off her, the third blow breaks them
+I morti sono sul nocciolo: lasciali fare = The dead are on the core: leave them to it
+Lisandra: «Qualcuno si è già girato. La prossima volta si alzano.» = Lisandra: “Somebody has turned over already. Next time they get up.”
+Lisandra: «Grazie. Adesso dormite davvero.» = Lisandra: “Thank you. Now sleep, truly.”
+Risorti × {} = Risen × {}
+Lisandra: «Là. Tutti.» = Lisandra: “There. All of you.”
+Lisandra: «Voi che dormite qui: in piedi. Un'ultima volta.» = Lisandra: “You who sleep here: on your feet. One last time.”
+Lisandra: «Mi distraggono. Teneteli lontani!» = Lisandra: “They are distracting me. Keep them away!”
+Lisandra: «È aperto. Teneteli lontani da me: devo svegliare qualcuno.» = Lisandra: “It is open. Keep them away from me: I have to wake somebody.”
 Lisandra: «Si è richiuso. Ho tutto il tempo del mondo: si ricomincia.» = Lisandra: “It has shut again. I have all the time in the world: we start over.”
 Lisandra: «Ha ceduto. E di là, per un momento, ho visto una mano.» = Lisandra: “It gave way. And over there, for a moment, I saw a hand.”
 Lisandra: «Di là l'hanno incrinato. Colpite adesso, vale di più!» = Lisandra: “They have cracked it from the other side. Strike now, it counts for more!”

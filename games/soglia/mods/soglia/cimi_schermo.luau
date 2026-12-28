@@ -8,6 +8,7 @@ local M = require("./mondi")
 local P = require("./cimi_pianta")
 local R = require("./parete")
 local V = require("./mostra")
+local D = require("./cimi_morti")
 local S = { I = P.I }
 local X, G = M.LIST[P.I].x, L.G
 local fx = core.render.fx
@@ -177,6 +178,8 @@ local function camera()
 end
 -- What to do now, under the enemy's notches.
 function S.hint(bare: boolean): string
+    if D.up() then return "I morti sono sul nocciolo: lasciali fare" end
+    if D.calls() then return if holding then "Guarda il nocciolo e lancia: tasto destro" else "Lisandra chiama i morti: tienile lontani i pezzi, il terzo colpo li spezza" end
     if holding then return if bare then "Guarda il nocciolo e lancia: tasto destro" elseif round == 3 then "Guarda Lisandra e lancia: tasto destro" else "Tasto destro: lancia il pezzo contro la parete" end
     if bare then return "Lancia i pezzi contro il nocciolo: in aria a Lisandra, o col guanto" end
     if round == 1 then return "Sinistro tre volte: il terzo colpo lancia il pezzo a Lisandra" end
@@ -258,17 +261,19 @@ core.render.pass("soglia:cimi", 104, function()
     end
     for _, q in P.STANDS do
         local kind = q[1] :: string
+        if D.away() and (kind == "sposa_pietra" or kind == "gargoyle") then continue end
         local swings = if kind == "campana" then math.sin(V.clock * 1.6) * 0.35 else 0
         core.render.model(model(kind), X + (q[2] :: number), G + (q[3] :: number), q[4] :: number, q[5] :: number, q[6] :: number, swings)
     end
     -- What light there is in the chapel, and in the crypt.
     fx("glow", X - 31, G + 3.4, 0.5, 5.5 + math.sin(V.clock * 7) * 0.3, 255, 190, 100, 120, 0.3)
     fx("glow", X + 28, G + 3, -7, 4 + math.sin(V.clock * 5) * 0.3, 190, 110, 255, 130, 0.3)
+    D.draw()
     for id, o in pieces do lump(o, id) end
     if V.clock - she.t < 0.5 then
-        fx("glow", she.x, she.y + 1.1, she.z, 2.4, 176, 130, 255, 45, 0.3)
+        if she.does ~= "voce" then fx("glow", she.x, she.y + 1.1, she.z, 2.4, 176, 130, 255, 45, 0.3) end
         fx("ring", she.x, she.y + 0.12, she.z, 1.5, 190, 150, 255, 150, 0.3)
-        local busy = she.does ~= "" and she.does ~= "torna"
+        local busy = she.does ~= "" and she.does ~= "torna" and she.does ~= "voce"
         if busy and (#trail == 0 or V.clock - trail[#trail].t > 0.03) then table.insert(trail, { x = she.x, y = she.y + 1.1, z = she.z, t = V.clock }) end
     end
     for k = #trail, 1, -1 do
@@ -410,6 +415,7 @@ core.render.pass("soglia:cimi", 104, function()
 end)
 core.hud.pass("soglia:cimi", 93, function()
     if not on then return end
+    D.hud()
     if V.t < weak then core.hud.text(0.5, 0.13, "Punto debole: colpisci adesso", 0.024, 1, 255, 200, 110, 200 + 50 * math.sin(V.clock * 8) // 1) end
     if phase == "" then return end
     core.hud.text(0.5, core.hud.above(0.87), "Sinistro: combo   Destro: guanto   Ctrl: scatto", 0.017, 1, 226, 218, 240, 170)

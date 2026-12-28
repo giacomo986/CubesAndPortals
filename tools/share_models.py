@@ -25,7 +25,7 @@ SHARED = [
     (SECCA, SOGLIA, ["camice*.gltf", "camice*.bin"]),
     (SECCA, WEDDING, ["camice.gltf", "camice.bin"]),
     # What stands among the graves.
-    (CIMITERO, SOGLIA, [f"{name}.{kind}" for name in ("gargoyle", "sposa_pietra", "campana", "bara", "scheletro") for kind in ("gltf", "bin")] + ["gargoyle_*.png", "sposa_pietra_*.png", "sposa_pietra_[0-9].bin", "campana_*.png", "bara_*.png", "scheletro_*.png"]),
+    (CIMITERO, SOGLIA, [f"{name}.{kind}" for name in ("gargoyle", "sposa_pietra", "campana", "bara", "scheletro", "scudiero", "spettro") for kind in ("gltf", "bin")] + ["gargoyle_*.png", "sposa_pietra_*.png", "sposa_pietra_[0-9].bin", "campana_*.png", "bara_*.png", "scheletro_*.png", "scudiero_*.png", "spettro_*.png", "sposa_invoca.ogg"]),
     # The guests, their faces, and what is left of the two; the bride herself is make_sposa.py's.
     (SOGLIA, WEDDING, ["lisandra*.bin", "tobia.gltf", "tobia*.bin", "vela.gltf", "vela*.bin", "pepe.gltf", "pepe_2cm*.bin",
                        "bruno.gltf", "bruno_[0-9].bin", "morte.gltf", "morte*.bin", "dado.gltf", "dado.bin", "dado_cubes.png",

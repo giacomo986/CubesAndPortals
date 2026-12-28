@@ -17,7 +17,10 @@
 -- leapt on, and when she hangs from the scythe calls up the dead, who hold the pieces fast.
 -- What she does alone is worth a third of what is done with her.
 --
--- Bare, the core takes the pieces. The wasteland is the wall's other side (parete.luau).
+-- Bare, the core takes the pieces; and she kneels in the nave behind her planted scythe and calls. What is left of the wall goes
+-- for her, so it is kept off her: each piece broken gives her voice, each that gets to her takes some. Heard, the dead get up,
+-- out of graves, chapel and crypt, and throw themselves at the core: a whole act of it, and some of the next. And then they
+-- are let go. The wasteland is the wall's other side (parete.luau).
 local L = require("./layout")
 local M = require("./mondi")
 local P = require("./cimi_pianta")
@@ -47,12 +50,12 @@ end
 core.register_model("soglia:guanto_arms", "guanto_arms.gltf")
 local GLOVE = core.register_model("soglia:guanto", "guanto.gltf")
 local WORN = 7
-for _, n in { "cero", "mano_aperta", "mano_chiusa", "gargoyle", "sposa_pietra", "campana", "bara", "scheletro" } do core.register_model("soglia:" .. n, n .. ".gltf") end
+for _, n in { "cero", "mano_aperta", "mano_chiusa", "gargoyle", "sposa_pietra", "campana", "bara", "scheletro", "scudiero", "spettro", "risorti" } do core.register_model("soglia:" .. n, n .. ".gltf") end
 
 type Battle = {
     there: (i: number) -> { number }, tells: (i: number, text: string) -> (), sound: (i: number, name: string) -> (),
     hurts: (p: number, n: number) -> (), bares: (i: number) -> (), points: (i: number) -> number, count: () -> number, open: (i: number) -> boolean,
-    core: (i: number, n: number) -> (), bare: (i: number) -> boolean,
+    core: (i: number, n: number) -> (), bare: (i: number) -> boolean, holds: (i: number, secs: number) -> (), waits: (i: number, secs: number) -> (),
 }
 -- does: "cade" out of the wall, "va", "carica", "balza", "stordito", "aria", "sospeso" (she is there), "preso", "lanciato".
 type Piece = {
@@ -79,6 +82,9 @@ local told_weak = false
 local T_STEP = 0.05                         -- how long this tick was
 local home = { x = P.LISA[1], z = P.LISA[2] }  -- where she comes down: wherever she last was needed
 local guard, throws, calls, alone = 0.0, 0.0, 0.0, 0  -- when she may again; alone: a piece she has put up herself
+-- She calls the dead: "" | "va" | "chiama" | "sorgono" | "congedo"; since when, how much of it is done, struck when, held open till.
+local call = { stage = "", t = 0.0, got = 0.0, hit = -9.0, held = 0.0, from = 0.0, told = 0.0 }
+local prize = false                         -- they have cracked the wall as well
 type Scythe = { x: number, z: number, dx: number, dz: number, t: number, long: number, got: { [number]: boolean } }
 local scythe: Scythe? = nil
 
@@ -166,9 +172,11 @@ local function sent(o: Piece, to: string, long: number)
     elseif to == "falce" then o.bx, o.by_, o.bz = P.SEAM[1], G + P.SEAM[2] + 1.6, P.SEAM[3] + 1
     else o.bx, o.by_, o.bz = math.clamp(o.x, -16, 16), G + 9 + math.random() * 12, P.WALL + 0.6 end
 end
+local function calling(): boolean return call.stage == "va" or call.stage == "chiama" end
 local function falls_out(near: number)
     local x, _, z = core.player_pos(near)
     if x == nil then return end
+    if calling() then x, z = X + P.CALL[1], P.CALL[2] end
     local a = math.random() * 2 * math.pi
     local tx, tz = math.clamp(x - X + math.cos(a) * 7, -11, 11), math.clamp(z + math.sin(a) * 7, -20, 15)
     serial += 1
@@ -229,10 +237,10 @@ local function beam_hit(n: number, x: number, z: number): boolean
 end
 
 -- ------------------------------------------------ Lisandra
-local function acts(clip: string)
+local function acts(clip: string, held: string?)
     if her.clip == clip then return end
     her.clip = clip
-    core.mob_act(lisa, clip, "soglia:falce")
+    core.mob_act(lisa, clip, held or "soglia:falce")
 end
 local function stands(): (number, number, number)
     if round() == 3 and phase == "lotta" then return P.SEAM[1], G + P.SEAM[2], P.SEAM[3] + 0.9 end
@@ -248,8 +256,93 @@ local ways: (number) -> boolean
 local function goes(does: string)
     her.does, her.t, her.fx, her.fy, her.fz = does, T, her.x, her.y, her.z
 end
+-- ------------------------------------------------ the dead
+local function stage(name: string)
+    call.stage, call.t = name, T
+end
+-- Whatever ends the act ends this too: they come off it, and are let go.
+local function rest()
+    stage("congedo")
+    B.tells(I, string.format("cimi_riposo\t%.2f", T))
+    B.sound(I, "campana")
+end
+local function rise()
+    stage("sorgono")
+    call.got = 0
+    B.holds(I, P.BLOWS[#P.BLOWS] + 3)
+    B.waits(I, P.BLOWS[#P.BLOWS] + 6)
+    B.tells(I, string.format("cimi_risorti\t%.2f", T))
+    B.sound(I, "sposa_invoca")
+    W.late = 3.6
+    next_piece = T + P.BLOWS[#P.BLOWS] + 4
+    -- What was about is let go of its shape.
+    for k = #pieces, 1, -1 do breaks(k) end
+    hush()
+    says(0.2, "Voi che dormite qui: in piedi. Un'ultima volta.")
+    says(0.4, "Là. Tutti.")
+    for k, at in P.BLOWS do
+        later(at, function()
+            if call.stage ~= "sorgono" then return end
+            B.sound(I, "botto")
+            if k > 1 then B.sound(I, "zombie_say") end
+            B.core(I, 1)
+        end)
+    end
+end
+local function struck()
+    call.got, call.hit = math.max(0, call.got - P.LESS), T
+    sound("ferita", her.x, her.y + 1, her.z)
+    B.tells(I, string.format("cimi_urto\t%.1f\t%.1f\t%.1f", X + her.x, her.y + 1, her.z))
+    if #said == 0 and T > call.told then
+        call.told = T + 9
+        says(0, "Mi distraggono. Teneteli lontani!")
+    end
+end
+-- What she does while she is at it.
+local function voices(dt: number)
+    local k = T - call.t
+    core.mob_face(lisa, X + P.CALL[1], P.HEART)
+    if call.stage == "va" then
+        if k < dt * 1.5 then goes("voce") end
+        local u = math.clamp(k / 0.7, 0, 1)
+        her.x, her.y, her.z = her.fx + (P.CALL[1] - her.fx) * u, her.fy + (G + 1 - her.fy) * u + math.sin(u * math.pi) * 2.4, her.fz + (P.CALL[2] - her.fz) * u
+        acts("incede")
+        if u >= 1 then
+            stage("chiama")
+            acts("evoca_pianta")
+        end
+    elseif call.stage == "chiama" then
+        if k > 0.56 and k < 0.56 + dt * 1.5 then
+            sound("spada_forte", her.x, her.y, her.z)
+            B.tells(I, string.format("cimi_mieti\t%.1f\t%.1f\t%.1f", X + her.x, G + 1.2, her.z))
+        end
+        if k > 0.98 then
+            acts(if T - call.hit < 0.58 then "evoca_scossa" else "evoca_prega", "")
+            if T - call.hit > 0.58 then call.got += dt end
+        end
+        -- It stays open for her, but not for ever.
+        if T > call.held and T - call.from < 24 then
+            call.held = T + 3
+            B.holds(I, 6)
+        end
+        if call.got >= P.VOICE then rise() end
+    elseif call.stage == "sorgono" then acts(if k < 1.58 then "evoca_chiama" else "evoca_guida", "")
+    else
+        acts("evoca_congeda", "")
+        if k > 2.95 then
+            call.stage = ""
+            settles(her.x, her.z)
+            her.does, her.ready = "", T + 0.4
+        end
+    end
+    core.mob_place(lisa, X + her.x, her.y, her.z)
+end
 local LEAP, CUT, BACK = 0.42, 0.34, 0.6
 local function lisandra()
+    if call.stage ~= "" then
+        voices(T_STEP)
+        return
+    end
     local sx, sy, sz = stands()
     local k = T - her.t
     if her.does == "" then
@@ -538,6 +631,7 @@ local function strikes(p: number, dx: number, dz: number)
         if px == nil then return end
         px -= X
         local got = false
+        local broken: { number } = {}
         for _, o in pieces do
             if o.does == "lanciato" or o.does == "cade" or o.does == "sospeso" or o.does == "preso" then continue end
             local ox, oz = o.x - px, o.z - pz
@@ -546,7 +640,8 @@ local function strikes(p: number, dx: number, dz: number)
             got = true
             B.tells(I, string.format("cimi_urto\t%.1f\t%.1f\t%.1f", X + o.x, o.y, o.z))
             o.by = p
-            if o.does == "aria" then
+            if third and calling() then table.insert(broken, o.id)
+            elseif o.does == "aria" then
                 o.vy = math.max(o.vy, 6.5)
                 o.vx, o.vz = 0, 0
                 o.air += 1
@@ -554,6 +649,16 @@ local function strikes(p: number, dx: number, dz: number)
                 drops(o)
                 o.does, o.t, o.vx, o.vy, o.vz, o.air = "aria", T, dx * 0.8, 13.6, dz * 0.8, 0
             else knocks(o, dx, dz, 2.4) end
+        end
+        -- She has no hand free for them now: they go to pieces, and what was held in them goes to her.
+        for _, id in broken do
+            for k, o in pieces do
+                if o.id ~= id then continue end
+                B.tells(I, string.format("cimi_voce_piu\t%.1f\t%.1f\t%.1f", X + o.x, o.y, o.z))
+                breaks(k)
+                call.got += P.MORE
+                break
+            end
         end
         if beam_hit(if third then 2 else 1, px, pz) then got = true end
         if got then sound("ferita", px, py + 1, pz) end
@@ -700,6 +805,8 @@ local function moves(list: { number }, dt: number)
             local d = (x - X - o.x) ^ 2 + (z - o.z) ^ 2
             if d < best then best, who, tx, ty, tz = d, p, x - X, y, z end
         end
+        -- While she calls, most of them are for her.
+        if calling() and o.id % 4 ~= 0 then who, tx, ty, tz, best = -1, her.x, her.y, her.z, (her.x - o.x) ^ 2 + (her.z - o.z) ^ 2 end
         if who == 0 then continue end
         best = math.sqrt(best)
         local dx, dz = (tx - o.x) / math.max(best, 0.1), (tz - o.z) / math.max(best, 0.1)
@@ -721,7 +828,8 @@ local function moves(list: { number }, dt: number)
             o.x, o.z = o.x + o.vx * 11 * dt, o.z + o.vz * 11 * dt
             if o.air == 0 and best < 2.1 and math.abs(ty - G - 1) < 2.2 then
                 o.air = 1
-                if T > of(who).safe then
+                if who < 0 then struck()
+                elseif T > of(who).safe then
                     core.player_launch(who, o.vx * 8, 4, o.vz * 8, 0.5)
                     core.player_clip(who, "duel_hurt")
                     of(who).leave = T + 0.4
@@ -741,6 +849,7 @@ local function clears()
     lisa, face = 0, nil
     for p, q in fighters do if q.glove then core.player_wear(p, WORN, 0) end end
     pieces, after, fighters, scythe = {}, {}, {}, nil
+    call.stage, call.got, prize = "", 0, false
     home.x, home.z = P.LISA[1], P.LISA[2]
     hush()
     if B then B.tells(I, "conci") end
@@ -755,6 +864,11 @@ local function comes(): boolean
 end
 local function begins(first: boolean)
     cracks, phase = 0, "lotta"
+    W.late = 0
+    if prize then
+        prize = false
+        cracks = if round() == 2 then 34 else 50
+    end
     next_piece, next_beam = T + 2, T + (if round() == 3 then 9 else 4)
     sends()
     if not first then return end
@@ -779,13 +893,27 @@ function W.opened()
     end
     phase = "aperto"
     hush()
-    says(0.3, "È aperto! I pezzi, contro il nocciolo: in aria a me, o col guanto!")
+    says(0.3, "È aperto. Teneteli lontani da me: devo svegliare qualcuno.")
+    scythe = nil
+    B.waits(I, 9)
+    stage("va")
+    call.hit, call.held, call.from, her.prey = -9, 0, T, 0
     next_piece = T + 1.5
     sends()
 end
 function W.hidden()
     local r = round()
-    if r == was then says(0, "Si è richiuso. Ho tutto il tempo del mondo: si ricomincia.") end
+    if call.stage == "sorgono" then
+        prize = true
+        hush()
+        says(0.6, "Grazie. Adesso dormite davvero.")
+        rest()
+    elseif calling() then
+        -- Not this time; but some of it stays.
+        call.stage, call.got = "", call.got * 0.5
+        her.does = ""
+        says(0, "Qualcuno si è già girato. La prossima volta si alzano.")
+    elseif r == was then says(0, "Si è richiuso. Ho tutto il tempo del mondo: si ricomincia.") end
     begins(r ~= was)
     was = r
 end
@@ -796,9 +924,15 @@ function W.closed()
     beam = nil
     for k = #pieces, 1, -1 do breaks(k) end
     hush()
+    local long = 4.6
+    if call.stage == "sorgono" then
+        rest()
+        says(0.4, "Grazie. Adesso dormite davvero.")
+        long = 9.0
+    elseif calling() then call.stage = "" end
     says(1.0, "Ha ceduto. E di là, per un momento, ho visto una mano.")
     sends()
-    later(4.6, clears)
+    later(long, clears)
 end
 function W.resets()
     if B == nil then return end
@@ -876,7 +1010,7 @@ function W.tick(t: number, dt: number, battle: Battle)
         end
     end
     local r = round()
-    local most = if phase == "aperto" then 4 elseif r == 2 then 2 else math.min(5, 2 + #list)
+    local most = if calling() then 3 elseif phase == "aperto" then 4 elseif r == 2 then 2 else math.min(5, 2 + #list)
     if T > next_piece and #pieces < most then
         next_piece = T + (if phase == "aperto" then 1.4 elseif r == 3 then 2.4 else 3.2)
         falls_out(list[math.random(#list)])
@@ -904,6 +1038,7 @@ function W.tick(t: number, dt: number, battle: Battle)
     posts -= dt
     if posts <= 0 then
         posts = 0.05
+        if calling() then B.tells(I, string.format("cimi_voce\t%.2f\t%.2f", call.got / P.VOICE, if call.stage == "chiama" then T - call.t else 0)) end
         B.tells(I, string.format("cimi_lei\t%.1f\t%.1f\t%.1f\t%s", X + her.x, her.y, her.z, her.does))
         local text = "conci"
         for _, o in pieces do

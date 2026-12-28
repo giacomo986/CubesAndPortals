@@ -103,7 +103,18 @@ cortile, si mette davanti a chi sta per essere assalito e, appesa alla falce, ch
 che fa da sola vale un terzo di quello che si fa insieme. Il cortile ha una cappella, una cripta e un campanile in cui si entra, tombe,
 bare, spose di pietra e gargolle.
 
-A nocciolo scoperto valgono i pezzi: due colpi se li falcia lei, uno se si lanciano col guanto.
+**La supermossa di Lisandra** (chiesta da Giacomo il 28 dicembre). A nocciolo scoperto lei pianta la falce nella navata, si inginocchia e
+chiama i morti. Le servono 9 secondi, e intanto i pezzi del muro vanno addosso a lei: se la raggiungono perde 1,6 secondi, se con il terzo
+colpo se ne spezza uno ne guadagna 1,2. Le candele attorno a lei e la barra sotto il suggerimento dicono a che punto è, e dalle tombe
+spuntano le mani. Il nocciolo l'aspetta, ma non più di 24 secondi: se si richiude prima, metà della chiamata le resta per la volta dopo.
+Poi si alzano in quaranta: scheletri, scudieri e spettri da tombe, cappella, cripta e navata, più le spose di pietra e le gargolle, che
+lasciano il loro posto. Corrono, saltano dal ciglio e restano sul nocciolo a graffiare, mordere, scavare e strappare, visti anche in un
+riquadro. Tolgono quattro tacche (un atto intero) e il muro dell'atto dopo comincia già incrinato (34 su 100, poi 50). Alla fine lei li
+congeda e salgono in cielo: sono anime recuperate, non perse. Col guanto si può sempre lanciare un pezzo al nocciolo: vale una tacca.
+
+Quando e da dove si alza ognuno sta in `cimi_pianta.luau` (`P.DEAD`), il resto in `cimi.luau` (`voices`) e `cimi_morti.luau` (il disegno).
+Le animazioni le fa `tools/make_risorti_clips.py`: `evoca_*` per lei, `ris_*` per i morti, su uno scheletro solo (`risorti.gltf`) che
+indossano tutti.
 
 **La wasteland**, con Tobia. Il muro gira su ruote in mezzo a una strada ad anello, e lo si insegue in buggy (aspetta nel piazzale: ci si
 sale andandoci sopra, o con G). Sinistro: arpione. Una piastra si strappa tenendo la corda tesa, cioè andando nel verso opposto al muro.

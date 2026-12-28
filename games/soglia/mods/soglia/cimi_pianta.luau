@@ -22,6 +22,19 @@ P.STANDS = {
     { "campana", -15.5, 14.2, 25.5, 0, 3.2 }, { "bara", -30.5, 2, 1.0, math.pi / 2, 1.3 },
     { "bara", 27.0, 2.0, -6.5, math.pi / 2, 1.3 }, { "bara", 14.5, 1, 22.0, 0.7, 1.2 },
 }
+-- With the core bare Lisandra kneels in the nave and calls the dead up (cimi.luau); the client draws them (cimi_morti.luau).
+P.CALL = { 0.5, -6.5 }                      -- where she does it
+P.VOICE = 9.0                               -- seconds of it, if nobody is in the way
+P.MORE, P.LESS = 1.2, 1.6                   -- one of the pieces broken by somebody, and one that gets to her
+P.CORE, P.FACE = 16.5, 6.4                  -- the core's middle up from the ground, and how far out its face is
+P.HEART = -52                               -- and how far back
+P.LEAP = 1.1                                -- seconds from the edge of the ground to the core
+P.OUT = 1.8                                 -- and to be out of the ground
+P.BLOWS = { 4.4, 5.8, 7.2, 9.0 }            -- when they take something off it, from when they rise: with the last they are done
+-- Each of them: which, where from, up from the ground, the lane it runs down, when it is out, how long it runs, when it is on
+-- the core, and where there: round from the front, up from the middle, and what it does.
+export type Dead = { who: string, x: number, y: number, z: number, from: string, lane: number, born: number, run: number, lands: number, round: number, up: number, job: string }
+P.DEAD = {} :: { Dead }
 local COLUMNS = { { -9, -15, 7 }, { 8, -15, 4 }, { -9, -6, 3 }, { 8, -6, 7 }, { -9, 4, 6 }, { 8, 4, 2 }, { -9, 13, 4 }, { 8, 13, 6 } }
 local GRAVES = { { -14, -9 }, { -13, -1 }, { -17, 2 }, { -14, 7 }, { -19, 11 }, { -13, 15 }, { 13, -10 }, { 14, -2 }, { 17, 3 }, { 13, 8 }, { 18, 11 }, { 14, 17 } }
 function P.ground(x: number, z: number, d: number, n: number): (string?, string?, string?, number?)
@@ -36,6 +49,35 @@ function P.ground(x: number, z: number, d: number, n: number): (string?, string?
     -- What is left of the nave's floor.
     if math.abs(x + 0.5) < 7 and z > -22 and z < 18 and n < 0.78 then return if (x // 2 + z // 2) % 2 == 0 then "pietra" else "pietra_b", "terra", nil, nil end
     return if math.abs(x) < 2 then "ghiaia" else "erba", "terra", nil, nil
+end
+do
+    local all: { { any } } = {}
+    for k, g in GRAVES do table.insert(all, { if k % 4 == 0 then "scudiero" else "scheletro", g[1] + 1, 0, g[2] + 2.5, "terra" }) end
+    for k, q in { { -20, 6 }, { -21, 20 }, { 20, 15 }, { 9, 24 }, { 17, -17 }, { -26, 17.5 }, { 25, 8.5 }, { 21, 21 }, { -29, -10.5 } } do
+        table.insert(all, { if k % 2 == 0 then "scheletro" else "scudiero", q[1] + 1, 0, q[2] + (if k < 6 then 3.5 else 0), "terra" })
+    end
+    -- Out of the chapel's door, and the crypt's.
+    for k = 0, 2 do table.insert(all, { "spettro", -22.5, 0, -1 + k * 1.5, "terra" }) end
+    for k = 0, 2 do table.insert(all, { if k == 1 then "scudiero" else "spettro", 18.8, 0, -8.5 + k * 1.5, "terra" }) end
+    -- Under the nave's own floor.
+    for k = 0, 6 do table.insert(all, { if k % 3 == 2 then "scudiero" else "scheletro", (if k % 2 == 0 then -1 else 1) * (3.2 + k % 3 * 1.3) + 0.5, 0, -14 + k * 4.2, "terra" }) end
+    -- And what is of stone.
+    for _, q in P.STANDS do if q[1] == "sposa_pietra" or q[1] == "gargoyle" then table.insert(all, { q[1], q[2], q[3], q[4], "pietra" }) end end
+    local side = 0
+    for k, q in all do
+        local x, z = q[2] :: number, q[4] :: number
+        local flies = q[1] == "gargoyle"
+        local lane = if math.abs(x) < 8 then x else math.sign(x) * (10.7 + k % 3 * 0.5)
+        local far = math.abs(x - lane) + (z - P.EDGE)
+        local run = if flies then 0 else far / math.max(11, far / 3.3)
+        local leap = if flies then 2.6 else P.LEAP
+        local lands = math.max(P.OUT + run + leap, 4.0 + (k * 0.618034 % 1) * 2.0)
+        local top = k % 5 == 0
+        if not top then side += 1 end
+        table.insert(P.DEAD, { who = q[1], x = x, y = q[3], z = z, from = q[5], lane = lane, born = lands - P.OUT - run - leap, run = run, lands = lands,
+            round = if top then k / 5 * 2.4 else ((side * 0.618034) % 1 - 0.5) * 2.9, up = if top then 1.0 + k // 5 % 2 * 0.3 else -0.6 + 1.4 * ((side - 0.5) / (#all * 0.8)),
+            job = if top then (if k % 2 == 0 then "ris_scava" else "ris_pesta") else ({ "ris_graffia", "ris_morde", "ris_strappa" })[side % 3 + 1] })
+    end
 end
 -- The buildings. Each has its door towards the yard, and is walked into.
 type Sets = (x: number, h: number, z: number, name: string) -> ()

@@ -41,7 +41,7 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **The battle's graveyard and wasteland** (`/battaglia 3`, `/battaglia 4`): two sides of one wall. In the graveyard, in third person, a
   combo throws pieces of it up to Lisandra, who reaps them; in the wasteland it runs round a ring road, and from a buggy its plates are
   torn off with the harpoon, with Tobia's copies thrown into its gears. A good blow on one side opens a weak spot on the other.
-  Lisandra fights on her own as well, among crypts, chapels and tombs; in the wasteland the wall's bombs are struck back (right button, as the
+  Lisandra fights on her own as well, among crypts, chapels and tombs; and when the core is bare, kept safe while she concentrates, she calls the dead: forty get up out of their graves and throw themselves at it. In the wasteland the wall's bombs are struck back (right button, as the
   circle closes) and wrecks are harpooned and thrown at it. When the core is bare, Tobia himself can be harpooned and thrown in: he multiplies, does a great deal of damage, and goes back to his truck.
 - **The end, and the wedding.** From the laboratory's lever one goes on to the last battle, in an ordinary game. The souls put right in the
   graveyard and in the wasteland are counted together (`mods/pact`): Death, on the ring, says how many are missing, and in the end they decide
