@@ -6,6 +6,7 @@ local L = require("./layout")
 local M = require("./mondi")
 local P = require("./cripta_pianta")
 local V = require("./mostra")
+local D = require("./cripta_bomba")
 local S = { I = P.I }
 local G, X = L.G, M.LIST[P.I].x
 type Lump = { x: number, y: number, z: number, t: number, by: number, from: number, seen: number }
@@ -81,7 +82,9 @@ local function mine(): number
     return n
 end
 -- What to do now, under the enemy's notches.
-function S.hint(): string
+function S.hint(bare: boolean): string
+    if D.falls() then return "La bomba grande sta arrivando: giù la testa" end
+    if bare then return if not D.makes() then "Colpisci il nocciolo" elseif mine() > 0 then "Porta la polvere a Pepe: fa la bomba grande" else "Raccogli la polvere per la bomba grande, o colpisci il nocciolo" end
     if phase == "scalda" then return if round == 1 then "La bomba è pronta" else "Bruno scalda il congegno: tieni lontana l'eco" end
     if phase == "va" then return "La bomba è accesa!" end
     if mine() > 0 then return "Porta la polvere a Pepe, accanto alla pentola" end
@@ -101,6 +104,7 @@ end
 core.render.pass("soglia:cripta", 101, function()
     if V.i ~= S.I then return end
     local fx = core.render.fx
+    D.draw()
     -- The lava: red cracks of light first, then over everything but the tombs.
     local since = V.t - tide_at
     local up = P.tide(since)
@@ -204,7 +208,9 @@ core.render.pass("soglia:cripta", 101, function()
 end)
 -- The three lumps the bomb takes: in the cauldron, in hand, or still to come.
 core.hud.pass("soglia:cripta", 91, function()
-    if V.i ~= S.I or V.worlds[S.I].closed or phase == "aperto" or phase == "fine" or phase == "" then return end
+    if V.i ~= S.I then return end
+    D.hud()
+    if V.worlds[S.I].closed or phase == "aperto" or phase == "fine" or phase == "" then return end
     local wide = 1 / math.max(core.hud.aspect(), 0.1)
     local own = mine()
     for k = 1, 3 do

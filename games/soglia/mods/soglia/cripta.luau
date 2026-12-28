@@ -10,6 +10,10 @@
 --      way, which has to warm up first: keep the echo off him;
 --   3  the powder falls on what hangs over the crypt, through a portal. Nothing
 --      goes in from outside any more: Bruno takes the bomb in, and lights it.
+--
+-- And with the core bare there is the big one: three more lumps, on the ground this time, and Pepe makes a bomb as tall as a
+-- house. Bruno drops it through a door that comes out over itself, so that it falls and falls, while the two argue about who
+-- is to light it; it lights itself; and the last door is in the core. A whole act of it.
 local F = require("./faces")
 local L = require("./layout")
 local M = require("./mondi")
@@ -18,6 +22,7 @@ local K = {}
 local I, G = P.I, L.G
 local X = M.LIST[I].x
 K.I = I
+K.late = 0.0
 K.PER = 4                                   -- hits on the core for each bomb
 local LUMPS, HOLDS = 3, 3
 local HEAT = 9.0                            -- seconds Bruno's way takes
@@ -28,11 +33,14 @@ for _, who in { "pepe", "bruno" } do
 end
 core.register_item("soglia:bomba", 1)
 core.register_model("soglia:bomba_held", "bomb_held.gltf")
+core.register_item("soglia:mazzuolo", 1)
+core.register_model("soglia:mazzuolo_held", "mazzuolo_held.gltf")
 local SOOT = core.register_model("soglia:pepe_soot", "pepe_soot_1.gltf")
 
 type Battle = {
     there: (i: number) -> { number }, tells: (i: number, text: string) -> (), sound: (i: number, name: string) -> (),
     hurts: (p: number, n: number) -> (), bares: (i: number) -> (), points: (i: number) -> number, count: () -> number, open: (i: number) -> boolean,
+    core: (i: number, n: number) -> (), bare: (i: number) -> boolean, holds: (i: number, secs: number) -> (), waits: (i: number, secs: number) -> (),
 }
 type Lump = { n: number, x: number, y: number, z: number, t: number, by: number }
 type Actor = { id: number, face: F.Face, up: number }
@@ -57,6 +65,9 @@ local gate = false                          -- the portal up, open
 local said: { { t: number, who: string, look: string, text: string, voice: string? } } = {}
 local after: { { t: number, run: () -> () } } = {}
 
+-- The big bomb: "" | "monta" | "cade" | "botto"; since when, with how much powder in it, and till when the core waits for it.
+local big = { stage = "", t = 0.0, n = 0, from = 0.0, held = 0.0, fell = 0 }
+local prize = false                         -- the next bomb has its first lump already
 function K.mine(id: number): boolean
     local kind = core.mob_kind(id)
     return kind == "soglia:pepe" or kind == "soglia:bruno"
@@ -91,6 +102,7 @@ end
 local function clears()
     for _, a in actors do core.mob_remove(a.id) end
     actors, after = {}, {}
+    big.stage, big.n, prize = "", 0, false
     hush()
     for _, l in lumps do B.tells(I, `crip_via\t{l.n}`) end
     lumps = {}
@@ -131,6 +143,8 @@ end
 local function begins(first: boolean)
     got, fallen, cracks, heat = 0, 0, 0, 0
     local r = round()
+    K.late = 0
+    if prize then prize, got, fallen = false, 1, 1 end
     goes("polvere")
     if r == 1 and first then
         says(0.6, "pepe", "happy", "Prova numero sessantaquattro! Mi serve polvere nera. Quella roba viola ne perde a pezzi!")
@@ -144,16 +158,11 @@ local function begins(first: boolean)
     end
 end
 
--- What is done to the seams, or to the echo.
-function K.cracks(n: number)
-    if phase ~= "polvere" or fallen >= LUMPS then return end
-    cracks += n
-    if cracks < K.need() then return end
-    cracks = 0
-    fallen += 1
+-- One of them comes off the shell: on what hangs over the crypt, or on the ground.
+local function drops(high: boolean)
     names += 1
     local l = { n = names, x = 0, y = 1, z = 0, t = T + 1.4, by = 0 }
-    if round() == 3 then
+    if high then
         local at = P.PIECES[fallen]
         l.x, l.y, l.z = at[1], at[2] + 1, at[3]
     else
@@ -168,6 +177,15 @@ function K.cracks(n: number)
     B.sound(I, "ferita")
 end
 
+-- What is done to the seams, or to the echo.
+function K.cracks(n: number)
+    if phase ~= "polvere" or fallen >= LUMPS then return end
+    cracks += n
+    if cracks < K.need() then return end
+    cracks = 0
+    fallen += 1
+    drops(round() == 3)
+end
 local function bang()
     B.tells(I, string.format("crip_botto\t%.1f\t%.1f\t%.1f", X + P.SHELL[1], G + P.SHELL[2], P.SHELL[3]))
     B.sound(I, "botto")
@@ -236,6 +254,125 @@ local function fires()
         later(16.4, function() rift(1, false, 0, 0, 0) end)
     end
 end
+-- ------------------------------------------------ the big one
+local function stage(name: string)
+    big.stage, big.t = name, T
+end
+local function acts(who: string, clip: string, held: string?)
+    local a = actors[who]
+    if a then core.mob_act(a.id, clip, held or "") end
+end
+local function at(who: string, x: number, z: number, tx: number, tz: number)
+    local a = actors[who]
+    if a == nil then return end
+    core.mob_place(a.id, X + x, G + P.HIGH, z)
+    core.mob_face(a.id, X + tx, tz)
+end
+local function tells_big() B.tells(I, string.format("crip_monta\t%d\t%d", if big.stage == "monta" then 1 else 0, big.n)) end
+local function builds()
+    if actors.pepe == nil then return end
+    stage("monta")
+    big.from, big.held, big.fell = T, 0, big.n
+    tells_big()
+    acts("pepe", "bom_martella", "soglia:mazzuolo")
+    acts("bruno", "")
+end
+local function falls()
+    stage("cade")
+    B.holds(I, P.BOOMS[#P.BOOMS] + 2)
+    B.waits(I, P.BOOMS[#P.BOOMS] + 6)
+    B.tells(I, string.format("crip_cade\t%.2f", T))
+    K.late = 4.6
+    hush()
+    says(0.2, "pepe", "happy", "Eccola! Bruno, apri. L'accendo io.")
+    says(0, "bruno", "plain", "No. L'accende chi ha ancora le sopracciglia.")
+    says(0.4, "pepe", "scared", "Si è accesa da sola.")
+    says(0, "bruno", "plain", "Giù.")
+    acts("pepe", "bom_esulta")
+    acts("bruno", "bom_apre")
+    later(1.4, function() acts("bruno", "") end)
+    later(P.DOOR, function() sound("portale", P.BOMB[1], 2, P.BOMB[2]) end)
+    later(P.FALL, function() sound("portale", P.SHAFT[1], 8, P.SHAFT[2]) end)
+    later(2.4, function()
+        acts("pepe", "bom_tira_a")
+        acts("bruno", "bom_tira_b")
+    end)
+    for k = 0, 9 do later(P.FALL + P.FALLS * math.sqrt((k + 1) / 11), function() sound("gust", P.SHAFT[1], 6, P.SHAFT[2]) end) end
+    later(P.LIT, function()
+        sound("lancio", P.SHAFT[1], 8, P.SHAFT[2])
+        acts("pepe", "bom_guarda")
+        acts("bruno", "bom_guarda")
+    end)
+    later(P.FALL + P.FALLS - 0.2, function()
+        acts("pepe", "bom_riparo")
+        acts("bruno", "bom_riparo")
+    end)
+    for k, when in P.BOOMS do
+        later(when, function()
+            if big.stage ~= "cade" then return end
+            B.sound(I, if k == 1 then "lamiera_urto" else "botto")
+            B.core(I, 1)
+        end)
+    end
+end
+-- It goes off with the act, whatever ended it.
+local function booms()
+    stage("botto")
+    big.n = 0
+    B.tells(I, string.format("crip_scoppia\t%.2f", T))
+    B.sound(I, "cannonata")
+    B.sound(I, "crollo")
+    acts("pepe", "bom_vola")
+    acts("bruno", "bom_vola")
+    local pepe = actors.pepe
+    if pepe then core.mob_wear(pepe.id, 3, SOOT) end
+    later(2.15, function()
+        acts("pepe", "bom_tossisce")
+        acts("bruno", "bom_tossisce")
+    end)
+    later(3.8, function() acts("pepe", "bom_esulta") end)
+    later(5.6, function()
+        big.stage = ""
+        for who in actors do acts(who, "") end
+        at("pepe", P.PEPE[1], P.PEPE[2], 0, 0)
+        at("bruno", P.BRUNO[1], P.BRUNO[2], 0, 0)
+    end)
+end
+-- Where they are meanwhile, and what they look at.
+local function works()
+    local k = T - big.t
+    local bx, bz = P.BOMB[1], P.BOMB[2]
+    if big.stage == "monta" then
+        at("pepe", bx, 12.45, bx, bz)
+        at("bruno", 15.3, 12.8, bx, bz)
+        if big.fell < 3 and T > big.from + 0.8 * (big.fell - big.n + 1) and T > big.held - 6 then
+            big.fell += 1
+            drops(false)
+        end
+        -- The core waits for it, but not for ever.
+        if T > big.held and T - big.from < 42 then
+            big.held = T + 4
+            B.holds(I, 7)
+        end
+    elseif big.stage == "cade" then
+        if k < 2.3 then
+            at("pepe", bx - 0.6, 12.6, bx, bz)
+            at("bruno", bx + 0.8, 12.6, bx, bz)
+        elseif k < P.LIT then
+            at("pepe", 13.2, 13.2, 20, 13.2)
+            at("bruno", 14.12, 13.2, 8, 13.2)
+        else
+            at("pepe", 13.0, 13.2, P.SHAFT[1], P.SHAFT[2])
+            at("bruno", 14.3, 13.2, P.SHAFT[1], P.SHAFT[2])
+        end
+    else
+        at("pepe", 13.0, 13.2, P.HEART[1], P.HEART[3])
+        at("bruno", 14.3, 13.2, P.HEART[1], P.HEART[3])
+    end
+end
+-- Nobody gets at the core while it is in there: it is seen to.
+function K.reaches(_x: number, _y: number, _z: number): boolean return big.stage ~= "cade" end
+
 -- The core is bare: by the bomb, or by a command.
 function K.opened()
     if phase ~= "va" then after = {} end
@@ -244,13 +381,34 @@ function K.opened()
     if round() < 3 and pepe then
         F.feel(pepe.face, "happy", 0)
         core.mob_wear(pepe.id, 3, SOOT)
-        says(0.5, "pepe", "happy", if round() == 1 then "Si è aperto! Colpite il giallo!" else "Dritta nella pancia! Colpite!")
     end
+    -- (The third time Bruno has to come out of there first.)
+    later(if round() == 3 then 5.5 else 0.3, function()
+        if not B.bare(I) then return end
+        says(0, "pepe", "happy", "Si è aperto! Altra polvere, presto: faccio quella grande!")
+        says(0, "bruno", "scared", "Grande quanto?")
+        says(0, "pepe", "happy", "Formato famiglia!")
+        builds()
+    end)
 end
 local was = 1
 function K.hidden()
     local r = round()
-    if r == was then
+    if big.stage == "cade" then
+        prize, after = true, {}
+        hush()
+        says(2.4, "pepe", "happy", "Ha funzionato! Prova numero sessantacinque: riuscita!")
+        says(0, "bruno", "plain", "Non ci sento più da un orecchio.")
+        booms()
+    elseif big.stage == "monta" then
+        -- What is in it stays in it.
+        big.stage = ""
+        tells_big()
+        for who in actors do acts(who, "") end
+        for _, l in lumps do B.tells(I, `crip_via\t{l.n}`) end
+        lumps = {}
+        says(0, "pepe", "sad", "Non ho finito! La tengo da parte per la prossima.")
+    elseif r == was then
         says(0, "pepe", "sad", "...Quasi.")
         says(0, "bruno", "plain", "Quasi. Di nuovo.")
     end
@@ -265,17 +423,27 @@ function K.closed()
     lumps = {}
     gates(false)
     if actors.pepe == nil then return end
-    rift(1, true, P.RIFT[1], P.RIFT[2], P.RIFT[3])
-    for who, a in actors do
-        core.mob_act(a.id, "")
-        F.feel(a.face, "happy", 0)
-        core.mob_goto(a.id, math.floor(X + P.RIFT[1]), G + P.HIGH, math.floor(P.RIFT[3]))
+    local long = 0.0
+    if big.stage == "cade" then
+        says(2.4, "pepe", "happy", "Ha funzionato! Prova numero sessantacinque: riuscita!")
+        says(0, "bruno", "plain", "Non ci sento più da un orecchio.")
+        booms()
+        long = 5.8
     end
-    later(2.4, function()
+    later(long, function()
+        big.stage = ""
+        rift(1, true, P.RIFT[1], P.RIFT[2], P.RIFT[3])
+        for _, a in actors do
+            core.mob_act(a.id, "")
+            F.feel(a.face, "happy", 0)
+            core.mob_goto(a.id, math.floor(X + P.RIFT[1]), G + P.HIGH, math.floor(P.RIFT[3]))
+        end
+    end)
+    later(long + 2.4, function()
         for _, a in actors do core.mob_place(a.id, X + P.RIFT[1], G + P.HIGH, -400) end
         rift(1, false, 0, 0, 0)
     end)
-    later(4.5, clears)
+    later(long + 4.5, clears)
 end
 function K.resets()
     if B == nil then return end
@@ -314,6 +482,15 @@ local function carries()
                 got += 1
                 sound("nocciolo", 14, 4, 17)
                 B.tells(I, "crip_dentro_pentola")
+                if phase == "aperto" then
+                    got -= 1
+                    big.n += 1
+                    tells_big()
+                    if big.n >= LUMPS then falls() else
+                        says(0, if big.n == 1 then "pepe" else "bruno", "happy", if big.n == 1 then "Bella! Tenetevi forte: cresce." else "Pepe, non passa più dalla porta.")
+                    end
+                    return
+                end
                 if got >= LUMPS then
                     core.mob_act(actors.pepe.id, "", "soglia:bomba")
                     says(0, "pepe", "happy", "E tre! È pronta. Credo.")
@@ -354,6 +531,23 @@ local function burns(list: { number })
 end
 
 local sweep = 0.0
+local function talks()
+    local faces = {}
+    for _, a in actors do table.insert(faces, a.face) end
+    F.tick(faces)
+    local s = said[1]
+    if s and T >= s.t then
+        table.remove(said, 1)
+        local a = actors[s.who]
+        if a then
+            F.feel(a.face, s.look, 80)
+            F.talk(a.face, math.min(50, 10 + #s.text // 2))
+            local x, y, z = core.mob_pos(a.id)
+            if s.voice and x then core.play_sound("soglia:" .. s.voice, x, y + a.up, z) end
+        end
+        B.tells(I, `dice\t{if s.who == "pepe" then "Pepe" else "Bruno"}: «{s.text}»`)
+    end
+end
 function K.tick(t: number, dt: number, battle: Battle)
     T, B = t, battle
     for k = #after, 1, -1 do
@@ -363,7 +557,11 @@ function K.tick(t: number, dt: number, battle: Battle)
             a.run()
         end
     end
-    if phase == "fine" then return end
+    if big.stage ~= "" and actors.pepe then works() end
+    if phase == "fine" then
+        if big.stage ~= "" then talks() end
+        return
+    end
     local list = B.there(I)
     if #list == 0 or not B.open(I) then
         empty += dt
@@ -381,25 +579,11 @@ function K.tick(t: number, dt: number, battle: Battle)
         was = round()
         begins(true)
     end
-    local faces = {}
-    for _, a in actors do table.insert(faces, a.face) end
-    F.tick(faces)
-    local s = said[1]
-    if s and T >= s.t then
-        table.remove(said, 1)
-        local a = actors[s.who]
-        if a then
-            F.feel(a.face, s.look, 80)
-            F.talk(a.face, math.min(50, 10 + #s.text // 2))
-            local x, y, z = core.mob_pos(a.id)
-            if s.voice and x then core.play_sound("soglia:" .. s.voice, x, y + a.up, z) end
-        end
-        B.tells(I, `dice\t{if s.who == "pepe" then "Pepe" else "Bruno"}: «{s.text}»`)
-    end
+    talks()
     local r = round()
     gates(r == 3 and (phase == "polvere" or phase == "scalda"))
     -- The lava rises in the second round, whatever else is on.
-    if r == 2 and T > next_tide then
+    if r == 2 and T > next_tide and big.stage ~= "cade" then
         next_tide, tide_at = T + 17, T
         B.tells(I, "colpo\tLa lava sale: su una tomba!")
         B.sound(I, "avviso")
@@ -417,6 +601,7 @@ function K.tick(t: number, dt: number, battle: Battle)
     sends()
     -- Looking at whoever is nearest, or at the shell.
     for who, a in actors do
+        if big.stage ~= "" then break end
         if core.mob_going(a.id) then continue end
         local x, _, z = core.mob_pos(a.id)
         local fx, fz, best = X, -50, 81

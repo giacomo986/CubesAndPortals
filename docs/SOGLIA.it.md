@@ -72,6 +72,16 @@ mucchi portati nella pentola, accanto a Pepe e Bruno, fanno una bomba. Ogni bomb
 3. **Le stanze di prova.** La polvere cade su quattro pezzi appesi sopra la cripta: ci si arriva da un portale e si salta
    dall'uno all'altro. Da fuori non passa più niente: Bruno prende la bomba, entra lui e la accende.
 
+**La bomba di famiglia** (la supermossa di Pepe e Bruno, chiesta da Giacomo il 28 dicembre). A nocciolo scoperto cadono altri tre mucchi di
+polvere, per terra. Portati sulla piattaforma, Pepe ci monta accanto una bomba sempre più grande; il nocciolo lo aspetta, ma non più di 42
+secondi: se si richiude prima, la polvere messa resta lì per la volta dopo. Al terzo mucchio Bruno apre una porta sotto la bomba, che
+cade fra due porte messe una sopra l'altra, sempre più veloce, mentre i due si contendono il fiammifero (si vede in un riquadro). La miccia
+si accende da sola, l'ultima porta si apre accanto al nocciolo, e la bomba ci entra e scoppia dentro. Toglie quattro tacche (un atto
+intero), e la pentola dell'atto dopo ha già un mucchio dentro. Mentre cade il nocciolo non si può colpire da fuori, e il muro sta fermo.
+
+Dove e quando sta in `cripta_pianta.luau` (`P.BOMB`, `P.SHAFT`, `P.BOOMS`), il resto in `cripta.luau` (`builds`, `falls`, `booms`) e
+`cripta_bomba.luau` (il disegno). Le animazioni `bom_*` dei due e il mazzuolo li fa `tools/make_famiglia_clips.py`.
+
 `/battaglia 2 1`, `2 2` e `2 3` partono da lì. Codice: `cripta.luau` (server), `cripta_pianta.luau` (il terreno e la marea),
 `cripta_schermo.luau`, `faces.luau`. Modelli e battute registrate sono quelli del laboratorio. Le battute nuove, i tre atti
 e i numeri sono proposte di Claude; che sia Bruno ad accendere la bomba è deciso.

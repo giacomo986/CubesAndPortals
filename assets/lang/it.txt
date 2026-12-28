@@ -2790,3 +2790,4 @@ soglia:raggio = Raggio
 Destro! = Destro!
 Tobia × {} = Tobia × {}
 Risorti × {} = Risorti × {}
+Mazzuolo = Mazzuolo

@@ -220,7 +220,7 @@ HITS = {"ris_graffia": .12, "ris_morde": .44, "ris_scava": .5, "ris_pesta": .60,
 
 class Own(Body):
     """A model of the game's whose files are full: these clips go into another, that is made again every time."""
-    def __init__(self, path, uri):
+    def __init__(self, path, uri, mark="evoca_"):
         super().__init__(path)
         d, names = self.doc, [b["uri"] for b in self.doc["buffers"]]
         if uri in names:
@@ -230,7 +230,7 @@ class Own(Body):
             assert all(v["buffer"] == k for v in d["bufferViews"][first:])
             d["accessors"] = [a for a in d["accessors"] if a["bufferView"] < first]
             del d["bufferViews"][first:]
-            d["animations"] = [a for a in d["animations"] if not a["name"].startswith("evoca_")]
+            d["animations"] = [a for a in d["animations"] if not a["name"].startswith(mark)]
             self.bins[k] = bytearray()
         else:
             d["buffers"].append({"uri": uri, "byteLength": 0})

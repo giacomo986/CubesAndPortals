@@ -29,6 +29,8 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - **A Cripta da batalha** (`tools/soglia.sh`, `/battaglia 2`). A primeira das sete arenas feita de verdade: Pepe e Bruno estão
   lá, a pólvora preta que cai dos sulcos vai para o caldeirão e vira a bomba que abre a casca, em três atos: as ruínas, a lava
   que sobe, as salas de teste suspensas onde Bruno entra e a acende. `/battaglia 2 3` começa no terceiro.
+  Com o núcleo aberto, mais três montes fazem a bomba grande do Pepe: Bruno a faz cair entre duas portas, cada vez mais rápido, enquanto
+  os dois discutem quem acende o pavio, e a última porta se abre dentro do núcleo.
 - **O laboratório da batalha** (`/battaglia 5`). A sala gira com a jaula, um quarto por vez, e uma parede vira o chão: em cada
   lado há um freio para puxar. Depois Dado segura a jaula e uma placa lança você para dentro, diante do núcleo. Para mods:
   `core.view_roll(graus, true)` inclina a visão em primeira pessoa.

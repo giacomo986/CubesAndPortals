@@ -29,6 +29,8 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **The battle's Crypt** (`tools/soglia.sh`, `/battaglia 2`). The first of the seven arenas built for real: Pepe and Bruno are
   there, the black powder that falls from the seams is carried to the cauldron and becomes the bomb that opens the shell, in three
   acts: the ruins, the rising lava, the hanging test chambers where Bruno goes in and lights it. `/battaglia 2 3` starts at the third.
+  With the core bare, three more lumps make Pepe's big bomb: Bruno drops it between two doors, faster and faster, while they argue about who
+  lights the fuse, and the last door opens into the core.
 - **The battle's laboratory** (`/battaglia 5`). The room turns with the cage, a quarter at a time, and a wall becomes the floor:
   every side has a brake to pull. Then Dado holds the cage still and a plate throws one inside, before the core. For mods:
   `core.view_roll(degrees, true)` tips the view from the eye.

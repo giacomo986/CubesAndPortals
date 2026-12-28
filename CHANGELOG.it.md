@@ -29,6 +29,8 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **La Cripta della battaglia** (`tools/soglia.sh`, `/battaglia 2`). La prima delle sette arene fatta davvero: Pepe e Bruno sono
   lì, la polvere nera che cade dai solchi si porta alla pentola e diventa la bomba che apre il guscio, in tre atti: le rovine,
   la lava che sale, le stanze di prova appese dove Bruno entra e la accende. `/battaglia 2 3` parte dal terzo.
+  A nocciolo scoperto, altri tre mucchi fanno la bomba grande di Pepe: Bruno la fa cadere fra due porte, sempre più veloce, mentre i due
+  litigano su chi accende la miccia, e l'ultima porta si apre nel nocciolo.
 - **Il laboratorio della battaglia** (`/battaglia 5`). La stanza gira con la gabbia, un quarto alla volta, e una parete diventa
   il pavimento: su ogni lato c'è un freno da tirare. Poi Dado tiene ferma la gabbia e una piastra lancia dentro, davanti al
   nocciolo. Per i mod: `core.view_roll(gradi, true)` inclina la vista in prima persona.

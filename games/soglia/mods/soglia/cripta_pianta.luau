@@ -17,6 +17,18 @@ P.UP = 13                                   -- their floor
 -- Where the powder lands on them.
 P.PIECES = { { -5.5, 14, 7.5 }, { 2.5, 14, 6.5 }, { 11.5, 13, 3.5 } }
 
+-- The big bomb, with the core bare (cripta.luau): where it is made, how wide it is by the powder in it, and the shaft it falls
+-- down, out of a door above into one below, faster every time.
+P.BOMB = { 13.5, 10.0 }
+P.BIG = { 0.45, 0.8, 1.2, 1.7 }             -- half as wide as it is: with none, one, two, three
+P.SHAFT = { 0.5, -8 }
+P.TOP, P.LOW = 19.5, 1.1                    -- its two doors, over G
+P.SLOW = 14.0                               -- what pulls it down there
+-- Seconds from when it is ready: the door under it, the fall, how long, when it lights itself, and when it is in the core.
+P.DOOR, P.FALL, P.FALLS, P.LIT = 1.2, 1.8, 7.0, 6.4
+P.BOOMS = { 9.2, 10.2, 11.1, 12.4 }         -- what it takes off the core; with the last it goes off
+P.SIDE = { 12.0, 16.5, -50 }                -- the last door, at the core's side
+P.HEART = { 0.5, 16.5, -52 }                -- and the core
 local TOMBS = { { -2, -3, 4, 5 }, { -10, -9, 3, 5 }, { 8, -9, 3, 5 }, { -20, -5, 5, 3 }, { 16, -5, 5, 3 }, { -10, 4, 3, 5 }, { 8, 3, 3, 5 }, { -20, 11, 3, 5 }, { -2, 11, 4, 3 } }
 local COLUMNS = { { -15, -21, 12 }, { 14, -21, 12 }, { -25, -8, 10 }, { 24, -8, 10 }, { -25, 3, 10 }, { 24, 3, 10 }, { -20, 18, 6 } }
 local LAMPS = { { -6, -14 }, { 6, -14 }, { -6, 18 }, { 5, 18 } }
