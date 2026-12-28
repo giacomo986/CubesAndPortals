@@ -25,7 +25,7 @@ local SMALL = "soglia:scarto_piccolo"
 core.register_mob(SMALL, core.register_model("soglia:scarto", "scarto.gltf"), 6, 5.0, "worker", 0, 1, 1, "", 1, nil, false, nil, false, "soglia:never")
 local READY = 3.4                           -- the title and the rule, before it starts
 local SHOTS = 14
-local CORE, WALKS = 150, 2.1                -- the core among the towers: how much it takes, how fast it goes
+local CORE, WALKS = 190, 2.1                -- the core among the towers: how much it takes, how fast it goes
 F.SHOTS = SHOTS
 
 local T = 0.0
@@ -125,6 +125,13 @@ local function starts(p: number, z: number?)
     local n = table.find(list, p) or 1
     local off = (n - 1) * 1.6 * (if n % 2 == 0 then 1 else -1)
     core.player_place(p, X + s[1] + s[4] * off, G + 0.1, (z or s[2]) + s[3] * off, s[3], 0, s[4])
+end
+-- Sunk where one comes in: the ground came late, and closed over the feet.
+local function at_start(p: number): boolean
+    local x, y, z = at(p)
+    if x == nil or y > -0.04 then return false end
+    local s = P.LIST[k].start
+    return phase == "via" or math.abs(x - s[1]) + math.abs(z - s[2]) < 2
 end
 -- A lap of nobody's, for whoever has none.
 local PACE = 13.5
@@ -659,12 +666,20 @@ function F.tick(t: number, dt: number)
         PREPARES[k]()
         phases("via")
         all("portale")
-    elseif phase == "via" and u > READY then
+    elseif phase == "via" and u <= READY then
+        -- Come before the ground had: on it again.
+        for _, p in list do
+            if at_start(p) then starts(p) end
+        end
+    elseif phase == "via" then
         if k == P.KART then for _, p in list do core.body_movement(p, 7, 21, 0, 8, -25, 12) end end
         if k == P.SALTI then tells(string.format("sbordo\t%.2f\t%d\t%.2f\t0", edge, way, T)) end
         phases("gioco")
         all("avviso")
     elseif phase == "gioco" then
+        if u < 4 then
+            for _, p in list do if at_start(p) then starts(p) end end
+        end
         GAMES[k](u, dt)
         if phase == "gioco" and u > P.LIST[k].secs then ends(false) end
     elseif phase == "fine" and u > 2.6 then leaves() end

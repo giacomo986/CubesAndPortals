@@ -13,6 +13,7 @@ local X = 0.0
 local full = 150.0
 local seen, holds, cool = false, false, 0.0 -- the camera set; the left button down
 local put_back = 0.0
+local glowing = 0                           -- whose light things are seen by, 0 the battle's own
 local rope = false
 type Spot = { x: number, y: number, z: number, t: number }
 local splashes: { Spot } = {}
@@ -48,8 +49,8 @@ local function camera()
         core.view_free(true, 1.1)
         core.body_model(0, model("buggy"))
     elseif k == P.SPARA then core.top_view_at(X + 0.5, G, 1, 30, 180, 65, 0.5)
-    elseif k == P.SALTI then core.side_view(17, 180, 52, 0.5)
-    elseif k == P.LANDA then core.iso_view(17, 45, 52, 55, 0.5) end
+    elseif k == P.SALTI then core.side_view(40, 180, 24, 0.5)
+    elseif k == P.LANDA then core.iso_view(14, 45, 52, 55, 0.5) end
 end
 local function eye()
     if not seen then return end
@@ -119,6 +120,10 @@ core.event.on("core:tick", function(ev)
     end
     -- What was being ridden puts the camera back a little after it is left: after that.
     if S.on() and not seen and V.t - since > (if phase == "via" then 0.6 else 0) then camera() end
+    if glowing > 0 and not V.apart then
+        glowing = 0
+        core.world_glow(0.30, 0.26, 0.42)
+    end
     if put_back > 0 then
         put_back -= dt
         if put_back <= 0 and phase == "" then for q = 5, 8 do core.mist_light(q, 0, 0, 0, 0, 0, 0, 0) end end
@@ -133,16 +138,23 @@ end)
 V.splinter = function(): boolean
     local x = core.player_pos(1)
     local n = if x then P.where(x) else 0
-    if n == 0 then return false end
+    if n == 0 then
+        glowing = 0
+        return false
+    end
     local s = P.LIST[n]
     local m, l = s.mist, s.lamp
+    if glowing ~= n then
+        glowing = n
+        if n == P.BUIO then core.world_glow(0.10, 0.09, 0.05) else core.world_glow(0.50, 0.47, 0.60) end
+    end
     local at = P.x(n)
     core.mist(m[1], m[2], m[3], m[4], L.G - 6, 0.03, 10)
     if n == P.BUIO then
         -- Its lamps come and go; the door's does not.
         local _, _, z = core.player_pos(1)
         local on = if math.sin(V.clock * 23) * math.sin(V.clock * 3.1) > 0.55 then 0.15 else 1
-        core.mist_light(1, x :: number, G + 3.2, z, 7, 0.75 * on, 0.66 * on, 0.30 * on)
+        core.mist_light(1, x :: number, G + 3.2, z, 11, 1.1 * on, 0.95 * on, 0.45 * on)
         local e = P.HALL[#P.HALL]
         core.mist_light(2, at + e[1] + 0.5, G + 2, e[2] + 0.5, 14, 0.5, 1.1, 1.5)
         core.mist_light(3, 0, 0, 0, 0, 0, 0, 0)
@@ -158,7 +170,8 @@ V.splinter = function(): boolean
     end
     core.mist_light(2, at, G + 60, 20, 130, l[1], l[2], l[3])
     core.mist_light(3, at - 60, G + 70, -20, 140, l[1] * 0.6, l[2] * 0.6, l[3] * 0.8)
-    core.mist_light(4, at + 30, G - 26, -20, 70, 0.8, 0.35, 1.6)
+    -- From under it, but where the camera looks down.
+    if n == P.SPARA or n == P.LANDA then core.mist_light(4, 0, 0, 0, 0, 0, 0, 0) else core.mist_light(4, at + 30, G - 26, -20, 70, 0.8, 0.35, 1.6) end
     return true
 end
 
@@ -249,6 +262,15 @@ local DRAWS: { (u: number) -> () } = {
             fx("glow", x, G + 1, z, 1.1, 255, 80, 60, 220, 0.3)
         end
         for _, r in rays do fx("beam", X + r.x, G + 1, r.z + 0.6, 0.14, 150, 214, 255, 255, (V.clock - r.t) / 0.25, X + r.x, G + 1, r.z + r.far) end
+        -- Wings, for whoever flies.
+        local px, _, pz = core.player_pos(1)
+        if px then
+            for _, s in { -1, 1 } do
+                core.render.box(px + s * 0.85, G + 0.9, pz - 0.1, 0.9, 0.14, 0.7, 86, 200, 240, 255)
+                core.render.box(px + s * 1.35, G + 0.9, pz + 0.35, 0.2, 0.2, 1.1, 236, 240, 255, 255)
+                fx("jet", px + s * 0.6, G + 0.8, pz - 0.7, 0.35, 120, 214, 255, 255, 0.5, px + s * 0.6, G + 0.8, pz - 1.9 - math.sin(V.clock * 40) * 0.2)
+            end
+        end
         -- The stars go down under it.
         for q = 0, 39 do
             local x, z = q * 37 % 60 - 30, 26 - (q * 13.7 + V.clock * (7 + q % 5 * 3)) % 56
@@ -263,10 +285,10 @@ local DRAWS: { (u: number) -> () } = {
         local a = if wait > 0 and edge.hits > 0 then math.clamp(1 - wait / 1.3, 0, 1) else 1
         -- Three nodes high, and as thin as a sheet.
         for j = 0, 9 do
-            for z = -1, 1 do flesh(X + x + 0.5, G + 0.155 + j * 0.31, z + 0.5, 0.16, 0.3, 0.98, (j * 3 + z + 1) * 7 % 5, 255 * a // 1) end
+            flesh(X + x + 0.5, G + 0.155 + j * 0.31, 0.5, 0.16, 0.3, 1.4, j, 255 * a // 1)
         end
-        core.render.box(X + x + 0.5, G + 3.16, 0.5, 0.2, 0.14, 3, 255, 206, 96, 255 * a // 1)
-        fx("glow", X + x + 0.5, G + 3.2, 2.1, 1.3, 255, 200, 90, 200 * a // 1, 0.3)
+        core.render.box(X + x + 0.5, G + 3.16, 0.5, 0.24, 0.16, 1.4, 255, 206, 96, 255 * a // 1)
+        fx("glow", X + x + 0.5, G + 3.2, 1.3, 1.1, 255, 200, 90, 200 * a // 1, 0.3)
         local q = (V.clock - edge.struck) / 0.8
         if q < 1 then
             fx("ring", X + edge.at + 0.5, G + 3, 2, 5, 255, 214, 120, 255, q)
@@ -307,6 +329,8 @@ local DRAWS: { (u: number) -> () } = {
                 end
                 continue
             end
+            local ex, _, ez = core.render.eye()
+            if ex and ez and math.abs(ex - px) < 1.1 and math.abs(ez - pz) < 1.1 then continue end
             local grow = math.clamp((t - up) / 0.5, 0, 1)
             for h = 0, 2 do core.render.box(px, G + (0.4 + h * 0.8) * grow, pz, 1.5 - h * 0.3, 0.78 * grow, 1.5 - h * 0.3, if h % 2 == 0 then 96 else 132, if h % 2 == 0 then 104 else 140, if h % 2 == 0 then 124 else 160, 255) end
             local yaw = math.atan2(px - X - x - 0.5, pz - z - 0.5)

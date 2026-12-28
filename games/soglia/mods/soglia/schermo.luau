@@ -133,7 +133,7 @@ core.event.on("core:tick", function(ev)
     if held and core.held_item(1) ~= "soglia:raggio" and not W.at_gun() then held = false end
     if V.i ~= where then
         if where >= 0 or V.i > 0 then
-            title, title_t = if V.i > 0 then M.LIST[V.i].name elseif V.i < 0 then (if F.name() ~= "" and not D.here() then F.name() else "Il ventre") else "La soglia", 3
+            title, title_t = if V.i > 0 then M.LIST[V.i].name elseif V.i < 0 then (if V.apart then F.name() else "Il ventre") else "La soglia", 3
         end
         where, marks, lying = V.i, {}, {}
         V.echo({})

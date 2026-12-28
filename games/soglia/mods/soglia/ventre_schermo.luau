@@ -27,7 +27,7 @@ local function model(name: string): number
     end
     return id
 end
-function S.here(): boolean return V.i == S.I end
+function S.here(): boolean return V.i == S.I and not V.apart end
 
 core.event.on("core:net_message", function(ev)
     local w = string.split(ev.text :: string, "\t")

@@ -7,11 +7,12 @@
 local C = require("./corpo")
 local L = require("./layout")
 local M = require("./mondi")
+local P = require("./schegge_pianta")
 type Seen = M.State & { closed: boolean, cracks: number, need: number, bare: number }
 -- echoes: those of the arena one is in, by id: its blow (kind, when it lands and is over, which way), when it was
 -- last struck or glanced off, till when its core is open.
 export type Echo = { kind: string, born: number, at: number, over: number, a: number, way: number, high: boolean, hurt: number, clang: number, open: number, up: boolean, shut: boolean, yaw: number, x: number, y: number, z: number, on: boolean }
-local V = { inside = (nil :: any) :: (() -> ())?, splinter = (nil :: any) :: (() -> boolean)?, echo = (nil :: any) :: ({ number }) -> (), t = 0.0, clock = 0.0, i = 0, worlds = {} :: { Seen }, echoes = {} :: { [number]: Echo } }
+local V = { inside = (nil :: any) :: (() -> ())?, splinter = (nil :: any) :: (() -> boolean)?, apart = false, echo = (nil :: any) :: ({ number }) -> (), t = 0.0, clock = 0.0, i = 0, worlds = {} :: { Seen }, echoes = {} :: { [number]: Echo } }
 for i, w in M.LIST do V.worlds[i] = { from = w.shut, form = w.shut, at = -99, core = 0, closed = false, cracks = 0, need = 36, bare = 0 } end
 local B = L.BODY
 local N = C.N
@@ -144,6 +145,7 @@ core.event.on("core:tick", function(ev)
     V.clock = clock
     local px = core.player_pos(1)
     V.i = if px then M.where(px) else 0
+    V.apart = px ~= nil and P.where(px) > 0
     went += ev.dt
     if #ids == 0 then
         for i, name in C.BLOCKS do ids[i] = core.node_id("soglia:" .. name) end

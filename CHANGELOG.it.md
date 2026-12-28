@@ -40,6 +40,9 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   persona, la combo lancia in aria i pezzi del muro e Lisandra li falcia; nella wasteland il muro gira in mezzo a una strada ad anello, e
   dal buggy gli si strappano le piastre con l'arpione, con le copie di Tobia lanciate negli ingranaggi. Un colpo buono da una parte apre
   un punto debole dall'altra.
+- **Le schegge degli altri mondi** (`games/soglia`, `/battaglia scheggia 1`-`8`): fra un atto e l'altro della battaglia il taglio scivola e per
+  mezzo minuto si gioca in un pezzo di un altro mondo, con la sua telecamera e le sue regole: parkour, kart, sparatutto, piattaforme, arena,
+  tower defense, landa, backrooms. Chi la supera rallenta il nemico. Per i mod: `core.body_parkour`, il parkour a un giocatore solo.
 - **Il più alto e la fine** (`games/soglia`): l'ultima tacca si combatte sull'anello, contro la copia più alta dell'ingegnere, che ha le armi del
   giocatore. Rotta la sua guardia si cade in uno dei mondi chiusi, e chi ci ha combattuto gli toglie un attrezzo. Poi il velo, la leva e gli sposi. `/battaglia 9`.
 - **Il ventre** (`games/soglia`): chiusi i sette mondi la soglia inghiotte chi c'è sopra. Cinque stanze al buio, dove si segue l'urlo di Vela e

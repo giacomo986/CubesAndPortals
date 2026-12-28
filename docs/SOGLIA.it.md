@@ -227,6 +227,28 @@ altrettanti attrezzi già tolti, `9 8` dal punto più basso, `9 9` dalla leva).
 * Chi cade si rialza lì vicino e lui riprende fiato (30% della guardia). La guardia cresce con il numero dei giocatori.
 * L'andamento viene dal piano approvato. Battute, numeri, quale attrezzo sta in quale mondo e il colpo a tempo sono proposte di Claude.
 
+## Le schegge degli altri mondi
+
+Fra un atto e il successivo di ogni mondo il taglio scivola: chi è lì si trova per 30-60 secondi in un pezzo di un altro mondo
+del gioco, con le sue regole (`schegge.luau`, terreno in `schegge_pianta.luau`, disegno e telecamere in `schegge_schermo.luau`;
+prova con `/battaglia scheggia 1`..`8`). Due per mondo, mescolate a ogni partita, e nessuna si ripete finché non sono uscite
+tutte. Intanto quel mondo aspetta, e si torna all'inizio dell'atto nuovo.
+
+| N | Scheggia | Regola | Si supera |
+| --- | --- | --- | --- |
+| 1 | Parkour | il pavimento cade alle spalle, poi due muri su cui correre e una corda (tasto destro) | arrivando in fondo in 40 s |
+| 2 | Pista dei kart | un giro contro il proprio miglior giro (la prima volta contro un fantasma a 13,5 m/s) | arrivando prima |
+| 3 | Sparatutto | telecamera dall'alto, 27 cubi in tre ondate | abbattendone 18 |
+| 4 | Gioco a piattaforme | vista di lato: il nemico è una lama sottile che va e viene | saltandogli tre volte sul bordo |
+| 5 | Arena | dieci Scarti al chiuso, quattordici colpi a testa, poi la spada | battendoli tutti in 40 s |
+| 6 | Tower defense | il nocciolo cammina verso il cristallo; tre torri subito e una dopo 9 s | rompendolo prima che arrivi |
+| 7 | Landa | vista dall'alto, un'orda di 22 e una pozione sola | battendoli tutti in 34 s |
+| 8 | Backrooms | un corridoio al buio, con qualcosa dietro | arrivando alla luce |
+
+L'ottava non sta nel mazzo: è un portale dell'anello cucito male, fra il secondo e il quarto in cui si entra. Chi supera una
+scheggia trova il nemico più lento per 50 secondi (aspetta quasi il doppio fra un colpo e l'altro) e la vita piena; chi la perde
+non perde niente. Numeri, regole e testi sono proposte di Claude.
+
 ## Un corpo solo
 
 Tutte le forme sono tagli dello **stesso** corpo (`at(x, y, z, w)` in `corpo.luau`): un taglio è un punto e tre angoli,
@@ -283,7 +305,7 @@ Le dà `/entita misura`. **Android non è misurato**, né un PC lento.
 * Dopo la fine: la scelta delle quaranta anime sugli sposi, la nave riparata e potenziata, le nozze. Oggi il gioco si ferma sull'anello vuoto.
 * Tarantolone che batte il tempo solo se perdonato: oggi il tamburo c'è sempre, da lontano. Dal suo mondo qui non si legge niente.
 * La copia che imita i giocatori a turno nell'aspetto: oggi cambia solo chi prende di mira.
-* Le schegge degli altri mondi (parkour, kart, sparatutto, piattaforme, arena, torri, landa, backrooms).
+* Le schegge provate a mano: muri e corda del parkour, guida del kart, comandi dall'alto e di lato.
 * Il conto vero delle anime nel ventre.
 * Le armi vere che ognuno porta con sé dalla storia: oggi il corredo è uguale per tutti. Il corpo non è solido: ci si passa attraverso.
 * La forza del nemico non cambia con il numero dei giocatori.
