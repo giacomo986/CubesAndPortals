@@ -136,16 +136,18 @@ local function aboard(h: Hull, r: number, u: number, a: number): (number, number
     local s, c = math.sin(h.yaw), math.cos(h.yaw)
     local sr, cr = math.sin(h.roll), math.cos(h.roll)
     r, u, a = r * h.s, u * h.s, a * h.s
-    local right, high = r * cr + u * sr, u * cr - r * sr
+    local right, high = r * cr - u * sr, u * cr + r * sr
     return h.x + c * right - s * a, h.y + high + a * math.sin(h.pitch), h.z - s * right - c * a
 end
 local function person(name: string, h: Hull, r: number, u: number, a: number, turned: number, clip: string, at: number?)
     local x, y, z = aboard(h, r, u, a)
-    draw_model(model(name), x, y, z, h.yaw + turned, 1, h.pitch, h.roll, 0, 1, nil, clip, at or (N.clock + r * 3) % 60)
+    local t = at or (N.clock + r * 3) % 60
+    draw_model(model(name), x, y, z, h.yaw + turned, 1, h.pitch, h.roll, 0, 1, nil, clip, t)
     if name == "vela" then
         local eyes = if clip == "point" then "scared" elseif N.clock % 4.3 < 0.13 then "shut" else "angry"
-        draw_model(model("vela_eyes_" .. eyes), x, y, z, h.yaw + turned, 1, h.pitch, h.roll)
-        draw_model(model("vela_mouth_" .. (if clip == "point" then "open" else "angry")), x, y, z, h.yaw + turned, 1, h.pitch, h.roll)
+        -- Worn: a face has no clips of its own, it goes where her head goes.
+        draw_model(model("vela_eyes_" .. eyes), x, y, z, h.yaw + turned, 1, h.pitch, h.roll, 0, 1, nil, clip, t, nil, nil, nil, model(name))
+        draw_model(model("vela_mouth_" .. (if clip == "point" then "open" else "angry")), x, y, z, h.yaw + turned, 1, h.pitch, h.roll, 0, 1, nil, clip, t, nil, nil, nil, model(name))
     end
 end
 local screws = 0.0                           -- how far round her propellers are, in seconds of their clip
@@ -157,7 +159,9 @@ local function ship(h: Hull, crew: boolean, screaming: boolean)
         draw_model(model(`morsalto_{name}_{P.at[name]}`), h.x, h.y, h.z, h.yaw, h.s, h.pitch, h.roll, 0, 1, nil, clip, at)
     end
     if not crew then return end
-    person("robot:robot", h, 0, L.HIGH, -5.9, 0, "idle")
+    -- At the wheel, on the cabin's roof: whoever is playing, as they are.
+    local hx, hy, hz = aboard(h, 0, 7.7, -10.84)
+    core.render.player(hx, hy, hz, h.yaw, 1, h.pitch, h.roll, 1, "timone", N.clock % 60)
     person("vela", h, 0, L.HIGH + 0.02, 10.6, 0, if screaming then "point" else "idle")
     person("cannoniere", h, 2.0, L.HIGH, 2.6, -math.pi / 2, if flash > 0.1 then "chop" else "idle")
     person("mozzo", h, -1.9, L.HIGH, 0.4, 1.9, "swab")
@@ -462,19 +466,16 @@ local function on_back(dt: number, fight: boolean)
                 vela.yaw = F.turned(vela.yaw, math.atan2(dl, da), 9 * dt)
             else vela.yaw = F.turned(vela.yaw, math.atan2(-(px - (L.BACK.x - vela.l)), -(pz - (L.BACK.z - vela.a))), 5 * dt) end
             local vx, vy, vz = L.on(vela.a, vela.l, L.back(vela.a, vela.l) or 20)
-            draw_model(model("vela"), vx, vy, vz, vela.yaw, 1, 0, 0, 0, 1, nil, if runs then "run" else "idle", N.clock % 60)
-            draw_model(model("vela_eyes_" .. (if N.clock % 4 < 0.12 then "shut" else "angry")), vx, vy, vz, vela.yaw)
-            draw_model(model("vela_mouth_angry"), vx, vy, vz, vela.yaw)
+            local clip = if runs then "run" else "idle"
+            draw_model(model("vela"), vx, vy, vz, vela.yaw, 1, 0, 0, 0, 1, nil, clip, N.clock % 60)
+            draw_model(model("vela_eyes_" .. (if N.clock % 4 < 0.12 then "shut" else "angry")), vx, vy, vz, vela.yaw, 1, 0, 0, 0, 1, nil, clip, N.clock % 60, nil, nil, nil, model("vela"))
+            draw_model(model("vela_mouth_angry"), vx, vy, vz, vela.yaw, 1, 0, 0, 0, 1, nil, clip, N.clock % 60, nil, nil, nil, model("vela"))
         end
     else
         glow(3, ox, oy + 8, oz, 26, 0.55, 0.42, 0.25)
         local jx, jy, jz = L.on(L.OLD.a + 3.4, -1.7, L.old_deck())
-        if not N.jacket then draw_model(model("giacca"), jx, jy + 0.25, jz, 0.7, 1, -math.pi / 2)
-        else
-            local px, py, pz = core.player_pos(1)
-            local lx, _, lz = core.player_look(1)
-            if px and py and pz and lx and lz then draw_model(model("giacca"), px, py, pz, math.atan2(-lx, -lz)) end
-        end
+        -- Under the mast, as it fell; then on whoever tried it (core.player_wear, scene.luau).
+        if not N.coat then draw_model(model("camice"), jx, jy + 0.16, jz, 0.7, 1, -math.pi / 2) end
         if whisper >= 0 then
             -- They go up, one by one.
             for i = 0, 8 do

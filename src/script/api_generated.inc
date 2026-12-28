@@ -2526,6 +2526,18 @@ int l_item_returns(lua_State *L)
     return 1;
 }
 
+// core.item_counts_as(item: string, kind: string) -> boolean
+int l_item_counts_as(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const char *item = (const char *)luaL_checkstring(L, 1);
+    const char *kind = (const char *)luaL_checkstring(L, 2);
+    const int result = (vm && vm->host.item_counts_as) ? vm->host.item_counts_as(vm->host.ud, item, kind) : (int)0;
+    if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
+    else lua_pushinteger(L, result);
+    return 1;
+}
+
 // core.mob_health(id: number, hp: number) -> boolean
 int l_mob_health(lua_State *L)
 {
@@ -4661,6 +4673,8 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "mob_voice");
     lua_pushcfunction(L, l_item_returns, "core.item_returns");
     lua_setfield(L, -2, "item_returns");
+    lua_pushcfunction(L, l_item_counts_as, "core.item_counts_as");
+    lua_setfield(L, -2, "item_counts_as");
     lua_pushcfunction(L, l_mob_health, "core.mob_health");
     lua_setfield(L, -2, "mob_health");
     lua_pushcfunction(L, l_mob_life, "core.mob_life");

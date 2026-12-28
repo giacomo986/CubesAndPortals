@@ -37,6 +37,7 @@ local COURT = L.CORTE
 
 local FALCE = "cimitero:falce"
 core.register_item(FALCE, 1)
+core.item_counts_as(FALCE, "weapon")
 K.model("falce_held")
 K.model("falce")
 K.model("catena_sposa")

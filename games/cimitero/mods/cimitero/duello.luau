@@ -35,6 +35,7 @@ local GUANTO = "cimitero:guanto"
 local RUSH = 15.9                       -- metres a second of a dash
 local WORN = 7                          -- of core.player_wear's ten: mods/glider has 8
 core.register_item(GUANTO, 1)
+core.item_counts_as(GUANTO, "weapon")
 local FALCE = "cimitero:falce"           -- the bride's, hers to give when all is done (celebrante.luau)
 core.register_model("cimitero:guanto_held", "guanto_held.gltf")
 core.register_model("cimitero:guanto_arms", "guanto_arms.gltf")           -- on the arms seen in first person

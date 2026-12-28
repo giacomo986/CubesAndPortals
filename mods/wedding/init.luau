@@ -13,7 +13,9 @@ end
 if core.room() ~= "" and core.room() ~= "sandbox" then return end   -- the pocket halls and the homes have these mods too
 core.net.open()
 local S = require("@self/tempi")
-for _, name in { "sposa", "tobia", "morte", "vela", "pepe", "bruno", "dado", "giacca" } do core.register_model("wedding:" .. name, name .. ".gltf") end
+for _, name in { "sposa", "tobia", "morte", "vela", "pepe", "bruno", "dado", "camice" } do core.register_model("wedding:" .. name, name .. ".gltf") end
+-- Who dances, as skeletons that the bodies above wear (tools/make_nozze_clips.py).
+for _, who in { "sposa", "tobia", "vela", "pepe", "bruno" } do core.register_model("wedding:ballo_" .. who, `ballo_{who}.gltf`) end
 core.register_model("wedding:falce", "falce_held.gltf")
 core.register_model("wedding:bomba", "bomb_held.gltf")
 for _, who in { "lisandra", "tobia", "vela", "pepe", "bruno" } do
@@ -23,6 +25,9 @@ end
 
 local HALF, FRONT, BACK = 6, -8, 10         -- the room it wants: to either side, past the arch, down the aisle
 local state, fate = "", ""                  -- as mods/pact has them
+local brought = false                       -- by /nozze orco, whatever he is to the village
+local ogre = false                          -- the dancing ogre was forgiven (mods/ogre): he comes too
+core.event.on("ogre:stands", function(ev) if not brought then ogre = ev.state == "forgiven" end end)
 local forced = false                        -- /nozze: tried out, and nothing kept
 local at: { number }? = nil                 -- the middle of it, on the ground
 local t = -1.0                              -- since the feast began
@@ -101,7 +106,7 @@ local function tells(p: number)
         core.net.send(p, "via")
         return
     end
-    core.net.send(p, string.format("festa\t%d\t%d\t%d\t%s\t%s\t%.2f", a[1], a[2], a[3], state, fate, t))
+    core.net.send(p, string.format("festa\t%d\t%d\t%d\t%s\t%s\t%.2f\t%d", a[1], a[2], a[3], state, fate, t, if ogre then 1 else 0))
 end
 local function sound(name: string)
     if at then core.play_sound("wedding:" .. name, at[1] + 0.5, at[2] + 3, at[3]) end
@@ -182,16 +187,23 @@ core.event.on("core:tick", function(ev)
     tells(0)
 end)
 
-core.command("nozze", "[vivi | via | dopo vivi | dopo via | vere] -- the wedding, tried out near the spawn: they stay, or go; dopo: as it is after; vere: as the story has it", "admin")
+core.command("nozze", "[vivi | via | dopo vivi | dopo via | orco | minuto N | vere] -- the wedding, tried out near the spawn: they stay, or go; dopo: as it is after; orco: with the ogre or without; minuto: on to that second of it; vere: as the story has it", "admin")
 core.event.on("core:command", function(ev)
     if ev.name ~= "nozze" then return end
     local w = string.split(ev.args :: string, " ")
     local k = w[#w]
     if ev.args == "vere" then
+        brought = false
         forced, state, fate, at, t, calm = false, "", "", nil, -1, 0
         return
+    elseif k == "orco" then
+        ogre, brought = not ogre, true
+        return
+    elseif w[1] == "minuto" then
+        t = tonumber(k) or t
+        return
     elseif k ~= "vivi" and k ~= "via" then
-        core.chat(ev.player, "/nozze vivi | via | dopo vivi | dopo via | vere")
+        core.chat(ev.player, "/nozze vivi | via | dopo vivi | dopo via | orco | minuto N | vere")
         return
     end
     forced, state, fate = true, if w[1] == "dopo" then "wed" else "won", if k == "vivi" then "stay" else "go"

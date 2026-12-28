@@ -22,6 +22,10 @@ local beam: { x: number, tip: number, at: number, over: number, up: number }? = 
 type Spark = { kind: string, x: number, y: number, z: number, dx: number, dz: number, n: number, t: number, long: number }
 local sparks: { Spark } = {}
 local falls: { { number } } = {}
+local she = { x = 0.0, y = 0.0, z = 0.0, does = "", t = -9.0 }  -- Lisandra, and the light she goes about in
+local trail: { { x: number, y: number, z: number, t: number } } = {}
+local scythe: { number }? = nil               -- hers, thrown: from x, z; which way; when; how far
+local souls: { { x: number, z: number, t: number } } = {}
 local holding = false
 local ids: { [string]: number } = {}
 local function model(name: string): number
@@ -107,6 +111,13 @@ core.event.on("core:net_message", function(ev)
     elseif w[1] == "cimi_falce" then
         add("falce", 0.6, n(2), n(3), n(4))
         shake = math.max(shake, 1.2)
+    elseif w[1] == "cimi_lancio" then scythe = { n(2), n(3), n(4), n(5), n(6), n(7) }
+    elseif w[1] == "cimi_lei" then she = { x = n(2), y = n(3), z = n(4), does = w[5], t = V.clock }
+    elseif w[1] == "cimi_mieti" then add("mieti", 0.45, n(2), n(3), n(4))
+    elseif w[1] == "cimi_anime" then
+        souls = {}
+        for k = 1, (#w - 1) // 2 do table.insert(souls, { x = n(k * 2), z = n(k * 2 + 1), t = V.clock }) end
+        shake = math.max(shake, 0.5)
     elseif w[1] == "cimi_botto" then
         add("botto", 0.8, n(2), n(3), n(4), 0, 0, n(5))
         shake = math.max(shake, 1)
@@ -232,8 +243,8 @@ core.render.pass("soglia:cimi", 104, function()
         local x, z = X + P.THROUGH[1] + 1.4, P.THROUGH[2] + 4.6
         local a = 0.25
         core.render.model(model("lisandra"), x, G + 1, z, a, 1, 0, 0, 0, 1, nil, "attesa", V.clock % 2)
-        core.render.model(model("lisandra_eyes_sad"), x, G + 1, z, a, 1, 0, 0, 0, 1, nil, "attesa", V.clock % 2)
-        core.render.model(model("lisandra_mouth_plain"), x, G + 1, z, a, 1, 0, 0, 0, 1, nil, "attesa", V.clock % 2)
+        core.render.model(model("lisandra_eyes_sad"), x, G + 1, z, a, 1, 0, 0, 0, 1, nil, "attesa", V.clock % 2, nil, nil, nil, model("lisandra"))
+        core.render.model(model("lisandra_mouth_plain"), x, G + 1, z, a, 1, 0, 0, 0, 1, nil, "attesa", V.clock % 2, nil, nil, nil, model("lisandra"))
         return
     end
     if V.i ~= P.I then return end
@@ -245,7 +256,53 @@ core.render.pass("soglia:cimi", 104, function()
         core.render.model(model("cero"), cx, G + 1, cz, 0, 1.6)
         fx("glow", cx, G + 2.0 + math.sin(V.clock * 9 + k) * 0.02, cz, 0.55 + 0.08 * math.sin(V.clock * 13 + k * 2), 255, 190, 100, 210, 0.2)
     end
+    for _, q in P.STANDS do
+        local kind = q[1] :: string
+        local swings = if kind == "campana" then math.sin(V.clock * 1.6) * 0.35 else 0
+        core.render.model(model(kind), X + (q[2] :: number), G + (q[3] :: number), q[4] :: number, q[5] :: number, q[6] :: number, swings)
+    end
+    -- What light there is in the chapel, and in the crypt.
+    fx("glow", X - 31, G + 3.4, 0.5, 5.5 + math.sin(V.clock * 7) * 0.3, 255, 190, 100, 120, 0.3)
+    fx("glow", X + 28, G + 3, -7, 4 + math.sin(V.clock * 5) * 0.3, 190, 110, 255, 130, 0.3)
     for id, o in pieces do lump(o, id) end
+    if V.clock - she.t < 0.5 then
+        fx("glow", she.x, she.y + 1.1, she.z, 2.4, 176, 130, 255, 45, 0.3)
+        fx("ring", she.x, she.y + 0.12, she.z, 1.5, 190, 150, 255, 150, 0.3)
+        local busy = she.does ~= "" and she.does ~= "torna"
+        if busy and (#trail == 0 or V.clock - trail[#trail].t > 0.03) then table.insert(trail, { x = she.x, y = she.y + 1.1, z = she.z, t = V.clock }) end
+    end
+    for k = #trail, 1, -1 do
+        local s = trail[k]
+        local u = (V.clock - s.t) / 0.5
+        if u > 1 then table.remove(trail, k) else fx("glow", s.x, s.y, s.z, 1.8 * (1 - u * 0.6), 200, 150, 255, 120 * (1 - u) // 1, 0.3) end
+    end
+    local sc = scythe
+    if sc and V.t > sc[5] then
+        local u = (V.t - sc[5]) / 1.5
+        if u >= 1 then scythe = nil else
+            local far = math.sin(u * math.pi) * sc[6]
+            local x, z = sc[1] + sc[3] * far, sc[2] + sc[4] * far
+            -- Turning flat, with the ring it leaves.
+            core.render.model(model("falce_held"), x, G + 2.1, z, V.clock * 22, 1.9, 0, math.pi / 2)
+            for j = 0, 23 do
+                local c = V.clock * 22 - j * 0.2
+                core.render.box(x + math.cos(c) * 2.1, G + 2.1, z - math.sin(c) * 2.1, 0.3 - j * 0.01, 0.12, 0.3 - j * 0.01, 255, 226, 250, 230 - j * 9)
+            end
+            fx("glow", x, G + 2.1, z, 3.2, 214, 150, 255, 120, 0.25)
+        end
+    end
+    for k = #souls, 1, -1 do
+        local s = souls[k]
+        local u = (V.clock - s.t) / 3.6
+        if u > 1 then table.remove(souls, k) continue end
+        local up = math.min(1, u * 5) * math.min(1, (1 - u) * 5)
+        for j = 0, 3 do
+            local a = j * math.pi / 2 + k
+            local x, z = s.x + math.sin(a) * 1.9, s.z + math.cos(a) * 1.9
+            core.render.model(model("scheletro"), x, G - 0.7 + 1.7 * up, z, a, 1, 0, 0, 0, 0.6, nil, "idle", V.clock % 2)
+            fx("glow", x, G + 1.6 * up + 0.4, z, 1.6, 150, 220, 255, 130 * up // 1, 0.3)
+        end
+    end
     for _, f in falls do
         local k = math.clamp((V.t - f[3]) / math.max(0.1, f[4] - f[3]), 0, 1)
         for q = 0, 27 do
@@ -330,6 +387,12 @@ core.render.pass("soglia:cimi", 104, function()
             end
             fx("ring", s.x, s.y, s.z, 7, 255, 210, 250, 255, u)
             fx("sparks", s.x, s.y, s.z, 5, 255, 220, 255, 255, u)
+        elseif s.kind == "mieti" then
+            for j = 0, 26 do
+                local c = j / 26 * 5.2 - u * 3
+                local q = math.sin(j / 26 * math.pi)
+                core.render.box(s.x + math.cos(c) * (2.4 + u), s.y + j * 0.05, s.z - math.sin(c) * (2.4 + u), 0.12 + q * 0.3, 0.14, 0.12 + q * 0.3, 255, 226, 250, gone)
+            end
         elseif s.kind == "botto" then
             local r, g, b2 = 214, 130, 255
             if s.n == 2 then r, g, b2 = 255, 210, 90 end

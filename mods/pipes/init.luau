@@ -140,6 +140,7 @@ end
 -- The pipe wrench: turns an interface or a request pipe to its next container,
 -- as the screwdriver does; and the mark on what a request pipe's network can craft.
 core.register_item("pipes:wrench", 1, "", 0, 1.0, "")
+core.item_counts_as("pipes:wrench", "tool")
 -- The pipe router: what a network is, on a page (show_network).
 core.register_item("pipes:router", 1, "", 0, 1.0, "")
 core.register_model("pipes:wrench_held", "wrench_held.gltf")   -- tools/make_held_models.py

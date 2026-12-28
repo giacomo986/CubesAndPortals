@@ -434,7 +434,7 @@ core.hud.pass("soglia:battaglia", 90, function()
     end
     if V.i > 0 and splinters > 0 and not (A.aboard() or Y.third() or Z.drives()) then
         local y = core.hud.above(0.86)
-        local text = if core.held_item(1) == "archery:bow" then "Schegge: con l'arco in mano non si lanciano" else "Tasto destro: lancia una scheggia"
+        local text = if core.held_item(1) == "archery:bow" then "Frammenti: con l'arco in mano non si lanciano" else "Tasto destro: lancia un frammento"
         word(0.5, y, text, 0.019, 226, 200, 255, 235)
         for k = 1, splinters do core.hud.rect(0.5 + (k - (splinters + 1) / 2) * 0.022 * wide, y - 0.016, 0.012, 0.02, 176, 100, 255, 245) end
     end

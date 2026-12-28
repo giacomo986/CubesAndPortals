@@ -15,15 +15,21 @@ import sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOGLIA, WEDDING, SECCA = "games/soglia/mods/soglia", "mods/wedding", "games/secca/mods/secca"
+CIMITERO = "games/cimitero/mods/cimitero"
 PEOPLE = ("lisandra", "tobia", "vela", "pepe", "bruno")
 LOOKS = [(part, look) for part, other in (("eyes", "shut"), ("mouth", "open")) for look in ("plain", "happy", "sad", other)]
 SHARED = [
     # The ship, at every level of each part.
     (SECCA, SOGLIA, ["morsalto_*_[123].gltf", "morsalto_*_[123].png", "morsalto_*_[123]*.bin"]),
+    # The lab coat.
+    (SECCA, SOGLIA, ["camice*.gltf", "camice*.bin"]),
+    (SECCA, WEDDING, ["camice.gltf", "camice.bin"]),
+    # What stands among the graves.
+    (CIMITERO, SOGLIA, [f"{name}.{kind}" for name in ("gargoyle", "sposa_pietra", "campana", "bara", "scheletro") for kind in ("gltf", "bin")] + ["gargoyle_*.png", "sposa_pietra_*.png", "campana_*.png", "bara_*.png", "scheletro_*.png"]),
     # The guests, their faces, and what is left of the two; the bride herself is make_sposa.py's.
     (SOGLIA, WEDDING, ["lisandra*.bin", "tobia.gltf", "tobia*.bin", "vela.gltf", "vela*.bin", "pepe.gltf", "pepe_2cm*.bin",
                        "bruno.gltf", "bruno_[0-9].bin", "morte.gltf", "morte*.bin", "dado.gltf", "dado.bin", "dado_cubes.png",
-                       "giacca.*", "falce.bin", "falce_held.gltf", "bomb_held.gltf", "bomb_held_0.bin", "campana.ogg", "botto.ogg"]
+                       "falce.bin", "falce_held.gltf", "bomb_held.gltf", "bomb_held_0.bin", "campana.ogg", "botto.ogg"]
      + [f"{who}_{part}_{look}.gltf" for who in PEOPLE for part, look in LOOKS]),
 ]
 

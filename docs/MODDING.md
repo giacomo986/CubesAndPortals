@@ -701,6 +701,8 @@ core.render.mirror(x, y, z, yaw?, w?, h?)                -- a mirror, only insid
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- words in the world, only inside a pass
 core.render.camera_read(id)                      -- its last picture, 64 x 64 in base64 ("" for none yet)
 core.render.photo(id, data)                      -- a camera made of such a picture, never drawn
+core.render.player(x, y, z, yaw?, scale?, pitch?, roll?, alpha?, clip?, time?, clip2?, time2?, mix?, tall?, who?, wears?)   -- a player's own look (species, colours, extras, what they wear), empty-handed, posed by a clip of the player model; `tall` draws its bones out, 0 as it is, 1 the taller copy of games/soglia; `who` 0 this player, else the id of one in the picture; `wears` one more model worn over it
+core.render.as_player(mob, yes?, tall?)          -- a creature drawn, on this machine, with this player's own look over its clips: each fights themselves (games/soglia)
 core.render.own_body(x, y, z, yaw?, scale?, pitch?, roll?)   -- this player's own body as it is now, dressed, painted and posed, with what it drives, drawn again somewhere else; turned as render.model turns
 core.render.eye() -> x, y, z, here, lx, ly, lz   -- inside a pass: the eye in the world drawn (through a portal, its far end; here false then) and its look
 core.render.time() -> seconds                    -- this machine's clock, to animate what a pass draws (a world seen through a portal is not ticked)
@@ -1112,6 +1114,18 @@ takes off: 0 is a fist's (1). The blow carries the hotbar slot and the server re
 ```lua
 core.register_item("tools:sword", 1, "", 0, 1.0, "", 4)   -- 4 of a body's 20
 ```
+
+**A weapon, a tool or something else.** `core.item_kind(id)` answers `"tool"` (it digs, or wears out with use), `"weapon"` (it does
+damage and does not dig), `"block"`, `"wear"` or `"item"`, from the numbers given to `register_item`. A bow, a gun or a glove whose
+whole use is their mod's code have no number that says so: the mod says it, right after registering them.
+
+```lua
+core.register_item("mymod:crossbow", 1)
+core.item_counts_as("mymod:crossbow", "weapon")           -- or "tool"
+```
+
+Whoever wants a weapon or a tool goes by this, with no list of names: the creative tabs, and the graveyard of the battle with
+Tetrakar, where only those do combos and damage. A mod need not know of `soglia` to be let in.
 
 Empty on either side means "nobody said", and then the rule does not apply: a tool that names no
 material is general (its level holds everywhere) and a block that does not say what it is made of is

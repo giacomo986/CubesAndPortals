@@ -11,7 +11,7 @@ languages: [MODDING.md](MODDING.md), [MODDING.it.md](MODDING.it.md),
 **What is not here.** The calls that take tables or functions are written
 by hand in `src/script/script_luau.cpp` and documented in
 [MODDING.md](MODDING.md); the generator refuses to run if one is missing there.
-They are: `core.register_mapgen`, `core.register_abm`, `core.register_lbm`, `core.event.define`, `core.event.on`, `core.event.emit`, `core.ecs.component`, `core.ecs.phase`, `core.ecs.system`, `core.ecs.spawn`, `core.ecs.set`, `core.ecs.get`, `core.ecs.kill`, `core.ecs.visible`, `core.ecs.model`, `core.ecs.health`, `core.ecs.clip`, `core.ecs.wear`, `core.ecs.livery`, `core.ecs.box`, `core.ecs.count`, `core.craft.make`, `core.craft.keys`, `core.craft.pose`, `core.craft.push`, `core.craft.place`, `core.craft.mount`, `core.craft.aim`, `core.craft.seat`, `core.craft.blocks`, `core.net.open`, `core.net.send`, `core.render.pass`, `core.render.box`, `core.render.model`, `core.render.fx`, `core.render.camera`, `core.render.camera_drop`, `core.render.slice`, `core.render.blocks`, `core.render.screen`, `core.render.mirror`, `core.render.text`, `core.render.camera_read`, `core.render.photo`, `core.render.own_body`, `core.render.eye`, `core.render.time`, `core.hud.pass`, `core.hud.text`, `core.hud.rect`, `core.hud.aspect`, `core.hud.tr`, `core.hud.bar`, `core.hud.above`, `core.hud.scale`, `core.hud.image`, `core.hud.camera`, `core.hud.item`, `core.hud.zoom`, `core.hud.mouse`.
+They are: `core.register_mapgen`, `core.register_abm`, `core.register_lbm`, `core.event.define`, `core.event.on`, `core.event.emit`, `core.ecs.component`, `core.ecs.phase`, `core.ecs.system`, `core.ecs.spawn`, `core.ecs.set`, `core.ecs.get`, `core.ecs.kill`, `core.ecs.visible`, `core.ecs.model`, `core.ecs.health`, `core.ecs.clip`, `core.ecs.wear`, `core.ecs.livery`, `core.ecs.box`, `core.ecs.count`, `core.craft.make`, `core.craft.keys`, `core.craft.pose`, `core.craft.push`, `core.craft.place`, `core.craft.mount`, `core.craft.aim`, `core.craft.seat`, `core.craft.blocks`, `core.net.open`, `core.net.send`, `core.render.pass`, `core.render.box`, `core.render.model`, `core.render.fx`, `core.render.camera`, `core.render.camera_drop`, `core.render.slice`, `core.render.blocks`, `core.render.screen`, `core.render.mirror`, `core.render.text`, `core.render.camera_read`, `core.render.photo`, `core.render.own_body`, `core.render.player`, `core.render.as_player`, `core.render.eye`, `core.render.time`, `core.hud.pass`, `core.hud.text`, `core.hud.rect`, `core.hud.aspect`, `core.hud.tr`, `core.hud.bar`, `core.hud.above`, `core.hud.scale`, `core.hud.image`, `core.hud.camera`, `core.hud.item`, `core.hud.zoom`, `core.hud.mouse`.
 
 ## `core.set_block`
 
@@ -2990,6 +2990,21 @@ Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 | `item` | string | — |  |
 | `back` | string | — |  |
 
+## `core.item_counts_as`
+
+```luau
+core.item_counts_as(item: string, kind: string) -> boolean
+```
+
+Says what sort of thing an item is when its numbers cannot: a bow, a gun or a glove whose use is a mod's own code neither digs nor strikes, and core.item_kind would call it "item". Call it after core.register_item, on the server. Whoever asks for a tool or a weapon goes by it: the creative tabs, and the graveyard of the last battle, where only those two fight. Returns 1, or 0 for an item nobody registered or another word.
+
+Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `item` | string | — |  |
+| `kind` | string | — | "tool", "weapon", or "" to leave it to its numbers. |
+
 ## `core.mob_health`
 
 ```luau
@@ -4990,7 +5005,7 @@ How many of that item fit in one slot -- 64 for most things, 1 for a tool. What 
 core.item_kind(id: number) -> string
 ```
 
-What sort of thing the item is, from what it does: "block" (it places one), "wear" (it is worn), "tool" (it digs), "weapon" (it strikes and does not dig) or "item"; empty for no item or an orphan. What a catalogue sorts by.
+What sort of thing the item is, from what it does: "block" (it places one), "wear" (it is worn), "tool" (it digs, or wears out with use), "weapon" (it strikes and does not dig), what its mod said it is (core.item_counts_as) or "item"; empty for no item or an orphan. What a catalogue sorts by.
 
 | argument | type | default | notes |
 |---|---|---|---|

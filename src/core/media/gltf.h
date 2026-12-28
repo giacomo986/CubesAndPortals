@@ -155,9 +155,12 @@ struct SkinnedModel {
 // along -- and a turned joint carries its children with it: a wheel under a
 // steering knuckle steers. `show`, when not null, holds joint_count of -1
 // (as posed), 0 (scaled to nothing, children and all) or 1 (at its own size,
-// whatever a clip said): a tool in the hand is a bone shown or hidden.
+// whatever a clip said): a tool in the hand is a bone shown or hidden. `tall`
+// draws the bones of a person's body out along themselves, shins, forearms and
+// neck the most, its lower foot staying as high as it was: 0 as it is, 1 the
+// taller copy of the engineer (games/soglia).
 void pose(const SkinnedModel &model, const ClipAt *layers, int layer_count, const float *turn,
-          const int8_t *show, std::vector<float> &out);
+          const int8_t *show, std::vector<float> &out, float tall = 0.0f);
 
 // Reads a .gltf and the .bin beside it.
 //

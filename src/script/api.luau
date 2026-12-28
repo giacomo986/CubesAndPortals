@@ -3079,6 +3079,17 @@ local api: { Fn } = {
            .. "Returns 1.",
     },
     {
+        name = "item_counts_as",
+        host = "item_counts_as",
+        ret  = "flag",
+        args = { { name = "item", type = "string" }, { name = "kind", type = "string", doc = "\"tool\", \"weapon\", or \"\" to leave it to its numbers." } },
+        doc = "Says what sort of thing an item is when its numbers cannot: a bow, a gun or a glove whose "
+           .. "use is a mod's own code neither digs nor strikes, and core.item_kind would call it \"item\". "
+           .. "Call it after core.register_item, on the server. Whoever asks for a tool or a weapon goes by it: the creative "
+           .. "tabs, and the graveyard of the last battle, where only those two fight. Returns 1, or 0 "
+           .. "for an item nobody registered or another word.",
+    },
+    {
         name = "mob_health",
         host = "mob_health",
         ret  = "flag",
@@ -4958,8 +4969,8 @@ local api: { Fn } = {
             { name = "id", type = "int" },
         },
         doc = "What sort of thing the item is, from what it does: \"block\" (it places one), "
-           .. "\"wear\" (it is worn), \"tool\" (it digs), \"weapon\" (it strikes and does not "
-           .. "dig) or \"item\"; empty for no item or an orphan. What a catalogue sorts by.",
+           .. "\"wear\" (it is worn), \"tool\" (it digs, or wears out with use), \"weapon\" (it strikes and does not "
+           .. "dig), what its mod said it is (core.item_counts_as) or \"item\"; empty for no item or an orphan. What a catalogue sorts by.",
     },
 }
 

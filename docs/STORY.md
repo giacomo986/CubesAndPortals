@@ -91,7 +91,7 @@ Decided by Giacomo (12 and 26 December 2026):
   stretched and wrong, with parts that vanish into the fourth dimension and the golden core in its chest.
   It uses the player's moves and weapons, from the gauntlet to the scythe, and pieces of the sentinels
   come out of its body.
-- **What it calls back.** Vela's debt, as she faces the one who saved her as an enemy: the jacket with the
+- **What it calls back.** Vela's debt, as she faces the one who saved her as an enemy: the lab coat with the
   sleeves too long, found after the Lantern, is the clue that prepares it. The guilt of the engineer, who
   split the world and fights what he would have become had the entity taken him. And the whole game.
 
@@ -101,8 +101,8 @@ Links proposed by Claude, approved by Giacomo on 27 December 2026:
    carries, and in the keys' last memory he says it.
 2. **Unlike copies.** The engineer's pieces are not alike and did not wake together, because time does not
    run the same in every world. The taller copy woke years before the player: that is why Vela was a child.
-3. **The jacket.** The copy took it off to put out the fire on Vela, and left it on the old ship. It is the
-   same as the player's, only bigger. He never said a word that night.
+3. **The lab coat.** A scientist's, white and burnt along the hem (Giacomo's decision, 28 December 2026: it used
+   to be a jacket). The copy took it off to put out the fire on Vela, and left it on the old ship. It is only bigger. He never said a word that night.
 4. **The copy's end.** Tetrakar reaches him while he is with Pepe and Bruno. He takes the device off his
    wrist, gives it to Bruno, sends them away and stays: he dies devoured, there and then. Bruno saw him
    fall, not what took him.
@@ -168,7 +168,7 @@ and she feels in his debt. She crosses the worlds fighting her own war.
   pays at once: she takes hold of you, screams again, and you are at the way out, by the portal
   home ("We're even. That's your door.").
 - **"You were taller"**: in the first meeting she lets slip "...You were taller, though. Or maybe not."
-  Nobody answers it then. The first clue is the jacket on the old ship, after the Lantern: the sleeves
+  Nobody answers it then. The first clue is the lab coat on the old ship, after the Lantern: the sleeves
   are too long, and Vela understands it was not you. The whole answer is Tetrakar's last form.
 - **Her part**: she carries you where portals do not reach (pieces cut off, islands between the
   worlds) and is the key to those ways; she knows the sentinels and has mapped their nests, so she

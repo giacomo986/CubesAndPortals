@@ -6,6 +6,7 @@
 -- next face for a ladder or a piston, and on through all twenty-four for a
 -- log. A block with no front is left alone. An iron ingot over a stick.
 core.register_item("screwdriver:screwdriver", 1, "", 0, 1.0, "")
+core.item_counts_as("screwdriver:screwdriver", "tool")
 
 core.recipe_shaped("screwdriver:screwdriver", 1,
     "furnace:iron_ingot",

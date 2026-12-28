@@ -321,17 +321,23 @@ def scafo(level):
 
 
 def wheel(p, level):
-    p.box((-5.2, -4.7), (-.25, .25), (DECK, DECK + .75), "beam")
-    p.box((-5.1, -4.8), (-.13, .13), (DECK + .75, DECK + 1.5), "beam")
-    at = (-4.63, 0, DECK + 1.45)
+    # On the cabin's roof, where whoever steers is seen from astern and sees over the waist.
+    a, z = -10.4, 7.7
+    p.box((a + .14, a + .64), (-.25, .25), (z, z + .75), "beam")
+    p.box((a + .24, a + .54), (-.13, .13), (z + .75, z + 1.5), "beam")
+    at = (a, 0, z + 1.45)
     p.ring(at, 0, .62, .09, .08, "rail" if level < 3 else "gold")
     for n in range(8):
         o = n * math.tau / 8
         p.rope(at, (at[0], at[1] + .95 * math.cos(o), at[2] + .95 * math.sin(o)), "gold" if n % 2 else "brass", only=False)
     p.disc(at, 0, .2, .13, "brass")
-    p.box((-3.9, -3.4), (.5, 1.), (DECK, DECK + .75), "plank1")                   # the binnacle, its needle lit
-    p.box((-3.9, -3.4), (.5, 1.), (DECK + .75, DECK + .87), "brass")
-    p.box((-3.77, -3.52), (.62, .87), (DECK + .87, DECK + 1.), "core" if level > 1 else "glass")
+    p.box((a + .1, a + .6), (1.2, 1.7), (z, z + .75), "plank1")                   # the binnacle, its needle lit
+    p.box((a + .1, a + .6), (1.2, 1.7), (z + .75, z + .87), "brass")
+    p.box((a + .23, a + .48), (1.32, 1.57), (z + .87, z + 1.), "core" if level > 1 else "glass")
+    for r in (2.4, 2.86):                                                         # the ladder up to it, by the door
+        p.box((-9.1, -8.98), (r, r + .1), (DECK, z + .3), "beam")
+    for n in range(9):
+        p.box((-9.1, -9.0), (2.4, 2.96), (DECK + .3 + n * .4, DECK + .4 + n * .4), "rail")
 
 
 # ---------------------------------------------------------------- masts and sails

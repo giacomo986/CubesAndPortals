@@ -423,6 +423,7 @@ typedef struct script_host {
     int (*mob_keep)(void *ud, int id, int on);
     int (*mob_shear_now)(void *ud, int id, int drop);
     int (*item_returns)(void *ud, const char *item, const char *back);
+    int (*item_counts_as)(void *ud, const char *item, const char *kind);
     int (*mob_become)(void *ud, int id, const char *kind);
     int (*mob_voice)(void *ud, const char *name, const char *voice);
     int (*mob_hurt)(void *ud, int id, int damage, double from_x, double from_z);
@@ -806,6 +807,12 @@ typedef struct script_host {
     // else: what it wears, its paint, its pose, and what it drives with it.
     int (*render_own_body)(void *ud, double x, double y, double z, double yaw, double scale, double pitch,
                            double roll);
+    // And a player's own look in a clip of the player model (core.render.player), and
+    // a creature drawn as this player (core.render.as_player); `tall` as cnp::pose.
+    int (*render_player)(void *ud, double x, double y, double z, double yaw, double scale, double pitch,
+                         double roll, double alpha, const char *clip, double time, const char *clip2, double time2,
+                         double mix, double tall, int who, int wears);
+    int (*render_as_player)(void *ud, int mob, int on, double tall);
     // And an effect of light (core.render.fx): a kind by name ("glow", "flame",
     // "ring", "frost", "bolt", "slash", "sparks", "vortex", "jet", "streak",
     // "aurora", "smoke", "aura", "rift", "breach", "beam", "field", "cone"), where and how big, its colour, how far through its life it is

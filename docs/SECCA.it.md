@@ -7,7 +7,7 @@ La sentinella dell'entità finale che si sconfigge con Vela. Mondo: `games/secca
 * La sentinella di Vela è **la Lanterna**, e Vela ha una **colpa segreta**: quella notte era lei di vedetta,
   ed è stata lei a dire di seguire la luce.
 * I concept: la battaglia in tre parti (luce, abbordaggio, buio) deve avere la stessa aria di quelle immagini.
-* **La giacca** con le maniche troppo lunghe è l'indizio che prepara l'ultima forma di Tetrakar: chi ha salvato
+* **Il camice da scienziato** (fino al 28 dicembre era una giacca) con le maniche troppo lunghe è l'indizio che prepara l'ultima forma di Tetrakar: chi ha salvato
   Vela non era il giocatore, ma la copia più alta dell'ingegnere. (26 dicembre)
 
 ## Proposte, da approvare

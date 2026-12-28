@@ -25,7 +25,7 @@ local SCREAM = 5.5                          -- seconds from one scream to the ne
 local HEAT = 16.0                           -- what Bruno's device takes, at the end
 W.HEAT = HEAT
 
-for _, n in { "alto", "giacca" } do core.register_model("soglia:" .. n, n .. ".gltf") end
+for _, n in { "camice", "camice_human", "camice_woman", "camice_mole", "camice_frog" } do core.register_model("soglia:" .. n, n .. ".gltf") end
 
 type Battle = { hurts: (p: number, n: number) -> () }
 local T = 0.0
@@ -96,7 +96,7 @@ local function begins(first: boolean)
             says(5.5, "Vela: «Segui l'urlo. Quello non lo sa rifare nessuno.»")
         elseif room == 2 then
             says(1.0, "Un ponte che brucia. Fra i rottami c'è una bambina.")
-            says(5.0, "Si toglie la giacca e le spegne il fuoco addosso. Non dice una parola.")
+            says(5.0, "Si toglie il camice e le spegne il fuoco addosso. Non dice una parola.")
         elseif room == 3 then
             says(0.8, "Lui si è svegliato prima di te. Anni prima.")
             says(4.6, "Stava ascoltando qualcosa. E qualcosa ascoltava lui.")
@@ -293,7 +293,8 @@ function W.tick(t: number, dt: number)
         local x, y, z = core.player_pos(p)
         if x == nil then continue end
         x, z = x - X, z - r.z
-        if P.room(z + r.z) ~= room or y < G - 6 then
+        -- Whoever comes from far off may be here before the ground is, and sinks into it: out again.
+        if P.room(z + r.z) ~= room or y < G - 6 or (y < G + 0.7 and T < (safe[p] or 0) + 2) then
             puts(p)
             continue
         end

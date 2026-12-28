@@ -75,6 +75,20 @@ EATEN = {
     "pannello": ("games/laboratorio/textures/laboratorio_pannello.png", 1.0),
     "pavimento": ("games/laboratorio/textures/laboratorio_pavimento.png", 1.0),
     "cemento": ("games/wasteland/textures/wasteland_cemento.png", .8),
+    # What the graveyard is built of (cimi_pianta.luau).
+    "ardesia": ("games/cimitero/textures/cimitero_ardesia.png", 1.25),
+    "marmo_scuro": ("games/cimitero/textures/cimitero_marmo_scuro.png", 1.1),
+    "mattoni": ("games/cimitero/textures/cimitero_mattoni.png", 1.1),
+    "teschio": ("games/cimitero/textures/cimitero_teschio.png", .9),
+    "croce": ("games/cimitero/textures/cimitero_croce.png", 1.0),
+    "stele": ("games/cimitero/textures/cimitero_stele.png", .55),
+    "ringhiera_x": ("games/cimitero/textures/cimitero_ringhiera_x.png", 1.4),
+    "ringhiera_z": ("games/cimitero/textures/cimitero_ringhiera_z.png", 1.4),
+    "vetro_oro": ("games/cimitero/textures/cimitero_vetro_oro.png", 1.0),
+    "vetro_viola": ("games/cimitero/textures/cimitero_vetro_viola.png", 1.0),
+    "cipresso": ("games/cimitero/textures/cimitero_cipresso.png", 1.0),
+    "tronco": ("games/cimitero/textures/cimitero_tronco.png", 1.0),
+    "tappeto": ("games/cimitero/textures/cimitero_tappeto.png", 1.0),
     "nuvola": ("games/platformer/textures/platformer_cloud.png", 1.0),
 }
 for name, (path, k) in EATEN.items():

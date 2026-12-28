@@ -131,9 +131,13 @@ local function bed(x: number, z: number, r: number, k: number)
 end
 -- Somebody who is not there any more.
 local function ghost(name: string, x: number, z: number, yaw: number, size: number, alpha: number, clip: string, y: number?)
-    core.render.model(model(name), x, G + (y or 0), z, yaw, size, 0, 0, 0, alpha, nil, clip, V.clock)
+    core.render.model(model(name), x, G + (y or 0), z, yaw, size, 0, 0, 0, alpha / 255, nil, clip, V.clock)
 end
-local TALL = 1.12
+-- Whoever walks in here, as they are; and the taller one, who was the same and a little longer.
+local WAS = 0.45
+local function self(x: number, z: number, yaw: number, tall: number, alpha: number, clip: string, coat: boolean?)
+    core.render.player(x, G, z, yaw, 1, 0, 0, alpha / 255, clip, V.clock, nil, 0, 0, tall, 0, if coat then model("soglia:camice") else 0)
+end
 local function remembers(m: { room: number, t: number })
     local r = P.ROOMS[m.room]
     local t = V.t - m.t
@@ -141,13 +145,14 @@ local function remembers(m: { room: number, t: number })
     if t < 0 or t > long then return end
     local a = 210 * math.clamp(math.min(t, long - t) / 1.2, 0, 1) // 1
     local fx = core.render.fx
-    local x, z = X + 0.5, r.z
+    -- Near the way in: whoever has just come, and stands there, sees it too.
+    local x, z = X + (if m.room == 4 then 0 else 3), r.z + 7.5
     if m.room == 2 then
-        -- The little girl among the wreck, on fire; he walks up to her, and the jacket comes off.
+        -- The little girl among the wreck, on fire; he walks up to her, and the lab coat comes off.
         local gx, gz = x - 3.2, z - 4.5
         local near = math.clamp(t / 4.5, 0, 1)
         ghost("soglia:vela", gx, gz, 1.2, 0.56, a, "crouch_idle")
-        ghost("soglia:alto", gx + 1.5 + 5.5 * (1 - near), gz + 0.4 + 2.2 * (1 - near), if near < 1 then 1.2 else math.pi / 2 + 0.2, TALL, a, if near < 1 then "walk" elseif t < 7 then "chop" else "crouch_idle")
+        self(gx + 1.5 + 5.5 * (1 - near), gz + 0.4 + 2.2 * (1 - near), if near < 1 then 1.2 else math.pi / 2 + 0.2, WAS, a, if near < 1 then "walk" elseif t < 7 then "chop" else "crouch_idle", t < 5)
         local fire = math.clamp((7.2 - t) / 1.4, 0, 1)
         for k = 0, 5 do
             local q = k * 1.05
@@ -156,19 +161,19 @@ local function remembers(m: { room: number, t: number })
         end
         if t > 5 then
             local k = math.clamp((t - 5) / 1.6, 0, 1)
-            core.render.model(model("soglia:giacca"), gx + 0.9 * (1 - k), G + 1.6 - 0.75 * k, gz + 0.2 * (1 - k), 0.7 + k, 1, -1.2 * k, 0, 0, a)
+            core.render.model(model("soglia:camice"), gx + 0.9 * (1 - k), G + 0.5 - 0.3 * k, gz + 0.2 * (1 - k), 0.7 + k, 1, -1.35 * k, 0, 0, a / 255)
         end
         fx("smoke", gx, G + 2 + t % 2, gz - 1, 1.4, 60, 54, 60, 120 * a / 210 // 1, t % 2 / 2)
     elseif m.room == 3 then
         -- Asleep on the floor of a white room; then up, listening.
         local up = t > 3.2
-        ghost("soglia:alto", x - 2.5, z - 3.5, if up then math.pi + math.sin(t * 0.8) * 0.9 else 0.6, TALL, a, if up then "idle" else "sleep")
+        self(x - 2.5, z - 3.5, if up then math.pi + math.sin(t * 0.8) * 0.9 else 0.6, WAS, a, if up then "idle" else "sleep", true)
         -- The days, scratched one by one.
-        for k = 0, math.min(29, t * 5 // 1) do core.render.box(x - 6 + k * 0.4, G + 2.2 - (k // 10) * 0, z - 9.93, 0.07, if k % 5 == 4 then 0.75 else 0.5, 0.03, 70, 74, 92, a) end
+        for k = 0, math.min(29, t * 5 // 1) do core.render.box(x - 6 + k * 0.4, G + 2.2, r.z - 9.93, 0.07, if k % 5 == 4 then 0.75 else 0.5, 0.03, 70, 74, 92, a) end
     elseif m.room == 4 then
         local bx, bz = x + 1.4, z - 2.6
         local flee = math.clamp((t - 6.4) / 3, 0, 1)
-        ghost("soglia:alto", x - 0.6, bz - 0.3, if t < 6 then -math.pi / 2 else 0, TALL, a, if t > 3.6 and t < 6 then "chop" elseif t > 9 then "duel_guard" else "idle")
+        self(x - 0.6, bz - 0.3, if t < 6 then -math.pi / 2 else 0, WAS, a, if t > 3.6 and t < 6 then "chop" elseif t > 9 then "duel_guard" else "idle")
         ghost("soglia:pepe", bx + 1.2 + flee * 7, bz + 1 + flee * 4, if flee > 0 then -2.2 else math.pi / 2, 1, a * (1 - flee) // 1, if flee > 0 then "run" else "idle")
         ghost("soglia:bruno", bx + flee * 7.4, bz + flee * 4, if flee > 0 then -2.2 else math.pi / 2, 1, a * (1 - flee) // 1, if flee > 0 then "run" else "idle")
         if t > 4 and t < 9.4 then
@@ -272,7 +277,7 @@ core.render.pass("soglia:ventre", 102, function()
         local far = -1 + math.clamp(age / 3.8, 0, 1) * (r.half + 5)
         local yaw = if s.side == 1 then math.pi / 2 elseif s.side == 3 then -math.pi / 2 else 0
         local a = 235 * math.clamp(math.min(age * 2, 4.2 - age), 0, 1) // 1
-        ghost(if s.tall then "soglia:alto" else "robot:robot", x + w[1] * far, z + 0.5 + w[2] * far, yaw, if s.tall then TALL else 1, a, "walk")
+        self(x + w[1] * far, z + 0.5 + w[2] * far, yaw, if s.tall then WAS else 0, a, "walk")
         fx("glow", x + w[1] * far, G + 1.2, z + 0.5 + w[2] * far, 1.6, 90, 130, 190, a // 3, 0.2)
     end
     if room == 3 then
@@ -328,7 +333,7 @@ core.render.pass("soglia:ventre", 102, function()
                 clip = if k < 1 then "walk" else "idle"
                 yaw = if k < 1 then 0.1 else math.pi / 4
             elseif (px - sx) ^ 2 + (pz - sz) ^ 2 < 49 then yaw = math.atan2(sx - px, sz - pz) end
-            ghost("soglia:alto", sx, sz, yaw, TALL, 200, clip)
+            self(sx, sz, yaw, WAS, 200, clip)
             fx("glow", sx, G + 1.2, sz, 1.8, 90, 130, 190, 70, 0.2)
         end
         if lit then

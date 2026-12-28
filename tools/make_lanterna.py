@@ -230,7 +230,7 @@ def lure():
 
 
 def rest():
-    """A tooth of wrecks, which bites up out of the mist; the jacket on the old ship, its sleeves too long for a robot;
+    """A tooth of wrecks, which bites up out of the mist;
     the lamp's burner, the tenth piece of the machine, as it is held (its length to -z)."""
     R = np.random.default_rng(11)
     tooth = Grid((-5, -5, 0), (5, 5, 16))
@@ -240,18 +240,6 @@ def rest():
         tooth.bar((c * 2.6, s * 2.6, 0), (c * 1.2, s * 1.2, 7 + 5 * R.random()), 1.1, .3, ("beam", "wood0", "rust", "wood1", "bone2")[a])
     for zz in (3, 6.5):
         tooth.bar((-1.6, -2.6, zz), (1.6, 2.6, zz + 1), .5, .5, "iron")
-    coat = Grid((-4, -7, 3), (4, 7, 16))                                          # x ahead, z up, in tenths of a node
-    x, y, z = np.meshgrid(*coat.ax, indexing="ij")
-    body = (np.abs(y) < 3 + (13 - z) * .06) & (x < 2.5) & (x > -2.6) & (z > 5) & (z < 13)
-    coat.g[body & ~((np.abs(y) < 2.4) & (np.abs(x) < 2) & (z < 12.6))] = IX["coat"]
-    coat.g[body & (np.abs(y) < .6) & (x > 1.9)] = IX["lining"]                    # open down the front
-    coat.g[body & (z < 5.6)] = IX["coat2"]
-    coat.g[(np.abs(y) < 2.2) & (np.abs(y) > 1.3) & (x < 2) & (x > -2.4) & (z > 12.4) & (z < 14)] = IX["coat2"]
-    for s in (-1, 1):
-        sleeve = (np.abs(y * s - 3.9) < 1.05) & (np.abs(x) < 1.15) & (z > 3.4) & (z < 12.8)
-        coat.g[sleeve & ~((np.abs(y * s - 3.9) < .6) & (np.abs(x) < .7) & (z < 5))] = IX["coat"]
-        coat.g[sleeve & (z < 4.4)] = IX["coat2"]
-        coat.g[sleeve & (z > 8) & (z < 9)] = IX["lining"]                         # a patch at the elbow
     burner = Grid((-1, -4, -4), (12, 4, 4))
     x, y, z = np.meshgrid(*burner.ax, indexing="ij")
     r = np.sqrt(y ** 2 + z ** 2)
@@ -261,7 +249,7 @@ def rest():
     burner.g[(r < 1.8) & (x > 5.8) & (x < 10.6)] = IX["lamp"]
     for a in range(4):
         burner.g[(np.abs(y - 2.4 * math.cos(a * 1.571 + .785)) < .55) & (np.abs(z - 2.4 * math.sin(a * 1.571 + .785)) < .55) & (x > 5) & (x < 10.6)] = IX["brass"]
-    return {"lanterna_dente": tooth, "giacca": coat, "chiave_faro_held": burner}
+    return {"lanterna_dente": tooth, "chiave_faro_held": burner}
 
 
 # ---------------------------------------------------------------- to a model
@@ -305,7 +293,7 @@ def quads(grid):
     return out
 
 
-SIZE = {"giacca": .1, "chiave_faro_held": .03}                                  # these two are made ten times and thirty times too big
+SIZE = {"chiave_faro_held": .03}                                  # made thirty times too big
 
 
 def write(stem, grid, pivot):

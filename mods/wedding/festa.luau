@@ -9,6 +9,7 @@ local on = false
 local X, Y, Z = 0.0, 0.0, 0.0               -- the middle of the aisle, on the ground; the arch is towards -z
 local state, fate, t = "", "", -1.0
 local clock, seen = 0.0, 0.0
+local guest = false                         -- the dancing ogre has come
 local near = 99.0                           -- how far the one who looks is
 local idle_t, idle_k = 0.0, 0               -- what is said when nothing happens
 local ids: { [string]: number } = {}
@@ -27,7 +28,7 @@ core.event.on("core:net_message", function(ev)
         on = true
         seen = clock
         X, Y, Z = (tonumber(w[2]) or 0) + 0.5, tonumber(w[3]) or 0, (tonumber(w[4]) or 0) + 0.5
-        state, fate = w[5], w[6]
+        state, fate, guest = w[5], w[6], w[8] == "1"
         local at = tonumber(w[7]) or -1
         if at < 0 or t < 0 or math.abs(at - t) > 0.6 then t = at end
     end
@@ -49,16 +50,30 @@ local function ease(a: number, b: number): number
     return k * k * (3 - 2 * k)
 end
 local function put(name: string, x: number, z: number, yaw: number, clip: string?, up: number?, scale: number?, alpha: number?, at: number?)
-    core.render.model(model(name), X + x, Y + (up or 0), Z + z, yaw, scale or 1, 0, 0, 0, alpha or 255, nil, clip or "idle", at or clock)
+    core.render.model(model(name), X + x, Y + (up or 0), Z + z, yaw, scale or 1, 0, 0, 0, (alpha or 255) / 255, nil, clip or "idle", at or clock)
 end
 local saying, saying_t = "", 0.0
+-- A face is a piece worn on the head: it has no clips, so it is drawn on the skeleton of whoever has it on.
+local function worn(who: string, x: number, z: number, yaw: number, look: string, up: number?, on: string?, clip: string, at: number, clip2: string?, at2: number?, mix: number?)
+    if on == nil then return end
+    local blinks = (clock + #who * 1.7) % 4.3 < 0.13
+    local talks = saying == who and saying_t < 3.4 and clock % 0.3 < 0.15
+    for _, piece in { `{who}_eyes_{if blinks then "shut" else look}`, `{who}_mouth_{if talks then "open" else look}` } do
+        core.render.model(model(piece), X + x, Y + (up or 0), Z + z, yaw, 1, 0, 0, 0, 1, nil, clip, at, clip2, at2 or 0, mix or 0, model(on))
+    end
+end
 -- Somebody with a face: `body` the model, `who` whose eyes and mouth.
 local function person(body: string, who: string, x: number, z: number, yaw: number, clip: string, look: string, up: number?, alpha: number?)
-    local off = #body * 1.37 + x
-    local at = clock + off
+    -- Each a little out of step, by who they are: by where they stand, whoever walks went at another pace.
+    local at = clock + #who * 1.37
     put(body, x, z, yaw, clip, up, nil, alpha, at)
-    put(`{who}_eyes_{if at % 4.3 < 0.13 then "shut" else look}`, x, z, yaw, clip, up, nil, alpha, at)
-    put(`{who}_mouth_{if saying == who and saying_t < 3.4 and clock % 0.3 < 0.15 then "open" else look}`, x, z, yaw, clip, up, nil, alpha, at)
+    worn(who, x, z, yaw, look, up, if (alpha or 255) < 40 then nil else body, clip, at)
+end
+-- And one who dances: their own body on a skeleton that does (tools/make_nozze_clips.py), one step passing into another.
+local function dances(body: string, who: string, x: number, z: number, yaw: number, look: string, up: number, clip: string, at: number, clip2: string?, at2: number?, mix: number?)
+    local on = "ballo_" .. body
+    core.render.model(model(body), X + x, Y + up, Z + z, yaw, 1, 0, 0, 0, 1, nil, clip, at, clip2, at2 or 0, mix or 0, model(on))
+    worn(who, x, z, yaw, look, up, on, clip, at, clip2, at2, mix)
 end
 
 local PETAL = { { 255, 236, 240 }, { 255, 206, 220 }, { 255, 250, 244 }, { 244, 226, 255 } }
@@ -102,7 +117,8 @@ local function place(chairs: boolean)
         end
     end
     -- One of them is taken, by somebody who is not coming.
-    put("giacca", 1.75, -1.2, 0, nil, 0.44, 0.62)
+    -- Laid over the back, the sleeves down.
+    core.render.model(model("camice"), X + 1.75, Y + 0.02, Z - 1.12, math.pi, 0.86, 0.10, 0, 0, 1)
     flower(1.75, 0.56, -1.5, 0.14, 1)
 end
 
@@ -114,10 +130,49 @@ local function guests()
     local glad = t >= 60
     local moved = fate == "go" and t >= S.TURN
     local look = if moved then "sad" elseif glad then "happy" else "plain"
+    if t >= S.DANCE + 6 and t < S.TURN - 1.5 then
+        -- They have left the chairs: to the sides of the carpet, and in time.
+        local k = ease(S.DANCE + 6, S.DANCE + 8) * (1 - ease(S.TURN - 3, S.TURN - 1.5))
+        local u = t - S.DANCE
+        dances("vela", "vela", -1.75 - 1.6 * k, 0.2 - 1.2 * k, to(-3.3, -1, 0, -3.6), "happy", 0, "tarantella", u)
+        dances("bruno", "bruno", -2.7 - 0.9 * k, -1.95 - 0.7 * k, to(-3.6, -2.7, 0, -3.6), look, 0, "tarantella", u * 0.5)
+        dances("pepe", "pepe", -1.75 - 1.1 * k, -1.95 - 2.2 * k, to(-2.9, -4.2, 0, -3.6) + math.max(0, u - 12) * 1.6 * k, "happy", 0, "tarantella", u * 1.5)
+        put("dado", 2.7 + 0.5 * k, 0.2 - 1.8 * k, to(3.2, -1.6, 0, -3.6) + math.sin(u * math.pi) * 0.5, "saluta", math.abs(math.sin(u * math.pi)) * 0.12)
+        return
+    end
     person("vela", "vela", -1.75, 0.2, to(-1.75, 0.2, lx, lz), if late then "point" else "idle", if moved then "sad" else "happy")
     person("bruno", "bruno", -2.7, -1.95, to(-2.7, -1.95, lx, lz), "idle", look)
     person("pepe", "pepe", -1.75, -1.95, to(-1.75, -1.95, lx, lz), if t > S.BOMB - 0.8 and t < S.BOMB + 0.4 then "chop" elseif late and t % 1 < 0.6 then "jump_loop" else "idle", look, if late and t > S.BURST then math.abs(math.sin(t * 5)) * 0.25 else 0)
     put("dado", 2.7, 0.2, to(2.7, 0.2, lx, lz), if saying == "dado" then "talk" elseif late then "saluta" else "idle")
+end
+-- The dancing ogre, if the village forgave him: past the chairs, on whatever ground there is, small steps for his size.
+local OX, OZ = 10.5, -3.5
+local under, under_at, under_t = 0.0, "", -9.0
+local function ogre()
+    if not guest then return end
+    local key = `{X} {Z}`
+    if key ~= under_at or clock > under_t + 5 then
+        under_at, under_t = key, clock
+        local _, _, _, d = core.raycast(X + OX, Y + 14, Z + OZ, 0, -1, 0, 24)
+        under = if d then 14 - d else 0
+    end
+    local clip = "seduto"
+    if state == "won" and t >= 0 then
+        if t < 2 then clip = "idle"
+        elseif t >= 60 and t < 65 then clip = "inchino"
+        elseif t >= 65 and t < S.DANCE then clip = "festa"
+        elseif t >= S.DANCE and t < S.DANCE + 14 then clip = "valzer"
+        elseif t >= S.DANCE + 14 and t < S.TURN - 1 then clip = "tarantella"
+        elseif t >= S.TURN and fate == "stay" then clip = "festa" end
+    elseif state == "wed" and fate == "stay" then clip = "idle" end
+    core.render.model(core.model_id("ogre:ogre") or 0, X + OX, Y + under, Z + OZ, to(OX, OZ, 0, -4.2), 0.72, 0, 0, 0, 1, nil, clip, if t > 0 then t else clock)
+    if clip == "festa" or clip == "tarantella" then
+        for k = 0, 11 do
+            local u = (clock * 0.4 + k / 12) % 1
+            local c = PETAL[k % 4 + 1]
+            box(X + OX + math.cos(k * 2.4) * (1 + 2.5 * u), Y + under + 5.5 + 3 * u - 6 * u * u, Z + OZ + math.sin(k * 2.4) * (1 + 2.5 * u), 0.16, 0.06, 0.14, c[1], c[2], c[3], 255)
+        end
+    end
 end
 -- Pepe's: up, and for once it is what he meant.
 local AFTER: { number } = { 0, 1.1, 2.0, 3.3 }
@@ -162,7 +217,7 @@ local function ring(x: number, y: number, z: number, s: number)
 end
 local function feast()
     -- She who counts, under the arch; and later, going.
-    local walk = if fate == "stay" then ease(118, 126) else ease(S.LEAVE, S.GONE)
+    local walk = if fate == "stay" then ease(136, 144) else ease(S.LEAVE, S.GONE)
     local away = 255 * (1 - math.clamp((walk - 0.55) / 0.45, 0, 1)) // 1
     if away > 0 then
         local z = -6.7 - 9 * walk
@@ -179,12 +234,38 @@ local function feast()
     local sy: number, gy: number = 0.0, to(gx, gz, 0.2, 9)
     if up >= 1 then sy = to(sx, sz, gx, gz) gy = to(gx, gz, sx, sz) elseif t > S.WALK then gy = to(gx, gz, sx, sz) end
     if dance then
-        -- Round and round, before the arch.
-        local k: number = math.min(1, (t - S.DANCE) / 2, (S.TURN - 1 - t) / 2)
-        local a = (t - S.DANCE) * 1.1
-        local mz = -5.0 + 1.6 * k
-        sx, sz, gx, gz = 0.5 * math.cos(a * k), mz + 0.5 * math.sin(a) * k, -0.5 * math.cos(a * k), mz - 0.5 * math.sin(a) * k
-        sy, gy = to(sx, sz, gx, gz), to(gx, gz, sx, sz)
+        -- In hold, a quarter round every bar, about a middle that goes round before the arch.
+        local u = t - S.DANCE
+        local k = ease(S.DANCE, S.DANCE + 1.2) * (1 - ease(S.TURN - 2.2, S.TURN - 1))
+        local now, was, from, before = "valzer", nil :: string?, 0.0, 0.0
+        for _, s in S.STEPS do if u >= s[1] :: number then was, before, now, from = if s[1] == 0 then nil else now, from, s[2] :: string, s[1] :: number end end
+        local mix = if was then 1 - math.clamp((u - from) / 0.4, 0, 1) else 0
+        local bars = 0.0
+        for _, s in S.STEPS do
+            -- Only a waltz turns them.
+            local n = s[1] :: number
+            if s[2] == "valzer" then
+                local b = math.clamp(u - n, 0, if n == 0 then 10 elseif n == 14 then 8 else 4) / 2
+                local f = b % 1
+                bars += b // 1 + f * f * (3 - 2 * f)
+            end
+        end
+        local a = bars * math.pi / 2
+        local mx, mz = 0.55 * math.sin(a / 4) * k, -5.0 + 1.5 * k
+        local r = 0.5 + (0.31 - 0.5) * k
+        gx, gz, sx, sz = mx - r * math.cos(a), mz + r * math.sin(a), mx + r * math.cos(a), mz - r * math.sin(a)
+        gy = to(gx, gz, sx, sz)
+        sy = to(sx, sz, gx, gz)
+        if k > 0.98 then
+            local at, at2 = u - from, u - before
+            if now == "casque" then at = math.min(at, 2.95) end
+            dances("tobia", "tobia", gx, gz, gy :: number, "happy", 0, now, at, was, at2, mix)
+            dances("sposa", "lisandra", sx, sz, sy, "happy", 0, now, at, was, at2, mix)
+            guests()
+            ogre()
+            bomb()
+            return
+        end
     end
     local alpha = 255
     local sclip = if t >= S.WALK and up < 1 then "walk" elseif wed or up >= 1 then "calma" else "idle"
@@ -205,7 +286,7 @@ local function feast()
     end
     if walk > 0 and fate == "go" then
         -- What they walk into.
-        local k = math.min(1, walk * 3) * math.clamp((131 - t) / 4, 0, 1)
+        local k = math.min(1, walk * 3) * math.clamp((149 - t) / 4, 0, 1)
         fx("glow", X, Y + 1.6, Z - 15.5, 7 * k, 220, 236, 255, 230 * k // 1, 0.2)
         for n = 0, 30 do
             local u = (clock * 0.25 + n * 0.071) % 1
@@ -213,11 +294,12 @@ local function feast()
         end
     end
     guests()
+    ogre()
     bomb()
 end
 -- What is left of them, where they stood.
 local function left(a: number)
-    core.render.model(model("falce"), X - 1.15, Y + 1.0, Z - 5.5, 0.5, 1.15, 1.42, 0, 0, a)
+    core.render.model(model("falce"), X - 1.15, Y + 1.0, Z - 5.5, 0.5, 1.15, 1.42, 0, 0, a / 255)
     for k = 0, 5 do box(X + 0.2 + k * 0.17, Y + 0.07 + (k % 2) * 0.03, Z - 5.2 + math.sin(k * 1.3) * 0.1, 0.24, 0.06, 0.62, 246, 244, 250, a) end
     if a > 200 then ring(X + 0.62, Y + 0.3, Z - 5.2, 0.09) end
     fx("glow", X + 0.62, Y + 0.32, Z - 5.2, 0.5, 255, 220, 140, 150 * a // 255, 0.2)
@@ -225,7 +307,7 @@ end
 
 core.render.pass("wedding:festa", 101, function()
     if not on or near > 110 then return end
-    local line = if state == "won" and t >= 0 then (S.says(t, fate)) else nil
+    local line = if state == "won" and t >= 0 then (S.says(t, fate, guest)) else nil
     saying = if line then line.who else ""
     saying_t = if line then t - line.t else 9
     if state == "won" then
@@ -234,6 +316,7 @@ core.render.pass("wedding:festa", 101, function()
             put("morte", 0, -6.7, math.pi, "idle")
             person("tobia", "tobia", -0.75, -5.0, to(-0.75, -5, 0.2, 9), "idle", "plain")
             guests()
+            ogre()
         else
             feast()
             if fate == "go" and t > S.GONE then left(255 * math.min(1, (t - S.GONE) / 1.5) // 1) end
@@ -247,6 +330,7 @@ core.render.pass("wedding:festa", 101, function()
             if px and near < 9 then to_x, to_z = px - X, pz - Z end
             person("sposa", "lisandra", 0.6, -4.9, to(0.6, -4.9, to_x, to_z), "calma", "happy")
             person("tobia", "tobia", -0.6, -4.9, to(-0.6, -4.9, to_x, to_z), "idle", "happy")
+            ogre()
         end
     end
 end)
@@ -254,7 +338,7 @@ core.hud.pass("wedding:festa", 91, function()
     if not on or near > 26 then return end
     local text: string, a: number = "", 1.0
     if state == "won" and t >= 0 then
-        local line, u = S.says(t, fate)
+        local line, u = S.says(t, fate, guest)
         if line then text, a = line.say, math.clamp(math.min((u or 0) * 4, (6 - (u or 0)) * 2), 0, 1) end
     elseif near < 8 then
         if state == "wed" and fate == "go" then text = S.LEFT

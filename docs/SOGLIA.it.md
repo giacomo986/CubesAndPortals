@@ -26,7 +26,7 @@ provati.
 | --- | --- | --- | --- |
 | Secca | le dita | torri dal pavimento, segnate in rosso | bordata della Morsalto ogni 14 secondi |
 | Cripta | il guscio | colate di lava che restano; il nocciolo si nasconde dopo 4 colpi | porte di Bruno fra i mondi aperti |
-| Cimitero | la parete | sottosopra: si vola cinque secondi, e una scheggia cade dove si era | nocciolo scoperto 3 secondi in più (Lisandra) |
+| Cimitero | la parete | sottosopra: si vola cinque secondi, e un frammento cade dove si era | nocciolo scoperto 3 secondi in più (Lisandra) |
 | Wasteland | la parete che corre | il serpente attraversa il mondo | una copia di Tobia prende un colpo ogni 18 secondi |
 | Laboratorio | il guscio che gira | un quarto di giro attorno al centro, con la scarica dove si esce | Dado rimonta chi cade, ogni 40 secondi |
 | Basoalth | la mano | il pugno dall'alto | i soldati colpiscono in ogni mondo e tengono quelli vuoti |
@@ -43,21 +43,23 @@ dall'altra: cambiare stanza costa almeno 3 secondi, un portale nello stesso mond
 
 ### La Secca (vera, dal 27 dicembre 2026)
 
-Si combatte dalla Morsalto, riparata e potenziata (tutte le parti al terzo livello), con Vela a prua. La nave aspetta al molo: si
-sale dalla passerella. Il primo a bordo tiene il timone; tutti quelli a bordo hanno cannoni e arpione, e più si è più in fretta si
-ricarica. Accovacciandosi vicino al molo si scende. I cannoni sono sui fianchi: spara il fianco verso cui si guarda.
+Rifatta il 28 dicembre: Giacomo non capiva le torri di relitti ("le navi in verticale") e ha chiesto fari da abbattere che sparano
+raggi e navi che combattono. Si combatte dalla Morsalto, riparata e potenziata, con Vela a prua. La nave aspetta al molo: si sale
+dalla passerella. Il primo a bordo tiene il timone, dalla parte giusta della ruota; tutti quelli a bordo hanno cannoni e arpione.
+Accovacciandosi vicino al molo si scende. I cannoni sono sui fianchi: spara il fianco verso cui si guarda.
 
-1. **Le bordate.** Quattro torri di relitti attorno alla mano. Una torre si abbatte come un'ascia dove la nave sta andando (piastre
-   rosse sul mare); finché è a terra ogni bordata vale doppio. Col legno di ogni torre caduta Vela ripara un po' la nave.
-2. **L'arpione.** Le torri sono rifatte più grosse e le palle rimbalzano. Si arpionano due torri insieme e ci si allontana da
-   tutte e due a tutte vele, finché cadono l'una sull'altra. Due volte. Una corda regge 26 secondi. Si aprono dei gorghi.
+1. **I fari.** Quattro, accesi dal nemico attorno a sé. Ognuno spara un raggio lungo una striscia rossa segnata sul mare, che brucia
+   per 3,2 secondi. Quattro bordate lo abbattono, e mentre spara valgono doppio. Al secondo faro spento arriva una loro nave.
+2. **Le navi.** Tre relitti armati, che girano attorno e sparano (il cerchio rosso dice dove cade la palla). Si affondano a bordate,
+   si speronano di prua, o si prendono con l'arpione e si trascinano: contro un'altra nave, contro un faro, o addosso al nemico. Una
+   corda regge 16 secondi.
 3. **La speronata.** Le dita sono chiuse, con un varco che gira. L'urlo di Vela lo ferma per 6 secondi, il faro lo illumina, e ci si
    entra di prua con la rincorsa. Due volte. La mano manda onde: si prendono di prua.
 
 A nocciolo scoperto bastano due bordate. Qui l'eco non viene: non c'è dove camminare. `/battaglia 1 1`, `1 2`, `1 3`. Codice:
-`secca.luau` (server), `secca_pianta.luau` (molo, torri, misure), `secca_schermo.luau` (timone, telecamera e quel che si vede).
+`secca.luau` (server), `secca_pianta.luau` (molo, fari, misure), `secca_schermo.luau` (timone, telecamera e quel che si vede).
 Modelli e suoni sono quelli di `games/secca`. Battute, numeri e atti sono proposte di Claude; che la nave torni riparata e
-potenziata è deciso, e l'arpione fra due torri era nel piano approvato.
+potenziata, i fari coi raggi e le navi che combattono sono decisi da Giacomo; come funzionano è una proposta.
 
 ### La Cripta (vera, dal 27 dicembre 2026)
 
@@ -89,6 +91,18 @@ per lo scatto. Il muro è a metà fra due mondi e solo la falce lo taglia.
    sulla punta la alzano, e lei la taglia.
 3. **La falce piantata.** Lisandra è appesa alla falce, piantata nella crepa: le si lanciano i pezzi col guanto, e lei li usa come mazze.
 
+**Con che cosa si colpisce** (deciso da Giacomo il 28 dicembre). Con qualsiasi arma o attrezzo, anche aggiunto da un mod; con un blocco, del
+cibo, delle frecce o a mani vuote non parte nessun colpo, la combo si azzera e un avviso lo dice. Nel mondo normale del cimitero la regola è
+più stretta: solo le armi di quel mondo. Il controllo lo fa il server a ogni colpo (`armed` in `cimi.luau`) e non ha un elenco di nomi: chiede
+al motore che cos'è l'oggetto in mano (`core.item_kind`). È attrezzo ciò che scava o si consuma con l'uso, è arma ciò che fa danno; per ciò che
+funziona solo con il codice di un mod (archi, pistole, guanti) lo dichiara il mod con `core.item_counts_as(oggetto, "weapon")` o `"tool"`
+([MODDING.it.md](MODDING.it.md)). Il guanto sul tasto destro è dell'arena e vale sempre. Mosse e danno sono uguali per tutti.
+
+**Lisandra non aspetta più** (chiesto da Giacomo il 28 dicembre). Da sola rincorre i pezzi e li falcia, lancia la falce in giro per il
+cortile, si mette davanti a chi sta per essere assalito e, appesa alla falce, chiama i morti dalle tombe, che tengono fermi i pezzi. Quello
+che fa da sola vale un terzo di quello che si fa insieme. Il cortile ha una cappella, una cripta e un campanile in cui si entra, tombe,
+bare, spose di pietra e gargolle.
+
 A nocciolo scoperto valgono i pezzi: due colpi se li falcia lei, uno se si lanciano col guanto.
 
 **La wasteland**, con Tobia. Il muro gira su ruote in mezzo a una strada ad anello, e lo si insegue in buggy (aspetta nel piazzale: ci si
@@ -99,9 +113,14 @@ sale andandoci sopra, o con G). Sinistro: arpione. Una piastra si strappa tenend
    sua copia negli ingranaggi, il muro rallenta per 11 secondi. Due piastre.
 3. **Il tiro alla fune.** Tobia ha arpionato il muro e tira nel suo verso: si tira nell'altro. Ogni 14 secondi il muro si gira. Due piastre.
 
-A nocciolo scoperto, due arpioni. Chi cade torna in strada più avanti e perde la corda.
+**Le bombe e le carcasse** (chieste da Giacomo il 28 dicembre). Il muro lancia bombe a chi guida: il cerchio a terra si chiude e, col
+destro al momento giusto, la bomba torna indietro; troppo presto non vale. L'arpione prende anche le carcasse sulla strada (ruote, rottami,
+jeep): restano sospese sopra il buggy e il sinistro le lancia contro il muro. Nel secondo atto una carcassa blocca gli ingranaggi per 6
+secondi, come una copia di Tobia.
 
-`/battaglia 3 1`-`3 3`, `/battaglia 4 1`-`4 3`. In questi due mondi l'eco non viene e non restano schegge da raccogliere: le mani sono già
+A nocciolo scoperto, due arpioni, oppure bombe e carcasse. Chi cade torna in strada più avanti e perde la corda.
+
+`/battaglia 3 1`-`3 3`, `/battaglia 4 1`-`4 3`. In questi due mondi l'eco non viene e non restano frammenti da raccogliere: le mani sono già
 occupate. Codice: `cimi.luau`, `cimi_pianta.luau`, `cimi_schermo.luau`; `strada.luau`, `strada_pianta.luau`, `strada_schermo.luau`.
 Modelli e suoni sono quelli dei loro mondi. Il muro a due lati, la falce, le copie negli ingranaggi e gli sposi che si intravedono erano
 nel piano approvato; atti, battute e numeri sono proposte di Claude.
@@ -170,7 +189,7 @@ tuffo erano nel piano approvato.
   secondi dopo ogni suo colpo, e ogni volta se ne prendono al massimo 2.
 * **Sottosopra**: vola anche l'eco, e non colpisce nessuno finché non si è a terra da 1,6 secondi. Il colpo dopo arriva 4,5
   secondi più tardi del solito, e il tempo del nocciolo scoperto si ferma finché si è in aria.
-* **Le schegge**: tre da ogni eco rotta, una dal pugno, dalla scheggia del cimitero e, tre volte su dieci, da una torre. Si
+* **I frammenti**: tre da ogni eco rotta, uno dal pugno, dal frammento del cimitero e, tre volte su dieci, da una torre. Si
   raccolgono passandoci sopra, fino a cinque, e si lanciano col destro: 10 solchi, 3 colpi al nocciolo o 10 danni a un'eco.
   Con l'arco in mano il destro tende l'arco.
 * **Corredo provvisorio**: chi entra senza riceve pistola, spada, arco e 64 frecce. Codice: `echi.luau`.
@@ -190,10 +209,9 @@ stessa stanza, dove poi si chiude più in fretta. Chi viene preso ricomincia la 
 | Cantina delle casse | l'urlo non arriva più: due ombre entrano in due bocche, si segue la più alta | 2 |
 | La piazza del sandbox, vuota | davanti alla porta vuota si accende il congegno di Bruno e si resiste 16 secondi mentre la piazza si chiude | 1 |
 
-* **I ricordi della copia più alta**: la bambina sul ponte e la giacca; il risveglio, anni prima; il congegno dato a Bruno. Nella
+* **I ricordi della copia più alta**: la bambina sul ponte e il camice da scienziato; il risveglio, anni prima; il congegno dato a Bruno. Nella
   piazza lui c'è, di spalle, e quando si esce esce anche lui: Nina se ne accorge per prima.
-* **Il modello** `alto.gltf` è il robot del giocatore con le ossa allungate (`tools/make_alto.py`), con tutte le sue animazioni: è
-  pronto per l'ultima forma.
+* **L'aspetto** è quello di chi gioca, coi suoi colori e i suoi vestiti: `core.render.player` lo disegna in un ricordo.
 * Stanze, battute, numeri e il trucco delle due ombre sono proposte di Claude. L'idea del ventre e dell'urlo che guida era già nel piano approvato.
 * **Le anime** che fanno luce sono sempre tre: il conto vero sta nel mondo del cimitero e da qui non si legge ancora.
 
@@ -203,6 +221,8 @@ Passato il ventre, sull'anello la forma si ripiega dentro la copia più alta del
 `alto_schermo.luau`; prova con `/battaglia 9`, che dà per chiusi i sette mondi e per passato il ventre; `9 1`..`9 7` con
 altrettanti attrezzi già tolti, `9 8` dal punto più basso, `9 9` dalla leva).
 
+* **È chi lo guarda.** Dal 28 dicembre, su richiesta di Giacomo, ha il modello del giocatore: ognuno, sul proprio schermo, combatte sé stesso
+  (specie, colori, vestiti), con le ossa allungate (`core.render.as_player`). Si allunga ancora di più quando perde l'ultimo attrezzo.
 * **Il duello.** Si para: finché si para un colpo vale poco. Ogni suo colpo ha un segno rosso, e quando è finito il petto resta
   scoperto per circa due secondi: lì ogni colpo vale quattro. Vale qualunque arma, da vicino o da lontano.
 * **Gli attrezzi.** Ha la spada e sette attrezzi del giocatore, uno per mondo. Rotta la guardia si cade in uno dei mondi chiusi,
@@ -247,6 +267,9 @@ altrettanti attrezzi già tolti, `9 8` dal punto più basso, `9 9` dalla leva).
   La vedono tutti insieme, allo stesso punto. Poi decide il conto: o gli sposi restano lì, sotto l'arco, e ci si parla; o se ne vanno
   insieme alla Morte, e restano una falce, un velo e una fede. Per provarle: `/nozze vivi`, `/nozze via`, `/nozze dopo vivi`,
   `/nozze dopo via`, e `/nozze vere` per tornare alla storia.
+* **Dal 28 dicembre**, chiesto da Giacomo: i visi stanno sulla testa mentre ci si muove, gli sposi ballano un valzer in presa con giro e
+  casqué (`tools/make_nozze_clips.py`), gli invitati ballano, e se Tarantolone è stato battuto o perdonato viene a ballare anche lui
+  (`/nozze orco` per vederlo subito; `/nozze minuto N` salta al secondo N).
 * Battute, tempi e aspetto della festa sono proposte di Claude.
 
 ## Le schegge degli altri mondi
@@ -320,12 +343,11 @@ Le dà `/entita misura`. **Android non è misurato**, né un PC lento.
 
 * Le sagome delle dita, i colori, i solchi viola accesi, il pozzo e i pezzi di mondi attorno.
 * La grandezza: 39 blocchi per lato.
-* L'eco e le schegge (Giacomo ha chiesto un modo di combattere da vicino, fra avatar e cose da lanciare): i numeri e l'aspetto.
+* L'eco e i frammenti (Giacomo ha chiesto un modo di combattere da vicino, fra avatar e cose da lanciare): i numeri e l'aspetto.
 
 ## Manca, per le prossime tappe
 
 * Tarantolone che batte il tempo solo se perdonato: oggi il tamburo c'è sempre, da lontano. Dal suo mondo qui non si legge niente.
-* La copia che imita i giocatori a turno nell'aspetto: oggi cambia solo chi prende di mira.
 * Le schegge provate a mano: muri e corda del parkour, guida del kart, comandi dall'alto e di lato.
 * Nel ventre le anime sono ancora tre luci fisse: il conto vero oggi si vede dalla Morte sull'anello e attorno alla clessidra nel finale.
 * Le armi vere che ognuno porta con sé dalla storia: oggi il corredo è uguale per tutti. Il corpo non è solido: ci si passa attraverso.

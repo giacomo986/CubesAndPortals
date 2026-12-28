@@ -702,6 +702,8 @@ core.render.mirror(x, y, z, yaw?, w?, h?)                -- um espelho, só dent
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- palavras no mundo, só dentro de um pass
 core.render.camera_read(id)                      -- a sua última imagem, 64 x 64 em base64 ("" se ainda não há)
 core.render.photo(id, data)                      -- uma câmera feita dessa imagem, nunca desenhada
+core.render.player(x, y, z, yaw?, escala?, pitch?, roll?, alpha?, clip?, tempo?, clip2?, tempo2?, mistura?, alto?, quem?, veste?)   -- o aspecto de um jogador (espécie, cores, extras, o que veste), de mãos vazias, em pose por um clip do modelo do jogador; `alto` alonga os ossos, 0 como é, 1 a cópia mais alta de games/soglia; `quem` 0 é este jogador, senão o id de um que se vê; `veste` mais um modelo usado por cima
+core.render.as_player(criatura, sim?, alto?)     -- uma criatura desenhada, nesta máquina, com o aspecto deste jogador sobre os clips dela: cada um luta contra si mesmo (games/soglia)
 core.render.own_body(x, y, z, yaw?, escala?, pitch?, roll?)   -- o corpo deste jogador como está agora, vestido, pintado e em pose, com o que dirige, desenhado de novo em outro lugar; girado como render.model
 core.render.eye() -> x, y, z, aqui, lx, ly, lz   -- dentro de um pass: o olho no mundo desenhado (por um portal, a ponta de lá; aqui false então) e para onde olha
 core.render.time() -> segundos                   -- o relógio desta máquina, para animar o que um pass desenha (um mundo visto por um portal não recebe ticks)
@@ -1119,6 +1121,18 @@ tabela, então um cliente não pode alegar que bate mais forte.
 ```lua
 core.register_item("tools:sword", 1, "", 0, 1.0, "", 4)   -- 4 dos 20 de um corpo
 ```
+
+**Arma, ferramenta ou outra coisa.** `core.item_kind(id)` responde `"tool"` (cava, ou se gasta com o uso), `"weapon"` (causa dano e não
+cava), `"block"`, `"wear"` ou `"item"`, lendo os números de `register_item`. Um arco, uma pistola ou uma luva que fazem tudo com o
+código do seu mod não têm números que o digam: quem diz é o mod, logo depois de registrá-los.
+
+```lua
+core.register_item("mymod:besta", 1)
+core.item_counts_as("mymod:besta", "weapon")              -- ou "tool"
+```
+
+Quem quer uma arma ou uma ferramenta confia nisso, sem lista de nomes: as abas do criativo, e o cemitério da batalha de Tetrakar,
+onde só elas fazem combos e dano. Um mod não precisa saber nada de `soglia` para ser admitido.
 
 Vazio de um lado ou do outro quer dizer "ninguém disse", e aí a regra não se aplica: uma ferramenta
 que não nomeia material é geral (o seu nível vale em todo lugar) e um bloco que não diz do que é

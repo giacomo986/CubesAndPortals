@@ -483,6 +483,8 @@ declare core: {
     mob_voice: (name: string, voice: string) -> boolean,
     -- What is left of `item` when a recipe spends it: `back`, in the square it was in, when it was the last of it there. A bucket of milk in a cake leaves the bucket. Returns 1.
     item_returns: (item: string, back: string) -> boolean,
+    -- Says what sort of thing an item is when its numbers cannot: a bow, a gun or a glove whose use is a mod's own code neither digs nor strikes, and core.item_kind would call it "item". Call it after core.register_item, on the server. Whoever asks for a tool or a weapon goes by it: the creative tabs, and the graveyard of the last battle, where only those two fight. Returns 1, or 0 for an item nobody registered or another word.
+    item_counts_as: (item: string, kind: string) -> boolean,
     -- Sets one living creature's health and its whole to hp: one of a kind made sturdier than core.register_mob made it, as a harder level's guardian. Returns 1, or 0 for one that is gone or dead. On a server.
     mob_health: (id: number, hp: number) -> boolean,
     -- What one living creature has left and its whole: a boss's health bar (the Inferno's guardian). Returns NOTHING for one that is gone or dead, or on a client.
@@ -781,7 +783,7 @@ declare core: {
     item_name: (id: number) -> string,
     -- How many of that item fit in one slot -- 64 for most things, 1 for a tool. What a mod handing over a full stack has to ask, rather than writing 64 and being wrong about every tool.
     item_stack: (id: number) -> number,
-    -- What sort of thing the item is, from what it does: "block" (it places one), "wear" (it is worn), "tool" (it digs), "weapon" (it strikes and does not dig) or "item"; empty for no item or an orphan. What a catalogue sorts by.
+    -- What sort of thing the item is, from what it does: "block" (it places one), "wear" (it is worn), "tool" (it digs, or wears out with use), "weapon" (it strikes and does not dig), what its mod said it is (core.item_counts_as) or "item"; empty for no item or an orphan. What a catalogue sorts by.
     item_kind: (id: number) -> string,
 
     -- Hand-written, not generated: these take tables or functions rather
@@ -850,6 +852,8 @@ declare core: {
                r: number?, g: number?, b: number?, a: number?, max_w: number?, max_h: number?) -> boolean,
         camera_read: (id: number) -> string,
         photo: (id: number, data: string) -> boolean,
+        player: (x: number, y: number, z: number, yaw: number?, scale: number?, pitch: number?, roll: number?, alpha: number?, clip: string?, time: number?, clip2: string?, time2: number?, mix: number?, tall: number?, who: number?, wears: number?) -> boolean,
+        as_player: (mob: number, yes: boolean?, tall: number?) -> boolean,
         own_body: (x: number, y: number, z: number, yaw: number?, scale: number?, pitch: number?, roll: number?) -> boolean,
         eye: () -> (number?, number?, number?, boolean?, number?, number?, number?),
         time: () -> number,

@@ -1,11 +1,12 @@
 --!strict
 -- Vela, before the Lantern and after it. She waits at the Morsalto's bow and
 -- tells as much as she can bear to; when it is beaten she is on the old ship,
--- on its back, where there is a jacket, and a lamp to light again.
+-- on its back, where there is a lab coat, and a lamp to light again.
 --
 -- What she has never told: that night she was the lookout, and it was she who
--- said to follow the light. The jacket is of whoever carried her out of the
+-- said to follow the light. The coat is of whoever carried her out of the
 -- fire. She took the player for them; the sleeves say that it was not.
+local COAT = 7                              -- the slot the lab coat is worn in (core.player_wear)
 local L = require("./layout")
 local T = require("./talk")
 local F = require("./faces")
@@ -71,8 +72,8 @@ local AFTER = {
     { "Lascialo acceso. Costa olio, ma lo pago io.", "happy" },
     { "Stanotte è passata una barca. Ha visto il faro, ha girato al largo. È così che deve andare.", "happy" },
     { "Non le sento più. All'inizio non riuscivo a dormire, dal silenzio.", "plain" },
-    { "La giacca è nella mia cabina. Un giorno troviamo a chi va bene.", "plain" },
-    { "Chi portava quella giacca, dopo, dov'è andato? A volte me lo chiedo, di notte.", "sad" },
+    { "Il camice è nella mia cabina. Un giorno troviamo a chi va bene.", "plain" },
+    { "Chi portava quel camice, dopo, dov'è andato? A volte me lo chiedo, di notte.", "sad" },
     { "Dove andiamo adesso lo scegli tu. Io tengo il timone perché mi piace.", "happy" },
 }
 
@@ -130,16 +131,19 @@ local function ends(p: number)
         { who = "voce", say = "L'avremmo seguita comunque. Eravamo stanchi, e sembrava casa. Scendi da lì, adesso. Il turno è finito." },
         { who = "vela", look = "scared", wait = 46 },
         { who = "vela", look = "sad", say = "Quella non era lei. Quella era mia madre." },
-        { who = "vela", look = "plain", say = "...Guarda. Sotto l'albero. La giacca." },
-        { who = "vela", look = "happy", say = "È la tua! Te la sei tolta per spegnermi il fuoco addosso, ed è rimasta qui. Provala." },
-        { wait = 50, run = function() core.net.send(p, "giacca") end },
+        { who = "vela", look = "plain", say = "...Guarda. Sotto l'albero. Il camice." },
+        { who = "vela", look = "happy", say = "È il tuo! Te lo sei tolto per spegnermi il fuoco addosso, ed è rimasto qui. Provalo." },
+        { wait = 50, run = function()
+            core.net.send(p, "camice")
+            core.player_wear(p, COAT, core.model_id("secca:camice"))
+        end },
         { who = "vela", look = "plain", say = "Le maniche ti arrivano alle dita." },
         { who = "vela", look = "sad", say = "Eri più alto." },
         { ask = {
             { "Non ero io, Vela.", { { who = "vela", look = "sad", say = "No. Lo so. Credo di averlo saputo dal primo giorno." } } },
             { "Non lo so chi ero.", { { who = "vela", look = "sad", say = "Io sì. Eri un altro. Con le spalle più larghe, e la stessa faccia preoccupata." } } },
         } },
-        { who = "vela", look = "plain", say = "Allora il debito l'ho pagato alla persona sbagliata. Era con chi portava questa." },
+        { who = "vela", look = "plain", say = "Allora il debito l'ho pagato alla persona sbagliata. Era con chi portava questo." },
         { who = "vela", look = "happy", say = "Vuol dire che resto perché mi va. È la prima volta, sai? Non so bene come si fa." },
         { who = "vela", look = "plain", say = "Dammi una mano con quella lampada. Un faro serve, in un posto così. Basta che dica la verità." },
         { wait = 70, run = function()
@@ -157,6 +161,7 @@ local function ends(p: number)
             core.net.send(0, "guida\t1")
         end
         ending = nil
+        core.player_wear(p, COAT)
         core.notice(p, "Il pezzo della macchina custodito dalla Lanterna. Il faro adesso guida le navi fuori dalla Secca.")
         fight.again(p)
     end)

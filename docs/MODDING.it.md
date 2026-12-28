@@ -754,6 +754,8 @@ core.render.mirror(x, y, z, yaw?, w?, h?)                -- uno specchio, solo d
 core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -- scritte nel mondo, solo dentro un pass
 core.render.camera_read(id)                      -- la sua ultima immagine, 64 x 64 in base64 ("" se non ancora)
 core.render.photo(id, dati)                      -- una telecamera fatta di quell'immagine, mai disegnata
+core.render.player(x, y, z, yaw?, scala?, pitch?, roll?, alpha?, clip?, tempo?, clip2?, tempo2?, misto?, alto?, chi?, indossa?)   -- l'aspetto di un giocatore (specie, colori, extra, ciò che indossa), a mani vuote, in posa con una clip del modello del giocatore; `alto` gli allunga le ossa, 0 com'è, 1 la copia più alta di games/soglia; `chi` 0 è questo giocatore, altrimenti l'id di uno che si vede; `indossa` un altro modello portato sopra
+core.render.as_player(creatura, sì?, alto?)      -- una creatura disegnata, su questa macchina, con l'aspetto di questo giocatore sopra le sue clip: ognuno combatte contro sé stesso (games/soglia)
 core.render.own_body(x, y, z, yaw?, scala?, pitch?, roll?)   -- il corpo di questo giocatore com'è adesso, vestito, dipinto e in posa, con ciò che guida, disegnato ancora altrove; girato come fa render.model
 core.render.eye() -> x, y, z, qui, lx, ly, lz    -- dentro un pass: l'occhio nel mondo disegnato (da un portale, il suo capo lontano; qui false allora) e dove guarda
 core.render.time() -> secondi                    -- l'orologio di questa macchina, per animare ciò che un pass disegna (un mondo visto da un portale non riceve tick)
@@ -1216,6 +1218,18 @@ un client non può dire di colpire più forte.
 ```lua
 core.register_item("tools:sword", 1, "", 0, 1.0, "", 4)   -- 4 dei 20 di un corpo
 ```
+
+**Arma, attrezzo o altro.** `core.item_kind(id)` risponde `"tool"` (scava, o si consuma con l'uso), `"weapon"` (fa danno e non
+scava), `"block"`, `"wear"` o `"item"`, leggendo i numeri di `register_item`. Un arco, una pistola o un guanto che fanno tutto
+con il codice del loro mod non hanno numeri che lo dicano: lo dice il mod, subito dopo averli registrati.
+
+```lua
+core.register_item("mymod:balestra", 1)
+core.item_counts_as("mymod:balestra", "weapon")           -- oppure "tool"
+```
+
+Chi chiede un'arma o un attrezzo si fida di questo, senza un elenco di nomi: le schede del creativo, e il cimitero della
+battaglia di Tetrakar, dove solo quelli fanno combo e danno. Un mod non deve sapere niente di `soglia` per esserci ammesso.
 
 Vuoto da una parte o dall'altra vuol dire «nessuno l'ha detto», e allora la
 regola non si applica: un attrezzo che non nomina un materiale è generale (vale

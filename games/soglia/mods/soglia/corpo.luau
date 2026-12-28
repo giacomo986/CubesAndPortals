@@ -18,8 +18,9 @@ C.N = 26                                    -- cubes a side of a cut
 -- What it is made of, by the numbers fill gives: its skin, dark and light, its
 -- seams, the core, and the worlds it has eaten, on its inner walls.
 C.BLOCKS = { "pelle", "pelle_b", "vena", "nocciolo", "camera", "parati", "moquette", "prato", "brace", "terra", "pietra", "pietra_b", "riga",
-    "assi", "albero", "mattone", "lava", "erba", "lapide", "ghiaia", "sabbia", "asfalto", "ruggine", "pannello", "pavimento", "cemento", "nuvola" }
-C.LIGHT = { vena = 10, nocciolo = 15, riga = 8, lava = 13 } :: { [string]: number }
+    "assi", "albero", "mattone", "lava", "erba", "lapide", "ghiaia", "sabbia", "asfalto", "ruggine", "pannello", "pavimento", "cemento", "nuvola",
+    "ardesia", "marmo_scuro", "mattoni", "teschio", "croce", "stele", "ringhiera_x", "ringhiera_z", "vetro_oro", "vetro_viola", "cipresso", "tronco", "tappeto" }
+C.LIGHT = { vena = 10, nocciolo = 15, riga = 8, lava = 13, vetro_oro = 11, vetro_viola = 9 } :: { [string]: number }
 local SKIN, SKIN_B, SEAM, CORE, TILES, PAPER, CARPET, GRASS, EMBER = 1, 2, 3, 4, 5, 6, 7, 8, 9
 C.CORE, C.SEAM = CORE, SEAM
 

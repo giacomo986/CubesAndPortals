@@ -32,7 +32,8 @@ local BEATS = 4                             -- good ones, all together
 H.LEVER = { 5.5, -53.5 }
 H.ENDS, H.CAST = 60, 34                     -- how long the end is, and who was in it after that (alto_schermo.luau has the same)
 
-core.register_mob(KIND, core.register_model(KIND, "alto.gltf"), WHOLE, 5.0, "worker", 0, 1.6, 1, "", 1, 0, true, 0, false, "soglia:never")
+-- On each machine he is whoever looks at him, drawn out (alto_schermo.luau); to the server, the robot everybody is.
+core.register_mob(KIND, core.model_id("robot:robot"), WHOLE, 5.0, "worker", 0, 1.6, 1, "", 1, 0, true, 0, false, "soglia:never")
 core.register_model("soglia:morte", "morte.gltf")
 core.register_item("soglia:arpione", 1)
 core.register_model("soglia:arpione_held", "rifle_held.gltf")
@@ -189,7 +190,7 @@ local function opens(secs: number)
     move = nil
     open = T + secs
     cool = open + 0.35
-    act("duel_taunt", "")
+    pose("duel_land", 0.42)
     tells(string.format("aaperto\t%.2f", open))
 end
 local function begins(kind: string, p: number)
@@ -246,7 +247,12 @@ local MOVES: { [string]: Does } = {
                 act("duel_guard", "tools:sword")
                 sends(m, T + 0.4)
             end
-            if at(m, u, when - 0.18) then pose("duel_cut" .. k, if k == 3 then 0.74 else 0.5) end
+            if at(m, u, when - 0.18) then
+                -- One of two ways, the last always the slow one.
+                if k == 3 then pose(if m.way > 0 then "duel_cut3" else "duel_moon", 0.74)
+                elseif m.way > 0 then pose("duel_cut" .. k, 0.5)
+                else pose(if k == 1 then "duel_sweep" else "duel_spin_r", 0.58) end
+            end
             if u > when - 0.14 and u < when + 0.06 then goes(x + m.dx * 3, z + m.dz * 3, if k == 3 then 15 else 11, dt) end
             if at(m, u, when) then
                 sound(if k == 3 then "spada_forte" else "spada")
@@ -310,7 +316,7 @@ local MOVES: { [string]: Does } = {
             if at(m, u, 0.3 + k * 0.6) then
                 towards(m)
                 act("idle", "soglia:bomba")
-                pose("chop", 0.5)
+                pose("duel_air_hurl", 0.52)
                 for _, p in everybody() do
                     local px, _, pz = core.player_pos(p)
                     if px then marks_at("bomba", px, pz, 2.7, 1.35, 6, 8) end
@@ -347,7 +353,11 @@ local MOVES: { [string]: Does } = {
             towards(m)
             act("duel_guard", "tools:sword")
             local ids = ""
-            for _, t in twins do ids ..= `\t{t}` end
+            for _, t in twins do
+                ids ..= `\t{t}`
+                pose("duel_spin_l", 0.64, t)
+            end
+            pose("duel_spin_l", 0.64)
             tells("afinti" .. ids)
         end
         if at(m, u, 0.95) then
@@ -427,7 +437,7 @@ local MOVES: { [string]: Does } = {
                 puts()
                 towards(m)
                 act("duel_guard", "tools:sword")
-                pose("duel_cut3", 0.74)
+                pose(if k == 0 then "duel_cut3" else "duel_bust", 0.78)
             end
             if at(m, u, 1.42 + o) then
                 sound("spada_forte")
@@ -463,6 +473,7 @@ local MOVES: { [string]: Does } = {
         end
         if at(m, u, 0.35) then
             act("jump_loop")
+            pose("leap", 0.5)
             sound("botto")
         end
         if at(m, u, 1.15) then
@@ -470,7 +481,7 @@ local MOVES: { [string]: Does } = {
             m.x, m.z = stands(m.x, m.z)
             marks_at("salto", m.x, m.z, 4.4, 1.05, 7, 9)
         end
-        if at(m, u, 1.95) then pose("leap_slam", 0.54) end
+        if at(m, u, 1.95) then pose("duel_air_slam", 0.56) end
         if u > 0.35 and u < 2.2 then
             local k = (u - 0.35) / 1.85
             y = G + 60 * k * (1 - k)
@@ -494,7 +505,7 @@ local MOVES: { [string]: Does } = {
             tells(string.format("abraccio\t%.2f\t%.2f\t%.2f\t%.2f\t%.3f\t%d\t%d", T + 0.95, T + 2.0, x, z, m.a, m.way, if m.high then 1 else 0))
             sound("tentacolo")
         end
-        if at(m, u, 0.85) then pose("spin_slash", 0.54) end
+        if at(m, u, 0.72) then pose("duel_whip", 0.72) end
         if u > 0.95 and u < 2.1 then
             local gone = math.clamp((u - 0.95) / 1.05, 0, 1) * 2 * math.pi
             for _, p in everybody() do
@@ -518,7 +529,7 @@ local MOVES: { [string]: Does } = {
             if at(m, u, 0.2 + k * 0.75) then
                 towards(m)
                 act("duel_guard", "")
-                pose("staff_cast", 0.54)
+                pose("cast_nova", 0.67)
                 for _, p in everybody() do
                     local px, _, pz = core.player_pos(p)
                     if px == nil then continue end
@@ -570,6 +581,7 @@ local function comes()
     if id > 0 then
         core.mob_undying(id)
         core.mob_health(id, WHOLE)
+        tells(state())                      -- who he is now: each machine draws him as itself
     end
     clip, posed = "", 0
 end
@@ -641,7 +653,7 @@ function H.starts(k: number?)
     act("idle", "")
     sound("ruggito")
     says(1.8, "Nina: «Capitano... quello ha la sua faccia.»")
-    says(5.8, "Vela: «No. La giacca mi arrivava ai piedi. Eri più alto... Eri LUI.»")
+    says(5.8, "Vela: «No. Il camice mi arrivava ai piedi. Eri più alto... Eri LUI.»")
     says(10.8, "Bruno: «Il congegno. Me l'ha messo al polso lui, e poi è rimasto lì.»")
     says(15.2, "Qualcosa lo muove da dentro. Ha le tue armi, e le usa da più tempo di te.")
 end
@@ -783,7 +795,10 @@ local function fights(dt: number, list: { number })
     local p = list[turn % #list + 1]
     local px, _, pz, d = off(p)
     if px == nil then return end
-    if T < open then return end
+    if T < open then
+        act("duel_taunt", "")
+        return
+    end
     faces(px, pz)
     if T > cool and (d < 16 or phase == "mondo") then chooses(list) return end
     -- Round them, or up to them.

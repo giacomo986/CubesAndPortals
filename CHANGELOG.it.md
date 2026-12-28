@@ -21,7 +21,7 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **La battaglia dei sette mondi paralleli** (`tools/soglia.sh`, provvisoria). Dall'anello della Soglia sette portali portano ad
   altrettanti mondi, ognuno con una fetta dell'ultimo nemico e una tacca. Tolta la tacca il mondo si chiude: il suo colpo
   passa agli altri, che si fanno più duri, e chi ci combatteva viene ad aiutare. Chi non ha da sparare colpisce la sua
-  eco, una copia piccola che cammina nell'arena, con qualsiasi arma, o lancia le schegge che lascia. `/battaglia` (admin). Più corpi di
+  eco, una copia piccola che cammina nell'arena, con qualsiasi arma, o lancia i frammenti che lascia. `/battaglia` (admin). Più corpi di
   `core.render.blocks` con numeri vicini ora si vedono tutti: prima ogni coppia diventava uno solo.
 - **La Cripta della battaglia** (`tools/soglia.sh`, `/battaglia 2`). La prima delle sette arene fatta davvero: Pepe e Bruno sono
   lì, la polvere nera che cade dai solchi si porta alla pentola e diventa la bomba che apre il guscio, in tre atti: le rovine,
@@ -32,25 +32,32 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **La valle della battaglia** (`/battaglia 6`). Rossi e blu insieme contro la legione e contro la mano, che cala come un pugno
   di blocchi: farla cadere sulle cariche, portare i colpi dei rossi al carro dei blu, salirle sulle nocche mentre Basoalth la
   tiene giù.
-- **La Secca della battaglia** (`/battaglia 1`). Sulla Morsalto riparata, con Vela a prua: bordate contro torri di relitti, un arpione
-  in due torri insieme per tirarle giù, poi di prua nel varco che il suo urlo tiene fermo.
+- **La Secca della battaglia** (`/battaglia 1`). Sulla Morsalto riparata, con Vela a prua: quattro fari che sparano raggi
+  sul mare e si abbattono a bordate, navi nemiche che combattono e si affondano, si speronano o si trascinano con l'arpione, poi di prua nel varco che il suo urlo tiene fermo.
 - **Le isole della battaglia** (`/battaglia 7`). In aria, con ali e correnti: parafulmini su isole che poi crollano, nubi cariche in
   groppa alla Manta, un tuffo sulla crepa nel palmo.
 - **Il cimitero e la wasteland della battaglia** (`/battaglia 3`, `/battaglia 4`): i due lati dello stesso muro. Nel cimitero, in terza
   persona, la combo lancia in aria i pezzi del muro e Lisandra li falcia; nella wasteland il muro gira in mezzo a una strada ad anello, e
   dal buggy gli si strappano le piastre con l'arpione, con le copie di Tobia lanciate negli ingranaggi. Un colpo buono da una parte apre
-  un punto debole dall'altra.
+  un punto debole dall'altra. Lisandra combatte anche da sola, fra cripte, cappelle e tombe; nella wasteland si rimandano indietro le bombe
+  del muro (destro, quando il cerchio si chiude) e si arpionano le carcasse per lanciargliele.
 - **La fine, e le nozze.** Dalla leva del laboratorio si passa all'ultima battaglia, in una partita normale. Le anime rimesse in ordine nel
   cimitero e nella wasteland si contano insieme (`mods/pact`): la Morte, sull'anello, dice quante ne mancano, e alla fine decidono la sorte
   degli sposi; ne bastano 21 delle 31 che ci sono oggi. La Morsalto della battaglia è quella potenziata dal giocatore, e il finale la
-  rimette a nuovo. Dopo i titoli di coda, le nozze nella sandbox (`mods/wedding`, `/nozze`).
+  rimette a nuovo. Dopo i titoli di coda, le nozze nella sandbox (`mods/wedding`, `/nozze`): il valzer
+  degli sposi, gli invitati che ballano e, se è stato battuto o perdonato, l'orco Tarantolone.
 - **Le schegge degli altri mondi** (`games/soglia`, `/battaglia scheggia 1`-`8`): fra un atto e l'altro della battaglia il taglio scivola e per
   mezzo minuto si gioca in un pezzo di un altro mondo, con la sua telecamera e le sue regole: parkour, kart, sparatutto, piattaforme, arena,
   tower defense, landa, backrooms. Chi la supera rallenta il nemico. Per i mod: `core.body_parkour`, il parkour a un giocatore solo.
-- **Il più alto e la fine** (`games/soglia`): l'ultima tacca si combatte sull'anello, contro la copia più alta dell'ingegnere, che ha le armi del
-  giocatore. Rotta la sua guardia si cade in uno dei mondi chiusi, e chi ci ha combattuto gli toglie un attrezzo. Poi il velo, la leva e gli sposi. `/battaglia 9`.
+- **Il più alto e la fine** (`games/soglia`): l'ultima tacca si combatte sull'anello, contro la copia più alta dell'ingegnere, che ha le armi e
+  l'aspetto di chi la combatte: ognuno, sul proprio schermo, vede sé stesso. Rotta la sua guardia si cade in uno dei mondi chiusi, e chi ci ha combattuto gli toglie un attrezzo. Poi il velo, la leva e gli sposi. `/battaglia 9`.
 - **Il ventre** (`games/soglia`): chiusi i sette mondi la soglia inghiotte chi c'è sopra. Cinque stanze al buio, dove si segue l'urlo di Vela e
   non le voci, e i ricordi della copia più alta dell'ingegnere. `/battaglia 8`.
+- **Nel cimitero della battaglia si colpisce solo con armi e attrezzi**, compresi quelli dei mod. Per i mod: `core.item_counts_as` dice che un
+  oggetto è un'arma o un attrezzo quando i suoi numeri non lo dicono; chi si consuma con l'uso (zappa, cesoie) ora conta come attrezzo.
+- **Per i mod: `core.render.player` e `core.render.as_player`**: disegnano il giocatore, con la sua specie, i colori e i vestiti, in una scena o
+  al posto di una creatura, anche allungato.
+- **La giacca trovata sulla vecchia nave** ora è un camice da scienziato bruciato sull'orlo.
 - **`core.view_free(on, lift, rest)`**: dove torna la telecamera attorno a chi guida, in gradi da dietro: ciò attorno a cui si gira resta
   in vista.
 - **Cavalcare qualcosa con le ali**: `core.body_glide` e `core.body_balloon` insieme, e si vola dove si guarda, anche in salita.

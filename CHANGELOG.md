@@ -21,7 +21,7 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **The battle of the seven parallel worlds** (`tools/soglia.sh`, provisional). From the Threshold's ring seven portals lead to
   as many worlds, each with a slice of the last enemy and a notch. With the notch gone the world closes: its blow goes on
   to the others, which get harder, and whoever fought there comes to help. Whoever has nothing to shoot with strikes
-  its echo, a small copy that walks the arena, with any weapon, or throws the splinters it leaves. `/battaglia` (admin). Several bodies of
+  its echo, a small copy that walks the arena, with any weapon, or throws the fragments it leaves. `/battaglia` (admin). Several bodies of
   `core.render.blocks` with ids next to each other are now all drawn: before, each pair became one.
 - **The battle's Crypt** (`tools/soglia.sh`, `/battaglia 2`). The first of the seven arenas built for real: Pepe and Bruno are
   there, the black powder that falls from the seams is carried to the cauldron and becomes the bomb that opens the shell, in three
@@ -31,24 +31,32 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   `core.view_roll(degrees, true)` tips the view from the eye.
 - **The battle's valley** (`/battaglia 6`). Reds and blues together against the legion and the hand, which comes down as a fist
   of blocks: have it land on the charges, carry the reds' shells to the blues' tank, climb its knuckles while Basoalth holds it.
-- **The Secca's battle** (`/battaglia 1`). On the mended Morsalto, with Vela at the bow: broadsides at towers of wrecks, a harpoon in
-  two towers at once to pull them down, then bow first through the gap her scream holds still.
+- **The Secca's battle** (`/battaglia 1`). On the mended Morsalto, with Vela at the bow: four lighthouses that throw rays over
+  the sea, brought down with broadsides; enemy ships that fight, to sink, ram or tow with the harpoon; then bow first through the gap her scream holds still.
 - **The battle's islands** (`/battaglia 7`). In the air, on wings and currents: lightning rods on islands that then come down,
   charged clouds on the Manta's back, a dive on the crack in the palm.
 - **The battle's graveyard and wasteland** (`/battaglia 3`, `/battaglia 4`): two sides of one wall. In the graveyard, in third person, a
   combo throws pieces of it up to Lisandra, who reaps them; in the wasteland it runs round a ring road, and from a buggy its plates are
   torn off with the harpoon, with Tobia's copies thrown into its gears. A good blow on one side opens a weak spot on the other.
+  Lisandra fights on her own as well, among crypts, chapels and tombs; in the wasteland the wall's bombs are struck back (right button, as the
+  circle closes) and wrecks are harpooned and thrown at it.
 - **The end, and the wedding.** From the laboratory's lever one goes on to the last battle, in an ordinary game. The souls put right in the
   graveyard and in the wasteland are counted together (`mods/pact`): Death, on the ring, says how many are missing, and in the end they decide
   what becomes of the bride and groom; 21 of the 31 there are today are enough. The Morsalto in the battle is the one the player has
-  bettered, and the end makes her as good as new. After the credits, a wedding in the sandbox (`mods/wedding`, `/nozze`).
+  bettered, and the end makes her as good as new. After the credits, a wedding in the sandbox (`mods/wedding`, `/nozze`): the couple's
+  waltz, guests who dance and, once he is beaten or forgiven, Tarantolone the ogre.
 - **The splinters of the other worlds** (`games/soglia`, `/battaglia scheggia 1`-`8`): between an act of the battle and the next the cut slips,
   and for half a minute one plays in a piece of another world, with its camera and its rules: parkour, karts, shooter, platformer, arena, tower
   defense, moor, backrooms. Winning one slows the enemy down. For mods: `core.body_parkour`, parkour for a single player.
-- **The tallest, and the end** (`games/soglia`): the last notch is fought on the ring, against the taller copy of the engineer, who has the player's
-  own weapons. His guard broken, the fight falls into one of the closed worlds, and whoever fought there takes a tool from him. Then the veil, the lever, and the bride and groom. `/battaglia 9`.
+- **The tallest, and the end** (`games/soglia`): the last notch is fought on the ring, against the taller copy of the engineer, who has the weapons
+  and the looks of whoever fights him: each player sees themselves. His guard broken, the fight falls into one of the closed worlds, and whoever fought there takes a tool from him. Then the veil, the lever, and the bride and groom. `/battaglia 9`.
 - **The belly** (`games/soglia`): with the seven worlds shut the threshold swallows whoever is on it. Five rooms in the dark, where one follows
   Vela's scream and not the voices, and what the taller copy of the engineer remembers. `/battaglia 8`.
+- **In the battle's graveyard only weapons and tools strike**, those of mods included. For mods: `core.item_counts_as` says an item is a
+  weapon or a tool when its numbers do not; what wears out with use (a hoe, shears) now counts as a tool.
+- **For mods: `core.render.player` and `core.render.as_player`** draw the player, with their species, colours and clothes, in a scene or in a
+  creature's place, drawn out too.
+- **The jacket found on the old ship** is now a scientist's lab coat, burnt along the hem.
 - **`core.view_free(on, lift, rest)`**: where the camera round a body that drives goes back to, in degrees from straight behind: what one
   drives round stays in the picture.
 - **Riding something with wings**: `core.body_glide` and `core.body_balloon` together, and one flies where one looks, up too.

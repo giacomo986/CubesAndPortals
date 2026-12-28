@@ -49,7 +49,7 @@ core.event.on("core:pre_place", function(ev) ev.cancel = true end)
 for _, name in { "corpo", "corpo_a", "mandibola", "coda", "pinna_l", "pinna_r", "braccio", "faro", "lume", "catena", "nocciolo", "dente" } do
     core.register_model("secca:" .. name, `lanterna_{name}.gltf`)
 end
-for _, name in { "relitto", "relitto_vele", "niente", "zona_tonda", "zona_piena", "cannoniere", "mozzo", "giacca" } do
+for _, name in { "relitto", "relitto_vele", "niente", "zona_tonda", "zona_piena", "cannoniere", "mozzo", "camice", "camice_human", "camice_woman", "camice_mole", "camice_frog" } do
     core.register_model("secca:" .. name, name .. ".gltf")
 end
 

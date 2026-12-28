@@ -32,25 +32,32 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - **O vale da batalha** (`/battaglia 6`). Vermelhos e azuis juntos contra a legião e contra a mão, que desce como um punho de
   blocos: faça-o cair sobre as cargas, leve os projéteis dos vermelhos ao tanque dos azuis, suba nos nós dos dedos enquanto
   Basoalth o segura.
-- **A Secca da batalha** (`/battaglia 1`). Na Morsalto consertada, com a Vela na proa: bordadas contra torres de destroços, um arpão em
-  duas torres ao mesmo tempo para derrubá-las, depois de proa na brecha que o grito dela mantém parada.
+- **A Secca da batalha** (`/battaglia 1`). Na Morsalto consertada, com a Vela na proa: quatro faróis que lançam raios sobre o
+  mar e caem a bordadas, navios inimigos que lutam e se afundam, se abalroam ou se arrastam com o arpão, depois de proa na brecha que o grito dela mantém parada.
 - **As ilhas da batalha** (`/battaglia 7`). No ar, com asas e correntes: para-raios em ilhas que depois desabam, nuvens carregadas
   nas costas da Manta, um mergulho na rachadura da palma.
 - **O cemitério e a wasteland da batalha** (`/battaglia 3`, `/battaglia 4`): os dois lados da mesma parede. No cemitério, em terceira
   pessoa, o combo lança pedaços dela para o alto e a Lisandra os ceifa; na wasteland a parede gira no meio de uma estrada em anel, e do
   buggy arrancam-se as placas com o arpão, com as cópias do Tobia lançadas nas engrenagens. Um bom golpe de um lado abre um ponto fraco
-  do outro.
+  do outro. A Lisandra também luta sozinha, entre criptas, capelas e túmulos; na wasteland devolvem-se as bombas da parede (botão direito,
+  quando o círculo se fecha) e arpoam-se carcaças para jogar nela.
 - **O fim, e o casamento.** Da alavanca do laboratório se passa à última batalha, em uma partida normal. As almas postas em ordem no
   cemitério e na wasteland são contadas juntas (`mods/pact`): a Morte, no anel, diz quantas faltam, e no fim elas decidem a sorte dos
   noivos; bastam 21 das 31 que existem hoje. A Morsalto da batalha é a que o jogador melhorou, e o final a deixa como nova. Depois dos
-  créditos, o casamento na sandbox (`mods/wedding`, `/nozze`).
+  créditos, o casamento na sandbox (`mods/wedding`, `/nozze`): a valsa dos noivos, os convidados que dançam e,
+  se foi vencido ou perdoado, o ogro Tarantolone.
 - **As lascas dos outros mundos** (`games/soglia`, `/battaglia scheggia 1`-`8`): entre um ato e outro da batalha o corte escorrega e por meio
   minuto se joga num pedaço de outro mundo, com a câmera e as regras dele: parkour, kart, jogo de tiro, plataforma, arena, tower defense,
   charneca, backrooms. Quem supera uma deixa o inimigo mais lento. Para mods: `core.body_parkour`, parkour para um jogador só.
-- **O mais alto e o fim** (`games/soglia`): a última marca se luta no anel, contra a cópia mais alta do engenheiro, que tem as armas do
-  jogador. Quebrada a guarda dele, cai-se em um dos mundos fechados, e quem lutou lá lhe tira uma ferramenta. Depois o véu, a alavanca e os noivos. `/battaglia 9`.
+- **O mais alto e o fim** (`games/soglia`): a última marca se luta no anel, contra a cópia mais alta do engenheiro, que tem as armas e a
+  aparência de quem a enfrenta: cada um vê a si mesmo. Quebrada a guarda dele, cai-se em um dos mundos fechados, e quem lutou lá lhe tira uma ferramenta. Depois o véu, a alavanca e os noivos. `/battaglia 9`.
 - **O ventre** (`games/soglia`): fechados os sete mundos, o limiar engole quem está nele. Cinco salas no escuro, onde se segue o grito de Vela e
   não as vozes, e as lembranças da cópia mais alta do engenheiro. `/battaglia 8`.
+- **No cemitério da batalha só armas e ferramentas golpeiam**, inclusive as de mods. Para mods: `core.item_counts_as` diz que um item é uma
+  arma ou uma ferramenta quando os números dele não dizem; o que se gasta com o uso (enxada, tesoura) agora conta como ferramenta.
+- **Para mods: `core.render.player` e `core.render.as_player`** desenham o jogador, com espécie, cores e roupas, numa cena ou no lugar de uma
+  criatura, também esticado.
+- **A jaqueta encontrada no velho navio** agora é um jaleco de cientista queimado na barra.
 - **`core.view_free(on, lift, rest)`**: para onde volta a câmera em torno de quem dirige, em graus a partir de trás: aquilo em torno do
   que se gira continua à vista.
 - **Montar algo com asas**: `core.body_glide` e `core.body_balloon` juntos, e se voa para onde se olha, também para cima.

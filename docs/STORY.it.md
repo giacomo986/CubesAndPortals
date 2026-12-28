@@ -91,8 +91,8 @@ Deciso da Giacomo (12 e 26 dicembre 2026):
   giocatore, ma allungato e sbagliato, con parti che spariscono nella quarta dimensione e il nocciolo
   dorato nel petto. Usa le mosse e le armi del giocatore, dal guanto alla falce, e dal corpo gli escono
   pezzi delle sentinelle.
-- **Che cosa richiama.** Il debito di Vela, che si trova davanti come nemico chi l'ha salvata: la giacca
-  con le maniche troppo lunghe, trovata dopo la Lanterna, è l'indizio che lo prepara. La colpa
+- **Che cosa richiama.** Il debito di Vela, che si trova davanti come nemico chi l'ha salvata: il camice
+  da scienziato con le maniche troppo lunghe, trovato dopo la Lanterna, è l'indizio che lo prepara. La colpa
   dell'ingegnere, che ha spezzato il mondo e combatte quello che sarebbe diventato se l'entità avesse
   preso lui. E tutto il gioco.
 
@@ -103,8 +103,8 @@ Raccordi proposti da Claude, approvati da Giacomo il 27 dicembre 2026:
 2. **Copie diverse.** I pezzi dell'ingegnere non sono uguali e non si sono svegliati insieme, perché il
    tempo non scorre uguale in tutti i mondi. La copia più alta si è svegliata anni prima del giocatore:
    per questo Vela allora era una bambina.
-3. **La giacca.** La copia se l'è tolta per spegnere il fuoco addosso a Vela, e l'ha lasciata sulla vecchia nave.
-   È uguale a quella del giocatore, solo più grande. Quella notte non ha detto una parola.
+3. **Il camice.** È un camice da scienziato, bianco e bruciato sull'orlo (deciso da Giacomo il 28 dicembre 2026: prima era
+   una giacca). La copia se l'è tolto per spegnere il fuoco addosso a Vela, e l'ha lasciato sulla vecchia nave. È solo più grande. Quella notte non ha detto una parola.
 4. **La fine della copia.** Tetrakar la raggiunge mentre è con Pepe e Bruno. Lei si toglie il congegno dal
    polso, lo dà a Bruno, li fa scappare e resta: muore divorata in quel momento. Bruno l'ha vista cadere,
    non ha visto che cosa l'ha presa.
@@ -170,7 +170,7 @@ combattendo la sua guerra personale.
   paga subito: ti afferra, urla di nuovo e ti ritrovi all'uscita, davanti al portale di casa
   ("Siamo pari. Quella è la tua porta.").
 - **"Eri più alto"**: nel primo incontro le scappa "...Eri più alto, però. O forse no." Lì nessuno
-  risponde. Il primo indizio è la giacca sulla vecchia nave, dopo la Lanterna: le maniche sono troppo
+  risponde. Il primo indizio è il camice sulla vecchia nave, dopo la Lanterna: le maniche sono troppo
   lunghe, e Vela capisce che non eri tu. La risposta intera è l'ultima forma di Tetrakar.
 - **Il suo ruolo**: ti porta dove i portali non arrivano (pezzi staccati, isole fra i mondi) ed è
   la chiave di quei percorsi; conosce le sentinelle e ha mappato i loro nidi, quindi indica dove

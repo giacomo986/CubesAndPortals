@@ -1060,6 +1060,48 @@ int l_render_photo(lua_State *L)
     return 1;
 }
 
+// core.render.player(x, y, z, yaw?, scale?, pitch?, roll?, alpha?, clip?, time?, clip2?, time2?, mix?, tall?, who?,
+// wears?)
+// -> boolean
+int l_render_player(lua_State *L)
+{
+    VmState     *vm    = host_of(L);
+    const double x     = luaL_checknumber(L, 1);
+    const double y     = luaL_checknumber(L, 2);
+    const double z     = luaL_checknumber(L, 3);
+    const double yaw   = luaL_optnumber(L, 4, 0.0);
+    const double scale = luaL_optnumber(L, 5, 1.0);
+    const double pitch = luaL_optnumber(L, 6, 0.0);
+    const double roll  = luaL_optnumber(L, 7, 0.0);
+    const double alpha = luaL_optnumber(L, 8, 1.0);
+    const char  *clip  = luaL_optstring(L, 9, "idle");
+    const double time  = luaL_optnumber(L, 10, 0.0);
+    const char  *clip2 = luaL_optstring(L, 11, "");
+    const double time2 = luaL_optnumber(L, 12, 0.0);
+    const double mix   = luaL_optnumber(L, 13, 0.0);
+    const double tall  = luaL_optnumber(L, 14, 0.0);
+    const int    who   = (int)luaL_optinteger(L, 15, 0);
+    const int    wears = (int)luaL_optinteger(L, 16, 0);
+    const int    ok    = (vm && vm->host.render_player)
+                             ? vm->host.render_player(vm->host.ud, x, y, z, yaw, scale, pitch, roll, alpha, clip,
+                                                      time, clip2, time2, mix, tall, who, wears)
+                             : 0;
+    lua_pushboolean(L, ok);
+    return 1;
+}
+
+// core.render.as_player(mob, yes?, tall?) -> boolean
+int l_render_as_player(lua_State *L)
+{
+    VmState     *vm   = host_of(L);
+    const int    mob  = (int)luaL_checkinteger(L, 1);
+    const int    on   = lua_isnoneornil(L, 2) || lua_toboolean(L, 2) ? 1 : 0;
+    const double tall = luaL_optnumber(L, 3, 0.0);
+    const int    ok   = (vm && vm->host.render_as_player) ? vm->host.render_as_player(vm->host.ud, mob, on, tall) : 0;
+    lua_pushboolean(L, ok);
+    return 1;
+}
+
 // core.render.own_body(x, y, z, yaw?, scale?, pitch?, roll?) -> boolean
 int l_render_own_body(lua_State *L)
 {
@@ -1448,6 +1490,10 @@ void register_api(lua_State *L)
     lua_setfield(L, -2, "photo");
     lua_pushcfunction(L, l_render_own_body, "core.render.own_body");
     lua_setfield(L, -2, "own_body");
+    lua_pushcfunction(L, l_render_player, "core.render.player");
+    lua_setfield(L, -2, "player");
+    lua_pushcfunction(L, l_render_as_player, "core.render.as_player");
+    lua_setfield(L, -2, "as_player");
     lua_pushcfunction(L, l_render_eye, "core.render.eye");
     lua_setfield(L, -2, "eye");
     lua_pushcfunction(L, l_render_time, "core.render.time");

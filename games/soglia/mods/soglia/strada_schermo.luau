@@ -28,6 +28,15 @@ local shots: { Shot } = {}
 type Torn = { x: number, y: number, z: number, nx: number, nz: number, a: number, t: number }
 local torn: { Torn } = {}
 local copies: { number } = {}
+-- Bombs, by their number: whose, when they get there, and struck back when. boom: where they went off.
+type Bomb = { by: number, t: number, back: number, from: number, x: number, y: number, z: number, best: boolean }
+local bombs: { [number]: Bomb } = {}
+type Boom = { x: number, y: number, z: number, t: number, s: number }
+local booms: { Boom } = {}
+local empty: { [number]: number } = {}      -- places on the road with nothing there, and until when
+local loads: { [number]: number } = {}      -- by body: what is on the roof
+local thrown: { { by: number, kind: number, tx: number, ty: number, tz: number, t: number, sx: number, sy: number, sz: number } } = {}
+local swung: { [number]: number } = {}
 local laughs = -9.0
 type Puff = { x: number, y: number, z: number, t: number, s: number }
 local puffs: { Puff } = {}
@@ -95,6 +104,23 @@ core.event.on("core:net_message", function(ev)
     elseif w[1] == "strada_copia" then
         table.insert(copies, V.clock)
         laughs = V.clock
+    elseif w[1] == "strada_bomba" then bombs[n(3)] = { by = n(2), t = n(4), back = 0, from = 0, x = 0, y = 0, z = 0, best = false }
+    elseif w[1] == "strada_devia" then
+        local b = bombs[n(3)]
+        if b then b.back, b.from, b.best = n(4), V.t, n(5) == 1 end
+        swung[n(2)] = V.clock
+    elseif w[1] == "strada_scoppia" then
+        local b = bombs[n(3)]
+        if b then
+            table.insert(booms, { x = b.x, y = b.y, z = b.z, t = V.clock, s = 6 })
+            bombs[n(3)] = nil
+        end
+    elseif w[1] == "strada_botto" then table.insert(booms, { x = n(2), y = n(3), z = n(4), t = V.clock, s = 11 })
+    elseif w[1] == "strada_vuoto" then empty[n(2)] = n(3)
+    elseif w[1] == "strada_carico" then loads[n(2)] = if n(3) > 0 then n(3) else nil
+    elseif w[1] == "strada_lancio" then
+        table.insert(thrown, { by = n(2), kind = n(6), tx = n(3), ty = n(4), tz = n(5), t = V.clock, sx = 0, sy = 0, sz = 0 })
+        if n(2) == 0 then gun.fired = V.clock end
     elseif w[1] == "strada_dice" then note, note_t = w[2], 3
     elseif w[1] == "strada_verso" then verso = V.clock end
 end)
@@ -117,6 +143,9 @@ core.event.on("core:tick", function(ev)
     end
     for k = #shots, 1, -1 do if V.clock - shots[k].t > 0.7 then table.remove(shots, k) end end
     for k = #torn, 1, -1 do if V.clock - torn[k].t > 2.2 then table.remove(torn, k) end end
+    for k = #booms, 1, -1 do if V.clock - booms[k].t > 0.9 then table.remove(booms, k) end end
+    for k = #thrown, 1, -1 do if V.clock - thrown[k].t > 0.7 then table.remove(thrown, k) end end
+    for k, b in bombs do if V.t > (if b.back > 0 then b.back else b.t + 1) then bombs[k] = nil end end
     for k = #copies, 1, -1 do if V.clock - copies[k] > 1.4 then table.remove(copies, k) end end
     for k = #puffs, 1, -1 do
         puffs[k].t += dt
@@ -126,11 +155,12 @@ end)
 -- What to do now, under the enemy's notches.
 function S.hint(bare: boolean): string
     if not driving then return "Sali sul buggy, accanto al portale" end
+    if loads[0] then return if bare then "Guarda il nocciolo e lancia: tasto sinistro" else "Lancia la carcassa contro il muro: tasto sinistro" end
     if bare then return "Mira al nocciolo: tasto sinistro, arpione" end
     if strain >= 0 then
         return if round == 3 then "Corda tesa: vai nel verso opposto a Tobia!" else "Corda tesa: vai nel verso opposto al muro!"
     end
-    if round == 2 and V.t > jam then return if V.t < horn then "La copia sta arrivando agli ingranaggi" else "Affianca il camion di Tobia e suona: tasto destro" end
+    if round == 2 and V.t > jam then return if V.t < horn then "La copia sta arrivando agli ingranaggi" else "Affianca il camion di Tobia e suona, o tira una carcassa negli ingranaggi" end
     if round == 2 then return "Ingranaggi fermi: arpiona una piastra, presto!" end
     return "Mira a una piastra illuminata: tasto sinistro, arpione"
 end
@@ -258,6 +288,91 @@ local function one(id: number, dt: number)
         put("arpione", px, py, pz, math.atan2(-(s.tx - gx), -(s.tz - gz)), 2.2)
     end
 end
+-- What has been taken off the road, how big and how high it sits.
+local SIZE = { jeep_wreck = 0.42, ruota = 0.85, rottame = 1.0 } :: { [string]: number }
+local function load(kind: number, x: number, y: number, z: number, yaw: number, pitch: number, roll: number, k: number)
+    local name = P.LOADS[kind]
+    if name then put(name, x, y, z, yaw, SIZE[name] * k, pitch, roll) end
+end
+local function throwing()
+    -- On the road, with a ring for whoever could take them.
+    for k = 1, #P.LOADS do
+        if V.t < (empty[k] or 0) then continue end
+        local x, z = P.lies(k)
+        x += X
+        local name = P.LOADS[k]
+        put(name, x, G + (if name == "ruota" then 1.45 else 1), z, k * 1.7, SIZE[name] * 1.7, 0, if name == "ruota" then math.pi / 2 else 0)
+        if driving and loads[0] == nil then
+            fx("ring", x, G + 1.15, z, 3 + math.sin(V.clock * 4 + k) * 0.2, 120, 214, 255, 210, 0.3)
+            fx("glow", x, G + 4.2 + math.sin(V.clock * 3 + k) * 0.2, z, 0.8, 120, 214, 255, 255, 0.2)
+        end
+    end
+    for id, kind in loads do
+        local x, y, z, a, b, c = core.body_spot(id, 0, 3.2 + math.sin(V.clock * 9) * 0.04, -0.5, 0.4, 0, 0)
+        if x then load(kind, x, y, z, a, b, c, 1) end
+    end
+    for _, o in thrown do
+        if o.sx == 0 then
+            local x, y, z = core.body_spot(o.by, 0, 3.2, -0.5)
+            if x then o.sx, o.sy, o.sz = x, y, z else continue end
+        end
+        local u = math.clamp((V.clock - o.t) / 0.7, 0, 1)
+        local x, y, z = o.sx + (o.tx - o.sx) * u, o.sy + (o.ty - o.sy) * u + math.sin(u * math.pi) * 3, o.sz + (o.tz - o.sz) * u
+        load(o.kind, x, y, z, V.clock * 9, V.clock * 7, 0, 1 + u * 0.8)
+        fx("smoke", x, y, z, 2.2, 150, 122, 88, 120, 0.4)
+    end
+    for _, b in bombs do
+        local x, y, z = core.body_spot(b.by, 0, 1.4, 0)
+        if x == nil then continue end
+        local hx, hy, hz = X, G + 15, P.Z
+        local bx, by, bz
+        local struck = b.back > 0
+        local left = b.t - V.t
+        if struck then
+            local u = math.clamp((V.t - b.from) / math.max(0.1, b.back - b.from), 0, 1)
+            bx, by, bz = b.x + (hx - b.x) * u, b.y + (hy - b.y) * u + math.sin(u * math.pi) * 3, b.z + (hz - b.z) * u
+            for j = 1, 5 do
+                local v = math.max(0, u - j * 0.03)
+                fx("glow", b.x + (hx - b.x) * v, b.y + (hy - b.y) * v + math.sin(v * math.pi) * 3, b.z + (hz - b.z) * v, 1.9 - j * 0.25, 255, 214, 110, 220 - j * 35, 0.3)
+            end
+        else
+            local u = math.clamp(1 - left / P.BOMB, 0, 1)
+            bx, by, bz = hx + (x - hx) * u, hy + (y - hy) * u + math.sin(u * math.pi) * 9, hz + (z - hz) * u
+            b.x, b.y, b.z = bx, by, bz
+            -- It closes round whoever it is for: red, and gold when it is time.
+            local now = left < P.STRIKE
+            local r = 1.8 + math.max(0, left) * 3.4
+            for j = 0, 23 do
+                local c = j / 24 * 2 * math.pi + V.clock * 1.5
+                core.render.box(x + math.sin(c) * r, G + 1.15, z + math.cos(c) * r, 0.34, 0.1, 0.34, 255, if now then 214 else 70, if now then 90 else 44, 245)
+            end
+            fx("ring", x, G + 1.2, z, 1.8, 255, if now then 214 else 70, if now then 90 else 44, 230, 0.3)
+        end
+        put("bomb_held", bx, by, bz, V.clock * 6, 4.4, V.clock * 5)
+        fx("glow", bx, by, bz, 2.4 + math.sin(V.clock * 30) * 0.4, 255, 90, 50, 210, 0.2)
+        fx("sparks", bx, by + 0.8, bz, 1.2, 255, 210, 120, 255, V.clock * 3 % 1)
+    end
+    -- The blow: a long blade of light round the buggy.
+    for id, at in swung do
+        local u = (V.clock - at) / 0.35
+        local x, y, z = core.body_spot(id, 0, 1.5, 0)
+        if u > 1 or x == nil then continue end
+        for j = 0, 25 do
+            local c = V.clock * 3 + j * 0.13 + u * 5
+            core.render.box(x + math.sin(c) * 3, y, z + math.cos(c) * 3, 0.1 + j * 0.014, 0.16, 0.1 + j * 0.014, 255, 226, 150, 255 * (1 - u) // 1)
+        end
+    end
+    for _, o in booms do
+        local u = (V.clock - o.t) / 0.9
+        fx("sparks", o.x, o.y, o.z, o.s, 255, 200, 110, 255, u)
+        fx("ring", o.x, o.y, o.z, o.s, 255, 150, 80, 255, u)
+        fx("glow", o.x, o.y, o.z, o.s * (1 - u), 255, 190, 100, 240 * (1 - u) // 1, u)
+        for j = 0, 9 do
+            local c = j * 2.4
+            fx("smoke", o.x + math.sin(c) * u * o.s * 0.7, o.y + (j % 3) * u * 2, o.z + math.cos(c) * u * o.s * 0.7, o.s * 0.35, 70, 58, 52, 200 * (1 - u) // 1, u)
+        end
+    end
+end
 -- A gear, flat on the wall's face, its teeth going round.
 local function gear(a: number, along: number, up: number, face: number, r: number, spin: number)
     local x, y, z = wall(a, along, up, (P.FACE + 0.5) * face)
@@ -280,8 +395,8 @@ local function gear(a: number, along: number, up: number, face: number, r: numbe
 end
 local function person(x: number, y: number, z: number, yaw: number, clip: string, at: number, eyes: string, mouth: string, scale: number?, alpha: number?)
     core.render.model(model("tobia"), x, y, z, yaw, scale or 1, 0, 0, 0, alpha or 1, nil, clip, at)
-    core.render.model(model("tobia_eyes_" .. eyes), x, y, z, yaw, scale or 1, 0, 0, 0, alpha or 1, nil, clip, at)
-    core.render.model(model("tobia_mouth_" .. mouth), x, y, z, yaw, scale or 1, 0, 0, 0, alpha or 1, nil, clip, at)
+    core.render.model(model("tobia_eyes_" .. eyes), x, y, z, yaw, scale or 1, 0, 0, 0, alpha or 1, nil, clip, at, nil, nil, nil, model("tobia"))
+    core.render.model(model("tobia_mouth_" .. mouth), x, y, z, yaw, scale or 1, 0, 0, 0, alpha or 1, nil, clip, at, nil, nil, nil, model("tobia"))
 end
 local GEARS = { { -4.0, 8.5, 4.0 }, { 4.6, 7.0, 3.4 } }
 local DECK = 1.92                           -- the truck's
@@ -401,6 +516,7 @@ core.render.pass("soglia:strada", 105, function()
         fx("glow", bx, G + 4.4 + math.sin(V.clock * 3) * 0.2, bz, 0.9, 255, 206, 96, 255, 0.2)
     else one(0, dt) end
     for id in others do one(id, dt) end
+    throwing()
     if driving then
         local sx, sy, sz = core.body_spot(0, 0, 0.2, -1.6)
         if sx and math.random() < 0.35 then table.insert(puffs, { x = sx, y = sy, z = sz, t = 0, s = 0.8 }) end
@@ -436,7 +552,12 @@ core.hud.pass("soglia:strada", 94, function()
     if V.t < weak and phase == "lotta" then core.hud.text(0.5, 0.13, "Punto debole: colpisci adesso", 0.024, 1, 255, 200, 110, 200 + 50 * math.sin(V.clock * 8) // 1) end
     if V.clock - verso < 2 then core.hud.text(0.5, 0.3, "Il muro si gira!", 0.05, 1, 255, 120, 90, 255) end
     if not driving then return end
-    core.hud.text(0.5, core.hud.above(0.84), if round == 2 then "Sinistro: arpione   Destro: clacson   G: scendi" else "Sinistro: arpione   G: scendi", 0.017, 1, 226, 218, 240, 170)
+    core.hud.text(0.5, core.hud.above(0.84), if round == 2 then "Sinistro: arpione, lancio   Destro: rimanda le bombe, clacson   G: scendi" else "Sinistro: arpione, lancio   Destro: rimanda le bombe   G: scendi", 0.017, 1, 226, 218, 240, 170)
+    for _, b in bombs do
+        if b.by ~= 0 or b.back > 0 or b.t < V.t then continue end
+        local now = b.t - V.t < P.STRIKE
+        core.hud.text(0.5, 0.27, if now then "Destro!" else "Una bomba: aspetta il cerchio", if now then 0.05 else 0.026, 1, 255, if now then 214 else 130, 90, 255)
+    end
     if note_t > 0 then core.hud.text(0.5, 0.34, note, 0.026, 1, 255, 214, 150, 255 * math.clamp(note_t, 0, 1) // 1) end
     if strain >= 0 then
         local k = math.clamp(strain, 0, 1)

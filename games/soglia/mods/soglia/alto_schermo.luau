@@ -11,6 +11,7 @@ local G = L.G + 1
 local BEAT = 2.1
 local LEVER = { 5.5, -53.5 }
 local BEATS, TAKES = 4, 5
+local WAS = 0.45                            -- how much taller he was, before
 local fx = core.render.fx
 local phase, since, id, lost, where, guard, whole, open, took, beats = "", 0.0, 0, 0, 0, 0.0, 1.0, 0.0, 0, 0
 local move, move_t = "", -9.0
@@ -98,8 +99,10 @@ end
 -- Somebody with a face.
 local function person(who: string, x: number, y: number, z: number, yaw: number, clip: string, look: string, mouth: string?, at: number?)
     put(who, x, y, z, yaw, clip, at)
-    put(`{who}_eyes_{if V.clock % 4.3 < 0.13 then "shut" else look}`, x, y, z, yaw, clip, at)
-    put(`{who}_mouth_{mouth or look}`, x, y, z, yaw, clip, at)
+    -- Worn, so that it goes where the head does.
+    for _, piece in { `eyes_{if V.clock % 4.3 < 0.13 then "shut" else look}`, `mouth_{mouth or look}` } do
+        core.render.model(model(`soglia:{who}_{piece}`), x, y, z, yaw, 1, 0, 0, 0, 1, nil, clip, at or V.clock, nil, 0, 0, model("soglia:" .. who))
+    end
 end
 local function chain(ax: number, ay: number, az: number, bx: number, by: number, bz: number, sag: number, r: number, g: number, b: number)
     local dx, dy, dz = bx - ax, by - ay, bz - az
@@ -132,7 +135,29 @@ local PEOPLE = {
     { "La Manta", "Il vento" }, { "La Morte", "Sé stessa" },
 }
 local ENDS, CAST = 60, 34
+-- He is whoever looks at him, drawn out: in what they wear, in their colours. A little at first, as
+-- he was; and more the more of the enemy is in him.
+local mine: { [number]: boolean } = {}
+local function looks()
+    local now: { [number]: number } = {}
+    if phase ~= "" and id > 0 then
+        local u = V.t - since
+        now[id] = if phase == "intro" then WAS + (1 - WAS) * math.clamp((u - 4.5) / 3.5, 0, 1) elseif phase == "ultimo" then 1 + 0.35 * math.clamp(u / 2, 0, 1) elseif phase == "buio" then 1.35 elseif phase == "leva" then 1 - 0.3 * math.clamp(u / 2, 0, 1) else 1
+        for _, f in fakes do now[f] = 1 end
+    end
+    for m, k in now do
+        core.render.as_player(m, true, k)
+        mine[m] = true
+    end
+    for m in mine do
+        if not now[m] then
+            core.render.as_player(m, false)
+            mine[m] = nil
+        end
+    end
+end
 core.event.on("core:tick", function(ev)
+    looks()
     local c = V.clock
     for k = #aims, 1, -1 do if V.t > aims[k].over + 0.25 then table.remove(aims, k) end end
     for k = #puffs, 1, -1 do if c > puffs[k].t + 0.7 then table.remove(puffs, k) end end
@@ -311,7 +336,10 @@ local function ending()
     -- He looks at one, and is not there any more.
     if u < 11 then
         local a = math.clamp((11 - u) / 4, 0, 1)
-        core.render.model(model("soglia:alto"), hx, hy, hz, 0, 1, 0, 0, 0, 255 * a // 1, nil, if u < 2.5 then "crouch_idle" else "idle", t % 1.6)
+        -- Let go of, he is only as tall as he ever was. Up from his knees, and he nods.
+        local up = math.clamp((u - 2.2) / 1.2, 0, 1)
+        local nod = math.clamp((u - 8.0) / 0.4, 0, 1) * math.clamp((9.2 - u) / 0.4, 0, 1)
+        core.render.player(hx, hy, hz, 0, 1, -0.10 * nod, 0, a, "crouch_idle", t, "idle", t, up, WAS + (1 - WAS) * (1 - up))
         for k = 0, 23 do
             local r = (t * 0.35 + k * 0.137) % 1
             local q = k * 2.4

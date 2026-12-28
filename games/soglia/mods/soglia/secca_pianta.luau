@@ -1,7 +1,7 @@
 --!strict
 -- The Secca's place, for its battle (secca.luau): a quay of old planks with the
 -- portal back, the Morsalto alongside, and the open sea of mist with the
--- enemy's fingers in the middle and four towers of wrecks round it. From the
+-- enemy's fingers in the middle and four lighthouses of its own round it. From the
 -- arena's middle; heights from L.G.
 local P = {}
 P.I = 1                                     -- its place in mondi.luau's list
@@ -10,17 +10,20 @@ P.Z = -92                                   -- the middle of the sea, and of the
 P.FAR = 101                                 -- how far from it a ship goes
 P.BODY = 33                                 -- and how near
 P.HIGH = 4                                  -- the Morsalto's deck over her keel
+P.HELM = { 7.7, -10.84 }                   -- whoever steers: how high, and how far along, on the cabin's roof
 P.MOOR = { 0, 6.2, math.pi / 2 }            -- x, z, which way her bow is (0 is -z, a quarter is -x)
 P.HOLD = { 0.5, -5.95, 21.5 }               -- where the body of whoever is aboard is kept: under the quay
 P.TOWERS = { { -44, -48 }, { 44, -48 }, { 44, -136 }, { -44, -136 } }
 P.TOWER_R = 9
-P.LONG, P.HALF = 40, 5.5                    -- a tower come down: how far it gets, and half as wide
-P.LIFE = 8
+P.LONG, P.HALF = 96, 4.5                    -- a lighthouse's ray: how far its lane goes, and half as wide
+P.BURNS = 3.2                               -- seconds the lane burns, from when the ray starts out
+P.LAMP = 32                                 -- how high the lamp is, over the sea
+P.LIFE, P.SHIP = 8, 6                       -- what a lighthouse and a ship of theirs stand: a broadside is 2
+P.BALL = 4                                  -- how wide one of their cannonballs falls
 P.RANGE, P.ARC = 84, math.rad(42)           -- the guns': how far, and how wide from straight abeam
 P.LOAD = 2.2                                -- seconds, each side its own
-P.HOOK, P.ROPE = 52, 58                     -- how far the harpoon goes, and how long its rope is
-P.HOLDS = 26                                -- seconds a rope holds
-P.PULL = 3.2                                -- seconds of full sail to bring two towers down
+P.HOOK, P.TOW = 52, 20                      -- how far the harpoon goes, and how far astern what it took follows
+P.HOLDS = 16                                -- seconds a rope holds
 -- What the better guns, and the skull at her bow, are worth: at the first level a little less than those two.
 function P.load(level: number): number return P.LOAD * (1.24 - 0.12 * (level - 1)) end
 function P.breath(level: number): number return P.BREATH + 1 - (level - 1) * 0.5 end
@@ -39,6 +42,8 @@ function P.ground(x: number, z: number, _: number, n: number): (string?, string?
     if (x >= 7 and x <= 8 and z >= 15 and z <= 16) or (x == -8 and z == 25) or (x == -9 and z == 15) then return "albero", "albero", "assi", 1 end
     return if x % 4 == 0 or n < 0.08 then "albero" else "assi", "albero", nil, nil
 end
+-- How far down its lane a ray has got.
+function P.runs(t: number): number return 8 + (P.LONG - 8) * math.clamp(t / 1.3, 0, 1) end
 -- The hold: a closed box under the planks.
 function P.builds(sets: (x: number, h: number, z: number, name: string) -> ())
     for x = -2, 2 do for z = 19, 23 do for h = -7, -3 do

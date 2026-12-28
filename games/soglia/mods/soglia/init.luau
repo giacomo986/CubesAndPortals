@@ -49,7 +49,22 @@ local Y = require("@self/patto")
 for i, name in C.BLOCKS do
     core.register_node("soglia:" .. name, 40, 28, 60, true, C.LIGHT[name] or 0, "", 0, 999, "stone")
 end
+-- The graveyard's: a cross, a stone on its edge, a railing, as in Lisandra's own world.
+local function shape(name: string, boxes: { { number } })
+    for _, b in boxes do core.node_box(core.node_id("soglia:" .. name), b[1], b[2], b[3], b[4], b[5], b[6]) end
+end
+shape("croce", { { 0.42, 0, 0.42, 0.58, 1, 0.58 }, { 0.2, 0.55, 0.42, 0.8, 0.7, 0.58 } })
+shape("stele", { { 0.0, 0, 0.2, 1, 1, 0.8 } })
+local bars_x: { { number } }, bars_z: { { number } } = { { 0, 0.7, 0.46, 1, 0.78, 0.54 } }, { { 0.46, 0.7, 0, 0.54, 0.78, 1 } }
+for i = 0, 2 do
+    local a = 0.1 + i * 0.33
+    table.insert(bars_x, { a, 0, 0.45, a + 0.1, 1, 0.55 })
+    table.insert(bars_z, { 0.45, 0, a, 0.55, 1, a + 0.1 })
+end
+shape("ringhiera_x", bars_x)
+shape("ringhiera_z", bars_z)
 core.register_item(B.GUN, 1)
+core.item_counts_as(B.GUN, "tool")
 core.register_model(B.GUN .. "_held", "portal_gun_held.gltf")
 -- Provisional: one of each way of fighting, once, for whoever comes with an empty bag.
 local KIT = { { B.GUN, 1 }, { "tools:sword", 1 }, { "archery:bow", 1 }, { "archery:arrow", 64 } } :: { { any } }

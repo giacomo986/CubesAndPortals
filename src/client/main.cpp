@@ -1124,6 +1124,9 @@ struct Session {
     // What this machine's own body wears, when core.body_model said so here
     // (a kart while it drives); 0 is what the world dresses players in.
     ModelId own_body_model = kNoModel;
+    // The creatures drawn as this player, and how drawn out (core.render.as_player).
+    // By the number a mod knows them by, which leaves the generation out.
+    std::unordered_map<uint32_t, float> as_player;
     // And the block it is drawn as instead, when core.body_block said so here
     // (a player hiding as a block); 0 for none.
     uint16_t own_body_block = 0;
@@ -2743,6 +2746,89 @@ int  host_render_own_body(void *ud, double x, double y, double z, double yaw, do
     return ok ? 1 : 0;
 }
 
+// core.render.player: a player's own look -- their species, colours, extras and
+// what they wear -- posed by one of the player model's clips, empty-handed.
+// `who` 0 is this machine's player, else a person in the picture; `wears` a model
+// worn over it all.
+uint16_t species_model(ModelStore &models, uint16_t model, uint32_t livery);
+uint32_t own_livery(const Session &w);
+int host_render_player(void *ud, double x, double y, double z, double yaw, double scale, double pitch, double roll,
+                       double alpha, const char *clip, double time, const char *clip2, double time2, double mix,
+                       double tall, int who, int wears)
+{
+    Scene *s = static_cast<Scene *>(ud);
+    if (!s->in_pass) {
+        std::printf("[mod] render.player: only a render pass may draw\n");
+        return 0;
+    }
+    for (const double v : {x, y, z, yaw, pitch, roll, alpha, time, time2, mix, tall})
+        if (!std::isfinite(v)) return 0;
+    if (!(scale > 0.0) || scale > 16.0) return 0;
+    Session &w = s->act();
+    Body     b;
+    if (who == 0) {
+        if (s->own_seen.has_value()) b = *s->own_seen;
+        b.id     = kOwnBody;
+        b.livery = own_livery(w);
+    } else {
+        const auto it = std::find_if(w.bodies.begin(), w.bodies.end(),
+                                     [&](const Body &o) { return o.id == (uint64_t)who && !o.dropped; });
+        if (it == w.bodies.end()) return 0;
+        b = *it;
+    }
+    b.model = species_model(w.models, w.player_model_id, b.livery);
+    if (wears > 0 && wears <= 0xffff) b.dress[9] = (uint16_t)wears;
+    ModelStore::Entry *e = w.models.entry(b.model);
+    if (e == nullptr) return 0;
+    const SkinnedModel &m  = e->model;
+    const auto          at = [&](const char *name, double t, double weight) {
+        ClipAt c;
+        c.clip = name != nullptr && name[0] != '\0' ? m.clip(name) : -1;
+        const float d = c.clip >= 0 ? m.clips[(size_t)c.clip].duration : 0.0f;
+        c.time   = d > 0.0f ? (float)std::fmod(std::max(t, 0.0), (double)d) : 0.0f;
+        c.weight = c.clip >= 0 ? (float)std::clamp(weight, 0.0, 1.0) : 0.0f;
+        return c;
+    };
+    b.clips[0] = at(clip, time, 1.0);
+    b.clips[1] = at(clip2, time2, mix);
+    b.clips[2] = at(nullptr, 0.0, 0.0);
+    b.rider    = 0;
+    b.as_block = kAir;
+    b.tumbles = b.arms_only = b.rider_headless = b.boosting = b.sliding = false;
+    b.hand_known = true;
+    b.hand.clear();
+    b.hand_block = kAir;
+    b.off_hand.clear();
+    b.off_block = kAir;
+    b.half      = Vec3{kPlayerHalfWidth, kPlayerHeight * 0.5f, kPlayerHalfWidth};
+    b.center    = Vec3{x, y + (double)b.half.y, z};
+    b.yaw       = (float)-yaw;   // as host_render_own_body
+    b.pitch     = (float)pitch;
+    b.roll      = (float)-roll;
+    b.scale     = (float)scale;
+    b.alpha     = (float)std::clamp(alpha, 0.05, 1.0);
+    b.tall      = (float)std::clamp(tall, -0.5, 2.0);
+    // Where its fist is stays the real one's (core.mob_hand).
+    auto      &fists = w.fists;
+    const auto it    = fists.find(b.id);
+    const auto fist  = it != fists.end() ? std::optional(it->second) : std::nullopt;
+    const bool ok    = draw_body_model(*s, w, b, s->pass_projection, s->pass_view);
+    if (fist) fists[b.id] = *fist;
+    else fists.erase(b.id);
+    return ok ? 1 : 0;
+}
+
+// core.render.as_player: a creature drawn on this machine with this player's own
+// look, drawn out by `tall`, whatever model it has: everybody fights themselves.
+int host_render_as_player(void *ud, int mob, int on, double tall)
+{
+    Session &w = static_cast<Scene *>(ud)->act();
+    if (mob <= 0 || !std::isfinite(tall)) return 0;
+    if (on) w.as_player[(uint32_t)mob] = (float)std::clamp(tall, -0.5, 2.0);
+    else w.as_player.erase((uint32_t)mob);
+    return 1;
+}
+
 // core.render.fx: an effect of light, inside a pass (render/fx_render.h).
 int host_render_fx(void *ud, const char *kind, double x, double y, double z, double size, int r, int g,
                    int b, int a, double t, double x2, double y2, double z2)
@@ -4083,7 +4169,6 @@ int host_ecs_wear(void *ud, double id, int slot, int model, int tint)
     return static_cast<Scene *>(ud)->lua_ecs.wear(id, slot, (uint16_t)model, (uint16_t)tint) ? 1 : 0;
 }
 
-uint32_t own_livery(const Session &w);
 bool        game_species(const std::string &name);
 int         livery_species(uint32_t livery);
 std::string species_name(const ModelStore &models, const std::string &base, int s);
@@ -5349,6 +5434,20 @@ int host_item_returns(void *ud, const char *item, const char *back)
 {
     if (!item || !back || !*item || !*back) return 0;
     static_cast<Scene *>(ud)->act().recipes.add_returns(item, back);
+    return 1;
+}
+
+int host_item_counts_as(void *ud, const char *item, const char *kind)
+{
+    const std::string k = kind ? kind : "";
+    if (!item || (k != "tool" && k != "weapon" && !k.empty())) {
+        std::printf("[mod] item_counts_as: \"tool\", \"weapon\" or nothing, not \"%s\"\n", k.c_str());
+        return 0;
+    }
+    ItemRegistry &items = static_cast<Scene *>(ud)->act().items;
+    const ItemId id = items.find(item);
+    if (id == kNoItem) return 0;   // the server's table is not here yet; it is the server that asks
+    items.set_counts(id, k == "weapon" ? 2 : k == "tool" ? 1 : 0);
     return 1;
 }
 
@@ -8617,7 +8716,7 @@ void wheel_pose(const SkinnedModel &m, const Body &b, std::vector<float> &out)
         }
     }
     const std::vector<int8_t> show = b.hand_known ? tools_shown(m, b.hand) : std::vector<int8_t>();
-    pose(m, b.clips, 3, turn.data(), show.empty() ? nullptr : show.data(), out);
+    pose(m, b.clips, 3, turn.data(), show.empty() ? nullptr : show.data(), out, b.tall);
     // Driving in first person: the arms on the wheel and nothing else. A
     // joint's scale carries its children, and the arms hang from the chest,
     // so the rest is taken out after the pose: every other joint's skinning
@@ -21591,6 +21690,12 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                              ? species_model(s.act().models, p.model, p.livery)
                              : p.model;
             if (p.kind == net::EntityKind::Thing) body.livery = p.livery;
+            if (const auto as = s.act().as_player.find((uint32_t)p.id);
+                p.kind == net::EntityKind::Mob && as != s.act().as_player.end()) {   // core.render.as_player
+                body.livery = own_livery(s.act());
+                body.model  = species_model(s.act().models, s.act().player_model_id, body.livery);
+                body.tall   = as->second;
+            }
             if (!body.dropped) body.yaw = p.yaw;
             // A worker a mod dressed (core.mob_wear, 131), or a thing
             // (core.ecs.wear, 132): its pieces, drawn on its skeleton as a
@@ -25963,6 +26068,8 @@ script_host make_client_host(Scene &scene)
     host.render_photo       = host_render_photo;
     host.render_model  = host_render_model;
     host.render_own_body = host_render_own_body;
+    host.render_player    = host_render_player;
+    host.render_as_player = host_render_as_player;
     host.portal_ray    = host_portal_ray;
     host.hud_pass      = host_hud_pass;
     host.hud_text      = host_hud_text;
@@ -26051,6 +26158,7 @@ script_host make_client_host(Scene &scene)
     host.item_leaves      = host_item_leaves;
     host.item_dye         = host_item_dye;
     host.item_returns     = host_item_returns;
+    host.item_counts_as   = host_item_counts_as;
     host.worn_id          = host_worn_id;
     host.worn_set_id      = host_worn_set_id;
     host.held_id          = host_held_id;

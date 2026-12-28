@@ -89,8 +89,8 @@ Decidido por Giacomo (12 e 26 de dezembro de 2026):
 - **A última forma de Tetrakar** é essa cópia: ela foi devorada, e ele veste o seu corpo. É o robô do
   jogador, mas esticado e errado, com partes que somem na quarta dimensão e o núcleo dourado no peito. Usa
   os golpes e as armas do jogador, da manopla à foice, e do corpo lhe saem pedaços das sentinelas.
-- **O que ela evoca.** A dívida de Vela, que tem diante de si, como inimigo, quem a salvou: a jaqueta de
-  mangas compridas demais, encontrada depois da Lanterna, é a pista que prepara isso. A culpa do
+- **O que ela evoca.** A dívida de Vela, que tem diante de si, como inimigo, quem a salvou: o jaleco de
+  mangas compridas demais, encontrado depois da Lanterna, é a pista que prepara isso. A culpa do
   engenheiro, que partiu o mundo e luta contra o que teria se tornado se a entidade o tivesse levado. E o
   jogo inteiro.
 
@@ -101,8 +101,8 @@ Ligações propostas por Claude, aprovadas por Giacomo em 27 de dezembro de 2026
 2. **Cópias diferentes.** Os pedaços do engenheiro não são iguais e não acordaram juntos, porque o tempo
    não corre igual em todos os mundos. A cópia mais alta acordou anos antes do jogador: por isso Vela era
    uma criança.
-3. **A jaqueta.** A cópia a tirou para apagar o fogo em Vela, e a deixou no velho navio. É igual à do
-   jogador, só que maior. Naquela noite não disse uma palavra.
+3. **O jaleco.** Um jaleco de cientista, branco e queimado na barra (decisão de Giacomo, 28 de dezembro de 2026:
+   antes era uma jaqueta). A cópia o tirou para apagar o fogo em Vela, e o deixou no velho navio. Só é maior. Naquela noite não disse uma palavra.
 4. **O fim da cópia.** Tetrakar a alcança enquanto está com Pepe e Bruno. Ela tira o dispositivo do pulso,
    entrega a Bruno, manda os dois fugirem e fica: morre devorada naquele momento. Bruno a viu cair, não viu
    o que a levou.
@@ -171,7 +171,7 @@ própria guerra.
   você, grita de novo e você está na saída, diante do portal de casa ("Estamos quites. Aquela é a
   sua porta.").
 - **"Você era mais alto"**: no primeiro encontro escapa dela "...Você era mais alto, porém. Ou talvez
-  não." Ninguém responde ali. A primeira pista é a jaqueta no velho navio, depois da Lanterna: as mangas
+  não." Ninguém responde ali. A primeira pista é o jaleco no velho navio, depois da Lanterna: as mangas
   são compridas demais, e Vela entende que não era você. A resposta inteira é a última forma de Tetrakar.
 - **Seu papel**: leva você aonde os portais não chegam (pedaços soltos, ilhas entre os mundos) e é
   a chave desses caminhos; conhece as sentinelas e mapeou seus ninhos, então indica as peças da

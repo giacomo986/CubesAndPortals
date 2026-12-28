@@ -110,6 +110,9 @@ if serving then
     core.event.define("ogre:beaten", { fields = { player = "number", forgiven = "boolean", x = "number", y = "number",
                                                   z = "number", council = "string" }, cancellable = false })
 
+    -- How he stands with the village, said now and then: at the wedding (mods/wedding) he dances if he was forgiven.
+    core.event.define("ogre:stands", { fields = { state = "string" }, cancellable = false })
+
     local function tell(player: number, text: string)
         if drawing then heard(text) else core.net.send(player, text) end
     end
@@ -159,6 +162,13 @@ if serving then
     local paced = 0                                 -- how many of its PACE_EVERY have been decided
     local felt_x, felt_z = math.huge, math.huge     -- where he last looked for trees
 
+    local says_in = 0.0
+    core.event.on("core:tick", function(ev)
+        says_in -= ev.dt
+        if says_in > 0 then return end
+        says_in = 2
+        core.event.emit("ogre:stands", { state = state })
+    end)
     local function save()
         if test then return end
         core.storage_set("state", state)

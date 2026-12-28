@@ -265,7 +265,7 @@ end
 -- ------------------------------------------------ the enemy's blows
 local TITLE: { [string]: string } = {
     secca = "Torri dal pavimento", cripta = "Il nocciolo cola lava", cimitero = "Sottosopra", wasteland = "Il serpente",
-    laboratorio = "Un quarto di giro", scariche = "Scariche dal soffitto", schegge = "Piovono schegge", fulmini = "La mano chiama i fulmini", torri = "Una torre si abbatte", gorgo = "Si apre un gorgo", onda = "Arriva l'onda: di prua!", basoalth = "Il pugno", isole = "Raffica: dietro un riparo",
+    laboratorio = "Un quarto di giro", scariche = "Scariche dal soffitto", schegge = "Piovono frammenti", fulmini = "La mano chiama i fulmini", raggio = "Un faro vi ha visti: fuori dalla striscia", gorgo = "Si apre un gorgo", onda = "Arriva l'onda: di prua!", basoalth = "Il pugno", isole = "Raffica: dietro un riparo",
 }
 local function mark(i: number, kind: string, delay: number, x: number, z: number, r: number, hurt: number, p: number?, dx: number?, dz: number?)
     local b = { i = i, kind = kind, t = T + delay, x = x, z = z, r = r, hurt = hurt, p = p or 0, dx = dx or 0, dz = dz or 0 }

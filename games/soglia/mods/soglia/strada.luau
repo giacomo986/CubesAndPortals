@@ -11,7 +11,11 @@
 --   3  Tobia has hooked it as well, and pulls his way: pull the other. It turns
 --      about every so often, and he with it.
 --
--- Bare, the core takes harpoons. The graveyard is the wall's other side (parete.luau).
+-- All the while it throws bombs at whoever drives, and one struck in time goes back where it came
+-- from; and the harpoon takes hold of the wrecks on the road as well, to be thrown at it: into the
+-- gears, they stop them for a while without a copy.
+--
+-- Bare, the core takes harpoons, bombs and wrecks. The graveyard is the wall's other side (parete.luau).
 local L = require("./layout")
 local M = require("./mondi")
 local P = require("./strada_pianta")
@@ -33,7 +37,7 @@ local BY = 17                               -- how near the truck the horn is he
 
 local BUGGY = core.register_model("soglia:buggy", "buggy.gltf")
 for _, n in { "buggy_fermo", "torretta", "torretta_argano", "torretta_culla", "torretta_braccio_d", "torretta_braccio_s", "arpione", "fune_w", "manovella",
-    "camion", "ruota", "tobia", "rottame", "antenna", "vedetta" } do core.register_model("soglia:" .. n, n .. ".gltf") end
+    "camion", "ruota", "tobia", "rottame", "antenna", "vedetta", "jeep_wreck", "bomb_held" } do core.register_model("soglia:" .. n, n .. ".gltf") end
 for _, l in { "plain", "happy", "angry", "scared", "sad", "shut" } do core.register_model("soglia:tobia_eyes_" .. l, "tobia_eyes_" .. l .. ".gltf") end
 for _, l in { "plain", "happy", "angry", "scared", "sad", "open" } do core.register_model("soglia:tobia_mouth_" .. l, "tobia_mouth_" .. l .. ".gltf") end
 
@@ -43,6 +47,13 @@ type Battle = {
     core: (i: number, n: number) -> (), bare: (i: number) -> boolean,
 }
 type Driver = { t: number, idle: number, drive: number, x: number, z: number, vx: number, vz: number, v: number, cool: number, again: number }
+-- t: when it is there; back: struck, and when it gets to the wall.
+type Bomb = { id: number, p: number, t: number, back: number }
+local bombs: { Bomb } = {}
+local serial, next_bomb = 0, 0.0
+local loads: { [number]: number } = {}      -- by place on the road: when there is one again
+local carries: { [number]: number } = {}    -- by player: which they have on the roof
+local swings: { [number]: number } = {}
 type Hook = { plate: number, strain: number, slack: number }
 local B: Battle
 local T = 0.0
@@ -57,7 +68,7 @@ local jam, horn, turns = 0.0, 0.0, 0.0
 local said: { { t: number, text: string } } = {}
 local spoken = 0.0
 local after: { { t: number, run: () -> () } } = {}
-local told_weak = false
+local told_weak, told_bombs = false, false
 W.turn = turn
 
 function W.mine(_: number): boolean return false end
@@ -123,6 +134,10 @@ local function gets_out(p: number, stays: boolean)
     local d = drivers[p]
     if d == nil then return end
     lets(p)
+    if carries[p] then
+        carries[p] = nil
+        about(p, "strada_carico", "0")
+    end
     drivers[p] = nil
     core.sound_loop_stop(d.idle)
     core.sound_loop_stop(d.drive)
@@ -187,6 +202,96 @@ local function tears(p: number, k: number)
             else "La sento cedere. Ancora una volta, ognuno dalla sua parte.")
     end
 end
+-- Something of the road's, or a bomb of its own, on the wall.
+local function lands(x: number, y: number, z: number, n: number, load: boolean)
+    B.sound(I, "botto")
+    B.tells(I, string.format("strada_botto\t%.1f\t%.1f\t%.1f\t%d", X + x, y, z, if load then 1 else 2))
+    if B.bare(I) then B.core(I, if load then 2 else 1) return end
+    if phase ~= "lotta" then return end
+    if load and shut() then
+        -- Into the teeth of them.
+        jam = T + 6
+        hush()
+        says(0, "Negli ingranaggi! Oggi la copia può restare a casa.")
+        spins(if turn.rate >= 0 then 0.09 else -0.09)
+        later(6, function() if phase == "lotta" and round() == 2 and T > jam then spins(if turn.rate >= 0 then RATE[2] else -RATE[2]) end end)
+    end
+    cracked(n, true)
+end
+local function throws(p: number, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number)
+    local kind = carries[p]
+    carries[p] = nil
+    about(p, "strada_carico", "0")
+    -- Where it meets the wall's middle, seen from there; past its ends it is lost.
+    local a = P.turn(turn, T + 0.7)
+    local nx, nz = math.sin(a), math.cos(a)
+    local across = dx * nx + dz * nz
+    local ax, az = ox - X, oz - P.Z
+    local u = if math.abs(across) > 0.05 then -(ax * nx + az * nz) / across else -1
+    local tx, ty, tz, on = ox + dx * 55, oy + dy * 55, oz + dz * 55, false
+    if u > 0 and u < P.FAR + 20 then
+        local x, y, z = ox + dx * u, oy + dy * u, oz + dz * u
+        local along = (x - X) * math.cos(a) - (z - P.Z) * math.sin(a)
+        if math.abs(along) < 19 and y > G - 1 and y < G + 34 then tx, ty, tz, on = x, y, z, true end
+    end
+    about(p, "strada_lancio", string.format("%.1f\t%.1f\t%.1f\t%d\t%d", tx, ty, tz, kind, if on then 1 else 0))
+    core.play_sound("soglia:lancio", ox, oy, oz)
+    if on then later(0.7, function() lands(tx - X, ty, tz, 13, true) end) end
+end
+-- A bomb, for whoever drives: it goes where they go.
+local function bombs_away(p: number)
+    serial += 1
+    table.insert(bombs, { id = serial, p = p, t = T + P.BOMB, back = 0 })
+    about(p, "strada_bomba", string.format("%d\t%.2f", serial, T + P.BOMB))
+    sound("avviso", 0, G + 14, P.Z)
+end
+-- The blow that sends it back: true if there was one to strike, in time or not.
+local function strikes(p: number): boolean
+    if T < (swings[p] or 0) then return true end
+    for _, b in bombs do
+        if b.p ~= p or b.back > 0 or b.t - T > P.SOON then continue end
+        swings[p] = T + 0.45
+        local x, y, z = core.player_pos(p)
+        if x == nil then return true end
+        if b.t - T > P.STRIKE then
+            core.net.send(p, "strada_dice\tTroppo presto: aspetta che il cerchio si chiuda")
+            core.play_sound("soglia:spada", x, y + 1, z)
+            return true
+        end
+        b.back = T + 0.8
+        about(p, "strada_devia", string.format("%d\t%.2f\t%d", b.id, b.back, if b.t - T < 0.3 then 1 else 0))
+        core.play_sound("soglia:spada_forte", x, y + 1, z)
+        core.play_sound("soglia:lamiera_urto", x, y + 1, z)
+        if #said == 0 and math.random() < 0.35 then says(0, ({ "Rispedita al mittente. Che servizio.", "Ha un bel rovescio. Il muro meno.", "Le restituisce le cose. Mi piace." })[math.random(3)]) end
+        return true
+    end
+    return false
+end
+local function ticks_bombs()
+    for k = #bombs, 1, -1 do
+        local b = bombs[k]
+        if b.back > 0 then
+            if T >= b.back then
+                table.remove(bombs, k)
+                lands((math.random() - 0.5) * 8, G + 13 + math.random() * 4, P.Z, 11, false)
+            end
+            continue
+        end
+        if T < b.t then continue end
+        table.remove(bombs, k)
+        local x, y, z = core.player_pos(b.p)
+        if x == nil or M.where(x) ~= I then continue end
+        about(b.p, "strada_scoppia", tostring(b.id))
+        core.play_sound("soglia:botto", x, y + 1, z)
+        if drivers[b.p] == nil then continue end
+        B.hurts(b.p, 4)
+        local r = math.max(1, math.sqrt((x - X) ^ 2 + (z - P.Z) ^ 2))
+        local out = if r > P.MID then -1 else 1
+        core.player_launch(b.p, (x - X) / r * 7 * out, 5, (z - P.Z) / r * 7 * out, 0.5)
+        local h = hooks[b.p]
+        if h then h.strain *= 0.4 end
+    end
+end
 local function fires(p: number, w: { string })
     local d = drivers[p]
     local x, y, z = core.player_pos(p)
@@ -203,6 +308,10 @@ local function fires(p: number, w: { string })
     d.cool = T + P.EVERY
     if hooks[p] then
         lets(p)
+        return
+    end
+    if carries[p] then
+        throws(p, ox, oy, oz, dx, dy, dz)
         return
     end
     -- How far off the line something is, for how far it is: less than 1 is hit.
@@ -242,6 +351,24 @@ local function fires(p: number, w: { string })
             end
         end
     end
+    -- A wreck on the road, if one looks at it: the nearest thing wins.
+    if got == "no" or got == "chiuso" then
+        local best = 1.0
+        for k = 1, #P.LOADS do
+            if T < (loads[k] or 0) then continue end
+            local lx, lz = P.lies(k)
+            local o = off(X + lx, G + 1.8, lz, 2.6)
+            if o < best then best, tx, ty, tz, got = o, X + lx, G + 1.8, lz, "carico" .. k end
+        end
+        local k = tonumber(string.sub(got, 7))
+        if string.sub(got, 1, 6) == "carico" and k then
+            loads[k] = T + P.NEW
+            carries[p] = k
+            d.cool = T + 0.7
+            B.tells(I, string.format("strada_vuoto\t%d\t%.1f", k, T + P.NEW))
+            about(p, "strada_carico", tostring(k))
+        end
+    end
     about(p, "strada_tiro", string.format("%.1f\t%.1f\t%.1f\t%s", tx, ty, tz, got))
     core.play_sound("soglia:arpione_spara", x, y + 1.9, z)
     if got ~= "no" then core.play_sound("soglia:" .. (if got == "chiuso" then "lamiera_urto" else "arpione_prende"), tx, ty, tz) end
@@ -271,6 +398,7 @@ local function horns(p: number)
     local d = drivers[p]
     local x, y, z = core.player_pos(p)
     if d == nil or x == nil then return end
+    if strikes(p) then return end
     core.play_sound("soglia:camion_clacson", x, y + 1, z)
     if phase ~= "lotta" or round() ~= 2 or T < horn then return end
     local a = P.turn(truck, T)
@@ -314,6 +442,7 @@ local function begins(first: boolean)
     cracks, phase, jam, horn = 0, "lotta", 0, 0
     gone = { false, false, false, false }
     turns = T + 12
+    next_bomb = math.max(next_bomb, T + (if first then 14 else 5))
     local r = round()
     drives(if r == 3 then RATE[3] * 1.0 else 0.33)
     spins(RATE[r])
@@ -321,7 +450,7 @@ local function begins(first: boolean)
     if r == 1 then
         says(0.8, "Buonasera. Il muro corre, io corro, lei salga sul buggy: c'è una corsia libera.")
         says(0, "Arpioni una piastra, poi inverta la marcia. Lui di qua, lei di là.")
-        says(5, "Dall'altra parte qualcuno taglia. Con molta eleganza, direi.")
+        says(9, "Dall'altra parte qualcuno taglia. Con molta eleganza, direi.")
     elseif r == 2 then
         says(0.8, "Ha accelerato, e tiene le piastre chiuse con gli ingranaggi.")
         says(0, "Si affianchi e suoni il clacson. Ho una copia che non aspetta altro. Non lo sa ancora.")
@@ -337,7 +466,7 @@ function W.opened()
     hush()
     spins(0.07)
     drives(0.2)
-    says(0.3, "È aperto. Un arpione nel nocciolo, per cortesia.")
+    says(0.3, "È aperto. Un arpione nel nocciolo, per cortesia. O una carcassa, se ne ha una.")
 end
 function W.hidden()
     local r = round()
@@ -356,7 +485,7 @@ end
 function W.resets()
     if B == nil then return end
     for p in drivers do gets_out(p, false) end
-    phase, was, empty, after, hooks = "", 1, 0, {}, {}
+    phase, was, empty, after, hooks, bombs, loads = "", 1, 0, {}, {}, {}, {}
     hush()
 end
 function W.lure(): (number?, number?) return nil, nil end
@@ -438,6 +567,18 @@ function W.tick(t: number, dt: number, battle: Battle)
         if x and drivers[p] == nil and (x - X - P.YARD[1]) ^ 2 + (z - P.YARD[2]) ^ 2 < 5 and y < G + 3 then gets_in(p) end
     end
     for p, h in hooks do pulls(p, h, dt) end
+    ticks_bombs()
+    if T > next_bomb then
+        next_bomb = T + math.max(4.5, 8 - 0.5 * B.count()) + math.random() * 2
+        for p, d in drivers do if d.v > 3 or T - d.t > 12 then bombs_away(p) end end
+        -- The first time, how it is done.
+        if serial > 0 and not told_bombs then
+            told_bombs = true
+            hush()
+            says(0, "Le tira delle bombe. Quando il cerchio si chiude, gliela rimandi: tasto destro.")
+            says(6, "E la roba per strada è di tutti: la arpioni, e la tiri in faccia al muro.")
+        end
+    end
     if phase == "lotta" and round() == 3 and T > turns then
         turns = T + 14
         B.sound(I, "avviso")

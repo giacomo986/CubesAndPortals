@@ -56,6 +56,7 @@ end
 -- How far an arena goes from its middle: x from, to; z from, to.
 local function box(i: number): { number }
     if i == Z.I then return Z.BOX end
+    if i == Y.I then return Y.BOX end
     local half = if i == S.I then S.HALF else 34
     return { -half, half, -half, half }
 end
@@ -85,6 +86,7 @@ local function arena(ctx: any, id: any, i: number)
     if i == A.I then A.builds(sets) end
     if i == Q.I then Q.builds(sets) end
     if i == S.I then S.builds(sets) end
+    if i == Y.I then Y.builds(sets) end
     if i == P.I then
         P.builds(sets)
         frames(ctx, id, X + P.IN[1], L.G + 3, P.IN[2])

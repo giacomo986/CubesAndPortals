@@ -12,6 +12,11 @@
 --   3  her scythe is planted in the crack, and she hangs from it: throw her the
 --      pieces with the glove, and she drives it in with them.
 --
+-- She does not stand and wait. By herself she goes after the pieces on the ground and reaps
+-- them up, sends the scythe round the yard, puts herself before whoever is about to be
+-- leapt on, and when she hangs from the scythe calls up the dead, who hold the pieces fast.
+-- What she does alone is worth a third of what is done with her.
+--
 -- Bare, the core takes the pieces. The wasteland is the wall's other side (parete.luau).
 local L = require("./layout")
 local M = require("./mondi")
@@ -33,6 +38,7 @@ local SPEED, FALLS = 4.4, -17.0
 core.register_mob("soglia:lisandra", core.register_model("soglia:lisandra", "lisandra.gltf"), 1000, 3.0, "worker", 0, 1, 1, "", 1, 0, true, 0, false, "soglia:never")
 F.setup("lisandra")
 core.register_item("soglia:falce", 1)
+core.item_counts_as("soglia:falce", "weapon")
 core.register_model("soglia:falce_held", "falce_held.gltf")
 for _, body in { "human", "woman", "mole", "frog", "fox", "lizard" } do
     core.register_model(`soglia:guanto_{body}`, `guanto_{body}.gltf`)
@@ -41,7 +47,7 @@ end
 core.register_model("soglia:guanto_arms", "guanto_arms.gltf")
 local GLOVE = core.register_model("soglia:guanto", "guanto.gltf")
 local WORN = 7
-for _, n in { "cero", "mano_aperta", "mano_chiusa" } do core.register_model("soglia:" .. n, n .. ".gltf") end
+for _, n in { "cero", "mano_aperta", "mano_chiusa", "gargoyle", "sposa_pietra", "campana", "bara", "scheletro" } do core.register_model("soglia:" .. n, n .. ".gltf") end
 
 type Battle = {
     there: (i: number) -> { number }, tells: (i: number, text: string) -> (), sound: (i: number, name: string) -> (),
@@ -70,6 +76,11 @@ local said: { { t: number, text: string } } = {}
 local spoken = 0.0
 local after: { { t: number, run: () -> () } } = {}
 local told_weak = false
+local T_STEP = 0.05                         -- how long this tick was
+local home = { x = P.LISA[1], z = P.LISA[2] }  -- where she comes down: wherever she last was needed
+local guard, throws, calls, alone = 0.0, 0.0, 0.0, 0  -- when she may again; alone: a piece she has put up herself
+type Scythe = { x: number, z: number, dx: number, dz: number, t: number, long: number, got: { [number]: boolean } }
+local scythe: Scythe? = nil
 
 function W.mine(id: number): boolean return core.mob_kind(id) == "soglia:lisandra" end
 local function round(): number return math.clamp(B.points(I) // W.PER + 1, 1, 3) end
@@ -144,7 +155,7 @@ local function arrives(k: number)
         cracked(25, true)
         if cracks < NEED and math.random() < 0.5 then says(0, "È entrata di un palmo. Un altro.") end
     elseif to == "parete" then cracked(6, true)
-    else cracked(if round() == 2 then 9 else math.min(34, 20 + 5 * air), true) end
+    else cracked((if round() == 2 then 9 else math.min(34, 20 + 5 * air)) * (if o.id == alone then 0.35 else 1), true) end
 end
 local function sent(o: Piece, to: string, long: number)
     drops(o)
@@ -225,8 +236,15 @@ local function acts(clip: string)
 end
 local function stands(): (number, number, number)
     if round() == 3 and phase == "lotta" then return P.SEAM[1], G + P.SEAM[2], P.SEAM[3] + 0.9 end
-    return P.LISA[1], G + 1, P.LISA[2]
+    return home.x, G + 1, home.z
 end
+-- Down where she is, if there is flat ground there.
+local function settles(ax: number, az: number)
+    local x: number, z: number = math.clamp(ax, -13, 13), math.clamp(az, -20, 14)
+    local _, hy = core.raycast(X + x, G + 6, z, 0, -1, 0, 12)
+    if hy and hy < G + 0.9 then home.x, home.z = x, z end
+end
+local ways: (number) -> boolean
 local function goes(does: string)
     her.does, her.t, her.fx, her.fy, her.fz = does, T, her.x, her.y, her.z
 end
@@ -236,7 +254,11 @@ local function lisandra()
     local k = T - her.t
     if her.does == "" then
         local d = math.abs(her.x - sx) + math.abs(her.y - sy) + math.abs(her.z - sz)
-        if d > 0.5 then goes("torna") return end
+        if d > 0.5 then
+            settles(her.x, her.z)
+            goes("torna")
+            return
+        end
         acts(if round() == 3 and phase == "lotta" then "appesa" elseif phase == "fine" then "calma" else "attesa")
         if T < her.ready then return end
         local b = beam
@@ -246,15 +268,36 @@ local function lisandra()
             acts("miete_carica")
             return
         end
-        if round() == 3 and phase == "lotta" then return end
+        if round() == 3 and phase == "lotta" then
+            if T > calls and #pieces > 0 then
+                -- The dead have her by name: every piece on the ground is held.
+                calls = T + 15
+                acts("invoca")
+                her.ready = T + 2.4
+                sound("campana", her.x, her.y, her.z)
+                local text = "cimi_anime"
+                for _, o in pieces do
+                    if o.does ~= "va" and o.does ~= "carica" and o.does ~= "balza" and o.does ~= "stordito" then continue end
+                    drops(o)
+                    o.does, o.t, o.vx, o.vz = "stordito", T + 3.2, 0, 0
+                    text ..= string.format("\t%.1f\t%.1f", X + o.x, o.z)
+                end
+                B.tells(I, text)
+                if #said == 0 then says(0, "Voi che dormite qui: teneteli fermi!") end
+            end
+            return
+        end
         for _, o in pieces do
             if o.does == "aria" and o.y > G + 3.6 and o.vy < 7 then
                 her.prey = o.id
                 goes("salta")
                 acts("miete_carica")
-                break
+                return
             end
         end
+        ways(k)
+    elseif her.does == "corre" or her.does == "para" or her.does == "spazza" or her.does == "lancia" then
+        if not ways(k) then goes("torna") end
     elseif her.does == "salta" then
         local tx, ty, tz
         local o = if her.prey > 0 then piece(her.prey) else nil
@@ -286,7 +329,11 @@ local function lisandra()
             end
         end
     elseif her.does == "taglia" then
-        if k > CUT then goes("torna") acts("incede") end
+        if k > CUT then
+            settles(her.x, her.z)
+            goes("torna")
+            acts("incede")
+        end
     else
         local u = math.clamp(k / BACK, 0, 1)
         local high = math.sin(u * math.pi) * 2
@@ -299,19 +346,170 @@ local function lisandra()
     core.mob_place(lisa, X + her.x, her.y, her.z)
 end
 
+local function knocks(o: Piece, dx: number, dz: number, n: number)
+    drops(o)
+    o.does, o.t, o.vx, o.vz = "stordito", T, dx * n, dz * n
+end
+-- What she does of her own: starts it, from standing (does is ""), or goes on with it; false when it is over.
+ways = function(k: number): boolean
+    local function faces(x: number, z: number) core.mob_face(lisa, X + x, z) end
+    if her.does == "" then
+        if phase ~= "lotta" and phase ~= "aperto" then return false end
+        -- One of them is on its way up: that first.
+        for _, o in pieces do if o.does == "aria" and o.vy > 0 then return false end end
+        -- Somebody is about to be leapt on, near enough: before them.
+        if T > guard then
+            for _, o in pieces do
+                if o.does ~= "carica" or T - o.t > 0.5 then continue end
+                if (o.x - her.x) ^ 2 + (o.z - her.z) ^ 2 > 15 * 15 then continue end
+                guard = T + 5
+                her.prey = o.id
+                goes("para")
+                acts("para")
+                return true
+            end
+        end
+        -- The scythe, round the yard: when there is a row of them.
+        if T > throws and #pieces >= 2 then
+            for _, o in pieces do
+                local dx, dz = o.x - her.x, o.z - her.z
+                local d = math.sqrt(dx * dx + dz * dz)
+                if (o.does ~= "va" and o.does ~= "stordito") or d < 5 or d > 17 then continue end
+                throws = T + 11
+                scythe = { x = her.x, z = her.z, dx = dx / d, dz = dz / d, t = T + 0.45, long = math.min(18, d + 5), got = {} }
+                goes("lancia")
+                acts("lancia")
+                faces(o.x, o.z)
+                B.tells(I, string.format("cimi_lancio\t%.1f\t%.1f\t%.3f\t%.3f\t%.2f\t%.1f", X + her.x, her.z, dx / d, dz / d, T + 0.45, d + 5))
+                return true
+            end
+        end
+        -- Or the nearest on the ground, that nobody is at.
+        local best, near = nil :: Piece?, 20.0
+        for _, o in pieces do
+            if (o.does ~= "va" or T - o.t < 0.4) and o.does ~= "stordito" then continue end
+            local d = math.sqrt((o.x - her.x) ^ 2 + (o.z - her.z) ^ 2)
+            if d < near then best, near = o, d end
+        end
+        if best then
+            her.prey = best.id
+            goes("corre")
+            acts("run")
+            return true
+        end
+        return false
+    end
+    local o = if her.prey > 0 then piece(her.prey) else nil
+    if her.does == "lancia" then
+        if k > 0.5 then acts("vuota") end
+        return scythe ~= nil and k < 3
+    end
+    if o == nil or o.does == "lanciato" or o.does == "sospeso" or o.does == "preso" or o.does == "aria" and her.does == "corre" then return false end
+    local dx, dz = o.x - her.x, o.z - her.z
+    local d = math.max(0.1, math.sqrt(dx * dx + dz * dz))
+    if her.does == "corre" then
+        if k > 4 then return false end
+        faces(o.x, o.z)
+        if d > 2.6 then
+            local step = math.min(d - 2.4, 7.5 * T_STEP)
+            her.x, her.z = her.x + dx / d * step, her.z + dz / d * step
+            return true
+        end
+        goes("spazza")
+        acts("miete")
+        return true
+    elseif her.does == "spazza" then
+        if k < 0.3 then return true end
+        if her.fy > 0 then
+            -- From below: up it goes, and her next leap is after it.
+            her.fy = -1
+            sound("falce", her.x, her.y, her.z)
+            B.tells(I, string.format("cimi_mieti\t%.1f\t%.1f\t%.1f", X + her.x, her.y + 1.1, her.z))
+            drops(o)
+            o.does, o.t, o.vx, o.vy, o.vz, o.air, o.by = "aria", T, dx / d * 0.6, 13, dz / d * 0.6, 0, 0
+            alone = o.id
+        end
+        if k > 0.62 then
+            settles(her.x, her.z)
+            her.does, her.ready = "", T
+            return true
+        end
+        return true
+    end
+    -- "para": between it and who it was after, and it is thrown back.
+    faces(o.x, o.z)
+    if k < 0.35 then
+        local tx, tz = o.x + o.vx * 2.4, o.z + o.vz * 2.4
+        local u = math.min(1, k / 0.3)
+        her.x, her.z = her.fx + (tx - her.fx) * u, her.fz + (tz - her.fz) * u
+        her.y = her.fy + math.sin(u * math.pi) * 0.8
+        return true
+    end
+    if o.does == "carica" or o.does == "balza" then
+        sound("spada_forte", her.x, her.y, her.z)
+        B.tells(I, string.format("cimi_urto\t%.1f\t%.1f\t%.1f", X + o.x, o.y, o.z))
+        knocks(o, -o.vx, -o.vz, 9)
+        if #said == 0 and math.random() < 0.4 then says(0, "Dietro di me.") end
+    end
+    if k > 0.8 then
+        settles(her.x, her.z)
+        her.does, her.ready = "", T + 0.2
+    end
+    return true
+end
+-- Her scythe, out and back: what it passes goes up.
+local function flies()
+    local s = scythe
+    if s == nil or T < s.t then return end
+    local u = (T - s.t) / 1.5
+    if u >= 1 or lisa == 0 then
+        scythe = nil
+        if her.does == "lancia" then
+            her.does, her.ready = "", T + 0.3
+            acts("riprende")
+        end
+        return
+    end
+    local far = math.sin(u * math.pi) * s.long
+    local x, z = s.x + s.dx * far, s.z + s.dz * far
+    for _, o in pieces do
+        if s.got[o.id] or (o.does ~= "va" and o.does ~= "carica" and o.does ~= "balza" and o.does ~= "stordito") then continue end
+        if (o.x - x) ^ 2 + (o.z - z) ^ 2 > 7 then continue end
+        s.got[o.id] = true
+        drops(o)
+        o.does, o.t, o.vx, o.vy, o.vz, o.air = "aria", T, 0, 11, 0, 0
+        sound("ferita", o.x, o.y, o.z)
+        B.tells(I, string.format("cimi_urto\t%.1f\t%.1f\t%.1f", X + o.x, o.y, o.z))
+    end
+end
+
 -- ------------------------------------------------ the players' blows
 local function plays(p: number, q: Fighter, clip: string, secs: number, dx: number, dz: number)
     q.leave = T + secs
     core.player_clip(p, clip, dx, dz)
 end
-local function knocks(o: Piece, dx: number, dz: number, n: number)
-    drops(o)
-    o.does, o.t, o.vx, o.vz = "stordito", T, dx * n, dz * n
+-- What a blow is struck with: any weapon and any tool, whichever mod it is of, and nothing else. It is the
+-- engine that knows which they are (core.item_kind: what it digs, what it strikes for, whether it wears out, or
+-- what its mod said with core.item_counts_as), so there is no list of names here to keep.
+local warned: { [number]: number } = {}
+local function armed(p: number): boolean
+    local held = core.held_item(p)
+    local kind = if held ~= "" then core.item_kind(core.item_id(held)) else ""
+    if kind == "weapon" or kind == "tool" then return true end
+    if T >= (warned[p] or 0) then
+        warned[p] = T + 4
+        core.notice(p, "Con questo non si combatte: impugna un'arma o un attrezzo.")
+    end
+    return false
 end
 local function strikes(p: number, dx: number, dz: number)
     local q = of(p)
     local x, y, z = core.player_pos(p)
     if x == nil or T < q.cool then return end
+    if q.held == 0 and not armed(p) then
+        q.combo, q.cool = 0, T + 0.3
+        return
+    end
     x -= X
     if q.held > 0 then return end
     local flies = core.raycast(X + x, y + 0.2, z, 0, -1, 0, 1.2) == nil
@@ -324,6 +522,7 @@ local function strikes(p: number, dx: number, dz: number)
         local d = math.max(0.1, math.sqrt(ox * ox + oz * oz))
         if d < near and math.abs(o.y - y - 1) < 3.6 and (ox * dx + oz * dz) / d > -0.2 then best, near = o, d end
     end
+    if best and best.id == alone then alone = 0 end
     if best then dx, dz = (best.x - x) / math.max(near, 0.1), (best.z - z) / math.max(near, 0.1) end
     q.combo = q.combo % 3 + 1
     q.since = T
@@ -541,7 +740,8 @@ local function clears()
     if lisa > 0 then core.mob_remove(lisa) end
     lisa, face = 0, nil
     for p, q in fighters do if q.glove then core.player_wear(p, WORN, 0) end end
-    pieces, after, fighters = {}, {}, {}
+    pieces, after, fighters, scythe = {}, {}, {}, nil
+    home.x, home.z = P.LISA[1], P.LISA[2]
     hush()
     if B then B.tells(I, "conci") end
 end
@@ -692,7 +892,9 @@ function W.tick(t: number, dt: number, battle: Battle)
         pushes(list)
         next_beam = T + (if r == 3 then 16 else 3)
     end
+    T_STEP = dt
     moves(list, dt)
+    flies()
     lisandra()
     if R.weak(I, T) ~= told_weak then
         told_weak = not told_weak
@@ -702,6 +904,7 @@ function W.tick(t: number, dt: number, battle: Battle)
     posts -= dt
     if posts <= 0 then
         posts = 0.05
+        B.tells(I, string.format("cimi_lei\t%.1f\t%.1f\t%.1f\t%s", X + her.x, her.y, her.z, her.does))
         local text = "conci"
         for _, o in pieces do
             text ..= string.format("\t%d\t%s\t%.1f\t%.1f\t%.1f", o.id, string.sub(o.does, 1, 2), o.x, o.y - G, o.z)

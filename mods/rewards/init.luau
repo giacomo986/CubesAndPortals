@@ -48,6 +48,8 @@ if serving then
     core.net.open()
     core.register_item(ROPE, 1)
     core.register_item(PORTAL, 1)
+    core.item_counts_as(ROPE, "tool")
+    core.item_counts_as(PORTAL, "tool")
     core.register_item(KART, 1)
     core.register_model("rewards:kart_held", "kart_held.gltf")   -- tools/make_held_models.py
     core.register_model("rewards:rope_gun_held", "rope_gun_held.gltf")

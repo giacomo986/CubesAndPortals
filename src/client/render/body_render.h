@@ -109,6 +109,8 @@ struct Body {
     float alpha = 1.0f;
     // Above 0 while a monster killed comes apart in red, 0..1 (fade_the_gone).
     float slain = 0.0f;
+    // Its bones drawn out along themselves (cnp::pose): 1 is the taller copy.
+    float tall = 0.0f;
 
     // Who it is (the entity's id; kOwnBody for this machine's own), for what
     // follows a body from one frame to the next: the marks its tyres leave.

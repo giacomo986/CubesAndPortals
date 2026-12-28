@@ -501,8 +501,22 @@ M4 compose(const float *trs, float turn)
 
 } // namespace
 
+namespace {
+// How much of its length a bone gains at `tall` 1 (pose), by its name.
+float drawn_out(const std::string &name)
+{
+    static const std::pair<const char *, float> kBones[] = {
+        {"thigh", 0.36f}, {"shin", 0.42f}, {"spine", 0.25f}, {"chest", 0.10f},
+        {"neck", 0.70f},  {"upper_arm", 0.40f}, {"forearm", 0.62f}, {"hand", 0.25f}};
+    const size_t end = name.size() > 2 && name[name.size() - 2] == '_' ? name.size() - 2 : name.size();
+    for (const auto &[bone, more] : kBones)
+        if (name.compare(0, end, bone) == 0) return more;
+    return 0.0f;
+}
+} // namespace
+
 void pose(const SkinnedModel &model, const ClipAt *layers, int layer_count, const float *turn,
-          const int8_t *show, std::vector<float> &out)
+          const int8_t *show, std::vector<float> &out, float tall)
 {
     const int n = model.joint_count;
 
@@ -545,15 +559,41 @@ void pose(const SkinnedModel &model, const ClipAt *layers, int layer_count, cons
         done[(size_t)j]  = 1;
     };
 
+    // Drawn out: what hangs from a bone moves on by what the bone has grown,
+    // and all of it up by what the lower foot has gone down.
+    std::vector<float> longer;
+    float              up = 0.0f;
+    if (tall != 0.0f) {
+        const auto sole = [&] {
+            float low = 1e9f;
+            for (int j = 0; j < n; ++j)
+                if (model.joint_names[(size_t)j].rfind("foot_", 0) == 0) {
+                    place(place, j);
+                    low = std::min(low, world[(size_t)j].at(1, 3));
+                }
+            return low;
+        };
+        const float was = sole();
+        longer.resize((size_t)n);
+        for (int j = 0; j < n; ++j) longer[(size_t)j] = 1.0f + tall * drawn_out(model.joint_names[(size_t)j]);
+        for (int j = 0; j < n; ++j)
+            if (const int p = model.joint_parent[(size_t)j]; p >= 0) trs[(size_t)j * 10 + 1] *= longer[(size_t)p];
+        std::fill(done.begin(), done.end(), (char)0);
+        up = was - sole();
+    }
+
     out.resize((size_t)n * 12);
     for (int j = 0; j < n; ++j) {
         place(place, j);
         M4 inverse_bind;
         std::memcpy(inverse_bind.m, &model.joint_inverse_bind[(size_t)j * 16], sizeof(inverse_bind.m));
+        if (!longer.empty())
+            for (int col = 0; col < 4; ++col) inverse_bind.m[col * 4 + 1] *= longer[(size_t)j];
         const M4 t = multiply(world[(size_t)j], inverse_bind);
         for (int row = 0; row < 3; ++row)
             for (int col = 0; col < 4; ++col)
                 out[(size_t)j * 12 + (size_t)row * 4 + (size_t)col] = t.at(row, col);
+        out[(size_t)j * 12 + 7] += up;
     }
 }
 

@@ -42,6 +42,7 @@ if serving then
     core.net.open()
 
     core.register_item(BOW, 1, "", 0, 1.0, "", 0, "", 0, 384)
+    core.item_counts_as(BOW, "weapon")
     core.register_item(ARROW, 64, "", 0, 1.0, "")
     core.register_item("archery:string", 64, "", 0, 1.0, "")
     for _, n in { "bow", "bow_pulling_0", "bow_pulling_1", "bow_pulling_2", "bow_left", "bow_left_bow_aim", "arrow", "string" } do

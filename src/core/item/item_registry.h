@@ -89,6 +89,11 @@ struct ItemDef {
     // How many arm squares of the bag wearing this on the back opens
     // (Inventory::kArms): mods/armpack's two claws, each one tool more.
     uint8_t arms = 0;
+
+    // What its mod says it is when nothing above can tell (core.item_counts_as):
+    // 1 a tool, 2 a weapon. A bow strikes nobody by itself, and is a weapon.
+    // The server's, like the damage: no client is told.
+    uint8_t counts = 0;
 };
 
 inline constexpr uint8_t kWornHead = 1, kWornChest = 2, kWornLegs = 3, kWornFeet = 4,
@@ -152,6 +157,12 @@ public:
     void set_icon(ItemId id, uint16_t tile)
     {
         if (id < m_defs.size()) m_defs[id].tex = tile;
+    }
+
+    // core.item_counts_as. Said again after a reload, as the definition is.
+    void set_counts(ItemId id, uint8_t kind)
+    {
+        if (id != kNoItem && id < m_defs.size()) m_defs[id].counts = kind;
     }
 
     uint16_t max_stack(ItemId id) const
@@ -227,9 +238,11 @@ inline const char *item_kind_of(const ItemRegistry &items, int id)
     const ItemDef &d = items.get((ItemId)id);
     if (d.places != kAir) return "block";
     if (d.wear != 0) return "wear";
+    if (d.counts != 0) return d.counts == 2 ? "weapon" : "tool";
     const bool digs = d.dig_level > 0 || !d.digs.empty() || d.dig_speed > 1.0f;
     if (digs) return "tool";   // an axe strikes too, and is still a tool
-    return d.damage > 0 ? "weapon" : "item";
+    if (d.damage > 0) return "weapon";
+    return d.durability > 0 ? "tool" : "item";   // a hoe, shears: it wears out with use
 }
 
 } // namespace cnp

@@ -11,7 +11,7 @@ N.mode = "ponte"                             -- "ponte": waiting on her deck; "n
 N.x, N.z, N.yaw, N.v, N.roll, N.pitch, N.shake = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
 N.part = 0
 N.clock = 0.0
-N.jacket = false
+N.coat = false                                -- the one who looks has the lab coat on
 -- mare.luau's, for the camera and for what one runs into.
 N.fish = { x = 0.0, y = 0.0, z = 0.0, yaw = 0.0, on = false, does = "" }
 local BACK = -3.5
@@ -78,8 +78,8 @@ core.event.on("core:net_message", function(ev)
     elseif w[1] == "grida" then cry, cry_t = w[2], 6.5
     elseif w[1] == "voce" then
         lie, lie_t, lie_x = w[2], 5, 0.3 + math.random() * 0.4
-    elseif w[1] == "giacca" then
-        N.jacket = true
+    elseif w[1] == "camice" then
+        N.coat = true
         core.view(4)
     end
 end)
@@ -187,7 +187,7 @@ core.event.on("core:tick", function(ev)
     N.clock += dt
     if again > 0 then
         again -= dt
-        if again <= 0 and N.mode ~= "nave" then core.view(if N.mode == "piedi" then (if N.jacket then 4 else 5) else 0) end
+        if again <= 0 and N.mode ~= "nave" then core.view(if N.mode == "piedi" then (if N.coat then 4 else 5) else 0) end
     end
     title_t -= dt
     cry_t -= dt

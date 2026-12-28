@@ -4584,6 +4584,23 @@ int host_item_returns(void *ud, const char *item, const char *back)
     return 1;
 }
 
+int host_item_counts_as(void *ud, const char *item, const char *kind)
+{
+    const std::string k = kind ? kind : "";
+    if (!item || (k != "tool" && k != "weapon" && !k.empty())) {
+        std::printf("[mod] item_counts_as: \"tool\", \"weapon\" or nothing, not \"%s\"\n", k.c_str());
+        return 0;
+    }
+    ItemRegistry &items = static_cast<ServerState *>(ud)->items;
+    const ItemId id = items.find(item);
+    if (id == kNoItem) {
+        std::printf("[mod] item_counts_as: no item \"%s\"\n", item);
+        return 0;
+    }
+    items.set_counts(id, k == "weapon" ? 2 : k == "tool" ? 1 : 0);
+    return 1;
+}
+
 int host_show_item(void *ud, int x, int y, int z, int item)
 {
     ServerState *s = static_cast<ServerState *>(ud);
@@ -8245,6 +8262,7 @@ int serve_room(int argc, char **argv)
         host.item_leaves      = host_item_leaves;
         host.item_dye         = host_item_dye;
         host.item_returns     = host_item_returns;
+        host.item_counts_as   = host_item_counts_as;
         host.worn_id          = host_worn_id;
         host.worn_set_id      = host_worn_set_id;
         host.held_id          = host_held_id;
