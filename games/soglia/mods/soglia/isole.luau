@@ -12,6 +12,10 @@
 --   3  from under it is shut, but the palm has a crack: higher than it, on her,
 --      and down on the crack in a dive.
 --
+-- And with the core bare there is the eye of the cyclone: on the Manta, round the hand through six charged clouds, each nearer than
+-- the last and higher. Her pack comes; the wind takes up the islands that came down and throws them at the core; and whoever is up
+-- there goes down on it with all that lightning.
+--
 -- Whoever falls out of the world is caught.
 local C = require("./corpo")
 local L = require("./layout")
@@ -22,12 +26,14 @@ local I, G = P.I, L.G
 local X = M.LIST[I].x
 W.I = I
 W.PER = 4                                   -- hits on the core each time it is open
+W.late = 0.0
 W.title = "fulmini"
 local NEED = 100
 local AGAIN = 12.0                          -- till a cloud is charged anew
 local FOOT, WING, RIDES = 0, 1, 2           -- how a player goes
 
 core.register_model("soglia:manta", "manta.gltf")
+core.register_model("soglia:monte", "monte.gltf")
 core.register_mob("soglia:gufo", core.register_model("soglia:owlman", "owlman.gltf"), 1000, 2.2, "worker", 0, 1.6, 1, "", 1, 0, true, 0, false, "soglia:never")
 core.register_mob("soglia:gufo_vola", core.register_model("soglia:owlman_vola", "owlman.gltf"), 1000, 6, "worker", 0, 1.6, 1, "", 1, 0, false, 1, false, "soglia:never")
 core.register_mob("soglia:vento", core.register_model("soglia:squall", "squall.gltf"), 14, 5, "worker", 0, 1.6, 1.2, "", 1, 0, false, 2.5, false, "soglia:never")
@@ -35,6 +41,7 @@ core.register_mob("soglia:vento", core.register_model("soglia:squall", "squall.g
 type Battle = {
     there: (i: number) -> { number }, tells: (i: number, text: string) -> (), sound: (i: number, name: string) -> (),
     hurts: (p: number, n: number) -> (), bares: (i: number) -> (), points: (i: number) -> number, count: () -> number, open: (i: number) -> boolean,
+    core: (i: number, n: number) -> (), holds: (i: number, secs: number) -> (), waits: (i: number, secs: number) -> (), alone: (i: number, secs: number) -> (),
 }
 type Flyer = { how: number, hold: number, stands: number, rod: number, charged: boolean, vx: number, vy: number, vz: number, x: number, y: number, z: number, seen: boolean, turned: number }
 type Squall = { id: number, x: number, y: number, z: number, away: number }
@@ -55,6 +62,9 @@ local bolts: { Bolt } = {}
 local said: { { t: number, who: string, text: string } } = {}
 local spoken = 0.0
 local after: { { t: number, run: () -> () } } = {}
+-- The eye. k: the cloud that is next, 7 once all are done; at: since when; hurled: how many islands; done: someone has dived.
+local eye = { k = 1, at = 0.0, since = 0.0, hurled = 0, done = false }
+local prize = false                         -- the act after this one is half done
 
 function W.mine(id: number): boolean
     local kind = core.mob_kind(id)
@@ -68,7 +78,7 @@ local function rides(): number
     for _, f in fly do if f.how == RIDES then n += 1 end end
     return n
 end
-local function waits(): boolean return phase ~= "" and phase ~= "fine" and round() >= 2 and (rides() == 0 or #B.there(I) > rides()) end
+local function waits(): boolean return phase ~= "" and phase ~= "fine" and (round() >= 2 or phase == "aperto") and (rides() == 0 or #B.there(I) > rides()) end
 local function sends()
     for _, p in B.there(I) do
         local f = fly[p]
@@ -305,6 +315,83 @@ local function dives(p: number)
     cracked(50)
     sends()
 end
+-- ------------------------------------------------ the eye of the cyclone
+local function storm()
+    B.tells(I, string.format("isole_occhio\t%d\t%.2f\t%d", eye.k, eye.at, if eye.done then 1 else 0))
+end
+local function left(): number return W.PER - B.points(I) % W.PER end
+local function circles(list: { number })
+    if phase ~= "aperto" or eye.done then return end
+    if eye.k <= #P.EYE then
+        -- It stays open as long as somebody is at it, and for as long as it takes to get on her.
+        if T - eye.at < P.PATIENCE and T - eye.since < 80 then B.holds(I, 3) end
+        local gx, gy, gz = P.eye(eye.k)
+        for _, p in list do
+            local f = flyer(p)
+            if f.how ~= RIDES or (f.x - X - gx) ^ 2 + (f.y - G - gy) ^ 2 + (f.z - gz) ^ 2 > P.EYE_R * P.EYE_R then continue end
+            eye.k += 1
+            eye.at = T
+            f.charged = true
+            core.play_sound("soglia:scarica", f.x, f.y, f.z)
+            B.sound(I, "manta_say")
+            if eye.k <= #P.EYE then
+                -- The wind is going the same way.
+                local nx, ny, nz = P.eye(eye.k)
+                local dx, dy, dz = X + nx - f.x, G + ny - f.y, nz - f.z
+                local d = math.max(1, math.sqrt(dx * dx + dy * dy + dz * dz))
+                core.player_launch(p, dx / d * 24, dy / d * 24 + 2, dz / d * 24, 1.0)
+            end
+            hush()
+            if eye.k == 2 then says(0, "Il vento gira con voi! Avanti, più stretti!")
+            elseif eye.k == 4 then says(0, "Hoo! Ha chiamato le altre. Arriva il branco!")
+            elseif eye.k == 7 then
+                eye.hurled = 0
+                B.holds(I, P.DIVES + 16)
+                B.waits(I, P.DIVES + 18)
+                B.alone(I, P.DIVES + 16)
+                core.player_launch(p, 0, 14, 0, 1.0)
+                B.sound(I, "thunder")
+                says(0.1, "Quelle sono le nostre isole! Le tira su!")
+            end
+            sends()
+            storm()
+            break
+        end
+        return
+    end
+    while eye.hurled < 4 and T >= eye.at + P.HURLS[eye.hurled + 1] do
+        eye.hurled += 1
+        B.sound(I, "botto")
+        sound("boom", 0, 60, -12)
+        -- All of it but one, between them.
+        local n = left() - 1
+        if eye.hurled == 2 then n = (n + 1) // 2 elseif eye.hurled ~= 4 then n = 0 end
+        if n > 0 then B.core(I, n) end
+        if phase ~= "aperto" then return end
+        if eye.hurled == 4 then
+            hush()
+            says(0, "Adesso voi! Giù a picco, col fulmine addosso!")
+        end
+    end
+    if T < eye.at + P.DIVES then return end
+    local x, y, z = body()
+    for _, p in list do
+        local f = flyer(p)
+        if f.how ~= RIDES or f.vy > -8 or (f.x - x) ^ 2 + (f.z - z) ^ 2 > P.MOUTH ^ 2 or math.abs(f.y - y - P.CORE_UP - P.DEPTH) > 11 then continue end
+        eye.done, eye.at = true, T
+        f.charged = false
+        W.late = 4.5
+        storm()
+        B.tells(I, string.format("isole_tuffo\t%.1f\t%.1f\t%.1f", x, y + P.CORE_UP, z))
+        B.sound(I, "cannonata")
+        B.sound(I, "thunder")
+        f.hold = T + 2.5
+        core.player_launch(p, 0, 20, 0, 1.6)
+        prize = true
+        later(0.25, function() if phase == "aperto" then B.core(I, left()) end end)
+        return
+    end
+end
 function W.cracks(_: number) end            -- its seams are out of reach of a shot: it is the storm's to crack
 
 -- ------------------------------------------------ how it goes
@@ -338,6 +425,10 @@ local function comes(): boolean
 end
 local function begins(first: boolean)
     cracks, dived, bolts = 0, 0, {}
+    W.late = 0
+    local ahead = prize and round() > 1
+    prize = false
+    if ahead then cracks = 50 end
     lit, full = { 0, 0, 0, 0 }, { 0, 0, 0, 0, 0, 0 }
     local r = round()
     for _, f in fly do f.charged = false end
@@ -357,10 +448,10 @@ local function begins(first: boolean)
     elseif r == 2 then
         says(0.4, "Le isole sono finite. Resta lei.")
         says(0, "Non ha mai attaccato nessuno: difendeva casa. Adesso vi lascia salire.")
-        says(0, "Passate nelle nubi cariche, poi addosso alla mano!")
+        says(0, if ahead then "Quel tuffo l'ha già aperta a metà! Nelle nubi cariche, poi addosso alla mano!" else "Passate nelle nubi cariche, poi addosso alla mano!")
     else
         says(0.4, "Da sotto è chiusa. Ma nel palmo ha una crepa.")
-        says(0, "Salite più in alto di lei. Poi giù, a picco.")
+        says(0, if ahead then "Ne basta uno: il vostro fulmine è ancora lì dentro. Poi giù, a picco." else "Salite più in alto di lei. Poi giù, a picco.")
     end
 end
 function W.opened()
@@ -368,6 +459,9 @@ function W.opened()
     goes("aperto")
     hush()
     says(0.4, if round() >= 2 then "È aperta! La Manta vi porta fin dentro!" else "È aperta! Mirate al nocciolo!")
+    says(0, if rides() > 0 then "O giratele intorno, di nube in nube: il ciclone verrà con voi!" else "O saltate sulla Manta, oltre il bordo: ha un'idea!")
+    eye = { k = 1, at = T, since = T, hurled = 0, done = false }
+    storm()
 end
 function W.hidden()
     local r = round()
@@ -380,13 +474,16 @@ function W.closed()
     after, bolts = {}, {}
     hush()
     for _, s in winds do core.mob_hurt(s.id, 99, s.x, s.z) end
-    says(1.0, "Hoo. Adesso il cielo è solo cielo.")
-    later(4.6, clears)
+    local long = if eye.done then 2.0 else 0
+    prize = false
+    says(1.0 + long, "Hoo. Adesso il cielo è solo cielo.")
+    later(4.6 + long, clears)
 end
 function W.resets()
     if B == nil then return end
     clears()
     phase, was, empty = "", 1, 0
+    prize, W.late, eye.k = false, 0, 1
 end
 function W.lure(): (number?, number?) return nil, nil end
 function W.caught() end
@@ -536,6 +633,7 @@ function W.tick(t: number, dt: number, battle: Battle)
         if phase ~= "lotta" then continue end
         if r == 1 then rods(p, dt) elseif r == 2 then clouds(p) else dives(p) end
     end
+    circles(list)
     strikes(list)
     blows(list, dt)
     waves -= dt

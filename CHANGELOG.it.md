@@ -36,12 +36,13 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   nocciolo. Oppure si lancia Dado (tasto destro): è un dado, rimbalza da una parete all'altra, e ogni volta che gli si gira la stanza sotto ricade sul nocciolo più grande. È truccato. Per i mod: `core.view_roll(gradi, true)` inclina la vista in prima persona.
 - **La valle della battaglia** (`/battaglia 6`). Rossi e blu insieme contro la legione e contro la mano, che cala come un pugno
   di blocchi: farla cadere sulle cariche, portare i colpi dei rossi al carro dei blu, salirle sulle nocche mentre Basoalth la
-  tiene giù.
+  tiene giù. A nocciolo scoperto, la tregua: si tiene lo sguardo su tre segni, rossi e blu sparano insieme, e Basoalth scaglia nel nocciolo un pezzo di montagna coi soldati sopra.
 - **La Secca della battaglia** (`/battaglia 1`). Sulla Morsalto riparata, con Vela a prua: quattro fari che sparano raggi
   sul mare e si abbattono a bordate, navi nemiche che combattono e si affondano, si speronano o si trascinano con l'arpione, poi di prua nel varco che il suo urlo tiene fermo.
   A nocciolo scoperto, tenendogli la prua contro, Vela riempie i polmoni, apre il mare con un urlo, e le navi affondate risalgono tutto attorno, sparano insieme e lo speronano.
 - **Le isole della battaglia** (`/battaglia 7`). In aria, con ali e correnti: parafulmini su isole che poi crollano, nubi cariche in
-  groppa alla Manta, un tuffo sulla crepa nel palmo.
+  groppa alla Manta, un tuffo sulla crepa nel palmo. A nocciolo scoperto, l'occhio del ciclone: sei nubi cariche in cerchio, arriva il
+  branco, il vento scaglia le isole crollate, e si chiude in picchiata col fulmine addosso.
 - **Il cimitero e la wasteland della battaglia** (`/battaglia 3`, `/battaglia 4`): i due lati dello stesso muro. Nel cimitero, in terza
   persona, la combo lancia in aria i pezzi del muro e Lisandra li falcia; nella wasteland il muro gira in mezzo a una strada ad anello, e
   dal buggy gli si strappano le piastre con l'arpione, con le copie di Tobia lanciate negli ingranaggi. Un colpo buono da una parte apre
@@ -56,7 +57,7 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   mezzo minuto si gioca in un pezzo di un altro mondo, con la sua telecamera e le sue regole: parkour, kart, sparatutto, piattaforme, arena,
   tower defense, landa, backrooms. Chi la supera rallenta il nemico. Per i mod: `core.body_parkour`, il parkour a un giocatore solo.
 - **Il più alto e la fine** (`games/soglia`): l'ultima tacca si combatte sull'anello, contro la copia più alta dell'ingegnere, che ha le armi e
-  l'aspetto di chi la combatte: ognuno, sul proprio schermo, vede sé stesso. Rotta la sua guardia si cade in uno dei mondi chiusi, e chi ci ha combattuto gli toglie un attrezzo. Poi il velo, la leva e gli sposi. `/battaglia 9`.
+  l'aspetto di chi la combatte: ognuno, sul proprio schermo, vede sé stesso. Rotta la sua guardia si cade in uno dei mondi chiusi, e chi ci ha combattuto gli toglie un attrezzo. A mani vuote si aprono sette squarci: si chiamano gli alleati uno alla volta, ognuno rifà la sua mossa, poi tutti insieme. Poi il velo, la leva e gli sposi. `/battaglia 9`.
 - **Il ventre** (`games/soglia`): chiusi i sette mondi la soglia inghiotte chi c'è sopra. Cinque stanze al buio, dove si segue l'urlo di Vela e
   non le voci, e i ricordi della copia più alta dell'ingegnere. `/battaglia 8`.
 - **Nel cimitero della battaglia si colpisce solo con armi e attrezzi**, compresi quelli dei mod. Per i mod: `core.item_counts_as` dice che un

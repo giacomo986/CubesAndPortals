@@ -22,6 +22,18 @@ P.STANDS = 1.2                              -- seconds by a rod for it to catch
 P.HOLDS = 5.0                               -- and those its island holds after
 P.FALLS = 3.0                               -- and those it takes to come down
 
+-- The eye of the cyclone (isole.luau, isole_ciclone.luau): six charged clouds round the open hand, each nearer and higher than the
+-- one before: which way from its middle, how far, how high. How near one has to go; seconds till the storm loses heart.
+P.EYE = { { 1.57, 60, 26 }, { 0.62, 58, 40 }, { -0.33, 56, 54 }, { -1.28, 53, 68 }, { -2.23, 50, 82 }, { -3.18, 46, 96 } }
+P.EYE_R, P.PATIENCE = 9.5, 16
+P.CORE_UP = 31.2                            -- the core's middle over the body's base
+-- From the last of them: when each of the four islands hits, how long it flies; when one may dive, and how deep, over the core.
+P.HURLS, P.HURL, P.DIVES, P.DEPTH, P.MOUTH = { 2.6, 3.4, 4.2, 5.0 }, 0.8, 5.0, 24, 17
+function P.eye(k: number): (number, number, number)
+    local e = P.EYE[k]
+    return 0.5 + math.cos(e[1]) * e[2], e[3], -12 + math.sin(e[1]) * e[2]
+end
+
 local function rough(x: number, z: number): number
     return math.sin(x * 0.9 + z * 0.35) * 0.8 + math.sin(z * 0.8 - x * 0.5) * 0.8
 end

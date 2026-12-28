@@ -14,6 +14,10 @@
 --      the knuckles, and at the crack on top.
 --
 -- What is done to the seams, or to the echo, makes it angry: it strikes at once.
+--
+-- And with the core bare there is the truce: whoever is there shows them where, by keeping their look on a place of the hand till it
+-- is marked. The blues fire at the first and the reds at the second; at the third, both, and Basoalth pulls up a piece of his own
+-- mountain, they climb on it, and he throws it.
 local L = require("./layout")
 local M = require("./mondi")
 local P = require("./valle_pianta")
@@ -22,6 +26,7 @@ local I, G = P.I, L.G
 local X = M.LIST[I].x
 W.I = I
 W.PER = 4                                   -- hits on the core each time it is open
+W.late = 0.0
 local NEED = 100                            -- how cracked it has to be
 local ANGRY = 16                            -- what it stands on the seams before it strikes
 local EVERY = 6.0                           -- seconds in the air between two blows
@@ -33,11 +38,12 @@ core.register_mob("soglia:rosso", core.register_model("soglia:soldier_red", "sol
 core.register_mob("soglia:zombie", core.register_model("soglia:zombie", "zombie.gltf"), 24, 3.0, "worker", 0, 1.6, 1, "", 1, 0, true, 0, false, "soglia:never")
 core.register_item("soglia:fucile", 1)
 core.register_model("soglia:fucile_held", "rifle_held.gltf")
-for _, n in { "tank_hull", "tank_turret", "tank_gun", "heli", "mg", "mg_tripod", "shell", "basoalth_giant", "jeep_wreck", "tank_wreck" } do core.register_model("soglia:" .. n, n .. ".gltf") end
+for _, n in { "tank_hull", "tank_turret", "tank_gun", "heli", "mg", "mg_tripod", "shell", "basoalth_giant", "jeep_wreck", "tank_wreck", "monte" } do core.register_model("soglia:" .. n, n .. ".gltf") end
 
 type Battle = {
     there: (i: number) -> { number }, tells: (i: number, text: string) -> (), sound: (i: number, name: string) -> (),
     hurts: (p: number, n: number) -> (), bares: (i: number) -> (), points: (i: number) -> number, count: () -> number, open: (i: number) -> boolean,
+    core: (i: number, n: number) -> (), holds: (i: number, secs: number) -> (), waits: (i: number, secs: number) -> (), alone: (i: number, secs: number) -> (),
 }
 type Fist = { x: number, z: number, at: number, up: number, landed: boolean, solid: boolean, held: boolean }
 type Man = { id: number, who: string, cool: number }
@@ -57,6 +63,9 @@ local legion: { Dead } = {}
 local said: { { t: number, who: string, text: string } } = {}
 local spoken = 0.0
 local after: { { t: number, run: () -> () } } = {}
+-- The truce. k: the place being marked, 4 once all are; full: how well; at: since when all are, or the last was; since: when it opened.
+local truce = { k = 1, full = 0.0, at = 0.0, since = 0.0, told = 0.0, blows = 0 }
+local prize = false                         -- the act after this one is half done
 
 function W.mine(id: number): boolean
     local kind = core.mob_kind(id)
@@ -228,6 +237,10 @@ end
 local function begins(first: boolean)
     cracks, anger, loaded, fires, carries, charges = 0, 0, 0, 0, {}, { 0, 0, 0 }
     next_fist = T + 5
+    W.late = 0
+    local ahead = prize and round() > 1
+    prize = false
+    if ahead and round() == 2 then loaded = 1 elseif ahead then cracks = 50 end
     goes("lotta")
     if not first then return end
     local r = round()
@@ -239,10 +252,11 @@ local function begins(first: boolean)
         says(0.4, "rosso", "Cariche finite. E il carro dei blu è senza colpi.")
         says(0, "blu", "I colpi li hanno i rossi. Qualcuno ce li porti!")
         says(0, "rosso", "Prendeteli. Eravamo la stessa guarnigione, una volta.")
+        if ahead then says(0, "blu", "Uno lo hanno già caricato loro. Tornando.") end
     else
         says(0.4, "blu", "Si muove qualcosa, là dentro. È grosso.")
         says(0, "basoalth", "QUESTA MANO MI HA INGHIOTTITO. ADESSO LA TENGO IO.")
-        says(0, "rosso", "Basoalth! Sparate... no, fermi. Sta con noi?")
+        says(0, "rosso", if ahead then "La montagna l'ha già crepata a metà. Finiamola." else "Basoalth! Sparate... no, fermi. Sta con noi?")
     end
 end
 function W.opened()
@@ -250,6 +264,8 @@ function W.opened()
     goes("aperto")
     hush()
     says(0.4, if math.random() < 0.5 then "rosso" else "blu", "È aperta! Fuoco, tutti insieme!")
+    says(0, "blu", "Fateci vedere dove: tenete lo sguardo sul segno!")
+    truce = { k = 1, full = 0, at = T + 1.5, since = T, told = 0, blows = 0 }
 end
 function W.hidden()
     local r = round()
@@ -264,13 +280,16 @@ function W.closed()
     hush()
     carries = {}
     for _, s in legion do core.mob_hurt(s.id, 99, s.x, s.z) end
-    says(1.0, "basoalth", "ERA MIA. LA SCHEGGIA, E LA FINE.")
-    later(4.6, clears)
+    local long = if truce.k == 4 then 2.6 else 0
+    says(1.0 + long, "basoalth", "ERA MIA. LA SCHEGGIA, E LA FINE.")
+    prize = false
+    later(4.6 + long, clears)
 end
 function W.resets()
     if B == nil then return end
     clears()
     phase, was, empty = "", 1, 0
+    prize, truce.k, truce.at, W.late = false, 1, 0, 0
 end
 function W.lure(): (number?, number?) return nil, nil end
 function W.caught() end
@@ -360,7 +379,12 @@ local function shoots()
         local tx, ty, tz = X + (math.random() - 0.5) * 16, G + 18 + math.random() * 10, -36
         local f = fist
         if prey then tx, ty, tz = prey.x, prey.y + 1.2, prey.z
-        elseif f and f.landed then tx, ty, tz = X + f.x, G + 3, f.z end
+        elseif f and f.landed then tx, ty, tz = X + f.x, G + 3, f.z
+        elseif phase == "aperto" then
+            -- At the same thing, all of them.
+            local a, b, c = P.mark(if truce.k == 4 then 1 else truce.k, T)
+            tx, ty, tz = X + (if truce.k == 4 then 0.5 else a) + math.random() * 2 - 1, G + (if truce.k == 4 then 17 else b) + math.random() * 2 - 1, c
+        end
         m.cool = T + (if prey then 1.1 else 0.7) + math.random() * 0.8
         core.mob_face(m.id, tx, tz)
         core.mob_act(m.id, "fire", "soglia:fucile")
@@ -369,6 +393,88 @@ local function shoots()
         if prey then core.mob_hurt(prey.id, 5, x, z) end
     end
 end
+-- ------------------------------------------------ the truce
+local function salvo(k: number)
+    local mx, my, mz = P.mark(k, T + P.HITS)
+    B.tells(I, string.format("valle_salva\t%d\t%.2f\t%.1f\t%.1f\t%.1f", k, T, X + mx, G + my, mz))
+    later(P.SALVO, function()
+        if k == 1 then sound("cannone", P.TANK[1], 2, P.TANK[2]) else for n = 0, 3 do later(n * 0.12, function() sound("lancio", P.DUMP[1], 2, P.DUMP[2]) end) end end
+    end)
+    later(P.HITS, function()
+        if phase ~= "aperto" then return end
+        booms(mx, my, mz, 11)
+        B.core(I, 1)
+    end)
+end
+local function truces()
+    truce.k, truce.at, truce.blows = 4, T, 0
+    B.holds(I, P.BLOWS[2] + 6)
+    B.waits(I, P.BLOWS[2] + 8)
+    B.alone(I, P.BLOWS[2] + 4)
+    W.late = 5.5
+    B.tells(I, string.format("valle_tregua\t%.2f", T))
+    hush()
+    says(0.1, "blu", "Tregua?")
+    spoken = T + 1.5
+    says(0, "rosso", "Tregua. Tutti su!")
+    later(0.4, function() B.sound(I, "giant_roar") end)
+    later(P.CLIP + 1.4, function() sound("boom", -22, -4, -26) end)
+    spoken = math.max(spoken, T + P.BOARD - 0.4)
+    says(0, "basoalth", "ERA LA MIA MONTAGNA. RENDETELA UTILE.")
+    later(P.THROWS - 0.1, function() B.sound(I, "giant_roar") end)
+end
+local function marks(list: { number }, dt: number)
+    if phase ~= "aperto" then return end
+    if truce.k == 4 then
+        while truce.blows < 2 and T >= truce.at + P.BLOWS[truce.blows + 1] do
+            truce.blows += 1
+            local left = W.PER - B.points(I) % W.PER
+            -- All but one with the rock, and that one with what is in it.
+            B.sound(I, "botto")
+            sound("cannonata", 0, 16, -40)
+            if truce.blows == 1 then prize = true end
+            local n = if truce.blows == 1 then left - 1 else 1
+            if n > 0 then B.core(I, n) end
+            if phase ~= "aperto" then break end
+        end
+        return
+    end
+    if T < truce.at then return end
+    if T - truce.since < 30 then B.holds(I, 3) end
+    local x, y, z = P.mark(truce.k, T)
+    local on = false
+    for _, p in list do
+        local px, py, pz = core.player_pos(p)
+        local lx, ly, lz = core.player_look(p)
+        if px == nil or lx == nil then continue end
+        local dx, dy, dz = X + x - px, G + y - py - 1.6, z - pz
+        local far = math.sqrt(dx * dx + dy * dy + dz * dz)
+        local along = (dx * lx + dy * ly + dz * lz) / far
+        if along > 0.9 and far * math.sqrt(math.max(0, 1 - along * along)) < P.AIM and core.raycast(px, py + 1.6, pz, lx, ly, lz, 24) == nil then on = true end
+    end
+    truce.full = math.clamp(truce.full + (if on then dt / P.LOCKS else -dt * 0.35), 0, 1)
+    if truce.full >= 1 then
+        local k = truce.k
+        truce.full, truce.k = 0, k + 1
+        B.sound(I, "avviso")
+        hush()
+        if k == 3 then
+            truces()
+            return
+        end
+        says(0, if k == 1 then "blu" else "rosso", if k == 1 then "Segnato! Carro, fuoco!" else "Sul segno dei blu: fuoco! Mai detto prima.")
+        salvo(k)
+        truce.at = T + 1.0
+    end
+    truce.told -= dt
+    if truce.told <= 0 then
+        truce.told = 0.1
+        B.tells(I, string.format("valle_segno\t%d\t%.2f\t%d", truce.k, truce.full, if on then 1 else 0))
+    end
+end
+-- Nobody else's shots get through the men on their way.
+function W.reaches(_x: number, _y: number, _z: number): boolean return truce.k < 4 end
+
 local function shells(list: { number })
     if round() ~= 2 then return end
     for _, p in list do
@@ -445,6 +551,7 @@ function W.tick(t: number, dt: number, battle: Battle)
     marches(list, dt)
     shoots()
     if phase == "lotta" then shells(list) end
+    marks(list, dt)
     sweep -= dt
     if sweep > 0 then return end
     sweep = 0.5

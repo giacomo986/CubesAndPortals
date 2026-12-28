@@ -124,6 +124,8 @@ core.event.on("core:net_message", function(ev)
     if ev.text == "spara" then B.shoots(ev.player) return end
     if ev.text == "mena" then B.strikes(ev.player) return end
     if ev.text == "leva" then H.pulls(ev.player) return end
+    local called = string.match(ev.text :: string, "^chiama\t(%d)$")
+    if called then H.calls(ev.player, tonumber(called) or 0) return end
     if ev.text == "usa" then S.uses(ev.player) return end
     if ev.text == "congegno" then V.lights(ev.player) return end
     if ev.text == "lancia" then B.throws(ev.player) return end

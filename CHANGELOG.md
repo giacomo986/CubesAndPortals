@@ -37,11 +37,13 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   `core.view_roll(degrees, true)` tips the view from the eye.
 - **The battle's valley** (`/battaglia 6`). Reds and blues together against the legion and the hand, which comes down as a fist
   of blocks: have it land on the charges, carry the reds' shells to the blues' tank, climb its knuckles while Basoalth holds it.
+  With the core bare, the truce: keep your eyes on three marks, reds and blues fire together, and Basoalth throws a piece of his mountain at the core with the soldiers on it.
 - **The Secca's battle** (`/battaglia 1`). On the mended Morsalto, with Vela at the bow: four lighthouses that throw rays over
   the sea, brought down with broadsides; enemy ships that fight, to sink, ram or tow with the harpoon; then bow first through the gap her scream holds still.
   With the core bare, keep the bow on it: Vela fills her lungs, screams the sea open, and the ships it sank come up all round it, fire together, and ram it.
 - **The battle's islands** (`/battaglia 7`). In the air, on wings and currents: lightning rods on islands that then come down,
-  charged clouds on the Manta's back, a dive on the crack in the palm.
+  charged clouds on the Manta's back, a dive on the crack in the palm. With the core bare, the eye of the cyclone: six charged clouds in
+  a ring, the pack comes, the wind hurls the fallen islands, and it ends in a dive with the lightning on you.
 - **The battle's graveyard and wasteland** (`/battaglia 3`, `/battaglia 4`): two sides of one wall. In the graveyard, in third person, a
   combo throws pieces of it up to Lisandra, who reaps them; in the wasteland it runs round a ring road, and from a buggy its plates are
   torn off with the harpoon, with Tobia's copies thrown into its gears. A good blow on one side opens a weak spot on the other.
@@ -56,7 +58,7 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   and for half a minute one plays in a piece of another world, with its camera and its rules: parkour, karts, shooter, platformer, arena, tower
   defense, moor, backrooms. Winning one slows the enemy down. For mods: `core.body_parkour`, parkour for a single player.
 - **The tallest, and the end** (`games/soglia`): the last notch is fought on the ring, against the taller copy of the engineer, who has the weapons
-  and the looks of whoever fights him: each player sees themselves. His guard broken, the fight falls into one of the closed worlds, and whoever fought there takes a tool from him. Then the veil, the lever, and the bride and groom. `/battaglia 9`.
+  and the looks of whoever fights him: each player sees themselves. His guard broken, the fight falls into one of the closed worlds, and whoever fought there takes a tool from him. With his hands empty, seven rifts open: call the allies one at a time, each does their move again, then all together. Then the veil, the lever, and the bride and groom. `/battaglia 9`.
 - **The belly** (`games/soglia`): with the seven worlds shut the threshold swallows whoever is on it. Five rooms in the dark, where one follows
   Vela's scream and not the voices, and what the taller copy of the engineer remembers. `/battaglia 8`.
 - **In the battle's graveyard only weapons and tools strike**, those of mods included. For mods: `core.item_counts_as` says an item is a

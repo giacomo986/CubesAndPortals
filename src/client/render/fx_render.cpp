@@ -321,7 +321,9 @@ void main()
         float arcd = 1.0 + 0.06 + 0.18 * noise(vec2(qa * 4.0, jump));
         float arc  = exp(-pow((d - arcd) * 55.0, 2.0)) * step(0.62, noise(vec2(qa * 2.2, jump + 9.0)))
                    * smoothstep(1.0, 1.04, d) * wide;
-        float halo = exp(-max(d - 1.0, 0.0) * 4.5) * (1.0 - inside) * 0.45;
+        // Gone before the quad ends, or the light round a rift is a square.
+        float halo = exp(-max(d - 1.0, 0.0) * 4.5) * (1.0 - inside) * 0.45
+                   * smoothstep(1.0, 0.7, abs(uv.x)) * smoothstep(1.0, 0.88, abs(uv.y));
         vec3  rim  = mix(uColor.rgb, vec3(1.0), clamp(band * band, 0.0, 1.0) * 0.85);
         rc = mix(rc, uColor.rgb * 1.2, halo * (1.0 - ra));
         ra = max(ra, halo);

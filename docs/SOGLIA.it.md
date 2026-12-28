@@ -204,6 +204,14 @@ Crepata abbastanza si apre, e il nocciolo resta scoperto per quattro colpi.
 3. **Basoalth.** Inghiottito con la scheggia, tiene giù il pugno da dietro per 10 secondi: si sale dalle nocche e si colpisce la
    crepa in cima.
 
+**Tregua** (la supermossa della valle, chiesta da Giacomo il 28 dicembre). A nocciolo scoperto compaiono, uno alla volta, tre segni
+sulla mano: basta tenerci lo sguardo per 1,5 secondi (il secondo e il terzo si muovono), con qualunque cosa in mano. Al primo sparano i
+blu, al secondo i rossi: una tacca ciascuno. Al terzo è tregua: Basoalth strappa un pezzo della sua montagna, quattro rossi e quattro
+blu ci saltano sopra (l'ultimo rosso resta appeso e lo tira su un blu), lui la scaglia nel nocciolo, loro si buttano un attimo prima,
+ognuno col paracadute dell'altra parte, e la carica rimasta sopra esplode. Vale quel che manca all'atto, e lascia l'atto dopo già
+cominciato: un colpo nel carro, oppure la mano crepata a metà. Tempi e posti in `valle_pianta.luau`, regole in `valle.luau` (`marks`,
+`truces`), disegno in `valle_tregua.luau`; animazioni `tre_*` e montagna: `tools/make_tregua_clips.py`.
+
 Dietro i sacchi al centro c'è una **mitragliatrice** per chi non ha niente per sparare. `/battaglia 6 1`, `6 2`, `6 3`. Codice:
 `valle.luau` (server), `valle_pianta.luau` (campo e pugno), `valle_schermo.luau`. Modelli e suoni sono quelli dell'assalto.
 Battute, numeri e atti sono proposte di Claude; che Basoalth afferri la mano da dentro è nel piano approvato.
@@ -221,6 +229,13 @@ spingono, e due uomini gufo in volo le colpiscono. Chi cade non muore: lo ripren
 3. **Il tuffo.** Si sale più in alto della mano e si picchia sulla crepa nel palmo, due volte.
 
 A nocciolo scoperto la Manta porta fin dentro la gabbia, così ci arriva anche chi ha solo la spada. `/battaglia 7 1`, `7 2`, `7 3`.
+
+**L'occhio del ciclone** (28 dicembre, chiesto da Giacomo). A nocciolo scoperto, in groppa alla Manta, si attraversano sei nubi cariche in cerchio
+attorno alla mano: a ogni nube il vento gira più forte, alla quarta arriva un branco di mante. Alla sesta il ciclone solleva le isole crollate e
+le scaglia; intanto si viene portati in alto, e si chiude con un tuffo sul nocciolo col fulmine addosso. Vale un atto intero e una parte del
+seguente; se ci si ferma per 16 secondi il ciclone si spegne e si ricomincia. Provarla: `/battaglia 7 1`, poi `/battaglia apri 7`.
+Codice: `P.EYE` in `isole_pianta.luau`, `isole_ciclone.luau` (quello che si vede).
+
 Codice: `isole.luau` (server), `isole_pianta.luau` (isole, correnti, nubi), `isole_schermo.luau`. Il volo in groppa è del motore:
 `core.body_glide` e `core.body_balloon` insieme. Battute, numeri e atti sono proposte di Claude; Manta da cavalcare, parafulmini e
 tuffo erano nel piano approvato.
@@ -288,6 +303,11 @@ altrettanti attrezzi già tolti, `9 8` dal punto più basso, `9 9` dalla leva).
 | Isole | salto | si esce dal cerchio | la Manta |
 
 * **A mani vuote** gli escono di dosso i pezzi delle sentinelle: un braccio che gira basso o alto (salto o accovacciati) e le torri.
+* **Tutti insieme** (28 dicembre, chiesto da Giacomo). A mani vuote e con la guardia a poco più di metà, attorno a lui si aprono sette squarci
+  con dentro chi ha combattuto. Si guarda uno squarcio e si preme il tasto destro: quello rifà in piccolo la propria mossa, in due secondi e
+  mezzo. L'ordine lo sceglie chi gioca; se nessuno chiama, dopo qualche secondo vanno da soli. Intanto lui continua con le torri. Fatti tutti
+  e sette colpiscono insieme, e si passa al punto più basso. Gli sposi restano ognuno nel proprio squarcio, ai due capi, e non si vedono.
+  Codice: `tutti_pianta.luau`, `alto_tutti.luau`, `H.calls` in `alto.luau`. Provarla: `/battaglia 9 7`.
 * **Il punto più basso.** Prende tutti e non c'è più niente con cui colpire. Poi la copia ferma la propria mano, parla per la prima
   volta e tiene aperto il taglio da dentro. Gli sposi sono ai due lati del velo: quattro colpi a tempo di tamburo, i loro e quello del giocatore.
 * **La leva** la abbassa il giocatore. La copia se ne va, il velo cade, gli sposi si toccano per la prima volta, arriva la Morte, la

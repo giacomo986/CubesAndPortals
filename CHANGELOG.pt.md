@@ -37,12 +37,13 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   `core.view_roll(graus, true)` inclina a visão em primeira pessoa.
 - **O vale da batalha** (`/battaglia 6`). Vermelhos e azuis juntos contra a legião e contra a mão, que desce como um punho de
   blocos: faça-o cair sobre as cargas, leve os projéteis dos vermelhos ao tanque dos azuis, suba nos nós dos dedos enquanto
-  Basoalth o segura.
+  Basoalth o segura. Com o núcleo descoberto, a trégua: mantenha o olhar em três alvos, vermelhos e azuis atiram juntos, e Basoalth lança no núcleo um pedaço da sua montanha com os soldados em cima.
 - **A Secca da batalha** (`/battaglia 1`). Na Morsalto consertada, com a Vela na proa: quatro faróis que lançam raios sobre o
   mar e caem a bordadas, navios inimigos que lutam e se afundam, se abalroam ou se arrastam com o arpão, depois de proa na brecha que o grito dela mantém parada.
   Com o núcleo aberto e a proa apontada para ele, a Vela enche os pulmões, abre o mar com um grito, e os navios afundados sobem em volta, atiram juntos e o abalroam.
 - **As ilhas da batalha** (`/battaglia 7`). No ar, com asas e correntes: para-raios em ilhas que depois desabam, nuvens carregadas
-  nas costas da Manta, um mergulho na rachadura da palma.
+  nas costas da Manta, um mergulho na rachadura da palma. Com o núcleo descoberto, o olho do ciclone: seis nuvens carregadas em círculo,
+  chega o bando, o vento arremessa as ilhas caídas, e termina num mergulho com o raio no corpo.
 - **O cemitério e a wasteland da batalha** (`/battaglia 3`, `/battaglia 4`): os dois lados da mesma parede. No cemitério, em terceira
   pessoa, o combo lança pedaços dela para o alto e a Lisandra os ceifa; na wasteland a parede gira no meio de uma estrada em anel, e do
   buggy arrancam-se as placas com o arpão, com as cópias do Tobia lançadas nas engrenagens. Um bom golpe de um lado abre um ponto fraco
@@ -57,7 +58,7 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   minuto se joga num pedaço de outro mundo, com a câmera e as regras dele: parkour, kart, jogo de tiro, plataforma, arena, tower defense,
   charneca, backrooms. Quem supera uma deixa o inimigo mais lento. Para mods: `core.body_parkour`, parkour para um jogador só.
 - **O mais alto e o fim** (`games/soglia`): a última marca se luta no anel, contra a cópia mais alta do engenheiro, que tem as armas e a
-  aparência de quem a enfrenta: cada um vê a si mesmo. Quebrada a guarda dele, cai-se em um dos mundos fechados, e quem lutou lá lhe tira uma ferramenta. Depois o véu, a alavanca e os noivos. `/battaglia 9`.
+  aparência de quem a enfrenta: cada um vê a si mesmo. Quebrada a guarda dele, cai-se em um dos mundos fechados, e quem lutou lá lhe tira uma ferramenta. De mãos vazias, abrem-se sete fendas: chamam-se os aliados um a um, cada um refaz o seu golpe, depois todos juntos. Depois o véu, a alavanca e os noivos. `/battaglia 9`.
 - **O ventre** (`games/soglia`): fechados os sete mundos, o limiar engole quem está nele. Cinco salas no escuro, onde se segue o grito de Vela e
   não as vozes, e as lembranças da cópia mais alta do engenheiro. `/battaglia 8`.
 - **No cemitério da batalha só armas e ferramentas golpeiam**, inclusive as de mods. Para mods: `core.item_counts_as` diz que um item é uma

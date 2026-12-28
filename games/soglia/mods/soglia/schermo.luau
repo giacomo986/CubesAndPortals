@@ -426,7 +426,7 @@ core.hud.pass("soglia:battaglia", 90, function()
             local f = math.clamp(q.cracks / q.need, 0, 1)
             core.hud.rect(0.5 - 0.18 * (1 - f) * wide, 0.083, 0.36 * f, 0.007, 170, 96, 250, 245)
         end
-        word(0.5, 0.100, if V.i == A.I then A.hint(bare) elseif V.i == Y.I then Y.hint(bare) elseif V.i == Z.I then Z.hint(bare) elseif V.i == K.I then K.hint(bare) elseif V.i == Q.I then Q.hint(bare) elseif not bare and V.i == W.I then W.hint() elseif not bare and V.i == S.I then S.hint() elseif bare then "Colpisci il nocciolo. Quello dell'eco si apre dopo un suo colpo" else "Colpisci i solchi viola, o la sua eco: aprono il nocciolo", 0.019, 226, 218, 240, 225)
+        word(0.5, 0.100, if V.i == A.I then A.hint(bare) elseif V.i == Y.I then Y.hint(bare) elseif V.i == Z.I then Z.hint(bare) elseif V.i == K.I then K.hint(bare) elseif V.i == Q.I then Q.hint(bare) elseif V.i == W.I then W.hint(bare) elseif V.i == S.I then S.hint(bare) elseif bare then "Colpisci il nocciolo. Quello dell'eco si apre dopo un suo colpo" else "Colpisci i solchi viola, o la sua eco: aprono il nocciolo", 0.019, 226, 218, 240, 225)
     elseif F.on() then word(0.5, 0.100, F.hint(), 0.021, 226, 218, 240, 235)
     elseif D.here() then word(0.5, 0.084, D.hint(), 0.021, 226, 218, 240, 235)
     elseif q == nil then

@@ -7,6 +7,7 @@ local L = require("./layout")
 local M = require("./mondi")
 local P = require("./valle_pianta")
 local V = require("./mostra")
+local D = require("./valle_tregua")
 local S = { I = P.I }
 local G, X = L.G, M.LIST[P.I].x
 type Fist = { x: number, z: number, at: number, up: number, held: boolean, born: number, gone: number? }
@@ -73,7 +74,8 @@ function S.at_gun(): boolean
     return x ~= nil and (x - X - P.GUN[1]) ^ 2 + (z - P.GUN[2] - 1) ^ 2 < 3 and y < G + 3
 end
 -- What to do now, under the enemy's notches.
-function S.hint(): string
+function S.hint(bare: boolean): string
+    if bare or D.on() then return D.hint() or "Colpisci il nocciolo!" end
     local f = fist
     local down = f ~= nil and V.t > f.at and f.gone == nil
     if S.at_gun() and not down then return "Tasto sinistro: mitragliatrice" end
@@ -110,6 +112,7 @@ local function machine(name: string, x: number, y: number, z: number, yaw: numbe
 end
 core.render.pass("soglia:valle", 103, function()
     if V.i ~= S.I then return end
+    D.draw()
     local fx = core.render.fx
     local f = fist
     local tx, tz = X, -50.0
@@ -241,7 +244,9 @@ core.render.pass("soglia:valle", 103, function()
     end
 end)
 core.hud.pass("soglia:valle", 93, function()
-    if V.i ~= S.I or phase ~= "lotta" or V.worlds[S.I].closed then return end
+    if V.i ~= S.I then return end
+    D.hud()
+    if phase ~= "lotta" or V.worlds[S.I].closed then return end
     local wide = 1 / math.max(core.hud.aspect(), 0.1)
     if round == 2 then
         for k = 1, 2 do

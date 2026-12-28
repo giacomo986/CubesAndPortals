@@ -6,6 +6,7 @@ local L = require("./layout")
 local M = require("./mondi")
 local P = require("./isole_pianta")
 local V = require("./mostra")
+local D = require("./isole_ciclone")
 local S = { I = P.I }
 local G, X = L.G, M.LIST[P.I].x
 type Rider = { x: number, y: number, z: number, tx: number, ty: number, tz: number, yaw: number, pitch: number, seen: number }
@@ -109,7 +110,8 @@ local function palm(): (number, number, number)
     return x, y + P.CROWN, z
 end
 -- What to do now, under the enemy's notches.
-function S.hint(): string
+function S.hint(bare: boolean): string
+    if bare or D.on() then return D.hint(how == 2) or "Colpisci il nocciolo!" end
     if round == 1 then return if how == 1 then "Plana verso un parafulmine. Le correnti azzurre ti rimandano su" else "Tocca i quattro parafulmini: buttati dal bordo, le ali si aprono da sole" end
     if how ~= 2 then return "Sali sulla Manta: aspetta in fondo all'isola, oltre il bordo" end
     if round == 2 then return if charged then "Sei carico: vola contro la mano" else "Attraversa una nube carica. Accovacciati per scendere dalla Manta" end
@@ -133,6 +135,7 @@ local function draws(x: number, y: number, z: number, face: number, up: number, 
     end
     fx("glow", x, y + 1, z, 3.4 + math.sin(V.clock * 20) * 0.4, 150, 200, 255, 150, 0.3)
 end
+D.gives(draws)
 -- Under the middle of whoever lies on her, along her own down.
 local function carries(): boolean
     local x, y, z = core.player_pos(1)
@@ -144,6 +147,7 @@ local function carries(): boolean
 end
 core.render.pass("soglia:isole", 104, function()
     if V.i ~= S.I then return end
+    D.draw(phase == "aperto")
     if V.worlds[S.I].closed then
         carries()
         return
@@ -221,7 +225,7 @@ core.render.pass("soglia:isole", 104, function()
         fx("ring", wx, wy, wz, 6, 150, 215, 255, 210, 0.4)
     elseif how ~= 2 and next(others) == nil then
         local a = V.clock * 0.16
-        draws(X + math.cos(a) * 46, G + 24 + math.sin(V.clock * 0.4) * 5, -8 + math.sin(a) * 40, a + math.pi, 0, -0.25, 1, false)
+        if not D.pack() then draws(X + math.cos(a) * 46, G + 24 + math.sin(V.clock * 0.4) * 5, -8 + math.sin(a) * 40, a + math.pi, 0, -0.25, 1, false) end
     end
     for _, r in others do draws(r.x, r.y - 0.5, r.z, r.yaw, r.pitch * 0.8, 0, 0.8, false) end
     for _, b in lamps do
@@ -258,5 +262,8 @@ core.render.pass("soglia:isole", 104, function()
         local k = EARTH[c.c]
         core.render.box(c.x, c.y, c.z, c.s, c.s, c.s, k[1], k[2], k[3], 255)
     end
+end)
+core.hud.pass("soglia:isole", 94, function()
+    if V.i == S.I then D.hud() end
 end)
 return S

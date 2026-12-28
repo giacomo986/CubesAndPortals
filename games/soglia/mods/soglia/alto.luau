@@ -10,7 +10,9 @@
 -- world's tool alone: once it has missed with it, whoever fought in that world has
 -- hold of it, and struck then it loses the tool for good.
 --
--- With nothing left in its hands, the pieces of the sentinels come out of it. Then
+-- With nothing left in its hands, the pieces of the sentinels come out of it; and half beaten, seven rifts open round it, and
+-- whoever has fought is behind them. The players call them, one at a time, and each does again what they did in their own world
+-- (alto_tutti.luau: what is seen of it, and where the rifts are). The bride and the groom each keep to their own. Then
 -- the lowest point, and he who was eaten holds the cut from inside: the bride and
 -- the groom strike from the two sides of the veil and the players in the middle,
 -- all on the drum's beat; and somebody pulls the lever down.
@@ -19,6 +21,7 @@
 local L = require("./layout")
 local M = require("./mondi")
 local Y = require("./patto")
+local Q = require("./tutti_pianta")
 local H = {}
 local G = L.G + 1
 local N = #M.LIST
@@ -72,6 +75,8 @@ local lines: { { t: number, text: string } } = {}
 local down: { [number]: number } = {}
 local beats, beat, struck_beat = 0, 0.0, false
 local lever = false
+-- All together. done: who has been called; k: who is at it, 0 nobody, 8 all of them; at: since when; hit: the blow has fallen.
+local chorus = { done = {} :: { [number]: boolean }, n = 0, k = 0, at = 0.0, hit = false, idle = 0.0, next = 0.0, seen = false }
 local sweep = 0.0
 H.finished = function() end
 
@@ -632,6 +637,7 @@ end
 -- From the beginning, or with some of the tools gone: k from 0 to 7, 8 the drum, 9 the lever.
 function H.starts(k: number?)
     on, where, lines, down = true, 0, {}, {}
+    chorus.seen = false
     order = closing_order()
     lost = math.clamp(k or tonumber(core.storage_get("alto")) or 0, 0, N)
     x, z = MID[1], MID[2] + 5
@@ -815,6 +821,20 @@ local function fights(dt: number, list: { number })
     end
 end
 
+local stage: { [string]: boolean } = {}
+-- Beaten: it takes everybody by the neck, and there is nothing left to strike it with.
+local function darkens()
+    phases("buio")
+    sound("ruggito")
+    act("duel_grab", "")
+    -- Where the veil will be, whatever it had got to.
+    takes_place(MID[1], MID[2] + 3)
+    seats(x, z - 2.6, x, z)
+    stage = {}
+    says(1.0, "Ti prende. Vi prende tutti. Non c'è più niente con cui colpire.")
+    says(6.0, "Poi la mano si ferma. La ferma lui.")
+    says(9.0, "È la prima volta che parla: «Adesso. Non lasciarla aperta come ho fatto io.»")
+end
 local DRUM = { "Da lontano, un tamburo batte il tempo.", "Lisandra: «Io da questa parte. Tu tienilo fermo.»", "Tobia: «Io dall'altra. Ci mando una copia: muore benissimo, è il suo mestiere.»" }
 local function lowest(u: number, list: { number })
     -- It has everybody by the neck; then the hand stops.
@@ -837,6 +857,85 @@ local function lowest(u: number, list: { number })
         seats(x, z - 3.2, x, z)
         tells(string.format("atempo\t%.2f\t%.2f", beat, H.BEAT))
     end
+end
+-- ------------------------------------------------ all of them
+local CALLED = {
+    "Vela: «Fuori dal mio mare!»", "Pepe: «La mia è più grossa della tua!»", "Lisandra: «Alzatevi. Ancora una volta.»", "Tobia: «Tutti e quanti? Tutti e quanti.»",
+    "Dado: «Di nuovo sei. Che combinazione.»", "Un soldato: «Tregua confermata. Fuoco!»", "La Manta scende dalle nuvole.",
+}
+local function chorus_tells()
+    local mask = ""
+    for k = 1, N do mask ..= if chorus.done[k] then "1" else "0" end
+    tells(string.format("atutti\t%d\t%.2f\t%s", chorus.k, chorus.at, mask))
+end
+local function gathers()
+    phases("tutti")
+    chorus = { done = {}, n = 0, k = 0, at = T, hit = false, idle = T + 9, next = T + 5, seen = true }
+    takes_place(MID[1], MID[2])
+    seats(MID[1], MID[2] + 11, x, z)
+    faces(MID[1], MID[2] + 11)
+    act("duel_guard", "")
+    sound("ruggito")
+    says(0.3, "Vela: «Ne ha affrontati uno alla volta. Adesso basta.»")
+    says(3.4, "Lisandra: «Dall'altra parte c'è qualcuno. Non lo vedo. Però batte lo stesso tempo.»")
+    chorus_tells()
+end
+local function called(k: number)
+    if chorus.k > 0 or chorus.done[k] or T < chorus.at + 0.2 or k < 1 or k > N then return end
+    chorus.k, chorus.at, chorus.hit = k, T, false
+    says(0, CALLED[k])
+    sound(if k == 1 then "urlo" elseif k == 7 then "manta_say" else "avviso")
+    chorus_tells()
+end
+function H.calls(p: number, k: number)
+    if on and phase == "tutti" and T > since + 1.5 and table.find(everybody(), p) then called(k) end
+end
+local function all_of_them(list: { number })
+    -- It does not stand there: what it still has comes up from under them.
+    if T > chorus.next and chorus.k < 8 then
+        chorus.next = T + 3.4
+        pose("cast_nova", 0.67)
+        for _, p in list do
+            local px, _, pz = core.player_pos(p)
+            if px then marks_at("torre", px, pz, 2.2, 1.3, 3, 8) end
+        end
+    end
+    if chorus.k == 0 then
+        if T > chorus.idle then
+            -- Somebody goes without being told.
+            for _, k in Q.ORDER do
+                if not chorus.done[k] then
+                    called(k)
+                    break
+                end
+            end
+        end
+        return
+    end
+    local long, blow = Q.LONG, Q.HITS
+    if chorus.k == 8 then long, blow = Q.ALL, Q.ALL_HITS end
+    if not chorus.hit and T >= chorus.at + blow then
+        chorus.hit = true
+        sound(if chorus.k == 8 then "cannonata" else "botto")
+        sound("ferita")
+        tells("aferito\t2")
+        core.mob_pose(id, "duel_hurt", 0.5)
+        if chorus.k < 8 then guard = math.max(1, guard - whole * 0.07) end
+    end
+    if T < chorus.at + long then return end
+    if chorus.k == 8 then
+        darkens()
+        return
+    end
+    chorus.done[chorus.k] = true
+    chorus.n += 1
+    chorus.k, chorus.at, chorus.idle = 0, T, T + 5
+    if chorus.n == N then
+        chorus.k, chorus.hit = 8, false
+        says(0, "Vela: «Adesso. TUTTI!»")
+        sound("urlo")
+    end
+    chorus_tells()
 end
 function H.pulls(p: number)
     if not on or phase ~= "leva" or lever then return end
@@ -868,7 +967,6 @@ function H.pulls(p: number)
     says(53.5, "Vela: «Tutti a bordo. C'è un matrimonio, e siamo in ritardo di una vita.»")
 end
 
-local stage: { [string]: boolean } = {}
 function H.tick(t: number, dt: number, battle: any)
     T, B = t, battle
     if not on then return end
@@ -916,18 +1014,10 @@ function H.tick(t: number, dt: number, battle: any)
             phases("cade")
             act("duel_hurt", "")
             sound("crollo")
-        elseif guard <= 0 then
-            phases("buio")
-            sound("ruggito")
-            act("duel_grab", "")
-            -- Where the veil will be, whatever it had got to.
-            takes_place(MID[1], MID[2] + 3)
-            seats(x, z - 2.6, x, z)
-            stage = {}
-            says(1.0, "Ti prende. Vi prende tutti. Non c'è più niente con cui colpire.")
-            says(6.0, "Poi la mano si ferma. La ferma lui.")
-            says(9.0, "È la prima volta che parla: «Adesso. Non lasciarla aperta come ho fatto io.»")
+        elseif phase == "ultimo" and (guard <= 0 or (guard < whole * Q.WHEN and not chorus.seen)) then
+            if chorus.seen then darkens() else gathers() end
         end
+    elseif phase == "tutti" then all_of_them(list)
     elseif phase == "cade" then
         if u > 1.5 then
             goes_to(order[lost + 1])
