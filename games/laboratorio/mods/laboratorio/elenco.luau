@@ -21,6 +21,7 @@ function E.all(p: number): { M.Task }
         if S.count_new() == 3 then
             table.insert(out, { title = "La parola che manca", hint = "Nello studio è tornata la corrente.", done = act >= 2 })
             table.insert(out, { title = "La leva", hint = "Davanti alla breccia. Su, e poi giù. Stavolta lo decidi tu.", done = act >= 3 })
+            if act >= 3 then table.insert(out, { title = "Di là", hint = "La breccia resta aperta. Tasto destro sulla leva per passare.", done = false }) end
         end
     end
     local more = E.side(p)

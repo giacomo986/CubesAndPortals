@@ -12,7 +12,9 @@ type Seen = M.State & { closed: boolean, cracks: number, need: number, bare: num
 -- echoes: those of the arena one is in, by id: its blow (kind, when it lands and is over, which way), when it was
 -- last struck or glanced off, till when its core is open.
 export type Echo = { kind: string, born: number, at: number, over: number, a: number, way: number, high: boolean, hurt: number, clang: number, open: number, up: boolean, shut: boolean, yaw: number, x: number, y: number, z: number, on: boolean }
-local V = { inside = (nil :: any) :: (() -> ())?, splinter = (nil :: any) :: (() -> boolean)?, apart = false, echo = (nil :: any) :: ({ number }) -> (), t = 0.0, clock = 0.0, i = 0, worlds = {} :: { Seen }, echoes = {} :: { [number]: Echo } }
+-- ship: how good each part of the Morsalto is; souls: how many are put right, how many are enough, and what becomes of the two.
+local V = { ship = { scafo = 1, cabina = 1, prua = 1, cannoni = 1, motori = 1, vele = 1 } :: { [string]: number }, souls = 0, need = 21, fate = "",
+    inside = (nil :: any) :: (() -> ())?, splinter = (nil :: any) :: (() -> boolean)?, apart = false, echo = (nil :: any) :: ({ number }) -> (), t = 0.0, clock = 0.0, i = 0, worlds = {} :: { Seen }, echoes = {} :: { [number]: Echo } }
 for i, w in M.LIST do V.worlds[i] = { from = w.shut, form = w.shut, at = -99, core = 0, closed = false, cracks = 0, need = 36, bare = 0 } end
 local B = L.BODY
 local N = C.N
@@ -128,6 +130,9 @@ core.event.on("core:net_message", function(ev)
         goes(0)
         for i in M.LIST do core.render.blocks(10 + i) end
         drawn = {}
+    elseif w[1] == "nave" then
+        for k, name in { "scafo", "cabina", "prua", "cannoni", "motori", "vele" } do V.ship[name] = math.clamp(tonumber(w[k + 1]) or 1, 1, 3) end
+    elseif w[1] == "anime" then V.souls, V.need, V.fate = tonumber(w[2]) or 0, tonumber(w[3]) or 0, w[5] or ""
     elseif w[1] == "ora" then
         local t = tonumber(w[2]) or 0
         V.t = if math.abs(t - V.t) > 0.4 then t else V.t + (t - V.t) * 0.15

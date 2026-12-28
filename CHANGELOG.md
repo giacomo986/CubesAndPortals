@@ -38,6 +38,10 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **The battle's graveyard and wasteland** (`/battaglia 3`, `/battaglia 4`): two sides of one wall. In the graveyard, in third person, a
   combo throws pieces of it up to Lisandra, who reaps them; in the wasteland it runs round a ring road, and from a buggy its plates are
   torn off with the harpoon, with Tobia's copies thrown into its gears. A good blow on one side opens a weak spot on the other.
+- **The end, and the wedding.** From the laboratory's lever one goes on to the last battle, in an ordinary game. The souls put right in the
+  graveyard and in the wasteland are counted together (`mods/pact`): Death, on the ring, says how many are missing, and in the end they decide
+  what becomes of the bride and groom; 21 of the 31 there are today are enough. The Morsalto in the battle is the one the player has
+  bettered, and the end makes her as good as new. After the credits, a wedding in the sandbox (`mods/wedding`, `/nozze`).
 - **The splinters of the other worlds** (`games/soglia`, `/battaglia scheggia 1`-`8`): between an act of the battle and the next the cut slips,
   and for half a minute one plays in a piece of another world, with its camera and its rules: parkour, karts, shooter, platformer, arena, tower
   defense, moor, backrooms. Winning one slows the enemy down. For mods: `core.body_parkour`, parkour for a single player.

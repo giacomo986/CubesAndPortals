@@ -115,7 +115,16 @@ core.render.pass("laboratorio:ritorno", 100, function()
     end
     -- The breach: awake with the lever up, open with it down.
     local b = L.BREACH
-    if answer == 1 then
+    if act >= 3 and answer ~= 2 then
+        -- Open for good: the black of the other side, with something in it that turns.
+        core.render.fx("breach", b.x, b.y, b.z, 4.6, 200, 110, 255, 255, 0.55 + 0.05 * math.sin(clock * 1.4), b.x, b.y, b.z - 1)
+        core.render.fx("glow", b.x, b.y, b.z - 0.4, 6 + math.sin(clock * 0.9), 150, 70, 220, 90, 0.5)
+        for i = 0, 11 do
+            local a = i / 12 * 2 * math.pi + clock * 0.5
+            local q = 4.4 + math.sin(clock * 1.7 + i) * 0.5
+            core.render.box(b.x + math.cos(a) * q, b.y + math.sin(a) * q, b.z - 0.5, 0.3, 0.3, 0.3, 58, 42, 84, 255)
+        end
+    elseif answer == 1 then
         core.render.fx("breach", b.x, b.y, b.z, 4.6, 255, 190, 90, 255, 0.1 + 0.05 * math.sin(clock * 2), b.x, b.y, b.z - 1)
         core.render.fx("ring", b.x, L.G + 2.2, b.z, 6 + 14 * (clock * 0.5 % 1), 255, 200, 100, 150, clock * 0.5 % 1)
     elseif answer == 2 then

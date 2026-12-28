@@ -15167,8 +15167,14 @@ bool serve_world(Scene &s, TitleMenu &m, LocalServer &srv, const std::string &di
     // Nobody builds there; bags and missions stay.
     auto renew_land = [&](const char *g) {
         const std::string db_file = dir + "/" + g + ".db", mark = dir + "/" + g + ".place";
-        const std::string now = place_stamp(games + "/" + g + "/mods/" + g + "/layout.luau");
-        std::string       was, why;
+        const std::string at = games + "/" + g + "/mods/" + g;
+        std::string       now = place_stamp(at + "/layout.luau"), was, why;
+        // The threshold's worlds have a plan each beside it.
+        std::vector<std::string> plans;
+        for (const auto &f : std::filesystem::directory_iterator(at, ec))
+            if (f.path().filename().string().ends_with("_pianta.luau")) plans.push_back(f.path().string());
+        std::sort(plans.begin(), plans.end());
+        for (const std::string &f : plans) now += place_stamp(f);
         if (std::ifstream in(mark); in) std::getline(in, was);
         bool done = !now.empty();
         if (done && was != now && std::filesystem::exists(db_file, ec)) {
@@ -15186,13 +15192,14 @@ bool serve_world(Scene &s, TitleMenu &m, LocalServer &srv, const std::string &di
         // comes near its gate on the plaza (mods/gates, a portal between rooms)
         // and stops a minute after the last one left. The sandbox has no mouth
         // to spare. The Shoal has no gate: the Morsalto goes there
-        // (core.room_send). The last five load the sandbox's mods, so they draw its
+        // (core.room_send); nor has the threshold, behind the laboratory's
+        // breach. The last six load the sandbox's mods, so they draw its
         // blocks and items with its textures.
-        for (const char *g : {"platformer", "shmup", "defense", "skies", "cimitero", "wasteland", "secca"}) {
+        for (const char *g : {"platformer", "shmup", "defense", "skies", "cimitero", "wasteland", "secca", "soglia"}) {
             const std::string at = games + "/" + g;
             if (!std::filesystem::is_directory(at + "/mods", ec)) continue;
             if (std::strcmp(g, "cimitero") == 0 || std::strcmp(g, "wasteland") == 0 ||
-                std::strcmp(g, "secca") == 0)
+                std::strcmp(g, "secca") == 0 || std::strcmp(g, "soglia") == 0)
                 renew_land(g);
             std::vector<std::string> lines = {"world-file " + dir + "/" + g + ".db", "mods " + at + "/mods",
                                               "textures " + at + "/textures"};

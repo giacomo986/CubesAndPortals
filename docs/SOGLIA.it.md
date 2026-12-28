@@ -227,6 +227,28 @@ altrettanti attrezzi già tolti, `9 8` dal punto più basso, `9 9` dalla leva).
 * Chi cade si rialza lì vicino e lui riprende fiato (30% della guardia). La guardia cresce con il numero dei giocatori.
 * L'andamento viene dal piano approvato. Battute, numeri, quale attrezzo sta in quale mondo e il colpo a tempo sono proposte di Claude.
 
+## Come ci si arriva, il conto delle anime e che cosa succede dopo (28 dicembre 2026)
+
+* **Ci si arriva dal laboratorio.** Finito l'ultimo atto la breccia resta aperta: tasto destro sulla leva, Dado chiede se si va, e si
+  passa nella Soglia (`core.room_send`). La stanza `soglia` si avvia da sola, nel gioco del menù e in `tools/track.sh`.
+* **La Morte sull'anello.** Tasto destro su di lei: dice quante anime mancano ("Ne mancano otto. Io ho tempo. Loro no."), o che il conto
+  torna. Un secondo tasto destro entro 9 secondi riporta a casa: quello che è fatto resta fatto (`patto.luau`).
+* **Il conto** lo tiene `mods/pact`, uguale in tutti i mondi del server: cimitero e wasteland dicono quante ne hanno rimesse in
+  ordine, comprese le dieci del Celebrante, che prima nessuno contava.
+* **La soglia è di due terzi.** Il piano dice 40 su 60, ma le missioni secondarie costruite oggi ne danno 31 in tutto: ne bastano **21**.
+  Quando le missioni ci saranno tutte il conto torna da solo a 40 su 60. Si cambia in `mods/pact/init.luau`: `SHARE` è la parte
+  che serve, `THERE` quante ce ne sono in ogni mondo. Per provare: `/battaglia anime N`.
+* **La nave è quella del giocatore.** Nella Secca della battaglia ogni parte si vede al livello comprato nel cantiere, e conta: i
+  cannoni per la ricarica, vele e motori per la velocità, lo scafo per i colpi che toglie, la prua per l'urlo di Vela. Nel finale Nina la rimette
+  a nuovo coi pezzi della macchina: tutte e sei le parti passano al livello 3, e restano così anche nella Secca vera.
+* **I titoli di coda**, poi tutti a casa.
+* **Le nozze** (`mods/wedding`) sono nella sandbox, vicino a dove si nasce, in un posto piano e libero che il mod si cerca da solo
+  senza toccare un blocco. Suona una campana, sulla mappa c'è un segno, e la festa comincia quando un giocatore arriva al tappeto.
+  La vedono tutti insieme, allo stesso punto. Poi decide il conto: o gli sposi restano lì, sotto l'arco, e ci si parla; o se ne vanno
+  insieme alla Morte, e restano una falce, un velo e una fede. Per provarle: `/nozze vivi`, `/nozze via`, `/nozze dopo vivi`,
+  `/nozze dopo via`, e `/nozze vere` per tornare alla storia.
+* Battute, tempi e aspetto della festa sono proposte di Claude.
+
 ## Le schegge degli altri mondi
 
 Fra un atto e il successivo di ogni mondo il taglio scivola: chi è lì si trova per 30-60 secondi in un pezzo di un altro mondo
@@ -302,11 +324,9 @@ Le dà `/entita misura`. **Android non è misurato**, né un PC lento.
 
 ## Manca, per le prossime tappe
 
-* Dopo la fine: la scelta delle quaranta anime sugli sposi, la nave riparata e potenziata, le nozze. Oggi il gioco si ferma sull'anello vuoto.
 * Tarantolone che batte il tempo solo se perdonato: oggi il tamburo c'è sempre, da lontano. Dal suo mondo qui non si legge niente.
 * La copia che imita i giocatori a turno nell'aspetto: oggi cambia solo chi prende di mira.
 * Le schegge provate a mano: muri e corda del parkour, guida del kart, comandi dall'alto e di lato.
-* Il conto vero delle anime nel ventre.
+* Nel ventre le anime sono ancora tre luci fisse: il conto vero oggi si vede dalla Morte sull'anello e attorno alla clessidra nel finale.
 * Le armi vere che ognuno porta con sé dalla storia: oggi il corredo è uguale per tutti. Il corpo non è solido: ci si passa attraverso.
 * La forza del nemico non cambia con il numero dei giocatori.
-* Nessun altro mondo porta qui.

@@ -36,6 +36,7 @@ local Z = require("./strada")
 local V = require("./ventre")
 local H = require("./alto")
 local F = require("./schegge")
+local O = require("./patto")
 local B = {}
 local N = #M.LIST
 local WINDOW = 10                           -- seconds the core stays bare
@@ -81,7 +82,7 @@ type Own = {
 local OWN: { [number]: Own } = { [A.I] = A :: any, [K.I] = K :: any, [Q.I] = Q :: any, [W.I] = W :: any, [S.I] = S :: any, [Y.I] = Y :: any, [Z.I] = Z :: any }
 function B.mine(id: number): boolean
     for _, o in OWN do if o.mine(id) then return true end end
-    return H.mine(id) or F.mine(id)
+    return H.mine(id) or F.mine(id) or O.mine(id)
 end
 -- The gun of these arenas, provisional: the real ones will want what each player brings.
 B.GUN = "soglia:raggio"
@@ -420,6 +421,12 @@ local HELP: { [string]: string } = {
 local swallow = 0.0
 local rises = 0.0                           -- when the tallest comes out, with somebody on the ring
 function B.swallows(secs: number) swallow = T + secs end
+-- It is over: home, where there are chairs out.
+H.finished = function()
+    for _, p in core.players() do
+        if core.room() == "" or not core.room_send(p, "") then away(p, "La Soglia è vuota. Non c'è più niente, qui, che guardi.") end
+    end
+end
 V.finished = function()
     for _, p in core.players() do
         local x = core.player_pos(p)
@@ -688,6 +695,7 @@ function B.tick(dt: number)
         end
     end
     H.tick(T, dt, BATTLE)
+    O.tick(dt, not H.on() and not (count() == N and not H.done()))
     if count() == N and not V.done() then
         -- Whoever is on the ring, now or when they come back to it.
         local ring = {}

@@ -40,6 +40,10 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   pessoa, o combo lança pedaços dela para o alto e a Lisandra os ceifa; na wasteland a parede gira no meio de uma estrada em anel, e do
   buggy arrancam-se as placas com o arpão, com as cópias do Tobia lançadas nas engrenagens. Um bom golpe de um lado abre um ponto fraco
   do outro.
+- **O fim, e o casamento.** Da alavanca do laboratório se passa à última batalha, em uma partida normal. As almas postas em ordem no
+  cemitério e na wasteland são contadas juntas (`mods/pact`): a Morte, no anel, diz quantas faltam, e no fim elas decidem a sorte dos
+  noivos; bastam 21 das 31 que existem hoje. A Morsalto da batalha é a que o jogador melhorou, e o final a deixa como nova. Depois dos
+  créditos, o casamento na sandbox (`mods/wedding`, `/nozze`).
 - **As lascas dos outros mundos** (`games/soglia`, `/battaglia scheggia 1`-`8`): entre um ato e outro da batalha o corte escorrega e por meio
   minuto se joga num pedaço de outro mundo, com a câmera e as regras dele: parkour, kart, jogo de tiro, plataforma, arena, tower defense,
   charneca, backrooms. Quem supera uma deixa o inimigo mais lento. Para mods: `core.body_parkour`, parkour para um jogador só.

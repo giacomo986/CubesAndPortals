@@ -21,6 +21,9 @@ P.LOAD = 2.2                                -- seconds, each side its own
 P.HOOK, P.ROPE = 52, 58                     -- how far the harpoon goes, and how long its rope is
 P.HOLDS = 26                                -- seconds a rope holds
 P.PULL = 3.2                                -- seconds of full sail to bring two towers down
+-- What the better guns, and the skull at her bow, are worth: at the first level a little less than those two.
+function P.load(level: number): number return P.LOAD * (1.24 - 0.12 * (level - 1)) end
+function P.breath(level: number): number return P.BREATH + 1 - (level - 1) * 0.5 end
 P.FAST, P.RAM = 16.0, 11.5                  -- how fast she goes; and how fast she must, to break through
 P.OPEN = math.rad(24)                       -- the gap in the fingers, from its middle to its side
 P.STILL, P.BREATH = 6.0, 9.0                -- seconds Vela's scream holds it, and till she has breath again

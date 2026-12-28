@@ -163,3 +163,12 @@ eater.ended = tobia.ended
 eater.elsewhere = require("@self/gara").on
 require("@self/buggy").elsewhere = eater.elsewhere
 require("@self/elenco")
+
+-- The souls put right here, for whoever counts them all (mods/pact).
+local counts = 0.0
+core.event.on("core:tick", function(ev)
+    counts -= ev.dt
+    if counts > 0 then return end
+    counts = 3
+    core.event.emit("pact:paid", { world = "wasteland", souls = tonumber(core.storage_get("anime")) or 0 })
+end)

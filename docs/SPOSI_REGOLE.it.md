@@ -137,7 +137,7 @@ vanno d'accordo, vale la decisione con la data più recente.
 | Cimitero, atto II | anello, Borgo Fermo con tre missioni, i tre sigilli, la cattedrale del Celebrante, la Morte che trattiene Lisandra | missioni 4 e 5 |
 | Wasteland, atto I | luoghi, predoni, lista dei passeggeri, nemici, buggy, primo incontro con Tobia alla pesa dei camion, inseguimento a Tobia con i tre arpioni, traino alla chiesetta, velo, fede, la Morte | carburante, missioni 7 e 8 (la 7 parla ancora di nozze: da ripensare) |
 | Wasteland, atto II | Tobia alleato, il Divoratore di strade in tre fasi (caccia, arrembaggio, bocca nella gola), chiave, dieci anime, petrolio, la Morte | missioni 9 e 10 (da ripensare senza tema nozze) |
-| Finale | niente | battaglia con l'entità, nozze, conteggio delle anime |
+| Finale | battaglia con l'entità, conto delle anime comune ai due mondi, i due finali, nozze nella sandbox (28 dicembre) | le missioni che mancano: fino ad allora bastano due terzi delle anime che ci sono, 21 su 31 |
 
 La fede la consegna Tobia davanti al velo. Chi l'aveva già avuta da Dario, nella versione di prima, non la riceve due volte.
 

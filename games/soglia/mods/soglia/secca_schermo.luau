@@ -139,9 +139,9 @@ end)
 
 -- ------------------------------------------------ at the wheel
 local function sail(dt: number)
-    if down.key_w then want = math.min(P.FAST, want + 11 * dt) elseif down.key_s then want = math.max(-4, want - 13 * dt)
+    if down.key_w then want = math.min(P.FAST - 2 + V.ship.vele, want + 11 * dt) elseif down.key_s then want = math.max(-4, want - 13 * dt)
     elseif want < 0 then want = math.min(0, want + 6 * dt) end
-    N.v += math.clamp(want - N.v, -7.5 * dt, 5.6 * dt)
+    N.v += math.clamp(want - N.v, -7.5 * dt, (5.0 + 0.6 * V.ship.motori) * dt)
     local wheel = (if down.key_a then 1 else 0) - (if down.key_d then 1 else 0)
     turn += (wheel * (0.42 + 0.40 * math.min(1, math.abs(N.v) / 8)) - turn) * (1 - math.exp(-dt * 2.8))
     N.yaw += turn * dt
@@ -326,7 +326,7 @@ local function ship()
         local clip, at = "idle", V.clock % 6
         if name == "motori" then at = V.clock * (0.35 + math.abs(N.v) / 6) % (4 / 3)
         elseif name == "cannoni" and V.clock - fired < 1.1 then clip, at = "fire", V.clock - fired end
-        core.render.model(model("morsalto_" .. name), x, y, z, N.yaw, 1, N.pitch, N.roll, 0, 1, nil, clip, at)
+        core.render.model(model(`morsalto_{name}_{V.ship[name]}`), x, y, z, N.yaw, 1, N.pitch, N.roll, 0, 1, nil, clip, at)
     end
     if hands > 0 then person("robot:robot", 0, P.HIGH, -5.9, 0, "idle") end
     for k = 2, math.min(hands, 5) do person("robot:robot", if k % 2 == 0 then -2.2 else 2.2, P.HIGH, 3.5 - k, if k % 2 == 0 then math.pi / 2 else -math.pi / 2, "idle") end
@@ -638,7 +638,7 @@ core.hud.pass("soglia:secca", 91, function()
         core.hud.rect(x - 0.1 * (1 - q) * wide, y, 0.2 * q, 0.009, r, g, b, 245)
         core.hud.text(x, y - 0.022, name, 0.017, 1, 214, 226, 230, 230)
     end
-    local load = P.LOAD / (1 + 0.3 * math.max(0, hands - 1))
+    local load = P.load(V.ship.cannoni) / (1 + 0.3 * math.max(0, hands - 1))
     for i = 1, 2 do
         local q = 1 - (ready[i] - V.t) / load
         bar(0.5 + (if i == 1 then -0.24 else 0.24) * wide, base, q, if i == 1 then "Cannoni di sinistra" else "Cannoni di destra", if q >= 1 then 255 else 130, if q >= 1 then 206 else 150, if q >= 1 then 90 else 170)
@@ -646,7 +646,7 @@ core.hud.pass("soglia:secca", 91, function()
     bar(0.5, base, math.max(0, N.v) / P.FAST, "Vele", 226, 214, 184)
     if round == 3 and phase == "lotta" then
         core.hud.rect(0.5 + 0.2 * (P.RAM / P.FAST - 0.5) * wide, base, 0.003, 0.02, 255, 120, 80, 255)
-        bar(0.5, base - 0.05, 1 - (breath - V.t) / P.BREATH, "Urlo di Vela", 196, 236, 246)
+        bar(0.5, base - 0.05, 1 - (breath - V.t) / P.breath(V.ship.prua), "Urlo di Vela", 196, 236, 246)
     elseif round == 2 and phase == "lotta" then bar(0.5, base - 0.05, strain, "Tiro delle corde", 255, 150 - 80 * strain // 1, 90) end
     local keys = if round == 2 then "Vele: W S    Timone: A D    Sinistro: cannoni    Destro: arpione" elseif round == 3 then "Vele: W S    Timone: A D    Sinistro: cannoni    Destro: urlo di Vela" else "Vele: W S    Timone: A D    Sinistro: cannoni"
     if place == 2 then keys = if round == 2 then "Sinistro: cannoni    Destro: arpione" elseif round == 3 then "Sinistro: cannoni    Destro: urlo di Vela" else "Sinistro: cannoni" end

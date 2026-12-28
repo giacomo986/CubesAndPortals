@@ -40,6 +40,10 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   persona, la combo lancia in aria i pezzi del muro e Lisandra li falcia; nella wasteland il muro gira in mezzo a una strada ad anello, e
   dal buggy gli si strappano le piastre con l'arpione, con le copie di Tobia lanciate negli ingranaggi. Un colpo buono da una parte apre
   un punto debole dall'altra.
+- **La fine, e le nozze.** Dalla leva del laboratorio si passa all'ultima battaglia, in una partita normale. Le anime rimesse in ordine nel
+  cimitero e nella wasteland si contano insieme (`mods/pact`): la Morte, sull'anello, dice quante ne mancano, e alla fine decidono la sorte
+  degli sposi; ne bastano 21 delle 31 che ci sono oggi. La Morsalto della battaglia è quella potenziata dal giocatore, e il finale la
+  rimette a nuovo. Dopo i titoli di coda, le nozze nella sandbox (`mods/wedding`, `/nozze`).
 - **Le schegge degli altri mondi** (`games/soglia`, `/battaglia scheggia 1`-`8`): fra un atto e l'altro della battaglia il taglio scivola e per
   mezzo minuto si gioca in un pezzo di un altro mondo, con la sua telecamera e le sue regole: parkour, kart, sparatutto, piattaforme, arena,
   tower defense, landa, backrooms. Chi la supera rallenta il nemico. Per i mod: `core.body_parkour`, il parkour a un giocatore solo.

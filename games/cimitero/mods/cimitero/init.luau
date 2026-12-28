@@ -318,3 +318,12 @@ core.event.on("core:tick", function(ev)
     end
     here = now
 end)
+
+-- The souls put right here, for whoever counts them all (mods/pact): the candle's ten when he is out.
+local counts = 0.0
+core.event.on("core:tick", function(ev)
+    counts -= ev.dt
+    if counts > 0 then return end
+    counts = 3
+    core.event.emit("pact:paid", { world = "cimitero", souls = (tonumber(core.storage_get("anime")) or 0) + (if core.storage_get("atto2") == "fine" then 10 else 0) })
+end)

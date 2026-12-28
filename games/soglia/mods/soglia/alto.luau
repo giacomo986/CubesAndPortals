@@ -18,6 +18,7 @@
 -- Nobody dies: whoever falls gets up a little further off, and it gets its breath back.
 local L = require("./layout")
 local M = require("./mondi")
+local Y = require("./patto")
 local H = {}
 local G = L.G + 1
 local N = #M.LIST
@@ -29,6 +30,7 @@ local MID = { 0.5, -50.0 }                  -- where on the ring it waits
 H.BEAT = 2.1                                -- seconds from one beat of the drum to the next
 local BEATS = 4                             -- good ones, all together
 H.LEVER = { 5.5, -53.5 }
+H.ENDS, H.CAST = 60, 34                     -- how long the end is, and who was in it after that (alto_schermo.luau has the same)
 
 core.register_mob(KIND, core.register_model(KIND, "alto.gltf"), WHOLE, 5.0, "worker", 0, 1.6, 1, "", 1, 0, true, 0, false, "soglia:never")
 core.register_model("soglia:morte", "morte.gltf")
@@ -837,7 +839,18 @@ function H.pulls(p: number)
     says(11.5, "Il velo cade.")
     says(18.5, "Lisandra: «Sei in ritardo.» Tobia: «Il tempo era fermo. Tecnicamente sono puntuale.»")
     says(26.0, "La Morte: «Non aveva una fine. Gliene avete data una.»")
-    says(32.0, "Nina: «Capitano! La macchina è ferma, e coi suoi pezzi la nave torna come nuova. Anzi, meglio.»")
+    Y.won()
+    tells(string.format("anime\t%d\t%d\t%d\t%s", Y.souls, Y.need, Y.of, Y.fate))
+    if Y.enough() then
+        says(32.0, "La Morte guarda la clessidra. La sabbia sale.")
+        says(37.0, "La Morte: «Questo non mi era ancora capitato.»")
+    else
+        says(32.0, "La Morte guarda la clessidra. Ne resta un dito.")
+        says(37.0, "La Morte: «Basta per una festa. Le feste mi piacciono. Non mi invitano mai.»")
+    end
+    says(42.5, "La Morte: «Andate. Qualcuno ha già messo le sedie.»")
+    says(48.0, "Nina: «Capitano! La macchina è ferma, e coi suoi pezzi la nave torna come nuova. Anzi, meglio.»")
+    says(53.5, "Vela: «Tutti a bordo. C'è un matrimonio, e siamo in ritardo di una vita.»")
 end
 
 local stage: { [string]: boolean } = {}
@@ -871,7 +884,7 @@ function H.tick(t: number, dt: number, battle: any)
         end
     end
     local u = T - since
-    if id > 0 and phase ~= "fine" then
+    if id > 0 and phase ~= "fine" and phase ~= "titoli" then
         comes()
         watches()
     end
@@ -941,15 +954,19 @@ function H.tick(t: number, dt: number, battle: any)
             sound("nocciolo")
         end
     elseif phase == "fine" then
-        if u > 38 then
-            on, stage = false, {}
+        if u > H.ENDS then
             core.storage_set("alto", "9")
             core.log("soglia: il più alto è finito")
+            phases("titoli")
+        end
+    elseif phase == "titoli" then
+        if u > H.CAST then
+            on, stage = false, {}
             tells("tacca\t0\t0")
             H.finished()
         end
     end
-    if id > 0 and on and phase ~= "fine" then puts() end
+    if id > 0 and on and phase ~= "fine" and phase ~= "titoli" then puts() end
     sweep -= dt
     if sweep > 0 then return end
     sweep = 0.2

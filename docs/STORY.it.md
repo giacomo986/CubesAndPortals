@@ -228,6 +228,7 @@ morte.
   ordine, senza una scelta alla fine. Con 40 o più gli sposi restano vivi, con meno se ne vanno
   insieme. La Morte concede sempre le nozze, nel sandbox dopo i titoli di coda; se le anime non
   bastano, li porta via dopo la festa. Prima della battaglia finale la Morte dice quante ne mancano.
+  Finché le missioni non ci sono tutte bastano due terzi delle anime che ci sono (21 su 31, 28 dicembre 2026).
 - Proposte, non ancora approvate (il dettaglio, le regole e i concept sono in
   [SPOSI_E_ORCO.it.md](SPOSI_E_ORCO.it.md)):
   - **La fine dell'atto I.** Lo sposo si calma (Lisandra con la fede e il suo nome, Tobia

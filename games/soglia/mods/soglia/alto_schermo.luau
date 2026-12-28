@@ -122,7 +122,16 @@ local function floor(x: number, z: number): number
     return y
 end
 
-local ENDS = 38
+-- Who was in it, and as what. (Looked up by core.hud.tr: assets/lang.)
+local tr = core.hud.tr or function(text: string): string return text end
+local PEOPLE = {
+    { "L'ingegnere", "Tu" }, { "Quello più alto", "Anche" }, { "Capitan Vela", "Sé stessa, finalmente a riva" },
+    { "Nina, Ferro e la ciurma", "La Morsalto" }, { "Pepe", "Miccia" }, { "Bruno", "L'unico preoccupato" },
+    { "Lisandra", "La sposa" }, { "Tobia", "Lo sposo" }, { "Tobia", "Anche questo" }, { "Tobia", "Anche questo" },
+    { "Dado", "Sette pezzi, contati" }, { "I rossi e i blu", "Stesso bersaglio" }, { "Basoalth", "Una mano" },
+    { "La Manta", "Il vento" }, { "La Morte", "Sé stessa" },
+}
+local ENDS, CAST = 60, 34
 core.event.on("core:tick", function(ev)
     local c = V.clock
     for k = #aims, 1, -1 do if V.t > aims[k].over + 0.25 then table.remove(aims, k) end end
@@ -154,7 +163,7 @@ core.event.on("core:tick", function(ev)
         core.mist_light(4, 0, 0, 0, 0, 0, 0, 0)
     else core.mist_light(6, M.LIST[where].x, G + 22, 24, 50, 0.7, 0.7, 0.8) end
     local e = if phase == "fine" then math.clamp((V.t - since) / 3, 0, 1) else 0
-    if phase == "tiene" or phase == "leva" or phase == "fine" then
+    if phase == "tiene" or phase == "leva" or phase == "fine" or phase == "titoli" then
         core.mist_light(7, 0.5, G + 16, -62, 40, 0.55 + 0.35 * e, 0.5 + 0.25 * e, 0.62)
         core.mist_light(8, LEVER[1], G + 3, LEVER[2] - 1, 9, 0.5, 0.9, 1.2)
     else
@@ -336,11 +345,29 @@ local function ending()
         put("morte", x, G, mz, if w < 1 then to(x, mz, -3.8, -45) else to(x, mz, 0, -52), if w < 1 then "walk" else "clessidra", t % 2)
         fx("smoke", x, G + 0.4, mz, 1.6, 40, 36, 60, 120, t % 1)
     end
-    if u > 31 then
-        -- The Morsalto comes up from under the ring, all her sails set.
-        local w = math.clamp((u - 31) / 7, 0, 1)
+    if u > 25 and u < 47 then
+        -- The souls put right, as many as there are, round the hourglass; and the sand, which goes up or has nearly run out.
+        local out = math.clamp((47 - u) / 3, 0, 1)
+        for n = 1, V.souls do
+            local k = math.clamp((u - 25 - n * 0.16) / 2.2, 0, 1)
+            if k <= 0 then continue end
+            local q = n * 2.39996 + t * 0.35
+            local r = (9 - 7.4 * k) + n % 4 * 0.5
+            local sx, sy, sz = -3.8 + math.cos(q) * r, G + 0.5 + k * (1.1 + n % 5 * 0.55) + math.sin(t * 1.4 + n) * 0.15, -45 + math.sin(q) * r
+            core.render.box(sx, sy, sz, 0.13, 0.13, 0.13, 200, 236, 255, 255 * out // 1)
+            fx("glow", sx, sy, sz, 0.55, 150, 215, 255, 200 * out // 1, 0.2)
+        end
+        for n = 0, 15 do
+            local r = (t * 0.6 + n / 16) % 1
+            if V.fate ~= "stay" and n > 2 then break end
+            core.render.box(-3.8 + math.sin(n * 2.4) * 0.12, G + 1.2 + (if V.fate == "stay" then r else 1 - r) * 1.1, -45.45 + math.cos(n * 2.4) * 0.12, 0.05, 0.05, 0.05, 255, 220, 140, 255 * out // 1)
+        end
+    end
+    if u > 45 then
+        -- The Morsalto comes up from under the ring, all her sails set, as good as she can be.
+        local w = math.clamp((u - 45) / 8, 0, 1)
         w = w * (2 - w)
-        for _, part in { "scafo", "cabina", "prua", "cannoni", "motori", "vele" } do put("morsalto_" .. part, 34 - 46 * w, G - 26 + 40 * w, -18, math.pi / 2, "idle", if part == "motori" then t * 2 % (4 / 3) else t % 6) end
+        for _, part in { "scafo", "cabina", "prua", "cannoni", "motori", "vele" } do put(`morsalto_{part}_3`, 34 - 46 * w, G - 26 + 40 * w, -18, math.pi / 2, "idle", if part == "motori" then t * 2 % (4 / 3) else t % 6) end
     end
 end
 
@@ -348,6 +375,7 @@ core.render.pass("soglia:alto", 104, function()
     if phase == "" then return end
     local t = V.clock
     if phase == "fine" then ending() return end
+    if phase == "titoli" then return end
     local u = V.t - since
     local bx, by, bz, turned = core.body_spot(id, 0, 1.44, 0.2)
     local cx, cy, cz, yaw = bx or hx, by or hy + 1.44, bz or hz, turned or 0
@@ -552,6 +580,31 @@ core.hud.pass("soglia:alto", 93, function()
     if phase == "" then return end
     local wide = 1 / math.max(core.hud.aspect(), 0.1)
     local u = V.t - since
+    if phase == "titoli" then
+        core.hud.rect(0.5, 0.5, 4, 1.2, 6, 3, 12, 255)
+        for n = 1, 60 do
+            local k = (n * 0.618) % 1
+            core.hud.rect((n * 0.377) % 1, k, 0.0016, 0.0024, 220, 210, 255, (70 + 60 * math.sin(V.clock * 1.5 + n)) // 1)
+        end
+        local top = 1.05 - u / (CAST - 3) * 2.35
+        local function row(a: string, b: string, gap: number, size: number)
+            top += gap
+            if top < -0.05 or top > 1.05 then return end
+            local lit = 255 * math.clamp(math.min(top, 1 - top) * 9, 0, 1) // 1
+            if b == "" then core.hud.text(0.5, top, tr(a), size, 1, 255, 214, 120, lit)
+            else
+                core.hud.text(0.49, top, tr(a), size, 2, 186, 176, 214, lit)
+                core.hud.text(0.51, top, tr(b), size, 0, 244, 240, 252, lit)
+            end
+        end
+        row("CUBES & PORTALS", "", 0, 0.06)
+        for k, q in PEOPLE do row(q[1], q[2], if k == 1 then 0.16 else 0.075, 0.027) end
+        row(string.gsub(tr("E {} anime tornate a posto"), "{}", tostring(V.souls)), "", 0.18, 0.03)
+        row("La storia finisce qui. Quasi.", "", 0.09, 0.03)
+        row("Grazie per aver giocato", "", 0.16, 0.042)
+        if u > CAST - 1.2 then core.hud.rect(0.5, 0.5, 4, 1.2, 6, 3, 12, 255 * math.clamp(u - CAST + 1.2, 0, 1) // 1) end
+        return
+    end
     if phase == "fine" then
         if u < 0.6 then core.hud.rect(0.5, 0.5, 4, 1.2, 255, 250, 236, 255 * (1 - u / 0.6) // 1) end
         if u > ENDS - 1.6 then core.hud.rect(0.5, 0.5, 4, 1.2, 6, 3, 12, 255 * math.clamp((u - ENDS + 1.6) / 1.2, 0, 1) // 1) end

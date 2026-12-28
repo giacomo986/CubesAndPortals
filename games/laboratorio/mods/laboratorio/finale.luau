@@ -142,7 +142,22 @@ local function pulls(p: number)
     if act() < 2 then
         return A.tell(p, "avviso", if act() == 1 then "Non ancora. Nello studio il nastro è tornato indietro da solo." else "È dove l'hai lasciata. Senza corrente non muove niente.")
     end
-    if act() >= 3 or T.of(p) then return end
+    if T.of(p) then return end
+    if act() >= 3 then
+        -- The way there stays open: whoever wants to, whenever they want to.
+        local goes = false
+        T.start(p, { dado = D.actor() }, {
+            { who = "dado", say = "Di là non ci sono scale. Si cade in piedi, di solito. Vai?" },
+            { ask = {
+                { "Andiamo di là.", { { who = "dado", say = "Prendi quello che sai usare. Il resto lo smonto io quando arrivo.", run = function() goes = true end } } },
+                { "Non ancora.", { { who = "dado", say = "Il buco resta aperto. Ci metto davanti una sedia, così nessuno ci cade per sbaglio." } } },
+            } },
+        }, function()
+            if not goes then return end
+            if not core.room_send(p, "soglia") then A.tell(p, "avviso", "La breccia trema e non tiene. Riprova fra un momento.") end
+        end)
+        return
+    end
     if lever == 0 then
         lever = 1
         core.set_block(L.LEVER.x, L.LEVER.y, L.LEVER.z, B.leva_su)
@@ -211,6 +226,7 @@ function M.step(dt: number)
             S.set("atto", "3")
             A.tell(0, "risponde", 3)
             D.says("Ha sentito il suo nome. Si è girata. Adesso tocca a noi andare di là.", true)
+            A.tell(0, "avviso", "La breccia resta aperta. Tasto destro sulla leva per passare.")
         end
     end
 end

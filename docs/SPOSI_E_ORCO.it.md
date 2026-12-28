@@ -182,6 +182,8 @@ li porta via.
 - **Se ne vanno insieme** (meno di 40 anime). La clessidra si svuota: il patto è chiuso e, dopo le nozze,
   la Morte li porta via insieme, mano nella mano. Nel mondo resta qualcosa di loro (la falce, il velo, la fede).
 
+Costruite il 28 dicembre 2026 (`mods/wedding`, vedi [SOGLIA.it.md](SOGLIA.it.md)); le battute della festa sono proposte di Claude.
+
 Andarsene insieme deve restare un finale dolce, non una punizione. Prima della battaglia finale la
 Morte dice quante anime mancano, e si può ancora tornare indietro: "Ne mancano otto. Io ho tempo.
 Loro no."
@@ -336,6 +338,9 @@ dieci, in qualunque mondo.
   fine dell'atto la Morte appare e conta le anime: "Dodici. Qualcuno ha cominciato a pagare senza
   chiedere il prezzo." Da lì il numero si vede nella clessidra.
 - Il conto non blocca mai la storia principale: pesa solo sul finale degli sposi.
+
+- **Nel gioco oggi** (28 dicembre 2026) le anime che si possono rimettere in ordine sono 31: 17 nel cimitero e 14 nella wasteland.
+  Finché mancano le altre missioni la Morte ne vuole due terzi, cioè 21, la stessa parte di 40 su 60 (`mods/pact`).
 
 ### Nel cimitero
 

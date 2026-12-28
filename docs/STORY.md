@@ -225,7 +225,8 @@ under that pact's price. The curses mirror: he cannot die, she cannot stop bring
   no choice at the end. With 40 or more the newlyweds stay alive, with fewer they go away together.
   Death always grants the wedding, in the sandbox after the credits; if the souls fall short, it
   takes them away after the feast.
-  Before the final battle Death says how many are missing.
+  Before the final battle Death says how many are missing. Until every side mission is in the game two
+  thirds of the souls there are will do (21 of 31, 28 December 2026).
 - Proposed, not agreed (the details, the rules and the concepts are in
   [SPOSI_E_ORCO.it.md](SPOSI_E_ORCO.it.md), in Italian):
   - **The end of the first act.** The newlywed calms down (Lisandra with her ring and her name,

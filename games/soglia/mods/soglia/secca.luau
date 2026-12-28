@@ -16,6 +16,7 @@
 local L = require("./layout")
 local M = require("./mondi")
 local P = require("./secca_pianta")
+local Y = require("./patto")
 local W = {}
 local I, G = P.I, L.G
 local X = M.LIST[I].x
@@ -27,8 +28,13 @@ W.still = true                              -- no echo: there is nowhere to walk
 W.longer = 6                                -- the core stays bare more, for a ship to come round
 W.spares = { cimitero = true, laboratorio = true } :: { [string]: boolean }   -- what means nothing to a ship
 local NEED = 100
+-- How good that part of her is, 1 to 3 (mods/shipyard).
+local PARTS = { "scafo", "cabina", "prua", "cannoni", "motori", "vele" }
+local function part(name: string): number
+    return tonumber(string.split(Y.ship, " ")[table.find(PARTS, name) or 1]) or 1
+end
 
-for _, name in { "scafo", "cabina", "prua", "cannoni", "motori", "vele" } do core.register_model(`soglia:morsalto_{name}`, `morsalto_{name}_3.gltf`) end
+for _, name in { "scafo", "cabina", "prua", "cannoni", "motori", "vele" } do for n = 1, 3 do core.register_model(`soglia:morsalto_{name}_{n}`, `morsalto_{name}_{n}.gltf`) end end
 for _, name in { "relitto", "relitto_vele", "vela", "vela_eyes_angry", "vela_eyes_shut", "vela_eyes_happy", "vela_mouth_angry", "vela_mouth_open", "vela_mouth_happy", "cannoniere" } do core.register_model("soglia:" .. name, name .. ".gltf") end
 for _, name in { "faro", "lume" } do core.register_model("soglia:" .. name, `lanterna_{name}.gltf`) end
 
@@ -84,7 +90,8 @@ local function says(wait: number, text: string)
 end
 local function hush() said, spoken = {}, 0 end
 local function hurts(n: number)
-    for _, p in table.clone(crew) do B.hurts(p, n) end
+    -- The hull takes its share of every blow: never all of it.
+    for _, p in table.clone(crew) do B.hurts(p, math.max(1, n + 1 - part("scafo"))) end
 end
 
 -- ------------------------------------------------ what the players' machines are told
@@ -168,7 +175,7 @@ local function fires(look: number)
     if phase == "" or phase == "fine" then return end
     local side = if P.off(ship.yaw, look) > 0 then 1 else 2
     if T < ready[side] then return end
-    ready[side] = T + P.LOAD / (1 + 0.3 * (#crew - 1))
+    ready[side] = T + P.load(part("cannoni")) / (1 + 0.3 * (#crew - 1))
     local yaw = ship.yaw + (if side == 1 then math.pi / 2 else -math.pi / 2)
     local ax, az = -math.sin(yaw), -math.cos(yaw)
     local tx, ty, tz, what = ship.x + ax * 70, P.SEA + 1, ship.z + az * 70, 0
@@ -275,7 +282,7 @@ end
 -- Her scream: the fingers stop, and stay apart a while.
 local function screams()
     if phase ~= "lotta" or round() ~= 3 or T < breath then return end
-    breath = T + P.BREATH
+    breath = T + P.breath(part("prua"))
     gap.a = P.gap(gap, T)
     gap.t, gap.still = T, T + P.STILL
     gap.rate = -gap.rate

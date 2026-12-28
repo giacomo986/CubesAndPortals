@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""The models and sounds that more than one mod has: copied from the mod that makes them.
+
+A mod's files are sent to whoever joins, and only a script may be a link out of the mod (src/modpack/
+mod_package.cpp), so what two mods both show is in both, the same. After one of these is made again (make_morsalto.py,
+the people of games/soglia) run this; --check says what is not the same, and changes nothing.
+
+    python3 tools/share_models.py [--check]
+"""
+import filecmp
+import glob
+import os
+import shutil
+import sys
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SOGLIA, WEDDING, SECCA = "games/soglia/mods/soglia", "mods/wedding", "games/secca/mods/secca"
+PEOPLE = ("lisandra", "tobia", "vela", "pepe", "bruno")
+LOOKS = [(part, look) for part, other in (("eyes", "shut"), ("mouth", "open")) for look in ("plain", "happy", "sad", other)]
+SHARED = [
+    # The ship, at every level of each part.
+    (SECCA, SOGLIA, ["morsalto_*_[123].gltf", "morsalto_*_[123].png", "morsalto_*_[123]*.bin"]),
+    # The guests, their faces, and what is left of the two; the bride herself is make_sposa.py's.
+    (SOGLIA, WEDDING, ["lisandra*.bin", "tobia.gltf", "tobia*.bin", "vela.gltf", "vela*.bin", "pepe.gltf", "pepe_2cm*.bin",
+                       "bruno.gltf", "bruno_[0-9].bin", "morte.gltf", "morte*.bin", "dado.gltf", "dado.bin", "dado_cubes.png",
+                       "giacca.*", "falce.bin", "falce_held.gltf", "bomb_held.gltf", "bomb_held_0.bin", "campana.ogg", "botto.ogg"]
+     + [f"{who}_{part}_{look}.gltf" for who in PEOPLE for part, look in LOOKS]),
+]
+
+
+def main():
+    check, wrong = "--check" in sys.argv, 0
+    for source, to, names in SHARED:
+        for pattern in names:
+            found = sorted(glob.glob(os.path.join(HERE, source, pattern)))
+            if not found:
+                sys.exit(f"{source}/{pattern}: nothing there")
+            for path in found:
+                target = os.path.join(HERE, to, os.path.basename(path))
+                if os.path.isfile(target) and not os.path.islink(target) and filecmp.cmp(path, target, shallow=False):
+                    continue
+                wrong += 1
+                print(os.path.relpath(target, HERE))
+                if not check:
+                    if os.path.lexists(target):
+                        os.remove(target)
+                    shutil.copyfile(os.path.realpath(path), target)
+    sys.exit(1 if check and wrong else 0)
+
+
+if __name__ == "__main__":
+    main()
