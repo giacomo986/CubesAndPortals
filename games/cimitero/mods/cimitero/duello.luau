@@ -138,6 +138,15 @@ local function shovel(p: number): boolean
 end
 local function armed(p: number): boolean return core.bag_count(p, SPADA) + core.bag_count(p, PALA) + core.bag_count(p, AFFILATA) + core.bag_count(p, FALCE) > 0 end
 
+-- What a blow is struck with here: this world's own arms, and nothing else that is carried. (The glove strikes by itself,
+-- on the left hand, whatever the right one holds.)
+local ARMS: { [string]: boolean } = { [SPADA] = true, [PALA] = true, [AFFILATA] = true, [FALCE] = true }
+-- Something else is in the right hand: no blow comes of it, and no light either.
+local function busy(p: number): boolean
+    local h = core.held_item(p)
+    return h ~= "" and h ~= GUANTO and not ARMS[h]
+end
+
 type Duel = {
     on: boolean, yaw: number, aim: boolean, target: number, move: Move?, t: number, done: number, struck: { [number]: boolean },
     fx: number, fz: number, combo: number, since: number, next: string?, clip: string, leave: number, y: number, vy: number,
@@ -147,6 +156,13 @@ type Duel = {
 }
 local all: { [number]: Duel } = {}
 local clock = 0.0
+local warned: { [number]: number } = {}
+local function wrong(p: number, d: any)
+    d.next = nil
+    if clock < (warned[p] or 0) then return end
+    warned[p] = clock + 4
+    core.notice(p, if core.held_item(p) == GUANTO then "Il guanto colpisce dalla mano sinistra, con il tasto C." else "Con questo non si combatte. Qui servono le armi del cimitero.")
+end
 
 local stile: any, foes: any
 
@@ -439,7 +455,7 @@ function blow(p: number, d: Duel, dir: string)
     if core.held_item(p) == "" then
         core.notice(p, "Ti serve qualcosa in mano. Nella cripta, sull'altare, c'è una pala.")
         return
-    end
+    elseif not ARMS[core.held_item(p)] then return wrong(p, d) end
     local lx, lz = way(d, dir)
     if lx == 0 and lz == 0 then
         local a, _, c = core.player_look(p)
@@ -545,6 +561,10 @@ local function light(p: number, d: Duel)
     if id == 0 then
         -- Somebody to talk to is by: the click was for them.
         for _, o in core.mob_ids(x, y, z, 6, true) do if stile.spared[o] then return end end
+    end
+    if busy(p) then
+        if id ~= 0 then wrong(p, d) end
+        return
     end
     local ex, ey, ez = x + lx * 14, y + 1.4, z + lz * 14
     if id ~= 0 then
@@ -772,6 +792,11 @@ local function heard(p: number, w: { string })
 end
 
 core.event.on("core:net_message", function(ev) heard(ev.player :: number, string.split(ev.text :: string, "\t")) end)
+-- Nor is a bow drawn here (mods/archery).
+core.event.on("archery:pre_draw", function(ev)
+    ev.cancel = true
+    wrong(ev.player :: number, of(ev.player :: number))
+end)
 core.event.on("core:died", function(ev)
     local d = all[ev.player :: number]
     -- Still in the fight when they get up: their machine never left it.

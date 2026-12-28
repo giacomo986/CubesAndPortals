@@ -8,6 +8,9 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 ## Ainda não lançado
 
 - O protocolo ainda é 139. Atualize tanto o cliente quanto o servidor: cada um faz a sua metade do primeiro ponto.
+- **Cemitério: só se luta com as armas daquele mundo.** A pá, La Promessa e a foice fazem combos e dano, a luva golpeia como
+  antes. Com qualquer outro objeto na mão não sai nenhum golpe nem luz, e o arco não se estica: um aviso o diz. Para os mods:
+  `archery:pre_draw`, que pode ser cancelado.
 - **O laboratório do engenheiro foi refeito do zero.** Cinco lugares: a entrada com sete fechaduras, a oficina com sete
   provas, o estúdio com a fita, a sala da máquina e a galeria ao norte. Na oficina você conserta **Dado**, o velho robô
   assistente, que depois luta ao lado dos jogadores: ele pode ser desmontado, e volta a ficar de pé quando você leva a

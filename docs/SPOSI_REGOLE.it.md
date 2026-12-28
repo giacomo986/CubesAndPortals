@@ -119,6 +119,8 @@ vanno d'accordo, vale la decisione con la data più recente.
 - I nemici non sono rifacimenti di quelli del sandbox: sfida e animazioni proprie. (22 dicembre)
 - I nemici sono **in numero fisso** e, battuti, **non tornano**. (23 dicembre)
 - Ogni arma ha mosse e uso suoi: prima la pala, poi la spada. (24 dicembre)
+- Nel cimitero combo e danno solo con le armi proprie di quel mondo (pala, La Promessa, falce, guanto): qualsiasi altro oggetto
+  in mano non colpisce. (28 dicembre)
 - Non troppo punitivo: ogni colpo è annunciato. Il mouse resta bloccato e gira la visuale. (23 dicembre)
 - Le missioni dei due mondi stanno **fisse nella barra** a sinistra. (24 dicembre)
 - Alla guida del buggy la **telecamera è libera**: la gira il mouse, e serve a mirare l'arpione. (26 dicembre)

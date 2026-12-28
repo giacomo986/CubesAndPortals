@@ -8,6 +8,9 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 ## Unreleased
 
 - The protocol is still 139. Update both client and server: each does its own half of the first point.
+- **Cemetery: only that world's own arms fight.** The shovel, La Promessa and the scythe do combos and damage, the glove strikes
+  as before. With anything else in the hand no blow and no light comes of it, and the bow is not drawn: a notice says so.
+  For mods: `archery:pre_draw`, which can be cancelled.
 - **The engineer's laboratory is made again from scratch.** Five places: the entrance with its seven locks, the workshop with
   seven trials, the study with the tape, the machine room and the north gallery. In the workshop you mend **Dado**, the old
   assistant robot, who then fights beside the players: he can be taken apart, and is put back on his feet by bringing him his
