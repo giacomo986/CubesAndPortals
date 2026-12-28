@@ -39,6 +39,7 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   tiene giù.
 - **La Secca della battaglia** (`/battaglia 1`). Sulla Morsalto riparata, con Vela a prua: quattro fari che sparano raggi
   sul mare e si abbattono a bordate, navi nemiche che combattono e si affondano, si speronano o si trascinano con l'arpione, poi di prua nel varco che il suo urlo tiene fermo.
+  A nocciolo scoperto, tenendogli la prua contro, Vela riempie i polmoni, apre il mare con un urlo, e le navi affondate risalgono tutto attorno, sparano insieme e lo speronano.
 - **Le isole della battaglia** (`/battaglia 7`). In aria, con ali e correnti: parafulmini su isole che poi crollano, nubi cariche in
   groppa alla Manta, un tuffo sulla crepa nel palmo.
 - **Il cimitero e la wasteland della battaglia** (`/battaglia 3`, `/battaglia 4`): i due lati dello stesso muro. Nel cimitero, in terza

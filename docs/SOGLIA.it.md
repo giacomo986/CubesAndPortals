@@ -56,6 +56,14 @@ Accovacciandosi vicino al molo si scende. I cannoni sono sui fianchi: spara il f
 3. **La speronata.** Le dita sono chiuse, con un varco che gira. L'urlo di Vela lo ferma per 6 secondi, il faro lo illumina, e ci si
    entra di prua con la rincorsa. Due volte. La mano manda onde: si prendono di prua.
 
+**L'urlo e la flotta affondata** (la supermossa di Vela, chiesta da Giacomo il 28 dicembre). A nocciolo scoperto, invece delle bordate, si
+può tenere la prua puntata sul nocciolo: Vela prende fiato (da 6,5 a 8,5 secondi, secondo il livello della prua) e il nocciolo l'aspetta,
+ma non più di 28 secondi. Poi l'urlo apre il mare, e tutto attorno al nemico risalgono otto delle navi che aveva affondato, con gli
+equipaggi ai cannoni: una bordata tutte insieme, poi di prua dentro il nocciolo. Toglie quattro tacche (un atto intero), e l'atto dopo è già
+cominciato: una delle tre navi in meno, oppure un dito già spezzato. Alla fine tornano giù, stavolta in pace. Posti e tempi in
+`secca_pianta.luau` (`P.FLEET`, `P.BLOWS`), il resto in `secca.luau` (`breathes`) e `secca_flotta.luau` (il disegno); le animazioni `url_*` le
+fa `tools/make_flotta_clips.py`.
+
 A nocciolo scoperto bastano due bordate. Qui l'eco non viene: non c'è dove camminare. `/battaglia 1 1`, `1 2`, `1 3`. Codice:
 `secca.luau` (server), `secca_pianta.luau` (molo, fari, misure), `secca_schermo.luau` (timone, telecamera e quel che si vede).
 Modelli e suoni sono quelli di `games/secca`. Battute, numeri e atti sono proposte di Claude; che la nave torni riparata e

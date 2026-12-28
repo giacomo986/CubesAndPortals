@@ -8,6 +8,7 @@ local L = require("./layout")
 local M = require("./mondi")
 local P = require("./secca_pianta")
 local V = require("./mostra")
+local D = require("./secca_flotta")
 local S = { I = P.I }
 local X, SEA = M.LIST[P.I].x, L.G + P.SEA
 local phase, round, breath = "", 1, 0.0
@@ -27,6 +28,7 @@ local down: { [string]: boolean } = {}
 local want, turn, pushx, pushz, told, bumped = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
 local look, tilt, cam, calm = 0.0, 15.0, 0.0, 9.0
 local shake, flash, fired, screamed, climbs = 0.0, 0.0, -9.0, -9.0, -9.0
+local wider = 0.0
 local seen = false                          -- the camera is hers
 local again = 0.0
 type Shot = { x: number, y: number, z: number, tx: number, ty: number, tz: number, what: number, t: number }
@@ -235,8 +237,10 @@ local function camera(dt: number)
     calm += dt
     cam += P.off(cam, N.yaw) * (1 - math.exp(-dt * 3))
     local s = shake * shake * 0.8
-    core.fixed_view(X + N.x - math.sin(N.yaw) * 4 + math.sin(V.clock * 61) * s, SEA + 13 + math.sin(V.clock * 53) * s, N.z - math.cos(N.yaw) * 4 + math.sin(V.clock * 47) * s,
-        40, -math.deg(cam) + look, tilt, 66)
+    -- From higher up and further off, while the whole fleet is there to be seen.
+    wider += ((if D.sails() then 1 else 0) - wider) * (1 - math.exp(-dt * 1.6))
+    core.fixed_view(X + N.x - math.sin(N.yaw) * 4 + math.sin(V.clock * 61) * s, SEA + 13 + 13 * wider + math.sin(V.clock * 53) * s, N.z - math.cos(N.yaw) * 4 + math.sin(V.clock * 47) * s,
+        40 + 8 * wider, -math.deg(cam) + look + 9 * wider, tilt + (math.max(tilt, 24) - tilt) * wider, 66 + 8 * wider)
 end
 local function heave(x: number, z: number): number
     -- What a wave does to whatever is there.
@@ -336,16 +340,17 @@ local function aboard(r: number, u: number, a: number): (number, number, number)
     local right, high = r * cr - u * sr, u * cr + r * sr
     return X + N.x + c * right - s * a, SEA - 1.5 + N.heave + high + a * math.sin(N.pitch), N.z - s * right - c * a
 end
-local function person(name: string, r: number, u: number, a: number, turned: number, clip: string)
+local function person(name: string, r: number, u: number, a: number, turned: number, clip: string, when: number?)
     local x, y, z = aboard(r, u, a)
-    local at = (V.clock + r * 3) % 60
+    local at = when or (V.clock + r * 3) % 60
     core.render.model(model(name), x, y, z, N.yaw + turned, 1, N.pitch, N.roll, 0, 1, nil, clip, at)
     if name == "vela" then
-        local open = clip == "point"
+        local open = clip == "point" or clip == "url_urlo" or clip == "url_ordina"
+        local shut = clip == "url_fiato" and at > 0.6
         -- A face is worn: it goes where her head does.
         local function face(piece: string) core.render.model(model(piece), x, y, z, N.yaw + turned, 1, N.pitch, N.roll, 0, 1, nil, clip, at, nil, 0, 0, model("vela")) end
-        face("vela_eyes_" .. (if V.clock % 4.3 < 0.13 then "shut" elseif phase == "fine" then "happy" else "angry"))
-        face("vela_mouth_" .. (if open then "open" elseif phase == "fine" then "happy" else "angry"))
+        face("vela_eyes_" .. (if shut or V.clock % 4.3 < 0.13 then "shut" elseif clip == "url_esulta" or phase == "fine" then "happy" else "angry"))
+        face("vela_mouth_" .. (if open then "open" elseif clip == "url_esulta" or phase == "fine" then "happy" else "angry"))
     end
 end
 -- Whoever is aboard, as they are: one at the wheel, the others at the ropes and on the lookout.
@@ -378,7 +383,8 @@ local function ship()
         core.render.model(model(`morsalto_{name}_{V.ship[name]}`), x, y, z, N.yaw, 1, N.pitch, N.roll, 0, 1, nil, clip, at)
     end
     crew()
-    person("vela", 0, P.HIGH + 0.02, 10.6, 0, if V.clock - screamed < 1.6 then "point" else "idle")
+    local clip, at = D.vela()
+    person("vela", 0, P.HIGH + 0.02, 10.6, 0, clip or (if V.clock - screamed < 1.6 then "point" else "idle"), at)
     person("cannoniere", 2.0, P.HIGH, 2.6, -math.pi / 2, if flash > 0.1 then "chop" else "idle")
     for a = -2, 2 do
         local px, py, pz = aboard(0, -1.2, a * 4.2)
@@ -509,6 +515,9 @@ local function hull(k: number, o: Hull)
         fx("ring", x, SEA + 11, z, 5 + math.sin(V.clock * 5), 120, 214, 255, 200, 0.3)
     end
 end
+D.gives({ ship = N, aboard = aboard, model = model, cube = cube, splash = splash, heave = heave,
+    burst = function(x: number, y: number, z: number, s: number) table.insert(bursts, { x = x, y = y, z = z, s = s, t = V.clock }) end,
+    shakes = function(n: number) shake = math.max(shake, n) end })
 local function rope(ax: number, ay: number, az: number, bx: number, by: number, bz: number, slack: number)
     local px, py, pz = ax, ay, az
     for i = 1, 10 do
@@ -617,6 +626,7 @@ core.render.pass("soglia:secca", 105, function()
     -- From over the shoulder of whoever looks, where its halo is not seen.
     local back = if seen then looks() else 0
     core.mist_light(8, X + N.x + math.sin(back) * 75, SEA + 48, N.z + math.cos(back) * 75, 135, 0.60, 0.86, 0.90)
+    D.draw(phase == "aperto")
     if V.worlds[S.I].closed then return end
     for k, o in towers do tower(k, o) end
     for k, o in navi do
@@ -739,7 +749,8 @@ end)
 -- What to do now, under the enemy's notches.
 function S.hint(bare: boolean): string
     if place == 0 then return "Sali sulla Morsalto: dalla passerella in fondo al molo" end
-    if bare then return "Metti il fianco verso il nocciolo e fai fuoco" end
+    if D.sails() then return "Risalgono tutti: tieniti forte" end
+    if bare then return if D.full() > 0.02 then "Tieni la prua sul nocciolo: Vela prende fiato" else "Prua sul nocciolo per l'urlo di Vela, o il fianco e fai fuoco" end
     local far, theirs, held = 0, 0, false
     for _, o in towers do if o.gone == 0 then far += 1 end end
     for _, o in navi do
@@ -756,7 +767,7 @@ end
 core.hud.pass("soglia:secca", 91, function()
     if V.i ~= S.I or not seen then return end
     local wide = 1 / math.max(core.hud.aspect(), 0.1)
-    local more = round >= 2 and phase == "lotta"
+    local more = (round >= 2 and phase == "lotta") or phase == "aperto"
     local base = 0.835
     core.hud.bar(base - (if more then 0.13 else 0.08))
     local function bar(x: number, y: number, q: number, name: string, r: number, g: number, b: number)
@@ -778,7 +789,10 @@ core.hud.pass("soglia:secca", 91, function()
         local q = 0
         for _, o in navi do if o.hook > 0 then q = (o.hook - V.t) / P.HOLDS end end
         bar(0.5, base - 0.05, q, "La corda tiene", 255, 200, 110)
+    elseif phase == "aperto" and not D.sails() then
+        bar(0.5, base - 0.05, D.full(), "Fiato di Vela", 196, 236, 246)
     end
+    D.hud()
     local keys = if round < 3 then "Vele: W S    Timone: A D    Sinistro: cannoni    Destro: arpione" else "Vele: W S    Timone: A D    Sinistro: cannoni    Destro: urlo di Vela"
     if place == 2 then keys = if round < 3 then "Sinistro: cannoni    Destro: arpione" else "Sinistro: cannoni    Destro: urlo di Vela" end
     core.hud.text(0.5, base + 0.026, keys, 0.017, 1, 190, 204, 208, 210)

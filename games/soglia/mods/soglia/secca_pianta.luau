@@ -32,6 +32,16 @@ P.OPEN = math.rad(24)                       -- the gap in the fingers, from its 
 P.STILL, P.BREATH = 6.0, 9.0                -- seconds Vela's scream holds it, and till she has breath again
 P.WAVE = 27                                 -- a wave's speed
 P.LIGHT = { -58, 30 }                       -- the lighthouse
+-- Vela's long scream, with the core bare (secca.luau): how near the bow must point at it, and the seconds she takes to fill
+-- her lungs; then, from the scream, the sunk fleet: where each comes up round the enemy (from the side the Morsalto is on), when
+-- it is up, when it fires, when its bow is in; and what of all that takes a point off the core.
+P.AIM = math.rad(26)
+function P.lungs(level: number): number return 9.5 - level end
+P.FLEET = { -0.5, 0.5, -1.14, 1.14, -1.78, 1.78, -2.42, 2.42 }
+P.RING, P.IN = 47, 23                       -- how far from the middle they fire, and how far in they get
+P.RISES, P.FIRES, P.TURNS, P.CHARGES, P.RAMS = 1.2, 5.0, 6.9, 7.7, 9.4
+function P.pair(k: number): number return (k - 1) // 2 end
+P.BLOWS = { 5.8, 6.8, 9.4, 10.1 }
 
 function P.ground(x: number, z: number, _: number, n: number): (string?, string?, string?, number?)
     if math.abs(x) <= 1 and z >= 10 and z < 13 then return "assi", "albero", nil, nil end   -- the gangplank

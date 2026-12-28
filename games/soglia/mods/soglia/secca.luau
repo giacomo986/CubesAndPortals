@@ -13,6 +13,9 @@
 --   3  the fingers are shut round the core, with one gap that goes round: Vela's
 --      scream holds it still, our lighthouse shows it, and the bow goes through it.
 --
+-- And there is the long scream: with the core bare, the bow kept on it, Vela fills her lungs; and then the sea opens, and what
+-- it has sunk comes up, all round it, with the crews at the guns. One broadside all together, and then the bows. A whole act.
+--
 -- Who is aboard is kept in the quay's hold; the ship is told by whoever steers.
 local L = require("./layout")
 local M = require("./mondi")
@@ -23,6 +26,7 @@ local I, G = P.I, L.G
 local X = M.LIST[I].x
 W.I = I
 W.PER = 4                                   -- hits on the core each time it is open: two broadsides
+W.late = 0.0
 W.title = "raggio"
 W.busy = true
 W.still = true                              -- no echo: there is nowhere to walk
@@ -40,7 +44,7 @@ for _, name in { "relitto", "relitto_vele", "vela", "vela_eyes_angry", "vela_eye
 for _, name in { "faro", "lume" } do core.register_model("soglia:" .. name, `lanterna_{name}.gltf`) end
 
 type Battle = {
-    there: (i: number) -> { number }, tells: (i: number, text: string) -> (), hurts: (p: number, n: number) -> (), bares: (i: number) -> (), bare: (i: number) -> boolean,
+    there: (i: number) -> { number }, tells: (i: number, text: string) -> (), hurts: (p: number, n: number) -> (), bares: (i: number) -> (), bare: (i: number) -> boolean, holds: (i: number, secs: number) -> (),
     core: (i: number, n: number) -> (), waits: (i: number, secs: number) -> (), points: (i: number) -> number, count: () -> number, open: (i: number) -> boolean,
 }
 -- A lighthouse: when its ray starts, when the lane is out, and which way (as a yaw).
@@ -71,6 +75,9 @@ local turn = 0
 local said: { { t: number, who: string, text: string } } = {}
 local spoken = 0.0
 local loops = { sea = 0, drums = 0 }
+-- The long scream. stage: "" | "fiato" | "flotta"; full: how much breath she has in, 0 to 1; done: what has happened of the rest.
+local long = { stage = "", full = 0.0, since = 0.0, at = 0.0, done = 0, told = 0.0 }
+local prize = false                         -- the next act is half done already
 
 function W.mine(_: number): boolean return false end
 local function round(): number return math.clamp(B.points(I) // W.PER + 1, 1, 3) end
@@ -260,7 +267,7 @@ local function lands(o: Shot)
     if o.tower == 0 then
         if phase == "aperto" then
             B.tells(I, "secca_nocciolo")
-            B.core(I, 2)
+            if long.stage ~= "flotta" then B.core(I, 2) end
         end
         return
     end
@@ -540,21 +547,90 @@ local function strikes(dt: number)
     end
 end
 
+-- ------------------------------------------------ the long scream
+type Turn = { t: number, what: string, k: number }
+local EVENTS: { Turn } = {}
+for k = 1, #P.FLEET do
+    local late = P.pair(k) * 0.22
+    table.insert(EVENTS, { t = P.RISES + late + 1.0, what = "su", k = k })
+    table.insert(EVENTS, { t = P.FIRES + P.pair(k) * 0.35, what = "fuoco", k = k })
+    table.insert(EVENTS, { t = P.RAMS + late, what = "prua", k = k })
+end
+for _, at in P.BLOWS do table.insert(EVENTS, { t = at, what = "colpo", k = 0 }) end
+table.sort(EVENTS, function(a: Turn, b: Turn): boolean return a.t < b.t end)
+local function calls_all()
+    long.stage, long.at, long.done = "flotta", T, 0
+    W.late = 5.4                            -- they go down before the cut slips
+    B.holds(I, 13)
+    B.waits(I, 18)
+    local a = math.atan2(ship.x, ship.z - P.Z)
+    B.tells(I, string.format("secca_flotta\t%.2f\t%.3f", T, a))
+    sound("vela_urlo", ship.x, 8, ship.z)
+    sound("ruggito", ship.x, 2, ship.z)
+    hush()
+    says(1.9, "Su! Tutti quanti! Vi ricordate come si fa?")
+    says(0, "FUOCO!")
+    spoken = T + 7.4
+    says(0, "E adesso di prua!")
+end
+local function breathes(dt: number)
+    if long.stage == "fiato" then
+        local dx, dz = -ship.x, P.Z - ship.z
+        local d = math.max(1, math.sqrt(dx * dx + dz * dz))
+        local on = #crew > 0 and (-math.sin(ship.yaw) * dx - math.cos(ship.yaw) * dz) / d > math.cos(P.AIM)
+        long.full = math.clamp(long.full + (if on then dt / P.lungs(part("prua")) else -dt * 0.1), 0, 1)
+        -- The core waits for her, but not for ever.
+        if on and T - long.since < 28 then B.holds(I, 3) end
+        long.told -= dt
+        if long.told <= 0 then
+            long.told = 0.1
+            B.tells(I, string.format("secca_fiato\t%.3f\t%d", long.full, if on then 1 else 0))
+        end
+        if long.full >= 1 then calls_all() end
+    elseif long.stage == "flotta" then
+        while true do
+            local o = EVENTS[long.done + 1]
+            if o == nil or T < long.at + o.t then break end
+            long.done += 1
+            if o.what == "colpo" then
+                if phase == "aperto" then
+                    prize = true
+                    B.core(I, 1)
+                end
+                continue
+            end
+            local a = math.atan2(ship.x, ship.z - P.Z)
+            local at = a + P.FLEET[o.k]
+            local x, z = math.sin(at) * P.RING, P.Z + math.cos(at) * P.RING
+            if o.what == "su" then sound(if o.k % 2 == 1 then "crollo" else "campana", x, 3, z)
+            elseif o.what == "fuoco" then sound("cannonata", x, 6, z)
+            else sound("boom", x * 0.6, 5, P.Z + (z - P.Z) * 0.6) end
+        end
+        if long.done >= #EVENTS then long.stage = "" end
+    end
+end
+
 -- ------------------------------------------------ how it goes
 local function begins(first: boolean)
     cracks, shots, waves, whirls, navi, balls = 0, {}, {}, {}, {}, {}
     local r = round()
     towers = {}
     for k = 1, 4 do towers[k] = { life = P.LIFE, at = 0, up = 0, yaw = 0, struck = true, gone = if r == 3 or (r == 2 and k % 2 == 0) then 1 else 0 } end
-    if r == 2 then for k = 1, 3 do comes(k) end end
+    local ahead = prize and r > 1
+    W.late = 0
+    prize = false
+    -- (One of the three went down with the fleet's bows; one finger is broken already.)
+    if ahead then cracks = if r == 2 then 34 else 50 end
+    if r == 2 then for k = 1, if ahead then 2 else 3 do comes(k) end end
     reborn = T + 6
     gap = { a = math.atan2(ship.x, ship.z - P.Z) + 0.7, t = T, rate = 0.065, still = 0 }
     W.title = NAMES[r]
     phase = "lotta"
     sends()
     if not first then return end
-    B.waits(I, 9)                           -- time to cast off
+    B.waits(I, if ahead then 14 else 9)     -- time to cast off
     hush()
+    if ahead then says(1.2, "Riposate, ragazzi. Stavolta l'avete affondato voi.") end
     if r == 1 then
         says(0.6, "Quattro fari, e nessuno è dei nostri. Ha imparato da quello che ho seguito io.")
         says(0, "Fuori dalle strisce rosse. Mettigli il fianco e spara: nell'occhio, mentre brucia!")
@@ -573,17 +649,23 @@ function W.opened()
     waves, whirls, navi, balls = {}, {}, {}, {}
     tells_navi()
     hush()
-    says(0.4, "È aperto! Fianco al nocciolo, e fuoco!")
+    says(0.4, "È aperto! Tienimi la prua sul nocciolo: questa la urlo tutta!")
+    says(0, "O il fianco, e fuoco! Decidi tu!")
+    long.stage, long.since, long.told = "fiato", T, 0
     sends()
 end
 function W.hidden()
     local r = round()
+    if long.stage == "fiato" then long.stage, long.full = "", if r == was then long.full * 0.5 else 0 end
+    if r ~= was then long.full = 0 end
     if r == was then says(0, "Si è richiuso! Da capo, si vira!") end
     begins(r ~= was)
     was = r
 end
 function W.closed()
     phase = "fine"
+    if long.stage == "fiato" then long.stage = "" end
+    long.full, prize = 0, false
     waves, whirls, shots, navi, balls = {}, {}, {}, {}, {}
     tells_navi()
     hush()
@@ -593,6 +675,7 @@ end
 function W.resets()
     if B == nil then return end
     clears(true)
+    long.stage, long.full, prize = "", 0, false
     phase, was, empty, towers = "", 1, 0, {}
 end
 function W.lure(): (number?, number?) return nil, nil end
@@ -650,6 +733,7 @@ function W.tick(t: number, dt: number, battle: Battle)
             begins(true)
         end
     end
+    breathes(dt)
     if B.open(I) then
         for _, p in list do
             local x, y, z = core.player_pos(p)

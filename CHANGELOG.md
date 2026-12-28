@@ -38,6 +38,7 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   of blocks: have it land on the charges, carry the reds' shells to the blues' tank, climb its knuckles while Basoalth holds it.
 - **The Secca's battle** (`/battaglia 1`). On the mended Morsalto, with Vela at the bow: four lighthouses that throw rays over
   the sea, brought down with broadsides; enemy ships that fight, to sink, ram or tow with the harpoon; then bow first through the gap her scream holds still.
+  With the core bare, keep the bow on it: Vela fills her lungs, screams the sea open, and the ships it sank come up all round it, fire together, and ram it.
 - **The battle's islands** (`/battaglia 7`). In the air, on wings and currents: lightning rods on islands that then come down,
   charged clouds on the Manta's back, a dive on the crack in the palm.
 - **The battle's graveyard and wasteland** (`/battaglia 3`, `/battaglia 4`): two sides of one wall. In the graveyard, in third person, a

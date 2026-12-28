@@ -39,6 +39,7 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   Basoalth o segura.
 - **A Secca da batalha** (`/battaglia 1`). Na Morsalto consertada, com a Vela na proa: quatro faróis que lançam raios sobre o
   mar e caem a bordadas, navios inimigos que lutam e se afundam, se abalroam ou se arrastam com o arpão, depois de proa na brecha que o grito dela mantém parada.
+  Com o núcleo aberto e a proa apontada para ele, a Vela enche os pulmões, abre o mar com um grito, e os navios afundados sobem em volta, atiram juntos e o abalroam.
 - **As ilhas da batalha** (`/battaglia 7`). No ar, com asas e correntes: para-raios em ilhas que depois desabam, nuvens carregadas
   nas costas da Manta, um mergulho na rachadura da palma.
 - **O cemitério e a wasteland da batalha** (`/battaglia 3`, `/battaglia 4`): os dois lados da mesma parede. No cemitério, em terceira
