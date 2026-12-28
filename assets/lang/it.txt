@@ -2788,3 +2788,4 @@ Lanciafiamme = Lanciafiamme
 soglia:raggio = Raggio
 /battaglia capo | 0-9 | scheggia 1-8 | anime N | apri N | togli N | ferma | via = /battaglia capo | 0-9 | scheggia 1-8 | anime N | apri N | togli N | ferma | via
 Destro! = Destro!
+Tobia × {} = Tobia × {}

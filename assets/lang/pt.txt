@@ -4684,3 +4684,4 @@ Prima lancia quello che hai sul tetto = Primeiro lance o que você tem no teto
 Guarda il nocciolo e lancia Tobia: tasto sinistro = Olhe para o núcleo e lance o Tobia: botão esquerdo
 Tobia è nel nocciolo, e non è solo = Tobia está no núcleo, e não está sozinho
 Arpiona Tobia sul suo camion e lancialo nel nocciolo: tasto sinistro = Arpoe o Tobia no caminhão dele e lance-o no núcleo: botão esquerdo
+Tobia × {} = Tobia × {}
