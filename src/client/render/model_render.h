@@ -152,6 +152,9 @@ public:
     // Drawing through a mirror (a thing in the left hand, made for the right):
     // the triangles wind the other way, so the other side is culled.
     static inline bool mirrored = false;
+    // How much of the second state's light a model that brings its own is drawn
+    // in, 0..1 (core.render.model's `mix`).
+    static inline float second_light = 0.0f;
 
     // What the eye's pass draws, kept for the next frame's shadow map, which
     // puts it where its body is by then (move_casters): its pose is a frame
@@ -231,6 +234,9 @@ public:
 
 private:
     void set_bones(int location, const std::vector<float> &bones) const;
+    // A model that brings its own light (SkinnedModel::baked): kBakedFS, and
+    // nothing of the world's -- its sun, its lamps, its shadows.
+    void draw_baked(const Mat4 &projection, const Mat4 &view, const Mat4 &model, float light, float alpha) const;
 
     struct Caster {
         const ModelRenderer *who = nullptr;
@@ -252,6 +258,9 @@ private:
         bool        glow = false;
         bool        metal = false;   // a material named metal_*: drawn with reflections
         int         tint = -1;   // 0..2 for a material named tint_1..tint_3: a stack's colour
+        gfx_texture baked[2] = {};   // its light in the two states, and its grain
+        gfx_texture normal{0};
+        float       rough = 1.0f, metalness = 0.0f;
     };
 
     gfx_shader m_shader{0};
@@ -279,6 +288,9 @@ private:
     int m_loc_lamp_tint = -1;
     int  m_loc_metal = -1;
     bool m_metal     = false;   // whether any part is
+    bool        m_baked = false;
+    gfx_texture m_room[2] = {};
+    float       m_room_box[9] = {};   // least corner, greatest, the panorama's eye
     int m_loc_dissolve_red = -1;
     int m_loc_slice = -1, m_loc_slice_on = -1, m_loc_slice_rgb = -1, m_loc_slice_glow = -1;
     int m_loc_sun_on = -1, m_loc_sun_dir = -1, m_loc_place = -1, m_loc_inv_vp = -1;

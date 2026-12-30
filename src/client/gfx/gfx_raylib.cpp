@@ -596,7 +596,9 @@ unsigned char *gfx_image_decode_rgba(const void *bytes, int size, int *w, int *h
     if (bytes == nullptr || size <= 0) return nullptr;
 
     // The extension tells raylib which decoder to use; the bytes are the file.
-    Image img = LoadImageFromMemory(".png", (const unsigned char *)bytes, size);
+    const unsigned char *head = (const unsigned char *)bytes;
+    const bool           jpeg = size > 3 && head[0] == 0xFF && head[1] == 0xD8 && head[2] == 0xFF;
+    Image img = LoadImageFromMemory(jpeg ? ".jpg" : ".png", head, size);
     if (img.data == nullptr || img.width <= 0 || img.height <= 0) return nullptr;
 
     // Whatever it was, it comes out RGBA8: the atlas has one layout and a
@@ -627,6 +629,12 @@ gfx_texture gfx_texture_create(const void *pixels, int w, int h, gfx_pixel_forma
         rlGenTextureMipmaps(t.id, w, h, rl_pixel_format(fmt), &levels);
         rlTextureParameters(t.id, RL_TEXTURE_MIN_FILTER, RL_TEXTURE_FILTER_NEAREST_MIP_LINEAR);
         rlTextureParameters(t.id, RL_TEXTURE_MAG_FILTER, RL_TEXTURE_FILTER_NEAREST);
+    } else if (filter == GFX_FILTER_LINEAR_MIP) {
+        int levels = 1;
+        rlGenTextureMipmaps(t.id, w, h, rl_pixel_format(fmt), &levels);
+        rlTextureParameters(t.id, RL_TEXTURE_MIN_FILTER, RL_TEXTURE_FILTER_MIP_LINEAR);
+        rlTextureParameters(t.id, RL_TEXTURE_MAG_FILTER, RL_TEXTURE_FILTER_LINEAR);
+        rlTextureParameters(t.id, RL_TEXTURE_FILTER_ANISOTROPIC, 8);
     } else {
         const int f = (filter == GFX_FILTER_LINEAR) ? RL_TEXTURE_FILTER_LINEAR
                                                     : RL_TEXTURE_FILTER_NEAREST;
@@ -1204,6 +1212,7 @@ void gfx_clip_planes_set(const float *planes_xyzw, int count)
     gfx_clip_planes_set_at(planes_xyzw, count, zero);
 }
 
+int gfx_clip_planes_count(void) { return g.clip_count; }
 void gfx_clip_planes_set_at(const float *planes_xyzw, int count, const double anchor[3])
 {
     if (count > kMaxClipPlanes) count = kMaxClipPlanes;

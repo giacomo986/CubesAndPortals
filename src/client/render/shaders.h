@@ -36,6 +36,7 @@ uniform mat4 uModel;
 uniform vec4 uClipPlanes[5];
 uniform int  uClipCount;
 uniform float uTime;                     // seconds, for what moves
+uniform float uPiece;                    // 1 while the world is drawn in pieces (WorldRenderer::draw_pieces)
 
 out vec2  vUV;
 out float vClassic;                      // the whole shade in the classic look
@@ -84,6 +85,7 @@ void main()
     vAo   = kAoShade[ao];
     vFace = face;
     vNormal = mat3(uModel) * kFaceNormal[face];
+    if (uPiece > 0.5) vNormal = normalize(vNormal);   // a piece may be any size
     vFoliage = aFoliage;
 
     vUV    = aUV;
@@ -1805,6 +1807,148 @@ void main()
     rgb = mix(rgb, edge * 2.2, burn);
     rgb = mix(rgb, uSliceRgb * 1.6, sliced);
     fragColour = vec4(water_fade(rgb, vClip), uAlpha * uColour.a);
+}
+)";
+
+// A model that brings its own light (SkinnedModel::baked): a room lit by a path
+// tracer before the game was, its colours here and its light in a second picture.
+// Still, and with no bones.
+inline constexpr const char *kBakedVS = R"(#version 330 core
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aNormal;
+layout(location = 2) in vec2 aUV;
+layout(location = 5) in vec2 aUV2;
+uniform mat4 uMVP;
+uniform mat4 uHere;          // where it stands, round the view's origin
+uniform vec4 uClipPlanes[5];
+uniform int  uClipCount;
+out vec2 vUV;
+out vec2 vUV2;
+out vec3 vNormal;
+out vec3 vObj;
+out float gl_ClipDistance[5];
+void main()
+{
+    vUV         = aUV;
+    vUV2        = aUV2;
+    vNormal     = aNormal;
+    vObj        = aPos;
+    gl_Position = uMVP * vec4(aPos, 1.0);
+    // In a mirror's or an opening's picture: the wall it is in stands between the eye and it.
+    vec4 at = uHere * vec4(aPos, 1.0);
+    for (int k = 0; k < 5; ++k)
+        gl_ClipDistance[k] = (k < uClipCount) ? dot(vec4(at.xyz, 1.0), uClipPlanes[k]) : 1.0;
+}
+)";
+
+// Colour times light, plus what a surface of that roughness reflects of the
+// room, through the curve a camera would have put it through. Light, and the
+// room's panorama, are written as the logarithm of what they are: ten and a half
+// stops in eight bits, 2^-7 to 2^3.5, a step of which is one of the screen's.
+inline constexpr const char *kBakedFS = R"(#version 330 core
+in vec2 vUV;
+in vec2 vUV2;
+in vec3 vNormal;
+in vec3 vObj;
+
+uniform sampler2D uTexture;
+uniform sampler2D uLightA, uLightB;   // the two states'
+uniform sampler2D uRoomA, uRoomB;
+uniform sampler2D uGrain;
+uniform vec4  uColour;
+uniform vec4  uSurface;    // roughness, metal, whether there is a room, whether a grain picture (way of the face, roughness and metal)
+uniform vec3  uRoomMin, uRoomMax, uRoomEye;
+uniform vec3  uEye;        // in the model's own space, as everything here
+uniform float uMix;        // from the first state to the second
+uniform float uLight;
+uniform float uAlpha;
+
+out vec4 fragColour;
+
+vec3 stops(vec3 x) { return exp2(x * 10.5 - 7.0); }
+
+// AgX (Troy Sobotka), as the polynomial of Benjamin Wrensch, brought by the shift,
+// the power and the saturation to what Blender calls "Medium High Contrast" (0.014 away
+// on the average of its colours); what comes out is what the screen takes.
+vec3 camera(vec3 c)
+{
+    c = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051,
+             0.0784335999999992, 0.878468636469772, 0.0784336,
+             0.0792237451477643, 0.0791661274605434, 0.879142973793104) * c;
+    c = clamp((log2(max(c, vec3(1e-6))) + 14.0755) / 16.5, 0.0, 1.0);
+    vec3 x2 = c * c, x4 = x2 * x2;
+    c = 15.5 * x4 * x2 - 40.14 * x4 * c + 31.96 * x4 - 6.868 * x2 * c + 0.4298 * x2 + 0.1191 * c - 0.00232;
+    c = pow(max(c, vec3(0.0)), vec3(2.139));
+    c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 0.918);
+    return clamp(mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438,
+                      -0.0980208811401368, 1.15190312990417, -0.0980434501171241,
+                      -0.0990297440797205, -0.0989611768448433, 1.15107367264116) * c, 0.0, 1.0);
+}
+
+// What is seen from here along r: the ray goes on to the wall of the room's box,
+// and the panorama is looked at from its own eye towards that point.
+vec3 room(vec3 r, float rough)
+{
+    vec3 inv = 1.0 / (r + vec3(equal(r, vec3(0.0))) * 1e-6);
+    vec3 far = max((uRoomMin - vObj) * inv, (uRoomMax - vObj) * inv);
+    vec3 d   = vObj + r * max(min(min(far.x, far.y), far.z), 0.0) - uRoomEye;
+    d        = normalize(d);
+    vec2 at  = vec2(0.5 + atan(d.x, -d.z) / 6.2831853, acos(clamp(d.y, -1.0, 1.0)) / 3.1415927);
+    float lod = rough * 6.5;
+    vec3 a = stops(textureLod(uRoomA, at, lod).rgb);
+    return uMix <= 0.0 ? a : mix(a, stops(textureLod(uRoomB, at, lod).rgb), uMix);
+}
+
+void main()
+{
+    vec4 tex = texture(uTexture, vUV);
+    if (tex.a < 0.5) discard;
+    vec3 base  = pow(tex.rgb, vec3(2.2)) * uColour.rgb;
+    vec3 light = stops(texture(uLightA, vUV2).rgb);
+    if (uMix > 0.0) light = mix(light, stops(texture(uLightB, vUV2).rgb), uMix);
+
+    vec3 v = normalize(uEye - vObj);
+    vec3 n = normalize(vNormal);
+    if (dot(n, v) < 0.0) n = -n;
+    float rough = uSurface.x, metal = uSurface.y;
+    if (uSurface.w > 0.5) {
+        // The normal map's axes, out of how place and picture change across the screen.
+        vec3 px = dFdx(vObj), py = dFdy(vObj);
+        vec2 tx = dFdx(vUV), ty = dFdy(vUV);
+        vec3 a = cross(py, n), b = cross(n, px);
+        vec3 t = a * tx.x + b * ty.x, s = a * tx.y + b * ty.y;
+        float k = max(dot(t, t), dot(s, s));
+        vec3  g = texture(uGrain, vUV).xyz;
+        vec2  w = g.xy * 2.0 - 1.0;
+        if (k > 0.0)
+            n = normalize(mat3(t * inversesqrt(k), -s * inversesqrt(k), n) *
+                          vec3(w, sqrt(max(1.0 - dot(w, w), 0.0))));
+        // The third says how rough it is there, and in its upper half that it is metal.
+        metal = step(0.5, g.z);
+        rough = clamp((g.z - 0.5 * metal) * 2.0 / (metal > 0.5 ? 1.0 : 0.98), 0.0, 1.0);
+    }
+    vec3  rgb = base * light * (1.0 - metal);
+    vec3  shine = vec3(0.0);
+    if (uSurface.z > 0.5) {
+        float nv = clamp(dot(n, v), 0.0, 1.0);
+        vec3  f0 = mix(vec3(0.04), base, metal);
+        vec3  f  = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0);
+        // The panorama knows nothing of what stands in the way: under a table
+        // there is no window to reflect, and there is little light either.
+        float open = smoothstep(0.0, 0.35, dot(light, vec3(0.2126, 0.7152, 0.0722)));
+        shine = room(reflect(-v, n), rough) * f * (1.0 - 0.55 * rough) * mix(0.25, 1.0, open);
+    }
+    float alpha = uColour.a;
+    if (alpha < 1.0) {   // glass: what it reflects, over what is behind it
+        vec3 c = camera(shine * uLight);
+        alpha  = clamp(max(alpha, max(c.r, max(c.g, c.b))), 0.0, 1.0);
+        fragColour = vec4(c / max(alpha, 1e-3), alpha * uAlpha);
+        return;
+    }
+    vec3 c = camera((rgb + shine) * uLight);
+    // Half a step of the screen, scattered: a ceiling's slow shade without its edges.
+    c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
+    fragColour = vec4(c, uAlpha);
 }
 )";
 

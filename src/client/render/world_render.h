@@ -339,6 +339,14 @@ public:
     static const Mist *mist_now();
     // core.sky_cosmos: how much, 0..1, and the way its cut planet hangs.
     void set_cosmos(const float c[4]) { for (int i = 0; i < 4; ++i) m_cosmos[i] = c[i]; }
+    // core.render.world_pieces: the chunks drawn in pieces, each the blocks over
+    // a rectangle of ground, moved, turned and scaled as one; what is over none
+    // of them is not drawn. Empty: the world as it is. Not through an opening.
+    struct Piece {
+        double x0 = 0.0, z0 = 0.0, x1 = 0.0, z1 = 0.0;
+        Mat4   move;
+    };
+    void set_pieces(const std::vector<Piece> &p) { m_pieces = p; }
     // core.night_sight, 0..1: no block drawn darker than this, nor any model.
     void set_night_sight(float n) { m_night_sight = n; ModelRenderer::night_sight = n; }
     // core.world_glow: the least light of this world, a colour 0..1 each;
@@ -684,6 +692,9 @@ private:
     float      m_cloud_eclipse    = 0.0f;                       // set_eclipse
     gfx_shader m_cosmos_shader{};
     float      m_cosmos[4]        = {0.0f, 0.0f, 1.0f, 0.0f};   // set_cosmos
+    std::vector<Piece> m_pieces;   // set_pieces
+    int        m_loc_piece        = -1;
+    void       draw_pieces(bool see_through);
     int        m_loc_cosmos = -1, m_loc_cosmos_time = -1, m_loc_cosmos_noise = -1;
     friend struct WaterUniforms;
 

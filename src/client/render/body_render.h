@@ -111,6 +111,8 @@ struct Body {
     float slain = 0.0f;
     // Its bones drawn out along themselves (cnp::pose): 1 is the taller copy.
     float tall = 0.0f;
+    // Its model drawn this wide and this thick (core.render.as_player): 1 as it is.
+    float wide = 1.0f, thick = 1.0f;
 
     // Who it is (the entity's id; kOwnBody for this machine's own), for what
     // follows a body from one frame to the next: the marks its tyres leave.

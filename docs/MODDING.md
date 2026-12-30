@@ -702,7 +702,8 @@ core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -
 core.render.camera_read(id)                      -- its last picture, 64 x 64 in base64 ("" for none yet)
 core.render.photo(id, data)                      -- a camera made of such a picture, never drawn
 core.render.player(x, y, z, yaw?, scale?, pitch?, roll?, alpha?, clip?, time?, clip2?, time2?, mix?, tall?, who?, wears?)   -- a player's own look (species, colours, extras, what they wear), empty-handed, posed by a clip of the player model; `tall` draws its bones out, 0 as it is, 1 the taller copy of games/soglia; `who` 0 this player, else the id of one in the picture; `wears` one more model worn over it
-core.render.as_player(mob, yes?, tall?)          -- a creature drawn, on this machine, with this player's own look over its clips: each fights themselves (games/soglia)
+core.render.as_player(mob, yes?, tall?, wide?, thick?)  -- a creature drawn, on this machine, with this player's own look over its clips: each fights themselves (games/soglia); wide and thick, 1 by default, flatten it: at 0.02 it is a sheet
+core.render.world_pieces(pieces?)                -- this world's blocks drawn cut in pieces, each moved, turned and sized as one: a flat list, 16 numbers a piece, x0, z0, x1, z1 (the ground it takes, at every height) and three rows of four (where a point goes). What is in no piece is not drawn; nothing, and the world is as it was. Only full blocks, and only drawn: bodies, block models, the sun's shadows and what one stands on stay where they are. Called as it changes, 256 pieces at most (games/soglia, alto_piega.luau)
 core.render.own_body(x, y, z, yaw?, scale?, pitch?, roll?)   -- this player's own body as it is now, dressed, painted and posed, with what it drives, drawn again somewhere else; turned as render.model turns
 core.render.eye() -> x, y, z, here, lx, ly, lz   -- inside a pass: the eye in the world drawn (through a portal, its far end; here false then) and its look
 core.render.time() -> seconds                    -- this machine's clock, to animate what a pass draws (a world seen through a portal is not ticked)
@@ -949,6 +950,19 @@ is its three tint colours as a worn piece's (`core.player_wear`): the ghost kart
 Returns false for a model this client does not have. Half through an opening it is cut and carried
 as a body is: the part not through where it is, the rest out of the other end (a cube held up to a
 portal, `core.portal_flat`).
+
+**A model that brings its own light.** A photographic room (`games/casa`) is not lit by the world's torches: its light is worked out
+beforehand, by a path tracer, and written into pictures. The engine knows it by the `.gltf`, with nothing to say in the mod: each
+material has an `emissiveTexture` on the **second** coordinates (`texCoord: 1`, the attribute `TEXCOORD_1`), which is the light that
+reaches that surface; an `occlusionTexture`, on `texCoord: 1` too, is the light of a second state (the evening). The colour stays in
+`baseColorTexture`. The `normalTexture` here is a picture of the grain: red and green are the normal, blue says how rough it is
+(0..0.5) or, in its upper half, how rough a metal is (0.5..1). A `BLEND` material with alpha under 1 is glass: only what it reflects is
+seen. Reflections come from a panorama of the room, an entry of `images` no material uses, named `"room x0 y0 z0 x1 y1 z1 ex ey ez"`:
+the room's box and the point it was taken from, in the model's space; a second one is the other state's. Light and panorama are
+written as logarithms, `value = 2^(x * 10.5 - 7)`, and the engine takes them to the screen with a film's curve (AgX). It is drawn with
+`core.render.model`, whose `mix` from 0 to 1 goes from the first state to the second. The world's shadows, torches and hour do not
+touch it, a portal does not cut it, and it has no bones. Pictures are PNG or JPEG, each under 1 MiB as all media: one used by several
+models is loaded once. `tools/casa` makes it all from Blender.
 
 `core.render.fx(kind, x, y, z, size, r, g, b, a, t)` draws a **light effect** with the engine's
 shaders (`src/client/render/fx_render.cpp`): it adds to what is behind, walls cover it and it does

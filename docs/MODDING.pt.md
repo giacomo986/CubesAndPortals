@@ -703,7 +703,8 @@ core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -
 core.render.camera_read(id)                      -- a sua última imagem, 64 x 64 em base64 ("" se ainda não há)
 core.render.photo(id, data)                      -- uma câmera feita dessa imagem, nunca desenhada
 core.render.player(x, y, z, yaw?, escala?, pitch?, roll?, alpha?, clip?, tempo?, clip2?, tempo2?, mistura?, alto?, quem?, veste?)   -- o aspecto de um jogador (espécie, cores, extras, o que veste), de mãos vazias, em pose por um clip do modelo do jogador; `alto` alonga os ossos, 0 como é, 1 a cópia mais alta de games/soglia; `quem` 0 é este jogador, senão o id de um que se vê; `veste` mais um modelo usado por cima
-core.render.as_player(criatura, sim?, alto?)     -- uma criatura desenhada, nesta máquina, com o aspecto deste jogador sobre os clips dela: cada um luta contra si mesmo (games/soglia)
+core.render.as_player(criatura, sim?, alto?, largo?, espesso?)  -- uma criatura desenhada, nesta máquina, com o aspecto deste jogador sobre os clips dela: cada um luta contra si mesmo (games/soglia); largo e espesso, 1 por omissão, achatam-na: a 0,02 é uma folha
+core.render.world_pieces(pedaços?)               -- os blocos deste mundo desenhados em pedaços, cada um movido, virado e dimensionado como um só: uma lista plana, 16 números por pedaço, x0, z0, x1, z1 (o terreno que ocupa, a qualquer altura) e três linhas de quatro (para onde vai um ponto). O que não está em nenhum pedaço não se vê; sem nada, o mundo volta a ser como era. Só os blocos inteiros, e só para ver: corpos, blocos com modelo, sombras do sol e o chão que se pisa ficam onde estão. Chama-se quando muda, 256 pedaços no máximo (games/soglia, alto_piega.luau)
 core.render.own_body(x, y, z, yaw?, escala?, pitch?, roll?)   -- o corpo deste jogador como está agora, vestido, pintado e em pose, com o que dirige, desenhado de novo em outro lugar; girado como render.model
 core.render.eye() -> x, y, z, aqui, lx, ly, lz   -- dentro de um pass: o olho no mundo desenhado (por um portal, a ponta de lá; aqui false então) e para onde olha
 core.render.time() -> segundos                   -- o relógio desta máquina, para animar o que um pass desenha (um mundo visto por um portal não recebe ticks)
@@ -951,6 +952,19 @@ são as suas três cores de tinta como as de uma peça vestida (`core.player_wea
 de `games/track`. Devolve false para um modelo que este cliente não tem. Pela metade numa abertura
 é cortado e levado como um corpo: a parte que não passou onde está, o resto fora da outra ponta (um
 cubo segurado diante de um portal, `core.portal_flat`).
+
+**Um modelo que traz a própria luz.** Uma sala fotográfica (`games/casa`) não é iluminada pelas tochas do mundo: a luz dela é
+calculada antes, por um path tracer, e escrita em imagens. O motor a reconhece pelo `.gltf`, sem nada a dizer no mod: cada material
+tem uma `emissiveTexture` nas **segundas** coordenadas (`texCoord: 1`, o atributo `TEXCOORD_1`), que é a luz que chega àquela
+superfície; uma `occlusionTexture`, também em `texCoord: 1`, é a luz de um segundo estado (a noite). A cor fica em
+`baseColorTexture`. A `normalTexture` aqui é uma imagem do grão: vermelho e verde são a normal, o azul diz quão áspero é (0..0.5) ou,
+na metade de cima, quão áspero é um metal (0.5..1). Um material `BLEND` com alfa abaixo de 1 é vidro: só se vê o que ele reflete. Os
+reflexos vêm de um panorama da sala, uma entrada de `images` que nenhum material usa e que se chama
+`"room x0 y0 z0 x1 y1 z1 ex ey ez"`: a caixa da sala e o ponto de onde foi tirado, no espaço do modelo; uma segunda é a do outro
+estado. Luz e panorama são escritos em logaritmo, `valor = 2^(x * 10.5 - 7)`, e o motor os leva à tela com uma curva de filme (AgX).
+Desenha-se com `core.render.model`, em que `mix` de 0 a 1 passa do primeiro estado ao segundo. Sombras, tochas e hora do mundo não o
+tocam, um portal não o corta, e ele não tem ossos. Imagens PNG ou JPEG, cada uma abaixo de 1 MiB como toda mídia: a mesma imagem
+usada por vários modelos é carregada uma vez. `tools/casa` faz tudo a partir do Blender.
 
 `core.render.fx(kind, x, y, z, size, r, g, b, a, t)` desenha um **efeito de luz** com os shaders do
 motor (`src/client/render/fx_render.cpp`): ele se soma ao que está atrás, as paredes o cobrem e ele

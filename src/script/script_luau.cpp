@@ -1090,14 +1090,41 @@ int l_render_player(lua_State *L)
     return 1;
 }
 
-// core.render.as_player(mob, yes?, tall?) -> boolean
+// core.render.world_pieces(pieces?) -> boolean
+int l_render_world_pieces(lua_State *L)
+{
+    constexpr int       kEach = 16, kMost = 256;
+    VmState            *vm = host_of(L);
+    std::vector<double> v;
+    if (!lua_isnoneornil(L, 1)) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        const int n = lua_objlen(L, 1);
+        if (n % kEach != 0 || n / kEach > kMost)
+            luaL_error(L, "core.render.world_pieces: %d numbers a piece, %d pieces at most", kEach, kMost);
+        v.resize((size_t)n);
+        for (int i = 0; i < n; ++i) {
+            lua_rawgeti(L, 1, i + 1);
+            v[(size_t)i] = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+        }
+    }
+    const int ok = (vm && vm->host.render_world_pieces)
+                       ? vm->host.render_world_pieces(vm->host.ud, (int)v.size() / kEach, v.data())
+                       : 0;
+    lua_pushboolean(L, ok);
+    return 1;
+}
+
+// core.render.as_player(mob, yes?, tall?, wide?, thick?) -> boolean
 int l_render_as_player(lua_State *L)
 {
     VmState     *vm   = host_of(L);
     const int    mob  = (int)luaL_checkinteger(L, 1);
     const int    on   = lua_isnoneornil(L, 2) || lua_toboolean(L, 2) ? 1 : 0;
-    const double tall = luaL_optnumber(L, 3, 0.0);
-    const int    ok   = (vm && vm->host.render_as_player) ? vm->host.render_as_player(vm->host.ud, mob, on, tall) : 0;
+    const double tall = luaL_optnumber(L, 3, 0.0), wide = luaL_optnumber(L, 4, 1.0), thick = luaL_optnumber(L, 5, 1.0);
+    const int    ok   = (vm && vm->host.render_as_player)
+                            ? vm->host.render_as_player(vm->host.ud, mob, on, tall, wide, thick)
+                            : 0;
     lua_pushboolean(L, ok);
     return 1;
 }
@@ -1494,6 +1521,8 @@ void register_api(lua_State *L)
     lua_setfield(L, -2, "player");
     lua_pushcfunction(L, l_render_as_player, "core.render.as_player");
     lua_setfield(L, -2, "as_player");
+    lua_pushcfunction(L, l_render_world_pieces, "core.render.world_pieces");
+    lua_setfield(L, -2, "world_pieces");
     lua_pushcfunction(L, l_render_eye, "core.render.eye");
     lua_setfield(L, -2, "eye");
     lua_pushcfunction(L, l_render_time, "core.render.time");

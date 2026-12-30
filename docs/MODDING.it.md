@@ -755,7 +755,8 @@ core.render.text(text, x, y, z, yaw?, size?, r?, g?, b?, a?, max_w?, max_h?)   -
 core.render.camera_read(id)                      -- la sua ultima immagine, 64 x 64 in base64 ("" se non ancora)
 core.render.photo(id, dati)                      -- una telecamera fatta di quell'immagine, mai disegnata
 core.render.player(x, y, z, yaw?, scala?, pitch?, roll?, alpha?, clip?, tempo?, clip2?, tempo2?, misto?, alto?, chi?, indossa?)   -- l'aspetto di un giocatore (specie, colori, extra, ciò che indossa), a mani vuote, in posa con una clip del modello del giocatore; `alto` gli allunga le ossa, 0 com'è, 1 la copia più alta di games/soglia; `chi` 0 è questo giocatore, altrimenti l'id di uno che si vede; `indossa` un altro modello portato sopra
-core.render.as_player(creatura, sì?, alto?)      -- una creatura disegnata, su questa macchina, con l'aspetto di questo giocatore sopra le sue clip: ognuno combatte contro sé stesso (games/soglia)
+core.render.as_player(creatura, sì?, alto?, largo?, spesso?)  -- una creatura disegnata, su questa macchina, con l'aspetto di questo giocatore sopra le sue clip: ognuno combatte contro sé stesso (games/soglia); largo e spesso, 1 se non detti, la appiattiscono: a 0,02 è un foglio
+core.render.world_pieces(pezzi?)                 -- i blocchi di questo mondo disegnati a pezzi, ognuno spostato, girato e ingrandito tutto insieme: una lista piatta, 16 numeri a pezzo, x0, z0, x1, z1 (il terreno che prende, a ogni altezza) e tre righe da quattro (dove va un punto). Quello che non sta in nessun pezzo non si vede; senza niente il mondo torna com'era. Solo i blocchi interi, e solo da vedere: corpi, blocchi con un modello, ombre del sole e il terreno su cui si cammina restano dove sono. Si chiama quando cambia, 256 pezzi al massimo (games/soglia, alto_piega.luau)
 core.render.own_body(x, y, z, yaw?, scala?, pitch?, roll?)   -- il corpo di questo giocatore com'è adesso, vestito, dipinto e in posa, con ciò che guida, disegnato ancora altrove; girato come fa render.model
 core.render.eye() -> x, y, z, qui, lx, ly, lz    -- dentro un pass: l'occhio nel mondo disegnato (da un portale, il suo capo lontano; qui false allora) e dove guarda
 core.render.time() -> secondi                    -- l'orologio di questa macchina, per animare ciò che un pass disegna (un mondo visto da un portale non riceve tick)
@@ -1033,6 +1034,19 @@ quelli di un pezzo indossato (`core.player_wear`): il kart fantasma di `games/tr
 Restituisce false per un modello che questo client non ha. A metà in un'apertura è tagliato e
 portato come un corpo: la parte non passata dov'è, il resto fuori dall'altra estremità (un cubo
 tenuto davanti a un portale, `core.portal_flat`).
+
+**Un modello che porta la sua luce.** Una stanza fotografica (`games/casa`) non si illumina con le torce del mondo: la sua luce è
+calcolata prima, da un path tracer, e scritta in immagini. Il motore la riconosce dal `.gltf`, senza niente da dire nel mod: ogni
+materiale ha una `emissiveTexture` sulle **seconde** coordinate (`texCoord: 1`, l'attributo `TEXCOORD_1`), che è la luce che arriva
+su quella superficie; una `occlusionTexture`, anch'essa su `texCoord: 1`, è la luce di un secondo stato (la sera). Il colore resta in
+`baseColorTexture`. La `normalTexture` qui è un'immagine della grana: rosso e verde sono la normale, il blu dice quanto è ruvido
+(0..0.5) o, nella metà alta, quanto è ruvido un metallo (0.5..1). Un materiale `BLEND` con alfa sotto 1 è un vetro: si vede solo ciò
+che riflette. I riflessi vengono da un panorama della stanza, una voce di `images` che nessun materiale usa e che si chiama
+`"room x0 y0 z0 x1 y1 z1 ex ey ez"`: la scatola della stanza e il punto da cui è stata presa, nello spazio del modello; una seconda è
+quella dell'altro stato. Luce e panorama sono scritti in logaritmo, `valore = 2^(x * 10.5 - 7)`, e il motore li porta allo schermo con
+una curva da pellicola (AgX). Si disegna con `core.render.model`, dove `misura` da 0 a 1 passa dal primo stato al secondo. Ombre,
+torce e ora del mondo non lo toccano, un portale non lo taglia, e non ha ossa. Immagini PNG o JPEG, ognuna sotto 1 MiB come ogni
+altro media: una stessa immagine usata da più modelli si carica una volta. `tools/casa` fa tutto da Blender.
 
 `core.render.fx(tipo, x, y, z, misura, r, g, b, a, t)` disegna un **effetto di
 luce** con gli shader del motore (`src/client/render/fx_render.cpp`): si somma a

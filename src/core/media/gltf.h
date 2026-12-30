@@ -38,6 +38,7 @@ struct SkinVertex {
     float    uv[2];
     uint16_t joints[4];
     float    weights[4];
+    float    uv2[2];     // TEXCOORD_1: where its light is, on a model that brings its own
 };
 
 // One draw's worth: a run of indices and the material to draw it with.
@@ -65,6 +66,16 @@ struct ModelMaterial {
     // Gives its own light: any emissive colour at all, and it is drawn at full
     // brightness whichever way it faces -- a furnace's fire is not shaded.
     bool glow = false;
+
+    // Light worked out beforehand and brought along, one picture for each of
+    // two states (a room by day, and with its lamps lit): an emissive texture
+    // on TEXCOORD_1, and an occlusion texture on it for the second. Not a
+    // colour but light, in the code of kBakedFS. With it come the numbers a
+    // reflection needs, and a normal map for the reflections' grain.
+    std::string light[2];
+    std::string normal;
+    float       rough = 1.0f;
+    float       metal = 0.0f;
 };
 
 // How many joints a skeleton may have.
@@ -121,6 +132,16 @@ struct SkinnedModel {
     // arrives in centimetres is a model whose own node hierarchy says so.
     Vec3 min{0.0f, 0.0f, 0.0f};
     Vec3 max{0.0f, 0.0f, 0.0f};
+
+    // Whether any material brings its own light (ModelMaterial::light), and
+    // then what its surfaces reflect: a panorama for each of the two states,
+    // taken from `room_eye`, of a room that is the box room_min..room_max. In
+    // the file, images called "room x0 y0 z0 x1 y1 z1 ex ey ez".
+    bool        baked = false;
+    std::string room[2];
+    float       room_min[3] = {0.0f, 0.0f, 0.0f};
+    float       room_max[3] = {0.0f, 0.0f, 0.0f};
+    float       room_eye[3] = {0.0f, 0.0f, 0.0f};
 
     // The skeleton itself, one entry per joint, for a pose other than the
     // bind pose (pose). Each joint's own transform against its parent as

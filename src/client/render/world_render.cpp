@@ -149,6 +149,7 @@ bool WorldRenderer::init(NodeRegistry &reg, const MediaSource &media)
     m_loc_shadow_texel = gfx_uniform_location(m_shader, "uShadowTexel");
     m_loc_classic      = gfx_uniform_location(m_shader, "uClassic");
     m_loc_classic_day  = gfx_uniform_location(m_shader, "uClassicDay");
+    m_loc_piece = gfx_uniform_location(m_shader, "uPiece");
     m_loc_foliage      = gfx_uniform_location(m_shader, "uFoliage");
     m_loc_night        = gfx_uniform_location(m_shader, "uNightSight");
     m_loc_glow         = gfx_uniform_location(m_shader, "uWorldGlow");
@@ -1942,7 +1943,9 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
     // chunks arrive in a ball around the player, so what is beyond an unknown
     // chunk is unknown too. A chunk being re-meshed keeps its old entry until
     // the new one lands, so a rebuild storm does not open holes in the walk.
-    if (cull && m_occlusion) {
+    // In pieces nothing is where the walk would look for it (draw_pieces).
+    const bool pieces = !m_pieces.empty() && gfx_clip_planes_count() == 0;
+    if (cull && m_occlusion && !pieces) {
         diag::ProfScope walk("cull");
         m_reached.clear();
         m_walk.clear();
@@ -2135,6 +2138,7 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
     }
 
     for (const auto &entry : m_meshes) {
+        if (pieces) break;   // draw_pieces, below
         const ChunkMesh &cm = entry.second;
 
         // The view range, before the frustum: a chunk out of range is out of
@@ -2213,6 +2217,7 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
     //
     // Positions are chunk-local bytes; the model matrix puts the chunk where
     // it belongs. That is what keeps the vertex down to 8 bytes.
+    if (pieces) draw_pieces(false);
     std::sort(m_opaque_order.begin(), m_opaque_order.end(),
               [](const auto &a, const auto &b) { return a.first < b.first; });
     for (const auto &item : m_opaque_order) {
@@ -2253,9 +2258,59 @@ void WorldRenderer::draw(const Mat4 &projection, const Mat4 &view, bool cull)
 // Glass and water, back to front: after draw() and after whatever else is
 // opaque -- the bodies -- so one standing behind a window is seen through it
 // rather than drawn over it.
+// The world in pieces (core.render.world_pieces): every chunk under a piece,
+// cut at the piece's four sides by clip planes and drawn where the piece is.
+// Cut and not bent: the mesher joins faces across many cells, and a vertex
+// moved by where it is would take a whole floor with it.
+void WorldRenderer::draw_pieces(bool see_through)
+{
+    gfx_uniform_set_f(m_loc_piece, 1.0f);
+    for (const Piece &p : m_pieces) {
+        const Vec3   ex = mat4_transform_dir(p.move, Vec3{1.0f, 0.0f, 0.0f});
+        const Vec3   ez = mat4_transform_dir(p.move, Vec3{0.0f, 0.0f, 1.0f});
+        const float  k  = length(ex);
+        if (!(k > 1e-5f)) continue;
+        const Vec3   nx = ex * (1.0f / k), nz = ez * (1.0f / k);
+        const Mat4   corner = mat4_multiply(p.move, mat4_translate(Vec3{p.x0, 0.0, p.z0}));
+        const double at[3]  = {corner.tx(0), corner.tx(1), corner.tx(2)};
+        // Its four sides, each given round its corner. A hair out, so what two
+        // pieces share is drawn by both and no seam opens.
+        const float hair = 0.002f * k;
+        const float sides[16] = {
+            (float)nx.x, (float)nx.y, (float)nx.z, hair,
+            (float)-nx.x, (float)-nx.y, (float)-nx.z, (float)(p.x1 - p.x0) * k + hair,
+            (float)nz.x, (float)nz.y, (float)nz.z, hair,
+            (float)-nz.x, (float)-nz.y, (float)-nz.z, (float)(p.z1 - p.z0) * k + hair,
+        };
+        gfx_clip_planes_set_at(sides, 4, at);
+        for (const auto &entry : m_meshes) {
+            const ChunkMesh &cm = entry.second;
+            if (cm.origin.x + kChunkSize <= p.x0 || cm.origin.x >= p.x1 || cm.origin.z + kChunkSize <= p.z0 ||
+                cm.origin.z >= p.z1)
+                continue;
+            const Mat4 model = mat4_multiply(p.move, cm.place());
+            gfx_model_set_exact(model.m, model.t);
+            const auto part = [&](const auto &stream) {
+                if (stream.vertex_count <= 0 || stream.mesh.id == 0) return;
+                gfx_draw(stream.mesh, stream.vertex_count, 0);
+                ++m_draw_calls;
+            };
+            if (see_through) {
+                part(cm.liquid);
+                part(cm.alpha);
+            } else {
+                part(cm.opaque);
+            }
+        }
+    }
+    gfx_clip_planes_set(nullptr, 0);
+    gfx_uniform_set_f(m_loc_piece, 0.0f);
+}
+
 void WorldRenderer::draw_translucent(const Mat4 &projection, const Mat4 &view)
 {
-    if (m_alpha_order.empty() && m_part_see_count == 0) return;
+    const bool pieces = !m_pieces.empty() && gfx_clip_planes_count() == 0;
+    if (!pieces && m_alpha_order.empty() && m_part_see_count == 0) return;
 
     // Back to this pass's shader: draw_parts, the bodies, may have bound their own.
     bind_world(projection, view);
@@ -2274,6 +2329,7 @@ void WorldRenderer::draw_translucent(const Mat4 &projection, const Mat4 &view)
     state.depth_write = false;   // translucent surfaces must not occlude each other
     gfx_state_set(&state);
 
+    if (pieces) draw_pieces(true);
     for (const auto &item : m_alpha_order) {
         const ChunkMesh &cm  = *item.second;
         const Mat4       model = cm.place();

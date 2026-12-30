@@ -266,11 +266,12 @@ bool load_gltf(const std::string &path, SkinnedModel &out, std::string &why)
             const cgltf_primitive &prim = mesh.primitives[pi];
             if (prim.type != cgltf_primitive_type_triangles) continue;
 
-            const cgltf_accessor *pos = nullptr, *nrm = nullptr, *uv = nullptr, *jnt = nullptr,
+            const cgltf_accessor *pos = nullptr, *nrm = nullptr, *uv = nullptr, *uv2 = nullptr, *jnt = nullptr,
                                  *wgt = nullptr;
             for (cgltf_size a = 0; a < prim.attributes_count; ++a) {
                 const cgltf_attribute &at = prim.attributes[a];
-                if (at.index != 0) continue;   // TEXCOORD_1 and friends are not read
+                if (at.index == 1 && at.type == cgltf_attribute_type_texcoord) uv2 = at.data;
+                if (at.index != 0) continue;   // the light's, and nothing else past the first
                 switch (at.type) {
                     case cgltf_attribute_type_position: pos = at.data; break;
                     case cgltf_attribute_type_normal:   nrm = at.data; break;
@@ -298,6 +299,7 @@ bool load_gltf(const std::string &path, SkinnedModel &out, std::string &why)
                 }
                 if (nrm) cgltf_accessor_read_float(nrm, v, sv.normal, 3);
                 if (uv) cgltf_accessor_read_float(uv, v, sv.uv, 2);
+                if (uv2) cgltf_accessor_read_float(uv2, v, sv.uv2, 2);
 
                 if (rigid) {
                     const Vec3 p = transform_point(place, Vec3{sv.pos[0], sv.pos[1], sv.pos[2]});
@@ -415,8 +417,33 @@ bool load_gltf(const std::string &path, SkinnedModel &out, std::string &why)
                 mat.base_colour[k] = src.pbr_metallic_roughness.base_color_factor[k];
             const cgltf_texture *tex = src.pbr_metallic_roughness.base_color_texture.texture;
             if (tex && tex->image && tex->image->uri) mat.texture = base_dir + tex->image->uri;
+            mat.rough = src.pbr_metallic_roughness.roughness_factor;
+            mat.metal = src.pbr_metallic_roughness.metallic_factor;
+        }
+        const auto file_of = [&](const cgltf_texture_view &v) {
+            return v.texture && v.texture->image && v.texture->image->uri ? base_dir + v.texture->image->uri
+                                                                         : std::string();
+        };
+        if (src.emissive_texture.texcoord == 1) mat.light[0] = file_of(src.emissive_texture);
+        if (!mat.light[0].empty()) {
+            mat.glow     = false;
+            mat.light[1] = src.occlusion_texture.texcoord == 1 ? file_of(src.occlusion_texture) : std::string();
+            mat.normal   = file_of(src.normal_texture);
+            built.baked  = true;
         }
         built.materials.push_back(std::move(mat));
+    }
+
+    int rooms = 0;
+    for (cgltf_size i = 0; i < data->images_count && built.baked && rooms < 2; ++i) {
+        const cgltf_image &im = data->images[i];
+        float              b[9];
+        if (im.name == nullptr || im.uri == nullptr ||
+            std::sscanf(im.name, "room %f %f %f %f %f %f %f %f %f", &b[0], &b[1], &b[2], &b[3], &b[4], &b[5], &b[6],
+                        &b[7], &b[8]) != 9)
+            continue;
+        for (int k = 0; k < 3; ++k) built.room_min[k] = b[k], built.room_max[k] = b[3 + k], built.room_eye[k] = b[6 + k];
+        built.room[rooms++] = base_dir + im.uri;
     }
 
     // ------------------------------------------------------- the bind pose out

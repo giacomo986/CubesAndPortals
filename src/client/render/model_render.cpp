@@ -7,6 +7,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <unordered_map>
 #include <vector>
 
 namespace cnp {
@@ -30,6 +31,70 @@ bool read_file(const std::string &path, std::vector<uint8_t> &out)
     std::fclose(f);
     return ok;
 }
+
+// The pictures of the models that bring their own light, by what is in them: a
+// room is many models, and they share their panorama and most of their woods.
+struct Shared {
+    gfx_texture tex{0};
+    int         users = 0;
+};
+std::unordered_map<uint64_t, Shared> &shared_pictures()
+{
+    static std::unordered_map<uint64_t, Shared> all;
+    return all;
+}
+
+// `smooth` for a light: it changes slowly, and its smaller copies would mix one
+// face's with its neighbour's in the picture, a dark line along every corner.
+bool share_picture(const std::string &path, gfx_texture &out, std::string &why, bool smooth = false)
+{
+    std::vector<uint8_t> bytes;
+    if (!read_file(path, bytes)) {
+        why = "a texture this model names could not be read: " + path;
+        return false;
+    }
+    uint64_t h = 1469598103934665603ull + (smooth ? 1 : 0);
+    for (uint8_t b : bytes) h = (h ^ b) * 1099511628211ull;
+    Shared &s = shared_pictures()[h];
+    if (s.users == 0) {
+        int            w = 0, t = 0;
+        unsigned char *px = gfx_image_decode_rgba(bytes.data(), (int)bytes.size(), &w, &t);
+        if (px) s.tex = gfx_texture_create(px, w, t, GFX_PF_RGBA8, smooth ? GFX_FILTER_LINEAR : GFX_FILTER_LINEAR_MIP);
+        gfx_image_free(px);
+        if (s.tex.id == 0) {
+            shared_pictures().erase(h);
+            why = "a texture this model names is not a picture: " + path;
+            return false;
+        }
+    }
+    ++s.users;
+    out = s.tex;
+    return true;
+}
+
+// True when it was one of those: it goes with its last user.
+bool unshare_picture(gfx_texture tex)
+{
+    auto &all = shared_pictures();
+    for (auto it = all.begin(); it != all.end(); ++it) {
+        if (it->second.tex.id != tex.id) continue;
+        if (--it->second.users == 0) {
+            gfx_texture_destroy(it->second.tex);
+            all.erase(it);
+        }
+        return true;
+    }
+    return false;
+}
+
+struct BakedShader {
+    gfx_shader shader = gfx_shader_create(shaders::kBakedVS, shaders::kBakedFS);
+    int        at(const char *name) const { return gfx_uniform_location(shader, name); }
+    int        mvp = at("uMVP"), here = at("uHere"), colour = at("uColour"), surface = at("uSurface"), least = at("uRoomMin"),
+        most = at("uRoomMax"), room_eye = at("uRoomEye"), eye = at("uEye"), mix = at("uMix"), light = at("uLight"),
+        alpha = at("uAlpha");
+    int units[6] = {at("uTexture"), at("uLightA"), at("uLightB"), at("uRoomA"), at("uRoomB"), at("uGrain")};
+};
 
 } // namespace
 
@@ -89,9 +154,18 @@ bool ModelRenderer::init()
 void ModelRenderer::shutdown()
 {
     caster_count = 0;   // they point at renderers, and one is going
-    for (Part &p : m_parts)
-        if (p.texture.id != 0 && p.texture.id != m_white.id) gfx_texture_destroy(p.texture);
+    for (Part &p : m_parts) {
+        if (p.texture.id != 0 && p.texture.id != m_white.id && !(m_baked && unshare_picture(p.texture)))
+            gfx_texture_destroy(p.texture);
+        for (gfx_texture t : {p.baked[0], p.baked[1], p.normal})
+            if (t.id != 0) unshare_picture(t);
+    }
     m_parts.clear();
+    for (gfx_texture &t : m_room) {
+        if (t.id != 0) unshare_picture(t);
+        t = gfx_texture{0};
+    }
+    m_baked = false;
 
     if (m_mesh.id) gfx_mesh_destroy(m_mesh);
     if (m_vb.id) gfx_buffer_destroy(m_vb);
@@ -146,18 +220,27 @@ bool ModelRenderer::upload(const SkinnedModel &model, std::string &why)
     // normalised: the shader wants 0..83, not 0..1.
     gfx_vertexlayout layout{};
     layout.stride     = (int)sizeof(SkinVertex);
-    layout.attr_count = 5;
+    layout.attr_count = 6;
     layout.attrs[0] = gfx_attr{0, 3, GFX_ATTR_F32, false, (int)offsetof(SkinVertex, pos)};
     layout.attrs[1] = gfx_attr{1, 3, GFX_ATTR_F32, false, (int)offsetof(SkinVertex, normal)};
     layout.attrs[2] = gfx_attr{2, 2, GFX_ATTR_F32, false, (int)offsetof(SkinVertex, uv)};
     layout.attrs[3] = gfx_attr{3, 4, GFX_ATTR_U16, false, (int)offsetof(SkinVertex, joints)};
     layout.attrs[4] = gfx_attr{4, 4, GFX_ATTR_F32, false, (int)offsetof(SkinVertex, weights)};
 
+    layout.attrs[5] = gfx_attr{5, 2, GFX_ATTR_F32, false, (int)offsetof(SkinVertex, uv2)};
+
     m_mesh = gfx_mesh_create(&layout, m_vb, m_ib);
     if (m_mesh.id == 0) {
         why = "the model's mesh could not be made";
         return false;
     }
+
+    m_baked = model.baked;
+    std::copy_n(model.room_min, 3, m_room_box);
+    std::copy_n(model.room_max, 3, m_room_box + 3);
+    std::copy_n(model.room_eye, 3, m_room_box + 6);
+    for (int i = 0; i < 2; ++i)
+        if (!model.room[i].empty() && !share_picture(model.room[i], m_room[i], why)) return false;
 
     for (const ModelPart &src : model.parts) {
         Part p;
@@ -177,7 +260,14 @@ bool ModelRenderer::upload(const SkinnedModel &model, std::string &why)
                 mat.name[5] <= '3')
                 p.tint = mat.name[5] - '1';
 
-            if (!mat.texture.empty()) {
+            p.rough     = mat.rough;
+            p.metalness = mat.metal;
+            if (m_baked) {
+                if (!mat.texture.empty() && !share_picture(mat.texture, p.texture, why)) return false;
+                for (int i = 0; i < 2; ++i)
+                    if (!mat.light[i].empty() && !share_picture(mat.light[i], p.baked[i], why, true)) return false;
+                if (!mat.normal.empty() && !share_picture(mat.normal, p.normal, why)) return false;
+            } else if (!mat.texture.empty()) {
                 std::vector<uint8_t> bytes;
                 if (!read_file(mat.texture, bytes)) {
                     // Refused rather than drawn white. A character with a
@@ -311,6 +401,55 @@ void ModelRenderer::draw_casters(const Mat4 &vp, const double o[3])
     }
 }
 
+void ModelRenderer::draw_baked(const Mat4 &projection, const Mat4 &view, const Mat4 &model, float light,
+                               float alpha) const
+{
+    static const BakedShader sh;
+    if (sh.shader.id == 0) return;
+    gfx_shader_bind(sh.shader);
+    const RelView rel(view);
+    const Mat4    here = rel.place(model);
+    gfx_uniform_set_mat4(sh.mvp, mat4_multiply(mat4_multiply(projection, rel.view), here).m);
+    gfx_uniform_set_mat4(sh.here, here.m);
+    gfx_view_set(view.m);   // whose origin the clip planes are sent round
+    float cut[4], eye[3];
+    cut_uniforms(view, cut, eye);   // round the view's origin, as `here` is
+    const Vec3  own    = mat4_transform_point(mat4_invert(here), Vec3{eye[0], eye[1], eye[2]});
+    const float own3[3] = {(float)own.x, (float)own.y, (float)own.z};
+    gfx_uniform_set_v3(sh.eye, own3);
+    gfx_uniform_set_v3(sh.least, m_room_box);
+    gfx_uniform_set_v3(sh.most, m_room_box + 3);
+    gfx_uniform_set_v3(sh.room_eye, m_room_box + 6);
+    gfx_uniform_set_f(sh.light, light);
+    gfx_uniform_set_f(sh.alpha, alpha);
+    for (int i = 0; i < 6; ++i) gfx_uniform_set_int(sh.units[i], i);
+    const gfx_texture day = m_room[0].id ? m_room[0] : m_white;
+    gfx_texture_bind(day, 3);
+    gfx_texture_bind(m_room[1].id ? m_room[1] : day, 4);
+
+    gfx_state state = gfx_state_default();
+    for (int see = 0; see < 2; ++see)
+        for (const Part &p : m_parts) {
+            if ((p.colour[3] < 1.0f) != (see == 1)) continue;
+            state.blend       = see == 1 || alpha < 1.0f ? GFX_BLEND_ALPHA : GFX_BLEND_NONE;
+            state.depth_write = see == 0;
+            state.cull        = p.double_sided ? GFX_CULL_NONE : mirrored ? GFX_CULL_FRONT : GFX_CULL_BACK;
+            gfx_state_set(&state);
+            const gfx_texture own_light = p.baked[0].id ? p.baked[0] : m_white;
+            gfx_texture_bind(p.texture, 0);
+            gfx_texture_bind(own_light, 1);
+            gfx_texture_bind(p.baked[1].id ? p.baked[1] : own_light, 2);
+            gfx_texture_bind(p.normal.id ? p.normal : m_white, 5);
+            const float surface[4] = {p.rough, p.metalness, m_room[0].id ? 1.0f : 0.0f, p.normal.id ? 1.0f : 0.0f};
+            gfx_uniform_set_v4(sh.surface, surface, 1);
+            gfx_uniform_set_v4(sh.colour, p.colour, 1);
+            gfx_uniform_set_f(sh.mix, second_light);
+            gfx_draw(m_mesh, (int)p.index_count, (int)p.first_index);
+        }
+    state = gfx_state_default();
+    gfx_state_set(&state);
+}
+
 void ModelRenderer::draw(const Mat4 &projection, const Mat4 &view, const Mat4 &placed,
                          const std::vector<float> &bones, gfx_texture texture, float light,
                          float alpha, uint32_t tag, float dissolve, bool dissolve_red)
@@ -318,6 +457,10 @@ void ModelRenderer::draw(const Mat4 &projection, const Mat4 &view, const Mat4 &p
     // Carried through a portal: the copy at the other end (draw_bodies).
     const Mat4 model = carry ? mat4_multiply(*carry, placed) : placed;
     if (m_index_count == 0 || m_shader.id == 0) return;
+    if (m_baked) {
+        draw_baked(projection, view, model, light, alpha);
+        return;
+    }
 
     gfx_shader_bind(m_shader);
 

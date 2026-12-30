@@ -1126,7 +1126,9 @@ struct Session {
     ModelId own_body_model = kNoModel;
     // The creatures drawn as this player, and how drawn out (core.render.as_player).
     // By the number a mod knows them by, which leaves the generation out.
-    std::unordered_map<uint32_t, float> as_player;
+    struct AsPlayer { float tall = 0.0f, wide = 1.0f, thick = 1.0f; };
+    std::unordered_map<uint32_t, AsPlayer> as_player;
+    std::vector<WorldRenderer::Piece> pieces;   // core.render.world_pieces
     // And the block it is drawn as instead, when core.body_block said so here
     // (a player hiding as a block); 0 for none.
     uint16_t own_body_block = 0;
@@ -2672,6 +2674,14 @@ int host_render_model(void *ud, int model, double x, double y, double z, double 
                          1.0f, (float)std::clamp(alpha, 0.05, 1.0), (uint32_t)std::max(tint, 0),
                          (float)std::clamp(dissolve, 0.0, 1.0));
     };
+    // A room that brings its own light stands where it stands: an opening in
+    // its wall is a door, not something it is half through.
+    if (m.baked) {
+        ModelRenderer::second_light = (float)std::clamp(mix, 0.0, 1.0);
+        draw();
+        ModelRenderer::second_light = 0.0f;
+        return 1;
+    }
     // Half through an opening, it is cut and carried as a body is
     // (draw_bodies): the part not yet through here, the rest out of the other
     // end. A cube held up to a portal is drawn by its holder's own pass
@@ -2820,12 +2830,32 @@ int host_render_player(void *ud, double x, double y, double z, double yaw, doubl
 
 // core.render.as_player: a creature drawn on this machine with this player's own
 // look, drawn out by `tall`, whatever model it has: everybody fights themselves.
-int host_render_as_player(void *ud, int mob, int on, double tall)
+int host_render_as_player(void *ud, int mob, int on, double tall, double wide, double thick)
 {
     Session &w = static_cast<Scene *>(ud)->act();
-    if (mob <= 0 || !std::isfinite(tall)) return 0;
-    if (on) w.as_player[(uint32_t)mob] = (float)std::clamp(tall, -0.5, 2.0);
+    if (mob <= 0 || !std::isfinite(tall) || !std::isfinite(wide) || !std::isfinite(thick)) return 0;
+    if (on)
+        w.as_player[(uint32_t)mob] = {(float)std::clamp(tall, -0.5, 2.0), (float)std::clamp(wide, 0.01, 4.0),
+                                      (float)std::clamp(thick, 0.01, 4.0)};
     else w.as_player.erase((uint32_t)mob);
+    return 1;
+}
+
+// core.render.world_pieces: this world's blocks drawn in pieces, each moved as one.
+int host_render_world_pieces(void *ud, int count, const double *v)
+{
+    auto &out = static_cast<Scene *>(ud)->act().pieces;
+    for (int i = 0; i < count * 16; ++i)
+        if (!std::isfinite(v[i])) return 0;
+    out.clear();
+    for (int i = 0; i < count; ++i, v += 16) {
+        WorldRenderer::Piece p;
+        p.x0 = v[0], p.z0 = v[1], p.x1 = v[2], p.z1 = v[3];
+        p.move = mat4_translate(Vec3{v[7], v[11], v[15]});   // the place in doubles
+        for (int r = 0; r < 3; ++r)
+            for (int c = 0; c < 3; ++c) p.move.at(r, c) = (float)v[4 + r * 4 + c];
+        out.push_back(p);
+    }
     return 1;
 }
 
@@ -9896,7 +9926,7 @@ Mat4 body_place(const Body &b)
         mat4_multiply(mat4_multiply(mat4_translate(Vec3{b.center.x, b.center.y - b.half.y, b.center.z}),
                                     mat4_rotate_y(-b.yaw)),
                       mat4_multiply(mat4_rotate_x(b.pitch), mat4_rotate_z(-b.roll))),
-        mat4_scale(Vec3{b.scale, b.scale, b.scale}));
+        mat4_scale(Vec3{b.scale * b.wide, b.scale, b.scale * b.thick}));
 }
 
 // A body lying on its back (core.player_lie, protocol 75): the middle of it
@@ -11016,6 +11046,7 @@ void apply_clocks(Scene &s)
         w.world_render.set_world_glow(w.world_glow);
         w.world_render.set_mist(w.mist);
         w.world_render.set_cosmos(w.cosmos);
+        w.world_render.set_pieces(w.pieces);
         WorldRenderer::gamma = g_gamma;
         if (w.sky_fixed) {
             for (int c = 0; c < 3; ++c) w.sky[c] = w.sky_rgb[c];
@@ -15292,13 +15323,15 @@ bool serve_world(Scene &s, TitleMenu &m, LocalServer &srv, const std::string &di
         // and stops a minute after the last one left. The sandbox has no mouth
         // to spare. The Shoal has no gate: the Morsalto goes there
         // (core.room_send); nor has the threshold, behind the laboratory's
-        // breach. The last six load the sandbox's mods, so they draw its
+        // breach, nor the house, where Bruno's gadget leads (mods/miccia). The last
+        // seven load the sandbox's mods, so they draw its
         // blocks and items with its textures.
-        for (const char *g : {"platformer", "shmup", "defense", "skies", "cimitero", "wasteland", "secca", "soglia"}) {
+        for (const char *g : {"platformer", "shmup", "defense", "skies", "cimitero", "wasteland", "secca", "soglia", "casa"}) {
             const std::string at = games + "/" + g;
             if (!std::filesystem::is_directory(at + "/mods", ec)) continue;
             if (std::strcmp(g, "cimitero") == 0 || std::strcmp(g, "wasteland") == 0 ||
-                std::strcmp(g, "secca") == 0 || std::strcmp(g, "soglia") == 0)
+                std::strcmp(g, "secca") == 0 || std::strcmp(g, "soglia") == 0 ||
+                std::strcmp(g, "casa") == 0)
                 renew_land(g);
             std::vector<std::string> lines = {"world-file " + dir + "/" + g + ".db", "mods " + at + "/mods",
                                               "textures " + at + "/textures"};
@@ -21694,7 +21727,9 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 p.kind == net::EntityKind::Mob && as != s.act().as_player.end()) {   // core.render.as_player
                 body.livery = own_livery(s.act());
                 body.model  = species_model(s.act().models, s.act().player_model_id, body.livery);
-                body.tall   = as->second;
+                body.tall   = as->second.tall;
+                body.wide   = as->second.wide;
+                body.thick  = as->second.thick;
             }
             if (!body.dropped) body.yaw = p.yaw;
             // A worker a mod dressed (core.mob_wear, 131), or a thing
@@ -23507,7 +23542,11 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                         }
                     }
 
-                    if (link_to_remote(s, m, world, far->portals(), (int)away.portal) && far_moved)
+                    // A mouth with no opening here is one of the world's own, parked: lent to a
+                    // portal of a mod's and given back, it was drawn, and leading to its own
+                    // world, where that portal had stood (Bruno's door, 2026-12-30).
+                    if (conn->portals().has(m) && link_to_remote(s, m, world, far->portals(), (int)away.portal) &&
+                        far_moved)
                         std::printf("world %d shows its opening at %.2f %.2f %.2f\n", world,
                                     (double)s.at(world).portal_a.center.x,
                                     (double)s.at(world).portal_a.center.y,
@@ -26070,6 +26109,7 @@ script_host make_client_host(Scene &scene)
     host.render_own_body = host_render_own_body;
     host.render_player    = host_render_player;
     host.render_as_player = host_render_as_player;
+    host.render_world_pieces = host_render_world_pieces;
     host.portal_ray    = host_portal_ray;
     host.hud_pass      = host_hud_pass;
     host.hud_text      = host_hud_text;

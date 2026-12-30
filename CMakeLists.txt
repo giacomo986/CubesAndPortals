@@ -67,6 +67,8 @@ add_subdirectory(third_party/raylib EXCLUDE_FROM_ALL SYSTEM)
 # (--record-audio) then has a rate known without asking raylib, which has no
 # call for it.
 target_compile_definitions(raylib PRIVATE AUDIO_DEVICE_SAMPLE_RATE=48000)
+# Off by default there, and a photograph as a PNG is over kMaxMediaBytes.
+target_compile_definitions(raylib PRIVATE SUPPORT_FILEFORMAT_JPG=1)
 
 # ENet 1.3.18. UDP with reliable and unreliable channels, fragmentation,
 # sequencing and congestion control, in 6.5k lines of C with no dependencies of

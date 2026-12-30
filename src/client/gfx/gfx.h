@@ -172,6 +172,7 @@ typedef enum gfx_filter {
     GFX_FILTER_NEAREST = 0,
     GFX_FILTER_LINEAR,
     GFX_FILTER_NEAREST_MIP,
+    GFX_FILTER_LINEAR_MIP,   // a photograph: smooth, with its smaller copies, and sharp seen aslant
 } gfx_filter;
 
 gfx_texture gfx_texture_create(const void *pixels, int w, int h, gfx_pixel_format fmt,
@@ -331,6 +332,7 @@ void gfx_clip_planes_set(const float *planes_xyzw, int count);
 // The same, each plane given round `anchor` (its w is for points minus it):
 // far out, a plane's w in the world has lost the bits that place it.
 void gfx_clip_planes_set_at(const float *planes_xyzw, int count, const double anchor[3]);
+int  gfx_clip_planes_count(void);   // how many are in use
 
 // ----------------------------------------------------------- render targets
 

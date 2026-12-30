@@ -812,7 +812,10 @@ typedef struct script_host {
     int (*render_player)(void *ud, double x, double y, double z, double yaw, double scale, double pitch,
                          double roll, double alpha, const char *clip, double time, const char *clip2, double time2,
                          double mix, double tall, int who, int wears);
-    int (*render_as_player)(void *ud, int mob, int on, double tall);
+    int (*render_as_player)(void *ud, int mob, int on, double tall, double wide, double thick);
+    // The world drawn in pieces (core.render.world_pieces): `v` is 16 a piece, x0 z0 x1 z1
+    // and the three rows of where it goes; none, and the world is as it is.
+    int (*render_world_pieces)(void *ud, int count, const double *v);
     // And an effect of light (core.render.fx): a kind by name ("glow", "flame",
     // "ring", "frost", "bolt", "slash", "sparks", "vortex", "jet", "streak",
     // "aurora", "smoke", "aura", "rift", "breach", "beam", "field", "cone"), where and how big, its colour, how far through its life it is
