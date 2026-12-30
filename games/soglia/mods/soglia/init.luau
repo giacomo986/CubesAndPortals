@@ -91,7 +91,7 @@ core.event.on("core:command", function(ev)
         core.notice(ev.player, "/entita 1-6 | 0 | giro | misura")
     end
 end)
-core.command("battaglia", "[capo | N | N atto | 8 | 8 stanza | 9 | 9 tolti | scheggia K | anime N | apri N | togli N | ferma | via] -- capo: from the start; N: into world N (1 Secca, 2 cripta, 3 cimitero, 4 wasteland, 5 laboratorio, 6 Basoalth, 7 isole; 0 the ring), from its act 1, 2 or 3; 8: the belly, from its room 1 to 5; 9: the tallest, the rest behind one, with 0 to 7 of its tools gone, 8 the lowest point, 9 the lever; scheggia: a piece of another world, 1 parkour, 2 kart, 3 shooter, 4 platforms, 5 arena, 6 towers, 7 wasteland, 8 backrooms; anime: as if that many souls were put right, or their real number again; apri: its core bare; togli: its notch gone; ferma, via: the enemy's blows off and on", "admin")
+core.command("battaglia", "[capo | N | N atto | 8 | 8 stanza | 9 | 9 tolti | piega N | scheggia K | anime N | apri N | togli N | ferma | via] -- capo: from the start; N: into world N (1 Secca, 2 cripta, 3 cimitero, 4 wasteland, 5 laboratorio, 6 Basoalth, 7 isole; 0 the ring), from its act 1, 2 or 3; 8: the belly, from its room 1 to 5; 9: the tallest, the rest behind one, with 0 to 7 of its tools gone, 8 when only the man is left, 9 the lever; piega: the tallest stunned already, and the first, second, third or last side of the ring to fold; scheggia: a piece of another world, 1 parkour, 2 kart, 3 shooter, 4 platforms, 5 arena, 6 towers, 7 wasteland, 8 backrooms; anime: as if that many souls were put right, or their real number again; apri: its core bare; togli: its notch gone; ferma, via: the enemy's blows off and on", "admin")
 core.event.on("core:command", function(ev)
     if ev.name ~= "battaglia" then return end
     local w = string.split(ev.args :: string, " ")
@@ -107,6 +107,9 @@ core.event.on("core:command", function(ev)
         B.slips(ev.player, math.clamp(tonumber(w[2]) or 1, 1, 8) // 1)
     elseif w[1] == "9" then
         B.last(math.clamp(tonumber(w[2]) or 0, 0, 9) // 1)
+    elseif w[1] == "piega" then
+        B.last(#M.LIST)
+        H.straight(math.clamp(tonumber(w[2]) or 1, 1, 4) // 1)
     elseif w[1] == "anime" then Y.forces(tonumber(w[2]))
     elseif ev.args == "ferma" or ev.args == "via" then B.on = ev.args == "via"
     elseif known and n and n > 0 and w[1] == "apri" then B.bares(n)
@@ -117,15 +120,15 @@ core.event.on("core:command", function(ev)
         if n == 0 then core.player_place(ev.player, L.SPAWN.x, L.SPAWN.y, L.SPAWN.z, 0, 0.2, -1)
         else core.player_place(ev.player, M.LIST[n].x + 0.5, L.G + 1.1, 23.5, 0, 0.1, -1) end
     else
-        core.notice(ev.player, "/battaglia capo | 0-9 | scheggia 1-8 | anime N | apri N | togli N | ferma | via")
+        core.notice(ev.player, "/battaglia capo | 0-9 | piega 1-4 | scheggia 1-8 | anime N | apri N | togli N | ferma | via")
     end
 end)
 core.event.on("core:net_message", function(ev)
     if ev.text == "spara" then B.shoots(ev.player) return end
     if ev.text == "mena" then B.strikes(ev.player) return end
     if ev.text == "leva" then H.pulls(ev.player) return end
-    local called = string.match(ev.text :: string, "^chiama\t(%d)$")
-    if called then H.calls(ev.player, tonumber(called) or 0) return end
+    local held, far = string.match(ev.text :: string, "^piega\t(%d)\t([%d%.]+)$")
+    if held then H.folds(ev.player, tonumber(held) or 0, tonumber(far) or 0) return end
     if ev.text == "usa" then S.uses(ev.player) return end
     if ev.text == "congegno" then V.lights(ev.player) return end
     if ev.text == "lancia" then B.throws(ev.player) return end

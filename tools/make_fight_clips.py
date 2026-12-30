@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The moves of a stylish fight: written into the robot's skeleton and the graveyard's.
 
-    tools/make_fight_clips.py [robot|pala|novelli|anime|trascinato|pubblico]    (needs nothing but Python; with a name, that one alone)
+    tools/make_fight_clips.py [robot|pala|falce|crepa|novelli|anime|trascinato|pubblico]    (needs nothing but Python; with a name, that one alone)
 
 Poses by hand, a few to a move, and the turns between them left to the
 engine. A pose says how each bone is turned from the way it hangs at rest, in
@@ -674,6 +674,29 @@ def lash():
         print(kind, [len(b) for b in m.bins])
 
 
+# --------------------------------------------------------------- the man with the crack in his chest (games/soglia)
+# On one knee. Both hands flat on it; pushed off it from inside, and pressed back; and resting, when it is shut.
+DOWN = {TR: (86,), SR: (-86,), TL: (4,), SL: (-104,), "low": .36}
+PRESS = {AR: (80, 20, 40), FR: (130, 30, -30), AL: (76, -14, -36), FL: (128, -30, 30)}
+OFF = {AR: (60, 0, 40), FR: (110, 30, 0), AL: (62, 6, -46), FL: (104, -30, 0)}
+REST = {AR: (20, -20, 20), FR: (90, 30, -30), AL: (4, 6, -14), FL: (30,)}
+CRACK = {
+    "crepa_tiene": [(0, pose(DOWN, PRESS, {SPINE: (-16,), CHEST: (-8,), HEAD: (-8, 4)})),
+                    (.80, pose(DOWN, PRESS, {SPINE: (-20,), CHEST: (-11,), HEAD: (-12, -2), "low": .37})),
+                    (1.60, pose(DOWN, PRESS, {SPINE: (-16,), CHEST: (-8,), HEAD: (-8, 4)}))],
+    "crepa_cede": [(0, pose(DOWN, PRESS, {SPINE: (-16,), CHEST: (-8,), HEAD: (-8, 4)})),
+                   (.20, pose(DOWN, OFF, {SPINE: (10, 6), CHEST: (8,), HEAD: (22, -8), "low": .34})),
+                   (.34, pose(DOWN, OFF, {SPINE: (13, 3), CHEST: (10,), HEAD: (26, 2), "low": .33})),
+                   (.48, pose(DOWN, OFF, {SPINE: (9, 7), CHEST: (8,), HEAD: (20, -10), "low": .34})),
+                   (.62, pose(DOWN, OFF, {SPINE: (12, 2), CHEST: (9,), HEAD: (24, 0), "low": .33})),
+                   (.90, pose(DOWN, PRESS, {SPINE: (-28,), CHEST: (-14,), HEAD: (-20,), "low": .40})),
+                   (1.30, pose(DOWN, PRESS, {SPINE: (-16,), CHEST: (-8,), HEAD: (-8, 4)}))],
+    "crepa_chiusa": [(0, pose(DOWN, REST, {SPINE: (-6,), CHEST: (-2,), HEAD: (4, 0)})),
+                     (1.40, pose(DOWN, REST, {SPINE: (-9,), CHEST: (-5,), HEAD: (6, 6), "low": .365})),
+                     (2.80, pose(DOWN, REST, {SPINE: (-6,), CHEST: (-2,), HEAD: (4, 0)}))],
+}
+
+
 def still(r):
     """The pack's flame is out, as gltf_add_clips has it, in the clip just written."""
     if "jet_flame" not in r.node:
@@ -705,15 +728,15 @@ def main():
     if sys.argv[1:] == ["novelli"]:
         return novelli()
     r = Rig(os.path.realpath(f"{ROOT}/mods/robot/robot.gltf"))
-    if sys.argv[1:] in (["pala"], ["falce"]):           # those of the shovel, or of the scythe, and nothing else
-        for name, keys in (SHOVEL if sys.argv[1] == "pala" else SCYTHE).items():
+    if sys.argv[1:] in (["pala"], ["falce"], ["crepa"]):           # those of the shovel, of the scythe, or of the crack, and nothing else
+        for name, keys in {"pala": SHOVEL, "falce": SCYTHE, "crepa": CRACK}[sys.argv[1]].items():
             r.clip(name, keys, ALL, True)
             still(r)
         r.save()
         return print("robot", len(r.bins[0]))
     for name, keys in {**ARMS, "duel_shots": PLAYER["duel_shots"]}.items():
         r.clip(name, keys, ARM_BONES, False)
-    for name, keys in {**PLAYER, **SHOVEL, **SCYTHE}.items():
+    for name, keys in {**PLAYER, **SHOVEL, **SCYTHE, **CRACK}.items():
         if name != "duel_shots":
             r.clip(name, keys, ALL, True)
             still(r)

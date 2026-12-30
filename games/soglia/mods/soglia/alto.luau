@@ -10,10 +10,12 @@
 -- world's tool alone: once it has missed with it, whoever fought in that world has
 -- hold of it, and struck then it loses the tool for good.
 --
--- With nothing left in its hands, the pieces of the sentinels come out of it; and half beaten, seven rifts open round it, and
--- whoever has fought is behind them. The players call them, one at a time, and each does again what they did in their own world
--- (alto_tutti.luau: what is seen of it, and where the rifts are). The bride and the groom each keep to their own. Then
--- the lowest point, and he who was eaten holds the cut from inside: the bride and
+-- With nothing left in its hands, the pieces of the sentinels come out of it. Its guard broken, it is stunned a while, and the
+-- players fold a side of the ring round it with their eyes (piega.luau: where it all goes; alto_piega.luau: what is seen of
+-- it). It has four dimensions, and each fold takes one. It gets up again, and calls others in out of spite, and those the
+-- players helped come in too (alto_ondate.luau, alto_aiuti.luau); till it is stunned again, and folded again; four times,
+-- and it is a point. The point opens again, and of all there was only the man it had eaten comes out of it, on his knees. In
+-- his chest is the crack it came in by, that would open again; he holds it shut with his hands. The bride and
 -- the groom strike from the two sides of the veil and the players in the middle,
 -- all on the drum's beat; and somebody pulls the lever down.
 --
@@ -21,7 +23,8 @@
 local L = require("./layout")
 local M = require("./mondi")
 local Y = require("./patto")
-local Q = require("./tutti_pianta")
+local Q = require("./piega")
+local W = require("./alto_ondate")
 local H = {}
 local G = L.G + 1
 local N = #M.LIST
@@ -60,7 +63,7 @@ type Mark = { kind: string, x: number, z: number, r: number, t: number, n: numbe
 local B: Battle
 local T = 0.0
 local on = false
-local phase, since = "", 0.0                -- intro, duello, cade, mondo, preso, torna, ultimo, buio, tiene, leva, fine
+local phase, since = "", 0.0                -- intro, duello, cade, mondo, preso, torna, ultimo, stordito (and ultimo again), buio, tiene, leva, fine
 local lost, order = 0, {} :: { number }     -- how many tools are gone; the worlds, as they were closed
 local where = 0                             -- the world it is fought in now; 0 the ring
 local id, twins = 0, {} :: { number }
@@ -75,15 +78,17 @@ local lines: { { t: number, text: string } } = {}
 local down: { [number]: number } = {}
 local beats, beat, struck_beat = 0, 0.0, false
 local lever = false
--- All together. done: who has been called; k: who is at it, 0 nobody, 8 all of them; at: since when; hit: the blow has fallen.
-local chorus = { done = {} :: { [number]: boolean }, n = 0, k = 0, at = 0.0, hit = false, idle = 0.0, next = 0.0, seen = false }
+-- The fold. a: how far each side has got, and done, n: which are, and how many; grip: who holds which, how far they want it and when
+-- they last said so; sealed, crash: when the third was done, and the last; spite: when he gets up after one; told: what of the end has been.
+type Grip = { side: number, a: number, t: number }
+local fold = { a = { 0, 0, 0, 0 }, done = { false, false, false, false }, n = 0, grip = {} :: { [number]: Grip }, sealed = 0.0, crash = 0.0, spite = 0.0, creak = 0.0, sent = 0.0, told = {} :: { [string]: boolean } }
 local sweep = 0.0
 H.finished = function() end
 
 function H.done(): boolean return core.storage_get("alto") == "9" end
 function H.on(): boolean return on end
 function H.world(): number return if on then where else -1 end
-function H.mine(mob: number): boolean return core.mob_kind(mob) == KIND end
+function H.mine(mob: number): boolean return core.mob_kind(mob) == KIND or W.mine(mob) end
 -- The ring is empty in the middle from when the body has folded into him.
 function H.empty(): boolean return on or H.done() end
 
@@ -117,6 +122,8 @@ local function floor(px: number, pz: number): number?
     local at = G + 2.6 - d
     return if at > G + 1.1 then nil else at
 end
+-- With nothing left in its hands it is fought on one square of the ring: the one that folds.
+local function squared(): boolean return phase == "ultimo" or phase == "stordito" end
 -- How far it goes: the ring's own ground, or a piece of an arena.
 local function middle(): (number, number, number, number)
     if where == 0 then return MID[1], MID[2], 30, 14 end
@@ -125,6 +132,7 @@ local function middle(): (number, number, number, number)
     return X, 13, 13, 9
 end
 local function inside(px: number, pz: number): (number, number)
+    if squared() then return math.clamp(px, MID[1] - 10.5, MID[1] + 10.5), math.clamp(pz, MID[2] - 10.5, MID[2] + 10.5) end
     if where == 0 then
         local d = math.sqrt(px * px + pz * pz)
         local k = math.clamp(d, 35, 63) / math.max(d, 0.1)
@@ -562,7 +570,7 @@ local function phases(name: string)
 end
 local function guards()
     whole = (GUARD + 2 * lost) * (0.55 + 0.45 * math.max(1, #everybody()))
-    if phase == "ultimo" then whole *= 1.5 end
+    if phase == "ultimo" then whole *= Q.GUARDS[fold.n + 1] or 1 end
     guard = whole
 end
 -- Everybody at a place round there, looking at it.
@@ -634,10 +642,15 @@ function H.closed(i: number)
     core.storage_set("ordine", if was == "" then tostring(i) else was .. "," .. i)
 end
 
--- From the beginning, or with some of the tools gone: k from 0 to 7, 8 the drum, 9 the lever.
+local comes_out: () -> ()
+local function unfolds()
+    fold = { a = { 0, 0, 0, 0 }, done = { false, false, false, false }, n = 0, grip = {}, sealed = 0, crash = 0, spite = 0, creak = 0, sent = 0, told = {} }
+    W.clears()
+end
+-- From the beginning, or with some of the tools gone: k from 0 to 7, 8 when only the man is left, 9 the lever.
 function H.starts(k: number?)
     on, where, lines, down = true, 0, {}, {}
-    chorus.seen = false
+    unfolds()
     order = closing_order()
     lost = math.clamp(k or tonumber(core.storage_get("alto")) or 0, 0, N)
     x, z = MID[1], MID[2] + 5
@@ -648,7 +661,7 @@ function H.starts(k: number?)
     seats(MID[1], MID[2] - 8, x, z)
     faces(MID[1], MID[2] - 8)
     if k and k > N then
-        phases(if k == 8 then "buio" else "leva")
+        if k == 8 then comes_out() else phases("leva") end
         return
     end
     if lost > 0 then
@@ -666,6 +679,7 @@ end
 function H.resets()
     if id > 0 then core.mob_remove(id) end
     untwins()
+    unfolds()
     id, on, phase, where = 0, false, "", 0
     core.storage_set("alto", "")
     core.storage_set("ordine", "")
@@ -677,12 +691,23 @@ function H.raises(p: number): boolean
     down[p] = T
     local mx, mz, w, h = middle()
     local a = math.random() * 2 * math.pi
+    if squared() then
+        -- On the square that is left of it.
+        local r = if phase == "stordito" and fold.n == 3 then 4 else 9
+        local px, pz = MID[1] + math.cos(a) * r, MID[2] + math.sin(a) * r
+        local d = math.max(0.1, math.sqrt((x - px) ^ 2 + (z - pz) ^ 2))
+        core.player_place(p, px, G + 0.05, pz, (x - px) / d, 0.05, (z - pz) / d)
+        core.heal(p, 100)
+        core.net.send(p, "nero")
+        if phase == "ultimo" then guard = math.min(whole, guard + whole * 0.15) end
+        return true
+    end
     local px, pz = stands(if where == 0 then x + math.cos(a) * 14 else mx + math.cos(a) * w * 0.9, if where == 0 then z - 10 else mz + math.abs(math.sin(a)) * h * 0.9)
     local d = math.max(0.1, math.sqrt((x - px) ^ 2 + (z - pz) ^ 2))
     core.player_place(p, px, (floor(px, pz) or G) + 0.05, pz, (x - px) / d, 0.05, (z - pz) / d)
     core.heal(p, 100)
     core.net.send(p, "nero")
-    if phase == "duello" or phase == "ultimo" then guard = math.min(whole, guard + whole * 0.3) end
+    if phase == "duello" then guard = math.min(whole, guard + whole * 0.3) end
     return true
 end
 -- What a line of sight meets of it, and how far.
@@ -698,6 +723,8 @@ function H.along(ox: number, oy: number, oz: number, dx: number, dy: number, dz:
     end
     tries(id)
     for _, t in twins do tries(t) end
+    local other, at = W.along(ox, oy, oz, dx, dy, dz, near)
+    if other then best, near = other, at end
     return best, near
 end
 
@@ -716,10 +743,13 @@ local function struck()
             sound("sposa_falce")
             sound("nocciolo")
             if beats >= BEATS then
-                core.log("soglia: il nocciolo del più alto è rotto")
+                core.log("soglia: la crepa è chiusa")
                 phases("leva")
             end
-        else tells("abattito\t0") end
+        else
+            tells("abattito\t0")
+            pose("crepa_cede", Q.PULL)
+        end
         return
     end
     if phase == "preso" then
@@ -761,6 +791,9 @@ local function watches()
     end
 end
 
+-- What it still can do with nothing in its hands, by how many folds there have been: the arm comes from elsewhere, and goes with
+-- the first; a sheet makes copies of itself; a line is all thrust.
+local LEFT = { { "braccio", "torri", "braccio", "spada" }, { "spada", "torri", "spada" }, { "copie", "spada", "torri" }, { "copie", "spada", "copie", "torri" } }
 -- What it may do now, from there.
 local function chooses(list: { number })
     local p = list[turn % #list + 1]
@@ -770,7 +803,7 @@ local function chooses(list: { number })
         return
     end
     local kinds = {}
-    if phase == "ultimo" then kinds = { "braccio", "torri", "braccio", "spada" } else for k = lost + 1, N do table.insert(kinds, TOOLS[order[k]].kind) end end
+    if phase == "ultimo" then kinds = LEFT[fold.n + 1] or LEFT[1] else for k = lost + 1, N do table.insert(kinds, TOOLS[order[k]].kind) end end
     local kind = kinds[math.random(#kinds)]
     -- A blade every other time, for whoever is near.
     if phase == "duello" and turn % 2 == 0 and d < 7 then kind = "spada" end
@@ -780,7 +813,7 @@ end
 local function fights(dt: number, list: { number })
     if move then
         local m = move
-        local quick = if phase == "ultimo" then 1.1 else 1 + 0.025 * lost
+        local quick = if phase == "ultimo" then 1.05 + 0.04 * fold.n else 1 + 0.025 * lost
         m.over += dt * quick
         MOVES[m.kind](m, m.over, dt)
         if move == nil and phase == "mondo" then
@@ -822,120 +855,251 @@ local function fights(dt: number, list: { number })
 end
 
 local stage: { [string]: boolean } = {}
--- Beaten: it takes everybody by the neck, and there is nothing left to strike it with.
-local function darkens()
+-- The point is open again. The enemy is gone, all four dimensions of it; the man it wore is left, and the crack in him.
+comes_out = function()
     phases("buio")
-    sound("ruggito")
-    act("duel_grab", "")
-    -- Where the veil will be, whatever it had got to.
+    core.log("soglia: il punto si riapre, resta l'uomo")
+    sound("nocciolo")
+    posed, clip, item = 0, "", ""
+    act("crepa_tiene", "")
+    -- Where the veil will be, whatever he had got to.
     takes_place(MID[1], MID[2] + 3)
-    seats(x, z - 2.6, x, z)
-    stage = {}
-    says(1.0, "Ti prende. Vi prende tutti. Non c'è più niente con cui colpire.")
-    says(6.0, "Poi la mano si ferma. La ferma lui.")
-    says(9.0, "È la prima volta che parla: «Adesso. Non lasciarla aperta come ho fatto io.»")
+    seats(x, z - 4.4, x, z)
+    faces(x, z - 4.4)
+    stage, lines = {}, {}
+    says(0.2, "Un punto. Poi il punto si riapre.")
+    says(3.4, "Del nemico non è rimasto niente. È rimasto l'uomo che aveva mangiato.")
+    says(7.4, "Nel petto ha ancora la crepa da cui è entrato. Vuole riaprirsi, e lui la tiene chiusa con le mani.")
+    says(11.8, "È la prima volta che parla: «Adesso. Non lasciarla aperta come ho fatto io.»")
 end
-local DRUM = { "Da lontano, un tamburo batte il tempo.", "Lisandra: «Io da questa parte. Tu tienilo fermo.»", "Tobia: «Io dall'altra. Ci mando una copia: muore benissimo, è il suo mestiere.»" }
-local function lowest(u: number, list: { number })
-    -- It has everybody by the neck; then the hand stops.
-    for k, p in list do
-        core.player_launch(p, 0, 0, 0, 0.2)
-        if T % 0.5 < 0.06 then
-            local a = (k - 1) * 0.6
-            local px, pz = x + math.sin(a) * 2.6, z - math.cos(a) * 2.6
-            local qx = core.player_pos(p)
-            if qx and (qx - px) ^ 2 > 9 then core.player_place(p, px, y + 0.7, pz, x - px, 0.1, z - pz) end
+local DRUM = { "Da lontano, un tamburo batte il tempo.", "Lisandra: «Io da questa parte. Tu tienila stretta.»", "Tobia: «Io dall'altra. Ci mando una copia: muore benissimo, è il suo mestiere.»" }
+local function holds(u: number)
+    act("crepa_tiene", "")
+    for _, when in Q.PULLS do
+        if u > when and not stage["pulls" .. when] then
+            stage["pulls" .. when] = true
+            pose("crepa_cede", Q.PULL)
+            sound("scotta")
         end
     end
-    if u > 13.5 then
+    if u > 15.6 then
         phases("tiene")
-        beats, beat, struck_beat = 0, T + 5, false
-        act("crouch_idle", "")
-        for k, s in DRUM do says((k - 1) * 3.2 + 0.2, s) end
-        beat = T + 9
-        for _, p in list do core.net.send(p, "nero") end
-        seats(x, z - 3.2, x, z)
+        core.log("soglia: il tamburo")
+        beats, beat, struck_beat = 0, T + 9, false
+        for k, text in DRUM do says((k - 1) * 3.2 + 0.2, text) end
         tells(string.format("atempo\t%.2f\t%.2f", beat, H.BEAT))
     end
 end
--- ------------------------------------------------ all of them
-local CALLED = {
-    "Vela: «Fuori dal mio mare!»", "Pepe: «La mia è più grossa della tua!»", "Lisandra: «Alzatevi. Ancora una volta.»", "Tobia: «Tutti e quanti? Tutti e quanti.»",
-    "Dado: «Di nuovo sei. Che combinazione.»", "Un soldato: «Tregua confermata. Fuoco!»", "La Manta scende dalle nuvole.",
+-- ------------------------------------------------ the fold
+-- What is said when he is stunned, when a side has been folded, and when he is up again and somebody comes in.
+local DOWN = {
+    { "Il congegno si accende da solo. Le righe del pavimento adesso sono pieghe.", "Vela: «Lo spazio l'hai bucato per una vita, capitano. Adesso piegalo.»" },
+    { "Barcolla di nuovo. Un altro lato, finché è a terra." },
+    { "È in ginocchio. Resta un lato solo." },
+    { "Non si regge più. Il soffitto: tiraglielo addosso!" },
 }
-local function chorus_tells()
+local TAKEN = {
+    "Una dimensione in meno. Quello che teneva altrove è rimasto fuori.",
+    "È sottile come un foglio. Di profilo non c'è.",
+    "È una riga. Non ha più un lato da cui colpire.",
+}
+local SPITE = {
+    { "Si rialza, per ripicca. Dal pavimento tira su i morti della valle.", "Un soldato: «Quelli sono roba nostra! Rossi, blu: dentro!»", "Lisandra: «I morti si lasciano dormire. Glielo insegno io.»" },
+    { "Un foglio, ma furioso. Si strappa gli angoli, e gli angoli hanno le gambe.", "Dado: «Scarti di laboratorio. Li rivoglio indietro, contati.»", "Tobia: «Ho portato i rinforzi. Sono sempre io, ma tanti.»" },
+    { "Una riga che urla. E nella stanza chiusa si alza il vento.", "Vela: «Ciurma, dentro! Il capitano non lo lasciamo solo!»", "Bruno: «Io ero contrario.» Pepe: «Lo dice sempre!»" },
+}
+local function fold_tells()
+    fold.sent = T
     local mask = ""
-    for k = 1, N do mask ..= if chorus.done[k] then "1" else "0" end
-    tells(string.format("atutti\t%d\t%.2f\t%s", chorus.k, chorus.at, mask))
+    for s = 1, 4 do mask ..= if fold.done[s] then "1" else "0" end
+    tells(string.format("apiega\t%.3f\t%.3f\t%.3f\t%.3f\t%s\t%.2f\t%.2f\t%d", fold.a[1], fold.a[2], fold.a[3], fold.a[4], mask, fold.sealed, fold.crash, if fold.spite > 0 then 1 else 0))
 end
-local function gathers()
-    phases("tutti")
-    chorus = { done = {}, n = 0, k = 0, at = T, hit = false, idle = T + 9, next = T + 5, seen = true }
-    takes_place(MID[1], MID[2])
-    seats(MID[1], MID[2] + 11, x, z)
-    faces(MID[1], MID[2] + 11)
-    act("duel_guard", "")
-    sound("ruggito")
-    says(0.3, "Vela: «Ne ha affrontati uno alla volta. Adesso basta.»")
-    says(3.4, "Lisandra: «Dall'altra parte c'è qualcuno. Non lo vedo. Però batte lo stesso tempo.»")
-    chorus_tells()
-end
-local function called(k: number)
-    if chorus.k > 0 or chorus.done[k] or T < chorus.at + 0.2 or k < 1 or k > N then return end
-    chorus.k, chorus.at, chorus.hit = k, T, false
-    says(0, CALLED[k])
-    sound(if k == 1 then "urlo" elseif k == 7 then "manta_say" else "avviso")
-    chorus_tells()
-end
-function H.calls(p: number, k: number)
-    if on and phase == "tutti" and T > since + 1.5 and table.find(everybody(), p) then called(k) end
-end
-local function all_of_them(list: { number })
-    -- It does not stand there: what it still has comes up from under them.
-    if T > chorus.next and chorus.k < 8 then
-        chorus.next = T + 3.4
-        pose("cast_nova", 0.67)
-        for _, p in list do
-            local px, _, pz = core.player_pos(p)
-            if px then marks_at("torre", px, pz, 2.2, 1.3, 3, 8) end
-        end
-    end
-    if chorus.k == 0 then
-        if T > chorus.idle then
-            -- Somebody goes without being told.
-            for _, k in Q.ORDER do
-                if not chorus.done[k] then
-                    called(k)
-                    break
-                end
-            end
-        end
-        return
-    end
-    local long, blow = Q.LONG, Q.HITS
-    if chorus.k == 8 then long, blow = Q.ALL, Q.ALL_HITS end
-    if not chorus.hit and T >= chorus.at + blow then
-        chorus.hit = true
-        sound(if chorus.k == 8 then "cannonata" else "botto")
+-- What his pieces and the allies do to his guard. The last of it is always for a player to break.
+local function saps(n: number) guard = math.max(guard - n, math.min(guard, whole * 0.12)) end
+local FIGHT: W.Fight = {
+    hurts = function(p, n) B.hurts(p, n) end,
+    tells = tells,
+    sound = function(name, sx, sz) core.play_sound("soglia:" .. name, sx, G + 1.5, sz) end,
+    broken = function() saps(2) end,
+    strikes = function()
+        saps(3)
+        tells("aferito\t1")
         sound("ferita")
-        tells("aferito\t2")
-        core.mob_pose(id, "duel_hurt", 0.5)
-        if chorus.k < 8 then guard = math.max(1, guard - whole * 0.07) end
+        if move == nil then core.mob_pose(id, "duel_hurt", 0.36) end
+    end,
+    him = function(): (number?, number)
+        if phase ~= "ultimo" or y < G - 2 then return nil, 0 end
+        return x, z
+    end,
+}
+-- His guard is broken: down on his knees, and what he had called in comes apart. Now a side can be folded.
+local function stuns()
+    phases("stordito")
+    open = T + Q.STUN[fold.n + 1]
+    fold.grip, fold.spite = {}, 0
+    W.breaks(FIGHT)
+    pose("duel_hurt", 0.6)
+    sound("crollo")
+    sound("campana")
+    core.log(`soglia: il più alto è stordito, {fold.n} pieghe`)
+    lines = {}
+    for k, text in DOWN[fold.n + 1] do says((k - 1) * 3.6 + 0.3, text) end
+    tells(state())
+    fold_tells()
+end
+-- On his feet again: with one dimension less and in a rage, or because nobody folded anything.
+local function gets_up(spite: boolean)
+    phases("ultimo")
+    guards()
+    for p in fold.grip do core.net.send(p, "amolla") end
+    fold.grip, fold.spite = {}, 0
+    if spite then
+        cool = T + 3.4
+        pose("war_cry", 1.3)
+        sound("ruggito")
+        W.calls(fold.n, T, #everybody())
+        lines = {}
+        for k, text in SPITE[fold.n] do says(({ 0.5, 3.6, 7.4 })[k], text) end
+        core.log(`soglia: il più alto si rialza, {fold.n} pieghe`)
+    else
+        guard = whole * Q.AGAIN
+        cool = T + 1.6
+        sound("ruggito")
+        lines = {}
+        says(0.1, "Si è ripreso. Stordiscilo ancora: quel lato è rimasto aperto.")
     end
-    if T < chorus.at + long then return end
-    if chorus.k == 8 then
-        darkens()
+    tells(state())
+end
+-- From the chat: stunned already, with that many sides folded less one.
+function H.straight(k: number)
+    if not on or phase ~= "ultimo" then return end
+    unfolds()
+    for s = 1, math.clamp(k, 1, 4) - 1 do
+        fold.a[s], fold.done[s] = 1, true
+        fold.n += 1
+    end
+    if fold.n == 3 then fold.sealed = T end
+    if fold.n > 0 then W.calls(fold.n, T, #everybody()) end
+    stuns()
+end
+-- What a player holds, and how far their eyes have taken it. 0: nothing any more.
+function H.folds(p: number, side: number, a: number)
+    if not on or phase ~= "stordito" or fold.crash > 0 or not table.find(everybody(), p) then return end
+    if side < 1 or side > 4 or fold.done[side] or a ~= a then
+        fold.grip[p] = nil
         return
     end
-    chorus.done[chorus.k] = true
-    chorus.n += 1
-    chorus.k, chorus.at, chorus.idle = 0, T, T + 5
-    if chorus.n == N then
-        chorus.k, chorus.hit = 8, false
-        says(0, "Vela: «Adesso. TUTTI!»")
-        sound("urlo")
+    fold.grip[p] = { side = side, a = math.clamp(a, 0, 1), t = T }
+end
+-- One side a time: he is up again before the next.
+local function shuts(s: number)
+    for k = 1, 4 do if k ~= s and not fold.done[k] then fold.a[k] = 0 end end
+    fold.a[s], fold.done[s] = 1, true
+    fold.n += 1
+    for p in fold.grip do core.net.send(p, "amolla") end
+    fold.grip = {}
+    sound("crollo")
+    sound("botto")
+    sound("ferita")
+    core.mob_pose(id, "duel_hurt", 0.5)
+    lines = {}
+    if fold.n == 3 then fold.sealed = T end
+    if fold.n == 4 then
+        fold.crash = T
+        sound("gust")
+        core.log("soglia: la piega si chiude sul più alto")
+    else
+        fold.spite = T + (if fold.n == 3 then Q.SPITE + Q.LEAVES else Q.SPITE)
+        says(0.1, TAKEN[fold.n])
+        core.log(`soglia: piegato il lato {s}`)
     end
-    chorus_tells()
+    fold_tells()
+end
+-- It all comes down on him: through everybody, small, and to a point.
+local function comes_down(list: { number })
+    local u = T - fold.crash
+    local function once(when: number, name: string): boolean
+        if u < when or fold.told[name] then return false end
+        fold.told[name] = true
+        return true
+    end
+    if once(Q.THROUGH, "through") then
+        y = G - 26                          -- he is in there
+        W.clears()
+        sound("cannonata", MID[1], MID[2])
+        for k, p in list do
+            local sx, sz = MID[1] + ((k - 1) % 4 - (if #list > 1 then 1.5 else 0)) * 2, MID[2] - Q.SEAT
+            core.player_place(p, sx, G + 0.05, sz, 0, (Q.UP - 1.6) / Q.SEAT, 1)
+        end
+    end
+    if u > Q.THROUGH then for _, p in list do core.player_launch(p, 0, 0, 0, 0.2) end end
+    for i = 1, N do if once(Q.THROUGH + 0.75 + i * 0.26, "world" .. i) then core.play_sound("soglia:botto", MID[1], G + Q.UP, MID[2]) end end
+    if once(Q.SEVEN, "seven") then core.play_sound("soglia:macchina", MID[1], G + Q.UP, MID[2]) end
+    if once(Q.POINT, "point") then core.play_sound("soglia:nocciolo", MID[1], G + Q.UP, MID[2]) end
+    if u > Q.LONG then
+        core.play_sound("soglia:cannonata", MID[1], G + 2, MID[2])
+        comes_out()
+    end
+end
+-- Nobody leaves the square; and as the last side comes down it draws them in.
+local function keeps(list: { number })
+    local most = Q.HALF * Q.room(fold.a[4]) - 1.6
+    for _, p in list do
+        local px, py, pz = core.player_pos(p)
+        if px == nil or T < (down[p] or 0) + 1.2 then continue end      -- not where they were put yet
+        local dx, dz = px - MID[1], pz - MID[2]
+        local d = math.max(0.1, math.sqrt(dx * dx + dz * dz))
+        local far = math.max(math.abs(dx), math.abs(dz))
+        if far > Q.HALF + 0.2 or py < G - 2 then
+            core.player_place(p, MID[1] + dx / d * 10, G + 0.05, MID[2] + dz / d * 10)
+            down[p] = T
+        elseif far > most then core.player_launch(p, -dx / d * 7, 0, -dz / d * 7, 0.12) end
+    end
+end
+local function stunned(dt: number, list: { number })
+    if fold.crash > 0 then
+        comes_down(list)
+        return
+    end
+    keeps(list)
+    act("crouch_idle", "")
+    -- For the last one, to where it will all be.
+    if fold.n == 3 then goes(MID[1], MID[2], 4, dt) end
+    if fold.spite > 0 then
+        if T > fold.spite then gets_up(true) end
+        return
+    end
+    local rising = false
+    for s = 1, 4 do
+        if fold.done[s] or (s == 4) ~= (fold.n == 3) then continue end
+        local want, held = 0.0, false
+        for _, g in fold.grip do if g.side == s and T < g.t + 0.45 then want, held = math.max(want, g.a), true end end
+        local a = fold.a[s]
+        if held then
+            local went = math.clamp(want - a, -Q.BACK * dt, Q.RATE[s] * dt)
+            a += went
+            if went > 0 and T > fold.creak then
+                fold.creak = T + 1.6
+                sound("scafo")
+            end
+        else a = math.max(0, a - Q.BACK * dt) end
+        fold.a[s] = a
+        rising = rising or (held and a > 0.25)
+        if a >= Q.DONE then
+            shuts(s)
+            return
+        end
+    end
+    if T > open + (if rising then Q.MORE else 0) then
+        gets_up(false)
+        return
+    end
+    if T > fold.sent + 0.08 then fold_tells() end
+end
+-- The sides nobody finished fall back while he fights.
+local function falls_back(dt: number)
+    for s = 1, 4 do if not fold.done[s] then fold.a[s] = math.max(0, fold.a[s] - Q.BACK * dt) end end
+    if T > fold.sent + 0.2 then fold_tells() end
 end
 function H.pulls(p: number)
     if not on or phase ~= "leva" or lever then return end
@@ -1014,10 +1178,15 @@ function H.tick(t: number, dt: number, battle: any)
             phases("cade")
             act("duel_hurt", "")
             sound("crollo")
-        elseif phase == "ultimo" and (guard <= 0 or (guard < whole * Q.WHEN and not chorus.seen)) then
-            if chorus.seen then darkens() else gathers() end
+        elseif phase == "ultimo" then
+            keeps(list)
+            falls_back(dt)
+            W.tick(T, dt, list, FIGHT, true)
+            if guard <= 0 then stuns() end
         end
-    elseif phase == "tutti" then all_of_them(list)
+    elseif phase == "stordito" then
+        W.tick(T, dt, list, FIGHT, false)
+        stunned(dt, list)
     elseif phase == "cade" then
         if u > 1.5 then
             goes_to(order[lost + 1])
@@ -1043,8 +1212,9 @@ function H.tick(t: number, dt: number, battle: any)
         end
     elseif phase == "torna" then
         if u > 3.2 then rings() end
-    elseif phase == "buio" then lowest(u, list)
+    elseif phase == "buio" then holds(u)
     elseif phase == "tiene" then
+        act("crepa_tiene", "")
         if T > beat + H.BEAT / 2 then
             beat += H.BEAT
             struck_beat = false
@@ -1052,7 +1222,7 @@ function H.tick(t: number, dt: number, battle: any)
         if T >= beat and T - dt < beat then sound("giant_step") end
     elseif phase == "leva" then
         lever = false
-        act("crouch_idle", "")
+        act("crepa_chiusa", "")
         if u > 1 and not stage.leva then
             stage.leva = true
             says(0, "«La leva. Quella che io non ho più toccato.»")

@@ -6,12 +6,15 @@
 local L = require("./layout")
 local M = require("./mondi")
 local V = require("./mostra")
-local D = require("./alto_tutti")
+local D = require("./alto_piega")
+local Q = require("./piega")
+local A = require("./alto_aiuti")
 local S = { passed = false }
 local G = L.G + 1
 local BEAT = 2.1
 local LEVER = { 5.5, -53.5 }
 local BEATS, TAKES = 4, 5
+local CHEST, AHEAD = 1.05, 0.30             -- where his chest is, on his knee: how high, and how far ahead of his feet
 local WAS = 0.45                            -- how much taller he was, before
 local fx = core.render.fx
 local phase, since, id, lost, where, guard, whole, open, took, beats = "", 0.0, 0, 0, 0, 0.0, 1.0, 0.0, 0, 0
@@ -55,6 +58,7 @@ core.event.on("core:net_message", function(ev)
         if w[2] ~= phase then
             aims, doors, bombs, scythe, arm, fakes, move = {}, {}, {}, nil, nil, {}, ""
             if w[2] == "cade" then fell = c end
+            if w[2] ~= "ultimo" and w[2] ~= "stordito" then A.leaves() end
         end
         phase, since, id, lost, where, guard, whole, open, took, beats = w[2], n(3), n(4), n(5), n(6), n(7), n(8), n(9), n(10), n(11)
     elseif w[1] == "amossa" then move, move_t = w[2], c
@@ -83,9 +87,10 @@ core.event.on("core:input", function(ev)
     if phase == "leva" and ev.action == "mouse_right" then
         core.net.send(0, "leva")
         ev.cancel = true
-    elseif phase == "tutti" and ev.action == "mouse_right" then
-        D.calls()
+    elseif phase == "stordito" and ev.action == "mouse_right" then
+        D.takes()
         ev.cancel = true
+    elseif phase == "stordito" and ev.action == "mouse_right_up" then D.drops()
     end
 end)
 
@@ -116,6 +121,7 @@ local function chain(ax: number, ay: number, az: number, bx: number, by: number,
         core.render.box(ax + dx * q, ay + dy * q - math.sin(q * math.pi) * sag, az + dz * q, 0.13, 0.13, 0.13, r, g, b, 255)
     end
 end
+A.gives({ person = person, put = put, model = model })
 -- The ground there, for what is drawn on it.
 local floors: { [string]: number } = {}
 local function floor(x: number, z: number): number
@@ -146,11 +152,15 @@ local function looks()
     local now: { [number]: number } = {}
     if phase ~= "" and id > 0 then
         local u = V.t - since
-        now[id] = if phase == "intro" then WAS + (1 - WAS) * math.clamp((u - 4.5) / 3.5, 0, 1) elseif phase == "ultimo" then 1 + 0.35 * math.clamp(u / 2, 0, 1) elseif phase == "buio" or phase == "tutti" then 1.35 elseif phase == "leva" then 1 - 0.3 * math.clamp(u / 2, 0, 1) else 1
+        now[id] = if phase == "intro" then WAS + (1 - WAS) * math.clamp((u - 4.5) / 3.5, 0, 1) elseif phase == "buio" or phase == "tiene" or phase == "leva" then WAS else 1
         for _, f in fakes do now[f] = 1 end
     end
     for m, k in now do
-        core.render.as_player(m, true, k)
+        if phase == "ultimo" or phase == "stordito" then
+            -- As much of him as is left; and of the copies of it.
+            local tall, wide, thick = D.body()
+            core.render.as_player(m, true, tall, wide, thick)
+        else core.render.as_player(m, true, k) end
         mine[m] = true
     end
     for m in mine do
@@ -160,7 +170,6 @@ local function looks()
         end
     end
 end
-D.gives({ person = person, put = put, model = model })
 core.event.on("core:tick", function(ev)
     looks()
     local c = V.clock
@@ -173,6 +182,7 @@ core.event.on("core:tick", function(ev)
     if hook and c > hook[1] + 0.9 then hook = nil end
     local x, y, z = core.mob_pos(id)
     if id > 0 and x then hx, hy, hz = x, y, z end
+    D.tick(ev.dt :: number)
     local now = phase ~= ""
     if now ~= lit then
         lit = now
@@ -181,12 +191,12 @@ core.event.on("core:tick", function(ev)
     end
     if not now then return end
     -- His core; what is over the fight; whoever holds him; the end's own light.
-    local bare = V.t < open or phase == "preso" or phase == "tiene" or phase == "tutti"
-    local b = (if bare then 1.5 else 0.5) * (1 + 0.15 * math.sin(c * 5))
-    if phase == "fine" then b = 0 end
+    local bare = V.t < open or phase == "preso" or phase == "tiene"
+    local b = (if bare or phase == "buio" then 1.5 else 0.5) * (1 + 0.15 * math.sin(c * 5))
+    if phase == "fine" then b = 0 elseif phase == "stordito" then b *= 2.4 end
     core.mist_light(5, hx, hy + 1.6, hz, 9, 0.42 * b, 0.27 * b, 0.09 * b)
     if where == 0 then
-        local dark = if phase == "buio" then 0.25 else 1
+        local dark = if phase == "buio" or phase == "tiene" then 0.5 else 1
         core.mist_light(6, 0.5, G + 62, -52, 105, 1.10 * dark, 1.02 * dark, 1.45 * dark)
         -- The ring's own lamps, which one would look into from this side of it.
         core.mist_light(3, 0, G + 170, -50, 240, 0.80 * dark, 0.76 * dark, 1.10 * dark)
@@ -196,6 +206,7 @@ core.event.on("core:tick", function(ev)
     if phase == "tiene" or phase == "leva" or phase == "fine" or phase == "titoli" then
         core.mist_light(7, 0.5, G + 16, -62, 40, 0.55 + 0.35 * e, 0.5 + 0.25 * e, 0.62)
         core.mist_light(8, LEVER[1], G + 3, LEVER[2] - 1, 9, 0.5, 0.9, 1.2)
+    elseif phase == "ultimo" or phase == "stordito" then D.lamps()
     else
         core.mist_light(7, 0, 0, 0, 0, 0, 0, 0)
         core.mist_light(8, 0, 0, 0, 0, 0, 0, 0)
@@ -311,6 +322,57 @@ local function allies(world: number)
         else put("manta", X + math.cos(t * 0.5) * 18, G + 13 + math.sin(t) * 1.5, 12 + math.sin(t * 0.5) * 18, -t * 0.5, "idle", t % 2) end
     end
 end
+-- The way it came into him, down his chest. It pulls itself open, now and then, and what is behind it reaches out; he presses
+-- it shut again. Every blow on the beat closes a quarter of it, and one off the beat lets it open for a moment.
+local size, sized = 1.0, 0.0
+local function crack(cx: number, cy: number, cz: number, yaw: number, u: number)
+    local t = V.clock
+    size += ((if phase == "leva" then 0 else 1 - beats / BEATS) - size) * (1 - math.exp(-3.7 * (t - sized)))
+    sized = t
+    local shut = phase == "leva"
+    if shut and u > 1.6 then return end
+    -- Pushed open, held so against his hands, and pressed back.
+    local function pulled(v: number): number
+        return if v < 0 or v > Q.PULL then 0 else math.min(v / 0.2, 1, math.max(0, (0.95 - v) / 0.3))
+    end
+    local open = 0.10 + 0.06 * math.sin(t * 5)
+    if phase == "buio" then for _, when in Q.PULLS do open = math.max(open, pulled(u - when)) end end
+    if not good then open = math.max(open, pulled(t - hit_beat)) end
+    -- Ahead of him, and to his right.
+    local ax, az, rx, rz = -math.sin(yaw), -math.cos(yaw), math.cos(yaw), -math.sin(yaw)
+    local tall = 0.42 * size * (1 + 0.25 * open)
+    for i = -6, 6 do
+        local v = i / 6
+        local side = (if i % 2 == 0 then 0.045 else -0.045) + 0.05 * math.sin(i * 2.3)
+        local w = (0.05 + 0.10 * (1 - math.abs(v))) * size * (0.7 + 1.1 * open)
+        local px, py, pz = cx + rx * side, cy + v * tall, cz + rz * side
+        core.render.box(px, py, pz, w + 0.06, tall / 5.5, w + 0.06, 120, 50, 200, 255)
+        core.render.box(px + ax * 0.05, py, pz + az * 0.05, w, tall / 6, w, 255, 214 + 30 * open, 130 + 90 * open, 255)
+    end
+    fx("glow", cx + ax * 0.2, cy, cz + az * 0.2, (0.5 + 0.9 * open) * size + 0.1, 255, 190, 120, 200, 0.2)
+    -- What is behind it: arms of it, that get as far as they can and are drawn back.
+    for n = 0, if size > 0.05 then 6 else -1 do
+        local a = n * 0.9 + 0.3 * math.sin(t * 1.3 + n)
+        local long = 1.15 * open * size * (0.7 + 0.3 * math.sin(n * 5))
+        for i = 1, 5 do
+            local q = i / 5 * long
+            if q < 0.08 then continue end
+            local out = q * 0.75
+            local up, over = math.sin(a) * q * 0.8 + math.sin(t * 7 + i + n) * 0.03, math.cos(a) * q * 0.8
+            flesh(cx + ax * out + rx * over, cy + up, cz + az * out + rz * over, 0.15 - 0.018 * i, i + n)
+        end
+    end
+    if shut then
+        -- Shut for good.
+        local v = u / 1.6
+        fx("ring", cx, cy, cz, 6, 255, 220, 160, 255 * (1 - v) // 1, v)
+        fx("sparks", cx, cy, cz, 3, 255, 220, 160, 255, v)
+        for n = 0, 17 do
+            local a = n * 2.4
+            flesh(cx + math.cos(a) * v * 3, cy + v * 2 + math.sin(n) * 0.4, cz + math.sin(a) * v * 3, 0.16 * (1 - v), n)
+        end
+    end
+end
 -- What stays between the bride and the groom: a sheet of light, straight through where he kneels.
 local function veil(k: number)
     for i = 0, 17 do
@@ -341,10 +403,10 @@ local function ending()
     -- He looks at one, and is not there any more.
     if u < 11 then
         local a = math.clamp((11 - u) / 4, 0, 1)
-        -- Let go of, he is only as tall as he ever was. Up from his knees, and he nods.
+        -- Up from his knees, and he nods.
         local up = math.clamp((u - 2.2) / 1.2, 0, 1)
         local nod = math.clamp((u - 8.0) / 0.4, 0, 1) * math.clamp((9.2 - u) / 0.4, 0, 1)
-        core.render.player(hx, hy, hz, 0, 1, -0.10 * nod, 0, a, "crouch_idle", t, "idle", t, up, WAS + (1 - WAS) * (1 - up))
+        core.render.player(hx, hy, hz, 0, 1, -0.10 * nod, 0, a, "crepa_chiusa", t % 2.8, "idle", t, up, WAS)
         for k = 0, 23 do
             local r = (t * 0.35 + k * 0.137) % 1
             local q = k * 2.4
@@ -414,6 +476,12 @@ core.render.pass("soglia:alto", 104, function()
     local cx, cy, cz, yaw = bx or hx, by or hy + 1.44, bz or hz, turned or 0
     local bare = V.t < open or phase == "preso" or phase == "tiene" or phase == "leva"
     local seen = hy > G - 8
+    if phase == "buio" or phase == "tiene" or phase == "leva" then
+        -- Nothing of the enemy is left on him: only the way it came in.
+        seen = false
+        cx, cy, cz = hx - math.sin(yaw) * AHEAD, hy + CHEST, hz - math.cos(yaw) * AHEAD
+        crack(cx, cy, cz, yaw, u)
+    end
     if phase == "intro" then
         -- The whole of it folds into him.
         local k = math.clamp(u / 4.5, 0, 1)
@@ -432,21 +500,22 @@ core.render.pass("soglia:alto", 104, function()
         fx("glow", cx, cy, cz, if bare then 0.9 + 0.25 * pulse else 0.4, 255, 200, 90, if bare then 230 else 150, 0.2)
         core.render.box(cx, cy, cz, 0.2, 0.2, 0.2, 255, 214, 110, 255)
         -- Slices of him that are somewhere else, and more of the enemy the less he has left.
-        for n = 0, 5 + lost * 2 do
+        local rest = D.whole()              -- the fold leaves them out
+        for n = 0, if rest > 0 then 5 + lost * 2 else -1 do
             local q = n * 2.4 + yaw
             local slip = math.sin(t * 1.3 + n * 1.9)
             local h = 0.4 + (n * 0.37) % 1.7
             local r = 0.32 + 0.12 * slip
-            local s = if phase == "ultimo" or phase == "tutti" then 0.22 else 0.11 + 0.010 * lost
+            local s = (if phase == "ultimo" or phase == "stordito" then 0.22 else 0.11 + 0.010 * lost) * rest
             if slip > -0.4 then flesh(hx + math.cos(q) * r + math.sin(yaw) * 0.12, hy + h, hz + math.sin(q) * r, s * (0.7 + 0.3 * slip), n) end
         end
-        if phase == "ultimo" or phase == "buio" or phase == "tutti" then
+        if (phase == "ultimo" or phase == "stordito") and rest > 0 then
             -- Four of the fingers, out of his back.
             for f = 0, 3 do
                 for i = 1, 8 do
                     local r = i * 0.34
                     local bend = math.sin(t * 2 + f + i * 0.4) * 0.12
-                    flesh(hx + math.sin(yaw) * r * 0.55 + (f - 1.5) * r * 0.42 * math.cos(yaw), hy + 1.5 + r * 0.95 + bend - (if i > 5 then (i - 5) * 0.5 else 0), hz + math.cos(yaw) * r * 0.55 - (f - 1.5) * r * 0.42 * math.sin(yaw), 0.32 - 0.022 * i, i + f)
+                    flesh(hx + math.sin(yaw) * r * 0.55 + (f - 1.5) * r * 0.42 * math.cos(yaw), hy + 1.5 + r * 0.95 + bend - (if i > 5 then (i - 5) * 0.5 else 0), hz + math.cos(yaw) * r * 0.55 - (f - 1.5) * r * 0.42 * math.sin(yaw), (0.32 - 0.022 * i) * rest, i + f)
                 end
             end
         end
@@ -541,21 +610,22 @@ core.render.pass("soglia:alto", 104, function()
             end
         end
     end
-    if phase == "buio" then
-        local w = if u < 6 then math.clamp(u / 4, 0, 1) else math.clamp((9 - u) / 3, 0, 1)
-        for n = 0, 79 do
-            local a = n * 0.79
-            local r = 9 - 4.6 * w - n % 4 * 0.5 + math.sin(t * 2 + n) * 0.3
-            flesh(hx + math.cos(a) * r, G + 0.4 + n % 9 * 0.9 - 3 * (1 - w), hz - 1.3 + math.sin(a) * r, 0.9 + 0.5 * w, n)
-        end
-    end
-    if phase == "tutti" then D.draw(hx, hy, hz) end
+    if phase == "ultimo" or phase == "stordito" or phase == "buio" then D.draw(id, hx, hy, hz) end
+    if (phase == "ultimo" or phase == "stordito") and not D.done() then A.draw(hx, hy, hz, phase == "stordito", D.pull()) end
     if phase == "tiene" or phase == "leva" then
-        veil(0)
+        -- It rises between them; and they come up to it, each from their own side.
+        local come = if phase == "tiene" then math.clamp((u - 0.4) / 3.6, 0, 1) else 1
+        veil(if phase == "tiene" then 1 - math.clamp(u / 2.5, 0, 1) else 0)
         local ago = t - hit_beat
         local cut = good and ago < 0.8
-        person("lisandra", hx - 2.3, G, hz + 0.6, -math.pi / 2, if cut then "miete" else "miete_carica", "angry", "plain", if cut then ago else t % 0.8)
-        person("tobia", hx + 2.3, G, hz + 0.6, math.pi / 2, if cut then "bocca_regge" else "idle", if cut then "angry" else "plain", if cut then "open" else "plain", t % 2)
+        local far = 2.3 + 6 * (1 - come)
+        if come < 1 then
+            person("lisandra", hx - far, G, hz + 0.6, -math.pi / 2, "walk", "angry", "plain", t % 1.1)
+            person("tobia", hx + far, G, hz + 0.6, math.pi / 2, "walk", "plain", "plain", t % 1.1)
+        else
+            person("lisandra", hx - far, G, hz + 0.6, -math.pi / 2, if cut then "miete" else "miete_carica", "angry", "plain", if cut then ago else t % 0.8)
+            person("tobia", hx + far, G, hz + 0.6, math.pi / 2, if cut then "bocca_regge" else "idle", if cut then "angry" else "plain", if cut then "open" else "plain", t % 2)
+        end
         if phase == "tiene" and V.t > beat - 2.2 then
             local left = (beat - V.t) % BEAT
             local r = 0.35 + left * 1.1
@@ -595,9 +665,9 @@ function S.hint(): string
         if move ~= "" then return DO[move] or "" end
         if phase == "mondo" then return "Fallo sbagliare: chi ti aiuta lo afferra" end
         return "Si para. Aspetta un suo colpo: dopo, il petto resta scoperto"
-    elseif phase == "tutti" then return D.hint()
+    elseif phase == "stordito" then return D.hint()
     elseif phase == "preso" then return "È bloccato: colpiscilo!"
-    elseif phase == "tiene" then return if V.t < beat - BEAT then "Lui tiene aperto il taglio, da dentro" else "Colpisci a tempo, quando l'anello si chiude sul petto"
+    elseif phase == "tiene" then return if V.t < beat - BEAT then "Tiene chiusa la crepa con le mani: aspetta il tamburo" else "Colpisci a tempo, quando l'anello si chiude sul petto"
     elseif phase == "leva" then return "Tasto destro vicino alla leva: abbassala"
     elseif phase == "fine" and V.t - since > 1.5 then
         -- The lever is behind everything there is to see.
@@ -647,12 +717,11 @@ core.hud.pass("soglia:alto", 93, function()
     end
     if phase == "cade" then core.hud.rect(0.5, 0.5, 4, 1.2, 10, 4, 22, 255 * math.clamp((u - 0.7) / 0.7, 0, 1) // 1) end
     if phase == "torna" then core.hud.rect(0.5, 0.5, 4, 1.2, 10, 4, 22, 255 * math.clamp((u - 2.4) / 0.7, 0, 1) // 1) end
-    if phase == "buio" and u < 9 then core.hud.rect(0.5, 0.5, 4, 1.2, 30, 0, 10, 110) end
-    if phase == "tutti" then D.hud()
-    elseif phase == "tiene" or phase == "leva" then
+    if phase == "ultimo" or phase == "stordito" or phase == "buio" then D.hud() end
+    if phase == "tiene" or phase == "leva" then
         for k = 1, BEATS do
             local on = k <= beats
-            core.hud.rect(0.5 + (k - (BEATS + 1) / 2) * 0.04 * wide, 0.083, 0.034, 0.012, if on then 60 else 255, if on then 40 else 206, if on then 80 else 100, 245)
+            core.hud.rect(0.5 + (k - (BEATS + 1) / 2) * 0.04 * wide, 0.135, 0.034, 0.012, if on then 60 else 255, if on then 40 else 206, if on then 80 else 100, 245)
         end
     elseif phase == "preso" then
         for k = 1, TAKES do if k > took then core.hud.rect(0.5 + (k - (TAKES + 1) / 2) * 0.05 * wide, 0.083, 0.044, 0.010, 255, 214, 110, 250) end end
@@ -660,7 +729,7 @@ core.hud.pass("soglia:alto", 93, function()
         local f = math.clamp(guard / math.max(whole, 1), 0, 1)
         core.hud.rect(0.5, 0.083, 0.364, 0.012, 10, 6, 18, 190)
         core.hud.rect(0.5 - 0.18 * (1 - f) * wide, 0.083, 0.36 * f, 0.007, if V.t < open then 255 else 170, if V.t < open then 206 else 96, if V.t < open then 100 else 250, 245)
-        for k = 1, 7 do core.hud.rect(0.5 + (k - 4) * 0.022 * wide, 0.130, 0.013, 0.013, if k > lost then 220 else 60, if k > lost then 90 else 50, if k > lost then 80 else 70, 235) end
+        for k = 1, if phase == "duello" then 7 else 0 do core.hud.rect(0.5 + (k - 4) * 0.022 * wide, 0.130, 0.013, 0.013, if k > lost then 220 else 60, if k > lost then 90 else 50, if k > lost then 80 else 70, 235) end
     end
     local ago = V.clock - gone_t
     if ago < 3 and NAME[gone_name] then

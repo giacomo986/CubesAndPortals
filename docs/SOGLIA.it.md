@@ -282,7 +282,7 @@ stessa stanza, dove poi si chiude più in fretta. Chi viene preso ricomincia la 
 
 Passato il ventre, sull'anello la forma si ripiega dentro la copia più alta dell'ingegnere (`alto.luau`, disegno in
 `alto_schermo.luau`; prova con `/battaglia 9`, che dà per chiusi i sette mondi e per passato il ventre; `9 1`..`9 7` con
-altrettanti attrezzi già tolti, `9 8` dal punto più basso, `9 9` dalla leva).
+altrettanti attrezzi già tolti, `9 8` da quando resta solo l'uomo, `9 9` dalla leva).
 
 * **È chi lo guarda.** Dal 28 dicembre, su richiesta di Giacomo, ha il modello del giocatore: ognuno, sul proprio schermo, combatte sé stesso
   (specie, colori, vestiti), con le ossa allungate (`core.render.as_player`). Si allunga ancora di più quando perde l'ultimo attrezzo.
@@ -303,16 +303,39 @@ altrettanti attrezzi già tolti, `9 8` dal punto più basso, `9 9` dalla leva).
 | Isole | salto | si esce dal cerchio | la Manta |
 
 * **A mani vuote** gli escono di dosso i pezzi delle sentinelle: un braccio che gira basso o alto (salto o accovacciati) e le torri.
-* **Tutti insieme** (28 dicembre, chiesto da Giacomo). A mani vuote e con la guardia a poco più di metà, attorno a lui si aprono sette squarci
-  con dentro chi ha combattuto. Si guarda uno squarcio e si preme il tasto destro: quello rifà in piccolo la propria mossa, in due secondi e
-  mezzo. L'ordine lo sceglie chi gioca; se nessuno chiama, dopo qualche secondo vanno da soli. Intanto lui continua con le torri. Fatti tutti
-  e sette colpiscono insieme, e si passa al punto più basso. Gli sposi restano ognuno nel proprio squarcio, ai due capi, e non si vedono.
-  Codice: `tutti_pianta.luau`, `alto_tutti.luau`, `H.calls` in `alto.luau`. Provarla: `/battaglia 9 7`.
-* **Il punto più basso.** Prende tutti e non c'è più niente con cui colpire. Poi la copia ferma la propria mano, parla per la prima
-  volta e tiene aperto il taglio da dentro. Gli sposi sono ai due lati del velo: quattro colpi a tempo di tamburo, i loro e quello del giocatore.
-* **La leva** la abbassa il giocatore. La copia se ne va, il velo cade, gli sposi si toccano per la prima volta, arriva la Morte, la
+* **La piega** (29 dicembre, chiesta da Giacomo al posto di «Tutti insieme»: «lo spazio che si piega su se stesso fino a collassare sul
+  nemico»). È la supermossa di chi gioca, e si guadagna combattendo. A mani vuote lui combatte su un quadrato di 28 blocchi dell'anello, segnato da
+  tre righe accese. Ogni volta che la sua guardia finisce resta **stordito** per una decina di secondi, e in quel tempo si può fare una piega sola:
+  si guarda un lato, si tiene il tasto destro e si alza lo sguardo. Il lato si alza davvero, dietro agli occhi, e resta su mentre si continua a
+  combattere. La metà lontana si rovescia e diventa il soffitto, la destra e la sinistra diventano pareti; fatte le tre, due ante del soffitto
+  chiudono i due lati rimasti. Alla quarta volta si guarda in alto e si tira giù.
+  - **Il giro**: stordito, piega, e lui si rialza per ripicca e chiama altri; entra anche chi i giocatori hanno aiutato; si combatte finché è
+    stordito di nuovo. Se nessuno finisce la piega in tempo si riprende con mezza guardia, e si riprova.
+
+    | Dopo la piega | Lui è | Chiama | Entrano |
+    |---|---|---|---|
+    | 1 | solido, senza il braccio e i pezzi che teneva altrove | i morti della valle | i rossi e i blu, Lisandra |
+    | 2 | un foglio: di profilo non si vede, e si copia | gli scarti del laboratorio | Dado, Tobia |
+    | 3 | una riga, nella stanza chiusa | le raffiche delle isole | Vela, Pepe e Bruno, la Manta |
+
+  - Quelli che chiama sono pezzi suoi: ognuno abbattuto gli costa guardia, e quando lui è stordito vanno in pezzi tutti. Ogni alleato rifà in
+    piccolo la sua mossa, su uno di loro o su di lui. L'ultimo pezzo di guardia però lo può togliere solo un giocatore.
+  - **Il finale** (com'era): la stanza si stringe attorno a lui, con gli alleati che tirano anche loro, passa attraverso chi gioca e diventa un
+    cubetto. Arrivano i sette mondi chiusi, un cubo ciascuno, si attaccano a croce come un cubo a quattro dimensioni aperto, e rientrano uno
+    nell'altro fino a un punto. Dura 7 secondi da quando si chiude la quarta.
+  - In alto quattro tacche dicono quante dimensioni gli restano, e la barra d'oro quanto resta stordito. Mollare fa ricadere il lato; da nove
+    decimi in su si chiude da solo. In più giocatori ognuno può tenere un lato: vale il primo che arriva in fondo.
+  - È solo da vedere: il terreno vero resta dov'è, e chi gioca è tenuto nel quadrato.
+  - Codice: `piega.luau` (numeri, posti, dove va ogni pezzo), `alto.luau` (`stuns`, `stunned`, `gets_up`: chi decide), `alto_ondate.luau` (chi
+    chiama e chi aiuta), `alto_piega.luau` (gesto e disegno), `alto_aiuti.luau` (gli alleati). Il motore disegna i blocchi a pezzi con
+    `core.render.world_pieces`. Provarla: `/battaglia piega 1`, fino a 4: già stordito, con le pieghe prima già fatte.
+* **La crepa.** Il punto si riapre e del nemico non c'è più niente: ne esce l'uomo che aveva mangiato, in ginocchio, grande com'era. Nel petto
+  ha la crepa da cui il nemico era entrato: ogni tanto si riapre e ne spuntano pezzi, lui la richiude con le mani e parla per la prima volta.
+  Gli sposi arrivano ai due lati del velo: quattro colpi a tempo di tamburo, i loro e quello del giocatore, la chiudono un quarto alla volta;
+  un colpo fuori tempo la fa riaprire un momento. Le pose sono `crepa_*` in `tools/make_fight_clips.py`.
+* **La leva** la abbassa il giocatore. L'uomo se ne va, il velo cade, gli sposi si toccano per la prima volta, arriva la Morte, la
   Morsalto risale da sotto l'anello.
-* Chi cade si rialza lì vicino e lui riprende fiato (30% della guardia). La guardia cresce con il numero dei giocatori.
+* Chi cade si rialza lì vicino e lui riprende fiato (30% della guardia; 15% mentre lo si piega). La guardia cresce con il numero dei giocatori.
 * L'andamento viene dal piano approvato. Battute, numeri, quale attrezzo sta in quale mondo e il colpo a tempo sono proposte di Claude.
 
 ## Come ci si arriva, il conto delle anime e che cosa succede dopo (28 dicembre 2026)
