@@ -2786,8 +2786,19 @@ Lanciafiamme = Lanciafiamme
 # --- The engineer's laboratory (games/laboratorio, 2026-12-27) ---
 /laboratorio <chiavi|portone|officina|studio|arma|armato|1|2|3|4|fuga|ritorno|nome|leva|capo> = /laboratorio <chiavi|portone|officina|studio|arma|armato|1|2|3|4|fuga|ritorno|nome|leva|capo>
 soglia:raggio = Raggio
-/battaglia capo | 0-9 | scheggia 1-8 | anime N | apri N | togli N | ferma | via = /battaglia capo | 0-9 | scheggia 1-8 | anime N | apri N | togli N | ferma | via
+/battaglia capo | 0-9 | piega 1-4 | scheggia 1-8 | anime N | apri N | togli N | ferma | via = /battaglia capo | 0-9 | piega 1-4 | scheggia 1-8 | anime N | apri N | togli N | ferma | via
 Destro! = Destro!
 Tobia × {} = Tobia × {}
 Risorti × {} = Risorti × {}
 Mazzuolo = Mazzuolo
+
+# --- Pepe e Bruno (mods/miccia) ---
+No house with its light on near here. = Qui vicino non c'è nessuna casa con la luce accesa.
+No open bridge near here. = Qui vicino non c'è nessun ponte all'aperto.
+Tavolo = Tavolo
+miccia: {} = miccia: {}
+Cento = Cento
+
+# --- la casa (games/casa) ---
+Outer door = Uscio
+miccia:bracciale = Congegno di Bruno

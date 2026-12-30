@@ -60,6 +60,11 @@ local function shows(l: Lump)
         core.net.send(p, string.format("crip_polvere\t%d\t%.1f\t%.1f\t%.1f\t%.2f\t%d", l.n, X + l.x, G + l.y, l.z, l.t, if l.by == 0 then 0 elseif l.by == p then -1 else core.player_body(l.by)))
     end
 end
+-- The bomb's number: mods/miccia's, which counts every meeting with them; without it, this one's own.
+local number = "64"
+core.event.on("core:world_ready", function()
+    pcall(function() core.event.on("miccia:number", function(ev) if ev.place == "soglia" then number = ev.pepe end end) end)
+end)
 local names, tide_at, next_tide = 0, -99.0, 0.0
 local gate = false                          -- the portal up, open
 local said: { { t: number, who: string, look: string, text: string, voice: string? } } = {}
@@ -147,7 +152,8 @@ local function begins(first: boolean)
     if prize then prize, got, fallen = false, 1, 1 end
     goes("polvere")
     if r == 1 and first then
-        says(0.6, "pepe", "happy", "Prova numero sessantaquattro! Mi serve polvere nera. Quella roba viola ne perde a pezzi!")
+        pcall(core.event.emit, "miccia:asks", { place = "soglia", players = table.concat(B.there(I) :: { any }, ",") })
+        says(0.6, "pepe", "happy", `Prova numero <{number}>! Mi serve polvere nera. Quella roba viola ne perde a pezzi!`)
         says(0, "bruno", "plain", "Tu colpisci i solchi. Noi stiamo qui. Fermi.")
     elseif r == 2 and first then
         says(0.4, "bruno", "scared", "Sale la lava. Su una tomba, presto.")
@@ -398,7 +404,7 @@ function K.hidden()
     if big.stage == "cade" then
         prize, after = true, {}
         hush()
-        says(2.4, "pepe", "happy", "Ha funzionato! Prova numero sessantacinque: riuscita!")
+        says(2.4, "pepe", "happy", `Ha funzionato! Prova numero <{number}>: riuscita!`)
         says(0, "bruno", "plain", "Non ci sento più da un orecchio.")
         booms()
     elseif big.stage == "monta" then
@@ -423,10 +429,11 @@ function K.closed()
     for _, l in lumps do B.tells(I, `crip_via\t{l.n}`) end
     lumps = {}
     gates(false)
+    for _, p in B.there(I) do pcall(core.event.emit, "miccia:met", { player = p, place = "soglia" }) end
     if actors.pepe == nil then return end
     local long = 0.0
     if big.stage == "cade" then
-        says(2.4, "pepe", "happy", "Ha funzionato! Prova numero sessantacinque: riuscita!")
+        says(2.4, "pepe", "happy", `Ha funzionato! Prova numero <{number}>: riuscita!`)
         says(0, "bruno", "plain", "Non ci sento più da un orecchio.")
         booms()
         long = 5.8

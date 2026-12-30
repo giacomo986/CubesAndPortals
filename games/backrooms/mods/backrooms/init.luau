@@ -134,7 +134,8 @@ local WOOD      = node("wood_floor", { 140, 104, 64 })
 local PATH      = node("path", { 170, 162, 150 })
 local STREET_LAMP     = node("street_lamp", { 255, 176, 90 }, 14)
 local STREET_LAMP_OFF = node("street_lamp_off", { 90, 80, 70 })
-local HOUSE_LAMP      = node("house_lamp", { 255, 214, 150 }, 10)
+local HOUSE_LAMP      = node("house_lamp", { 255, 214, 150 }, 14)
+local WINDOW_LIT      = node("window_lit", { 255, 204, 122 }, 13)   -- of a house with its light on: seen from the street
 local function thin(name: string, rgb: { number }, boxes: { { number } }, turn: string?): number
     local id = core.register_node(`backrooms:{name}`, rgb[1], rgb[2], rgb[3], true, 0, turn or "", 0, 0, "wood")
     for _, b in boxes do
@@ -755,6 +756,85 @@ local function build_hall(L: number, bx: number, bz: number)
     end
 end
 
+-- The houses with a light on: Pepe and Bruno are in one (mods/miccia).
+local function light_on(bx: number, bz: number, lu: number, lv: number): boolean
+    return hash(bx * 2 + lu, bz * 2 + lv, 4447) % 15 == 0
+end
+-- Where Pepe and Bruno (mods/miccia) are in the Backrooms: in a house of the
+-- endless suburb with its light on, one in fifteen (make_suburb), for whoever
+-- comes near it. This only says which house; whether they are there, and what
+-- they say, is mods/miccia's, and without it nothing happens.
+-- Here and not in a file of its own: a mod's second file takes Luau's shortcuts for math and bit32
+-- away from all of it, and the ground went over the interrupt budget.
+if HIGH then
+    local ABOUT = 44          -- nodes from the house
+    -- The cell of a lot's house `f` back from its street and `b` across it, and which way the street is.
+    local function cell(bx: number, bz: number, lu: number, lv: number, f: number, b: number): (number, number, number)
+        local u, v = if lu == 0 then 6 + f else 31 - f, (if lv == 0 then 6 else 19) + b
+        return bx * 32 + u, bz * 32 + v, if lu == 0 then -1 else 1
+    end
+    local function each(px: number, pz: number, far: number, fn: (number, number, number, number) -> ())
+        local bx, bz = math.floor(px / 32), math.floor(pz / 32)
+        for x = bx - far, bx + far do
+            for z = bz - far, bz + far do
+                for lu = 0, 1 do
+                    for lv = 0, 1 do if light_on(x, z, lu, lv) then fn(x, z, lu, lv) end end
+                end
+            end
+        end
+    end
+    -- Its light on, a way in, and nothing come up through it (a stairwell, a portal).
+    local function whole(bx: number, bz: number, lu: number, lv: number): boolean
+        local lx, lz = cell(bx, bz, lu, lv, 6, 6)
+        if core.get_block(lx, SUBURB.F + 3, lz) ~= HOUSE_LAMP then return false end
+        for f = 2, 8 do
+            local x, z = cell(bx, bz, lu, lv, f, 6)
+            if f ~= 7 and core.get_block(x, SUBURB.F, z) ~= 0 or not core.node_solid(core.get_block(x, SUBURB.F - 1, z)) then return false end
+        end
+        return true
+    end
+
+    local wait = 1.0
+    core.event.on("core:tick", function(ev)
+        wait -= ev.dt
+        if wait > 0 then return end
+        wait = 1
+        for _, p in core.players() do
+            local px, py, pz = core.player_pos(p)
+            if px == nil or py < SUBURB.F - 2 then continue end
+            local best, hx, hz, hd = ABOUT, 0, 0, 0
+            each(px, pz, 2, function(bx, bz, lu, lv)
+                local x, z, d = cell(bx, bz, lu, lv, 7, 6)
+                local far = math.sqrt((x + 0.5 - px) ^ 2 + (z + 0.5 - pz) ^ 2)
+                if far < best and whole(bx, bz, lu, lv) then best, hx, hz, hd = far, x, z, d end
+            end)
+            if best < ABOUT then
+                pcall(core.event.emit, "miccia:stage", { player = p, x = hx + 0.5, y = SUBURB.F, z = hz + 0.5, dx = hd, dz = 0, far = false })
+            end
+        end
+    end)
+    -- An admin asks for one (/miccia here): in the street in front of the nearest.
+    core.event.on("core:world_ready", function()
+        pcall(function()
+            core.event.on("miccia:where", function(ev)
+                local px, _, pz = core.player_pos(ev.player)
+                if px == nil then return end
+                local best, bx, bz, bd = math.huge, 0, 0, 0
+                each(px, pz, 5, function(x, z, lu, lv)
+                    local cx, cz, d = cell(x, z, lu, lv, -5, 6)
+                    local far = math.sqrt((cx - px) ^ 2 + (cz - pz) ^ 2)
+                    if far < best then best, bx, bz, bd = far, cx, cz, d end
+                end)
+                if best < math.huge then
+                    core.player_place(ev.player, bx + 0.5, SUBURB.F, bz + 0.5, -bd, 0, 0)
+                else
+                    core.chat(ev.player, "No house with its light on near here.")
+                end
+            end)
+        end)
+    end)
+end
+
 -- The suburb over one column: a block of 32 by 32, streets four wide round
 -- it with a sidewalk either side, and four lots in it, each the same house
 -- facing its street (the two west lots west, the two east ones east): a lawn,
@@ -801,15 +881,14 @@ local function make_suburb(ctx: any, here: Site?)
                         local window = ((f == 3 or f == 9) and (b == 4 or b == 5 or b == 7 or b == 8))
                             or ((b == 3 or b == 9) and (f == 5 or f == 7))
                         if window then
-                            core.set_block(x, F + 1, z, WINDOW)
+                            core.set_block(x, F + 1, z, if light_on(x // 32, z // 32, lu, lv2) then WINDOW_LIT else WINDOW)
                         end
                         if f == 3 and b == 6 then
                             core.set_block(x, F, z, AIR)
                             core.set_block(x, F + 1, z, AIR)
                         end
                     elseif f == 6 and b == 6 then
-                        local lot = hash(x // 32 * 2 + lu, z // 32 * 2 + lv2, 4447)
-                        if lot % 15 == 0 then
+                        if light_on(x // 32, z // 32, lu, lv2) then
                             core.set_block(x, F + 3, z, HOUSE_LAMP)
                         end
                     end
@@ -871,6 +950,7 @@ local function stairwell(x0: number, z0: number, lo: number, hi: number)
         core.replace_nodes(x0 + 1, U.F - 2, z0 + 2, x0 + 2, U.F - 2, z0 + 5, SOIL, AIR)
         core.replace_nodes(x0 + 1, U.F, z0 + 1, x0 + 2, U.F + 2, z0 + 6, SIDING, AIR)
         core.replace_nodes(x0 + 1, U.F, z0 + 1, x0 + 2, U.F + 2, z0 + 6, WINDOW, AIR)
+        core.replace_nodes(x0 + 1, U.F, z0 + 1, x0 + 2, U.F + 2, z0 + 6, WINDOW_LIT, AIR)
         core.replace_nodes(x0 + 1, U.F, z0 + 1, x0 + 2, U.F + 2, z0 + 6, FENCE, AIR)
         core.replace_nodes(x0 + 1, U.F, z0 + 1, x0 + 2, U.F + 2, z0 + 6, MAILBOX, AIR)
     end

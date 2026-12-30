@@ -620,6 +620,7 @@ if PLAZA then
                 if no == "" then
                     build(THEMES[room], math.floor(x), math.floor(y) - 1, math.floor(z), false)
                     hot_built[room] = true
+                    pcall(core.event.emit, "miccia:has", { place = room })   -- one more world Pepe and Bruno may be in
                     core.log(`gates: a gate to '{room}' at {math.floor(x)} {math.floor(y) - 1} {math.floor(z)}`)
                 else
                     core.room_portal_close(name)

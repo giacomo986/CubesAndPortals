@@ -167,6 +167,10 @@ if serving then
     for _, n in { "ghoul", "imp", "pinky", "gazer", "harrower", "guardian" } do
         core.mob_sight(`yafps_game:{n}`, 64)   -- the whole arena, and then some
     end
+    -- Three that hurt nobody and are in no wave: who comes to see Pepe's bomb (mods/miccia, arena.luau).
+    for _, n in { "ghoul", "imp", "pinky" } do
+        core.register_mob("yafps_game:visita_" .. n, core.model_id("yafps_game:" .. n), 1000, 5.2, "worker", 0, 1, 1, "", 1, nil, false, nil, false, NEVER)
+    end
 
     -- Where the demons come through (yafps_core's gates) and where things lie,
     -- relative to its middle and floor (y up from the floor; the ledges and
@@ -455,6 +459,10 @@ if serving then
         end
     end)
 
+    local LISTENS: { [number]: boolean } = {}
+    core.event.on("core:world_ready", function()
+        pcall(function() core.event.on("miccia:talk", function(ev) LISTENS[ev.player] = if ev.on then true else nil :: any end) end)
+    end)
     local function step_waves(anybody: boolean)
         if not anybody then
             -- Nobody here: the engine lets the demons go, and the next player
@@ -469,6 +477,12 @@ if serving then
         end
         if state == "guardian" then
             step_guardian()
+            return
+        end
+        -- No wave goes on while somebody is told something by those two (mods/miccia): the demons near them are gone, and
+        -- would be beaten for nothing.
+        if next(LISTENS) then
+            next_at = math.max(next_at, clock + 4)
             return
         end
         if guardian_now then   -- (not while it is out: that returned above)

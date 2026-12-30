@@ -29,6 +29,7 @@ local brought = false                       -- by /nozze orco, whatever he is to
 local ogre = false                          -- the dancing ogre was forgiven (mods/ogre): he comes too
 core.event.on("ogre:stands", function(ev) if not brought then ogre = ev.state == "forgiven" end end)
 local forced = false                        -- /nozze: tried out, and nothing kept
+core.event.define("wedding:stands", { fields = { x = "number", z = "number" }, cancellable = false })   -- where, for who wants room of their own (mods/miccia)
 local at: { number }? = nil                 -- the middle of it, on the ground
 local t = -1.0                              -- since the feast began
 local calm = 0.0
@@ -184,6 +185,7 @@ core.event.on("core:tick", function(ev)
     sweep -= dt
     if sweep > 0 then return end
     sweep = 0.5
+    if at then core.event.emit("wedding:stands", { x = at[1], z = at[3] }) end
     tells(0)
 end)
 

@@ -2133,6 +2133,7 @@ if serving then
         end
         if r == 2 then
             SV.killed[id] = true
+            if SV.props[id] then IDOLS.barrel.broken(p, SV.props[id]) end
             SV.reward(p, info, x, y, z)
         end
         return true
@@ -3732,6 +3733,7 @@ if serving then
                 end
             end
         end
+        IDOLS.barrel.step(L.PROPS, SV.prop_st, GROUND)
         -- The things to break: stood up when somebody comes within 24, and
         -- once broken, broken until the world is empty.
         for k, pr in L.PROPS do
@@ -5874,12 +5876,15 @@ if drawing then
         do
             local x, y, z = core.player_pos(C.me)
             local inside = x ~= nil and (L.in_hall(x, y, z) or L.in_exit(x, y, z))
-            if inside ~= hall_was then
+            if inside ~= hall_was or IDOLS.barrel.turned then
                 local first = hall_was == nil
                 hall_was = inside
                 C.hall = inside
+                IDOLS.barrel.turned = false
                 if inside then
                     core.iso_view(0, 135, 55, 40, if first then 0 else 0.8)
+                elseif IDOLS.barrel.yaw then      -- over the shoulder, to see who is speaking
+                    core.iso_view(5.5, IDOLS.barrel.yaw, 13, 45, 0.8)
                 else
                     core.iso_view(30, 135, 55, 40, if first then 0 else 0.8)
                 end

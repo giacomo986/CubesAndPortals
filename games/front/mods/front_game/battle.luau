@@ -220,6 +220,8 @@ export type Game = Setup & {
     goal: (id: number, b: Bot, keep: boolean?) -> {number},
     -- The rest only where a game has them.
     dealt: ((by: number, target: Hit, dmg: number) -> number)?,   -- what a hit takes off, if not dmg
+    peace: number,                       -- nobody shoots, nor is hurt, before this (mods/miccia's flowers)
+    talking: { [number]: boolean },      -- who is being told something by its two: no target meanwhile
     more_targets: ((team: number, out: {Target}) -> ())?,       -- things besides bodies and machines
     on_carve: ((x: number, y: number, z: number, r: number) -> ())?,
     noise: ((team: number, x: number, z: number, what: string) -> ())?,   -- a shot (its gun) or "blast"
@@ -260,7 +262,7 @@ function battle.server(setup: Setup): Game
         NAME = setup.NAME, TEAM_NAME = setup.TEAM_NAME, GROUND = setup.GROUND, SIZE = setup.SIZE,
         LOST_Y = setup.LOST_Y, FAR_Z = setup.FAR_Z, SHOT_FLOOR = setup.SHOT_FLOOR, TOUGH = setup.TOUGH,
         NADE = setup.NADE, NADE_MODEL = setup.NADE_MODEL,
-        clock = 0, players = {}, bots = {},
+        clock = 0, peace = 0, talking = {}, players = {}, bots = {},
         -- The machines (below, "machines"): one table, so its helpers are
         -- fields and not more of a chunk's 200 locals.
         M = { list = {}, seat_of = {}, wrecks = {}, respawn = {}, shots = {}, spawned = false,
@@ -327,6 +329,7 @@ function battle.server(setup: Setup): Game
             return target.thing.hit(dmg, by, weapon)
         end
         if W.dealt then dmg = W.dealt(by, target, dmg) end
+        if W.clock < W.peace or target.player and W.talking[target.player] then return false end
         if target.machine then
             return M.damage(target.machine, dmg, weapon, by)
         end
@@ -361,7 +364,7 @@ function battle.server(setup: Setup): Game
     local function enemies(team: number): {Target}
         local out: {Target} = {}
         for p, s in players do
-            if s.team ~= team and core.health(p) > 0 then
+            if s.team ~= team and core.health(p) > 0 and not W.talking[p] then
                 local x, y, z = core.player_pos(p)
                 if x ~= nil then
                     table.insert(out, { player = p, team = s.team, feet = y,
@@ -580,6 +583,7 @@ function battle.server(setup: Setup): Game
     end
 
     local function fire(p: number, s: Player)
+        if W.clock < W.peace then return end
         -- In a seat, the machine's gun -- or, where passengers fight, the gun
         -- in the hand from any seat but the wheel and a machine's gun.
         local cur = M.seat_of[p]
@@ -931,6 +935,7 @@ function battle.server(setup: Setup): Game
     -- The trigger: a burst, a pause; a reload when the magazine is out, the
     -- next gun it likes when all of this one's rounds are.
     function M.bot_trigger(id: number, b: Bot)
+        if W.clock < W.peace then return end
         if W.clock < (b.react_at or 0) or b.hold_fire then return end
         local a = b.ammo[b.gun]
         if b.reload_at then
@@ -1428,6 +1433,7 @@ function battle.server(setup: Setup): Game
     end
 
     function M.fire(p: number, s: Player, second: boolean)
+        if W.clock < W.peace then return end
         local cur = M.seat_of[p]
         local m = cur and M.list[cur.id]
         if m == nil then return end

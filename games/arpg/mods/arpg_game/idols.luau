@@ -4,6 +4,7 @@
 -- bigger.
 
 local I = {}
+I.barrel = require("./botte")          -- here, since init.luau has no local to spare
 
 -- The idols: a click on one in the pouch puts its creature, or a person of the
 -- town, before whoever holds it, and spends it. Nobody drops them: they come

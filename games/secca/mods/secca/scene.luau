@@ -30,7 +30,21 @@ local ending: number? = nil
 local since = 0.0
 -- While she waits: the sea, how long each has been aboard, and the voices out of the mist.
 local sea, aboard, calls = 0, {} :: { [number]: number }, 24.0
+-- And one voice that does not lie: Pepe and Bruno, by the stern (mods/miccia), for whoever goes to look.
+local STERN = { x = D.x, y = D.y + L.HIGH, z = D.z + 6 }
+local function visits()
+    for _, p in core.players() do
+        if (aboard[p] or 0) < 12 or T.of(p) then continue end
+        local x, _, z = core.player_pos(p)
+        if x == nil or z == nil then continue end
+        pcall(function()
+            core.event.emit("miccia:stage", { player = p, x = STERN.x, y = STERN.y, z = STERN.z, dx = 0, dz = -1, far = false })
+            if z > STERN.z - 4.2 then core.event.emit("miccia:go", { player = p }) end
+        end)
+    end
+end
 local function waits(dt: number)
+    visits()
     if sea == 0 then sea = core.sound_loop("secca:mare", D.x, D.y + 2, D.z, 90, 0.55) end
     if fight.over() then return end
     local first = core.storage_get("secca_detto") ~= "1"

@@ -8,6 +8,18 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 ## Unreleased
 
 - The protocol is still 139. Update both client and server: each does its own half of the first point.
+- **Pepe and Bruno in every world of the story, with a number that always grows.** Twelve new meetings: Inferno, Backrooms, the
+  wasteland, the valley of the two armies, the arena, parkour, the sky islands, the moor, the graveyard, the track, the test chambers
+  and the Shoal. Some can be seen from the road, others must be looked for. The bomb's number counts the meetings you have had, in
+  whatever order; the laboratory and the crypt count too. `/prove` and the diary say which you have seen and how many are missing. The
+  Backrooms suburb's houses with their light on can be told from the street: their windows are lit.
+- **An ending for whoever finds them all.** After the last battle and the wedding, Pepe and Bruno come to the sandbox with test number
+  one hundred. What comes out of it stays there, hanging over the grass. After that they turn up now and then, and the number goes on.
+- **A house that is not made of cubes.** At the end of that ending Bruno gives you his device. Held, a right click opens a door onto a
+  hyperrealistic sitting room, with the window's real light in it; a lever by the door brings the evening. In the engine: a model can
+  bring its own light, worked out beforehand, in two states to fade between (`docs/MODDING.md`), and a model's textures can be JPEGs.
+- **A door that has been taken away no longer leaves a hole.** A temporary portal to another world, once shut, could go on being drawn
+  where it had stood.
 - **Cemetery: only that world's own arms fight.** The shovel, La Promessa and the scythe do combos and damage, the glove strikes
   as before. With anything else in the hand no blow and no light comes of it, and the bow is not drawn: a notice says so.
   For mods: `archery:pre_draw`, which can be cancelled.
@@ -58,7 +70,7 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   and for half a minute one plays in a piece of another world, with its camera and its rules: parkour, karts, shooter, platformer, arena, tower
   defense, moor, backrooms. Winning one slows the enemy down. For mods: `core.body_parkour`, parkour for a single player.
 - **The tallest, and the end** (`games/soglia`): the last notch is fought on the ring, against the taller copy of the engineer, who has the weapons
-  and the looks of whoever fights him: each player sees themselves. His guard broken, the fight falls into one of the closed worlds, and whoever fought there takes a tool from him. With his hands empty, seven rifts open: call the allies one at a time, each does their move again, then all together. Then the veil, the lever, and the bride and groom. `/battaglia 9`.
+  and the looks of whoever fights him: each player sees themselves. His guard broken, the fight falls into one of the closed worlds, and whoever fought there takes a tool from him. With his hands empty it is the player's turn: whenever he is stunned, they fold a side of the ring round him with their gaze, and every fold takes one of his dimensions. Out of spite he calls in other enemies, the allies come in too, and so on till it all closes to a point. Then the veil, the lever, and the bride and groom. `/battaglia 9`.
 - **The belly** (`games/soglia`): with the seven worlds shut the threshold swallows whoever is on it. Five rooms in the dark, where one follows
   Vela's scream and not the voices, and what the taller copy of the engineer remembers. `/battaglia 8`.
 - **In the battle's graveyard only weapons and tools strike**, those of mods included. For mods: `core.item_counts_as` says an item is a

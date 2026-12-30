@@ -264,7 +264,7 @@ helps him and always says "You'll get hurt, Pepe." "Not this time!"
   a flower, a bomb that bounces away, one that blows inward and pulls blocks in.
 - **In the laboratory** (asked by Giacomo on 27 December 2026, `miccia.luau` in `games/laboratorio`): nobody calls them. A
   button in the engineer's study, with a sign saying not to press it, disturbs the fourth dimension and makes Bruno's portal
-  open by itself: the two of them do not expect it. Pepe explains bomb number sixty-two all the same, which "doesn't break
+  open by itself: the two of them do not expect it. Pepe explains his latest bomb all the same, which "doesn't break
   things: it glues them"; Bruno decides it is not the time, but Pepe has lit it already and throws it at the wall, which
   opens: inside was the barrel of Dado's arm. Pepe would like to "glue a big one"; Bruno knows and does not explain. What
   Bruno wears on his wrist is not mentioned there.
@@ -275,6 +275,44 @@ helps him and always says "You'll get hurt, Pepe." "Not this time!"
 - **The escape from the laboratory** (asked by Giacomo on 27 December 2026, `fuga.luau` and `cielo.luau`): with l'Ospite
   beaten, the laboratory is about to undergo a phase shift in the fourth dimension. That is the reason for the kart run, and
   for the sky open on other universes with a planet cut in half. The other karts racing alongside are Claude's addition.
+- **A meeting in every world** (decided by Giacomo on 29 December 2026, `mods/miccia`): Pepe tries a bomb in every world of
+  the story, and some of the meetings are well hidden. **The number of the bomb always grows**, whatever the order they are
+  found in: it counts the meetings had, not the worlds. The first is forty-seven, and Bruno always says one more. One hundred
+  is kept for the ending. At the end of each they say where they are going next, a hint at a place not found yet; in the diary
+  the page "Pepe's tests" (`/prove`) keeps an empty line for each one missing. Whoever has never seen them gets to know them
+  there, whatever the world. Made so far, besides the first meeting, the laboratory and the crypt:
+  - **Inferno**, easy: on a bridge of a fortress. The bomb goes off before Pepe lights it, since everything there is lit
+    already. Then he asks who lit all that fire, looking away. "Not you, Pepe." "I never said it was me."
+  - **Backrooms**, well hidden: in the endless suburb, in one of the few houses with its light on. Bruno turned it on: when
+    somebody is lost, they need somewhere to go. The bomb is a cheesecake, and it comes out good.
+  - **Wasteland**, easy: at the old petrol station along the road. Black glue, and too much of it comes up out of the manhole.
+    While they talk the raiders hold their fire, and then they leave.
+  - **The valley of the two armies**, easy: in the pit in the middle of no man's land. Flowers come out of the bomb, and for a while
+    nobody shoots. Bruno counts those who are not shooting.
+  - **Arena**, medium: somebody knocks from inside the broom closet at the entrance. The bomb pulls instead of pushing, and whoever is
+    near ends up in there with them. A dark marble is left.
+  - **Parkour**, medium: they fall for ever between two of Bruno's portals, one under the other. The player's rope stops them.
+  - **The sky islands**, hidden: on an island with no bridges, reached by gliding. Pepe drops the bomb, and the wind brings it back.
+  - **The moor**, hidden: in a barrel near the graves. The powder is wet: only smoke comes out, and the monsters run.
+  - **The graveyard**, hidden: under a mound with no lantern, to be dug up with the shovel. The bomb is silent, and only the dead hear it.
+  - **The track**, hidden: whoever goes round the wrong way finds them at the pits, with a bomb fitted to a kart. Pepe wants to go back
+    to before, and will not say before what.
+  - **The test chambers**, well hidden: in a room with no door, entered only through a portal.
+  - **The Shoal**, well hidden: one of the voices in the fog does not lie, Bruno's, from the stern. Pepe has heard his own as well,
+    saying: it was me.
+- **The special ending** (`cento.luau`): whoever has found them all, after Tetrakar and after the wedding, sees them step out of a
+  portal on the grass, with no bang at all. Number one hundred has a piece of all the others in it, and Pepe will not light it: he
+  tells of test number zero, on the day the world broke. The player tells him about the lever. Bruno had always said so ("Not you,
+  Pepe"), and had recognised the player's face on the first day. "Test number one hundred!" "One hundred. Right." The three of
+  them light it, the world comes apart again, and the pieces go home one at a time: a small world is left, a slice for each story,
+  hanging there for good. "...Almost?" "No. No almost." Then it goes on from one hundred and one: now and then they turn up again in
+  the sandbox, the number always higher. 
+- **The device and the house** (asked for by Giacomo on 29 December 2026, `bracciale.luau` and `games/casa`): in the ending, between
+  "It's the first." and "And now?", Bruno takes the device off his wrist: "It wasn't meant for me." It is for whoever has the same
+  face, and he only kept it warm; for himself and Pepe he has built another, out of what was left of the bombs. It stays in the bag:
+  held, a right click opens the door of the house wherever one is, and shuts it. It leads to a hyperrealistic sitting room, the only
+  place in all the worlds not made of cubes ("It's all smooth!"): where whoever wore it wanted to go back to. By the door there is a
+  lever: this one can be pulled, and nothing breaks. Evening comes.
 - **The misunderstanding**: they were testing a bomb on the day of the fracture, and Pepe is sure
   he is the one who broke the world. It clears up when the engineer gets his memory back.
 - **Their part**: they ask for odd ingredients from other worlds (sulphur from the inferno,

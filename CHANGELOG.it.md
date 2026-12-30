@@ -8,6 +8,19 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 ## Non ancora uscito
 
 - Il protocollo è ancora 139. Vanno aggiornati sia client che server: ognuno fa la sua metà del primo punto.
+- **Pepe e Bruno in ogni mondo della storia, con un numero che cresce sempre.** Dodici incontri nuovi: Inferno, Backrooms, Wasteland,
+  valle dei due eserciti, arena, parkour, isole del cielo, landa, cimitero, pista, stanze di prova e Secca. Alcuni si vedono dalla
+  strada, altri vanno cercati. Il numero della bomba conta gli incontri fatti, in qualunque ordine; vale anche per il laboratorio e
+  per la cripta. `/prove` e il diario dicono quali hai visto e quanti ne mancano. Le case del quartiere delle Backrooms con la luce
+  accesa si riconoscono dalla strada: hanno le finestre illuminate.
+- **Un finale per chi li trova tutti.** Dopo l'ultima battaglia e le nozze, Pepe e Bruno arrivano nel sandbox con la prova numero
+  cento. Quello che ne esce resta lì, sospeso sopra il prato. Poi ogni tanto si rifanno vivi, e il numero va avanti.
+- **Una casa che non è fatta di cubi.** Alla fine di quel finale Bruno ti dà il suo congegno. Tenuto in mano, il tasto destro apre una
+  porta su un soggiorno iperrealistico, con la luce vera della finestra; accanto alla porta una leva porta la sera. Nel motore: un
+  modello può portare con sé la propria luce, già calcolata, con due stati fra cui sfumare (`docs/MODDING.it.md`), e le texture di un
+  modello possono essere JPEG.
+- **Una porta tolta non lascia più un buco.** Un portale temporaneo verso un altro mondo, una volta chiuso, poteva restare disegnato
+  dov'era.
 - **Cimitero: si combatte solo con le armi di quel mondo.** Pala, La Promessa e falce fanno combo e danno, il guanto colpisce
   come prima. Con qualsiasi altro oggetto in mano non parte nessun colpo né luce, e l'arco non si tende: lo dice un avviso.
   Per i mod: `archery:pre_draw`, che si può annullare.
@@ -57,7 +70,7 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   mezzo minuto si gioca in un pezzo di un altro mondo, con la sua telecamera e le sue regole: parkour, kart, sparatutto, piattaforme, arena,
   tower defense, landa, backrooms. Chi la supera rallenta il nemico. Per i mod: `core.body_parkour`, il parkour a un giocatore solo.
 - **Il più alto e la fine** (`games/soglia`): l'ultima tacca si combatte sull'anello, contro la copia più alta dell'ingegnere, che ha le armi e
-  l'aspetto di chi la combatte: ognuno, sul proprio schermo, vede sé stesso. Rotta la sua guardia si cade in uno dei mondi chiusi, e chi ci ha combattuto gli toglie un attrezzo. A mani vuote si aprono sette squarci: si chiamano gli alleati uno alla volta, ognuno rifà la sua mossa, poi tutti insieme. Poi il velo, la leva e gli sposi. `/battaglia 9`.
+  l'aspetto di chi la combatte: ognuno, sul proprio schermo, vede sé stesso. Rotta la sua guardia si cade in uno dei mondi chiusi, e chi ci ha combattuto gli toglie un attrezzo. A mani vuote tocca a chi gioca: ogni volta che resta stordito, con lo sguardo si piega attorno a lui un lato dell'anello, e ogni piega gli toglie una dimensione. Lui per ripicca chiama altri nemici, entrano anche gli alleati, e si va avanti finché tutto si chiude in un punto. Poi il velo, la leva e gli sposi. `/battaglia 9`.
 - **Il ventre** (`games/soglia`): chiusi i sette mondi la soglia inghiotte chi c'è sopra. Cinque stanze al buio, dove si segue l'urlo di Vela e
   non le voci, e i ricordi della copia più alta dell'ingegnere. `/battaglia 8`.
 - **Nel cimitero della battaglia si colpisce solo con armi e attrezzi**, compresi quelli dei mod. Per i mod: `core.item_counts_as` dice che un

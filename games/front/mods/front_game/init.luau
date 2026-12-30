@@ -707,6 +707,11 @@ if serving then
     end)
     core.event.on("core:world_ready", function()
         remake_field()
+        -- Pepe and Bruno, at the well (mods/miccia), if they are in this world.
+        pcall(function()
+            core.event.on("miccia:peace", function(ev) W.peace = clock + ev.secs :: number end)
+            core.event.on("miccia:talk", function(ev) W.talking[ev.player] = if ev.on then true else nil :: any end)
+        end)
     end)
 
     local function step_round()

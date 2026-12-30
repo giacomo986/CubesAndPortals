@@ -191,6 +191,33 @@ local function crystals(s: Island, out: { Cell })
     end
 end
 
+-- The island a bridge goes to from that cell's, that way: d is { along x, along z, salt }. The road's own go another way.
+local WAYS = { { 1, 0, 11 }, { 0, 1, 12 } }
+local function joined(s: Island, cx: number, cz: number, d: { number }): Island?
+    if is_road(cx, cz) or cx == 0 and cz == 0 then return nil end
+    local o = island_of(cx + d[1], cz + d[2])
+    return if o and o ~= L.HOME and math.abs(o.y - s.y) <= 6 and hash(cx, cz, d[3]) < 0.45 then o else nil
+end
+-- The nearest to home with no bridge to it and room to stand on: only a glider gets there. Lower is better, since one
+-- glides down to it, and one that is higher asks for an updraft first.
+function L.lonely(): Island?
+    local best: Island?, least = nil, math.huge
+    for cx = -4, 4 do
+        for cz = -4, 4 do
+            local s = island_of(cx, cz)
+            if s == nil or s == L.HOME or is_road(cx, cz) or s.village or s.r < 6 then continue end
+            local free = true
+            for _, d in WAYS do
+                local w = island_of(cx - d[1], cz - d[2])
+                if joined(s, cx, cz, d) or w and joined(w, cx - d[1], cz - d[2], d) then free = false end
+            end
+            local far = math.sqrt((s.x - L.HOME.x) ^ 2 + (s.z - L.HOME.z) ^ 2) + 6 * math.max(0, s.y - L.HOME.y)
+            if free and far < least then best, least = s, far end
+        end
+    end
+    return best
+end
+
 local cache: { [string]: CellData } = {}
 
 -- A cell's island, and every cell of what stands on it and of the bridges
@@ -210,11 +237,9 @@ function L.cell(cx: number, cz: number): CellData
             local n = island_of(0, cz + 1)
             if n then bridge(s, n, cells) elseif cz == ROAD_LAST then bridge(s, L.ISLANDS[1], cells) end
         else
-            for _, d in { { 1, 0, 11 }, { 0, 1, 12 } } do
-                local o = island_of(cx + d[1], cz + d[2])
-                if o and o ~= L.HOME and math.abs(o.y - s.y) <= 6 and hash(cx, cz, d[3]) < 0.45 then
-                    bridge(s, o, cells)
-                end
+            for _, d in WAYS do
+                local o = joined(s, cx, cz, d)
+                if o then bridge(s, o, cells) end
             end
         end
     end

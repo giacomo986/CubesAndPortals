@@ -16,6 +16,7 @@ local Z = require("./strada_schermo")
 local D = require("./ventre_schermo")
 local H = require("./alto_schermo")
 local F = require("./schegge_schermo")
+local NUMBER = require("./numero")
 local N = #M.LIST
 local G = L.G + 1
 type Mark = { kind: string, x: number, z: number, r: number, t: number, born: number, dx: number, dz: number }
@@ -103,7 +104,7 @@ core.event.on("core:net_message", function(ev)
     elseif w[1] == "botta" then hit = 1
     elseif w[1] == "nero" then
         black, marks = 1, {}
-    elseif w[1] == "dice" then says, says_t = w[2], 6
+    elseif w[1] == "dice" then says, says_t = NUMBER.line(w[2], core.hud.tr), 6
     elseif w[1] == "tacca" then
         flash, title, title_t = 1, "Una tacca di meno", 4
         fell, fell_i = V.clock, n(2)

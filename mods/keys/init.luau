@@ -162,16 +162,28 @@ local function held(player: number): { string }
     return got
 end
 
+-- What another mod has to add to the diary, asked for each time it is opened:
+-- it hears keys:pages and answers, there and then, with a keys:page for each
+-- paragraph (mods/miccia: Pepe's tests).
+core.event.define("keys:pages", { fields = { player = "number" }, cancellable = false })
+core.event.define("keys:page", { fields = { title = "string", text = "string" }, cancellable = false })
+local added: { { string } } = {}
+core.event.on("keys:page", function(ev) table.insert(added, { ev.title, ev.text }) end)
+
 core.command("journal", "-- the memories of the keys you carry")
 core.event.on("core:command", function(ev)
     if ev.name ~= "journal" then return end
     local pages = {}
     for _, w in held(ev.player) do table.insert(pages, { TITLE[w], PAGE[w] }) end
-    if #pages == 0 then
+    local keys = #pages
+    added = {}
+    core.event.emit("keys:pages", { player = ev.player })
+    if keys == 0 and #added == 0 then
         core.notice(ev.player, "Non porti nessuna chiave. Ce n'e' una in ogni mondo dietro i portali.")
         return
     end
-    if #pages == 7 then table.insert(pages, { "L'ultimo ricordo", ALL_SEVEN }) end
+    if keys == 7 then table.insert(pages, { "L'ultimo ricordo", ALL_SEVEN }) end
+    for _, p in added do table.insert(pages, p) end
     show_pages(ev.player, "I tuoi ricordi", pages)
 end)
 

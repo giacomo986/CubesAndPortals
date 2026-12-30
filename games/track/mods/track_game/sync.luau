@@ -338,4 +338,6 @@ function Sync.forget()
     end
 end
 
+Sync.wrong = require("./contromano")
+
 return Sync

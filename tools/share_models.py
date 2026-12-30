@@ -16,6 +16,7 @@ import sys
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOGLIA, WEDDING, SECCA = "games/soglia/mods/soglia", "mods/wedding", "games/secca/mods/secca"
 CIMITERO = "games/cimitero/mods/cimitero"
+LAB, MICCIA = "games/laboratorio/mods/laboratorio", "mods/miccia"
 PEOPLE = ("lisandra", "tobia", "vela", "pepe", "bruno")
 LOOKS = [(part, look) for part, other in (("eyes", "shut"), ("mouth", "open")) for look in ("plain", "happy", "sad", other)]
 SHARED = [
@@ -31,6 +32,16 @@ SHARED = [
                        "bruno.gltf", "bruno_[0-9].bin", "famiglia_*.bin", "morte.gltf", "morte*.bin", "dado.gltf", "dado.bin", "dado_tiro.bin", "dado_cubes.png",
                        "falce.bin", "falce_held.gltf", "bomb_held.gltf", "bomb_held_0.bin", "campana.ogg", "botto.ogg"]
      + [f"{who}_{part}_{look}.gltf" for who in PEOPLE for part, look in LOOKS]),
+    # Pepe and Bruno, for the worlds where mods/miccia has them; and the number of the bomb in words (a script, but a world's
+    # code for its players takes no links).
+    (SOGLIA, MICCIA, ["pepe.gltf", "pepe_2cm_*.bin", "bruno.gltf", "bruno_[0-9].bin", "famiglia_pepe.bin", "famiglia_bruno.bin", "bomb_held.gltf",
+                      "bomb_held_0.bin", "pepe_eyes_*.gltf", "pepe_mouth_*.gltf", "bruno_eyes_*.gltf", "bruno_mouth_*.gltf"]),
+    (LAB, MICCIA, ["passo_pepe.ogg", "passo_bruno.ogg"]),
+    (MICCIA, LAB, ["numero.luau"]),
+    (MICCIA, SOGLIA, ["numero.luau"]),
+    # The graveyard's and the wasteland's screen.luau is the laboratory's, and asks for it.
+    (MICCIA, CIMITERO, ["numero.luau"]),
+    (MICCIA, "games/wasteland/mods/wasteland", ["numero.luau"]),
 ]
 
 

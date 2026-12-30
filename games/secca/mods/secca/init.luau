@@ -69,7 +69,8 @@ core.event.on("core:tick", function(ev)
         local x, y, z = core.player_pos(p)
         if x == nil or y == nil or z == nil then continue end
         for _, id in core.mob_ids(x, y, z, 64, true) do
-            if core.mob_kind(id) ~= "secca:vela" then core.mob_remove(id) end
+            local kind = core.mob_kind(id)
+            if kind ~= "secca:vela" and string.sub(kind, 1, 7) ~= "miccia:" then core.mob_remove(id) end
         end
     end
 end)

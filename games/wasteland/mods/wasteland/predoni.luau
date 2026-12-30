@@ -133,6 +133,17 @@ core.event.on("core:tick", function(ev)
             end
             continue
         end
+        if W.visited(x, z) then      -- not while somebody is told something there: off they go, unbeaten
+            r.flees = 7
+            core.mob_act(r.id, "", "")
+            core.mob_hunt(r.id, 0)
+            local px, _, pz = core.player_pos(p)
+            if px then
+                local d = math.max(math.sqrt((x - px) ^ 2 + (z - pz) ^ 2), 0.1)
+                core.mob_goto(r.id, (x + (x - px) / d * 40) // 1, y // 1, (z + (z - pz) / d * 40) // 1)
+            end
+            continue
+        end
         r.calls -= dt
         local said = M.led(x, z)
         if said ~= r.said then

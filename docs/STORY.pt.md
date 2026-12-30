@@ -266,7 +266,7 @@ sempre diz "Você vai se machucar, Pepe." "Desta vez não!"
   blocos.
 - **No laboratório** (pedido por Giacomo em 27 de dezembro de 2026, `miccia.luau` em `games/laboratorio`): ninguém os chama.
   Um botão no escritório do engenheiro, com um aviso para não apertar, perturba a quarta dimensão e faz o portal de Bruno se
-  abrir sozinho: os dois não esperam por isso. Pepe explica mesmo assim a bomba número sessenta e dois, que "não quebra:
+  abrir sozinho: os dois não esperam por isso. Pepe explica mesmo assim a bomba da vez, que "não quebra:
   cola"; Bruno decide que não é o caso, mas Pepe já a acendeu e a lança contra a parede, que se abre: dentro estava o cano do
   braço de Dado. Pepe gostaria de "colar uma coisa grande"; Bruno sabe e não explica. O aparelho no pulso de Bruno não é
   mencionado ali.
@@ -277,6 +277,42 @@ sempre diz "Você vai se machucar, Pepe." "Desta vez não!"
 - **A fuga do laboratório** (pedido por Giacomo em 27 de dezembro de 2026, `fuga.luau` e `cielo.luau`): vencido l'Ospite, o
   laboratório está para sofrer uma variação de fase na quarta dimensão. É o motivo da corrida de kart, e do céu aberto para
   outros universos com um planeta cortado ao meio. Os outros karts que correm ao lado são um acréscimo de Claude.
+- **Um encontro em cada mundo** (decidido por Giacomo em 29 de dezembro de 2026, `mods/miccia`): Pepe testa uma bomba em cada
+  mundo da história, e alguns encontros são bem escondidos. **O número da bomba sempre cresce**, em qualquer ordem em que
+  sejam encontrados: conta os encontros feitos, não os mundos. O primeiro é a quarenta e sete, e Bruno sempre diz um a mais. A
+  cem fica guardada para o final. No fim de cada encontro eles dizem aonde vão, uma pista de um lugar ainda não achado; no
+  diário a página "Os testes do Pepe" (`/prove`) guarda uma linha vazia para cada um que falta. Quem nunca os viu os conhece
+  ali, seja qual for o mundo. Feitos até agora, além do primeiro encontro, do laboratório e da cripta:
+  - **Inferno**, fácil: numa ponte de uma fortaleza. A bomba dispara antes que Pepe a acenda, porque ali já está tudo aceso.
+    Depois ele pergunta quem acendeu todo aquele fogo, olhando para o lado. "Não você, Pepe." "Eu não disse que fui eu."
+  - **Backrooms**, bem escondido: no bairro sem fim, numa das raras casas com a luz acesa. Foi Bruno quem a acendeu: quem se
+    perde precisa de um lugar para onde ir. A bomba é uma torta de queijo, e fica boa.
+  - **Wasteland**, fácil: no velho posto de gasolina à beira da estrada. Cola preta, e sai demais pelo bueiro. Enquanto eles falam os
+    saqueadores não atiram, e depois vão embora.
+  - **O vale dos dois exércitos**, fácil: no poço no meio da terra de ninguém. Da bomba saem flores, e por um tempo ninguém atira.
+    Bruno conta os que não atiram.
+  - **Arena**, médio: batem de dentro do quartinho da entrada. A bomba puxa em vez de empurrar, e quem está perto acaba lá dentro com
+    eles. Fica uma bolinha escura.
+  - **Parkour**, médio: caem para sempre entre dois portais de Bruno, um embaixo do outro. Quem os para é a corda do jogador.
+  - **As ilhas do céu**, escondido: numa ilha sem pontes, aonde se chega planando. Pepe joga a bomba para baixo, e o vento a traz de volta.
+  - **A charneca**, escondido: dentro de um barril perto dos túmulos. A pólvora está molhada: só sai fumaça, e os monstros fogem.
+  - **Cemitério**, escondido: sob um monte de terra sem lanterna, que se cava com a pá. A bomba é silenciosa, e só os mortos a ouvem.
+  - **Pista**, escondido: quem dá a volta ao contrário os encontra nos boxes, com uma bomba montada num kart. Pepe quer voltar para antes,
+    e não diz antes de quê.
+  - **Câmaras de teste**, muito escondido: numa sala sem porta, onde só se entra por um portal.
+  - **A Secca**, muito escondido: uma das vozes na névoa não mente, a de Bruno, da popa. Pepe ouviu também a própria, que dizia: fui eu.
+- **O final especial** (`cento.luau`): quem encontrou todos, depois de Tetrakar e do casamento, os vê sair de um portal na grama, sem
+  nenhum estouro. A número cem tem dentro um pedaço de todas as outras, e Pepe não a quer acender: conta o teste número zero, o do dia
+  em que o mundo se partiu. O jogador lhe conta da alavanca. Bruno sempre tinha dito ("Não você, Pepe"), e tinha reconhecido o rosto do
+  jogador no primeiro dia. "Teste número cem!" "Cem. Certo." Os três a acendem, o mundo se abre de novo em pedaços, e os pedaços voltam
+  ao lugar um de cada vez: fica um pequeno mundo, uma fatia para cada história, suspenso ali para sempre. "...Quase?" "Não. Nada de
+  quase." Depois recomeça da cento e um: de vez em quando reaparecem no sandbox, com um número cada vez maior.
+- **O aparelho e a casa** (pedido por Giacomo em 29 de dezembro de 2026, `bracciale.luau` e `games/casa`): no final, entre "É o
+  primeiro." e "E agora?", Bruno tira o aparelho do pulso: "Não era para mim." É para quem tem a mesma cara, e ele só o manteve
+  quente; para si e para Pepe construiu outro, com o que sobrou das bombas. Fica na bolsa: na mão, o botão direito abre a porta de
+  casa onde se está, e a fecha. Leva a uma sala hiper-realista, o único lugar de todos os mundos que não é feito de cubos ("É toda
+  lisa!"): é para onde queria voltar quem o usava. Ao lado da porta há uma alavanca: esta pode ser baixada, e não quebra nada.
+  Anoitece.
 - **O mal-entendido**: estavam testando uma bomba no dia da fratura, e Pepe tem certeza de que foi
   ele quem partiu o mundo. Esclarece-se quando o engenheiro recupera a memória.
 - **O papel deles**: pedem ingredientes estranhos de outros mundos (enxofre do inferno, cristais

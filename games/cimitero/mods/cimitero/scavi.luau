@@ -13,6 +13,9 @@ local MOUNDS = {
     { u = -20, z = 44, holds = 6 }, { u = 21, z = 74, holds = 8 }, { u = -17, z = 82, holds = 8 }, { u = 24, z = 98, holds = 10 },
     { u = -23, z = 122, holds = 10 }, { u = 18, z = 136, holds = 12 },
 }
+-- And one that is nobody's: far off to the west, with no lantern to be seen by. Who is under it is mods/miccia's: they say
+-- when to lay it, and are told who dug (init.luau, tumulo_spoglio).
+local LAST = { u = -43, z = 41 }
 local NEAR = 3.2                                 -- metres: who comes this close is told what it takes
 
 return function(B: { [string]: number }, stile: any, duello: any)
@@ -21,7 +24,7 @@ return function(B: { [string]: number }, stile: any, duello: any)
     local function dug(i: number): boolean return core.storage_get("scavo:" .. i) == "1" end
     local function empty(x: number, z: number): boolean
         local here = core.get_block(x, G + 1, z)
-        return (here == 0 or here == B.tumulo or here == B.tumulo_aperto) and core.get_block(x, G + 2, z) == 0 and core.node_solid(core.get_block(x, G, z))
+        return (here == 0 or here == B.tumulo or here == B.tumulo_aperto or here == B.tumulo_spoglio) and core.get_block(x, G + 2, z) == 0 and core.node_solid(core.get_block(x, G, z))
     end
     -- The heap is three cells long, and its lantern hangs out of the middle one; with one more all round it is seen better.
     local function room(x: number, z: number, wide: number): boolean
@@ -31,8 +34,7 @@ return function(B: { [string]: number }, stile: any, duello: any)
         return true
     end
     -- The nearest bare ground to where it is meant to be, with room round it if there is any.
-    local function find(i: number): { x: number, z: number }?
-        local m = MOUNDS[i]
+    local function find(m: { u: number, z: number }): { x: number, z: number }?
         for wide = 2, 0, -1 do
             for r = 0, 6 do
                 for a = -r, r do
@@ -67,11 +69,31 @@ return function(B: { [string]: number }, stile: any, duello: any)
         core.net.send(0, text)
     end
 
+    local last: { x: number, z: number }? = nil
+    local function visits()
+        for _, p in core.players() do
+            local x, y, z = core.player_pos(p)
+            if x == nil or y == nil or z == nil or (x - AX - LAST.u) ^ 2 + (z - LAST.z) ^ 2 > 45 * 45 or math.abs(y - G - 1) > 8 then continue end
+            local at = last or find(LAST)
+            last = at
+            if at == nil then return end
+            pcall(function() core.event.emit("miccia:stage", { player = p, x = at.x + 0.5, y = G + 1, z = at.z + 0.5, dx = 1, dz = 0, far = false }) end)
+            if core.get_block(at.x, G + 1, at.z) == B.tumulo_spoglio and (x - at.x - 0.5) ^ 2 + (z - at.z - 0.5) ^ 2 < NEAR * NEAR and not told["last" .. p] then
+                told["last" .. p] = true
+                core.notice(p, "Terra smossa di fresco, e nessuna lanterna. Pala in mano e un colpo: clic sinistro.")
+            end
+        end
+    end
+    core.event.on("core:world_ready", function()
+        pcall(function() core.event.on("miccia:where", function(ev) core.player_place(ev.player, AX + LAST.u + 6, G + 1, LAST.z + 0.5, -1, 0, 0) end) end)
+    end)
+
     local again = 0.0
     core.event.on("core:tick", function(ev)
         again -= ev.dt
         if again > 0 then return end
         again = 1
+        visits()
         for i, m in MOUNDS do
             if dug(i) then continue end
             for _, p in core.players() do
@@ -80,7 +102,7 @@ return function(B: { [string]: number }, stile: any, duello: any)
                 local at = places[i]
                 if at == nil then
                     if (x - AX - m.u) ^ 2 + (z - m.z) ^ 2 < 60 * 60 then
-                        at = find(i)
+                        at = find(m)
                         if at then lay(i, at) end
                     end
                     continue
@@ -98,6 +120,15 @@ return function(B: { [string]: number }, stile: any, duello: any)
     end)
 
     duello.digs = function(p: number, x: number, y: number, z: number): boolean
+        local l = last
+        if l and math.abs(y - G - 1) < 2 and (l.x + 0.5 - x) ^ 2 + math.max(0, math.abs(l.z + 0.5 - z) - 0.8) ^ 2 < 2.2 ^ 2
+            and core.get_block(l.x, G + 1, l.z) == B.tumulo_spoglio then
+            core.set_block(l.x, G + 1, l.z, B.tumulo_aperto)
+            core.play_sound("cimitero:scavo", l.x, G + 1, l.z)
+            core.net.send(0, string.format("scavato\t%.2f\t%.2f\t%.2f\t0", l.x + 0.5, G + 1, l.z + 0.5))
+            pcall(function() core.event.emit("miccia:go", { player = p }) end)
+            return true
+        end
         for i, m in MOUNDS do
             local at = places[i]
             if at == nil or dug(i) or math.abs(y - G - 1) > 2 then continue end

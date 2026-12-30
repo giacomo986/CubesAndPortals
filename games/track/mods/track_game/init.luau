@@ -4883,6 +4883,7 @@ if serving then
                     s.vx = s.vx * 0.7 + 0.3 * (x - s.x) / dt
                     s.vz = s.vz * 0.7 + 0.3 * (z - s.z) / dt
                 end
+                if not INFERNO and TRACKS[ti].key == "" then Sync.wrong.step(p, x, z) end
                 s.x, s.y, s.z = x, y, z
                 if s.lapping then
                     record(p, s)

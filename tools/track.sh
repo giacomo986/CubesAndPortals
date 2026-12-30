@@ -105,7 +105,7 @@ CLI="$BUILD/src/client/cnp_client"
 mkdir -p "$HERE"
 if [ "$FRESH" = 1 ]; then
     rm -f "$HERE"/sandbox.world* "$HERE"/pista.world* "$HERE"/inferno.world* \
-          "$HERE"/arena.world* "$HERE"/arpg.world* "$HERE"/chambers.world* "$HERE"/backrooms.world* "$HERE"/backrooms_deep.world* "$HERE"/parkour.world* "$HERE"/laboratorio.world* "$HERE"/front.world* "$HERE"/platformer.world* "$HERE"/shmup.world* "$HERE"/defense.world* "$HERE"/skies.world* "$HERE"/cimitero.world* "$HERE"/wasteland.world* "$HERE"/secca.world* "$HERE"/soglia.world* \
+          "$HERE"/arena.world* "$HERE"/arpg.world* "$HERE"/chambers.world* "$HERE"/backrooms.world* "$HERE"/backrooms_deep.world* "$HERE"/parkour.world* "$HERE"/laboratorio.world* "$HERE"/front.world* "$HERE"/platformer.world* "$HERE"/shmup.world* "$HERE"/defense.world* "$HERE"/skies.world* "$HERE"/cimitero.world* "$HERE"/wasteland.world* "$HERE"/secca.world* "$HERE"/soglia.world* "$HERE"/casa.world* \
           "$HERE"/home-*.world* "$HERE"/workshop-*.world* "$HERE"/rooms.conf
     echo "== mondi salvati cancellati"
 fi
@@ -181,12 +181,13 @@ fi
 # avvicina al suo cancello sulla piazza (mods/gates) e si ferma un minuto dopo
 # che l'ultimo se n'è andato. La Secca (games/secca) non ha un cancello: ci porta la
 # Morsalto (add-on morsalto); nemmeno la Soglia (games/soglia): ci porta la breccia
-# del laboratorio, a storia quasi finita. Gli ultimi sei caricano le mod del sandbox, e ne
+# del laboratorio, a storia quasi finita; né la casa (games/casa), dove porta il congegno
+# di Bruno (mods/miccia). Gli ultimi sette caricano le mod del sandbox, e ne
 # prendono anche le texture.
 # Un mondo salvato tiene i blocchi com'erano: se il luogo di uno dei mondi degli
 # sposi, o il laboratorio, è cambiato da allora (layout.luau) si rifà, come in tools/cimitero.sh:
 # lì nessuno costruisce. Borsa, monete e missioni restano.
-for g in cimitero wasteland laboratorio secca soglia; do
+for g in cimitero wasteland laboratorio secca soglia casa; do
     PLACE="$(cat "$ROOT/games/$g/mods/$g"/{layout,*_pianta}.luau 2>/dev/null | sha1sum | cut -c1-40)"
     if [ -f "$HERE/$g.world" ] && [ "$(cat "$HERE/$g.place" 2>/dev/null)" != "$PLACE" ]; then
         echo "== $g: il luogo è cambiato, lo rifaccio tenendo borsa e missioni"
@@ -201,14 +202,14 @@ PY
     fi
     echo "$PLACE" > "$HERE/$g.place"
 done
-for g in platformer shmup defense skies cimitero wasteland secca soglia; do
+for g in platformer shmup defense skies cimitero wasteland secca soglia casa; do
     grep -q "^\[room $g\]" "$HERE/rooms.conf" || {
         echo ""
         echo "[room $g]"
         echo "world-file $HERE/$g.world"
         echo "mods $ROOT/games/$g/mods"
         echo "textures $ROOT/games/$g/textures"
-        case $g in defense|skies|cimitero|wasteland|secca|soglia) echo "fallback-textures $ROOT/assets/textures" ;; esac
+        case $g in defense|skies|cimitero|wasteland|secca|soglia|casa) echo "fallback-textures $ROOT/assets/textures" ;; esac
     } >> "$HERE/rooms.conf"
 done
 

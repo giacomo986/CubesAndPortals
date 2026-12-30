@@ -607,6 +607,177 @@ core.event.on("core:used", -20, function(ev)
     end
 end)
 
+-- Where Pepe and Bruno (mods/miccia) try a bomb in the Inferno: on a bridge of
+-- a fortress, in the open, a dozen nodes ahead of whoever is walking on one.
+-- To whoever is only somewhere near a fortress a bang is heard from it. This
+-- only says where, once a second; whether they come, and what they say, is
+-- mods/miccia's, and without it nothing happens.
+-- Here and not in a file of its own: a mod's second file takes Luau's shortcuts for math and bit32
+-- away from all of it, and the ground went over the interrupt budget.
+do
+    local HALF = 5            -- nodes of whole deck they need, either way along it
+    local AHEAD = { 14, 13, 15, 12, 16, 11, 17, 10 }
+    local ABOUT = 64          -- a fortress farther than this is not heard
+    local function salts(): (number, number) return core.seed() + 71, core.seed() + 83 end
+    local function open(x: number, y: number, z: number): boolean
+        return y > LAVA_TOP and density(x, y, z, core.seed()) < threshold(y, world_h)
+    end
+    -- Along x, or along z: (along, across) as x and z.
+    local function xz(ax: boolean, along: number, across: number): (number, number)
+        if ax then return along, across end
+        return across, along
+    end
+    local function stands(ax: boolean, k: number, along: number, salt: number): boolean
+        local first, y = lane(k, salt)
+        for d = -HALF, HALF do
+            if not built(k, along + d, salt) then return false end
+            for across = 1, 3 do
+                local x, z = xz(ax, along + d, first + across)
+                if core.get_block(x, y, z) ~= BRICKS or across == 2 and (core.get_block(x, y + 1, z) ~= 0 or core.get_block(x, y + 2, z) ~= 0) then
+                    return false
+                end
+            end
+        end
+        local x, z = xz(ax, along, first + 2)
+        for up = 3, 7 do if core.get_block(x, y + up, z) ~= 0 then return false end end
+        return true
+    end
+    -- Whole from here to there: where two decks cross at nearly one height, one cuts the other.
+    local function joined(ax: boolean, k: number, from: number, to: number, salt: number): boolean
+        local first, y = lane(k, salt)
+        for at = math.min(from, to), math.max(from, to) do
+            local x, z = xz(ax, at, first + 2)
+            if core.get_block(x, y, z) ~= BRICKS or core.get_block(x, y + 1, z) ~= 0 or core.get_block(x, y + 2, z) ~= 0 then return false end
+        end
+        return true
+    end
+    local function says(p: number, ax: boolean, k: number, along: number, salt: number, way: number, far: boolean)
+        local first, y = lane(k, salt)
+        local x, z = xz(ax, along + 0.5, first + 2.5)
+        pcall(core.event.emit, "miccia:stage", { player = p, x = x, y = y + 1, z = z,
+            dx = if ax then way else 0, dz = if ax then 0 else way, far = far })
+    end
+    -- The deck under a player, if any: they are ahead of them on it, or behind.
+    local function on_deck(p: number, x: number, y: number, z: number, look_x: number, look_z: number): boolean
+        local sx, sz = salts()
+        for _, ax in { true, false } do
+            local along, across = if ax then x else z, if ax then z else x
+            local salt = if ax then sx else sz
+            local k = math.floor((across - 24) / LANE)
+            local first, deck = lane(k, salt)
+            if across < first or across >= first + 5 or math.abs(y - deck - 1) > 1.2 or not built(k, math.floor(along), salt) then continue end
+            local ahead = if (if ax then look_x else look_z) >= 0 then 1 else -1
+            for _, way in { ahead, -ahead } do
+                for _, d in AHEAD do
+                    local at = math.floor(along) + way * d
+                    if stands(ax, k, at, salt) and joined(ax, k, math.floor(along), at, salt) then
+                        says(p, ax, k, at, salt, -way, false)
+                        return true
+                    end
+                end
+            end
+        end
+        return false
+    end
+    local function near(p: number, x: number, y: number, z: number)
+        local sx, sz = salts()
+        local best, bk, balong, bax = ABOUT, 0, 0, true
+        for _, ax in { true, false } do
+            local along, across = if ax then x else z, if ax then z else x
+            local salt = if ax then sx else sz
+            local k0 = math.floor((across - 24) / LANE)
+            for k = k0 - 1, k0 + 1 do
+                local first, deck = lane(k, salt)
+                for d = -48, 48, 6 do
+                    local at = math.floor(along) + d
+                    local far = math.sqrt(d * d + (first + 2 - across) ^ 2 + (deck - y) ^ 2)
+                    if far < best and stands(ax, k, at, salt) then best, bk, balong, bax = far, k, at, ax end
+                end
+            end
+        end
+        if best < ABOUT then says(p, bax, bk, balong, if bax then sx else sz, 1, true) end
+    end
+
+    local wait, turns = 1.0, 0
+    core.event.on("core:tick", function(ev)
+        wait -= ev.dt
+        if wait > 0 then return end
+        wait = 1
+        turns += 1
+        for _, p in core.players() do
+            local x, y, z = core.player_pos(p)
+            local lx, _, lz = core.player_look(p)
+            -- Not in the survival sites' levels, far out (inferno_heart).
+            if x == nil or lx == nil or x > 7000 then continue end
+            if not on_deck(p, x, y, z, lx, lz) and (turns + p) % 6 == 0 then near(p, x, y, z) end
+        end
+    end)
+    -- An admin asks for one (/miccia here): on the nearest deck out in a cavern.
+    -- The rock is asked of the world's own noise, some of it each tick: the
+    -- ground there may not be made yet.
+    type Spot = { k: number, at: number, far: number }
+    local seeks: { [number]: { Spot } } = {}
+    core.event.on("core:world_ready", function()
+        pcall(function()
+            core.event.on("miccia:where", function(ev)
+                local px, _, pz = core.player_pos(ev.player)
+                if px == nil then return end
+                local salt = salts()
+                local list: { Spot } = {}
+                local k0 = math.floor((pz - 24) / LANE)
+                for k = k0 - 4, k0 + 4 do
+                    local first = lane(k, salt)
+                    for d = -480, 480, 8 do
+                        local at = math.floor(px) + d
+                        if built(k, at - 2, salt) and built(k, at + 22, salt) then
+                            table.insert(list, { k = k, at = at, far = d * d + (first - pz) ^ 2 })
+                        end
+                    end
+                end
+                table.sort(list, function(a: Spot, b: Spot) return a.far > b.far end)   -- the nearest last
+                seeks[ev.player] = list
+            end)
+        end)
+    end)
+    local asked = 0           -- how many times the rock was, this tick
+    local function free(k: number, at: number): boolean
+        local salt, crossing = salts()
+        local first, y = lane(k, salt)
+        for c = math.floor((at - 72) / LANE), math.floor((at + 24) / LANE) do
+            local x, deck = lane(c, crossing)
+            if x + 5 >= at - 2 and x <= at + 22 and math.abs(deck - y) <= 6 and built(c, first, crossing) then return false end
+        end
+        for a = at, at + 20, 5 do
+            for _, up in { 2, 6 } do
+                for _, across in { 2, -3, 8 } do
+                    asked += 1
+                    if not open(a, y + up, first + across) then return false end
+                end
+            end
+        end
+        return true
+    end
+    core.event.on("core:tick", function()
+        asked = 0
+        for p, list in seeks do
+            for _ = 1, 40 do
+                if asked > 60 then break end
+                local s = table.remove(list)
+                if s == nil then
+                    seeks[p] = nil
+                    core.chat(p, "No open bridge near here.")
+                    break
+                elseif free(s.k, s.at) then
+                    seeks[p] = nil
+                    local first, y = lane(s.k, (salts()))
+                    core.player_place(p, s.at + 0.5, y + 1, first + 2.5, 1, 0, 0)
+                    break
+                end
+            end
+        end
+    end)
+end
+
 -- What the caverns sound like round each player, now and then: a low rumble,
 -- lava bubbling below, a moan far off (tools/make_inferno_sounds.py).
 local heard_at: { [number]: number } = {}

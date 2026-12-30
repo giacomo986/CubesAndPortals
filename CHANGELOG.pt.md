@@ -8,6 +8,19 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 ## Ainda não lançado
 
 - O protocolo ainda é 139. Atualize tanto o cliente quanto o servidor: cada um faz a sua metade do primeiro ponto.
+- **Pepe e Bruno em cada mundo da história, com um número que sempre cresce.** Doze encontros novos: Inferno, Backrooms, Wasteland, o
+  vale dos dois exércitos, a arena, o parkour, as ilhas do céu, a charneca, o cemitério, a pista, as câmaras de teste e a Secca. Alguns
+  se veem da estrada, outros é preciso procurar. O número da bomba conta os encontros feitos, em qualquer ordem; vale também para o
+  laboratório e para a cripta. `/prove` e o diário dizem quais você viu e quantos faltam. As casas do bairro das Backrooms com a luz
+  acesa se reconhecem da rua: têm as janelas iluminadas.
+- **Um final para quem encontra todos.** Depois da última batalha e do casamento, Pepe e Bruno chegam ao sandbox com o teste número cem.
+  O que sai dele fica ali, suspenso sobre a grama. Depois reaparecem de vez em quando, e o número continua.
+- **Uma casa que não é feita de cubos.** No fim desse final, Bruno lhe dá o aparelho dele. Na mão, o botão direito abre uma porta para
+  uma sala hiper-realista, com a luz de verdade da janela; ao lado da porta, uma alavanca traz a noite. No motor: um modelo pode
+  trazer a própria luz, já calculada, em dois estados entre os quais passar aos poucos (`docs/MODDING.pt.md`), e as texturas de um
+  modelo podem ser JPEG.
+- **Uma porta retirada não deixa mais um buraco.** Um portal temporário para outro mundo, depois de fechado, podia continuar desenhado
+  onde estava.
 - **Cemitério: só se luta com as armas daquele mundo.** A pá, La Promessa e a foice fazem combos e dano, a luva golpeia como
   antes. Com qualquer outro objeto na mão não sai nenhum golpe nem luz, e o arco não se estica: um aviso o diz. Para os mods:
   `archery:pre_draw`, que pode ser cancelado.
@@ -58,7 +71,7 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   minuto se joga num pedaço de outro mundo, com a câmera e as regras dele: parkour, kart, jogo de tiro, plataforma, arena, tower defense,
   charneca, backrooms. Quem supera uma deixa o inimigo mais lento. Para mods: `core.body_parkour`, parkour para um jogador só.
 - **O mais alto e o fim** (`games/soglia`): a última marca se luta no anel, contra a cópia mais alta do engenheiro, que tem as armas e a
-  aparência de quem a enfrenta: cada um vê a si mesmo. Quebrada a guarda dele, cai-se em um dos mundos fechados, e quem lutou lá lhe tira uma ferramenta. De mãos vazias, abrem-se sete fendas: chamam-se os aliados um a um, cada um refaz o seu golpe, depois todos juntos. Depois o véu, a alavanca e os noivos. `/battaglia 9`.
+  aparência de quem a enfrenta: cada um vê a si mesmo. Quebrada a guarda dele, cai-se em um dos mundos fechados, e quem lutou lá lhe tira uma ferramenta. De mãos vazias, é a vez de quem joga: toda vez que ele fica atordoado, com o olhar dobra-se em volta dele um lado do anel, e cada dobra lhe tira uma dimensão. Por pirraça ele chama outros inimigos, os aliados também entram, e se segue até tudo se fechar num ponto. Depois o véu, a alavanca e os noivos. `/battaglia 9`.
 - **O ventre** (`games/soglia`): fechados os sete mundos, o limiar engole quem está nele. Cinco salas no escuro, onde se segue o grito de Vela e
   não as vozes, e as lembranças da cópia mais alta do engenheiro. `/battaglia 8`.
 - **No cemitério da batalha só armas e ferramentas golpeiam**, inclusive as de mods. Para mods: `core.item_counts_as` diz que um item é uma

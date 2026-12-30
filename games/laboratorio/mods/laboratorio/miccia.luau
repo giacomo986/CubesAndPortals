@@ -9,7 +9,8 @@
 -- add-ons' (their models and recorded lines are copied here), and nobody says
 -- here how Bruno came by what is on his wrist.
 --
--- Kept (stato.luau): muro, the wall blown open.
+-- Kept (stato.luau): muro, the wall blown open. The bomb's number is mods/miccia's, which counts
+-- every meeting with them; without it, this one's own.
 local A = require("./arnesi")
 local B = require("./nodi")
 local D = require("./dado")
@@ -45,6 +46,18 @@ local VOICED = {
     pepe = lines("pepe", { ["Questa volta no!"] = { 1, 23 }, ["...Quasi."] = { 2, 13 } }),
     bruno = lines("bruno", { ["Ti farai male, Pepe."] = { 1, 25 }, ["Quasi. Di nuovo."] = { 2, 30 }, ["Un attimo. Si deve scaldare."] = { 12, 42 } }),
 }
+
+local pepe_n, bruno_n = "62", "63"
+core.event.on("core:world_ready", function()
+    pcall(function()
+        core.event.on("miccia:number", function(ev)
+            if ev.place ~= "laboratorio" then return end
+            pepe_n, bruno_n = ev.pepe, ev.bruno
+            if ev.pepe_sound ~= "" then VOICED.pepe[`Prova numero <{pepe_n}>!`] = { sound = ev.pepe_sound, ticks = ev.pepe_ticks } end
+            if ev.bruno_sound ~= "" then VOICED.bruno[`<{bruno_n}>.`] = { sound = ev.bruno_sound, ticks = ev.bruno_ticks } end
+        end)
+    end)
+end)
 
 -- "" nobody, "shaking" the disturbance, "opening" the rift, "here" come and waiting for somebody near,
 -- "talking", "going" to the rift.
@@ -111,8 +124,10 @@ local function steps(): { T.Step }
             } },
         }, silent = { { who = "pepe", look = "plain", say = "Non parla. Dev'essere lo spavento." } } },
         { who = "pepe", to = "bruno", look = "happy", say = "Già che siamo qui, gliela faccio vedere!" },
-        { who = "pepe", look = "happy", say = "Prova numero sessantadue! Questa non rompe: incolla. Le metti vicino due pezzi e, bum, un pezzo solo." },
-        { who = "bruno", to = "pepe", look = "plain", say = "Sessantatré. Quella con il formaggio conta." },
+        { who = "pepe", look = "happy", say = `Prova numero <{pepe_n}>!` },
+        { who = "bruno", to = "pepe", look = "plain", say = `<{bruno_n}>.` },
+        { who = "bruno", to = "pepe", look = "plain", say = "Quella con il formaggio conta." },
+        { who = "pepe", look = "happy", say = "Questa non rompe: incolla. Le metti vicino due pezzi e, bum, un pezzo solo." },
         { who = "pepe", look = "happy", say = "Quel muro laggiù ha una toppa. È perfetto!", run = function(s) A.tell(0, "miccia", s.actors.pepe.id) end },
         { who = "bruno", to = "pepe", look = "angry", say = "No, Pepe. Qui no. Non è casa nostra. Mettila via." },
         { who = "pepe", to = "bruno", look = "scared", say = "Eh. L'ho già accesa." },
@@ -254,8 +269,16 @@ function V.step(_: number)
         local p = listener()
         if p == 0 then return end
         state, caller = "talking", p
-        T.start(p, actors, steps(), function()
+        local there = { tostring(p) }
+        for q in A.players do if q ~= p then table.insert(there, tostring(q)) end end
+        pcall(core.event.emit, "miccia:asks", { place = "laboratorio", players = table.concat(there, ",") })
+        T.start(p, actors, steps(), function(s)
             leaves()
+            if S.is("muro") then
+                for _, q in T.with(s) do
+                    if core.player_pos(q) then pcall(core.event.emit, "miccia:met", { player = q, place = "laboratorio" }) end
+                end
+            end
             if S.is("muro") then D.says("Avevo calcolato che quel muro resistesse a tutto. Non li avevo calcolati.", true) end
         end)
     elseif state == "going" and (age > 6 or age > 0.8 and not going) then

@@ -267,7 +267,7 @@ aiuta e gli dice sempre "Ti farai male, Pepe." "Questa volta no!"
   i blocchi.
 - **In laboratorio** (chiesto da Giacomo il 27 dicembre 2026, `miccia.luau` in `games/laboratorio`): nessuno li chiama. Un
   pulsante nello studio dell'ingegnere, con scritto di non premerlo, disturba la quarta dimensione e fa aprire da solo il
-  portale di Bruno: loro due non se lo aspettano. Pepe spiega comunque la bomba numero sessantadue, che "non rompe:
+  portale di Bruno: loro due non se lo aspettano. Pepe spiega comunque la bomba di turno, che "non rompe:
   incolla"; Bruno decide che non è il caso, ma Pepe l'ha già accesa e la lancia contro il muro, che si apre: dentro c'era la
   canna del braccio di Dado. Pepe vorrebbe "incollarne uno grande"; Bruno lo sa e non spiega. Il congegno al polso di Bruno
   lì non viene nominato.
@@ -278,6 +278,44 @@ aiuta e gli dice sempre "Ti farai male, Pepe." "Questa volta no!"
 - **La fuga dal laboratorio** (chiesto da Giacomo il 27 dicembre 2026, `fuga.luau` e `cielo.luau`): battuto l'Ospite, il
   laboratorio sta per subire una variazione di fase nella quarta dimensione. È il motivo della corsa in kart, e del cielo
   aperto su altri universi con un pianeta tagliato a metà. Gli altri kart che corrono accanto sono un'aggiunta di Claude.
+- **Un incontro in ogni mondo** (deciso da Giacomo il 29 dicembre 2026, `mods/miccia`): Pepe prova una bomba in ogni mondo
+  della storia, e alcuni incontri sono ben nascosti. **Il numero della bomba cresce sempre**, in qualunque ordine li si
+  trovi: conta gli incontri fatti, non i mondi. Il primo è la quarantasette, e Bruno dice sempre uno in più. La cento è
+  tenuta per il finale. Alla fine di ogni incontro dicono dove andranno, e accennano a un posto non ancora trovato; nel
+  diario la pagina "Le prove di Pepe" (`/prove`) tiene una riga vuota per ognuna che manca. Chi non li ha mai visti li
+  conosce lì, in qualunque mondo sia. Fatti finora, oltre al primo incontro, al laboratorio e alla cripta:
+  - **Inferno**, facile: su un ponte di una fortezza. La bomba parte prima che Pepe la accenda, perché lì è già tutto
+    acceso. Poi chiede chi ha acceso tutto quel fuoco, guardando altrove. "Non tu, Pepe." "Mica ho detto che sono stato io."
+  - **Backrooms**, molto nascosto: nel quartiere infinito, in una delle rare case con la luce accesa. L'ha accesa Bruno: se
+    uno si perde, gli serve un posto dove andare. La bomba è una torta al formaggio, e viene buona.
+  - **Wasteland**, facile: al vecchio distributore lungo la strada. Colla nera, e dal tombino ne esce troppa. Finché parlano i
+    predoni non sparano, e poi se ne vanno.
+  - **Valle dei due eserciti**, facile: nel pozzo in mezzo alla terra di nessuno. Dalla bomba escono i fiori, e per un po'
+    nessuno spara. Bruno conta quelli che non sparano.
+  - **Arena**, media: bussano dal ripostiglio all'ingresso. La bomba tira invece di spingere, e chi è vicino finisce dentro con
+    loro. Resta una biglia scura.
+  - **Parkour**, media: cadono per sempre tra due portali di Bruno, uno sotto l'altro. Li ferma la corda del giocatore.
+  - **Isole del cielo**, nascosto: su un'isola senza ponti, dove si arriva planando. Pepe butta giù la bomba, e il vento la riporta.
+  - **Landa**, nascosto: dentro una botte vicino alle tombe. La polvere è bagnata: esce solo fumo, e i mostri scappano.
+  - **Cimitero**, nascosto: sotto un tumulo senza lanterna, da scavare con la pala. La bomba è silenziosa, e la sentono solo i morti.
+  - **Pista**, nascosto: chi fa il giro al contrario li trova al box, con una bomba montata su un kart. Pepe vuole tornare a prima,
+    e non dice prima di che cosa.
+  - **Stanze di prova**, molto nascosto: in una stanza senza porta, dove si entra solo con un portale.
+  - **La Secca**, molto nascosto: una delle voci nella nebbia non mente, è quella di Bruno, da poppa. Pepe ha sentito anche la propria,
+    che diceva: sono stato io.
+- **Il finale speciale** (`cento.luau`): chi li ha trovati tutti, dopo Tetrakar e dopo le nozze, li vede uscire da un portale
+  sul prato, senza nessun botto. La numero cento ha dentro un pezzo di tutte le altre, e Pepe non la vuole accendere: racconta la
+  prova numero zero, quella del giorno in cui il mondo si è rotto. Il giocatore gli dice della leva. Bruno lo aveva sempre detto
+  ("Non tu, Pepe"), e la faccia del giocatore l'aveva riconosciuta il primo giorno. "Prova numero cento!" "Cento. Giusto." La
+  accendono in tre, il mondo si apre di nuovo in pezzi, e i pezzi tornano a posto uno alla volta: ne resta un piccolo mondo, uno
+  spicchio per ogni storia, sospeso lì per sempre. "...Quasi?" "No. Niente quasi." Poi si ricomincia dalla centouno: ogni tanto
+  ricompaiono nel sandbox, con un numero sempre più alto. 
+- **Il congegno e la casa** (chiesto da Giacomo il 29 dicembre 2026, `bracciale.luau` e `games/casa`): nel finale, fra "È il primo."
+  e "E adesso?", Bruno si toglie il congegno dal polso: "Non era per me." È per chi ha la stessa faccia, e lui l'ha solo tenuto in
+  caldo; per sé e per Pepe ne ha costruito un altro, con quello che restava delle bombe. Resta nella borsa: tenuto in mano, il tasto
+  destro apre la porta di casa dove si è, e lo richiude. Porta in un soggiorno iperrealistico, l'unico posto di tutti i mondi che
+  non è fatto di cubi ("È tutta liscia!"): è dove voleva tornare chi lo portava. Accanto alla porta c'è una leva: questa si può
+  abbassare, e non rompe niente. Fa sera.
 - **L'equivoco**: stavano provando una bomba il giorno della frattura, e Pepe è convinto di essere
   stato lui a spezzare il mondo. Si chiarisce quando l'ingegnere ritrova la memoria.
 - **Il loro ruolo**: chiedono ingredienti strani da altri mondi (zolfo dell'inferno, cristalli delle

@@ -54,7 +54,16 @@ local function over(): boolean
     return core.storage_get("pesa") == "fine" or core.storage_get("tobia_parlato") == "1" or core.storage_get("tobia_preso") == "1"
 end
 M.over = over
-W.quiet = function(x: number, z: number): boolean return (S ~= nil or not over()) and (x - P.x) ^ 2 + (z - P.z) ^ 2 < 46 * 46 end
+-- And at the station, while Pepe and Bruno are there (mods/miccia).
+local function visited(x: number, z: number): boolean
+    if (x - L.PLACES.pump.x) ^ 2 + (z - L.PLACES.pump.z) ^ 2 > 40 * 40 then return false end
+    for _, id in core.mob_ids(L.PLACES.pump.x, L.G + 1, L.PLACES.pump.z, 24, true) do if core.mob_kind(id) == "miccia:pepe" then return true end end
+    return false
+end
+W.visited = visited
+W.quiet = function(x: number, z: number): boolean
+    return (S ~= nil or not over()) and (x - P.x) ^ 2 + (z - P.z) ^ 2 < 46 * 46 or visited(x, z)
+end
 
 local function sound(name: string, x: number, z: number, up: number?) core.play_sound("wasteland:" .. name, x, Y + (up or 1.3), z) end
 local function near(s: Scene): { number }

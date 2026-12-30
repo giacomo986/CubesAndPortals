@@ -627,6 +627,38 @@ if serving then
     local lift_wait, half = 0.0, 0.0
     local updrafts: { [number]: { number } } = {}   -- each player's, last sent
 
+    -- Pepe and Bruno (mods/miccia), on the nearest island nobody can walk to. West of its tree, clear of it.
+    local alone: { number }? = nil
+    local asked = 0.0
+    local function visits(here: { number }, dt: number)
+        asked -= dt
+        if asked > 0 then return end
+        asked = 1
+        if alone == nil then
+            local s = L.lonely()
+            alone = if s then { s.x - 0.5, s.y + 1, s.z + 0.5 } else {}
+            if s then core.log(`skies: nobody walks to {s.name}, at {s.x} {s.y} {s.z}`) end
+        end
+        local a = alone :: { number }
+        if #a == 0 then return end
+        for _, p in here do
+            local x, _, z = core.player_pos(p)
+            if x == nil then continue end
+            local far = math.sqrt((x - a[1]) ^ 2 + (z - a[3]) ^ 2)
+            if far < 75 then
+                pcall(function() core.event.emit("miccia:stage", { player = p, x = a[1], y = a[2], z = a[3], dx = 1, dz = 0, far = far > 44 }) end)
+            end
+        end
+    end
+    core.event.on("core:world_ready", function()
+        pcall(function()
+            core.event.on("miccia:where", function(ev)
+                local a = alone
+                if a and #a > 0 then core.player_place(ev.player, a[1] + 6.5, a[2], a[3], -1, 0, 0) end
+            end)
+        end)
+    end)
+
     core.event.on("core:tick", function(ev)
         local dt: number = ev.dt
         clock += dt
@@ -660,6 +692,7 @@ if serving then
             end
             owls_step(here)
         end
+        visits(here, dt)
         lift_wait -= dt
         if lift_wait <= 0 then
             lift_wait = 0.2

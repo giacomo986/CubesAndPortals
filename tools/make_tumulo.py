@@ -84,6 +84,19 @@ def tumulo(f):
     f.box("a", "brass_dark", (x - 3, x + 4), (y - 3, y + 4), (25, 27))
 
 
+def spoglio(f):
+    """Nobody's: no shovel, no lantern, no box. Only a bit of stovepipe coming up out of it: somebody breathes down there."""
+    heap(f, lambda i, j, h: h)
+    clods(f, 21, 27, 18)
+    for x, y, z, tx, ty, tz in ((-9, -4, 8, -16, -8, 3), (-4, 14, 8, -11, 19, 4)):
+        bar(f, "a", "root", (x, y, z), (tx, ty, tz), .6)
+    bar(f, "a", "steel", (4, -9, 6), (4, -9, 21), 1.6)
+    bar(f, "a", "steel", (4, -9, 21), (9, -9, 23), 1.6)
+    f.box("a", "steel_light", (2, 7), (-11, -6), (15, 16))
+    f.box("a", "rust", (9, 11), (-11, -6), (21, 26))
+    f.box("a", "black", (10, 11), (-10, -7), (22, 25))
+
+
 def aperto(f):
     """Dug: the earth thrown to both sides, dark in the middle, the box open and empty, the lantern out."""
     def rim(i, j, h):
@@ -120,5 +133,5 @@ def laid(make):
 
 
 if __name__ == "__main__":
-    for name, make in (("tumulo", laid(tumulo)), ("tumulo_aperto", laid(aperto)), ("zolla", zolla)):
+    for name, make in (("tumulo", laid(tumulo)), ("tumulo_spoglio", laid(spoglio)), ("tumulo_aperto", laid(aperto)), ("zolla", zolla)):
         V.write(name, make, .04, False)

@@ -8,7 +8,10 @@ local SIZE, LINE = 0.034, 0.048
 local BOTTOM = 0.79      -- above the bars, as a fraction of the height
 
 -- In the player's language before it is cut in rows and letters; an older client has no core.hud.tr.
-local tr = core.hud.tr or function(text: string): string return text end
+-- Pepe's number is put in words there too (numero.luau).
+local N = require("./numero")
+local plain = core.hud.tr or function(text: string): string return text end
+local function tr(text: string): string return N.line(text, plain) end
 local name, colour = "", { 255, 255, 255 }
 local lines: { string } = {}
 local letters, said, at = 0, 1.0, 0.0   -- in all; seconds to say them; seconds gone
