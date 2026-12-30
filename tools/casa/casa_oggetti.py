@@ -5,6 +5,7 @@
 #   wasteland: the plant in a tin   landa, crypt: the barrel   platform, shooter: the gamepad   threshold: the drawing without a name
 # What is called dip_ is painted here and has its colours baked into the group's picture; the rest is one colour, with its own shine.
 ro=random.Random(11)
+from mathutils.bvhtree import BVHTree
 def T(x=0,y=0,z=0): return Matrix.Translation((x,y,z))
 def Rz(a): return Matrix.Rotation(math.radians(a),4,'Z')
 def Rx(a): return Matrix.Rotation(math.radians(a),4,'X')
@@ -166,11 +167,22 @@ def log(R_,Ln,a0,a1,seed):                                # along y; what is rou
     o=mesh('ceppo',vs,fs,'dip_corteccia','cose',uv); o.data.materials.append(M['dip_spacco']); o.data.materials.append(M['dip_testa'])
     for p,i in zip(o.data.polygons,mi): p.material_index=i; p.use_smooth=i==0
     return o
-RR=.049; sd=0
+def slide(objs,to_,under,most):                           # along `to_` until something of theirs touches one of `under`, or as far as `most`
+    bpy.context.view_layer.update(); d=Vector(to_); tri=lambda q: ([q.matrix_world@v.co for v in q.data.vertices],[tuple(p.vertices) for p in q.data.polygons])
+    A_=[tri(o) for o in objs]; U_=[tri(q) for q in under]
+    for X,Y,e in ((A_,U_,d),(U_,A_,-d)):
+        pts=[v for vs,_ in X for v in vs]
+        for t in [BVHTree.FromPolygons(*y) for y in Y]:
+            for v in pts:
+                h=t.ray_cast(v,e)
+                if h[0] is not None: most=min(most,h[3])
+    move(objs,Matrix.Translation(d*most)); return most
+def drop(o,under): slide([o],(0,0,-1),under,low([o])); return o    # down until it lies on the floor or on what is under it
+RR=.049; sd=0; PILE=[]
 for row,(cnt,x0) in enumerate(((5,1.168),(4,1.217),(3,1.266),(2,1.315))):
     for i in range(cnt):
         sd+=1; top=(row,i) in ((3,0),(3,1),(2,2),(1,3)); a=ro.choice(((0,360),(0,360),(-35,215),(150,395))) if not top else ro.choice(((180,360),(200,345),(0,360)))
-        z=RR+row*RR*1.732; o=log(RR*ro.uniform(.95,1.0),ro.uniform(.30,.335),*a,sd); move([o],T(x0+i*RR*2,5.80+ro.uniform(-.014,.014),z)@Rz(ro.uniform(-1.5,1.5)))
+        z=RR+row*RR*1.732; o=log(RR*ro.uniform(.95,1.0),ro.uniform(.30,.335),*a,sd); move([o],T(x0+i*RR*2,5.80+ro.uniform(-.014,.014),z)@Rz(ro.uniform(-1.5,1.5))); PILE.append(drop(o,PILE))
 for i in range(16): lump('scheggia',ro.uniform(.003,.007),'dip_testa','cose',(ro.uniform(1.15,1.62),ro.uniform(5.42,5.62),.002),(ro.uniform(1,2.4),ro.uniform(.6,1.4),.35))
 def chainsaw():                                           # the bar towards +x, what is held above
     o=[]; g='cose'; A_,N_,B_,C_='sega_arancio','sega_nero','sega_barra','sega_catena'; bx=lambda *a,b=.004: o.append(box(*a,g,b))
@@ -198,7 +210,7 @@ def chainsaw():                                           # the bar towards +x, 
         if i%2: q.append(box(-s*.6,-.0052 if i%4==1 else .0008,.0040,s*.7,-.0008 if i%4==1 else .0052,.0098,B_,g))
         o+=move(q,X)
     return o
-SAW=chainsaw(); bpy.context.view_layer.update(); LEAN=35; Q_=T(1.292,5.312,0)@Rz(90)@Ry(-LEAN); move(SAW,Q_); bpy.context.view_layer.update(); move(SAW,T(0,0,-ground(SAW)[0][2]))
+SAW=chainsaw(); bpy.context.view_layer.update(); LEAN=35; Q_=T(1.292,5.312,0)@Rz(90)@Ry(-LEAN); move(SAW,Q_); move(SAW,T(0,0,-low(SAW))); print('SEGA scivola di %.3f'%slide(SAW,(0,1,0),PILE,.12),flush=True)
 # ------------------------------------------------ the desk: the recorder, and the drawing in the notebook
 z_=down(1.285,.80,1.2); bring('cassette_player','desk',0,0,0); CS=[o for o in bpy.data.objects if o.get('da')=='cassette_player']; move(CS,T(1.285,.78,z_)@Rz(192)@Rx(-90))
 NB=next(o for o in bpy.data.objects if o.get('da')=='binder_notebook'); NP=T(1.62,.72,0)@Rz(170)

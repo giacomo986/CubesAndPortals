@@ -88,7 +88,7 @@ def window(h,door=False):
         box(a+w,y0,z1-w,b-w,y1,z1,'trim','trim',.005); box(a+w,y0,z0,b-w,y1,z0+(.22 if door else w),'trim','trim',.005)
         for zz in ([.95,1.6] if door else [z0+(z1-z0)*.62]): box(a+w,y0+.015,zz-.014,b-w,y1-.015,zz+.014,'trim','trim',.003)
     hz=1.05 if door else (z0+z1)/2-.1
-    cyl(mid-.03,y1+.045,hz,hz+.012,.011,'brass','trim',12,axis='Y'); box(mid-.040,y1+.03,hz-.10,mid-.020,y1+.045,hz+.012,'brass','trim',.004)
+    cyl(mid-.03,y1+.045,hz,hz+.047,.011,'brass','trim',12,axis='Y'); box(mid-.040,y1+.03,hz-.10,mid-.020,y1+.045,hz+.012,'brass','trim',.004)
 window(A); window(B); window(D,True)
 # curtains, gathered at the sides, on a rod
 def curtain(x0,x1,z0,z1,seed):
@@ -105,6 +105,7 @@ def curtain(x0,x1,z0,z1,seed):
     return add('curtain',me,'linen',g='cloth')
 for h,z0 in ((A,.60),(D,.02)):
     cyl(h[0]-.42,.13,2.46,2.46,.013,'black','trim',12,axis='X') if False else box(h[0]-.45,.118,2.448,h[1]+.45,.142,2.472,'black','trim',.010)
+    for x in (h[0]-.43,h[1]+.414): box(x,0,2.452,x+.016,.125,2.468,'black','trim')
     curtain(h[0]-.40,h[0]+.06,z0,2.45,1+h[0]); curtain(h[1]-.06,h[1]+.40,z0,2.45,2+h[1])
 # the front door: casing, and the leaf swung in
 for bx in ((DOOR[0]-.09,L-.02,0,DOOR[0],L,2.0),(DOOR[1],L-.02,0,DOOR[1]+.09,L,2.0),(DOOR[0]-.09,L-.02,2.0,DOOR[1]+.09,L,2.09)): box(*bx,'trim','trim',.004)
@@ -124,9 +125,9 @@ n=4; dw=(K1-K0)/n
 for i in range(n):
     y0=K0+i*dw+.006; y1=K0+(i+1)*dw-.006
     if i==1:
-        for a,b in ((.115,.35),(.36,.60),(.61,.87)): box(8.44,y0,a,8.46,y1,b,'front','kitchen',.004); box(8.415,(y0+y1)/2-.07,(a+b)/2+.05,8.427,(y0+y1)/2+.07,(a+b)/2+.062,'brass','kitchen',.004)
+        for a,b in ((.115,.35),(.36,.60),(.61,.87)): box(8.44,y0,a,8.46,y1,b,'front','kitchen',.004); box(8.415,(y0+y1)/2-.07,(a+b)/2+.05,8.427,(y0+y1)/2+.07,(a+b)/2+.062,'brass','kitchen',.004); [box(8.42,y-.005,(a+b)/2+.051,8.441,y+.005,(a+b)/2+.061,'brass','kitchen') for y in ((y0+y1)/2-.055,(y0+y1)/2+.055)]
     else:
-        box(8.44,y0,.115,8.46,y1,.87,'front','kitchen',.004); box(8.415,y1-.07,.62,8.427,y1-.058,.76,'brass','kitchen',.004)
+        box(8.44,y0,.115,8.46,y1,.87,'front','kitchen',.004); box(8.415,y1-.07,.62,8.427,y1-.058,.76,'brass','kitchen',.004); [box(8.42,y1-.069,z-.005,8.441,y1-.059,z+.005,'brass','kitchen') for z in (.635,.745)]
 sy0,sy1=.42,1.0                                            # the sink
 box(8.42,K0,.88,W-.01,sy0,.92,'oak','kitchen',.004); box(8.42,sy1,.88,W-.01,K1,.92,'oak','kitchen',.004); box(8.42,sy0,.88,8.52,sy1,.92,'oak','kitchen',.003); box(8.88,sy0,.88,W-.01,sy1,.92,'oak','kitchen',.003)
 for bx in ((8.52,sy0,.72,8.535,sy1,.915),(8.865,sy0,.72,8.88,sy1,.915),(8.52,sy0,.72,8.88,sy0+.015,.915),(8.52,sy1-.015,.72,8.88,sy1,.915),(8.52,sy0,.715,8.88,sy1,.73)): box(*bx,'steel','kitchen',.003)
@@ -137,6 +138,7 @@ for y in (1.15,2.1,3.05):
     for z in (1.52,1.92): box(8.80,y-.012,z-.11,W,y+.012,z,'black','kitchen',.003)
 # the fridge, with what is stuck on it
 box(8.36,3.42,.05,W-.02,4.06,1.72,'white','kitchen',.035,name='frigo'); box(8.352,3.44,1.10,8.362,4.04,1.112,'black','kitchen'); box(8.31,3.50,1.18,8.33,3.52,1.50,'steel','kitchen',.006); box(8.31,3.50,.70,8.33,3.52,1.02,'steel','kitchen',.006)
+box(8.40,3.45,0,W-.04,4.03,.06,'black','kitchen'); [box(8.32,3.502,z-.008,8.362,3.518,z+.008,'steel','kitchen') for z in (.73,.99,1.21,1.47)]
 # ------------------------------------------------ furniture
 def bring(name,g,x,y,z,rot=0,s=1.0,only=None,skip=None,dec=None):
     before=set(bpy.data.objects); f=glob.glob(S+f'm/{name}/*.gltf')
@@ -152,11 +154,14 @@ def bring(name,g,x,y,z,rot=0,s=1.0,only=None,skip=None,dec=None):
     for o in new:
         if o.type!='MESH': continue
         if (only and not any(k in o.name for k in only)) or (skip and any(k in o.name for k in skip)): continue
-        mw=o.matrix_world.copy(); o.parent=None; o.matrix_world=P@mw; o['g']=g; o['da']=name; out.append(o)
+        mw=o.matrix_world.copy(); o.parent=None; o.animation_data_clear(); o.matrix_world=P@mw; o['g']=g;   # its animation would take it back to where it was made
+        o['da']=name; out.append(o)
         if dec and len(o.data.polygons)>500: md=o.modifiers.new('d','DECIMATE'); md.ratio=dec
     for o in new:
         if o not in out: bpy.data.objects.remove(o,do_unlink=True)
     bpy.context.view_layer.update(); return out
+def low(objs):                                            # the lowest point itself: what is turned has a box much larger than it is
+    bpy.context.view_layer.update(); return min((o.matrix_world@v.co).z for o in objs for v in o.data.vertices)
 def down(x,y,z):                                          # the first thing under there
     dg=bpy.context.evaluated_depsgraph_get(); ok,loc,*_=sc.ray_cast(dg,Vector((x,y,z)),Vector((0,0,-1))); return loc.z if ok else 0.0
 def on(name,g,x,y,z,rot=0,s=1.0,lift=0,**k): return bring(name,g,x,y,down(x,y,z)+lift,rot,s,**k)
@@ -189,10 +194,11 @@ bring('steel_frame_shelves_03','shelf',4.62,L-.38,0,0,(.98,.95,1))
 bring('metal_office_desk','desk',2.08,.60,0,180,(.93,.9,.95))
 on('classic_laptop','desk',2.35,.50,1.5,188,.72); on('desk_lamp_arm_01','desk',1.30,.35,1.5,150,.8,lift=.07); on('binder_notebook','desk',1.62,.72,1.5,170,lift=.0022,skip=['closed'])
 for n_,x,y,r in (('screwdriver',2.78,.72,40),('measuring_tape_01',2.90,.55,200),('lightbulb_01',2.74,.44,0)): 
-    o=on(n_,'desk',x,y,1.5,r)
+    z=down(x,y,1.5); o=on(n_,'desk',x,y,1.5,r)
     if n_=='screwdriver':
-        z=down(x,y,1.5)
         for q in o: q.matrix_world=Matrix.Translation((x,y,z+.016))@Matrix.Rotation(math.radians(40),4,'Z')@Matrix.Rotation(math.pi/2,4,'Y')
+        dz=z-low(o)
+        for q in o: q.matrix_world=Matrix.Translation((0,0,dz))@q.matrix_world
 bring('modern_arm_chair_01','desk',2.05,1.48,0,10)
 bring('round_wooden_table_01','dining',6.05,2.55,0,15,(.92,.92,.76))
 bring('dining_chair_02','dining',5.15,2.75,0,78); bring('dining_chair_02','dining',6.35,3.55,0,-14); bring('dining_chair_02','dining',6.55,1.50,0,155)
@@ -230,13 +236,13 @@ def doll(who,x,y,z,rot,high):
     before=set(bpy.data.objects)
     for f in (who,who+'_eyes_plain',who+'_mouth_happy'): bpy.ops.import_scene.gltf(filepath=MIC+f+'.gltf')
     new=[o for o in bpy.data.objects if o not in before]; bpy.context.view_layer.update()
-    ms=[o for o in new if o.type=='MESH']; print('DOLL',who,[o.name for o in new][:12],flush=True)
-    lo,hi=ground(ms); k=high/(hi[2]-lo[2]); P=Matrix.Translation((x,y,z))@Matrix.Rotation(math.radians(rot),4,'Z')@Matrix.Scale(k,4)@Matrix.Translation((-(lo[0]+hi[0])/2,-(lo[1]+hi[1])/2,-lo[2]))
+    ms=[o for o in new if o.type=='MESH' and not o.name.startswith('Icosphere')]   # those are how the importer draws the bones
+    for o in ms: o.modifiers.clear(); o.animation_data_clear()
+    bpy.context.view_layer.update(); lo,hi=ground(ms); print('DOLL',who,lo,hi,flush=True); k=high/(hi[2]-lo[2]); P=Matrix.Translation((x,y,z))@Matrix.Rotation(math.radians(rot),4,'Z')@Matrix.Scale(k,4)@Matrix.Translation((-(lo[0]+hi[0])/2,-(lo[1]+hi[1])/2,-lo[2]))
     for o in ms:
         mw=o.matrix_world.copy(); o.parent=None; o.matrix_world=P@mw; o['g']='dolls'; o['da']=who
-        for md in list(o.modifiers): o.modifiers.remove(md)
     for o in new:
-        if o.type!='MESH': bpy.data.objects.remove(o,do_unlink=True)
+        if o not in ms: bpy.data.objects.remove(o,do_unlink=True)
 doll('pepe',4.20,Y-.10,.660,192,.22); doll('bruno',4.38,Y-.12,.660,166,.26)
 # ------------------------------------------------ on the walls
 def hang(name,wall_,a,z,s=1.0,**k):                       # `a` along the wall; the pictures lean on y=0 looking at -y
