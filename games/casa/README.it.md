@@ -19,6 +19,16 @@ La leva accanto alla porta porta la sera, e di nuovo il giorno, per tutti. Allo 
 sola cosa fatta di cubi, lì dentro. Se la porta da cui si è entrati non c'è più, l'uscio è
 chiuso: due tasti destri lì sopra riportano in piazza.
 
+## Un oggetto per ogni mondo
+
+Sono cose che in una casa ci possono stare, e nessuna è spiegata. Il piccolo mondo di cubetti sulla scrivania è il sandbox; la partita
+di scacchi interrotta, rossi contro blu con un fiore in mezzo, la valle dei due eserciti; le due tazze ai suoi capi, una blu e una
+arancione, le stanze di prova; la stufa accesa l'Inferno, e la motosega appoggiata alla legna l'arena; il registratore il laboratorio;
+l'orologio fermo la pista; la torcia gialla le Backrooms; la corda all'attaccapanni il parkour; la manta le isole del cielo; il
+cristallo con la piccola balestra davanti la difesa; il veliero la Secca; la vanga ancora sporca di terra il cimitero; la pianta nella
+latta arrugginita la Wasteland; la botte la landa e la cripta; il gamepad davanti al televisore il platform e lo sparatutto; il
+disegno di un cubo dentro un cubo, con la riga del nome vuota, la Soglia. Li mette `tools/casa/casa_oggetti.py`.
+
 ## Com'è fatta
 
 `tools/casa` (Blender con Cycles, poi Python): scarica i mobili, costruisce la stanza, calcola la luce dei due stati, la pulisce e

@@ -5,15 +5,17 @@ import os
 S=os.environ.get('CASA',os.path.expanduser('~/.cache/cnp-casa'))+'/'; QUI=os.path.dirname(os.path.abspath(__file__))+'/'; REPO=os.path.dirname(os.path.dirname(QUI[:-1]))+'/'
 bpy.ops.wm.open_mainfile(filepath=S+'a.blend'); sc=bpy.context.scene; W,L,H=9.0,6.0,2.75
 MINE={'floor':.55,'wall':.5,'oak':1.2,'tiles':1.4,'linen':2.2,'rug':1.1}   # my box-projected ones and their scale
-SIZE={'floor':2048,'ceil':512,'walls':2048,'trim':2048,'kitchen':2048,'sofa':2048,'west':2048,'shelf':2048,'desk':2048,'dining':1024,'books':1024,'small':1024,'pictures':1024,'cloth':1024,'rug':1024,'lamps':512,'plants':1024}
+SIZE={'floor':2048,'ceil':512,'walls':2048,'trim':2048,'kitchen':2048,'sofa':2048,'west':2048,'shelf':2048,'desk':2048,'dining':1024,'books':1024,'small':1024,'pictures':1024,'cloth':1024,'rug':1024,'lamps':512,'plants':1024,'cose':2048,'nave':1024}
 JOIN={'dolls':'small'}
 dg=bpy.context.evaluated_depsgraph_get(); G={}
+FINE={'gamepad':5200,'pocket_watch_frame':2600,'cassette_player_body':3600,'small_plastic_torch':4200,'dutch_ship_medium_hull':9000,'dutch_ship_medium_rigging':17000,'dutch_ship_medium_sails':3500,'can_rusted':2600,'cheiridopsis':5000,'bronze_ray':3700,'wine_barrel_01':5000,'rusted_spade':3600}      # small, and looked at closely
 BIG=[(1.2,9000),(.8,6000),(.45,3500),(.2,2000),(0,900)]
 for o in list(sc.objects):
-    if o.type!='MESH' or 'g' not in o or len(o.data.polygons)<300 or o['g'] in('dolls','walls','rug') or o.name.startswith(('curtain','camice')): continue
+    if o.type!='MESH' or 'g' not in o or len(o.data.polygons)<300 or o['g'] in('dolls','walls','rug','cose') or o.name.startswith(('curtain','camice')): continue
     for md in list(o.modifiers): o.modifiers.remove(md)
     o.data.calc_loop_triangles(); n=len(o.data.loop_triangles); dim=max((o.matrix_world.to_scale()[i]*o.dimensions[i]/max(1e-9,o.scale[i]) if False else o.dimensions[i]) for i in range(3))
     top=next(t for d,t in BIG if dim>=d); top=520 if o['g']=='books' else 16000 if 'leaves' in o.name else 1200 if 'pebbles' in o.name or 'dirt' in o.name else 600 if 'piece_' in o.name else top
+    top=next((t for k,t in FINE.items() if o.name.startswith(k)),top)
     if n>top: md=o.modifiers.new('d','DECIMATE'); md.ratio=top/n
 bpy.context.view_layer.update()
 g_cloth=lambda o: o.name.startswith(('curtain','camice'))
@@ -80,7 +82,7 @@ for g,obs in G.items():
         if g=='cloth':
             bpy.ops.object.mode_set(mode='OBJECT'); me=o.data; at=me.attributes['telo']; t=np.empty(len(me.polygons),np.int32); at.data.foreach_get('value',t); me.polygons.foreach_set('select',t>0); me.update(); print('TELO',int((t>0).sum()),'di',len(t),flush=True)
             bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE'); bpy.ops.uv.unwrap(method='ANGLE_BASED',margin=0); bpy.ops.mesh.select_all(action='SELECT')
-        bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True,rotate_method='CARDINAL',margin_method='FRACTION',margin=(2.2 if g not in('plants','books','small') else 1.2)/size,shape_method='AABB')
+        bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True,rotate_method='CARDINAL',margin_method='FRACTION',margin=(2.2 if g not in('plants','books','small','cose','nave') else 1.2)/size,shape_method='AABB')
         bpy.ops.object.mode_set(mode='OBJECT')
     me=o.data; lu=me.uv_layers['luce']
     if g=='books':

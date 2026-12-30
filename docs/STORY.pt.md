@@ -313,6 +313,10 @@ sempre diz "Você vai se machucar, Pepe." "Desta vez não!"
   casa onde se está, e a fecha. Leva a uma sala hiper-realista, o único lugar de todos os mundos que não é feito de cubos ("É toda
   lisa!"): é para onde queria voltar quem o usava. Ao lado da porta há uma alavanca: esta pode ser baixada, e não quebra nada.
   Anoitece.
+- **Os objetos da casa** (pedidos por Giacomo em 30 de dezembro de 2026; a lista está em `games/casa/README.pt.md`): na sala há uma
+  coisa para cada mundo, todas coisas que uma casa pode ter. A partida de xadrez, vermelhos contra azuis, parou, e no meio há uma flor:
+  o vale dos dois exércitos. No caderno da escrivaninha há um cubo dentro de um cubo, e embaixo a linha do nome, vazia: o Limiar.
+  Ninguém comenta. A ideia por baixo, ainda a confirmar: os mundos nasceram em volta dessas coisas, as últimas que viu quem morava ali.
 - **O mal-entendido**: estavam testando uma bomba no dia da fratura, e Pepe tem certeza de que foi
   ele quem partiu o mundo. Esclarece-se quando o engenheiro recupera a memória.
 - **O papel deles**: pedem ingredientes estranhos de outros mundos (enxofre do inferno, cristais

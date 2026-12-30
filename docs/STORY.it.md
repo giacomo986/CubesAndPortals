@@ -316,6 +316,11 @@ aiuta e gli dice sempre "Ti farai male, Pepe." "Questa volta no!"
   destro apre la porta di casa dove si è, e lo richiude. Porta in un soggiorno iperrealistico, l'unico posto di tutti i mondi che
   non è fatto di cubi ("È tutta liscia!"): è dove voleva tornare chi lo portava. Accanto alla porta c'è una leva: questa si può
   abbassare, e non rompe niente. Fa sera.
+- **Gli oggetti della casa** (chiesti da Giacomo il 30 dicembre 2026; l'elenco è in `games/casa/README.it.md`): nella stanza c'è una
+  cosa per ogni mondo, tutte cose che in una casa ci stanno. La partita di scacchi rossi contro blu si è fermata, e in mezzo c'è un
+  fiore: la valle dei due eserciti. Nel taccuino sulla scrivania c'è un cubo dentro un cubo, e sotto la riga del nome, vuota: la
+  Soglia. Nessuno le nota ad alta voce. L'idea che sta sotto, ancora da confermare: i mondi sono nati attorno a queste cose, le ultime
+  che ha visto chi viveva lì.
 - **L'equivoco**: stavano provando una bomba il giorno della frattura, e Pepe è convinto di essere
   stato lui a spezzare il mondo. Si chiarisce quando l'ingegnere ritrova la memoria.
 - **Il loro ruolo**: chiedono ingredienti strani da altri mondi (zolfo dell'inferno, cristalli delle

@@ -18,16 +18,19 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   se veem da estrada, outros é preciso procurar. O número da bomba conta os encontros feitos, em qualquer ordem; vale também para o
   laboratório e para a cripta. `/prove` e o diário dizem quais você viu e quantos faltam. As casas do bairro das Backrooms com a luz
   acesa se reconhecem da rua: têm as janelas iluminadas.
-- **Pepe apresenta-se uma vez só.** Antes só contava um encontro visto até ao fim: quem saía a meio voltava a ouvir "Io sono Pepe,
-  detto Miccia" no mundo seguinte, e no sandbox ele dizia-o sempre. Agora basta tê-lo ouvido uma vez, em qualquer mundo.
-- **Bruno protege-se e tosse como deve ser.** Quando se agacha as mãos ficam na cabeça, e espreita; quando tosse o punho segue a
-  boca, sem passar pelo pescoço. `/evento valle` começa mesmo com a cratera de uma granada à frente.
+- **Pepe se apresenta uma vez só.** Antes só contava um encontro visto até o fim: quem ia embora no meio ouvia de novo "Io sono Pepe,
+  detto Miccia" no mundo seguinte, e no sandbox ele dizia isso sempre. Agora basta ter ouvido uma vez, em qualquer mundo.
+- **Bruno se protege e tosse como deve ser.** Quando se agacha, as mãos ficam na cabeça, e ele espia; quando tosse, o punho segue a
+  boca, sem passar pelo pescoço. `/evento valle` começa mesmo com a cratera de uma granada na frente.
 - **Um final para quem encontra todos.** Depois da última batalha e do casamento, Pepe e Bruno chegam ao sandbox com o teste número cem.
   O que sai dele fica ali, suspenso sobre a grama. Depois reaparecem de vez em quando, e o número continua.
 - **Uma casa que não é feita de cubos.** No fim desse final, Bruno lhe dá o aparelho dele. Na mão, o botão direito abre uma porta para
   uma sala hiper-realista, com a luz de verdade da janela; ao lado da porta, uma alavanca traz a noite. No motor: um modelo pode
   trazer a própria luz, já calculada, em dois estados entre os quais passar aos poucos (`docs/MODDING.pt.md`), e as texturas de um
   modelo podem ser JPEG.
+- **Na casa há um objeto para cada mundo**: a estufa acesa, a motosserra apoiada na lenha, a partida de xadrez vermelhos contra azuis,
+  o veleiro, o cristal com sua balista e os outros. Nenhum é explicado: a lista está em `games/casa/README.pt.md`. À noite a estufa
+  ilumina o canto do sofá.
 - **Uma porta retirada não deixa mais um buraco.** Um portal temporário para outro mundo, depois de fechado, podia continuar desenhado
   onde estava.
 - **Cemitério: só se luta com as armas daquele mundo.** A pá, La Promessa e a foice fazem combos e dano, a luva golpeia como

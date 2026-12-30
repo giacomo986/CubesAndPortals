@@ -28,6 +28,9 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   porta su un soggiorno iperrealistico, con la luce vera della finestra; accanto alla porta una leva porta la sera. Nel motore: un
   modello può portare con sé la propria luce, già calcolata, con due stati fra cui sfumare (`docs/MODDING.it.md`), e le texture di un
   modello possono essere JPEG.
+- **Nella casa c'è un oggetto per ogni mondo**: la stufa accesa, la motosega appoggiata alla legna, la partita di scacchi rossi contro
+  blu, il veliero, il cristallo con la sua balestra e gli altri. Nessuno è spiegato: l'elenco è in `games/casa/README.it.md`. La sera la
+  stufa illumina l'angolo del divano.
 - **Una porta tolta non lascia più un buco.** Un portale temporaneo verso un altro mondo, una volta chiuso, poteva restare disegnato
   dov'era.
 - **Cimitero: si combatte solo con le armi di quel mondo.** Pala, La Promessa e falce fanno combo e danno, il guanto colpisce

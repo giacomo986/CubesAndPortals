@@ -27,6 +27,9 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **A house that is not made of cubes.** At the end of that ending Bruno gives you his device. Held, a right click opens a door onto a
   hyperrealistic sitting room, with the window's real light in it; a lever by the door brings the evening. In the engine: a model can
   bring its own light, worked out beforehand, in two states to fade between (`docs/MODDING.md`), and a model's textures can be JPEGs.
+- **The house has one thing for every world**: the lit stove, the chainsaw leaning on the firewood, the chess game of red against blue,
+  the ship, the crystal with its crossbow and the rest. None is explained: the list is in `games/casa/README.md`. In the evening the
+  stove lights the sofa's corner.
 - **A door that has been taken away no longer leaves a hole.** A temporary portal to another world, once shut, could go on being drawn
   where it had stood.
 - **Cemetery: only that world's own arms fight.** The shovel, La Promessa and the scythe do combos and damage, the glove strikes

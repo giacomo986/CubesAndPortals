@@ -313,6 +313,11 @@ helps him and always says "You'll get hurt, Pepe." "Not this time!"
   held, a right click opens the door of the house wherever one is, and shuts it. It leads to a hyperrealistic sitting room, the only
   place in all the worlds not made of cubes ("It's all smooth!"): where whoever wore it wanted to go back to. By the door there is a
   lever: this one can be pulled, and nothing breaks. Evening comes.
+- **The things in the house** (asked for by Giacomo on 30 December 2026; the list is in `games/casa/README.md`): the room has one thing
+  for every world, all of them things a house may well have. The chess game, red against blue, has stopped, and there is a flower in
+  the middle: the valley of the two armies. In the notebook on the desk there is a cube in a cube, and under it the line for a name,
+  empty: the Threshold. Nobody remarks on them. The idea beneath it, still to be confirmed: the worlds grew around these things, the
+  last ones seen by whoever lived there.
 - **The misunderstanding**: they were testing a bomb on the day of the fracture, and Pepe is sure
   he is the one who broke the world. It clears up when the engineer gets his memory back.
 - **Their part**: they ask for odd ingredients from other worlds (sulphur from the inferno,

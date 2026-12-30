@@ -58,7 +58,9 @@ t rough_linen 2k
 t quatrefoil_jacquard_fabric 2k
 t oak_veneer_01 2k
 t square_tiles_02 2k
+t bark_brown_02 2k
 h meadow_2 4k
+h meadow_2 8k
 m bronze_ray_statue 1k
 m dutch_ship_medium 1k
 m cassette_player 1k

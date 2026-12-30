@@ -21,7 +21,7 @@ def tex(a,res='2k'):
         if k in f and 'jpg' in f[k][res]: get(f[k][res]['jpg']['url'],d+'/'+n+'.jpg')
     open(d+'/ok','w').write('ok'); return a
 def hdri(a,res='4k'):
-    p=OUT+'h/'+a+'.hdr'
+    p=OUT+'h/'+a+('' if res=='4k' else '_'+res)+'.hdr'
     if not os.path.exists(p): get(json.loads(get('https://api.polyhaven.com/files/'+a))['hdri'][res]['hdr']['url'],p)
     return a
 jobs=[l.split() for l in open(sys.argv[1]) if l.strip() and l[0]!='#']

@@ -17,3 +17,5 @@ save('linen',recol(load(S+'t/rough_linen/col.jpg',1024),(.74,.68,.57),.7))
 a=load(S+'t/quatrefoil_jacquard_fabric/col.jpg',1024); l=lum(a); k=np.clip((l-np.percentile(l,8))/(np.percentile(l,92)-np.percentile(l,8)),0,1)[...,None]; save('rug',np.array([.20,.045,.035])*(1-k)+np.array([.52,.36,.22])*k)
 save('oak',load(S+'t/oak_veneer_01/col.jpg',1024)*1.15); save('tiles',recol(load(S+'t/square_tiles_02/col.jpg',1024),(.74,.74,.70),.8,.15))
 f=glob.glob(S+'m/sofa_02/textures/*diff*')[0]; print(f); save('sofa',recol(load(f),(.115,.215,.175),.55))
+for n,c in (('scacchi_rossi',(.42,.028,.020)),('scacchi_blu',(.025,.085,.40))):
+    f=glob.glob(S+'m/chess_set/textures/*pieces_%s_diff*'%('black' if 'rossi' in n else 'white'))[0]; save(n,recol(load(f),c,.8))

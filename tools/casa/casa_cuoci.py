@@ -9,7 +9,7 @@ sc.render.engine='CYCLES'; sc.cycles.device='CPU'; sc.cycles.samples=spp; sc.cyc
 sc.render.bake.margin=6; sc.render.bake.margin_type='EXTEND'; sc.render.use_persistent_data=True
 def exr(im,p): im.filepath_raw=p; im.file_format='OPEN_EXR'; im.save()
 if st=='colori':
-    for g in ('books','small'):
+    for g in ('books','small','cose'):
         o=bpy.data.objects[g]; im=bpy.data.images.new(g,2048,2048,float_buffer=False); im.colorspace_settings.name='sRGB'
         for m in o.data.materials:
             nt=m.node_tree; b=next((n for n in nt.nodes if n.type=='BSDF_PRINCIPLED'),None)

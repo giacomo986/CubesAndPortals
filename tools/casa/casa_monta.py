@@ -52,6 +52,7 @@ def light(g,st):
         inn=inside(g,a.shape[0]); core=nd.binary_erosion(inn,iterations=4); lab,k=nd.label(inn); thin=~np.isin(lab,np.unique(lab[core])); core|=inn&thin
         far,at=nd.distance_transform_edt(~core,return_indices=True); near=far<14; a=np.where(near[...,None],a[at[0],at[1]],a)
     if g=='lamps' and st=='sera': a=a+GLOBE()
+    if g=='cose': m=EMBERS(); a=a*(1-m)+m*(3.4 if st=='sera' else 4.2)
     rng=np.random.default_rng(5); x=code(a); x=x+(rng.random(x.shape[:2])[...,None]-.5)/255
     return jpg(f'luce_{g}_{st}.jpg',x,94,2)
 def GLOBE():                                              # the lit globe gives light and does not only take it: more towards its bottom
@@ -61,22 +62,28 @@ def GLOBE():                                              # the lit globe gives 
         if 'glass' in names[k] or 'globe' in names[k]:
             h=t[:,2].mean(); d.polygon([(x*n,(1-y)*n) for x,y in u],fill=float(max(.0,2.6-1.5*max(0,(h-1.80)/.42))),outline=float(max(.0,2.6-1.5*max(0,(h-1.80)/.42))))
     return np.asarray(m)[...,None]*np.array([1.0,.80,.52])
+def EMBERS():                                             # the stove's: they shine by themselves, whatever light falls on them
+    z=np.load(S+'e/cose.npz'); names=z['names']; n=info['cose']['size']; from PIL import ImageDraw; m=Image.new('L',(n,n)); d=ImageDraw.Draw(m)
+    for t,k in zip(z['luce'].reshape(-1,3,2),z['mat']):
+        if names[k]=='dip_brace': d.polygon([(x*n,(1-y)*n) for x,y in t],fill=1,outline=1)
+    return nd.binary_dilation(np.asarray(m)>0,iterations=2).astype('f4')[...,None]
 def pic(p,n=None):
     im=Image.open(p); im=im.convert('RGB')
     if n and max(im.size)>n: im=im.resize((n,n),Image.LANCZOS)
     return im
 def size_of(name,g):                                      # how big a material's pictures are, by what wears them
     if name in ('floor',): return 2048
-    if name in ('wall','oak','linen','rug','tiles') or name.startswith(('sofa_02','mid_cent','modern_','round_','dining','metal_off','steel','Telev','scandi','electric_stove','potted')): return 1024
+    if name in ('wall','oak','linen','rug','tiles') or name.startswith(('sofa_02','mid_cent','modern_','round_','dining','metal_off','steel','Telev','scandi','electric_stove','potted','dutch_ship','wine_barrel')): return 1024
     return 512
 done={}
 def surface(name,m,g):                                    # -> base picture, grain picture, colour, rough, metal, alpha
     base=name.split('.')[0] if '.' in name else name
     n=size_of(name,g); col=m.get('col',[.5,.5,.5]); a=1.0
     if any(k in name for k in ('_glass','lens')) and 'ceiling' not in name: return dict(col=[.02,.02,.02],alpha=.06,rough=.04,metal=0)
-    if g in ('books','small'):
+    if name=='cristallo': return dict(col=[.10,.60,.95],alpha=.55,rough=.05,metal=0)
+    if g in ('books','small') or name.startswith('dip_'):
         if g not in done: done[g]=jpg(f'c_{g}.jpg',pic(S+f'l/colore_{g}.png'),90,2)
-        return dict(img=done[g],luce=True,col=[1,1,1],alpha=1,rough=.62 if g=='books' else .7,metal=0)
+        return dict(img=done[g],luce=True,col=[1,1,1],alpha=1,rough=.62 if g=='books' else .7 if g=='small' else .85,metal=0)
     if not m.get('img'): return dict(col=col,alpha=1,rough=max(.08,m.get('rough',.5)),metal=m.get('metal',0))
     key=(m['img'],m.get('rimg'))
     if key in done: return done[key]

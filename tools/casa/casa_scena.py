@@ -182,12 +182,12 @@ def rug(x0,y0,x1,y1):
             y=y0+(y1-y0)*(i+.5)/70; o=box(min(x,x+s*.05),y-.004,.001,max(x,x+s*.05),y+.004,.007,'fringe','rug'); o.rotation_euler[2]=0
 rug(1.45,2.75,4.05,4.75)
 bring('modern_coffee_table_01','sofa',SX+.05,3.85,.012,90,1.05)
-bring('modern_wooden_cabinet','west',.31,3.70,0,90); on('Television_01','west',.33,3.70,1.5,90,1.08); on('boombox','west',.33,2.85,1.5,82,.62); on('potted_plant_04','plants',.34,4.42,1.5,20)
-on('standing_picture_frame_01','west',.30,4.68,1.5,20,1.1)
+bring('modern_wooden_cabinet','west',.31,3.70,0,90); on('Television_01','west',.33,3.70,1.5,90,1.08); on('boombox','west',.33,2.85,1.5,82,.62); 
+on('standing_picture_frame_01','west',.26,4.76,1.5,24,1.1)
 bring('scandinavian_masonry_heater','west',.74,5.40,0,40,.86)
 bring('steel_frame_shelves_03','shelf',4.62,L-.38,0,0,(.98,.95,1))
 bring('metal_office_desk','desk',2.08,.60,0,180,(.93,.9,.95))
-on('classic_laptop','desk',2.35,.50,1.5,188,.72); on('desk_lamp_arm_01','desk',1.30,.35,1.5,150,.8,lift=.07); on('binder_notebook','desk',1.62,.72,1.5,170)
+on('classic_laptop','desk',2.35,.50,1.5,188,.72); on('desk_lamp_arm_01','desk',1.30,.35,1.5,150,.8,lift=.07); on('binder_notebook','desk',1.62,.72,1.5,170,lift=.0022,skip=['closed'])
 for n_,x,y,r in (('screwdriver',2.78,.72,40),('measuring_tape_01',2.90,.55,200),('lightbulb_01',2.74,.44,0)): 
     o=on(n_,'desk',x,y,1.5,r)
     if n_=='screwdriver':
@@ -220,10 +220,10 @@ def fill(x0,x1,y,z,top):
         o.matrix_world=Matrix.Translation((x-lo[0],y-lo[1]+rnd.uniform(-.004,.012),z-lo[2]+.001))@o.matrix_world; BK.remove(t); x+=w+.0015
     return x
 Y=L-.36
-fill(3.68,4.42,Y-.02,1.318,1.753-1.317+.5); fill(3.68,4.06,Y-.02,.659,.62)
-fill(4.66,5.35,Y-.02,1.754,.54); fill(5.02,5.80,Y-.02,1.088,.62); fill(4.66,5.10,Y-.02,.659,.41)
+fill(3.68,4.14,Y-.02,1.318,1.753-1.317+.5); fill(3.68,4.06,Y-.02,.659,.62)
+fill(4.66,5.35,Y-.02,1.754,.54); fill(5.02,5.54,Y-.02,1.088,.62); fill(4.66,5.10,Y-.02,.659,.41)
 bring('book_encyclopedia_set_01','books',5.28,Y-.02,.659,0,1.0,dec=.35)
-bring('chess_set','shelf',4.12,Y,2.302,12,.9,dec=.3); bring('vintage_oil_lamp','shelf',5.62,Y,1.754,0,.62); bring('Camera_01','shelf',5.42,Y-.05,1.754,-20,1.1)
+bring('vintage_oil_lamp','shelf',5.70,Y,1.754,0,.62)
 bring('rubber_duck_toy','shelf',4.82,Y-.05,1.088,-25,.62); bring('ceramic_vase_01','shelf',4.75,Y,2.302,0,.95); bring('potted_plant_04','plants',5.60,Y,2.302,140,1.25); bring('magnifying_glass_01','shelf',4.33,Y-.10,.675,0,.01) if False else None
 # Pepe and Bruno, as two dolls among the books
 def doll(who,x,y,z,rot,high):
@@ -277,9 +277,9 @@ def tube(x,y,z,rot):                                      # the glue: a tube, sq
     o=add('colla',me,'orange',g='small'); o.matrix_world=Matrix.Translation((x,y,z))@Matrix.Rotation(math.radians(rot),4,'Z')@Matrix.Scale(1.25,4)
 tube(2.02,.60,zt,20)
 # ------------------------------------------------ a row of hooks, and the coat on one
-box(6.02,L-.022,1.70,6.60,L,1.78,'oak','trim',.004)
-for x in (6.12,6.31,6.50): cyl(x,L-.022,1.735,1.795,.007,'brass','trim',10,axis='Y') if False else box(x-.008,L-.075,1.725,x+.008,L-.02,1.741,'brass','trim',.004); 
-for x in (6.12,6.31,6.50): box(x-.008,L-.078,1.725,x+.008,L-.064,1.765,'brass','trim',.004)
+box(6.07,L-.022,1.70,6.65,L,1.78,'oak','trim',.004)
+for x in (6.17,6.36,6.55): cyl(x,L-.022,1.735,1.795,.007,'brass','trim',10,axis='Y') if False else box(x-.008,L-.075,1.725,x+.008,L-.02,1.741,'brass','trim',.004); 
+for x in (6.17,6.36,6.55): box(x-.008,L-.078,1.725,x+.008,L-.064,1.765,'brass','trim',.004)
 def coat(cx,top):
     M['coat'].node_tree.nodes
     n,k=72,40; vs=[];fs=[]; base=L-.030
@@ -301,7 +301,8 @@ def coat(cx,top):
     for p in me.polygons: p.use_smooth=True
     o=add('camice',me,'coat',g='cloth')
     for s in (-1,1): box(cx+s*.10-.055,L-.165,top-.70,cx+s*.10+.055,L-.150,top-.55,'coat','cloth',.004)
-coat(6.31,1.745)
+coat(6.17,1.745)
+exec(open(QUI+'casa_oggetti.py').read())                  # and one thing from every world
 # ------------------------------------------------ the garden and the light
 import json
 def sky(state):
@@ -323,7 +324,9 @@ def lamp(name,kind,loc,power,col,size=.05):
     if kind!='SUN': l.shadow_soft_size=size
     o=bpy.data.objects.new(name,l); sc.collection.objects.link(o); o.location=loc; o['luce']=1; return o
 WARM=(1.0,.72,.45)
-lamp('l_tavolo','POINT',(CX,CY,1.60),60,WARM,.10); lamp('l_scriv','SPOT',(1.42,.55,1.33),40,WARM,.03); lamp('l_cucina','AREA',(8.86,2.1,1.51),18,WARM); lamp('l_lampada','POINT',(5.62,Y,2.02),6,(1,.55,.25),.02)
+lamp('l_tavolo','POINT',(CX,CY,1.60),60,WARM,.10); lamp('l_scriv','SPOT',(1.42,.55,1.33),40,WARM,.03); lamp('l_cucina','AREA',(8.86,2.1,1.51),18,WARM); lamp('l_lampada','POINT',(5.70,Y,2.02),6,(1,.55,.25),.02)
+fire=lamp('l_stufa','AREA',SP@Vector((0,-.40,.575)),8,(1,.34,.08)); fire.data.shape='RECTANGLE'; fire.data.size=.22; fire.data.size_y=.24; fire.visible_camera=False      # what the embers send out of the stove's door
+fire.rotation_euler=(SP.to_3x3()@Vector((0,-1,-.10))).to_track_quat('-Z','Y').to_euler()
 def state(st):
     sky(st); sun.energy=4.2 if st=='giorno' else 0; sun.color=(1,.93,.82)
     for o in sc.objects:

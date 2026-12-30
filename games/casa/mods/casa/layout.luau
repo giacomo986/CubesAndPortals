@@ -19,6 +19,8 @@ local SOLID = {
     { 8.42, 0, -3.1, 9, 0.92, 0 }, { 8.34, 0, -4.08, 9, 1.72, -3.42 }, { 8.76, 1.42, -3.2, 9, 2.2, -1.0 },    -- the kitchen
     { 0.38, 0, -0.8, 0.86, 1.2, -0.3 }, { 6.16, 0, -0.74, 6.68, 0.7, -0.22 },                   -- the plants
     { 8.0, 0, -5.97, 8.34, 2.0, -5.03 },                                                        -- the door, open
+    { 1.1, 0, -5.97, 1.64, 0.4, -5.63 }, { 1.2, 0, -5.72, 1.4, 0.45, -5.1 },                    -- the firewood, the chainsaw on it
+    { 8.46, 0, -4.69, 8.94, 0.55, -4.21 }, { 3.28, 0, -0.26, 3.44, 1.1, 0 },                    -- the barrel, the spade
 }
 local LEVER = { 6, 1, -7 }                      -- its cell: it is on the wall's face
 local solids: { [string]: number } = {}         -- a block for each shape of cell, by the shape
