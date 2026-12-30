@@ -20,7 +20,8 @@ namespace cnp {
 inline constexpr size_t kMaxMediaBytes = 1024u * 1024u;
 
 // One name per block, item, model file, sound and mod. The sandbox filled 4096
-// (protocol 123 doubled it): what comes last, the mods' client code, was dropped.
-inline constexpr size_t kMaxMediaItems = 8192;
+// (protocol 123 doubled it), then 8192 (140 did again): what comes last, the
+// mods' client code, was dropped.
+inline constexpr size_t kMaxMediaItems = 16384;
 
 } // namespace cnp
