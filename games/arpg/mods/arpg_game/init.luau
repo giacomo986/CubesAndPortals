@@ -2139,6 +2139,18 @@ if serving then
         return true
     end
 
+    IDOLS.barrel.ready = function(p: number): boolean       -- in the hall they arrive in, nobody is asked: out into the town
+        local x, _, z = core.player_pos(p)
+        if SV.players[p] and SV.players[p].cls ~= 0 then return true end
+        if x and z and (x - L.SPAWN[1]) ^ 2 + (z - L.SPAWN[3]) ^ 2 > 16 then core.player_place(p, L.SPAWN[1], L.SPAWN[2], L.SPAWN[3], 0, 0, 1) end
+        return false
+    end
+    IDOLS.barrel.breaks = function(p: number, id: number)
+        local s = SV.players[p]
+        local x, _, z = core.mob_pos(id)
+        if s and x then SV.deal(p, s, id, 1000, x, z, false) end
+    end
+
     -- Every creature within r of a point, but the town's people.
     function SV.around(x: number, y: number, z: number, r: number): {number}
         local out = {}

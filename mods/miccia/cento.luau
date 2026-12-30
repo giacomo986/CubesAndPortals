@@ -24,6 +24,7 @@ local secs = 0
 local since: { [number]: number } = {}          -- in the sandbox since
 local due: { [number]: number } = {}            -- when the next bomb after the end is
 local forced: { [number]: string } = {}         -- /miccia end, /miccia next
+local begged: { [number]: number } = {}         -- /evento, and since when
 
 core.event.on("core:world_ready", function()
     pcall(function() core.event.on("pact:count", function(ev) over = ev.state == "wed" end) end)
@@ -82,6 +83,36 @@ local function open(x: number, y: number, z: number): boolean
     end
     return true
 end
+local function near_feast(x: number, z: number): boolean
+    local feast = chairs
+    return feast ~= nil and (x - feast[1]) ^ 2 + (z - feast[2]) ^ 2 < 18 * 18
+end
+local function stages(p: number, x: number, y: number, z: number, dx: number, dz: number)
+    dresses(last(p))
+    S.stage(p, x + 0.5, y, z + 0.5, dx, dz)
+    core.event.emit("maps:pin", { player = p, label = "Pepe e Bruno", x = x, z = z, colour = 3 })
+end
+-- There is no room where they are, and it was /evento that asked: that player is taken to a place that has it.
+local function meadow(p: number, px: number, py: number, pz: number)
+    for _ = 1, 40 do
+        local a, far = math.random() * 2 * math.pi, math.random(24, 110)
+        local x, z, y = math.floor(px + math.cos(a) * far), math.floor(pz + math.sin(a) * far), nil :: number?
+        for h = math.floor(py) + 24, math.floor(py) - 24, -1 do
+            if core.node_solid(core.get_block(x, h, z)) then y = h + 1 break end
+        end
+        if y == nil or near_feast(x, z) or core.get_block(x, y, z) ~= 0 or not flat(x, z, y) then continue end
+        for turn = 0, 7 do
+            local dx, dz = math.cos(turn * math.pi / 4), math.sin(turn * math.pi / 4)
+            local sx, sz = math.floor(x + 0.5 + dx * 11), math.floor(z + 0.5 + dz * 11)
+            local sy = floor_at(sx, y, sz)
+            if sy == nil or core.node_solid(core.get_block(sx, sy + 1, sz)) then continue end
+            if last(p) and not open(x - dx * 7, y, z - dz * 7) then continue end
+            core.player_place(p, sx + 0.5, sy, sz + 0.5, -dx, 0, -dz)
+            begged[p] = nil
+            return stages(p, x, y, z, dx, dz)
+        end
+    end
+end
 local tried = 0
 local function seeks()
     secs += 1
@@ -98,19 +129,17 @@ local function seeks()
             local a = math.atan2(lz, lx) + ({ 0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, math.pi })[tried % 8 + 1]
             local far = FAR[tried // 8 % #FAR + 1]
             local x, z = math.floor(px + math.cos(a) * far), math.floor(pz + math.sin(a) * far)
-            local feast = chairs
-            if feast and (x - feast[1]) ^ 2 + (z - feast[2]) ^ 2 < 18 * 18 then continue end
+            if near_feast(x, z) then continue end
             local y = floor_at(x, math.floor(py + 0.01), z)
             if y and flat(x, z, y) then
                 local dx, dz = px - x - 0.5, pz - z - 0.5
                 local d = math.max(math.sqrt(dx * dx + dz * dz), 0.01)
                 if last(p) and not open(x - dx / d * 7, y, z - dz / d * 7) then continue end
-                dresses(last(p))
-                S.stage(p, x + 0.5, y, z + 0.5, dx / d, dz / d)
-                core.event.emit("maps:pin", { player = p, label = "Pepe e Bruno", x = x, z = z, colour = 3 })
-                return
+                begged[p] = nil
+                return stages(p, x, y, z, dx / d, dz / d)
             end
         end
+        if begged[p] and secs - begged[p] >= 3 then return meadow(p, px, py, pz) end
     end
 end
 
@@ -364,9 +393,11 @@ local made: S.Play = {
     counts = function(there) return if last(there[1]) then 100 else C.after(there) end,
     heard_it = function(p, n)
         if n == 100 then C.ends(p) else C.heard(p, n) end
-        forced[p] = nil
+        forced[p], begged[p] = nil, nil
         due[p] = secs + (if n == 100 then FIRST else math.random(LEAST, MOST))
     end,
 }
 PLAY = made
-return { play = made, force = function(p: number, what: string) forced[p] = what end }
+return { play = made, force = function(p: number, what: string, anywhere: boolean?)
+    forced[p], begged[p] = what, if anywhere then secs else nil
+end }

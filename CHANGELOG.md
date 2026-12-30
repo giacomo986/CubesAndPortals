@@ -7,7 +7,12 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
 ## Unreleased
 
-- The protocol is still 139. Update both client and server: each does its own half of the first point.
+- The protocol is 140 (it was 139). Update both client and server: each does its own half of the first point.
+- **A world can have twice the files.** The sandbox with many add-ons reached the limit of 8192 models, textures and sounds, and what
+  was left out was the mods' code on the player's machine: no wedding, no door to the house. Now it is 16384.
+- **`/evento`: the new events, live.** For admins: it opens a list with a button for every meeting with Pepe and Bruno, for the ending
+  and for the allies' moves; with a name (`/evento inferno`, `/evento piega 2`) it goes straight there, from any world, and the event
+  begins by itself. In the Threshold, for the first minute, no blow brings down whoever is watching.
 - **Pepe and Bruno in every world of the story, with a number that always grows.** Twelve new meetings: Inferno, Backrooms, the
   wasteland, the valley of the two armies, the arena, parkour, the sky islands, the moor, the graveyard, the track, the test chambers
   and the Shoal. Some can be seen from the road, others must be looked for. The bomb's number counts the meetings you have had, in

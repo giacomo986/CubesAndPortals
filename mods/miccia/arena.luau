@@ -152,7 +152,7 @@ return {
     calls = { { "pepe", "scared", "Ehi! C'è qualcuno di simpatico, là fuori?" }, { "bruno", "scared", "Smetti di bussare, Pepe. Ci sentono." } },
     chases = { "yafps_game:ghoul", "yafps_game:imp", "yafps_game:pinky", "yafps_game:gazer", "yafps_game:harrower" },
     ready = function(_) return dug() end,
-    every = every,
+    every = every, opens = opens,
     ends = function(_)
         for _, id in demons do core.mob_remove(id) end
         demons, pull = {}, 0

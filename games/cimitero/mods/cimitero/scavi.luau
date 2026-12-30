@@ -85,7 +85,13 @@ return function(B: { [string]: number }, stile: any, duello: any)
         end
     end
     core.event.on("core:world_ready", function()
-        pcall(function() core.event.on("miccia:where", function(ev) core.player_place(ev.player, AX + LAST.u + 6, G + 1, LAST.z + 0.5, -1, 0, 0) end) end)
+        pcall(function()
+            core.event.on("miccia:where", function(ev) core.player_place(ev.player, AX + LAST.u + 6, G + 1, LAST.z + 0.5, -1, 0, 0) end)
+            core.event.on("miccia:opens", function(ev)
+                local at = last
+                if at then duello.digs(ev.player, at.x + 0.5, G + 1, at.z + 0.5) end
+            end)
+        end)
     end)
 
     local again = 0.0

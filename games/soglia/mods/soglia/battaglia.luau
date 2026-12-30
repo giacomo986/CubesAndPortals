@@ -667,6 +667,16 @@ function B.last(k: number)
     H.resets()
     H.starts(k)
 end
+-- World i from its beginning, open again if it was shut, and whoever stood on the ring after them all gone.
+function B.opens(i: number)
+    if H.on() then H.resets() end
+    if closed[i] then
+        closed[i], worlds[i] = false, fresh(i)
+        saves()
+    end
+    swallow, rises = 0, 0
+    B.act(i, 1)
+end
 -- World i from the beginning of one of its acts (the crypt's three bombs).
 function B.act(i: number, act: number)
     local w = worlds[i]

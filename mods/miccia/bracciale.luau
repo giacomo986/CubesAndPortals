@@ -152,7 +152,7 @@ core.event.on("core:tick", function()
     if d.alone >= 20 then shut() end
 end)
 
-local B = { ITEM = ITEM }
+local B = { ITEM = ITEM, opens = opens }
 function B.has(p: number): boolean return core.bag_count(p, ITEM) > 0 end
 function B.gives(p: number)
     if B.has(p) then return end

@@ -8,6 +8,9 @@ local AT = { 1155, 965 }
 type Prop = { x: number, z: number, area: number, kind: string }
 local which: number? = nil
 local where: { number }? = nil
+local stands: number? = nil                              -- while it is whole
+B.breaks = nil :: ((number, number) -> ())?             -- init.luau: that player breaks that thing
+B.ready = nil :: ((number) -> boolean)?                 -- and whether they have picked who they are, which covers the screen until they do
 
 local function pick(props: { Prop }): number?
     local best: number?, least = nil, 40 * 40
@@ -26,6 +29,7 @@ function B.step(props: { Prop }, state: { [number]: any }, ground: number)
     local pr = props[k]
     if pr == nil then return end
     where = { pr.x + 0.5, ground, pr.z + 0.5 }
+    stands = if st and not st.broken then st.id else nil
     if st == nil or st.broken or st.id == nil then return end
     for _, p in core.players() do
         local x, _, z = core.player_pos(p)
@@ -60,7 +64,11 @@ if core.side() ~= "client" then core.event.on("core:world_ready", function()
         end)
         core.event.on("miccia:where", function(ev)
             local w = where
-            if w then core.player_place(ev.player, w[1], w[2], w[3] + 4, 0, 0, -1) end
+            if B.ready and not B.ready(ev.player) then core.notice(ev.player, "Prima scegli la tua classe.")
+            elseif w then core.player_place(ev.player, w[1], w[2], w[3] + 4, 0, 0, -1) end
+        end)
+        core.event.on("miccia:opens", function(ev)
+            if B.breaks and stands then B.breaks(ev.player, stands) end
         end)
     end)
 end) else core.event.on("core:net_message", function(ev)

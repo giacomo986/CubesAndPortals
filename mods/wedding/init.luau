@@ -132,6 +132,16 @@ core.event.on("pact:count", function(ev)
 end)
 local told: { [number]: boolean } = {}
 local bell, sweep = 0.0, 0.0
+-- For mods/miccia's /evento: tried out, with that player at the end of the aisle as soon as there is one.
+local guest: number? = nil
+core.event.on("core:world_ready", function()
+    pcall(function()
+        core.event.on("miccia:shows", function(ev)
+            if ev.what ~= "nozze" then return end
+            forced, state, fate, t, bell, told, guest = true, "won", "stay", -1, 0, {}, ev.player
+        end)
+    end)
+end)
 core.event.on("core:tick", function(ev)
     local dt = ev.dt
     calm -= dt
@@ -147,6 +157,10 @@ core.event.on("core:tick", function(ev)
         else finds() end
     end
     if state == "won" and at then
+        if guest then
+            core.player_place(guest, at[1] + 0.5, at[2], at[3] + 8, 0, 0, -1)
+            guest = nil
+        end
         if t < 0 then
             bell -= dt
             if bell <= 0 then

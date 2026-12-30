@@ -36,7 +36,10 @@ if ROOM == "sandbox" then
 end
 require("@self/bracciale")
 local cento = if ROOM == "sandbox" then require("@self/cento") else nil
-if cento then S.setup(cento.play)
+local E = require("@self/evento")
+if cento then
+    S.setup(cento.play)
+    E.cento = function(p: number, what: string) cento.force(p, what, true) end
 elseif ROOM == "inferno" then S.setup(require("@self/inferno"))
 elseif ROOM == "backrooms" then S.setup(require("@self/backrooms"))
 elseif ROOM == "wasteland" then S.setup(require("@self/wasteland"))
@@ -68,7 +71,10 @@ core.event.on("core:net_message", function(ev)
     T.heard(ev.player, ev.text)
     S.heard(ev.player, ev.text)
 end)
-core.event.on("core:tick", function() S.tick() end)
+core.event.on("core:tick", function()
+    S.tick()
+    E.tick()
+end)
 
 core.command("miccia", "[here|again|found PLACE|all|clear|end|next] -- Pepe and Bruno: go where they are, see them again, set what you have found; in the sandbox, the last bomb, or the one after", "admin")
 core.event.on("core:command", function(ev)

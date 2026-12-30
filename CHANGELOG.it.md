@@ -7,7 +7,12 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
 ## Non ancora uscito
 
-- Il protocollo è ancora 139. Vanno aggiornati sia client che server: ognuno fa la sua metà del primo punto.
+- Il protocollo è 140 (era 139). Vanno aggiornati sia client che server: ognuno fa la sua metà del primo punto.
+- **Un mondo può avere il doppio dei file.** Il sandbox con molti add-on arrivava al limite di 8192 fra modelli, texture e suoni, e
+  restava fuori il codice delle mod sul computer di chi gioca: niente nozze, niente porta di casa. Ora sono 16384.
+- **`/evento`: gli eventi nuovi, dal vivo.** Per gli admin: apre un elenco con un pulsante per ogni incontro con Pepe e Bruno, per il
+  finale e per le mosse degli alleati; con un nome (`/evento inferno`, `/evento piega 2`) ci va subito, da qualunque mondo, e l'evento
+  comincia da sé. Nella Soglia, per il primo minuto, nessun colpo butta giù chi guarda.
 - **Pepe e Bruno in ogni mondo della storia, con un numero che cresce sempre.** Dodici incontri nuovi: Inferno, Backrooms, Wasteland,
   valle dei due eserciti, arena, parkour, isole del cielo, landa, cimitero, pista, stanze di prova e Secca. Alcuni si vedono dalla
   strada, altri vanno cercati. Il numero della bomba conta gli incontri fatti, in qualunque ordine; vale anche per il laboratorio e

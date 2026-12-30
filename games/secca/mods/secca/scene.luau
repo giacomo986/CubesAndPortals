@@ -183,6 +183,14 @@ end
 
 function M.start(f: any)
     fight = f
+    core.event.on("core:world_ready", function()
+        pcall(function()
+            core.event.on("miccia:where", function(ev)      -- an admin's: before the stern, clear of the mast, long enough aboard
+                aboard[ev.player] = math.max(aboard[ev.player] or 0, 12)
+                core.player_place(ev.player, STERN.x + 1.7, STERN.y, STERN.z - 5, -0.3, 0, 0.95)
+            end)
+        end)
+    end)
     fight.ended = function(p: number) ending, since = p, 0 end
     core.event.on("core:used_mob", function(ev)
         if ev.target ~= id or id == 0 then return end

@@ -113,7 +113,7 @@ end
 
 return {
     place = "chambers", rift = false, lamp = { 0.9, 2.2, 1 }, near = 5.4, holds = "miccia:bomba",
-    spot = { x = X, y = Y, z = Z, dx = -1, dz = 0, see = 40, from = { 119.5, 20, 9 } },
+    spot = { x = X, y = Y, z = Z, dx = -1, dz = 0, see = 40, from = { 119.5, 20, 9 }, inside = { X - 4.6, Y, Z } },
     stands = { pepe = { 0, 0.8 }, bruno = { 0, -0.8 } }, exit = { -2, 0 },
     calls = { { "bruno", "plain", "Pepe, in questa stanza non c'è la porta." }, { "pepe", "happy", "Appunto! Così non ci disturba nessuno." } },
     chases = {},

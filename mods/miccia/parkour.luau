@@ -36,11 +36,9 @@ local function every(s: S.Show)
         core.mob_velocity(id, 0, -FAST, 0)
     end
 end
-local function heard(s: S.Show, p: number, text: string)
-    if text ~= "rope" or caught > 0 then return end
+local function catches(s: S.Show, p: number, dx: number, dy: number, dz: number)
     local x, y, z = core.player_pos(p)
-    local dx, dy, dz = core.player_look(p)
-    if x == nil or dx == nil then return end
+    if x == nil then return end
     -- The nearest the shot comes to where they fall, seen from over it.
     local flat = dx * dx + dz * dz
     if flat < 0.02 then return end
@@ -60,6 +58,18 @@ local function heard(s: S.Show, p: number, text: string)
     S.sound("corda", CX, y + 1, CZ)
     S.tell("spin", CX, TOP - 0.3, CZ, LOW + 0.3, 300)
     S.after(34, function() S.go(p) end)
+end
+local function heard(s: S.Show, p: number, text: string)
+    local dx, dy, dz = core.player_look(p)
+    if text == "rope" and caught == 0 and dx then catches(s, p, dx, dy, dz) end
+end
+-- The rope that was not shot, straight at where they fall.
+local function opens(s: S.Show, p: number)
+    local x, y, z = core.player_pos(p)
+    if x == nil or caught > 0 then return end
+    local dx, dy, dz = CX - x, Y + 1 - y - 1.6, CZ - z
+    local far = math.sqrt(dx * dx + dy * dy + dz * dz)
+    catches(s, p, dx / far, dy / far, dz / far)
 end
 local function gate(open: boolean)
     if not open then
@@ -128,7 +138,7 @@ end
 
 return {
     place = "parkour", rift = false, near = 4, waits = true,
-    spot = { x = X, y = Y, z = Z, dx = 0, dz = -1, see = 46, from = { -92.5, 30, 0.8 } },
+    spot = { x = X, y = Y, z = Z, dx = 0, dz = -1, see = 46, from = { -92.5, 30, 0.8 }, inside = { -94.6, 30, 0.2 } },
     stands = { pepe = { -7.5, 0 }, bruno = { -7.5, 0 } }, exit = { 0, 3 },
     calls = { { "pepe", "scared", "Bruno! Siamo caduti!" }, { "bruno", "plain", "Lo so. Da dieci minuti." } },
     chases = {},
@@ -140,6 +150,6 @@ return {
         gate(false)
         S.tell("spin", 0, 0, 0, 0, 0)
     end,
-    every = every, heard = heard,
+    every = every, heard = heard, opens = opens,
     steps = steps,
 } :: S.Play

@@ -7,7 +7,12 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
 ## Ainda não lançado
 
-- O protocolo ainda é 139. Atualize tanto o cliente quanto o servidor: cada um faz a sua metade do primeiro ponto.
+- O protocolo é 140 (era 139). Atualize tanto o cliente quanto o servidor: cada um faz a sua metade do primeiro ponto.
+- **Um mundo pode ter o dobro dos arquivos.** O sandbox com muitos add-ons chegava ao limite de 8192 modelos, texturas e sons, e ficava
+  de fora o código dos mods na máquina de quem joga: sem casamento, sem porta de casa. Agora são 16384.
+- **`/evento`: os eventos novos, ao vivo.** Para os admins: abre uma lista com um botão para cada encontro com Pepe e Bruno, para o
+  final e para os golpes dos aliados; com um nome (`/evento inferno`, `/evento piega 2`) vai direto até lá, de qualquer mundo, e o
+  evento começa sozinho. No Limiar, no primeiro minuto, nenhum golpe derruba quem está assistindo.
 - **Pepe e Bruno em cada mundo da história, com um número que sempre cresce.** Doze encontros novos: Inferno, Backrooms, Wasteland, o
   vale dos dois exércitos, a arena, o parkour, as ilhas do céu, a charneca, o cemitério, a pista, as câmaras de teste e a Secca. Alguns
   se veem da estrada, outros é preciso procurar. O número da bomba conta os encontros feitos, em qualquer ordem; vale também para o

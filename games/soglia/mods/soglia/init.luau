@@ -91,6 +91,43 @@ core.event.on("core:command", function(ev)
         core.notice(ev.player, "/entita 1-6 | 0 | giro | misura")
     end
 end)
+-- For mods/miccia's /evento: the crypt; the last fight from one of the folds, from the crack or from the lever; and an ally's
+-- great move, a moment after one is in their world. What is kept of the battle goes on from there.
+local moves: { { at: number, i: number } } = {}
+local spared: { [number]: number } = {}                 -- who has come to look, not to fight: the first minute no blow is their last
+local function shows(p: number, what: string, n: number)
+    if what == "cripta" or what == "mossa" then
+        local i = if what == "cripta" then 2 else math.clamp(n, 1, #M.LIST)
+        B.opens(i)
+        S.led[p] = true
+        core.player_place(p, M.LIST[i].x + 0.5, L.G + 1.2, 18, 0, 0.1, -1)      -- not before the way back: a blow would push them through it
+        if what == "mossa" then table.insert(moves, { at = 7, i = i }) end
+    elseif what == "piega" or what == "crepa" or what == "leva" then
+        core.player_place(p, L.SPAWN.x, L.SPAWN.y, L.SPAWN.z, 0, 0.2, -1)
+        B.last(if what == "piega" then #M.LIST elseif what == "crepa" then 8 else 9)
+        if what == "piega" then H.straight(math.clamp(n, 1, 4)) end
+    else return end
+    spared[p] = 60
+    core.notice(p, "La battaglia salvata riprende da qui. /battaglia capo la ricomincia.")
+end
+core.event.on("core:world_ready", function()
+    pcall(function() core.event.on("miccia:shows", function(ev) shows(ev.player, ev.what, ev.n) end) end)
+end)
+core.event.on("core:tick", function(ev)
+    for k = #moves, 1, -1 do
+        local m = moves[k]
+        m.at -= ev.dt
+        if m.at <= 0 then
+            table.remove(moves, k)
+            B.bares(m.i)
+        end
+    end
+    for p, left in table.clone(spared) do
+        spared[p] = if left > ev.dt then left - ev.dt else nil
+        local health = core.health(p)
+        if core.player_pos(p) and health > 0 and health < 60 then core.heal(p, 100) end
+    end
+end)
 core.command("battaglia", "[capo | N | N atto | 8 | 8 stanza | 9 | 9 tolti | piega N | scheggia K | anime N | apri N | togli N | ferma | via] -- capo: from the start; N: into world N (1 Secca, 2 cripta, 3 cimitero, 4 wasteland, 5 laboratorio, 6 Basoalth, 7 isole; 0 the ring), from its act 1, 2 or 3; 8: the belly, from its room 1 to 5; 9: the tallest, the rest behind one, with 0 to 7 of its tools gone, 8 when only the man is left, 9 the lever; piega: the tallest stunned already, and the first, second, third or last side of the ring to fold; scheggia: a piece of another world, 1 parkour, 2 kart, 3 shooter, 4 platforms, 5 arena, 6 towers, 7 wasteland, 8 backrooms; anime: as if that many souls were put right, or their real number again; apri: its core bare; togli: its notch gone; ferma, via: the enemy's blows off and on", "admin")
 core.event.on("core:command", function(ev)
     if ev.name ~= "battaglia" then return end

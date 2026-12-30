@@ -227,7 +227,9 @@ function F.soon(i: number, late: number?)
     if phase == "" then F.I, due = i, T + 1.6 + (late or 0) end
 end
 -- Somebody goes in by a portal of the ring's: one of them is badly sewn.
+F.led = {} :: { [number]: boolean }        -- not who was put there to look at something (init.luau)
 function F.enters(i: number, p: number)
+    if F.led[p] then F.led[p] = nil return end
     entries += 1
     if entries == hall_at and phase == "" then F.slips(i, { p }, P.BUIO) end
 end

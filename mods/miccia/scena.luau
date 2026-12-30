@@ -26,7 +26,9 @@ export type Show = {
     with: { number },                    -- those they began with, whoever they speak to first
 }
 -- Always there: whoever comes within `see` nodes brings them; /miccia here puts a player at `from`, looking that way.
-export type Spot = { x: number, y: number, z: number, dx: number, dz: number, see: number, from: { number } }
+export type Spot = { x: number, y: number, z: number, dx: number, dz: number, see: number, from: { number },
+    inside: { number }?,                 -- where /evento puts them once the two are there: past what is in the way, or for a better sight
+}
 export type Play = {
     place: string,
     rift: boolean,                       -- they come out of one, with a bang; or else they are there already
@@ -48,6 +50,7 @@ export type Play = {
     waits: boolean?,                     -- seen, but they speak to nobody until S.go
     calm: number?,                       -- nodes: not with a creature that fights this close
     every: ((Show) -> ())?,              -- each tick, from the first to the last
+    opens: ((Show, number) -> ())?,      -- /evento: found, as that player would have done it
     ends: ((Show) -> ())?,               -- when it is over, however it is
     -- A place with more than one meeting in it (cento.luau): who has one to come, which bomb it is for those who are there,
     -- and what is kept of it instead of the place, once it has been heard; asked now and then, who to come to.
@@ -206,9 +209,11 @@ function S.again(p: number)
     again[p], rest[p] = true, 0
 end
 -- /miccia here, where the place is the play's own.
-function S.brings(p: number)
+function S.brings(p: number, inside: boolean?)
     local at = if PLAY then PLAY.spot else nil
-    if at then core.player_place(p, at.from[1], at.from[2], at.from[3], -at.dx, 0, -at.dz) end
+    if at == nil or inside and not at.inside then return end
+    local to = if inside then at.inside :: { number } else at.from
+    core.player_place(p, to[1], to[2], to[3], -at.dx, 0, -at.dz)
 end
 -- That player has found them: a barrel broken, a door opened, a rope thrown.
 function S.go(p: number)
@@ -219,6 +224,42 @@ function S.go(p: number)
             s.due = p
             return
         end
+    end
+end
+
+-- For /evento (evento.luau), of the meeting that player is by: how far it is, or nil with none there.
+local function by(p: number): Show?
+    for _, s in shows do if apart(s, p) < WIDE then return s end end
+    return nil :: Show?
+end
+function S.near(p: number): string?
+    local s = by(p)
+    return if s then s.state else nil
+end
+-- There they are: that player looks their way, and has a word from them now, whenever the last one was.
+function S.meets(p: number)
+    local s = by(p)
+    local x, y, z = core.player_pos(p)
+    if s == nil or x == nil then return end
+    local dx, dz = s.x - x, s.z - z
+    local far = math.max(math.sqrt(dx * dx + dz * dz), 0.1)
+    core.player_place(p, x, y, z, dx / far, 0, dz / far)
+    s.called = -100000
+end
+function S.opens(p: number)
+    local s, play = by(p), PLAY
+    if s and play and play.opens and s.state ~= "talking" and s.state ~= "going" then play.opens(s, p) end
+end
+-- Up to them, whoever has stopped too far to be spoken to, if there is room to stand. (An arena puts them back at its start.)
+function S.closer(p: number)
+    local s, play = by(p), PLAY
+    if s == nil or play == nil or apart(s, p) <= 6.5 then return end
+    local at = play.spot
+    if at and (at.from[1] - s.x) ^ 2 + (at.from[2] - s.y) ^ 2 + (at.from[3] - s.z) ^ 2 < 6.5 ^ 2 then return S.brings(p) end
+    local x, y, z = S.at(s, { math.min(play.near, 5) - 0.8, 0 })
+    local cx, cy, cz = math.floor(x), math.floor(y + 0.01), math.floor(z)
+    if core.node_solid(core.get_block(cx, cy - 1, cz)) and not core.node_solid(core.get_block(cx, cy, cz)) and not core.node_solid(core.get_block(cx, cy + 1, cz)) then
+        core.player_place(p, x, y, z, -s.dx, 0, -s.dz)
     end
 end
 
@@ -399,6 +440,12 @@ local function chases(play: Play, s: Show)
             end
         end
     end
+end
+
+-- Nobody hits that player while they wait to find them.
+function S.calms(p: number)
+    local s, play = by(p), PLAY
+    if s and play then chases(play, s) end
 end
 
 function S.tick()

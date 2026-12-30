@@ -2802,3 +2802,5 @@ Cento = Cento
 # --- la casa (games/casa) ---
 Outer door = Uscio
 miccia:bracciale = Congegno di Bruno
+/evento {} 1-{} = /evento {} 1-{}
+/evento {} | torna = /evento {} | torna

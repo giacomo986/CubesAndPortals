@@ -180,15 +180,34 @@ local function comes(): boolean
     return true
 end
 local shaken = 0.0                             -- until then the button does nothing more
+local was: boolean? = nil                      -- seen over again: how the wall was, and will be after
+local function shakes(x: number, y: number, z: number)
+    shaken = A.clock + SHAKES + 1
+    A.tell(0, "disturbo", SHAKES, x, y, z)
+    A.tell(0, "scossa", 0.35)
+    A.sound("disturbo", x, y, z)
+end
+-- For an admin (mods/miccia's /evento): all of it again before the wall, whatever has been done here, and the wall as it was after.
+function V.again(p: number)
+    if O.part ~= 0 then
+        A.tell(p, "avviso", "Qui adesso si combatte. Prima finisci lo scontro.")
+        return
+    end
+    if was == nil then was = S.is("muro") end
+    V.sets(false)
+    core.player_place(p, 1, FLOOR, 76, 0, 0, 1)
+    shakes(L.ARMA.pulsante[1] + 1.1, L.ARMA.pulsante[2] + 0.5, L.ARMA.pulsante[3] + 0.5)
+    state, since, caller = "shaking", A.clock, p
+end
+core.event.on("core:world_ready", function()
+    pcall(function() core.event.on("miccia:shows", function(ev) if ev.what == "laboratorio" then V.again(ev.player) end end) end)
+end)
 table.insert(R.used, function(p: number, _: number, x: number, y: number, z: number): boolean
     local b = L.ARMA.pulsante
     if x ~= b[1] or y ~= b[2] or z ~= b[3] then return false end
     A.sound("scatto", x + 1, y + 0.5, z + 0.5)
     if state ~= "" or A.clock < shaken then return true end
-    shaken = A.clock + SHAKES + 1
-    A.tell(0, "disturbo", SHAKES, x + 1.1, y + 0.5, z + 0.5)
-    A.tell(0, "scossa", 0.35)
-    A.sound("disturbo", x + 1, y + 0.5, z + 0.5)
+    shakes(x + 1.1, y + 0.5, z + 0.5)
     if S.is("muro") or O.part ~= 0 or not S.is("dado") then
         A.tell(p, "avviso", "Il laboratorio trema. Questa volta non esce nessuno.")
     else
@@ -286,6 +305,11 @@ function V.step(_: number)
         clears()
         rift(false)
         state = ""
+        if was ~= nil then
+            local whole = not was
+            was = nil
+            if whole then V.sets(false) end
+        end
     end
 end
 return V

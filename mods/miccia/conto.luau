@@ -31,10 +31,11 @@ core.event.define("miccia:has", { fields = { place = "string" }, cancellable = f
 -- `last` the highest they ever heard, their own or somebody else's.
 type Record = { got: { [string]: number }, seen: { [string]: boolean }, last: number }
 
-local function key(player: number): string       -- at most 64 bytes
+function C.key(player: number): string           -- at most 64 bytes
     local id = string.gsub(core.player_key(player), ":", "")
     return string.sub(if id ~= "" then id else "name:" .. core.player_name(player), 1, 64)
 end
+local key = C.key
 -- Read each time: another world may have written it since.
 local function read(player: number): Record
     local r: Record = { got = {}, seen = {}, last = 0 }
@@ -69,6 +70,7 @@ local function places(r: Record): { typeof(PLACES[1]) }
     return out
 end
 function C.has(place: string) core.shared_storage_set("has:" .. place, "1") end
+function C.there(place: string): boolean return core.shared_storage_get("has:" .. place) == "1" end
 core.event.on("miccia:has", function(ev)
     C.has(ev.place)
     -- A plaza with the wasteland's gate is the whole game's, and in it are two worlds with no gate.
