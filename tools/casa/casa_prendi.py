@@ -8,8 +8,8 @@ def get(u,p=None):
 def model(a,res='2k'):
     d=OUT+'m/'+a; 
     if os.path.exists(d+'/ok'): return a+' gia'
-    f=json.loads(get('https://api.polyhaven.com/files/'+a))['gltf']; r=res if res in f else '1k'
-    g=f[r]['gltf']; get(g['url'],d+'/'+a+'.gltf')
+    f=json.loads(get('https://api.polyhaven.com/files/'+a)); k='gltf' if 'gltf' in f else 'blend'; f=f[k]; r=res if res in f else '1k'   # the books come as a .blend only
+    g=f[r][k]; get(g['url'],d+'/'+a+'.'+k)
     for n,i in g['include'].items():
         assert '..' not in n and not n.startswith('/'); get(i['url'],d+'/'+n)
     open(d+'/ok','w').write('ok'); return a

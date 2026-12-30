@@ -18,6 +18,10 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
   strada, altri vanno cercati. Il numero della bomba conta gli incontri fatti, in qualunque ordine; vale anche per il laboratorio e
   per la cripta. `/prove` e il diario dicono quali hai visto e quanti ne mancano. Le case del quartiere delle Backrooms con la luce
   accesa si riconoscono dalla strada: hanno le finestre illuminate.
+- **Pepe si presenta una volta sola.** Prima contava solo un incontro visto fino in fondo: chi andava via a metà si risentiva «Io sono
+  Pepe, detto Miccia» nel mondo dopo, e nel sandbox lo diceva sempre. Ora basta averlo sentito una volta, in qualunque mondo.
+- **Bruno si ripara e tossisce come si deve.** Quando si accuccia le mani stanno sulla testa, e sbircia; quando tossisce il pugno
+  segue la bocca, senza passare dal collo. `/evento valle` comincia anche se davanti c'è la buca di una granata.
 - **Un finale per chi li trova tutti.** Dopo l'ultima battaglia e le nozze, Pepe e Bruno arrivano nel sandbox con la prova numero
   cento. Quello che ne esce resta lì, sospeso sopra il prato. Poi ogni tanto si rifanno vivi, e il numero va avanti.
 - **Una casa che non è fatta di cubi.** Alla fine di quel finale Bruno ti dà il suo congegno. Tenuto in mano, il tasto destro apre una

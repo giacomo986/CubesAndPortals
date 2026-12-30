@@ -23,13 +23,14 @@ local C = {}
 
 core.event.define("miccia:asks", { fields = { place = "string", players = "string" }, cancellable = false })
 core.event.define("miccia:number", { fields = { place = "string", pepe = "string", bruno = "string",
-    pepe_sound = "string", pepe_ticks = "number", bruno_sound = "string", bruno_ticks = "number" }, cancellable = false })
+    pepe_sound = "string", pepe_ticks = "number", bruno_sound = "string", bruno_ticks = "number", knows = "boolean" }, cancellable = false })
 core.event.define("miccia:met", { fields = { player = "number", place = "string" }, cancellable = false })
 core.event.define("miccia:has", { fields = { place = "string" }, cancellable = false })
 
 -- `got` the number each place was given, `seen` those they saw to the end,
--- `last` the highest they ever heard, their own or somebody else's.
-type Record = { got: { [string]: number }, seen: { [string]: boolean }, last: number }
+-- `last` the highest they ever heard, their own or somebody else's, `knows` that
+-- the two have said who they are, even if the rest was never heard.
+type Record = { got: { [string]: number }, seen: { [string]: boolean }, last: number, knows: boolean }
 
 function C.key(player: number): string           -- at most 64 bytes
     local id = string.gsub(core.player_key(player), ":", "")
@@ -38,12 +39,14 @@ end
 local key = C.key
 -- Read each time: another world may have written it since.
 local function read(player: number): Record
-    local r: Record = { got = {}, seen = {}, last = 0 }
+    local r: Record = { got = {}, seen = {}, last = 0, knows = false }
     for name, value in string.gmatch(core.shared_storage_get(key(player)), "([%w_]+)=([%d%.%+]+)") do
         if name == nil or value == nil then continue end
         local n = tonumber((string.gsub(value, "%+", ""))) or 0
         if name == "last" then
             r.last = n
+        elseif name == "knows" then
+            r.knows = true
         else
             r.got[name] = n
             if string.sub(value, -1) == "+" then r.seen[name] = true end
@@ -57,6 +60,7 @@ local function write(player: number, r: Record)
         local n = r.got[p.key]
         if n then table.insert(out, `{p.key}={n}{if r.seen[p.key] then "+" else ""}`) end
     end
+    if r.knows then table.insert(out, "knows=1") end
     if r.seen.cento then table.insert(out, "cento=100+") end      -- the end (cento.luau): no place, and in no count of them
     core.shared_storage_set(key(player), table.concat(out, ";"))
 end
@@ -81,6 +85,19 @@ core.event.on("miccia:has", function(ev)
 end)
 
 function C.seen(player: number, place: string): boolean return read(player).seen[place] == true end
+-- Who the two are is said once, whatever was heard after it.
+function C.knows(player: number): boolean
+    local r = read(player)
+    if r.knows then return true end
+    for _ in r.seen do return true end
+    return false
+end
+function C.told(player: number)
+    local r = read(player)
+    if r.knows then return end
+    r.knows = true
+    write(player, r)
+end
 -- How many they have seen, and how many there are.
 function C.found(player: number): (number, number)
     local r, n = read(player), 0
@@ -185,8 +202,10 @@ core.event.on("miccia:asks", function(ev)
     for n in string.gmatch(ev.players, "%d+") do table.insert(list, tonumber(n) or 0) end
     local pepe, bruno = C.lines(C.number(ev.place, list))
     local p, b = V.pepe[`Prova numero <{pepe}>!`], V.bruno[`<{bruno}>.`]
+    local knows = #list > 0                    -- all of them, who the two are
+    for _, q in list do knows = knows and C.knows(q) end
     core.event.emit("miccia:number", { place = ev.place, pepe = pepe, bruno = bruno,
-        pepe_sound = if p then p.sound else "", pepe_ticks = if p then p.ticks else 0, bruno_sound = if b then b.sound else "", bruno_ticks = if b then b.ticks else 0 })
+        pepe_sound = if p then p.sound else "", pepe_ticks = if p then p.ticks else 0, bruno_sound = if b then b.sound else "", bruno_ticks = if b then b.ticks else 0, knows = knows })
 end)
 core.event.on("miccia:met", function(ev) C.met(ev.player, ev.place) end)
 

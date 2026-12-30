@@ -18,6 +18,10 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   and the Shoal. Some can be seen from the road, others must be looked for. The bomb's number counts the meetings you have had, in
   whatever order; the laboratory and the crypt count too. `/prove` and the diary say which you have seen and how many are missing. The
   Backrooms suburb's houses with their light on can be told from the street: their windows are lit.
+- **Pepe says who he is only once.** It used to take a meeting seen to the end: whoever left halfway heard "Io sono Pepe, detto
+  Miccia" again in the next world, and in the sandbox he always said it. Now hearing it once is enough, in any world.
+- **Bruno takes shelter and coughs properly.** When he crouches his hands stay on his head, and he peeks; when he coughs the fist
+  follows his mouth instead of going through his neck. `/evento valle` starts even with a shell crater in front.
 - **An ending for whoever finds them all.** After the last battle and the wedding, Pepe and Bruno come to the sandbox with test number
   one hundred. What comes out of it stays there, hanging over the grass. After that they turn up now and then, and the number goes on.
 - **A house that is not made of cubes.** At the end of that ending Bruno gives you his device. Held, a right click opens a door onto a

@@ -18,6 +18,10 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   se veem da estrada, outros é preciso procurar. O número da bomba conta os encontros feitos, em qualquer ordem; vale também para o
   laboratório e para a cripta. `/prove` e o diário dizem quais você viu e quantos faltam. As casas do bairro das Backrooms com a luz
   acesa se reconhecem da rua: têm as janelas iluminadas.
+- **Pepe apresenta-se uma vez só.** Antes só contava um encontro visto até ao fim: quem saía a meio voltava a ouvir "Io sono Pepe,
+  detto Miccia" no mundo seguinte, e no sandbox ele dizia-o sempre. Agora basta tê-lo ouvido uma vez, em qualquer mundo.
+- **Bruno protege-se e tosse como deve ser.** Quando se agacha as mãos ficam na cabeça, e espreita; quando tosse o punho segue a
+  boca, sem passar pelo pescoço. `/evento valle` começa mesmo com a cratera de uma granada à frente.
 - **Um final para quem encontra todos.** Depois da última batalha e do casamento, Pepe e Bruno chegam ao sandbox com o teste número cem.
   O que sai dele fica ali, suspenso sobre a grama. Depois reaparecem de vez em quando, e o número continua.
 - **Uma casa que não é feita de cubos.** No fim desse final, Bruno lhe dá o aparelho dele. Na mão, o botão direito abre uma porta para

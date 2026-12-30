@@ -59,3 +59,14 @@ t quatrefoil_jacquard_fabric 2k
 t oak_veneer_01 2k
 t square_tiles_02 2k
 h meadow_2 4k
+m bronze_ray_statue 1k
+m dutch_ship_medium 1k
+m cassette_player 1k
+m small_plastic_torch 1k
+m pocket_watch 1k
+m gamepad 1k
+m rusted_spade_01 1k
+m cheiridopsis_succulent 1k
+m can_rusted 1k
+m wine_barrel_01 1k
+m dandelion_01 1k

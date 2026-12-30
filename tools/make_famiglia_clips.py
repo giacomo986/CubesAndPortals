@@ -63,13 +63,38 @@ def guarda(t):
                   hand_L=(-.20, .60, .12), hand_R=(.20, .60, .12), elbow_L=(-1, -.3, -.4), elbow_R=(1, -.3, -.4))
 
 
-def riparo(t):
-    """Down, and both arms over his head."""
-    k = ease(t, 0, .22)
-    q = .010 * math.sin(t * 60) * k
-    return stands(seat=(q, .53 - .27 * k, -.08 * k), hips=(-28 * k,), spine=(-24 * k,), chest=(-18 * k,), neck=(-10 * k,), head=(-18 * k,),
-                  hand_L=mix((-.27, .52, .05), (-.05, .86, .02), k), hand_R=mix((.27, .52, .05), (.05, .88, .02), k), elbow_L=(-1, .1, .8 * k), elbow_R=(1, .1, .8 * k),
-                  foot_L=(-.13, SOLE, .06), foot_R=(.13, SOLE, -.10), knee_L=(-.3, .5, 1), knee_R=(.3, .5, 1), sole_R=(-24 * k, -10))
+# Where their wrists are on their heads, from the head's joint: at the sides, high up and to the back; and which way the
+# fingers go, over it. Pepe's hair is all round his, and his hands are in it.
+CROWN = {"pepe": ((.35, .34, -.10), (-1, .1, -.2)), "bruno": ((.155, .29, -.09), (-1, .1, -.3))}
+PEEK = {"pepe": (1.45, 4.2, 7.0), "bruno": (1.85, 4.8, 7.7)}  # seconds: not both at once
+SHELTER = 10.0                                                # longer than any scene keeps them down (the valley, 7): the game plays a clip over and over
+
+
+def riparo(who):
+    """Down he goes and curls up, hands over his head and forearms by his face; a look from under them now and then, and down again.
+    The hands are held to the head (on_), so they are on it however he bends."""
+    (x, y, z), (fx, fy, fz) = CROWN[who]
+
+    def made(t):
+        s = t * SHELTER
+        start = bump(s, 0, .20)                              # it takes him by surprise: shoulders up, hands half way
+        down = ease(s, .08, .40) + .10 * bump(s, .30, .62)
+        hands = ease(s, .10, .46)
+        round_ = bump(s, .10, .46)                           # by the outside, not through his face
+        tight = bump(s, .95, 1.35)
+        look = sum(ease(s, at, at + .22) - ease(s, at + .55, at + .75) for at in PEEK[who])
+        shake = math.sin(s * 7 * TAU) * .006 * ease(s, .40, .60) * (1 - .6 * look)
+        curl = down + .08 * tight - .14 * look
+        out = {}
+        for side, w in (("L", -1), ("R", 1)):
+            out["hand_" + side] = add(mix((.27 * w, .52, .05), (.34 * w, .86, .22), hands), (.08 * w * round_, 0, .10 * round_ + .05 * start))
+            out["on_" + side] = ("head", (x * w, y - .02 * tight, z), hands)
+            out["fingers_" + side] = ("head", (fx * w, fy, fz), (.60 - .42 * look) * ease(s, .26, .50))
+            out["elbow_" + side] = mix((.6 * w, -.2, -1), ((.45 - .2 * tight) * w, -.75, .8), hands)
+        return stands(seat=(shake, .53 + .015 * start - .30 * curl, -.10 * curl), hips=(4 * start - 16 * curl, 0, 2 * look), spine=(-20 * curl,), chest=(3 * start - 20 * curl,),
+                      neck=(5 * start - 8 * curl,), head=(8 * start - 10 * down + 28 * look, 16 * look, shake * 200),
+                      foot_L=(-.15, SOLE, .10), foot_R=(.15, SOLE + .04 * min(1, down), -.10), knee_L=(-.55, .4, 1), knee_R=(.55, .4, 1), sole_R=(-24 * min(1, down), -10), **out)
+    return made
 
 
 def vola(t):
@@ -85,12 +110,19 @@ def vola(t):
                   knee_L=(-.4, 1, .3), knee_R=(.4, 1, .3), sole_L=(50, 10), sole_R=(50, -10))
 
 
-def tossisce(t):
-    """On his feet, all smoke: a fist to his mouth, a hand waving it off."""
-    c = max(0.0, math.sin(t * 3 * TAU)) * (1 if t < .66 else 0)
-    w = math.sin(t * 5 * TAU)
-    return stands(seat=(0, .50 - .015 * c, -.03), hips=(-8 - 5 * c,), spine=(-8 - 6 * c,), chest=(-6 - 6 * c,), neck=(-4,), head=(-6 - 8 * c,),
-                  hand_R=(.03, .98 - .02 * c, .20), elbow_R=(1, -.6, .1), hand_L=(-.34 + .12 * w, 1.10, .30), elbow_L=(-1, -.6, 0), foot_L=(-.14, SOLE, .06), foot_R=(.14, SOLE, -.06))
+# The fist before their mouths, from the head's joint, and the other hand, that waves the smoke off, before the face.
+MOUTH = {"pepe": (.05, .10, .27), "bruno": (.05, .06, .25)}
+
+
+def tossisce(who):
+    """On his feet, all smoke: a fist to his mouth, a hand waving it off. The fist goes where the mouth goes (on_)."""
+    def made(t):
+        c = max(0.0, math.sin(t * 3 * TAU)) * (1 if t < .66 else 0)
+        w = math.sin(t * 5 * TAU)
+        return stands(seat=(0, .50 - .015 * c, -.03), hips=(-8 - 5 * c,), spine=(-8 - 6 * c,), chest=(-6 - 6 * c,), neck=(-4,), head=(-6 - 8 * c,),
+                      hand_R=(.10, 1.0, .40), on_R=("head", MOUTH[who], 1), elbow_R=(1, -.9, .25), fingers_R=("head", (-1, .15, .1), .5),
+                      hand_L=(-.36 + .11 * w, 1.10, .42), elbow_L=(-1, -.8, .1), foot_L=(-.14, SOLE, .06), foot_R=(.14, SOLE, -.06))
+    return made
 
 
 def esulta(t):
@@ -102,7 +134,7 @@ def esulta(t):
 
 
 CLIPS = (("bom_martella", .8, martella, 28, True), ("bom_apre", 1.4, apre, 36, False), ("bom_tira_a", 1.2, tira(1), 32, True), ("bom_tira_b", 1.2, tira(-1), 32, True),
-         ("bom_guarda", .5, guarda, 16, True), ("bom_riparo", 3.0, riparo, 60, False), ("bom_vola", 2.2, vola, 56, False), ("bom_tossisce", 1.8, tossisce, 48, True),
+         ("bom_guarda", .5, guarda, 16, True), ("bom_riparo", SHELTER, riparo, 250, False), ("bom_vola", 2.2, vola, 56, False), ("bom_tossisce", 1.8, tossisce, 48, True),
          ("bom_esulta", 1.0, esulta, 28, True))
 
 
@@ -148,7 +180,8 @@ def main():
     for who in ("pepe", "bruno"):
         m = Own(f"{SOGLIA}/{who}.gltf", f"famiglia_{who}.bin", "bom_")
         for one in CLIPS:
-            m.write(*one)
+            name, long, make, *more = one
+            m.write(name, long, make(who) if make in (riparo, tossisce) else make, *more)
         m.save()
         print(who, [len(b) for b in m.bins])
 

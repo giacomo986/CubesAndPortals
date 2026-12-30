@@ -126,8 +126,18 @@ class Body(Rig):
             names = [f"{b}_{s}" for b in ("upper_arm", "forearm", "hand")]
             root = add(at["chest"], spun(q["chest"], add(self.at[names[0]], self.at["chest"], -1)))
             pole = flip(p.get("elbow_" + s, (x * .7, -1, -.35)))
-            q[names[0]], q[names[1]] = self.limb(q["chest"], root, names, flip(p["hand_" + s]), pole, False, .05)
+            to = flip(p["hand_" + s])
+            if "on_" + s in p:          # a hand on himself: the bone, the place from its joint as it is turned, and how much of the way there
+                bone, place, k = p["on_" + s]
+                to = add(to, add(add(at[bone], spun(q[bone], flip(place))), to, -1), k)
+            q[names[0]], q[names[1]] = self.limb(q["chest"], root, names, to, pole, False, .05)
             q[names[2]] = mul(q[names[1]], bent(*p.get("wrist_" + s, (0,))))
+            if "fingers_" + s in p:     # the way they point, as that bone is turned, and how much of the way there
+                bone, way, k = p["fingers_" + s]
+                now, way = spun(q[names[2]], (0, -1, 0)), unit(spun(q[bone], flip(way)))
+                axis = cross(now, way)
+                if dot(axis, axis) > 1e-9:
+                    q[names[2]] = mul(about(unit(axis), k * math.degrees(math.acos(max(-1, min(1, dot(now, way)))))), q[names[2]])
             names = [f"{b}_{s}" for b in ("thigh", "shin", "foot")]
             root = add(at[HIPS], spun(q[HIPS], add(self.at[names[0]], self.at[HIPS], -1)))
             pole = flip(p.get("knee_" + s, (x * .45, .6, 1)))

@@ -256,10 +256,20 @@ function S.closer(p: number)
     if s == nil or play == nil or apart(s, p) <= 6.5 then return end
     local at = play.spot
     if at and (at.from[1] - s.x) ^ 2 + (at.from[2] - s.y) ^ 2 + (at.from[3] - s.z) ^ 2 < 6.5 ^ 2 then return S.brings(p) end
-    local x, y, z = S.at(s, { math.min(play.near, 5) - 0.8, 0 })
-    local cx, cy, cz = math.floor(x), math.floor(y + 0.01), math.floor(z)
-    if core.node_solid(core.get_block(cx, cy - 1, cz)) and not core.node_solid(core.get_block(cx, cy, cz)) and not core.node_solid(core.get_block(cx, cy + 1, cz)) then
-        core.player_place(p, x, y, z, -s.dx, 0, -s.dz)
+    -- Shells may have dug the ground in front of them: then as near to that as there is ground, a step or two aside, up or down.
+    local far = math.min(play.near, 5) - 0.8
+    for _, up in { 0, 1, -1, -2 } do
+        for _, off in { { 0, 0 }, { 0, 1 }, { 0, -1 }, { -1, 0 }, { -1, 1 }, { -1, -1 }, { 0, 2 }, { 0, -2 }, { -1, 2 }, { -1, -2 } } do
+            local x, y, z = S.at(s, { far + off[1], off[2] })
+            y += up
+            local cx, cy, cz = math.floor(x), math.floor(y + 0.01), math.floor(z)
+            if core.node_solid(core.get_block(cx, cy - 1, cz)) and not core.node_solid(core.get_block(cx, cy, cz)) and not core.node_solid(core.get_block(cx, cy + 1, cz)) then
+                local dx, dz = s.x - x, s.z - z
+                local d = math.max(math.sqrt(dx * dx + dz * dz), 0.1)
+                core.player_place(p, x, y, z, dx / d, 0, dz / d)
+                return
+            end
+        end
     end
 end
 
@@ -276,7 +286,8 @@ end
 -- To whoever has never met them, wherever it happens.
 S.WHO = {
     { who = "pepe", look = "scared", say = "Ehi! C'è qualcuno. Da quanto sei lì?" },
-    { who = "pepe", look = "happy", say = "Io sono Pepe, detto Miccia. Lui è Bruno." },
+    { who = "pepe", look = "happy", say = "Io sono Pepe, detto Miccia. Lui è Bruno.",
+        run = function(scene) for _, q in T.with(scene) do C.told(q) end end },
     { who = "bruno", to = "pepe", look = "plain", say = "Miccia ti ci chiami solo tu." },
 } :: { T.Step }
 -- Where the next one is: said for whoever the scene is played to, as it is reached.
@@ -367,7 +378,7 @@ local function begins(play: Play, s: Show, p: number)
     for _, q in core.players() do if q ~= p and apart(s, q) < 12 then table.insert(there, q) end end
     s.with = there
     s.number = if play.counts then play.counts(there) else C.number(play.place, there)
-    local new = C.found(p) == 0
+    local new = not C.knows(p)
     T.start(p, s.actors, play.steps(s, new), function(scene, whole)
         if s.told then
             for _, q in T.with(scene) do
