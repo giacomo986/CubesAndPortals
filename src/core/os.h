@@ -48,6 +48,10 @@ std::string local_ipv4();
 // one for a program that has none (the client, the launcher).
 int run_shell(const std::string &cmd, std::string *out = nullptr);
 
+// The calling thread runs when nothing else wants the processor: for work
+// nobody is waiting for by the frame.
+void this_thread_gives_way();
+
 // `host` as a dotted IPv4 (ENet speaks IPv4), empty when it does not resolve.
 // Blocks for as long as the resolver takes.
 std::string resolve_ipv4(const std::string &host);

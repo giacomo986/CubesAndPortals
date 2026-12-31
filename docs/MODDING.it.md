@@ -1125,8 +1125,12 @@ vede, con dei raggi).
 **Specchi.** Dentro un pass, `core.render.mirror(x, y, z, yaw, w, h)` appende uno specchio: un rettangolo
 in piedi `w` per `h` attorno a `x, y, z`, rivolto lungo `yaw` come uno schermo, che mostra ciò che ha davanti
 come lo vedrebbe l'occhio da lì -- la stanza, le creature, il giocatore davanti, anche in prima persona.
-Il motore disegna i due più vicini davanti all'occhio a ogni fotogramma, profondi 64 nodi; uno specchio
-visto da dietro, oltre quei due, o dentro l'immagine di un altro specchio è argento liscio. `mods/mirrors` è l'esempio.
+Il motore disegna i due più vicini fra quelli in vista a ogni fotogramma, profondi 64 nodi, anche se sono in
+un mondo guardato attraverso un portale; uno specchio visto da dietro, oltre quei due, dentro l'immagine di
+un altro specchio, sullo schermo di una telecamera, o attraverso un portale e poi un altro è argento liscio,
+e così ognuno per il primo fotogramma in cui è disegnato. Nello specchio c'è anche il mondo oltre un
+portale, per le due aperture che ne occupano di più; le altre sono disegnate chiuse, e uno specchio visto
+attraverso un portale mostra solo quello, dall'altro lato. `mods/mirrors` è l'esempio.
 
 **Scritte nel mondo.** Dentro una passata, `core.render.text(text, x, y, z, yaw, size, r, g, b, a, max_w,
 max_h)` scrive `text` con il font del gioco su un piano verticale: le righe (separate da `\n`) ognuna

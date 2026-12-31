@@ -301,13 +301,15 @@ struct ServerState {
     // rooms (core.room_portal_*, src/server/room_portals.h), its own
     // destination kept in lent_away until it is placed again; past them the
     // room portals and the portals to other servers share what is left.
-    // dyn_at: the room portal that has each mouth, by name.
+    // dyn_at: the room portal that has each mouth, by name; dyn_near: when a
+    // player was last near each that has one.
     int             static_mouths = -1;
     bool            parked[net::kMaxMouths] = {};
     bool            lent[net::kMaxMouths]   = {};
     net::PortalAway lent_away[net::kMaxMouths];
     std::string     dyn_at[net::kMaxMouths];
     std::string     dyn_applied[net::kMaxMouths];
+    std::unordered_map<std::string, std::chrono::steady_clock::time_point> dyn_near;
     uint8_t         own_sign[net::kSignPublicBytes] = {};   // the key every room of this server signs with
 
     // Seats taken or left by a mod (core.ride), decided at the call and sent
@@ -1833,13 +1835,20 @@ void release_mouth(ServerState &s, int k)
     }
 }
 
+// How long a mouth stays with a portal nobody is near any more.
+constexpr std::chrono::seconds kMouthKept{3};
+
 // Every tick: which portals between rooms (src/server/room_portals.h) have a
 // mouth. Wanted are the linked ones with a player within kPortalNear of either
 // end, nearest first, one that has a mouth a little ahead of one that has not;
 // there is a mouth for as many as the world has to spare -- the ones past its
 // own that no portal to another server holds, and its own that a mod parked
-// (core.portal_park). The rest give theirs back. A mouth is an opening only
-// once the far end has one too: until then it is kept, and leads nowhere.
+// (core.portal_park). The rest give theirs back, once nobody has been near for
+// kMouthKept: a player going through is for a moment in neither room, and every
+// mouth of both was taken away and given again -- the door just come out of was
+// a hole and then a green whirl (the house's, 2026-12-31). A mouth is an
+// opening only once the far end has one too: until then it is kept, and leads
+// nowhere.
 //
 // The wire wants the mouths without a gap (net::Portals), so past the world's
 // own the highest moves down into a hole; called before and after the portals
@@ -1882,8 +1891,17 @@ void schedule_mouths(ServerState &s)
     };
 
     std::vector<std::pair<float, const roomp::Item *>> wanted;
-    for (const roomp::Item &it : items)
-        if (it.key <= kPortalNear) wanted.emplace_back(it.key - (mouth_of(it.name) >= 0 ? 8.0f : 0.0f), &it);
+    const auto now = std::chrono::steady_clock::now();
+    for (const roomp::Item &it : items) {
+        const bool has = mouth_of(it.name) >= 0;
+        if (it.key <= kPortalNear) {
+            wanted.emplace_back(it.key - (has ? 8.0f : 0.0f), &it);
+            s.dyn_near[it.name] = now;
+        } else if (const auto last = s.dyn_near.find(it.name);
+                   has && last != s.dyn_near.end() && now - last->second < kMouthKept) {
+            wanted.emplace_back(kPortalNear, &it);   // after all those somebody is near
+        }
+    }
     std::sort(wanted.begin(), wanted.end(),
               [](const auto &a, const auto &b) { return a.first != b.first ? a.first < b.first : a.second->name < b.second->name; });
 
@@ -1910,6 +1928,7 @@ void schedule_mouths(ServerState &s)
         for (const auto &w : wanted) keep = keep || w.second->name == s.dyn_at[k];
         if (!keep) {
             std::printf("        mouths: %d given back by %s\n", k, s.dyn_at[k].c_str());
+            s.dyn_near.erase(s.dyn_at[k]);
             release_mouth(s, k);
         }
     }
@@ -1966,6 +1985,11 @@ void schedule_mouths(ServerState &s)
         if (s.dyn_at[k].empty()) continue;
         const roomp::Item *it = item(s.dyn_at[k]);
         if (it == nullptr) continue;
+        // Closed and set again under its name between two ticks, a portal is a
+        // new one to the table and has no mouth there, while here it never
+        // lost it: the far room took its own opening away, for good (the
+        // house's door put down a second time, 2026-12-31).
+        if (it->index != k) roomp::took(room, it->name, k);
         char desc[256];
         std::snprintf(desc, sizeof(desc), "%s|%d|%.3f %.3f %.3f %d %d %.3f %.3f %d", it->far_room.c_str(), it->far_index,
                       (double)it->shape.center.x, (double)it->shape.center.y, (double)it->shape.center.z,

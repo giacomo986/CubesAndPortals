@@ -91,6 +91,11 @@ public:
     // Reads and verifies. Returns false for absent, unreadable, or wrong.
     bool load(const ContentHash &hash, std::vector<uint8_t> &out);
 
+    // The same for a thread of its own (client/render/model_reader.h): out of
+    // the cache at `dir`, checked against its hash, nothing counted and nothing
+    // thrown out. One that turns out spoilt is load()ed after, which does.
+    static bool read(const std::string &dir, const ContentHash &hash, std::vector<uint8_t> &out);
+
     // Writes, after checking the bytes hash to the key. A caller that passes
     // mismatched arguments is a caller that just took a server at its word.
     bool store(const ContentHash &hash, const std::vector<uint8_t> &bytes, std::string &err);
@@ -163,7 +168,8 @@ public:
     void evict_to(size_t target);
 
 private:
-    std::string path_for(const ContentHash &hash) const;
+    static std::string path_in(const std::string &dir, const ContentHash &hash);
+    std::string path_for(const ContentHash &hash) const { return path_in(m_dir, hash); }
 
     // Counts what is on disk and, on the way, drops anything that is not a
     // file this cache would have written.

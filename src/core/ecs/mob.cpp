@@ -99,11 +99,14 @@ bool walk_the_way(const World &world, const NodeRegistry &reg, const MobKind &k,
     }
 
     // Past the cells already stood in: over the middle of one, with the feet
-    // at its floor -- which for a cell up a ladder means having climbed to it.
+    // in it -- which for a cell up a ladder means having climbed to it, and on
+    // a chest or a field, whose top is just under the next cell, being up there:
+    // held to 0.8, whoever walked over a chest went back and forth about its
+    // middle, facing one way and the other, until the next plan.
     while (b.next_cell < b.path.size()) {
         const PathCell &c = b.path[b.next_cell];
         const float dx = (double)c.x + 0.5f - p.x, dz = (double)c.z + 0.5f - p.z;
-        if (dx * dx + dz * dz < 0.35f * 0.35f && p.y > (float)c.y - 0.3f && p.y < (float)c.y + 0.8f)
+        if (dx * dx + dz * dz < 0.35f * 0.35f && p.y > (float)c.y - 0.3f && p.y < (float)c.y + 1.0f)
             ++b.next_cell;
         else
             break;

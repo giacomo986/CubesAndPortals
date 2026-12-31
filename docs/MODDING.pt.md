@@ -1039,8 +1039,12 @@ câmera vê o servidor não sabe (`mods/cameras` calcula sozinho o que vê, com 
 **Espelhos.** Dentro de um pass, `core.render.mirror(x, y, z, yaw, w, h)` pendura um espelho: um retângulo
 em pé `w` por `h` em torno de `x, y, z`, virado para `yaw` como uma tela, que mostra o que está à frente
 dele como o olho o veria ali -- a sala, as criaturas, o jogador diante dele, também em primeira pessoa.
-O motor desenha os dois mais próximos à frente do olho a cada quadro, a 64 nós de profundidade; um espelho
-visto por trás, além desses dois, ou dentro da imagem de outro espelho é prata lisa. `mods/mirrors` é o exemplo.
+O motor desenha os dois mais próximos entre os que estão à vista a cada quadro, a 64 nós de profundidade,
+também quando estão em um mundo olhado através de um portal; um espelho visto por trás, além desses dois,
+dentro da imagem de outro espelho, na tela de uma câmera, ou através de um portal e depois de outro é prata
+lisa, e assim é cada um no primeiro quadro em que é desenhado. No espelho está também o mundo além de um
+portal, para as duas aberturas que ocupam mais espaço nele; as outras são desenhadas fechadas, e um espelho
+visto através de um portal mostra só esse, do outro lado. `mods/mirrors` é o exemplo.
 
 **Palavras no mundo.** Dentro de um pass, `core.render.text(text, x, y, z, yaw, size, r, g, b, a,
 max_w, max_h)` escreve `text` com a fonte do jogo num plano em pé, com as linhas (separadas por

@@ -65,9 +65,11 @@ public:
                        float fov_y, float aspect, float z_near, float z_far,
                        bool to_screen = false);
 
-    // Pass 2: the opening itself, sampling link.rt at screen position.
+    // Pass 2: the opening itself, sampling link.rt at screen position. `into`
+    // is the target being drawn to when it is not the screen (a mirror's
+    // picture): smaller than the screen, its pixels are not the screen's.
     void draw_opening(const PortalLink &link, Vec3 cam_pos,
-                      const Mat4 &projection, const Mat4 &view);
+                      const Mat4 &projection, const Mat4 &view, gfx_rt into = gfx_rt{0});
 
     // An opening that leads nowhere: across its doorway's mouth an animated
     // membrane in `rgb` -- blue or orange for a portal gun's end, green for a
@@ -244,7 +246,7 @@ private:
                      float z_near, float z_far, int depth);
 
     void draw_opening_from(const PortalLink &link, gfx_rt source, Vec3 cam_pos,
-                           const Mat4 &projection, const Mat4 &view);
+                           const Mat4 &projection, const Mat4 &view, gfx_rt into);
 
     // The deepest level, with no target left to sample. See the definition.
     void draw_opening_terminal(const PortalLink &link, Vec3 cam_pos, const Mat4 &projection,

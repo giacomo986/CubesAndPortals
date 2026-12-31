@@ -177,6 +177,11 @@ typedef enum gfx_filter {
 
 gfx_texture gfx_texture_create(const void *pixels, int w, int h, gfx_pixel_format fmt,
                                gfx_filter filter);
+// The same in three steps, for one too big to be sent between two frames: its
+// place on the card, with nothing in it; its rows, by gfx_texture_update; then
+// how it is sampled, with the smaller copies made from what is there by now.
+gfx_texture gfx_texture_reserve(int w, int h, gfx_pixel_format fmt);
+void        gfx_texture_filter(gfx_texture tex, int w, int h, gfx_pixel_format fmt, gfx_filter filter);
 void        gfx_texture_update(gfx_texture tex, const void *pixels, int x, int y, int w, int h,
                                gfx_pixel_format fmt);
 void        gfx_texture_destroy(gfx_texture tex);
@@ -340,6 +345,11 @@ gfx_rt      gfx_rt_create(int w, int h, bool with_depth);
 void        gfx_rt_destroy(gfx_rt rt);
 void        gfx_rt_begin(gfx_rt rt);
 void        gfx_rt_end(void);
+// The size of what is being drawn into: the target begun, or the screen. What
+// finds its place in a picture by the pixel it is on divides by this: the
+// targets of the openings are not all the size of the screen.
+int         gfx_target_width(void);
+int         gfx_target_height(void);
 gfx_texture gfx_rt_texture(gfx_rt rt);
 
 // A target with no colour, only a depth texture, made to be sampled by a

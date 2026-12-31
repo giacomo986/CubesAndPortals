@@ -27,6 +27,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "client/render/model_reader.h"
 #include "client/render/model_render.h"
 #include "core/media/gltf.h"
 #include "core/registry/model_registry.h"
@@ -43,49 +44,24 @@ public:
         bool          ready = false;
     };
 
-    // Takes the world's model table and the directory to look in. Reads what is
-    // there, skips what is not, and answers how many it now has. `why` collects
-    // one line per model it could not use, because a character that does not
-    // appear has to say so somewhere.
-    //
-    // Every id is re-read: a client that walks into a second world is a client
-    // whose table changed underneath it, and keeping the old entries would draw
-    // one world's characters in another.
-    int load(const std::vector<std::string> &names, const std::string &dir, std::string &why);
-
-    // The same, for the ids this store has not got YET. A world serves what it
-    // serves; whatever it did not serve may still be sitting in the player's
-    // own folder, and this is the second look -- so a client is never left
-    // without a character it has on disk because the server had none.
-    //
-    // Both take a range of the table, `first` and up to `count` ids after it,
-    // so a caller can spread a world's models over several frames.
-    int fill_from_dir(const std::vector<std::string> &names, const std::string &dir,
-                      std::string &why, size_t first = 0, size_t count = SIZE_MAX);
-
-    // One model, put in by hand at the id it should answer to. What the drawing
-    // gate uses, and what a single-process world would use if it had models.
+    // One model, put in by hand at the id it should answer to, read and sent to
+    // the card there and then: a local world's, and the drawing gate's.
     bool put(uint16_t id, const std::string &name, const std::string &path, std::string &why);
 
-    // The same table, out of a world's MEDIA rather than out of a folder on
-    // this machine -- which is what lets a player join a server whose models
-    // they have never had.
+    // And a joined world's, which are read elsewhere (model_reader.h) while the
+    // game goes on. A model is asked for once, whatever is said again; `first`
+    // puts it before the rest, also when it was asked for already.
     //
-    // `media` answers a media name with bytes, the way every other file of a
-    // world arrives. A model is rebuilt as a DIRECTORY under `cache_dir`, named
-    // by the hash of its .gltf: the .gltf names its buffer and its images
-    // beside itself, so they have to sit beside it under the names it calls
-    // them by, and content-addressing the folder means two worlds serving the
-    // same character cost one copy of it.
-    //
-    // A model this world does not serve is left alone -- not an error, and the
-    // caller may then look in its own folder for one of that name. Answers how
-    // many it now has out of the media.
-    int load_from_media(const std::vector<std::string>         &names,
-                        const std::function<bool(const std::string &, std::vector<uint8_t> &)>
-                                          &media,
-                        const std::string &cache_dir, std::string &why, size_t first = 0,
-                        size_t count = SIZE_MAX);
+    // Every id is asked for anew after clear(): a client that walks into a
+    // second world is a client whose table changed underneath it.
+    void ask(uint16_t id, const std::string &name, const std::shared_ptr<const ModelSource> &from, bool first);
+
+    // What has been read, sent to the card a little at a time until `until`
+    // (plat_time); nothing at all when that is past. `settled` hears of each
+    // that is done with, there or not, `model.why` saying what went wrong.
+    void   bring_in(double until, const std::function<void(const ReadModel &model)> &settled);
+    size_t waiting() const { return m_waiting; }   // asked for and not settled
+    void   favour() const { ModelReader::get().favour(m_owner); }   // before any other store's
 
     void clear();
 
@@ -111,8 +87,11 @@ public:
     // creature or a rail near the player is drawn as itself in a frame or two
     // and not when the reading reaches its number (TODO.md, models at join).
     std::vector<uint16_t> take_wanted();
-    // Given back, the ones there was no time for this frame, in front.
-    void want_first(const std::vector<uint16_t> &ids);
+
+    ModelStore() = default;
+    ~ModelStore() { ModelReader::get().forget(m_owner); }   // the card's things go in clear()
+    ModelStore(const ModelStore &)            = delete;
+    ModelStore &operator=(const ModelStore &) = delete;
 
     size_t size() const { return m_by_id.size(); }
     int    refused() const { return m_refused; }
@@ -126,6 +105,16 @@ private:
     mutable std::vector<uint16_t> m_wanted;
     mutable std::vector<bool>     m_asked;
     std::unordered_map<std::string, uint16_t> m_ids;
+
+    static uint64_t new_owner();
+    uint64_t                   m_owner   = new_owner();   // whose the reading is; another after clear()
+    std::vector<bool>          m_sought;                  // by id: asked of the reader
+    size_t                     m_waiting = 0;
+    std::unique_ptr<ReadModel> m_half;                    // being sent, and how many of its pictures are
+    size_t                     m_half_sent = 0;
+
+    bool finish(ReadModel &read, std::string &why);
+    static void let_go(ReadModel &read);
 
     const Entry *ready(uint16_t id) const;
 };

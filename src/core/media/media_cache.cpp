@@ -203,14 +203,14 @@ void MediaCache::evict_to(size_t target)
     }
 }
 
-std::string MediaCache::path_for(const ContentHash &hash) const
+std::string MediaCache::path_in(const std::string &dir, const ContentHash &hash)
 {
     // Two hex digits of fan-out. A cache shared by every world a player has
     // ever looked into is a directory that keeps growing, and some filesystems
     // walk a directory linearly to open one file in it. Two levels is the
     // difference between 256 entries per directory and all of them in one.
     const std::string hex = hash.hex();
-    return m_dir + "/" + hex.substr(0, 2) + "/" + hex;
+    return dir + "/" + hex.substr(0, 2) + "/" + hex;
 }
 
 bool MediaCache::has(const ContentHash &hash) const
@@ -227,42 +227,56 @@ bool MediaCache::keep(const ContentHash &hash)
     return true;
 }
 
-bool MediaCache::load(const ContentHash &hash, std::vector<uint8_t> &out)
+bool MediaCache::read(const std::string &dir, const ContentHash &hash, std::vector<uint8_t> &out)
 {
-    if (!m_ready || hash.empty()) {
-        ++m_misses;
-        return false;
-    }
-
-    const std::string path = path_for(hash);
-    FILE             *f    = std::fopen(path.c_str(), "rb");
-    if (!f) {
-        ++m_misses;
-        return false;
-    }
-
     out.clear();
+    const std::string path = path_in(dir, hash);
+    FILE             *f    = std::fopen(path.c_str(), "rb");
+    if (!f) return false;
+
     uint8_t buf[8192];
     size_t  n;
-    bool    too_big = false;
-    while ((n = std::fread(buf, 1, sizeof(buf), f)) > 0) {
+    while (out.size() <= kMaxMediaBytes && (n = std::fread(buf, 1, sizeof(buf), f)) > 0)
         out.insert(out.end(), buf, buf + n);
-        if (out.size() > kMaxMediaBytes) {
-            too_big = true;
-            break;
-        }
-    }
     std::fclose(f);
 
     // The check that makes this a content-addressed cache rather than a folder
     // with hex names in it.
-    if (too_big || out.empty() || hash_content(out) != hash) {
-        struct stat st;
-        const size_t was = ::stat(path.c_str(), &st) == 0 ? (size_t)st.st_size : 0;
+    if (out.size() > kMaxMediaBytes || out.empty() || hash_content(out) != hash) {
+        out.clear();
+        return false;
+    }
+
+    // Used, not merely present. Written to the file's timestamp so the next
+    // session's eviction can see it, and only when the one on disk is already
+    // stale -- otherwise every read of this cache would be a write.
+    struct stat st;
+    if (::stat(path.c_str(), &st) == 0) {
+        const time_t age = ::time(nullptr) - st.st_mtime;
+        if ((double)age > kMediaTouchInterval) {
+            utimbuf when;
+            when.actime  = ::time(nullptr);
+            when.modtime = ::time(nullptr);
+            ::utime(path.c_str(), &when);
+        }
+    }
+    return true;
+}
+
+bool MediaCache::load(const ContentHash &hash, std::vector<uint8_t> &out)
+{
+    const std::string path = path_for(hash);
+    struct stat       st;
+    if (!m_ready || hash.empty() || ::stat(path.c_str(), &st) != 0) {
+        ++m_misses;
+        return false;
+    }
+    if (!read(m_dir, hash, out)) {
+        // There, and not what its name says.
+        const size_t was = (size_t)st.st_size;
         std::remove(path.c_str());
         m_bytes_held -= was < m_bytes_held ? was : m_bytes_held;
         if (m_files_held > 0) --m_files_held;
-        out.clear();
         ++m_rejected;
         ++m_misses;
         return false;
@@ -271,22 +285,6 @@ bool MediaCache::load(const ContentHash &hash, std::vector<uint8_t> &out)
     ++m_hits;
     m_bytes_served += out.size();
     pin(hash);
-
-    // Used, not merely present. Written to the file's timestamp so the next
-    // session's eviction can see it, and only when the one on disk is already
-    // stale -- otherwise every read of this cache would be a write.
-    {
-        struct stat st;
-        if (::stat(path.c_str(), &st) == 0) {
-            const time_t age = ::time(nullptr) - st.st_mtime;
-            if ((double)age > kMediaTouchInterval) {
-                utimbuf when;
-                when.actime  = ::time(nullptr);
-                when.modtime = ::time(nullptr);
-                ::utime(path.c_str(), &when);
-            }
-        }
-    }
     return true;
 }
 

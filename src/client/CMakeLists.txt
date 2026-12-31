@@ -9,6 +9,8 @@ set(CNP_CLIENT_SOURCES
     render/screen_render.cpp
     render/hurt_render.cpp
     render/model_render.cpp
+    render/model_pictures.cpp
+    render/model_reader.cpp
     render/model_store.cpp
     render/mod_pass.cpp
     render/portal_render.cpp

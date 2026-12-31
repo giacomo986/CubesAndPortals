@@ -154,8 +154,7 @@ void ScreenRenderer::draw_mirror(gfx_texture tex, Vec3 center, Vec3 right, Vec3 
     gfx_model_set(mat4_translate(Vec3{o[0], o[1], o[2]}).m);
     const float c[3] = {(float)(center.x - o[0]), (float)(center.y - o[1]), (float)(center.z - o[2])},
                 r[3] = {(float)right.x, (float)right.y, (float)right.z}, u[3] = {(float)up.x, (float)up.y, (float)up.z};
-    // The screen's size, as a portal's opening reads its picture.
-    const float screen[2] = {(float)gfx_screen_width(), (float)gfx_screen_height()};
+    const float screen[2] = {(float)gfx_target_width(), (float)gfx_target_height()};
     gfx_uniform_set_v3(m_loc_center, c);
     gfx_uniform_set_v3(m_loc_right, r);
     gfx_uniform_set_v3(m_loc_up, u);

@@ -352,16 +352,16 @@ void PortalRenderer::blit_rt(const PortalLink &link)
 }
 
 void PortalRenderer::draw_opening(const PortalLink &link, Vec3 cam_pos,
-                                  const Mat4 &projection, const Mat4 &view)
+                                  const Mat4 &projection, const Mat4 &view, gfx_rt into)
 {
-    draw_opening_from(link, link.rt, cam_pos, projection, view);
+    draw_opening_from(link, link.rt, cam_pos, projection, view, into);
 }
 
 // The same thing with the source named. Which target an opening samples is
 // the only difference between drawing a portal in the world and drawing one
 // inside another portal, so it is a parameter rather than a second function.
 void PortalRenderer::draw_opening_from(const PortalLink &link, gfx_rt source, Vec3 cam_pos,
-                                       const Mat4 &projection, const Mat4 &view)
+                                       const Mat4 &projection, const Mat4 &view, gfx_rt into)
 {
     if (source.id == 0 || m_mesh.id == 0) return;
 
@@ -391,7 +391,8 @@ void PortalRenderer::draw_opening_from(const PortalLink &link, gfx_rt source, Ve
     gfx_model_set_exact(model.m, model.t);
     m_water.set(projection, view);
 
-    const float screen[2] = {(float)gfx_screen_width(), (float)gfx_screen_height()};
+    const float screen[2] = {(float)(into.id ? gfx_rt_width(into) : gfx_screen_width()),
+                             (float)(into.id ? gfx_rt_height(into) : gfx_screen_height())};
     gfx_texture_bind(gfx_rt_texture(source), 0);
     gfx_uniform_set_int(m_loc_tex, 0);
     gfx_uniform_set_v2(m_loc_screen, screen);
@@ -689,7 +690,7 @@ bool PortalRenderer::render_into(WorldRenderer &world_render, const PortalLink *
     for (int j = 0; j < link_count; ++j) {
         if (dot(vcam.pos - links[j].src.center, links[j].src.normal) < 0.0f) continue;
         if (deeper && j < kMostLinks && drawn[j])
-            draw_opening_from(links[j], rt_at(links, j, depth + 1), vcam.pos, projection, view);
+            draw_opening_from(links[j], rt_at(links, j, depth + 1), vcam.pos, projection, view, target);
         else
             draw_opening_terminal(links[j], vcam.pos, projection, view);
     }

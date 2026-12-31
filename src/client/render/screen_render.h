@@ -25,10 +25,10 @@ public:
     void draw(gfx_texture tex, Vec3 center, Vec3 right, Vec3 up, float time, bool plain, const Mat4 &projection,
               const Mat4 &view);
 
-    // A mirror (core.render.mirror): `tex` is the reflected eye's picture as
-    // big as the screen and flipped left to right (render_mirrors in
-    // client/main.cpp), read at each fragment's place on the screen; with
-    // none (0), plain silver.
+    // A mirror (core.render.mirror): `tex` is the reflected eye's picture of
+    // the whole view, flipped left to right (render_mirrors in
+    // client/main.cpp), read at each fragment's place in the picture being
+    // drawn; with none (0), plain silver.
     void draw_mirror(gfx_texture tex, Vec3 center, Vec3 right, Vec3 up, const Mat4 &projection, const Mat4 &view);
 
 private:

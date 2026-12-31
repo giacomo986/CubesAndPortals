@@ -3,7 +3,6 @@
 #include "client/render/shaders.h"
 #include "core/math/frustum.h"
 #include "core/item/inventory.h"
-#include "core/media/media_cache.h"
 
 #include <cstdio>
 #include <cstring>
@@ -13,79 +12,6 @@
 namespace cnp {
 
 namespace {
-
-// Reads a file whole. Models name their textures relative to themselves, and
-// what is on the other end of that name is a file on disk today and a hash in
-// the media cache tomorrow (DESIGN.md 4.5) -- which is why the decode below
-// goes through gfx_image_decode_rgba, from memory, and not through a path.
-bool read_file(const std::string &path, std::vector<uint8_t> &out)
-{
-    std::FILE *f = std::fopen(path.c_str(), "rb");
-    if (!f) return false;
-    std::fseek(f, 0, SEEK_END);
-    const long n = std::ftell(f);
-    std::fseek(f, 0, SEEK_SET);
-    if (n <= 0) { std::fclose(f); return false; }
-    out.resize((size_t)n);
-    const bool ok = std::fread(out.data(), 1, (size_t)n, f) == (size_t)n;
-    std::fclose(f);
-    return ok;
-}
-
-// The pictures of the models that bring their own light, by what is in them: a
-// room is many models, and they share their panorama and most of their woods.
-struct Shared {
-    gfx_texture tex{0};
-    int         users = 0;
-};
-std::unordered_map<uint64_t, Shared> &shared_pictures()
-{
-    static std::unordered_map<uint64_t, Shared> all;
-    return all;
-}
-
-// `smooth` for a light: it changes slowly, and its smaller copies would mix one
-// face's with its neighbour's in the picture, a dark line along every corner.
-bool share_picture(const std::string &path, gfx_texture &out, std::string &why, bool smooth = false)
-{
-    std::vector<uint8_t> bytes;
-    if (!read_file(path, bytes)) {
-        why = "a texture this model names could not be read: " + path;
-        return false;
-    }
-    uint64_t h = 1469598103934665603ull + (smooth ? 1 : 0);
-    for (uint8_t b : bytes) h = (h ^ b) * 1099511628211ull;
-    Shared &s = shared_pictures()[h];
-    if (s.users == 0) {
-        int            w = 0, t = 0;
-        unsigned char *px = gfx_image_decode_rgba(bytes.data(), (int)bytes.size(), &w, &t);
-        if (px) s.tex = gfx_texture_create(px, w, t, GFX_PF_RGBA8, smooth ? GFX_FILTER_LINEAR : GFX_FILTER_LINEAR_MIP);
-        gfx_image_free(px);
-        if (s.tex.id == 0) {
-            shared_pictures().erase(h);
-            why = "a texture this model names is not a picture: " + path;
-            return false;
-        }
-    }
-    ++s.users;
-    out = s.tex;
-    return true;
-}
-
-// True when it was one of those: it goes with its last user.
-bool unshare_picture(gfx_texture tex)
-{
-    auto &all = shared_pictures();
-    for (auto it = all.begin(); it != all.end(); ++it) {
-        if (it->second.tex.id != tex.id) continue;
-        if (--it->second.users == 0) {
-            gfx_texture_destroy(it->second.tex);
-            all.erase(it);
-        }
-        return true;
-    }
-    return false;
-}
 
 struct BakedShader {
     gfx_shader shader = gfx_shader_create(shaders::kBakedVS, shaders::kBakedFS);
@@ -154,15 +80,12 @@ bool ModelRenderer::init()
 void ModelRenderer::shutdown()
 {
     caster_count = 0;   // they point at renderers, and one is going
-    for (Part &p : m_parts) {
-        if (p.texture.id != 0 && p.texture.id != m_white.id && !(m_baked && unshare_picture(p.texture)))
-            gfx_texture_destroy(p.texture);
-        for (gfx_texture t : {p.baked[0], p.baked[1], p.normal})
-            if (t.id != 0) unshare_picture(t);
-    }
+    for (Part &p : m_parts)
+        for (gfx_texture t : {p.texture, p.baked[0], p.baked[1], p.normal})
+            if (t.id != 0 && t.id != m_white.id) pictures::drop(t);
     m_parts.clear();
     for (gfx_texture &t : m_room) {
-        if (t.id != 0) unshare_picture(t);
+        if (t.id != 0) pictures::drop(t);
         t = gfx_texture{0};
     }
     m_baked = false;
@@ -182,7 +105,7 @@ void ModelRenderer::shutdown()
     m_joint_count = 0;
 }
 
-bool ModelRenderer::upload(const SkinnedModel &model, std::string &why)
+bool ModelRenderer::upload(const SkinnedModel &model, const std::vector<pictures::Named> &held, std::string &why)
 {
     why.clear();
 
@@ -239,11 +162,18 @@ bool ModelRenderer::upload(const SkinnedModel &model, std::string &why)
     std::copy_n(model.room_min, 3, m_room_box);
     std::copy_n(model.room_max, 3, m_room_box + 3);
     std::copy_n(model.room_eye, 3, m_room_box + 6);
+    const auto picture = [&](const std::string &path, bool mips, gfx_texture &out) {
+        if (path.empty()) return true;
+        for (const pictures::Named &n : held)
+            if (n.path == path && n.mips == mips) out = pictures::texture(n.key);
+        if (out.id == 0 || out.id == m_white.id) why = "a texture this model names could not go to the GPU: " + path;
+        return why.empty();
+    };
     for (int i = 0; i < 2; ++i)
-        if (!model.room[i].empty() && !share_picture(model.room[i], m_room[i], why)) return false;
+        if (!picture(model.room[i], true, m_room[i])) return false;
 
     for (const ModelPart &src : model.parts) {
-        Part p;
+        Part &p       = m_parts.emplace_back();   // in the list from the start: shutdown() lets go of what it has
         p.first_index = src.first_index;
         p.index_count = src.index_count;
         p.texture     = m_white;
@@ -262,35 +192,11 @@ bool ModelRenderer::upload(const SkinnedModel &model, std::string &why)
 
             p.rough     = mat.rough;
             p.metalness = mat.metal;
-            if (m_baked) {
-                if (!mat.texture.empty() && !share_picture(mat.texture, p.texture, why)) return false;
-                for (int i = 0; i < 2; ++i)
-                    if (!mat.light[i].empty() && !share_picture(mat.light[i], p.baked[i], why, true)) return false;
-                if (!mat.normal.empty() && !share_picture(mat.normal, p.normal, why)) return false;
-            } else if (!mat.texture.empty()) {
-                std::vector<uint8_t> bytes;
-                if (!read_file(mat.texture, bytes)) {
-                    // Refused rather than drawn white. A character with a
-                    // missing texture is a white silhouette, and silently
-                    // drawing one is how a broken asset path ships.
-                    why = "a texture this model names could not be read: " + mat.texture;
-                    return false;
-                }
-                int            w = 0, h = 0;
-                unsigned char *px = gfx_image_decode_rgba(bytes.data(), (int)bytes.size(), &w, &h);
-                if (!px) {
-                    why = "a texture this model names is not a picture: " + mat.texture;
-                    return false;
-                }
-                p.texture = gfx_texture_create(px, w, h, GFX_PF_RGBA8, GFX_FILTER_LINEAR);
-                gfx_image_free(px);
-                if (p.texture.id == 0) {
-                    why = "a texture this model names could not go to the GPU";
-                    return false;
-                }
-            }
+            if (!picture(mat.texture, m_baked, p.texture)) return false;
+            for (int i = 0; i < 2 && m_baked; ++i)
+                if (!picture(mat.light[i], false, p.baked[i])) return false;
+            if (m_baked && !picture(mat.normal, true, p.normal)) return false;
         }
-        m_parts.push_back(p);
     }
 
     m_index_count = (int)model.indices.size();

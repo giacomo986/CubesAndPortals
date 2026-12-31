@@ -122,6 +122,7 @@ struct State {
     int          screen_w = 0;
     int          screen_h = 0;
     int          rt_depth = 0;    // >0 while a render target is bound
+    int          rt_w = 0, rt_h = 0;   // and its size
 
     // The game's own resolution, when it is not the window's: the whole frame,
     // HUD included, goes into `frame` and is scaled to the window at the end.
@@ -620,10 +621,19 @@ gfx_texture gfx_texture_create(const void *pixels, int w, int h, gfx_pixel_forma
                                gfx_filter filter)
 {
     gfx_texture t;
-    // One level uploaded; the mip chain, when asked for, is generated below.
+    // One level uploaded; the mip chain, when asked for, is generated after.
     t.id = rlLoadTexture(pixels, w, h, rl_pixel_format(fmt), 1);
-    if (!t.id) return t;
+    if (t.id) gfx_texture_filter(t, w, h, fmt, filter);
+    return t;
+}
 
+gfx_texture gfx_texture_reserve(int w, int h, gfx_pixel_format fmt)
+{
+    return gfx_texture{rlLoadTexture(nullptr, w, h, rl_pixel_format(fmt), 1)};
+}
+
+void gfx_texture_filter(gfx_texture t, int w, int h, gfx_pixel_format fmt, gfx_filter filter)
+{
     if (filter == GFX_FILTER_NEAREST_MIP) {
         int levels = 1;
         rlGenTextureMipmaps(t.id, w, h, rl_pixel_format(fmt), &levels);
@@ -641,7 +651,6 @@ gfx_texture gfx_texture_create(const void *pixels, int w, int h, gfx_pixel_forma
         rlTextureParameters(t.id, RL_TEXTURE_MIN_FILTER, f);
         rlTextureParameters(t.id, RL_TEXTURE_MAG_FILTER, f);
     }
-    return t;
 }
 
 void gfx_texture_update(gfx_texture tex, const void *pixels, int x, int y, int w, int h,
@@ -1360,7 +1369,11 @@ void gfx_rt_begin(gfx_rt rt)
     rlEnableFramebuffer(e.fbo);
     rlViewport(0, 0, e.width, e.height);
     g.rt_depth++;
+    g.rt_w = e.width, g.rt_h = e.height;
 }
+
+int gfx_target_width(void)  { return g.rt_depth > 0 ? g.rt_w : g.screen_w; }
+int gfx_target_height(void) { return g.rt_depth > 0 ? g.rt_h : g.screen_h; }
 
 void gfx_rt_end(void)
 {

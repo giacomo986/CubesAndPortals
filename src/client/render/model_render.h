@@ -20,6 +20,7 @@
 // this shape allows and does not yet do.
 
 #include "client/gfx/gfx.h"
+#include "client/render/model_pictures.h"
 #include "client/render/water.h"
 #include "core/math/mat4.h"
 #include "core/media/gltf.h"
@@ -176,12 +177,12 @@ public:
     bool init();
     void shutdown();
 
-    // Hands the model to the GPU. Returns false and leaves the renderer empty
-    // when the model has more joints than a shader can hold, or when a texture
-    // it names cannot be read -- a character drawn with a missing texture is a
-    // white silhouette, and silently drawing one is how a broken asset path
-    // ships.
-    bool upload(const SkinnedModel &model, std::string &why);
+    // Hands the model to the GPU. Returns false when the model has more joints
+    // than a shader can hold, or when a picture it names is not among `held`,
+    // the ones already on the card (pictures::send) -- a character drawn with a
+    // missing texture is a white silhouette, and silently drawing one is how a
+    // broken asset path ships.
+    bool upload(const SkinnedModel &model, const std::vector<pictures::Named> &held, std::string &why);
 
     bool ready() const { return m_index_count > 0; }
 

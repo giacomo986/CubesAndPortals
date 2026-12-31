@@ -31,8 +31,9 @@ if core.side() == "client" then
             ev.cancel = true
         end
     end)
-    local DRAWN, SWING, SLAM = 0.7, 1.15, 0.35          -- seconds: to come and to go; for the leaf to open; to shut
-    local WIDE = math.rad(98)
+    local DRAWN, SWING, SLAM = 0.7, 1.5, 0.35          -- seconds: to come and to go; for the leaf to open; to shut
+    local WIDE = math.rad(160)                          -- well back beside the frame: at a right angle it hid the world out here
+                                                        -- from half the room, and from the mirror in it
     local HINGE = { -0.501, 0.541 }                     -- the leaf's in the door's own measures: x, z
     local at: { number }? = nil                         -- x, y, z of the middle of its foot, and which way it is turned
     local there, unlocked = false, false

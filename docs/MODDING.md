@@ -1034,9 +1034,12 @@ its own. Client only, like every `core.render`; what a camera sees is not known 
 **Mirrors.** Inside a pass, `core.render.mirror(x, y, z, yaw, w, h)` hangs a mirror: an upright
 rectangle `w` by `h` about `x, y, z`, facing along `yaw` as a screen does, that shows what is in front of
 it as the eye would see it there -- the room, the creatures, the player before it, in first person too.
-The engine draws the two nearest in front of the eye each frame, from the eye reflected in their plane,
-64 nodes deep; a mirror seen from behind, past those two, or inside another mirror's picture is plain
-silver. What a mirror shows is a frame behind the pass that called it. `mods/mirrors` is the example.
+The engine draws the two nearest in sight each frame, from the eye reflected in their plane, 64 nodes deep,
+also when they hang in a world looked into through a portal; a mirror seen from behind, past those two,
+inside another mirror's picture, on a camera's screen, or through one portal and then another is plain
+silver, and so is any for the first frame it is drawn. The world beyond a portal is in the mirror too, for
+the two openings that fill most of it; any others are drawn shut, and a mirror seen through a portal shows
+only that one, from its other side. `mods/mirrors` is the example.
 
 **Words in the world.** Inside a pass, `core.render.text(text, x, y, z, yaw, size, r, g, b, a, max_w,
 max_h)` writes `text` in the game's font on an upright plane, its lines (split at `\n`) each centred and

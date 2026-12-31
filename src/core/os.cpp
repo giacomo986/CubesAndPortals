@@ -22,6 +22,7 @@
 #include <unistd.h>
 #if defined(__linux__)
 #include <sys/prctl.h>
+#include <sys/resource.h>
 #endif
 #endif
 
@@ -386,6 +387,15 @@ std::string local_ipv4()
     }
     ::freeifaddrs(list);
     return found;
+#endif
+}
+
+void this_thread_gives_way()
+{
+#ifdef _WIN32
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST);
+#elif defined(__linux__)
+    setpriority(PRIO_PROCESS, 0, 15);   // on Linux 0 is the calling thread, not its process
 #endif
 }
 

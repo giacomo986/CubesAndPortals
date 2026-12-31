@@ -1065,6 +1065,9 @@ struct Session {
         // last two of them, and where it was drawn.
         Vec3   glide_from, glide_to, shown;
         float  shown_yaw = 0.0f;
+        double turned_at = 0.0;    // and when it last was (a creature's turn takes its time)
+        double hangs_at  = -1.0;   // since when it looks to be hanging from a ledge, or -1
+        double rises_at  = -1.0;   // and to be going up a wall
         double glide_at = -1.0, glide_seen = 0.0, glide_used = 0.0;
         float  glide_gap = 0.05f;
         // The last places said, each with the server's clock when it was there,
@@ -1135,7 +1138,7 @@ struct Session {
     // And what the world dresses players in, off its welcome (0 in a local
     // world, which dresses nobody): what first-person arms are looked up by.
     uint16_t player_model_id = 0;
-    // Its models are still being read (a few a frame, ModelsRead): a body whose
+    // Its models are still being read (ModelsRead): a body whose
     // model has not come yet is left out rather than drawn as a box.
     bool models_arriving = false;
 
@@ -1284,6 +1287,9 @@ struct Session {
     // The openings here onto a world that is whole, their membrane gone, and
     // when each last was (core.portal_ready). Kept as it was left while this
     // world is a window: its code still draws, and a door in it stays open.
+    // The one just come out of is ready from the first frame (last < 0 until
+    // its time is counted, arrive_from_portal): the world behind it is the one
+    // stood in a moment ago.
     struct ReadyOpening {
         Vec3   at;
         double last;
@@ -1980,11 +1986,11 @@ struct Scene {
     // wherever the two met on the screen -- a held cube's field with a bite
     // out of it, before a portal or half through one (2026-12-20). So every
     // pass is: world, bodies, mods' models, translucent, openings, light --
-    // the eye's (render_frame) and every opening's picture alike
-    // (draw_bodies_cb, then draw_light_cb after its own openings). fx_later
-    // is set while a pass's mod passes run and the list is drawn and emptied
-    // after its openings; a pass with no openings (a mirror, a camera's
-    // screen) draws at once.
+    // the eye's (render_frame), a mirror's (render_mirrors) and every
+    // opening's picture alike (draw_bodies_cb, then draw_light_cb after its
+    // own openings). fx_later is set while a pass's mod passes run and the
+    // list is drawn and emptied after its openings; a pass with no openings
+    // (a camera's screen) draws at once.
     struct LaterFx {
         int             kind;
         Vec3            at, to;
@@ -2019,17 +2025,39 @@ struct Scene {
     ScreenRenderer          screen_render;
     int                     screen_ready = 0;
     // Mirrors (core.render.mirror): the ones the mods' passes drew last frame,
-    // and this frame's as they come. Before the main pass the nearest in front
-    // of the eye are drawn from the eye seen in them (render_mirrors), each
-    // into a target of its own, and the next frame's pass shows that.
+    // and this frame's as they come. Before anything else of the frame the
+    // nearest in front of the eye are drawn from the eye seen in them
+    // (render_mirrors), each into a target of its own, and the frame's passes
+    // show that. One in the world beyond an opening is looked at from where the
+    // opening puts the eye: `through` says which opening (SeenLink::id), -1 for
+    // none, and `eye` is where that was, which is what tells the picture from
+    // the one of the same mirror looked at straight.
     struct Mirror {
         Vec3  c{}, n{}, up{};
         float hw = 0.0f, hh = 0.0f;
+        int   world = -1, through = -1;
+        Vec3  eye{};
+        bool same_glass(const Mirror &o) const
+        {
+            return world == o.world && length(c - o.c) < 1e-3f && dot(n, o.n) > 0.999f;
+        }
     };
+    // An opening of the world stood in, and the world it shows.
+    struct SeenLink {
+        PortalLink link;
+        int        world, mouth;   // which mouth of a hub, or -1
+        int        id;             // the same from one frame to the next
+    };
+    std::vector<SeenLink> seen_links;   // this frame's (render_mirrors)
+    Vec3                  seen_eye{}, seen_forward{}, seen_up{};
     static constexpr int kMirrorsShown = 2;
     std::vector<Mirror>  mirrors, mirrors_next;
     gfx_rt               mirror_rt[kMirrorsShown]{};
     int                  mirror_rt_w = 0, mirror_rt_h = 0;
+    // What is through the openings a mirror shows, drawn for one mirror and
+    // then for the next (mirror_openings).
+    static constexpr int kMirrorOpenings = 2;
+    gfx_rt               mirror_open_rt[kMirrorOpenings]{};
     Mirror               mirror_drawn[kMirrorsShown]{};
     int                  mirror_drawn_count = 0;
     bool                 mirroring = false;   // inside a mirror's picture: mirrors in it are plain
@@ -3138,9 +3166,10 @@ int host_render_screen(void *ud, int id, double x, double y, double z, double ya
 }
 
 // core.render.mirror: an upright rectangle that shows what is in front of it
-// as seen from the eye, turned about (render_mirrors drew it, the frame
-// before). Plain silver where it has no picture yet, seen from behind, or in
-// another mirror's picture.
+// as seen from the eye, turned about (render_mirrors drew it, before the
+// frame's passes). Plain silver where it has no picture yet, seen from behind,
+// in another mirror's picture, on a camera's screen, or through one opening and
+// then another.
 int host_render_mirror(void *ud, double x, double y, double z, double yaw, double w, double h)
 {
     Scene *s = static_cast<Scene *>(ud);
@@ -3161,14 +3190,27 @@ int host_render_mirror(void *ud, double x, double y, double z, double yaw, doubl
     m.hh = (float)h * 0.5f;
     gfx_texture tex{0};
     // Not in its own picture: drawn on its own plane, it covered it.
-    if (s->mirroring && length(s->mirror_now.c - m.c) < 1e-3f && dot(s->mirror_now.n, m.n) > 0.999f) return 1;
-    if (!s->mirroring) {
-        if (s->mirrors_next.size() < 16) s->mirrors_next.push_back(m);
-        for (int k = 0; k < s->mirror_drawn_count; ++k) {
-            const Scene::Mirror &d = s->mirror_drawn[k];
-            if (length(d.c - m.c) < 1e-3f && dot(d.n, m.n) > 0.999f && s->mirror_rt[k].id)
-                tex = gfx_rt_texture(s->mirror_rt[k]);
+    m.world = s->active;
+    if (s->mirroring && s->mirror_now.same_glass(m)) return 1;
+    if (!s->mirroring && s->feeding == nullptr) {
+        double at[3];
+        ModelRenderer::eye_of(s->pass_view, at);
+        m.eye           = Vec3{at[0], at[1], at[2]};
+        const auto same = [&](Vec3 e) { return length(e - m.eye) < 1e-2f; };
+        bool       known = s->active == s->pass_stood && same(s->seen_eye);
+        for (const Scene::SeenLink &l : s->seen_links) {
+            if (known) break;
+            if (l.world != m.world) continue;
+            const VirtualCamera v = portal_virtual_camera(l.link.src, l.link.dst, s->seen_eye, s->seen_forward, s->seen_up);
+            if (same(Vec3{v.pos_d[0], v.pos_d[1], v.pos_d[2]})) known = true, m.through = l.id;
         }
+        if (known && s->mirrors_next.size() < 16 &&
+            std::none_of(s->mirrors_next.begin(), s->mirrors_next.end(),
+                         [&](const Scene::Mirror &o) { return o.same_glass(m) && o.through == m.through; }))
+            s->mirrors_next.push_back(m);
+        for (int k = 0; k < s->mirror_drawn_count; ++k)
+            if (s->mirror_drawn[k].same_glass(m) && same(s->mirror_drawn[k].eye) && s->mirror_rt[k].id)
+                tex = gfx_rt_texture(s->mirror_rt[k]);
     }
     const Vec3 right{(float)std::cos(yaw) * m.hw, 0.0f, (float)std::sin(yaw) * m.hw};
     s->screen_render.draw_mirror(tex, m.c, right, Vec3{0.0f, m.hh, 0.0f}, s->pass_projection, s->pass_view);
@@ -9564,7 +9606,7 @@ bool draw_drop(Scene &s, Session &w, const Body &b, const Mat4 &projection, cons
         const SkinnedModel made = def.piece.plan != 0 && !b.falling
                                       ? held_piece_model(def, tiles, Vec3{}, kBlock * 1.5f)
                                       : held_block_model(def, tiles, Vec3{}, b.falling ? 1.0f : kBlock, b.falling);
-        if (!cube.render.init() || !cube.render.upload(made, why))
+        if (!cube.render.init() || !cube.render.upload(made, {}, why))
             std::fprintf(stderr, "dropped block: %s\n", why.c_str());
         cube.built = key;
     }
@@ -10401,6 +10443,138 @@ void render_feeds(Scene &s)
     wr.set_view_range(w.view_range);
 }
 
+// Light held back from the mods' passes (Scene::later_fx), over what was
+// drawn so far: in an opening's picture after the openings in it, and in the
+// eye's view after the eye's openings.
+void draw_light(Scene &s, const Mat4 &projection, const Mat4 &view)
+{
+    for (const Scene::LaterFx &f : s.later_fx) {
+        s.fx_render.cut = f.cut;
+        s.fx_render.draw((FxKind)f.kind, f.at, f.to, f.size, f.rgba, f.t, (float)std::fmod(plat_time(), 3600.0),
+                         projection, view);
+    }
+    s.fx_render.cut.on = false;
+    s.later_fx.clear();
+}
+
+// A closed opening's membrane: green, blue, orange, and red for a mouth sealed
+// to this player.
+const float *closed_colour(const Portal &p)
+{
+    static constexpr float kClosed[4][3] = {{0.20f, 0.90f, 0.35f},
+                                            {0.16f, 0.51f, 1.00f},
+                                            {1.00f, 0.55f, 0.08f},
+                                            {0.95f, 0.10f, 0.08f}};
+    return kClosed[p.colour <= 3 ? p.colour : 0];
+}
+
+// The openings of the world stood in that lead somewhere this machine can show,
+// those the eye's own view would draw (render_frame).
+void find_seen_links(Scene &s, Vec3 eye)
+{
+    Session &here = s.act();
+    s.seen_links.clear();
+    const auto add = [&](const PortalLink &l, int world, int mouth, int id) {
+        if (world >= 0 && world < s.count()) s.seen_links.push_back({l, world, mouth, id});
+    };
+    if (here.portals) {
+        const int only = here.link_session >= 0 ? here.link_session : s.active;   // the world of a pair's two ends
+        if (!here.more_links.empty()) {
+            add(here.link_ab, only, 0, 0);
+            add(here.link_ba, only, 1, 1);
+            for (size_t i = 0; i < here.more_links.size(); ++i) add(here.more_links[i], only, -1, 1000 + (int)i);
+        } else if (here.many_mouths()) {
+            for (int k = 0; k < net::kMaxMouths; ++k)
+                if (mouth_shown(here, k, eye)) add(mouth_link(here, k), mouth_world(here, k), k, k);
+        } else {
+            if (!(here.sealed & 1u)) add(here.link_ab, only, 0, 0);
+            if (here.link_count >= 2 && !(here.sealed & 2u)) add(here.link_ba, only, 1, 1);
+        }
+    }
+    for (size_t i = 0; i < here.local_links.size(); ++i) add(here.local_links[i], s.active, -1, 2000 + (int)i);
+}
+
+// How much of the screen two boxes on it share, 0 for nothing.
+float shared_area(const float alo[2], const float ahi[2], const float blo[2], const float bhi[2])
+{
+    float area = 1.0f;
+    for (int a = 0; a < 2; ++a)
+        area *= std::max(0.0f, std::min({ahi[a], bhi[a], 1.0f}) - std::max({alo[a], blo[a], -1.0f}));
+    return area;
+}
+
+// Where a mirror's glass is on the screen `vp` draws, of the part of it in
+// front of the eye: one passed on the way stands half behind, and taken for
+// the whole screen it kept its picture from one that is in sight. lo > hi when
+// none of it is in front.
+void glass_ndc(const Scene::Mirror &m, const ViewProj &vp, float lo[2], float hi[2])
+{
+    lo[0] = lo[1] = 1.0f, hi[0] = hi[1] = -1.0f;
+    const Vec3 right = normalize(cross(m.up, m.n)) * m.hw, up = m.up * m.hh;
+    const Vec4 at[4] = {vp.apply(m.c - right - up), vp.apply(m.c + right - up), vp.apply(m.c + right + up),
+                        vp.apply(m.c - right + up)};
+    constexpr float kFront = 1e-3f;
+    const auto take = [&](float x, float y, float w) {
+        const float v[2] = {x / w, y / w};
+        for (int a = 0; a < 2; ++a) lo[a] = std::min(lo[a], v[a]), hi[a] = std::max(hi[a], v[a]);
+    };
+    for (int c = 0; c < 4; ++c) {
+        const Vec4 &p = at[c], &q = at[(c + 1) % 4];
+        if (p.w >= kFront) take(p.x, p.y, p.w);
+        if ((p.w >= kFront) != (q.w >= kFront)) {
+            const float t = (kFront - p.w) / (q.w - p.w);
+            take(p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t, kFront);
+        }
+    }
+}
+
+// What is through the openings a mirror shows, each from the reflected eye into
+// a target of its own, before the mirror's picture is begun: the reflected
+// camera is a camera like any other to an opening. Without it a mirror across
+// from a door had a hole where the door was (the house's, 2026-12-31). Of
+// `links`, the openings of the mirror's world, those that meet the glass, the
+// largest on it first; `mouths` says which mouths are among them. Returns how
+// many of `out` it filled.
+int mirror_openings(Scene &s, const Scene::Mirror &m, const std::vector<Scene::SeenLink> &links,
+                    const VirtualCamera &from, Vec3 cam, Vec3 forward, Vec3 up, float aspect, float z_far,
+                    const ViewProj &vp, int w, int h, PortalLink *out, uint32_t &mouths)
+{
+    mouths = 0;
+    float lo[2], hi[2];
+    glass_ndc(m, vp, lo, hi);
+    std::vector<std::pair<float, const Scene::SeenLink *>> seen;
+    for (const Scene::SeenLink &o : links) {
+        const PortalSurface &src = o.link.src;
+        if (dot(src.center - m.c, m.n) <= 0.0f) continue;   // behind the glass
+        if (portal_tuning().is_one_way() && dot(cam - src.center, src.normal) < 0.0f) continue;
+        if (!PortalRenderer::opening_in_view(src, vp)) continue;
+        float olo[2], ohi[2];
+        if (!PortalRenderer::opening_ndc(src, vp, olo, ohi)) olo[0] = olo[1] = -1.0f, ohi[0] = ohi[1] = 1.0f;
+        if (const float area = shared_area(olo, ohi, lo, hi); area > 0.0f) seen.push_back({area, &o});
+    }
+    std::sort(seen.begin(), seen.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
+
+    int count = 0;
+    for (const auto &[area, o] : seen) {
+        if (count == Scene::kMirrorOpenings) break;
+        gfx_rt &rt = s.mirror_open_rt[count];
+        if (rt.id == 0) rt = gfx_rt_create(w, h, true);
+        if (rt.id == 0) break;
+        PortalLink l = o->link;
+        l.rt         = rt;
+        Session &shown = s.at(o->world);
+        s.portal_shown = o->world;
+        shown.world_render.set_view_range(o->world == m.world ? std::min(shown.view_range, 64.0f) : shown.view_range);
+        s.portal_render.set_sky(shown.sky);
+        s.portal_render.render_recursive(shown.world_render, &l, 1, cam, forward, up, g_fov_y, aspect, g_z_near, z_far);
+        shown.world_render.set_view_range(shown.view_range);
+        if (o->world == m.world) shown.world_render.draw_shadows(from.pos, from.forward);   // it moved them to its far end
+        if (o->mouth >= 0) mouths |= 1u << o->mouth;
+        out[count++] = l;
+    }
+    return count;
+}
+
 // The mirrors the mods drew last frame (core.render.mirror), the nearest
 // in front of the eye, each into its own target: the world from the eye
 // reflected in its plane, cut at the glass by a clip plane (not an
@@ -10409,45 +10583,102 @@ void render_feeds(Scene &s)
 // turned round -- so its picture is the reflection flipped left to right,
 // and the mirror reads it at 1 - x (ScreenRenderer::draw_mirror): the
 // triangles keep their winding and nothing needs culling the other way.
+//
+// For a mirror beyond an opening the eye is the one the opening's own picture
+// is drawn from, so this comes before those pictures are made. What does not
+// show, on the screen or in the opening, is not drawn.
 void render_mirrors(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, float aspect, float z_far)
 {
     s.mirrors.swap(s.mirrors_next);
     s.mirrors_next.clear();
     s.mirror_drawn_count = 0;
+    s.seen_eye     = eye;
+    s.seen_forward = forward;
+    s.seen_up      = up;
+    find_seen_links(s, eye);
     if (s.mirrors.empty()) return;
-    std::vector<std::pair<float, const Scene::Mirror *>> near;
+
+    const Mat4     projection  = mat4_perspective(g_fov_y, aspect, g_z_near, z_far);
+    const ViewProj screen      = view_proj(projection, mat4_look_to(eye, forward, up));
+    const float    all_lo[2]   = {-1.0f, -1.0f}, all_hi[2] = {1.0f, 1.0f};
+    struct Near {
+        float                  d;
+        const Scene::Mirror   *m;
+        const Scene::SeenLink *link;   // it is seen through, or null
+        VirtualCamera          from;   // the eye, or where the opening puts it
+    };
+    std::vector<Near> near;
     for (const Scene::Mirror &m : s.mirrors) {
-        const Vec3  to   = m.c - eye;
-        const float d    = length(to);
-        const float span = std::max(m.hw, m.hh);
-        // In front of it, near enough, and not wholly behind the eye.
-        if (dot(eye - m.c, m.n) <= 0.02f || d > 48.0f) continue;
-        if (dot(to, forward) < -span) continue;
-        near.push_back({d, &m});
+        Near n{0.0f, &m, nullptr, {}};
+        n.from.pos     = eye;
+        n.from.forward = forward;
+        n.from.up      = up;
+        float lo[2] = {all_lo[0], all_lo[1]}, hi[2] = {all_hi[0], all_hi[1]};   // the part of the screen it can be in
+        // Through the opening it was seen through last. Gone through since, it
+        // is looked at straight, and one left behind through the way back.
+        for (const Scene::SeenLink &l : s.seen_links)
+            if (l.world == m.world && (l.id == m.through || (n.link == nullptr && m.world != s.active))) n.link = &l;
+        if (std::any_of(near.begin(), near.end(), [&](const Near &o) { return o.link == n.link && o.m->same_glass(m); }))
+            continue;
+        if (n.link != nullptr) {
+            const PortalLink &l = n.link->link;
+            if (portal_tuning().is_one_way() && dot(eye - l.src.center, l.src.normal) < 0.0f) continue;
+            if (!PortalRenderer::opening_in_view(l.src, screen) || dot(m.c - l.dst.center, l.dst.normal) <= 0.0f) continue;
+            if (!PortalRenderer::opening_ndc(l.src, screen, lo, hi)) lo[0] = lo[1] = -1.0f, hi[0] = hi[1] = 1.0f;
+            n.from     = portal_virtual_camera(l.src, l.dst, eye, forward, up);
+            n.from.pos = Vec3{n.from.pos_d[0], n.from.pos_d[1], n.from.pos_d[2]};
+        } else if (m.world != s.active) {
+            continue;   // walked out of since
+        }
+        const Vec3 to = m.c - n.from.pos;
+        n.d           = length(to);
+        // In front of it, near enough, and in sight.
+        if (dot(to, m.n) >= -0.02f || n.d > 48.0f) continue;
+        if (dot(to, n.from.forward) < -std::max(m.hw, m.hh)) continue;
+        float glo[2], ghi[2];
+        glass_ndc(m, view_proj(projection, mat4_look_to(n.from.pos, n.from.forward, n.from.up)), glo, ghi);
+        if (shared_area(glo, ghi, lo, hi) <= 0.0f) continue;
+        near.push_back(n);
     }
     if (near.empty()) return;
-    std::sort(near.begin(), near.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+    std::sort(near.begin(), near.end(), [](const Near &a, const Near &b) { return a.d < b.d; });
     const int w = portal_rt_dim(render_width()), h = portal_rt_dim(render_height());
     if (w != s.mirror_rt_w || h != s.mirror_rt_h) {
         for (gfx_rt &rt : s.mirror_rt)
+            if (rt.id) gfx_rt_destroy(rt), rt = gfx_rt{};
+        for (gfx_rt &rt : s.mirror_open_rt)
             if (rt.id) gfx_rt_destroy(rt), rt = gfx_rt{};
         s.mirror_rt_w = w;
         s.mirror_rt_h = h;
     }
     diag::ProfScope _("mirrors");
-    Session       &ws = s.act();
-    WorldRenderer &wr = ws.world_render;
     const auto reflect_point = [](Vec3 p, const Scene::Mirror &m) { return p - m.n * (2.0f * dot(p - m.c, m.n)); };
     const auto reflect_dir   = [](Vec3 v, const Scene::Mirror &m) { return v - m.n * (2.0f * dot(v, m.n)); };
-    wr.set_view_range(std::min(ws.view_range, 64.0f));
     for (size_t i = 0; i < near.size() && (int)i < Scene::kMirrorsShown; ++i) {
-        const Scene::Mirror &m = *near[i].second;
-        gfx_rt &rt = s.mirror_rt[i];
+        const Near          &n  = near[i];
+        const Scene::Mirror &m  = *n.m;
+        Session             &ws = s.at(m.world);
+        WorldRenderer       &wr = ws.world_render;
+        gfx_rt &rt = s.mirror_rt[s.mirror_drawn_count];
         if (rt.id == 0) rt = gfx_rt_create(w, h, true);
         if (rt.id == 0) continue;
-        const Vec3 cam = reflect_point(eye, m);
-        const Mat4 view = view_look_to(cam, normalize(reflect_dir(forward, m)), normalize(reflect_dir(up, m)));
-        const Mat4 projection = mat4_perspective(g_fov_y, aspect, g_z_near, z_far);
+        const Vec3 cam = reflect_point(n.from.pos, m);
+        const Vec3 cam_fwd = normalize(reflect_dir(n.from.forward, m)), cam_up = normalize(reflect_dir(n.from.up, m));
+        const Mat4 view = view_look_to(cam, cam_fwd, cam_up);
+        s.mirroring  = true;   // from here on: a mirror in it is plain
+        s.mirror_now = m;
+        // The openings of its world: those of the one stood in, or the way back
+        // of the one it is seen through -- the others of a world only looked
+        // into are not known here.
+        std::vector<Scene::SeenLink> back;
+        if (n.link != nullptr && m.world != s.active)
+            back.push_back({PortalLink{n.link->link.dst, n.link->link.src}, s.active, -1, 0});
+        if (n.link != nullptr) wr.draw_shadows(n.from.pos, n.from.forward);
+        PortalLink through[Scene::kMirrorOpenings];
+        uint32_t   mouths = 0;
+        const int  open   = mirror_openings(s, m, m.world == s.active ? s.seen_links : back, n.from, cam, cam_fwd, cam_up,
+                                            aspect, z_far, view_proj(projection, view), w, h, through, mouths);
+        wr.set_view_range(std::min(ws.view_range, 64.0f));
         gfx_rt_begin(rt);
         gfx_viewport(0, 0, w, h);
         gfx_clear(ws.sky[0], ws.sky[1], ws.sky[2], ws.sky[3], true);
@@ -10460,21 +10691,42 @@ void render_mirrors(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, float aspect, flo
         wr.set_water(true, cam, 1);
         wr.draw(projection, view);
         // Whoever stands before it, in first person too.
-        const bool own = s.own_seen.has_value() && ws.view_distance <= 0.0f;
+        const bool own = m.world == s.active && s.own_seen.has_value() && ws.view_distance <= 0.0f;
         if (own) ws.bodies.push_back(*s.own_seen);
         draw_bodies(s, ws, projection, view);
         if (own) ws.bodies.pop_back();
+        s.later_fx.clear();
+        s.fx_later = true;
+        draw_mod_passes(s, m.world, projection, view);
+        s.fx_later = false;
+        // The openings before the glass and the light, as in the eye's view; one
+        // with no picture is plugged with its membrane, as it is there.
+        for (int k = 0; k < open; ++k) s.portal_render.draw_opening(through[k], cam, projection, view, rt);
+        if (m.world == s.active && ws.portals_heard) {
+            const auto plug = [&](Portal p) {
+                if (dot(p.center - m.c, m.n) > 0.0f)
+                    s.portal_render.draw_closed(surface_from_portal(p), closed_colour(p), cam, projection, view);
+            };
+            for (const Portal &p : ws.closed_openings) plug(p);
+            if (ws.more_links.empty())
+                for (int k = 0; k < net::kMaxMouths; ++k) {
+                    if (!(ws.mouths_here >> k & 1u) || (mouths >> k & 1u)) continue;
+                    Portal p = mouth_portal(ws, k);
+                    if (ws.sealed >> k & 1u) p.colour = 3;
+                    plug(p);
+                }
+        }
         wr.draw_translucent(projection, view);
+        draw_light(s, projection, view);
         wr.set_water(false);
-        s.mirroring  = true;
-        s.mirror_now = m;
-        draw_mod_passes(s, s.active, projection, view);
         s.mirroring = false;
         gfx_clip_planes_set(nullptr, 0);
         gfx_rt_end();
-        s.mirror_drawn[s.mirror_drawn_count++] = m;
+        wr.set_view_range(ws.view_range);
+        Scene::Mirror &drawn = s.mirror_drawn[s.mirror_drawn_count++];
+        drawn     = m;
+        drawn.eye = n.from.pos;
     }
-    wr.set_view_range(ws.view_range);
 }
 
 // The portal renderer calls this to put the bodies inside a portal's image.
@@ -10501,19 +10753,6 @@ void draw_bodies_cb(void *ud, const Mat4 &projection, const Mat4 &view)
     s.fx_later = false;
 }
 
-// Light held back from the mods' passes (Scene::later_fx), over what was
-// drawn so far: in an opening's picture after the openings in it, and in the
-// eye's view after the eye's openings.
-void draw_light(Scene &s, const Mat4 &projection, const Mat4 &view)
-{
-    for (const Scene::LaterFx &f : s.later_fx) {
-        s.fx_render.cut = f.cut;
-        s.fx_render.draw((FxKind)f.kind, f.at, f.to, f.size, f.rgba, f.t, (float)std::fmod(plat_time(), 3600.0),
-                         projection, view);
-    }
-    s.fx_render.cut.on = false;
-    s.later_fx.clear();
-}
 void draw_light_cb(void *ud, const Mat4 &projection, const Mat4 &view)
 {
     draw_light(*(Scene *)ud, projection, view);
@@ -12089,7 +12328,18 @@ void glide(Session::BodyMotion &m, net::RemotePlayer &p, double now)
     const double span = b.at - a.at;
     const float  t    = span > 1e-6 ? (float)std::clamp((at - a.at) / span, 0.0, 2.0) : 1.0f;
     m.shown     = a.pos + (b.pos - a.pos) * t;
-    m.shown_yaw = a.yaw + std::remainder(b.yaw - a.yaw, 6.2831853f) * t;
+    const float faces = a.yaw + std::remainder(b.yaw - a.yaw, 6.2831853f) * t;
+    if (p.kind == net::EntityKind::Mob && !tumbles && !fresh) {
+        // A creature faces another way in one tick: told so, a person setting
+        // off or spoken to from behind was the other way round between two
+        // frames. It is turned there, half round in a third of a second.
+        constexpr float kTurns = 10.0f;   // radians a second
+        const float most = kTurns * (float)std::clamp(now - m.turned_at, 0.0, 0.1);
+        m.shown_yaw += std::clamp(std::remainder(faces - m.shown_yaw, 6.2831853f), -most, most);
+    } else {
+        m.shown_yaw = faces;
+    }
+    m.turned_at = now;
     p.x = m.shown.x, p.y = m.shown.y, p.z = m.shown.z;
     p.yaw = m.shown_yaw;
     if (tumbles) {
@@ -12328,6 +12578,18 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
         (int)std::floor(feet.x), (int)std::floor(feet.y + 0.5f), (int)std::floor(feet.z)));
     const char *name;
     const int wall = own ? 0 : runs_on_wall(w, m, feet, b.yaw);
+    if (own || m.climb <= -1.0f || !hangs(w, feet)) m.hangs_at = -1.0;
+    else if (m.hangs_at < 0.0)                      m.hangs_at = now;
+    const bool hanging = m.hangs_at >= 0.0 && now - m.hangs_at > 0.2;
+    // Rising with its face to a wall, for longer than a hop onto a block takes: there is often a wall behind the block.
+    if (own || m.climb <= 1.5f || e->model.clip("hang") >= 0 || e->model.clip("climb") < 0 ||
+        !w.registry.is_solid(w.world.get_block((int)std::floor(feet.x + std::sin(b.yaw) * 0.6f),
+                                               (int)std::floor(feet.y + 1.0f),
+                                               (int)std::floor(feet.z - std::cos(b.yaw) * 0.6f))))
+        m.rises_at = -1.0;
+    else if (m.rises_at < 0.0)
+        m.rises_at = now;
+    const bool climbing = m.rises_at >= 0.0 && now - m.rises_at > 0.25;
     if (lying)                               name = e->model.clip("sleep") >= 0 ? "sleep" : "idle";
     else if (own && own->parkour && e->model.clip(own->parkour) >= 0) name = own->parkour;
     else if (wall != 0 && e->model.clip("wall_run_left") >= 0)
@@ -12344,14 +12606,12 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
     // A creature on a dive (core.mob_lunge): faster than anything runs.
     else if (!own && m.speed > 7.0f && e->model.clip("lunge") >= 0) name = "lunge";
     // A creature going up a sheer wall (core.mob_climbs): rising, its face to it.
-    else if (!own && m.climb > 1.5f && e->model.clip("hang") < 0 && e->model.clip("climb") >= 0 &&
-             w.registry.is_solid(w.world.get_block((int)std::floor(feet.x + std::sin(b.yaw) * 0.6f),
-                                                   (int)std::floor(feet.y + 1.0f),
-                                                   (int)std::floor(feet.z - std::cos(b.yaw) * 0.6f))))
-        name = "climb";
-    // Somebody else falling past a ledge -- off a block -- is not holding it.
+    else if (climbing)                       name = "climb";
+    // Somebody else falling past a ledge -- off a block -- is not holding it:
+    // not while they fall, nor before they have been there a fifth of a second.
+    // Stepping down off a block they were, for a tenth of one, and turned to it.
     else if (int hx = 0, hz = 0;
-             own ? (own->hanging || own->mantling) : m.climb > -1.0f && hangs(w, feet, &hx, &hz)) {
+             own ? (own->hanging || own->mantling) : hanging && hangs(w, feet, &hx, &hz)) {
         if (!own) b.yaw = std::atan2((float)hx, (float)-hz);   // somebody else faces their wall
         // At a ledge by the hands: pulling up while it rises, moving along
         // it, or hanging still. Somebody else's is told by where they are --
@@ -12595,7 +12855,7 @@ void draw_held_block(HeldCube &cube, Session &w, const SkinnedModel &m,
         const SkinnedModel made = def.piece.plan != 0
                                       ? held_piece_model(def, tiles, palm, 0.24f * scale)
                                       : held_block_model(def, tiles, stands ? Vec3{} : palm, 0.16f * scale);
-        if (!cube.render.init() || !cube.render.upload(made, why))
+        if (!cube.render.init() || !cube.render.upload(made, {}, why))
             std::fprintf(stderr, "held block: %s\n", why.c_str());
         cube.built = key;
     }
@@ -15614,7 +15874,9 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
     }
 
     // Pass 1: render targets first, so the driver returns to framebuffer 0 and
-    // the main pass binds a clean target.
+    // the main pass binds a clean target. The mirrors before the openings: one
+    // may hang in the world an opening shows.
+    render_mirrors(s, eye, forward, up, aspect, kZFar);
     if (s.act().portals) {
         diag::ProfScope _("portals");
 
@@ -15726,7 +15988,6 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
     // The cameras' pictures (core.render.camera), into their own targets
     // before the main pass, as the openings' are.
     render_feeds(s);
-    render_mirrors(s, eye, forward, up, aspect, kZFar);
 
     // The sun's shadow map around the eye, after the openings, which drew
     // their own into the same target.
@@ -16003,12 +16264,7 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
     }
 
     if (draw_portals) {
-        // Green, blue, orange, and red for a mouth sealed to this player.
-        static constexpr float kClosed[4][3] = {{0.20f, 0.90f, 0.35f},
-                                                {0.16f, 0.51f, 1.00f},
-                                                {1.00f, 0.55f, 0.08f},
-                                                {0.95f, 0.10f, 0.08f}};
-        const auto colour = [](const Portal &p) { return kClosed[p.colour <= 3 ? p.colour : 0]; };
+        const auto colour = closed_colour;
         for (const Portal &p : s.act().closed_openings)
             s.portal_render.draw_closed(surface_from_portal(p), colour(p), eye, projection, view);
 
@@ -18889,6 +19145,18 @@ void carry_kart(const Session &from, const std::vector<std::string> &from_models
 // decision: it owns the opening being come out of.
 void arrive_from_portal(Scene &s, Player &player, const net::Teleport &t, int new_active)
 {
+    // The opening come out of there, while the links still say where it is:
+    // ready to be looked back through, and the others to be asked about anew.
+    // Its answer was as old as the visit, so a door drawn by it stood shut and
+    // swung open again behind whoever had just come through (2026-12-31).
+    auto &ready = s.at(new_active).ready_openings;
+    ready.clear();
+    for (int m = 0; m < net::kMaxMouths; ++m) {
+        if (mouth_world(s.act(), m) != new_active) continue;
+        const Vec3 out = mouth_link(s.act(), m).dst.center;
+        if (length_sq(out - Vec3{t.x, t.y, t.z}) < 9.0f) ready.push_back({out, -1.0});
+    }
+
     // Demote, before the index moves, so it lands on the world being left.
     s.act().draws_own_avatar = false;
     s.act().view_range       = kPassiveViewRange;
@@ -19011,11 +19279,14 @@ void note_whole(Session &w, bool in, int chunks, double now)
 
 // Which of the openings of the world stood in are ready to be looked through
 // (core.portal_ready). One that stops being so is forgotten a moment later and
-// not at once: coming back out of one, its link is made again over a frame or
-// two, and a door drawn by this answer slammed and opened behind the player.
+// not at once: its link is made again over a frame or two when either end
+// moves. The one just come out of is given a second, for this world to say
+// where its openings are and for that link to be made (arrive_from_portal).
 void note_ready_openings(Scene &s, double now)
 {
     Session &w = s.act();
+    for (Session::ReadyOpening &o : w.ready_openings)
+        if (o.last < 0.0) o.last = now + 1.0;
     if (!w.portals_heard) return;
     for (int m = 0; m < net::kMaxMouths; ++m) {
         const uint32_t bit = 1u << m;
@@ -19029,7 +19300,7 @@ void note_ready_openings(Scene &s, double now)
         const auto it = std::find_if(w.ready_openings.begin(), w.ready_openings.end(),
                                      [&](const Session::ReadyOpening &o) { return length_sq(o.at - at) < 0.01f; });
         if (it == w.ready_openings.end()) w.ready_openings.push_back({at, now});
-        else it->last = now;
+        else it->last = std::max(it->last, now);
     }
     std::erase_if(w.ready_openings, [&](const Session::ReadyOpening &o) { return now - o.last > 0.3; });
 }
@@ -19925,18 +20196,18 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
     std::vector<char>     code_tried((size_t)net_sessions.count(), 0);   // its world's code loaded or tried
     // The media version + 1 the world's atlas (with the server's item icons)
     // was last built from as the player's world; 0 never. And how far its
-    // model store has been read, a few a frame (see where it is read).
+    // model store has come (see where it is asked for).
     struct ModelsRead {
         unsigned    version = 0;   // media version + 1, 0 never
-        size_t      next    = 0;   // the next id to read, minus one
+        size_t      next    = 0;   // the next id to ask for, minus one
+        size_t      settled = 0;   // how many have come, or cannot
+        std::shared_ptr<const ModelSource> from;
         int         from_wire = 0, from_disk = 0;
         std::string told;
-        bool        firsts = false;   // the player's own models read ahead of the rest:
-        std::vector<size_t> first_ids;   // which, the bare species first
-        size_t      first_at = 0;     // how many of them are read
-        int         ahead  = 0;       // read out of order because something in sight wanted them
+        bool        firsts = false;   // the player's own models asked for, ahead of the rest
+        std::unordered_set<uint16_t> in_sight;   // and the ones something in sight wanted
         double      began  = -1.0;    // when the reading began, for the line at its end
-        double      sights = -1.0;    // when the last of those was read
+        double      sights = -1.0;    // when the last of those was there
         double      offer_wait = -1.0;   // since when the welcome has named models and no offer came
     };
     std::vector<unsigned>   conn_atlas_built((size_t)net_sessions.count(), 0);
@@ -20517,29 +20788,18 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             if (step > 0.0) s.act().mods.step(step > 0.25 ? 0.25 : step);
         }
 
-        // Every world this client streams, not only the one under the player,
-        // and a few models a frame: read all at once on the way into the
-        // sandbox, its 94 took 120-335 ms of one frame the first time. A world
+        // Every world this client streams, not only the one under the player.
+        // Read on a thread of their own (model_reader.h) and sent to the card
+        // here, a little each frame: read here too, the house's furniture held
+        // up a frame for as much as 240 ms, eleven times over 100. A world
         // seen through an opening has them by the time anyone walks in, and its
         // bodies are drawn with them in the opening meanwhile.
         //
         // The world the player is in goes first and gets longer while it is
         // still short of models -- walked into before it was seen through an
-        // opening, its bodies were yellow boxes for seconds (the track room's
-        // 600 at 3 ms a frame) -- and in it the player's own models come
+        // opening, its bodies were yellow boxes for seconds -- and in it the player's own models come
         // first of all: the player model and every "<it>_*" (species, arms,
         // extras), so whoever is standing there is drawn as themselves.
-        const auto read_one = [&](net::ClientSession *w, ModelStore &store, ModelsRead &mr, size_t i) {
-            if (store.has((uint16_t)(i + 1))) return;   // read ahead already
-            const std::vector<std::string> &names = w->welcome().models;
-            // The world's own first, out of the media it served: a client
-            // that has never seen this game rebuilds its characters from what
-            // arrived. Then the player's folder, for whatever the world did
-            // not serve.
-            if (!g_media_dir.empty() && g_media_dir != "-")
-                mr.from_wire += store.load_from_media(names, world_media(w), g_media_dir + "/models", mr.told, i, 1);
-            mr.from_disk += store.fill_from_dir(names, g_models_dir, mr.told, i, 1);
-        };
         const double models_from = plat_time();
         for (int pass = 0; pass < 2; ++pass)
         for (int id = 0; id < net_sessions.count(); ++id) {
@@ -20577,16 +20837,26 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 mr.offer_wait = waited;
                 store.clear();
                 store.name_table(names);
+                // The world's own first, out of the media it served: a client
+                // that has never seen this game rebuilds its characters from
+                // what arrived. Then the player's folder, for the rest.
+                auto from    = std::make_shared<ModelSource>();
+                from->folder = g_models_dir;
+                if (!g_media_dir.empty() && g_media_dir != "-" && g_media_cache.ready()) {
+                    from->cache = g_media_cache.dir();
+                    from->built = g_media_dir + "/models";
+                    for (const net::MediaEntry &e : w->media_offer()) from->served.emplace(e.name, e.hash);
+                }
+                mr.from = std::move(from);
             }
-            s.at(world).models_arriving = mr.next < names.size();
+            s.at(world).models_arriving = mr.settled < names.size();
+            if (!s.at(world).models_arriving) continue;
             if (mr.began < 0.0) mr.began = plat_time();
-            const double models_until = models_from + (here && mr.next < names.size() ? 0.012 : 0.003);
-            // Under the same time as the rest, and in a world seen through an
-            // opening too: read all at once on the way in, the track's 85
-            // robots, species and extras took 310 ms of the crossing's frame
-            // (2026-11-30). Seen through an opening first, they are in by the
-            // time anyone walks in; walked in blind, the bare species come
-            // first and the extras over the next frames.
+            if (here) store.favour();
+            const double models_until = models_from + (here ? 0.012 : 0.002);
+            // Seen through an opening first, they are in by the time anyone
+            // walks in; walked in blind, the bare species come first and the
+            // extras over the next frames.
             if (!mr.firsts) {
                 mr.firsts = true;
                 const uint16_t pm = w->welcome().player_model;
@@ -20594,41 +20864,43 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                     const std::vector<std::string> heads = species_bases(names[pm - 1u]);
                     for (size_t i = 0; i < names.size(); ++i)
                         for (const std::string &h : heads)
-                            if (names[i] == h) mr.first_ids.push_back(i);
+                            if (names[i] == h) store.ask((uint16_t)(i + 1), names[i], mr.from, true);
                     for (size_t i = 0; i < names.size(); ++i)
                         for (const std::string &h : heads)
-                            if (names[i].rfind(h + "_", 0) == 0) {
-                                mr.first_ids.push_back(i);
-                                break;
-                            }
+                            if (names[i].rfind(h + "_", 0) == 0) store.ask((uint16_t)(i + 1), names[i], mr.from, true);
                 }
             }
-            while (mr.first_at < mr.first_ids.size() && plat_time() < models_until)
-                read_one(w, store, mr, mr.first_ids[mr.first_at++]);
-            // What is in sight and waiting first (ModelStore::entry noted it):
-            // a creature by the player, a rail at its feet, the thing in its
-            // hand -- before the rest of the table in its order.
-            if (mr.next < names.size()) {
-                std::vector<uint16_t> wanted = store.take_wanted();
-                size_t                k      = 0;
-                for (; k < wanted.size() && plat_time() < models_until; ++k)
-                    if (wanted[k] >= 1 && wanted[k] <= names.size() && !store.has(wanted[k])) {
-                        read_one(w, store, mr, wanted[k] - 1u);
-                        ++mr.ahead;
-                        mr.sights = plat_time();
-                    }
-                if (k < wanted.size())
-                    store.want_first(std::vector<uint16_t>(wanted.begin() + (long)k, wanted.end()));
-            }
-            while (mr.next < names.size() && plat_time() < models_until) {
-                read_one(w, store, mr, mr.next);
-                if (++mr.next < names.size()) continue;
+            // What is in sight and waiting goes ahead (ModelStore::entry noted
+            // it): a creature by the player, a rail at its feet, the thing in
+            // its hand. The rest of the table in its order, some at a time, for
+            // the ones that come after to be able to go ahead of it.
+            for (const uint16_t id_wanted : store.take_wanted())
+                if (id_wanted >= 1 && id_wanted <= names.size() && !store.has(id_wanted)) {
+                    store.ask(id_wanted, names[id_wanted - 1u], mr.from, true);
+                    mr.in_sight.insert(id_wanted);
+                }
+            for (; mr.next < names.size() && store.waiting() < 64; ++mr.next)
+                store.ask((uint16_t)(mr.next + 1), names[mr.next], mr.from, false);
+
+            store.bring_in(models_until, [&](const ReadModel &m) {
+                ++mr.settled;
+                mr.from_wire += m.ok && m.from_wire;
+                mr.from_disk += m.ok && !m.from_wire;
+                mr.told += m.why;
+                if (mr.in_sight.count(m.id)) mr.sights = plat_time();
+                // The cache is this thread's: what the reader used of it stays
+                // while the game runs, and what it found spoilt is thrown out.
+                std::vector<uint8_t> bytes;
+                for (const ContentHash &h : m.used) g_media_cache.keep(h);
+                for (const ContentHash &h : m.spoilt) g_media_cache.load(h, bytes);
+            });
+            if (mr.settled >= names.size()) {
                 s.at(world).models_arriving = false;
                 std::printf("models: %zu named by %s, %d from it, %d from this machine, "
-                            "%d refused; %d read ahead for what was in sight (the last %.1f s "
+                            "%d refused; %zu read ahead for what was in sight (the last %.1f s "
                             "in), all in %.1f s\n",
                             names.size(), conn_spec[(size_t)id].c_str(), mr.from_wire,
-                            mr.from_disk, store.refused(), mr.ahead,
+                            mr.from_disk, store.refused(), mr.in_sight.size(),
                             mr.sights >= 0.0 ? mr.sights - mr.began : 0.0, plat_time() - mr.began);
                 if (!mr.told.empty()) std::fputs(mr.told.c_str(), stdout);
             }
@@ -22102,6 +22374,11 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 conn_spec[(size_t)id].clear();
                 if (gone >= 0) {
                     if (conn_meshed[(size_t)id]) s.at(gone).world_render.shutdown();
+                    s.at(gone).models.clear();
+                    // Its mods first, while there is a world to let go of them: a pass left behind is matched
+                    // by its VM's address, and the next VM given the same one was called with a stranger's
+                    // function and switched off (Pepe and Bruno without a word or a lamp, 2026-12-31).
+                    s.at(gone).mods.shutdown();
                     s.sessions[(size_t)gone] = std::make_unique<Session>();
                     free_worlds.push_back(gone);
                 }
@@ -27500,11 +27777,12 @@ int client_main(int argc, char **argv)
     // loop: uploading a mesh mid-frame is a stall, and a model that cannot be
     // read is something to say now rather than a hole in the world later.
     if (!model_path.empty()) {
-        SkinnedModel model;
-        std::string  why;
-        if (!load_gltf(model_path, model, why)) {
-            std::fprintf(stderr, "model: %s\n", why.c_str());
-        } else if (!scene.model_render.init() || !scene.model_render.upload(model, why)) {
+        ReadModel           read;
+        const SkinnedModel &model = read.model;
+        std::string         why;
+        const bool          there = read_model(model_path, read, why);
+        for (const pictures::Named &n : read.pictures) pictures::send(n.key, 1e30);
+        if (!there || !scene.model_render.init() || !scene.model_render.upload(model, read.pictures, why)) {
             std::fprintf(stderr, "model: %s\n", why.c_str());
         } else {
             scene.model_bones = model.bind_pose;
@@ -27842,6 +28120,8 @@ int client_main(int argc, char **argv)
     for (gfx_rt &rt : scene.more_rt)
         if (rt.id) gfx_rt_destroy(rt);
     for (gfx_rt &rt : scene.mouth_rt)
+        if (rt.id) gfx_rt_destroy(rt);
+    for (gfx_rt &rt : scene.mirror_open_rt)
         if (rt.id) gfx_rt_destroy(rt);
     scene.body_render.shutdown();
     scene.fx_render.shutdown();
