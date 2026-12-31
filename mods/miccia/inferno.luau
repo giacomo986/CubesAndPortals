@@ -47,8 +47,8 @@ local function steps(s: S.Show, new: boolean): { T.Step }
             S.blackens(s)
         end },
         { who = "pepe", to = "bruno", look = "angry", say = "...Quasi.", run = function()
-            S.act(s, "pepe", "")
-            S.act(s, "bruno", "")
+            S.up(s, "pepe")
+            S.up(s, "bruno")
         end },
         { who = "bruno", to = "pepe", look = "sad", say = "Quasi. Di nuovo." },
         { who = "pepe", look = "angry", say = "Non l'avevo nemmeno accesa! Questa non vale." },
@@ -69,7 +69,7 @@ local function steps(s: S.Show, new: boolean): { T.Step }
         }, silent = { { who = "bruno", to = "pepe", look = "plain", say = "Andiamo, Pepe. Qui si scotta." } } },
         S.hint(),
         { who = "pepe", to = "bruno", look = "happy", say = "Bruno, apri!" },
-        { who = "bruno", to = "pepe", look = "plain", say = "Un attimo. Si deve scaldare." },
+        { who = "bruno", to = "pepe", look = "plain", say = "Un attimo. Si deve scaldare.", run = function() S.act(s, "bruno", "bom_congegno") end },
         { who = "bruno", look = "happy", say = "Ah. È già caldo." },
     })
     return out

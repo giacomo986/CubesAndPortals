@@ -18,6 +18,18 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   and the Shoal. Some can be seen from the road, others must be looked for. The bomb's number counts the meetings you have had, in
   whatever order; the laboratory and the crypt count too. `/prove` and the diary say which you have seen and how many are missing. The
   Backrooms suburb's houses with their light on can be told from the street: their windows are lit.
+- **Parkour: the ropes that save Pepe and Bruno can be seen.** The shot hooks two ropes over a crane's arm, at the edge of the
+  first rope's landing: each of the two grabs his with both hands, swings on it and lets go over the pad. The crane appears in
+  worlds already begun too.
+- **Graveyard: the dead who go back to sleep dig their own graves again.** One after the other they kneel, dig with their hands, lie
+  down in the hole and pull the earth over themselves. While Pepe and Bruno talk, the camera keeps both of them in the picture.
+- **Track: the kart with the bomb goes the right way about.** It leaves the bay nose first, turns its front wheels before it bends and
+  follows the line those wheels give it. It still goes against the traffic: that is Pepe's idea.
+- **Test chambers: the window over chamber 06 is a single block.** A portal goes through it, a player does not. It shrinks in worlds
+  already begun too.
+- **Whoever walks away from a talk has their clicks back.** A few steps from who was speaking, the line stayed open and the left button
+  did nothing any more: no blue portal. Now the box closes, and the talk goes on when they come back. With more
+  players, it goes on with whoever stayed.
 - **Pepe says who he is only once.** It used to take a meeting seen to the end: whoever left halfway heard "Io sono Pepe, detto
   Miccia" again in the next world, and in the sandbox he always said it. Now hearing it once is enough, in any world.
 - **Bruno takes shelter and coughs properly.** When he crouches his hands stay on his head, and he peeks; when he coughs the fist
@@ -35,6 +47,32 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   blocks that hold the room up. The walls of the passage, which from the grass went towards the room and from the room towards the
   grass, are gone. For mods: portals between rooms can be flat (`core.room_portal_set`, last argument) and `core.portal_ready` says
   when the world on the other side is ready to be looked at.
+- **The house's door stays open behind whoever goes through it.** Coming back to the grass it was shut again and opened once more, and
+  going in for the first time one saw the green whirl for a moment. It now opens wide, back beside its frame.
+- **The game no longer jams while a world's models are read.** Behind the house's door it went down to 4 frames a second, single frames of
+  up to 240 ms. The reading and the decoding of the pictures are now done on a thread of their own, which gives way to the game, and the
+  card is sent a little each frame: the longest frame is about 16 ms, and the door opens no later than before. It holds for every world.
+- **A mirror shows what is beyond the portals.** In the house's mirror the doorway had no grass in it. It shows two openings at most;
+  any others look shut.
+- **A mirror works seen through a portal too.** From the grass, the one in the house was a plain grey sheet. And one that is off the
+  screen is no longer drawn.
+- **The house's door works when it is put down a second time.** Moved elsewhere, at times it never opened, and
+  in the house there was no longer a door to come out by. It held for any portal between rooms closed and set again under its own name.
+- **Pepe and Bruno act out what they do.** Bombs are thrown with one arm, looking at the target: it used to be the tug-of-war gesture,
+  turned to whoever was listening. They kneel at the fuse, hold out the bracelet, light the cake, look at the device while it warms up,
+  and get up from the ground instead of being on their feet at once. They run when they leave, and go into the rift one at a time. In
+  every meeting, the laboratory, the crypt and the wedding. Eight new clips, `bom_*`, from `tools/make_famiglia_clips.py`.
+- **Walking by many portals no longer switches a mod off.** Thirty seconds after losing sight of a room the game closed it without
+  telling anyone, and one of its drawings could be handed to another room's mod: in the arena Pepe and Bruno were mute and in the dark.
+- **A creature turns, it does not snap.** It used to go from one way to the other in a single frame; half a turn now takes a third of a
+  second.
+  So do the guests at the wedding, where Vela and Dado no longer dance inside a chair.
+- **In the arpg, whoever turns up after you broke a barrel no longer takes its place.** Pepe could have the target's gold rim and the
+  "BARREL" bar at the top of the screen.
+- **Whoever steps down off a block no longer clings to the wall for an instant**, and a creature walking over a chest no longer goes back
+  and forth on the spot.
+- **A portal between rooms keeps its place for three seconds after the last player near it has gone.** Going through one, both rooms
+  took all their portals away and put them back.
 - **A mod that is in two worlds, seen through a portal, draws the right models.** It took the numbers of the world one stands in.
 - **The server stops without falling.** With several worlds up, stopping it could bring it down halfway, and the worlds not yet
   closed lost what had changed since the last save: they used the shared store (`core.shared_storage_*`) of the first, already gone.

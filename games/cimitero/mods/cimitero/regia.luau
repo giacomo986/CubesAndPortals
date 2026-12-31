@@ -109,7 +109,7 @@ local function frame()
     local dt = math.clamp(now - last, 0, 0.1)
     last = now
     -- What the keys do steps aside as soon as there is somebody to see.
-    card = if on and card > 0 then math.max(card - dt * (if foes_by or target ~= 0 then 7 else 1), 0.001) else card
+    card = if on and card > 0 then math.max(card - dt * (if foes_by or target ~= 0 or scene then 7 else 1), 0.001) else card
     dodge = math.max(0, dodge - dt)
     local x, y, z = core.player_pos(1)
     if x == nil then return end

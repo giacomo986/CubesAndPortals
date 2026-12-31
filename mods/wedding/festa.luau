@@ -49,8 +49,38 @@ local function ease(a: number, b: number): number
     local k = math.clamp((t - a) / (b - a), 0, 1)
     return k * k * (3 - 2 * k)
 end
-local function put(name: string, x: number, z: number, yaw: number, clip: string?, up: number?, scale: number?, alpha: number?, at: number?)
-    core.render.model(model(name), X + x, Y + (up or 0), Z + z, yaw, scale or 1, 0, 0, 0, (alpha or 255) / 255, nil, clip or "idle", at or clock)
+local function put(name: string, x: number, z: number, yaw: number, clip: string?, up: number?, scale: number?, alpha: number?, at: number?, clip2: string?, at2: number?, mix: number?)
+    core.render.model(model(name), X + x, Y + (up or 0), Z + z, yaw, scale or 1, 0, 0, 0, (alpha or 255) / 255, nil, clip or "idle", at or clock, clip2, at2 or 0, mix or 0)
+end
+-- Nobody looks elsewhere all at once: what they face they turn to, this many radians a second.
+local TURNING = 7.0
+local faced = {} :: { [string]: { yaw: number, at: number } }
+local function turns(who: string, yaw: number): number
+    local was = faced[who]
+    if was == nil or clock - was.at > 0.5 then
+        faced[who] = { yaw = yaw, at = clock }
+        return yaw
+    end
+    local most = TURNING * (clock - was.at)
+    was.yaw += math.clamp((yaw - was.yaw + math.pi) % (2 * math.pi) - math.pi, -most, most)
+    was.at = clock
+    return was.yaw
+end
+-- Nor is one thing done right after another: out of the last clip, where it was left, in a fifth of a second.
+local PASSING = 0.2
+type Doing = { clip: string, at: number, seen: number, last: string?, last_at: number, since: number }
+local doing = {} :: { [string]: Doing }
+local function passes(who: string, clip: string, at: number): (string?, number, number)
+    local d = doing[who]
+    if d == nil or clock - d.seen > 0.5 then
+        doing[who] = { clip = clip, at = at, seen = clock, last = nil, last_at = 0, since = 0 } :: Doing
+        return nil, 0, 0
+    end
+    if d.clip ~= clip then d.last, d.last_at, d.since, d.clip = d.clip, d.at, clock, clip end
+    d.at, d.seen = at, clock
+    local left = 1 - (clock - d.since) / PASSING
+    if d.last == nil or left <= 0 then return nil, 0, 0 end
+    return d.last, d.last_at, left
 end
 local saying, saying_t = "", 0.0
 -- A face is a piece worn on the head: it has no clips, so it is drawn on the skeleton of whoever has it on.
@@ -63,11 +93,13 @@ local function worn(who: string, x: number, z: number, yaw: number, look: string
     end
 end
 -- Somebody with a face: `body` the model, `who` whose eyes and mouth.
-local function person(body: string, who: string, x: number, z: number, yaw: number, clip: string, look: string, up: number?, alpha: number?)
+local function person(body: string, who: string, x: number, z: number, yaw: number, clip: string, look: string, up: number?, alpha: number?, since: number?)
     -- Each a little out of step, by who they are: by where they stand, whoever walks went at another pace.
-    local at = clock + #who * 1.37
-    put(body, x, z, yaw, clip, up, nil, alpha, at)
-    worn(who, x, z, yaw, look, up, if (alpha or 255) < 40 then nil else body, clip, at)
+    -- Not what is done once: that goes by how long ago it began.
+    local at = since or clock + #who * 1.37
+    local last, last_at, left = passes(who, clip, at)
+    put(body, x, z, yaw, clip, up, nil, alpha, at, last, last_at, left)
+    worn(who, x, z, yaw, look, up, if (alpha or 255) < 40 then nil else body, clip, at, last, last_at, left)
 end
 -- And one who dances: their own body on a skeleton that does (tools/make_nozze_clips.py), one step passing into another.
 local function dances(body: string, who: string, x: number, z: number, yaw: number, look: string, up: number, clip: string, at: number, clip2: string?, at2: number?, mix: number?)
@@ -131,19 +163,24 @@ local function guests()
     local moved = fate == "go" and t >= S.TURN
     local look = if moved then "sad" elseif glad then "happy" else "plain"
     if t >= S.DANCE + 6 and t < S.TURN - 1.5 then
-        -- They have left the chairs: to the sides of the carpet, and in time.
+        -- They have left the chairs: to the sides of the carpet, and in time. Who sat behind goes out between
+        -- the rows and stays past the last chair: nearer they danced through one.
         local k = ease(S.DANCE + 6, S.DANCE + 8) * (1 - ease(S.TURN - 3, S.TURN - 1.5))
         local u = t - S.DANCE
-        dances("vela", "vela", -1.75 - 1.6 * k, 0.2 - 1.2 * k, to(-3.3, -1, 0, -3.6), "happy", 0, "tarantella", u)
-        dances("bruno", "bruno", -2.7 - 0.9 * k, -1.95 - 0.7 * k, to(-3.6, -2.7, 0, -3.6), look, 0, "tarantella", u * 0.5)
-        dances("pepe", "pepe", -1.75 - 1.1 * k, -1.95 - 2.2 * k, to(-2.9, -4.2, 0, -3.6) + math.max(0, u - 12) * 1.6 * k, "happy", 0, "tarantella", u * 1.5)
-        put("dado", 2.7 + 0.5 * k, 0.2 - 1.8 * k, to(3.2, -1.6, 0, -3.6) + math.sin(u * math.pi) * 0.5, "saluta", math.abs(math.sin(u * math.pi)) * 0.12)
+        dances("vela", "vela", -1.75 - 2.85 * k, 0.2 - 0.6 * k, turns("vela", to(-4.6, -0.4, 0, -3.6)), "happy", 0, "tarantella", u)
+        dances("bruno", "bruno", -2.7 - 0.9 * k, -1.95 - 0.7 * k, turns("bruno", to(-3.6, -2.7, 0, -3.6)), look, 0, "tarantella", u * 0.5)
+        dances("pepe", "pepe", -1.75 - 1.1 * k, -1.95 - 2.2 * k, turns("pepe", to(-2.9, -4.2, 0, -3.6) + math.max(0, u - 12) * 1.6 * k), "happy", 0, "tarantella", u * 1.5)
+        put("dado", 2.7 + 1.8 * k, 0.2 - 0.6 * k, turns("dado", to(4.5, -0.4, 0, -3.6) + math.sin(u * math.pi) * 0.5), "saluta", math.abs(math.sin(u * math.pi)) * 0.12)
         return
     end
-    person("vela", "vela", -1.75, 0.2, to(-1.75, 0.2, lx, lz), if late then "point" else "idle", if moved then "sad" else "happy")
-    person("bruno", "bruno", -2.7, -1.95, to(-2.7, -1.95, lx, lz), "idle", look)
-    person("pepe", "pepe", -1.75, -1.95, to(-1.75, -1.95, lx, lz), if t > S.BOMB - 0.8 and t < S.BOMB + 0.4 then "chop" elseif late and t % 1 < 0.6 then "jump_loop" else "idle", look, if late and t > S.BURST then math.abs(math.sin(t * 5)) * 0.25 else 0)
-    put("dado", 2.7, 0.2, to(2.7, 0.2, lx, lz), if saying == "dado" then "talk" elseif late then "saluta" else "idle")
+    person("vela", "vela", -1.75, 0.2, turns("vela", to(-1.75, 0.2, lx, lz)), if late then "point" else "idle", if moved then "sad" else "happy")
+    person("bruno", "bruno", -2.7, -1.95, turns("bruno", to(-2.7, -1.95, lx, lz)), "idle", look)
+    -- The bomb leaves his hand at S.BOMB, two fifths of a second into the throw; and when it has gone off, he cheers.
+    local swing, cheers = t - S.BOMB + 0.4, t - S.BURST - 0.3
+    if swing > 0 and swing < 1.2 then person("pepe", "pepe", -1.75, -1.95, turns("pepe", to(-1.75, -1.95, 0, -20)), "bom_lancia", look, 0, nil, swing)
+    elseif late and cheers > 0 then person("pepe", "pepe", -1.75, -1.95, turns("pepe", to(-1.75, -1.95, lx, lz)), "bom_esulta", look, 0, nil, cheers)
+    else person("pepe", "pepe", -1.75, -1.95, turns("pepe", to(-1.75, -1.95, lx, lz)), "idle", look, 0) end
+    put("dado", 2.7, 0.2, turns("dado", to(2.7, 0.2, lx, lz)), if saying == "dado" then "talk" elseif late then "saluta" else "idle")
 end
 -- The dancing ogre, if the village forgave him: past the chairs, on whatever ground there is, small steps for his size.
 local OX, OZ = 10.5, -3.5

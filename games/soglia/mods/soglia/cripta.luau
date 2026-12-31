@@ -202,12 +202,18 @@ local function bomb(x: number, y: number, z: number, tx: number, ty: number, tz:
     B.tells(I, string.format("crip_bomba\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.2f", X + x, G + y, z, X + tx, G + ty, tz, secs))
     sound("lancio", x, y, z)
 end
+-- What Pepe looks at while he throws, and until when.
+local aim: { number }? = nil
 local function throws(tx: number, ty: number, tz: number, secs: number)
-    core.mob_act(actors.pepe.id, "chop")
-    later(0.3, function()
-        core.mob_act(actors.pepe.id, "")
-        bomb(P.PEPE[1], P.HIGH + 1.2, P.PEPE[2], tx, ty, tz, secs)
+    local dx, dz = tx - P.PEPE[1], tz - P.PEPE[2]
+    local far = math.max(math.sqrt(dx * dx + dz * dz), 0.01)
+    aim = { tx, tz, T + 1.2 }
+    core.mob_act(actors.pepe.id, "bom_lancia", "soglia:bomba")
+    later(0.4, function()                      -- the top of the swing
+        core.mob_act(actors.pepe.id, "bom_lancia")
+        bomb(P.PEPE[1] + dx / far * 0.35, P.HIGH + 1.2, P.PEPE[2] + dz / far * 0.35, tx, ty, tz, secs)
     end)
+    later(1.2, function() if big.stage == "" then core.mob_act(actors.pepe.id, "") end end)
 end
 -- The bomb is ready, and Bruno's way too if it takes one.
 local function fires()
@@ -235,7 +241,7 @@ local function fires()
         says(0, "bruno", "plain", "No. Questa volta vado io.")
         later(9.2, function()
             core.mob_act(actors.pepe.id, "")
-            core.mob_act(actors.bruno.id, "", "soglia:bomba")
+            core.mob_act(actors.bruno.id, "run", "soglia:bomba")
             rift(1, true, P.RIFT[1], P.RIFT[2], P.RIFT[3])
             core.mob_goto(actors.bruno.id, math.floor(X + P.RIFT[1]), G + P.HIGH, math.floor(P.RIFT[3]))
             F.feel(actors.pepe.face, "scared", 0)
@@ -603,6 +609,10 @@ function K.tick(t: number, dt: number, battle: Battle)
         heat += if r == 1 then dt * 3 else dt
         if heat >= HEAT then fires() end
     end
+    if aim and actors.pepe then
+        core.mob_face(actors.pepe.id, X + aim[1], aim[2])
+        if T > aim[3] then aim = nil end
+    end
     sweep -= dt
     if sweep > 0 then return end
     sweep = 0.5
@@ -611,6 +621,7 @@ function K.tick(t: number, dt: number, battle: Battle)
     for who, a in actors do
         if big.stage ~= "" then break end
         if core.mob_going(a.id) then continue end
+        if who == "pepe" and aim then continue end
         local x, _, z = core.mob_pos(a.id)
         local fx, fz, best = X, -50, 81
         for _, p in list do

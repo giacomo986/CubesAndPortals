@@ -63,6 +63,8 @@ end)
 -- "talking", "going" to the rift.
 local state, since, caller = "", 0.0, 0
 local actors: { [string]: T.Actor } = {}
+local runs: { [string]: string } = {}          -- who is on his way, and what he has in his hand
+local aims = false                             -- Pepe looks at what he throws at, and not at who listens
 local sunk: { { id: number, at: number } } = {}
 
 -- One that is no more is drawn falling dead: out of sight first, then away.
@@ -72,7 +74,7 @@ local function clears()
         if x then core.mob_place(a.id, x, y - 60, z) end
         table.insert(sunk, { id = a.id, at = A.clock + 1 })
     end
-    actors = {}
+    actors, runs, aims = {}, {}, false
 end
 -- `torn`: open by itself, and not steady.
 local function rift(open: boolean, torn: boolean?)
@@ -81,7 +83,10 @@ local function rift(open: boolean, torn: boolean?)
 end
 local function walk(who: string, x: number, z: number)
     local a = actors[who]
-    if a then core.mob_goto(a.id, x, FLOOR, z) end
+    if a == nil then return end
+    runs[who] = if who == "pepe" and state ~= "going" then "laboratorio:bomba" else ""
+    core.mob_act(a.id, "run", runs[who])
+    core.mob_goto(a.id, x, FLOOR, z)
 end
 local function leaves()
     state, since = "going", A.clock
@@ -101,13 +106,21 @@ local function blows()
     if pepe then core.mob_wear(pepe.id, ON_SOOT, SOOT) end
 end
 
--- The bomb leaves his hand; it goes off where it lands, against the wall.
-local FLIGHT = 0.8
+-- He winds up looking at the wall, and the bomb leaves his hand at the top of the swing; it goes off where
+-- it lands, against the wall.
+local FLIGHT, SWING = 0.8, 0.4
+local function winds(s: T.Scene)
+    aims = true
+    core.mob_act(s.actors.pepe.id, "bom_lancia", "laboratorio:bomba")
+end
 local function throws(s: T.Scene)
     local id = s.actors.pepe.id
-    core.mob_act(id, "chop")
+    core.mob_act(id, "bom_lancia")
     local x, y, z = core.mob_pos(id)
-    if x then A.tell(0, "lancio", x, y + 1.2, z, BOMB[1], BOMB[2], BOMB[3], FLIGHT) end
+    if x == nil then return end
+    local dx, dz = BOMB[1] - x, BOMB[3] - z
+    local far = math.max(math.sqrt(dx * dx + dz * dz), 0.01)
+    A.tell(0, "lancio", x + dx / far * 0.35, y + 1.2, z + dz / far * 0.35, BOMB[1], BOMB[2], BOMB[3], FLIGHT)
 end
 local function steps(): { T.Step }
     return {
@@ -133,8 +146,10 @@ local function steps(): { T.Step }
         { who = "pepe", to = "bruno", look = "scared", say = "Eh. L'ho già accesa." },
         { who = "bruno", to = "pepe", look = "scared", say = "Ti farai male, Pepe." },
         { who = "pepe", look = "happy", say = "Questa volta no!" },
+        { who = "pepe", look = "happy", wait = math.floor(SWING * 20), run = winds },
         { who = "pepe", look = "happy", wait = math.floor(FLIGHT * 20), run = throws },
         { who = "pepe", to = "bruno", look = "scared", wait = 40, run = function(s)
+            aims = false
             core.mob_act(s.actors.pepe.id, "")
             blows()
         end },
@@ -146,7 +161,8 @@ local function steps(): { T.Step }
         { who = "pepe", to = "away", look = "sad", say = "Prima o poi ne incollo uno grande." },
         { who = "bruno", to = "pepe", look = "sad", say = "Lo so, Pepe." },
         { who = "pepe", to = "bruno", look = "happy", say = "Serve più colla! Bruno, apri!" },
-        { who = "bruno", to = "pepe", look = "plain", say = "Un attimo. Si deve scaldare." },
+        { who = "bruno", to = "pepe", look = "plain", say = "Un attimo. Si deve scaldare.",
+            run = function(s) core.mob_act(s.actors.bruno.id, "bom_congegno") end },
     }
 end
 
@@ -254,9 +270,13 @@ function V.step(_: number)
         elseif core.mob_going(a.id) then
             going = true
             if tread then A.sound("passo_" .. who, x, y, z) end
+        elseif runs[who] then                  -- there
+            core.mob_act(a.id, "", runs[who])
+            runs[who] = nil
         end
     end
     F.tick(faces)
+    if aims then core.mob_face(actors.pepe.id, BOMB[1], BOMB[3]) end      -- talk.luau turns him to who listens
     local age = A.clock - since
     if state == "shaking" then
         if age < SHAKES - 0.7 then return end

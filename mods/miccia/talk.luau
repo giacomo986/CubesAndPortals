@@ -53,6 +53,7 @@ export type Scene = {
     shown: { string }, asked_at: number,   -- what is on their screens, for whoever comes up
     seen: ((number, boolean) -> ())?,      -- called as each of them, the player too, comes into it and goes out
     done: (Scene, boolean) -> (),  -- once, at the end: true if it was played to the last line
+    off: boolean?,                 -- the player has walked off, and has their screen and their clicks back
 }
 
 local T = {}
@@ -114,9 +115,9 @@ local function gathers(s: Scene)
         if q ~= s.player and playing[q] == nil and hearing[q] == nil and core.health(q) > 0 and far_from(s, q) <= HEARS then joins(s, q) end
     end
 end
--- The player has gone: whoever is nearest of the others is spoken to instead.
-local function hands_over(s: Scene): boolean
-    local to, near = 0, LOST
+-- The player has gone: whoever is nearest of the others, and within that, is spoken to instead.
+local function hands_over(s: Scene, within: number): boolean
+    local to, near = 0, within
     for q in s.others do
         local d = far_from(s, q)
         if d < near then to, near = q, d end
@@ -125,7 +126,7 @@ local function hands_over(s: Scene): boolean
     local old = s.player
     playing[old], playing[to] = nil, s
     s.others[to], hearing[to] = nil, nil
-    s.player = to
+    s.player, s.off = to, false
     core.net.send(old, "end")
     if s.seen then s.seen(old, false) end
     core.net.send(to, "hear\t")
@@ -278,7 +279,7 @@ function T.tick()
             end
             if px then near = math.min(near, math.sqrt((x - px) ^ 2 + (y - py) ^ 2 + (z - pz) ^ 2)) end
         end
-        if near < 0 or (px == nil or near > GONE) and not hands_over(s) then
+        if near < 0 or (px == nil or near > GONE) and not hands_over(s, LOST) then
             close(s, false)
             continue
         end
@@ -295,6 +296,14 @@ function T.tick()
         px, py, pz = core.player_pos(s.player)
         if px == nil then continue end
         if now % 10 == 0 then look_about(s, px, pz) end
+        -- Walked off: it goes on with somebody who stayed. With nobody, the box and the clicks are theirs again (a portal
+        -- gun shoots with them), until they are back.
+        local off = near > FAR and (s.ask ~= nil or now >= s.ends)
+        if off and next(s.others) and hands_over(s, FAR) then continue end
+        if off ~= (s.off == true) then
+            s.off = off
+            if off then core.net.send(s.player, "end") elseif s.ask then core.net.send(s.player, table.concat(s.shown, "\t")) end
+        end
         if now < s.ends then continue end
         if s.ask then take(s, if s.silent then nil else 1) end
         if near > FAR then continue end   -- walked off: said when they are back

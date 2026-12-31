@@ -49,8 +49,8 @@ local function steps(s: S.Show, new: boolean): { T.Step }
             end)
             S.after(84, function()
                 hole(false)
-                S.act(s, "pepe", "")
-                S.act(s, "bruno", "")
+                S.up(s, "pepe")
+                S.up(s, "bruno")
             end)
         end },
     }, S.QUASI, {

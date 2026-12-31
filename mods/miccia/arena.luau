@@ -107,9 +107,10 @@ local function steps(s: S.Show, new: boolean): { T.Step }
                 table.insert(demons, id)
                 core.mob_goto(id, 58 + i, 20, 46 + i % 2)
             end
-            -- Out of the closet, one on each side of where it goes off as seen from the closet's door.
-            core.mob_goto(s.actors.pepe.id, 63.4, 20, 46.6)
-            core.mob_goto(s.actors.bruno.id, 62.4, 20, 42.4)
+            -- Out of the closet, one on each side of where it goes off as seen from the closet's door; and one after
+            -- the other: together they got stuck in it.
+            S.goes(s, "pepe", 63.4, 20, 46.6, "miccia:bomba")
+            S.after(20, function() S.goes(s, "bruno", 62.4, 20, 42.4) end)
             s.lamp = { 62.5, 23.2, 44.5, 3 }
         end },
         { who = "pepe", look = "happy", say = "Benissimo! State a vedere.", run = function() S.lit(s) end },
@@ -122,7 +123,7 @@ local function steps(s: S.Show, new: boolean): { T.Step }
             S.after(58, function()
                 demons = {}
                 S.tell("marble", INTO[1], 20.12, INTO[3], 40)
-                S.act(s, "bruno", "")
+                S.up(s, "bruno")
             end)
         end },
         { who = "bruno", look = "scared", say = "È diventata una biglia. Con i mostri dentro." },
@@ -148,7 +149,8 @@ end
 return {
     place = "arena", rift = false, lamp = { 0.4, 2.2, 1 }, near = 3, waits = true, holds = "miccia:bomba",
     spot = { x = X, y = Y, z = Z, dx = -1, dz = 0, see = 40, from = { 65.5, 20, 43.5 } },
-    stands = { pepe = { 0.1, 0.5 }, bruno = { -0.7, -0.5 } }, exit = { -0.6, 0 },
+    -- Off from the room, between the two of them: back into the closet they jumped about at its door.
+    stands = { pepe = { 0.1, 0.5 }, bruno = { -0.7, -0.5 } }, exit = { 9.4, 1.1 },
     calls = { { "pepe", "scared", "Ehi! C'è qualcuno di simpatico, là fuori?" }, { "bruno", "scared", "Smetti di bussare, Pepe. Ci sentono." } },
     chases = { "yafps_game:ghoul", "yafps_game:imp", "yafps_game:pinky", "yafps_game:gazer", "yafps_game:harrower" },
     ready = function(_) return dug() end,

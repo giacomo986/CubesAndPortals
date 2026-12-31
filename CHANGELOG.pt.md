@@ -18,6 +18,18 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   se veem da estrada, outros é preciso procurar. O número da bomba conta os encontros feitos, em qualquer ordem; vale também para o
   laboratório e para a cripta. `/prove` e o diário dizem quais você viu e quantos faltam. As casas do bairro das Backrooms com a luz
   acesa se reconhecem da rua: têm as janelas iluminadas.
+- **Parkour: dá para ver as cordas que salvam Pepe e Bruno.** O tiro prende duas cordas no braço de um guindaste, na beira da
+  chegada da primeira corda: cada um dos dois agarra a sua com as duas mãos, balança nela e se solta em cima da plataforma. O
+  guindaste aparece também nos mundos já começados.
+- **Cemitério: os mortos que voltam a dormir cavam de novo a própria cova.** Um depois do outro, eles se ajoelham, cavam com as mãos,
+  deitam no buraco e puxam a terra por cima. Enquanto Pepe e Bruno falam, o enquadramento mantém os dois na imagem.
+- **Pista: o kart com a bomba anda para o lado certo.** Sai do boxe de frente, vira as rodas dianteiras antes da curva e segue o
+  traçado que essas rodas lhe dão. Continua na contramão: é a ideia do Pepe.
+- **Câmaras de teste: a janelinha acima da câmara 06 tem um bloco só.** Por ela passa um portal, não quem joga. Ela encolhe também nos
+  mundos já começados.
+- **Quem se afasta de uma conversa recupera os cliques.** A alguns passos de quem falava, a frase ficava aberta e o botão esquerdo não
+  fazia mais nada: nada de portal azul. Agora a caixa se fecha, e a conversa continua quando a pessoa volta. Com
+  mais jogadores, ela segue com quem ficou.
 - **Pepe se apresenta uma vez só.** Antes só contava um encontro visto até o fim: quem ia embora no meio ouvia de novo "Io sono Pepe,
   detto Miccia" no mundo seguinte, e no sandbox ele dizia isso sempre. Agora basta ter ouvido uma vez, em qualquer mundo.
 - **Bruno se protege e tosse como deve ser.** Quando se agacha, as mãos ficam na cabeça, e ele espia; quando tosse, o punho segue a
@@ -36,6 +48,32 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   que sustentam a sala. As paredes do vão, que da grama iam para a sala e da sala iam para a grama, não existem mais. Para os mods: os
   portais entre salas podem ser planos (`core.room_portal_set`, último argumento) e `core.portal_ready` diz quando o mundo do outro
   lado está pronto para ser visto.
+- **A porta da casa fica aberta atrás de quem passa.** Ao voltar para a grama ela estava fechada de novo e se reabria, e na primeira vez
+  que se entrava se via por um instante o redemoinho verde. Agora ela se escancara, quase ao lado do batente.
+- **O jogo não trava mais enquanto se leem os modelos de um mundo.** Atrás da porta da casa caía a 4 quadros por segundo, com quadros
+  de até 240 ms. Agora a leitura e a descompressão das texturas ficam em uma thread à parte, que dá passagem ao jogo, e à placa se manda
+  um pouco por quadro: o mais longo dura cerca de 16 ms, e a porta não abre mais tarde do que antes. Vale para todos os mundos.
+- **Um espelho mostra o que há além dos portais.** No da casa, no vão da porta não havia a grama. Mostra no máximo duas aberturas; as
+  outras parecem fechadas.
+- **Um espelho funciona também visto através de um portal.** Da grama, o da casa era uma chapa cinza. E um que está fora da tela não é
+  mais desenhado.
+- **A porta da casa funciona também posta uma segunda vez.** Levada para outro lugar, às vezes nunca se abria, e na casa não havia mais a
+  porta para sair. Valia para todo portal entre salas fechado e posto de novo com o mesmo nome.
+- **Pepe e Bruno interpretam os seus gestos.** As bombas são lançadas com um braço, olhando para o alvo: antes era o gesto do cabo de
+  guerra, virado para quem ouve. Eles se ajoelham junto ao pavio, estendem a pulseira, acendem o bolo, olham para o aparelho enquanto
+  esquenta, e do chão se levantam em vez de já aparecerem de pé. Para ir embora correm, e entram no rasgo um de cada vez. Vale para todos
+  os encontros, o laboratório, a cripta e o casamento. São oito clipes novos, `bom_*`, de `tools/make_famiglia_clips.py`.
+- **Passar perto de muitos portais não desliga mais um mod.** Trinta segundos depois de perder uma sala de vista o jogo a fechava sem
+  avisar, e um desenho dela podia ir parar no mod de outra: na arena Pepe e Bruno ficavam mudos e no escuro.
+- **Uma criatura se vira, não dá um salto.** Antes passava de uma direção para a outra em um só quadro; agora meia volta dura um terço de
+  segundo.
+  Vale também para os convidados do casamento, onde Vela e Dado não dançam mais dentro de uma cadeira.
+- **No arpg, quem chega depois que você quebra um barril não fica mais com o lugar dele.** Pepe podia ficar com a borda dourada do alvo
+  e a barra «BARREL» no topo da tela.
+- **Quem desce de um bloco não se agarra mais à parede por um instante**, e uma criatura que passa por cima de um baú não fica mais indo e
+  voltando no mesmo lugar.
+- **Um portal entre salas guarda o seu lugar por três segundos depois que o último jogador por perto foi embora.** Quando se
+  atravessava um, as duas salas tiravam todos os seus portais e os punham de volta.
 - **Um mod que está em dois mundos, visto através de um portal, desenha os modelos certos.** Usava os números do mundo em que se está.
 - **O servidor se fecha sem cair.** Com vários mundos abertos, pará-lo podia derrubá-lo no meio, e os mundos ainda não fechados
   perdiam o que tinha mudado desde o último salvamento: usavam a memória comum (`core.shared_storage_*`) do primeiro, já fechado.

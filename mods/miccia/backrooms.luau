@@ -73,13 +73,16 @@ local function steps(s: S.Show, new: boolean): { T.Step }
                 { who = "pepe", look = "angry", say = "Fermi lì! È solo una torta!" },
             } },
         }, silent = { { who = "pepe", look = "happy", say = "Chi tace accende. Faccio io!" } } },
-        { who = "pepe", look = "happy", wait = 26, run = function()
+        { who = "pepe", look = "happy", wait = 34, run = function()
             local x, y, z = cell(s, 1)
-            S.act(s, "pepe", "chop")
-            puts(s, LIT)
-            S.tell("wick", x + 0.5, y, z + 0.5)
+            S.looks(s, "pepe", x + 0.5, z + 0.5, 60)
+            S.act(s, "pepe", "bom_accende")
+            S.after(12, function()             -- the match is there
+                puts(s, LIT)
+                S.tell("wick", x + 0.5, y, z + 0.5)
+            end)
         end },
-        { who = "bruno", to = "pepe", look = "scared", say = "Ti farai male, Pepe.", run = function() S.act(s, "pepe", "") end },
+        { who = "bruno", to = "pepe", look = "scared", say = "Ti farai male, Pepe.", run = function() S.up(s, "pepe") end },
         { who = "pepe", to = "bruno", look = "happy", say = "Questa volta no!" },
         { who = "pepe", look = "scared", wait = 52, run = function()
             local x, y, z = cell(s, 1)
@@ -90,8 +93,8 @@ local function steps(s: S.Show, new: boolean): { T.Step }
             S.act(s, "bruno", "bom_riparo")
         end },
         { who = "pepe", to = "bruno", look = "angry", say = "...Quasi.", run = function()
-            S.act(s, "pepe", "")
-            S.act(s, "bruno", "")
+            S.up(s, "pepe")
+            S.up(s, "bruno")
         end },
         { who = "bruno", look = "plain", wait = 34 },
         { who = "bruno", to = "pepe", look = "happy", say = "...È buona." },
@@ -103,10 +106,10 @@ local function steps(s: S.Show, new: boolean): { T.Step }
             end
         end },
         { who = "pepe", look = "happy", say = "Allora qualcosa ha funzionato!", run = function() S.act(s, "pepe", "bom_esulta") end },
-        { run = function() S.act(s, "pepe", "") end },
+        { run = function() S.up(s, "pepe") end },
         S.hint(),
         { who = "pepe", to = "bruno", look = "happy", say = "Bruno, apri!" },
-        { who = "bruno", to = "pepe", look = "plain", say = "Un attimo. Si deve scaldare." },
+        { who = "bruno", to = "pepe", look = "plain", say = "Un attimo. Si deve scaldare.", run = function() S.act(s, "bruno", "bom_congegno") end },
         { who = "bruno", look = "happy", say = "La luce la lascio accesa." },
     })
     return out

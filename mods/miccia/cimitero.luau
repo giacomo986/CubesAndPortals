@@ -5,27 +5,58 @@
 local S = require("./scena")
 local T = require("./talk")
 local DEEP, UP = 1.9, 34                          -- metres under, and ticks to come up
+-- Back to bed each digs his own hole again, with his hands: the times of the clip "riscava" (tools/make_fight_clips.py) and
+-- of the earth (botti.luau). Seconds: on his knees by, a stroke, how many; the last hand goes under; and nothing is left.
+local KNELT, STROKE, STROKES, UNDER, GONE, HOLE = 0.5, 0.4, 8, 5.5, 5.85, 0.78
 
 -- Not of the companies the graveyard counts: nobody moves these but this file.
-local dead: { { id: number, x: number, z: number } } = {}
-local rising, sinking = 0, 0
+type Dead = { id: number, x: number, z: number, digs: number? }         -- digs: seconds he has been at it
+local dead: { Dead } = {}
+local rising = 0
+local function down(t: number): number
+    if t > UNDER then return HOLE + (DEEP - HOLE) * math.min((t - UNDER) / (GONE - UNDER), 1) end
+    local k = math.clamp((t - KNELT) / STROKE, 0, STROKES)
+    return HOLE * (k // 1 + math.min(k % 1 * 1.6, 1)) / STROKES       -- a little more at each
+end
 local function every(s: S.Show)
-    if rising > 0 or sinking > 0 then
-        local k = if rising > 0 then 1 - rising / UP else sinking / UP
+    if rising > 0 then
         for _, d in dead do
-            core.mob_place(d.id, d.x, s.y - DEEP * (1 - k), d.z)
+            core.mob_place(d.id, d.x, s.y - DEEP * rising / UP, d.z)
             core.mob_face(d.id, s.x, s.z)
         end
-        if rising > 0 then rising -= 1 end
-        if sinking > 0 then
-            sinking -= 1
-            if sinking == 0 then
-                for _, d in dead do core.mob_remove(d.id) end
-                dead = {}
-            end
+        rising -= 1
+        return
+    end
+    for i = #dead, 1, -1 do
+        local d = dead[i]
+        local t = d.digs
+        if t == nil then
+            core.mob_place(d.id, d.x, s.y, d.z)
+            continue
         end
-    elseif #dead > 0 and s.state == "talking" then
-        for _, d in dead do core.mob_place(d.id, d.x, s.y, d.z) end
+        if t >= GONE then
+            core.mob_remove(d.id)
+            table.remove(dead, i)
+            continue
+        end
+        local was = (t - KNELT) // STROKE
+        t += 0.05
+        d.digs = t
+        core.mob_place(d.id, d.x, s.y - down(t), d.z)
+        core.mob_face(d.id, d.x * 2 - s.x, d.z * 2 - s.z)             -- his back to them
+        local n = (t - KNELT) // STROKE
+        if n ~= was and n < STROKES and (n + i) % 3 == 0 then S.sound("terra", d.x, s.y, d.z) end
+    end
+end
+-- One after another, as sleepy people do.
+local function buries(s: S.Show)
+    for i, d in table.clone(dead) do
+        S.after(1 + (i * 5) % 7 * 3, function()
+            if not table.find(dead, d) then return end
+            d.digs = 0
+            core.mob_act(d.id, "riscava")
+            S.tell("grave", d.x, s.y, d.z, d.x - s.x, d.z - s.z)
+        end)
     end
 end
 local function rises(s: S.Show)
@@ -80,7 +111,7 @@ local function steps(s: S.Show, new: boolean): { T.Step }
         { who = "bruno", to = "pepe", look = "scared", say = "Loro sì, Pepe." },
         { who = "pepe", look = "scared", wait = 30 },
         { who = "bruno", look = "plain", say = "Scusate. Dormite pure." },
-        { wait = 44, run = function() sinking = UP end },
+        { wait = 132, run = function() buries(s) end },
     }, S.QUASI, {
         { who = "pepe", to = "away", look = "sad", say = "Bruno, secondo te ce l'avevano con me?" },
         { who = "bruno", to = "pepe", look = "plain", say = "No. Volevano sapere che ore sono." },
@@ -113,7 +144,7 @@ return {
     ends = function(s)
         if core.get_block(math.floor(s.x), s.y, math.floor(s.z)) == core.node_id("cimitero:tumulo_spoglio") then core.set_block(math.floor(s.x), s.y, math.floor(s.z), 0) end
         for _, d in dead do core.mob_remove(d.id) end
-        dead, rising, sinking = {}, 0, 0
+        dead, rising = {}, 0
     end,
     steps = steps,
 } :: S.Play

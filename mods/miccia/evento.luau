@@ -130,7 +130,6 @@ local function step(p: number, w: Watch)
         S.calms(p)
         if w.seen == 0 then
             w.seen = now
-            S.brings(p, true)
             S.meets(p)
             if w.e.how then core.notice(p, w.e.how) end
         elseif now - w.seen > OPENS and not w.opened then

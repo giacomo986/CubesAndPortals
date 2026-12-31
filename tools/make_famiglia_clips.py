@@ -15,7 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_buggy_clips import SOLE, TAU, add, ease, mix, stands  # noqa: E402
-from make_nocciolo_clips import SOGLIA, bump  # noqa: E402
+from make_nocciolo_clips import MIDDLE, SOGLIA, bump, turned  # noqa: E402
 from make_risorti_clips import Own  # noqa: E402
 
 PULL = .46
@@ -97,6 +97,15 @@ def riparo(who):
     return made
 
 
+RISES = {"bom_riparo_su": .8, "bom_china_su": .55}           # seconds, as mods/miccia/scena.luau has them in ticks
+
+
+def riparo_su(who):
+    """Out from under his hands and up, slower than he went down."""
+    down = riparo(who)
+    return lambda t: down((.52 * (1 - ease(t, 0, 1))) / SHELTER)
+
+
 def vola(t):
     """The blast: off his feet, over on his back, legs in the air; and up on his elbows."""
     off, land, sits = ease(t, 0, .20), ease(t, .26, .42), ease(t, .70, 1)
@@ -133,9 +142,146 @@ def esulta(t):
                   foot_L=(-.14, SOLE + .16 * max(0, h - .3), .03), foot_R=(.14, SOLE + .16 * max(0, h - .3), -.03), knee_L=(-.5, .3, 1), knee_R=(.5, .3, 1), sole_L=(-30 * h, 10), sole_R=(-30 * h, -10))
 
 
+def via(t, *stops):
+    """Through those places, each with its moment, slowing down at every one."""
+    for (a, v), (b, w) in zip(stops, stops[1:]):
+        if t < b:
+            return mix(v, w, ease(t, a, b))
+    return stops[-1][1]
+
+
+THROWN = .4                                                   # seconds: it leaves his hand here (mods/miccia/scena.luau, S.THROWN)
+
+
+def lancia(t):
+    """One hand, over the shoulder: his weight goes back with it, a step, and it is gone; the arm goes on down across him."""
+    a, b, c, d, e = .22, .335, .50, .66, 1.0                 # back; gone; through; and at rest again
+    return stands(seat=via(t, (0, (0, .53, 0)), (a, (.03, .50, -.09)), (b, (-.02, .50, .05)), (c, (-.03, .47, .08)), (d, (-.03, .48, .07)), (e, (0, .53, 0))),
+                  hips=via(t, (0, (0, 0, 0)), (a, (7, -22, 0)), (b, (-6, 8, 0)), (c, (-16, 18, 0)), (d, (-14, 15, 0)), (e, (0, 0, 0))),
+                  spine=via(t, (0, (0, 0, 0)), (a, (6, -12, 0)), (b, (-4, 6, 0)), (c, (-10, 10, 0)), (d, (-8, 8, 0)), (e, (0, 0, 0))),
+                  chest=via(t, (0, (0, 0, 0)), (a, (6, -14, 0)), (b, (-2, 6, 0)), (c, (-8, 12, 0)), (d, (-6, 9, 0)), (e, (0, 0, 0))),
+                  neck=via(t, (0, (0, 0, 0)), (a, (-3, 20, 0)), (c, (8, -14, 0)), (d, (8, -12, 0)), (e, (0, 0, 0))),
+                  head=via(t, (0, (0, 0, 0)), (a, (-2, 26, 0)), (c, (16, -24, 0)), (d, (18, -20, 0)), (e, (0, 0, 0))),
+                  hand_R=via(t, (0, (.27, .52, .05)), (a * .45, (.40, .62, -.22)), (a, (.36, 1.10, -.34)), (b, (.18, 1.26, .30)), (c, (-.02, .66, .48)), (d, (.02, .58, .42)), (e, (.27, .52, .05))),
+                  hand_L=via(t, (0, (-.27, .52, .05)), (a, (-.16, .98, .44)), (b, (-.34, .74, .10)), (c, (-.38, .60, -.16)), (d, (-.36, .58, -.12)), (e, (-.27, .52, .05))),
+                  elbow_R=via(t, (0, (.6, -.2, -1)), (a, (1, .1, -.5)), (b, (1, .3, -.1)), (c, (1, -.3, -.4)), (e, (.6, -.2, -1))), elbow_L=(-1, -.4, -.5),
+                  foot_L=via(t, (0, (-.11, SOLE, 0)), (a, (-.12, SOLE + .10, .10)), (b, (-.13, SOLE, .24)), (d, (-.13, SOLE, .24)), ((d + e) / 2, (-.12, SOLE + .05, .12)), (e, (-.11, SOLE, 0))),
+                  foot_R=via(t, (0, (.11, SOLE, 0)), (a, (.13, SOLE, -.03)), (b, (.13, SOLE + .03, -.05)), (c, (.13, SOLE + .05, -.05)), (d, (.13, SOLE + .04, -.05)), (e, (.11, SOLE, 0))),
+                  sole_R=(-26 * (ease(t, a, c) - ease(t, d, e)), -14))
+
+
+# What they are asked to hold as long as the scene lasts: quickly there, and then only alive.
+HELD = 10.0
+def porge(t):
+    """Something held out to whoever is before him, his other hand under it a moment, and a small bow over it."""
+    s = t * HELD
+    k, b = ease(s, 0, .55), math.sin(s * TAU / 3.2)
+    return stands(seat=(0, .53 - .02 * k, .02 * k), hips=(-7 * k,), spine=(-5 * k,), chest=(-3 * k + b,), neck=(6 * k,), head=(5 * k + b, 0, 5 * k),
+                  hand_R=mix((.27, .52, .05), (.10, .80 + .008 * b, .50), k), hand_L=mix((-.27, .52, .05), (-.05, .72 + .008 * b, .36), k),
+                  elbow_R=mix((.6, -.2, -1), (1, -.8, -.2), k), elbow_L=mix((-.6, -.2, -1), (-1, -.8, -.1), k), wrist_R=(25 * k,),
+                  foot_L=(-.12, SOLE, .10 * k), foot_R=(.12, SOLE, -.05 * k))
+
+
+def china(t):
+    """Down on one knee, one hand on the other: something is put on the ground before him, or a fuse there is lit."""
+    s = t * HELD
+    k, j = ease(s, 0, .50), .010 * math.sin(s * 9) * ease(s, .5, .8)
+    return stands(seat=(0, .53 - .24 * k, -.05 * k), hips=(-20 * k, 6 * k), spine=(-16 * k,), chest=(-12 * k, 6 * k), neck=(2 * k,), head=(-8 * k, 0, 3 * k),
+                  hand_R=mix((.27, .52, .05), (.07 + j, .17 + j, .46), k), hand_L=mix((-.27, .52, .05), (-.15, .42, .20), k), elbow_R=mix((.6, -.2, -1), (1, .2, -.2), k), elbow_L=(-1, -.1, -.4),
+                  foot_L=(-.14, SOLE + .06 * bump(s, 0, .4), .16 * k), foot_R=(.13, SOLE + .05 * k, -.20 * k), knee_L=(-.35, .6, 1), knee_R=(.35, -.1, 1), sole_R=(-38 * k, -8))
+
+
+def china_su(t):
+    """And up from that knee."""
+    return china(.50 * (1 - ease(t, 0, 1)) / HELD)
+
+
+def accende(t):
+    """A match held to what is on a table before him, at arm's length, and his face kept well back."""
+    s = t * HELD
+    k, j = ease(s, 0, .40), .008 * math.sin(s * 11)
+    return stands(seat=(0, .53 - .02 * k, -.02 * k), hips=(-8 * k, 10 * k), spine=(-8 * k, 6 * k), chest=(-4 * k, 6 * k), neck=(8 * k, -10 * k), head=(6 * k, -10 * k, -6 * k),
+                  hand_R=mix((.27, .52, .05), (.08 + j, .94 + j, .54), k), hand_L=mix((-.27, .52, .05), (-.36, .62, -.06), k), elbow_R=mix((.6, -.2, -1), (1, -.6, -.1), k), elbow_L=(-1, -.2, -.6),
+                  foot_L=(-.13, SOLE, .02), foot_R=(.13, SOLE, .12 * k))
+
+
+def congegno(t):
+    """The device on his left wrist, brought up before his eyes; the other hand taps at it, and turns something."""
+    s = t * HELD
+    k, tap = ease(s, 0, .45), abs(math.sin(s * TAU * 1.6)) * (1 if s % 2.6 > 1.1 else 0) * ease(s, .5, .7)
+    return stands(seat=(0, .53 - .01 * k, 0), hips=(-2 * k,), spine=(-4 * k,), chest=(-4 * k, 6 * k), neck=(-6 * k, 4 * k), head=(-20 * k, 6 * k, 4 * k),
+                  hand_L=mix((-.27, .52, .05), (.10, .79, .36), k), elbow_L=mix((-.6, -.2, -1), (-1, -.35, .25), k),
+                  hand_R=mix((.27, .52, .05), (.10, .87 + .05 * tap, .32 - .02 * tap), k), elbow_R=mix((.6, -.2, -1), (1, -.4, .1), k), foot_L=(-.12, SOLE, .04), foot_R=(.12, SOLE, -.02))
+
+
+def stupore(t):
+    """Something comes down out of the sky, and he looks up at it, one side and the other, a hand out to catch some."""
+    s = t * HELD
+    k, side, b = ease(s, 0, .60), math.sin(s * TAU / 4.6), math.sin(s * TAU / 2.3)
+    return stands(seat=(.015 * side * k, .53, -.01 * k), hips=(3 * k, 4 * side * k), spine=(4 * k, 3 * side * k), chest=(6 * k, 5 * side * k), neck=(10 * k, 8 * side * k), head=(20 * k + 3 * b, 14 * side * k, 5 * side),
+                  hand_R=mix((.27, .52, .05), (.22, .78 + .02 * b, .40), k), elbow_R=mix((.6, -.2, -1), (1, -.8, -.2), k), wrist_R=(35 * k,), hand_L=mix((-.27, .52, .05), (-.33, .60, .10), k), elbow_L=(-1, -.2, -.6))
+
+
+# Hung from a rope that swings (mods/miccia/parkour.luau, which moves them and has the same numbers): the rope from the
+# ring it goes through to their fists, in metres; how far out from under it they take it; and the swing, degrees and seconds.
+ROPE, OUTSIDE = {"pepe": 6.49, "bruno": 5.75}, 4.0
+IN, OUT, SWINGS, LETS_GO = -36.0, 30.0, (1.15, 1.40, 1.15), 3.35
+
+
+def swing(start, s):
+    """How far out from under the ring, s seconds after they took it: in over the pad, out again, and in."""
+    a, b, c = SWINGS
+    if s < a:
+        return start + (IN - start) * math.sin(max(0.0, s) / a * math.pi / 2)
+    if s < a + b:
+        return IN + (OUT - IN) * (.5 - .5 * math.cos((s - a) / b * math.pi))
+    return OUT + (IN - OUT) * (.5 - .5 * math.cos(min(1.0, (s - a - b) / c) * math.pi))
+
+
+def corda(who):
+    """A rope caught in the fall, one hand and then the other under it; all of him in a line with it, and his legs come after."""
+    start = math.degrees(math.asin(OUTSIDE / ROPE[who]))
+    small = who == "pepe"
+
+    def made(t):
+        s = min(t * 4.2, LETS_GO + .05)
+        lean = swing(start, s) * ease(s, 0, .35)
+        fast = max(-1.0, min(1.0, (swing(start, s + .04) - swing(start, s - .04)) / .08 / 110))      # inwards is less than nothing
+        jerk = bump(s, .06, .50)
+        kick = (.17 if small else .05) * math.sin(s * TAU * (2.1 if small else 1.1)) * (1 - .6 * jerk)
+        legs = .26 * fast * ease(s, .1, .4)
+        tuck = .10 * abs(fast) + (.05 if small else .02)
+        p = stands(seat=(0, .53 - .012 * jerk, .06 * ease(s, 0, .3) + .03 * fast), hips=(-6 * fast + 4 * jerk, 4 * math.sin(s * 3)), spine=(3 * jerk,), chest=(5 * jerk + 3,), neck=(4,), head=(.30 * lean + 8 * jerk + 6, 5 * math.sin(s * 2.4)),
+                   hand_R=mix((.16, 1.16, .26), (.02, 1.31, .22), ease(s, 0, .10)), hand_L=mix((-.36, .92, .24), (-.02, 1.17, .23), ease(s, .06, .24)),
+                   elbow_R=(1, -.5, .1), elbow_L=(-1, -.7, .1), foot_L=(-.10, SOLE + tuck + .3 * max(0, kick), .09 + legs + kick), foot_R=(.10, SOLE + tuck + .3 * max(0, -kick), .09 + legs - kick),
+                   knee_L=(-.3, .3, 1), knee_R=(.3, .3, 1), sole_L=(-24, 10), sole_R=(-24, -10))
+        p = turned(p, -lean)                                 # about his middle; it is to be about his feet
+        moved = (0, MIDDLE * (math.cos(math.radians(lean)) - 1), MIDDLE * math.sin(math.radians(lean)))
+        return p | {k: add(p[k], moved) for k in ("seat", "hand_L", "hand_R", "foot_L", "foot_R")}
+    return made
+
+
+STAYS = 1.0                                                   # seconds
+EACH = {riparo, tossisce, riparo_su, corda}                          # not the same for both: made for whoever it is
+
+
+def once(made, secs):
+    """Done once, in so many seconds, and then he stays as it left him: a clip goes round and round, and a server a moment late
+    in saying what comes next would have him do it, or crouch, all over again."""
+    def held(pose):
+        return lambda t: pose(min(1.0, t * (secs + STAYS) / secs))
+    if made not in EACH:
+        return held(made)
+    done = lambda who: held(made(who))
+    EACH.add(done)
+    return done
+
+
 CLIPS = (("bom_martella", .8, martella, 28, True), ("bom_apre", 1.4, apre, 36, False), ("bom_tira_a", 1.2, tira(1), 32, True), ("bom_tira_b", 1.2, tira(-1), 32, True),
          ("bom_guarda", .5, guarda, 16, True), ("bom_riparo", SHELTER, riparo, 250, False), ("bom_vola", 2.2, vola, 56, False), ("bom_tossisce", 1.8, tossisce, 48, True),
-         ("bom_esulta", 1.0, esulta, 28, True))
+         ("bom_esulta", 1.0, esulta, 28, True), ("bom_lancia", 1.2 + STAYS, once(lancia, 1.2), 72, True), ("bom_porge", HELD, porge, 150, False), ("bom_china", HELD, china, 150, False),
+         ("bom_accende", HELD, accende, 150, False), ("bom_congegno", HELD, congegno, 180, False), ("bom_stupore", HELD, stupore, 120, False), ("bom_corda", 4.2, corda, 105, False),
+         ("bom_riparo_su", RISES["bom_riparo_su"] + STAYS, once(riparo_su, RISES["bom_riparo_su"]), 60, False), ("bom_china_su", RISES["bom_china_su"] + STAYS, once(china_su, RISES["bom_china_su"]), 48, False))
 
 
 def mallet():
@@ -175,13 +321,23 @@ def mallet():
                    "buffers": [{"uri": "mazzuolo.bin", "byteLength": len(data)}]}, f)
 
 
+class Alone(Own):
+    """And only into that one, however much the others have left: made again, it takes nothing of theirs with it."""
+    def view(self, raw, count, kind, **more):
+        rest, self.bins = self.bins, [b if k == len(self.bins) - 1 else bytes(1 << 21) for k, b in enumerate(self.bins)]
+        try:
+            return super().view(raw, count, kind, **more)
+        finally:
+            self.bins = rest
+
+
 def main():
     mallet()
     for who in ("pepe", "bruno"):
-        m = Own(f"{SOGLIA}/{who}.gltf", f"famiglia_{who}.bin", "bom_")
+        m = Alone(f"{SOGLIA}/{who}.gltf", f"famiglia_{who}.bin", "bom_")
         for one in CLIPS:
             name, long, make, *more = one
-            m.write(name, long, make(who) if make in (riparo, tossisce) else make, *more)
+            m.write(name, long, make(who) if make in EACH else make, *more)
         m.save()
         print(who, [len(b) for b in m.bins])
 

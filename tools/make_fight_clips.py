@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The moves of a stylish fight: written into the robot's skeleton and the graveyard's.
 
-    tools/make_fight_clips.py [robot|pala|falce|crepa|novelli|anime|trascinato|pubblico]    (needs nothing but Python; with a name, that one alone)
+    tools/make_fight_clips.py [robot|pala|falce|crepa|novelli|anime|trascinato|pubblico|riscava]    (needs nothing but Python; with a name, that one alone)
 
 Poses by hand, a few to a move, and the turns between them left to the
 engine. A pose says how each bone is turned from the way it hangs at rest, in
@@ -367,6 +367,33 @@ DEAD = {
               (1.2, {SPINE: (-14,), CHEST: (-6,), HEAD: (10,), AR: (44, 0, 8), FR: (46,), AL: (36, 0, -8), FL: (56,)})],
 }
 
+
+def digs_in():
+    """A dead one back to bed (mods/miccia/cimitero.luau, with the same times): down on his knees, the earth out from under
+    him with one hand and the other, on his back in the hole, and the last hand out pulls the earth over and pats it."""
+    knees = {TR: (14,), SR: (-104,), TL: (14,), SL: (-104,), "low": .40}
+    ahead = pose(knees, {SPINE: (-46, 16), CHEST: (-14, 8), HEAD: (14, -14), AR: (124, -6), FR: (26,), HR: (20,), AL: (22, 0, -14), FL: (44,)})
+    into = pose(knees, {SPINE: (-60, 10), CHEST: (-18, 4), HEAD: (20, -8), AR: (112, 2), FR: (4,), HR: (-20,), AL: (40, 0, -20), FL: (70,), "low": .44})
+    out = pose(knees, {SPINE: (-50, -10), CHEST: (-14, -6), HEAD: (12, 8), AR: (30, 0, 12), FR: (20,), HR: (-40,), AL: (96, 6, -8), FL: (60,)})
+    stroke = [(0, ahead), (.13, into), (.31, out)]
+    keys = [(0, pose(legs(4, -4), {SPINE: (-4,), HEAD: (-8,)})),
+            # A look at the ground, and a shrug.
+            (.18, pose(legs(4, -4), {SPINE: (-10,), HEAD: (-26,), AR: (24, 0, 26), FR: (70,), AL: (24, 0, -26), FL: (70,)})),
+            (.40, pose(knees, {SPINE: (-20,), HEAD: (-10,), AR: (50,), FR: (40,), AL: (50,), FL: (40,), "low": .36}))]
+    for n in range(8):
+        at = .5 + .4 * n
+        keys += [(round(at + t, 3), p) for t, p in (stroke if n % 2 == 0 else mirrored(stroke))]
+    flat = {HIPS: (84,), "low": .60, TR: (8,), SR: (-12,), TL: (4,), SL: (-8,), HEAD: (-6,)}
+    folded = {AL: (46, 0, 10), FL: (84, 0, 40)}
+
+    def hand(lean, bend, wrist=0):
+        return pose(flat, folded, {AR: (92, 0, lean), FR: (bend,), HR: (wrist,)})
+    return keys + [
+        (3.75, pose(knees, {SPINE: (6,), HEAD: (10,), AR: (30, 0, 20), FR: (50,), AL: (30, 0, -20), FL: (50,)})),
+        (4.10, hand(20, 10)), (4.35, hand(48, 0, -30)), (4.62, hand(-34, 4, -50)), (4.80, hand(40, 0, -30)), (5.02, hand(-26, 6, -50)),
+        (5.14, hand(6, 0, -70)), (5.22, hand(6, 34, -80)), (5.32, hand(6, 0, -70)), (5.40, hand(6, 34, -80)), (5.52, hand(4, 0)), (5.90, hand(0, 60))]
+
+
 # ------------------------------------------------------------- the Novelli's
 # A dead pair that waltzes (games/cimitero, novelli.luau). Face to face, his left and her right hand together out to the
 # side, his right behind her, hers on his shoulder; three beats of half a second, and down on the first of them.
@@ -725,6 +752,10 @@ def main():
             dead(m, clips)
             print(kind, [len(b) for b in m.bins])
         return
+    if sys.argv[1:] == ["riscava"]:
+        m = Rig(f"{ROOT}/games/cimitero/mods/cimitero/scheletro.gltf")
+        dead(m, {"riscava": digs_in()})
+        return print("scheletro", [len(b) for b in m.bins])
     if sys.argv[1:] == ["novelli"]:
         return novelli()
     r = Rig(os.path.realpath(f"{ROOT}/mods/robot/robot.gltf"))
@@ -746,7 +777,7 @@ def main():
         return
     for kind in ("scheletro", "scudiero"):
         m = Rig(f"{ROOT}/games/cimitero/mods/cimitero/{kind}.gltf")
-        dead(m, DEAD)
+        dead(m, {**DEAD, "riscava": digs_in()} if kind == "scheletro" else DEAD)
         print(kind, [len(b) for b in m.bins])
     novelli()
     anime()

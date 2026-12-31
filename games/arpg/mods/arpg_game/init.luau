@@ -2133,6 +2133,11 @@ if serving then
         end
         if r == 2 then
             SV.killed[id] = true
+            -- Its number goes to whoever comes next: whoever steps out of a barrel is not the barrel (2026-12-31).
+            for _, q in SV.players do
+                if q.last_hit == id then q.last_hit = nil end
+                if q.target == id then q.target, q.pending = nil, nil end
+            end
             if SV.props[id] then IDOLS.barrel.broken(p, SV.props[id]) end
             SV.reward(p, info, x, y, z)
         end

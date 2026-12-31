@@ -87,6 +87,14 @@ return function(B: { [string]: number }, stile: any, duello: any)
     core.event.on("core:world_ready", function()
         pcall(function()
             core.event.on("miccia:where", function(ev) core.player_place(ev.player, AX + LAST.u + 6, G + 1, LAST.z + 0.5, -1, 0, 0) end)
+            -- While they talk the lens has them in the picture, as it has Lisandra (regia.luau).
+            core.event.on("miccia:talk", function(ev)
+                local at, who = last, 0
+                if ev.on and at then
+                    for _, id in core.mob_ids(at.x + 0.5, G + 1, at.z + 0.5, 8, true) do if core.mob_kind(id) == "miccia:pepe" then who = id end end
+                end
+                core.net.send(ev.player, "nozze\tscena\t" .. who)
+            end)
             core.event.on("miccia:opens", function(ev)
                 local at = last
                 if at then duello.digs(ev.player, at.x + 0.5, G + 1, at.z + 0.5) end

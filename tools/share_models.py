@@ -36,6 +36,7 @@ SHARED = [
     # code for its players takes no links).
     (SOGLIA, MICCIA, ["pepe.gltf", "pepe_2cm_*.bin", "bruno.gltf", "bruno_[0-9].bin", "famiglia_pepe.bin", "famiglia_bruno.bin", "bomb_held.gltf",
                       "bomb_held_0.bin", "pepe_eyes_*.gltf", "pepe_mouth_*.gltf", "bruno_eyes_*.gltf", "bruno_mouth_*.gltf"]),
+    (SOGLIA, LAB, ["pepe.gltf", "pepe_2cm_*.bin", "bruno.gltf", "bruno_[0-9].bin", "famiglia_pepe.bin", "famiglia_bruno.bin"]),
     (LAB, MICCIA, ["passo_pepe.ogg", "passo_bruno.ogg"]),
     (MICCIA, LAB, ["numero.luau"]),
     (MICCIA, SOGLIA, ["numero.luau"]),

@@ -34,12 +34,15 @@ local function steps(s: S.Show, new: boolean): { T.Step }
             S.tell("petals", WELL[1], WELL[2] + 0.4, WELL[3])
             S.sound("petali", WELL[1], WELL[2] + 1, WELL[3])
             core.event.emit("miccia:peace", { secs = 24 })
-            S.act(s, "pepe", "bom_guarda")
+            S.act(s, "pepe", "bom_stupore")
         end },
-        { who = "pepe", to = "bruno", look = "scared", say = "...Fiori?", run = function() S.act(s, "pepe", "") end },
-        { who = "bruno", look = "plain", say = "Ascoltate.", run = function() S.act(s, "bruno", "") end },
-        { who = "bruno", look = "happy", wait = 60 },
-        { who = "bruno", look = "happy", say = "Non spara più nessuno." },
+        { who = "pepe", to = "bruno", look = "scared", say = "...Fiori?" },
+        { who = "bruno", look = "plain", say = "Ascoltate.", run = function() S.up(s, "bruno") end },
+        { who = "bruno", look = "happy", wait = 60, run = function() S.act(s, "bruno", "bom_stupore") end },
+        { who = "bruno", look = "happy", say = "Non spara più nessuno.", run = function()
+            S.up(s, "pepe")
+            S.up(s, "bruno")
+        end },
         { who = "pepe", to = "bruno", look = "sad", say = "Però non ha incollato niente." },
         { who = "bruno", to = "pepe", look = "happy", say = "Quasi, Pepe. Questa era la più bella." },
         { ask = {
@@ -60,7 +63,7 @@ end
 return {
     place = "front", rift = false, lamp = { 0.8, 1.9, 1 }, near = 6, holds = "miccia:bomba",
     spot = { x = X, y = Y, z = Z, dx = 0, dz = 1, see = 60, from = { X, Y, Z + 9 } },
-    stands = { pepe = { 0, -0.8 }, bruno = { 0, 0.8 } }, exit = { 3, 0 },
+    stands = { pepe = { 0, -0.8 }, bruno = { 0, 0.8 } }, exit = { 1, -3 },
     calls = { { "bruno", "scared", "Giù la testa!" }, { "pepe", "happy", "È solo un temporale. Bello forte!" } },
     chases = {},
     -- Shells carve the village for good: they stand there if there is ground and room.

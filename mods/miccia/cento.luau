@@ -144,9 +144,13 @@ local function seeks()
 end
 
 -- ------------------------------------------------ the end
-local function up(s: S.Show, who: string) S.act(s, who, "") end
+local up = S.up
 local function the_end(s: S.Show): { T.Step }
-    local bx, by, bz = S.at(s, { 0.5, 0 })
+    local bx, by, bz = S.at(s, { 0.4, 0 })
+    local function kneels(who: string, item: string?)
+        S.looks(s, who, bx, bz, 60)
+        S.act(s, who, "bom_china", item)
+    end
     return S.join({
         { who = "pepe", look = "scared", say = "Ah. Sei già qui." },
         { who = "bruno", to = "pepe", look = "plain", say = "Diglielo, Pepe." },
@@ -210,9 +214,9 @@ local function the_end(s: S.Show): { T.Step }
         { who = "bruno", to = "pepe", look = "angry", say = "Pepe." },
         { who = "pepe", to = "bruno", look = "happy", say = "Prova numero cento!" },
         { who = "bruno", to = "pepe", look = "happy", say = "Cento. Giusto." },
-        { who = "pepe", look = "happy", wait = 22, run = function() S.act(s, "pepe", "crouch_idle", "miccia:cento") end },
+        { who = "pepe", look = "happy", wait = 22, run = function() kneels("pepe", "miccia:cento") end },
         { who = "pepe", look = "happy", wait = 12, run = function()
-            S.act(s, "pepe", "crouch_idle")
+            kneels("pepe")
             S.tell("cento", bx, by, bz, 1)
         end },
         { who = "pepe", to = "bruno", look = "scared", wait = 20, run = function() up(s, "pepe") end },
@@ -221,12 +225,14 @@ local function the_end(s: S.Show): { T.Step }
         { who = "pepe", look = "happy", say = "La miccia è lunga, basta per tre mani. Una è la tua." },
         { ask = { { "Accendi la miccia con loro.", {} } } },
         { who = "pepe", to = "bruno", look = "scared", wait = 60, run = function()
-            S.act(s, "bruno", "crouch_idle")
-            S.after(8, function()
+            kneels("pepe")
+            kneels("bruno")
+            S.after(12, function()
                 S.tell("cento", bx, by, bz, 2)
                 S.sound("miccia", bx, by, bz)
             end)
-            S.after(30, function() up(s, "bruno") end)
+            S.after(32, function() up(s, "pepe") end)
+            S.after(36, function() up(s, "bruno") end)
         end },
         { who = "bruno", look = "scared", wait = GLUES // 2, run = function()
             s.told = true
@@ -253,16 +259,14 @@ local function the_end(s: S.Show): { T.Step }
         { who = "pepe", look = "plain", say = "È piccolo." },
         { who = "bruno", to = "pepe", look = "happy", say = "È il primo." },
         -- The gadget was never his: he has said so, in the test chambers, and changed the subject.
-        { who = "bruno", look = "plain", wait = 30, run = function() S.act(s, "bruno", "bom_guarda") end },
-        { who = "bruno", look = "sad", say = "Resta una cosa. Il congegno non era per me.", run = function() up(s, "bruno") end },
-        { who = "pepe", to = "bruno", look = "scared", say = "Lo so, che si deve scaldare. Per chi era?" },
-        { who = "bruno", look = "happy", say = "Per chi ha la stessa faccia. Io l'ho solo tenuto in caldo.", run = function() S.act(s, "bruno", "bom_tira_a", B.ITEM) end },
+        { who = "bruno", look = "plain", wait = 30, run = function() S.act(s, "bruno", "bom_congegno") end },
+        { who = "bruno", look = "sad", say = "Resta una cosa. Il congegno non era per me." },
+        { who = "pepe", to = "bruno", look = "scared", say = "Lo so, che si deve scaldare. Per chi era?", run = function() up(s, "bruno") end },
+        { who = "bruno", look = "happy", say = "Per chi ha la stessa faccia. Io l'ho solo tenuto in caldo.", run = function() S.act(s, "bruno", "bom_porge", B.ITEM) end },
         { who = "bruno", look = "happy", wait = 24, run = function()
-            S.act(s, "bruno", "bom_tira_b")
-            S.after(8, function()
-                up(s, "bruno")
-                for _, p in s.with do B.gives(p) end
-            end)
+            S.act(s, "bruno", "bom_porge")
+            for _, p in s.with do B.gives(p) end
+            S.after(12, function() up(s, "bruno") end)
         end },
         { who = "pepe", to = "bruno", look = "scared", say = "E noi come ci muoviamo?" },
         { who = "bruno", to = "pepe", look = "plain", say = "Ne ho costruito un altro. Con quello che restava delle tue bombe." },
@@ -381,7 +385,7 @@ end)
 
 local made: S.Play = {
     place = "cento", rift = true, near = 5, holds = "miccia:bomba",
-    stands = { pepe = { 0, -0.8 }, bruno = { 0, 0.8 } }, exit = { -2.4, 0 },
+    stands = { pepe = { 0, -0.6 }, bruno = { 0, 0.6 } }, exit = { -2.4, 0 },
     calls = {}, chases = {}, steps = steps,
     wants = wants, seeks = seeks,
     every = function(s)

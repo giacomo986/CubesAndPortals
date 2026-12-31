@@ -24,10 +24,13 @@ export type Show = {
     lamp: { number }?,                   -- where the play has moved its light: x y z, and which
     said: number,                        -- when the world last said they may be here
     with: { number },                    -- those they began with, whoever they speak to first
+    doing: { [string]: string },         -- the clip each was last asked for (S.act)
+    runs: { [string]: string },          -- who is on his way somewhere in the middle of it, and what he has in his hand (S.goes)
+    looks: { [string]: { number } },     -- x z till: what one of them turns to instead of whoever is spoken to (S.looks)
 }
 -- Always there: whoever comes within `see` nodes brings them; /miccia here puts a player at `from`, looking that way.
 export type Spot = { x: number, y: number, z: number, dx: number, dz: number, see: number, from: { number },
-    inside: { number }?,                 -- where /evento puts them once the two are there: past what is in the way, or for a better sight
+    inside: { number }?,                 -- where /evento puts them once the two are there: past what is in the way, or for a better sight; and what is looked at from there
 }
 export type Play = {
     place: string,
@@ -51,6 +54,7 @@ export type Play = {
     calm: number?,                       -- nodes: not with a creature that fights this close
     every: ((Show) -> ())?,              -- each tick, from the first to the last
     opens: ((Show, number) -> ())?,      -- /evento: found, as that player would have done it
+    busy: ((Show) -> boolean)?,          -- being found takes them a moment: not to be spoken to before (S.go)
     ends: ((Show) -> ())?,               -- when it is over, however it is
     -- A place with more than one meeting in it (cento.luau): who has one to come, which bomb it is for those who are there,
     -- and what is kept of it instead of the place, once it has been heard; asked now and then, who to come to.
@@ -156,7 +160,7 @@ end
 local function puts(play: Play, x: number, y: number, z: number, dx: number, dz: number): Show?
     local s: Show = {
         x = x, y = y, z = z, dx = dx, dz = dz, actors = {}, state = "here", since = now,
-        called = now, calls = 0, alone = now, told = false, number = 0, soot = 0, said = now, with = {},
+        called = now, calls = 0, alone = now, told = false, number = 0, soot = 0, said = now, with = {}, doing = {}, runs = {}, looks = {},
     }
     if play.ready and not play.ready(s) then return nil end
     if play.hidden then
@@ -209,11 +213,9 @@ function S.again(p: number)
     again[p], rest[p] = true, 0
 end
 -- /miccia here, where the place is the play's own.
-function S.brings(p: number, inside: boolean?)
+function S.brings(p: number)
     local at = if PLAY then PLAY.spot else nil
-    if at == nil or inside and not at.inside then return end
-    local to = if inside then at.inside :: { number } else at.from
-    core.player_place(p, to[1], to[2], to[3], -at.dx, 0, -at.dz)
+    if at then core.player_place(p, at.from[1], at.from[2], at.from[3], -at.dx, 0, -at.dz) end
 end
 -- That player has found them: a barrel broken, a door opened, a rope thrown.
 function S.go(p: number)
@@ -221,6 +223,7 @@ function S.go(p: number)
     if play == nil or T.of(p) or not wants(p, play.place) then return end
     for _, s in shows do
         if apart(s, p) < WIDE and (s.state == "hidden" or s.state == "here") then
+            if play.busy and play.busy(s) then return end
             s.due = p
             return
         end
@@ -236,11 +239,20 @@ function S.near(p: number): string?
     local s = by(p)
     return if s then s.state else nil
 end
--- There they are: that player looks their way, and has a word from them now, whenever the last one was.
+-- There they are: that player looks their way, from the best place for it if there is one (`inside`), and has a word from
+-- them now, whenever the last one was. One placing: it is done at the end of the tick, and a second undid the first.
 function S.meets(p: number)
     local s = by(p)
     local x, y, z = core.player_pos(p)
     if s == nil or x == nil then return end
+    local at = if PLAY then PLAY.spot else nil
+    local to = if at then at.inside else nil
+    if to then x, y, z = to[1], to[2], to[3] end
+    if to and to[6] then
+        core.player_place(p, x, y, z, to[4] - x, to[5] - y - 1.6, to[6] - z)
+        s.called = -100000
+        return
+    end
     local dx, dz = s.x - x, s.z - z
     local far = math.max(math.sqrt(dx * dx + dz * dz), 0.1)
     core.player_place(p, x, y, z, dx / far, 0, dz / far)
@@ -253,7 +265,7 @@ end
 -- Up to them, whoever has stopped too far to be spoken to, if there is room to stand. (An arena puts them back at its start.)
 function S.closer(p: number)
     local s, play = by(p), PLAY
-    if s == nil or play == nil or apart(s, p) <= 6.5 then return end
+    if s == nil or play == nil or apart(s, p) <= 6.5 or play.busy and play.busy(s) then return end
     local at = play.spot
     if at and (at.from[1] - s.x) ^ 2 + (at.from[2] - s.y) ^ 2 + (at.from[3] - s.z) ^ 2 < 6.5 ^ 2 then return S.brings(p) end
     -- Shells may have dug the ground in front of them: then as near to that as there is ground, a step or two aside, up or down.
@@ -308,7 +320,30 @@ function S.blackens(s: Show)
         end)
     end
 end
-function S.act(s: Show, who: string, clip: string, item: string?) core.mob_act(s.actors[who].id, clip, item) end
+function S.act(s: Show, who: string, clip: string, item: string?)
+    local a = s.actors[who]
+    if a == nil then return end
+    s.doing[who] = clip
+    core.mob_act(a.id, clip, item)
+end
+-- Off to somewhere in the middle of it, running: at the pace they go, walking they were on ice.
+function S.goes(s: Show, who: string, x: number, y: number, z: number, item: string?)
+    local a = s.actors[who]
+    if a == nil then return end
+    S.act(s, who, "run", item)
+    s.runs[who] = item or ""
+    core.mob_goto(a.id, x, y, z)
+end
+-- Up again, whatever he was at: from the ground as one gets up from it, and not in a jump; and on his feet, just so.
+local UP: { [string]: { any } } = { bom_riparo = { "bom_riparo_su", 16 }, bom_china = { "bom_china_su", 11 } }
+function S.up(s: Show, who: string)
+    local rises = UP[s.doing[who] or ""]
+    if rises == nil then return S.act(s, who, "") end
+    S.act(s, who, rises[1])
+    S.after(rises[2], function() if s.doing[who] == rises[1] then S.act(s, who, "") end end)
+end
+-- For so many ticks he looks there: at what he throws at, at what he lights.
+function S.looks(s: Show, who: string, x: number, z: number, ticks: number) s.looks[who] = { x, z, now + ticks } end
 -- The bomb goes off there, and whoever is by it takes cover, coughs, and gets up again.
 function S.bang(s: Show, x: number, y: number, z: number, black: boolean)
     S.tell("fuse", 0)
@@ -321,8 +356,8 @@ function S.bang(s: Show, x: number, y: number, z: number, black: boolean)
     end
     S.after(44, function()
         if s.state ~= "talking" then return end
-        S.act(s, "pepe", "")
-        S.act(s, "bruno", "")
+        S.up(s, "pepe")
+        S.up(s, "bruno")
     end)
 end
 -- Lit, in his hand.
@@ -331,18 +366,22 @@ function S.lit(s: Show)
     S.tell("fuse", s.actors.pepe.id)
 end
 -- Pepe throws it, there: it is in the air for so many ticks, and so high over the straight line.
+-- He turns to where it goes, and it leaves his hand when the clip has it out before him (make_famiglia_clips.py, THROWN).
 function S.throws(s: Show, x: number, y: number, z: number, ticks: number, high: number)
     local pepe = s.actors.pepe.id
-    S.act(s, "pepe", "bom_tira_a", "miccia:bomba")
+    S.looks(s, "pepe", x, z, 24 + ticks)
+    S.act(s, "pepe", "bom_lancia", "miccia:bomba")
     S.after(8, function()
         local px, py, pz = core.mob_pos(pepe)
         if px == nil then return end
-        S.act(s, "pepe", "bom_tira_b")
+        S.act(s, "pepe", "bom_lancia")
+        local dx, dz = x - px, z - pz
+        local far = math.max(math.sqrt(dx * dx + dz * dz), 0.01)
         S.tell("fuse", 0)
-        S.tell("toss", px, py + 1.2, pz, x, y, z, ticks / 20, high)
+        S.tell("toss", px + dx / far * 0.35, py + 1.2, pz + dz / far * 0.35, x, y, z, ticks / 20, high)
         S.sound("passo_pepe", px, py, pz)
     end)
-    S.after(24, function() if s.state == "talking" then S.act(s, "pepe", "") end end)
+    S.after(24, function() if s.doing.pepe == "bom_lancia" then S.act(s, "pepe", "") end end)
 end
 S.QUASI = {
     { who = "pepe", to = "bruno", look = "angry", say = "...Quasi." },
@@ -350,7 +389,8 @@ S.QUASI = {
 } :: { T.Step }
 S.APRI = {
     { who = "pepe", to = "bruno", look = "happy", say = "Bruno, apri!" },
-    { who = "bruno", to = "pepe", look = "plain", say = "Un attimo. Si deve scaldare." },
+    { who = "bruno", to = "pepe", look = "plain", say = "Un attimo. Si deve scaldare.",
+        run = function(scene) core.mob_act(scene.actors.bruno.id, "bom_congegno") end },
 } :: { T.Step }
 -- All of a play's lists of steps, one after the other.
 function S.join(...: { T.Step }): { T.Step }
@@ -366,10 +406,10 @@ local function leaves(play: Play, s: Show)
     S.tell("fuse", 0)
     local x, y, z = S.at(s, play.exit)
     s.rift = rift_open(x, y + RIFT, z)
+    s.looks = {}
     for _, who in { "pepe", "bruno" } do
-        core.mob_act(s.actors[who].id, "")
         F.feel(s.actors[who].face, "plain", 0)
-        core.mob_goto(s.actors[who].id, math.floor(x), math.floor(y + 0.01), math.floor(z))
+        S.goes(s, who, math.floor(x), math.floor(y + 0.01), math.floor(z))
     end
 end
 local function begins(play: Play, s: Show, p: number)
@@ -496,6 +536,21 @@ function S.tick()
     if play.seeks and now % 20 == 0 and #shows == 0 then play.seeks() end
     for _, s in table.clone(shows) do
         if play.every then play.every(s) end
+        for who, at in s.looks do
+            local a = s.actors[who]
+            if a and now < at[3] and not core.mob_going(a.id) then core.mob_face(a.id, at[1], at[2]) else s.looks[who] = nil end
+        end
+        -- Into the rift, each as he gets to it: they are after the same place, and pushed each other about before it.
+        if s.state == "going" then
+            local ex, _, ez = S.at(s, play.exit)
+            for who, a in s.actors do
+                local x, y, z = core.mob_pos(a.id)
+                if x == nil or (x - ex) ^ 2 + (z - ez) ^ 2 > 0.8 ^ 2 and (core.mob_going(a.id) or now - s.since <= 16) then continue end
+                S.tell("portal", x, y + 0.9, z)
+                sink(a.id)
+                s.actors[who] = nil
+            end
+        end
         local going, gone = false, false
         for who, a in s.actors do
             local x, y, z = core.mob_pos(a.id)
@@ -504,6 +559,9 @@ function S.tick()
             elseif core.mob_going(a.id) then
                 going = true
                 if now % 9 == 0 then S.sound("passo_" .. who, x, y, z) end
+            elseif s.runs[who] then            -- there
+                S.act(s, who, "", s.runs[who])
+                s.runs[who] = nil
             end
         end
         local age = now - s.since

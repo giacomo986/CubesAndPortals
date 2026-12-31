@@ -1,13 +1,14 @@
 --!strict
 -- The test chambers: a store room with no door, behind chamber 06 and over
--- its panels. There is a slit up there, and white panels past it: a portal
--- goes through where a body does not. The room is this file's, put up in the
--- rock as they come. The bomb is thrown into one of Bruno's portals and comes
--- out of the other, which is behind Pepe.
+-- its panels. There is a window up there, one block, and white panels past
+-- it: a portal goes through where a body does not. The room is this file's,
+-- put up in the rock as they come. The bomb is thrown into one of Bruno's
+-- portals and comes out of the other, which is behind Pepe.
 local S = require("./scena")
 local T = require("./talk")
 local X, Y, Z = 126.0, 25, -4.0                   -- clear of where one comes out of the panels
 local X0, X1, Z0, Z1, HIGH = 117, 129, -7, -2, 30 -- its inside; the chamber's own wall is z -1
+local WX, WY = 119, 25                            -- the window in that wall
 -- What is kept there: bits of chambers that did not work.
 local KEPT = { { 129, 25, -7, "emitter" }, { 128, 25, -7, "metal" }, { 128, 26, -7, "target" }, { 129, 25, -2, "metal" }, { 129, 26, -2, "metal" },
     { 128, 25, -2, "dispenser_bounce" }, { 129, 25, -3, "glass" }, { 117, 25, -2, "metal" }, { 117, 25, -7, "dispenser_speed" } }
@@ -16,21 +17,27 @@ local function built(): boolean
     if not core.loaded(X0, Y, Z0) or not core.loaded(X1 + 1, Y, 0) then return false end
     local metal, panel, light, floor = core.node_id("chambers_core:metal"), core.node_id("chambers_core:panel"), core.node_id("chambers_core:light"), core.node_id("chambers_core:floor")
     if metal == nil or panel == nil or light == nil or floor == nil then return false end
-    if core.get_block(X0 - 1, Y, Z0 - 1) ~= metal or core.get_block(118, 25, -1) ~= 0 or core.get_block(125, 27, -4) ~= 0 then
+    if core.get_block(X0 - 1, Y, Z0 - 1) ~= metal or core.get_block(125, 27, -4) ~= 0 then
         for x = X0 - 1, X1 + 1 do
             for z = Z0 - 1, Z1 do
                 for y = Y - 1, HIGH + 1 do
                     local wall = x < X0 or x > X1 or z < Z0
                     local id = if y == Y - 1 then floor elseif y == HIGH + 1 then (if x % 3 == 1 and z % 3 == 1 and not wall then light else metal) elseif wall then metal else 0
-                    -- What a portal takes, straight across from the slit.
+                    -- What a portal takes, straight across from the window.
                     if z < Z0 and x >= 118 and x <= 122 and y >= Y and y <= HIGH then id = panel end
                     core.set_block(x, y, z, id)
                 end
             end
             for y = 29, HIGH + 1 do core.set_block(x, y, -1, metal) end      -- over the chamber's own wall
         end
-        for x = 118, 121 do for y = 25, 26 do core.set_block(x, y, -1, 0) end end
         for _, k in KEPT do core.set_block(k[1] :: number, k[2] :: number, k[3] :: number, core.node_id("chambers_core:" .. k[4]) or 0) end
+    end
+    -- In a world from before, the window is four wide and two high.
+    for x = 118, 121 do
+        for y = 25, 26 do
+            local id = if x == WX and y == WY then 0 else metal
+            if core.get_block(x, y, -1) ~= id then core.set_block(x, y, -1, id) end
+        end
     end
     return true
 end

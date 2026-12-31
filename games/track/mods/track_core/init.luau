@@ -39,6 +39,8 @@ core.movement(4.8, 8, 14, 8, -25)
 -- takes it off again when it gets out; the client sits the player's own model
 -- in it, which is how a kart has a driver.
 local KART_MODEL = core.register_model("track_core:kart", "track_core_kart.gltf")
+-- The same with one clip, its wheels along a way it goes by itself (tools/make_kart_via.py, mods/miccia).
+core.register_model("track_core:kart_via", "kart_via.gltf")
 -- And the parts a driver may put on it instead of its own (track_game's
 -- /garage; tools/make_kart_parts.py): the client draws one worn by a driver on
 -- the kart's bones, in place of the kart's bones of the same part.

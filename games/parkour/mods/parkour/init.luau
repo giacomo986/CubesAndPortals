@@ -149,6 +149,10 @@ if serving then
     box(-101, 29, 0, -89, 29, 5, CONCRETE)
     box(-101, 29, 0, -89, 29, 0, HAZARD)
     box(-101, 29, 5, -89, 29, 5, HAZARD)
+    -- A crane's arm over that side's edge, off the way: what two who fall there are caught from (mods/miccia/parkour.luau).
+    box(-99, 38, 6, -93, 38, 6, STEEL)
+    box(-99, 24, 6, -99, 37, 6, STEEL)
+    box(-98, 37, 6, -98, 37, 6, STEEL)
 
     -- The tower (the trial for the Chiave della Vetta, mods/keys): the five
     -- moves again, one after another and climbing, from the rope's landing to

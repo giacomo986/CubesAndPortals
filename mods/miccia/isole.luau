@@ -63,7 +63,7 @@ end
 
 return {
     place = "skies", rift = false, near = 5, holds = "miccia:bomba",
-    stands = { pepe = { 0, -0.8 }, bruno = { 0, 0.8 } }, exit = { 2, 2.6 },
+    stands = { pepe = { 0, -0.8 }, bruno = { 0, 0.8 } }, exit = { 0, 3 },
     calls = { { "pepe", "happy", "Qui non disturbo proprio nessuno!" }, { "bruno", "scared", "Non guardare di sotto, Pepe." } },
     chases = { "skies:owlman" },
     steps = steps,

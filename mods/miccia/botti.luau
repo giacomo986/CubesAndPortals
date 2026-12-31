@@ -14,8 +14,11 @@
 --   splash x y z                    one far out at sea: a column of water
 --   still                           whatever was in the air is no more
 --   marble x y z secs               a small dark ball on the ground, with something in it
---   rope x y z id secs              a rope from there, a player's hand, to that creature
+--   rope x y z id by long out reach a rope shot by that player's body through a ring there, `long` from it to the fists of
+--                                   that creature, who comes by falling, `out` radians from under it, `reach` over his feet
+--   rope_on id, rope_off id         he has it; he has let go; rope_none: no more of any
 --   kart x y z, kart_lit, kart_go, kart_no   the kart with a bomb for a turbo: there, lit, off along the track, gone
+--   grave x y z ax az               a dead one digs himself in there, `ax az` one block ahead of him
 local function solid(x: number, y: number, z: number): boolean
     return core.node_solid(core.get_block(math.floor(x), math.floor(y), math.floor(z)))
 end
@@ -42,12 +45,35 @@ local sucks: { Jet } = {}
 local lying: { [string]: { number } } = {}       -- by its cell: x y z, lit or not
 local spin: { x: number, y: number, z: number, y2: number, secs: number, age: number, at: number, fast: number }? = nil
 
-local ropes: { { x: number, y: number, z: number, id: number, left: number } } = {}
+type Rope = {
+    x: number, y: number, z: number, id: number, by: number, long: number, out: number, reach: number,
+    age: number, on: number?, off: number?,          -- seconds since it was shot, taken, let go
+    at: number,                                       -- how far out its end hangs, while nobody has it
+    ex: number, ey: number, ez: number,               -- and where that was in the last picture
+}
+local ropes: { Rope } = {}
+-- A dead one digging his own hole again (cimitero.luau, whose times these are): the hole, and the earth out of it in a heap
+-- behind him, that ends up over him. ax az: ahead of him, one long.
+type Grave = { x: number, y: number, z: number, ax: number, az: number, age: number, done: number }
+local graves: { Grave } = {}
+local LUMPS: { { number } } = {}                      -- of the heap: across, along, side, high, shade
+for i = 0, 25 do
+    local a, r = i * 2.4, math.sqrt((i + 0.5) / 26)
+    table.insert(LUMPS, { math.cos(a) * r * 0.52, math.sin(a) * r * 0.98, 0.26 + (i * 7 % 5) * 0.035, 0.34 * (1 - r * r) + 0.07 + (i * 3 % 4) * 0.02, (i * 5 % 7) * 4 })
+end
+local FLIES, FALLS, BACK = 0.22, 0.3, 0.55            -- seconds: from the gun to the ring; from there to its whole length; and home
 local marble: { number }? = nil                 -- x y z, seconds left
 type Kart = { x: number, y: number, z: number, yaw: number, lit: boolean, on: number, going: boolean, at: number, speed: number }
 local kart: Kart? = nil
--- Its way from the bay: out onto the road, then on the wrong way round, tail first.
-local WAY = { { 34.6, 13.4 }, { 34.2, 15.5 }, { 31.5, 19 }, { 27, 20.2 }, { 23, 21.6 }, { 21, 26 }, { 20.4, 34 }, { 20.4, 104 } }
+-- Its way out of the bay and off along the track, nose first, as a car goes; its model's wheels turn and roll with it (the
+-- clip "via", by the metres it has gone): tools/make_kart_via.py makes the two together.
+local VIA = require("./kart_via")
+local function along(k: Kart)
+    local i = math.min(k.at // VIA.step, #VIA.way - 2)
+    local a, b = VIA.way[i + 1], VIA.way[i + 2]
+    local f = math.clamp((k.at - i * VIA.step) / math.min(VIA.step, VIA.long - i * VIA.step), 0, 1)
+    k.x, k.z, k.yaw = a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f
+end
 
 local function between(a: number, b: number): number return a + math.random() * (b - a) end
 local function bit(b: Bit) if #bits < MOST then table.insert(bits, b) end end
@@ -81,8 +107,18 @@ local DOES: { [string]: ({ number }) -> () } = {
     end,
     still = function(_) table.clear(flies) end,
     marble = function(n) marble = { n[1], n[2], n[3], n[4] } end,
-    rope = function(n) table.insert(ropes, { x = n[1], y = n[2], z = n[3], id = n[4], left = n[5] }) end,
-    kart = function(n) kart = { x = n[1], y = n[2], z = n[3], yaw = -math.pi / 2, lit = false, on = 0, going = false, at = 0, speed = 0 } end,
+    rope = function(n)
+        table.insert(ropes, { x = n[1], y = n[2], z = n[3], id = n[4], by = n[5], long = n[6], out = n[7], reach = n[8],
+            age = 0, at = 0, ex = n[1], ey = n[2], ez = n[3] })
+    end,
+    rope_on = function(n) for _, r in ropes do if r.id == n[1] then r.on = r.on or 0 end end end,
+    rope_off = function(n) for _, r in ropes do if r.id == n[1] then r.off = r.off or 0 end end end,
+    rope_none = function(_) table.clear(ropes) end,
+    grave = function(n)
+        local far = math.max(math.sqrt(n[4] * n[4] + n[5] * n[5]), 0.01)
+        table.insert(graves, { x = n[1], y = n[2], z = n[3], ax = n[4] / far, az = n[5] / far, age = 0, done = 0 })
+    end,
+    kart = function(n) kart = kart or { x = n[1], y = n[2], z = n[3], yaw = VIA.way[1][3], lit = false, on = 0, going = false, at = 0, speed = 0 } end,
     kart_lit = function(_) if kart then kart.lit = true end end,
     kart_go = function(_) if kart then kart.going = true end end,
     kart_no = function(_) kart = nil end,
@@ -101,6 +137,49 @@ local DOES: { [string]: ({ number }) -> () } = {
         for _ = 1, 26 do puff(n[1], n[2] + between(0, 4), n[3], 1.6, 1.4, 1.5, 2.2, 214, 228, 232, 150) end
     end,
 }
+-- Its earth: eight handfuls out between his knees, and at the end the heap pulled over and patted.
+local function digging(g: Grave, dt: number)
+    g.age += dt
+    while g.done < 8 and g.age > 0.5 + g.done * 0.4 + 0.16 do
+        g.done += 1
+        local side = if g.done % 2 == 0 then -1 else 1
+        for _ = 1, 16 do
+            local out, w = between(1.4, 3.6), math.random(26)
+            local over = side * between(-0.2, 0.9)
+            bit({ x = g.x + g.ax * 0.35 + between(-0.15, 0.15), y = g.y + 0.08, z = g.z + g.az * 0.35 + between(-0.15, 0.15),
+                dx = -g.ax * out - g.az * over, dy = between(2.0, 4.2), dz = -g.az * out + g.ax * over, pull = 11, drag = 0.2,
+                sway = 0, side = between(0.06, 0.17), flat = 0, c = { 74 + w, 52 + w * 0.8, 36 + w * 0.6 }, age = 0, life = between(1.6, 3), lies = true })
+        end
+        puff(g.x - g.ax * 0.4, g.y + 0.25, g.z - g.az * 0.4, 0.5, 0.4, 0.3, 0.9, 118, 88, 64, 120)
+    end
+    if g.done < 11 and g.done >= 8 and g.age > ({ 4.6, 5.2, 5.4 })[g.done - 7] then
+        g.done += 1
+        for _ = 1, 3 do puff(g.x, g.y + 0.3, g.z, 0.6, 0.3, 0.3, 0.9, 118, 88, 64, 130) end
+    end
+end
+local function heaped(g: Grave)
+    local fade = math.clamp((34 - g.age) / 3, 0, 1)                   -- it settles
+    local grown = math.clamp((g.age - 0.7) / 3.2, 0, 1)
+    if grown <= 0 or fade <= 0 then return end
+    -- The hole, dark, until it is filled in.
+    local over = math.clamp((g.age - 4.3) / 0.9, 0, 1)
+    over = over * over * (3 - 2 * over)
+    if over < 1 then
+        for i = -3, 3 do
+            local along = i * 0.24 * grown
+            local wide = 0.92 * math.sqrt(1 - (i / 4.2) ^ 2) * math.min(grown * 1.6, 1)
+            core.render.box(g.x + g.ax * along, g.y + 0.012, g.z + g.az * along, wide, 0.02, wide, 22, 15, 14, 255)
+        end
+    end
+    -- The heap: a small one behind him, then a long low one where he lies. A pat makes it lower.
+    local pat = if g.age > 5.2 then 0.8 else 1
+    for i, l in LUMPS do
+        if i / #LUMPS > grown then break end
+        local across, along = l[1], l[2] * (0.45 + 0.55 * over) - 1.25 * (1 - over)
+        local high = l[4] * (if over < 1 then 1.25 - 0.25 * over else 1) * pat * fade
+        core.render.box(g.x + g.ax * along - g.az * across, g.y + high / 2, g.z + g.az * along + g.ax * across, l[3], high, l[3], 70 + l[5], 49 + l[5] * 0.8 // 1, 35 + l[5] * 0.6 // 1, 255)
+    end
+end
 core.event.on("core:net_message", function(ev)
     local w = string.split(ev.text, "\t")
     local does = DOES[w[1]]
@@ -113,6 +192,10 @@ end)
 core.event.on("core:tick", function(ev)
     local dt = ev.dt :: number
     clock += dt
+    for i = #graves, 1, -1 do
+        digging(graves[i], dt)
+        if graves[i].age > 34 then table.remove(graves, i) end
+    end
     for i = #flies, 1, -1 do
         flies[i].age += dt
         if flies[i].age >= flies[i].secs then table.remove(flies, i) end
@@ -176,8 +259,26 @@ core.event.on("core:tick", function(ev)
         if b.age >= b.life then table.remove(bits, i) end
     end
     for i = #ropes, 1, -1 do
-        ropes[i].left -= dt
-        if ropes[i].left <= 0 then table.remove(ropes, i) end
+        local r = ropes[i]
+        if r.age < FLIES and r.age + dt >= FLIES then
+            for _ = 1, 14 do                          -- iron on iron
+                local a, out = math.random() * 2 * math.pi, between(0.6, 2.6)
+                bit({ x = r.x, y = r.y - 0.1, z = r.z, dx = math.cos(a) * out, dy = between(-1, 2), dz = math.sin(a) * out, pull = 12, drag = 0.6,
+                    sway = 0, side = 0.05, flat = 0, c = { 255, 214, 120 }, age = 0, life = between(0.25, 0.5), lies = false })
+            end
+        end
+        r.age += dt
+        if r.on then r.on += dt end
+        if r.off then r.off += dt end
+        if not r.on then
+            -- Its end goes out to meet him as he comes down to it, and hangs there swaying in the meantime.
+            local want = 0.14 * math.sin(r.age * 3.1)
+            local bx, by = core.mob_pos(r.id)
+            local over = if bx then by - (r.y - r.long * math.cos(r.out) - r.reach) else 99
+            if over > -0.8 and over < 9 then want = r.out * math.min(1, (9 - over) / 6) end
+            r.at += (want - r.at) * math.min(1, dt * 9)
+        end
+        if (r.off or 0) > BACK or r.age > 60 then table.remove(ropes, i) end
     end
     local m = marble
     if m then
@@ -188,25 +289,17 @@ core.event.on("core:tick", function(ev)
     if k then
         k.on = math.min(k.on + dt * 3, 1)
         if k.going then
-            k.speed = math.min(k.speed + 11 * dt, 27)
+            -- Round the two bends, and then the bomb pushes in earnest (pista.luau has the same seconds).
+            k.speed = math.min(k.speed + (if k.at < VIA.bends[4] then 6 else 20) * dt, 30)
             k.at += k.speed * dt
-            local left = k.at
-            for i = 1, #WAY - 1 do
-                local a, b = WAY[i], WAY[i + 1]
-                local dx, dz = b[1] - a[1], b[2] - a[2]
-                local long = math.sqrt(dx * dx + dz * dz)
-                if left <= long then
-                    k.x, k.z = a[1] + dx * left / long, a[2] + dz * left / long
-                    -- Tail first, and round the bends little by little.
-                    local want = math.atan2(-dz, dx)      -- as it is drawn unturned its nose is to -x
-                    local turn = (want - k.yaw + math.pi) % (2 * math.pi) - math.pi
-                    k.yaw += turn * math.min(1, dt * 7)
-                    break
-                end
-                left -= long
-                if i == #WAY - 1 then kart = nil end
+            along(k)
+            local bx, bz = math.sin(k.yaw), math.cos(k.yaw)              -- behind it
+            if math.random() < 0.6 then puff(k.x + bx * 1.2, k.y + 0.6, k.z + bz * 1.2, 0.25, 0.4, 0.16, 0.8, 90, 88, 92, 130) end
+            -- Rubber, off the back wheels, where it turns.
+            if k.at > VIA.bends[1] and k.at < VIA.bends[2] or k.at > VIA.bends[3] and k.at < VIA.bends[4] then
+                for side = -1, 1, 2 do puff(k.x + bx * 0.66 + bz * 0.72 * side, k.y + 0.12, k.z + bz * 0.66 - bx * 0.72 * side, 0.2, 0.25, 0.12, 0.7, 205, 205, 210, 110) end
             end
-            if math.random() < 0.5 then puff(k.x, k.y + 0.7, k.z, 0.25, 0.4, 0.16, 0.8, 90, 88, 92, 130) end
+            if k.at >= VIA.long then kart = nil end
         end
     end
     local s = spin
@@ -229,6 +322,82 @@ local function bomb(x: number, y: number, z: number, yaw: number, pitch: number,
         core.render.fx("glow", x, y + 0.34, z, 0.26 + 0.06 * math.sin(clock * 23), 255, 170, 60, 230, 0)
     end
 end
+-- A thick one, of three strands: small boxes from one place to another, `sag` nodes down in the middle. From a gun
+-- (`gun`) it begins thin: as thick, before one's eyes it would hide what hangs from it.
+local STRANDS = { { 214, 104, 26 }, { 246, 146, 52 }, { 255, 196, 112 } }
+local function strung(x: number, y: number, z: number, x2: number, y2: number, z2: number, sag: number, from: number, gun: boolean?)
+    local dx, dy, dz = x2 - x, y2 - y, z2 - z
+    local long = math.max(math.sqrt(dx * dx + dy * dy + dz * dz), 0.01)
+    local at, i = 0.0, from
+    for _ = 1, 400 do
+        local k = math.min(at / long, 1)
+        local c = STRANDS[i // 2 % 3 + 1]
+        local thick = if gun then math.clamp(at / 45, 0.02, 0.1) else 0.1
+        core.render.box(x + dx * k, y + dy * k - sag * 4 * k * (1 - k), z + dz * k, thick, thick, thick, c[1], c[2], c[3], 255)
+        if k == 1 then break end
+        at += thick * 0.85
+        i += 1
+    end
+end
+-- Where the gun that shot it is: in another's hand; or in one's own, before one's eyes.
+local function gun(by: number): (number?, number, number)
+    local x, y, z = core.body_spot(by, 0.25, 1.2, 0.6)
+    if x == nil or by == 0 then x, y, z = core.body_spot(0, 0.25, 1.2, 0.6) end
+    if x then return x, y, z end
+    local px, py, pz = core.player_pos(1)
+    local dx, dy, dz = core.player_look(1)
+    if px == nil or dx == nil then return nil, 0, 0 end
+    local flat = math.max(math.sqrt(dx * dx + dz * dz), 0.01)
+    local rx, rz = -dz / flat, dx / flat
+    local ux, uy, uz = -dx * dy / flat, flat, -dz * dy / flat
+    return px + dx * 0.7 + rx * 0.285 - ux * 0.285, py + 1.62 + dy * 0.7 - uy * 0.285, pz + dz * 0.7 + rz * 0.285 - uz * 0.285
+end
+local function drawn(r: Rope)
+    local gx, gy, gz = gun(r.by)
+    if gx == nil then return end
+    if r.age < FLIES then                             -- on its way to the ring
+        local k = r.age / FLIES
+        local x, y, z = gx + (r.x - gx) * k, gy + (r.y - gy) * k, gz + (r.z - gz) * k
+        strung(gx, gy, gz, x, y, z, 0.1, 0, true)
+        core.render.box(x, y, z, 0.24, 0.24, 0.24, 70, 78, 88, 255)
+        return
+    end
+    local off = r.off
+    if off then                                       -- and back into the gun, out of the ring first
+        local k = off / BACK
+        if k < 0.5 then
+            local u = k * 2
+            strung(gx, gy, gz, r.x, r.y - 0.12, r.z, 0.25, 0, true)
+            strung(r.x, r.y - 0.12, r.z, r.ex + (r.x - r.ex) * u, r.ey + (r.y - 0.12 - r.ey) * u, r.ez + (r.z - r.ez) * u, 0, 0)
+        elseif k < 1 then
+            local u = 2 - k * 2
+            strung(gx, gy, gz, gx + (r.x - gx) * u, gy + (r.y - gy) * u, gz + (r.z - gz) * u, 0.4 * u, 0, true)
+        end
+        return
+    end
+    core.render.box(r.x, r.y - 0.04, r.z, 0.4, 0.08, 0.4, 54, 60, 70, 255)      -- what it goes through
+    core.render.box(r.x, r.y - 0.14, r.z, 0.22, 0.16, 0.22, 86, 94, 106, 255)
+    local on = r.on
+    local pays = math.min((r.age - FLIES) / FALLS, 1)
+    local x, y, z = r.x, r.y - r.long * pays * math.cos(r.at), r.z + r.long * pays * math.sin(r.at)
+    if on then
+        local hx, hy, hz = core.mob_hand(r.id)
+        if hx == nil then hx, hy, hz = core.body_spot(r.id, 0, r.reach, 0) end
+        if hx then
+            local k = math.min(on / 0.1, 1)
+            x, y, z = x + (hx - x) * k, y + (hy - y) * k, z + (hz - z) * k
+        else
+            x, y, z = r.ex, r.ey, r.ez
+        end
+    end
+    r.ex, r.ey, r.ez = x, y, z
+    strung(gx, gy, gz, r.x, r.y - 0.12, r.z, if on then 0.06 else 0.4, 0, true)
+    strung(r.x, r.y - 0.12, r.z, x, y, z, if on then 0 else 0.25, 0)
+    -- What is left of it under his fists, and the knot at its end.
+    local under = 0.32 * pays
+    strung(x, y, z, x, y - under, z, 0, 1)
+    core.render.box(x, y - under, z, 0.16, 0.16, 0.16, STRANDS[1][1], STRANDS[1][2], STRANDS[1][3], 255)
+end
 core.render.pass("miccia:botti", 41, function()
     for _, f in flies do
         local k = math.min(f.age / f.secs, 1)
@@ -244,18 +413,7 @@ core.render.pass("miccia:botti", 41, function()
         bomb(s.x, y, s.z, s.age * 3, s.age * 5, 0, true)
         core.render.fx("streak", s.x, y + 0.4, s.z, 0.1, 255, 190, 90, 190, 0.2, s.x, math.min(y + 0.4 + s.fast * 0.07, s.y), s.z)
     end
-    for _, r in ropes do
-        local x, y, z = r.x, r.y, r.z
-        local bx, by, bz = core.body_spot(r.id, 0, 1, 0)
-        if bx then
-            for n = 0, 11 do
-                local a, b = n / 12, (n + 1) / 12
-                local hang = 0.35 * r.left
-                core.render.fx("streak", x + (bx - x) * a, y + (by - y) * a - hang * a * (1 - a) * 4, z + (bz - z) * a, 0.035, 200, 168, 116, 255, 0,
-                    x + (bx - x) * b, y + (by - y) * b - hang * b * (1 - b) * 4, z + (bz - z) * b)
-            end
-        end
-    end
+    for _, r in ropes do drawn(r) end
     local m = marble
     if m then
         local shake = if math.sin(clock * 2.1) > 0.6 then math.sin(clock * 41) * 0.03 else 0
@@ -265,10 +423,10 @@ core.render.pass("miccia:botti", 41, function()
     end
     local k = kart
     if k then
-        if kart_model == 0 then kart_model = core.model_id("track_core:kart") or 0 end
+        if kart_model == 0 then kart_model = core.model_id("track_core:kart_via") or 0 end
         local shake = if k.lit and not k.going then math.sin(clock * 47) * 0.02 else 0
-        if kart_model ~= 0 then core.render.model(kart_model, k.x + shake, k.y, k.z, k.yaw, k.on) end
-        bomb(k.x + math.cos(k.yaw) * 0.8, k.y + 0.62 + shake, k.z - math.sin(k.yaw) * 0.8, k.yaw, 0, 0, k.lit)
+        if kart_model ~= 0 then core.render.model(kart_model, k.x + shake, k.y, k.z, k.yaw, k.on, 0, 0, 0, 1, 0, "via", k.at / 10) end
+        bomb(k.x + math.sin(k.yaw) * 0.8, k.y + 0.62 + shake, k.z + math.cos(k.yaw) * 0.8, k.yaw, 0, 0, k.lit)
     end
     for _, j in jets do      -- the middle of it, whole
         local up = math.min(1, j.age * 1.6) * math.min(1, math.max(0, (j.secs - j.age) * 1.2))
@@ -297,6 +455,7 @@ core.render.pass("miccia:botti", 41, function()
             core.render.fx("glow", j.x, j.y, j.z, 2.4 * (1 - q), 230, 210, 255, 255, q)
         end
     end
+    for _, g in graves do heaped(g) end
     for _, r in rings do
         if r.age > 0 then core.render.fx("ring", r.x, r.y, r.z, r.size, r.r, r.g, r.b, 255, r.age / r.life) end
     end

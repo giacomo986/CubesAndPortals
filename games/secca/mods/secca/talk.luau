@@ -42,6 +42,7 @@ export type Scene = {
     ask: { { any } }?, silent: { Step }?,
     speaker: string, to: string?, away: string?, murmurs: number, murmur_at: number,
     done: (Scene, boolean) -> (),  -- once, at the end: true if it was played to the last line
+    off: boolean?,                 -- the player has walked off, and has their screen and their clicks back
 }
 
 local T = {}
@@ -192,6 +193,18 @@ function T.tick()
             if x then core.play_sound(a.voice, x, y + a.up, z) end
         end
         if now % 10 == 0 then look_about(s, px, pz) end
+        -- Walked off: the box and the clicks are theirs again, until they are back.
+        local off = near > FAR and (s.ask ~= nil or now >= s.ends)
+        if off ~= (s.off == true) then
+            s.off = off
+            if off then
+                send(s, "end")
+            elseif s.ask then
+                local texts = {}
+                for _, answer in s.ask do table.insert(texts, answer[1]) end
+                send(s, "ask", table.unpack(texts))
+            end
+        end
         if now < s.ends then continue end
         if s.ask then take(s, if s.silent then nil else 1) end
         if near > FAR then continue end   -- walked off: said when they are back
