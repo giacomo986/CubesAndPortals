@@ -1103,10 +1103,17 @@ struct Session {
         struct Playing {
             std::string name, was;
             double      start = 0.0, was_start = 0.0, since = 0.0;
+            double      fade  = 0.2;   // seconds from the one before to this
+            bool        once = false, was_once = false;   // a blow: held at its end, not begun again
+            ArmWay      way[2];   // how the arms go round the body from the one before (way_round)
         } body;
-        // And an arms-only clip over it (arms_only_clip): its name and start.
+        // And an arms-only clip over it (arms_only_clip): its name and start,
+        // and for a blow struck on the move when it was last seen struck.
         std::string arms_name;
         double      arms_start = 0.0;
+        double      arms_struck = 0.0;
+        ArmWay      arms_way[2];         // round the body, coming in or going out (way_round)
+        bool        arms_off = false;    // and which of the two it is
         bool   driving  = false;
         double drove_at = 0.0;
         // Flying, how fast it goes forwards and to its right, m/s, eased
@@ -1610,6 +1617,10 @@ struct HeldCube {
     ModelRenderer render;
     uint64_t      built = 0;
 };
+
+// How a hand uses what it holds (grip_of): a tool that digs, a weapon that is
+// no tool, or anything else.
+enum class Grip { Other, Digs, Weapon };
 
 constexpr uint64_t kOwnBody = ~0ull;   // this machine's own body, where bodies go by the player's id
 
@@ -2139,6 +2150,11 @@ struct Scene {
     // bare hand), set by whichever loop is running, and how the
     // arms seen in first person are playing (draw_arms).
     std::string hand;
+    Grip        hand_grip = Grip::Other;
+    // When the blow under way was struck, and whether the button was down a
+    // frame ago (at_work).
+    double      struck_at   = -10.0;
+    bool        struck_held = false;
     // A loop somebody plays in: the arms are theirs whether or not F3 shows
     // the debug lines. A gate leaves it off and gets a frame without them.
     bool        play_arms  = false;
@@ -9461,7 +9477,7 @@ Look look_of(const Session::BodyMotion &m, uint64_t id, double now, bool weak)
     if (m.body.name == "sleep") return {"shut", ""};
     if (now < m.look_until) look = {m.look, m.look};
     else if (m.climb < -11.0f) look = {"scared", "open"};   // a long way down
-    else if (m.body.name == "sword_slash") look = {"angry", "angry"};
+    else if (m.body.name == "sword_slash" || m.arms_name == "sword_slash_up") look = {"angry", "angry"};
     else if (weak) look = {"sad", "sad"};
     else look = idle_look(id, now, m.speed < 0.4f);
     if (now < m.talk_until && std::fmod(now, 0.26) < 0.15) look.mouth = "open";
@@ -12036,19 +12052,60 @@ int runs_on_wall(const Session &w, const Session::BodyMotion &m, Vec3 feet, floa
     return 0;
 }
 
-// The clip a body swings with: by the tool in its hand, and with no tool by
-// what the block is made of (the tools mod's materials) -- a pick's swing when
-// that is not known, which is somebody else's bare hand. "wood_sword" is a
-// sword: what it is made of comes before the last _.
-const char *work_clip(const std::string &item, const std::string &material)
+// What kind of tool an item is, by its name: "wood_sword" is a sword, what it
+// is made of comes before the last _.
+std::string tool_kind(const std::string &item)
 {
-    std::string hand = item_short_name(item);
-    if (const size_t of = hand.rfind('_'); of != std::string::npos) hand.erase(0, of + 1);
-    if (hand == "pick")   return "mine";
-    if (hand == "shovel") return "dig";
-    if (hand == "axe")    return "chop";
-    if (hand == "sword")  return "sword_slash";
+    std::string kind = item_short_name(item);
+    if (const size_t of = kind.rfind('_'); of != std::string::npos) kind.erase(0, of + 1);
+    return kind;
+}
+
+// By its numbers, and by its name where a server older than protocol 141 does
+// not send the damage. Not item_kind_of's rule to the letter: a sword that also
+// cuts through a little of everything (the graveyard's) is a tool there, and is
+// still swung as a sword; made for one material it is an axe, a pick, a shovel.
+Grip grip_of(const ItemDef &def)
+{
+    if (def.places != kAir || def.wear != 0) return Grip::Other;
+    const std::string kind = tool_kind(def.name);
+    if (!def.digs.empty() || kind == "pick" || kind == "shovel" || kind == "axe") return Grip::Digs;
+    if (def.damage > 0 || kind == "sword") return Grip::Weapon;
+    return def.dig_level > 0 || def.dig_speed > 1.0f ? Grip::Digs : Grip::Other;
+}
+
+// The clip a body swings with: by the tool in its hand, a sword's with any
+// weapon that is no tool, and with neither by what the block is made of (the
+// tools mod's materials) -- a pick's swing when that is not known, which is
+// somebody else's bare hand.
+const char *work_clip(const std::string &item, Grip grip, const std::string &material)
+{
+    const std::string hand = tool_kind(item);
+    if (hand == "pick")       return "mine";
+    if (hand == "shovel")     return "dig";
+    if (hand == "axe")        return "chop";
+    if (grip == Grip::Weapon) return "sword_slash";
     return material == "wood" ? "chop" : material == "soil" ? "dig" : "mine";
+}
+
+// Whether the hands are at work this frame: while the button is down. A blow
+// with a weapon is struck whole, though, however short the click -- it was let
+// go of a tenth of a second in, and the sword only twitched, here and for
+// whoever was watching. Another starts with the next click the server takes as
+// one (ecs::kHitCooldown), or at the end of this if the button is still down.
+constexpr double kBlow = 0.5;   // the arms' "sword_slash" (tools/make_sword_arms.py)
+bool at_work(Scene &s, bool held)
+{
+    const double now     = plat_time();
+    const bool   pressed = held && !s.struck_held;
+    s.struck_held        = held;
+    if (s.hand_grip != Grip::Weapon) {
+        s.struck_at = -10.0;
+        return held;
+    }
+    const double since = now - s.struck_at;
+    if (held && (since >= kBlow || (pressed && since >= ecs::kHitCooldown))) s.struck_at = now;
+    return now - s.struck_at < kBlow;
 }
 
 // A model with wheel_* bones is a vehicle: it rolls, and somebody sits in it.
@@ -12079,34 +12136,53 @@ bool arms_only_clip(const SkinnedModel &m, const char *name)
     return true;
 }
 
+// `struck`, when it is a time, is when this blow began: another of the same is
+// played from its start again, and the arms are in it at once -- a fifth of a
+// second of fading in is all of the cut.
 void play(Session::BodyMotion::Playing &p, const SkinnedModel &m, const char *name, double now,
-          ClipAt out[2])
+          ClipAt out[2], double struck = -1.0)
 {
-    if (m.clip(name) >= 0 && p.name != name) {
+    const bool changed = m.clip(name) >= 0 && (p.name != name || (struck >= 0.0 && p.start != struck));
+    if (changed) {
         p.was       = p.name;
         p.was_start = p.start;
+        p.was_once  = p.once;
         p.name      = name;
-        p.start     = now;
+        p.start     = struck >= 0.0 ? struck : now;
+        p.once      = struck >= 0.0;
         p.since     = p.was.empty() ? now - 1.0 : now;   // nothing to fade from
+        p.fade      = struck >= 0.0 ? 0.05 : 0.2;
     }
-    auto at = [&](const std::string &n, double start) {
+    const auto at = [&m](const std::string &n, double start, bool once, double then) {
         ClipAt c;
         c.clip = m.clip(n);
         if (c.clip >= 0) {
             const float d = m.clips[(size_t)c.clip].duration;
-            // "death" plays once and holds its last pose (core.ecs.clip); the
-            // rest go round.
-            c.time = d <= 0.0f    ? 0.0f
-                   : n == "death" ? std::min((float)(now - start), d * 0.999f)
-                                  : std::fmod((float)(now - start), d);
+            // "death" plays once and holds its last pose (core.ecs.clip), and
+            // so does a blow while it is faded out of; the rest go round.
+            c.time = d <= 0.0f            ? 0.0f
+                   : once || n == "death" ? std::min((float)(then - start), d * 0.999f)
+                                          : std::fmod((float)(then - start), d);
         }
         return c;
     };
-    const float fade = (float)std::min(1.0, (now - p.since) / 0.2);
-    out[0]           = at(p.was, p.was_start);
+    // Settled as the passing begins and kept to its end: felt for at every
+    // picture, an arm would change its mind on the way.
+    if (changed) p.way[0] = p.way[1] = ArmWay{};
+    if (changed && now - p.since < p.fade && m.clip(p.was) >= 0)
+        way_round(m, [&](float f, ClipAt layers[3]) {
+            const double then = p.since + (double)f * p.fade;
+            layers[0]         = at(p.was, p.was_start, p.was_once, then);
+            layers[1]         = at(p.name, p.start, p.once, then);
+            layers[1].weight  = f;
+            return 2;
+        }, p.way);
+    const float fade = (float)std::min(1.0, (now - p.since) / p.fade);
+    out[0]           = at(p.was, p.was_start, p.was_once, now);
     out[0].weight    = fade < 1.0f ? 1.0f : 0.0f;
-    out[1]           = at(p.name, p.start);
+    out[1]           = at(p.name, p.start, p.once, now);
     out[1].weight    = fade;
+    out[1].way[0] = p.way[0], out[1].way[1] = p.way[1];
 }
 
 // How a body wearing a model is moving, and what that makes it do. Read off
@@ -12544,6 +12620,11 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
         m.pos = feet;
         m.yaw = b.yaw;
         m.at  = now;
+    } else if (dt > 0.12) {
+        // Still for more than two of the server's ticks. It walked on the spot, or hung
+        // in its jump with its feet on the ground, for half a second.
+        m.speed = m.climb = 0.0f;
+        m.velocity        = Vec3{};
     }
     b.steer     = m.steer;
     b.travelled = m.travelled;
@@ -12590,6 +12671,20 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
             working = base_part.c_str();
         }
 
+    // A blow struck or a dig on the move is the back's and the arms' alone
+    // (add_part_clips), over whatever the legs are doing: played whole, its
+    // feet are planted and the body slid along in them. Stood still it is the
+    // whole of it, footwork and all. One begun on the move ends that way.
+    const char *strikes = own && own->working ? own->working : arms == working ? working : nullptr;
+    std::string upper;
+    if (strikes != nullptr) {
+        const std::string part = std::string(strikes) + "_up";
+        const bool stood = m.speed < 0.4f && !crouching &&
+                           (own ? own->on_ground && !own->flying : !flying && std::fabs(m.climb) < 1.0f);
+        if (e->model.clip(part) >= 0 && (!stood || m.arms_name == part)) upper = part;
+    }
+    const bool whole = strikes != nullptr && upper.empty();
+
     const bool wet = w.registry.is_liquid(w.world.get_block(
         (int)std::floor(feet.x), (int)std::floor(feet.y + 0.5f), (int)std::floor(feet.z)));
     const char *name;
@@ -12612,11 +12707,11 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
         name = wall > 0 ? "wall_run_right" : "wall_run_left";
     // Somebody else low and fast is sliding.
     else if (!own && crouching && m.speed > 4.5f && w.movement.parkour) name = "power_slide";
-    else if (wet && !working)                name = m.speed > 0.5f ? "swim" : "swim_idle";
+    else if (wet && (!working || !upper.empty())) name = m.speed > 0.5f ? "swim" : "swim_idle";
     else if (e->model.clip("slide") >= 0 && slides(w, feet)) name = "slide";
     else if (own ? own->flying : flying)     name = "fly_hover";   // fly blended in by fly_lean
-    else if (own && own->working)            name = own->working;
-    else if (working && !arms_only_clip(e->model, working)) name = working;
+    else if (whole && own && own->working)   name = own->working;
+    else if (working && upper.empty() && !arms_only_clip(e->model, working)) name = working;
     else if (own ? own->stepping : !crouching && steps_up(w, m, e->model, feet, b.yaw))
         name = e->model.clip("step_up") >= 0 ? "step_up" : "jump_loop";
     // A creature on a dive (core.mob_lunge): faster than anything runs.
@@ -12651,21 +12746,44 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
     // A kind that dives sprints from a jog: its "run" is what it does most.
     else if (m.speed < (e->model.clip("lunge") >= 0 ? 3.0f : 5.5f)) name = "walk";   // ponytail: at its own pace, whatever the speed
     else                                     name = "run";
+    // Walked out of a blow begun stood still: its arms go on from there.
+    const bool   goes_on = !upper.empty() && m.arms_name != upper && m.body.name == strikes;
+    const double began   = m.body.start;
     play(m.body, e->model, name, now, b.clips);
-    // A clip of the arms alone (a gun held, aimed, reloaded) over whatever
-    // the body is doing, faded in over a tenth of a second, round and round.
+    // A clip of the arms alone (a gun held, aimed, reloaded; a blow on the
+    // move) over whatever the body is doing, faded in over a tenth of a
+    // second, round and round. A blow is faded out of as well.
     b.clips[2] = ClipAt{};
-    if (arms && arms_only_clip(e->model, arms)) {
-        if (m.arms_name != arms) {
-            m.arms_name  = arms;
-            m.arms_start = now;
+    const char *over = !upper.empty() ? upper.c_str() : arms && arms_only_clip(e->model, arms) ? arms : nullptr;
+    float       much = 1.0f;
+    const bool  begins = over != nullptr && m.arms_name != over;
+    const bool  ends   = over == nullptr && !m.arms_name.empty() && !m.arms_off;
+    if (over != nullptr) {
+        if (begins) {
+            m.arms_name  = over;
+            m.arms_start = goes_on ? began : now;
         }
-        const int   c   = e->model.clip(arms);
-        const float dur = e->model.clips[(size_t)c].duration;
-        b.clips[2] = ClipAt{c, dur > 0.0f ? std::fmod((float)(now - m.arms_start), dur) : 0.0f,
-                            (float)std::min(1.0, (now - m.arms_start) / 0.1)};
-    } else {
+        m.arms_struck = upper.empty() ? -10.0 : now;
+        much          = (float)std::min(1.0, (now - m.arms_start) / 0.1);
+    } else if (much = 1.0f - (float)((now - m.arms_struck) / 0.2); !m.arms_name.empty() && much <= 0.0f) {
         m.arms_name.clear();
+    }
+    if (const int c = m.arms_name.empty() ? -1 : e->model.clip(m.arms_name); c >= 0) {
+        const float dur = e->model.clips[(size_t)c].duration;
+        const auto  when = [&](double then) { return dur > 0.0f ? std::fmod((float)(then - m.arms_start), dur) : 0.0f; };
+        if (begins || ends) {
+            // Round the body on their way in, and on their way back to it.
+            m.arms_way[0] = m.arms_way[1] = ArmWay{};
+            if (much < 1.0f || ends)
+                way_round(e->model, [&](float f, ClipAt layers[3]) {
+                    layers[0] = b.clips[0], layers[1] = b.clips[1];
+                    if (layers[1].weight < 1.0f) layers[1].weight += (1.0f - layers[1].weight) * f;
+                    layers[2] = ClipAt{c, when(now + (double)f * (ends ? 0.2 : 0.1)), ends ? 1.0f - f : f};
+                    return 3;
+                }, m.arms_way);
+        }
+        m.arms_off = over == nullptr;
+        b.clips[2] = ClipAt{c, when(now), much, {m.arms_way[0], m.arms_way[1]}};
     }
     if (own) fly_lean(w, m, e->model, b, own->flying ? own->velocity : Vec3{}, now);
     else if (!lying) fly_lean(w, m, e->model, b, flying ? m.velocity : Vec3{}, now);
@@ -12883,8 +13001,8 @@ void draw_held_block(HeldCube &cube, Session &w, const SkinnedModel &m,
 // own space -- the eye at the origin looking down -Z -- so it is drawn with no
 // view at all, and with its depth squeezed into the front hundredth of the
 // range: over the world whatever the world has in front of the eye, and still
-// in front of and behind itself. Plays "swing" while the left button is down
-// (a dig, a hit) and "idle" otherwise; bobs as the body walks; shows the
+// in front of and behind itself. Plays arms_work_clip while the left button is
+// down (a dig, a hit) and "idle" otherwise; bobs as the body walks; shows the
 // tool_* bone of what is held, or the block it holds in the right hand.
 // What the body is doing that the arms show instead of the hand's work.
 const char *body_arms_clip(const Session &w, const Player &p)
@@ -12895,6 +13013,14 @@ const char *body_arms_clip(const Session &w, const Player &p)
         box_on_climbable(w.world, w.registry, body_box(p.pos, w.movement.width * 0.5f)))
         return "climb";
     return nullptr;
+}
+
+// What the arms seen in first person work with: a weapon in one hand, a tool
+// that digs in both, and anything else, or nothing, with the one that holds it.
+const char *arms_work_clip(const SkinnedModel &arms, const Scene &s)
+{
+    if (s.hand_grip == Grip::Weapon && arms.clip("sword_slash") >= 0) return "sword_slash";
+    return s.hand_grip != Grip::Digs && arms.clip("swing_R") >= 0 ? "swing_R" : "swing";
 }
 
 // Where the view is, against the wall the hands hold (Scene::arms_held).
@@ -12980,7 +13106,7 @@ void draw_arms(Scene &s, const Mat4 &projection)
     const char *idle = !s.hand.empty() && arms->model.clip(held_idle) >= 0 ? held_idle.c_str() : "idle";
     const char *clip = s.arms_clip && arms->model.clip(s.arms_clip) >= 0 ? s.arms_clip
                      : !s.own_clip.empty() && arms->model.clip(s.own_clip) >= 0 ? s.own_clip.c_str()
-                     : s.working                                          ? "swing"
+                     : s.working                                          ? arms_work_clip(arms->model, s)
                                                                           : idle;
     if (!s.mod_arms.empty()) {
         const int c = arms->model.clip(s.mod_arms);
@@ -12993,7 +13119,8 @@ void draw_arms(Scene &s, const Mat4 &projection)
             clip = s.mod_arms.c_str();
         }
     }
-    play(s.arms, arms->model, clip, plat_time(), clips);
+    play(s.arms, arms->model, clip, plat_time(), clips,
+         s.working && s.hand_grip == Grip::Weapon && std::strcmp(clip, "sword_slash") == 0 ? s.struck_at : -1.0);
     const std::vector<int8_t> show = tools_shown(arms->model, s.hand);
     static std::vector<float> posed;
     pose(arms->model, clips, 2, nullptr, show.data(), posed);
@@ -13287,7 +13414,7 @@ void add_own_body(Scene &s, const Player &player, uint16_t model)
                 s.target.hit ? s.act().registry.get(s.act().world.get_block(s.target.x, s.target.y,
                                                                             s.target.z)).material
                              : std::string();
-            own.working = work_clip(s.hand, material);
+            own.working = work_clip(s.hand, s.hand_grip, material);
         }
         // A clip a mod holds this body in (core.player_clip): seated in a
         // machine, holding cards -- what everybody else already sees it play.
@@ -14034,7 +14161,11 @@ void window_bodies(Session &sh, const net::ClientSession &w)
         if (p.model != 0)
             animate_body(sh, p.id, b, Vec3{p.x, p.y, p.z},
                          species_model(sh.models, w.welcome().player_model, p.livery), nullptr,
-                         p.clip.empty() ? nullptr : p.clip.c_str(), p.crouching,
+                         !p.clip.empty() ? p.clip.c_str()
+                         : p.working && p.kind == net::EntityKind::Player
+                             ? work_clip(b.hand, grip_of(w.items().get((ItemId)p.item)), "")
+                             : nullptr,
+                         p.crouching,
                          p.kind == net::EntityKind::Player && p.lying,
                          p.kind == net::EntityKind::Player && p.flying);
         sh.bodies.push_back(b);
@@ -22210,7 +22341,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                      : me->model.clip("sit") >= 0          ? "sit"   // a pet told to sit
                                                            : "shoot";
             } else if (p.working) {
-                work = work_clip(body.hand, "");
+                work = work_clip(body.hand, grip_of(conn->items().get((ItemId)p.item)), "");
             }
             if (p.kind != net::EntityKind::Drop && p.model != 0)
                 animate_body(s.act(), p.id, body,
@@ -22293,9 +22424,9 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             // Not while a mod has the button (core:input "mouse_left"
             // cancelled): a point-and-click world walks on it, and a body
             // swinging a pick the whole way there is a miner, not a walker.
-            s.working = s.dig_progress > 0.0f ||
-                        ((plat_cursor_grabbed() || plat_script_mouse_active()) &&
-                         plat_mouse_down(PLAT_MOUSE_LEFT) && !s.left_claimed);
+            s.working = at_work(s, s.dig_progress > 0.0f ||
+                                       ((plat_cursor_grabbed() || plat_script_mouse_active()) &&
+                                        plat_mouse_down(PLAT_MOUSE_LEFT) && !s.left_claimed));
             s.arms_clip = body_arms_clip(s.act(), player);
             hold_arms(s, player);
             static const net::ClientSession *told_conn    = nullptr;
@@ -22313,6 +22444,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
 
             const net::InventoryState &bag_now = conn->carried();
             s.hand.clear();
+            s.hand_grip  = Grip::Other;
             s.hand_block = kAir;
             s.hand_tag   = 0;
             if (held_slot >= 0 && (size_t)held_slot < bag_now.slots.size() &&
@@ -22320,6 +22452,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 const ItemDef &def =
                     conn->items().get((ItemId)bag_now.slots[(size_t)held_slot].item);
                 s.hand       = def.name;
+                s.hand_grip  = grip_of(def);
                 s.hand_block = def.places;
                 s.hand_tag   = bag_now.slots[(size_t)held_slot].tag;
             }
@@ -26261,8 +26394,9 @@ int run_interactive(Scene &s, double seconds)
             s.off_block = some ? s.act().items.get(off->item).places : kAir;
             s.off_tag   = some ? off->tag : 0;
         }
-        s.working    = s.dig_progress > 0.0f ||
-                    (plat_cursor_grabbed() && plat_mouse_down(PLAT_MOUSE_LEFT) && !s.left_claimed);
+        s.hand_grip  = holding ? grip_of(s.act().items.get(s.bag->held().item)) : Grip::Other;
+        s.working    = at_work(s, s.dig_progress > 0.0f ||
+                                      (plat_cursor_grabbed() && plat_mouse_down(PLAT_MOUSE_LEFT) && !s.left_claimed));
         s.arms_clip  = body_arms_clip(s.act(), player);
         hold_arms(s, player);
         add_own_body(s, player, s.act().declared_player_model);

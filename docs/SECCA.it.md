@@ -91,15 +91,15 @@ Si prova con `tools/secca.sh --viaggio`.
 
 ### La corda e l'attracco
 
-Chiesti da Giacomo il 31 dicembre 2026. `/morsalto` (o la statuina) fa arrivare la nave in 10-12 secondi accanto a chi la
-chiama; il codice è in `morsalto/corda.luau`.
+Chiesti da Giacomo il 31 dicembre 2026. `/morsalto` (o la statuina: clic destro, anche verso il cielo) fa arrivare la nave in
+10-12 secondi accanto a chi la chiama; il codice è in `morsalto/corda.luau`.
 
 * **Da dove arriva.** Dal 31 dicembre esce da un varco nel cielo, davanti a chi la chiama e a una sessantina di blocchi: si squarcia, lei ne
   esce già in corsa, si richiude. Quello che è ancora di là non si vede (`comes_out` in `morsalto/init.luau`). Vale anche dove non può
   lanciare la corda.
 * **Dove scende la corda.** All'aperto o fra le foglie, mai attraverso un tetto o un tronco; al massimo un blocco più in alto
   di chi chiama, con posto tutto intorno. Prima davanti e a 3,6 blocchi, poi sempre più in là, fino a 15. Bartolo dice da
-  che parte è. Sotto un soffitto che non finisce (Backrooms) la nave gira in tondo come prima, senza corda.
+  che parte è. Dove il cielo non c'è proprio (Backrooms) la nave non parte e un avviso lo dice: prima restava incastrata nel soffitto.
 * **Salire e scendere.** Clic destro. Dal ponte solo guardando verso la corda, altrimenti un clic su Nina calerebbe a terra.
 * **Attraccare.** Al timone, F: si ferma, scende sul terreno e lancia la corda. Da attraccata il timone non la muove. Ancora F:
   ritira la corda e sale di 7 blocchi. Lo stesso con `/morsalto attracca` e `disattracca`. Il tasto F è una scelta di

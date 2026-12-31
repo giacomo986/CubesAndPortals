@@ -1679,6 +1679,13 @@ giocatore: il modello `<item>_held` sull'osso `hand_R`, o l'osso `tool_<nome>`
 del modello stesso. `core.node_yield(id)` dice cosa dà un blocco rotto, per chi
 scava al posto di un giocatore. `mods/villagers` e `mods/helpers` sono gli esempi.
 
+Da una clip all'altra un corpo passa in un quinto di secondo. Se le ossa hanno i
+nomi di una persona (`hips`, `spine`, `chest`, `head`, `upper_arm_L`,
+`forearm_L`, `hand_L` e gli stessi con `_R`, le tre di ogni braccio una
+attaccata all'altra), nel passaggio le braccia girano attorno al busto invece di
+attraversarlo: il mod non deve fare nulla. Quello che una clip fa di suo resta
+com'è stato animato.
+
 Un `"pet"` senza `core.mob_tame` è un **animale selvatico**: esce, pascola e
 lascia il suo drop, ma nessuno lo addomestica. Colpito, va nel **panico**:
 scappa correndo dal colpo per cinque secondi. `mods/animals` (maiale,
@@ -2186,9 +2193,12 @@ mondo in cui si arriva a piedi e si sale su un kart parcheggiato: `games/track`.
 * **Braccia in prima persona.** Un modello registrato col nome del modello
   del giocatore più `_arms` (`robot:robot` → `robot:robot_arms`) viene
   disegnato davanti all'occhio quando la vista è in prima persona. È fatto
-  nello spazio dell'occhio: origine all'occhio, avanti −Z, su +Y. Suona
-  `swing` finché il tasto sinistro è giù e `idle` altrimenti, e ondeggia
-  mentre si cammina. Un blocco in mano è un cubo delle sue facce nel palmo
+  nello spazio dell'occhio: origine all'occhio, avanti −Z, su +Y. Finché il
+  tasto sinistro è giù suona `sword_slash` con un'arma (`tools/make_sword_arms.py`),
+  `swing` con un attrezzo che scava, `swing_R` con ogni altra cosa e a mani nude;
+  altrimenti `idle`. `swing_R`, se il modello non l'ha, è `swing` con il braccio
+  sinistro fermo dove lo tiene `idle`, e sta anche al posto di `sword_slash` che
+  manca. Ondeggia mentre si cammina. Un blocco in mano è un cubo delle sue facce nel palmo
   dell'osso `hand_R`; un pezzo di pista (`core.node_piece`) è il pezzo in
   miniatura, la sua strada col lato più lungo di 0.24 avambracci; per terra, lo
   stesso pezzo in miniatura. Vale anche nel mondo locale.
@@ -2420,8 +2430,13 @@ mondo in cui si arriva a piedi e si sale su un kart parcheggiato: `games/track`.
   anche gli altri.
 * **Chi lavora.** Col tasto sinistro giù il corpo suona la clip del suo
   attrezzo: `mine` col piccone, `dig` con la pala, `chop` con l'ascia,
-  `sword_slash` con la spada; a mani nude quella del materiale del blocco. Dal
-  protocollo 49 lo vedono anche gli altri.
+  `sword_slash` con la spada e con ogni arma (un oggetto con
+  il danno in `register_item` e nessun materiale in `digs`; il nome non conta), a mani nude
+  quella del materiale del blocco. Dal protocollo 49 lo vedono anche gli altri.
+  Il colpo di un'arma si vede intero, mezzo secondo, anche con un clic breve. In
+  movimento, a mezz'aria o accovacciati, di queste clip si vede solo quello che
+  fanno busto e braccia, e le gambe continuano con la loro: una mod non deve fare
+  niente.
 
 ### Un'entità che vedono tutti: `core.ecs.visible`
 

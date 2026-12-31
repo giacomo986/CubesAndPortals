@@ -38,6 +38,10 @@ end)
 -- When the clock next ages the villages, looks round them and moves everybody
 -- (one table and not three locals: a main chunk has 200).
 local due = { looked = 0.0, step = 0.0, aged = 0.0 }
+-- The keepers' buildings to be asked after, { village, sign }: each looks over
+-- the whole village, and all of them in one tick held the world still for half
+-- a second.
+local missing: { { string } } = {}
 core.event.on("core:tick", function(ev)
     common.clock += ev.dt
     if common.clock >= due.aged then
@@ -66,10 +70,10 @@ core.event.on("core:tick", function(ev)
         survey()
         muster()
         for rk in common.villages do
-            if common.clock >= (beds_looked[rk] or 0) then
+            if #missing == 0 and common.clock >= (beds_looked[rk] or 0) then
                 beds_looked[rk] = common.clock + 20
                 for mark in bed_keepers(rk) do
-                    order_post(rk, mark)
+                    table.insert(missing, { rk, mark })
                 end
             end
         end
@@ -88,6 +92,10 @@ core.event.on("core:tick", function(ev)
         return
     end
     due.step = common.clock + 0.2
+    local ask = table.remove(missing, 1)
+    if ask ~= nil then
+        order_post(ask[1], ask[2])
+    end
     notice_theft()
     hunted_gone()
     for _, v in people do

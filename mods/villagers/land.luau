@@ -494,28 +494,39 @@ local function bill_of(o: Order): { [string]: number }
     return need
 end
 
+-- The height of the bare ground at a column, if a lot may have it: nil if it
+-- is built on, under water or trees, a player's own, or not in memory.
+local function bare_at(x: number, y: number, z: number): number?
+    local owner = core.owned_at(x, z)
+    if owner >= 32768 and owner < 65536 then
+        return nil
+    end
+    local gy, gb = ground_at(x, y, z)
+    return if gy ~= nil and is_in("natural", NATURAL, gb) then gy else nil
+end
+
 -- Whether a w by d lot fits with its corner box at x0, z0 (a square of the
 -- longer side, so it may face any way): bare ground no player owns, a cell
 -- to spare round it, no more than 3 up or down. Its door faces (fx, fz).
--- The turn, the floor and the heights in its own frame, row by row.
-local function try_spot(y: number, x0: number, z0: number, w: number, d: number, fx: number, fz: number)
-    : (number?, number?, { number }?)
+-- The turn, the floor and the heights in its own frame, row by row. `bare`
+-- is who says the ground's height, bare_at unless it is told.
+local function try_spot(y: number, x0: number, z0: number, w: number, d: number, fx: number, fz: number,
+                        bare: ((number, number, number) -> number?)?): (number?, number?, { number }?)
+    local height = bare or bare_at
     local S = math.max(w, d)
     local g, lo, hi = {}, math.huge, -math.huge
     for dz = -1, S do
         for dx = -1, S do
-            local x, z = x0 + dx, z0 + dz
-            local owner = core.owned_at(x, z)
-            local gy, gb = ground_at(x, y, z)
-            if (owner >= 32768 and owner < 65536) or gy == nil or not is_in("natural", NATURAL, gb) then
+            local gy = height(x0 + dx, y, z0 + dz)
+            if gy == nil then
                 return nil, nil, nil
             end
             g[`{dx},{dz}`] = gy
             lo, hi = math.min(lo, gy :: number), math.max(hi, gy :: number)
+            if hi - lo > 3 then
+                return nil, nil, nil
+            end
         end
-    end
-    if hi - lo > 3 then
-        return nil, nil, nil
     end
     local cx, cz = x0 + S / 2, z0 + S / 2
     local dx, dz = fx - cx, fz - cz
@@ -539,45 +550,112 @@ local orders: { [string]: { Order } } = {}
 -- Where a lot goes: round the village, nearest it first, its door to the
 -- middle, clear of what its builder is still to build -- three of the
 -- village's own orders went to one lot.
-local function find_lot(rk: string, w: number, d: number): (number?, number?, number?, number?, { number }?)
+--
+-- Round a village on steep or wet ground nearly every place is tried, a
+-- thousand and more of them, over the same columns. All in one tick that was
+-- half a second of the world standing still, and then past the budget a mod
+-- has: the engine switched the villagers off (2026-12-31). So it is work for a
+-- coroutine, a little of it a tick, one search at a time, each column read once.
+type Lot = { x0: number, z0: number, t: number, floor: number, g: { number } }
+type Search = { key: string, co: thread, done: (Lot?) -> () }
+local SEARCH = {
+    queue = {} :: { Search },
+    spent = 0,
+    TICK = 6000,       -- blocks looked at in a tick, about a millisecond
+    COLUMN = 16,       -- what a column read is, of those; one known already is 1
+}
+local function clear_of_orders(rk: string, S: number, x0: number, z0: number): boolean
+    for _, o in orders[rk] or {} do
+        local x1, z1, x2, z2 = rect_of(o)
+        if x0 - 1 <= x2 and x0 + S >= x1 and z0 - 1 <= z2 and z0 + S >= z1 then
+            return false
+        end
+    end
+    return true
+end
+local function look_for_lot(rk: string, w: number, d: number): Lot?
     local b = common.villages[rk]
     if b == nil then
-        return nil, nil, nil, nil, nil
-    end
-    local function free(x0: number, z0: number): boolean
-        local S = math.max(w, d)
-        for _, o in orders[rk] or {} do
-            local x1, z1, x2, z2 = rect_of(o)
-            if x0 - 1 <= x2 and x0 + S >= x1 and z0 - 1 <= z2 and z0 + S >= z1 then
-                return false
-            end
-        end
-        return true
+        return nil
     end
     local S = math.max(w, d)
-    local mx, mz = (b.x1 + b.x2) / 2, (b.z1 + b.z2) / 2
+    local bx1, bz1, bx2, bz2, by = b.x1, b.z1, b.x2, b.z2, b.y
+    local mx, mz = (bx1 + bx2) / 2, (bz1 + bz2) / 2
+    local known: { [number]: number } = {}       -- a column's height, or -1 for one no lot may have
+    local function spend(n: number)
+        SEARCH.spent += n
+        if SEARCH.spent >= SEARCH.TICK then
+            coroutine.yield()
+        end
+    end
+    local function bare(x: number, y: number, z: number): number?
+        local k = (x - bx1 + 512) * 8192 + (z - bz1 + 512)
+        local h = known[k]
+        if h == nil then
+            h = bare_at(x, y, z) or -1
+            known[k] = h
+            spend(SEARCH.COLUMN)
+        else
+            spend(1)
+        end
+        return if h < 0 then nil else h
+    end
     for r = -10, 16, 2 do
         local spots = {}
-        for x0 = b.x1 - r - S, b.x2 + r, 3 do
-            table.insert(spots, { x0, b.z1 - r - S })
-            table.insert(spots, { x0, b.z2 + r })
+        for x0 = bx1 - r - S, bx2 + r, 3 do
+            table.insert(spots, { x0, bz1 - r - S })
+            table.insert(spots, { x0, bz2 + r })
         end
-        for z0 = b.z1 - r - S, b.z2 + r, 3 do
-            table.insert(spots, { b.x1 - r - S, z0 })
-            table.insert(spots, { b.x2 + r, z0 })
+        for z0 = bz1 - r - S, bz2 + r, 3 do
+            table.insert(spots, { bx1 - r - S, z0 })
+            table.insert(spots, { bx2 + r, z0 })
         end
         for _, sp in spots do
-            local t, floor, g = nil, nil, nil
-            if free(sp[1], sp[2]) then
-                t, floor, g = try_spot(b.y, sp[1], sp[2], w, d, mx, mz)
-            end
-            if t ~= nil then
-                return sp[1], sp[2], t, floor, g
+            local x0, z0 = sp[1], sp[2]
+            if clear_of_orders(rk, S, x0, z0) and try_spot(by, x0, z0, w, d, mx, mz, bare) ~= nil and clear_of_orders(rk, S, x0, z0) then
+                -- Again on the ground as it is now: it was read over some seconds.
+                local t, floor, g = try_spot(by, x0, z0, w, d, mx, mz)
+                if t ~= nil and floor ~= nil and g ~= nil then
+                    return { x0 = x0, z0 = z0, t = t, floor = floor, g = g }
+                end
             end
         end
     end
-    return nil, nil, nil, nil, nil
+    return nil
 end
+
+-- Has a lot of w by d looked for round a village, and `done` told of it, or
+-- of there being none, within a few seconds. `key` is who asks, who has one
+-- search at a time; `first` is for a player, who is waiting. False if that one
+-- is under way already.
+local function find_lot(key: string, rk: string, w: number, d: number, first: boolean, done: (Lot?) -> ()): boolean
+    for _, q in SEARCH.queue do
+        if q.key == key then
+            return false
+        end
+    end
+    local found: Lot? = nil
+    local q: Search = { key = key, co = coroutine.create(function() found = look_for_lot(rk, w, d) end),
+                        done = function() done(found) end }
+    table.insert(SEARCH.queue, if first then 1 else #SEARCH.queue + 1, q)
+    return true
+end
+core.event.on("core:tick", function()
+    local q = SEARCH.queue[1]
+    if q == nil then
+        return
+    end
+    SEARCH.spent = 0
+    local ok, err = coroutine.resume(q.co)
+    if ok and coroutine.status(q.co) ~= "dead" then
+        return
+    end
+    table.remove(SEARCH.queue, 1)
+    if not ok then
+        core.log(`villagers: looking for a lot, {q.key}: {err}`)
+    end
+    q.done(nil)
+end)
 
 -- The way from a lot's door to the nearest street, round what is built and
 -- other players' lots (a search over the columns, 4 ways, a step of at most

@@ -90,6 +90,8 @@ bool read_model(const std::string &path, ReadModel &out, std::string &why)
     out.file  = path;
     out.model = SkinnedModel{};
     if (!load_gltf(path, out.model, why)) return false;
+    add_part_clips(out.model);
+    measure_reach(out.model);
     std::vector<uint8_t> bytes;
     for (pictures::Named &n : pictures::of(out.model)) {
         // Refused rather than drawn white. A character with a missing texture is

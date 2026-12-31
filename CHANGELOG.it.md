@@ -7,7 +7,22 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
 ## Non ancora uscito
 
-- Il protocollo è 140 (era 139). Vanno aggiornati sia client che server: ognuno fa la sua metà del primo punto.
+- Il protocollo è 141 (era 139). Vanno aggiornati sia client che server: ognuno fa la sua metà dei punti sulla spada e sui file.
+- **La spada colpisce con una mano sola.** In prima persona il colpo è un fendente dall'alto a destra al basso a sinistra, con il
+  braccio sinistro fermo: prima si alzavano tutte e due le braccia davanti agli occhi. Un clic veloce fa vedere il colpo intero, a chi
+  lo dà e a chi guarda. Se si colpisce camminando, saltando o accovacciati, le gambe continuano a camminare invece di scivolare nella
+  posa del colpo. Ogni arma aggiunta da una mod si muove così, qualunque nome abbia. Lo ha chiesto la community, per una mod di spade
+  laser.
+- **Chi si ferma, si ferma.** Visto da fuori, un giocatore continuava per mezzo secondo a camminare sul posto, o restava nella posa del
+  salto.
+- **Zucca, anguria e fetta di anguria hanno un'icona loro.** Nelle caselle le prime due erano un quadrato a righe arancioni e uno a
+  righe verdi, e la fetta era minuscola. I blocchi piazzati sono quelli di prima.
+- **Le mani non passano più attraverso il corpo.** Quando un personaggio passa da un gesto all'altro (il piccone alzato, l'arco teso, la
+  scivolata) il braccio prendeva la strada più corta, spesso attraverso la pancia. Ora la mano gira attorno al corpo. Vale per tutti
+  i personaggi e per quelli delle mod.
+- **Gli abitanti dei villaggi non si spengono più.** In un mondo con molte botteghe il gioco poteva spegnerli tutti ("villagers
+  switched off" in chat), perché cercavano posto per troppi edifici nello stesso istante. Ora ne cercano uno alla volta, senza
+  scatti.
 - **Un mondo può avere il doppio dei file.** Il sandbox con molti add-on arrivava al limite di 8192 fra modelli, texture e suoni, e
   restava fuori il codice delle mod sul computer di chi gioca: niente nozze, niente porta di casa. Ora sono 16384.
 - **`/evento`: gli eventi nuovi, dal vivo.** Per gli admin: apre un elenco con un pulsante per ogni incontro con Pepe e Bruno, per il
@@ -56,6 +71,9 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **La Morsalto viene a prenderti.** `/morsalto` squarcia il cielo: la nave esce dal varco, si affianca a chi l'ha chiamata e lancia una
   corda, all'aperto o fra le foglie:
   clic destro per salire, e di nuovo per scendere. Si può salire e scendere in più d'uno.
+- **La statuina della Morsalto si usa anche guardando il cielo.** Prima funzionava solo con un clic destro su un blocco vicino, e in aria
+  non succedeva nulla. Alla fine dell'incontro con Vela un avviso dice ora come si usa. Dove non c'è cielo, come nelle Backrooms, un
+  avviso dice che la nave arriva solo all'aperto: prima restava incastrata nel soffitto.
 - **La Morsalto attracca.** Al timone, **F**: scende sul terreno che ha sotto, si ferma e lancia la corda; ancora **F** e riparte. Da
   attraccata il timone non la muove. Anche con `/morsalto attracca` e `/morsalto disattracca`.
 - **La Morsalto ha un solo posto di guida, a poppa.** Il timone sta sempre sul cassero, sopra la cabina: nel sandbox, in viaggio e

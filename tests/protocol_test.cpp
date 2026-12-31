@@ -185,6 +185,23 @@ int main()
                   "and which blocks are doors, shut or open");
         }
 
+        // What a blow with an item takes, for how it is swung (141); and a
+        // client from before that is sent the table as it knew it.
+        for (const uint16_t speaks : {uint16_t{141}, uint16_t{140}}) {
+            Welcome armed = w;
+            armed.protocol = speaks;
+            armed.items.resize(2);
+            armed.items[1].name   = "sabers:blue";
+            armed.items[1].damage = 7;
+            armed.items[1].arms   = 1;
+            const auto abuf = armed.encode();
+            Welcome    aout;
+            ByteReader ar(abuf);
+            check(Welcome::decode(ar, aout) && aout.items.size() == 2 && aout.items[1].arms == 1 &&
+                      aout.items[1].damage == (speaks >= 141 ? 7 : 0) && aout.models.size() == 2,
+                  "and what an item takes off a body, to who can read it");
+        }
+
         // How a body moves in the world (TODO.md OPEN-44), which every client
         // is told and moves by -- so exactly, like the corners, and refused
         // when it is something a body cannot be moved by. A welcome is a

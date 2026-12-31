@@ -1534,6 +1534,10 @@ the `<item>_held` model on the `hand_R` bone, or the model's own `tool_<name>` b
 `core.node_yield(id)` says what a broken block gives, for whoever digs in a player's place.
 `mods/villagers` and `mods/helpers` are the examples.
 
+From one clip to the next a body goes in a fifth of a second. If its bones have a person's names (`hips`, `spine`, `chest`, `head`,
+`upper_arm_L`, `forearm_L`, `hand_L` and the same with `_R`, each arm's three one straight after another) the arms go round the trunk
+on the way instead of through it: nothing to do for a mod. What a clip does by itself is played as it was made.
+
 A `"pet"` without `core.mob_tame` is a **wild animal**: it comes out, grazes and leaves its drop,
 but nobody tames it. Hit, it **panics**: it runs away from the blow for five seconds. `mods/animals`
 (pig, cow, sheep, chicken) is the example.
@@ -1962,8 +1966,11 @@ on foot and get into a parked kart: `games/track`.
   their own `flame_*` joints at the horns' mouths.
 * **First-person arms.** A model registered with the player model's name plus `_arms`
   (`robot:robot` -> `robot:robot_arms`) is drawn in front of the eye when the view is first person.
-  It is made in eye space: origin at the eye, forward -Z, up +Y. It plays `swing` while the left
-  button is down and `idle` otherwise, and sways while walking. A block in hand is a cube of its faces
+  It is made in eye space: origin at the eye, forward -Z, up +Y. While the left button is down it
+  plays `sword_slash` with a weapon (`tools/make_sword_arms.py`), `swing` with a tool that digs and
+  `swing_R` with anything else and bare-handed; otherwise `idle`. `swing_R`, when the model has none, is
+  `swing` with the left arm still where `idle` keeps it, and stands in for a missing `sword_slash` too.
+  It sways while walking. A block in hand is a cube of its faces
   in the palm of the `hand_R` bone; a track piece (`core.node_piece`) is the piece in miniature, its
   road's longer side 0.24 forearms; on the ground, the same piece in miniature. It holds in the local
   world too.
@@ -2163,8 +2170,11 @@ on foot and get into a parked kart: `games/track`.
   sprint, the eye at 0.8 of its height. The body plays `crouch_idle` or `crouch_walk`, and since
   protocol 51 others see it too.
 * **Who works.** With the left button down the body plays its tool's clip: `mine` with the pickaxe,
-  `dig` with the shovel, `chop` with the axe, `sword_slash` with the sword; bare-handed the one for
-  the block's material. Since protocol 49 others see it too.
+  `dig` with the shovel, `chop` with the axe, `sword_slash` with the sword and with any weapon (an
+  item given damage in `register_item` and no material in `digs`; its name does not matter); bare-handed the one for the block's material. Since protocol 49 others see it too. A
+  weapon's blow is seen whole, half a second of it, however short the click. On the move, in the air or
+  crouched, only what the back and the arms do in these clips is seen, and the legs go on with their
+  own: a mod has nothing to do for it.
 
 ### An entity everybody sees: `core.ecs.visible`
 

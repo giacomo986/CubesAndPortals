@@ -1551,6 +1551,11 @@ item na mão é desenhado como o de um jogador: o modelo `<item>_held` no osso `
 `tool_<nome>` do próprio modelo. `core.node_yield(id)` diz o que um bloco quebrado dá, para quem cava
 no lugar de um jogador. `mods/villagers` e `mods/helpers` são os exemplos.
 
+De um clipe ao outro um corpo passa em um quinto de segundo. Se os ossos têm os nomes de uma pessoa
+(`hips`, `spine`, `chest`, `head`, `upper_arm_L`, `forearm_L`, `hand_L` e os mesmos com `_R`, os três
+de cada braço um logo depois do outro), na passagem os braços contornam o tronco em vez de
+atravessá-lo: o mod não precisa fazer nada. O que um clipe faz por si só fica como foi animado.
+
 Um `"pet"` sem `core.mob_tame` é um **animal selvagem**: aparece, pasta e deixa o seu drop, mas
 ninguém o domestica. Atingido, ele **entra em pânico**: foge do golpe correndo por cinco segundos.
 `mods/animals` (porco, vaca, ovelha, galinha) é o exemplo.
@@ -1991,8 +1996,11 @@ a pé e entra num kart estacionado: `games/track`.
   bocas dos chifres.
 * **Braços em primeira pessoa.** Um modelo registrado com o nome do modelo do jogador mais `_arms`
   (`robot:robot` -> `robot:robot_arms`) é desenhado na frente do olho quando a vista está em primeira
-  pessoa. Ele é feito no espaço do olho: origem no olho, para a frente -Z, para cima +Y. Toca `swing`
-  enquanto o botão esquerdo está apertado e `idle` no resto do tempo, e balança enquanto se anda. Um
+  pessoa. Ele é feito no espaço do olho: origem no olho, para a frente -Z, para cima +Y. Enquanto
+  o botão esquerdo está apertado toca `sword_slash` com uma arma (`tools/make_sword_arms.py`), `swing`
+  com uma ferramenta que cava e `swing_R` com qualquer outra coisa e de mãos vazias; no resto do tempo,
+  `idle`. `swing_R`, se o modelo não tiver, é `swing` com o braço esquerdo parado onde `idle` o mantém, e
+  fica também no lugar de um `sword_slash` que falte. Balança enquanto se anda. Um
   bloco na mão é um cubo das suas faces na palma do osso `hand_R`; uma peça de pista
   (`core.node_piece`) é a peça em miniatura, com o lado mais longo da sua estrada medindo 0,24
   antebraço; no chão, a mesma peça em miniatura. Vale também no mundo local.
@@ -2204,8 +2212,12 @@ a pé e entra num kart estacionado: `games/track`.
   corrida, o olho a 0,8 da sua altura. O corpo toca `crouch_idle` ou `crouch_walk`, e desde o
   protocolo 51 os outros também veem.
 * **Quem trabalha.** Com o botão esquerdo apertado o corpo toca a animação da sua ferramenta: `mine`
-  com a picareta, `dig` com a pá, `chop` com o machado, `sword_slash` com a espada; de mãos vazias, a
-  do material do bloco. Desde o protocolo 49 os outros também veem.
+  com a picareta, `dig` com a pá, `chop` com o machado, `sword_slash` com a espada e com qualquer arma (um
+  item com dano em `register_item` e nenhum material em `digs`; o nome não importa); de
+  mãos vazias, a do material do bloco. Desde o protocolo 49 os outros também veem. O golpe de uma arma se
+  vê inteiro, meio segundo, mesmo com um clique curto. Em movimento, no ar ou agachado, dessas animações
+  só se vê o que fazem o tronco e os braços, e as pernas continuam com a delas: o mod não precisa fazer
+  nada.
 
 ### Uma entidade que todos veem: `core.ecs.visible`
 

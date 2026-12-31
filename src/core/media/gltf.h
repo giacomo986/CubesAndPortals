@@ -21,6 +21,7 @@
 // inverse bind matrices, which is exactly the code a caller would get wrong.
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -107,11 +108,50 @@ struct ModelClip {
     std::vector<ClipChannel> channels;
 };
 
-// A clip at a moment, and how much of it goes over what came before it.
+// How far an upper arm turns aside in the passing from one clip to another
+// (way_round): an axis times radians, in the frame of the bone it hangs from.
+// `turn` is whole at half way; `late`, where the arm has to be out of the way
+// more towards one end, goes with it before the middle and against it after.
+// `from` and `to`, unless they are zero, are the arm's rotations as the passing
+// began: which of the two ways round it goes is told by them all along. Asked
+// anew each time, an arm half a turn from where it was going changed its mind
+// on the way and was on the other side a picture later.
+struct ArmWay {
+    float turn[3] = {0.0f, 0.0f, 0.0f};
+    float late[3] = {0.0f, 0.0f, 0.0f};
+    float from[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    float to[4]   = {0.0f, 0.0f, 0.0f, 0.0f};
+};
+
+// A clip at a moment, and how much of it goes over what came before it. While
+// it is on its way in or out -- a weight between 0 and 1 -- the arms, left and
+// right, go round by `way`: most of it at a half, none at either end.
 struct ClipAt {
-    int   clip   = -1;
-    float time   = 0.0f;
-    float weight = 1.0f;
+    int    clip   = -1;
+    float  time   = 0.0f;
+    float  weight = 1.0f;
+    ArmWay way[2] = {};
+};
+
+// What an arm must not go through and what of it must not: the trunk's bones,
+// each the room between thirteen pairs of planes round what it carries, and the
+// points of the hand and the lower forearm furthest out (measure_reach). Empty
+// on a model without a person's bones.
+struct ArmReach {
+    static constexpr int kAxes = 13;
+    struct Bone  { int joint = -1; float lo[kAxes], hi[kAxes]; };
+    struct Point { int joint = -1; Vec3 at; };   // in the joint's own frame
+    struct Arm {
+        int                upper = -1, fore = -1, hand = -1;
+        float              side = 1.0f;          // which way is out from the body, along x
+        std::vector<Point> points;
+    };
+    std::vector<Bone> trunk;
+    std::vector<int>  order;   // the joints all of it hangs from, parents first
+    Arm               arm[2];  // left, right
+    float             centimetre = 0.0f;   // one of a player's, on this body
+
+    bool known() const { return !trunk.empty(); }
 };
 
 struct SkinnedModel {
@@ -159,6 +199,8 @@ struct SkinnedModel {
     // What the file animates, by name: "walk", "idle".
     std::vector<ModelClip> clips;
 
+    ArmReach reach;   // measure_reach's
+
     int clip(const std::string &name) const
     {
         for (size_t i = 0; i < clips.size(); ++i)
@@ -183,6 +225,39 @@ struct SkinnedModel {
 // taller copy of the engineer (games/soglia).
 void pose(const SkinnedModel &model, const ClipAt *layers, int layer_count, const float *turn,
           const int8_t *show, std::vector<float> &out, float tall = 0.0f);
+
+// The joints' own transforms (joint_trs) with the layers laid over them, as
+// pose() does before it puts the bones together.
+void lay_clips(const SkinnedModel &model, const ClipAt *layers, int layer_count, std::vector<float> &trs);
+
+// An upper arm's own transform (ten floats of joint_trs) moved `weight` of the
+// way to another, going round by `way`.
+void blend_arm(float *into, const float *to, float weight, const ArmWay &way);
+
+// Measures a person's trunk and arms, in the bind pose, into model.reach.
+void measure_reach(SkinnedModel &model);
+
+// Blended joint by joint, a hand goes from one clip to the next the short way,
+// and between the hip and a pick's handle the short way is through the belly.
+// The least each arm has to turn aside, in out[0] the left and out[1] the
+// right, to go round the body instead: nothing where the way is clear, or no
+// deeper than one of the two clips goes by itself. `layers` gives the clips
+// laid at `f` of the way, from 0 to 1, the last of them the one passing, and
+// answers how many; the ways go in that one's ClipAt.
+void way_round(const SkinnedModel &model, const std::function<int(float f, ClipAt out[3])> &layers, ArmWay out[2]);
+
+// How deep each arm is in the trunk with these clips laid, in centimetres of a
+// player: what way_round keeps down, and its test measures.
+void arms_in_body(const SkinnedModel &model, const ClipAt *layers, int layer_count, float out[2]);
+
+// The clips made out of the file's own, added to them under names of their own
+// unless the file has those too:
+//   <clip>_up, of each of the body's blows ("sword_slash", "chop", "dig",
+//     "mine"): the clip without the hips and what hangs under them, laid over
+//     a walk so that who strikes on the move goes on walking;
+//   swing_R, of the arms seen in first person: "swing" with the left arm where
+//     "idle" has it. One hand holds a sword, a torch, a block.
+void add_part_clips(SkinnedModel &model);
 
 // Reads a .gltf and the .bin beside it.
 //

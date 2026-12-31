@@ -9188,6 +9188,7 @@ int serve_room(int argc, char **argv)
             w.armor      = d.armor;
             w.durability = d.durability;
             w.arms       = d.arms;
+            w.damage     = d.damage;
             config.items.push_back(std::move(w));
         }
 

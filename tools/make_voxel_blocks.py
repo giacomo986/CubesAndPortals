@@ -544,8 +544,10 @@ def plants(rng):
     save(melon, "plants_melon_side")
     save(framed((110, 160, 40), rng), "plants_melon_top")
     save(framed((110, 160, 40), rng), "plants_melon_bottom")
-    save_rgba(icon(["", "", "", "", "    ggg", "   grrrg", "  grrbrrg", "  grrrrrg", "   grbrg", "    ggg"],
-                   {"g": (80, 160, 40), "r": (220, 60, 50), "b": (30, 20, 20)}, rng), "plants_melon_slice")
+    # The slice's icon is tools/make_fruit_icons.py's; drawn here and thrown away,
+    # or every picture after it would come out of `rng` different.
+    icon(["", "", "", "", "    ggg", "   grrrg", "  grrbrrg", "  grrrrrg", "   grbrg", "    ggg"],
+         {"g": (80, 160, 40), "r": (220, 60, 50), "b": (30, 20, 20)}, rng)
 
 
 def woods(rng):

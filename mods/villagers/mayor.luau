@@ -239,18 +239,24 @@ local function sell(p: number, rk: string, kind: string, size: string?, style: s
     local sz = SIZES[size or "medium"]
     local w, d = if kind == "house" then sz[1] else 7, if kind == "house" then sz[2] else 7
     local price = if style == "pocket" then AID.pocket_price elseif kind == "house" then sz[3] else LOT
-    local x0, z0, t, floor, g = find_lot(rk, w, d)
-    if x0 == nil or z0 == nil or t == nil or floor == nil or g == nil then
-        core.notice(p, "There is no room left round this village.")
-        return
-    end
-    if not pay(p, rk, price) then
-        return
-    end
-    local o: Order = { kind = kind, buyer = core.player_name(p), x0 = x0, z0 = z0, t = t, floor = floor,
-                       stage = "gather", g = g, road = {}, need = {}, have = { wood = 0, stone = 0, earth = 0 },
-                       since = common.clock, asked = 0, w = w, d = d, style = style or "wood", storeys = 1 }
-    queue(p, rk, o, price, if style == "pocket" then "a pocket hut" elseif kind == "house" then `a {size} {style} house` else "a lot")
+    local name = core.player_name(p)
+    find_lot(`player {name}`, rk, w, d, true, function(lot)
+        -- Some seconds may have gone by: gone themselves, or no longer let to buy.
+        if core.player_name(p) ~= name then
+            return
+        end
+        if lot == nil then
+            core.notice(p, "There is no room left round this village.")
+            return
+        end
+        if not may_buy(p, rk) or not pay(p, rk, price) then
+            return
+        end
+        local o: Order = { kind = kind, buyer = name, x0 = lot.x0, z0 = lot.z0, t = lot.t, floor = lot.floor,
+                           stage = "gather", g = lot.g, road = {}, need = {}, have = { wood = 0, stone = 0, earth = 0 },
+                           since = common.clock, asked = 0, w = w, d = d, style = style or "wood", storeys = 1 }
+        queue(p, rk, o, price, if style == "pocket" then "a pocket hut" elseif kind == "house" then `a {size} {style} house` else "a lot")
+    end)
 end
 
 -- A keeper with no bed in a building of its own sign -- a village made
@@ -258,12 +264,14 @@ end
 -- village's order, after those it has: the hall (the mayor's), barracks
 -- (the watch's), or a small house with the merchant's scales, the builder's
 -- plans or the crafter's anvil. Once each: built or found, it is not asked
--- for again.
+-- for again. Where there was no room for one, not for ten minutes: the whole
+-- country round was gone over again every twenty seconds.
+local no_room: { [string]: number } = {}
 local function order_post(rk: string, mark: string)
     local post = KEEPING.posts[mark]
     local key = if mark == "villages:bell" then `hall {rk}` else `post {rk} {mark}`
     local b = common.villages[rk]
-    if post == nil or b == nil or core.storage_get(key) ~= "" then
+    if post == nil or b == nil or common.clock < (no_room[key] or 0) or core.storage_get(key) ~= "" then
         return
     end
     -- All its ground loaded, every 16 across and up: a building not loaded
@@ -287,16 +295,21 @@ local function order_post(rk: string, mark: string)
             return
         end
     end
-    local x0, z0, t, floor, g = find_lot(rk, post.w, post.d)
-    if x0 == nil or z0 == nil or t == nil or floor == nil or g == nil then
-        return
-    end
-    core.storage_set(key, "1")
-    local o: Order = { kind = post.kind, buyer = "", x0 = x0, z0 = z0, t = t, floor = floor,
-                       stage = "gather", g = g, road = {}, need = {}, have = { wood = 0, stone = 0, earth = 0 },
-                       since = common.clock, asked = 0, w = post.w, d = post.d, style = "wood",
-                       storeys = if post.w == 9 then 2 else 1 }
-    queue(0, rk, o, 0, post.what)
+    find_lot(key, rk, post.w, post.d, false, function(lot)
+        if lot == nil then
+            no_room[key] = common.clock + 600
+            return
+        end
+        if core.storage_get(key) ~= "" then
+            return
+        end
+        core.storage_set(key, "1")
+        local o: Order = { kind = post.kind, buyer = "", x0 = lot.x0, z0 = lot.z0, t = lot.t, floor = lot.floor,
+                           stage = "gather", g = lot.g, road = {}, need = {}, have = { wood = 0, stone = 0, earth = 0 },
+                           since = common.clock, asked = 0, w = post.w, d = post.d, style = "wood",
+                           storeys = if post.w == 9 then 2 else 1 }
+        queue(0, rk, o, 0, post.what)
+    end)
 end
 
 -- A storey on the house they have here, or a garden beside it.

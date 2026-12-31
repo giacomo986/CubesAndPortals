@@ -7,7 +7,20 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
 ## Unreleased
 
-- The protocol is 140 (it was 139). Update both client and server: each does its own half of the first point.
+- The protocol is 141 (it was 139). Update both client and server: each does its own half of the points about the sword and about the files.
+- **The sword strikes with one hand.** In first person the blow is a cut from the upper right to the lower left, with the left arm
+  still: before, both arms flew up in front of the eyes. A quick click shows the whole blow, to whoever strikes and to whoever
+  watches. Struck walking, jumping or crouched, the legs go on walking instead of sliding along in the blow's stance. Any weapon a mod
+  adds is swung like this, whatever its name. Asked for by the community, for a mod of light swords.
+- **Whoever stops, stops.** Seen from outside, a player went on walking on the spot, or stayed in the jump's pose, for half a second.
+- **Pumpkin, watermelon and its slice have pictures of their own.** In the slots the first two were a square of orange stripes and one
+  of green ones, and the slice was tiny. The blocks put down are as before.
+- **Hands no longer pass through the body.** When a character goes from one gesture to another (the pick raised, the bow drawn, a
+  slide) the arm took the shortest way, often through the belly. Now the hand goes round the body. It holds for every character, those
+  of mods too.
+- **The villagers are no longer switched off.** In a world with many shops the game could switch them all off ("villagers switched
+  off" in the chat), because they looked for room for too many buildings at the same moment. Now they look for one at a time, without
+  stutters.
 - **A world can have twice the files.** The sandbox with many add-ons reached the limit of 8192 models, textures and sounds, and what
   was left out was the mods' code on the player's machine: no wedding, no door to the house. Now it is 16384.
 - **`/evento`: the new events, live.** For admins: it opens a list with a button for every meeting with Pepe and Bruno, for the ending
@@ -56,6 +69,9 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
   breach, and the ship comes out into the mist. Whoever stays on the ground sees her go. A click skips the arrival.
 - **The Morsalto comes to fetch you.** `/morsalto` tears the sky open: she comes out of the breach, alongside whoever called her, and she throws a rope, in the open or down
   through leaves: right click to climb it, and again to climb down. More than one can.
+- **The Morsalto's statuette works at the sky too.** It answered only to a right click on a block nearby, and in the air nothing
+  happened. At the end of the meeting with Vela a notice now says how to use it. Where there is no sky, as in the Backrooms, a notice
+  says the ship comes only in the open: before, she stayed stuck in the ceiling.
 - **The Morsalto moors.** At the wheel, **F**: she comes down to the ground under her, stops and throws her rope; **F** again and she is
   off. While she is moored the wheel does not move her. `/morsalto attracca` and `/morsalto disattracca` do it too.
 - **The Morsalto has one helm, at the stern.** Her wheel is always on the poop, over the cabin: in the sandbox, on the voyage and in the

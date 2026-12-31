@@ -39,6 +39,12 @@ cnp_unit_test(portal_math     LIBS cnp_core)
 cnp_unit_test(portal_traverse LIBS cnp_core)
 cnp_unit_test(physics_box     LIBS cnp_core)
 
+# A hand goes round the body, not through it, between one clip and the next.
+cnp_unit_test(arm_way LIBS cnp_core ARGS ${CMAKE_SOURCE_DIR}/mods/robot/robot.gltf
+              ${CMAKE_SOURCE_DIR}/mods/robot/robot_human.gltf ${CMAKE_SOURCE_DIR}/mods/robot/robot_woman.gltf
+              ${CMAKE_SOURCE_DIR}/mods/robot/robot_mole.gltf ${CMAKE_SOURCE_DIR}/mods/robot/robot_frog.gltf
+              ${CMAKE_SOURCE_DIR}/mods/robot/robot_knight.gltf)
+
 # Lamplight through stained glass takes its colour, and what lighting costs.
 cnp_unit_test(light LIBS cnp_core)
 

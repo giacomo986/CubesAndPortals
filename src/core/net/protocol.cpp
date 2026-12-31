@@ -260,6 +260,7 @@ std::vector<uint8_t> Welcome::encode() const
         w.u8(items[i].armor);
         w.u16(items[i].durability);
         w.u8(items[i].arms);   // since protocol 95
+        if (protocol >= 141) w.u16(items[i].damage);
     }
 
     // How each block digs, by id, since protocol 36.
@@ -439,6 +440,7 @@ bool Welcome::decode(ByteReader &r, Welcome &out)
         d.armor      = r.u8();
         d.durability = r.u16();
         d.arms       = r.u8();
+        if (out.protocol >= 141) d.damage = r.u16();
         if (!r.ok() || !std::isfinite(d.dig_speed) || d.wear > kWornBack || d.arms > kMaxArms)
             return false;
         out.items.push_back(std::move(d));

@@ -92,6 +92,41 @@ bool gltf_files_beside(const std::string &path, std::vector<std::string> &out, s
     return true;
 }
 
+void add_part_clips(SkinnedModel &model)
+{
+    const auto is = [&](const ClipChannel &ch, std::initializer_list<const char *> starts) {
+        const std::string &name = model.joint_names[(size_t)ch.joint];
+        return std::any_of(starts.begin(), starts.end(), [&](const char *s) { return name.rfind(s, 0) == 0; });
+    };
+    for (const char *name : {"sword_slash", "chop", "dig", "mine"}) {
+        const int   of = model.clip(name);
+        ModelClip   up;
+        up.name = std::string(name) + "_up";
+        if (of < 0 || model.clip(up.name) >= 0) continue;
+        up.duration = model.clips[(size_t)of].duration;
+        for (const ClipChannel &ch : model.clips[(size_t)of].channels)
+            // The jetpack's flame with the legs: it burns or not by how the body goes.
+            if (!is(ch, {"root", "hips", "thigh_", "shin_", "foot_", "jet_flame"})) up.channels.push_back(ch);
+        // The arms of the first person have a "sword_slash" too, and no legs to leave out.
+        if (up.channels.size() < model.clips[(size_t)of].channels.size()) model.clips.push_back(std::move(up));
+    }
+    const int swing = model.clip("swing"), idle = model.clip("idle");
+    if (swing < 0 || idle < 0 || model.clip("swing_R") >= 0) return;
+    ModelClip  one;
+    const auto left = [&](const ClipChannel &ch) { return is(ch, {"upper_arm_L", "forearm_L", "wrist_L", "hand_L"}); };
+    one.name     = "swing_R";
+    one.duration = model.clips[(size_t)swing].duration;
+    for (const ClipChannel &ch : model.clips[(size_t)swing].channels)
+        if (!left(ch)) one.channels.push_back(ch);
+    for (ClipChannel ch : model.clips[(size_t)idle].channels) {
+        if (!left(ch) || ch.times.empty()) continue;
+        ch.times.erase(ch.times.begin() + 1, ch.times.end());
+        ch.values.erase(ch.values.begin() + (ch.path == 1 ? 4 : 3), ch.values.end());
+        one.channels.push_back(std::move(ch));
+    }
+    model.clips.push_back(std::move(one));
+}
+
 bool load_gltf(const std::string &path, SkinnedModel &out, std::string &why)
 {
     why.clear();
@@ -543,13 +578,48 @@ float drawn_out(const std::string &name)
 }
 } // namespace
 
-void pose(const SkinnedModel &model, const ClipAt *layers, int layer_count, const float *turn,
-          const int8_t *show, std::vector<float> &out, float tall)
+void blend_arm(float *into, const float *to, float weight, const ArmWay &way)
+{
+    const auto  along = [](const float *a, const float *b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]; };
+    const float *f = way.from, *t = way.to;
+    if (along(f, f) > 0.0f) {
+        // Both on the side they were on as it began: what is between them is
+        // then the same way round from first to last.
+        float      goal[10];
+        const bool turned = along(into + 3, f) < 0.0f, there = along(to + 3, t) < 0.0f;
+        std::memcpy(goal, to, sizeof(goal));
+        for (int i = 3; i < 7; ++i) {
+            if (turned) into[i] = -into[i];
+            if (there) goal[i] = -goal[i];
+        }
+        for (int i = 0; i < 10; ++i) into[i] += (goal[i] - into[i]) * weight;
+        const float len = std::sqrt(along(into + 3, into + 3));
+        if (len > 1e-6f)
+            for (int i = 3; i < 7; ++i) into[i] /= len;
+    } else {
+        blend(into, to, weight);
+    }
+
+    const float once = std::sin(3.14159265f * weight), twice = std::sin(6.2831853f * weight);
+    float       v[3];
+    for (int i = 0; i < 3; ++i) v[i] = way.turn[i] * once + way.late[i] * twice;
+    const float whole = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    if (whole < 1e-5f) return;
+    const float s = std::sin(whole * 0.5f) / whole, w = std::cos(whole * 0.5f);
+    const float x = v[0] * s, y = v[1] * s, z = v[2] * s;
+    const float qx = into[3], qy = into[4], qz = into[5], qw = into[6];
+    into[3] = w * qx + x * qw + y * qz - z * qy;
+    into[4] = w * qy - x * qz + y * qw + z * qx;
+    into[5] = w * qz + x * qy - y * qx + z * qw;
+    into[6] = w * qw - x * qx - y * qy - z * qz;
+}
+
+void lay_clips(const SkinnedModel &model, const ClipAt *layers, int layer_count, std::vector<float> &trs)
 {
     const int n = model.joint_count;
 
     // Every joint at rest, then each layer over it.
-    std::vector<float> trs(model.joint_trs);
+    trs = model.joint_trs;
     std::vector<float> clip_trs;
     for (int l = 0; l < layer_count; ++l) {
         const ClipAt &at = layers[l];
@@ -562,10 +632,24 @@ void pose(const SkinnedModel &model, const ClipAt *layers, int layer_count, cons
             sample(ch, at.time, &clip_trs[(size_t)ch.joint * 10 + (ch.path == 0 ? 0 : ch.path == 1 ? 3 : 7)]);
             if (ch.joint >= 0 && ch.joint < n) moves[(size_t)ch.joint] = 1;
         }
-        for (int j = 0; j < n; ++j)
-            if (moves[(size_t)j] || l == 0)
-                blend(&trs[(size_t)j * 10], &clip_trs[(size_t)j * 10], std::min(at.weight, 1.0f));
+        const auto &arm = model.reach.arm;
+        for (int j = 0; j < n; ++j) {
+            if (!moves[(size_t)j] && l != 0) continue;
+            float *into = &trs[(size_t)j * 10], *to = &clip_trs[(size_t)j * 10];
+            if (at.weight < 1.0f && l != 0 && (j == arm[0].upper || j == arm[1].upper))
+                blend_arm(into, to, at.weight, at.way[j == arm[1].upper]);
+            else
+                blend(into, to, std::min(at.weight, 1.0f));
+        }
     }
+}
+
+void pose(const SkinnedModel &model, const ClipAt *layers, int layer_count, const float *turn,
+          const int8_t *show, std::vector<float> &out, float tall)
+{
+    const int          n = model.joint_count;
+    std::vector<float> trs;
+    lay_clips(model, layers, layer_count, trs);
 
     if (show)
         for (int j = 0; j < n; ++j)

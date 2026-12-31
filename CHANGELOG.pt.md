@@ -7,7 +7,19 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
 ## Ainda não lançado
 
-- O protocolo é 140 (era 139). Atualize tanto o cliente quanto o servidor: cada um faz a sua metade do primeiro ponto.
+- O protocolo é 141 (era 139). Atualize tanto o cliente quanto o servidor: cada um faz a sua metade dos pontos sobre a espada e sobre os arquivos.
+- **A espada golpeia com uma mão só.** Em primeira pessoa o golpe é um corte do alto à direita até embaixo à esquerda, com o braço
+  esquerdo parado: antes, os dois braços subiam na frente dos olhos. Um clique rápido mostra o golpe inteiro, a quem golpeia e a quem
+  olha. Golpeando enquanto se anda, pula ou agacha, as pernas continuam andando em vez de deslizar na pose do golpe. Toda arma que um mod
+  acrescenta se move assim, seja qual for o nome. Foi um pedido da comunidade, para um mod de espadas de luz.
+- **Quem para, para.** Visto de fora, um jogador continuava andando no lugar, ou ficava na pose do pulo, por meio segundo.
+- **Abóbora, melancia e fatia de melancia têm um ícone próprio.** Nas casas as duas primeiras eram um quadrado de listras laranja e um
+  de listras verdes, e a fatia era minúscula. Os blocos colocados continuam como antes.
+- **As mãos não atravessam mais o corpo.** Quando um personagem passa de um gesto a outro (a picareta erguida, o arco esticado, o
+  deslize) o braço fazia o caminho mais curto, muitas vezes pela barriga. Agora a mão contorna o corpo. Vale para todos os
+  personagens, também os dos mods.
+- **Os moradores das vilas não se desligam mais.** Num mundo com muitas lojas o jogo podia desligar todos ("villagers switched off" no
+  chat), porque procuravam lugar para edifícios demais no mesmo instante. Agora procuram um de cada vez, sem travadas.
 - **Um mundo pode ter o dobro dos arquivos.** O sandbox com muitos add-ons chegava ao limite de 8192 modelos, texturas e sons, e ficava
   de fora o código dos mods na máquina de quem joga: sem casamento, sem porta de casa. Agora são 16384.
 - **`/evento`: os eventos novos, ao vivo.** Para os admins: abre uma lista com um botão para cada encontro com Pepe e Bruno, para o
@@ -57,6 +69,9 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
   na névoa. Quem fica no chão a vê sumir. Um clique pula a chegada.
 - **A Morsalto vem buscar você.** `/morsalto` rasga o céu: ela sai da fenda, encosta em quem a chamou e lança uma corda, a céu aberto ou entre as folhas: clique
   direito para subir, e de novo para descer. Dá para mais de uma pessoa.
+- **A estatueta da Morsalto funciona também olhando para o céu.** Antes só respondia a um clique direito num bloco próximo, e no ar não
+  acontecia nada. No fim do encontro com a Vela um aviso agora diz como usá-la. Onde não há céu, como nas Backrooms, um aviso diz que
+  o navio só vem ao ar livre: antes ele ficava preso no teto.
 - **A Morsalto atraca.** No leme, **F**: ela desce até o chão que tem embaixo, para e lança a corda; **F** de novo e parte. Atracada, o
   leme não a move. Também com `/morsalto attracca` e `/morsalto disattracca`.
 - **A Morsalto tem um só posto de comando, na popa.** O leme fica sempre no tombadilho, em cima da cabine: no sandbox, na viagem e na

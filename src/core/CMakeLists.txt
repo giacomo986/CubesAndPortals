@@ -9,6 +9,7 @@ add_library(cnp_core STATIC
     math/mat4.cpp
     diag/profiler.cpp
     media/gltf.cpp
+    media/arm_way.cpp
     voxel/mesh_pool.cpp
     voxel/pathfind.cpp
     diag/stack_dump.cpp

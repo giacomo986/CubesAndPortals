@@ -25,6 +25,9 @@ battaglia della Secca rigiocata da capo a fondo e il viaggio in nave per arrivar
 | Secca, seconda revisione | L'abbordaggio non era chiaro, il faro puntava sempre, nave e mostro poco definiti | `tools/secca.sh`, o `/secca abbordo` |
 | Scatto | Schivare con la nave | In battaglia, Spazio |
 | Varco | La nave chiamata deve uscire dal portale | `/morsalto` |
+| Colpo di spada | Consiglio della community: si muoveva anche il braccio sinistro | Una spada in mano, clic |
+| Mani nel corpo | Alzando il piccone la mano sinistra passava dentro la pancia | Terza persona, piccone, clic |
+| Abitanti spenti | «villagers switched off» in chat | Un mondo con molte botteghe |
 
 ### Pepe e Bruno
 
@@ -73,6 +76,34 @@ Come si vede e dove sta ogni pezzo: [`docs/SECCA.it.md`](SECCA.it.md#il-viaggio)
 
 Nel motore è cambiata una cosa sola: «In viaggio fra 3 ...» non compare sopra la scena di un mod che ha tolto la barra
 (`src/client/main.cpp`). Per questo il client va ricompilato.
+
+### Il colpo di spada
+
+* **Prima persona.** Ogni oggetto usava il gesto del piccone, a due braccia. Le armi hanno ora un fendente loro (`sword_slash` nelle
+  `robot*_arms`, `tools/make_sword_arms.py`: si cambia lì, poi si rilancia). Con un blocco o a mani nude si muove solo il braccio
+  destro. Piccone, ascia e pala tengono il gesto di prima.
+* **Che cos'è un'arma.** Lo dice il danno dato a `register_item`, che dal protocollo 141 arriva al client: il nome non conta, e una
+  spada che scava un po' di tutto, come la Promessa del cimitero, resta una spada.
+* **Terza persona.** Il colpo durava quanto il clic: con un clic breve la spada si alzava e tornava giù. Ora dura sempre mezzo
+  secondo. In movimento le gambe continuano a camminare (clip `<nome>_up`, fatte dal motore quando legge il modello).
+* **Chi si ferma.** Visto da un altro, un corpo camminava sul posto o restava nella posa del salto per mezzo secondo.
+
+### Le mani attorno al corpo
+
+* **La causa.** Fra una clip e l'altra il motore mescola le rotazioni per 0,2 s, per la via più corta: dal fianco al manico del piccone
+  quella via è la pancia. Non era un difetto delle clip, e capitava con molte coppie (arco, scivolata, nuoto, armi da fuoco).
+* **La correzione** sta in `src/core/media/arm_way.cpp`. Leggendo un modello si misurano busto e braccia; quando comincia un passaggio
+  si guarda se una mano entrerebbe, e si cerca il giro più piccolo del braccio che la tiene fuori. Il giro resta lo stesso fino alla
+  fine del passaggio. Costa circa un decimo di millisecondo (fra 0,06 e 0,15), solo quando la clip cambia.
+* **Quanto vale.** Su 133 corpi e 158.208 passaggi, quelli che entravano di oltre 1,5 cm sono scesi da 13.272 a 632. Il più ostinato è
+  il cavaliere, per l'armatura larga. La prova è `ctest -R arm_way`; con `--all` elenca i passaggi rimasti.
+* **Quello che resta** è nelle clip stesse. `spin_slash` (solo ARPG) fa passare la mano destra nel fianco per 0,04 s.
+
+### Gli abitanti spenti
+
+Ogni bottega senza edificio cercava un lotto, tutte nello stesso tick: con molte botteghe si superava il limite di lavoro di un gestore
+e il motore spegneva la mod. Ora `find_lot` (`mods/villagers/land.luau`) è una coda che lavora a pezzi, legge ogni colonna una volta sola
+e avverte con una funzione quando ha trovato. **Regola per le mod:** una ricerca lunga nel tick va divisa in pezzi.
 
 ### Difetti trovati provando, e perché
 

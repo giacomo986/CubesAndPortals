@@ -620,6 +620,7 @@ void ClientSession::handle(const std::vector<uint8_t> &data, double now, uint8_t
             def.armor      = d.armor;
             def.durability = d.durability;
             def.arms       = d.arms;
+            def.damage     = d.damage;
             m_own_items.register_item(def);
         }
 
