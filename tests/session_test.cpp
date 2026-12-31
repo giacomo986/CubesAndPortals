@@ -12,11 +12,14 @@
 // `now` is a parameter everywhere, so every timeout here is arithmetic rather
 // than a sleep.
 
+#include "core/ecs/machine.h"
 #include "core/net/protocol.h"
 #include "core/net/session.h"
 #include "core/world/daylight.h"
 
+#include <cmath>
 #include <cstdio>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -443,6 +446,65 @@ int main()
         claim(s, 2, Vec3{300.0f, 40.0f, 0.0f}, 0.5);
         claim(s, 1, Vec3{1000.0f, 40.0f, 0.0f}, 0.6);
         check(!sees(s, 2, 1), "nor when he is too far from the near one to be looking through it");
+    }
+
+    // Who stands on a ship coming down is not falling: only the way onto her is
+    // a fall. Counted as one, the first step up her stairs killed.
+    std::printf("\na fall and a machine\n");
+    {
+        const auto   world = std::make_unique<World>();
+        NodeRegistry reg;
+        const auto   run = [&](bool ship, bool sinks) {
+            ServerSessions s(make_server(), spawn);
+            s.set_world(world.get(), &reg);
+            join(s, 1, "alice", 0.0);
+            s.set_max_health(1, 100);
+            s.heal(1, 100);
+            CraftSpec spec;
+            spec.kind   = CraftKind::Rotor;
+            spec.half_w = spec.half_l = 4.0f;
+            const flecs::entity e = s.ecs().entity();
+            ecs::Machine        m;
+            m.sim       = craft_make(spec, Vec3{0.0f, 80.0f, 0.0f}, 0.0f, *world, reg);
+            m.pose      = craft_pose(*m.sim);
+            // Her roof: the highest feet can be and be on her, less what is let them.
+            float roof = 90.0f;
+            e.set<ecs::Machine>(m);
+            while (roof > 70.0f && !ecs::on_machine(s.ecs(), Vec3{0.0f, roof, 0.0f}, 0.3f)) roof -= 0.05f;
+            roof -= 0.75f;
+            if (!ship) e.destruct();
+            const float from = sinks ? roof : roof + 24.0f;
+            double      now  = 1.0;
+            s.teleport(1, 0.0f, from, 0.0f, now, "test");
+            const auto say = [&](float y) {
+                Move c;
+                c.seq   = (uint32_t)(now * 100.0);
+                c.x = 0.0f, c.y = y, c.z = 0.0f;
+                c.scope = (uint8_t)Scope::Enter;
+                c.epoch = s.find(1)->epoch;
+                const auto buf = c.encode();
+                s.on_message(1, (uint8_t)Channel::Entity, buf.data(), buf.size(), now);
+            };
+            float y = from;
+            for (int i = 0; i < 48; ++i) {
+                now += 0.05;
+                y -= 0.5f;
+                if (sinks) {
+                    m.pose.base.y -= 0.5f;
+                    m.pose.velocity = Vec3{0.0f, -10.0f, 0.0f};
+                    e.set<ecs::Machine>(m);
+                }
+                say(y);
+            }
+            now += 0.05;
+            say(y + 0.4f);   // a step up
+            check(std::fabs(s.find(1)->authority().y - (y + 0.4f)) < 0.01f, "the server takes her word for where she is");
+            return s.health_of(1);
+        };
+        check(run(true, true) == 100, "carried down twenty-four nodes by a machine costs nothing");
+        const int onto = run(true, false), ground = run(false, false);
+        check(onto <= 100 - 20 && onto >= 100 - 21, "falling as far onto one costs what it should");
+        check(ground == 100 - 20, "as it does with none there");   // twenty-four less the step up, three of them free
     }
 
     std::printf("\n%s\n", g_failures == 0 ? "all session checks passed" : "SESSION CHECKS FAILED");

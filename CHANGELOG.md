@@ -30,6 +30,40 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **Whoever walks away from a talk has their clicks back.** A few steps from who was speaking, the line stayed open and the left button
   did nothing any more: no blue portal. Now the box closes, and the talk goes on when they come back. With more
   players, it goes on with whoever stayed.
+- **The Shoal: the lighthouse can be escaped.** Its beam locked on at the first touch and turned faster than the ship: whoever was not
+  behind a wreck already sank in fifteen seconds. Now it only goes after those who stay in it, turns slower, and after a bite loses
+  the ship for a while; the red rings can be steered out of. A blue ring marks the nearest shelter, to fire at the chains from.
+- **The Shoal: the boarding and the dark can be read too.** On foot, a blue ring marks the next cover and a line warns when the light is
+  coming; whoever falls starts again beside the old ship, not on her deck, which had no way out; on the planks of the lighthouse a
+  shake makes one stumble, not do the whole climb again. In the dark the screen says when to have Vela scream, when to fire and when to
+  get out of the way, and a charge bites once only, a little less hard.
+- **The Shoal: the lighthouse searches, it does not know where you are.** It turns about among the wrecks by itself, and comes round when
+  it hears: full sails, guns, dashes. The louder, the quicker it comes. At the third noise from one place, it bites there. A "Noise"
+  bar and a line say what it has understood: "It doesn't know where you are", "It has heard something", "It sees you!".
+  A bite silences the guns for five seconds: running about and firing does not pay.
+- **The Shoal: the boarding is yours to do.** With the chains broken the monster is dazed: come slowly alongside its tail, inside the
+  blue ring, and throw the grapples with the left button. The camera shows its back and the lighthouse to reach, and the goal is
+  always at the top, with the metres left.
+- **The Morsalto dashes.** In battle, **Space**: sideways with A or D, back with S, ahead otherwise. Better engines ready it sooner.
+- **The Lantern strikes even as it sinks.** Hit in the heart, it brings its tail down on the ship: out of the red ring. Then it is lost in
+  the mist and comes back from another side, with false shadows of itself that Vela's scream melts.
+- **Ship and monster, sharper.** The Lantern is made anew out of pieces of real ships, and both have boards, nails and grain that stay
+  crisp from near. For mods: a model can ask for pixel textures (`docs/MODDING.md`).
+- **Smooth edges.** A new button at the bottom of the Video panel, on by default on computers and off on Android; it takes effect at the
+  next start.
+- **One really sails to the Shoal, and with Vela.** Nina does not leave unless you are aboard. The Morsalto rises, Vela screams, the sky
+  tears open and the ship sails in; between one world and the next there is a stretch of dark with sparks rushing by; then a second
+  breach, and the ship comes out into the mist. Whoever stays on the ground sees her go. A click skips the arrival.
+- **The Morsalto comes to fetch you.** `/morsalto` tears the sky open: she comes out of the breach, alongside whoever called her, and she throws a rope, in the open or down
+  through leaves: right click to climb it, and again to climb down. More than one can.
+- **The Morsalto moors.** At the wheel, **F**: she comes down to the ground under her, stops and throws her rope; **F** again and she is
+  off. While she is moored the wheel does not move her. `/morsalto attracca` and `/morsalto disattracca` do it too.
+- **The Morsalto has one helm, at the stern.** Her wheel is always on the poop, over the cabin: in the sandbox, on the voyage and in the
+  Shoal. Two stairs, one each side of the door, join deck and poop; one walks up them, while she flies and turns too. At every level of
+  her parts the helmsman's place and the stairs are clear. Her jibs are tied to their stays, with their sheets led aboard.
+- **Coming down while standing on a ship is no longer a fall.** After a descent of more than twenty blocks, if only to moor, the first
+  step up killed. Jumping onto her deck from a height hurts as before.
+- For mod makers: `core.craft.mount` mounts a vehicle on another too. It stays solid and follows its carrier without straying.
 - **Pepe says who he is only once.** It used to take a meeting seen to the end: whoever left halfway heard "Io sono Pepe, detto
   Miccia" again in the next world, and in the sandbox he always said it. Now hearing it once is enough, in any world.
 - **Bruno takes shelter and coughs properly.** When he crouches his hands stay on his head, and he peeks; when he coughs the fist

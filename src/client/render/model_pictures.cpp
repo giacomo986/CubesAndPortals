@@ -14,7 +14,7 @@ struct Shared {
     int            w = 0, h = 0;
     int            rows = 0;         // how many of them are on the card
     unsigned char *px   = nullptr;   // decoded and not all sent yet
-    bool           mips = false;
+    gfx_filter     filter = GFX_FILTER_LINEAR;
     bool           sent = false;
     gfx_texture    tex{0};
 };
@@ -38,30 +38,35 @@ constexpr int kStrip = 512 * 1024;   // bytes sent at a time: about a tenth of a
 
 } // namespace
 
+gfx_filter base_filter(const SkinnedModel &model, const ModelMaterial &mat)
+{
+    return model.baked ? GFX_FILTER_LINEAR_MIP : mat.pixels ? GFX_FILTER_PIXELS : GFX_FILTER_LINEAR;
+}
+
 std::vector<Named> of(const SkinnedModel &model)
 {
     std::vector<Named> out;
-    const auto         want = [&](const std::string &path, bool mips) {
+    const auto         want = [&](const std::string &path, gfx_filter filter) {
         if (path.empty()) return;
         for (const Named &n : out)
-            if (n.path == path && n.mips == mips) return;
-        out.push_back({path, mips});
+            if (n.path == path && n.filter == filter) return;
+        out.push_back({path, filter});
     };
-    for (const std::string &room : model.room) want(room, true);
+    for (const std::string &room : model.room) want(room, GFX_FILTER_LINEAR_MIP);
     for (const ModelPart &part : model.parts) {
         if (part.material < 0 || (size_t)part.material >= model.materials.size()) continue;
         const ModelMaterial &mat = model.materials[(size_t)part.material];
-        want(mat.texture, model.baked);
+        want(mat.texture, base_filter(model, mat));
         if (!model.baked) continue;
-        for (const std::string &light : mat.light) want(light, false);
-        want(mat.normal, true);
+        for (const std::string &light : mat.light) want(light, GFX_FILTER_LINEAR);
+        want(mat.normal, GFX_FILTER_LINEAR_MIP);
     }
     return out;
 }
 
-bool hold(const std::vector<uint8_t> &bytes, bool mips, uint64_t &key, size_t *fresh)
+bool hold(const std::vector<uint8_t> &bytes, gfx_filter filter, uint64_t &key, size_t *fresh)
 {
-    uint64_t h = 1469598103934665603ull + (mips ? 0 : 1);
+    uint64_t h = 1469598103934665603ull + (uint64_t)filter;
     for (uint8_t b : bytes) h = (h ^ b) * 1099511628211ull;
 
     Table &t = table();
@@ -90,7 +95,7 @@ bool hold(const std::vector<uint8_t> &bytes, bool mips, uint64_t &key, size_t *f
     s.w    = w;
     s.h    = tall;
     s.px   = px;
-    s.mips = mips;
+    s.filter = filter;
     if (fresh) *fresh += (size_t)w * (size_t)tall * 4;
     return true;
 }
@@ -107,7 +112,6 @@ bool send(uint64_t key, double until)
         if (s->sent) return true;
     }
 
-    const gfx_filter filter = s->mips ? GFX_FILTER_LINEAR_MIP : GFX_FILTER_LINEAR;
     if (s->tex.id == 0) {
         s->tex  = gfx_texture_reserve(s->w, s->h, GFX_PF_RGBA8);
         s->rows = 0;
@@ -119,7 +123,7 @@ bool send(uint64_t key, double until)
         s->rows += n;
         if (s->rows < s->h && plat_time() >= until) return false;
     }
-    if (s->tex.id != 0) gfx_texture_filter(s->tex, s->w, s->h, GFX_PF_RGBA8, filter);
+    if (s->tex.id != 0) gfx_texture_filter(s->tex, s->w, s->h, GFX_PF_RGBA8, s->filter);
 
     std::lock_guard<std::mutex> lock(t.mu);
     gfx_image_free(s->px);

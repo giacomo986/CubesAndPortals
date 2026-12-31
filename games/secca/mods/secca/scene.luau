@@ -31,6 +31,32 @@ local since = 0.0
 -- While she waits: the sea, how long each has been aboard, and the voices out of the mist.
 local sea, aboard, calls = 0, {} :: { [number]: number }, 24.0
 -- And one voice that does not lie: Pepe and Bruno, by the stern (mods/miccia), for whoever goes to look.
+-- Who is still on the way here (arrivo.luau, on their machine), and for how much longer at most.
+local coming: { [number]: number } = {}
+local here: { [number]: boolean } = {}
+local noise: { [string]: number } = {}
+local function comes(dt: number)
+    for k, t in noise do noise[k] = if t > dt then t - dt else nil end
+    for p in here do
+        if core.player_pos(p) == nil then here[p], coming[p], aboard[p] = nil, nil, nil end
+    end
+    for _, p in core.players() do
+        if not here[p] then here[p], coming[p] = true, 30 end
+        local left = coming[p]
+        if left == nil then continue end
+        -- Said more than once: their machine may not have been listening yet.
+        if left > 27 then core.net.send(p, "arrivo") end
+        coming[p] = if left > dt then left - dt else nil
+    end
+end
+-- What is heard of it: by whoever is on the way at the same time, once.
+local function heard(p: number, text: string)
+    if text == "arrivato" then coming[p] = nil
+    elseif coming[p] and noise[text] == nil then
+        if text == "strilla" then core.play_sound("secca:vela_urlo", D.x, 908, 2392) elseif text == "squarcia" then core.play_sound("secca:squarcio", D.x, D.y + 8, 1396) else return end
+        noise[text] = 3
+    end
+end
 local STERN = { x = D.x, y = D.y + L.HIGH, z = D.z + 6 }
 local function visits()
     for _, p in core.players() do
@@ -50,6 +76,7 @@ local function waits(dt: number)
     local first = core.storage_get("secca_detto") ~= "1"
     calls -= dt
     for _, p in core.players() do
+        if coming[p] then continue end
         local was = aboard[p] or 0
         aboard[p] = was + dt
         if first and was < 2.5 and was + dt >= 2.5 and T.of(p) == nil then core.net.send(p, "grida\tVela: «Quassù, a prua. Vieni a vedere una cosa.»") end
@@ -186,6 +213,9 @@ function M.start(f: any)
     core.event.on("core:world_ready", function()
         pcall(function()
             core.event.on("miccia:where", function(ev)      -- an admin's: before the stern, clear of the mast, long enough aboard
+                if fight.on() then return end
+                here[ev.player], coming[ev.player] = true, nil
+                core.net.send(ev.player, "arrivo_no")
                 aboard[ev.player] = math.max(aboard[ev.player] or 0, 12)
                 core.player_place(ev.player, STERN.x + 1.7, STERN.y, STERN.z - 5, -0.3, 0, 0.95)
             end)
@@ -220,6 +250,7 @@ function M.start(f: any)
         again -= ev.dt
         if again > 0 then return end
         again = 0.25
+        comes(0.25)
         if fight.on() then
             if id ~= 0 then core.mob_remove(id) end
             id, where = 0, ""
@@ -238,10 +269,18 @@ function M.start(f: any)
         vela(BOW, "prua")
         waits(0.25)
         -- Whoever is nowhere comes to on the deck.
+        local came = 0                             -- put there now: they are not seen there yet
         for _, p in core.players() do
             local x, y, z = core.player_pos(p)
             if x and y and z and (math.abs(x - D.x) > 8 or math.abs(z - D.z) > 18 or y < D.y + L.HIGH - 2) then
-                core.player_place(p, ARRIVE.x, ARRIVE.y + 0.05, ARRIVE.z, 0, 0, -1)
+                -- One behind the other, not one inside the other.
+                local n = came
+                came += 1
+                for _, q in core.players() do
+                    local qx, _, qz = core.player_pos(q)
+                    if q ~= p and qx and math.abs(qx - ARRIVE.x) < 1.2 and qz > ARRIVE.z - 0.7 and qz < D.z + 9 then n += 1 end
+                end
+                core.player_place(p, ARRIVE.x, ARRIVE.y + 0.05, ARRIVE.z + 1.3 * math.min(n, 6), 0, 0, -1)
             end
         end
         if id ~= 0 then
@@ -256,6 +295,9 @@ function M.start(f: any)
             elseif near == nil then core.mob_face(id, BOW.x, BOW.z - 9) end
         end
     end)
-    core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
+    core.event.on("core:net_message", function(ev)
+        heard(ev.player :: number, ev.text :: string)
+        T.heard(ev.player :: number, ev.text :: string)
+    end)
 end
 return M

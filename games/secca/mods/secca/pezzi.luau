@@ -17,6 +17,8 @@ function P.hits(): number return if P.at.cannoni == 3 then 2 else 1 end
 -- The sails: how fast she goes. The engines: how soon, and how she turns.
 function P.fast(): number return 12.5 + 1.5 * (P.at.vele - 1) end
 function P.push(): number return 1 + 0.2 * (P.at.motori - 1) end
+-- And how long before she can dash again (Space).
+function P.dash(): number return ({ 3.5, 3.0, 2.5 })[P.at.motori] end
 -- The skull at her bow, that screams with Vela: seconds of breath.
 function P.breath(): number return 7.5 - P.at.prua end
 -- The cabin, and who looks out from it: how soon the light has found her.

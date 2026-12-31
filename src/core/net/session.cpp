@@ -754,6 +754,13 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
                     // faster than a wing lets it: a descent, not a fall. A wing
                     // folded high up falls from where it folded.
                     fall_reset(s.fall, v.y);
+                } else if (s.fall.started &&
+                           ecs::on_machine(ecs(), Vec3{v.x, v.y, v.z}, m_limits.half_width)) {
+                    // On a machine: a fall onto it ends here, and its own way
+                    // down -- a ship coming in to moor -- is none of the body's.
+                    const float fell = s.fall.top - v.y;
+                    fall_reset(s.fall, v.y);
+                    if (fell > 0.0f) hurt_body(s, fall_damage(fell), now, false);
                 } else {
                     const float fell = fall_step(s.fall, v.y);
                     if (fell > 0.0f) hurt_body(s, fall_damage(fell), now, false);

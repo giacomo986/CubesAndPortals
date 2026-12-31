@@ -31,9 +31,15 @@ local function node(name: string, r: number, g: number, b: number, material: str
     B[name] = id
     return id
 end
--- What is under the feet where a model is seen.
-core.node_glass(node("nulla", 90, 70, 54, "wood"), 0)
-core.node_glass(node("mezzo", 90, 70, 54, "wood"), 0)
+-- What is under the feet where a model is seen. Aimed at, it is not there either: no black lines round nothing.
+local function unseen(name: string): number
+    local id = node(name, 90, 70, 54, "wood")
+    core.node_glass(id, 0)
+    core.node_selection_box(id, 0, 0, 0, 0.001, 0.001, 0.001)
+    return id
+end
+unseen("nulla")
+unseen("mezzo")
 core.node_box(B.mezzo, 0, 0, 0, 1, 0.5, 1)
 node("asse", 96, 72, 50, "wood")
 node("asse_mezza", 96, 72, 50, "wood")
@@ -42,13 +48,34 @@ core.node_box(B.asse_mezza, 0, 0.32, 0, 1, 0.5, 1)
 node("asse_alta", 96, 72, 50, "wood")
 core.node_glass(B.asse_alta)
 core.node_box(B.asse_alta, 0, 0.82, 0, 1, 1, 1)
-L.build(B)
+-- Unseen as well, of whatever shape: what one meets on the Morsalto's deck.
+local shapes: { [string]: number } = {}
+local made = 0
+L.build(B, function(parts)
+    local words = {}
+    for i, p in parts do
+        for k = 1, 6 do p[k] = math.round(p[k] * 1000) / 1000 end
+        if p[1] == 0 and p[2] == 0 and p[3] == 0 and p[4] == 1 and p[5] == 1 and p[6] == 1 then return B.nulla end
+        words[i] = table.concat(p, " ")
+    end
+    table.sort(words)
+    local key = table.concat(words, "/")
+    if shapes[key] == nil then
+        made += 1
+        local id = unseen(`nave_{made}`)
+        for _, p in parts do core.node_box(id, p[1], p[2], p[3], p[4], p[5], p[6]) end
+        shapes[key] = id
+    end
+    return shapes[key]
+end)
 core.event.on("core:pre_break", function(ev) ev.cancel = true end)
 core.event.on("core:pre_place", function(ev) ev.cancel = true end)
 
-for _, name in { "corpo", "corpo_a", "mandibola", "coda", "pinna_l", "pinna_r", "braccio", "faro", "lume", "catena", "nocciolo", "dente" } do
-    core.register_model("secca:" .. name, `lanterna_{name}.gltf`)
+local MADE: { [string]: { string } } = require("@self/corpo")
+for _, names in MADE do
+    for _, name in names do core.register_model("secca:" .. name, `lanterna_{name}.gltf`) end
 end
+core.register_model("secca:dente", "lanterna_dente.gltf")
 for _, name in { "relitto", "relitto_vele", "niente", "zona_tonda", "zona_piena", "cannoniere", "mozzo", "camice", "camice_human", "camice_woman", "camice_mole", "camice_frog" } do
     core.register_model("secca:" .. name, name .. ".gltf")
 end

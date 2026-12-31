@@ -6,6 +6,7 @@ local L = require("./layout")
 local P = require("./pezzi")
 local F = require("./forma")
 local N = require("./nave")
+local arrivo = require("./arrivo")
 local SEA = L.SEA
 local ids: { [string]: number } = {}
 local function model(name: string): number
@@ -28,7 +29,7 @@ local broken: { [number]: number } = {}      -- chains, and since when
 local hits = { 0, 0, 0 }
 type Other = { x: number, z: number, yaw: number, v: number, tx: number, tz: number, tyaw: number, heard: number }
 local others: { [number]: Other } = {}
-type Bite = { x: number, z: number, r: number, wait: number, t: number }
+type Bite = { x: number, z: number, r: number, wait: number, t: number, tail: boolean }
 local bites: { Bite } = {}
 type Shot = { x: number, y: number, z: number, tx: number, ty: number, tz: number, what: string, t: number, long: number }
 local shots: { Shot } = {}
@@ -36,6 +37,12 @@ type Scream = { x: number, z: number, t: number }
 local screams: { Scream } = {}
 type Puff = { x: number, y: number, z: number, vx: number, vy: number, vz: number, t: number, long: number, s: number, kind: string }
 local puffs: { Puff } = {}
+type Heard = { x: number, z: number, t: number }
+local heard: { Heard } = {}                  -- what it has just heard, and where: a ring goes out from there
+type Dash = { x: number, z: number, yaw: number, side: number, t: number }
+local dashes: { Dash } = {}
+local shadows: { number } = {}               -- the false ones: how far round the ship from the true one
+local faint, prey = 0.0, 0                   -- how much is seen of them; round whose ship
 local burst, dead, whisper, flash = 0.0, -1.0, -1.0, 0.0
 local wake = 0.0
 local fired = -9.0                           -- when a ship last did: the guns spring back
@@ -64,11 +71,20 @@ core.event.on("core:net_message", function(ev)
         o.tx, o.tz, o.tyaw, o.v, o.heard = n(3), n(4), n(5), n(6), N.clock
     elseif w[1] == "parte" then
         fresh, bites, shots, screams, dead, broken = true, {}, {}, {}, -1, {}
+        shadows, heard, dashes = {}, {}, {}
         out = n(2) == 3
         vela.a = -38
     elseif w[1] == "conto" then hits = { n(3), n(4), n(5) }
     elseif w[1] == "fine" then on, bites, shots, screams = false, {}, {}, {}
-    elseif w[1] == "zanne" then table.insert(bites, { x = n(2), z = n(3), r = n(4), wait = n(5), t = 0 })
+    elseif w[1] == "zanne" or w[1] == "coda" then table.insert(bites, { x = n(2), z = n(3), r = n(4), wait = n(5), t = 0, tail = w[1] == "coda" })
+    elseif w[1] == "sentito" then table.insert(heard, { x = n(3), z = n(4), t = 0 })
+    elseif w[1] == "scatto" then
+        table.insert(dashes, { x = n(3), z = n(4), yaw = n(5), side = n(6), t = 0 })
+        for _ = 1, 14 do puff("nebbia", n(3) + math.random() * 16 - 8, SEA + math.random() * 2, n(4) + math.random() * 16 - 8, 2.4, 1.1, math.random() * 6 - 3, 2.2, math.random() * 6 - 3) end
+    elseif w[1] == "finti" then
+        shadows, prey, faint = {}, n(2), 0
+        for i = 3, #w do table.insert(shadows, n(i)) end
+        N.shadows = #shadows > 0
     elseif w[1] == "sparo" then
         local d = math.sqrt((n(6) - n(3)) ^ 2 + (n(7) - n(4)) ^ 2 + (n(8) - n(5)) ^ 2)
         for k = -1, 1 do
@@ -86,10 +102,13 @@ core.event.on("core:net_message", function(ev)
         N.shake = 0.9
         local x, y, z = F.spot(now, 14, 0, -4)
         for _ = 1, 26 do puff("fuoco", x, y, z, 2.6, 1.2, math.random() * 26 - 13, math.random() * 14 - 3, math.random() * 26 - 13) end
-    elseif w[1] == "urlo" then table.insert(screams, { x = n(3), z = n(4), t = 0 })
+    elseif w[1] == "urlo" then
+        table.insert(screams, { x = n(3), z = n(4), t = 0 })
+        N.shadows = false
     elseif w[1] == "spento" then out = true
     elseif w[1] == "muore" then dead = 0
     elseif w[1] == "voci" then whisper = 0
+    elseif w[1] == "arrivo" then arrivo.begin()
     elseif w[1] == "dopo" then
         on, out, guide = false, true, false
     elseif w[1] == "guida" then
@@ -151,7 +170,8 @@ local function person(name: string, h: Hull, r: number, u: number, a: number, tu
     end
 end
 local screws = 0.0                           -- how far round her propellers are, in seconds of their clip
-local function ship(h: Hull, crew: boolean, screaming: boolean)
+-- `gone`: she who is at the wheel and Vela are on their way up its side.
+local function ship(h: Hull, crew: boolean, screaming: boolean, gone: boolean?)
     for _, name in P.PARTS do
         local clip, at = "idle", N.clock % 6
         if name == "motori" then at = screws
@@ -159,10 +179,12 @@ local function ship(h: Hull, crew: boolean, screaming: boolean)
         draw_model(model(`morsalto_{name}_{P.at[name]}`), h.x, h.y, h.z, h.yaw, h.s, h.pitch, h.roll, 0, 1, nil, clip, at)
     end
     if not crew then return end
-    -- At the wheel, on the cabin's roof: whoever is playing, as they are.
-    local hx, hy, hz = aboard(h, 0, 7.7, -10.84)
-    core.render.player(hx, hy, hz, h.yaw, 1, h.pitch, h.roll, 1, "timone", N.clock % 60)
-    person("vela", h, 0, L.HIGH + 0.02, 10.6, 0, if screaming then "point" else "idle")
+    if not gone then
+        -- At the wheel, on the cabin's roof: whoever is playing, as they are.
+        local hx, hy, hz = aboard(h, 0, L.POOP, L.HELM)
+        core.render.player(hx, hy, hz, h.yaw, 1, h.pitch, h.roll, 1, "timone", N.clock % 60)
+        person("vela", h, 0, L.HIGH + 0.02, 10.6, 0, if screaming then "point" else "idle")
+    end
     person("cannoniere", h, 2.0, L.HIGH, 2.6, -math.pi / 2, if flash > 0.1 then "chop" else "idle")
     person("mozzo", h, -1.9, L.HIGH, 0.4, 1.9, "swab")
 end
@@ -178,12 +200,29 @@ local function fire(x: number, y: number, z: number, s: number, seed: number)
 end
 
 -- ------------------------------------------------ the Lantern
-local FROM: { [string]: { number } } = { corpo = { 0, 0, 0 }, corpo_a = { 0, 0, 0 }, mandibola = { -2, 0, -2 }, coda = { -46, 0, 0 }, pinna_l = { 0, 15, -7 }, pinna_r = { 0, -15, -7 },
+local MADE: { [string]: { string } } = require("./corpo")
+local FROM: { [string]: { number } } = { corpo = { 0, 0, 0 }, mandibola = { -2, 0, -2 }, coda = { -46, 0, 0 }, pinna_l = { 0, 15, -7 }, pinna_r = { 0, -15, -7 },
                                          braccio = { 12, 0, 20 }, nocciolo = { -8, 0, -3 } }
-local function piece(p: Fish, name: string, yaw: number?, pitch: number?, roll: number?, s: number?)
+local function piece(p: Fish, name: string, yaw: number?, pitch: number?, roll: number?, s: number?, alpha: number?)
     local o = FROM[name]
     local x, y, z = F.spot(p, o[1], o[2], o[3])
-    draw_model(model(name), x, y, z, p.yaw + (yaw or 0), s or 1, p.pitch + (pitch or 0), roll or 0)
+    for _, one in MADE[name] do draw_model(model(one), x, y, z, p.yaw + (yaw or 0), s or 1, p.pitch + (pitch or 0), roll or 0, 0, alpha or 1) end
+end
+-- A shadow of it, that is only mist: no light in its throat, and eyes that go out and come back.
+local function shadow(p: Fish, a: number)
+    local t = N.clock
+    piece(p, "corpo", 0, 0, 0, 1, a)
+    piece(p, "mandibola", 0, 0.16 - p.mouth * 0.32, 0, 1, a)
+    piece(p, "coda", math.sin(t * 0.9 + p.yaw) * 0.2, 0, 0, 1, a)
+    piece(p, "braccio", p.swing, 0, 0, 1, a)
+    for _, l in { 21.6, -21.6 } do
+        local x, y, z = F.spot(p, 25, l, 13)
+        fx("glow", x, y, z, 5, 90, 170, 150, 150 * a * (0.55 + 0.45 * math.sin(t * 3 + p.yaw * 5)) // 1, 0.3)
+    end
+    for j = 0, 3 do
+        local x, y, z = F.spot(p, 30 - j * 22, math.sin(t + j * 2) * 12, -2)
+        fx("smoke", x, y, z, 20, 60, 96, 104, 60 * a // 1, 0.4)
+    end
 end
 -- `lit`: how bright the lamp is; `stands`: the lighthouse is on its head, where one climbs it.
 local function lantern(p: Fish, lit: number, stands: boolean, lives: boolean)
@@ -191,9 +230,10 @@ local function lantern(p: Fish, lit: number, stands: boolean, lives: boolean)
     local move = if lives then 1 else 0.15
     local breath = math.sin(t * 0.8) * 0.012 * move
     piece(p, "corpo", 0, 0)
-    piece(p, "corpo_a", 0, 0)
     piece(p, "mandibola", 0, 0.16 - p.mouth * 0.32 + breath)
-    piece(p, "coda", math.sin(t * 0.9) * 0.2 * move)
+    -- Up over a ship, its tail bends; and down it comes.
+    local rears = if does == "affonda" and p == now then math.clamp(-p.pitch * 0.9, 0, 0.5) else 0
+    piece(p, "coda", math.sin(t * 0.9) * 0.2 * move, -rears)
     piece(p, "pinna_l", 0, math.sin(t * 1.1) * 0.08 * move, math.sin(t * 1.1) * 0.16 * move)
     piece(p, "pinna_r", 0, math.sin(t * 1.1) * 0.08 * move, -math.sin(t * 1.1) * 0.16 * move)
     -- The eyes, two lit portholes, and what burns in its throat.
@@ -229,7 +269,7 @@ local function lantern(p: Fish, lit: number, stands: boolean, lives: boolean)
     else
         piece(p, "braccio", p.swing, 0)
         tx, ty, tz = F.tip(p, p.swing)
-        roll = math.sin(t * 0.9) * 0.03 + (if does == "morde" then math.sin(t * 6) * 0.3 else 0)
+        roll = math.sin(t * 0.9) * 0.03 + (if does == "pende" or does == "aggancia" then math.sin(t * 2.3) * 0.38 else 0)
     end
     draw_model(model("faro"), tx, ty, tz, tower, 1, 0, roll)
     if lit > 0.02 then
@@ -305,6 +345,19 @@ local function strikes(dt: number)
                 for j = 1, 14 do puff("nebbia", o.x + math.cos(j) * o.r * 0.7, SEA + 1, o.z + math.sin(j) * o.r * 0.7, 3, 1.4, math.cos(j) * 7, 6, math.sin(j) * 7) end
                 if (o.x - N.x) ^ 2 + (o.z - N.z) ^ 2 < 40 * 40 then N.shake = math.max(N.shake, 0.6) end
             end
+            if o.tail then
+                -- Its tail came down here: the mist is thrown up in a crown.
+                if s - dt < 0 then
+                    for j = 1, 26 do
+                        local a = j / 26 * 2 * math.pi
+                        puff("nebbia", o.x + math.cos(a) * o.r * 0.5, SEA + 1, o.z + math.sin(a) * o.r * 0.5, 4, 1.8, math.cos(a) * 20, 14, math.sin(a) * 20)
+                    end
+                    for _ = 1, 18 do puff("scintille", o.x, SEA + 2, o.z, 1.6, 0.9, math.random() * 30 - 15, 14, math.random() * 30 - 15) end
+                    if (o.x - N.x) ^ 2 + (o.z - N.z) ^ 2 < 60 * 60 then N.shake = math.max(N.shake, 1.1) end
+                end
+                if s < 0.6 then fx("ring", o.x, SEA + 1.4, o.z, o.r * (1 + s * 2.4), 200, 236, 240, 200 * (1 - s / 0.6) // 1, s / 0.6) end
+                continue
+            end
             for j = 0, 6 do
                 local a = j / 7 * 2 * math.pi + o.x
                 local r = if j == 0 then 0 else o.r * 0.72
@@ -333,6 +386,43 @@ local function strikes(dt: number)
         fx("streak", x, y, z, 0.75, 120, 206, 255, 235, 0.3, bx, by, bz)
         fx("glow", x, y, z, 2.6, 130, 210, 255, 210, 0.3)
         fx("glow", x, y, z, 1.1, 236, 250, 255, 255, 0.3)
+    end
+    -- What it has heard: a ring from the ship out to it, gold, as sound goes.
+    for i = #heard, 1, -1 do
+        local o = heard[i]
+        o.t += dt
+        if o.t > 1.5 then
+            table.remove(heard, i)
+            continue
+        end
+        for k = 0, 2 do
+            local q = o.t / 1.5 - k * 0.13
+            if q <= 0 then continue end
+            local r, a = 4 + q * 46, 200 * (1 - q) * (1 - k * 0.25) // 1
+            for j = 0, 27 do
+                local u, v = j / 28 * 2 * math.pi, (j + 1) / 28 * 2 * math.pi
+                fx("streak", o.x + math.cos(u) * r, SEA + 1.5, o.z + math.sin(u) * r, 0.4 + q * 0.5, 255, 206, 110, a, 0.3, o.x + math.cos(v) * r, SEA + 1.5, o.z + math.sin(v) * r)
+            end
+        end
+    end
+    -- A dash: the mist cut in lines, the way she went.
+    for i = #dashes, 1, -1 do
+        local o = dashes[i]
+        o.t += dt
+        if o.t > 0.7 then
+            table.remove(dashes, i)
+            continue
+        end
+        local s, c = math.sin(o.yaw), math.cos(o.yaw)
+        local wx, wz = -s, -c
+        if o.side ~= 0 then wx, wz = -c * o.side, s * o.side end
+        local a = 200 * (1 - o.t / 0.7) // 1
+        for j = 0, 12 do
+            local across, up = (j % 5 - 2) * (if o.side ~= 0 then 5.2 else 1.9), 1 + (j * 7 % 5) * 2.2
+            local x, z = o.x - wz * across, o.z + wx * across
+            local far = 17 * math.min(1, o.t * 3.2) - (j * 5 % 7)
+            fx("streak", x + wx * far, SEA + up, z + wz * far, 0.32, 200, 236, 240, a, 0.3, x + wx * (far - 9), SEA + up, z + wz * (far - 9))
+        end
     end
     if N.mode == "nave" then
         glow(6, N.x, SEA + 5, N.z, if flash > 0 then 34 else 0, 0.7 * flash, 1.3 * flash, 1.9 * flash)
@@ -404,6 +494,18 @@ local function rags(x: number, y: number, z: number, wide: number, wind: number)
 end
 
 -- ------------------------------------------------ the places
+local COVERS: { { x: number, y: number, z: number, r: number } } = {}   -- as lotta.luau has them
+for _, c in L.COVER do
+    local x, y, z = L.on(c.a, c.l, (L.back(c.a, c.l) or 15) + c.r * 0.6)
+    table.insert(COVERS, { x = x, y = y, z = z, r = c.r })
+end
+local function ring(x: number, y: number, z: number, r: number, wide: number, a: number)
+    for j = 0, 17 do
+        local u, v = j / 18 * 2 * math.pi, (j + 1) / 18 * 2 * math.pi
+        fx("streak", x + math.cos(u) * r, y, z + math.sin(u) * r, wide, 90, 200, 255, a, 0, x + math.cos(v) * r, y, z + math.sin(v) * r)
+    end
+end
+local moored: () -> ()
 local HOME: Fish = { x = L.BACK.x, y = L.BACK.y, z = L.BACK.z, yaw = 0, pitch = 0, swing = 0, mouth = 0.3, heart = 0, beam = 0, down = 0.4, shown = 0 }
 local function on_back(dt: number, fight: boolean)
     local p = if fight then now else HOME
@@ -414,7 +516,7 @@ local function on_back(dt: number, fight: boolean)
             core.mist_shade(i, x, y, z, c.r)
         else core.mist_shade(i, 0, 0, 0, 0) end
     end
-    fog(dt, if guide then 0.10 else 0.055, if guide then 0.135 else 0.115, if guide then 0.135 else 0.13, if guide then 0.005 else 0.009, L.BACK.y - 6, 0.05)
+    fog(dt, if guide then 0.10 else 0.055, if guide then 0.135 else 0.115, if guide then 0.135 else 0.13, if guide then 0.005 else 0.009, L.BACK.y - 5, 0.05)
     local lit = if guide or not out then 1 else 0
     local x, y, z = lantern(p, lit, true, fight and not out)
     if lit > 0 then lamp(x, y, z, if guide then 0.35 else p.beam, if guide then 0.06 else p.down, 200, if guide then 0.8 else 1)
@@ -429,6 +531,7 @@ local function on_back(dt: number, fight: boolean)
         draw_model(model("relitto"), cx, cy, cz, i * 1.3, 0.3, 0.3, (i % 2 - 0.5) * 1.5)
     end
     if fight then
+        moored()
         for k, q in { { -14, -2 }, { -2, 2 }, { 5, -1 } } do
             local fx_, fy, fz = L.on(q[1], q[2], L.old_deck() + 0.1)
             fire(fx_, fy, fz, 2.2, k * 3)
@@ -457,6 +560,22 @@ local function on_back(dt: number, fight: boolean)
                 goal, side = -13, 5.3
                 if vela.a < -20 and vela.l < 4.5 then goal, side = -23.5, 5.3 end
             end
+            -- The same blue ring as at sea: there the light does not come, or there the climb begins.
+            local up = pz and py > L.BACK.y + L.TOWER.base + 2.5 and (px - L.BACK.x) ^ 2 + (a - L.TOWER.a) ^ 2 < 64
+            local ra, rl = if a > 22 then L.TOWER.a + math.cos(L.turn(0)) * 4.6 else goal, if a > 22 then math.sin(L.turn(0)) * 4.6 else side
+            if not up and not out then
+                local rx, ry, rz = L.on(ra, rl, (L.back(ra, rl) or 20) + 0.25)
+                local q = 200 + 45 * math.sin(N.clock * 3) // 1
+                ring(rx, ry, rz, 1.5, 0.28, q)
+                -- And a thread of light over it, to be found by from the shelter before.
+                fx("glow", rx, ry + 0.4, rz, 2.6, 80, 190, 255, q // 2, 0)
+                for j = 0, 4 do fx("streak", rx, ry + 0.2 + j * 2.6, rz, 0.34 - j * 0.05, 90, 200, 255, q * (5 - j) // 7, 0, rx, ry + 2.8 + j * 2.6, rz) end
+            end
+            -- In whose shade they stand, and when the light is a second away.
+            local flat = math.sqrt((px - x) ^ 2 + (pz - z) ^ 2)
+            N.safe = not out and not up and flat > 9 and F.shaded(x, y, z, px, py + 1, pz, COVERS)
+            local off = F.off(p.beam, math.atan2(-(px - x), -(pz - z)))
+            N.comes = not out and not up and flat > 9 and not N.safe and off > -0.16 and off < 1.3
             local da, dl = goal - vela.a, side - vela.l
             local d = math.sqrt(da * da + dl * dl)
             local runs = d > 0.3
@@ -466,6 +585,7 @@ local function on_back(dt: number, fight: boolean)
                 vela.yaw = F.turned(vela.yaw, math.atan2(dl, da), 9 * dt)
             else vela.yaw = F.turned(vela.yaw, math.atan2(-(px - (L.BACK.x - vela.l)), -(pz - (L.BACK.z - vela.a))), 5 * dt) end
             local vx, vy, vz = L.on(vela.a, vela.l, L.back(vela.a, vela.l) or 20)
+            glow(8, vx, vy + 1.8, vz, 15, 0.8, 0.56, 0.28)                        -- she carries a light
             local clip = if runs then "run" else "idle"
             draw_model(model("vela"), vx, vy, vz, vela.yaw, 1, 0, 0, 0, 1, nil, clip, N.clock % 60)
             draw_model(model("vela_eyes_" .. (if N.clock % 4 < 0.12 then "shut" else "angry")), vx, vy, vz, vela.yaw, 1, 0, 0, 0, 1, nil, clip, N.clock % 60, nil, nil, nil, model("vela"))
@@ -491,6 +611,94 @@ local function on_back(dt: number, fight: boolean)
     end
     local ex, _, ez = core.render.eye()
     rags(ex or 0, L.BACK.y - 3, ez or 0, 60, 1.1)
+end
+-- ------------------------------------------------ alongside its tail
+local function rope(ax: number, ay: number, az: number, bx: number, by: number, bz: number, sag: number)
+    local dx, dy, dz = bx - ax, by - ay, bz - az
+    local n = math.clamp(math.sqrt(dx * dx + dy * dy + dz * dz) // 0.2, 1, 110)
+    for i = 0, n do
+        local k = i / n
+        core.render.box(ax + dx * k, ay + dy * k - sag * 4 * k * (1 - k), az + dz * k, 0.13, 0.19, 0.13, 184, 150, 98, 255)
+    end
+end
+-- The rope k of the grapples: from her rail to its back.
+local function grapple(h: Hull, p: Fish, k: number): (number, number, number, number, number, number)
+    local ax, ay, az = aboard(h, 3.1 * N.flank, L.HIGH + 1.2, -7.5 + k * 4.2)
+    local a = F.BOARD.a - 8.5 + k * 4.4
+    local bx, by, bz = F.spot(p, a, 2.4 * N.flank, (L.back(a, 2 * N.flank) or 9) + 0.3)
+    return ax, ay, az, bx, by, bz
+end
+-- They are thrown one after the other, bite, are drawn tight; then Vela goes up one and whoever plays up the next.
+local function boarding(h: Hull)
+    local t = N.film_t
+    for k = 0, 3 do
+        local s = math.clamp((t - 0.35 - k * 0.13) / 0.55, 0, 1)
+        if s <= 0 then continue end
+        local ax, ay, az, bx, by, bz = grapple(h, now, k)
+        local x, y, z = ax + (bx - ax) * s, ay + (by - ay) * s + math.sin(s * math.pi) * 4.5, az + (bz - az) * s
+        rope(ax, ay, az, x, y, z, if s < 1 then 0.8 else 1.3 * math.exp(-math.max(0, t - 1.35) * 4) + 0.12)
+        core.render.box(x, y, z, 0.7, 0.2, 0.2, 96, 102, 114, 255)
+        core.render.box(x, y, z, 0.2, 0.2, 0.7, 96, 102, 114, 255)
+        core.render.box(x, y + 0.2, z, 0.24, 0.5, 0.24, 122, 128, 140, 255)
+        if s >= 1 and t - 0.9 - k * 0.13 < 0.07 then
+            puff("scintille", x, y, z, 1.2, 0.5, 0, 3, 0)
+            N.shake = math.max(N.shake, 0.35)
+        end
+    end
+    local faces = now.yaw - N.flank * math.pi / 2
+    for i = 0, 1 do
+        local s = (t - 1.75 - i * 0.55) / 2.3
+        if s <= 0 then continue end
+        local ax, ay, az, bx, by, bz = grapple(h, now, 2 - i)
+        local u = math.min(s, 1)
+        local x, y, z = ax + (bx - ax) * u, ay + (by - ay) * u - 1.1 * (1 - u) ^ 0.5, az + (bz - az) * u
+        local clip = "climb"
+        if s > 1 then
+            -- Up: two steps on, and a look ahead.
+            local on = math.min((s - 1) * 6, 2.2)
+            x, z = x - math.sin(faces) * on, z - math.cos(faces) * on
+            clip = if on < 2.2 then "run" else "idle"
+        end
+        if i == 0 then
+            draw_model(model("vela"), x, y, z, faces, 1, 0, 0, 0, 1, nil, clip, N.clock % 60)
+            draw_model(model("vela_eyes_angry"), x, y, z, faces, 1, 0, 0, 0, 1, nil, clip, N.clock % 60, nil, nil, nil, model("vela"))
+            draw_model(model("vela_mouth_angry"), x, y, z, faces, 1, 0, 0, 0, 1, nil, clip, N.clock % 60, nil, nil, nil, model("vela"))
+        else core.render.player(x, y, z, faces, 1, 0, 0, 1, clip, N.clock % 60) end
+    end
+end
+-- And there she stays, while one is up on it.
+local MOORED: Hull = { x = 0, y = 0, z = 0, yaw = 0, roll = 0, pitch = 0, s = 1 }
+moored = function()
+    local x, z, yaw = F.board(HOME, N.flank)
+    local h = MOORED
+    h.x, h.y, h.z, h.yaw = x, L.BACK.y + F.BOARD.up + math.sin(N.clock * 0.8) * 0.12, z, yaw
+    h.roll = math.sin(N.clock * 0.7) * 0.02
+    ship(h, false, false)
+    person("cannoniere", h, 1.5 * N.flank, L.HIGH, -1, -math.pi / 2 * N.flank, "idle")
+    person("mozzo", h, 2.0 * N.flank, L.HIGH, 3.4, -math.pi / 2 * N.flank, "idle")
+    for k = 0, 3 do
+        local ax, ay, az, bx, by, bz = grapple(h, HOME, k)
+        rope(ax, ay, az, bx, by, bz, 0.12)
+    end
+    local lx, ly, lz = aboard(h, 0, 7.2, -8.8)
+    glow(7, lx, ly, lz, 20, 0.95, 0.66, 0.34)
+end
+-- Where one is to come to, at sea: a wide blue ring by its tail, on the side one is nearer to, and light standing over it.
+local function shore()
+    local best, bx, bz = math.huge, 0.0, 0.0
+    for _, side in { 1, -1 } do
+        local x, z = F.board(now, side)
+        local d = (x - N.x) ^ 2 + (z - N.z) ^ 2
+        if d < best then best, bx, bz = d, x, z end
+    end
+    N.shore = math.sqrt(best)
+    local near = N.shore < F.NEAR
+    local a = 210 + 45 * math.sin(N.clock * (if near then 9 else 3)) // 1
+    ring(bx, SEA + 1.4, bz, F.NEAR, 1.4, a)
+    ring(bx, SEA + 1.4, bz, F.NEAR * (1 - N.clock * 0.5 % 1), 0.7, a // 2)
+    if near then return end
+    fx("glow", bx, SEA + 2, bz, 18, 80, 190, 255, a // 2, 0)
+    for j = 0, 7 do fx("streak", bx, SEA + 1 + j * 9, bz, 2.6 - j * 0.2, 90, 200, 255, a * (8 - j) // 9, 0, bx, SEA + 10 + j * 9, bz) end
 end
 -- She rides at anchor. One stands on blocks, which do not move: so it is the sea, and all that is on it, that goes
 -- up and down and leans, and of herself only as much as feet on her deck can bear.
@@ -523,6 +731,25 @@ local function waiting(dt: number)
     end
     rags(D.x, D.y + 0.5, D.z, 60, 4.5)
 end
+-- Where the nearest wreck keeps the light off: a pale blue ring on the mist, and a thread of light over it to be found by.
+local WALLS: { { x: number, y: number, z: number, r: number } } = {}
+for _, w in L.WRECKS do table.insert(WALLS, { x = w.x, y = SEA + 4, z = w.z, r = L.SHADE }) end
+local function shelter(lx: number, ly: number, lz: number)
+    local x, z, best = 0.0, 0.0, math.huge
+    for _, w in L.WRECKS do
+        local dx, dz = w.x - lx, w.z - lz
+        local d = math.max(math.sqrt(dx * dx + dz * dz), 0.01)
+        local px, pz = w.x + dx / d * 16, w.z + dz / d * 16
+        local far = (px - N.x) ^ 2 + (pz - N.z) ^ 2
+        if far < best and F.shaded(lx, ly, lz, px, SEA + 4, pz, WALLS) then x, z, best = px, pz, far end
+    end
+    if best == math.huge then return end
+    local a = (if N.safe then 70 else 210 + 45 * math.sin(N.clock * 3)) // 1
+    ring(x, SEA + 1.4, z, 6, 1.1, a)
+    if N.safe then return end
+    fx("glow", x, SEA + 2, z, 13, 80, 190, 255, a // 2, 0)
+    for j = 0, 4 do fx("streak", x, SEA + 1 + j * 8, z, 1.5 - j * 0.2, 90, 200, 255, a * (5 - j) // 7, 0, x, SEA + 9 + j * 8, z) end
+end
 local function sailing(dt: number)
     local dark = N.part == 3
     if dark then fog(dt, 0.036, 0.090, 0.108, 0.0082, SEA - 4, 0.05) else fog(dt, 0.055, 0.115, 0.13, 0.0072, SEA - 4, 0.05) end
@@ -541,13 +768,41 @@ local function sailing(dt: number)
     local lit = if out or dark then 0 else 1
     if on then
         local x, y, z = lantern(now, lit, false, dead < 4)
+        N.near = (x - N.x) ^ 2 + (z - N.z) ^ 2 < 120 * 120
+        local hangs = does == "pende" or does == "aggancia"
+        N.safe = not dark and not hangs and dead < 0 and F.shaded(x, y, z, N.x, SEA + 4, N.z, WALLS)
+        if does == "pende" then shore()
+            if math.random() < 0.3 then
+                -- The lamp spits.
+                puff("scintille", x + math.random() * 6 - 3, y + 6, z + math.random() * 6 - 3, 1.4, 0.7, math.random() * 14 - 7, 2, math.random() * 14 - 7)
+            end
+        elseif not dark and not hangs and dead < 0 then shelter(x, y, z) end
+        -- The false ones go as the true one goes, each on its own side of the ship; a scream, or coming near, and there is only mist.
+        if #shadows > 0 then
+            local o = others[prey]
+            local px, pz = if o then o.x else N.x, if o then o.z else N.z
+            local vx, vz = now.x - px, now.z - pz
+            local d = math.sqrt(vx * vx + vz * vz)
+            local stays = N.shadows and (does == "gira" or does == "carica" and d > 52)
+            faint += ((if stays then 0.62 else 0) - faint) * (1 - math.exp(-dt * (if stays then 0.9 else 5)))
+            for i, u in shadows do
+                local s, c = math.sin(u), math.cos(u)
+                local p = table.clone(now)
+                p.x, p.z, p.yaw, p.heart = px + vx * c - vz * s, pz + vx * s + vz * c, now.yaw - u, 0
+                if faint > 0.02 then shadow(p, faint) end
+                if not stays and faint > 0.2 then for _ = 1, 2 do puff("nebbia", p.x + math.random() * 60 - 30, SEA + math.random() * 16, p.z + math.random() * 60 - 30, 9, 1.6, 0, 3, 0) end end
+            end
+            if not stays then N.shadows = false end
+            if not stays and faint < 0.02 then shadows = {} end
+        end
         if lit > 0 then lamp(x, y, z, now.beam, now.down, 210, 1) else core.mist_beam(0, 0, 0, 0, 0, -1, 9, 0) end
     end
     local screaming = false
     for _, o in screams do if o.t < 1.6 then screaming = true end end
     local bob = math.sin(N.clock * 0.8) * 0.3
-    ship({ x = N.x, y = SEA - 1.5 + bob, z = N.z, yaw = N.yaw, roll = N.roll, pitch = N.pitch, s = 1 }, true, screaming)
+    ship({ x = N.x, y = SEA - 1.5 + bob, z = N.z, yaw = N.yaw, roll = N.roll, pitch = N.pitch, s = 1 }, true, screaming, N.film == "aggancia" and N.film_t > 1.7)
     local h: Hull = { x = N.x, y = SEA - 1.5 + bob, z = N.z, yaw = N.yaw, roll = N.roll, pitch = N.pitch, s = 1 }
+    if N.film == "aggancia" then boarding(h) end
     local lx, ly, lz = aboard(h, 0, 7.2, -8.8)
     glow(7, lx, ly, lz, 17, 0.75, 0.52, 0.26)
     -- What holds her up, blue under the keel.
@@ -579,6 +834,24 @@ local function sailing(dt: number)
     rags(N.x, SEA + 1, N.z, 70, 1.1)
 end
 
+-- The way here borrows the ship and the mist (arrivo.luau).
+local kit: arrivo.Kit = {
+    ship = function(h, screaming) ship(h, true, screaming) end,
+    fog = function(r, g, b, t, top, bank)
+        mist.r, mist.g, mist.b, mist.t, mist.top, mist.bank = r, g, b, t, top, bank
+        core.mist(r, g, b, t, top, bank, 7)
+    end,
+    far = function(x, y, z)
+        local x1, y1, z1 = lantern({ x = x + 104, y = y + 8, z = z - 128, yaw = -2.4, pitch = 0, swing = math.sin(N.clock * 0.2) * 0.3, mouth = 0.4, heart = 0, beam = 0, down = 0, shown = 0 }, 1, false, not guide)
+        if guide then lamp(x1, y1, z1, 1.9, 0.02, 260, 0.9) else lamp(x1, y1, z1, N.clock * 0.35, 0.2, 230, 1) end
+        for i, w in { { 34, -66, 1.1, 0.5 }, { -40, -52, 2.6, -0.6 }, { 66, 6, 0.3, 0.4 } } do
+            draw_model(model("relitto"), x + w[1], y - 3, z + w[2], w[3], 1.1, 0.1 + math.sin(N.clock * 0.5 + i) * 0.03, w[4])
+            if i == 1 then fire(x + w[1], y + 4, z + w[2], 2.4, 1) end
+        end
+    end,
+    rags = function(x, y, z) rags(x, y, z, 60, 4.5) end,
+}
+local coming = true
 core.render.pass("secca:mare", 72, function()
     local dt = N.frame()
     screws = (screws + dt * (0.35 + (if N.mode == "nave" then math.abs(N.v) / 6 else 0))) % (4 / 3)
@@ -587,7 +860,15 @@ core.render.pass("secca:mare", 72, function()
     now.yaw, now.beam = now.yaw + F.off(now.yaw, to.yaw) * k, now.beam + F.off(now.beam, to.beam) * k
     now.pitch, now.swing, now.mouth, now.heart = now.pitch + (to.pitch - now.pitch) * k, now.swing + (to.swing - now.swing) * k, now.mouth + (to.mouth - now.mouth) * k, now.heart + (to.heart - now.heart) * k
     now.down, now.shown = now.down + (to.down - now.down) * k, now.shown + (to.shown - now.shown) * k
-    N.fish = { x = now.x, y = now.y, z = now.z, yaw = now.yaw, on = on, does = does }
+    N.fish = { x = now.x, y = now.y, z = now.z, yaw = now.yaw, on = on, does = does, heart = now.heart }
+    if N.mode == "viaggio" then
+        if N.skip then arrivo.skip() end
+        arrivo.draw(dt, kit)
+        return dust(dt)
+    elseif coming then
+        coming = false
+        arrivo.ends()
+    end
     if N.mode ~= "nave" then for i = 5, 8 do glow(i, 0, 0, 0, 0, 0, 0, 0) end end
     if N.mode ~= "ponte" then glow(4, 0, 0, 0, 0, 0, 0, 0) end
     if N.mode == "nave" then sailing(dt) elseif N.mode == "piedi" then on_back(dt, N.part == 2) else waiting(dt) end

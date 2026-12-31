@@ -162,15 +162,15 @@ bool ModelRenderer::upload(const SkinnedModel &model, const std::vector<pictures
     std::copy_n(model.room_min, 3, m_room_box);
     std::copy_n(model.room_max, 3, m_room_box + 3);
     std::copy_n(model.room_eye, 3, m_room_box + 6);
-    const auto picture = [&](const std::string &path, bool mips, gfx_texture &out) {
+    const auto picture = [&](const std::string &path, gfx_filter filter, gfx_texture &out) {
         if (path.empty()) return true;
         for (const pictures::Named &n : held)
-            if (n.path == path && n.mips == mips) out = pictures::texture(n.key);
+            if (n.path == path && n.filter == filter) out = pictures::texture(n.key);
         if (out.id == 0 || out.id == m_white.id) why = "a texture this model names could not go to the GPU: " + path;
         return why.empty();
     };
     for (int i = 0; i < 2; ++i)
-        if (!picture(model.room[i], true, m_room[i])) return false;
+        if (!picture(model.room[i], GFX_FILTER_LINEAR_MIP, m_room[i])) return false;
 
     for (const ModelPart &src : model.parts) {
         Part &p       = m_parts.emplace_back();   // in the list from the start: shutdown() lets go of what it has
@@ -192,10 +192,10 @@ bool ModelRenderer::upload(const SkinnedModel &model, const std::vector<pictures
 
             p.rough     = mat.rough;
             p.metalness = mat.metal;
-            if (!picture(mat.texture, m_baked, p.texture)) return false;
+            if (!picture(mat.texture, pictures::base_filter(model, mat), p.texture)) return false;
             for (int i = 0; i < 2 && m_baked; ++i)
-                if (!picture(mat.light[i], false, p.baked[i])) return false;
-            if (m_baked && !picture(mat.normal, true, p.normal)) return false;
+                if (!picture(mat.light[i], GFX_FILTER_LINEAR, p.baked[i])) return false;
+            if (m_baked && !picture(mat.normal, GFX_FILTER_LINEAR_MIP, p.normal)) return false;
         }
     }
 

@@ -2154,6 +2154,9 @@ a pé e entra num kart estacionado: `games/track`.
      ferramenta continua em `NOME_2.bin`), uma malha tem no máximo 65535 vértices, e `tests/mods_smoke.sh` tem de passar.
   Os antigos `tools/make_*.py` ainda fazem os ossos e os clipes destas criaturas, com o corpo de antes: depois de correr um
   deles corre-se de novo `tools/creature_cubes.py NOME` e depois `tools/make_statuettes.py` para os bustos.
+* **Texturas em pixels.** Uma textura de poucos pixels por cubo fica borrada de perto. Se o seu `sampler` no glTF diz `magFilter` 9728
+  (NEAREST) e `minFilter` 9987 (LINEAR_MIPMAP_LINEAR), o jogo a mantém nítida de perto e suave de longe: assim são o navio e a Lanterna
+  da Secca. Sem isso nada muda. Os lados do atlas vão em múltiplos de 4. `tools/cubes.py` escreve modelos assim.
 * **Modelos do Meshy.** Um glTF com textura é desenhado com a sua textura (só a cor base, sem luzes
   embutidas). `tools/meshy_prop.py` transforma um `.glb` do Meshy num assim: dimensionado em metros,
   origem na base ou no centro, soldado e decimado (3000 triângulos por padrão), a cor embutida num
@@ -2275,7 +2278,9 @@ core.craft.make(id, "tracked", 3000, 1.6, 0.6, 3.2, 4, 9, 0.9)
 * **`core.craft.mount(id, on, x, y, z)`**: outra entidade visível carregada em `on` em x, y, z no
   referencial dela (x à direita, y para cima, z para a frente): uma torre num casco, um cano na torre.
   `on` 0 a solta. Recolocada no lugar a cada tick depois dos veículos, quem carrega antes de quem é
-  carregado.
+  carregado. Também se pode montar um veículo: ele continua sólido, não se dirige nem cai sozinho, e
+  quem o carrega não o empurra. É assim que um navio tem escadas e amuradas (`SOLID` no add-on
+  `morsalto`). No máximo 16 metros em cada eixo.
 * **`core.craft.aim(id, yaw, pitch)`**: quanto uma coisa montada está girada sobre quem a carrega e
   levantada; numa não montada, para onde ela olha no mundo (um morteiro).
 * **`core.craft.blocks(id, w, h, l, blocks, facings)`**: o veículo é feito de blocos de verdade em vez
@@ -2430,7 +2435,9 @@ pede: voltar a um mundo que não disse nada volta para o olho. A tecla V faz o m
 
 `core.engine_hud_on()` diz se a hotbar e as barras do motor são desenhadas neste mundo: um mod que
 desenha uma barra ao lado delas (`mods/hunger`, `mods/enchant`) a esconde junto com elas quando o
-código de um mundo disse `core.engine_hud(false)`.
+código de um mundo disse `core.engine_hud(false)`. Enquanto não estão, o motor também não escreve "Em
+viagem em 3 ...": um mod pode mostrar a viagem por conta própria, de `core.room_send` até a chegada (é
+o que faz o navio que vai à Secca).
 
 `core.fixed_view(x, y, z, distance, yaw, pitch, fov, seconds)` é a câmera de `core.iso_view` presa a
 **um ponto** em vez da cabeça: ela voa do olho até lá em `seconds`, o cursor fica livre

@@ -3,9 +3,9 @@
 local M = require("./missioni")
 type Task = M.Task
 local PARTS = {
-    { "Le tre catene", "Spara alle catene del faro. Dietro le carcasse la luce non arriva; credi solo alla voce di Vela." },
-    { "Sulla sua schiena", "Dalla coda alla testa, da un riparo all'altro. Abbassati quando si scrolla. Poi su per il faro, a spegnerlo." },
-    { "Il buio", "Adesso caccia a orecchio: vai piano. Quando Vela urla apre la bocca, e si vede il cuore." },
+    { "Le tre catene", "Spezza le catene del faro. Ti cerca a orecchio: vai piano, e dopo due colpi cambia posto. Credi solo alla voce di Vela." },
+    { "Sulla sua schiena", "Accosta alla coda e lancia i rampini. Poi fino alla testa, da un riparo all'altro, e su per il faro a spegnerlo." },
+    { "Il buio", "Adesso caccia a orecchio: vai piano. Quando Vela urla apre la bocca, e si vede il cuore. Colpita affonda, ma la coda batte ancora: scatta via." },
 }
 local function story(_: number): { Task }
     local done, told = core.storage_get("lanterna"), core.storage_get("secca_detto") == "1"

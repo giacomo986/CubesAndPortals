@@ -183,8 +183,9 @@ Only where [those add-ons](https://github.com/giacomo986/CubesAndPortals-addons)
 | `/vela` `/tobia` `/lisandra` `/pepe` `/bruno` `/morte` | That character walks up to you, says a line and keeps looking at you |
 | `/vela plain\|happy\|angry\|scared\|sad` (and the other five) | The one you called puts that face on, and keeps it |
 | `/incontro` | Plays the first meeting with Pepe and Bruno again; by itself it comes once for each player, twenty seconds after they come into the sandbox, with a bang |
-| `/morsalto` | Vela's flying ship comes over you |
+| `/morsalto` | Vela's flying ship comes out of a breach in the sky, alongside you, and throws a rope: right click to climb it, and again to climb down |
 | `/morsalto sali\|timone\|scendi` | You on her deck; you at the wheel; you back down |
+| `/morsalto attracca\|disattracca` | Moors: she comes down to the ground under her and throws her rope; casts off: she pulls it in and rises. At the wheel **F** does the same |
 | `/morsalto equipaggio\|sbarca` | The characters near you come aboard, where they walk about and Vela steers; they go back down |
 | `/morsalto via` | She goes away |
 | `/zattera` | A raft of real blocks comes flying |

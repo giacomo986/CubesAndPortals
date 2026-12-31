@@ -417,6 +417,7 @@ bool load_gltf(const std::string &path, SkinnedModel &out, std::string &why)
                 mat.base_colour[k] = src.pbr_metallic_roughness.base_color_factor[k];
             const cgltf_texture *tex = src.pbr_metallic_roughness.base_color_texture.texture;
             if (tex && tex->image && tex->image->uri) mat.texture = base_dir + tex->image->uri;
+            mat.pixels = tex && tex->sampler && (int)tex->sampler->mag_filter == 9728 && (int)tex->sampler->min_filter == 9987;
             mat.rough = src.pbr_metallic_roughness.roughness_factor;
             mat.metal = src.pbr_metallic_roughness.metallic_factor;
         }

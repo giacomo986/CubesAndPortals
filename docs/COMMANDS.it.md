@@ -183,8 +183,9 @@ Solo dove sono installati [quegli add-on](https://github.com/giacomo986/CubesAnd
 | `/vela` `/tobia` `/lisandra` `/pepe` `/bruno` `/morte` | Quel personaggio ti viene incontro, dice una battuta e continua a guardarti |
 | `/vela plain\|happy\|angry\|scared\|sad` (e gli altri cinque) | Quello che hai chiamato fa quella faccia e la tiene |
 | `/incontro` | Rifà il primo incontro con Pepe e Bruno; da solo arriva una volta per giocatore, venti secondi dopo che è entrato nella sandbox, con un botto |
-| `/morsalto` | La nave volante di Vela arriva sopra di te |
+| `/morsalto` | La nave volante di Vela esce da un varco nel cielo, ti si affianca e lancia una corda: clic destro per salire, e di nuovo per scendere |
 | `/morsalto sali\|timone\|scendi` | Tu sul ponte; tu al timone; tu di nuovo a terra |
+| `/morsalto attracca\|disattracca` | Scende fino al terreno sotto di lei e lancia la corda; la ritira e risale. Al timone fa lo stesso **F** |
 | `/morsalto equipaggio\|sbarca` | I personaggi vicini a te salgono a bordo, dove passeggiano e Vela governa; tornano a terra |
 | `/morsalto via` | La nave se ne va |
 | `/zattera` | Arriva in volo una zattera di blocchi veri |

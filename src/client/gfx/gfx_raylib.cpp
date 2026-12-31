@@ -54,6 +54,7 @@ static void glDrawBuffer(unsigned int mode) { glDrawBuffers(1, &mode); }
 #define GL_SHORT          0x1402
 #define GL_TEXTURE_2D           0x0DE1
 #define GL_TEXTURE_MIN_FILTER   0x2801
+#define GL_TEXTURE_MAX_LEVEL    0x813D
 #define GL_TEXTURE_MAG_FILTER   0x2800
 #define GL_TEXTURE_WRAP_S       0x2802
 #define GL_TEXTURE_WRAP_T       0x2803
@@ -645,6 +646,14 @@ void gfx_texture_filter(gfx_texture t, int w, int h, gfx_pixel_format fmt, gfx_f
         rlTextureParameters(t.id, RL_TEXTURE_MIN_FILTER, RL_TEXTURE_FILTER_MIP_LINEAR);
         rlTextureParameters(t.id, RL_TEXTURE_MAG_FILTER, RL_TEXTURE_FILTER_LINEAR);
         rlTextureParameters(t.id, RL_TEXTURE_FILTER_ANISOTROPIC, 8);
+    } else if (filter == GFX_FILTER_PIXELS) {
+        int levels = 1;
+        rlGenTextureMipmaps(t.id, w, h, rl_pixel_format(fmt), &levels);
+        rlTextureParameters(t.id, RL_TEXTURE_MIN_FILTER, RL_TEXTURE_FILTER_MIP_LINEAR);
+        rlTextureParameters(t.id, RL_TEXTURE_MAG_FILTER, RL_TEXTURE_FILTER_NEAREST);
+        glBindTexture(GL_TEXTURE_2D, t.id);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 2);
+        glBindTexture(GL_TEXTURE_2D, 0);
     } else {
         const int f = (filter == GFX_FILTER_LINEAR) ? RL_TEXTURE_FILTER_LINEAR
                                                     : RL_TEXTURE_FILTER_NEAREST;

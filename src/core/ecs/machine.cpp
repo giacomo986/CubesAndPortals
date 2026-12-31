@@ -147,7 +147,8 @@ bool on_machine(flecs::world &w, Vec3 feet, float half_width)
         if (found || !m.sim || a_kart(m)) return;
         const Footprint f = footprint(m, feet);
         // On any of its blocks, for one of blocks.
-        if (feet.y < (m.grid ? f.bottom : f.top) - kRoof || feet.y > f.top + 0.8f) return;
+        const float sinks = 0.33f * std::max(0.0, (double)-m.pose.velocity.y);   // who rides it down is told of it late
+        if (feet.y < (m.grid ? f.bottom : f.top) - kRoof || feet.y > f.top + 0.8f + sinks) return;
         const float lag = 0.5f + 0.33f * std::hypot(m.pose.velocity.x, m.pose.velocity.z);
         const Vec3  d   = feet - f.mid;
         found = std::fabs(dot_xz(d, f.right)) < f.half_w + half_width + lag &&
@@ -159,7 +160,7 @@ bool on_machine(flecs::world &w, Vec3 feet, float half_width)
 void step_machines(flecs::world &w, const World &world, const NodeRegistry &reg, float dt)
 {
     w.each([&](flecs::entity e, Machine &m, Position &p, Look &l) {
-        if (!m.sim) return;
+        if (!m.sim || e.has<Mounted>()) return;   // carried: put where it rides, below
         craft_step(*m.sim, world, reg, m.keys, dt);
         m.pose   = craft_pose(*m.sim);
         m.impact = std::max(m.impact, m.pose.impact);
@@ -171,9 +172,10 @@ void step_machines(flecs::world &w, const World &world, const NodeRegistry &reg,
         e.set<Roll>({m.pose.roll});
     });
 
+    // The parts of one ship touch: only what goes by itself is pushed apart.
     std::vector<Machine *> all;
-    w.each([&](Machine &m) {
-        if (m.sim && !a_kart(m)) all.push_back(&m);
+    w.each([&](flecs::entity e, Machine &m) {
+        if (m.sim && !a_kart(m) && !e.has<Mounted>()) all.push_back(&m);
     });
     for (size_t i = 0; i < all.size(); ++i)
         for (size_t k = i + 1; k < all.size(); ++k) part(*all[i], *all[k]);
@@ -191,8 +193,25 @@ void step_machines(flecs::world &w, const World &world, const NodeRegistry &reg,
             for (size_t k = 0; k < mounted.size(); ++k)
                 if (!done[k] && k != i && mounted[k].first == mounted[i].second.on) waits = true;
             if (waits && pass < 3) continue;
-            ride_on(w, w.entity(mounted[i].first), mounted[i].second);
-            done[i] = true;
+            flecs::entity e = w.entity(mounted[i].first);
+            done[i]         = true;
+            if (!ride_on(w, e, mounted[i].second)) continue;
+            // A machine's hull with it, at the speed it is carried at.
+            Machine *m = e.try_get_mut<Machine>();
+            if (m == nullptr || !m->sim) continue;
+            const Position &p = e.get<Position>();
+            const Look     &l = e.get<Look>();
+            CraftPose       to;
+            to.base     = Vec3{p.x, p.y, p.z};
+            to.yaw      = l.yaw;
+            to.pitch    = l.pitch;
+            to.roll     = e.get<Roll>().roll;
+            to.velocity = (to.base - m->pose.base) * (1.0 / std::max(dt, 1e-3f));
+            // Just mounted, from wherever it was: not flung there.
+            if (length(to.velocity) > 60.0f) to.velocity = Vec3{};
+            craft_place(*m->sim, to);
+            m->pose   = to;
+            m->impact = 0.0f;
         }
 }
 

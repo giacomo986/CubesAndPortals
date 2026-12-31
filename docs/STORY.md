@@ -179,6 +179,8 @@ and she feels in his debt. She crosses the worlds fighting her own war.
 - **Built as prototypes** (2026-12, the add-ons' `vela` and `morsalto`): she and her flying ship, called by
   command. Aboard she keeps the wheel and steps aside for a player who takes it; the story's other
   characters can come along. The first meeting in the backrooms is built (`incontro_vela`).
+  Since 31 December the ship comes for whoever calls her, throws them a rope and moors; one goes to the Shoal
+  aboard her, through the breach Vela's scream opens.
 
 ### Tobia and Lisandra, the cursed newlyweds
 

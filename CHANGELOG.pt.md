@@ -30,6 +30,41 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - **Quem se afasta de uma conversa recupera os cliques.** A alguns passos de quem falava, a frase ficava aberta e o botão esquerdo não
   fazia mais nada: nada de portal azul. Agora a caixa se fecha, e a conversa continua quando a pessoa volta. Com
   mais jogadores, ela segue com quem ficou.
+- **Secca: dá para escapar do farol.** O feixe travava no primeiro toque e girava mais depressa que o navio: quem não estivesse já
+  atrás de um destroço afundava em quinze segundos. Agora ele só persegue quem fica dentro dele, gira mais devagar e, depois de uma
+  mordida, perde o navio por um tempo; dos círculos vermelhos se sai virando. Um círculo azul marca o abrigo mais próximo, de onde se
+  atira nas correntes.
+- **Secca: a abordagem e o escuro também dão para entender.** A pé, um círculo azul marca o próximo abrigo e um aviso diz quando a luz
+  chega; quem cai recomeça ao lado do navio velho, não no convés dele, de onde não se saía; nas tábuas do farol uma sacudida faz
+  tropeçar, não refazer toda a subida. No escuro a tela diz quando fazer Vela gritar, quando atirar e quando sair da frente, e cada
+  investida dá uma mordida só, um pouco mais leve.
+- **Secca: o farol procura, não sabe onde você está.** Ele gira sozinho entre os destroços e se vira quando ouve: velas cheias, tiros,
+  arranques. Quanto mais barulho, mais depressa chega. No terceiro barulho do mesmo lugar, morde ali. Uma barra «Ruído» e um aviso
+  dizem o que ele entendeu: «Não sabe onde você está», «Ouviu alguma coisa», «Ele vê você!». Uma mordida
+  cala os canhões por cinco segundos: correr e atirar não compensa.
+- **Secca: a abordagem quem faz é você.** Com as correntes quebradas, o monstro fica atordoado: encoste devagar na cauda, no círculo azul,
+  e lance os arpéus com o botão esquerdo. A câmera mostra o dorso e o farol a alcançar, e no alto está sempre o objetivo, com os
+  metros que faltam.
+- **A Morsalto dá um arranque.** Em batalha, **Espaço**: de lado com A ou D, para trás com S, senão para a frente. Motores melhores o
+  recarregam antes.
+- **A Lanterna ataca até enquanto afunda.** Atingida no coração, bate a cauda sobre o navio: fora do círculo vermelho. Depois some na
+  névoa e volta por outro lado, com sombras falsas de si que o grito da Vela desfaz.
+- **Navio e monstro mais nítidos.** A Lanterna foi refeita com pedaços de navios de verdade, e os dois têm tábuas, pregos e veios nítidos
+  também de perto. Para os mods: um modelo pode pedir texturas em pixels (`docs/MODDING.pt.md`).
+- **Bordas suaves.** Novo botão no fim do painel Vídeo, ligado nos computadores e desligado no Android; vale a partir do próximo início.
+- **À Secca se vai mesmo de navio, e com Vela.** Nina não parte se você não estiver a bordo. A Morsalto sobe, Vela grita, o céu se rasga
+  e o navio entra; entre um mundo e outro há um trecho de escuro com faíscas correndo em volta; depois uma segunda fenda, e o navio sai
+  na névoa. Quem fica no chão a vê sumir. Um clique pula a chegada.
+- **A Morsalto vem buscar você.** `/morsalto` rasga o céu: ela sai da fenda, encosta em quem a chamou e lança uma corda, a céu aberto ou entre as folhas: clique
+  direito para subir, e de novo para descer. Dá para mais de uma pessoa.
+- **A Morsalto atraca.** No leme, **F**: ela desce até o chão que tem embaixo, para e lança a corda; **F** de novo e parte. Atracada, o
+  leme não a move. Também com `/morsalto attracca` e `/morsalto disattracca`.
+- **A Morsalto tem um só posto de comando, na popa.** O leme fica sempre no tombadilho, em cima da cabine: no sandbox, na viagem e na
+  Secca. Duas escadas, uma de cada lado da porta, unem convés e tombadilho; sobe-se andando, também em voo e nas curvas. Em cada nível
+  das partes, o lugar de quem governa e as escadas ficam livres. As bujarronas estão presas aos seus cabos, com as escotas a bordo.
+- **Descer em pé num navio não é mais uma queda.** Depois de uma descida de mais de vinte blocos, mesmo só para atracar, o primeiro
+  degrau matava. Pular no convés de uma altura machuca como antes.
+- Para quem faz mods: `core.craft.mount` também monta um veículo em outro. Ele continua sólido e segue quem o carrega sem se afastar.
 - **Pepe se apresenta uma vez só.** Antes só contava um encontro visto até o fim: quem ia embora no meio ouvia de novo "Io sono Pepe,
   detto Miccia" no mundo seguinte, e no sandbox ele dizia isso sempre. Agora basta ter ouvido uma vez, em qualquer mundo.
 - **Bruno se protege e tosse como deve ser.** Quando se agacha, as mãos ficam na cabeça, e ele espia; quando tosse, o punho segue a

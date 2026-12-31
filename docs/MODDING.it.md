@@ -2361,6 +2361,9 @@ mondo in cui si arriva a piedi e si sale su un kart parcheggiato: `games/track`.
      (l'attrezzo prosegue in `NOME_2.bin`), una mesh ha al più 65535 vertici, e `tests/mods_smoke.sh` deve passare.
   I vecchi `tools/make_*.py` fanno ancora ossa e clip di queste creature, con il corpo di prima: dopo averne lanciato uno
   si rilancia `tools/creature_cubes.py NOME`, poi `tools/make_statuettes.py` per i busti.
+* **Trame a pixel.** Una texture da pochi pixel per cubo da vicino si sfoca. Se il suo `sampler` nel glTF dice `magFilter` 9728
+  (NEAREST) e `minFilter` 9987 (LINEAR_MIPMAP_LINEAR), il gioco la tiene nitida da vicino e la sfuma da lontano: così la nave e la
+  Lanterna della Secca. Senza, resta tutto com'era. I lati dell'atlante vanno a multipli di 4. `tools/cubes.py` scrive modelli così.
 * **Modelli da Meshy.** Un glTF con texture è disegnato con la sua texture
   (solo colore base, nessuna luce cotta dentro). `tools/meshy_prop.py` ne fa
   uno da un `.glb` di Meshy: misurato in metri, origine alla base o al centro,
@@ -2502,7 +2505,10 @@ core.craft.make(id, "tracked", 3000, 1.6, 0.6, 3.2, 4, 9, 0.9)
 * **`core.craft.mount(id, on, x, y, z)`**: un'altra entità visibile portata su
   `on` a x, y, z nel suo riferimento (x a destra, y su, z avanti): una torretta
   su uno scafo, una canna sulla torretta. `on` 0 la lascia. Rimessa a posto
-  ogni tick dopo i mezzi, chi porta prima di chi è portato.
+  ogni tick dopo i mezzi, chi porta prima di chi è portato. Si può montare
+  anche un veicolo: resta solido, non si guida e non cade da solo, e chi lo
+  porta non lo spinge via. Così una nave ha scale e murate (`SOLID` nell'add-on
+  `morsalto`). Al massimo 16 metri su ogni asse.
 * **`core.craft.aim(id, yaw, pitch)`**: quanto una cosa montata è girata su chi
   la porta e alzata; su una non montata, come guarda nel mondo (un mortaio).
 * **`core.craft.blocks(id, w, h, l, blocks, facings)`**: il veicolo è fatto di blocchi veri invece che
@@ -2688,7 +2694,9 @@ mano. `games/track` la chiama con 5.
 `core.engine_hud_on()` dice se la barra e le barre del motore sono disegnate in
 questo mondo: un mod che disegna una barra accanto a loro (`mods/hunger`,
 `mods/enchant`) la nasconde con loro quando il codice di un mondo ha detto
-`core.engine_hud(false)`.
+`core.engine_hud(false)`. Finché non ci sono, il motore non scrive neanche «In
+viaggio fra 3 ...»: un mod può mostrare il viaggio da sé, da `core.room_send`
+all'arrivo (lo fa la nave che va nella Secca).
 
 `core.fixed_view(x, y, z, distanza, yaw, pitch, fov, secondi)` è la camera di
 `core.iso_view` tenuta su **un punto** invece che sulla testa: vola dall'occhio fin

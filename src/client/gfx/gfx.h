@@ -173,6 +173,7 @@ typedef enum gfx_filter {
     GFX_FILTER_LINEAR,
     GFX_FILTER_NEAREST_MIP,
     GFX_FILTER_LINEAR_MIP,   // a photograph: smooth, with its smaller copies, and sharp seen aslant
+    GFX_FILTER_PIXELS,       // pixels as they are from near; from far two smaller copies, no more: in a third its patches would run into one another
 } gfx_filter;
 
 gfx_texture gfx_texture_create(const void *pixels, int w, int h, gfx_pixel_format fmt,

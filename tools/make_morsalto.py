@@ -4,32 +4,38 @@ sails (vele), guns (cannoni), engines and propellers (motori), figurehead (prua)
 three levels, morsalto_<part>_<level>. And, of the same first level in cubes twice as big and burnt colours, a wreck
 (relitto) and its torn rigging (relitto_vele).
 
-    tools/make_morsalto.py [where to write [vele 3]]            (needs Python, numpy and PIL; all of it: a minute)
+    tools/make_morsalto.py [where to write [vele 3]]            (needs Python, numpy and PIL; all of it: two minutes)
+
+There is one ship, the same in the Shoal, in the last battle and in the add-on: made here, copied by
+tools/share_models.py, and to ../CubesAndPortals-addons/morsalto by hand. She is steered from ONE place, astern on the
+cabin's roof (POOP up, WHEEL and HELM ahead), whatever her parts: a stair goes up to it on each side.
 
 Cubes of an eighth of a node. All parts are cut out of ONE lattice: a cube belongs to one part only, whatever the levels
 of the others (OWNS), so that no two faces of hers ever lie in one another -- which flickered. In what is written her
 middle is 0, her bow to -z, her right to +x, her keel at 0 and her deck DECK up. What stands on the deck (masts, wheel,
-barrels, hatch, cabin) is where the add-on's morsalto/init.luau and layout.luau have it: move it there too.
+stairs, barrels, hatch, cabin) is where the add-on's morsalto/init.luau and layout.luau have it: move it there too.
 
 In here: a ahead, r to her right, z up, in nodes."""
-import json
 import math
 import multiprocessing
 import os
 import sys
 
 import numpy as np
-from PIL import Image
+
+import cubes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(HERE), "games", "secca", "mods", "secca")
 H = .125
 PX = 2
 DECK = 4.0
+POOP = 7.5                                 # the cabin's roof, which is the deck she is steered from
+WHEEL, HELM = -11.0, -11.44                # how far ahead her wheel is, and whoever has it: the mods have the same
+STAIR = (1.75, 3.0)                        # the stairs, from their inner side to the bulwark: six steps of half a node
 LO = np.array((-17.0, -9.0, -3.5))
 HI = np.array((21.5, 9.0, 25.0))
 N = tuple(int(round(v)) for v in (HI - LO) / H)
-NOI = np.random.default_rng(3).random((64, 64, 64))
 PAL = {
     "plank0": (128, 86, 52), "plank1": (112, 73, 43), "plank2": (142, 98, 61), "plank3": (98, 64, 39), "low0": (80, 54, 36), "low1": (70, 46, 30), "low2": (91, 62, 41),
     "deck0": (166, 126, 80), "deck1": (152, 114, 71), "deck2": (178, 138, 91), "deck3": (141, 104, 64), "caulk": (92, 66, 43), "beam": (76, 49, 31), "beam2": (63, 41, 27),
@@ -48,8 +54,7 @@ RGB = np.array([(0, 0, 0)] + [PAL[n] for n in NAMES], float)
 GLOWS = [IX[n] for n in GLOW]
 
 
-def noise(i, j, k):
-    return NOI[np.mod(i, 64), np.mod(j, 64), np.mod(k, 64)]
+noise = cubes.noise
 
 
 def clamp(v, a=0., b=1.):
@@ -272,6 +277,7 @@ def scafo(level):
     for n in np.arange(1.87, 3.2, .375):
         p.box((n, n + H), (-.75, .75), (DECK + .13, DECK + .25), "rail")
     wheel(p, level)
+    stairs(p, level)
     for a, r, m in ((6.75, 2.25, 0), (5.75, -2.25, 0), (-4.25, -2.25, 0)):
         p.bar((a, r, DECK + .1), (a, r, DECK + .62), .36, .5, "plank2", ends=False)
         p.bar((a, r, DECK + .62), (a, r, DECK + 1.13), .5, .38, "plank2", ends=False)
@@ -292,11 +298,11 @@ def scafo(level):
     for s in (1, -1):                                                             # shot in a rack by the hatch
         for n in range(4):
             p.bar((1.7 + n * .5, s * 1.3, DECK + .13), (1.7 + n * .5, s * 1.3, DECK + .14), .17, .17, "iron3")
-    p.box((-9.1, -8.4), (1.6, 2.7), (DECK, DECK + .5), "plank1")                  # a chest by the cabin
-    p.box((-9.1, -8.4), (1.6, 2.7), (DECK + .5, DECK + .75), "plank0")
-    p.box((-9.1, -8.3), (1.75, 1.87), (DECK, DECK + .75), "iron")
-    p.box((-9.1, -8.3), (2.5, 2.62), (DECK, DECK + .75), "iron")
-    p.box((-8.4, -8.3), (2.06, 2.31), (DECK + .37, DECK + .62), "gold")
+    p.box((-9.1, -8.4), (1.9, 2.8), (DECK, DECK + .5), "plank1")                  # a chest by the cabin, under the stair
+    p.box((-9.1, -8.4), (1.9, 2.8), (DECK + .5, DECK + .75), "plank0")
+    p.box((-9.1, -8.3), (2.0, 2.12), (DECK, DECK + .75), "iron")
+    p.box((-9.1, -8.3), (2.6, 2.72), (DECK, DECK + .75), "iron")
+    p.box((-8.4, -8.3), (2.25, 2.5), (DECK + .37, DECK + .62), "gold")
     if level == 2:                                                                # shod with iron: a belt of plates, riveted, and corners of brass
         belt = (Z > 1.5) & (Z < 1.75) | (Z > 3.05) & (Z < 3.65)
         plate = belt & (np.abs(R) >= W) & (np.abs(R) < W + .13) & (W > .4) & (A > -12.6) & (A < 11.6) & (g == 0)
@@ -320,24 +326,54 @@ def scafo(level):
     return p
 
 
-def wheel(p, level):
-    # On the cabin's roof, where whoever steers is seen from astern and sees over the waist.
-    a, z = -10.4, 7.7
-    p.box((a + .14, a + .64), (-.25, .25), (z, z + .75), "beam")
-    p.box((a + .24, a + .54), (-.13, .13), (z + .75, z + 1.5), "beam")
-    at = (a, 0, z + 1.45)
+def spokes(p, at, level):
     p.ring(at, 0, .62, .09, .08, "rail" if level < 3 else "gold")
     for n in range(8):
         o = n * math.tau / 8
         p.rope(at, (at[0], at[1] + .95 * math.cos(o), at[2] + .95 * math.sin(o)), "gold" if n % 2 else "brass", only=False)
     p.disc(at, 0, .2, .13, "brass")
-    p.box((a + .1, a + .6), (1.2, 1.7), (z, z + .75), "plank1")                   # the binnacle, its needle lit
-    p.box((a + .1, a + .6), (1.2, 1.7), (z + .75, z + .87), "brass")
-    p.box((a + .23, a + .48), (1.32, 1.57), (z + .87, z + 1.), "core" if level > 1 else "glass")
-    for r in (2.4, 2.86):                                                         # the ladder up to it, by the door
-        p.box((-9.1, -8.98), (r, r + .1), (DECK, z + .3), "beam")
-    for n in range(9):
-        p.box((-9.1, -9.0), (2.4, 2.96), (DECK + .3 + n * .4, DECK + .4 + n * .4), "rail")
+
+
+def wheel(p, level):
+    """On the cabin's roof, where whoever steers is seen from astern and sees over the waist."""
+    a, z = WHEEL, POOP
+    p.box((a + .14, a + .64), (-.25, .25), (z, z + .75), "beam")
+    p.box((a + .24, a + .54), (-.13, .13), (z + .75, z + 1.5), "beam")
+    spokes(p, (a, 0, z + 1.45), level)
+    p.box((a - .13, a + .37), (1.2, 1.7), (z, z + .75), "plank1" if level < 3 else "dark1")       # the binnacle, its needle lit
+    p.box((a - .13, a + .37), (1.2, 1.7), (z + .75, z + .87), "brass")
+    p.box((a, a + .25), (1.32, 1.57), (z + .87, z + 1.), "core" if level > 1 else "glass")
+    p.box((a - .88, a - .13), (-.75, .75), (z, z + H), "beam")                                    # a grating to stand on
+    for n in range(5):
+        p.box((a - .75, a - .25), (-.63 + n * .25, -.5 + n * .25), (z, z + H), "deck2")
+
+
+def stairs(p, level):
+    """From the deck up to the wheel, one on each side of the door: the same steps layout.luau and morsalto/init.luau have solid."""
+    tread, nose = ("deck0", "deck2"), {1: "deck3", 2: "brass", 3: "core"}[level]
+    shine = {1: "rail", 2: "brass2", 3: "gold"}[level]
+    r0, r1 = STAIR
+    for s in (1, -1):
+        def across(a, b):
+            return tuple(sorted((s * a, s * b)))
+        p.box((-9.25, -5.62), across(r0, r1), (DECK + .13, POOP + 1.0), None)                   # nothing else is in the way
+        for n in range(1, 7):
+            top, a = DECK + .5 * n, -5.75 - .5 * n
+            p.box((a - .5, a), across(r0, r1), (top - .13, top), tread[n % 2])
+            p.box((a - .12, a), across(r0, r1), (top - .13, top), nose)
+            p.box((a - .25, a - .12), across(r0, r1), (top - .5, top - .13), "low1" if level < 3 else "dark1")
+        for i in range(cell(-9.25, 0), cell(-6.12, 0)):                                         # what carries them, at each side
+            a = LO[0] + (i + .5) * H
+            up = DECK - 5.75 - a
+            for r in (r0 - .13, r1 - .13):
+                p.box((a - .06, a + .06), across(r, r + .13), (max(DECK, up - .72), up - .05), "beam")
+        for r in (r0 - .13, r1 - .13):                                                          # hand rails
+            for n in (1, 3, 5):
+                top, a = DECK + .5 * n, -6.0 - .5 * n
+                p.box((a - .06, a + .07), across(r, r + .13), (top, top + .95), "rail")
+            p.bar((-6.3, s * (r + .06), DECK + 1.5), (-9.3, s * (r + .06), POOP + .85), .1, .1, shine, square=True)
+            p.box((-6.45, -6.2), across(r - .06, r + .19), (DECK, DECK + 1.62), "beam")         # the post at its foot, with a knob
+            p.disc((-6.32, s * (r + .06), DECK + 1.72), 2, .16, .1, shine)
 
 
 # ---------------------------------------------------------------- masts and sails
@@ -390,7 +426,7 @@ def sail(p, a, z, half, belly, level, salt, phase, swing):
     p.fixed()
     for s in (1, -1):                                                             # the yard, its irons, its footrope, and a sheet at each clew
         p.bar((a, 0, z[1] + .28), (a, s * (half[1] + .75), z[1] + .28), .2, .11, "yard")
-        for n in np.arange(.8, half[1], 1.1):
+        for n in np.arange(.8, half[1], 1.1 if level == 1 else 1.6):
             p.ring((a, s * n, z[1] + .28), 1, .19, .07, .07, "rope" if level < 3 else "gold")
         if level == 1:
             p.rope((a - .25, s * .4, z[1] + .1), (a - .25, s * (half[1] + .5), z[1] + .1), "rope", sag=.45)
@@ -436,7 +472,7 @@ def vele(level):
     for n, (a, top) in enumerate(MASTS):
         p.bar((a, 0, DECK - .1), (a, 0, top), .45, .2, wood, ends=False)
         p.bar((a, 0, DECK), (a, 0, DECK + .3), .62, .55, "beam2", ends=False)
-        for z in np.arange(DECK + 1.1, top - 1, 1.6):                             # hoops
+        for z in np.arange(DECK + 1.1, top - 1, 1.6 if level == 1 else 2.4):       # hoops
             t = (z - DECK) / (top - DECK)
             p.ring((a, 0, z), 2, lerp(.45, .2, t) + .03, .09, .1, {1: "rope", 2: "brass", 3: "gold"}[level])
         p.bar((a, 0, top), (a, 0, top + .25), .22, .22, "gold", ends=False)
@@ -455,8 +491,8 @@ def vele(level):
     for n, (a, z, half, belly) in enumerate(square):
         sail(p, a, z, half, belly, level, 20 + n, (0., .7, 1.9, 2.7)[n], (2.4, 3.2, 2.2, 3.0)[n])
     if level > 1:                                                                 # one more on each, higher: more sail to go faster
-        sail(p, 6.0, (19.0, 20.6), (2.1, 1.5), .5 if level == 2 else .3, level, 30, 1.4, 3.4)
-        sail(p, -1.0, (20.9, 22.9), (2.2, 1.5), .5 if level == 2 else .3, level, 31, 3.3, 3.4)
+        sail(p, 6.0, (19.0, 20.6), (2.1, 1.5), .3, level, 30, 1.4, 3.4)
+        sail(p, -1.0, (20.9, 22.9), (2.2, 1.5), .3, level, 31, 3.3, 3.4)
     # The bowsprit and its stay sails; the spanker, on its slanted yard astern.
     p.bar((11.3, 0, 5.0), (19.6, 0, 10.0), .3, .13, wood)
     for t in (.3, .55, .8) if level < 3 else ():
@@ -496,33 +532,56 @@ def vele(level):
             d = [-q for q in d] if sum(d) < 0 else d
             return min(d) if min(d) > 0 else None
         return f
-    flat((19.0, 0, 9.9), (-13.0, 0, 9.6), 1.2, 3.0, tri(((18.3, 10.2), (7.4, 17.6), (7.9, 8.4))), 5)
-    if level > 1:
-        flat((19.4, 0, 10.8), (-12.4, 0, 9.4), 2.1, 3.0, tri(((19.4, 10.8), (7.0, 20.2), (7.4, 18.0))), 6)
-    p.bar((-7.6, 0, 10.0), (-11.9, 0, 15.2), .16, .1, "yard")
-    p.bar((-7.6, 0, 9.1), (-12.4, 0, 10.2), .16, .1, "yard")
+
+    def jib(low, high, tack, clew, end, salt, rail=True):
+        """A sail hung by rings a hand under its stay (low to high), from `tack` back to 7.4; a line from its
+        fore corner to the bowsprit at `end`, a sheet each side from its after one down to the rail, or one to
+        the stay below (a model holds 16384 faces, and a slanting rope is all faces)."""
+        up = (high[1] - low[1]) / (high[0] - low[0])
+        z = lambda a: low[1] + (a - low[0]) * up - .32
+        body = tri(((low[0] - .5, z(low[0] - .5)), (7.4, z(7.4)), clew))
+
+        def inside(a, zz):
+            e = body(a, zz)
+            return None if e is None or a > tack else min(e, tack - a + .01)     # no farther out than it is a cell or two high
+        p.rope((low[0], 0, low[1]), (high[0], 0, high[1]))
+        flat((low[0], 0, low[1]), (high[0] - low[0], 0, high[1] - low[1]), 1.2, 3.0, inside, salt)
+        for a in np.arange(7.9, tack, 1.7):
+            p.box((a - .07, a + .07), (-.09, .16), (z(a) - .06, z(a) + .42), {1: "rope", 2: "brass", 3: "gold"}[level])
+        p.rope((tack - .1, 0, z(tack) - .1), (end[0], 0, end[1]))
+        for s in (1, -1) if rail else ():
+            p.rope((clew[0], s * .06, clew[1] + .1), (7.7, s * (one_wide(7.7, 3.9) - .1), 5.05), "rope", sag=.25)
+        if not rail:
+            p.rope((clew[0], 0, clew[1] + .1), (clew[0], 0, clew[1] - 1.0))
+    if level == 1:
+        jib((19.5, 10.2), (5.5, 20.4), 18.2, (7.9, 8.4), (18.3, 9.2), 5)
+    else:                                                                         # two, each on its own
+        jib((17.3, 8.75), (5.5, 17.4), 16.0, (7.9, 8.4), (16.3, 8.0), 5)
+        jib((19.5, 10.2), (5.5, 20.4), 17.2, (7.6, 16.9), (18.6, 9.4), 6, rail=False)
+    # Over the head of whoever steers.
+    p.bar((-7.6, 0, 10.6), (-11.8, 0, 15.2), .16, .1, "yard")
+    p.bar((-7.6, 0, 9.8), (-12.1, 0, 10.8), .16, .1, "yard")
 
     def spanker(a, z):
         if a > -7.75 or a < -11.9:
             return None
         t = (-7.6 - a) / 4.4
-        low, high = 9.35 + 1.05 * t, 9.9 + 4.9 * t
+        low, high = 10.05 + .98 * t, 10.5 + 4.6 * t
         return min(z - low, high - z, a + 11.95) if low < z < high else None
-    flat((-7.6, 0, 9.4), (0, 0, 1), 3.4, 3.0, spanker, 7)
+    flat((-7.6, 0, 10.0), (0, 0, 1), 3.4, 3.0, spanker, 7)
     # What holds the masts: stays along her, shrouds down to boards outside the rail, with steps across.
-    p.rope((19.5, 0, 10.2), (5.5, 0, 20.4))
     p.rope((5.3, 0, 20.4), (-1.4, 0, 22.6))
     p.rope((-1.8, 0, 21.0), (-7.2, 0, 16.2))
     p.rope((19.4, 0, 9.7), (14.8, 0, 6.6))
-    for a, top, back in ((5.5, 12.4, 1.2), (-1.5, 13.4, 1.6), (-7.25, 13.0, 1.0)):
+    for a, top, back in ((5.5, 12.4, 1.2), (-1.5, 13.4, 1.6), (-7.25, 13.0, -2.0)):              # the last mast's lead ahead: beside it are the stairs
         for s in (1, -1):
-            feet = [a - back + n * .93 for n in range(3)]
+            feet = [a - back + n * .93 for n in range(2 if level == 2 and a < -5 else 3)]     # level 2 is at the faces' limit
             w = max(one_wide(f, 3.9) for f in feet) + .55
             p.box((feet[0] - .3, feet[-1] + .3), tuple(sorted((s * (w - .38), s * (w + .12)))), (3.95, 4.12), "beam")
             for f in feet:
                 p.box((f - .06, f + .06), tuple(sorted((s * w, s * (w + H)))), (4.12, 4.6), "iron")
                 p.rope((f, s * (w + .06), 4.6), (a + (f - a) * .1, s * .5, top), "rope")
-            for z in np.arange(5.4, top - .6, (1.0, 1.6, 2.4)[level - 1]):
+            for z in np.arange(5.4, top - .6, (1.0, 2.4, 2.4)[level - 1]):
                 t = (z - 4.6) / (top - 4.6)
                 r = lerp(w + .06, .5, t)
                 p.rope((lerp(feet[0], a + (feet[0] - a) * .1, t), s * r, z), (lerp(feet[-1], a + (feet[-1] - a) * .1, t), s * r, z), "rope2", only=False)
@@ -568,12 +627,11 @@ def cannoni(level):
                     p.rope(c(-.3, d, e), c(1.3, d * .75, e * .75), "iron3")
                 p.bar(c(1.7), c(2.1), .2, .05, "core2")
     p.fixed()
-    # Two swivel guns on the rail forward, two more astern of the second level.
-    spots = [(8.6, 1)] + ([(-8.4, 1)] if level > 1 else [])
-    for a, _ in spots:
+    # Two swivel guns on the rail forward, two more astern of the second level, on the rail about the wheel.
+    for a in (8.6, -11.9)[:1 if level == 1 else 2]:
         for s in (1, -1):
-            w = one_wide(a, DECK + .5) - .12
-            z = float(rim(np.array(a))) + .06
+            w = one_wide(a, DECK + .5) - .12 if a > 0 else 3.05
+            z = float(rim(np.array(a))) + .06 if a > 0 else POOP + .86
             m = {1: "iron", 2: "brass", 3: "gold"}[level]
             p.box((a - .06, a + .06), tuple(sorted((s * (w - .06), s * (w + .07)))), (z, z + .37), "iron3")
             p.bar((a - .1, s * (w - .5), z + .47), (a + .1, s * (w + .9), z + .47), .15, .1, m)
@@ -804,26 +862,31 @@ def cabina(level):
     p.both((-9.35, -9.15), (.75, .9), (DECK, 6.4), shine)
     p.box((-9.35, -9.15), (-.9, .9), (6.25, 6.4), shine)
     p.box((-9.2, -9.05), (.4, .55), (5.0, 5.15), shine)
-    p.both((-9.35, -9.2), (1.35, 2.3), (5.1, 6.2), shine)
-    p.both((-9.32, -9.18), (1.47, 2.18), (5.22, 6.08), "glass")
-    p.both((-9.32, -9.16), (1.76, 1.89), (5.22, 6.08), "beam")
-    # The roof: tiles hanging out all round, a deck, a rail.
-    tile = (Z > 6.9) & (Z < 7.6) & (np.abs(R) < 3.55 - (Z - 6.9) * .7) & (A > -14.2 + (Z - 6.9) * .7) & (A < -8.7 - (Z - 6.9) * .7)
-    tile &= ~((np.abs(R) < 2.9) & (A > -13.4) & (A < -9.5) & (Z < 7.4))
+    p.both((-9.35, -9.2), (1.1, 1.85), (5.1, 6.2), shine)
+    p.both((-9.32, -9.18), (1.22, 1.73), (5.22, 6.08), "glass")
+    p.both((-9.32, -9.16), (1.42, 1.54), (5.22, 6.08), "beam")
+    # The roof: tiles hanging out all round; on it the deck she is steered from, its rail open where the stairs come up.
+    tile = (Z > 6.9) & (Z < 7.4) & (np.abs(R) < 3.6 - (Z - 6.9) * .7) & (A > -14.2 + (Z - 6.9) * .7) & (A < -8.7 - (Z - 6.9) * .7)
+    tile &= ~((np.abs(R) < 2.9) & (A > -13.4) & (A < -9.5) & (Z < 7.25))
+    tile &= ~((np.abs(R) > STAIR[0] - .15) & (A > -9.25))
     g[tile] = np.where((J // 2 + I // 2) % 2 == 0, IX["roof" if level < 3 else "cloth0"], IX["roof2" if level < 3 else "cloth1"])[tile]
-    p.box((-13.7, -9.2), (-3.0, 3.0), (7.55, 7.7), "deck1")
-    top = (np.abs(Z - 7.63) < .08) & (np.abs(R) < 3) & (A > -13.7) & (A < -9.2)
-    deck, _ = tones(J // 2 + 30, 16, ("deck0", "deck1", "deck2"), 31)
-    g[top] = deck[top]
-    for a in np.arange(-13.6, -9.2, .5):
-        p.both((a, a + H), (2.8, 2.93), (7.7, 8.4), "rail")
-    for r in np.arange(-2.6, 2.7, .5):
-        p.box((-13.65, -13.52), (r, r + H), (7.7, 8.4), "rail")
-        p.box((-9.4, -9.27), (r, r + H), (7.7, 8.4), "rail")
-    for a in ((-13.7, -13.47), (-9.45, -9.22)):
-        p.box(a, (-2.98, 2.98), (8.4, 8.55), "rail")
-    p.both((-13.7, -9.22), (2.75, 2.98), (8.4, 8.55), "rail")
-    p.both((-13.75, -13.45), (2.73, 3.0), (7.7, 8.8), shine)
+    top = (Z > POOP - .25) & (Z < POOP) & (np.abs(R) < 3.13) & (A > -13.75) & (A < -9.25)
+    deck, ends_ = tones(J // 2 + 30, 16, ("deck0", "deck1", "deck2"), 31)
+    g[top] = np.where(ends_, IX["deck3"], deck)[top]
+    lip = top & ((np.abs(R) > 3.0) | (A < -13.62) | (A > -9.38))
+    g[lip] = IX["beam" if level < 3 else "gold2"]
+    side, bow = 3.0, STAIR[0]
+    for a in np.arange(-13.5, -9.4, .5):
+        p.both((a, a + H), (side, side + H), (POOP, POOP + .7), "rail")
+    for r in np.arange(-2.75, 2.8, .5):
+        p.box((-13.62, -13.5), (r, r + H), (POOP, POOP + .7), "rail")
+    for r in np.arange(-1.75, 1.8, .5):
+        p.box((-9.5, -9.38), (r, r + H), (POOP, POOP + .7), "rail")
+    p.box((-13.75, -13.5), (-side - H, side + H), (POOP + .7, POOP + .85), "rail")
+    p.box((-9.5, -9.25), (-bow, bow), (POOP + .7, POOP + .85), "rail")
+    p.both((-13.75, -9.25), (side - H, side + H), (POOP + .7, POOP + .85), "rail")
+    for a, r in ((-13.75, side - H), (-9.5, side - H), (-9.5, bow - .25)):                      # posts at the corners and by the stairs
+        p.both((a, a + .25), (r, r + .25), (POOP, POOP + 1.1), shine)
 
     def lantern(a, r, z, tall):
         p.box((a - .12, a + .13), (r - .12, r + .13), (z, z + tall), "iron")
@@ -834,18 +897,19 @@ def cabina(level):
             p.rope((a + .47 * math.cos(o), r + .47 * math.sin(o), z + tall + .1), (a + .47 * math.cos(o), r + .47 * math.sin(o), z + tall + 1.2), "brass2", only=None)
         p.bar((a, r, z + tall + 1.2), (a, r, z + tall + 1.7), .58, .1, "brass" if level < 3 else "gold", ends=False)
     if level < 3:
-        lantern(-13.9, 0, 7.7, 1.9)
+        lantern(-13.9, 0, POOP, 1.9)
     if level > 1:
-        lantern(-13.9, 2.7, 8.0, .9)
-        lantern(-13.9, -2.7, 8.0, .9)
-        p.box((-11.4, -10.9), (-.25, .25), (7.7, 8.7), "beam")                     # a spyglass on a post
-        p.bar((-12.2, 0, 8.7), (-10.4, 0, 9.35), .2, .28, "brass")
-        p.bar((-10.5, 0, 9.3), (-9.9, 0, 9.5), .34, .34, "brass3", ends=False)
-        p.disc((-9.9, 0, 9.52), 0, .25, .08, "core")
-        p.ring((-11.1, 0, 9.05), 0, .28, .08, .1, "iron3")
+        lantern(-13.9, 2.7, POOP + .3, .9)
+        lantern(-13.9, -2.7, POOP + .3, .9)
+        a, r = -10.3, -1.35                                                        # a spyglass on a post, in the corner by the port stair
+        p.box((a - .19, a + .19), (r - .19, r + .19), (POOP, POOP + .9), "beam" if level < 3 else "dark1")
+        p.bar((a - .85, r, POOP + 1.0), (a + .45, r, POOP + 1.45), .14, .2, "brass" if level < 3 else "gold")
+        p.bar((a + .4, r, POOP + 1.43), (a + .85, r, POOP + 1.58), .25, .25, "brass3", ends=False)
+        p.disc((a + .85, r, POOP + 1.59), 0, .18, .08, "core")
+        p.ring((a, r, POOP + 1.28), 0, .24, .08, .1, "iron3")
     if level == 3:                                                                # a star of crystal in rings of gold
         c = (-13.9, 0, 11.0)
-        p.bar((-13.9, 0, 7.7), (-13.9, 0, 10.0), .2, .12, "gold2")
+        p.bar((-13.9, 0, POOP), (-13.9, 0, 10.0), .2, .12, "gold2")
         p.bar(c, c, .5, .5, "core2")
         for n in range(3):
             p.ring(c, n, 1.05 + n * .14, .08, .08, "gold")
@@ -871,170 +935,16 @@ def fleet():
 
 
 # ---------------------------------------------------------------- to a model
-def quads(g, bones, about, h):
-    """The faces that show, side by side in one plane made one: axis, way, at, a, b, w, h, glowing, bone, colours, shades."""
-    pad = 2
-    hit = np.argwhere(g > 0)
-    lo, hi = hit.min(0), hit.max(0) + 1
-    s = tuple(slice(a, b) for a, b in zip(lo, hi))
-    g, bones, about = (np.pad(v[s], pad) for v in (g, bones, about))
-    air = (about == 0) & (g == 0)
-    out = []
-    for axis in range(3):
-        u, v = (axis + 1) % 3, (axis + 2) % 3
-        for way in (1, -1):
-            near, near_b = np.roll(g, -way, axis), np.roll(bones, -way, axis)
-            open_ = (g > 0) & ((near == 0) | (near_b != bones))                   # what moves leaves a hole: its neighbour has a face there
-            ahead = ~np.roll(air, -way, axis)
-            crowd = np.zeros(g.shape, np.float32)
-            for du in (-1, 0, 1):
-                for dv in (-1, 0, 1):
-                    crowd += np.roll(np.roll(ahead, du, u), dv, v)
-            crowd += np.roll(ahead, -way, axis) + np.roll(ahead, -2 * way, axis)
-            shade = 1 - .5 * np.minimum(crowd / 8, 1)
-            for at in np.unique(np.nonzero(open_)[axis]):
-                mask, cols, sh, bs = (np.take(t, at, axis) for t in (open_, g, shade, bones))
-                if axis == 1:
-                    mask, cols, sh, bs = mask.T.copy(), cols.T, sh.T, bs.T
-                kind = np.isin(cols, GLOWS) * 1 + bs.astype(int) * 2
-                for a, b in np.argwhere(mask):
-                    if not mask[a, b]:
-                        continue
-                    k = kind[a, b]
-                    d = 1
-                    while d < 60 and mask[a, b + d] and kind[a, b + d] == k:
-                        d += 1
-                    w = 1
-                    while w < 60 and mask[a + w, b:b + d].all() and (kind[a + w, b:b + d] == k).all():
-                        w += 1
-                    out.append((axis, way, at - pad, a - pad, b - pad, w, d, bool(k & 1), k >> 1, cols[a:a + w, b:b + d].copy(), sh[a:a + w, b:b + d].copy()))
-                    mask[a:a + w, b:b + d] = False
-    return out, LO + lo * h
-
-
-SPIN, WIND, KICK = 4 / 3, 6.0, 1.1                                                # how long each clip lasts
-
-
-def turned(along, angle):
-    n = math.sqrt(sum(v * v for v in along))
-    return [v / n * math.sin(angle / 2) for v in along] + [math.cos(angle / 2)]
-
-
-def model(v):
-    """a, r, z as the model has them: its right, up, astern."""
-    return (v[1], v[2], -v[0])
+KINDS = {IX[n]: cubes.PLAIN for n in NAMES}
+for names, kind in ((("plank0", "plank1", "plank2", "plank3", "low0", "low1", "low2", "dark0", "dark1", "dark2"), cubes.boards(0, 3)), (("deck0", "deck1", "deck2", "deck3"), cubes.boards(0, 2)),
+                    (("roof", "roof2", "lid", "lid2"), cubes.boards(0, 2)), (("beam", "beam2", "rail", "door", "yard", "patch2"), cubes.boards(0)), (("mast", "mast2"), cubes.boards(2)),
+                    (("sail0", "sail1", "sail2", "seam", "sew0", "sew1", "sew2", "sew3", "red", "red2", "clean0", "clean1", "cloth0", "cloth1", "cloth2", "black", "cap"), cubes.CLOTH),
+                    (("gold", "gold2", "iron", "iron2", "iron3", "patch", "brass", "brass2", "brass3"), cubes.METAL), (("bone", "bone2", "bone3"), cubes.BONE), (("moss", "rope", "rope2", "caulk"), cubes.ROUGH)):
+    KINDS.update({IX[n]: kind for n in names})
 
 
 def write(stem, g, bones, moving, about, h=H, rgb=RGB):
-    qs, origin = quads(g, bones, about, h)
-    assert len(qs) * 4 <= 65535, (stem, len(qs))                                  # the game draws no model with more vertices
-    size = 1024 if len(qs) > 3000 else 512
-    order = sorted(range(len(qs)), key=lambda n: (-qs[n][6], -qs[n][5]))
-    places, x, y, tall = {}, 0, 0, 0
-    for n in order:
-        w, d = qs[n][5] * PX + 2, qs[n][6] * PX + 2
-        if x + w > size:
-            x, y, tall = 0, y + tall, 0
-        places[n] = (x, y)
-        x, tall = x + w, max(tall, d)
-    im = np.zeros((y + tall, size, 3), np.uint8)
-    rnd = np.random.default_rng(5)
-    for n, (px, py) in places.items():
-        *_, w, d, lit, _, cols, sh = qs[n]
-        c = rgb[cols]
-        k = np.ones(sh.shape) if lit else sh * (.93 + .14 * rnd.random(sh.shape))
-        big = np.repeat(np.repeat(c * k[..., None], PX, 0), PX, 1)
-        if not lit:
-            big[::PX, :] *= .93
-            big[:, ::PX] *= .93
-        big = np.pad(np.clip(big, 0, 255).astype(np.uint8), ((1, 1), (1, 1), (0, 0)), mode="edge")
-        im[py:py + d * PX + 2, px:px + w * PX + 2] = big.transpose(1, 0, 2)
-    Image.fromarray(im).quantize(256, dither=0).save(os.path.join(OUT, stem + ".png"))
-    height, width = im.shape[:2]
-    bins, views, accessors = [bytearray()], [], []
-
-    def new(raw, kind, typ, count, stride=0, **more):
-        if len(bins[-1]) + len(raw) + 4 > 1000 * 1000:                            # the game serves no file over a megabyte
-            bins.append(bytearray())
-        data = bins[-1]
-        data.extend(bytes(-len(data) % 4))
-        views.append({"buffer": len(bins) - 1, "byteOffset": len(data), "byteLength": len(raw), **({"byteStride": stride} if stride else {})})
-        data.extend(raw)
-        more.update({"normalized": True} if stride else {})
-        accessors.append({"bufferView": len(views) - 1, "componentType": kind, "type": typ, "count": count, **more})
-        return len(accessors) - 1
-
-    def floats(v, typ, **more):
-        v = np.array(v, np.float32)
-        return new(v.tobytes(), 5126, typ, len(v), **more)
-    prims, materials = [], []
-    for lit in (False, True):
-        some = [n for n, q in enumerate(qs) if q[7] == lit]
-        for part in range(0, len(some), 12000):
-            pos, nrm, uv, idx, joint = [], [], [], [], []
-            for n in some[part:part + 12000]:
-                axis, way, at, a, b, w, d, _, bone, _, _ = qs[n]
-                px, py = places[n]
-                first = len(pos)
-                corners = [((a, b), (0, 0)), ((a + w, b), (w, 0)), ((a + w, b + d), (w, d)), ((a, b + d), (0, d))]
-                for (p, q), (s, t) in corners if way < 0 else corners[::-1]:      # r is to the right: the other hand from a, left, z
-                    c, e = [0, 0, 0], [0, 0, 0]
-                    c[axis], c[(axis + 1) % 3], c[(axis + 2) % 3] = at + (way > 0), p, q
-                    e[axis] = way
-                    pos.append(model(origin + np.array(c) * h))
-                    nrm.append(model(e))
-                    uv.append(((px + 1 + s * PX) / width, (py + 1 + t * PX) / height))
-                    joint.append((bone, 0, 0, 0))
-                idx += [first, first + 1, first + 2, first, first + 2, first + 3]
-            v = np.array(pos, np.float32)
-            att = {"POSITION": floats(pos, "VEC3", min=v.min(0).tolist(), max=v.max(0).tolist()), "NORMAL": new((np.pad(np.array(nrm), ((0, 0), (0, 1))) * 127).astype(np.int8).tobytes(), 5120, "VEC3", len(pos), stride=4),
-                   "TEXCOORD_0": new(np.round(np.array(uv) * 65535).astype(np.uint16).tobytes(), 5123, "VEC2", len(pos), normalized=True)}
-            if moving:
-                att["JOINTS_0"] = new(np.array(joint, np.uint8).tobytes(), 5121, "VEC4", len(pos))
-                att["WEIGHTS_0"] = new(np.array([(255, 0, 0, 0)] * len(pos), np.uint8).tobytes(), 5121, "VEC4", len(pos), normalized=True)
-            prims.append({"attributes": att, "indices": new(np.array(idx, np.uint16).tobytes(), 5123, "SCALAR", len(idx)), "material": int(lit)})
-        materials.append({"name": stem + ("_glow" if lit else "_cubes"), "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": .9},
-                          **({"emissiveFactor": [1, 1, 1], "emissiveTexture": {"index": 0}} if lit else {})})
-    doc = {"asset": {"version": "2.0", "generator": "make_morsalto.py"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"name": stem, "mesh": 0}],
-           "meshes": [{"primitives": prims}], "materials": materials, "textures": [{"source": 0, "sampler": 0}], "images": [{"uri": stem + ".png"}],
-           "samplers": [{"magFilter": 9728, "minFilter": 9728, "wrapS": 33071, "wrapT": 33071}]}
-    if moving:
-        # A joint each, at the place it turns about; one clip, "idle", and for what slides another, "fire".
-        doc["nodes"] = [{"name": stem, "mesh": 0, "skin": 0}, {"name": "root"}]
-        doc["scenes"] = [{"nodes": [0, 1]}]
-        rest = [np.eye(4).T.ravel()]
-        clips = {"idle": ([], []), "fire": ([], [])}
-
-        def channel(clip, times, values, path, typ, node):
-            samplers, channels = clips[clip]
-            t = floats(times, "SCALAR", min=[float(min(times))], max=[float(max(times))])
-            samplers.append({"input": t, "output": floats(values, typ), "interpolation": "LINEAR"})
-            channels.append({"sampler": len(samplers) - 1, "target": {"node": node, "path": path}})
-        for n, (at, along, turns, slides) in enumerate(moving):
-            node = n + 2
-            here = model(at)
-            doc["nodes"].append({"name": f"b{n + 1}", "translation": list(map(float, here))})
-            back = np.eye(4)
-            back[:3, 3] = -np.array(here)
-            rest.append(back.T.ravel())
-            way = model(along)
-            if turns and turns[0] == "spin":
-                channel("idle", [SPIN * k / 12 for k in range(13)], [turned(way, turns[1] * k / 12 * math.tau) for k in range(13)], "rotation", "VEC4", node)
-            elif turns:
-                angles = [math.radians(turns[0]) * (math.sin(k / 24 * math.tau + turns[1]) + .35 * math.sin(2 * (k / 24 * math.tau + turns[1]) + 1)) for k in range(25)]
-                channel("idle", [WIND * k / 24 for k in range(25)], [turned(way, o) for o in angles], "rotation", "VEC4", node)
-            if slides:
-                channel("fire", [0, .05, .25, KICK], [[c + slides * k * w for c, w in zip(here, way)] for k in (0, 1, .85, 0)], "translation", "VEC3", node)
-                channel("idle", [0, 1], [list(here)] * 2, "translation", "VEC3", node)
-        doc["nodes"][1]["children"] = list(range(2, len(moving) + 2))
-        doc["skins"] = [{"joints": list(range(1, len(moving) + 2)), "skeleton": 1, "inverseBindMatrices": floats(rest, "MAT4")}]
-        doc["animations"] = [{"name": n, "samplers": s, "channels": c} for n, (s, c) in clips.items() if c]
-    names = [stem + ("" if n == 0 else f"_{n + 1}") + ".bin" for n in range(len(bins))]
-    for name, data in zip(names, bins):
-        open(os.path.join(OUT, name), "wb").write(data)
-    doc.update(buffers=[{"uri": n, "byteLength": len(d)} for n, d in zip(names, bins)], bufferViews=views, accessors=accessors)
-    json.dump(doc, open(os.path.join(OUT, stem + ".gltf"), "w"), separators=(",", ":"))
-    print(stem, len(qs), "faces", im.shape, [len(b) for b in bins], os.path.getsize(os.path.join(OUT, stem + ".png")), flush=True)
+    cubes.write(OUT, stem, cubes.quads(g, GLOWS, bones, about), LO, h, rgb, KINDS, PX, moving, "make_morsalto.py")
 
 
 def burnt(made):

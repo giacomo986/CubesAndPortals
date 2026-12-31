@@ -183,8 +183,9 @@ Só onde [esses add-ons](https://github.com/giacomo986/CubesAndPortals-addons) e
 | `/vela` `/tobia` `/lisandra` `/pepe` `/bruno` `/morte` | Esse personagem vem até você, diz uma fala e continua olhando para você |
 | `/vela plain\|happy\|angry\|scared\|sad` (e os outros cinco) | Quem você chamou faz esse rosto e o mantém |
 | `/incontro` | Repete o primeiro encontro com Pepe e Bruno; sozinho ele vem uma vez por jogador, vinte segundos depois que ele entra na sandbox, com um estouro |
-| `/morsalto` | O navio voador de Vela vem sobre você |
+| `/morsalto` | O navio voador de Vela sai de uma fenda no céu, encosta ao seu lado e lança uma corda: clique direito para subir, e de novo para descer |
 | `/morsalto sali\|timone\|scendi` | Você no convés; você ao leme; você de volta ao chão |
+| `/morsalto attracca\|disattracca` | Atraca: desce até o chão embaixo dele e lança a corda; desatraca: recolhe a corda e sobe. No leme, **F** faz o mesmo |
 | `/morsalto equipaggio\|sbarca` | Os personagens perto de você sobem a bordo, onde passeiam e Vela governa; voltam ao chão |
 | `/morsalto via` | O navio vai embora |
 | `/zattera` | Chega voando uma jangada de blocos de verdade |

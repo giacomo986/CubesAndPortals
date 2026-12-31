@@ -18,21 +18,24 @@
 
 namespace cnp::pictures {
 
-// A picture a model names. `mips` for a photograph seen from any distance; a
-// light goes without: it changes slowly, and its smaller copies would mix one
-// face's with its neighbour's in the picture, a dark line along every corner.
-// Neither does a model of the ordinary kind, whose pictures are small.
+// A picture a model names. With smaller copies of it (LINEAR_MIP) for a photograph
+// seen from any distance; a light goes without: it changes slowly, and its smaller
+// copies would mix one face's with its neighbour's in the picture, a dark line along
+// every corner. Neither does a model of the ordinary kind, whose pictures are small,
+// unless its material asks for its pixels (ModelMaterial::pixels).
 struct Named {
     std::string path;
-    bool        mips = false;
+    gfx_filter  filter = GFX_FILTER_LINEAR;
     uint64_t    key  = 0;   // 0 until hold()
 };
 std::vector<Named> of(const SkinnedModel &model);
+// How the picture of its colours is to be seen.
+gfx_filter base_filter(const SkinnedModel &model, const ModelMaterial &mat);
 
 // Any thread. One more user of what is in `bytes`, decoded if nobody had: `key`
 // is its name from here on. False for bytes that are no picture, and then there
 // is nothing to drop. `fresh`, when given, grows by the bytes it was decoded to.
-bool hold(const std::vector<uint8_t> &bytes, bool mips, uint64_t &key, size_t *fresh = nullptr);
+bool hold(const std::vector<uint8_t> &bytes, gfx_filter filter, uint64_t &key, size_t *fresh = nullptr);
 
 // The thread that draws, all of these.
 //

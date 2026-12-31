@@ -96,7 +96,7 @@ bool read_model(const std::string &path, ReadModel &out, std::string &why)
         // a white silhouette, and silently drawing one is how a broken asset
         // path ships.
         const bool there = read_file(n.path, bytes);
-        if (there && pictures::hold(bytes, n.mips, n.key, &out.bytes)) {
+        if (there && pictures::hold(bytes, n.filter, n.key, &out.bytes)) {
             out.pictures.push_back(std::move(n));
             continue;
         }

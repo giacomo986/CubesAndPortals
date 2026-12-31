@@ -4,8 +4,9 @@
 #
 #   tools/secca.sh                 # un server e un client
 #   tools/secca.sh --viaggio       # si parte dalla sandbox: /morsalto, si sale
-#                                  # e si parla con Nina, a prua (serve la
-#                                  # cartella degli add-on, ADDONS=...)
+#                                  # dalla corda (clic destro) e si parla con
+#                                  # Nina, a prua; Vela apre la strada (serve
+#                                  # la cartella degli add-on, ADDONS=...)
 #   tools/secca.sh --fresh         # butta via il mondo salvato
 #   tools/secca.sh -- --shot 20    # quello dopo -- va al client
 #
@@ -115,8 +116,9 @@ cat <<INFO
   Vela è a prua: clic destro per parlarle, e si comincia. Al timone: W e S
   le vele, A e D il timone, clic sinistro i cannoni, clic destro l'urlo di
   Vela (al buio). /secca 1, 2, 3 o fine (da amministratore) saltano alle parti.
-  Con --viaggio si nasce nella sandbox: /morsalto, /morsalto sali, poi clic
-  destro su Nina, a prua. Vela riporta a casa chi glielo chiede.
+  Con --viaggio si nasce nella sandbox: /morsalto, clic destro sulla corda per
+  salire, poi clic destro su Nina, a prua. Al timone F attracca e riparte. Vela
+  riporta a casa chi glielo chiede.
   Log: $HERE/server.log
 
 INFO

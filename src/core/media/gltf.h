@@ -57,6 +57,7 @@ struct ModelMaterial {
     // later: the first model this was written against has no textures at all
     // and paints itself with base_colour alone.
     std::string texture;
+    bool        pixels = false;   // its picture is to be seen pixel by pixel from near, and smooth from far: a sampler of NEAREST and LINEAR_MIPMAP_LINEAR
 
     // Both sides drawn. True for every material in both models tested, because
     // a garment modelled as a surface has no inside -- and back-face culling it

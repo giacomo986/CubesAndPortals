@@ -2116,6 +2116,9 @@ on foot and get into a parked kart: `games/track`.
      `NAME_2.bin`), a mesh has 65535 vertices at most, and `tests/mods_smoke.sh` must pass.
   The older `tools/make_*.py` still own these creatures' bones and clips, and their bodies before these: after running one
   of them run `tools/creature_cubes.py NAME`, then `tools/make_statuettes.py` for the busts.
+* **Pixel textures.** A texture of a few pixels a cube blurs from near. If its `sampler` in the glTF says `magFilter` 9728 (NEAREST)
+  and `minFilter` 9987 (LINEAR_MIPMAP_LINEAR), the game keeps it crisp from near and smooth from far: so are the ship and the Lantern
+  of the Shoal. Without it nothing changes. The atlas's sides go by multiples of 4. `tools/cubes.py` writes models this way.
 * **Models from Meshy.** A textured glTF is drawn with its texture (base colour only, no lights
   baked in). `tools/meshy_prop.py` turns a Meshy `.glb` into one: sized in metres, origin at the base
   or the centre, welded and decimated (3000 triangles by default), its colour baked onto a fresh unwrap at 128
@@ -2232,7 +2235,9 @@ core.craft.make(id, "tracked", 3000, 1.6, 0.6, 3.2, 4, 9, 0.9)
   `yaw` and going `speed` m/s along its nose (0 if not said): back on the road, out of a portal.
 * **`core.craft.mount(id, on, x, y, z)`**: another visible entity carried on `on` at x, y, z in its
   frame (x right, y up, z forward): a turret on a hull, a barrel on the turret. `on` 0 releases it.
-  Put back in place every tick after the vehicles, carrier before carried.
+  Put back in place every tick after the vehicles, carrier before carried. A vehicle can be mounted
+  too: it stays solid, does not drive or fall by itself and is not pushed off what carries it. That is
+  how a ship has stairs and rails (`SOLID` in the add-on `morsalto`). At most 16 metres on each axis.
 * **`core.craft.aim(id, yaw, pitch)`**: how far a mounted thing is turned on its carrier and raised;
   on an unmounted one, how it looks in the world (a mortar).
 * **`core.craft.blocks(id, w, h, l, blocks, facings)`**: the vehicle is made of real blocks instead of
@@ -2388,7 +2393,8 @@ asking: going back to a world that said nothing returns to the eye. The V key do
 
 `core.engine_hud_on()` says whether the engine's hotbar and bars are drawn in this world: a mod
 drawing a bar beside them (`mods/hunger`, `mods/enchant`) hides it with them when a world's code has
-said `core.engine_hud(false)`.
+said `core.engine_hud(false)`. While they are away the engine does not say "Travelling in 3 ..." either:
+a mod can show the journey itself, from `core.room_send` to the arrival (the ship to the Shoal does).
 
 `core.fixed_view(x, y, z, distance, yaw, pitch, fov, seconds)` is `core.iso_view`'s camera held on
 **a point** instead of the head: it flies from the eye there in `seconds`, the cursor is free

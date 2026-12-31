@@ -87,6 +87,16 @@ SOUNDS = {
     "faro_trova": lambda: mix((tones(1.4, ((220, .7, .7), (330, .5, .6), (441, .4, .5), (662, .2, .4)), .05), 1), (hiss(r, .5, 700, 5000, fade(8)), .4)),
     "faro_spento": lambda: mix((hiss(r, 1.8, 300, 5200, fade(2.6)), 1.1), (tones(1.6, ((392, .6, .5), (294, .5, .7), (196, .5, .9))), .8), (clank(700, .4), .5)),
     "faro_acceso": lambda: mix((hiss(r, .7, 200, 2600, lambda t: min(1, t / .1) * math.exp(-t * 4)), .9), (bell(262, 3.4), .55, .25), (tones(3.2, ((523, .4, 1.4), (659, .35, 1.4), (784, .3, 1.5)), .2), .6, .3)),
+    # It has heard something: its timbers turn, and a note that goes up as a question does.
+    "ascolta": lambda: mix((groan(1.5, 52, .5), .9), (tones(1.3, ((147, .6, .6), (220, .35, .5)), .2), .7, .2), (scrape(r, .9, 120), .5, .1)),
+    # A dash: the sails crack full, and the mist goes by.
+    "scatto": lambda: mix((hiss(r, .75, 300, 4200, lambda t: min(1, t / .06) * math.exp(-t * 4.5)), 1.5), (thud(88, .35, 11), .9), (hiss(r, .12, 1500, 9000, fade(34)), 1.2, .02), (scrape(r, .4, 260), .35, .1)),
+    # The grapples: four thrown, four that bite wood, and the ropes drawn tight.
+    "rampini": lambda: mix(*((hiss(r, .5, 600, 3800, lambda t: math.sin(math.pi * min(1, t / .5)) ** 2), .5, .12 * k) for k in range(4)), *((clank(520 + 90 * r.random(), .5), .7, .75 + .13 * k) for k in range(4)),
+                          *((thud(120, .2, 20), .6, .76 + .13 * k) for k in range(4)), (scrape(r, 1.1, 140), .8, 1.3), (groan(1.2, 74, .3), .5, 1.3)),
+    # Its tail, coming up out of the mist; and coming down.
+    "coda": lambda: mix((hiss(r, 1.7, 60, 900, lambda t: (t / 1.7) * min(1, (1.7 - t) / .2)), 1.8), (groan(1.6, 58, .6), .8), *((clank(150 + 90 * r.random(), .4), .25, .3 + .2 * k) for k in range(5))),
+    "coda_batte": lambda: echo(mix((thud(30, 1.4, 3), 1.8), (hiss(r, 1.2, 80, 2600, fade(3.4)), 1.5), *((clank(110 + 140 * r.random(), .5), .5, .04 * k) for k in range(7)), (scrape(r, .7, 200), .7, .05)), .23, .35, 3),
     "scotta": lambda: mix((hiss(r, .7, 1200, 8000, fade(5)), 1), (thud(90, .3, 12), .6)),
     # Somebody a long way off, saying a name.
     "voce": lambda: echo(mix((say(r, "eaeoa", 238, 1.5, breath=.55, wobble=4, slide=-.12), 1), (say(r, "aoeia", 178, 1.5, breath=.6, wobble=5, slide=-.1), .5, .25)), .27, .5, 5),

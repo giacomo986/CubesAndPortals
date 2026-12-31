@@ -546,6 +546,12 @@ bool  g_window_measured = false;
 int   g_win_w = 0, g_win_h = 0;  // the floating window's size, as last left
 int   g_res_w = 0, g_res_h = 0;  // the game's resolution, the window's size apart; 0 follows the window
 bool  g_vsync         = false;
+#ifdef __ANDROID__
+bool  g_smooth        = false;
+#else
+bool  g_smooth        = true;    // edges smoothed, four samples a pixel: the window is made so, or not, once (Video: "Smooth edges")
+#endif
+bool  g_smooth_now    = false;   // what this window was made with
 int   g_fps_limit     = 0;       // 0 is none
 float g_brightness    = 0.0f;    // 0..1: nothing drawn darker (the night sight's floor)
 // The light's gamma (Options > Video): 1 as lit; more lifts the dark and
@@ -740,6 +746,15 @@ bool g_pc_tested = true;
 bool pc_test_measuring();
 void pc_test_cancel();
 
+// Read before there is a window, which is made with smooth edges or without.
+bool saved_smooth()
+{
+    std::ifstream in(options_path());
+    for (std::string line; std::getline(in, line);)
+        if (line.rfind("smooth ", 0) == 0) return line != "smooth 0";
+    return g_smooth;
+}
+
 void load_options(bool &debug)
 {
     std::ifstream in(options_path());
@@ -802,6 +817,7 @@ void load_options(bool &debug)
         else if (key == "win_h") g_win_h = (int)value;
         else if (key == "res_h") g_res_h = (int)value;
         else if (key == "vsync") g_vsync = value != 0.0f;
+        else if (key == "smooth") g_smooth = value != 0.0f;
         else if (key == "fps_limit") g_fps_limit = std::max(0, (int)value);
         else if (key == "brightness") g_brightness = std::clamp(value, 0.0f, 1.0f);
         else if (key == "gamma") g_gamma = std::clamp(value, 1.0f, 2.5f);
@@ -835,7 +851,7 @@ void save_options(bool debug)
     out << "win_w " << g_win_w << "\nwin_h " << g_win_h << "\nlook_scale " << g_look_scale << "\nvolume " << g_volume << "\nmusic " << g_music << "\ndebug " << (debug ? 1 : 0)
         << "\nshadows " << g_shadow_size << "\nclassic_light " << (g_classic_light ? 1 : 0)
         << "\ndisplay " << g_display << "\nres_w " << g_res_w << "\nres_h " << g_res_h
-        << "\nvsync " << (g_vsync ? 1 : 0) << "\nfps_limit " << g_fps_limit
+        << "\nvsync " << (g_vsync ? 1 : 0) << "\nsmooth " << (g_smooth ? 1 : 0) << "\nfps_limit " << g_fps_limit
         << "\nbrightness " << g_brightness << "\ngamma " << g_gamma << "\noutline " << (g_outline ? 1 : 0) << "\nview_limit " << WorldRenderer::view_limit
         << "\nplain_storm " << (WorldRenderer::plain_storm ? 1 : 0) << "\nclouds " << g_clouds
         << "\nfov " << std::lround(g_fov_base * 180.0f / kPi)
@@ -13396,7 +13412,11 @@ ui::Panel video_panel()
 
     ui::Panel p;
     p.w = 9.0f;
+#ifdef __ANDROID__
     p.h = 12.2f;
+#else
+    p.h = 13.4f;
+#endif
     panel_label(p, "Video", 0.5f, 0.0f);
     panel_button(p, "back", "Back", 4.6f, 0.0f, 3.9f);
     float y = 1.2f;
@@ -13433,6 +13453,9 @@ ui::Panel video_panel()
     panel_button(p, "clouds", clouds_label(g_clouds), 0.5f, y, 3.9f);
 #ifndef __ANDROID__
     panel_button(p, "pc_test", "Test this PC", 4.6f, y, 3.9f);
+    y += 1.2f;
+    panel_button(p, "smooth", g_smooth ? "Smooth edges: on" : "Smooth edges: off", 0.5f, y, 3.9f);
+    if (g_smooth != g_smooth_now) panel_label(p, "From the next start", 4.6f, y);
 #endif
     return p;
 }
@@ -14080,6 +14103,7 @@ bool options_click(const std::string &id, bool &debug)
         g_res_w = next.first, g_res_h = next.second;
     }
     else if (id == "vsync") g_vsync = !g_vsync;
+    else if (id == "smooth") g_smooth = !g_smooth;
     else if (id == "fps") g_fps_limit = g_fps_limit == 0 ? 30 : g_fps_limit == 30 ? 60 : g_fps_limit == 60 ? 120 : g_fps_limit == 120 ? 144 : 0;
     else if (id == "view") {
         float &v = WorldRenderer::view_limit;
@@ -21891,13 +21915,15 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         // be kept out of and stand on: the one it stood on is found among
         // last frame's, and carries it as far as it went since.
         std::vector<World::Mover> movers;
-        // Jumped from, it carries it still, for as long as the body is over it.
+        // Jumped from, it carries it still, for as long as the body is over it
+        // -- or over another: a ship is made of several, and who goes down
+        // her stairs is in the air between a step and the next.
         uint64_t stood_on = 0;
-        if (!is_carried && !player.flying) {
+        if (!is_carried && !player.flying && (player.on_ground || s.act().stood_on != 0)) {
             const float h    = s.act().movement.width * 0.5f;
             const float down = player.on_ground ? 0.1f : 3.0f;
             for (const World::Mover &m : s.act().world.movers)
-                if ((player.on_ground || m.id == s.act().stood_on) && stands_over(m, player.pos, h, down))
+                if ((stood_on == 0 || m.id == s.act().stood_on) && stands_over(m, player.pos, h, down))
                     stood_on = m.id;
         }
         s.act().stood_on = stood_on;
@@ -23360,11 +23386,13 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 const bool   coming = fallback_seen == 0 || now - fallback_seen_at < 0.5 ||
                                     s.at(fallback_world).world_render.catching_up();
                 if (count > 0) {
-                    if (count != fallback_said) s.notice.say("Travelling in " + std::to_string(count) + " ...", now);
+                    // A world that has put the engine's bars away is showing the
+                    // journey itself (a scene of a mod's): no count over it.
+                    if (count != fallback_said && s.act().engine_hud) s.notice.say("Travelling in " + std::to_string(count) + " ...", now);
                     fallback_said = count;
                     wait = true;
                 } else if (coming && waited < net::kTravelMost) {
-                    if (fallback_said != 0) s.notice.say("Travelling ...", now);
+                    if (fallback_said != 0 && s.act().engine_hud) s.notice.say("Travelling ...", now);
                     fallback_said = 0;
                     wait = true;
                 }
@@ -27082,7 +27110,8 @@ int client_main(int argc, char **argv)
     desc.height    = kWindowHeight;
     desc.title     = "Cubes and Portals";
     desc.vsync     = false;   // criterion 3 measures frame cost, not refresh rate
-    desc.msaa      = 0;
+    g_smooth_now   = !window_is_measured && saved_smooth();
+    desc.msaa      = g_smooth_now ? 4 : 0;
     desc.resizable = !window_is_measured;
     g_window_measured = window_is_measured;
 

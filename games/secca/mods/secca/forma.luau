@@ -22,6 +22,20 @@ function F.beam(yaw: number, down: number): (number, number, number)
     local c = math.cos(down)
     return -math.sin(yaw) * c, -math.sin(down), -math.cos(yaw) * c
 end
+-- Half its width, so far ahead of its middle.
+local AT, WIDE = { -62, -50, -32, -12, 8, 24, 36, 43 }, { 1, 3, 8, 14, 18, 18.5, 15, 9 }
+function F.side(a: number): number
+    for i = 2, #AT do
+        if a > AT[i - 1] and a <= AT[i] then return WIDE[i - 1] + (WIDE[i] - WIDE[i - 1]) * (a - AT[i - 1]) / (AT[i] - AT[i - 1]) end
+    end
+    return 0
+end
+-- Where a ship lies alongside its tail, to be boarded from: her middle, and her bow along its flank. `side`: 1 on its left, -1.
+F.BOARD, F.NEAR = { a = -36, l = 13.5, up = -2.5 }, 9
+function F.board(p: Pose, side: number): (number, number, number)
+    local x, _, z = F.spot({ x = p.x, y = p.y, z = p.z, yaw = p.yaw, pitch = 0 }, F.BOARD.a, F.BOARD.l * side, 0)
+    return x, z, p.yaw + 0.28 * side
+end
 type Ball = { x: number, y: number, z: number, r: number }
 -- Whether something stands between two places.
 function F.shaded(ax: number, ay: number, az: number, bx: number, by: number, bz: number, balls: { Ball }): boolean

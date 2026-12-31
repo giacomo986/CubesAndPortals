@@ -10,6 +10,7 @@ L.ARENA = 165                                -- how far from the middle (0, 0) a
 L.HOLD = { x = 0.5, y = -30, z = 0.5 }       -- where the body of whoever sails is kept, under it all
 L.DECK = { x = 2400, y = 40, z = 0 }         -- the Morsalto's keel while she waits; her bow to -z
 L.HIGH = 4                                   -- her deck over her keel
+L.POOP, L.HELM = 7.5, -11.44                 -- the cabin's roof, which she is steered from, and how far ahead whoever does it stands (make_morsalto.py)
 L.BACK = { x = 1200, y = 60, z = 0 }         -- the Lantern's middle while one walks on it, its nose to -z
 -- The wrecks one hides behind: where, turned by, leaning, how big. Seven of
 -- them, for the engine's eight balls of shade; SHADE is a ball's radius.
@@ -28,6 +29,8 @@ L.COVER = {
     { a = 5, l = 4, r = 2.8 }, { a = 13, l = -4, r = 2.8 }, { a = 21, l = 3, r = 2.8 },
 }
 L.CHECKS = { -41, -23, -11, 9, 22 }
+-- How far to the left of the middle one comes to there: beside the old ship, not on her deck, which has no way out.
+L.ASIDE = { 0.5, 0.5, 5.5, 0.5, 0.5 }
 
 local S = require("./schiena")
 -- As one walks it: its ribs stand up out of it, too high for a step. Their tops
@@ -48,9 +51,10 @@ do
     for i = 1, long do up[i] = clipped[i] end
     for i = long - 1, 1, -1 do
         for j, h in up[i] do
-            -- Not up to what only stands there, a mast's foot: one goes round it.
-            local on = up[i + 1][j]
-            if h >= 0 and on >= 0 and on <= up[i + 1][1 - S.SIDE] + 1 then up[i][j] = math.max(h, on - 1) end
+            -- Not up to what only stands there, a mast's foot, higher than what is beside it towards the middle: one goes round it.
+            local on, mid = up[i + 1][j], 1 - S.SIDE
+            local within = up[i + 1][if j < mid - 1 then j + 1 elseif j > mid then j - 1 else j]
+            if h >= 0 and on >= 0 and on <= within then up[i][j] = math.max(h, on - 1) end
         end
     end
 end
@@ -78,7 +82,49 @@ local function put(x: number, y: number, z: number, id: number)
     cells[k] = s
     s[(y + 128) * 256 + x % 16 * 16 + z % 16] = id
 end
-function L.build(B: { [string]: number })
+-- What is solid of her astern: the two stairs, the cabin and the poop on it, and what stands there; to her right,
+-- over her keel and ahead, from and to. The add-on's morsalto/init.luau has the same (SOLID). Cut into the cells it is
+-- in, each a block of that shape.
+type Cell = { at: { number }, parts: { { number } }, id: number }
+local function aft(shape: ({ { number } }) -> number): { Cell }
+    local H, P = L.HIGH, L.POOP
+    local solid: { { number } } = {
+        { -3, 3, H, P, -14, -9.25 }, { -3, 3, P, P + 1.5, -14, -13.62 }, { -1.6, 1.6, P, P + 1.5, -9.5, -9.3 },   -- the cabin, the poop's rails
+        { -0.6, 0.6, P, P + 1.6, -10.98, -10.4 }, { 1.2, 1.7, P, P + 0.9, -11.13, -10.63 },                        -- the wheel, its needle
+        { -0.45, 0.45, H, H + 4, 5.05, 5.95 }, { -0.45, 0.45, H, H + 4, -1.95, -1.05 }, { -0.45, 0.45, H, H + 4, -7.7, -6.8 },   -- the masts
+    }
+    for _, s in { 1, -1 } do
+        local function box(r0: number, r1: number, z0: number, z1: number, a0: number, a1: number)
+            table.insert(solid, { math.min(s * r0, s * r1), math.max(s * r0, s * r1), z0, z1, a0, a1 })
+        end
+        for n = 1, 6 do box(1.71, 3, H, H + n * 0.5, -6.25 - n * 0.5, -5.75 - n * 0.5) end
+        box(1.61, 1.71, H, P + 1, -9.25, -6.25)
+    end
+    local cells: { [number]: Cell } = {}
+    local out = {}
+    for _, b in solid do
+        for r = math.floor(b[1]), math.ceil(b[2]) - 1 do
+            for z = math.floor(b[3]), math.ceil(b[4]) - 1 do
+                for a = math.floor(b[5]) + 1, math.ceil(b[6]) do                                                   -- a cell is from a - 1 to a
+                    local c = r * 10000 + z * 100 + a
+                    local cell = cells[c]
+                    if cell == nil then
+                        cell = { at = { r, z, a }, parts = {}, id = 0 }
+                        cells[c] = cell
+                        table.insert(out, cell)
+                    end
+                    table.insert(cell.parts, { math.max(b[1] - r, 0), math.max(b[3] - z, 0), math.max(a - b[6], 0),
+                                               math.min(b[2] - r, 1), math.min(b[4] - z, 1), math.min(a - b[5], 1) })
+                end
+            end
+        end
+    end
+    for _, cell in out do cell.id = shape(cell.parts) end
+    return out
+end
+
+-- `shape`: the block that is these boxes, unseen (init.luau).
+function L.build(B: { [string]: number }, shape: ({ { number } }) -> number)
     for x = -2, 2 do
         for z = -2, 2 do put(x, L.HOLD.y - 1, z, B.nulla) end
     end
@@ -89,11 +135,12 @@ function L.build(B: { [string]: number })
         for r = -4, 3 do
             local inside = r >= -half and r < half
             if inside then put(D.x + r, D.y + L.HIGH - 1, D.z - a, B.nulla) end
-            if not inside or a == 12 or a <= -10 then
-                for y = 0, 3 do put(D.x + r, D.y + L.HIGH + y, D.z - a, B.nulla) end
+            if not inside or a == 12 then
+                for y = 0, if a < -5 then 5 else 3 do put(D.x + r, D.y + L.HIGH + y, D.z - a, B.nulla) end
             end
         end
     end
+    for _, c in aft(shape) do put(D.x + c.at[1], D.y + c.at[2], D.z - c.at[3], c.id) end
     -- The Lantern's back, two nodes thick, whole nodes and halves.
     for a = -44, 37 do
         for l = -14, 13 do

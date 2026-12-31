@@ -4205,7 +4205,12 @@ int host_craft_mount(void *ud, double id, double on, double x, double y, double 
 {
     ServerState  *s = static_cast<ServerState *>(ud);
     flecs::entity e = craft_thing(s, id);
-    if (!e.is_valid() || e.has<cnp::ecs::Machine>()) return 0;
+    if (!e.is_valid()) return 0;
+    // A machine too: a solid part of a bigger one, put where it rides instead
+    // of driven there (ecs::step_machines). Not a kart, which has wheels.
+    if (const cnp::ecs::Machine *is = e.try_get<cnp::ecs::Machine>();
+        is && (!is->sim || cnp::craft_spec(*is->sim).kind == cnp::CraftKind::Kart))
+        return 0;
     if (on <= 0.0) {
         e.remove<cnp::ecs::Mounted>();
         return 1;
@@ -4226,7 +4231,8 @@ int host_craft_mount(void *ud, double id, double on, double x, double y, double 
 int host_craft_aim(void *ud, double id, double yaw, double pitch)
 {
     flecs::entity e = craft_thing(static_cast<ServerState *>(ud), id);
-    if (!e.is_valid() || e.has<cnp::ecs::Machine>() || !std::isfinite(yaw) || !std::isfinite(pitch))
+    if (!e.is_valid() || (e.has<cnp::ecs::Machine>() && !e.has<cnp::ecs::Mounted>()) || !std::isfinite(yaw) ||
+        !std::isfinite(pitch))
         return 0;
     if (cnp::ecs::Mounted *m = e.try_get_mut<cnp::ecs::Mounted>()) {
         m->yaw   = (float)yaw;

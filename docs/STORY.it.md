@@ -181,6 +181,8 @@ combattendo la sua guerra personale.
 - **Costruiti come prototipi** (dicembre 2026, `vela` e `morsalto` fra gli add-on): lei e la sua nave volante,
   chiamate con un comando. A bordo tiene il timone e si sposta se lo prende un giocatore; gli altri
   personaggi della storia possono venire con lei. Il primo incontro nelle backrooms è costruito (`incontro_vela`).
+  Dal 31 dicembre la nave viene a prendere chi la chiama, gli lancia una corda e attracca; nella Secca ci si va a
+  bordo, attraverso il varco che apre l'urlo di Vela (`docs/SECCA.it.md`).
 
 ### Tobia e Lisandra, gli sposi maledetti
 

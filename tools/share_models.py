@@ -22,6 +22,8 @@ LOOKS = [(part, look) for part, other in (("eyes", "shut"), ("mouth", "open")) f
 SHARED = [
     # The ship, at every level of each part.
     (SECCA, SOGLIA, ["morsalto_*_[123].gltf", "morsalto_*_[123].png", "morsalto_*_[123]*.bin"]),
+    # And what is left of others like her.
+    (SECCA, SOGLIA, [f"relitto{rig}.{kind}" for rig in ("", "_vele") for kind in ("gltf", "png", "bin")]),
     # The lab coat.
     (SECCA, SOGLIA, ["camice*.gltf", "camice*.bin"]),
     (SECCA, WEDDING, ["camice.gltf", "camice.bin"]),

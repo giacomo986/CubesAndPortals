@@ -30,6 +30,40 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **Chi si allontana da un discorso riha i suoi clic.** A qualche passo da chi parlava, la frase restava aperta e il tasto sinistro
   non faceva più niente: niente portale blu. Ora il riquadro si chiude, e il discorso riprende quando si torna vicino. In più
   giocatori, va avanti con chi è rimasto.
+- **Secca: dal faro si può scappare.** Il fascio si agganciava al primo tocco e girava più in fretta della nave: chi non era già
+  dietro un relitto affondava in quindici secondi. Ora insegue solo chi ci resta dentro, gira più piano e dopo un morso perde la
+  nave per un po'; dai cerchi rossi si esce virando. Un cerchio azzurro segna il riparo più vicino, da dove si spara alle catene.
+- **Secca: anche l'abbordaggio e il buio si capiscono.** A piedi, un cerchio azzurro segna il prossimo riparo e una scritta avvisa
+  quando la luce arriva; chi cade riprende accanto alla vecchia nave, non sul suo ponte da cui non si usciva; sulle assi del faro uno
+  scrollone fa inciampare, non rifare tutta la salita. Nel buio lo schermo dice quando far urlare Vela, quando sparare e quando
+  scansarsi, e una carica dà un morso solo, un po' più leggero.
+- **Secca: il faro cerca, non sa dove sei.** Gira da solo fra i relitti e si volta quando sente: vele spiegate, cannonate, scatti. Più
+  rumore si fa, più in fretta arriva. Al terzo rumore dallo stesso posto morde lì. Una barra «Rumore» e una scritta dicono che cosa
+  ha capito: «Non sa dove sei», «Ha sentito qualcosa», «Ti vede!». Un morso zittisce i cannoni
+  per cinque secondi: correre e sparare non conviene.
+- **Secca: l'abbordaggio lo fai tu.** Spezzate le catene, il mostro è stordito: accosta piano alla coda, nel cerchio azzurro, e lancia i
+  rampini col clic sinistro. La telecamera mostra il dorso e il faro da raggiungere, e in alto c'è sempre l'obiettivo con i metri.
+- **La Morsalto scatta.** In battaglia, **Spazio**: di traverso con A o D, indietro con S, altrimenti avanti. I motori migliori la
+  ricaricano prima.
+- **La Lanterna colpisce anche mentre affonda.** Presa al cuore batte la coda sulla nave: via dal cerchio rosso. Poi si perde nella
+  nebbia e torna da un'altra parte, con ombre false di sé che l'urlo di Vela scioglie.
+- **Nave e mostro più definiti.** La Lanterna è rifatta con pezzi di navi vere, e tutte e due hanno assi, chiodi e venature nitidi anche
+  da vicino. Per i mod: un modello può chiedere trame a pixel (`docs/MODDING.it.md`).
+- **Bordi smussati.** Nuovo pulsante in fondo al pannello Video, acceso sui computer e spento su Android; vale dal prossimo avvio.
+- **Nella Secca si va davvero in nave, e con Vela.** Nina non parte se non si è a bordo. La Morsalto si alza, Vela urla, il cielo si
+  squarcia e la nave ci entra; fra un mondo e l'altro c'è un tratto di buio e scintille che corrono intorno; poi un secondo varco, e la
+  nave esce nella nebbia. Chi resta a terra la vede sparire. Un clic salta l'arrivo.
+- **La Morsalto viene a prenderti.** `/morsalto` squarcia il cielo: la nave esce dal varco, si affianca a chi l'ha chiamata e lancia una
+  corda, all'aperto o fra le foglie:
+  clic destro per salire, e di nuovo per scendere. Si può salire e scendere in più d'uno.
+- **La Morsalto attracca.** Al timone, **F**: scende sul terreno che ha sotto, si ferma e lancia la corda; ancora **F** e riparte. Da
+  attraccata il timone non la muove. Anche con `/morsalto attracca` e `/morsalto disattracca`.
+- **La Morsalto ha un solo posto di guida, a poppa.** Il timone sta sempre sul cassero, sopra la cabina: nel sandbox, in viaggio e
+  nella Secca. Due scale, una per lato della porta, uniscono ponte e cassero; si salgono camminando, anche in volo e in virata. A ogni
+  livello dei suoi pezzi il posto di chi guida e le scale restano liberi. I fiocchi sono legati ai loro cavi, con le scotte a bordo.
+- **Scendere stando in piedi su una nave non è più una caduta.** Dopo una discesa di oltre venti blocchi, anche solo per attraccare, il
+  primo gradino uccideva. Saltare sul ponte da un'altezza fa male come prima.
+- Per chi fa mod: `core.craft.mount` monta anche un veicolo su un altro. Resta solido e segue chi lo porta senza scostarsi.
 - **Pepe si presenta una volta sola.** Prima contava solo un incontro visto fino in fondo: chi andava via a metà si risentiva «Io sono
   Pepe, detto Miccia» nel mondo dopo, e nel sandbox lo diceva sempre. Ora basta averlo sentito una volta, in qualunque mondo.
 - **Bruno si ripara e tossisce come si deve.** Quando si accuccia le mani stanno sulla testa, e sbircia; quando tossisce il pugno

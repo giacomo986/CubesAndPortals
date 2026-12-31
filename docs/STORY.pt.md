@@ -180,7 +180,9 @@ própria guerra.
   fim levou quem a salvou.
 - **Construídos como protótipos** (dezembro de 2026, `vela` e `morsalto` entre os add-ons): ela e seu navio
   voador, chamados por comando. A bordo ela fica ao leme e se afasta se um jogador o assume; os outros
-  personagens da história podem ir junto. Da parte dela no enredo ainda não há nada.
+  personagens da história podem ir junto. O primeiro encontro nas backrooms está pronto (`incontro_vela`).
+  Desde 31 de dezembro o navio vem buscar quem o chama, lança uma corda e atraca; à Secca se vai a bordo dele,
+  pela fenda que o grito de Vela abre.
 
 ### Tobia e Lisandra, os noivos amaldiçoados
 
