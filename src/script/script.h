@@ -109,6 +109,7 @@ typedef struct script_host {
     float (*body_size)(void *ud, int player);   // 0 for nobody
     int (*portal_scale)(void *ud, int id, bool on);
     int (*portal_flat)(void *ud, int id, bool on);
+    int (*portal_ready)(void *ud, double x, double y, double z);
     int (*portal_ray)(void *ud, double x, double y, double z, float dx, float dy, float dz, float len,
                       double *ox, double *oy, double *oz, float *odx, float *ody, float *odz, int *through,
                       float *at);
@@ -128,7 +129,7 @@ typedef struct script_host {
     // Portals between the rooms of one server (core.room_portal_*,
     // src/server/room_portals.h), and a mouth of the world's own not in use.
     int (*room_portal_set)(void *ud, const char *name, double x, double y, double z, int axis, int sign,
-                           float half_w, float half_h);
+                           float half_w, float half_h, bool flat);
     int (*room_portal_close)(void *ud, const char *name);
     const char *(*room_portal_link)(void *ud, const char *name, const char *room, const char *far_name);
     const char *(*room_portal_state)(void *ud, const char *name);

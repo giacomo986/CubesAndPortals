@@ -266,6 +266,22 @@ local api: { Fn } = {
            .. "Returns 1, or 0 for no such portal or no server.",
     },
     {
+        name = "portal_ready",
+        host = "portal_ready",
+        ret  = "flag",
+        args = {
+            { name = "x", type = "pos", doc = "The centre of an opening onto another room or world, within a node." },
+            { name = "y", type = "pos" },
+            { name = "z", type = "pos" },
+        },
+        doc = "On a player's machine: whether what is through that opening can be looked at now -- the "
+           .. "place on the other side here with its blocks, models and code, the opening drawn and the "
+           .. "green over it gone. For a door that is opened only onto a finished place (mods/miccia's). "
+           .. "False again when the opening is no longer among the nearest, which are the only ones "
+           .. "looked into. Of the world stood in: one seen through an opening (core.render.eye) keeps the "
+           .. "answers it had when it was left. Always false on a server.",
+    },
+    {
         name = "portal_ray",
         host = "portal_ray",
         rets = { "pos", "pos", "pos", "float", "float", "float", "int", "float" },
@@ -426,6 +442,8 @@ local api: { Fn } = {
             { name = "sign", type = "int", doc = "1 or -1: which way its front faces." },
             { name = "half_w", type = "float", doc = "Half its width, up to 16." },
             { name = "half_h", type = "float", doc = "Half its height, up to 16." },
+            { name = "flat", type = "bool", default = false, doc = "true: the face of the node its centre is in, on "
+              .. "the side it faces, and not a doorway a node deep (core.portal_flat). Say the same at both ends." },
         },
         doc = "Sets or reshapes a portal to another room of this server, made while it runs. It "
            .. "leads nowhere, and is no opening at all, until core.room_portal_link links it to "
@@ -435,7 +453,8 @@ local api: { Fn } = {
            .. "(core.portal_park) -- to the linked portals nearest a player, and takes them back "
            .. "from the rest. So a world holds as many as are built; what is bounded is how many "
            .. "are in use near players at once. Nothing is kept across a restart: the mod says "
-           .. "its portals and their links again. Another size than it had unlinks it. Returns "
+           .. "its portals and their links again. Another size than it had, or flat where it was "
+           .. "not, unlinks it. Returns "
            .. "1, or 0 for a bad name, a lying shape or no server.",
     },
     {

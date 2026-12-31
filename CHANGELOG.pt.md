@@ -31,6 +31,15 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - **Na casa há um objeto para cada mundo**: a estufa acesa, a motosserra apoiada na lenha, a partida de xadrez vermelhos contra azuis,
   o veleiro, o cristal com sua balista e os outros. Nenhum é explicado: a lista está em `games/casa/README.pt.md`. À noite a estufa
   ilumina o canto do sofá.
+- **A casa tem uma porta de verdade.** Da grama é uma porta como as outras, com batente, folha e maçaneta: aparece fechada, para quem
+  anda contra ela, e gira nas dobradiças só quando a sala está toda carregada. Antes se viam o redemoinho verde, o preto e os blocos
+  que sustentam a sala. As paredes do vão, que da grama iam para a sala e da sala iam para a grama, não existem mais. Para os mods: os
+  portais entre salas podem ser planos (`core.room_portal_set`, último argumento) e `core.portal_ready` diz quando o mundo do outro
+  lado está pronto para ser visto.
+- **Um mod que está em dois mundos, visto através de um portal, desenha os modelos certos.** Usava os números do mundo em que se está.
+- **O servidor se fecha sem cair.** Com vários mundos abertos, pará-lo podia derrubá-lo no meio, e os mundos ainda não fechados
+  perdiam o que tinha mudado desde o último salvamento: usavam a memória comum (`core.shared_storage_*`) do primeiro, já fechado.
+- **Por trás de uma porta plana não se passa mais.** Quem se encostava atrás dela saía do outro lado.
 - **Uma porta retirada não deixa mais um buraco.** Um portal temporário para outro mundo, depois de fechado, podia continuar desenhado
   onde estava.
 - **Cemitério: só se luta com as armas daquele mundo.** A pá, La Promessa e a foice fazem combos e dano, a luva golpeia como

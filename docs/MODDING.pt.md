@@ -618,6 +618,7 @@ core.body_size(player) -> s         -- o tamanho dele agora (body_scale, um port
 core.portal_link(a, b) -> bool       -- a e b levam uma à outra; b = -1 desliga a
 core.portal_window(a, b) -> bool     -- uma janela, de mão única, só para os olhos: a mostra o que b encara, b não é desenhada em lugar nenhum, nada atravessa nenhuma das duas (com portal_scale nas duas: uma miniatura)
 core.portal_flat(id, on?) -> bool    -- um portal numa parede: imagem, corte, cópia e travessia na face do seu nó (as duas pontas; veja abaixo)
+core.portal_ready(x, y, z) -> bool   -- na máquina de um jogador: o que está além da abertura ali está todo pronto para ser visto (veja abaixo)
 core.portal_ray(x, y, z, dx, dy, dz, len) -> (x, y, z, dx, dy, dz, through, at)  -- uma linha de visão que segue através das aberturas que encontra
 core.log(message)
 core.play_sound("mod:thing", x, y, z) -> bool  -- para todos no mundo; arquivo mods/<mod>/<thing>.ogg no cliente
@@ -917,6 +918,12 @@ a de uma arma de portais, com o nó atrás da face oco (node boxes, como as casc
 Dê o mesmo às duas pontas de um par; nunca a uma virada livremente ou que escala.
 `core.portal_open` de novo no mesmo centro a torna um vão. O que sai da outra ponta (ainda) não
 empurra outra caixa lá.
+
+Um portal entre salas é plano com o último argumento de `core.room_portal_set`, dito nas duas pontas. O
+jogo corta um modelo que está pela metade: um batente em volta de uma abertura plana é desenhado em dois
+modelos, um diante da face e um atrás (`mods/miccia/bracciale.luau`). `core.portal_ready(x, y, z)`, na
+máquina de um jogador, é verdadeiro quando o mundo além daquela abertura chegou todo -- blocos, modelos,
+código -- e o verde que a cobre se foi: uma porta que se abre então nunca mostra um lugar feito pela metade.
 
 `core.portal_ray(x, y, z, dx, dy, dz, len)` segue uma linha de visão através das aberturas que
 encontra (num servidor os seus portais, na máquina de um jogador as que ela vê através): onde

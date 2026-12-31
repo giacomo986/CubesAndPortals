@@ -617,6 +617,7 @@ core.body_size(player) -> s         -- how big it is now (body_scale, a scaling 
 core.portal_link(a, b) -> bool       -- a and b lead to each other; b = -1 unlinks a
 core.portal_window(a, b) -> bool     -- a window, one way, for the eyes: a shows what b faces, b is drawn from nowhere, nothing crosses either (with portal_scale on both: a miniature)
 core.portal_flat(id, on?) -> bool    -- a portal in a wall: picture, cut, copy and crossing on the face of its node (both ends; see below)
+core.portal_ready(x, y, z) -> bool   -- on a player's machine: what is through the opening there is all here to be looked at (see below)
 core.portal_ray(x, y, z, dx, dy, dz, len) -> (x, y, z, dx, dy, dz, through, at)  -- a line of sight on through the openings it meets
 core.log(message)
 core.play_sound("mod:thing", x, y, z) -> bool  -- to everybody in the world; file mods/<mod>/<thing>.ogg on the client
@@ -916,6 +917,12 @@ at both ends:
 Give both ends of a pair the same; never one turned freely or that scales. `core.portal_open` at
 the same centre again makes it a doorway. What comes out of the far end does not push another box
 there (yet).
+
+A portal between rooms is flat with the last argument of `core.room_portal_set`, said at both ends. The
+game cuts a model that is half through: a frame round a flat opening is drawn as two models, one
+before the face and one behind it (`mods/miccia/bracciale.luau`). `core.portal_ready(x, y, z)`, on a
+player's machine, is true when the world through that opening has all come -- blocks, models, code --
+and the green over it is gone: a door that opens then never shows a place half made.
 
 `core.portal_ray(x, y, z, dx, dy, dz, len)` follows a line of sight through the openings it meets
 (on a server its portals, on a player's machine the ones it sees through): where it ends and the

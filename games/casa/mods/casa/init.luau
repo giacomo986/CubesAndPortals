@@ -10,7 +10,6 @@ local Y0, DOOR, LEVER = L.Y0, L.DOOR, L.LEVER
 for _, name in MODELS do core.register_model("casa:" .. name, name .. ".gltf") end
 core.register_model("casa:leva_mano", "leva_mano.gltf")
 core.register_model("casa:uscio", "uscio.gltf")
-core.register_model("casa:spalletta", "spalletta.gltf")
 
 if core.side() ~= "client" then
     core.net.open()
@@ -33,7 +32,7 @@ if core.side() ~= "client" then
     local function closes(on: boolean)
         shut = on
         for up = 0, 1 do core.set_block(7, Y0 + up, -7, if on then L.SHUT else 0) end
-        for _, p in core.players() do tells(p) end
+        tells(0)
     end
     local first = true
     local pulled: { [number]: boolean } = {}
@@ -43,7 +42,7 @@ if core.side() ~= "client" then
         evening = not evening
         core.storage_set("sera", if evening then "1" else "0")
         core.play_sound("casa:leva", 6.75, Y0 + 1.16, -5.95)
-        for _, p in core.players() do tells(p) end
+        tells(0)
         if not pulled[ev.player] then
             pulled[ev.player] = true
             core.notice(ev.player, "Una leva. Questa si può abbassare.")
@@ -56,7 +55,7 @@ if core.side() ~= "client" then
         if not said then
             for k = 0, 1 do if core.portal_room(k) == "" then core.portal_park(k) end end
             said = true
-            core.room_portal_set("door", DOOR[1], Y0 + 1, DOOR[2], 0, 1, 0.5, 1.0)
+            core.room_portal_set("door", DOOR[1], Y0 + 1, DOOR[2], 0, 1, 0.5, 1.0, true)      -- flat: on the wall's face
             core.set_day_cycle(false)
             -- What is heard with nobody speaking: the clock over the armchair, the refrigerator.
             core.sound_loop("casa:orologio", 0.1, Y0 + 1.95, -2.35, 7, 0.35)
@@ -69,6 +68,7 @@ if core.side() ~= "client" then
         polled = 0.0
         if first or shut ~= (gone > 1.2) then closes(gone > 1.2) end
         first = false
+        tells(0)                                    -- to whoever looks in from outside too, who is not among the players
         local now: { [number]: boolean } = {}
         for _, p in core.players() do
             now[p] = true
@@ -76,10 +76,7 @@ if core.side() ~= "client" then
             if x == nil then continue end
             core.player_fly(p, false)
             if x < -0.5 or x > 9.5 or z < -7.5 or z > 0.8 or y < Y0 - 1 or y > Y0 + 3 then core.player_place(p, 7.5, Y0, -4.6, 0, 0, 1) end
-            if not known[p] then
-                core.player_spawn(p, 7.5, Y0, -4.6)
-                tells(p)
-            end
+            if not known[p] then core.player_spawn(p, 7.5, Y0, -4.6) end
         end
         known = now
     end)
@@ -113,10 +110,11 @@ if core.side() ~= "server" then
         if math.abs(mix - (if evening then 1 else 0)) < 0.004 then mix = if evening then 1 else 0 end
         core.world_glow(0.80 - 0.16 * mix, 0.78 - 0.24 * mix, 0.74 - 0.34 * mix)
         for _, name in MODELS do core.render.model(core.model_id("casa:" .. name), 0, Y0, 0, 0, 1, 0, 0, 0, 1, 0, "", 0, "", 0, mix) end
-        core.render.model(core.model_id("casa:spalletta"), 7.5, Y0, -6, 0, 1, 0, 0, 0, 1, 0, "", 0, "", 0, mix)
         -- The frame by the desk holds a true mirror: in here one is the only thing made of cubes.
         core.render.mirror(0.0135, Y0 + 1.55, -1.35, -math.pi / 2, 0.544, 0.778)
-        if shut then core.render.model(core.model_id("casa:uscio"), 7.5, Y0, -6.26, 0, 1, 0, 0, 0, 1, 0, "", 0, "", 0, mix) end
+        -- And while the world outside has still to come, shut too: to whoever is in here, not to who looks in from out there.
+        local _, _, _, here = core.render.eye()
+        if here and (shut or not core.portal_ready(DOOR[1], Y0 + 1, DOOR[2])) then core.render.model(core.model_id("casa:uscio"), 7.5, Y0, -5.998, 0, 1, 0, 0, 0, 1, 0, "", 0, "", 0, mix) end
         core.render.model(core.model_id("casa:leva_mano"), 6.75, Y0 + 1.16, -6 + 0.02, 0, 1, 0.55 - 1.1 * mix, 0, 0, 1, 0, "", 0, "", 0, mix)
     end)
 end

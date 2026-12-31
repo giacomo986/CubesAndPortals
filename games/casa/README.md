@@ -10,7 +10,9 @@ of the models. The models bring their own light (`docs/MODDING.md`, "A model tha
 ## Getting there
 
 After the ending of Pepe and Bruno one has the device. To try it: `/give NAME miccia:bracciale` in the sandbox, hold it, right click.
-The first time the door takes a few seconds to open: the room is started then, and stopped a minute after the last one leaves.
+The door comes shut and opens by itself when the room is all loaded (`core.portal_ready`): the first time it takes a few seconds,
+because the room is started then, and it is stopped a minute after the last one leaves. Far from the door the leaf is shut again. The
+opening is flat, on the wall's face on both sides: no passage, and the walls are only those of the world one is in.
 
 ## In there
 

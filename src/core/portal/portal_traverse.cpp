@@ -279,6 +279,12 @@ bool portal_swallows(const Portal &p, Vec3 feet, float eye_height, Vec3 vel)
     // view, the eye still a body's height from where the opening showed it.
     const float in  = 0.4f * kNodeSize * slack_of(p);   // a tenth in from each face of the block
     const Vec3  rel = feet + Vec3{0.0f, eye_height, 0.0f} - p.center;
+    // A flat one in a wall is its front face: what is far behind that face did
+    // not come in by it. A thin door standing in a field took whoever leaned on
+    // its back (the house's, 2026-12-31).
+    if (p.flat && !p.free && !p.scales && !p.horizontal() &&
+        dot(rel, n) < portal_face_depth(p.center, n) - 0.6f * kNodeSize)
+        return false;
     return std::fabs(dot(rel, n)) <= in && std::fabs(dot(rel, r)) <= p.half_w &&
            std::fabs(dot(rel, u)) <= p.half_h;
 }

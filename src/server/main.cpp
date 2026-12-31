@@ -1967,9 +1967,10 @@ void schedule_mouths(ServerState &s)
         const roomp::Item *it = item(s.dyn_at[k]);
         if (it == nullptr) continue;
         char desc[256];
-        std::snprintf(desc, sizeof(desc), "%s|%d|%.3f %.3f %.3f %d %d %.3f %.3f", it->far_room.c_str(), it->far_index,
+        std::snprintf(desc, sizeof(desc), "%s|%d|%.3f %.3f %.3f %d %d %.3f %.3f %d", it->far_room.c_str(), it->far_index,
                       (double)it->shape.center.x, (double)it->shape.center.y, (double)it->shape.center.z,
-                      (int)it->shape.axis, it->shape.normal_sign, (double)it->shape.half_w, (double)it->shape.half_h);
+                      (int)it->shape.axis, it->shape.normal_sign, (double)it->shape.half_w, (double)it->shape.half_h,
+                      it->shape.flat ? 1 : 0);
         if (s.dyn_applied[k] == desc) continue;
         s.dyn_applied[k] = desc;
         ss.set_destination(k, "", 0, (uint16_t)std::max(0, it->far_index), it->far_room);
@@ -1994,7 +1995,7 @@ void schedule_mouths(ServerState &s)
 
 // Portals between rooms (core.room_portal_*).
 int host_room_portal_set(void *ud, const char *name, double x, double y, double z, int axis, int sign, float half_w,
-                         float half_h)
+                         float half_h, bool flat)
 {
     ServerState *s = static_cast<ServerState *>(ud);
     if (!s->sessions || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z) || axis < 0 || axis > 1 ||
@@ -2006,6 +2007,7 @@ int host_room_portal_set(void *ud, const char *name, double x, double y, double 
     p.normal_sign = sign;
     p.half_w      = half_w;
     p.half_h      = half_h;
+    p.flat        = flat;
     std::string why;
     if (!roomp::set(room_name(), name ? name : "", p, why)) {
         const ModManifest *m = mod_host_current();
@@ -11603,6 +11605,14 @@ int serve_room(int argc, char **argv)
     // may have been let go of: read back first, from wherever it was kept.
     for (int cz = 0; cz < region; ++cz)
         for (int cx = 0; cx < region; ++cx) s.keeper.ensure_blocks(ColumnPos{cx, cz}, s.column_clock);
+
+    // The first room's store is every room's (core.shared_storage_*), and it
+    // stops before the others: one that waited for its turn in the middle of a
+    // tick still asks for it, and found it gone -- the server fell while
+    // stopping, that room's world not saved (2026-12-31). What is left is a
+    // copy, for as long as the process lasts: answered, no longer kept.
+    if (g_router.rooms[(size_t)g_room].mod_store == &s.mod_store)
+        g_router.rooms[(size_t)g_room].mod_store = g_room == 0 ? new ModStore(s.mod_store) : nullptr;
 
     g_router.rooms[(size_t)g_room].db = nullptr;
     if (db.is_open()) db.close();

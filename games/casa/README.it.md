@@ -10,8 +10,9 @@ l'elenco dei modelli. I modelli portano con sé la loro luce (`docs/MODDING.it.m
 ## Come arrivarci
 
 Dopo il finale di Pepe e Bruno si ha il congegno. Per provarla: `/give NOME miccia:bracciale` nel sandbox, tenerlo in mano, tasto
-destro. La prima volta la porta ci mette qualche secondo ad aprirsi: la stanza si avvia allora, e si ferma un minuto dopo che
-l'ultimo è uscito.
+destro. La porta compare chiusa e si apre da sé quando la stanza è tutta caricata (`core.portal_ready`): la prima volta ci mette
+qualche secondo, perché la stanza si avvia allora, e si ferma un minuto dopo che l'ultimo è uscito. Lontano dalla porta l'anta torna
+chiusa. L'apertura è piatta, sulla faccia del muro da tutte e due le parti: niente vano, e le pareti sono solo quelle del mondo in cui si è.
 
 ## Lì dentro
 

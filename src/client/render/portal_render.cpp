@@ -164,10 +164,17 @@ int build_opening(const PortalSurface &s, float side_sign, PortalVertex *out, in
     if (portal_is_flat(s)) {
         const Vec3  face = portal_plane_in(at_zero);
         const Vec3  back = face - n * (side_sign * kFlatScreenDepth);
-        const float hw   = s.half_w - kEdgeInset;
-        const float hh   = s.half_h - kEdgeInset;
+        // As wide as the opening on the face and a hair narrower at the back:
+        // narrower all along, it left a line round the picture where what is
+        // behind the wall showed (the house's door, 2026-12-31); as wide all
+        // along, its sides are on the hollow node's own.
+        const Vec3 rf = r * s.half_w, uf = u * s.half_h;
+        const Vec3 rb = r * (s.half_w - kEdgeInset), ub = u * (s.half_h - kEdgeInset);
         int count = 0;
-        push_ring(out, count, r, u, face, back, hw, hh);
+        push_quad(out, count, face - rf - uf, face - rf + uf, back - rb + ub, back - rb - ub);   // left
+        push_quad(out, count, face + rf - uf, face + rf + uf, back + rb + ub, back + rb - ub);   // right
+        push_quad(out, count, face - rf - uf, face + rf - uf, back + rb - ub, back - rb - ub);   // bottom
+        push_quad(out, count, face - rf + uf, face + rf + uf, back + rb + ub, back - rb + ub);   // top
         painted = count;
         push_quad(out, count, back - r * s.half_w - u * s.half_h, back + r * s.half_w - u * s.half_h,
                               back + r * s.half_w + u * s.half_h, back - r * s.half_w + u * s.half_h);

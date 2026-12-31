@@ -30,6 +30,15 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **The house has one thing for every world**: the lit stove, the chainsaw leaning on the firewood, the chess game of red against blue,
   the ship, the crystal with its crossbow and the rest. None is explained: the list is in `games/casa/README.md`. In the evening the
   stove lights the sofa's corner.
+- **The house has a real door.** From the grass it is a door like any other, with a frame, a leaf and a handle: it comes shut, stops
+  whoever walks into it, and turns on its hinges only when the room is all loaded. Before, one saw the green whirl, black, and the
+  blocks that hold the room up. The walls of the passage, which from the grass went towards the room and from the room towards the
+  grass, are gone. For mods: portals between rooms can be flat (`core.room_portal_set`, last argument) and `core.portal_ready` says
+  when the world on the other side is ready to be looked at.
+- **A mod that is in two worlds, seen through a portal, draws the right models.** It took the numbers of the world one stands in.
+- **The server stops without falling.** With several worlds up, stopping it could bring it down halfway, and the worlds not yet
+  closed lost what had changed since the last save: they used the shared store (`core.shared_storage_*`) of the first, already gone.
+- **A flat door is no longer entered from behind.** Whoever leaned on its back came out on the other side.
 - **A door that has been taken away no longer leaves a hole.** A temporary portal to another world, once shut, could go on being drawn
   where it had stood.
 - **Cemetery: only that world's own arms fight.** The shovel, La Promessa and the scythe do combos and damage, the glove strikes

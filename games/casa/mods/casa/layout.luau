@@ -69,6 +69,6 @@ end
 carve()
 -- The outer door, shut when there is nowhere it leads to: the two cells of the doorway.
 local SHUT = core.register_node("casa:uscio", 130, 160, 140, true)
-core.node_box(SHUT, 0, 0, 0.5, 1, 1, 0.8)
+core.node_box(SHUT, 0, 0, 0.8, 1, 1, 1)
 core.node_model(SHUT, NOTHING)
 return { SHUT = SHUT, Y0 = Y0, DOOR = DOOR, LEVER = LEVER, cells = cells }

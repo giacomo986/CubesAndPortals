@@ -231,6 +231,22 @@ Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 | `id` | number | — | A portal, as portal_open returned it. |
 | `on` | boolean | `true` | false: the doorway again. |
 
+## `core.portal_ready`
+
+```luau
+core.portal_ready(x: number, y: number, z: number) -> boolean
+```
+
+On a player's machine: whether what is through that opening can be looked at now -- the place on the other side here with its blocks, models and code, the opening drawn and the green over it gone. For a door that is opened only onto a finished place (mods/miccia's). False again when the opening is no longer among the nearest, which are the only ones looked into. Of the world stood in: one seen through an opening (core.render.eye) keeps the answers it had when it was left. Always false on a server.
+
+Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
+
+| argument | type | default | notes |
+|---|---|---|---|
+| `x` | number | — | The centre of an opening onto another room or world, within a node. |
+| `y` | number | — |  |
+| `z` | number | — |  |
+
 ## `core.portal_ray`
 
 ```luau
@@ -373,10 +389,10 @@ The friend servers sharing portals and what each offers this server, a line each
 ## `core.room_portal_set`
 
 ```luau
-core.room_portal_set(name: string, x: number, y: number, z: number, axis: number, sign: number, half_w: number, half_h: number) -> boolean
+core.room_portal_set(name: string, x: number, y: number, z: number, axis: number, sign: number, half_w: number, half_h: number, flat: boolean?) -> boolean
 ```
 
-Sets or reshapes a portal to another room of this server, made while it runs. It leads nowhere, and is no opening at all, until core.room_portal_link links it to one in another room. Linked, it holds none of the world's mouths until a player is within 160 nodes of either end: the server gives the mouths it has to spare -- those past the world's own (--portal-to) and its own that are parked (core.portal_park) -- to the linked portals nearest a player, and takes them back from the rest. So a world holds as many as are built; what is bounded is how many are in use near players at once. Nothing is kept across a restart: the mod says its portals and their links again. Another size than it had unlinks it. Returns 1, or 0 for a bad name, a lying shape or no server.
+Sets or reshapes a portal to another room of this server, made while it runs. It leads nowhere, and is no opening at all, until core.room_portal_link links it to one in another room. Linked, it holds none of the world's mouths until a player is within 160 nodes of either end: the server gives the mouths it has to spare -- those past the world's own (--portal-to) and its own that are parked (core.portal_park) -- to the linked portals nearest a player, and takes them back from the rest. So a world holds as many as are built; what is bounded is how many are in use near players at once. Nothing is kept across a restart: the mod says its portals and their links again. Another size than it had, or flat where it was not, unlinks it. Returns 1, or 0 for a bad name, a lying shape or no server.
 
 Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 
@@ -390,6 +406,7 @@ Answers `true` or `false`; a mod with `api = 1` gets `1` or `0`, as before.
 | `sign` | number | — | 1 or -1: which way its front faces. |
 | `half_w` | number | — | Half its width, up to 16. |
 | `half_h` | number | — | Half its height, up to 16. |
+| `flat` | boolean | `false` | true: the face of the node its centre is in, on the side it faces, and not a doorway a node deep (core.portal_flat). Say the same at both ends. |
 
 ## `core.room_portal_close`
 

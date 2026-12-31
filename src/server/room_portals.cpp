@@ -45,15 +45,17 @@ bool good_name(const std::string &s)
     return true;
 }
 
-bool same_size(const Portal &a, const Portal &b)
+// Of one shape: as big, and both doorways or both flat. A flat end glued to a
+// doorway would show the far place from somewhere the body does not come out.
+bool same_shape(const Portal &a, const Portal &b)
 {
-    return std::fabs(a.half_w - b.half_w) < 0.01f && std::fabs(a.half_h - b.half_h) < 0.01f;
+    return a.flat == b.flat && std::fabs(a.half_w - b.half_w) < 0.01f && std::fabs(a.half_h - b.half_h) < 0.01f;
 }
 
 std::string size_text(const Portal &p)
 {
     char b[48];
-    std::snprintf(b, sizeof(b), "%g x %g", (double)p.half_w * 2.0, (double)p.half_h * 2.0);
+    std::snprintf(b, sizeof(b), "%g x %g%s", (double)p.half_w * 2.0, (double)p.half_h * 2.0, p.flat ? ", flat" : "");
     return b;
 }
 
@@ -83,7 +85,7 @@ bool known_room(const std::string &room)
 // Why `e` cannot be linked to `o`, or "".
 std::string compat(const Entry &e, const Entry &o)
 {
-    if (!same_size(e.shape, o.shape))
+    if (!same_shape(e.shape, o.shape))
         return "it is " + size_text(o.shape) + " and this one " + size_text(e.shape);
     return "";
 }
@@ -104,8 +106,8 @@ bool set(const std::string &room, const std::string &name, const Portal &shape, 
         return false;
     }
     if (Entry *e = find(room, name)) {
-        // Another size and it fits what it led to no longer.
-        if (!same_size(e->shape, shape)) unlink(*e);
+        // Another shape and it fits what it led to no longer.
+        if (!same_shape(e->shape, shape)) unlink(*e);
         e->shape = shape;
         return true;
     }
@@ -116,7 +118,7 @@ bool set(const std::string &room, const std::string &name, const Portal &shape, 
     // Somebody was waiting for it (a link said before this room's mod had set
     // its portals again): it takes the first that fits.
     for (const Entry &w : g_entries)
-        if (w.to_room == room && w.to_name == name && same_size(w.shape, shape)) {
+        if (w.to_room == room && w.to_name == name && same_shape(w.shape, shape)) {
             e.to_room = w.room;
             e.to_name = w.name;
             break;

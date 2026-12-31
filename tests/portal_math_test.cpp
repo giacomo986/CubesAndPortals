@@ -404,6 +404,16 @@ static void test_flat()
     const PortalRay miss = portal_ray(from, to, 2, Vec3{75.5, 21.5, 1.2}, Vec3{0.0f, 0.0f, -1.0f}, 2.0f);
     check(miss.through == 0 && miss.at == 2.0f, "beside both, it goes straight on");
 
+    // Caught in its block: by whoever is in it past the face, and not by one
+    // leaning on the back of a door that stands in the open, its front the
+    // face -- the house's took them in from behind (2026-12-31).
+    Portal door = blue;
+    door.center = Vec3{20.5, 21.0, 57.5};
+    const Vec3 still{0.0f, 0.0f, 0.0f};
+    check(portal_swallows(door, Vec3{20.5, 20.0, 57.85}, 1.6f, still), "stopped just past the face: caught");
+    check(!portal_swallows(door, Vec3{20.5, 20.0, 57.29}, 1.6f, still), "against its back: not caught");
+    check(portal_swallows(blue, Vec3{73.5, 20.0, -0.5}, 1.6f, still), "deep in a gun's hollow node: caught");
+
     // Not flat: the doorway of config/portal.cfg, as every opening had.
     Portal plain = blue;
     plain.flat   = false;

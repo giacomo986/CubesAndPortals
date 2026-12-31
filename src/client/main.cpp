@@ -1274,6 +1274,22 @@ struct Session {
     uint32_t mouths_here  = 0;
     uint32_t mouths_drawn = 0;
 
+    // Whether all of this world has come -- its blocks meshed, its models read,
+    // its code loaded -- since when it seemed so, and the chunks counted on the
+    // way (note_whole). Once it has, it has: a window goes on being streamed.
+    bool   whole        = false;
+    double whole_since  = -1.0;
+    int    whole_chunks = -1;
+    double whole_heard  = 0.0;
+    // The openings here onto a world that is whole, their membrane gone, and
+    // when each last was (core.portal_ready). Kept as it was left while this
+    // world is a window: its code still draws, and a door in it stays open.
+    struct ReadyOpening {
+        Vec3   at;
+        double last;
+    };
+    std::vector<ReadyOpening> ready_openings;
+
     // Mouths this world has shut to this player (core.portal_seal), bit m, as
     // its connection last said; and as they were drawn last frame, so one
     // unsealed parts in red. A sealed mouth is a red membrane, not walked into.
@@ -4380,6 +4396,15 @@ int host_portal_open(void *, double, double, double, int, int, int, float, float
 
 int host_portal_close(void *, double, double, double) { return -1; }
 
+// core.portal_ready: of the world whose code asks, the active one while it runs.
+int host_portal_ready(void *ud, double x, double y, double z)
+{
+    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return 0;
+    for (const Session::ReadyOpening &o : static_cast<Scene *>(ud)->act().ready_openings)
+        if (length_sq(o.at - Vec3{x, y, z}) < 1.0f) return 1;
+    return 0;
+}
+
 void host_log(void *ud, const char *message)
 {
     (void)ud;
@@ -6543,7 +6568,12 @@ int host_model_id(void *ud, const char *name)
     // in, plus one (Welcome::models) -- and this machine's store may not have
     // read it yet: asked as a kart was got into, it answered 0, and the driver
     // was drawn as the robot standing beside its own kart (reported from play).
-    if (s.conn != nullptr) {
+    // Not while a pass draws the world through an opening: the connection is the
+    // one stood in, and a mod both worlds have was given the number its model
+    // has here -- some other model over there, or none (the leaf of the house's
+    // door, gone when looked at from the house, 2026-12-31).
+    const bool through = s.in_pass && s.pass_stood >= 0 && s.pass_stood != s.active;
+    if (s.conn != nullptr && !through) {
         const std::vector<std::string> &names = s.conn->welcome().models;
         for (size_t i = 0; i < names.size(); ++i)
             if (names[i] == want) return (int)i + 1;
@@ -18958,6 +18988,52 @@ bool mouth_has_ground(const Scene &s, int world, Vec3 at)
     return s.at(world).world.find_chunk(p) != nullptr;
 }
 
+// The world through an opening, looked at once a frame until all of it is here
+// (Session::whole). `in` is what its connection can say: joined, its files in,
+// its code loaded, the atlas built from them. The chunks count as come once
+// none has for half a second, or, round a place that never ends, after as long
+// as a traveller is made to wait.
+void note_whole(Session &w, bool in, int chunks, double now)
+{
+    if (w.whole) return;
+    if (chunks != w.whole_chunks) {
+        w.whole_chunks = chunks;
+        w.whole_heard  = now;
+    }
+    if (!in || chunks == 0 || w.models_arriving) {
+        w.whole_since = -1.0;
+        return;
+    }
+    if (w.whole_since < 0.0) w.whole_since = now;
+    const bool quiet = now - w.whole_heard > 0.5 || now - w.whole_since > net::kTravelMost;
+    w.whole = quiet && now - w.whole_since > 0.3 && !w.world_render.catching_up();
+}
+
+// Which of the openings of the world stood in are ready to be looked through
+// (core.portal_ready). One that stops being so is forgotten a moment later and
+// not at once: coming back out of one, its link is made again over a frame or
+// two, and a door drawn by this answer slammed and opened behind the player.
+void note_ready_openings(Scene &s, double now)
+{
+    Session &w = s.act();
+    if (!w.portals_heard) return;
+    for (int m = 0; m < net::kMaxMouths; ++m) {
+        const uint32_t bit = 1u << m;
+        if (!(w.mouths_here & w.mouths_drawn & bit) || (w.sealed & bit)) continue;
+        const int there = mouth_world(w, m);
+        if (there < 0 || there >= s.count() || !s.at(there).whole) continue;
+        const Vec3 at = mouth_portal(w, m).center;
+        bool       parting = false;
+        for (const Session::Opening &o : w.opening) parting = parting || length_sq(o.p.center - at) < 0.01f;
+        if (parting) continue;
+        const auto it = std::find_if(w.ready_openings.begin(), w.ready_openings.end(),
+                                     [&](const Session::ReadyOpening &o) { return length_sq(o.at - at) < 0.01f; });
+        if (it == w.ready_openings.end()) w.ready_openings.push_back({at, now});
+        else it->last = now;
+    }
+    std::erase_if(w.ready_openings, [&](const Session::ReadyOpening &o) { return now - o.last > 0.3; });
+}
+
 // Every render target shaped like the screen, built again at a new size.
 //
 // A resizable window makes this necessary and nothing else does: the projection
@@ -23552,8 +23628,15 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                                     (double)s.at(world).portal_a.center.y,
                                     (double)s.at(world).portal_a.center.z);
                 }
+                note_whole(s.at(world),
+                           conn_meshed[id] && far->media_complete() && conn_media_version[id] == far->media_version() &&
+                               (code_tried[id] || !s.at(world).mods.mods().empty()) &&
+                               mouth_has_ground(s, world, mouth_link(s.act(), m).dst.center),
+                           far->chunks_received(), now);
             }
         }
+        s.act().whole = true;   // stood in: a window onto it, once left, has nothing more to wait for
+        note_ready_openings(s, now);
 
         {
             // Somebody's bodies only: the list holds the creatures, the drops
@@ -25975,6 +26058,7 @@ script_host make_client_host(Scene &scene)
     host.get_portal    = host_get_portal;
     host.portal_open   = host_portal_open;
     host.portal_close  = host_portal_close;
+    host.portal_ready  = host_portal_ready;
     host.log           = host_log;
     host.register_node  = host_register_node;
     host.register_mapgen = host_register_mapgen;

@@ -10,7 +10,9 @@ dos modelos. Os modelos trazem a própria luz (`docs/MODDING.pt.md`, "Um modelo 
 ## Como chegar
 
 Depois do final de Pepe e Bruno, você tem o aparelho. Para experimentar: `/give NOME miccia:bracciale` no sandbox, segure-o, botão
-direito. Da primeira vez a porta leva alguns segundos para abrir: a sala é iniciada ali, e para um minuto depois que o último sai.
+direito. A porta aparece fechada e se abre sozinha quando a sala está toda carregada (`core.portal_ready`): da primeira vez leva alguns
+segundos, porque a sala é iniciada ali, e para um minuto depois que o último sai. Longe da porta a folha volta a ficar fechada. A
+abertura é plana, na face da parede dos dois lados: nenhum vão, e as paredes são só as do mundo em que se está.
 
 ## Lá dentro
 

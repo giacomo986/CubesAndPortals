@@ -670,6 +670,7 @@ core.body_size(player) -> s         -- quanto è grande ora (body_scale, un port
 core.portal_link(a, b) -> bool       -- a e b portano l'una all'altra; b = -1 scollega a
 core.portal_window(a, b) -> bool     -- una finestra, a senso unico e solo per gli occhi: a mostra ciò che b guarda, b non si disegna da nessuna parte, non si attraversa nessuna delle due (con portal_scale su entrambe: una miniatura)
 core.portal_flat(id, on?) -> bool    -- un portale in un muro: immagine, taglio, copia e passaggio sulla faccia del suo nodo (entrambe le estremità; vedi sotto)
+core.portal_ready(x, y, z) -> bool   -- sulla macchina di un giocatore: ciò che sta oltre l'apertura lì è tutto pronto da guardare (vedi sotto)
 core.portal_ray(x, y, z, dx, dy, dz, len) -> (x, y, z, dx, dy, dz, through, at)  -- una linea di vista che prosegue attraverso le aperture che incontra
 core.log(messaggio)
 core.play_sound("mod:cosa", x, y, z) -> bool  -- a tutti nel mondo; file mods/<mod>/<cosa>.ogg sul client
@@ -995,6 +996,13 @@ estremità:
 Dai lo stesso alle due estremità di una coppia; mai a una girata liberamente o che scala.
 `core.portal_open` di nuovo allo stesso centro la rende un vano. Ciò che esce dall'altra estremità
 non spinge (ancora) un'altra scatola lì.
+
+Un portale fra stanze è piatto con l'ultimo argomento di `core.room_portal_set`, detto a entrambe le
+estremità. Il gioco taglia un modello che è a metà: un telaio attorno a un'apertura piatta si disegna
+in due modelli, uno davanti alla faccia e uno dietro (`mods/miccia/bracciale.luau`).
+`core.portal_ready(x, y, z)`, sulla macchina di un giocatore, è vero quando il mondo oltre quell'apertura
+è arrivato tutto -- blocchi, modelli, codice -- e il verde che la copre non c'è più: una porta che si
+apre allora non mostra mai un posto fatto a metà.
 
 `core.portal_ray(x, y, z, dx, dy, dz, len)` segue una linea di vista attraverso le aperture che
 incontra (su un server i suoi portali, sulla macchina di un giocatore quelle attraverso cui vede):

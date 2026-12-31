@@ -31,6 +31,15 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **Nella casa c'è un oggetto per ogni mondo**: la stufa accesa, la motosega appoggiata alla legna, la partita di scacchi rossi contro
   blu, il veliero, il cristallo con la sua balestra e gli altri. Nessuno è spiegato: l'elenco è in `games/casa/README.it.md`. La sera la
   stufa illumina l'angolo del divano.
+- **La casa ha una porta vera.** Dal prato è una porta come le altre, con telaio, anta e maniglia: compare chiusa, ferma chi ci va
+  contro, e si apre sui cardini solo quando la stanza è tutta caricata. Prima si vedevano il vortice verde, il nero e i blocchi di
+  sostegno. Le pareti del vano, che dal prato andavano verso la stanza e dalla stanza verso il prato, non ci sono più. Per i mod: i
+  portali fra stanze possono essere piatti (`core.room_portal_set`, ultimo argomento) e `core.portal_ready` dice quando il mondo di là
+  è pronto da guardare.
+- **Un mod che sta in due mondi, visto attraverso un portale, disegna i modelli giusti.** Prendeva i numeri del mondo in cui si è.
+- **Il server si chiude senza cadere.** Con più mondi aperti, fermarlo poteva farlo cadere a metà, e i mondi non ancora chiusi
+  perdevano ciò che era cambiato dall'ultimo salvataggio: usavano la memoria comune (`core.shared_storage_*`) del primo, già chiuso.
+- **Da dietro una porta piatta non si passa più.** Chi si appoggiava al retro finiva dall'altra parte.
 - **Una porta tolta non lascia più un buco.** Un portale temporaneo verso un altro mondo, una volta chiuso, poteva restare disegnato
   dov'era.
 - **Cimitero: si combatte solo con le armi di quel mondo.** Pala, La Promessa e falce fanno combo e danno, il guanto colpisce

@@ -220,21 +220,39 @@ def bx(x0,y0,z0,x1,y1,z1,mat,c=.006):                 # game axes, its front tow
                     p=np.zeros(3); p[a]=(lo[a]+c,hi[a]-c)[k]; ou,ov=(lo,hi)[su][u],(lo,hi)[sv][v]; iu,iv=ou-(2*su-1)*c,ov-(2*sv-1)*c; p[u],p[v]=(ou,iv) if e==0 else (iu,ov); P.append(p)
                 quad(P,n)
     T=np.array(T,'f4'); z=np.zeros((len(T),2),'f4'); prm.append((T,np.array(N,'f4'),z,z,mat))
-if not ONLY or 'porta' in ONLY:                           # the door as the worlds of blocks see it: its frame, and from behind it is shut
-    prm=[]
-    white=dict(name='telaio',col=[.80,.77,.70],alpha=1,rough=.5,metal=0); green=dict(name='anta',col=[.43,.55,.47],alpha=1,rough=.5,metal=0); brass=dict(name='ottone',col=[.72,.50,.20],alpha=1,rough=.3,metal=1)
-    # an opening is a node deep, what is seen through it on its far face: a slice of the house's wall, lined, and its door behind
-    for s_ in (-1,1):
-        bx(min(s_*.488,s_*.60),0,-.5,max(s_*.488,s_*.60),2.10,.5,white,.004); bx(min(s_*.488,s_*.63),0,.5,max(s_*.488,s_*.63),2.13,.535,white); bx(min(s_*.488,s_*.63),0,-.535,max(s_*.488,s_*.63),2.13,-.5,white)
-    bx(-.60,1.988,-.5,.60,2.10,.5,white,.004)
-    for z0,z1 in ((.5,.535),(-.535,-.5)): bx(-.63,1.988,z0,.63,2.13,z1,white); bx(-.67,2.13,min(z0,-.52) if z0<0 else .47,.67,2.165,max(z1,-.47) if z0<0 else .56,white)
-    bx(-.62,2.10,-.5,.62,2.135,.5,white); bx(-.60,0,-.55,.60,.014,.56,dict(name='soglia',col=[.42,.27,.15],alpha=1,rough=.6,metal=0),.004)
-    bx(-.488,.014,-.565,.488,1.994,-.53,green,.003)
+if not ONLY or 'porta' in ONLY:                           # the door as the worlds of blocks see it, about the foot of its cell's middle, its front at z .5
+    white=dict(name='telaio',col=[.80,.77,.70],alpha=1,rough=.5,metal=0); green=dict(name='anta',col=[.43,.55,.47],alpha=1,rough=.5,metal=0); brass=dict(name='ottone',col=[.72,.50,.20],alpha=1,rough=.3,metal=1); wood=dict(name='soglia',col=[.42,.27,.15],alpha=1,rough=.6,metal=0)
+    import shutil
+    def done(nm):
+        gltf(nm,prm,[],[]); D=os.environ.get('CASA_OUT',REPO+'mods/miccia')+'/'
+        for e in ('gltf','bin'):
+            if OUT!=D: shutil.move(OUT+nm+'.'+e,D+nm+'.'+e)
+    # The opening is flat (core.room_portal_set): what is seen through it is on that front face, in a box a quarter of a node deep
+    # behind it. Behind the face goes the frame, all round that box and never inside it, and its back, where the door is shut. The game
+    # cuts what is half through an opening, so what stands before the face is a model of its own.
+    prm=[]; F=.4995
+    for s_ in (-1,1): bx(min(s_*.503,s_*.60),0,.12,max(s_*.503,s_*.60),2.10,F,white,.003); bx(min(s_*.49,s_*.63),0,.085,max(s_*.49,s_*.63),2.13,.12,white)
+    bx(-.60,2.003,.12,.60,2.10,F,white,.003); bx(-.63,1.99,.085,.63,2.13,.12,white); bx(-.67,2.13,.06,.67,2.165,F,white)
+    bx(-.503,.0,.12,.503,2.003,.155,green,.003)
     for x0,x1 in ((-.38,-.05),(.05,.38)):
-        for y0,y1 in ((.22,.86),(1.06,1.80)): bx(x0,y0,-.575,x1,y1,-.56,green,.006)
-    bx(.40,.98,-.615,.425,1.005,-.56,brass,.004); bx(.30,.975,-.63,.43,1.0,-.612,brass,.005)
-    lit=[]; gltf('casa_porta',prm,lit,[]); import shutil
-    for e in ('gltf','bin'): shutil.move(OUT+'casa_porta.'+e,os.environ.get('CASA_OUT',REPO+'mods/miccia')+'/casa_porta.'+e)
+        for y0,y1 in ((.22,.86),(1.06,1.80)): bx(x0,y0,.107,x1,y1,.125,green,.006)
+    done('casa_porta')
+    # The frame's front, with a step the leaf shuts against: no light round its edge. Its back a hair before the face: on it, one
+    # way round of the four, rounding cut it off, and from the room one looked into a hollow frame.
+    prm=[]; B=.502
+    for s_ in (-1,1): bx(min(s_*.488,s_*.63),0,B,max(s_*.488,s_*.63),2.13,.507,white,.001); bx(min(s_*.503,s_*.63),0,.506,max(s_*.503,s_*.63),2.13,.54,white)
+    bx(-.63,1.988,B,.63,2.13,.507,white,.001); bx(-.63,2.003,.506,.63,2.13,.54,white); bx(-.67,2.13,B,.67,2.165,.565,white)
+    bx(-.60,0,B,.60,.012,.60,wood,.004)
+    done('casa_cornice')
+    prm=[]; T=.034                                        # the leaf, about its hinge: the outer edge, on the left of whoever stands before it
+    bx(0,.014,-T,1.002,2.0,0,green,.003)
+    for x0,x1 in ((.12,.45),(.55,.88)):
+        for y0,y1 in ((.22,.86),(1.06,1.80)): bx(x0,y0,-.004,x1,y1,.010,green,.006); bx(x0,y0,-T-.010,x1,y1,-T+.004,green,.006)
+    for z0,s_ in ((0,1),(-T,-1)):                         # a plate, a neck and a handle on either face
+        q=lambda x0,y0,a,x1,y1,b,c: bx(x0,y0,min(z0+s_*a,z0+s_*b),x1,y1,max(z0+s_*a,z0+s_*b),brass,c)
+        q(.915,.90,-.002,.955,1.08,.006,.002); q(.928,.985,.004,.942,.999,.05,.003); q(.80,.985,.04,.942,.999,.055,.004)
+    for y in (.25,1.0,1.75): bx(-.010,y-.05,-.012,.006,y+.05,.008,brass,.003)      # its hinges
+    done('casa_anta')
 if not ONLY or 'uscio' in ONLY:                           # the outer door, shut: seen from inside, lit as the wall beside it is
     prm=[]; g_=np.linspace(1,.55,32)[:,None,None]; jpg('luce_uscio_giorno.jpg',np.broadcast_to(code(np.array([.80,.74,.66])*g_),(32,8,3)),95); jpg('luce_uscio_sera.jpg',np.broadcast_to(code(np.array([.62,.46,.30])*g_),(32,8,3)),95)
     green=dict(name='anta',col=[.37,.50,.42],alpha=1,rough=.45,metal=0); brass=dict(name='ottone',col=[.72,.50,.20],alpha=1,rough=.3,metal=1)
@@ -246,11 +264,6 @@ if not ONLY or 'uscio' in ONLY:                           # the outer door, shut
     for t,n,u,l,m in prm: by.setdefault(m['name'],[m,[],[]]); by[m['name']][1].append(t); by[m['name']][2].append(n)
     out=[]
     for m,t,n in by.values(): t=np.concatenate(t); n=np.concatenate(n); l=np.stack([np.full(len(t),.5),1-t[:,1]/2.0],-1).astype('f4'); out.append((t,n,np.zeros((len(t),2),'f4'),l,m))
-    prm.clear(); lin=dict(name='telaio',col=[.80,.77,.70],alpha=1,rough=.5,metal=0)
-    for s_ in (-1,1): bx(min(s_*.488,s_*.5),0,-1.0,max(s_*.488,s_*.5),2.0,.0,lin,.0005)
-    bx(-.5,1.994,-1.0,.5,2.0,0,lin,.0005); bx(-.5,-.02,-1.0,.5,.004,0,dict(name='soglia',col=[.42,.27,.15],alpha=1,rough=.5,metal=0),.0005)
-    lt=np.concatenate([p_[0] for p_ in prm[:3]]); ln=np.concatenate([p_[1] for p_ in prm[:3]]); sides=[(lt,ln,lin),(prm[3][0],prm[3][1],prm[3][4])]
-    gltf('spalletta',[(t,n,np.zeros((len(t),2),'f4'),np.stack([np.full(len(t),.5),np.clip(.02+.9*-t[:,2],0,1)],-1).astype('f4'),m) for t,n,m in sides],['luce_uscio_giorno.jpg','luce_uscio_sera.jpg'],rooms)
     gltf('uscio',out,['luce_uscio_giorno.jpg','luce_uscio_sera.jpg'],rooms)
-json.dump(listed,open(S+'modelli.json','w'))
+if listed: json.dump(listed,open(S+'modelli.json','w'))
 tot=sum(os.path.getsize(f) for f in glob.glob(OUT+'*')); print('TOTALE %.1f MB'%(tot/1e6),len(glob.glob(OUT+'*')),'file')
