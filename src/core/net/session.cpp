@@ -5,6 +5,7 @@
 #include "core/ecs/drop.h"
 #include "core/ecs/machine.h"
 #include "core/physics/aabb.h"
+#include "core/physics/down.h"
 #include "core/physics/player.h"
 #include "core/track/piece.h"
 #include "core/voxel/raycast.h"
@@ -59,8 +60,12 @@ float eye_of(const Session &s)
 // reported from play, 2026-10-10. Into another world the raw height was that
 // world's, which was meaningless besides.
 Vec3 exit_velocity(const Portal &from, const Portal &to, Vec3 in_vel, Vec3 out_vel, Vec3 in_pos,
-                   float out_y, float gravity)
+                   float out_y, float gravity, uint8_t down = 0)
 {
+    // `out_y` is always along the body's own up.
+    if (down != 0)
+        return down_out(down, exit_velocity(portal_in(down, from), portal_in(down, to), down_in(down, in_vel),
+                                            down_in(down, out_vel), down_in(down, in_pos), out_y, gravity));
     const float in_y = portal_transform_pos(from, to, in_pos).y;
     const float g = std::fabs(gravity);
     if (g > 0.0f && length_sq(out_vel) > 1e-6f) {
@@ -84,6 +89,13 @@ void mark_owned(Inventory &from, int slot, uint32_t tag)
 }
 
 } // namespace
+
+// And where that is, whichever way it falls.
+Vec3 eye_at(const Session &s)
+{
+    const MovementState &at = s.authority();
+    return Vec3{at.x, at.y, at.z} + down_up(s.down) * eye_of(s);
+}
 
 
 void ServerSessions::on_connect(PeerId peer, double now)
@@ -513,6 +525,7 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
         // Carried on another body: where it is is the seat's (step_riders),
         // so the claim says only where it looks.
         if (s.scope == Scope::Enter && s.riding != 0) {
+            s.fall.started = false;   // carried: it falls from where it gets off
             set_look(s.look(), move.look_x, move.look_y, move.look_z);
             s.avatar.remove<ecs::Aboard>();
             SessionAction seated;
@@ -551,7 +564,19 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
         // The authority. Without a world to check against there is none, and
         // the claim is taken as given -- which is what a server that never
         // called set_world has silently signed up for.
-        Drive drive = Drive::Walks;
+        Drive    drive     = Drive::Walks;
+        uint16_t fell_cost = 0;      // what a fall that ends with this claim costs,
+        float    fell_far  = 0.0f;   // and how far it was
+        // Turned since the last claim (core.body_gravity): by its middle, so the
+        // feet are elsewhere and what it stood on is not under them; from here on
+        // it is measured along the other way.
+        if (const uint8_t falls = s.scope == Scope::Enter ? rules_of_gen(s, move.gen, now).down : (uint8_t)0;
+            falls != s.down) {
+            s.down                 = falls;
+            s.authority().placed   = true;
+            s.authority().ground_y = down_in(falls, Vec3{move.x, move.y, move.z}).y;
+            fall_reset(s.fall, (float)s.authority().ground_y);
+        }
         if (has_authority()) {
             // A kart, which the server drives too (TODO.md OPEN-47): judged by
             // where its own copy of the chassis went with the same keys, and
@@ -677,9 +702,10 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
                 return refused;
             }
 
+            float fell = 0.0f;   // how far, if this claim ends a fall
             // Where it was, for how fast it came down (a glider's, below).
             const bool   was_valid = s.authority().valid;
-            const float  was_y     = s.authority().y;
+            const float  was_y     = down_in(s.down, Vec3{s.authority().x, s.authority().y, s.authority().z}).y;
             const double was_when  = s.authority().when;
             s.authority().x        = v.x;
             s.authority().y        = v.y;
@@ -696,6 +722,10 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
             else
                 s.avatar.remove<ecs::Aboard>();
 
+            // The same place and the same world along the body's own down.
+            const Vec3        own = down_in(s.down, Vec3{v.x, v.y, v.z});
+            const TurnedWorld seen(*m_world, s.down);
+
             // What that claim cost. Only ACCEPTED positions are watched: a
             // refused one is a claim about a place this body was never in, and
             // charging a fall to it would let a modified client hurt itself
@@ -711,59 +741,66 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
                 }
                 if (v.y < below_world(m_config.world_depth)) {
                     kill_body(s, now);
+                } else if (s.down != 0 && s.fall.started && s.fall.top - own.y > kSideFall) {
+                    // Off the side of the world, where there is no below.
+                    kill_body(s, now);
                 } else if (now < s.soft_until) {
                     // A drop a mod means them to take (core.no_fall).
-                    fall_reset(s.fall, v.y);
-                } else if (s.roped && length(Vec3{v.x, v.y + kRopeHands, v.z} - s.rope_at) <=
+                    fall_reset(s.fall, own.y);
+                } else if (s.roped && length(Vec3{v.x, v.y, v.z} + down_up(s.down) * kRopeHands - s.rope_at) <=
                                           kRopeReach + 1.0f) {
                     // Hanging on a rope the server saw hooked (Rope): the swing
                     // down is not a fall, and one let go of starts where it
                     // was let go.
-                    fall_reset(s.fall, v.y);
+                    fall_reset(s.fall, own.y);
                 } else if ((move.flags & kMoveFlying) && s.movement.fly > 0.0f &&
                            s.movement.accel <= 0.0f) {
                     // Flown here, on a world where this body flies: a flight
                     // down to the ground is not a fall, and one that ends in
                     // the air is a fall that starts where it ended.
-                    fall_reset(s.fall, v.y);
+                    fall_reset(s.fall, own.y);
                 } else if (has_authority() &&
                            m_registry->is_liquid(m_world->get_block((int)std::floor(v.x),
                                                                     (int)std::floor(v.y),
                                                                     (int)std::floor(v.z)))) {
                     // In water: whatever fall this was ends in it, for nothing.
-                    fall_reset(s.fall, v.y);
+                    fall_reset(s.fall, own.y);
                 } else if (has_authority() &&
-                           box_on_climbable(*m_world, *m_registry,
-                                            body_box(Vec3{v.x, v.y, v.z}, m_limits.half_width))) {
+                           box_on_climbable(seen, *m_registry, body_box(own, m_limits.half_width))) {
                     // On a ladder: held, so a climb down is not a fall.
-                    fall_reset(s.fall, v.y);
-                } else if (has_authority() && chute_at(*m_world, *m_registry, v.x, v.y, v.z, true).on) {
+                    fall_reset(s.fall, own.y);
+                } else if (has_authority() && chute_at(seen, *m_registry, own.x, own.y, own.z, true).on) {
                     // Riding a slide: held by it all the way down.
-                    fall_reset(s.fall, v.y);
-                } else if (has_authority() &&
-                           body_at_ledge(*m_world, *m_registry, Vec3{v.x, v.y, v.z},
-                                         m_limits.half_width)) {
-                    // Hanging from a ledge: the fall ended in the hands.
-                    fall_reset(s.fall, v.y);
-                } else if (s.movement.winged()) {
-                    // Astride something with wings, a dive is not a fall.
-                    fall_reset(s.fall, v.y);
+                    fall_reset(s.fall, own.y);
+                } else if (has_authority() && !v.ground && s.movement.ledges && own.y > s.fall.last - 0.02 &&
+                           body_at_ledge(seen, *m_registry, own, m_limits.half_width)) {
+                    // Hanging from a ledge, or pulling itself up it: the fall
+                    // ended in the hands. Neither standing nor still going
+                    // down: the edge of the very floor landed on is a ledge by
+                    // the other rule, and no fall hurt (0.9.0 to 2027-01-01).
+                    fall_reset(s.fall, own.y);
+                } else if (s.movement.winged() || s.movement.drives()) {
+                    // Astride something with wings, a dive is not a fall; and
+                    // a kart comes down on its wheels.
+                    fall_reset(s.fall, own.y);
                 } else if ((s.movement.glide || s.movement.balloon) && was_valid && now > was_when &&
-                           (was_y - v.y) / (float)(now - was_when) < kGlideSink + kGlideDiveSink + 1.5f) {
+                           (was_y - own.y) / (float)(now - was_when) < kGlideSink + kGlideDiveSink + 1.5f) {
                     // Under a glider's wing or in a balloon, coming down no
                     // faster than a wing lets it: a descent, not a fall. A wing
                     // folded high up falls from where it folded.
-                    fall_reset(s.fall, v.y);
-                } else if (s.fall.started &&
+                    fall_reset(s.fall, own.y);
+                } else if (s.down == 0 && s.fall.started &&
                            ecs::on_machine(ecs(), Vec3{v.x, v.y, v.z}, m_limits.half_width)) {
                     // On a machine: a fall onto it ends here, and its own way
                     // down -- a ship coming in to moor -- is none of the body's.
-                    const float fell = s.fall.top - v.y;
-                    fall_reset(s.fall, v.y);
-                    if (fell > 0.0f) hurt_body(s, fall_damage(fell), now, false);
+                    fell = (float)(s.fall.top - own.y) - s.fall.lifted;
+                    fall_reset(s.fall, own.y);
                 } else {
-                    const float fell = fall_step(s.fall, v.y);
-                    if (fell > 0.0f) hurt_body(s, fall_damage(fell), now, false);
+                    fell = fall_step(s.fall, own.y, v.ground);
+                }
+                if (const uint16_t cost = fell > 0.0f ? fall_cost(s.movement, fell) : (uint16_t)0; cost > 0) {
+                    fell_cost = cost, fell_far = fell;
+                    hurt_body(s, cost, now, false);
                 }
             }
         }
@@ -775,6 +812,14 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
         // made, said once instead of at every place that reads the list.
         s.avatar.add<ecs::Body>();
         set_look(s.look(), move.look_x, move.look_y, move.look_z);
+        if (s.down != 0) {
+            ecs::Look   own;
+            const Vec3  way = down_in(s.down, Vec3{move.look_x, move.look_y, move.look_z});
+            set_look(own, way.x, way.y, way.z);
+            s.avatar.set<ecs::Downed>({s.down, own.yaw, own.pitch});
+        } else {
+            s.avatar.remove<ecs::Downed>();
+        }
         s.heading          = s.drive.body.vehicle ? s.drive.body.yaw
                                                   : std::atan2(move.look_x, -move.look_z);
         // How it goes, to be carried on by (entities_for): its own copy's, driving;
@@ -824,6 +869,11 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
         }
 
         SessionAction moved;
+        if (fell_cost > 0) {
+            char say[96];
+            std::snprintf(say, sizeof say, "' fell %.1f nodes, %u points", (double)fell_far, (unsigned)fell_cost);
+            moved.log = "'" + s.name + say;
+        }
         if (drive == Drive::Accept && (++s.drive.driven == 1 || s.drive.driven % 1000 == 0))
             moved.log = "'" + s.name + "' drives a kart the server drives too (" +
                         std::to_string(s.drive.driven) + " claims so far)";
@@ -1290,8 +1340,6 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
             // message carried: that is a field a modified client fills with
             // anything, and the server would have to check it against a reach
             // it already knows.
-            const MovementState &at = s.authority();
-
             float lx = 0.0f, ly = 0.0f, lz = -1.0f;
             s.interest.look(lx, ly, lz);
 
@@ -1301,8 +1349,8 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
             if (len > 1e-3f) { lx /= len; lz /= len; } else { lx = 0.0f; lz = -1.0f; }
             (void)ly;
 
-            ecs::spawn_drop(m_ecs, took, at.x + lx * ecs::kThrowAhead,
-                            at.y + eye_of(s), at.z + lz * ecs::kThrowAhead, now);
+            const Vec3 hand = eye_at(s);
+            ecs::spawn_drop(m_ecs, took, hand.x + lx * ecs::kThrowAhead, hand.y, hand.z + lz * ecs::kThrowAhead, now);
         }
 
         a.reply = inventory_message(peer);
@@ -1343,7 +1391,7 @@ SessionAction ServerSessions::on_message(PeerId peer, uint8_t channel, const voi
         // for the claim the hook came after).
         const Vec3 at{req.x, req.y, req.z};
         const MovementState &me = s.authority();
-        const Vec3 hands{me.x, me.y + kRopeHands, me.z};
+        const Vec3 hands = Vec3{me.x, me.y, me.z} + down_up(s.down) * kRopeHands;
         const AABB grip{at - Vec3{0.05f, 0.05f, 0.05f}, at + Vec3{0.05f, 0.05f, 0.05f}};
         std::string why;
         if (!s.movement.parkour && !s.movement.rope) why = "this world does not do parkour";
@@ -2255,7 +2303,7 @@ SessionAction ServerSessions::redirect_if_triggered(Session &s, const Move &move
         const PortalAway &away = m_away[i];
         if (!m_portal_set[i] || !away.leads_away() || ((s.sealed & ~m_seal_exempt) >> i & 1u)) continue;
         if (((s.room_shut | s.room_barred) >> i & 1u) != 0) continue;   // core.room_access
-        if (!trigger_along(m_portal[i], s.portal_state[i], from_feet, feet, vel, eye_of(s), (float)dt))
+        if (!trigger_along(m_portal[i], s.portal_state[i], from_feet, feet, vel, eye_of(s), (float)dt, s.down))
             continue;
         if (now < s.knocked_until) {   // thrown in by a blow, not walked in: spent
             a.log = "'" + s.name + "' was knocked into an opening that leads away; not taken";
@@ -2332,8 +2380,8 @@ SessionAction ServerSessions::cross_if_triggered(Session &s, const Move &move,
         const int j = m_link[i];
         if (!local_pair(i, j) || m_portal[i].view) continue;
         const Crossing c{&m_portal[i], &m_portal[j], &s.portal_state[i], &s.portal_state[j]};
-        if (!trigger_along(*c.from, *c.state, from_feet, feet, vel, eye_of(s), (float)dt) &&
-            !portal_swallows(*c.from, feet, eye_of(s), vel))
+        if (!trigger_along(*c.from, *c.state, from_feet, feet, vel, eye_of(s), (float)dt, s.down) &&
+            !portal_swallows(*c.from, feet, eye_of(s), vel, s.down))
             continue;
 
         // A pair that would make the body bigger or smaller than a body may
@@ -2346,7 +2394,7 @@ SessionAction ServerSessions::cross_if_triggered(Session &s, const Move &move,
             continue;
 
         const Traversal t = portal_traverse(*c.from, *c.to, feet, look, vel, m_world, m_registry,
-                                            eye_of(s), limits_of(s, now).arrival_half);
+                                            eye_of(s), limits_of(s, now).arrival_half, s.down);
         if (t.blocked) {
             // Refused rather than swallowed, and said once: a destination that
             // is walled in is a thing somebody built, not a fault.
@@ -2365,7 +2413,7 @@ SessionAction ServerSessions::cross_if_triggered(Session &s, const Move &move,
         s.authority().placed      = true;   // the server put them here (OPEN-46)
 
         // Seeded on the destination, or the arrival walks straight back.
-        portal_seed_arrival(*c.to, *c.other, t.feet);
+        portal_seed_arrival(*c.to, *c.other, t.feet, s.down);
         ++s.crossings;
 
         // The interest centre goes with them, or the first chunks of where
@@ -2380,8 +2428,11 @@ SessionAction ServerSessions::cross_if_triggered(Session &s, const Move &move,
         const Vec3 out_vel = k != 1.0f ? vel + t.velocity_delta   // scaled: the map's, nothing kept
                              : exit_velocity(*c.from, *c.to, vel - c.from->vel,
                                              vel + t.velocity_delta - c.to->vel,
-                                             (from_feet + feet) * 0.5f, t.feet.y, s.movement.gravity) +
+                                             (from_feet + feet) * 0.5f, down_in(s.down, t.feet).y,
+                                             s.movement.gravity, s.down) +
                                    c.to->vel;
+        // Out of it as fast as it goes down there, whatever the two heights.
+        fall_carry(s.fall, down_in(s.down, t.feet).y, -(float)down_in(s.down, out_vel).y, s.movement.gravity);
         // And the body as big against the far end as it was against this one
         // (Portal::scales), told as core.body_scale tells it.
         if (k != 1.0f) {
@@ -2555,11 +2606,14 @@ int ServerSessions::cross_mobs(double now)
     return crossed;
 }
 
-bool ServerSessions::launch(PeerId peer, Vec3 vel, double now, double seconds)
+bool ServerSessions::launch(PeerId peer, Vec3 vel, double now, double seconds, bool whole)
 {
     Session *s = find_mutable(peer);
     if (s == nullptr || !s->authority().valid) return false;
     s->authority().grace_until = std::max(s->authority().grace_until, now + seconds);
+    // How high it is thrown is not its own doing.
+    fall_lift(s->fall, down_in(s->down, Vec3{s->authority().x, s->authority().y, s->authority().z}).y,
+              (float)down_in(s->down, vel).y, s->movement.gravity, whole);
     // A kart's client puts its chassis down afresh at the new speed, a round
     // trip from now: a second for it, and as hard as the strongest push in it.
     DriveShadow &d = s->drive;
@@ -2863,7 +2917,7 @@ bool ServerSessions::place_portal(PeerId peer, const PlacePortal &req, std::stri
     // client would like to be at. DESIGN.md 3.4 asks for placement validated by
     // distance, and this is the whole of it: measured from the eye, because
     // that is what the ray the client cast came out of.
-    const Vec3 eye{s->authority().x, s->authority().y + eye_of(*s), s->authority().z};
+    const Vec3 eye = eye_at(*s);
     const Vec3 node{(double)req.x + 0.5f, (double)req.y + 0.5f, (double)req.z + 0.5f};
     const float reach = length(node - eye);
     if (reach > m_limits.place_reach) {
@@ -2912,6 +2966,8 @@ SessionAction ServerSessions::teleport(PeerId peer, double x, double y, double z
     // From now, not from the last claim: the window has to cover the frames
     // AFTER the client has been told, and the client has not been told yet.
     s->authority().grace_until = now + m_limits.portal_grace;
+    stand_upright(*s, now);   // the place was found for a body on its feet
+    fall_reset(s->fall, down_in(s->down, Vec3{x, y, z}).y);   // carried there, not fallen
 
     if (look) {
         Teleport t;
@@ -2960,6 +3016,7 @@ SessionAction ServerSessions::ride(PeerId peer, PeerId host, Vec3 seat, double n
         r.seat_x = seat.x; r.seat_y = seat.y; r.seat_z = seat.z;
     }
 
+    if (host != 0) stand_upright(*s, now);
     const bool was = s->riding != 0;
     s->riding      = host;
     s->riding_thing = 0;
@@ -3000,7 +3057,7 @@ SessionAction ServerSessions::ride_thing(PeerId peer, uint64_t thing, Vec3 seat,
     if (!e.is_valid() || !e.has<ecs::Thing>()) return a;
     const ecs::Position *p = e.try_get<ecs::Position>();
     if (p == nullptr) return a;
-    (void)now;
+    stand_upright(*s, now);
 
     s->riding       = Session::kRideThing;
     s->riding_thing = thing;
@@ -3039,6 +3096,7 @@ SessionAction ServerSessions::lie(PeerId peer, bool on, Vec3 at, float head, dou
     // Put there as a teleport puts a body, then told it lies: the Lie after
     // the correction, on the same reliable channel, so it is never drawn lying
     // where it was before.
+    stand_upright(*s, now);
     l.x = at.x; l.y = at.y; l.z = at.z;
     l.head = std::remainder(head, 6.2831853f);
     SessionAction a = teleport(peer, at.x, at.y, at.z, now, "lies down");
@@ -3178,11 +3236,21 @@ MovementRules widest(const MovementRules &a, const MovementRules &b)
 
 } // namespace
 
+// Sat in something or laid down, a body falls as the world does.
+void ServerSessions::stand_upright(Session &s, double now)
+{
+    if (s.movement.down == 0) return;
+    MovementRules rules = s.movement;
+    rules.down          = 0;
+    set_body_movement(s.id, rules, now);
+}
+
 bool ServerSessions::set_body_movement(PeerId peer, const MovementRules &rules, double now)
 {
     Session *s = find_mutable(peer);
     if (!s || s->state != SessionState::Ready || s->scope != Scope::Enter) return false;
     if (!movement_rules_problem(rules).empty()) return false;
+    if (rules.down != 0 && s->protocol < 142) return false;   // its client falls one way
 
     // A second change inside the window of the first keeps the widest of all
     // three: the client may still be moving by the first set.
@@ -3281,6 +3349,7 @@ MovementLimits ServerSessions::limits_of(const Session &s, double now) const
     // reach, whether a wall is a wall -- is the world's.
     MovementLimits       limits = m_limits;
     const MovementLimits speeds = limits_for(rules);
+    limits.down           = s.down;
     limits.max_horizontal = speeds.max_horizontal;
     limits.max_vertical   = speeds.max_vertical;
     limits.half_width     = speeds.half_width;   // and the body's size and height
@@ -3773,7 +3842,7 @@ bool ServerSessions::plan_edit(PeerId peer, const Edit &req, EditPlan &out, std:
 
     // Reach, from the position the SERVER accepted rather than the one the
     // client would like. Same rule and same number as placing an opening.
-    const Vec3 eye{s->authority().x, s->authority().y + eye_of(*s), s->authority().z};
+    const Vec3 eye = eye_at(*s);
     const Vec3 node{(double)req.x + 0.5f, (double)req.y + 0.5f, (double)req.z + 0.5f};
     const float reach = length(node - eye);
     if (reach > m_limits.place_reach) {
@@ -4011,9 +4080,8 @@ bool ServerSessions::plan_edit(PeerId peer, const Edit &req, EditPlan &out, std:
         if (other.state != SessionState::Ready || other.scope != Scope::Enter) continue;
         if (!other.authority().valid) continue;
 
-        const AABB box = body_box(Vec3{other.authority().x, other.authority().y,
-                                       other.authority().z},
-                                  other.movement.width * 0.5f);
+        const AABB box = body_box_down(other.down, Vec3{other.authority().x, other.authority().y, other.authority().z},
+                                       other.movement.width * 0.5f, kPlayerHeight);
         if (std::any_of(cells.begin(), cells.end(),
                         [&](const AABB &cell) { return boxes_overlap(box, cell); })) {
             why = (other.id == peer) ? "you are standing there"
@@ -4288,9 +4356,10 @@ bool ServerSessions::in_reach(Session &s, flecs::entity e, const ecs::Position &
     const float          height = brain ? brain->hit_height : e.has<ecs::Mob>() ? ecs::kMobHeight : kPlayerHeight;
     const float          half   = brain ? brain->hit_half : e.has<ecs::Mob>() ? ecs::kMobHalfWidth : m_limits.half_width;
     AABB box{Vec3{p->x - half, p->y, p->z - half}, Vec3{p->x + half, p->y + height, p->z + half}};
+    if (const ecs::Downed *d = e.try_get<ecs::Downed>())
+        box = body_box_down(d->down, Vec3{p->x, p->y, p->z}, half, height);
     if (m_registry) ecs::disguised_box(*m_registry, e, p->x, p->y, p->z, box);
-    const MovementState &at     = s.authority();
-    const Vec3           eye{at.x, at.y + eye_of(s), at.z};
+    const Vec3           eye    = eye_at(s);
     Vec3                 middle = (box.min + box.max) * 0.5f;
     // A mod's thing by the box it was given (core.ecs.box), and to the nearest
     // of it: the middle of a boss ten nodes tall is out of anybody's reach.
@@ -4554,7 +4623,14 @@ void ServerSessions::kill_body(Session &s, double now)
     // And the fall in progress is not one this body took. Without this the
     // player is charged for the drop that killed them a second time, the moment
     // they land at the spawn.
-    fall_reset(s.fall, at.y);
+    // On its feet the world's way: what turned it (core.body_gravity) turns it
+    // again if it still means to.
+    if (s.movement.down != 0) {
+        MovementRules up = s.movement;
+        up.down          = 0;
+        set_body_movement(s.id, up, now);
+    }
+    fall_reset(s.fall, down_in(s.down, Vec3{at.x, at.y, at.z}).y);
 
     s.interest.set_position(at.x, at.y, at.z, 0.0f, 0.0f, 1.0f);
     s.death_owed = true;
@@ -4753,9 +4829,8 @@ void ServerSessions::empty_craft(Session &s, double now, int w, int h)
     // What would not fit, where the player is standing. core/item has no world
     // to drop into and no idea what a drop is, so it hands them back and this
     // is the layer that can -- the same split ContainerSet::erase makes.
-    const MovementState &at = s.authority();
     for (const ItemStack &rest : spilled)
-        ecs::spawn_drop(m_ecs, rest, at.x, at.y + eye_of(s), at.z, now);
+        ecs::spawn_drop(m_ecs, rest, eye_at(s).x, eye_at(s).y, eye_at(s).z, now);
 
     s.inventory_sent = false;   // the bag changed, and it changed for a reason
 }
@@ -4802,8 +4877,7 @@ std::vector<PeerId> ServerSessions::close_far_crafts(double now)
         // "A table you can no longer reach is a table you are no longer at",
         // and the rule is craft_grid's so that the single-process loop asks the
         // same question -- see craft_out_of_reach.
-        const MovementState &at = s.authority();
-        if (!craft_out_of_reach(s.craft, at.x, at.y + eye_of(s), at.z,
+        if (!craft_out_of_reach(s.craft, eye_at(s).x, eye_at(s).y, eye_at(s).z,
                                 m_limits.place_reach))
             continue;
         walked.push_back(kv.first);
@@ -4884,8 +4958,7 @@ std::vector<PeerId> ServerSessions::close_far_containers()
         if (s.state != SessionState::Ready || !s.container_open) continue;
         if (!s.authority().valid) continue;
 
-        const MovementState &at = s.authority();
-        if (container_in_reach(s.container, at.x, at.y + eye_of(s), at.z,
+        if (container_in_reach(s.container, eye_at(s).x, eye_at(s).y, eye_at(s).z,
                                m_limits.place_reach))
             continue;
 
@@ -5210,6 +5283,10 @@ std::vector<EntityState> ServerSessions::entities_for(PeerId peer, float radius,
                 s.boosting = drive.boosting;
                 s.sliding  = drive.sliding;
             }
+            // Falling another way (142): turned in the frame where that is down.
+            // Somebody whose client cannot draw it sees them upright.
+            if (const ecs::Downed *own = e.try_get<ecs::Downed>(); own && me->protocol >= 142)
+                s.down = own->down, s.yaw = own->yaw, s.pitch = own->pitch;
             // On from the last claim to now. Not who is carried: there already.
             if (now >= 0.0 && o != nullptr && o->riding == 0 && !e.has<ecs::Aboard>()) {
                 const MovementState &said  = o->authority();
@@ -5217,9 +5294,10 @@ std::vector<EntityState> ServerSessions::entities_for(PeerId peer, float radius,
                 const Vec3           to    = Vec3{s.x, s.y, s.z} + o->pace * since;
                 // Never into the ground or a wall: the next claim says where it stopped.
                 // Wheels take a rise in the road as they go: a wall is what is higher.
+                const Vec3 foot = to + down_up(o->down) * (s.chassis ? 0.6 : 0.05);
                 if (said.valid && !said.placed && has_authority() &&
-                    !m_registry->is_solid(m_world->get_block((int)std::floor(to.x), (int)std::floor(to.y + (s.chassis ? 0.6 : 0.05)),
-                                                             (int)std::floor(to.z)))) {
+                    !m_registry->is_solid(m_world->get_block((int)std::floor(foot.x), (int)std::floor(foot.y),
+                                                             (int)std::floor(foot.z)))) {
                     s.x = to.x, s.y = to.y, s.z = to.z;
                     if (s.chassis) s.yaw += o->drive.yaw_rate * (float)since;
                 }

@@ -80,6 +80,26 @@ A bar right of the hotbar shows what is left. A canister in hand, right click, l
 In creative, and in worlds that have neither lava nor canisters (the track), flight stays free.
 Coal is not jetpack fuel, on purpose: the pack would eat the furnace's.
 
+## Gravity
+
+| What | Recipe | Numbers |
+|---|---|---|
+| Gravity panel | `iron glass iron / glass crystal-shard glass / iron glass iron`, 8 panels | light 13; 4 iron ingots, 4 glass and 1 shard for 8 |
+| Gravity boots | `panel iron-boots panel / - crystal-shard -` | 2 points and 195 uses, as iron boots; they reach 32 blocks; 5 iron ingots, 1 glass and 1 and a quarter shards, when the panels are counted |
+
+The shard (`deep:shard`) comes from the crystals of the deep hollows. Unlike the jetpack neither burns
+anything: a panel takes you only where somebody put panels, and the boots only where there is a wall to
+stand on. After 4 s with nothing under the soles the boots let go.
+
+## Falls
+
+| What | Recipe | Numbers |
+|---|---|---|
+| Cushioned boots | `feather iron-boots feather / wool - wool` | no fall costs anything; no armour and no wear; 4 iron ingots, 2 feathers, 2 wool |
+
+A fall costs a point a block past the third, out of 20: from 8 blocks 5 points, from 23 a life. The boots take
+the square of the armour's and of the gravity boots: it is one or the other.
+
 ## Oil
 
 | What | Recipe (P iron plate, CP copper plate, G iron gear: see **Parts**) | Numbers |
@@ -195,6 +215,8 @@ times.
 | Monsters and rings | `mods/mobs/init.luau` (`RING`, `HARDER`) |
 | Obsidian | `mods/infernoportal/init.luau` |
 | Jetpack | `mods/jetpack/init.luau` |
+| Gravity panel and boots | `mods/gravity/init.luau` |
+| Falls and cushioned boots | `src/core/physics/fall.h`, `mods/falls/init.luau` |
 | Oil | `mods/oil/init.luau` |
 | Parts | `mods/parts/init.luau` |
 | Portal rewards and gifts | `mods/gates/init.luau` (`REWARD`) |

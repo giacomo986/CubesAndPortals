@@ -257,6 +257,14 @@ public:
     {
         for (int c = 0; c < 4; ++c) m_foliage[c] = f[c];
     }
+
+    // The colours of faces that are up (core.node_up_face), kUpFaces of them,
+    // rgb and how much; and which faces are, from 0 to 1: +x +y +z, -x -y -z.
+    void set_up_faces(const float colours[kUpFaces * 4], const float up[6])
+    {
+        for (int c = 0; c < kUpFaces * 4; ++c) m_up_colour[c] = colours[c];
+        for (int c = 0; c < 3; ++c) m_up_plus[c] = up[c], m_up_minus[c] = up[c + 3];
+    }
     bool classic() const { return m_classic; }
 
     // How bright to draw something another shader draws, standing in a cell
@@ -637,6 +645,7 @@ private:
     bool        m_classic     = false;
     float       m_classic_day = 1.0f;
     int         m_loc_classic = -1, m_loc_classic_day = -1, m_loc_foliage = -1, m_loc_night = -1;
+    int         m_loc_up_colour = -1, m_loc_up_plus = -1, m_loc_up_minus = -1;
     int         m_loc_glow = -1, m_loc_gamma = -1;
     float       m_glow[3] = {0.0f, 0.0f, 0.0f};   // set_world_glow
     Beam        m_beam;
@@ -644,6 +653,8 @@ private:
     int         m_loc_cut = -1, m_loc_cut_eye = -1;   // core.view_cut
     float       m_night_sight = 0.0f;                         // set_night_sight
     float       m_foliage[4] = {1.0f, 1.0f, 1.0f, 0.0f};   // set_foliage
+    float       m_up_colour[kUpFaces * 4] = {};             // set_up_face
+    float       m_up_plus[3] = {0.0f, 1.0f, 0.0f}, m_up_minus[3] = {};   // set_up
     SkyLight    m_sky_light{};
     bool        m_has_sky_light = false;
     gfx_shader  m_shadow_shader{0};

@@ -142,7 +142,7 @@ The build makes these programs:
 | `build/tools/cnp_modpack` | packs a mod into a single `.cnpmod` file |
 
 A development build reads `mods/`, `games/` and `assets/` from the checkout, so run it from
-there. The tests run with `ctest --test-dir build` (18 tests, about two minutes).
+there. The tests run with `ctest --test-dir build` (22 tests, about two minutes).
 
 The players' packages are made by the scripts in `tools/dist/` and land in
 `<build directory>/dist/`. The Windows package is cross-compiled **from Linux** with zig; the
@@ -252,7 +252,7 @@ or any world started from the title menu):
   materials, quests from the town's people, buying back what was sold; the Butcher, and the
   crypt's Keeper with its way out in a room of its own. Guide in
   [`games/arpg/README.md`](games/arpg/README.md).
-- **The test chambers** (`games/chambers`): eighteen portal puzzle chambers, a portal gun that
+- **The test chambers** (`games/chambers`): nineteen portal puzzle chambers, a portal gun that
   grows with you, cubes, buttons, launch pads, sentries, light bridges, gels, a funnel and an angled
   panel.
 - **The backrooms** (`games/backrooms`): three endless levels with stairs, pits, pools, slides,
@@ -520,6 +520,15 @@ cinnabar powers it and is a station when not; a powered switch turns a cart righ
 **Boats** (`mods/boats`). Five planks make a boat: right click the water to sit in it, row at twice a
 swim and steer with A and D (it shoves creatures aside and bounces off other boats), right click a shore (or run aground) to step out with it back in the bag.
 
+**Gravity** (`mods/gravity`). Gravity panels (iron, glass and a crystal shard, eight at a time) glow on floors, walls
+and ceilings: walk into one on a wall and you go on up it, and across the ceiling, as long as there are panels
+under your feet. The gravity boots (iron boots, two panels and a crystal shard) need none: worn, a right click with
+an empty hand on a wall or a ceiling, up to 32 blocks off, makes it your floor, and another click brings you back.
+A panel's face that is up, for you, is gold.
+
+**Falls** (`mods/falls`). A fall costs a point of health a block past the third; the cushioned boots (iron boots, two
+feathers, two wool), worn, make every fall free. The worlds made of jumps put them on you as you come.
+
 **Flying** (`mods/glider`, `mods/balloon`). A hang glider of wool and sticks, held in the hand, opens
 when you step off a height and carries you where you look -- look down to dive, up to slow, crouch to
 fold it and drop. A hot-air balloon goes up from open ground: jump to rise, crouch to come down, the
@@ -677,7 +686,7 @@ The full plan and its decisions are in [`docs/DESIGN.md`](docs/DESIGN.md).
 After building ([above](#building-from-source)), from the checkout:
 
 ```sh
-ctest --test-dir build                       # 18 tests, about two minutes; -LE gpu skips the one that opens a window
+ctest --test-dir build                       # 22 tests, about two minutes; -LE gpu skips the one that opens a window
 
 ./build/src/client/cnp_client                # the title menu
 ./build/src/client/cnp_client --quick        # quick start: a local test world, nothing saved
@@ -869,11 +878,11 @@ server running across restarts and crashes, with a log a day.
 
 ### Tests
 
-Eighteen, chosen because they guard things that break silently and cost dearly: input from the
+Twenty-two, chosen because they guard things that break silently and cost dearly: input from the
 network (`protocol`, `chunk_codec`, `crypto`), the server's table of players once they are in
-(`session`), saved worlds (`storage`, `migration`,
+(`session`), the files a world sends (`media_cache`), saved worlds (`storage`, `migration`,
 `persistence`), portal maths and collisions (`portal_math`, `portal_traverse`, `physics_box`,
-`portal_continuity` on the GPU, on a 1920x1080 Xephyr of its own when Xephyr is there), the mods' sandbox (`script_isolation`), the mods
+`portal_continuity` on the GPU, on a 1920x1080 Xephyr of its own when Xephyr is there), a body that falls another way (`down`), hands kept out of the body (`arm_way`), lamplight (`light`), the mods' sandbox (`script_isolation`), the mods
 themselves (`mods_smoke` starts every game and fails on a mod that did not load or was switched
 off; `mods_play` does the same with a player walking, chatting and digging in each world;
 `mod_notice` checks that a mod switched off is told to its admins, and only to them; `api_types` ties the hand-written part of `core` to its types), and client and server

@@ -146,6 +146,13 @@ struct Portal {
 // and nothing changed, for an `n` of no length.
 bool portal_turn_free(Portal &p, Vec3 n, Vec3 u);
 
+// The same opening in the frame of a body that falls `down` (core/physics/
+// down.h): what is a wall's to the world may be a floor's to it.
+Portal portal_in(uint8_t down, const Portal &p);
+
+// Every rule below reads a body's down as -y, and so takes which way it falls,
+// 0 unless said: places and speeds are the world's either way.
+
 // How much bigger what crosses from src comes out of dst: 1 unless both scale.
 float portal_pair_scale(const Portal &src, const Portal &dst);
 
@@ -235,7 +242,7 @@ Vec3 portal_crossing_point(const Portal &p, Vec3 feet, Vec3 eye);
 // wall around them blocks a sideways approach and looseness helps a player who
 // clips a corner; block portals get tight ones because nothing else stops a
 // side-walker from triggering them.
-bool in_portal_bounds(const Portal &p, Vec3 pos);
+bool in_portal_bounds(const Portal &p, Vec3 pos, uint8_t down = 0);
 
 // Far enough past the outer face to have crossed. Measured at the EYE, because
 // what decides a crossing is what the player can see.
@@ -261,14 +268,14 @@ struct PortalTriggerState {
 // portal never fires, because the sample where they were in front of it never
 // happened.
 bool portal_step_trigger(const Portal &p, PortalTriggerState &state, Vec3 feet, Vec3 eye,
-                         Vec3 vel);
+                         Vec3 vel, uint8_t down = 0);
 
 // The same, sampled along a step from `from` to `to` (feet), every 0.15 node
 // and at most 64 times: what a body moved past in one step still triggers.
 // `dt` is how long the step took: an opening that moved meanwhile (Portal::vel)
 // is walked against where it is now, the step's start carried along with it.
 bool trigger_along(const Portal &p, PortalTriggerState &state, Vec3 from, Vec3 to, Vec3 vel,
-                   float eye_height, float dt = 0.0f);
+                   float eye_height, float dt = 0.0f, uint8_t down = 0);
 
 // A body caught inside the opening's own block: its eye between a tenth and
 // nine tenths of the block's depth and within the opening's sides, and not on
@@ -278,11 +285,11 @@ bool trigger_along(const Portal &p, PortalTriggerState &state, Vec3 from, Vec3 t
 // floor opening and fell straight back in arrived seeded, so the trigger stayed
 // disarmed, and it stood in the floor, refused by the server at every move --
 // reported from play twice (2026-10-05).
-bool portal_swallows(const Portal &p, Vec3 feet, float eye_height, Vec3 vel);
+bool portal_swallows(const Portal &p, Vec3 feet, float eye_height, Vec3 vel, uint8_t down = 0);
 
 // Seeds the destination's record after a crossing, so arriving does not
 // immediately trigger the return trip.
-void portal_seed_arrival(const Portal &dst, PortalTriggerState &state, Vec3 feet);
+void portal_seed_arrival(const Portal &dst, PortalTriggerState &state, Vec3 feet, uint8_t down = 0);
 
 // ------------------------------------------------------------ the traversal
 
@@ -309,7 +316,7 @@ void portal_seed_arrival(const Portal &dst, PortalTriggerState &state, Vec3 feet
 inline constexpr float kMaxFloorShift = 1.7f;
 
 float portal_floor_shift(const Portal &p, Vec3 feet, Vec3 velocity, float dt,
-                         float half_width = kPlayerHalfWidth);
+                         float half_width = kPlayerHalfWidth, uint8_t down = 0);
 
 // ------------------------------------------------- into a wall portal
 //
@@ -329,7 +336,7 @@ struct WallShift {
     float half   = 0.0f;   // and make it this wide each way
 };
 WallShift portal_wall_shift(const Portal &p, Vec3 feet, float half_width, float height, float eye,
-                            float margin = 0.07f);
+                            float margin = 0.07f, uint8_t down = 0);
 
 // ------------------------------------------------- funnelling into a floor
 //
@@ -347,7 +354,7 @@ inline constexpr float kFunnelAccel = 15.0f;   // m/s^2
 
 // The change to the horizontal velocity this frame; zero when this opening is
 // not where the body is falling.
-Vec3 portal_funnel(const Portal &p, Vec3 feet, Vec3 velocity, float gravity, float dt);
+Vec3 portal_funnel(const Portal &p, Vec3 feet, Vec3 velocity, float gravity, float dt, uint8_t down = 0);
 
 struct Traversal {
     Vec3  feet;                 // where the player is put
@@ -382,10 +389,11 @@ struct Traversal {
 // no step-up is attempted and `blocked` is never set -- which is what the pure
 // geometry checks want, and what a caller with no world to consult gets.
 // `half_width` is the arriving body's (MovementRules::width): a wide body is
-// pushed further clear of the wall it comes out beside.
+// pushed further clear of the wall it comes out beside. It falls the same way
+// after as before (`down`), and yaw, pitch and roll are in that frame.
 Traversal portal_traverse(const Portal &src, const Portal &dst, Vec3 feet, Vec3 look, Vec3 vel,
                           const World *world, const NodeRegistry *registry,
                           float eye_height = kPlayerEyeHeight,
-                          float half_width = kPlayerHalfWidth);
+                          float half_width = kPlayerHalfWidth, uint8_t down = 0);
 
 } // namespace cnp

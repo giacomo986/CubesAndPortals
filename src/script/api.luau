@@ -770,6 +770,8 @@ local api: { Fn } = {
         },
         doc = "For that long no fall of that player's costs them health: a drop the mod means them to take, "
            .. "from however high. A fall that has begun and is not over by then counts from where it is then. "
+           .. "Not needed for coming down from a core.player_launch, as high as it threw them, after "
+           .. "core.player_place, or through an opening: none of those is a fall. "
            .. "False where the server does not watch falls (the single-process client) or there is no such player.",
     },
     {
@@ -1403,6 +1405,38 @@ local api: { Fn } = {
         },
         doc = "How big ONE player's body is now against a body at 1, as core.body_scale or a "
            .. "scaling portal (core.portal_scale) made it; 0 for nobody.",
+    },
+    {
+        name = "body_gravity",
+        host = "body_gravity",
+        ret  = "flag",
+        args = {
+            { name = "player", type = "int", doc = "The id every event carries in its `player` field." },
+            { name = "x", type = "float", default = 0.0, doc = "The way it falls from now on, any length: 1, 0, 0 has it stand on a wall to the east." },
+            { name = "y", type = "float", default = -1.0, doc = "1 has it stand on a ceiling; -1 is the world's own." },
+            { name = "z", type = "float", default = 0.0, doc = "And to the south." },
+        },
+        doc = "Which way ONE player's body falls, at any time: the one of the six ways along the "
+           .. "axes nearest to x, y, z. All it does on a floor it does there -- walk, jump, climb "
+           .. "a ladder, hang from a ledge, take a fall -- the view turns to it, and everybody "
+           .. "sees it stand that way. How strongly it falls stays core.body_movement's. It "
+           .. "turns about its middle and is moved clear of what is in the way.\n\n"
+           .. "Returns 1, or 0 when refused: no such player, no room to stand that way, a body "
+           .. "that drives, or a client older than protocol 142. Asked for the way it falls "
+           .. "already it does nothing and returns 1, so a mod may call it every tick. A body "
+           .. "goes back to the world's down when it dies, or leaves for another world.",
+    },
+    {
+        name = "body_down",
+        host = "body_down",
+        rets = { "float", "float", "float" },
+        args = {
+            { name = "player", type = "int", doc = "An id from core.players, or from an event." },
+        },
+        doc = "Which way that player's body falls, as core.body_gravity left it: a direction of "
+           .. "length 1, 0, -1, 0 for one nobody turned. core.player_look is a direction in the "
+           .. "world, and core.player_eye a place in it, whichever way they stand.\n\n"
+           .. "Returns NOTHING for a player who is not in this world.",
     },
     {
         name = "body_movement",
@@ -2319,6 +2353,22 @@ local api: { Fn } = {
         doc = "Marks a block as foliage: it takes the colour core.foliage gives -- leaves that "
            .. "turn in autumn. Only drawn; the world around is drawn again with it. Returns 1, or "
            .. "0 for an id that is not a block. For a world's code on a player's machine.",
+    },
+    {
+        name = "node_up_face",
+        host = "node_up_face",
+        ret  = "flag",
+        args = {
+            { name = "id", type = "int", doc = "The block, by its id (core.node_id): a whole cube." },
+            { name = "r", type = "int", doc = "0..255" },
+            { name = "g", type = "int" },
+            { name = "b", type = "int" },
+        },
+        doc = "Draws the face of that block that is up in another colour, its picture's brightness in "
+           .. "this one. Up for whoever looks: each player sees the face up along the way THEIR body "
+           .. "stands (core.body_gravity), and it moves to another face as they turn. Only drawn. "
+           .. "Returns 1, or 0 for an id that is not a block or a ninth colour in one world. For a "
+           .. "world's code on a player's machine.",
     },
     {
         name = "foliage",
@@ -4136,6 +4186,19 @@ local api: { Fn } = {
            .. "not when the kart went too.",
     },
     {
+        name = "player_eye",
+        host = "player_eye",
+        rets = { "pos", "pos", "pos" },
+        args = {
+            { name = "player", type = "int", doc = "An id from core.players, or from an event." },
+        },
+        doc = "Where that player's eye is: over their feet (core.player_pos) by as much as this "
+           .. "world and their size have it (core.eye_height, core.body_scale), and along THEIR up when "
+           .. "they fall another way (core.body_gravity). With core.player_look it is the line they aim "
+           .. "along: core.raycast(ex, ey, ez, lx, ly, lz, reach) is the block they have in front.\n\n"
+           .. "Returns NOTHING for a player who is not in this world or has not moved yet.",
+    },
+    {
         name = "player_look",
         host = "player_look",
         rets = { "float", "float", "float" },
@@ -4145,7 +4208,7 @@ local api: { Fn } = {
         doc = "Which way that player is looking, as a direction of length 1. On a server it is "
            .. "the look that came with their last ACCEPTED position, so a shot a mod fires along "
            .. "it goes where the server believes and not where a client says. Their eye is "
-           .. "core.player_pos plus 1.62.\n\n"
+           .. "core.player_eye.\n\n"
            .. "Returns NOTHING for a player who is not in this world or has not moved yet.",
     },
     {
@@ -4202,7 +4265,8 @@ local api: { Fn } = {
            .. "player who is not in this world or somebody only watching.\n\n"
            .. "On a server the move goes out at the end of the tick, after the blocks the mods "
            .. "changed in it: a body put where a block was just taken away arrives to find it "
-           .. "gone. Nothing checks the place is clear: put a body where it fits.",
+           .. "gone. Nothing checks the place is clear: put a body where it fits. "
+           .. "One that fell another way (core.body_gravity) arrives upright.",
     },
     {
         name = "player_lie",
@@ -4430,6 +4494,18 @@ local api: { Fn } = {
            .. "and returns how many it took: core.take_item never reaches those squares. A torch "
            .. "put down from the left hand (mods/torches). The player's bag is sent again on the "
            .. "next tick. 0 on a client.",
+    },
+    {
+        name = "wear_item",
+        host = "wear_item",
+        ret  = "flag",
+        args = {
+            { name = "player", type = "int" },
+            { name = "item", type = "string", doc = "One with a worn square (core.register_item's `wear`)." },
+        },
+        doc = "Puts one of that item on a player, new, in the square it is worn in. Returns 1, or 0 when "
+           .. "something is worn there already, for an item that is not worn, or for somebody not here: "
+           .. "nothing is taken off, and nothing goes in the bag (core.give_item).",
     },
     {
         name = "held_id",

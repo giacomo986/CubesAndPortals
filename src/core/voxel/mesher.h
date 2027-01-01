@@ -37,7 +37,7 @@ struct Vertex {
     uint8_t lamp[3];      // block light reaching this corner, as brightness 0..255, red green blue
     uint8_t classic;      // the face's light as it was: the packed byte of the cell it looks into
     uint8_t flow    = 0;  // a liquid's (PartVertex has its own); unused on a cube
-    uint8_t foliage = 0;  // 1 on a block that takes the season's colour (NodeDef::foliage)
+    uint8_t foliage = 0;  // 1 on a block that takes the season's colour (NodeDef::foliage); 1 + NodeDef::up_face
     uint8_t spare[2] = {0, 0};
 };
 

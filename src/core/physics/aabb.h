@@ -12,6 +12,34 @@ struct AABB {
     Vec3 max;
 };
 
+// The world as a body that falls some way sees it (core/physics/down.h): cells
+// and boxes in the body's own frame, where down is -y. Every question about
+// where a body fits, stands or hangs is asked of one of these; a World given in
+// its place is one with nothing turned, which costs a comparison.
+class TurnedWorld {
+public:
+    TurnedWorld(const World &w, uint8_t d = 0) : world(w), down(d) {}   // NOLINT: a World is one
+
+    BlockId get_block(int x, int y, int z) const
+    {
+        if (down != 0) cell(x, y, z);
+        return world.get_block(x, y, z);
+    }
+    // How the cell's block is turned IN THE WORLD: for its shape ask shape_box.
+    uint8_t get_facing(int x, int y, int z) const
+    {
+        if (down != 0) cell(x, y, z);
+        return world.get_facing(x, y, z);
+    }
+    // The cell of the world that this one is.
+    void cell(int &x, int &y, int &z) const;
+    // Box `i` of the block there (node_shape_box), in the body's frame.
+    NodeBox shape_box(const NodeDef &def, int i, int x, int y, int z) const;
+
+    const World  &world;
+    const uint8_t down;
+};
+
 // Player box: 0.6 wide, 1.8 tall, origin at the feet.
 inline constexpr float kPlayerHalfWidth = 0.3f;
 inline constexpr float kPlayerHeight    = 1.8f;
@@ -52,11 +80,11 @@ AABB body_box(Vec3 feet_pos, float half_width, float bottom_shift = 0.0f,
 // swims, and a swimming body is held up by what it swims in -- which is a
 // question the client's movement and the server's validator both ask, so it is
 // asked here, once.
-bool box_in_liquid(const World &world, const NodeRegistry &reg, const AABB &box);
+bool box_in_liquid(const TurnedWorld &world, const NodeRegistry &reg, const AABB &box);
 
 // Whether any cell the box is in holds something climbable (a ladder): the
 // body clings instead of falling.
-bool box_on_climbable(const World &world, const NodeRegistry &reg, const AABB &box);
+bool box_on_climbable(const TurnedWorld &world, const NodeRegistry &reg, const AABB &box);
 
 // The belt (NodeDef::conveyor) something whose bottom is at (x, y, z) stands on:
 // the one in its column, or the one under that for a ramp's top half, whose
@@ -67,7 +95,7 @@ struct Belt {
     int   x = 0, y = 0, z = 0;
     float dx = 0.0f, dz = 0.0f, speed = 0.0f, surface = 0.0f;
 };
-Belt belt_under(const World &world, const NodeRegistry &reg, double x, double y, double z);
+Belt belt_under(const TurnedWorld &world, const NodeRegistry &reg, double x, double y, double z);
 
 // A slide: a belt that runs downhill fast (conveyor at least kChuteSpeed, rise
 // under 0) is a chute a body rides, not a ramp it walks (player_update). Its
@@ -92,7 +120,7 @@ struct Chute {
     float rise = 0.0f;            // over the cell, as NodeDef::conveyor_rise
     bool  rail = false;
 };
-Chute chute_at(const World &world, const NodeRegistry &reg, double x, double y, double z, bool rails = false,
+Chute chute_at(const TurnedWorld &world, const NodeRegistry &reg, double x, double y, double z, bool rails = false,
                float hx = 0.0f, float hz = 0.0f);
 
 // A ledge a body can hang from: in the column next to it along (dx, dz), a
@@ -104,14 +132,14 @@ struct Ledge {
     float edge  = 0.0f;
     double face = 0.0;   // a place: double
 };
-Ledge find_ledge(const World &world, const NodeRegistry &reg, Vec3 feet, float half_width,
+Ledge find_ledge(const TurnedWorld &world, const NodeRegistry &reg, Vec3 feet, float half_width,
                  int dx, int dz, float lowest, float highest);
 
 // Whether a body is at a ledge in any of the four directions, with its hands
 // on it or anywhere in the pull up over it: the server's validator counts
 // such a body as held, as it counts one on a ladder.
 // `dx`, `dz`, when given, say which way the wall is.
-bool body_at_ledge(const World &world, const NodeRegistry &reg, Vec3 feet, float half_width,
+bool body_at_ledge(const TurnedWorld &world, const NodeRegistry &reg, Vec3 feet, float half_width,
                    int *dx = nullptr, int *dz = nullptr);
 
 // How far under a ledge the feet hang: the hands, over the robot's head, on
@@ -172,13 +200,13 @@ bool ray_hits_box(const AABB &b, Vec3 origin, Vec3 dir, float max_distance, floa
 // `was`, when given, is where the body was before this move: a door's panel
 // it already overlaps -- a door shut on whoever stood in it -- does not stop
 // it, so it walks out instead of being held in the panel for good.
-bool node_blocks_box(const World &world, const NodeRegistry &reg, int bx, int by, int bz,
+bool node_blocks_box(const TurnedWorld &world, const NodeRegistry &reg, int bx, int by, int bz,
                      const AABB &b, const AABB *was = nullptr);
 
 // Does this box overlap any solid node? The rule the collision resolver uses,
 // and the one `inside_solid` has to agree with -- it is public so that
 // agreement can be checked rather than assumed. See kBoxSkin.
-bool box_hits_world(const World &world, const NodeRegistry &reg, const AABB &b,
+bool box_hits_world(const TurnedWorld &world, const NodeRegistry &reg, const AABB &b,
                     const AABB *was = nullptr);
 
 // How far this box is inside one machine's hull (World::movers), by the
@@ -222,7 +250,7 @@ inline constexpr float kStepHeight = 0.55f;
 // a slab. Only while it is standing on something -- a body climbing half a node
 // at a time in mid air is a body climbing a wall -- and never into a ceiling,
 // where the whole step is refused rather than half taken.
-MoveResult move_box(const World &world, const NodeRegistry &reg, Vec3 feet_pos,
+MoveResult move_box(const TurnedWorld &world, const NodeRegistry &reg, Vec3 feet_pos,
                     Vec3 delta, float bottom_shift = 0.0f,
                     float step_height = kStepHeight, float half_width = kPlayerHalfWidth,
                     float height = kPlayerHeight);
@@ -252,7 +280,7 @@ inline constexpr int kMaxSteps = 64;
 // `on_ground` is the LAST step's -- a body that walked off a ledge halfway
 // through is falling -- and `hit_ceiling` is any step's, because a head that
 // met a ceiling once has had its upward speed spent.
-MoveResult move_body(const World &world, const NodeRegistry &reg, Vec3 feet_pos,
+MoveResult move_body(const TurnedWorld &world, const NodeRegistry &reg, Vec3 feet_pos,
                      Vec3 delta, float bottom_shift = 0.0f,
                      float step_height = kStepHeight, float half_width = kPlayerHalfWidth,
                      float height = kPlayerHeight);

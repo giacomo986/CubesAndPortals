@@ -162,7 +162,7 @@ alpha. Sotto, la carrellata in volo sulla piazza — `piazza-alto`.
 | Inferno | caverne, lava, fortezze, il guardiano | `/inferno hall`, `/inferno brazier 1` | `inferno-lava`, `inferno-guardiano` |
 | Arena | cinque armi, ondate di demoni | `/go arena` | `arena` |
 | Rovine | punta e clicca isometrico, città, il Macellaio | `/arpg town`, `/arpg butcher`, `/arpg level 20` | `arpg-citta`, `arpg-boss` |
-| Camere di prova | cubi, ponti di luce, gel, imbuto | `/chamber 4`, `/chamber 16`, `/chamber 18` | `camere-gel`, `camere-imbuto` |
+| Camere di prova | cubi, ponti di luce, gel, imbuto, camminare sui muri | `/chamber 4`, `/chamber 16`, `/chamber 18`, `/chamber 19` | `camere-gel`, `camere-imbuto` |
 | Backrooms | piscine, periferia, clown | `/backrooms pool\|suburb\|party` | `back-piscina`, `back-clown` |
 | Parkour | muri, scivolate, rampino, la torre | `/parkour 1`, `/parkour tower 3`, `/parkour summit` | `parkour-muri`, `parkour-cima` |
 | Piattaforme | visto di lato, poteri, boss | `/plat 1-1`, `/plat fire`, `/plat boss` | `plat` |

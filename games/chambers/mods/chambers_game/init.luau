@@ -39,6 +39,13 @@
 --       the stream and one in the ceiling over the foot of a wall four high
 --       pour it there to be thrown over; then orange before a pit seven wide,
 --       a run on it that jumps it
+--   18  the funnel and the panel: thrown up by an angled panel into a portal
+--       over a ledge, then a funnel carried on by portals over the pit
+--   19  gravity (mods/gravity): a strip of panels up a wall to a white patch of
+--       ceiling, another over a white post down in the pit, nothing between
+--       them but a pair of portals -- whoever walks on a wall comes out of one
+--       still walking on that wall -- and up that one, across the ceiling and
+--       off its end, onto the floor by the door
 --
 -- Trigger zones (TRIGGERS): a box that, when a body comes into it, does what
 -- it lists -- opens a door, opens a linked pair of portals, wakes a room's
@@ -66,7 +73,6 @@ local serving = side ~= "client"
 local drawing = side ~= "server"
 
 local FL  = 20    -- the floor a body stands on in every chamber
-local EYE = 1.5   -- chambers_core's eye height
 
 local clock = 0.0
 
@@ -104,6 +110,17 @@ local function held_point(ox: number, oy: number, oz: number, dx: number, dy: nu
         reach = math.max(0.4, wall - 0.5)
     end
     return ox + dx * reach, oy + dy * reach, oz + dz * reach, dx, dy, dz, reach, false
+end
+
+-- The right of a player looking along dx, dy, dz (of length 1), and their up,
+-- which on a wall or a ceiling is not the world's (mods/gravity).
+local function sides(p: number, dx: number, dy: number, dz: number): (number, number, number, number, number, number)
+    local gx, gy, gz = core.body_down(p)
+    local ux, uy, uz = -(gx or 0), -(gy or -1), -(gz or 0)
+    local rx, ry, rz = dy * uz - dz * uy, dz * ux - dx * uz, dx * uy - dy * ux
+    local rl = math.sqrt(rx * rx + ry * ry + rz * rz)
+    if rl > 1e-6 then rx, ry, rz = rx / rl, ry / rl, rz / rl end
+    return rx, ry, rz, ux, uy, uz
 end
 
 -- A cube held with its middle at x, y, z, moved out of the blocks round it:
@@ -180,6 +197,7 @@ if serving then
     local BRIDGE_EMITTER, DISPENSE_BOUNCE, DISPENSE_SPEED = id("bridge_emitter"), id("dispenser_bounce"),
         id("dispenser_speed")
     local FUNNEL_EMITTER, FLIP, FLIP_PART = id("funnel_emitter"), id("flip"), id("flip_part")
+    local GRAVITY_PANEL = core.node_id("gravity:panel")
     -- A face's index as a wallmounted cell's byte means it: +X -X +Y -Y +Z -Z.
     local function face_byte(nx: number, ny: number, nz: number): number
         return if nx > 0 then 0 elseif nx < 0 then 1 elseif ny > 0 then 2 elseif ny < 0 then 3
@@ -212,7 +230,8 @@ if serving then
         { x0 = 384, x1 = 407, h = 8, name = "Test chamber 16: the light bridge" },
         { x0 = 411, x1 = 436, h = 12, name = "Test chamber 17: gels" },
         { x0 = 440, x1 = 471, h = 9, name = "Test chamber 18: the funnel and the panel" },
-        { x0 = 475, x1 = 482, h = 5,
+        { x0 = 475, x1 = 506, h = 12, name = "Test chamber 19: the wall is a floor" },
+        { x0 = 510, x1 = 517, h = 5,
           name = "Testing complete. The portal home is on the west wall; the button, more chambers." },
     }
     local DZ0, DZ1 = 5, 6   -- the doors' cells across
@@ -847,6 +866,29 @@ if serving then
         pit(460, 467)
     end
 
+    PIECES[20] = function()
+        -- 19: gravity. By the way in, a strip of gravity panels up the south
+        -- wall to the ceiling, and a cell on into it, so that it still holds
+        -- whoever is halfway through a portal there; its white is one wide, so
+        -- a portal in it lies out from the wall, as long as somebody stood on
+        -- the wall is tall. The same at the foot of the second strip, on a
+        -- post in the pit. From that one's top, along the ceiling to over the
+        -- floor by the door.
+        pit(480, 500)
+        fill(479, 479, FL - 9, FL - 2, 0, Z1, METAL)
+        fill(501, 501, FL - 9, FL - 2, 0, Z1, METAL)
+        for x = 476, 506, 3 do
+            put(x, FL + 4, Z1 + 1, LIGHT)
+            put(x, FL - 3, Z1 + 1, LIGHT)
+        end
+        fill(476, 478, FL, FL + 12, -1, -1, GRAVITY_PANEL)
+        fill(477, 477, FL + 12, FL + 12, 0, 1, PANEL)
+        fill(488, 490, FL - 9, FL - 4, 0, 1, METAL)
+        fill(489, 489, FL - 4, FL - 4, 0, 1, PANEL)
+        fill(488, 490, FL - 4, FL + 11, -1, -1, GRAVITY_PANEL)
+        fill(488, 503, FL + 12, FL + 12, 0, 2, GRAVITY_PANEL)
+    end
+
     PIECES[#ROOMS] = function()
         -- The last room: the way home's rim, and the button for more.
         rim(ROOMS[#ROOMS].x0 - 1, 9, FL, false, RIM_BLUE)
@@ -937,8 +979,9 @@ if serving then
     -- doors of four blocks each drawing a whole door. The plan's version is
     -- kept, and a world behind it has the chambers built again over it, all
     -- of them, at its start (writes to columns not made yet wait for them).
-    local CHAMBERS = "14"
+    local CHAMBERS = "15"
     core.event.on("core:world_ready", function()
+        pcall(core.event.emit, "falls:shod", {})   -- drops are part of the chambers, so everybody comes in cushioned boots (mods/falls)
         if core.storage_get("chambers") ~= CHAMBERS then
             build()
             core.storage_set("chambers", CHAMBERS)
@@ -1058,7 +1101,7 @@ if serving then
 
     -- Where a portal shot from player p's eye lands, or nil and why not.
     local function aim(p: number): (Aim?, string?)
-        local x, y, z = core.player_pos(p)
+        local x, y, z = core.player_eye(p)
         local dx, dy, dz = core.player_look(p)
         if x == nil or dx == nil then
             return nil, nil
@@ -1068,7 +1111,7 @@ if serving then
             return nil, nil
         end
         dx, dy, dz = dx / len, dy / len, dz / len
-        local ox, oy, oz = x, y + EYE, z
+        local ox, oy, oz = x, y, z
         local cx, cy, cz, t = core.raycast(ox, oy, oz, dx, dy, dz, 80)
         -- Gel lying on a floor is a skin the shot goes through to the panel
         -- under it (devices.luau).
@@ -1095,20 +1138,23 @@ if serving then
             -- the long way the way the shooter looks and its "up" that way
             -- (yaportal's gun4): the panel hit and the next one on, or if that
             -- will not do the one behind it, room on the side it faces over
-            -- both. The pair's rot by the facing: a ceiling's basis is the
-            -- floor's turned over, so its quarter turns run the other way.
-            local along_z = math.abs(dz) >= math.abs(dx)
-            local step = if along_z then (if dz >= 0 then 1 else -1) else (if dx >= 0 then 1 else -1)
-            local rot = if along_z then (if step > 0 then 0 else 2)
-                else (if (step > 0) == (ny > 0) then 3 else 1)
-            for _, st in { step, -step } do
-                local ox2, oz2 = if along_z then 0 else st, if along_z then st else 0
-                if panel(cx, cy, cz) and panel(cx + ox2, cy, cz + oz2) and not solid(cx, cy + ny, cz)
-                    and not solid(cx + ox2, cy + ny, cz + oz2) then
-                    return { x = cx + 0.5 + ox2 * 0.5, y = cy + 0.5, z = cz + 0.5 + oz2 * 0.5, axis = 2,
-                             sign = ny, rot = rot, hw = 0.5, hh = 1.0,
-                             cells = { { cx, cy, cz, SHELL_FLAT }, { cx + ox2, cy, cz + oz2, SHELL_FLAT } },
-                             face = face }, nil
+            -- both; and across, where the white is one wide. The pair's rot
+            -- by the facing: a ceiling's basis is the floor's turned over, so
+            -- its quarter turns run the other way.
+            local ahead = math.abs(dz) >= math.abs(dx)
+            for _, along_z in { ahead, not ahead } do
+                local step = if along_z then (if dz >= 0 then 1 else -1) else (if dx >= 0 then 1 else -1)
+                local rot = if along_z then (if step > 0 then 0 else 2)
+                    else (if (step > 0) == (ny > 0) then 3 else 1)
+                for _, st in { step, -step } do
+                    local ox2, oz2 = if along_z then 0 else st, if along_z then st else 0
+                    if panel(cx, cy, cz) and panel(cx + ox2, cy, cz + oz2) and not solid(cx, cy + ny, cz)
+                        and not solid(cx + ox2, cy + ny, cz + oz2) then
+                        return { x = cx + 0.5 + ox2 * 0.5, y = cy + 0.5, z = cz + 0.5 + oz2 * 0.5, axis = 2,
+                                 sign = ny, rot = rot, hw = 0.5, hh = 1.0,
+                                 cells = { { cx, cy, cz, SHELL_FLAT }, { cx + ox2, cy, cz + oz2, SHELL_FLAT } },
+                                 face = face }, nil
+                    end
                 end
             end
             return nil, "a portal needs two white panels side by side"
@@ -1260,7 +1306,7 @@ if serving then
     -- leave the gun of the body that shot (`beam`), to the first block on
     -- the line from the eye.
     local function fired(p: number, colour: string)
-        local x, y, z = core.player_pos(p)
+        local x, y, z = core.player_eye(p)
         local dx, dy, dz = core.player_look(p)
         if x == nil or y == nil or z == nil or dx == nil or dy == nil or dz == nil then
             return
@@ -1270,17 +1316,15 @@ if serving then
             return
         end
         dx, dy, dz = dx / len, dy / len, dz / len
-        local ox, oy, oz = x, y + EYE, z
+        local ox, oy, oz = x, y, z
         local cx, _, _, t = core.raycast(ox, oy, oz, dx, dy, dz, 80)
         local far = if cx == nil then 80 else t
         local hx, hy, hz = ox + dx * far, oy + dy * far, oz + dz * far
         tell(p, string.format("fired %s %.2f %.2f %.2f", colour, hx, hy, hz))
         -- From the others' sight of the gun: before the chest, on the right.
-        local rx, rz = -dz, dx
-        local rl = math.sqrt(rx * rx + rz * rz)
-        if rl > 1e-6 then rx, rz = rx / rl, rz / rl end
-        local text = string.format("beam %s %.2f %.2f %.2f %.2f %.2f %.2f", colour, ox + dx * 0.6 + rx * 0.3,
-                                   oy - 0.35 + dy * 0.6, oz + dz * 0.6 + rz * 0.3, hx, hy, hz)
+        local rx, ry, rz, gx, gy, gz = sides(p, dx, dy, dz)
+        local text = string.format("beam %s %.2f %.2f %.2f %.2f %.2f %.2f", colour, ox - gx * 0.35 + dx * 0.6 + rx * 0.3,
+                                   oy - gy * 0.35 + dy * 0.6 + ry * 0.3, oz - gz * 0.35 + dz * 0.6 + rz * 0.3, hx, hy, hz)
         for q in players do
             if q ~= p then tell(q, text) end
         end
@@ -1356,14 +1400,14 @@ if serving then
 
     -- The cube player p is looking at within reach, or 0.
     local function aimed_cube(p: number): number
-        local x, y, z = core.player_pos(p)
+        local x, y, z = core.player_eye(p)
         local dx, dy, dz = core.player_look(p)
         if x == nil or dx == nil then
             return 0
         end
         local len = math.sqrt(dx * dx + dy * dy + dz * dz)
         dx, dy, dz = dx / len, dy / len, dz / len
-        local ox, oy, oz = x, y + EYE, z
+        local ox, oy, oz = x, y, z
         local REACH = 2.8
         -- The line of sight, and on through a portal it meets before a wall
         -- (core.portal_ray): a cube on the far side is picked up through it.
@@ -1410,14 +1454,20 @@ if serving then
         end
         local len = math.sqrt(dx * dx + dy * dy + dz * dz)
         dx, dy, dz = dx / len, dy / len, dz / len
-        local hx, hy, hz, _, _, _, _, through = held_point(x, y + EYE, z, dx, dy, dz, 1.6)
+        local ex, ey, ez = core.player_eye(p)
+        local _, down = core.body_down(p)
+        local hx, hy, hz, _, _, _, _, through = held_point(ex or x, ey or y, ez or z, dx, dy, dz, 1.6)
         if through then
             -- Out of the other end of a portal (held_point): as low under
             -- the line there as here, and not into the blocks there.
             return clear_of_blocks(hx, hy - 0.35 + CUBE_HALF, hz)
         end
         -- Held at least half a node up: a cube in the hands is not dropped
-        -- into a portal in the floor by looking down at it.
+        -- into a portal in the floor by looking down at it. Held on a wall
+        -- or a ceiling (mods/gravity), it hangs where the hands are.
+        if down ~= nil and down > -1 then
+            return hx, hy - CUBE_HALF, hz
+        end
         return hx, math.max(y + 0.6, hy - 0.35), hz
     end
 
@@ -1774,12 +1824,12 @@ if serving then
 
     local more_pressed: (p: number) -> () = function(_) end
     local function pressed_push(p: number): boolean
-        local x, y, z = core.player_pos(p)
+        local x, y, z = core.player_eye(p)
         local dx, dy, dz = core.player_look(p)
         if x == nil or dx == nil then
             return false
         end
-        local cx, cy, cz = core.raycast(x, y + EYE, z, dx, dy, dz, 3)
+        local cx, cy, cz = core.raycast(x, y, z, dx, dy, dz, 3)
         if cx == nil or core.get_block(cx, cy, cz) ~= PUSH then
             return false
         end
@@ -1913,6 +1963,7 @@ if serving then
     local POOL: { { number } } = {
         { 3, 1 }, { 5, 2 }, { 6, 2 }, { 7, 3 }, { 8, 3 }, { 9, 4 }, { 10, 4 }, { 11, 5 },
         { 12, 6 }, { 13, 5 }, { 14, 7 }, { 15, 6 }, { 16, 8 }, { 17, 4 }, { 18, 6 }, { 19, 7 },
+        { 20, 6 },
     }
     local base = { buttons = table.clone(buttons), vents = table.clone(vents), plates = table.clone(plates),
                    pedestals = table.clone(pedestals), pushes = table.clone(PUSHES), fixed = table.clone(fixed),
@@ -2645,8 +2696,8 @@ if serving then
 
     -- The doors that open as somebody comes up to them: the lobby's, and
     -- those of the rooms with nothing to hold theirs open (01, 03, 05, 09,
-    -- 14 to 18); in a site's row, those of the same chambers.
-    local NEAR_DOORS = { 1, 2, 4, 6, 10, 15, 16, 17, 18, 19 }
+    -- 14 to 19); in a site's row, those of the same chambers.
+    local NEAR_DOORS = { 1, 2, 4, 6, 10, 15, 16, 17, 18, 19, 20 }
     local function step_doors()
         local keys_near = table.clone(NEAR_DOORS)
         for slot, lay in layouts do
@@ -2935,7 +2986,7 @@ if serving then
         D.step(dt)
     end
 
-    core.command("chamber", "<0..19> -- jump straight to a test chamber", "admin")
+    core.command("chamber", "<0..20> -- jump straight to a test chamber", "admin")
     core.event.on("core:command", function(ev)
         if ev.name ~= "chamber" then return end
         local n = tonumber(string.match(ev.args, "^%s*(%d+)"))
@@ -3161,7 +3212,9 @@ if drawing then
             return nil, 0, 0, 0
         end
         dx, dy, dz = dx / len, dy / len, dz / len
-        local hx, hy, hz, fx, _, fz, reach, through = held_point(x, y + EYE, z, dx, dy, dz, 1.6)
+        local ex, ey, ez = core.player_eye(me)
+        local _, down = core.body_down(me)
+        local hx, hy, hz, fx, _, fz, reach, through = held_point(ex or x, ey or y, ez or z, dx, dy, dz, 1.6)
         if through then
             -- Out of the other end of a portal, turned as the line is there,
             -- out of the blocks as the server keeps it (carry_point).
@@ -3171,6 +3224,9 @@ if drawing then
         -- Brought in that close it goes down too, under the eye: else the
         -- eye is inside it.
         local near = math.clamp((0.8 - reach) / 0.4, 0, 1)
+        if down ~= nil and down > -1 then
+            return hx, hy - CUBE_HALF, hz, math.atan2(dx, dz)   -- on a wall or a ceiling, as carry_point has it
+        end
         local cy = math.max(y + 0.95, hy) - near * 0.5
         return hx, cy - 0.35, hz, math.atan2(dx, dz)
     end
@@ -3181,17 +3237,15 @@ if drawing then
         if me == nil then
             return nil, 0, 0
         end
-        local x, y, z = core.player_pos(me)
+        local x, y, z = core.player_eye(me)
         local dx, dy, dz = core.player_look(me)
         if x == nil or y == nil or z == nil or dx == nil or dy == nil or dz == nil then
             return nil, 0, 0
         end
-        local rx, rz = -dz, dx
-        local rl = math.sqrt(rx * rx + rz * rz)
-        if rl > 1e-6 then rx, rz = rx / rl, rz / rl end
+        local rx, ry, rz = sides(me, dx, dy, dz)
         -- the view's up: across the look and the right
-        local ux, uy, uz = -rz * dy, rz * dx - rx * dz, rx * dy
-        return x + dx * 0.8 + rx * 0.2 - ux * 0.17, y + EYE + dy * 0.8 - uy * 0.17, z + dz * 0.8 + rz * 0.2 - uz * 0.17
+        local ux, uy, uz = ry * dz - rz * dy, rz * dx - rx * dz, rx * dy - ry * dx
+        return x + dx * 0.8 + rx * 0.2 - ux * 0.17, y + dy * 0.8 + ry * 0.2 - uy * 0.17, z + dz * 0.8 + rz * 0.2 - uz * 0.17
     end
     -- Where a dying thing is this frame, and how far through (0..1).
     local function dying_at(d: Dying): (number?, number, number, number, number)

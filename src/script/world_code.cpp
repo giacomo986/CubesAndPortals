@@ -156,6 +156,7 @@ script_host world_code_host(script_host full)
     h.take_item       = nullptr;
     h.wear_held       = nullptr;
     h.worn_take       = nullptr;
+    h.wear_item       = nullptr;
     h.bag_count       = nullptr;
     h.give_item       = nullptr;
     // held_item is kept: on a client it answers only for this machine's own

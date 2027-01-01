@@ -38,6 +38,7 @@ what is built, and three or four structural fixes that each close many entries.
   certificate or a machine (2026-12-07). Android (OPEN-52) is released since
   0.22.0-alpha.1; a release signing key and more phones are still to come. macOS stays unsigned for good: no
   Apple developer account will be made (Giacomo, 2026-12-07).
+- The Shoal's fight after its second revision: is it too hard, or too easy?
 - Lab: 1000 points, 36 a shotgun shot, orbs of 3 are guesses.
 - Progression (docs/PROGRESSION.md, 2026-12-09): the deep hollows' crystals stay dig
   level 1 (shards are wanted early) -- level 3 is one number, mods/deep/init.luau:29;
@@ -162,6 +163,20 @@ The sandbox's boss and his village (docs/SPOSI_E_ORCO.it.md, sections 3 and 4).
   lines fall off (`Xephyr :5 -screen 1920x1080 -ac -br -noreset`).
 
 ## To play by hand (built, checked by script only)
+
+2027-01-01, gravity (asked for on Discord; docs/DIARIO.it.md, docs/MODDING.md "Walking on walls"): `mods/gravity`'s
+panels and boots, test chamber 19, `core.body_gravity`, `core.body_down`, `core.player_eye`, protocol 142. Checked by
+script, off screen, in a client against a server: floor, wall, ceiling and the fall at the end of the panels; the boots
+to a far wall, a ceiling and back, and with quick clicks; chamber 19 from door to door, in a world begun before it too;
+dying, lying down, being placed, digging and placing while turned; a turned body seen by a second player. Not tried:
+Android, Windows, three players or more. Missing: creatures fall one way only; `mods/miccia/botti.luau` (the rope's
+end in first person), `games/track`, `games/soglia` and `games/laboratorio` still put an eye at feet + 1.62, right only for somebody upright.
+
+2026-12-30 and 31, Pepe and Bruno in every world, the house's door and mirrors, the Shoal and the voyage to it, the
+sword's blow, hands round the body: what was done, tried and left open is in docs/DIARIO.it.md. Not tried: more than
+two players; the voyage on Android and Windows. Open: no scene for the way back from the Shoal; `/go` right after
+arriving in a room can answer "Could not go to" and works a moment later (seen in the Shoal, cause not found);
+`spin_slash` (ARPG) takes the right hand through the hip for 0.04 s, in the clip itself.
 
 2026-12-20, portals that cut (asked by Giacomo; docs/ARCHITECTURE.md "A portal gun's
 opening is flat"): chambers' gun and fixed portals are flat (`core.portal_flat`), a

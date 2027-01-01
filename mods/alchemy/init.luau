@@ -88,13 +88,13 @@ if serving then
     -- Whether a flask held by this player points at water within reach, walked
     -- along the look as mods/lakes walks it (a ray finds only solids).
     local function at_water(player: number): boolean
-        local px, py, pz = core.player_pos(player)
+        local px, py, pz = core.player_eye(player)
         local lx, ly, lz = core.player_look(player)
         if px == nil or lx == nil then
             return false
         end
         for t = 0, 6, 0.2 do
-            local id = core.get_block(math.floor(px + lx * t), math.floor(py + 1.62 + ly * t), math.floor(pz + lz * t))
+            local id = core.get_block(math.floor(px + lx * t), math.floor(py + ly * t), math.floor(pz + lz * t))
             local name = core.node_name(id)
             if string.find(name, "^lakes:water") or string.find(name, "^building:cauldron") and name ~= "building:cauldron" then
                 return true

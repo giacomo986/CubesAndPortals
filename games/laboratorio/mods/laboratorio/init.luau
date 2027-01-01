@@ -68,6 +68,8 @@ require("@self/missioni").start("laboratorio", "Il laboratorio", E.now, E.all)
 require("@self/segni").over(function() return if D.up() then D.id else 0 end, 1.5, function(_)
     return W.sign() or (if S.is("dado") and not S.is("nastro") then "next" else nil)
 end)
+-- Ledges to drop from, floors that fall away: everybody comes in cushioned boots (mods/falls)
+core.event.on("core:world_ready", function() pcall(core.event.emit, "falls:shod", {}) end)
 core.event.on("core:net_message", function(ev) T.heard(ev.player :: number, ev.text :: string) end)
 core.event.on("core:tick", function(ev)
     local dt = ev.dt :: number

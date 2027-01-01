@@ -3,6 +3,7 @@
 #include "core/physics/movement.h"
 
 #include "core/physics/aabb.h"
+#include "core/physics/down.h"
 #include "core/physics/vehicle.h"
 #include "core/voxel/raycast.h"
 
@@ -19,19 +20,23 @@ namespace cnp {
 Vec3 Player::eye() const
 {
     // Sliding, or under a block after a slide: low, over the feet.
-    if (low) return Vec3{pos.x, pos.y + kSlideEye, pos.z};
+    if (low) return pos + up() * kSlideEye;
     // Lying: at the head end, a hand over what it lies on.
     if (lying)
         return Vec3{lie_at.x + std::sin(lie_head) * 0.72f, lie_at.y + 0.32f,
                     lie_at.z - std::cos(lie_head) * 0.72f};
-    return Vec3{pos.x, pos.y + eye_height * (riding ? kChuteEye : crouching ? kCrouchEye : 1.0f), pos.z};
+    return pos + up() * (eye_height * (riding ? kChuteEye : crouching ? kCrouchEye : 1.0f));
 }
 
 Vec3 Player::forward() const
 {
     const float cp = std::cos(pitch);
-    return Vec3{cp * std::sin(yaw), std::sin(pitch), -cp * std::cos(yaw)};
+    return down_out(down, Vec3{cp * std::sin(yaw), std::sin(pitch), -cp * std::cos(yaw)});
 }
+
+Vec3 Player::up() const { return down_up(down); }
+
+Vec3 Player::ahead() const { return down_out(down, Vec3{std::sin(yaw), 0.0f, -std::cos(yaw)}); }
 
 void look_apply_roll(PlayerInput &input, float roll)
 {
@@ -83,7 +88,7 @@ float box_height(const Player &p, const MovementRules &rules)
 // box a little off the floor and under the ceiling, so neither is the wall.
 // All of it at the body's size (core.body_scale): a sixteenth reached for a
 // wall a whole body's gap away and tested a body's height of it.
-bool touches(const World &world, const NodeRegistry &reg, const Player &p, const MovementRules &rules,
+bool touches(const TurnedWorld &world, const NodeRegistry &reg, const Player &p, const MovementRules &rules,
              float half, int dx, int dz, float gap = 0.12f)
 {
     const float k  = rules.scale;
@@ -98,11 +103,11 @@ Vec3 approach(Vec3 v, Vec3 want, float k, float dt)
     return want + (v - want) * std::exp(-k * dt);
 }
 
-} // namespace
-
-void player_update(Player &player, const World &world, const NodeRegistry &reg,
-                   const MovementRules &rules, const PlayerInput &input, float dt,
-                   std::vector<DriveEvent> *log)
+// player_update, in the body's own frame: its down is -y, and `world` is the
+// world as it sees it.
+void upright_update(Player &player, const TurnedWorld &world, const NodeRegistry &reg,
+                    const MovementRules &rules, const PlayerInput &input, float dt,
+                    std::vector<DriveEvent> *log)
 {
     player.eye_height = rules.eye;   // the camera and every ray a hand casts
     player.crouching  = false;       // until the walk below says so
@@ -171,7 +176,7 @@ void player_update(Player &player, const World &world, const NodeRegistry &reg,
     }
 
     if (rules.drives()) {
-        vehicle_update(player, world, reg, rules, input, frame_dt, log);
+        vehicle_update(player, world.world, reg, rules, input, frame_dt, log);
         return;
     }
     player.vehicle.reset();
@@ -898,6 +903,57 @@ void player_update(Player &player, const World &world, const NodeRegistry &reg,
     }
 }
 
+} // namespace
+
+void player_update(Player &player, const World &world, const NodeRegistry &reg,
+                   const MovementRules &rules, const PlayerInput &input, float dt,
+                   std::vector<DriveEvent> *log)
+{
+    const uint8_t down = player.down;
+    if (down == 0) return upright_update(player, world, reg, rules, input, dt, log);
+
+    Vec3 *const places[] = {&player.pos, &player.velocity, &player.mantle_from, &player.mantle_to,
+                            &player.rope_at, &player.lie_at, &player.body_base};
+    for (Vec3 *v : places) *v = down_in(down, *v);
+    player.down = 0;
+    upright_update(player, TurnedWorld(world, down), reg, rules, input, dt, log);
+    player.down = down;
+    for (Vec3 *v : places) *v = down_out(down, *v);
+}
+
+void player_turn(Player &player, const World &world, const NodeRegistry &reg, const MovementRules &rules, uint8_t down)
+{
+    if (down == player.down || down >= kDowns) return;
+    Vec3       look = player.forward();
+    const Vec3 up = player.up(), to = down_up(down);
+    // Off a ledge, a wall, a slide, a rope's knot and out of a climb: all of
+    // them were about the old down. The speed it keeps.
+    player.hanging = player.stepping = player.low = player.riding = player.lying = player.on_ground = player.gliding = false;
+    player.mantle = player.slide = player.flip = player.kick = player.corner = player.corner_buf = player.corner_turn = 0.0f;
+    player.wall_side = player.used_dx = player.used_dz = 0;
+    // Further each time: a server that turned it had room for it where it had it,
+    // and this body is a moment ahead.
+    for (const float reach : {1.0f, 2.0f, 4.0f})
+        if (turn_down(world, reg, player.pos, player.down, down, rules.width * 0.5f, kPlayerHeight * rules.scale, reach)) break;
+    player.down = down;
+    // Onto a wall it stands at the foot of -- walked to, or fallen to the last
+    // half node of -- facing it or backing into it, the look and the speed go
+    // round with the body, or it would walk up it looking at its feet.
+    // Otherwise it looks where it looked: turned back at a wall's foot by a
+    // click, looking along the floor, it looked at the floor.
+    if (std::fabs(dot(up, to)) < 0.5 && std::fabs(dot(look, to)) > 0.3 &&
+        box_hits_world(TurnedWorld(world, down), reg,
+                       body_box(down_in(down, player.pos - to * (0.5f * rules.scale)), rules.width * 0.5f, 0.0f,
+                                kPlayerHeight * rules.scale))) {
+        const Vec3 about = cross(up, to);
+        const auto round = [&](Vec3 v) { return about * dot(about, v) + cross(about, v); };
+        look            = round(look);
+        player.velocity = round(player.velocity);
+    }
+    down_look(down, look, up, player.yaw, player.pitch);
+    player.pitch = std::clamp(player.pitch, -kMaxPitch, kMaxPitch);
+}
+
 bool rope_fire(Player &player, const World &world, const NodeRegistry &reg, Vec3 cam_eye, Vec3 cam_look)
 {
     const Vec3 from = player.eye();
@@ -921,7 +977,7 @@ bool rope_fire(Player &player, const World &world, const NodeRegistry &reg, Vec3
 
 void StepSmooth::note(const Player &p, bool was_on_ground, float y_before)
 {
-    const float rise = p.pos.y - y_before;
+    const float rise = down_in(p.down, p.pos).y - y_before;
     if (was_on_ground && p.on_ground && !p.flying && !p.vehicle && rise > 0.01f &&
         rise <= kMountStep + 0.01f)
         lag = std::max(lag - rise, -1.0f);

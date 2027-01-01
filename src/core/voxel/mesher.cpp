@@ -589,6 +589,8 @@ void mesh_snapshot_into(const ChunkSnapshot &snap, const NodeRegistry &reg,
                             uv[c][1] = ax.v_flip ? span_v - av : av;
                         }
 
+                        const NodeDef &what = reg.get(start.block);
+                        const uint8_t  tint = what.up_face ? (uint8_t)(1 + what.up_face) : what.foliage ? 1 : 0;
                         Vertex quad[4];
                         for (int c = 0; c < 4; ++c) {
                             quad[c].x       = (uint8_t)cx[c][0];
@@ -601,7 +603,7 @@ void mesh_snapshot_into(const ChunkSnapshot &snap, const NodeRegistry &reg,
                             std::memcpy(quad[c].lamp, start.lamp[c], 3);
                             quad[c].classic = start.classic;
                             quad[c].tex     = (uint8_t)(start.tex & 0xFF);
-                            quad[c].foliage = reg.get(start.block).foliage ? 1 : 0;
+                            quad[c].foliage = tint;
                         }
 
                         // Winding. The corner order above traces the rectangle

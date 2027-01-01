@@ -651,6 +651,8 @@ if serving then
         end
     end
     core.event.on("core:world_ready", function()
+        -- the updrafts throw one higher than any island: cushioned boots for everybody (mods/falls)
+        pcall(core.event.emit, "falls:shod", {})
         pcall(function()
             core.event.on("miccia:where", function(ev)
                 local a = alone

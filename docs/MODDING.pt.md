@@ -241,6 +241,12 @@ Luau põe no corpo principal de um chunk, e que um mod longo alcança (`mods/vil
 arquivos dividem as variáveis globais do mod e a sua VM -- a mesma cota, o mesmo orçamento, o mesmo
 `core`.
 
+**Um segundo arquivo deixa o mod inteiro mais lento.** Com um arquivo só o Luau chama `math.*` e `bit32.*` por
+um atalho; o primeiro `require` o tira de todos os arquivos do mod. Dividir `games/inferno` levou as suas
+colunas de 79 para 143 ms, algumas além do orçamento de interrupção: o mod era desligado durante o jogo, longe
+do spawn (2026-12-29). Um mod com um `core.register_mapgen` pesado fica num arquivo só, com blocos `do ... end`
+para poupar variáveis locais.
+
 - **Os caminhos são os do próprio Luau** (require-by-string): `./` e `../` a partir do arquivo que
   pede, `.luau` acrescentado, uma pasta quer dizer o seu `init.luau`, e **`@self/` para "dentro de
   mim"**: de um `init.luau` a sua própria pasta, de `a.luau` a pasta `a/`. Um editor que conhece
@@ -345,7 +351,9 @@ Cada mod tem o seu próprio `lua_State`, a sua cota de memória e o seu orçamen
 consequências são verificadas por `tests/script_isolation_test.cpp` (roda no `ctest`, sem GPU):
 
 - Um mod num **loop infinito** é interrompido (`script exceeded its interrupt budget`) e
-  desativado. Os outros continuam rodando **no mesmo tick**.
+  desativado. Os outros continuam rodando **no mesmo tick**. Acontece também a um cujo trabalho é apenas longo:
+  muitas buscas de um lote no mesmo tick desligavam os moradores. O trabalho que pode crescer vai para uma fila e
+  é feito um pedaço por tick, numa corrotina (`find_lot` em `mods/villagers/land.luau`).
 - Um mod que **fica sem memória** recebe um erro Lua, não mata o processo. É a lição do mundo de
   512 do M1, onde o OOM killer chegou primeiro.
 - **As globais não são compartilhadas**: dois mods podem ter os dois `elapsed` e `on_step` sem se
@@ -716,6 +724,7 @@ core.sky_cosmos(how_much, x, y, z)               -- outros universos por céu, e
 core.cloud_sea(base, top)                        -- as nuvens do céu de novo entre essas alturas: um mar sob ilhas (games/skies)
 core.node_foliage(id, on?)                       -- um bloco que pega a cor da estação
 core.foliage(r, g, b, how_much)                  -- a cor da estação na folhagem, 0..1
+core.node_up_face(id, r, g, b)                   -- a face dele que está para cima, para quem olha, de uma cor
 core.world_glow(r, g, b)                         -- a luz mínima deste mundo, uma cor 0..1: fraca, não preta (o inferno, yafps)
 core.mist(r, g, b, thickness, top, bank)          -- um nevoeiro sobre este mundo, com um banco mais denso abaixo de uma altura (secca)
 core.mist_beam(x, y, z, dx, dy, dz, degrees, reach, r, g, b) -- o feixe de um farol, que se vê no nevoeiro; um de cada vez, reach 0 apaga-o
@@ -1876,6 +1885,32 @@ seu cliente e conferidos pelo servidor com eles.
   jogador se pendurar em `core.rope` -- só a corda: o pulo solta, agachar a estica, correr a recolhe,
   e o servidor permite o balanço. A arma de corda de `mods/rewards`.
 
+### Andar nas paredes: `core.body_gravity`
+
+```luau
+core.body_gravity(player, 1, 0, 0)          -- a parede para +X é o chão dele
+core.body_gravity(player, 0, -1, 0)         -- e de novo o chão do mundo
+local dx, dy, dz = core.body_down(player)   -- para que lado cai
+local ex, ey, ez = core.player_eye(player)  -- de onde vê, ao longo do seu alto
+```
+
+* Uma de seis direções, a mais próxima da pedida. O corpo faz tudo virado assim: andar, pular, escadas,
+  beiradas, quedas, cavar e construir; a câmera gira em cerca de meio segundo, e os outros veem o corpo girar.
+* Gira em torno do meio do corpo. Falso se não há espaço para ficar em pé assim a menos de um bloco, para quem
+  está a bordo, sentado, deitado ou dirigindo, e para um cliente mais antigo que o protocolo 142.
+* Uma morte, uma cama, um assento e `core.player_place` o põem em pé de novo. Por um portal o seu baixo continua
+  o que era; em outro mundo se chega em pé.
+* Ao pé da parede que vira chão o olhar gira com o corpo, para quem tem essa parede à frente ou às costas: quem
+  anda contra ela continua andando para cima. Se olhava ao longo da parede, ou de mais longe que meio bloco, o
+  olhar fica no que olhava.
+* **Não escreva `core.player_pos` mais 1.62**: esse é o olho de quem está em pé. `core.player_eye` serve para
+  todos, também para quem está agachado ou é pequeno.
+* O exemplo é `mods/gravity`: painéis que seguram quem anda neles, e botas que escolhem uma parede com um clique.
+  Um mundo à parte os tem com um link na sua `mods/` (`games/chambers/mods/gravity`); sem fornalha e armaduras
+  não há receitas, e as imagens ficam ao lado do mod, porque aquele mundo tem texturas próprias.
+* Um mod que olha onde um jogador estava um tick atrás toma um portal por um passo longo: depois de um
+  deslocamento de mais de alguns blocos, releia tudo do começo (`arrives` em `mods/gravity`).
+
 ### Só um entra no kart: `core.body_drive` e `core.body_model`
 
 ```luau
@@ -2465,6 +2500,13 @@ imagem. No servidor, `core.no_fall(jogador, segundos)` deixa alguém cair de qua
 ferir, e `core.stream_ahead(jogador, posição, x, y, z, chunks)` faz um lugar distante ser criado e
 enviado antes de ele chegar, para que ninguém o veja se formar. `games/cimitero` usa as quatro para
 virar uma catedral (`rovescio.luau`, `lontano.luau`).
+
+**As quedas** custam um ponto por bloco além do terceiro, pela velocidade com que se pousa: menos com uma
+`core.body_movement` de peso mais leve, nada pelo pulo do próprio corpo, por mais alto que um mod o faça. Contam
+quando o corpo toca o chão. Quem `core.player_launch` lançou desce de graça o quanto subiu, e `core.player_place` e
+um portal fazem a queda recomeçar de onde levam: `core.no_fall` é para o resto. Um mundo feito de saltos liga
+`mods/falls` e emite `falls:shod` em `core:world_ready`: quem chega já tem as botas antiqueda nos pés. Quem faz isso é
+`core.wear_item(jogador, item)`, que veste um item no lugar dele, se estiver livre.
 
 `core.side_view(distance, yaw, fov, seconds)` é a mesma câmera sem inclinação, **de lado**, para um
 jogo de plataforma: A e D andam ao longo da imagem, W pula, S agacha, e o corpo é mantido no plano em

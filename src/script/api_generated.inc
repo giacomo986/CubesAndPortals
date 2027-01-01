@@ -1070,6 +1070,36 @@ int l_body_size(lua_State *L)
     return 1;
 }
 
+// core.body_gravity(player: number, x: number?, y: number?, z: number?) -> boolean
+int l_body_gravity(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int player = (int)luaL_checkinteger(L, 1);
+    const float x = (float)luaL_optnumber(L, 2, 0);
+    const float y = (float)luaL_optnumber(L, 3, -1);
+    const float z = (float)luaL_optnumber(L, 4, 0);
+    const int result = (vm && vm->host.body_gravity) ? vm->host.body_gravity(vm->host.ud, player, x, y, z) : (int)0;
+    if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
+    else lua_pushinteger(L, result);
+    return 1;
+}
+
+// core.body_down(player: number) -> (number?, number, number)
+int l_body_down(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int player = (int)luaL_checkinteger(L, 1);
+    float out1 = (float)0;
+    float out2 = (float)0;
+    float out3 = (float)0;
+    const int answered = (vm && vm->host.body_down) ? vm->host.body_down(vm->host.ud, player, &out1, &out2, &out3) : 0;
+    if (!answered) return 0;
+    lua_pushnumber(L, out1);
+    lua_pushnumber(L, out2);
+    lua_pushnumber(L, out3);
+    return 3;
+}
+
 // core.body_movement(player: number, walk: number?, sprint: number?, fly: number?, jump: number?, gravity: number?, rise: number?) -> boolean
 int l_body_movement(lua_State *L)
 {
@@ -1766,6 +1796,20 @@ int l_node_foliage(lua_State *L)
     const int id = (int)luaL_checkinteger(L, 1);
     const int on = lua_isnoneornil(L, 2) ? 1 : (lua_toboolean(L, 2) ? 1 : 0);
     const int result = (vm && vm->host.node_foliage) ? vm->host.node_foliage(vm->host.ud, id, on) : (int)0;
+    if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
+    else lua_pushinteger(L, result);
+    return 1;
+}
+
+// core.node_up_face(id: number, r: number, g: number, b: number) -> boolean
+int l_node_up_face(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int id = (int)luaL_checkinteger(L, 1);
+    const int r = (int)luaL_checkinteger(L, 2);
+    const int g = (int)luaL_checkinteger(L, 3);
+    const int b = (int)luaL_checkinteger(L, 4);
+    const int result = (vm && vm->host.node_up_face) ? vm->host.node_up_face(vm->host.ud, id, r, g, b) : (int)0;
     if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
     else lua_pushinteger(L, result);
     return 1;
@@ -3534,6 +3578,22 @@ int l_body_taken(lua_State *L)
     return 1;
 }
 
+// core.player_eye(player: number) -> (number?, number, number)
+int l_player_eye(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int player = (int)luaL_checkinteger(L, 1);
+    double out1 = (double)0;
+    double out2 = (double)0;
+    double out3 = (double)0;
+    const int answered = (vm && vm->host.player_eye) ? vm->host.player_eye(vm->host.ud, player, &out1, &out2, &out3) : 0;
+    if (!answered) return 0;
+    lua_pushnumber(L, out1);
+    lua_pushnumber(L, out2);
+    lua_pushnumber(L, out3);
+    return 3;
+}
+
 // core.player_look(player: number) -> (number?, number, number)
 int l_player_look(lua_State *L)
 {
@@ -3794,6 +3854,18 @@ int l_worn_take(lua_State *L)
     const int count = (int)luaL_optinteger(L, 3, 1);
     const int result = (vm && vm->host.worn_take) ? vm->host.worn_take(vm->host.ud, player, square, count) : (int)0;
     lua_pushinteger(L, result);
+    return 1;
+}
+
+// core.wear_item(player: number, item: string) -> boolean
+int l_wear_item(lua_State *L)
+{
+    VmState *vm = host_of(L);
+    const int player = (int)luaL_checkinteger(L, 1);
+    const char *item = (const char *)luaL_checkstring(L, 2);
+    const int result = (vm && vm->host.wear_item) ? vm->host.wear_item(vm->host.ud, player, item) : (int)0;
+    if (vm && vm->api >= 2) lua_pushboolean(L, result != 0);
+    else lua_pushinteger(L, result);
     return 1;
 }
 
@@ -4457,6 +4529,10 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "body_scale");
     lua_pushcfunction(L, l_body_size, "core.body_size");
     lua_setfield(L, -2, "body_size");
+    lua_pushcfunction(L, l_body_gravity, "core.body_gravity");
+    lua_setfield(L, -2, "body_gravity");
+    lua_pushcfunction(L, l_body_down, "core.body_down");
+    lua_setfield(L, -2, "body_down");
     lua_pushcfunction(L, l_body_movement, "core.body_movement");
     lua_setfield(L, -2, "body_movement");
     lua_pushcfunction(L, l_body_drive, "core.body_drive");
@@ -4571,6 +4647,8 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "sky_eclipse");
     lua_pushcfunction(L, l_node_foliage, "core.node_foliage");
     lua_setfield(L, -2, "node_foliage");
+    lua_pushcfunction(L, l_node_up_face, "core.node_up_face");
+    lua_setfield(L, -2, "node_up_face");
     lua_pushcfunction(L, l_foliage, "core.foliage");
     lua_setfield(L, -2, "foliage");
     lua_pushcfunction(L, l_mapgen_core, "core.mapgen_core");
@@ -4837,6 +4915,8 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "player_carried");
     lua_pushcfunction(L, l_body_taken, "core.body_taken");
     lua_setfield(L, -2, "body_taken");
+    lua_pushcfunction(L, l_player_eye, "core.player_eye");
+    lua_setfield(L, -2, "player_eye");
     lua_pushcfunction(L, l_player_look, "core.player_look");
     lua_setfield(L, -2, "player_look");
     lua_pushcfunction(L, l_player_tilt, "core.player_tilt");
@@ -4873,6 +4953,8 @@ void register_generated_api(lua_State *L)
     lua_setfield(L, -2, "worn_item");
     lua_pushcfunction(L, l_worn_take, "core.worn_take");
     lua_setfield(L, -2, "worn_take");
+    lua_pushcfunction(L, l_wear_item, "core.wear_item");
+    lua_setfield(L, -2, "wear_item");
     lua_pushcfunction(L, l_held_id, "core.held_id");
     lua_setfield(L, -2, "held_id");
     lua_pushcfunction(L, l_held_set_id, "core.held_set_id");

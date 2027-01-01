@@ -5,6 +5,7 @@
 #include "core/math/mat4.h"
 #include "core/media/gltf.h"
 #include "core/physics/aabb.h"
+#include "core/physics/down.h"
 #include "core/portal/portal_clip.h"
 
 #include <cstdint>
@@ -37,6 +38,12 @@ struct Body {
     // plus one -- and 0 is a body with nothing said about it, which is the box.
     float    yaw   = 0.0f;
     uint16_t model = 0;
+    // Which way it falls (core/physics/down.h): it stands along its own up, and
+    // yaw, pitch, roll and `half` are in its frame. `swing`, x y z w, turns it
+    // about its middle after that, on its way there from how it stood before.
+    uint8_t  down     = 0;
+    float    swing[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+    Vec3     swing_by;
 
     // How a chassis sits (Player::body_pitch, body_roll): nose up and right
     // side down, about its feet. Zero for everything that is not the player's
@@ -122,8 +129,14 @@ struct Body {
     bool boosting = false;
     bool sliding  = false;
 
+    Vec3 up() const { return down_up(down); }
+
     AABB bounds() const
     {
+        if (down != 0) {
+            const AABB b = down_out(down, AABB{half * -1.0f, half});
+            return AABB{center + b.min, center + b.max};
+        }
         return AABB{Vec3{center.x - half.x, center.y - half.y, center.z - half.z},
                     Vec3{center.x + half.x, center.y + half.y, center.z + half.z}};
     }

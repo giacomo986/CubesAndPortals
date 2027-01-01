@@ -48,6 +48,7 @@
 #include "core/net/chat.h"
 #include "core/net/client_session.h"
 #include "core/physics/aabb.h"
+#include "core/physics/down.h"
 #include "core/physics/movement.h"
 #include "core/portal/portal_clip.h"
 #include "core/portal/portal_math.h"
@@ -1075,6 +1076,12 @@ struct Session {
         float  walked    = 0.0f;   // metres across the ground, any direction
         float  stepped   = 0.0f;   // and how many at its last step heard (sound_steps)
         Vec3   velocity;           // m/s, eased: what somebody else's flight leans by
+        // Which way it falls (Body::down): everything here is in that frame.
+        // And turned to another, how it stood until then (Body::swing).
+        uint8_t down     = 0;
+        double  swung_at = -1.0;
+        float   swing[4] = {0, 0, 0, 1};
+        Vec3    swing_by;
 
         // Somebody else's body is drawn gliding through the positions the
         // server sends (glide), instead of jumping twenty times a second: the
@@ -1095,6 +1102,7 @@ struct Session {
             double at = 0.0;
             Vec3   pos;
             float  yaw     = 0.0f;
+            uint8_t down   = 0;
             float  turn[4] = {0, 0, 0, 1};
         } said[4];
         int    said_count = 0;
@@ -1381,6 +1389,7 @@ struct Session {
     float night_sight = 0.0f;   // core.night_sight: nothing drawn darker, 0..1
     float world_glow[3] = {0.0f, 0.0f, 0.0f};   // core.world_glow: this world's least light
     float foliage[4] = {1.0f, 1.0f, 1.0f, 0.0f};   // core.foliage: the season's colour, how much
+    float up_face[kUpFaces * 4] = {};              // core.node_up_face: the colours, rgb and how much
 
     // Whether the engine makes this world's ground (core.mapgen_core).
     bool core_mapgen = true;
@@ -2293,6 +2302,17 @@ struct Scene {
     // is, how long it takes, and the roll it left -- a crossing that sets
     // another starts it again.
     float roll_from = 0.0f, roll_t = 0.0f, roll_dur = 0.0f, roll_left = 0.0f;
+
+    // The body fallen another way (core.body_gravity): how the camera stood
+    // against how it stands, x y z w and nodes, let go of from `turn_at` on
+    // (turn_body, swing_view).
+    float  turn[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+    Vec3   turn_by;
+    double turn_at = -1.0;
+    // Which faces are up for it, +x +y +z -x -y -z, one fading into the next
+    // as the camera swings over (core.node_up_face, apply_clocks).
+    float  up_faces[6] = {0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+    double up_faces_at = 0.0;
 
     // Turning the view out of the opening a crossing came out of, and where
     // to: see aim_after_crossing.
@@ -3710,6 +3730,7 @@ int host_player_place(void *ud, int player, double x, double y, double z, double
 
     s->player->pos      = Vec3{(double)x, (double)y, (double)z};
     s->player->velocity = Vec3{0.0f, 0.0f, 0.0f};
+    s->player->down     = s->act().movement.down = 0;   // on its feet, as the server's teleport
     if (std::fabs(lx) + std::fabs(lz) > 1e-6) {
         s->player->yaw   = std::atan2((float)lx, (float)-lz);
         s->player->pitch = std::atan2((float)ly, std::sqrt((float)(lx * lx + lz * lz)));
@@ -4183,6 +4204,30 @@ int host_body_glide(void *ud, int player, int on)
     return 1;
 }
 
+int host_body_gravity(void *ud, int player, double x, double y, double z)
+{
+    if ((ui::PlayerId)player != ui::kLocalPlayer) return 0;
+    Scene         *s    = static_cast<Scene *>(ud);
+    MovementRules &r    = s->act().movement;
+    const uint8_t  down = down_of(Vec3{x, y, z});
+    if (down == r.down) return 1;
+    if (s->conn != nullptr || r.drives() || s->player == nullptr) return 0;   // a server's to say
+    Vec3 feet = s->player->pos;
+    if (!turn_down(s->act().world, s->act().registry, feet, s->player->down, down, r.width * 0.5f,
+                   kPlayerHeight * r.scale, 1.0f))
+        return 0;
+    r.down = down;   // the body follows it (turn_body)
+    return 1;
+}
+
+int host_body_down(void *ud, int player, float *x, float *y, float *z)
+{
+    if ((ui::PlayerId)player != ui::kLocalPlayer) return 0;
+    const Vec3 up = down_up(static_cast<Scene *>(ud)->act().movement.down);
+    *x = (float)-up.x, *y = (float)-up.y, *z = (float)-up.z;
+    return 1;
+}
+
 int host_body_balloon(void *ud, int player, int on)
 {
     if ((ui::PlayerId)player != ui::kLocalPlayer) return 0;
@@ -4382,6 +4427,16 @@ int host_player_pos(void *ud, int player, double *x, double *y, double *z)
     *x = at.x;
     *y = at.y;
     *z = at.z;
+    return 1;
+}
+
+int host_player_eye(void *ud, int player, double *x, double *y, double *z)
+{
+    Scene *s = static_cast<Scene *>(ud);
+    if (!x || !y || !z || s->player == nullptr) return 0;
+    if ((ui::PlayerId)player != ui::kLocalPlayer) return 0;
+    const Vec3 eye = s->eye_through ? s->through_feet + s->player->up() * s->player->eye_height : s->player->eye();
+    *x = eye.x, *y = eye.y, *z = eye.z;
     return 1;
 }
 
@@ -5742,13 +5797,14 @@ std::string body_sounds(const Session &w, uint16_t model, int species)
 // material as a tool reads it (NodeDef::material): "<who>_step_stone", "_wood",
 // or "_dirt" for all the rest. A machine's deck is wood. None of that name:
 // the game's plain steps for a player, nothing for a creature.
-snd_sound step_sound(Scene &s, Vec3 feet, bool on_hull, const std::string &who, bool player,
+snd_sound step_sound(Scene &s, Vec3 feet, uint8_t down, bool on_hull, const std::string &who, bool player,
                      const MediaSource &media)
 {
+    const Vec3        under = feet - down_up(down) * 0.05f;
     const std::string m = on_hull ? "wood"
                                   : s.act().registry.get(s.act().world.get_block(
-                                        (int)std::floor(feet.x), (int)std::floor(feet.y - 0.05f),
-                                        (int)std::floor(feet.z))).material;
+                                        (int)std::floor(under.x), (int)std::floor(under.y),
+                                        (int)std::floor(under.z))).material;
     const char *on = m == "stone" ? "stone" : m == "wood" ? "wood" : "dirt";
     if (!who.empty())
         if (const snd_sound own = s.sounds.named(who + "_step_" + on, media, false, true); own.id != 0) return own;
@@ -5768,9 +5824,10 @@ void sound_steps(Scene &s, uint64_t key, Vec3 feet, const std::string &who, bool
     m.stepped = m.walked;
     const bool hull = m.on != 0;
     if (m.driving || std::fabs(m.climb) > 4.0f) return;
-    if (!hull && !w.registry.is_solid(w.world.get_block((int)std::floor(feet.x), (int)std::floor(feet.y - 0.05f),
-                                                        (int)std::floor(feet.z)))) return;   // in the air, or water
-    const snd_sound step = step_sound(s, feet, hull, who, player, media);
+    const Vec3 under = feet - down_up(m.down) * 0.05f;
+    if (!hull && !w.registry.is_solid(w.world.get_block((int)std::floor(under.x), (int)std::floor(under.y),
+                                                        (int)std::floor(under.z)))) return;   // in the air, or water
+    const snd_sound step = step_sound(s, feet, m.down, hull, who, player, media);
     if (step.id == 0) return;
     Emitter e;
     e.pos   = feet;
@@ -5811,20 +5868,21 @@ void sound_body(Scene &s, const Player &p, float dt, const MediaSource &media = 
     static float walked       = 0.0f;
     static bool  was_in_water = false;
 
-    const bool in_water = box_in_liquid(s.act().world, s.act().registry,
-                                        body_box(p.pos, s.act().movement.width * 0.5f));
+    const bool in_water = box_in_liquid(TurnedWorld(s.act().world, p.down), s.act().registry,
+                                        body_box(down_in(p.down, p.pos), s.act().movement.width * 0.5f));
     if (in_water && !was_in_water) play_here(s, s.sounds.splash);
     was_in_water = in_water;
 
     if (p.on_ground && !p.flying && !p.vehicle && !in_water) {
-        walked += std::hypot(p.velocity.x, p.velocity.z) * dt;
+        const Vec3 v = down_in(p.down, p.velocity);
+        walked += std::hypot(v.x, v.z) * dt;
         if (walked >= 1.8f) {
             walked = 0.0f;
             // Quiet: a step every two nodes is heard all the time, and at
             // half volume it covered everything else (2026-10-18); 0.12 was
             // still too loud (2026-10-23).
             const Session &w = s.act();
-            snd_play(step_sound(s, p.pos, s.act().motion[kOwnBody].on != 0,
+            snd_play(step_sound(s, p.pos, p.down, s.act().motion[kOwnBody].on != 0,
                                 body_sounds(w, w.player_model_id, livery_species(own_livery(w))), true, media),
                      0.06f, 0.0f);
         }
@@ -6895,6 +6953,31 @@ void host_foliage(void *ud, int r, int g, int b, double amount)
     f[1] = (float)std::clamp(g, 0, 255) / 255.0f * 2.2f;
     f[2] = (float)std::clamp(b, 0, 255) / 255.0f * 2.2f;
     f[3] = (float)std::clamp(amount, 0.0, 1.0);
+}
+
+int host_node_up_face(void *ud, int id_in, int r, int g, int b)
+{
+    Session      &sess = static_cast<Scene *>(ud)->act();
+    const BlockId id   = (BlockId)id_in;
+    if (id == kAir || id >= sess.registry.size()) return 0;
+    NodeDef d    = sess.registry.get(id);
+    float   c[4] = {(float)std::clamp(r, 0, 255) / 255.0f * 2.2f,   // over the picture's brightness, as host_foliage's
+                    (float)std::clamp(g, 0, 255) / 255.0f * 2.2f,
+                    (float)std::clamp(b, 0, 255) / 255.0f * 2.2f, 1.0f};
+    // The colour it has, or one like it, or a free one.
+    int slot = -1;
+    for (int i = 0; i < kUpFaces && slot < 0; ++i)
+        if (std::equal(c, c + 4, &sess.up_face[i * 4])) slot = i;
+    for (int i = 0; i < kUpFaces && slot < 0; ++i)
+        if (sess.up_face[i * 4 + 3] == 0.0f) slot = i;
+    if (slot < 0) return 0;
+    std::copy(c, c + 4, &sess.up_face[slot * 4]);
+    if (d.up_face != slot + 1) {
+        d.up_face = (uint8_t)(slot + 1);
+        sess.registry.register_node(d);
+        sess.world.mark_all_dirty();
+    }
+    return 1;
 }
 
 void host_mapgen_core(void *ud, int on)
@@ -10003,6 +10086,59 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
     return true;
 }
 
+void mat_quat(const Mat4 &m, float q[4]);
+void quat_slerp(const float a[4], const float b[4], float t, float out[4]);
+
+Mat4 quat_mat(const float q[4])
+{
+    const float x = q[0], y = q[1], z = q[2], w = q[3];
+    Mat4 m = mat4_identity();
+    m.at(0, 0) = 1 - 2 * (y * y + z * z), m.at(0, 1) = 2 * (x * y - w * z), m.at(0, 2) = 2 * (x * z + w * y);
+    m.at(1, 0) = 2 * (x * y + w * z), m.at(1, 1) = 1 - 2 * (x * x + z * z), m.at(1, 2) = 2 * (y * z - w * x);
+    m.at(2, 0) = 2 * (x * z - w * y), m.at(2, 1) = 2 * (y * z + w * x), m.at(2, 2) = 1 - 2 * (x * x + y * y);
+    return m;
+}
+
+Mat4 turn_from_axes(Vec3 right, Vec3 up, Vec3 back)
+{
+    Mat4 m = mat4_identity();
+    const Vec3 axis[3] = {right, up, back};
+    for (int k = 0; k < 3; ++k)
+        m.at(0, k) = (float)axis[k].x, m.at(1, k) = (float)axis[k].y, m.at(2, k) = (float)axis[k].z;
+    return m;
+}
+
+// The turn of the frame of a body that falls `down` (core/physics/down.h).
+Mat4 down_turn(uint8_t down)
+{
+    return turn_from_axes(down_out(down, Vec3{1.0f, 0.0f, 0.0f}), down_up(down), down_out(down, Vec3{0.0f, 0.0f, 1.0f}));
+}
+
+// What is left, `since` seconds on, of the way from one way of falling to
+// another: from[] is how it stood against how it stands. Eased at both ends, a
+// quarter turn in 0.35 s and half a turn in 0.5. False once it is over, with
+// `q` no turn at all and `k` 0.
+bool swing_left(const float from[4], double since, float q[4], float &k)
+{
+    const float angle = 2.0f * std::acos(std::min(std::fabs(from[3]), 1.0f));
+    const float t     = (float)(since / (0.2 + 0.3 * (double)angle / 3.14159265));
+    q[0] = q[1] = q[2] = 0.0f, q[3] = 1.0f, k = 0.0f;
+    if (since < 0.0 || t >= 1.0f) return false;
+    k = 1.0f - t * t * (3.0f - 2.0f * t);
+    const float none[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+    quat_slerp(none, from, k, q);
+    return true;
+}
+
+// How `was` stood against `is`, both turns: what swing_left lets go of.
+void swing_from(const Mat4 &was, const Mat4 &is, float q[4])
+{
+    Mat4 back = mat4_identity();
+    for (int r = 0; r < 3; ++r)
+        for (int c = 0; c < 3; ++c) back.at(r, c) = is.at(c, r);
+    mat_quat(mat4_multiply(was, back), q);
+}
+
 // Where a body's model stands, and which way. The body's centre is the middle
 // of its box and a model stands on its feet, so what the matrix carries is the
 // bottom of the box -- a model placed by the centre floats half its height off
@@ -10016,21 +10152,35 @@ bool draw_body_model(Scene &s, Session &w, const Body &b, const Mat4 &projection
 // Then tipped the way a chassis sits: about the model's own right (+x) for the
 // nose, whose -z rises with a positive angle, and about its own -z for the
 // roll, the right side going down.
-Mat4 body_place(const Body &b)
+//
+// One that falls another way than the world (Body::down) stands along its own
+// up: the same, with its frame's turn before the yaw, and on its way there
+// turned about its middle (Body::swing).
+Mat4 stood_place(const Body &b)
 {
+    const Mat4 yaw = b.down == 0 ? mat4_rotate_y(-b.yaw) : mat4_multiply(down_turn(b.down), mat4_rotate_y(-b.yaw));
     if (b.tumbles) {
-        const Vec3 mid{b.center.x, b.center.y - b.half.y + b.pivot, b.center.z};
+        const Vec3 mid = b.down == 0 ? Vec3{b.center.x, b.center.y - b.half.y + b.pivot, b.center.z}
+                                     : b.center + b.up() * (b.pivot - b.half.y);
         return mat4_multiply(
-            mat4_multiply(mat4_translate(mid), mat4_rotate_y(-b.yaw)),
+            mat4_multiply(mat4_translate(mid), yaw),
             mat4_multiply(mat4_multiply(mat4_rotate_x(b.pitch), mat4_rotate_z(-b.roll)),
                           mat4_multiply(mat4_translate(Vec3{0.0f, -b.pivot, 0.0f}),
                                         mat4_scale(Vec3{b.scale, b.scale, b.scale}))));   // 118
     }
     return mat4_multiply(
-        mat4_multiply(mat4_multiply(mat4_translate(Vec3{b.center.x, b.center.y - b.half.y, b.center.z}),
-                                    mat4_rotate_y(-b.yaw)),
+        mat4_multiply(mat4_multiply(mat4_translate(b.down == 0 ? Vec3{b.center.x, b.center.y - b.half.y, b.center.z}
+                                                               : b.center - b.up() * b.half.y),
+                                    yaw),
                       mat4_multiply(mat4_rotate_x(b.pitch), mat4_rotate_z(-b.roll))),
         mat4_scale(Vec3{b.scale * b.wide, b.scale, b.scale * b.thick}));
+}
+
+Mat4 body_place(const Body &b)
+{
+    if (b.swing[3] >= 1.0f && b.swing_by.x == 0.0 && b.swing_by.y == 0.0 && b.swing_by.z == 0.0) return stood_place(b);
+    return mat4_multiply(mat4_multiply(mat4_translate(b.center + b.swing_by), quat_mat(b.swing)),
+                         mat4_multiply(mat4_translate(b.center * -1.0f), stood_place(b)));
 }
 
 // A body lying on its back (core.player_lie, protocol 75): the middle of it
@@ -10043,6 +10193,7 @@ void lay(Body &b, Vec3 at, float head)
     b.yaw    = head + 3.14159265f;
     b.pitch  = 1.5707963f;
     b.roll   = 0.0f;
+    b.down   = 0;
     b.center = Vec3{at.x - hx * b.half.y, at.y + net::kLieLift + b.half.y, at.z - hz * b.half.y};
 }
 
@@ -10836,7 +10987,7 @@ uint64_t aimed_body(const net::ClientSession &conn, const ModelStore &models, co
         const AABB box = (p.kind == net::EntityKind::Mob || thing)
                              ? creature_box(models, p.model, Vec3{p.x, p.y, p.z}, thing ? 1.0f : p.scale)
                          : p.as_block != kAir ? ecs::disguised_box(reg, p.as_block, p.x, p.y, p.z)
-                                              : body_box(Vec3{p.x, p.y, p.z}, conn.welcome().movement.width * 0.5f);
+                                              : body_box_down(p.down, Vec3{p.x, p.y, p.z}, conn.welcome().movement.width * 0.5f, kPlayerHeight);
 
         float t = 0.0f;
         if (!ray_hits_box(box, eye, fwd, reach, t)) continue;
@@ -11175,7 +11326,7 @@ void view_trace_frame(const Scene &s, const Player &player, const PlayerInput &r
 
     const Vec3 fwd = player.forward();
     const Vec3 up  = camera_up(s.roll, fwd, player.up());
-    const Vec3 eye = player.eye() + camera_warp(s) + Vec3{0.0f, s.step.lag, 0.0f};
+    const Vec3 eye = player.eye() + camera_warp(s) + player.up() * s.step.lag;
 
     const ViewSample m = view_measure(v, s.roll, player, in);
 
@@ -11340,6 +11491,16 @@ void view_trace_frame(const Scene &s, const Player &player, const PlayerInput &r
 // because there are several loops and one renderer.
 void apply_clocks(Scene &s)
 {
+    {
+        const Vec3  up    = down_up(s.act().movement.down);
+        const float now[6] = {(float)up.x, (float)up.y, (float)up.z, (float)-up.x, (float)-up.y, (float)-up.z};
+        const float step  = (float)std::clamp(plat_time() - s.up_faces_at, 0.0, 1.0) * 4.0f;
+        s.up_faces_at     = plat_time();
+        for (int c = 0; c < 6; ++c)
+            s.up_faces[c] += std::clamp(std::max(0.0f, now[c]) - s.up_faces[c], -step, step);
+    }
+    // In any other world one stands upright, arriving.
+    constexpr float kUpright[6] = {0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f};
     for (int i = 0; i < s.count(); ++i) {
         Session &w = s.at(i);
         w.world_render.forget_shadows();   // drawn again below for the world the eye is in
@@ -11405,6 +11566,7 @@ void apply_clocks(Scene &s)
         w.world_render.set_cloud_sea(w.cloud_sea[0], w.cloud_sea[1]);
         w.world_render.set_eclipse(w.eclipse);
         w.world_render.set_foliage(w.foliage);
+        w.world_render.set_up_faces(w.up_face, &w == &s.act() ? s.up_faces : kUpright);
     }
 }
 
@@ -11684,7 +11846,7 @@ void camera_follow(Scene &s, Player &player, float dt)
 // and their yaw less what the camera has not caught up with yet.
 Vec3 camera_look(const Scene &s, const Player &player)
 {
-    return dir_from_angles(player.yaw - s.cam_yaw_lag + s.act().free_yaw, player.pitch);
+    return down_out(player.down, dir_from_angles(player.yaw - s.cam_yaw_lag + s.act().free_yaw, player.pitch));
 }
 
 // Where the camera is: the eye, or behind and a little above it when this world
@@ -11786,7 +11948,7 @@ Vec3 camera_eye(const Scene &s, const Player &player)
 
     if (s.act().movement.drives()) head.y += s.act().free_lift;
     const Vec3  f    = camera_look(s, player);
-    const Vec3  want = Vec3{head.x - f.x * d, head.y - f.y * d + d * 0.3f, head.z - f.z * d};
+    const Vec3  want = Vec3{head.x - f.x * d, head.y - f.y * d, head.z - f.z * d} + player.up() * (d * 0.3f);
     const Vec3  to   = want - head;
     const float len  = length(to);
     if (len < 1e-3f) return head;
@@ -12038,16 +12200,18 @@ const char *parkour_clip(const Player &p)
 
 // Whether a body seen from outside runs along a wall: nothing under its feet,
 // going level and fast, a wall against its right (+1) or its left (-1).
+// `feet` and `yaw` in its frame here and in the three below (Body::down).
 int runs_on_wall(const Session &w, const Session::BodyMotion &m, Vec3 feet, float yaw)
 {
+    const TurnedWorld world(w.world, m.down);
     if (!w.movement.parkour || m.speed < 3.0f || std::fabs(m.climb) > 1.0f) return 0;
     const AABB below{Vec3{feet.x - 0.3f, feet.y - 0.1f, feet.z - 0.3f},
                      Vec3{feet.x + 0.3f, feet.y, feet.z + 0.3f}};
-    if (box_hits_world(w.world, w.registry, below)) return 0;
+    if (box_hits_world(world, w.registry, below)) return 0;
     const float rx = std::cos(yaw), rz = std::sin(yaw);
     for (int side : {1, -1}) {
         const Vec3 at{feet.x + rx * 0.15f * (float)side, feet.y + 0.1f, feet.z + rz * 0.15f * (float)side};
-        if (box_hits_world(w.world, w.registry, body_box(at, 0.3f, 0.0f, 1.6f))) return side;
+        if (box_hits_world(world, w.registry, body_box(at, 0.3f, 0.0f, 1.6f))) return side;
     }
     return 0;
 }
@@ -12202,19 +12366,18 @@ void play(Session::BodyMotion::Playing &p, const SkinnedModel &m, const char *na
 
 // Whether a body seen from outside is hanging from a ledge: nothing under its
 // feet, and a ledge by its hands (the server's own test, body_at_ledge).
-bool hangs(const Session &w, Vec3 feet, int *dx = nullptr, int *dz = nullptr)
+bool hangs(const TurnedWorld &world, const NodeRegistry &reg, Vec3 feet, int *dx = nullptr, int *dz = nullptr)
 {
     const AABB below{Vec3{feet.x - 0.3f, feet.y - 0.1f, feet.z - 0.3f},
                      Vec3{feet.x + 0.3f, feet.y, feet.z + 0.3f}};
-    return !box_hits_world(w.world, w.registry, below) &&
-           body_at_ledge(w.world, w.registry, feet, 0.3f, dx, dz);
+    return !box_hits_world(world, reg, below) && body_at_ledge(world, reg, feet, 0.3f, dx, dz);
 }
 
 // Whether a body is riding a slide (chute_at): told by where the body is, so
 // the same for this machine's own body and for anybody else's.
-bool slides(const Session &w, Vec3 feet)
+bool slides(const TurnedWorld &world, const NodeRegistry &reg, Vec3 feet)
 {
-    return chute_at(w.world, w.registry, feet.x, feet.y, feet.z).on;
+    return chute_at(world, reg, feet.x, feet.y, feet.z).on;
 }
 
 // Whether a body seen from outside is climbing onto a block one high
@@ -12232,12 +12395,13 @@ bool steps_up(const Session &w, const Session::BodyMotion &m, const SkinnedModel
     if (m.climb < 0.8f || m.body.name == "pull_up" || m.body.name.rfind("hang", 0) == 0) return false;
     const AABB below{Vec3{feet.x - 0.3f, feet.y - 0.1f, feet.z - 0.3f},
                      Vec3{feet.x + 0.3f, feet.y, feet.z + 0.3f}};
-    if (box_hits_world(w.world, w.registry, below)) return false;
+    const TurnedWorld world(w.world, m.down);
+    if (box_hits_world(world, w.registry, below)) return false;
     const float fx = std::sin(yaw), fz = -std::cos(yaw);
     const int   dx = std::fabs(fx) >= std::fabs(fz) ? (fx > 0 ? 1 : -1) : 0;
     const int   dz = dx == 0 ? (fz > 0 ? 1 : -1) : 0;
     // Over the feet: the ground it rose from is level with them.
-    const Ledge l = find_ledge(w.world, w.registry, feet, 0.3f, dx, dz, 0.1f, 1.05f);
+    const Ledge l = find_ledge(world, w.registry, feet, 0.3f, dx, dz, 0.1f, 1.05f);
     const double along = dx != 0 ? feet.x : feet.z;
     const float gap   = dx + dz > 0 ? l.face - (along + 0.3f) : (along - 0.3f) - l.face;
     return l.found && gap < 0.3f;
@@ -12300,7 +12464,7 @@ void fly_lean(const Session &w, Session::BodyMotion &m, const SkinnedModel &mode
     const Vec3 mid{0.0f, b.half.y, 0.0f};
     const Vec3 tipped = mat4_transform_dir(
         mat4_multiply(mat4_rotate_y(-b.yaw), mat4_multiply(mat4_rotate_x(b.pitch), mat4_rotate_z(-b.roll))), mid);
-    b.center = b.center + mid - tipped;
+    b.center = b.center + down_out(b.down, mid - tipped);
 }
 
 // A body hung under a glider's wing (the clip "glide", mods/glider) banks into
@@ -12328,14 +12492,13 @@ void glide_bank(Session::BodyMotion &m, Body &b, bool gliding, Vec3 v, double no
         mat4_multiply(mat4_rotate_y(-b.yaw), mat4_multiply(mat4_rotate_x(b.pitch), mat4_rotate_z(-b.roll))), wing);
     const Vec3 was = mat4_transform_dir(
         mat4_multiply(mat4_rotate_y(-b.yaw), mat4_multiply(mat4_rotate_x(b.pitch), mat4_rotate_z(-(b.roll - m.bank)))), wing);
-    b.center = b.center + was - tipped;
+    b.center = b.center + down_out(b.down, was - tipped);
 }
 
 // A turn as yaw, pitch and roll -- Ry(-yaw) Rx(pitch) Rz(-roll), a body's
 // model's -- and as a quaternion, both ways (rigid_angles for the angles).
-void turn_quat(float yaw, float pitch, float roll, float q[4])
+void mat_quat(const Mat4 &m, float q[4])
 {
-    const Mat4 m = mat4_multiply(mat4_rotate_y(-yaw), mat4_multiply(mat4_rotate_x(pitch), mat4_rotate_z(-roll)));
     const float m00 = m.at(0, 0), m11 = m.at(1, 1), m22 = m.at(2, 2), tr = m00 + m11 + m22;
     if (tr > 0.0f) {
         const float k = 0.5f / std::sqrt(tr + 1.0f);
@@ -12354,6 +12517,11 @@ void turn_quat(float yaw, float pitch, float roll, float q[4])
         q[3] = (m.at(1, 0) - m.at(0, 1)) / k, q[0] = (m.at(0, 2) + m.at(2, 0)) / k,
         q[1] = (m.at(1, 2) + m.at(2, 1)) / k, q[2] = 0.25f * k;
     }
+}
+
+void turn_quat(float yaw, float pitch, float roll, float q[4])
+{
+    mat_quat(mat4_multiply(mat4_rotate_y(-yaw), mat4_multiply(mat4_rotate_x(pitch), mat4_rotate_z(-roll))), q);
 }
 
 void quat_turn(const float q[4], float &yaw, float &pitch, float &roll)
@@ -12402,7 +12570,7 @@ void glide(Session::BodyMotion &m, net::RemotePlayer &p, double now)
             m.said_count = 3;
         }
         Session::BodyMotion::Said &one = m.said[m.said_count++];
-        one.at = p.said_at, one.pos = sent, one.yaw = p.yaw;
+        one.at = p.said_at, one.pos = sent, one.yaw = p.yaw, one.down = p.down;
         if (tumbles) turn_quat(p.yaw, p.pitch, p.body_roll, one.turn);
         m.glide_from = fresh ? sent : m.glide_to;
         m.glide_to   = sent;
@@ -12420,7 +12588,9 @@ void glide(Session::BodyMotion &m, net::RemotePlayer &p, double now)
     const double span = b.at - a.at;
     const float  t    = span > 1e-6 ? (float)std::clamp((at - a.at) / span, 0.0, 2.0) : 1.0f;
     m.shown     = a.pos + (b.pos - a.pos) * t;
-    const float faces = a.yaw + std::remainder(b.yaw - a.yaw, 6.2831853f) * t;
+    // Turned to another way of falling between the two, the angles are of two frames.
+    const float faces = a.down != b.down ? b.yaw : a.yaw + std::remainder(b.yaw - a.yaw, 6.2831853f) * t;
+    p.down = b.down;
     if (p.kind == net::EntityKind::Mob && !tumbles && !fresh) {
         // A creature faces another way in one tick: told so, a person setting
         // off or spoken to from behind was the other way round between two
@@ -12550,6 +12720,32 @@ const World::Mover *hull_under(const Session &w, Vec3 feet, uint64_t was)
     return found;
 }
 
+// A body that falls another way from this frame on (Body::down): stood up in
+// its new frame from how it stood in the old, and what it is animated by taken
+// over into the new one.
+void swing_body(Session::BodyMotion &m, Body &b, Vec3 feet, double now)
+{
+    float k = 0.0f;
+    swing_left(m.swing, m.swung_at >= 0.0 ? now - m.swung_at : -1.0, b.swing, k);
+    if (m.down != b.down) {
+        if (m.at >= 0.0 && now - m.at < 0.5) {
+            const Mat4 was = mat4_multiply(quat_mat(b.swing), mat4_multiply(down_turn(m.down), mat4_rotate_y(-m.yaw)));
+            const Vec3 mid = down_out(m.down, m.pos) + down_up(m.down) * b.half.y + m.swing_by * k;
+            swing_from(was, mat4_multiply(down_turn(b.down), mat4_rotate_y(-b.yaw)), m.swing);
+            m.swing_by = mid - (feet + b.up() * b.half.y);
+            m.swung_at = now;
+            m.pos      = down_in(b.down, feet);
+            m.yaw      = b.yaw;
+            m.at       = now;
+        }
+        m.velocity = down_in(b.down, down_out(m.down, m.velocity));
+        m.hangs_at = m.rises_at = -1.0;
+        m.down     = b.down;
+        swing_left(m.swing, m.swung_at >= 0.0 ? now - m.swung_at : -1.0, b.swing, k);
+    }
+    b.swing_by = m.swing_by * k;
+}
+
 void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
                   const OwnBody *own = nullptr, const char *working = nullptr,
                   bool crouching = false, bool lying = false, bool flying = false)
@@ -12562,6 +12758,10 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
 
     Session::BodyMotion &m  = w.motion[key];
     const double         now = plat_time();
+    // All of it in the body's frame, whichever way it falls (Body::down).
+    swing_body(m, b, feet, now);
+    const TurnedWorld    world(w.world, b.down);
+    feet = down_in(b.down, feet);
     const double         dt  = now - m.at;
     const Vec3           d   = feet - m.pos;
     const bool           fresh = m.at < 0.0;   // never seen here before
@@ -12571,7 +12771,7 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
     // on the deck, and stood still on a ship under way it stands still.
     Vec3  went   = d;
     float turned = std::remainder(b.yaw - m.yaw, 6.2831853f);
-    const World::Mover *hull = hull_under(w, feet, m.on);
+    const World::Mover *hull = b.down == 0 ? hull_under(w, feet, m.on) : nullptr;
     if (hull != nullptr) {
         const Vec3  at = on_hull(*hull, feet);
         const float faces = b.yaw - hull->yaw;
@@ -12597,7 +12797,7 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
         // On a belt the body is carried, not walking: what the belt moved it
         // is taken off, so standing on one is standing still.
         Vec3 step = went;
-        if (const Belt belt = belt_under(w.world, w.registry, feet.x, feet.y, feet.z); belt.on) {
+        if (const Belt belt = belt_under(world, w.registry, feet.x, feet.y, feet.z); belt.on) {
             step.x -= belt.dx * belt.speed * (float)dt;
             step.z -= belt.dz * belt.speed * (float)dt;
         }
@@ -12685,16 +12885,16 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
     }
     const bool whole = strikes != nullptr && upper.empty();
 
-    const bool wet = w.registry.is_liquid(w.world.get_block(
+    const bool wet = w.registry.is_liquid(world.get_block(
         (int)std::floor(feet.x), (int)std::floor(feet.y + 0.5f), (int)std::floor(feet.z)));
     const char *name;
     const int wall = own ? 0 : runs_on_wall(w, m, feet, b.yaw);
-    if (own || m.climb <= -1.0f || !hangs(w, feet)) m.hangs_at = -1.0;
+    if (own || m.climb <= -1.0f || !hangs(world, w.registry, feet)) m.hangs_at = -1.0;
     else if (m.hangs_at < 0.0)                      m.hangs_at = now;
     const bool hanging = m.hangs_at >= 0.0 && now - m.hangs_at > 0.2;
     // Rising with its face to a wall, for longer than a hop onto a block takes: there is often a wall behind the block.
     if (own || m.climb <= 1.5f || e->model.clip("hang") >= 0 || e->model.clip("climb") < 0 ||
-        !w.registry.is_solid(w.world.get_block((int)std::floor(feet.x + std::sin(b.yaw) * 0.6f),
+        !w.registry.is_solid(world.get_block((int)std::floor(feet.x + std::sin(b.yaw) * 0.6f),
                                                (int)std::floor(feet.y + 1.0f),
                                                (int)std::floor(feet.z - std::cos(b.yaw) * 0.6f))))
         m.rises_at = -1.0;
@@ -12708,7 +12908,7 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
     // Somebody else low and fast is sliding.
     else if (!own && crouching && m.speed > 4.5f && w.movement.parkour) name = "power_slide";
     else if (wet && (!working || !upper.empty())) name = m.speed > 0.5f ? "swim" : "swim_idle";
-    else if (e->model.clip("slide") >= 0 && slides(w, feet)) name = "slide";
+    else if (e->model.clip("slide") >= 0 && slides(world, w.registry, feet)) name = "slide";
     else if (own ? own->flying : flying)     name = "fly_hover";   // fly blended in by fly_lean
     else if (whole && own && own->working)   name = own->working;
     else if (working && upper.empty() && !arms_only_clip(e->model, working)) name = working;
@@ -12722,7 +12922,7 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
     // not while they fall, nor before they have been there a fifth of a second.
     // Stepping down off a block they were, for a tenth of one, and turned to it.
     else if (int hx = 0, hz = 0;
-             own ? (own->hanging || own->mantling) : hanging && hangs(w, feet, &hx, &hz)) {
+             own ? (own->hanging || own->mantling) : hanging && hangs(world, w.registry, feet, &hx, &hz)) {
         if (!own) b.yaw = std::atan2((float)hx, (float)-hz);   // somebody else faces their wall
         // At a ledge by the hands: pulling up while it rises, moving along
         // it, or hanging still. Somebody else's is told by where they are --
@@ -12732,7 +12932,7 @@ void animate_body(Session &w, uint64_t key, Body &b, Vec3 feet, uint16_t rider,
         if (e->model.clip(name) < 0)
             name = e->model.clip("hang") >= 0 ? "hang" : e->model.clip("climb") >= 0 ? "climb" : "jump_loop";
     }
-    else if (box_on_climbable(w.world, w.registry, body_box(feet, 0.3f)) &&
+    else if (box_on_climbable(world, w.registry, body_box(feet, 0.3f)) &&
              !(own ? own->on_ground : std::fabs(m.climb) < 0.2f && m.speed > 0.4f)) {
         // On a ladder, off the ground: climbing while it moves up or down,
         // holding on while it does not. A model without the clips falls back
@@ -13010,7 +13210,8 @@ const char *body_arms_clip(const Session &w, const Player &p)
     if (p.mantle > 0.0f && !p.stepping) return "pull_up";
     if (p.hanging) return "hang";
     if (!p.on_ground && !p.flying &&
-        box_on_climbable(w.world, w.registry, body_box(p.pos, w.movement.width * 0.5f)))
+        box_on_climbable(TurnedWorld(w.world, p.down), w.registry,
+                         body_box(down_in(p.down, p.pos), w.movement.width * 0.5f)))
         return "climb";
     return nullptr;
 }
@@ -13232,13 +13433,14 @@ void update_hand_light(Scene &s, const Player &player)
     std::vector<Source> src;
     const auto cell = [](double v) { return (int)std::floor(v); };
     if (const int own = std::max(glow_of(s.hand_block), glow_of(s.off_block)); own > 0) {
-        const Vec3 at = player.eye() + player.forward() * 0.35f + Vec3{0.0f, -0.35f, 0.0f};
+        const Vec3 at = player.eye() + player.forward() * 0.35f - player.up() * 0.35f;
         src.push_back({cell(at.x), cell(at.y), cell(at.z), own});
     }
     for (const Body &b : w.bodies) {
         if (b.id == kOwnBody || !b.hand_known || b.dropped) continue;
         const int g = std::max(glow_of(b.hand_block), glow_of(b.off_block));
-        if (g > 0) src.push_back({cell(b.center.x), cell(b.center.y + b.half.y * 0.4f), cell(b.center.z), g});
+        const Vec3 at = b.center + b.up() * (b.half.y * 0.4f);
+        if (g > 0) src.push_back({cell(at.x), cell(at.y), cell(at.z), g});
     }
     if (src.empty()) {
         w.world_render.clear_hand_light();
@@ -13318,7 +13520,8 @@ void add_own_body(Scene &s, const Player &player, uint16_t model)
     Body b;
     const float tall = kPlayerHeight * s.act().movement.scale;   // core.body_scale
     b.scale  = s.act().movement.scale;
-    b.center = Vec3{player.pos.x, player.pos.y + s.step.lag + tall * 0.5f, player.pos.z};
+    b.down   = player.down;
+    b.center = player.pos + player.up() * (s.step.lag + tall * 0.5f);
     // A kart sits on its chassis, not on the wheel that touches highest.
     if (player.vehicle)
         b.center = player.body_base + Vec3{0.0f, tall * 0.5f, 0.0f};
@@ -13364,7 +13567,7 @@ void add_own_body(Scene &s, const Player &player, uint16_t model)
                    : model;
     if (s.act().own_body_block != kAir && s.act().own_body_block < s.act().registry.size()) {
         b.as_block = s.act().own_body_block;
-        b.center   = Vec3{b.center.x, b.center.y - kPlayerHeight * 0.5f + 0.5f, b.center.z};
+        b.center   = b.center + b.up() * (0.5f - kPlayerHeight * 0.5f);
         b.half     = Vec3{0.5f, 0.5f, 0.5f};
     }
     b.hand_known = true;
@@ -13406,7 +13609,7 @@ void add_own_body(Scene &s, const Player &player, uint16_t model)
         own.mantling  = player.mantle > 0.0f;
         own.stepping  = player.stepping;
         own.parkour   = parkour_clip(player);
-        own.velocity  = player.velocity;
+        own.velocity  = down_in(player.down, player.velocity);
         // Not over a clip a mod holds the body in: a click in a jeep's seat
         // is the mod's shot, and the body went on digging instead of sitting.
         if (s.working && s.own_clip.empty() && (s.conn == nullptr || s.conn->own_pose().clip.empty())) {
@@ -14133,7 +14336,8 @@ void window_bodies(Session &sh, const net::ClientSession &w)
         } else {
             const float h = (p.kind == net::EntityKind::Mob ? ecs::kMobHeight : kPlayerHeight) * b.scale;
             const float r = (p.kind == net::EntityKind::Mob ? ecs::kMobHalfWidth : kPlayerHalfWidth) * b.scale;
-            b.center = Vec3{p.x, p.y + h * 0.5f, p.z};
+            b.down   = p.down;
+            b.center = Vec3{p.x, p.y, p.z} + b.up() * (h * 0.5f);
             b.half   = Vec3{r, h * 0.5f, r};
         }
         b.colour[0] = 0.6f, b.colour[1] = 0.6f, b.colour[2] = 0.6f;
@@ -15995,8 +16199,7 @@ void render_frame(Scene &s, Vec3 eye, Vec3 forward, Vec3 up, bool hud, const cha
     apply_clocks(s);
 
     // The body's eye, plus whatever of a step up has not been absorbed yet.
-    eye = eye + camera_warp(s);
-    eye.y += s.step.lag;
+    eye = eye + camera_warp(s) + (s.player != nullptr ? s.player->up() : Vec3{0.0f, 1.0f, 0.0f}) * s.step.lag;
 
     const Session &here = s.act();
     up = camera_up(s.roll + (iso_engaged(here) ? 0.0f : here.eye_roll), forward, up);
@@ -16915,7 +17118,7 @@ void update_floor_shift(Scene &s, Player &player, float dt)
         // A mouth onto another world too (games/chambers's way home).
         const auto fit = [&](const Portal &p) {
             const WallShift w = portal_wall_shift(p, player.pos, half, kPlayerHeight * s.act().movement.scale,
-                                                  player.eye_height);
+                                                  player.eye_height, 0.07f, player.down);
             if (w.on) {
                 most           = std::max(most, w.bottom);
                 player.cb_top  = std::max(player.cb_top, w.top);
@@ -16923,7 +17126,7 @@ void update_floor_shift(Scene &s, Player &player, float dt)
             }
         };
         for (const Portal &p : s.act().linked_openings) {
-            most = std::max(most, portal_floor_shift(p, player.pos, player.velocity, dt, half));
+            most = std::max(most, portal_floor_shift(p, player.pos, player.velocity, dt, half, player.down));
             fit(p);
         }
         if (!s.act().portals) {
@@ -16938,19 +17141,19 @@ void update_floor_shift(Scene &s, Player &player, float dt)
         // frame beside it and could not move again (reported from play,
         // 2026-10-05). Kept fitted until the body is clear.
         const auto box = [&](float h, float top) {
-            return body_box(player.pos, h > 0.0f ? std::min(h, half) : half, most,
+            return body_box(down_in(player.down, player.pos), h > 0.0f ? std::min(h, half) : half, most,
                             std::max(0.3f * s.act().movement.scale, kPlayerHeight * s.act().movement.scale - top));
         };
         if ((player.cb_half != was_half || player.cb_top != was_top) &&
-            box_hits_world(s.act().world, s.act().registry, box(player.cb_half, player.cb_top)) &&
-            !box_hits_world(s.act().world, s.act().registry, box(was_half, was_top))) {
+            box_hits_world(TurnedWorld(s.act().world, player.down), s.act().registry, box(player.cb_half, player.cb_top)) &&
+            !box_hits_world(TurnedWorld(s.act().world, player.down), s.act().registry, box(was_half, was_top))) {
             player.cb_half = was_half;
             player.cb_top  = was_top;
         }
         return;
     }
-    const float a = portal_floor_shift(s.act().portal_a, player.pos, player.velocity, dt, half);
-    const float b = portal_floor_shift(s.act().portal_b, player.pos, player.velocity, dt, half);
+    const float a = portal_floor_shift(s.act().portal_a, player.pos, player.velocity, dt, half, player.down);
+    const float b = portal_floor_shift(s.act().portal_b, player.pos, player.velocity, dt, half, player.down);
     player.cb_shift = (a > b) ? a : b;
 }
 
@@ -16966,11 +17169,11 @@ void update_funnel(Scene &s, Player &player, float dt)
     const float g = s.act().movement.gravity;
     if (!s.act().linked_openings.empty()) {
         for (const Portal &p : s.act().linked_openings)
-            player.velocity += portal_funnel(p, player.pos, player.velocity, g, dt);
+            player.velocity += portal_funnel(p, player.pos, player.velocity, g, dt, player.down);
         return;
     }
-    player.velocity += portal_funnel(s.act().portal_a, player.pos, player.velocity, g, dt);
-    player.velocity += portal_funnel(s.act().portal_b, player.pos, player.velocity, g, dt);
+    player.velocity += portal_funnel(s.act().portal_a, player.pos, player.velocity, g, dt, player.down);
+    player.velocity += portal_funnel(s.act().portal_b, player.pos, player.velocity, g, dt, player.down);
 }
 
 int run_bench(Scene &s)
@@ -18055,6 +18258,70 @@ void swap_sessions(Scene &s)
 // stopped working, which is the failure this whole file is written against.
 bool step_portals(Scene &s, Player &player, float dt);
 
+// Looking along a way of the world's, whichever way the body falls.
+void look_along(Player &player, Vec3 look)
+{
+    down_look(player.down, look, player.ahead(), player.yaw, player.pitch);
+}
+
+// Its feet back at the height they were at, along its own up, and still that way.
+void hold_height(Player &player, float height)
+{
+    Vec3 at = down_in(player.down, player.pos), v = down_in(player.down, player.velocity);
+    at.y = height, v.y = 0.0f;
+    player.pos      = down_out(player.down, at);
+    player.velocity = down_out(player.down, v);
+}
+
+// Falling another way from this frame on (core.body_gravity): the body is
+// turned at once (player_turn), and the camera comes after it from where it
+// was (swing_view), a third of a second to a wall and half of one to a ceiling.
+void turn_body(Scene &s, Player &player)
+{
+    const Session &w = s.act();
+    if (player.down == w.movement.down || player.vehicle) return;
+    const auto stands = [&](Vec3 eye) {
+        const Vec3 f = normalize(camera_forward(s, player, eye)), r = normalize(cross(f, player.up()));
+        return turn_from_axes(r, cross(r, f), f * -1.0f);
+    };
+    float q[4], k = 0.0f;
+    swing_left(s.turn, s.turn_at >= 0.0 ? plat_time() - s.turn_at : -1.0, q, k);
+    const Vec3 from = camera_eye(s, player), drawn = from + s.turn_by * k + player.up() * s.step.lag;
+    const Mat4 was  = mat4_multiply(quat_mat(q), stands(from));
+    player_turn(player, w.world, w.registry, w.movement, w.movement.down);
+    s.step.lag    = 0.0f;
+    const Vec3 to = camera_eye(s, player);
+    swing_from(was, stands(to), s.turn);
+    s.turn_by  = drawn - to;
+    s.turn_at  = plat_time();
+    std::printf("falls %s now, at %.2f %.2f %.2f\n",
+                std::array<const char *, kDowns>{"down", "up", "to -x", "to +x", "to -z", "to +z"}[player.down],
+                (double)player.pos.x, (double)player.pos.y, (double)player.pos.z);
+}
+
+// The camera on its way there.
+void swing_view(const Scene &s, Vec3 &eye, Vec3 &forward, Vec3 &up)
+{
+    float q[4], k = 0.0f;
+    if (iso_engaged(s.act()) || s.turn_at < 0.0 || !swing_left(s.turn, plat_time() - s.turn_at, q, k)) return;
+    const Mat4 turn = quat_mat(q);
+    eye     = eye + s.turn_by * k;
+    forward = normalize(mat4_transform_dir(turn, forward));
+    up      = normalize(mat4_transform_dir(turn, up));
+}
+
+// How far that tips the picture about the look, for the mouse to go on turning
+// it along the screen (look_apply_roll).
+float swing_roll(const Scene &s, const Player &player)
+{
+    float q[4], k = 0.0f;
+    if (s.turn_at < 0.0 || !swing_left(s.turn, plat_time() - s.turn_at, q, k)) return 0.0f;
+    const Vec3  f = player.forward(), r = normalize(cross(f, player.up())), u = cross(r, f);
+    const Vec3  up = mat4_transform_dir(quat_mat(q), u);
+    const float c = dot(up, u), sn = dot(up, r);
+    return c * c + sn * sn < 0.1f ? 0.0f : std::atan2(sn, c);
+}
+
 // The horizon a crossing tipped, back to level: the Portal-puzzle landing
 // yaportal does with roll_targets. Both loops, local and connected: the
 // connected one set the roll from the Teleport and never took it back, so a
@@ -18120,23 +18387,34 @@ void ahead_of_crossing(Scene &s, Player &player, Vec3 eye_before, Vec3 look_befo
     const Vec3 eye = scaling ? portal_virtual_camera(surface_from_portal(src), surface_from_portal(dst), eye_before,
                                                      Vec3{0.0f, 0.0f, 1.0f}, Vec3{0.0f, 1.0f, 0.0f}).pos
                              : portal_shown_pos(src, dst, eye_before);
-    Vec3 feet = eye - Vec3{0.0f, scaling ? w.movement.eye : player.eye_height, 0.0f};
+    Vec3 feet = eye - player.up() * (scaling ? w.movement.eye : player.eye_height);
     // Growing multiplies the rounding too: feet a hair under the floor the
     // server's stand on would read as walled in.
     const float room = portal_depth_scale(dst.scales, dst.half_h);
-    if (scaling && std::fabs(feet.y - player.pos.y) < 0.01f * room) feet.y = player.pos.y;
+    if (scaling && player.down == 0 && std::fabs(feet.y - player.pos.y) < 0.01f * room) feet.y = player.pos.y;
     if (length(feet - player.pos) > 0.75f * room) return;
     // Out of a flat wall opening near its edge the box is in the wall round
     // the hole, as the server lets it be there (portal_traverse): the image's
     // place stands, or the eye jumped from it to the server's.
     const bool ring = dst.flat && !dst.horizontal();
-    if (!ring && box_hits_world(w.world, w.registry,
-                                body_box(feet, w.movement.width * 0.5f, 0.0f, kPlayerHeight * w.movement.scale))) return;
+    if (!ring && box_hits_world(TurnedWorld(w.world, player.down), w.registry,
+                                body_box(down_in(player.down, feet), w.movement.width * 0.5f, 0.0f,
+                                         kPlayerHeight * w.movement.scale))) return;
     std::printf("portal: %.2f ahead of where the server put us\n", (double)length(feet - player.pos));
     player.pos = feet;
-    const Vec3 look = portal_carry_look(src, dst, look_before);
-    player.yaw      = std::atan2(look.x, -look.z);
-    player.pitch    = std::asin(std::clamp(look.y, -1.0, 1.0));
+    look_along(player, portal_carry_look(src, dst, look_before));
+}
+
+// Another world takes a body stood up in it, whichever way it falls here: the
+// place it is asked to go in at. The point that crosses, over feet the opening
+// is within reach of (in_portal_bounds).
+Vec3 upright_at(const Portal &p, const Player &player, Vec3 feet)
+{
+    if (player.down == 0) return feet;
+    const Vec3  rel  = feet + (player.eye() - player.pos) - Vec3{0.0f, player.eye_height, 0.0f} - p.center;
+    const Vec3  n    = p.normal(), r = p.right(), u = p.up();
+    const auto  near = [](double v, double most) { return std::clamp(v, -most, most); };
+    return p.center + r * near(dot(rel, r), p.half_w) + u * near(dot(rel, u), p.half_h + 0.25) + n * near(dot(rel, n), 0.9);
 }
 
 // The eye gone into an opening the server has still to send it through: drawn
@@ -18161,13 +18439,15 @@ void through_before_told(Scene &s, const Player &player, Vec3 &eye, Vec3 &forwar
         const Portal &src = w.linked_openings[k], &dst = w.linked_to[k];
         if (src.scales || dst.scales) continue;
         // The point that crosses, as the server has it.
-        const Vec3          at    = portal_crossing_point(src, player.pos, eye);
+        const Vec3          at    = down_out(player.down, portal_crossing_point(portal_in(player.down, src),
+                                                                             down_in(player.down, player.pos),
+                                                                             down_in(player.down, eye)));
         const float         d     = portal_depth(src, at);
         const float         trig  = portal_tuning_of(portal_surface(src)).trigger_depth();
         if (d >= trig || d < trig - 0.7f * kNodeSize) continue;
         const Vec3 rel = at - src.center;
         if (std::fabs(dot(rel, src.right())) > src.half_w || std::fabs(dot(rel, src.up())) > src.half_h) continue;
-        s.through_feet = portal_shown_pos(src, dst, player.eye()) - Vec3{0.0f, player.eye_height, 0.0f};
+        s.through_feet = portal_shown_pos(src, dst, player.eye()) - player.up() * player.eye_height;
         s.through_look = normalize(portal_transform_dir(src, dst, player.forward()));
         eye     = portal_shown_pos(src, dst, eye);
         forward = normalize(portal_transform_dir(src, dst, forward));
@@ -18245,8 +18525,7 @@ void settle_look(Scene &s, Player &player, float dt)
         std::printf("portal: looking out of the opening, %.2f s after the crossing\n",
                     plat_time() - s.look_since);
     }
-    player.yaw   = std::atan2(d.x, -d.z);
-    player.pitch = std::asin(std::clamp(d.y, -1.0, 1.0));
+    look_along(player, d);
 }
 
 // ---------------------------------------------------- M5: two worlds, one process
@@ -19352,8 +19631,10 @@ void arrive_from_portal(Scene &s, Player &player, const net::Teleport &t, int ne
 
     player.pos       = Vec3{t.x, t.y, t.z};
     player.velocity  = Vec3{t.vx, t.vy, t.vz};
-    player.yaw       = std::atan2(t.look_x, -t.look_z);
-    player.pitch     = std::asin(std::clamp(t.look_y, -1.0f, 1.0f));
+    // Another world's own down: a crossing into it is made upright.
+    player.down      = s.act().movement.down;
+    s.turn_at        = -1.0;
+    look_along(player, Vec3{t.look_x, t.look_y, t.look_z});
     player.vehicle.reset();   // afresh, as the server's copy is
     player.on_ground = false;
     player.cb_shift  = 0.0f;
@@ -21207,7 +21488,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             in.look_dy *= g_look_scale;
 
             // Screen axes while the horizon is tipped, as in the local loop.
-            look_apply_roll(in, s.roll);
+            look_apply_roll(in, s.roll + swing_roll(s, player));
             steer_input(s, player, in);
         } else if (seconds > 0.0) {
             // No keys in a timed run, but a walk the world's code steers
@@ -21690,6 +21971,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             if (roam.stuck) in.jump = true;
         }
 
+        turn_body(s, player);
         update_floor_shift(s, player, dt);
         update_funnel(s, player, dt);
         settle_roll(s, dt);
@@ -21699,7 +21981,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         // below: holding means NOT FALLING, and not being put back at a height
         // this loop guessed.
         const Vec3  feet_before  = player.pos;
-        const float y_before     = player.pos.y;
+        const float y_before     = down_in(player.down, player.pos).y;
         const bool  was_grounded = player.on_ground && !player.vehicle;
 
         // What a kart's chassis did goes with the next claims, for the server
@@ -21762,8 +22044,9 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             player_update(player, s.act().world, s.act().registry, s.act().movement, in, dt,
                           &drive_log);
             // Out of the creatures it stands in, as they are shoved out of it
-            // (step_mobs): a push, never through a wall. Not in a kart.
-            if (!player.vehicle) {
+            // (step_mobs): a push, never through a wall. Not in a kart, and not
+            // on a wall or a ceiling, where they are beside it by chance.
+            if (!player.vehicle && player.down == 0) {
                 float push_x = 0.0f, push_z = 0.0f;
                 // Both at their own size: the body's (core.body_scale) and the
                 // creature's model box (creature_box), or a sixteenth stood a
@@ -21795,8 +22078,9 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         // with nobody watching can tell a swim from a walk along the shore.
         {
             static bool was_swimming = false;
-            const bool  swimming     = box_in_liquid(s.act().world, s.act().registry,
-                                                     body_box(player.pos, s.act().movement.width * 0.5f));
+            const bool  swimming     = box_in_liquid(TurnedWorld(s.act().world, player.down), s.act().registry,
+                                                     body_box(down_in(player.down, player.pos),
+                                                              s.act().movement.width * 0.5f));
             if (swimming != was_swimming)
                 std::printf("%s at %.2f %.2f %.2f\n", swimming ? "swimming" : "out of the water",
                             (double)player.pos.x, (double)player.pos.y, (double)player.pos.z);
@@ -21824,9 +22108,8 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         // crossing into a world that has not streamed yet is a different
         // session, so it is held again on arrival.
         if (settled != &s.act()) {
-            const int fx = (int)std::floor(player.pos.x);
-            const int fy = (int)std::floor(player.pos.y) - 1;
-            const int fz = (int)std::floor(player.pos.z);
+            const Vec3 below = player.pos - player.up();
+            const int  fx = (int)std::floor(below.x), fy = (int)std::floor(below.y), fz = (int)std::floor(below.z);
 
             // Or, put in the air (a /tp, a mod's core.player_place, a respawn
             // high up), the column's bottom layer -- the chunk under the feet is
@@ -21846,7 +22129,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 // would be answered with a correction -- every frame, for as
                 // long as the hold lasted, which on a slow link is seconds of
                 // them.
-                player.pos.y    = y_before;
+                hold_height(player, y_before);
                 player.velocity = Vec3{};
             }
         } else {
@@ -21886,10 +22169,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             // Held up and down only: sideways they can still walk or fly off
             // to a column that has arrived (2026-12-07: a /tp onto a column
             // not yet made left a player hanging and unable to move at all).
-            if (hold) {
-                player.pos.y      = y_before;
-                player.velocity.y = 0.0f;
-            }
+            if (hold) hold_height(player, y_before);
         }
 
         // The server had the last word. One correction at a time, and taking it
@@ -21994,9 +22274,11 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             const Vec3 eye_before = player.eye(), look_before = player.forward();
             player.pos      = Vec3{moved.x, moved.y, moved.z};
             player.velocity = Vec3{moved.vx, moved.vy, moved.vz};
-            player.yaw      = std::atan2(moved.look_x, -moved.look_z);
+            // Put somewhere, and not through an opening: it falls as the world
+            // has it there from the first frame, with no turn to be seen.
+            if (moved.reason != "portal") player.down = s.act().movement.down, s.turn_at = -1.0;
+            look_along(player, Vec3{moved.look_x, moved.look_y, moved.look_z});
             player.vehicle.reset();   // afresh, as the server's copy is
-            player.pitch    = std::asin(std::clamp(moved.look_y, -1.0f, 1.0f));
             player.on_ground = false;
             player.cb_shift  = 0.0f;
             // Off any rope: kept, the swing's constraint pulled the body from
@@ -22050,7 +22332,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         // -- or over another: a ship is made of several, and who goes down
         // her stairs is in the air between a step and the next.
         uint64_t stood_on = 0;
-        if (!is_carried && !player.flying && (player.on_ground || s.act().stood_on != 0)) {
+        if (!is_carried && !player.flying && player.down == 0 && (player.on_ground || s.act().stood_on != 0)) {
             const float h    = s.act().movement.width * 0.5f;
             const float down = player.on_ground ? 0.1f : 3.0f;
             for (const World::Mover &m : s.act().world.movers)
@@ -22211,7 +22493,8 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 // at that small.
                 const float k    = p.kind == net::EntityKind::Player ? p.scale : 1.0f;
                 body.scale       = k;
-                body.center      = Vec3{p.x, p.y + kPlayerHeight * k * 0.5f, p.z};
+                body.down        = p.down;
+                body.center      = Vec3{p.x, p.y, p.z} + body.up() * (kPlayerHeight * k * 0.5f);
                 const float half = 0.5f * (k == 1.0f ? s.act().movement.width : 2.0f * kPlayerHalfWidth * k);
                 body.half        = Vec3{half, kPlayerHeight * k * 0.5f, half};
                 body.colour[0] = 0.95f;
@@ -22271,7 +22554,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                 // Drawn as a block (116): the cube is what is seen and aimed at.
                 if (p.as_block != kAir && p.as_block < s.act().registry.size()) {
                     body.as_block = p.as_block;
-                    body.center   = Vec3{p.x, p.y + 0.5f, p.z};
+                    body.center   = Vec3{p.x, p.y, p.z} + body.up() * 0.5f;
                     body.half     = Vec3{0.5f, 0.5f, 0.5f};
                 }
             }
@@ -22345,7 +22628,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             }
             if (p.kind != net::EntityKind::Drop && p.model != 0)
                 animate_body(s.act(), p.id, body,
-                             Vec3{p.x, body.center.y - body.half.y, p.z},
+                             body.down != 0 ? Vec3{p.x, p.y, p.z} : Vec3{p.x, body.center.y - body.half.y, p.z},
                              // a thing on wheels that is no machine is parked: nobody sat in it
                              p.kind == net::EntityKind::Thing && !p.chassis
                                  ? (uint16_t)p.model
@@ -22405,7 +22688,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             }
             // Out of the blocks of one that drove into them, or turned into
             // who leans on its wall: as far as the world's own let them.
-            for (int i = 0; i < 4; ++i) {
+            for (int i = 0; i < 4 && player.down == 0; ++i) {
                 Vec3 by{};
                 for (const World::Mover &m : w.movers)
                     if (m.solid && length_sq(by) == 0.0f)
@@ -23304,6 +23587,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         if (trigger_world != s.active || length(player.pos - trigger_from) > 6.0f)
             trigger_from = player.pos;
         s.act().sealed = conn->sealed();
+        const float eye_rise = dot(player.eye() - player.pos, player.up());
         for (int m = 0; m < net::kMaxMouths && !crossing_pending; ++m) {
             const bool linked = mouth_world(s.act(), m) >= 0;
             if (!linked || !s.act().portals || ((conn->sealed() | conn->barred()) >> m & 1u)) continue;
@@ -23317,9 +23601,8 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
             // Or caught in its block by the eye, armed or not, as the server
             // takes a body in a pair's (portal_swallows).
             if (far && far->playing() &&
-                (trigger_along(near, trig, trigger_from, player.pos, player.velocity,
-                               player.eye().y - player.pos.y) ||
-                 portal_swallows(near, player.pos, player.eye().y - player.pos.y, player.velocity)) &&
+                (trigger_along(near, trig, trigger_from, player.pos, player.velocity, eye_rise, 0.0f, player.down) ||
+                 portal_swallows(near, player.pos, eye_rise, player.velocity, player.down)) &&
                 plat_time() >= knocked_until) {
                 ++mouth_triggers;
                 bool held_this_step = false;
@@ -23381,9 +23664,9 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                     // already past the depth the far world takes a pose at
                     // (in_portal_bounds): a kart at 25 m/s and 13 fps goes 1.9
                     // m a frame, and frame A refused it (2026-11-30).
-                    Vec3 at = player.pos;
+                    Vec3 at = upright_at(near, player, player.pos);
                     for (int i = 1; i <= 16 && !in_portal_bounds(near, at); ++i)
-                        at = player.pos + (trigger_from - player.pos) * ((float)i / 16.0f);
+                        at = upright_at(near, player, player.pos + (trigger_from - player.pos) * ((float)i / 16.0f));
                     if (!in_portal_bounds(near, at)) at = player.pos;
 
                     ++crossings_attempted;
@@ -24052,7 +24335,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
                         if (crossed_out_of < (uint32_t)net::kMaxMouths) {
                             const int out = (int)crossed_out_of;
                             portal_seed_arrival(mouth_portal(s.act(), out),
-                                                mouth_trigger(s.act(), out), player.pos);
+                                                mouth_trigger(s.act(), out), player.pos, player.down);
                         }
                     }
 
@@ -24250,6 +24533,7 @@ int run_network(Scene &s, net::ClientSessionSet &net_sessions, int self,
         camera_follow(s, player, dt);
         Vec3 cam = camera_eye(s, player), cam_fwd = camera_forward(s, player, cam), cam_up = camera_up(s, player);
         through_before_told(s, player, cam, cam_fwd, cam_up);
+        swing_view(s, cam, cam_fwd, cam_up);
         if (pc_test_on()) {   // drawn in the world's place; the world goes on
             pc_test_frame(show_debug);
             continue;
@@ -25146,9 +25430,10 @@ bool step_portals(Scene &s, Player &player, float dt)
         const Portal &there = dest.portal_a;
 
         if (portal_step_trigger(here, s.act().trigger_a, player.pos, player.eye(),
-                                player.velocity)) {
+                                player.velocity, player.down)) {
             const Traversal t = portal_traverse(here, there, player.pos, player.forward(),
-                                                player.velocity, &dest.world, &dest.registry, player.eye_height);
+                                                player.velocity, &dest.world, &dest.registry, player.eye_height,
+                                                kPlayerHalfWidth, player.down);
             if (t.blocked) {
                 ++s.refused_crossings;
                 std::printf("portal: the destination world is blocked, not crossing\n");
@@ -25158,7 +25443,7 @@ bool step_portals(Scene &s, Player &player, float dt)
 
                 // Seeded on what is NOW the active session, after the swap, so
                 // the player does not arrive and immediately go back.
-                portal_seed_arrival(s.act().portal_a, s.act().trigger_a, player.pos);
+                portal_seed_arrival(s.act().portal_a, s.act().trigger_a, player.pos, player.down);
                 aim_after_crossing(s, player);
                 crossed = true;
             }
@@ -25177,12 +25462,13 @@ bool step_portals(Scene &s, Player &player, float dt)
 
         for (const Crossing &c : pair) {
             if (!portal_step_trigger(*c.from, *c.state, player.pos, player.eye(),
-                                     player.velocity))
+                                     player.velocity, player.down))
                 continue;
 
             const Traversal t = portal_traverse(*c.from, *c.to, player.pos, player.forward(),
                                                 player.velocity, &s.act().world,
-                                                &s.act().registry, player.eye_height);
+                                                &s.act().registry, player.eye_height, kPlayerHalfWidth,
+                                                player.down);
             if (t.blocked) {
                 ++s.refused_crossings;
                 std::printf("portal: the destination is blocked, not crossing\n");
@@ -25190,7 +25476,7 @@ bool step_portals(Scene &s, Player &player, float dt)
             }
 
             apply_traversal(s, player, t);
-            portal_seed_arrival(*c.to, *c.other, player.pos);
+            portal_seed_arrival(*c.to, *c.other, player.pos, player.down);
             aim_after_crossing(s, player);
             crossed = true;
             break;   // one crossing per frame; the second would use a stale position
@@ -25794,7 +26080,7 @@ int run_interactive(Scene &s, double seconds)
             // While the horizon is still tipped from a crossing, the mouse
             // works in screen axes and yaw and pitch do not. See
             // look_apply_roll.
-            look_apply_roll(in, s.roll);
+            look_apply_roll(in, s.roll + swing_roll(s, player));
             steer_input(s, player, in);
         }
         // The scripted flight's keys: F to fly, space to climb, ctrl to come
@@ -25818,9 +26104,10 @@ int run_interactive(Scene &s, double seconds)
             in.descend = player.flying;
         }
 
+        turn_body(s, player);
         update_floor_shift(s, player, dt);
         update_funnel(s, player, dt);
-        const float y_before     = player.pos.y;
+        const float y_before     = down_in(player.down, player.pos).y;
         const bool  was_grounded = player.on_ground && !player.vehicle;
         player_update(player, s.act().world, s.act().registry, s.act().movement, in, dt);
         s.step.note(player, was_grounded, y_before);
@@ -25854,6 +26141,8 @@ int run_interactive(Scene &s, double seconds)
             fall_reset(demo_fall, player.pos.y);
         } else if (s.act().movement.winged()) {
             fall_reset(demo_fall, player.pos.y);   // the server's rule too: its dive is no fall
+        } else if (player.hanging || player.mantle > 0.0f) {
+            fall_reset(demo_fall, player.pos.y);   // and so is this: it ended in the hands
         } else if ((s.act().movement.glide || s.act().movement.balloon) &&
                    player.velocity.y > -(kGlideSink + kGlideDiveSink + 1.5f)) {
             // And under a glider or in a balloon, a descent no faster than a
@@ -25865,9 +26154,9 @@ int run_interactive(Scene &s, double seconds)
             // And the server's other rule: water breaks a fall.
             fall_reset(demo_fall, player.pos.y);
         } else {
-            const float fell = fall_step(demo_fall, player.pos.y);
+            const float fell = fall_step(demo_fall, player.pos.y, player.on_ground);
             if (fell > 0.0f) {
-                const uint16_t cost = fall_damage(fell);
+                const uint16_t cost = fall_cost(s.act().movement, fell);
                 if (cost > 0)
                     std::printf("fell %.1f nodes, which cost %u\n", (double)fell,
                                 (unsigned)cost);
@@ -25902,6 +26191,7 @@ int run_interactive(Scene &s, double seconds)
             const Vec3 fell_at = player.pos;
             player.pos      = s.has_bed ? s.bed : spawn;
             player.yaw      = spawn_yaw;
+            player.down     = s.act().movement.down = 0;   // on its feet, as the server's kill_body
             player.velocity = Vec3{};
 
             // Or the drop that killed them is charged a second time the moment
@@ -26111,7 +26401,7 @@ int run_interactive(Scene &s, double seconds)
                 const int py = s.target.y + s.target.ny;
                 const int pz = s.target.z + s.target.nz;
 
-                const AABB box = body_box(player.pos, s.act().movement.width * 0.5f);
+                const AABB box = body_box_down(player.down, player.pos, s.act().movement.width * 0.5f, kPlayerHeight);
                 const bool inside_player =
                     (double)px < box.max.x && (double)(px + 1) > box.min.x &&
                     (float)py < box.max.y && (float)(py + 1) > box.min.y &&
@@ -26451,12 +26741,13 @@ int run_interactive(Scene &s, double seconds)
             s.act().recipes.craft(s.act().items, demo_craft.slots, demo_craft.w, demo_craft.h);
 
         camera_follow(s, player, dt);
-        const Vec3 cam = camera_eye(s, player);
+        Vec3 cam = camera_eye(s, player), cam_fwd = camera_forward(s, player, cam), cam_up = camera_up(s, player);
+        swing_view(s, cam, cam_fwd, cam_up);
         if (pc_test_on()) {
             pc_test_frame(show_debug);
             continue;
         }
-        render_frame(s, cam, camera_forward(s, player, cam), camera_up(s, player), show_debug,
+        render_frame(s, cam, cam_fwd, cam_up, show_debug,
                      lang::tr("{key:w} {key:a} {key:s} {key:d} move  {key:f} fly  LMB break  RMB place  1-9 slot  {key:e} bag  {key:esc} pause  "
                      "{key:f3} hud  {key:f6} profiler  "
                      "{key:f5} portal target  {key:v} view  {key:z}/{key:x} turn piece"));
@@ -26520,6 +26811,7 @@ script_host make_client_host(Scene &scene)
     host.cell_look       = host_cell_look;
     host.ghost_clear     = host_ghost_clear;
     host.node_foliage    = host_node_foliage;
+    host.node_up_face    = host_node_up_face;
     host.foliage         = host_foliage;
     host.mapgen_core     = host_mapgen_core;
     host.portal_place    = host_portal_place;
@@ -26647,6 +26939,7 @@ script_host make_client_host(Scene &scene)
     host.hud_above     = host_hud_above;
     host.hud_scale     = host_hud_scale;
     host.hud_tr        = host_hud_tr;
+    host.player_eye    = host_player_eye;
     host.player_look   = host_player_look;
     host.craft_make    = host_craft_make_here;
     host.craft_keys    = host_craft_keys_here;
@@ -26669,6 +26962,8 @@ script_host make_client_host(Scene &scene)
     host.body_cart     = host_body_cart;
     host.body_mount    = host_body_mount;
     host.body_glide    = host_body_glide;
+    host.body_gravity  = host_body_gravity;
+    host.body_down     = host_body_down;
     host.body_balloon  = host_body_balloon;
     host.body_rope     = host_body_rope;
     host.body_parkour  = host_body_parkour;

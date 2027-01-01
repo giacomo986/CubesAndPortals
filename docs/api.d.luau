@@ -135,7 +135,7 @@ declare core: {
     keep_loaded: (x: number, z: number, r: number?) -> number,
     -- Makes a place and sends it to a player while they are still away from it, and keeps it sent: after everything round themselves, so what they stand in never waits for it. For what would otherwise be seen arriving a piece at a time -- the far side of a portal, a castle across a void. Kept until the slot is emptied or they leave the world. False where nothing is streamed (the single-process client) or there is no such player.
     stream_ahead: (player: number, slot: number, x: number, y: number, z: number, chunks: number?) -> boolean,
-    -- For that long no fall of that player's costs them health: a drop the mod means them to take, from however high. A fall that has begun and is not over by then counts from where it is then. False where the server does not watch falls (the single-process client) or there is no such player.
+    -- For that long no fall of that player's costs them health: a drop the mod means them to take, from however high. A fall that has begun and is not over by then counts from where it is then. Not needed for coming down from a core.player_launch, as high as it threw them, after core.player_place, or through an opening: none of those is a fall. False where the server does not watch falls (the single-process client) or there is no such player.
     no_fall: (player: number, seconds: number) -> boolean,
     -- The colour a block was registered with, as 0xRRGGBB; 0 for none. What a player's machine may not know of a block only the server registers: a ghost's colour.
     node_colour: (id: number) -> number,
@@ -241,6 +241,14 @@ declare core: {
     body_scale: (player: number, scale: number?) -> boolean,
     -- How big ONE player's body is now against a body at 1, as core.body_scale or a scaling portal (core.portal_scale) made it; 0 for nobody.
     body_size: (player: number) -> number,
+    -- Which way ONE player's body falls, at any time: the one of the six ways along the axes nearest to x, y, z. All it does on a floor it does there -- walk, jump, climb a ladder, hang from a ledge, take a fall -- the view turns to it, and everybody sees it stand that way. How strongly it falls stays core.body_movement's. It turns about its middle and is moved clear of what is in the way.
+    --
+    -- Returns 1, or 0 when refused: no such player, no room to stand that way, a body that drives, or a client older than protocol 142. Asked for the way it falls already it does nothing and returns 1, so a mod may call it every tick. A body goes back to the world's down when it dies, or leaves for another world.
+    body_gravity: (player: number, x: number?, y: number?, z: number?) -> boolean,
+    -- Which way that player's body falls, as core.body_gravity left it: a direction of length 1, 0, -1, 0 for one nobody turned. core.player_look is a direction in the world, and core.player_eye a place in it, whichever way they stand.
+    --
+    -- Returns NOTHING for a player who is not in this world.
+    body_down: (player: number) -> (number?, number, number),
     -- Gives ONE player's body numbers of its own -- a runner, a power-up, a slowed prisoner -- and returns 1, or 0 when refused with the reason in the log. Unlike core.movement this may be called at any time: it is one body, and that player is sent the numbers in a message of their own.
     --
     -- The server checks that body against the new numbers at once, and for a second against whichever of the old and the new are faster, because the player's client goes on moving by the old ones until the message arrives: slowing somebody down does not correct the steps they had already taken.
@@ -367,6 +375,8 @@ declare core: {
     sky_eclipse: (amount: number) -> (),
     -- Marks a block as foliage: it takes the colour core.foliage gives -- leaves that turn in autumn. Only drawn; the world around is drawn again with it. Returns 1, or 0 for an id that is not a block. For a world's code on a player's machine.
     node_foliage: (id: number, on: boolean?) -> boolean,
+    -- Draws the face of that block that is up in another colour, its picture's brightness in this one. Up for whoever looks: each player sees the face up along the way THEIR body stands (core.body_gravity), and it moves to another face as they turn. Only drawn. Returns 1, or 0 for an id that is not a block or a ninth colour in one world. For a world's code on a player's machine.
+    node_up_face: (id: number, r: number, g: number, b: number) -> boolean,
     -- The season's colour on every block marked by core.node_foliage: its picture's brightness in this colour, mixed in by `amount`. Called as it changes, so a mod fades it. For a world's code on a player's machine.
     foliage: (r: number, g: number, b: number, amount: number) -> (),
     -- false: the engine makes no ground of its own (core:terrain) and the world is whatever the mods' stages (register_mapgen) write into air. The region the engine had already made before the mods loaded is emptied first. Only while the mod loads; afterwards it is refused and said.
@@ -645,7 +655,11 @@ declare core: {
     player_carried: (player: number) -> string,
     -- 1 when that player's body left this world with them: it drove into another room of this server, which took it (see core.player_carry), and what is left here is a window onto this world. 0 for a player who walked out on foot, left the server or is still here. For a mod that puts a kart back where a driver disappeared: not when the kart went too.
     body_taken: (player: number) -> boolean,
-    -- Which way that player is looking, as a direction of length 1. On a server it is the look that came with their last ACCEPTED position, so a shot a mod fires along it goes where the server believes and not where a client says. Their eye is core.player_pos plus 1.62.
+    -- Where that player's eye is: over their feet (core.player_pos) by as much as this world and their size have it (core.eye_height, core.body_scale), and along THEIR up when they fall another way (core.body_gravity). With core.player_look it is the line they aim along: core.raycast(ex, ey, ez, lx, ly, lz, reach) is the block they have in front.
+    --
+    -- Returns NOTHING for a player who is not in this world or has not moved yet.
+    player_eye: (player: number) -> (number?, number, number),
+    -- Which way that player is looking, as a direction of length 1. On a server it is the look that came with their last ACCEPTED position, so a shot a mod fires along it goes where the server believes and not where a client says. Their eye is core.player_eye.
     --
     -- Returns NOTHING for a player who is not in this world or has not moved yet.
     player_look: (player: number) -> (number?, number, number),
@@ -657,7 +671,7 @@ declare core: {
     player_launch: (player: number, vx: number, vy: number, vz: number, seconds: number?, add: boolean?) -> boolean,
     -- Moves a player's body and turns it, the way a portal does: the server puts them there and gives them a second in which their movement is not checked, for the frames before their client knows. Getting into a parked kart is this call -- the body goes where the kart stood, facing the way it faced. Returns 1, or 0 for a player who is not in this world or somebody only watching.
     --
-    -- On a server the move goes out at the end of the tick, after the blocks the mods changed in it: a body put where a block was just taken away arrives to find it gone. Nothing checks the place is clear: put a body where it fits.
+    -- On a server the move goes out at the end of the tick, after the blocks the mods changed in it: a body put where a block was just taken away arrives to find it gone. Nothing checks the place is clear: put a body where it fits. One that fell another way (core.body_gravity) arrives upright.
     player_place: (player: number, x: number, y: number, z: number, look_x: number?, look_y: number?, look_z: number?) -> boolean,
     -- Lays a player on their back, as in a bed: the body is put there as core.player_place puts it, drawn lying with its head the way (head_x, head_z) says -- to them and to everybody -- and their eye goes down to the pillow. They look about as they like. Walking off gets them up on their own screen; the mod says so to everybody else with on = false, which is also how a mod gets them up. Returns 1, or 0 for a player who is not in this world, is carried (core.ride), or somebody only watching.
     player_lie: (player: number, on: boolean, x: number?, y: number?, z: number?, head_x: number?, head_z: number?) -> boolean,
@@ -691,6 +705,8 @@ declare core: {
     worn_item: (player: number, square: string) -> string,
     -- Takes up to that many out of one worn square, or out of the left hand ("offhand"), and returns how many it took: core.take_item never reaches those squares. A torch put down from the left hand (mods/torches). The player's bag is sent again on the next tick. 0 on a client.
     worn_take: (player: number, square: string, count: number?) -> number,
+    -- Puts one of that item on a player, new, in the square it is worn in. Returns 1, or 0 when something is worn there already, for an item that is not worn, or for somebody not here: nothing is taken off, and nothing goes in the bag (core.give_item).
+    wear_item: (player: number, item: string) -> boolean,
     -- Which one the thing in a player's hand is: the number a mod gave it with held_set_id, 0 for one nobody numbered or an empty hand. As worn_id, it goes wherever the thing goes. mods/blueprints keeps a blueprint's blocks under it.
     held_id: (player: number) -> number,
     -- Numbers the stack in a player's hand (all of it). Returns 1, or 0 for an empty hand, a number out of range or somebody not here.

@@ -2937,3 +2937,8 @@ Nina: senza la capitana non si passa. È il suo urlo che apre la strada. = Nina:
 Nina: rotta sulla luce! Tenetevi alle sartie! = Nina: steer for the light! Hold on to the shrouds!
 Nina: la luce non si vede più. Riproviamo fra un momento. = Nina: the light is gone. Let's try again in a moment.
 Vela: Tenetevi forte. Questa strada la apro io. = Vela: Hold on tight. This road I open myself.
+
+# --- Gravity (mods/gravity) ---
+gravity:panel = Gravity panel
+gravity:boots = Gravity boots
+falls:boots = Cushioned boots

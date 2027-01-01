@@ -1,4 +1,5 @@
 #include "core/physics/aabb.h"
+#include "core/physics/down.h"
 #include "core/registry/node_shape.h"
 
 #include <algorithm>
@@ -10,6 +11,22 @@ namespace {
 int floor_i(double v) { return (int)std::floor(v); }
 
 } // namespace
+
+void TurnedWorld::cell(int &x, int &y, int &z) const
+{
+    // The middle of the cell turned, which is the middle of the cell it is.
+    const Vec3 m = down_out(down, Vec3{x + 0.5, y + 0.5, z + 0.5});
+    x = floor_i(m.x), y = floor_i(m.y), z = floor_i(m.z);
+}
+
+NodeBox TurnedWorld::shape_box(const NodeDef &def, int i, int x, int y, int z) const
+{
+    cell(x, y, z);
+    const NodeBox nb = node_shape_box(def, world.get_facing(x, y, z), i, x, y, z);
+    if (down == 0) return nb;
+    const AABB b = down_in(down, AABB{Vec3{nb.min[0], nb.min[1], nb.min[2]}, Vec3{nb.max[0], nb.max[1], nb.max[2]}});
+    return NodeBox{{b.min.x, b.min.y, b.min.z}, {b.max.x, b.max.y, b.max.z}};
+}
 
 bool boxes_overlap(const AABB &a, const AABB &b)
 {
@@ -76,7 +93,7 @@ bool ray_hits_box(const AABB &b, Vec3 origin, Vec3 dir, float max_distance, floa
     return true;
 }
 
-bool node_blocks_box(const World &world, const NodeRegistry &reg, int bx, int by, int bz,
+bool node_blocks_box(const TurnedWorld &world, const NodeRegistry &reg, int bx, int by, int bz,
                      const AABB &b, const AABB *was)
 {
     const BlockId id = world.get_block(bx, by, bz);
@@ -85,10 +102,9 @@ bool node_blocks_box(const World &world, const NodeRegistry &reg, int bx, int by
     const NodeDef &def = reg.get(id);
     if (!node_has_shape(def)) return true;   // the whole cell, and the caller is in it
 
-    const uint8_t facing = world.get_facing(bx, by, bz);
-    const int     count  = node_shape_count(def);
+    const int count = node_shape_count(def);
     for (int i = 0; i < count; ++i) {
-        const NodeBox nb = node_shape_box(def, facing, i, bx, by, bz);
+        const NodeBox nb = world.shape_box(def, i, bx, by, bz);
         const AABB    part{Vec3{nb.min[0], nb.min[1], nb.min[2]},
                         Vec3{nb.max[0], nb.max[1], nb.max[2]}};
         if (boxes_overlap(b, part) && !(was && def.door != 0 && boxes_overlap(*was, part))) return true;
@@ -198,17 +214,22 @@ static bool blocks_stop(const World::Mover &m, const AABB &b, const AABB *was)
     return false;
 }
 
-bool box_hits_world(const World &world, const NodeRegistry &reg, const AABB &b, const AABB *was)
+bool box_hits_world(const TurnedWorld &world, const NodeRegistry &reg, const AABB &b, const AABB *was)
 {
     // A hull the body was already in -- it drove into them, or turned a hair
     // into whoever leans on it -- lets it out and no deeper in. The hair's
     // breadth is rounding: a step along the hull's side must not count.
-    for (const World::Mover &m : world.movers) {
-        const float in = mover_depth(m, b);
-        if (in <= 0.0f) continue;
-        if (m.solid ? blocks_stop(m, b, was)
-                    : was == nullptr || mover_depth(m, *was) <= 0.0f || in > mover_depth(m, *was) + 1e-5f)
-            return true;
+    if (!world.world.movers.empty()) {
+        // They are where the world has them, and so is the box asked of them.
+        const AABB  at = down_out(world.down, b), before = was != nullptr ? down_out(world.down, *was) : AABB{};
+        const AABB *since = was != nullptr ? &before : nullptr;
+        for (const World::Mover &m : world.world.movers) {
+            const float in = mover_depth(m, at);
+            if (in <= 0.0f) continue;
+            if (m.solid ? blocks_stop(m, at, since)
+                        : since == nullptr || mover_depth(m, before) <= 0.0f || in > mover_depth(m, before) + 1e-5f)
+                return true;
+        }
     }
 
     const int x0 = floor_i(b.min.x), x1 = floor_i(b.max.x - kBoxSkin);
@@ -238,7 +259,7 @@ bool box_hits_world(const World &world, const NodeRegistry &reg, const AABB &b, 
     return false;
 }
 
-bool box_in_liquid(const World &world, const NodeRegistry &reg, const AABB &b)
+bool box_in_liquid(const TurnedWorld &world, const NodeRegistry &reg, const AABB &b)
 {
     // The same cells box_hits_world walks, with the same skin: a body whose
     // feet land exactly on the surface of a lake is standing on the cell above
@@ -258,12 +279,15 @@ bool box_in_liquid(const World &world, const NodeRegistry &reg, const AABB &b)
                 const BlockId id = world.get_block(x, y, z);
                 if (!reg.is_liquid(id)) continue;
                 const uint8_t fill = reg.liquid_fill(id);
+                // Its surface is the world's, and says nothing of how deep a
+                // body stands in it that falls another way: half full counts.
+                if (world.down != 0 && fill >= 4) return true;
                 if (fill >= 8 || (float)y + (float)fill / 8.0f > b.min.y + 0.5f) return true;
             }
     return false;
 }
 
-bool box_on_climbable(const World &world, const NodeRegistry &reg, const AABB &b)
+bool box_on_climbable(const TurnedWorld &world, const NodeRegistry &reg, const AABB &b)
 {
     for (int z = floor_i(b.min.z); z <= floor_i(b.max.z - kBoxSkin); ++z)
         for (int y = floor_i(b.min.y); y <= floor_i(b.max.y - kBoxSkin); ++y)
@@ -272,8 +296,10 @@ bool box_on_climbable(const World &world, const NodeRegistry &reg, const AABB &b
     return false;
 }
 
-Belt belt_under(const World &world, const NodeRegistry &reg, double x, double y, double z)
+Belt belt_under(const TurnedWorld &world, const NodeRegistry &reg, double x, double y, double z)
 {
+    // Its top carries what stands on it, and nothing that falls another way.
+    if (world.down != 0) return Belt{};
     // Facing 0..3 heads -z, -x, +z, +x: away from whoever put it down.
     static constexpr int kRun[4][2] = {{0, -1}, {-1, 0}, {0, 1}, {1, 0}};
     const int bx  = floor_i(x);
@@ -294,9 +320,10 @@ Belt belt_under(const World &world, const NodeRegistry &reg, double x, double y,
     return Belt{};
 }
 
-Chute chute_at(const World &world, const NodeRegistry &reg, double x, double y, double z, bool rails,
+Chute chute_at(const TurnedWorld &world, const NodeRegistry &reg, double x, double y, double z, bool rails,
                float hx, float hz)
 {
+    if (world.down != 0) return Chute{};
     static constexpr int kRun[4][2] = {{0, -1}, {-1, 0}, {0, 1}, {1, 0}};
     const auto chute = [&](int cx, int cy, int cz) {
         const NodeDef &d = reg.get(world.get_block(cx, cy, cz));
@@ -390,7 +417,7 @@ Chute chute_at(const World &world, const NodeRegistry &reg, double x, double y, 
     return best;
 }
 
-Ledge find_ledge(const World &world, const NodeRegistry &reg, Vec3 feet, float half_width,
+Ledge find_ledge(const TurnedWorld &world, const NodeRegistry &reg, Vec3 feet, float half_width,
                  int dx, int dz, float lowest, float highest)
 {
     Ledge out;
@@ -416,7 +443,9 @@ Ledge find_ledge(const World &world, const NodeRegistry &reg, Vec3 feet, float h
             const float side = dx != 0 ? feet.z - (double)cz : feet.x - (double)cx;
             top = -1.0f;
             for (int i = 0; i < node_shape_count(d); ++i) {
-                const NodeBox nb = node_shape_box(d, world.get_facing(cx, y, cz), i, 0, 0, 0);
+                NodeBox nb = world.shape_box(d, i, cx, y, cz);
+                const int base[3] = {cx, y, cz};
+                for (int k = 0; k < 3; ++k) nb.min[k] -= base[k], nb.max[k] -= base[k];
                 if (nb.min[s] >= side + half_width || nb.max[s] <= side - half_width) continue;
                 if (dx + dz > 0 ? nb.min[a] >= fwd + reach : nb.max[a] <= fwd - reach) continue;
                 top = std::max(top, (float)nb.max[1]);
@@ -436,7 +465,7 @@ Ledge find_ledge(const World &world, const NodeRegistry &reg, Vec3 feet, float h
     return out;
 }
 
-bool body_at_ledge(const World &world, const NodeRegistry &reg, Vec3 feet, float half_width,
+bool body_at_ledge(const TurnedWorld &world, const NodeRegistry &reg, Vec3 feet, float half_width,
                    int *dx, int *dz)
 {
     static const int kDirs[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -476,7 +505,7 @@ AABB body_box(Vec3 feet_pos, float half_width, float bottom_shift, float height)
         Vec3{feet_pos.x + half_width, feet_pos.y + height, feet_pos.z + half_width}};
 }
 
-MoveResult move_box(const World &world, const NodeRegistry &reg, Vec3 feet_pos, Vec3 delta,
+MoveResult move_box(const TurnedWorld &world, const NodeRegistry &reg, Vec3 feet_pos, Vec3 delta,
                     float bottom_shift, float step_height, float half_width, float height)
 {
     const auto box_at = [half_width, height](Vec3 feet, float shift) {
@@ -555,7 +584,7 @@ MoveResult move_box(const World &world, const NodeRegistry &reg, Vec3 feet_pos, 
     return res;
 }
 
-MoveResult move_body(const World &world, const NodeRegistry &reg, Vec3 feet_pos, Vec3 delta,
+MoveResult move_body(const TurnedWorld &world, const NodeRegistry &reg, Vec3 feet_pos, Vec3 delta,
                      float bottom_shift, float step_height, float half_width, float height)
 {
     float longest = std::fabs(delta.x);

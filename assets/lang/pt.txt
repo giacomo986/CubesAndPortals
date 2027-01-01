@@ -777,6 +777,7 @@ Keep the bag on death (no grave) = Manter a bolsa ao morrer (sem túmulo)
 The sun moves (day and night) = O sol se move (dia e noite)
 The weather changes by itself = O tempo muda sozinho
 Hunger = Fome
+Falls hurt = As quedas machucam
 on = sim
 off = não
 on (now) = sim (agora)
@@ -5609,3 +5610,12 @@ Nina: senza la capitana non si passa. È il suo urlo che apre la strada. = Nina:
 Nina: rotta sulla luce! Tenetevi alle sartie! = Nina: rumo à luz! Segurem-se nas enxárcias!
 Nina: la luce non si vede più. Riproviamo fra un momento. = Nina: não se vê mais a luz. Tentamos de novo daqui a pouco.
 Vela: Tenetevi forte. Questa strada la apro io. = Vela: Segurem-se firme. Este caminho quem abre sou eu.
+
+# --- A gravidade (mods/gravity) ---
+gravity:panel = Painel de gravidade
+gravity:boots = Botas gravitacionais
+falls:boots = Botas antiqueda
+Boots = Botas
+Panel = Painel
+No room to turn over here = Aqui não há espaço para virar
+The gravity boots lost their grip = As botas gravitacionais perderam a aderência

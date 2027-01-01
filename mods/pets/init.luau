@@ -115,14 +115,14 @@ end
 -- The first water cell along a player's look, if nothing comes before it.
 local function water_looked_at(player: number): (number?, number?, number?)
     local wet = water()
-    local px, py, pz = core.player_pos(player)
+    local px, py, pz = core.player_eye(player)
     local lx, ly, lz = core.player_look(player)
     if px == nil or py == nil or pz == nil or lx == nil or ly == nil or lz == nil then
         return nil, nil, nil
     end
     local t = 0.0
     while t <= REACH do
-        local x, y, z = math.floor(px + lx * t), math.floor(py + 1.62 + ly * t), math.floor(pz + lz * t)
+        local x, y, z = math.floor(px + lx * t), math.floor(py + ly * t), math.floor(pz + lz * t)
         local id = core.get_block(x, y, z) or 0
         if wet[id] then
 

@@ -577,6 +577,7 @@ function K.tick(t: number, dt: number, battle: Battle)
         return
     end
     local list = B.there(I)
+    for _, p in list do core.no_fall(p, 1) end   -- the way down with a lump is a jump
     if #list == 0 or not B.open(I) then
         empty += dt
         if empty > 5 and phase ~= "" then

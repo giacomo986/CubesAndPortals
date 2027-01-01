@@ -1,6 +1,7 @@
 #include "core/portal/portal_traverse.h"
 
 #include "core/physics/aabb.h"
+#include "core/physics/down.h"
 #include "core/physics/movement.h"
 
 #include <algorithm>
@@ -111,6 +112,28 @@ bool portal_turn_free(Portal &p, Vec3 n, Vec3 u)
     p.fn   = n;
     p.fu   = u;
     return true;
+}
+
+Portal portal_in(uint8_t down, const Portal &p)
+{
+    if (down == 0) return p;
+    Portal q = p;
+    q.center = down_in(down, p.center);
+    q.vel    = down_in(down, p.vel);
+    q.spin   = down_in(down, p.spin);
+    const Vec3 n = down_in(down, p.normal()), u = down_in(down, p.up());
+    if (p.free) {
+        portal_turn_free(q, n, u);
+        return q;
+    }
+    // One of the twenty-four there are has that front and that up.
+    for (int axis = 0; axis < 3; ++axis)
+        for (int sign = -1; sign <= 1; sign += 2)
+            for (int rot = 0; rot < 4; ++rot) {
+                q.axis = (PortalAxis)axis, q.normal_sign = sign, q.rot = rot;
+                if (dot(q.normal(), n) > 0.5 && dot(q.up(), u) > 0.5) return q;
+            }
+    return q;
 }
 
 float portal_pair_scale(const Portal &src, const Portal &dst)
@@ -269,8 +292,9 @@ float portal_depth(const Portal &p, Vec3 pos)
     return dot(pos - p.center, p.normal());
 }
 
-bool portal_swallows(const Portal &p, Vec3 feet, float eye_height, Vec3 vel)
+bool portal_swallows(const Portal &p, Vec3 feet, float eye_height, Vec3 vel, uint8_t down)
 {
+    if (down != 0) return portal_swallows(portal_in(down, p), down_in(down, feet), eye_height, down_in(down, vel));
     vel = vel - p.vel;
     Vec3 n, r, u;
     triad(p, n, r, u);
@@ -289,8 +313,9 @@ bool portal_swallows(const Portal &p, Vec3 feet, float eye_height, Vec3 vel)
            std::fabs(dot(rel, u)) <= p.half_h;
 }
 
-bool in_portal_bounds(const Portal &p, Vec3 pos)
+bool in_portal_bounds(const Portal &p, Vec3 pos, uint8_t down)
 {
+    if (down != 0) return in_portal_bounds(portal_in(down, p), down_in(down, pos));
     Vec3 n, r, u;
     triad(p, n, r, u);
 
@@ -346,8 +371,10 @@ static Vec3 crossing_point(const Portal &p, Vec3 feet, Vec3 eye)
 }
 
 bool portal_step_trigger(const Portal &p, PortalTriggerState &state, Vec3 feet, Vec3 eye,
-                         Vec3 vel)
+                         Vec3 vel, uint8_t down)
 {
+    if (down != 0)
+        return portal_step_trigger(portal_in(down, p), state, down_in(down, feet), down_in(down, eye), down_in(down, vel));
     vel = vel - p.vel;
     const bool inside = in_portal_bounds(p, feet) || in_portal_bounds(p, eye);
 
@@ -439,8 +466,11 @@ bool portal_step_trigger(const Portal &p, PortalTriggerState &state, Vec3 feet, 
 // and the count is capped so a claim that jumps a long way costs a bounded
 // amount of work rather than one sample per centimetre.
 bool trigger_along(const Portal &p, PortalTriggerState &state, Vec3 from, Vec3 to, Vec3 vel,
-                   float eye_height, float dt)
+                   float eye_height, float dt, uint8_t down)
 {
+    if (down != 0)
+        return trigger_along(portal_in(down, p), state, down_in(down, from), down_in(down, to), down_in(down, vel),
+                             eye_height, dt);
     // Where the step began, as the opening sees it now: it has moved on by
     // vel * dt since, so a body at rest is walked into by it.
     if (dt > 0.0f && dt < 1.0f) from = from + p.vel * dt;
@@ -458,16 +488,17 @@ bool trigger_along(const Portal &p, PortalTriggerState &state, Vec3 from, Vec3 t
     return false;
 }
 
-void portal_seed_arrival(const Portal &dst, PortalTriggerState &state, Vec3 feet)
+void portal_seed_arrival(const Portal &dst, PortalTriggerState &state, Vec3 feet, uint8_t down)
 {
-    state.in_bounds          = in_portal_bounds(dst, feet);
+    state.in_bounds          = in_portal_bounds(dst, feet, down);
     state.entered_from_front = false;
     state.triggered          = true;
 }
 
 WallShift portal_wall_shift(const Portal &p, Vec3 feet, float half_width, float height, float eye,
-                            float margin)
+                            float margin, uint8_t down)
 {
+    if (down != 0) return portal_wall_shift(portal_in(down, p), down_in(down, feet), half_width, height, eye, margin);
     WallShift w;
     if (p.horizontal() || p.free || p.scales) return w;
     const Vec3  n   = p.normal();
@@ -505,8 +536,9 @@ WallShift portal_wall_shift(const Portal &p, Vec3 feet, float half_width, float 
     return w;
 }
 
-float portal_floor_shift(const Portal &p, Vec3 feet, Vec3 velocity, float dt, float half_width)
+float portal_floor_shift(const Portal &p, Vec3 feet, Vec3 velocity, float dt, float half_width, uint8_t down)
 {
+    if (down != 0) return portal_floor_shift(portal_in(down, p), down_in(down, feet), down_in(down, velocity), dt, half_width);
     // One turned freely stands in the air: no block holds it up to sink into.
     if (!p.horizontal() || p.free || p.scales) return 0.0f;
     velocity = velocity - p.vel;
@@ -563,8 +595,9 @@ float portal_floor_shift(const Portal &p, Vec3 feet, Vec3 velocity, float dt, fl
     return shift;
 }
 
-Vec3 portal_funnel(const Portal &p, Vec3 feet, Vec3 velocity, float gravity, float dt)
+Vec3 portal_funnel(const Portal &p, Vec3 feet, Vec3 velocity, float gravity, float dt, uint8_t down)
 {
+    if (down != 0) return down_out(down, portal_funnel(portal_in(down, p), down_in(down, feet), down_in(down, velocity), gravity, dt));
     velocity = velocity - p.vel;
     if (!p.horizontal() || p.free || p.scales || p.normal().y <= 0.0f || velocity.y >= 0.0f) return Vec3{};
 
@@ -591,9 +624,12 @@ Vec3 portal_funnel(const Portal &p, Vec3 feet, Vec3 velocity, float gravity, flo
     return dv;
 }
 
-Traversal portal_traverse(const Portal &src, const Portal &dst, Vec3 feet, Vec3 look, Vec3 vel,
-                          const World *world, const NodeRegistry *registry, float eye_height,
-                          float half_width)
+namespace {
+
+// portal_traverse, in the frame of the body that crosses.
+Traversal traverse_upright(const Portal &src, const Portal &dst, Vec3 feet, Vec3 look, Vec3 vel,
+                           const TurnedWorld *world, const NodeRegistry *registry, float eye_height,
+                           float half_width)
 {
     Traversal out;
 
@@ -900,6 +936,23 @@ Traversal portal_traverse(const Portal &src, const Portal &dst, Vec3 feet, Vec3 
     }
 
     return out;
+}
+
+} // namespace
+
+Traversal portal_traverse(const Portal &src, const Portal &dst, Vec3 feet, Vec3 look, Vec3 vel,
+                          const World *world, const NodeRegistry *registry, float eye_height,
+                          float half_width, uint8_t down)
+{
+    static const World nowhere;
+    const TurnedWorld  seen(world != nullptr ? *world : nowhere, down);
+    Traversal t = traverse_upright(portal_in(down, src), portal_in(down, dst), down_in(down, feet), down_in(down, look),
+                                   down_in(down, vel), world != nullptr ? &seen : nullptr, registry, eye_height, half_width);
+    t.feet           = down_out(down, t.feet);
+    t.look           = down_out(down, t.look);
+    t.velocity_delta = down_out(down, t.velocity_delta);
+    t.warp_offset    = down_out(down, t.warp_offset);
+    return t;
 }
 
 } // namespace cnp

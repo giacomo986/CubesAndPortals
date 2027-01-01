@@ -82,6 +82,26 @@ barra a destra della hotbar mostra quanto resta. Una tanica in mano con il clic 
 subito. In creativa, e nei mondi che non hanno né lava né taniche (la pista), il volo resta libero.
 Il carbone non è un carburante del jetpack, apposta: il jetpack mangerebbe quello della fornace.
 
+## La gravità
+
+| Cosa | Ricetta | Numeri |
+|---|---|---|
+| Pannello di gravità | `ferro vetro ferro / vetro frammento-di-cristallo vetro / ferro vetro ferro`, 8 pannelli | luce 13; 4 lingotti di ferro, 4 vetri e 1 frammento per 8 |
+| Stivali gravitazionali | `pannello stivali-di-ferro pannello / - frammento-di-cristallo -` | 2 punti e 195 usi, come gli stivali di ferro; arrivano a 32 blocchi; contando i pannelli, 5 lingotti di ferro, 1 vetro e 1 frammento e un quarto |
+
+Il frammento (`deep:shard`) viene dai cristalli delle cavità profonde. A differenza del jetpack non bruciano
+niente: un pannello porta solo dove qualcuno ha messo dei pannelli, e gli stivali solo dove c'è un muro su
+cui stare. Dopo 4 s senza niente sotto le suole gli stivali lasciano andare.
+
+## Le cadute
+
+| Cosa | Ricetta | Numeri |
+|---|---|---|
+| Stivali anticaduta | `piuma stivali-di-ferro piuma / lana - lana` | nessuna caduta costa niente; niente armatura e niente usura; 4 lingotti di ferro, 2 piume, 2 lane |
+
+Una caduta costa un punto per blocco oltre il terzo, su 20: da 8 blocchi 5 punti, da 23 la vita. Gli stivali prendono
+il posto di quelli dell'armatura e di quelli gravitazionali: o gli uni o gli altri.
+
 ## Il petrolio
 
 | Cosa | Ricetta (L lamiera di ferro, LR lamiera di rame, I ingranaggio: vedi **I componenti**) | Numeri |
@@ -196,6 +216,8 @@ tower defense dopo i 20 minuti, e i tempi degli atti.
 | Mostri e anelli | `mods/mobs/init.luau` (`RING`, `HARDER`) |
 | Ossidiana | `mods/infernoportal/init.luau` |
 | Jetpack | `mods/jetpack/init.luau` |
+| Pannello e stivali di gravità | `mods/gravity/init.luau` |
+| Cadute e stivali anticaduta | `src/core/physics/fall.h`, `mods/falls/init.luau` |
 | Petrolio | `mods/oil/init.luau` |
 | Componenti | `mods/parts/init.luau` |
 | Ricompense e doni dei portali | `mods/gates/init.luau` (`REWARD`) |

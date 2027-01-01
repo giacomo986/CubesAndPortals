@@ -1007,12 +1007,12 @@ end
 -- is not air, and the last air before it.
 local LOOK_REACH, LOOK_STEP = 6.0, 0.1
 local function look_cells(player: number): ({ number }?, { number }?)
-    local px, py, pz = core.player_pos(player)
+    local px, py, pz = core.player_eye(player)
     local lx, ly, lz = core.player_look(player)
     if px == nil or py == nil or pz == nil or lx == nil or ly == nil or lz == nil then
         return nil, nil
     end
-    local ex, ey, ez = px, py + 1.62, pz
+    local ex, ey, ez = px, py, pz
     local air: { number }? = nil
     local lastx, lasty, lastz = math.huge, math.huge, math.huge
     local t = 0.0

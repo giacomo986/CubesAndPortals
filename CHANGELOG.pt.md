@@ -7,7 +7,22 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
 ## Ainda não lançado
 
-- O protocolo é 141 (era 139). Atualize tanto o cliente quanto o servidor: cada um faz a sua metade dos pontos sobre a espada e sobre os arquivos.
+- O protocolo é 142 (era 139). Atualize tanto o cliente quanto o servidor: cada um faz a sua metade dos pontos sobre a gravidade, sobre a espada e sobre os arquivos.
+- **Anda-se nas paredes e nos tetos.** Duas coisas novas. O **painel de gravidade**, um bloco que brilha: ande contra um deles numa parede e
+  você continua subindo, depois pelo teto, enquanto houver painéis sob os pés; fora deles cai como sempre. As **botas gravitacionais**,
+  para calçar: de mão vazia, um clique direito numa parede ou num teto, mesmo longe, e aquilo vira o seu chão; outro clique e você
+  volta. Os outros veem você andando lá em cima. Pedido da comunidade, e os mods também podem fazer isso (`core.body_gravity`).
+- **As quedas voltam a machucar.** Fazia um tempo que cair em chão plano não custava nada, de qualquer altura. Agora é um ponto de vida
+  por bloco além do terceiro, contado quando se toca o chão. De graça como antes: água, escadas, escorregadores, cordas, asa-delta, e as
+  mãos que agarram uma beirada. De graça também: descer de onde algo lançou você, passar por um portal para um lugar mais baixo, dirigir,
+  e ser levado pelo jogo. Com menos gravidade, cai-se mais leve.
+- **Botas antiqueda.** Nos pés, nenhuma queda custa nada. Botas de ferro, duas penas e dois novelos de lã. Nos mundos feitos de saltos
+  (câmaras de testes, parkour, plataforma, arena, laboratório, pista, ilhas do céu) você já chega com elas. E `/rule fall_damage off`
+  tira o dano de queda de um mundo inteiro, onde houver as botas.
+- **O painel de gravidade mostra para onde é o alto.** A face que está para cima é dourada, e é o alto de quem olha: dois jogadores em
+  duas paredes veem douradas duas faces diferentes do mesmo painel. Os mods também podem fazer isso (`core.node_up_face`).
+- **Câmaras de testes: a número 19, "a parede é um chão".** Painéis de gravidade e portais juntos, para atravessar um fosso. Também nos
+  mundos já começados.
 - **A espada golpeia com uma mão só.** Em primeira pessoa o golpe é um corte do alto à direita até embaixo à esquerda, com o braço
   esquerdo parado: antes, os dois braços subiam na frente dos olhos. Um clique rápido mostra o golpe inteiro, a quem golpeia e a quem
   olha. Golpeando enquanto se anda, pula ou agacha, as pernas continuam andando em vez de deslizar na pose do golpe. Toda arma que um mod

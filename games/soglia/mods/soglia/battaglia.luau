@@ -308,6 +308,7 @@ local BLOWS: { [string]: Attack } = {
         for _, p in list do
             local x, _, z = at(p)
             player(p).floats = T + 5.2
+            core.no_fall(p, 9)   -- up with hardly any weight, and down with all of it
             core.player_launch(p, 0, 8.5, 0, 1.5)
             core.body_movement(p, 6, 9, 0, 8, -2.2, 24)
             mark(i, "scheggia", 5.4, x, z, 4.5, 6)

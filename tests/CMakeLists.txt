@@ -38,6 +38,9 @@ cnp_unit_test(migration LIBS cnp_net)
 cnp_unit_test(portal_math     LIBS cnp_core)
 cnp_unit_test(portal_traverse LIBS cnp_core)
 cnp_unit_test(physics_box     LIBS cnp_core)
+# A body that falls along another axis (core.body_gravity) does there, to the
+# bit, what it does on a floor.
+cnp_unit_test(down            LIBS cnp_core)
 
 # A hand goes round the body, not through it, between one clip and the next.
 cnp_unit_test(arm_way LIBS cnp_core ARGS ${CMAKE_SOURCE_DIR}/mods/robot/robot.gltf

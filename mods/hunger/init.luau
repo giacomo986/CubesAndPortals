@@ -54,12 +54,12 @@ local eat: (number, string) -> () = function(_, _) end
 
 -- Whether a block is within a right click's reach where that player looks.
 local function facing_block(p: number): boolean
-    local x, y, z = core.player_pos(p)
+    local x, y, z = core.player_eye(p)
     local dx, dy, dz = core.player_look(p)
     if x == nil or y == nil or z == nil or dx == nil or dy == nil or dz == nil then
         return true
     end
-    return core.raycast(x, y + 1.62, z, dx, dy, dz, REACH) ~= nil
+    return core.raycast(x, y, z, dx, dy, dz, REACH) ~= nil
 end
 
 if serving then

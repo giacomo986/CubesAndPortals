@@ -20,10 +20,10 @@ core.register_model("miccia:casa_anta", "casa_anta.gltf")           -- the leaf,
 if core.side() == "client" then
     -- A block within reach: that click is the block's first (a lever, a chest), and the server's core:used, below, has it.
     local function facing(p: number): boolean
-        local x, y, z = core.player_pos(p)
+        local x, y, z = core.player_eye(p)
         local dx, dy, dz = core.player_look(p)
         if not (x and y and z and dx and dy and dz) then return true end
-        return core.raycast(x, y + 1.62, z, dx, dy, dz, REACH) ~= nil
+        return core.raycast(x, y, z, dx, dy, dz, REACH) ~= nil
     end
     core.event.on("core:input", -20, function(ev)
         if ev.action == "mouse_right" and core.held_item(1) == ITEM and not facing(1) then

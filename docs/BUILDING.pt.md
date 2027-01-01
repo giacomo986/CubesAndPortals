@@ -34,7 +34,7 @@ git submodule update --init --recursive
 ```sh
 cmake -S . -B build -G Ninja           # RelWithDebInfo se nada for dito
 cmake --build build -j
-ctest --test-dir build                 # 18 testes; -LE gpu pula o que abre uma janela
+ctest --test-dir build                 # 22 testes; -LE gpu pula o que abre uma janela
 ```
 
 Saem quatro programas:

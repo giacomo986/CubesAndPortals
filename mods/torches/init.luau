@@ -44,10 +44,10 @@ if serving then
     -- Which block the player put it against: the first solid one along their look,
     -- from their eye. The torch itself is walked through, so the ray passes it.
     local function against(player: number, x: number, y: number, z: number): (number?, number?, number?)
-        local px, py, pz = core.player_pos(player)
+        local px, py, pz = core.player_eye(player)
         local lx, ly, lz = core.player_look(player)
         if px ~= nil and lx ~= nil then
-            local hx, hy, hz = core.raycast(px, py + 1.62, pz, lx, ly, lz, 8)
+            local hx, hy, hz = core.raycast(px, py, pz, lx, ly, lz, 8)
             if hx ~= nil then
                 local dx, dy, dz = hx - x, hy - y, hz - z
                 if math.abs(dx) + math.abs(dy) + math.abs(dz) == 1 then
@@ -94,12 +94,12 @@ if serving then
     local REACH, STEP = 6.0, 0.05
     -- The air cell before the clicked block along the look: where it goes.
     local function before(player: number, bx: number, by: number, bz: number): (number?, number?, number?)
-        local px, py, pz = core.player_pos(player)
+        local px, py, pz = core.player_eye(player)
         local lx, ly, lz = core.player_look(player)
         if px == nil or py == nil or pz == nil or lx == nil or ly == nil or lz == nil then
             return nil, nil, nil
         end
-        local ex, ey, ez = px, py + 1.62, pz
+        local ex, ey, ez = px, py, pz
         local ax, ay, az = nil, nil, nil
         local t = 0.0
         while t <= REACH do

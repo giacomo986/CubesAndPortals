@@ -585,6 +585,8 @@ if serving then
         castles_open = true
     end
 
+    -- a life is lost in a pit here, not to a landing: cushioned boots for everybody (mods/falls)
+    core.event.on("core:world_ready", function() pcall(core.event.emit, "falls:shod", {}) end)
     core.event.on("core:pre_break", function(ev) ev.cancel = true end)
     core.event.on("core:pre_place", function(ev) ev.cancel = true end)
 

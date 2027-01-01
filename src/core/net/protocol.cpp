@@ -1,5 +1,6 @@
 #include <cstring>
 #include "core/net/protocol.h"
+#include "core/physics/down.h"
 
 #include "core/item/item_registry.h"
 #include "core/track/piece.h"
@@ -1590,7 +1591,7 @@ std::vector<uint8_t> Entities::encode() const
             w.u8((e.flying ? 1 : 0) | (pieces > 0 ? 2 : 0) |   // 97, 102
                  (e.chassis && e.boosting ? 4 : 0) | (e.chassis && e.sliding ? 8 : 0) |   // 103
                  (e.as_block != 0 ? 16 : 0) | (e.scale != 1.0f ? 32 : 0) |   // 116, 117
-                 (e.off_item != 0 ? 64 : 0));                                // 124
+                 (e.off_item != 0 ? 64 : 0) | (e.down != 0 ? 128 : 0));      // 124, 142
             if (pieces > 0) {
                 w.u8((uint8_t)pieces);
                 for (int k = 0; k < 10; ++k)
@@ -1606,6 +1607,7 @@ std::vector<uint8_t> Entities::encode() const
                 w.u16(e.off_item);
                 w.u16(e.off_tint);
             }
+            if (e.down != 0) w.u8(e.down);
         }
         if (e.kind == EntityKind::Mob && e.scale != 1.0f) w.f32(e.scale);   // 118
         if (mob_pieces > 0) {   // 131: as a person's list (102)
@@ -1693,7 +1695,7 @@ bool Entities::decode(ByteReader &r, Entities &out)
         if (!r.ok()) return false;
         if (e.kind == EntityKind::Player) {   // 97
             const uint8_t more = r.u8();
-            if (!r.ok() || (more & ~127u)) return false;
+            if (!r.ok()) return false;
             e.flying   = (more & 1) != 0;
             e.boosting = (more & 4) != 0;
             e.sliding  = (more & 8) != 0;
@@ -1720,6 +1722,10 @@ bool Entities::decode(ByteReader &r, Entities &out)
                 e.off_item = r.u16();
                 e.off_tint = r.u16();
                 if (!r.ok() || e.off_item == 0) return false;
+            }
+            if (more & 128) {   // falling another way (142): never the world's
+                e.down = r.u8();
+                if (!r.ok() || e.down == 0 || e.down >= kDowns) return false;
             }
         }
         if (e.kind == EntityKind::Mob && (flags & 32)) {   // a creature's size (118)
@@ -2256,6 +2262,7 @@ std::vector<uint8_t> BodyMovement::encode() const
          (rules.mount ? 16 : 0) | (rules.glide ? 32 : 0) | (rules.balloon ? 64 : 0) | (rules.rope ? 128 : 0));
     w.u8(gen);
     w.f32(dig);
+    if (rules.down != 0) w.u8(rules.down);   // 142
     return w.data();
 }
 
@@ -2290,6 +2297,7 @@ bool BodyMovement::decode(ByteReader &r, BodyMovement &out)
     out.rules.rope    = (moves & 128) != 0;
     out.gen           = r.u8();
     out.dig           = r.f32();
+    if (r.ok() && !r.done() && (out.rules.down = r.u8()) == 0) return false;
 
     if (!r.done()) return false;
     if (!(out.dig >= 0.1f && out.dig <= 10.0f)) return false;

@@ -576,6 +576,8 @@ if serving then
             l.top = { ev.x, ev.y - 1, ev.z }
         end
     end)
+    -- a slip is paid in time here: everybody comes in cushioned boots (mods/falls)
+    core.event.on("core:world_ready", function() pcall(core.event.emit, "falls:shod", {}) end)
     core.event.on("zones:laid", function(ev)
         local l = laying[ev.tag]
         if l == nil then return end

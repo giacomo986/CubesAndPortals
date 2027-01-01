@@ -1270,10 +1270,10 @@ end)
 -- eye, is the one it was put against.
 local TORCH_FACE_OUT = { ["1,0,0"] = 1, ["-1,0,0"] = 0, ["0,0,1"] = 5, ["0,0,-1"] = 4 }
 local function torch_against(player: number, x: number, y: number, z: number): (number?, number?, number?)
-    local px, py, pz = core.player_pos(player)
+    local px, py, pz = core.player_eye(player)
     local lx, ly, lz = core.player_look(player)
     if px ~= nil and lx ~= nil then
-        local hx, hy, hz = core.raycast(px, py + 1.62, pz, lx, ly, lz, 8)
+        local hx, hy, hz = core.raycast(px, py, pz, lx, ly, lz, 8)
         if hx ~= nil then
             local dx, dy, dz = hx - x, hy - y, hz - z
             if math.abs(dx) + math.abs(dy) + math.abs(dz) == 1 then

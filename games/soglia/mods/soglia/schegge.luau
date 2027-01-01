@@ -651,6 +651,7 @@ function F.tick(t: number, dt: number)
     local here: { [number]: boolean } = {}
     for _, p in core.players() do here[p] = true end
     for n = #list, 1, -1 do if not here[list[n]] then table.remove(list, n) end end
+    for _, p in list do core.no_fall(p, 1) end   -- what a splinter costs is its own doing
     if #list == 0 then
         for _, f in foes do core.mob_remove(f.id) end
         foes, phase = {}, ""

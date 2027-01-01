@@ -371,7 +371,11 @@ if serving then
     -- before inferno_track registers its road, and every kart there was off
     -- the road -- a bot put back again and again, a player's put-back never
     -- finding a road (2026-11-30).
-    core.event.on("core:world_ready", function() find_roads() end)
+    core.event.on("core:world_ready", function()
+        -- a kart off a loop is put back, not hurt: cushioned boots for everybody (mods/falls)
+        pcall(core.event.emit, "falls:shod", {})
+        find_roads()
+    end)
     -- And every other block of track_core's but its base, walls and lights:
     -- the track pieces and the cells under them, whatever pieces it grows.
     local NOT_PIECE: { [string]: boolean } = { base = true, wall = true, light = true, road = true, start = true,

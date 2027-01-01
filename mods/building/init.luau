@@ -525,12 +525,12 @@ if serving then
         if not TRAPDOOR[ev.id] then
             return
         end
-        local px, py, pz = core.player_pos(ev.player)
+        local px, py, pz = core.player_eye(ev.player)
         local lx, ly, lz = core.player_look(ev.player)
         if px == nil or py == nil or pz == nil or lx == nil or ly == nil or lz == nil then
             return
         end
-        local e = { px, py + 1.62, pz }
+        local e = { px, py, pz }
         local l = { lx, ly, lz }
         local c = { ev.x, ev.y, ev.z }
         local t, axis = math.huge, 0

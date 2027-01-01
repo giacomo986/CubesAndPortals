@@ -74,6 +74,9 @@ inline constexpr int kFaceCount = 6;   // +X, -X, +Y, -Y, +Z, -Z
 // declaring its own property that the engine consults through a dispatch table
 // (DESIGN.md 6.2) -- arrive with the ECS in M8. This is deliberately the small
 // version: a fixed set of properties the core understands, not yet an open one.
+// How many colours a world has for faces that are up (core.node_up_face).
+inline constexpr int kUpFaces = 8;
+
 struct NodeDef {
     std::string name;               // "core:stone", namespaced; the id is an implementation detail
 
@@ -112,6 +115,11 @@ struct NodeDef {
     // Takes the season's colour (core.node_foliage, core.foliage): leaves that
     // turn in autumn. Only drawn: set on a player's machine by the world's code.
     bool    foliage      = false;
+
+    // Colours the face of it that is up for whoever looks (core.node_up_face):
+    // 0 none, else which of the world's kUpFaces colours, from 1. Only drawn,
+    // as `foliage`, and only on a whole cube.
+    uint8_t up_face      = 0;
 
     // How full a cell of it is, in eighths: 8 is a whole cell, and less is a
     // surface lower than the top of the cell. A mod's water is a source (8) and

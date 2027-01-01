@@ -7,7 +7,23 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
 ## Non ancora uscito
 
-- Il protocollo è 141 (era 139). Vanno aggiornati sia client che server: ognuno fa la sua metà dei punti sulla spada e sui file.
+- Il protocollo è 142 (era 139). Vanno aggiornati sia client che server: ognuno fa la sua metà dei punti sulla gravità, sulla spada e sui file.
+- **Si cammina sui muri e sui soffitti.** Due cose nuove. Il **pannello di gravità**, un blocco che si illumina: se ne trovi uno su un muro
+  e ci cammini contro, continui in su, poi sul soffitto, finché hai pannelli sotto i piedi; fuori dai pannelli cadi come sempre. Gli
+  **stivali gravitazionali**, da mettere ai piedi: a mano vuota, un clic destro su un muro o un soffitto, anche lontano, e quello diventa il
+  tuo pavimento; un altro clic e torni giù. Gli altri ti vedono camminare lassù. Chiesto dalla community, e lo possono fare anche i mod
+  (`core.body_gravity`).
+- **Le cadute fanno di nuovo male.** Da un po' atterrare su un terreno piano non costava niente, da qualunque altezza. Ora è un punto di
+  vita per ogni blocco oltre il terzo, contato quando si tocca terra. Gratis come prima: acqua, scale, scivoli, funi, deltaplano, e le
+  mani che prendono un bordo. Gratis anche: scendere da dove qualcosa ti ha lanciato, passare in un portale verso un posto più basso,
+  guidare, ed essere spostati dal gioco. Con meno gravità si atterra più piano.
+- **Stivali anticaduta.** Ai piedi, nessuna caduta costa niente. Stivali di ferro, due piume e due gomitoli di lana. Nei mondi fatti di
+  salti (camere di prova, parkour, platform, arena, laboratorio, pista, isole del cielo) si arriva con gli stivali già addosso. E
+  `/rule fall_damage off` toglie il danno da caduta a un mondo intero, dove ci sono gli stivali.
+- **Il pannello di gravità dice dov'è il su.** La faccia che sta in su è dorata, ed è il su di chi guarda: due giocatori su due muri
+  vedono dorate due facce diverse dello stesso pannello. Lo possono fare anche i mod (`core.node_up_face`).
+- **Camere di prova: la numero 19, «il muro è un pavimento».** Pannelli di gravità e portali insieme, per superare una fossa. Anche nei
+  mondi già iniziati.
 - **La spada colpisce con una mano sola.** In prima persona il colpo è un fendente dall'alto a destra al basso a sinistra, con il
   braccio sinistro fermo: prima si alzavano tutte e due le braccia davanti agli occhi. Un clic veloce fa vedere il colpo intero, a chi
   lo dà e a chi guarda. Se si colpisce camminando, saltando o accovacciati, le gambe continuano a camminare invece di scivolare nella

@@ -58,6 +58,7 @@ add_library(cnp_core STATIC
     voxel/light.cpp
     voxel/raycast.cpp
     physics/aabb.cpp
+    physics/down.cpp
     physics/fall.cpp
     physics/movement.cpp
     physics/player.cpp

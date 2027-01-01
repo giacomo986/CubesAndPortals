@@ -3,6 +3,97 @@
 Che cosa si è fatto in una sessione, perché, dove sta e come si prova. Le regole di ogni sistema stanno nei documenti
 loro (in fondo); qui c'è il filo. La più recente in cima.
 
+## 1 gennaio 2027
+
+La gravità: camminare sui muri e sui soffitti. Idea della community, arrivata su Discord.
+
+### In breve
+
+| Che cosa | Come si prova |
+| --- | --- |
+| Pannello di gravità | `/creative`, prendere «Pannello di gravità», posarne una striscia dal pavimento su per un muro fino al soffitto, camminarci contro |
+| Stivali gravitazionali | Metterli ai piedi, mano vuota, clic destro su un muro lontano; un altro clic per tornare |
+| Camera di prova 19 | `tools/chambers.sh`, entrare nel portale, `/chamber 19` |
+
+### Come è fatta
+
+* **La fisica resta scritta con l'alto in y.** Chi cade da un'altra parte viene spostato in un mondo girato (`TurnedWorld`, `src/core/physics/aabb.h`),
+  dove il suo basso è di nuovo −y: camminata, salti, scale, bordi, funi e veicoli non hanno dovuto imparare niente. Le sei direzioni sono in `down.h`.
+* **Il server decide, il client gira.** Il basso viaggia con le regole del corpo (`BodyMovement`, protocollo 142) e il server lo usa dal primo
+  spostamento che dichiara di averle ricevute: prima, client e server misuravano lo stesso corpo in due modi.
+* **Il corpo gira intorno alla sua metà**, non ai piedi: così c'è quasi sempre posto. Se non c'è entro un blocco, la chiamata dice di no.
+* **Lo sguardo** gira con il corpo solo se si è ai piedi del muro (mezzo blocco) e lo si ha davanti o alle spalle; altrimenti resta su ciò che
+  guardava (`player_turn` in `src/core/physics/player.cpp`). Scelta provando: con una regola sola, o si finiva a guardare il pavimento, o la vista
+  saltava altrove mentre si cadeva.
+* **Attraverso un portale il proprio basso non cambia** (scelta di Giacomo). È quello che rende possibile la camera 19: si esce dall'altro portale
+  ancora in piedi sullo stesso muro.
+* `mods/gravity` è solo server, a parte il clic oltre la portata della mano. Il pannello guarda tre cose: che cosa c'è sotto i piedi, contro che cosa
+  si cammina, e se era già lì lo sguardo prima.
+
+### Difetti trovati provando, e perché
+
+* **Dopo un portale il pannello lasciava andare.** Il salto di posto sembrava al mod un passo contro il pavimento. Ora dopo un salto più lungo di tre
+  blocchi rilegge da capo che cosa tocca.
+* **Chi veniva spostato da un mod mentre era girato finiva mezzo nel pavimento.** `core.player_place`, `/tp`, sedili e letti danno un posto buono per
+  chi è dritto: ora si arriva dritti.
+* **Quindici mod mettevano l'occhio 1,62 sopra i piedi.** Su un muro è sbagliato: una torcia, un secchio o una foto avrebbero mirato storto. Ora c'è
+  `core.player_eye`, e lo usano tutti, camere comprese.
+* **I pannelli nelle camere non avevano il disegno**: quel mondo ha una cartella di immagini sua. Le immagini di `mods/gravity` stanno accanto al mod.
+* **Gli stivali smettevano di rispondere dopo qualche clic veloce.** Tornando giù vicino al pavimento lo sguardo girava verso i piedi, e il clic dopo
+  colpiva il proprio pavimento. Per questo la regola dello sguardo chiede di avere il muro davanti o alle spalle.
+* **La fossa della camera 19 era aperta ai lati e la camera era buia.** Chiusi i lati, aggiunte le luci.
+
+### I file
+
+| File | Che cosa fa |
+| --- | --- |
+| `src/core/physics/down.h`, `down.cpp` | Le sei direzioni, e come un corpo passa dall'una all'altra |
+| `src/core/physics/player.cpp` (`player_turn`) | Il corpo, la velocità e lo sguardo di chi gioca |
+| `src/core/net/session.cpp` (`stand_upright`, `eye_at`) | Il server: quando il basso cambia, chi torna dritto, dov'è l'occhio |
+| `mods/gravity/init.luau` | Pannelli e stivali |
+| `tools/make_gravity_assets.py` | Immagini, modelli e suoni del mod: si cambiano lì, poi si rilancia |
+| `games/chambers/mods/chambers_game/init.luau` | La camera 19. `CHAMBERS` è salito a 15: i mondi già iniziati si ricostruiscono da soli |
+| `tests/down_test.cpp` | Che cosa fa un corpo girato, confrontato al bit con lo stesso corpo sul pavimento |
+
+### Che cosa si è provato
+
+* Il giro sui pannelli: pavimento, muro, soffitto, caduta a fine striscia. Gli stivali: muro lontano, soffitto, ritorno. Anche visti da un secondo giocatore.
+* La camera 19 da capo a fondo, con i due portali.
+* Da girati: morire, sdraiarsi, essere spostati da un mod, posare e scavare un blocco.
+* I 22 test di `ctest`, tutti passati; controllo dei tipi e delle tre lingue senza errori.
+
+### Ancora aperto
+
+* Le creature non cambiano gravità: solo i giocatori.
+* L'occhio a piedi + 1,62 resta dove oggi nessuno è girato: la fune in prima persona di `mods/miccia/botti.luau` e i mondi senza
+  `mods/gravity` (Soglia, pista, laboratorio). Se la gravità arriva lì, va cambiato in `core.player_eye`.
+* Non provato: Android, Windows, tre o più giocatori.
+
+### Dopo: le cadute, gli stivali anticaduta, la faccia dorata
+
+Giacomo, provata la gravità: le cadute devono fare male, tranne con degli stivali adatti, e il pannello deve colorarsi sulla faccia
+che indica il su di ciascuno.
+
+* **Perché non facevano male.** Il server chiedeva se il corpo fosse appeso a un bordo, e il bordo del pavimento appena toccato rispondeva
+  sì. Ora la caduta si conta quando il corpo tocca terra (`v.ground`), e il bordo vale solo per chi non ce l'ha sotto i piedi.
+* **Che cosa non è una caduta**: la salita dovuta a un lancio, un portale verso un posto più basso (ci si porta solo la velocità), un
+  veicolo, essere spostati da un mod. Con meno gravità costa meno, e il salto del proprio corpo mai.
+* **Gli stivali** (`mods/falls`): ferro, due piume, due lane. Nei mondi di salti si arriva con gli stivali addosso (`falls:shod`). Nelle
+  battaglie della Soglia e del cimitero, dove è il gioco a lanciare in aria, la caduta è gratis senza stivali.
+* **La faccia dorata** (`core.node_up_face`): la sceglie lo shader con il basso di chi guarda, e sfuma mentre la vista gira. Sta nello stesso
+  byte del vertice che dice «fogliame», quindi un blocco ha l'uno o l'altro.
+* **Provato**: undici controlli nuovi in `session_test`; gli otto mondi di salti, con e senza stivali; correre e saltare sul terreno e la
+  Morsalto su e giù, senza una caduta contata per sbaglio; due giocatori con due «su» diversi davanti ai pannelli.
+
+### Dov'è scritto il resto
+
+| Argomento | Documento |
+| --- | --- |
+| Le chiamate per i mod | [`docs/MODDING.it.md`](MODDING.it.md#camminare-sui-muri-corebody_gravity), [`docs/API.md`](API.md) |
+| Regole per chi tocca il motore, anche per portali, modelli e animazioni di dicembre | [`docs/ARCHITECTURE.it.md`](ARCHITECTURE.it.md#trappole-già-incontrate) |
+| Ricette e numeri | [`docs/PROGRESSION.it.md`](PROGRESSION.it.md#la-gravità) |
+| Che cosa manca | [`TODO.md`](../TODO.md) |
+
 ## 30 e 31 dicembre 2026
 
 Pepe e Bruno in tutti i mondi, la casa iperrealistica con una porta vera, gli specchi, i modelli letti in sottofondo, la

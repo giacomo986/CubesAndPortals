@@ -1,6 +1,7 @@
 #include "core/physics/movement.h"
 
 #include "core/physics/aabb.h"
+#include "core/physics/down.h"
 
 #include <algorithm>
 #include <cmath>
@@ -60,12 +61,12 @@ bool node_exempt(int bx, int by, int bz, const SolidExemption *exempt, size_t co
 
 } // namespace
 
-bool inside_solid(const World &world, const NodeRegistry &registry, double x, double y, double z)
+bool inside_solid(const TurnedWorld &world, const NodeRegistry &registry, double x, double y, double z)
 {
     return inside_solid(world, registry, x, y, z, nullptr, 0);
 }
 
-bool inside_solid(const World &world, const NodeRegistry &registry, double x, double y, double z,
+bool inside_solid(const TurnedWorld &world, const NodeRegistry &registry, double x, double y, double z,
                   const SolidExemption *exempt, size_t exempt_count, float half_width,
                   float height)
 {
@@ -127,7 +128,7 @@ namespace {
 
 // Whether a cart at `from` gets within `slack` of `to` along the rails, as
 // player_update rides them: never from one line to another through a wall.
-bool rails_reach(const World &world, const NodeRegistry &registry, Vec3 from, Vec3 to, float slack)
+bool rails_reach(const TurnedWorld &world, const NodeRegistry &registry, Vec3 from, Vec3 to, float slack)
 {
     constexpr float kStep = 0.1f;
     const Vec3      d     = to - from;
@@ -148,12 +149,11 @@ bool rails_reach(const World &world, const NodeRegistry &registry, Vec3 from, Ve
     return false;
 }
 
-} // namespace
-
-MovementVerdict check_move(const MovementState &last, double x, double y, double z, double now,
-                           const World &world, const NodeRegistry &registry,
-                           const MovementLimits &limits, const SolidExemption *exempt,
-                           size_t exempt_count)
+// check_move below, in the body's own frame: `last` and x, y, z are in it.
+MovementVerdict check_upright(const MovementState &last, double x, double y, double z, double now,
+                              const TurnedWorld &world, const NodeRegistry &registry,
+                              const MovementLimits &limits, const SolidExemption *exempt,
+                              size_t exempt_count)
 {
     MovementVerdict v;
 
@@ -323,6 +323,11 @@ MovementVerdict check_move(const MovementState &last, double x, double y, double
                         chute_at(world, registry, x, y, z, true).on ||
                         body_at_ledge(world, registry, Vec3{x, y, z}, half);
     const float stood  = last.placed ? last.y : last.ground_y;
+    for (int bz = (int)std::floor(below.min.z); bz <= (int)std::floor(below.max.z) && !v.ground; ++bz)
+        for (int by = (int)std::floor(below.min.y); by <= (int)std::floor(below.max.y) && !v.ground; ++by)
+            for (int bx = (int)std::floor(below.min.x); bx <= (int)std::floor(below.max.x) && !v.ground; ++bx)
+                v.ground = node_blocks_box(world, registry, bx, by, bz, below) &&
+                           !node_exempt(bx, by, bz, exempt, exempt_count);
 
     if (!graced && limits.rise >= 0.0f && !stands && y > stood + limits.rise + kRiseSlack) {
         v.accepted = false;
@@ -459,6 +464,33 @@ MovementVerdict check_move(const MovementState &last, double x, double y, double
     return v;
 }
 
+} // namespace
+
+MovementVerdict check_move(const MovementState &last, double x, double y, double z, double now,
+                           const World &world, const NodeRegistry &registry,
+                           const MovementLimits &limits, const SolidExemption *exempt,
+                           size_t exempt_count)
+{
+    const uint8_t down = limits.down;
+    if (down == 0) return check_upright(last, x, y, z, now, world, registry, limits, exempt, exempt_count);
+
+    MovementState was = last;
+    const Vec3    at = down_in(down, Vec3{x, y, z}), from = down_in(down, Vec3{last.x, last.y, last.z});
+    was.x = from.x, was.y = from.y, was.z = from.z;
+    SolidExemption in[kMaxSolidExemptions];
+    exempt_count = std::min(exempt_count, kMaxSolidExemptions);
+    for (size_t i = 0; i < exempt_count; ++i) {
+        const SolidExemption &e = exempt[i];
+        const AABB b = down_in(down, AABB{Vec3{e.min_x, e.min_y, e.min_z}, Vec3{e.max_x, e.max_y, e.max_z}});
+        in[i] = SolidExemption{b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z};
+    }
+    MovementVerdict v = check_upright(was, at.x, at.y, at.z, now, TurnedWorld(world, down), registry, limits,
+                                      in, exempt_count);
+    const Vec3 to = down_out(down, Vec3{v.x, v.y, v.z});
+    v.x = to.x, v.y = to.y, v.z = to.z;
+    return v;
+}
+
 std::string movement_rules_problem(const MovementRules &rules)
 {
     const struct {
@@ -543,6 +575,8 @@ std::string movement_rules_problem(const MovementRules &rules)
         return buf;
     }
 
+    if (rules.down >= kDowns) return "it falls no way there is";
+    if (rules.down != 0 && rules.drives()) return "a body that drives falls the world's way";
     if (!std::isfinite(rules.gravity)) return "gravity is not a number";
     // Upwards is refused and strength is not. A fall is bounded by the terminal
     // speed whatever pulls it, and a rise is bounded by nothing: a body under
@@ -558,6 +592,7 @@ std::string movement_rules_problem(const MovementRules &rules)
 MovementLimits limits_for(const MovementRules &rules)
 {
     MovementLimits limits;
+    limits.down = rules.down;
 
     // The fastest a body under these rules moves by its own keys. In the air
     // the keys never take it past the sprint (kAirAccelerate), so the ground

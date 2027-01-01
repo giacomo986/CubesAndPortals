@@ -262,6 +262,12 @@ corpo principale di un chunk, e che un mod lungo raggiunge (`mods/villagers` l'h
 condividono le variabili globali del mod e la sua VM: la stessa quota, lo stesso budget, lo stesso
 `core`.
 
+**Un secondo file rallenta tutto il mod.** Con un file solo Luau chiama `math.*` e `bit32.*` per una
+scorciatoia; il primo `require` la toglie a tutti i file del mod. Dividere `games/inferno` ha portato le sue
+colonne da 79 a 143 ms, alcune oltre il budget di interrupt: il mod veniva spento mentre si giocava, lontano
+dallo spawn (2026-12-29). Un mod con un `core.register_mapgen` pesante resta in un file solo, con blocchi
+`do ... end` per risparmiare variabili locali.
+
 - **I percorsi sono quelli di Luau** (require-by-string): `./` e `../` dal file che chiede, `.luau`
   aggiunto, una cartella vuol dire il suo `init.luau`, e **`@self/` per "dentro di me"**: da un
   `init.luau` la sua cartella, da `a.luau` la cartella `a/`. Un editor che conosce Luau li segue
@@ -371,7 +377,9 @@ interruzione. Le conseguenze sono verificate da `tests/script_isolation_test.cpp
 
 - Un mod che va in **loop infinito** viene interrotto (`script exceeded its
   interrupt budget`) e disabilitato. Gli altri continuano a girare **nello stesso
-  tick**.
+  tick**. Capita anche a uno il cui lavoro è soltanto lungo: tante ricerche di un lotto nello stesso tick
+  spegnevano gli abitanti. Il lavoro che può crescere va in una coda e si fa un pezzo a tick, in una coroutine
+  (`find_lot` in `mods/villagers/land.luau`).
 - Un mod che **esaurisce la memoria** riceve un errore Lua, non fa morire il
   processo. È la lezione del mondo 512 di M1, dove l'OOM killer arrivò prima.
 - Le **globali non sono condivise**: due mod possono avere entrambi `elapsed` e
@@ -768,6 +776,7 @@ core.sky_cosmos(quanto, x, y, z)                 -- altri universi per cielo e u
 core.cloud_sea(base, top)                        -- le nuvole del cielo di nuovo tra queste altezze: un mare sotto le isole (games/skies)
 core.node_foliage(id, on?)                       -- un blocco che prende il colore della stagione
 core.foliage(r, g, b, quanto)                    -- il colore della stagione sul fogliame, 0..1
+core.node_up_face(id, r, g, b)                   -- la sua faccia in su, per chi guarda, di un colore
 core.world_glow(r, g, b)                         -- la luce minima di questo mondo, un colore 0..1: fioco, non nero (l'inferno, yafps)
 core.mist(r, g, b, thickness, top, bank)          -- una nebbia su questo mondo, con un banco più fitto sotto una quota (secca)
 core.mist_beam(x, y, z, dx, dy, dz, degrees, reach, r, g, b) -- il fascio di un faro, che si vede nella nebbia; uno alla volta, reach 0 lo spegne
@@ -2050,6 +2059,33 @@ suo client e controllati dal server con quelli.
   giocatore di appendersi con `core.rope` -- solo la fune: il salto la lascia, accovacciarsi la allunga,
   lo scatto la accorcia, e il server ammette l'oscillazione. La pistola a fune di `mods/rewards`.
 
+### Camminare sui muri: `core.body_gravity`
+
+```luau
+core.body_gravity(player, 1, 0, 0)          -- il muro verso +X è il suo pavimento
+core.body_gravity(player, 0, -1, 0)         -- e di nuovo il pavimento del mondo
+local dx, dy, dz = core.body_down(player)   -- da che parte cade
+local ex, ey, ez = core.player_eye(player)  -- da dove vede, lungo il suo alto
+```
+
+* Una di sei direzioni, la più vicina a quella chiesta. Il corpo fa tutto girato così: camminare, saltare,
+  scale, bordi, cadute, scavare e costruire; la telecamera ruota in circa mezzo secondo, e gli altri vedono
+  ruotare il corpo.
+* Gira intorno alla metà del corpo. Falso se entro un blocco non c'è posto per starci in piedi, per chi è a
+  bordo, seduto, sdraiato o alla guida, e per un client più vecchio del protocollo 142.
+* Una morte, un letto, un sedile e `core.player_place` lo rimettono dritto. Attraverso un portale il suo basso
+  resta quello che era; in un altro mondo si arriva dritti.
+* Ai piedi del muro che diventa pavimento lo sguardo gira con il corpo, per chi ha quel muro davanti o alle
+  spalle: chi ci cammina contro continua a camminare in su. Se guardava lungo il muro, o da più lontano di
+  mezzo blocco, lo sguardo resta su ciò che guardava.
+* **Non scrivere `core.player_pos` più 1.62**: quello è l'occhio di chi sta dritto. `core.player_eye` va bene per
+  tutti, anche per chi è accovacciato o piccolo.
+* L'esempio è `mods/gravity`: pannelli che tengono chi ci cammina, e stivali che scelgono un muro con un clic.
+  Un mondo a sé li ha con un collegamento nella sua `mods/` (`games/chambers/mods/gravity`); senza fornace e
+  armature non ci sono ricette, e le immagini stanno accanto al mod, perché quel mondo ha texture sue.
+* Un mod che guarda dov'era un giocatore un tick fa scambia un portale per un passo lungo: dopo uno spostamento
+  di più di qualche blocco va riletto tutto da capo (`arrives` in `mods/gravity`).
+
 ### Uno solo sale in kart: `core.body_drive` e `core.body_model`
 
 ```luau
@@ -2731,6 +2767,13 @@ senza farsi male, e `core.stream_ahead(giocatore, posto, x, y, z, chunk)` fa
 costruire e mandare un luogo lontano prima che ci arrivi, così nessuno lo vede
 comporsi. `games/cimitero` le usa tutte e quattro per rovesciare una cattedrale
 (`rovescio.luau`, `lontano.luau`).
+
+**Le cadute** costano un punto per blocco oltre il terzo, secondo la velocità con cui si atterra: meno con una
+`core.body_movement` dal peso più leggero, niente per il salto del corpo, per quanto alto lo faccia un mod. Si contano
+quando il corpo tocca terra. Chi è lanciato da `core.player_launch` scende gratis per quanto era salito, e
+`core.player_place` e un portale fanno ricominciare la caduta da dove portano: `core.no_fall` serve per il resto.
+Un mondo fatto di salti collega `mods/falls` ed emette `falls:shod` in `core:world_ready`: chi arriva ha gli stivali
+anticaduta ai piedi. Lo fa `core.wear_item(giocatore, oggetto)`, che mette addosso un oggetto al suo posto, se è libero.
 
 `core.side_view(distanza, yaw, fov, secondi)` è la stessa camera senza
 inclinazione, **di lato**, per un gioco a piattaforme: A e D camminano lungo

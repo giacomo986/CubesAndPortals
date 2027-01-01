@@ -34,6 +34,7 @@
 #include "core/os.h"
 #include "core/paths.h"
 #include "core/physics/aabb.h"
+#include "core/physics/down.h"
 #include "core/version.h"
 #include "core/voxel/chunk.h"
 #include "core/voxel/light.h"
@@ -1119,6 +1120,23 @@ int host_worn_take(void *ud, int player, const char *square, int count)
     return taken;
 }
 
+// core.wear_item: one of it, new, straight into the square it is worn in.
+int host_wear_item(void *ud, int player, const char *item)
+{
+    ServerState *s = static_cast<ServerState *>(ud);
+    if (!s->sessions || !item) return 0;
+    net::Session *sess = s->sessions->find_mutable((net::PeerId)player);
+    const ItemId  id   = s->items.find(item);
+    if (!sess || sess->scope == net::Scope::Observe || id == kNoItem) return 0;
+    const int w = s->items.get(id).wear;
+    if (w == 0 || Inventory::kDefaultSlots + w > sess->bag().size()) return 0;
+    ItemStack &st = sess->bag().slot(Inventory::kDefaultSlots + w - 1);
+    if (!st.empty()) return 0;
+    st = ItemStack{id, 1};
+    s->bags_touched.insert((uint32_t)player);
+    return 1;
+}
+
 // core.worn_id and core.worn_set_id: the low bits of a worn stack's tag.
 ItemStack *worn_stack(ServerState *s, int player, const char *square)
 {
@@ -1356,6 +1374,18 @@ int host_player_pos(void *ud, int player, double *x, double *y, double *z)
     *x = at.x;
     *y = at.y;
     *z = at.z;
+    return 1;
+}
+
+// core.player_eye: and where they see from, along their own up.
+int host_player_eye(void *ud, int player, double *x, double *y, double *z)
+{
+    ServerState *s = static_cast<ServerState *>(ud);
+    if (!s->sessions || !x || !y || !z) return 0;
+    const net::Session *sess = s->sessions->find((net::PeerId)player);
+    if (!sess || sess->scope == net::Scope::Observe || !sess->authority().valid) return 0;
+    const Vec3 eye = net::eye_at(*sess);
+    *x = eye.x, *y = eye.y, *z = eye.z;
     return 1;
 }
 
@@ -3507,6 +3537,40 @@ int host_body_scale(void *ud, int player, double scale)
     return 1;
 }
 
+// core.body_gravity: which way one body falls.
+int host_body_gravity(void *ud, int player, double x, double y, double z)
+{
+    ServerState        *s    = static_cast<ServerState *>(ud);
+    const net::Session *body =
+        (player > 0 && s->sessions != nullptr) ? s->sessions->find((net::PeerId)player) : nullptr;
+    if (body == nullptr || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return 0;
+    const uint8_t down = down_of(Vec3{x, y, z});
+    if (body->movement.down == down) return 1;
+    if (body->riding != 0 || body->avatar.has<ecs::Lying>()) return 0;
+    // Room for it, where the server has it: its client turns it where it is
+    // then, a moment on, and has further to look (player_turn).
+    const MovementState &at = body->authority();
+    Vec3                 feet{at.x, at.y, at.z};
+    if (at.valid && !turn_down(s->world, s->registry, feet, body->down, down, body->movement.width * 0.5f,
+                               kPlayerHeight * body->movement.scale, 1.0f))
+        return 0;
+    MovementRules rules = body->movement;
+    rules.down          = down;
+    return s->sessions->set_body_movement((net::PeerId)player, rules, s->now) ? 1 : 0;
+}
+
+// core.body_down: and which way it does.
+int host_body_down(void *ud, int player, float *x, float *y, float *z)
+{
+    ServerState        *s    = static_cast<ServerState *>(ud);
+    const net::Session *body =
+        (player > 0 && s->sessions != nullptr) ? s->sessions->find((net::PeerId)player) : nullptr;
+    if (body == nullptr) return 0;
+    const Vec3 way = -down_up(body->movement.down);
+    *x = (float)way.x, *y = (float)way.y, *z = (float)way.z;
+    return 1;
+}
+
 // core.player_fly: a player's flying speed set aside, or given back.
 int host_player_fly(void *ud, int player, int allowed)
 {
@@ -3557,6 +3621,7 @@ int host_body_drive(void *ud, int player, double accel, double brake, double tur
     rules.drag   = (float)drag;
     rules.width  = (float)width;
     rules.length = (float)length;
+    if (rules.drives()) rules.down = 0;   // wheels are the world's way down
 
     const std::string why = movement_rules_problem(rules);
     if (!why.empty()) {
@@ -5237,7 +5302,7 @@ int host_shoot_arrow(void *ud, int player, double speed, int damage, int model, 
     const Vec3 look{lx, ly, lz};
     if (!at.valid || length(look) < 1e-6f) return 0;
 
-    const Vec3   from{at.x, at.y + s->movement.eye, at.z};
+    const Vec3   from = Vec3{at.x, at.y, at.z} + down_up(sess->down) * s->movement.eye;
     const ItemId picked = item && *item ? s->items.find(item) : kNoItem;
     cnp::ecs::loose_player_arrow(s->sessions->ecs(), from + normalize(look) * 0.3f,
                                  normalize(look) * (float)std::clamp(speed, 0.0, 100.0),
@@ -8198,6 +8263,7 @@ int serve_room(int argc, char **argv)
         host.parkour       = host_parkour;
         host.ledges        = host_ledges;
         host.player_pos    = host_player_pos;
+        host.player_eye    = host_player_eye;
         host.player_look   = host_player_look;
         host.player_tilt   = host_player_tilt;
         host.player_place  = host_player_place;
@@ -8220,6 +8286,8 @@ int serve_room(int argc, char **argv)
         host.portal_move   = host_portal_move;
         host.body_scale    = host_body_scale;
         host.body_size     = host_body_size;
+        host.body_gravity  = host_body_gravity;
+        host.body_down     = host_body_down;
         host.portal_scale  = host_portal_scale;
         host.portal_flat   = host_portal_flat;
         host.portal_ray    = host_portal_ray;
@@ -8354,6 +8422,7 @@ int serve_room(int argc, char **argv)
         host.held_enchant   = host_held_enchant;
         host.wear_held      = host_wear_held;
         host.worn_take      = host_worn_take;
+        host.wear_item      = host_wear_item;
         host.item_alias     = host_item_alias;
         host.player_regen   = host_player_regen;
         host.player_max_health = host_player_max_health;
@@ -10498,7 +10567,15 @@ int serve_room(int argc, char **argv)
                         continue;
                     const MovementState &at = who->authority();
                     if (!at.valid) continue;
-                    targets.push_back({who->avatar.id(), (uint32_t)peer, at.x, at.y, at.z, who->name, who->movement.scale});
+                    // Somebody who falls another way takes up what their box
+                    // does: a creature meets it where it reaches down to.
+                    Vec3 feet{at.x, at.y, at.z};
+                    if (who->down != 0) {
+                        const AABB b = body_box_down(who->down, feet, who->movement.width * 0.5f,
+                                                     kPlayerHeight * who->movement.scale);
+                        feet = Vec3{(b.min.x + b.max.x) * 0.5, b.min.y, (b.min.z + b.max.z) * 0.5};
+                    }
+                    targets.push_back({who->avatar.id(), (uint32_t)peer, feet.x, feet.y, feet.z, who->name, who->movement.scale});
                 }
                 // The creatures' sounds go out as a mod's would (core.play_sound):
                 // "mobs:zombie" hurt is "mobs:zombie_hurt", for each client to find.
@@ -11318,7 +11395,7 @@ int serve_room(int argc, char **argv)
                 for (const ServerState::ModLaunch &l : s.mod_launches) {
                     // Added to their speed, a knock (the client counts it one too).
                     if (l.add) sessions.knocked(l.player, seconds_since(t_start), 1.0);
-                    if (sessions.launch(l.player, l.vel, seconds_since(t_start), l.seconds))
+                    if (sessions.launch(l.player, l.vel, seconds_since(t_start), l.seconds, !l.add))
                         transport.send(l.player, net::Channel::Event,
                                        net::Push{(float)l.vel.x, (float)l.vel.y, (float)l.vel.z, !l.add}.encode(), true);
                 }

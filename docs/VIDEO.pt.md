@@ -162,7 +162,7 @@ Luau, open source, em alpha. Por baixo, o voo sobre a praça — `piazza-alto`.
 | Inferno | cavernas, lava, fortalezas, o guardião | `/inferno hall`, `/inferno brazier 1` | `inferno-lava`, `inferno-guardiano` |
 | Arena | cinco armas, ondas de demônios | `/go arena` | `arena` |
 | Ruínas | aponte e clique isométrico, cidade, o Açougueiro | `/arpg town`, `/arpg butcher`, `/arpg level 20` | `arpg-citta`, `arpg-boss` |
-| Câmaras de teste | cubos, pontes de luz, gel, funil | `/chamber 4`, `/chamber 16`, `/chamber 18` | `camere-gel`, `camere-imbuto` |
+| Câmaras de teste | cubos, pontes de luz, gel, funil, andar nas paredes | `/chamber 4`, `/chamber 16`, `/chamber 18`, `/chamber 19` | `camere-gel`, `camere-imbuto` |
 | Backrooms | piscinas, subúrbio, palhaços | `/backrooms pool\|suburb\|party` | `back-piscina`, `back-clown` |
 | Parkour | paredes, deslizes, gancho, a torre | `/parkour 1`, `/parkour tower 3`, `/parkour summit` | `parkour-muri`, `parkour-cima` |
 | Plataforma | visto de lado, poderes, chefe | `/plat 1-1`, `/plat fire`, `/plat boss` | `plat` |

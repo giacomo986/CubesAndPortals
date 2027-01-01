@@ -56,11 +56,11 @@ cnp_server ─── cnp_script, cnp_net, cnp_core      (sem GPU, sem janela)
 | `worldgen/` | `worldgen` (etapas em ordem, uma coluna de chunks por vez; `world_hash`), `biome`, `noise`, `spawn` (na frente de uma abertura, na praça, ou em terra firme num mundo de sobrevivência) |
 | `world/` | `columns` (quais colunas estão na memória: blocos, depois luz, depois liberadas), `daylight` (o relógio do mundo; `sky_light_at`: sol e lua para desenhar), `modifiers` (ABM/LBM), `node_meta` (o que uma célula lembra) |
 | `registry/` | `node_registry` (blocos), `node_shape` (as caixas de um bloco, giradas), `core_nodes` (os blocos do motor), `model_registry` |
-| `physics/` | `aabb` (a caixa do jogador contra o mundo), `movement` (limites e validação), `fall`, `rigid` (caixas que tombam: um mundo Jolt por mundo ECS, os blocos em volta de cada caixa como chão estático, cada caixa encontra só o seu; perto de um portal plano o buraco tirado e o chão do outro lado posto, `RigidHole`; `core.mob_tumble`) |
+| `physics/` | `aabb` (a caixa do jogador contra o mundo; `TurnedWorld`, o mundo como o vê um corpo que cai para outro lado), `down` (as seis direções em que se cai, e como se passa de uma à outra), `player` (o movimento do jogador: entrada, gravidade, colisão, degrau), `movement` (limites e validação), `fall`, `rigid` (caixas que tombam: um mundo Jolt por mundo ECS, os blocos em volta de cada caixa como chão estático, cada caixa encontra só o seu; perto de um portal plano o buraco tirado e o chão do outro lado posto, `RigidHole`; `core.mob_tumble`) |
 | `portal/` | `portal_math` (near plane oblíquo, plano de corte), `portal_traverse` (onde um corpo sai, virado para onde), `portal_clip` (o corte dos sólidos), `portal_tuning` (os seis números de `config/portal.cfg`, e os de uma abertura plana, `portal_tuning_of`); `portal_ray` (uma linha de visão através das aberturas) |
 | `item/` | `item_registry`, `inventory`, `container` (baús), `recipe`, `craft_grid`, `item_codec` (no disco) |
 | `ecs/` | `components` (Flecs), `health`, `drop`, `mob`, `lua_ecs` (os componentes e sistemas dos mods) |
-| `media/` | `content_hash`, `media_set` (lado do servidor), `media_cache` (lado do cliente), `png`, `gltf`, `texture_pack`, `face_tiles`, `tile_bake` |
+| `media/` | `content_hash`, `media_set` (lado do servidor), `media_cache` (lado do cliente), `png`, `gltf`, `arm_way` (uma mão mantida fora do corpo entre dois clipes), `texture_pack`, `face_tiles`, `tile_bake` |
 | `net/` | `protocol` (mensagens, versão, handshake), `session` (`ServerSessions`: tudo o que o servidor faz com um peer, sem socket), `client_session`, `interest` (quais chunks e em que ordem), `chunk_codec`, `transport` (ENet), `crypto`, `bytes` |
 | `storage/` | `world_db` (SQLite: chunks, baús, bolsas, metadados, migrações), `column_keeper` (as colunas que entram, ganham luz e são liberadas; servidor e cliente sozinho) |
 | `ui/` | `panel` (painéis declarados pelos mods, layout e teste de clique) |
@@ -81,9 +81,8 @@ cnp_server ─── cnp_script, cnp_net, cnp_core      (sem GPU, sem janela)
 | Arquivo | |
 |---|---|
 | `main.cpp` | `Session` (um mundo) e `Scene` (todos os mundos), as funções host dos mods do lado do cliente (`make_client_host`), `run_interactive` (jogo local), `run_network` (jogo conectado), `run_bench`, `run_dual_bench`, `run_soak`, `run_verify`, e `main()` com as flags; o menu de título e `serve_world` (um mundo só seu, sandbox ou sobrevivência) |
-| `player.cpp` | O movimento do jogador: entrada, gravidade, colisão, degrau |
 | `gfx/` `snd/` | O único lugar que inclui o raylib |
-| `render/` | `world_render` (chunks e atlas), `portal_render` (targets, recursão, `draw_closed`: a membrana dos portais fechados e a sua abertura), `body_render`, `model_render` e `model_store` (glTF), `selection`, `mod_pass` (o pass dos mods), `shaders.h` |
+| `render/` | `world_render` (chunks e atlas), `portal_render` (targets, recursão, `draw_closed`: a membrana dos portais fechados e a sua abertura), `body_render`, `model_render` e `model_store` (glTF), `model_reader` e `model_pictures` (modelos lidos e decodificados numa thread própria), `selection`, `mod_pass` (o pass dos mods), `shaders.h` |
 | `ui/hud.cpp` | Hotbar, bolsa, painéis, barra de cavar, avisos |
 
 ### `src/server/main.cpp`
@@ -407,6 +406,34 @@ Quando uma mudança mexe numa delas, confira do jeito que a linha diz.
   tão perto durante um dezesseis avos de bloco do caminho na sua ponta grande, e frames caíam ali
   (a portinha do jardim, "a imagem pisca", 2026-11-07). Conferir: a portinha do jardim com o olho
   em 40.016..40.04 (a face da frente dela é 40), sem listras; `portal_continuity` 0 pixels.
+- **A física é escrita com o alto em y, e um corpo que cai para outro lado é levado para um mundo virado**
+  (`core.body_gravity`, protocolo 142, 2027-01-01). Dentro de um `TurnedWorld` o seu baixo é de novo -y, então
+  andar, beiradas, escadas e cordas não sabem de nada. Quem pergunta onde um corpo cabe, se apoia ou se
+  pendura recebe um `TurnedWorld`, nunca um `World` e um `feet.y - 1`; a caixa no mundo é `body_box_down`.
+  Cliente e servidor mudam o baixo no mesmo movimento, o primeiro enviado com as regras novas
+  (`Session::down`): mudando logo que pedido, os dois mediam o mesmo corpo de dois jeitos. Tudo o que põe um
+  corpo num lugar (`teleport`, uma cama, um assento, um veículo) chama `stand_upright`, porque aquele lugar
+  serve para quem está em pé; um portal não. E um olho nunca é pés + 1,62: `net::eye_at`, `core.player_eye`.
+  Conferir: `ctest -R "down|session"`, e a câmara de teste 19 de porta a porta.
+- **Uma queda termina quando o corpo toca o chão, e quem diz é `v.ground`** (`movement.cpp`). Antes terminava quando
+  o corpo parava de descer, e antes disso vinha a pergunta "está numa beirada?": a beirada do próprio chão em que se
+  pousou respondia que sim, e da 0.9.0 até 2027-01-01 nenhum pouso em chão plano machucou ninguém, e nenhum teste
+  caía nele. Tudo o que for novo e levar um corpo para baixo sem queda diz isso a `FallWatch` (`fall_reset`,
+  `fall_lift`, `fall_carry`). Conferir: `ctest -R session`, e no registro do servidor `fell N nodes, N points`.
+- **A boca de um portal fica três segundos depois do último jogador por perto** (`kMouthKept` em
+  `src/server/main.cpp`). Quem atravessa por um instante não está em nenhuma das duas salas: devolvidas na
+  hora, as bocas das duas sumiam e renasciam, e a porta de onde se acabou de sair se abria uma segunda vez
+  (2026-12-31). Conferir: entrar na casa e voltar, a porta continua aberta.
+- **Nada lê um arquivo na thread que desenha.** Um modelo é achado, conferido e lido pelo `model_reader`, que
+  também decodifica as imagens; para a placa elas vão em tiras. Um limite de 3 ms por quadro não tinha
+  adiantado, porque era olhado entre um modelo e outro, e um modelo levava até 230. Mede-se o quadro mais
+  longo, não a média: a porta da casa foi de 4 para 102 fps no pior meio segundo, e de 242 para uns 16 ms no
+  quadro mais longo (2026-12-31).
+- **O caminho mais curto entre duas poses pode passar pela barriga.** Os clipes se misturam por 0,2 s pela
+  rotação mais curta, que do quadril à picareta erguida atravessa o corpo. `arm_way` mede tronco e braços
+  quando lê um modelo e, quando uma passagem começa, procura a menor volta ao redor. Não se conserta clipe por
+  clipe: o defeito não está nos clipes. Conferir: `ctest -R arm_way`;
+  `cnp_arm_way_test --all` lista os que restam.
 - **Uma cena dedicada antes de um palpite.** `tools/portallab.sh` monta casos de portal em que cada
   número pode ser lido (com sol, sem outros mods). Quando um defeito aparece num jogo mas não lá, a
   diferença entre os dois é a causa: liste-a antes de mudar qualquer coisa.
@@ -454,6 +481,8 @@ Quando uma mudança mexe numa delas, confira do jeito que a linha diz.
 | `torches`, `cane` | Tochas; cana-de-açúcar nas margens, papel, livros |
 | `hunger` | Fome com saturação e cansaço, uma barra que o mod desenha (`side = both`) |
 | `enchant` | Experiência e uma mesa de encantamento com sorteio e uma dica (`side = both`) |
+| `falls` | Botas antiqueda, com que nenhuma queda custa nada, e a regra `fall_damage`; ligado nos mundos feitos de saltos, que as calçam em quem chega |
+| `gravity` | Painéis em que se anda parede acima e pelo teto, e botas que fazem de uma parede um chão (`core.body_gravity`); as câmaras de teste também o têm, por um link para a mesma pasta |
 | `gates`, `keys`, `grave` | As portas dos mundos (na praça, ou num mundo de sobrevivência os locais espalhados e as suas bocas); as sete chaves, os encaixes e o protocolo de níveis por trás dos locais; o túmulo da bolsa num mundo sem praça |
 
 Um mundo com um jeito de jogar próprio fica em `games/<nome>/`, com `mods/` e `textures/` para

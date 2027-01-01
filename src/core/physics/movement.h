@@ -338,6 +338,11 @@ struct MovementRules {
     // in a world that does not run along walls (core.body_rope). One body's.
     bool rope = false;
 
+    // Which way the body falls (core.body_gravity, core/physics/down.h): 0 the
+    // world's down. `gravity` is how strongly, whichever way it is. One body's,
+    // as `boat`, and never one's that drives.
+    uint8_t down = 0;
+
     bool drives() const { return accel > 0.0f; }
 
     // Whether a body here may leave the ground for longer than a jump. Nobody
@@ -368,6 +373,7 @@ inline void keep_body(MovementRules &to, const MovementRules &from)
     to.glide   = from.glide;
     to.balloon = from.balloon;
     to.rope    = from.rope;
+    to.down    = from.down;
     // A body made small or big (MovementRules::scale) keeps its size, and the
     // speeds it is given are a body at 1's: they shrink with it.
     to.scale = from.scale;
@@ -398,6 +404,10 @@ inline constexpr float kRopeTop     = 20.0f;   // m/s: the fastest a swing goes
 inline constexpr float kSlideHeight = 0.8f;    // the box sliding: under one block
 
 struct MovementLimits {
+    // Which way the body falls (MovementRules::down): height and rise below are
+    // measured along it. check_move alone reads it.
+    uint8_t down = 0;
+
     // The fastest horizontal speed any state allows: flying at a sprint, because
     // a player who is flying is allowed to and the server does not track that
     // state yet.
@@ -597,7 +607,8 @@ struct MovementState {
 
     // The height of the feet the last time an accepted claim stood on
     // something, or the server put the body somewhere. What
-    // MovementLimits::rise is measured from.
+    // MovementLimits::rise is measured from. Along the body's own up
+    // (MovementRules::down): its frame's y.
     double ground_y = 0.0;
 };
 
@@ -644,6 +655,10 @@ struct MovementVerdict {
     // And where the body last stood, written back the same way.
     double ground_y = 0.0;
 
+    // Whether it has something solid under its feet there, a node that holds a
+    // floor portal up not counted: what ends a fall (fall_step).
+    bool ground = false;
+
     std::string reason;   // empty when accepted
 };
 
@@ -664,11 +679,11 @@ MovementVerdict check_move(const MovementState &last, double x, double y, double
 // Whether a player standing with their feet at this position is inside
 // something solid. The player is two blocks tall, which is the same shape the
 // client's collision uses.
-bool inside_solid(const World &world, const NodeRegistry &registry, double x, double y, double z);
+bool inside_solid(const TurnedWorld &world, const NodeRegistry &registry, double x, double y, double z);
 
 // The same question, with a list of nodes that do not count (see SolidExemption),
 // for a body of this half width.
-bool inside_solid(const World &world, const NodeRegistry &registry, double x, double y, double z,
+bool inside_solid(const TurnedWorld &world, const NodeRegistry &registry, double x, double y, double z,
                   const SolidExemption *exempt, size_t exempt_count,
                   float half_width = kPlayerHalfWidth, float height = kPlayerHeight);
 

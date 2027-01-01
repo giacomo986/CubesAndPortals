@@ -107,6 +107,8 @@ typedef struct script_host {
     int (*portal_close)(void *ud, double x, double y, double z);
     int (*body_scale)(void *ud, int player, double scale);
     float (*body_size)(void *ud, int player);   // 0 for nobody
+    int (*body_gravity)(void *ud, int player, double x, double y, double z);
+    int (*body_down)(void *ud, int player, float *x, float *y, float *z);
     int (*portal_scale)(void *ud, int id, bool on);
     int (*portal_flat)(void *ud, int id, bool on);
     int (*portal_ready)(void *ud, double x, double y, double z);
@@ -178,6 +180,7 @@ typedef struct script_host {
     int (*held_enchant)(void *ud, int player);
     int (*wear_held)(void *ud, int player, int amount);
     int (*worn_take)(void *ud, int player, const char *square, int count);
+    int (*wear_item)(void *ud, int player, const char *item);   // put on them, where that square is empty
     int (*item_alias)(void *ud, const char *old_name, const char *name);
     int (*player_regen)(void *ud, int player, int on);
     int (*player_max_health)(void *ud, int player, int max);
@@ -366,6 +369,7 @@ typedef struct script_host {
     int (*cell_look)(void *ud, int x, int y, int z, int tint, const char *pieces);
     int (*node_foliage)(void *ud, int id, int on);   // a block that takes the season's colour
     void (*foliage)(void *ud, int r, int g, int b, double amount);
+    int (*node_up_face)(void *ud, int id, int r, int g, int b);   // the face that is up, in a colour
     void (*mapgen_core)(void *ud, int on);
     // Only these mods' stages make the ground (core.mapgen_only), one per call.
     void (*mapgen_only)(void *ud, const char *mod);
@@ -553,6 +557,7 @@ typedef struct script_host {
     // Where that player is looking, length 1, from the position the server
     // accepted; and the first block along a ray. Together they are a shot the
     // server decides without trusting a client's aim.
+    int (*player_eye)(void *ud, int player, double *x, double *y, double *z);
     int (*player_look)(void *ud, int player, float *x, float *y, float *z);
     // The chassis of the kart that player drives (core.player_tilt): pitch, roll, and
     // the bottom of its model from the feet. 0 for one not driving.

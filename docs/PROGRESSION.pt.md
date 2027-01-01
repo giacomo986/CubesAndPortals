@@ -80,6 +80,26 @@ barra à direita da hotbar mostra quanto resta. Um galão na mão, com clique di
 No criativo, e nos mundos que não têm lava nem galões (a pista), o voo continua livre. O carvão não
 é combustível do jetpack, de propósito: o jetpack comeria o da fornalha.
 
+## A gravidade
+
+| O quê | Receita | Números |
+|---|---|---|
+| Painel de gravidade | `ferro vidro ferro / vidro fragmento-de-cristal vidro / ferro vidro ferro`, 8 painéis | luz 13; 4 lingotes de ferro, 4 vidros e 1 fragmento por 8 |
+| Botas gravitacionais | `painel botas-de-ferro painel / - fragmento-de-cristal -` | 2 pontos e 195 usos, como as botas de ferro; alcançam 32 blocos; contando os painéis, 5 lingotes de ferro, 1 vidro e 1 fragmento e um quarto |
+
+O fragmento (`deep:shard`) vem dos cristais das cavidades profundas. Ao contrário do jetpack, nenhum dos dois
+queima nada: um painel leva só aonde alguém pôs painéis, e as botas só onde há uma parede em que ficar.
+Depois de 4 s sem nada sob as solas as botas soltam.
+
+## As quedas
+
+| O quê | Receita | Números |
+|---|---|---|
+| Botas antiqueda | `pena botas-de-ferro pena / lã - lã` | nenhuma queda custa nada; sem armadura e sem desgaste; 4 lingotes de ferro, 2 penas, 2 lãs |
+
+Uma queda custa um ponto por bloco além do terceiro, de 20: de 8 blocos 5 pontos, de 23 a vida. As botas ocupam o
+lugar das da armadura e das gravitacionais: ou umas ou outras.
+
 ## O petróleo
 
 | O quê | Receita (CF chapa de ferro, CC chapa de cobre, E engrenagem: veja **As peças**) | Números |
@@ -195,6 +215,8 @@ minutos, e os tempos dos atos.
 | Monstros e anéis | `mods/mobs/init.luau` (`RING`, `HARDER`) |
 | Obsidiana | `mods/infernoportal/init.luau` |
 | Jetpack | `mods/jetpack/init.luau` |
+| Painel e botas de gravidade | `mods/gravity/init.luau` |
+| Quedas e botas antiqueda | `src/core/physics/fall.h`, `mods/falls/init.luau` |
 | Petróleo | `mods/oil/init.luau` |
 | Peças | `mods/parts/init.luau` |
 | Recompensas e presentes dos portais | `mods/gates/init.luau` (`REWARD`) |

@@ -1281,7 +1281,11 @@ if serving then
         end
     end
 
-    core.event.on("core:world_ready", function() place_pieces() end)
+    core.event.on("core:world_ready", function()
+        -- floors go and lava drains under them: everybody comes in cushioned boots (mods/falls)
+        pcall(core.event.emit, "falls:shod", {})
+        place_pieces()
+    end)
 
     function server_step(dt: number)
         if #pieces_left > 0 then

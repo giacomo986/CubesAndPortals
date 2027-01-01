@@ -55,11 +55,11 @@ cnp_server ─── cnp_script, cnp_net, cnp_core      (no GPU, no window)
 | `worldgen/` | `worldgen` (stages in order, a column of chunks at a time; `world_hash`), `biome`, `noise`, `spawn` (in front of an opening, on the plaza, or on dry land for a survival world) |
 | `world/` | `columns` (which columns are in memory: blocks, then light, then let go), `daylight` (the world's clock; `sky_light_at`: sun and moon for drawing), `modifiers` (ABM/LBM), `node_meta` (what a cell remembers) |
 | `registry/` | `node_registry` (blocks), `node_shape` (a block's boxes, turned), `core_nodes` (the engine's blocks), `model_registry` |
-| `physics/` | `aabb` (the player's box against the world), `movement` (limits and validation), `fall`, `rigid` (boxes that tumble: one Jolt world per ECS world, the blocks round each box as static ground, each box meeting only its own; near a flat portal the hole taken out and the far side's ground put in, `RigidHole`; `core.mob_tumble`) |
+| `physics/` | `aabb` (the player's box against the world; `TurnedWorld`, the world as a body that falls another way sees it), `down` (the six ways to fall, and turning from one to another), `player` (the player's movement: input, gravity, collision, step), `movement` (limits and validation), `fall`, `rigid` (boxes that tumble: one Jolt world per ECS world, the blocks round each box as static ground, each box meeting only its own; near a flat portal the hole taken out and the far side's ground put in, `RigidHole`; `core.mob_tumble`) |
 | `portal/` | `portal_math` (oblique near plane, clip plane), `portal_traverse` (where a body comes out, facing which way), `portal_clip` (cutting the solids), `portal_tuning` (the six numbers of `config/portal.cfg`, and a flat opening's own, `portal_tuning_of`); `portal_ray` (a line of sight through openings) |
 | `item/` | `item_registry`, `inventory`, `container` (chests), `recipe`, `craft_grid`, `item_codec` (on disk) |
 | `ecs/` | `components` (Flecs), `health`, `drop`, `mob`, `lua_ecs` (the mods' components and systems) |
-| `media/` | `content_hash`, `media_set` (server side), `media_cache` (client side), `png`, `gltf`, `texture_pack`, `face_tiles`, `tile_bake` |
+| `media/` | `content_hash`, `media_set` (server side), `media_cache` (client side), `png`, `gltf`, `arm_way` (a hand kept out of the body between two clips), `texture_pack`, `face_tiles`, `tile_bake` |
 | `net/` | `protocol` (messages, version, handshake), `session` (`ServerSessions`: everything the server does with a peer, without a socket), `client_session`, `interest` (which chunks and in what order), `chunk_codec`, `transport` (ENet), `crypto`, `bytes` |
 | `storage/` | `world_db` (SQLite: chunks, chests, bags, metadata, migrations), `column_keeper` (the columns coming in, lit and let go; server and lone client) |
 | `ui/` | `panel` (panels declared by mods, layout and hit test) |
@@ -80,9 +80,8 @@ cnp_server ─── cnp_script, cnp_net, cnp_core      (no GPU, no window)
 | File | |
 |---|---|
 | `main.cpp` | `Session` (a world) and `Scene` (every world), the mods' host functions on the client side (`make_client_host`), `run_interactive` (local play), `run_network` (connected play), `run_bench`, `run_dual_bench`, `run_soak`, `run_verify`, and `main()` with the flags; the title menu and `serve_world` (a world of one's own, sandbox or survival) |
-| `player.cpp` | The player's movement: input, gravity, collision, step |
 | `gfx/` `snd/` | The only place that includes raylib |
-| `render/` | `world_render` (chunks and atlas), `portal_render` (targets, recursion, `draw_closed`: closed portals' membrane and its opening), `body_render`, `model_render` and `model_store` (glTF), `selection`, `mod_pass` (the mods' pass), `shaders.h` |
+| `render/` | `world_render` (chunks and atlas), `portal_render` (targets, recursion, `draw_closed`: closed portals' membrane and its opening), `body_render`, `model_render` and `model_store` (glTF), `model_reader` and `model_pictures` (models read and decoded on a thread of their own), `selection`, `mod_pass` (the mods' pass), `shaders.h` |
 | `ui/hud.cpp` | Hotbar, bag, panels, dig bar, notices |
 
 ### `src/server/main.cpp`
@@ -393,6 +392,33 @@ When a change touches one of them, check it the way the line says.
   camera that near for a sixteenth of a node of the walk at its big end, and frames fell in it
   (the garden's door, "the image flashes", 2026-11-07). Check: the garden's door with the eye
   40.016..40.04 (its front face is 40), no stripes; `portal_continuity` 0 pixels.
+- **Physics is written with y up, and a body that falls another way is moved into a turned world**
+  (`core.body_gravity`, protocol 142, 2027-01-01). Inside a `TurnedWorld` its down is -y again, so walking,
+  ledges, ladders and ropes know nothing of it. A question about where a body fits, stands or hangs takes a
+  `TurnedWorld`, never a `World` and a `feet.y - 1`; a box in the world is `body_box_down`. Client and server
+  change down at the same claim, the first one sent under the new rules (`Session::down`): changed as soon
+  as it was asked, the two measured one body two ways. Whatever puts a body somewhere (`teleport`, a bed, a
+  seat, a ride) calls `stand_upright`, as the place it has is good for somebody upright; a portal does not.
+  And an eye is never feet + 1.62: `net::eye_at`, `core.player_eye`. Check: `ctest -R "down|session"`, and
+  test chamber 19 from door to door.
+- **A fall ends when the body touches ground, and `v.ground` says so** (`movement.cpp`). It used to end when the
+  body stopped going down, and before that came the question "is it at a ledge?": the edge of the very floor
+  landed on answered yes, so from 0.9.0 to 2027-01-01 no landing on flat ground hurt anybody, and no test fell on
+  one. Anything new that moves a body down without a fall says so to `FallWatch` (`fall_reset`, `fall_lift`,
+  `fall_carry`). Check: `ctest -R session`, and the server's log, `fell N nodes, N points`.
+- **A portal's mouth outlives the last player near it by three seconds** (`kMouthKept` in
+  `src/server/main.cpp`). Whoever goes through is for a moment in neither room; given back at once, the
+  mouths of both were taken away and made again, and the door just come out of opened a second time
+  (2026-12-31). Check: into the house and back, the door stands open.
+- **Nothing reads a file on the thread that draws.** A model is found, checked, parsed and its pictures
+  decoded by `model_reader`; the card gets them a strip at a time. A limit of 3 ms a frame had not helped,
+  being looked at between one model and the next, and one model took up to 230. Measure the longest frame,
+  not the average: the house's door went from 4 to 102 fps in its worst half second, and from 242 to
+  some 16 ms in its longest frame (2026-12-31).
+- **The shortest way between two poses may be through the belly.** Clips are blended for 0.2 s by the
+  shortest turn, which from the hip to a raised pick is across the body. `arm_way` measures trunk and arms as
+  a model is read and, as a blend begins, finds the smallest way round. Do not mend it clip by clip: it is
+  not in the clips. Check: `ctest -R arm_way`; `cnp_arm_way_test --all` lists the ones left.
 - **A dedicated scene before a guess.** `tools/portallab.sh` builds portal cases where every
   number can be read (sunlit, no other mods). When a defect shows in a game but not there, the
   difference between the two is the cause: list it before changing anything.
@@ -440,6 +466,8 @@ When a change touches one of them, check it the way the line says.
 | `torches`, `cane` | Torches; sugar cane on the banks, paper, books |
 | `hunger` | Hunger with saturation and exhaustion, a bar the mod draws (`side = both`) |
 | `enchant` | Experience and an enchanting table with a random draw and a hint (`side = both`) |
+| `falls` | Cushioned boots, which make any fall free, and the rule `fall_damage`; linked into the worlds made of jumps, which put them on whoever comes |
+| `gravity` | Panels one walks on up a wall and across a ceiling, and boots that make a wall a floor (`core.body_gravity`); the test chambers have it too, by a link to the same folder |
 | `gates`, `keys`, `grave` | The worlds' doors (on the plaza, or in a survival world the scattered sites and their mouths); the seven keys, the slots and the level protocol behind the sites; the bag's grave in a world without a plaza |
 
 A world with a way of playing of its own is in `games/<name>/`, with `mods/` and `textures/` to

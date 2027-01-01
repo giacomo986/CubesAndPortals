@@ -429,6 +429,16 @@ struct Scaled {
     float scale = 1.0f;
 };
 
+// Which way a person falls, when not the world's (core.body_gravity,
+// core/physics/down.h), and where they look in the frame where that is down: a
+// Look has no heading for somebody walking up a wall. Their Position is still
+// their feet.
+struct Downed {
+    uint8_t down  = 0;
+    float   yaw   = 0.0f;
+    float   pitch = 0.0f;
+};
+
 // What a mod dresses a person in (core.player_wear), slot by slot: a model on
 // their rig and its tint, 0 for an empty slot. Drawn by everybody else.
 inline constexpr int kDressSlots = 10;

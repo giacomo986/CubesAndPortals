@@ -9,12 +9,20 @@
 #include "core/ecs/mob.h"
 #include "core/item/item_codec.h"
 #include "core/physics/aabb.h"
+#include "core/physics/down.h"
 #include "core/physics/movement.h"
 #include "core/registry/node_shape.h"
 
 namespace cnp::ecs {
 
 namespace {
+
+// What a carrier picks things up with: their box, whichever way they fall.
+AABB carrier_box(flecs::entity who, const Position &p)
+{
+    const Downed *d = who.try_get<Downed>();
+    return body_box_down(d != nullptr ? d->down : (uint8_t)0, Vec3{p.x, p.y, p.z}, kPlayerHalfWidth, kPlayerHeight);
+}
 
 // Whether the node at this point stops a falling stack. Asked of the node
 // registry rather than of World::is_solid, which answers "not air": a mod can
@@ -263,7 +271,7 @@ std::vector<flecs::entity_t> collect_drops(flecs::world &w, const ItemRegistry &
         for (flecs::entity who : carriers) {
             const Position &cp = who.get<Position>();
             if (!cp.valid) continue;
-            if (!boxes_overlap(box, player_box(Vec3{cp.x, cp.y, cp.z}))) continue;
+            if (!boxes_overlap(box, carrier_box(who, cp))) continue;
 
             Inventory &bag = who.get_mut<Inventory>();
 
@@ -289,7 +297,7 @@ std::vector<flecs::entity_t> collect_drops(flecs::world &w, const ItemRegistry &
         box.max = box.max + Vec3{0.5f, 0.5f, 0.5f};
         for (flecs::entity who : carriers) {
             const Position &cp = who.get<Position>();
-            if (!cp.valid || !boxes_overlap(box, player_box(Vec3{cp.x, cp.y, cp.z}))) continue;
+            if (!cp.valid || !boxes_overlap(box, carrier_box(who, cp))) continue;
             if (who.get_mut<Inventory>().add(items, a.item, 1) != 0) continue;   // no room
             changed.push_back(who.id());
             spent.push_back(arrow);

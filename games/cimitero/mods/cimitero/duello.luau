@@ -812,6 +812,7 @@ local function step(p: number, d: Duel, dt: number)
         all[p] = nil
         return
     end
+    if d.on then core.no_fall(p, 1) end   -- who fights in the air comes down from there
     d.vy = (y - d.y) / math.max(dt, 0.001)
     d.y = y
     d.still = if math.abs(d.vy) < 0.3 then d.still + dt else 0

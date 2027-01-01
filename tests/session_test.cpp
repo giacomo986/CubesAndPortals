@@ -15,6 +15,7 @@
 #include "core/ecs/machine.h"
 #include "core/net/protocol.h"
 #include "core/net/session.h"
+#include "core/registry/core_nodes.h"
 #include "core/world/daylight.h"
 
 #include <cmath>
@@ -505,6 +506,182 @@ int main()
         const int onto = run(true, false), ground = run(false, false);
         check(onto <= 100 - 20 && onto >= 100 - 21, "falling as far onto one costs what it should");
         check(ground == 100 - 20, "as it does with none there");   // twenty-four less the step up, three of them free
+    }
+
+    // Landing on a floor hurt nobody from 0.9.0 to 2027-01-01: its edge was taken
+    // for a ledge the body hung from. What that hid is here too.
+    std::printf("\nfalls and what ends them\n");
+    {
+        NodeRegistry reg;
+        register_core_nodes(reg);
+        const BlockId stone = reg.find("core:stone");
+        check(stone != kAir, "there is stone to fall on");
+        // A floor whose top is at `top`, and what else `more` puts in.
+        const auto with = [&](int top, auto &&more, auto &&run) {
+            const auto world = std::make_unique<World>();
+            for (int x = -6; x <= 40; ++x)
+                for (int z = -6; z <= 6; ++z) world->set_block(x, top - 1, z, stone);
+            more(*world);
+            ServerSessions s(make_server(), spawn);
+            s.set_world(world.get(), &reg);
+            join(s, 1, "alice", 0.0);
+            s.set_max_health(1, 100);
+            s.heal(1, 100);
+            double     now = 1.0;
+            const auto say = [&](Vec3 at) {
+                Move c;
+                c.seq   = (uint32_t)(now * 100.0);
+                c.x = at.x, c.y = at.y, c.z = at.z;
+                c.scope = (uint8_t)Scope::Enter;
+                c.epoch = s.find(1)->epoch;
+                c.gen   = s.find(1)->movement_gen;
+                const auto buf = c.encode();
+                s.on_message(1, (uint8_t)Channel::Entity, buf.data(), buf.size(), now);
+                now += 0.05;
+            };
+            // Falling from `at` with that speed up, down to `floor`, a claim every twentieth.
+            const auto drop = [&](Vec3 at, float up, float floor, float g = 25.0f) {
+                for (say(at); at.y > floor;) {
+                    up -= g * 0.05f;
+                    at.y = std::max((double)floor, at.y + up * 0.05);
+                    say(at);
+                }
+                say(at);
+                return at;
+            };
+            run(s, say, drop, now);
+            return 100 - (int)s.health_of(1);
+        };
+        const auto nothing = [](World &) {};
+        const auto put     = [](ServerSessions &s, Vec3 at, double now) { s.teleport(1, at.x, at.y, at.z, now, "test"); };
+
+        check(with(10, nothing, [&](auto &s, auto &, auto &drop, double &now) {
+                  put(s, Vec3{0.5, 22.0, 0.5}, now);
+                  drop(Vec3{0.5, 22.0, 0.5}, 0.0f, 10.0f);
+              }) == 9, "twelve nodes onto a flat floor cost nine");
+        check(with(10, nothing, [&](auto &s, auto &, auto &drop, double &now) {
+                  put(s, Vec3{0.5, 13.0, 0.5}, now);
+                  drop(Vec3{0.5, 13.0, 0.5}, 0.0f, 10.0f);
+              }) == 0, "three cost nothing");
+        check(with(10, nothing, [&](auto &s, auto &say, auto &drop, double &now) {
+                  put(s, Vec3{0.5, 18.0, 0.5}, now);
+                  drop(Vec3{0.5, 18.0, 0.5}, 0.0f, 10.09f);   // where the server first says ground
+                  say(Vec3{0.5, 10.0, 0.5});
+              }) == 5, "eight cost five, felt a little early or not");
+        check(with(10, [&](World &w) { for (int y = 10; y < 12; ++y) for (int z = -6; z <= 6; ++z) w.set_block(1, y, z, stone); },
+                   [&](auto &s, auto &, auto &drop, double &now) {
+                  put(s, Vec3{0.69, 22.0, 0.5}, now);
+                  drop(Vec3{0.69, 22.0, 0.5}, 0.0f, 10.0f);
+              }) == 9, "nor is the foot of a wall two high a ledge to hang from");
+        check(with(10, [&](World &w) { for (int y = 10; y < 18; ++y) for (int z = -6; z <= 6; ++z) w.set_block(1, y, z, stone); },
+                   [&](auto &s, auto &say, auto &drop, double &now) {
+                  put(s, Vec3{0.69, 28.0, 0.5}, now);
+                  Vec3 at = drop(Vec3{0.69, 28.0, 0.5}, 0.0f, 18.0f - kHangDrop);   // by its hands
+                  for (int i = 0; i < 4; ++i) say(at);
+                  for (; at.y < 18.0; at.y += 0.25) say(at);                         // and up over it
+                  say(Vec3{1.5, 18.0, 0.5});
+              }) == 0, "hands that catch a ledge end a fall, and so does climbing over it");
+        check(with(10, [&](World &w) {
+                       for (int x = 0; x <= 30; ++x)
+                           for (int y = 10; y < 40 - x; ++y)
+                               for (int z = -2; z <= 2; ++z) w.set_block(x, y, z, stone);
+                   },
+                   [&](auto &s, auto &say, auto &, double &now) {
+                  put(s, Vec3{0.5, 40.0, 0.5}, now);
+                  for (float x = 0.5f; x < 32.0f; x += 0.4f) say(Vec3{x, std::max(10.0, 40.0 - std::floor(x - 0.3f)), 0.5});
+                  for (int i = 0; i < 4; ++i) say(Vec3{32.0, 10.0, 0.5});
+              }) == 0, "a stair of thirty run down is thirty steps, not one fall");
+        check(with(10, nothing, [&](auto &s, auto &say, auto &, double &now) {
+                  put(s, Vec3{0.5, 60.0, 0.5}, now);
+                  put(s, Vec3{0.5, 10.0, 0.5}, now);
+                  for (int i = 0; i < 4; ++i) say(Vec3{0.5, 10.0, 0.5});
+              }) == 0, "being put down fifty nodes lower is no fall");
+        check(with(10, nothing, [&](auto &s, auto &say, auto &drop, double &now) {
+                  put(s, Vec3{0.5, 10.0, 0.5}, now);
+                  say(Vec3{0.5, 10.0, 0.5});
+                  s.launch(1, Vec3{0.0, 20.0, 0.0}, now, 2.0, true);
+                  say(Vec3{0.5, 10.0, 0.5});   // it has not heard of it yet
+                  drop(Vec3{0.5, 10.1, 0.5}, 20.0f, 10.0f);
+              }) == 0, "down from as high as a launch threw it, nothing");
+        check(with(4, [&](World &w) { for (int x = -6; x <= 0; ++x) for (int z = -6; z <= 6; ++z) w.set_block(x, 15, z, stone); },
+                   [&](auto &s, auto &say, auto &drop, double &now) {
+                  put(s, Vec3{0.5, 16.0, 0.5}, now);
+                  say(Vec3{0.5, 16.0, 0.5});
+                  s.launch(1, Vec3{2.0, 20.0, 0.0}, now, 3.0, true);
+                  drop(Vec3{1.5, 16.1, 0.5}, 21.0f, 4.0f);   // claims twenty a second rise a little less than it is worth
+              }) == 9, "and twelve further down cost nine");
+        check(with(10, nothing, [&](auto &s, auto &, auto &drop, double &now) {
+                  put(s, Vec3{0.5, 30.0, 0.5}, now);
+                  MovementRules moon = s.find(1)->movement;
+                  moon.gravity       = -2.5f;
+                  s.set_body_movement(1, moon, now);
+                  drop(Vec3{0.5, 30.0, 0.5}, 0.0f, 10.0f, 2.5f);
+              }) == 0, "a tenth of the gravity, a tenth of the fall");
+        // Through a door to somewhere thirty nodes lower, on foot.
+        check(with(10, [&](World &w) { for (int x = 20; x <= 30; ++x) for (int z = -6; z <= 6; ++z) w.set_block(x, 39, z, stone); },
+                   [&](auto &s, auto &say, auto &, double &now) {
+                  s.open_portal(make_portal(PortalAxis::XY, Vec3{25.5f, 41.0f, 0.5f}));
+                  s.open_portal(make_portal(PortalAxis::XY, Vec3{5.5f, 11.0f, 0.5f}));
+                  put(s, Vec3{25.5, 40.0, 3.0}, now);
+                  const int had = (int)s.find(1)->crossings;
+                  for (float z = 3.0f; z > -3.0f && (int)s.find(1)->crossings == had; z -= 0.2f) say(Vec3{25.5, 40.0, z});
+                  check((int)s.find(1)->crossings == had + 1, "a door thirty nodes up is walked through");
+                  const MovementState at = s.find(1)->authority();
+                  check(at.y < 12.0, "and comes out below");
+                  for (int i = 0; i < 6; ++i) say(Vec3{at.x, 10.0, at.z});
+              }) == 0, "and stepping through it is no fall");
+    }
+
+    std::printf("\na body that falls another way (core.body_gravity)\n");
+    {
+        const auto     world = std::make_unique<World>();
+        NodeRegistry   reg;
+        ServerSessions s(make_server(), spawn);
+        s.set_world(world.get(), &reg);
+        join(s, 1, "alice", 0.0);
+        s.set_max_health(1, 100);
+        s.heal(1, 100);
+        double now = 1.0;
+        s.teleport(1, 0.0f, 80.0f, 0.0f, now, "test");
+        const auto say = [&](Vec3 at) {
+            Move c;
+            c.seq   = (uint32_t)(now * 100.0);
+            c.x = at.x, c.y = at.y, c.z = at.z;
+            c.scope = (uint8_t)Scope::Enter;
+            c.epoch = s.find(1)->epoch;
+            c.gen   = s.find(1)->movement_gen;
+            const auto buf = c.encode();
+            s.on_message(1, (uint8_t)Channel::Entity, buf.data(), buf.size(), now);
+            now += 0.05;
+        };
+        const auto turned = [&](uint8_t down) {
+            MovementRules rules = s.find(1)->movement;
+            rules.down          = down;
+            return s.set_body_movement(1, rules, now);
+        };
+        say(Vec3{0.0f, 80.0f, 0.0f});
+        check(turned(3), "a body is given another way to fall");
+        check(s.find(1)->down == 0, "and falls as it did until it says it has turned");
+        float x = 0.0f;
+        for (int i = 0; i < 48; ++i, x += 0.5f) say(Vec3{x, 80.0f, 0.0f});
+        check(s.find(1)->down == 3 && std::fabs(s.find(1)->authority().x - (x - 0.5f)) < 0.01f,
+              "then it falls along x, and the server believes it");
+        say(Vec3{x - 0.9f, 80.0f, 0.0f});   // a step up, which there is back along x
+        const int left = s.health_of(1);
+        check(left <= 100 - 20 && left >= 100 - 21, "and landing costs what the same fall down does");
+
+        s.teleport(1, 0.0f, 80.0f, 0.0f, now, "test");
+        check(s.find(1)->movement.down == 0, "put somewhere, it is upright again");
+        say(Vec3{0.0f, 80.0f, 0.0f});
+        check(turned(2) && (say(Vec3{0.0f, 80.0f, 0.0f}), s.find(1)->down == 2), "turned again");
+        s.lie(1, true, Vec3{0.0f, 80.0f, 0.0f}, 0.0f, now);
+        check(s.find(1)->movement.down == 0, "laid down, it is upright");
+        s.lie(1, false, Vec3{0.0f, 80.0f, 0.0f}, 0.0f, now);
+        say(Vec3{0.0f, 80.0f, 0.0f});
+        check(turned(1) && (say(Vec3{0.0f, 80.0f, 0.0f}), s.find(1)->down == 1), "and turned once more");
+        s.hurt(1, 1000, now);
+        check(s.find(1)->movement.down == 0, "and dead, it comes back upright");
+        check(!turned(6), "there is no seventh way to fall");
     }
 
     std::printf("\n%s\n", g_failures == 0 ? "all session checks passed" : "SESSION CHECKS FAILED");

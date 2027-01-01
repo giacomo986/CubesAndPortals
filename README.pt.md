@@ -144,7 +144,7 @@ A compilação gera estes programas:
 | `build/tools/cnp_modpack` | empacota um mod num único arquivo `.cnpmod` |
 
 Uma compilação de desenvolvimento lê `mods/`, `games/` e `assets/` do checkout, então rode-a de
-lá. Os testes rodam com `ctest --test-dir build` (18 testes, uns dois minutos).
+lá. Os testes rodam com `ctest --test-dir build` (22 testes, uns dois minutos).
 
 Os pacotes para os jogadores são feitos pelos scripts em `tools/dist/` e vão para
 `<pasta de build>/dist/`. O pacote do Windows é compilado **a partir do Linux** com zig; o do
@@ -255,7 +255,7 @@ mundo atrás dele (`mods/gates`), levam a sete mundos, todos salas do mesmo serv
   para cada item, mais rico quanto mais raro; materiais, missões do povo da cidade, recomprar o
   que se vendeu; o Açougueiro, e o Guardião da cripta com a saída numa sala própria. Guia em
   [`games/arpg/README.pt.md`](games/arpg/README.pt.md).
-- **As câmaras de testes** (`games/chambers`): dezoito câmaras de quebra-cabeça com portais, uma
+- **As câmaras de testes** (`games/chambers`): dezenove câmaras de quebra-cabeça com portais, uma
   arma de portais que cresce com você, cubos, botões, plataformas de lançamento, torretas, pontes de
   luz, géis, um funil e um painel inclinado.
 - **Os backrooms** (`games/backrooms`): três níveis infinitos com escadas, poços, piscinas,
@@ -548,6 +548,16 @@ estação quando não; um desvio energizado vira o carrinho para a direita.
 ao dobro da velocidade de nado e vire com A e D (ele empurra as criaturas e quica em outros
 barcos), clique direito numa margem (ou encalhe) para descer com ele de volta na bolsa.
 
+**A gravidade** (`mods/gravity`). Os painéis de gravidade (ferro, vidro e um fragmento de cristal, oito por vez)
+brilham em chãos, paredes e tetos: ande contra um deles numa parede e você continua subindo, e depois pelo teto,
+enquanto houver painéis sob os pés. As botas gravitacionais (botas de ferro, dois painéis e um fragmento de cristal) não precisam
+deles: calçadas, um clique direito de mão vazia numa parede ou num teto, até 32 blocos, faz dele o seu chão, e
+outro clique traz você de volta.
+A face de um painel que está para cima, para você, é dourada.
+
+**As quedas** (`mods/falls`). Uma queda custa um ponto de vida por bloco além do terceiro; com as botas antiqueda nos
+pés (botas de ferro, duas penas, duas lãs) não custa nada. Os mundos feitos de saltos as calçam em você na chegada.
+
 **Voar** (`mods/glider`, `mods/balloon`). Uma asa-delta de lã e gravetos, na mão, se abre quando
 você pula de uma altura e leva você para onde olha -- olhe para baixo para mergulhar, para cima para
 frear, agache para fechá-la e cair. Um balão de ar quente sobe de um terreno aberto: pule para
@@ -713,7 +723,7 @@ O plano completo e suas decisões estão em [`docs/DESIGN.md`](docs/DESIGN.pt.md
 Depois de compilar ([acima](#compilar-a-partir-do-código)), a partir do checkout:
 
 ```sh
-ctest --test-dir build                       # 18 testes, uns dois minutos; -LE gpu pula o que abre uma janela
+ctest --test-dir build                       # 22 testes, uns dois minutos; -LE gpu pula o que abre uma janela
 
 ./build/src/client/cnp_client                # o menu de título
 ./build/src/client/cnp_client --quick        # início rápido: um mundo local de teste, nada é salvo
@@ -917,11 +927,11 @@ servidor rodando através de reinícios e travamentos, com um log por dia.
 
 ### Testes
 
-Dezoito, escolhidos porque protegem coisas que quebram em silêncio e custam caro: entrada da rede
+Vinte e dois, escolhidos porque protegem coisas que quebram em silêncio e custam caro: entrada da rede
 (`protocol`, `chunk_codec`, `crypto`), a tabela de jogadores do servidor depois que entram
-(`session`), mundos salvos (`storage`, `migration`, `persistence`),
+(`session`), os arquivos que um mundo envia (`media_cache`), mundos salvos (`storage`, `migration`, `persistence`),
 matemática e colisões dos portais (`portal_math`, `portal_traverse`, `physics_box`,
-`portal_continuity` na GPU, num Xephyr 1920x1080 próprio quando o Xephyr existe), a sandbox dos mods (`script_isolation`), os
+`portal_continuity` na GPU, num Xephyr 1920x1080 próprio quando o Xephyr existe), um corpo que cai para outro lado (`down`), as mãos mantidas fora do corpo (`arm_way`), a luz das lâmpadas (`light`), a sandbox dos mods (`script_isolation`), os
 próprios mods (`mods_smoke` inicia cada jogo e falha se um mod não carregou ou foi desligado;
 `mods_play` faz o mesmo com um jogador andando, falando no chat e cavando em cada mundo;
 `mod_notice` confere que um mod desligado é avisado aos admins dele, e só a eles; `api_types` amarra a parte de `core` escrita à mão aos seus tipos), e cliente e servidor de acordo

@@ -776,6 +776,7 @@ Keep the bag on death (no grave) = Tieni la borsa alla morte (niente tomba)
 The sun moves (day and night) = Il sole si muove (giorno e notte)
 The weather changes by itself = Il meteo cambia da solo
 Hunger = Fame
+Falls hurt = Le cadute fanno male
 on = sì
 off = no
 on (now) = sì (adesso)
@@ -2807,3 +2808,12 @@ Outer door = Uscio
 miccia:bracciale = Congegno di Bruno
 /evento {} 1-{} = /evento {} 1-{}
 /evento {} | torna = /evento {} | torna
+
+# --- La gravità (mods/gravity) ---
+gravity:panel = Pannello di gravità
+gravity:boots = Stivali gravitazionali
+falls:boots = Stivali anticaduta
+Boots = Stivali
+Panel = Pannello
+No room to turn over here = Qui non c'è posto per girarsi
+The gravity boots lost their grip = Gli stivali gravitazionali hanno perso la presa

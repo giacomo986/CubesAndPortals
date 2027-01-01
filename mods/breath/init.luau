@@ -17,7 +17,6 @@ local MAX = 10           -- bubbles
 local LOSE = 1 / 1.5     -- bubbles a second under water
 local GAIN = 4           -- bubbles a second out of it
 local DROWN = 2          -- points a second with none left
-local EYE = 1.62         -- the engine's eye height
 
 local shown = MAX
 
@@ -65,7 +64,7 @@ if serving then
         local here: { [number]: boolean } = {}
         for _, p in core.players() do
             here[p] = true
-            local x, y, z = core.player_pos(p)
+            local x, y, z = core.player_eye(p)
             if x then
                 local l = lungs[p]
                 if l == nil then
@@ -73,7 +72,7 @@ if serving then
                     lungs[p] = l
                 end
                 l.gills = math.max(0, l.gills - ev.dt)
-                local under = water()[core.get_block(math.floor(x), math.floor(y + EYE), math.floor(z)) or 0] == true
+                local under = water()[core.get_block(math.floor(x), math.floor(y), math.floor(z)) or 0] == true
 
                 if under and l.gills <= 0 then
                     l.air = math.max(0, l.air - LOSE * ev.dt)

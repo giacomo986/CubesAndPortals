@@ -461,6 +461,8 @@ if serving then
 
     local LISTENS: { [number]: boolean } = {}
     core.event.on("core:world_ready", function()
+        -- from the catwalks down is a way like another: cushioned boots for everybody (mods/falls)
+        pcall(core.event.emit, "falls:shod", {})
         pcall(function() core.event.on("miccia:talk", function(ev) LISTENS[ev.player] = if ev.on then true else nil :: any end) end)
     end)
     local function step_waves(anybody: boolean)

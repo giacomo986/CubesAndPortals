@@ -241,6 +241,12 @@ Each file is **a chunk of its own**, so it has its own 200 locals: the limit Lua
 main body, which a long mod reaches (`mods/villagers` did). The files share the mod's globals and
 its VM -- the same quota, the same budget, the same `core`.
 
+**A second file makes the whole mod slower.** With one file Luau calls `math.*` and `bit32.*` by a short cut;
+the first `require` turns that off for every file of the mod. Splitting `games/inferno` took its columns from
+79 to 143 ms and put some of them over the interrupt budget: the mod was switched off in play, far from the
+spawn (2026-12-29). A mod with a heavy `core.register_mapgen` stays in one file, in `do ... end` blocks to spare
+its locals.
+
 - **Paths are Luau's own** (require-by-string): `./` and `../` from the file asking, `.luau`
   added, a directory meaning its `init.luau`, and **`@self/` for "inside me"**: from an
   `init.luau` its own folder, from `a.luau` the folder `a/`. An editor that knows Luau follows
@@ -342,7 +348,9 @@ Each mod has its own `lua_State`, its own memory quota and its own interrupt bud
 consequences are checked by `tests/script_isolation_test.cpp` (it runs in `ctest`, without a GPU):
 
 - A mod in an **infinite loop** is interrupted (`script exceeded its interrupt budget`) and
-  disabled. The others go on running **in the same tick**.
+  disabled. The others go on running **in the same tick**. It happens to one whose work is only long,
+  too: many searches for a building lot in one tick switched the villagers off. Work that can grow goes in a queue and
+  is done a piece a tick, in a coroutine (`find_lot` in `mods/villagers/land.luau`).
 - A mod that **runs out of memory** gets a Lua error, it does not kill the process. It is the
   lesson of M1's 512 world, where the OOM killer came first.
 - **Globals are not shared**: two mods can both have `elapsed` and `on_step` without seeing each
@@ -715,6 +723,7 @@ core.sky_cosmos(how_much, x, y, z)               -- other universes for a sky, a
 core.cloud_sea(base, top)                        -- the sky's clouds again between these heights: a sea under islands (games/skies)
 core.node_foliage(id, on?)                       -- a block that takes the season's colour
 core.foliage(r, g, b, how_much)                  -- the season's colour on the foliage, 0..1
+core.node_up_face(id, r, g, b)                   -- its face that is up, for whoever looks, in a colour
 core.world_glow(r, g, b)                         -- this world's least light, a colour 0..1: dim, not black (the inferno, yafps)
 core.mist(r, g, b, thickness, top, bank)          -- a mist over this world, with a thicker bank under a height (secca)
 core.mist_beam(x, y, z, dx, dy, dz, degrees, reach, r, g, b) -- a lighthouse's beam, seen in the mist; one at a time, reach 0 puts it out
@@ -1852,6 +1861,33 @@ by the server with them.
   one player hang on `core.rope` -- only the rope: jump lets go, crouch lets it out, sprint takes it in,
   and the server allows the swing. `mods/rewards`' rope gun.
 
+### Walking on walls: `core.body_gravity`
+
+```luau
+core.body_gravity(player, 1, 0, 0)          -- the wall towards +X is their floor
+core.body_gravity(player, 0, -1, 0)         -- and the world's floor again
+local dx, dy, dz = core.body_down(player)   -- which way they fall
+local ex, ey, ez = core.player_eye(player)  -- where they see from, along their own up
+```
+
+* One of six ways, the nearest to the one asked. Everything the body does is done that way round: walking,
+  jumping, stairs, ledges, falls, digging and building; the camera swings over in about half a second, and
+  the others see the body swing with it.
+* It turns about the body's middle. False when there is no room to stand that way within a node, for whoever
+  is riding, sitting, lying or driving, and for a client older than protocol 142.
+* A death, a bed, a seat and `core.player_place` stand them up again. Through a portal their down stays what
+  it was; into another world they arrive upright.
+* At the foot of the wall that becomes the floor the look goes round with the body, for whoever is facing that
+  wall or backing into it: walking into it they go on walking up it. Looking along it, or from farther than
+  half a node, the look stays on what it was on.
+* **Do not write `core.player_pos` plus 1.62**: that is the eye of somebody upright. `core.player_eye` is right
+  for everybody, crouched and small ones too.
+* `mods/gravity` is the example: panels that hold whoever walks on them, and boots that choose a wall by a click.
+  A world of its own gets them with a link in its `mods/` (`games/chambers/mods/gravity`); without furnace and armour
+  there are no recipes, and its pictures are beside the mod, as that world's textures are others.
+* A mod that watches where a player was a tick ago takes a portal for a long step: after a move of more than a
+  few nodes, look again from the start (`arrives` in `mods/gravity`).
+
 ### Only one gets in the kart: `core.body_drive` and `core.body_model`
 
 ```luau
@@ -2421,6 +2457,13 @@ On the server `core.no_fall(player, seconds)` lets somebody drop from any height
 `core.stream_ahead(player, slot, x, y, z, chunks)` has a place far away made and sent before they get
 there, so nobody watches it arrive. `games/cimitero` uses all four to turn a cathedral over
 (`rovescio.luau`, `lontano.luau`).
+
+**Falls** cost a point a block past the third, by the speed of the landing: less under a weaker
+`core.body_movement`, nothing for the body's own jump, however high a mod makes it. They count as the body
+touches the ground. What `core.player_launch` threw up comes down free as high as it was thrown, and
+`core.player_place` and an opening start a fall again from where they lead: `core.no_fall` is for the rest.
+A world made of jumps links `mods/falls` and emits `falls:shod` at `core:world_ready`: whoever comes has the
+cushioned boots on. `core.wear_item(player, item)` is how: it puts one of an item in its worn square, if that is empty.
 
 `core.side_view(distance, yaw, fov, seconds)` is the same camera with no tilt, **from the side**, for
 a platform game: A and D walk along the picture, W jumps, S crouches, and the body is kept on the

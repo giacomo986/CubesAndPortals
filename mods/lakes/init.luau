@@ -312,15 +312,13 @@ local STEP  = 0.2
 -- their look, and the last air before the look hits anything. Either may be
 -- nothing.
 local function pointing_at(player: number): ({ number }?, { number }?)
-    local px, py, pz = core.player_pos(player)
+    local px, py, pz = core.player_eye(player)
     local lx, ly, lz = core.player_look(player)
     if px == nil or py == nil or pz == nil or lx == nil or ly == nil or lz == nil then
         return nil, nil
     end
 
-    -- The eye, which is where a look starts. 1.62 is the engine's own number
-    -- (core.player_look says so), not one this mod picked.
-    local ex, ey, ez = px, py + 1.62, pz
+    local ex, ey, ez = px, py, pz   -- the eye, which is where a look starts
 
     local source: { number }? = nil
     local air: { number }? = nil

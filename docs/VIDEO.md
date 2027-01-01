@@ -161,7 +161,7 @@ Under it, the flight over the plaza — `piazza-alto`.
 | Inferno | caves, lava, fortresses, the guardian | `/inferno hall`, `/inferno brazier 1` | `inferno-lava`, `inferno-guardiano` |
 | Arena | five weapons, waves of demons | `/go arena` | `arena` |
 | Wastes | isometric point and click, town, the Butcher | `/arpg town`, `/arpg butcher`, `/arpg level 20` | `arpg-citta`, `arpg-boss` |
-| Test chambers | cubes, light bridges, gel, funnel | `/chamber 4`, `/chamber 16`, `/chamber 18` | `camere-gel`, `camere-imbuto` |
+| Test chambers | cubes, light bridges, gel, funnel, walking on walls | `/chamber 4`, `/chamber 16`, `/chamber 18`, `/chamber 19` | `camere-gel`, `camere-imbuto` |
 | Backrooms | pools, suburb, clowns | `/backrooms pool\|suburb\|party` | `back-piscina`, `back-clown` |
 | Parkour | walls, slides, grappling hook, the tower | `/parkour 1`, `/parkour tower 3`, `/parkour summit` | `parkour-muri`, `parkour-cima` |
 | Platformer | side view, powers, boss | `/plat 1-1`, `/plat fire`, `/plat boss` | `plat` |

@@ -28,7 +28,8 @@ layout(location = 5) in float aFlow;     // a liquid's picture runs: 0 still, 1.
                                          // +64 a glowing one, +128 held by a block
 layout(location = 6) in vec3  aLamp;     // the lamps here, red green blue, already turned to the face, 0..255
 layout(location = 7) in float aClassic;  // the classic look's light: sun in the high nibble, block in the low
-layout(location = 8) in float aFoliage;  // 1: takes the season's colour (core.foliage)
+layout(location = 8) in float aFoliage;  // 1: takes the season's colour (core.foliage); 2..: its face that is up
+                                         // takes uUpColour[aFoliage - 2] (core.node_up_face)
 
 uniform mat4 uProjection;
 uniform mat4 uView;
@@ -622,6 +623,9 @@ flat in float vDense;
 
 uniform sampler2D uTexture;
 uniform vec4      uFoliage;      // core.foliage: the season's colour, and how much of it
+uniform vec4      uUpColour[8];  // core.node_up_face: the colours
+uniform vec3      uUpPlus;       // and how much each face is up for whoever looks: +X +Y +Z,
+uniform vec3      uUpMinus;      // -X -Y -Z (more than one while the view swings over)
 uniform float     uNightSight;   // core.night_sight: nothing darker than this
 uniform vec3      uWorldGlow;    // core.world_glow: this world's own least light, a colour
 uniform float     uGamma;        // the player's gamma (Options): 1 as lit, more lifts the dark
@@ -713,8 +717,13 @@ void main()
 
     vec4 texel = texture(uTexture, uv);
     if (vFoliage > 0.5) {
-        float lum = dot(texel.rgb, vec3(0.3, 0.55, 0.15));
-        texel.rgb = mix(texel.rgb, min(lum * uFoliage.rgb, vec3(1.0)), uFoliage.a);
+        float lum  = dot(texel.rgb, vec3(0.3, 0.55, 0.15));
+        vec4  tint = uFoliage;
+        if (vFoliage > 1.5) {
+            tint    = uUpColour[clamp(int(vFoliage + 0.5) - 2, 0, 7)];
+            tint.a *= clamp(dot(max(vNormal, 0.0), uUpPlus) + dot(max(-vNormal, 0.0), uUpMinus), 0.0, 1.0);
+        }
+        texel.rgb = mix(texel.rgb, min(lum * tint.rgb, vec3(1.0)), tint.a);
     }
 
     // The sky's light: what this point sees of the sky, lit by the sky itself

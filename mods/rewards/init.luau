@@ -29,7 +29,6 @@ local drawing = side ~= "server"
 
 local ROPE, PORTAL, KART = "rewards:rope_gun", "rewards:portal_gun", "rewards:kart"
 local ROPES, SHOTS = 30, 12
-local EYE = 1.62
 
 local in_kart = false
 -- This machine: driving or not, for the view and the body drawn.
@@ -127,10 +126,10 @@ if serving then
     type Shot = { x: number, y: number, z: number, axis: number, sign: number, idx: number }
     -- A wall two cells tall where it was aimed, with room before it.
     local function aim(p: number): Shot?
-        local x, y, z = core.player_pos(p)
+        local x, y, z = core.player_eye(p)
         local dx, dy, dz = core.player_look(p)
         if x == nil or dx == nil then return nil end
-        local ox, oy, oz = x, y + EYE, z
+        local ox, oy, oz = x, y, z
         local cx, cy, cz, t = core.raycast(ox, oy, oz, dx, dy, dz, 64)
         if cx == nil then return nil end
         local nx, ny, nz = face_of(ox, oy, oz, dx, dy, dz, t, cx, cy, cz)

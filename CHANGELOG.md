@@ -7,7 +7,21 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
 ## Unreleased
 
-- The protocol is 141 (it was 139). Update both client and server: each does its own half of the points about the sword and about the files.
+- The protocol is 142 (it was 139). Update both client and server: each does its own half of the points about gravity, about the sword and about the files.
+- **Walking on walls and ceilings.** Two new things. The **gravity panel**, a block that glows: walk into one on a wall and you go on up
+  it, then across the ceiling, for as long as there are panels under your feet; off them you fall as always. The **gravity boots**, worn
+  on the feet: with an empty hand, a right click on a wall or a ceiling, even a distant one, makes it your floor; another click and you
+  are back. The others see you walk up there. Asked for by the community, and mods can do it too (`core.body_gravity`).
+- **Falls hurt again.** For a while landing on flat ground had cost nothing, from any height. Now it is a point of health for every
+  block past the third, counted when you touch the ground. Free as before: water, ladders, slides, ropes, gliders, and hands that catch a
+  ledge. Free too: coming down from where something threw you, stepping through a portal to a lower place, driving, and being moved by
+  the game. Weaker gravity, a softer landing.
+- **Cushioned boots.** Worn on the feet, no fall costs anything. Iron boots, two feathers and two balls of wool. In the worlds made of
+  jumps (test chambers, parkour, platformer, arena, laboratory, track, sky islands) you arrive with them on. And
+  `/rule fall_damage off` turns falls off for a whole world, where a world has the boots.
+- **The gravity panel shows which way is up.** Its face that is up is gold, and it is your own up: two players standing on two walls see
+  the gold on two different faces of the same panel. Mods can do it too (`core.node_up_face`).
+- **Test chambers: number 19, "the wall is a floor".** Gravity panels and portals together, to cross a pit. In worlds already begun too.
 - **The sword strikes with one hand.** In first person the blow is a cut from the upper right to the lower left, with the left arm
   still: before, both arms flew up in front of the eyes. A quick click shows the whole blow, to whoever strikes and to whoever
   watches. Struck walking, jumping or crouched, the legs go on walking instead of sliding along in the blow's stance. Any weapon a mod

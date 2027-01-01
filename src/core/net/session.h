@@ -317,6 +317,11 @@ struct Session {
     };
     PastMovement movement_past[4];
 
+    // Which way the body falls (MovementRules::down) by its client's last claim:
+    // a turn takes until that client has heard of it, and its claims until then
+    // are from a body that has not turned.
+    uint8_t down = 0;
+
     // Which of the server's placements of this body is the last one sent
     // (Move::epoch): a claim made before the client took it is dropped.
     uint32_t epoch        = 0;
@@ -855,6 +860,10 @@ double join_patience(const Session &s);
 // entirely, which is a log that can lie about the rule it reports.
 double quiet_for(const Session &s, double now);
 
+// Where a body's eye is, along its own up: what every reach and ray of its
+// is measured from.
+Vec3 eye_at(const Session &s);
+
 class ServerSessions {
 public:
     // The spawn is not optional and not a setter that may go uncalled. Every
@@ -914,8 +923,9 @@ public:
     // A launch (core.player_launch): the body is sent that speed and the
     // server lets it move as a crossing's grace allows, `seconds` long. A
     // body in a kart puts its chassis down afresh at the speed it is sent,
-    // and for a moment the server lets a put be that much faster.
-    bool launch(PeerId peer, Vec3 vel, double now, double seconds);
+    // and for a moment the server lets a put be that much faster. `whole` when
+    // it is all the speed the body has from then on, and not added to its own.
+    bool launch(PeerId peer, Vec3 vel, double now, double seconds, bool whole = false);
 
     // A blow's knock on this body, `seconds` of flight: no opening onto
     // another world takes it meanwhile (a crossing in that time is spent).
@@ -1193,6 +1203,7 @@ public:
     // One body's movement (TODO.md OPEN-47). False for a player who is not here
     // or has no body, and for numbers this engine cannot run.
     bool set_body_movement(PeerId peer, const MovementRules &rules, double now);
+    void stand_upright(Session &s, double now);   // its down the world's again
 
     // A body arriving through a mouth still what it was in the room it left
     // (a kart, take_carried): these rules under the numbering the client

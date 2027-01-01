@@ -289,6 +289,24 @@ int main()
                           "a body's boat, cart, mount, glider and balloon bits round trip, one at a time");
                 }
             }
+            {
+                // Which way it falls (142): said only when it is not down.
+                BodyMovement one;
+                one.rules         = MovementRules{};
+                const size_t upright = one.encode().size();
+                for (int down = 1; down < 7; ++down) {
+                    one.rules.down = (uint8_t)down;
+                    const auto   obuf = one.encode();
+                    BodyMovement oout;
+                    ByteReader   orr(obuf);
+                    const bool   read = BodyMovement::decode(orr, oout);
+                    if (down < 6)
+                        check(read && oout.rules.down == down && obuf.size() == upright + 1,
+                              "the way a body falls round trips, in one byte more");
+                    else
+                        check(!read, "and a way there is not is refused");
+                }
+            }
             for (const Spoilt &c : cases) {
                 BodyMovement bad;
                 bad.rules       = c.rules;
@@ -1185,6 +1203,18 @@ int main()
         }
         prop.players[0].off_item = prop.players[0].off_tint = 0;
         check(prop.encode().size() + 2 == gbuf.size(), "and one who is not says nothing of it");
+        {
+            // And which way they fall (142).
+            const size_t upright = prop.encode().size();
+            prop.players[0].down = 4;
+            const auto ob = prop.encode();
+            ByteReader obr(ob);
+            Entities   obout;
+            check(Entities::decode(obr, obout) && obout.players[0].down == 4 && obout.players[0].dress[2] == 7 &&
+                      ob.size() <= upright + 2,
+                  "a person who falls another way arrives falling that way");
+            prop.players[0].down = 0;
+        }
         std::vector<uint8_t> gair = gbuf;
         gair[gair.size() - 2] = gair[gair.size() - 1] = 0;
         ByteReader gz(gair);

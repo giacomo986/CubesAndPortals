@@ -230,14 +230,14 @@ if serving then
     end
 
     local function shoot(p: number): number?
-        local x, y, z = core.player_pos(p)
+        local x, y, z = core.player_eye(p)
         local lx, ly, lz = core.player_look(p)
         if x == nil or lx == nil then
             return nil
         end
         local id = (tonumber(core.storage_get("photo next")) or 0) + 1
         core.storage_set("photo next", tostring(id))
-        local ey = y + 1.62
+        local ey = y
         local yaw, pitch = math.atan2(lx, -lz), math.asin(math.clamp(ly, -1, 1))
         local tag = rare_at(x, ey, z)
         core.storage_set(`photo {id}`, string.format("%.2f,%.2f,%.2f,%.4f,%.4f,%s,%s", x, ey, z, yaw, pitch, tag,
@@ -499,14 +499,14 @@ if drawing then
     local zoom = 1.0
 
     local function take(p: number)
-        local x, y, z = core.player_pos(p)
+        local x, y, z = core.player_eye(p)
         local dx, dy, dz = core.player_look(p)
         if x == nil or y == nil or z == nil or dx == nil or dy == nil or dz == nil then
             return
         end
         temp_next += 1
         print(`album: shot {temp_next - TEMP} sent to the server`)
-        core.render.camera(temp_next, x, y + 1.62, z, math.atan2(dx, -dz), math.asin(math.clamp(dy, -1, 1)), FOV, true)
+        core.render.camera(temp_next, x, y, z, math.atan2(dx, -dz), math.asin(math.clamp(dy, -1, 1)), FOV, true)
         table.insert(unnumbered, { temp_next, 0 })
         to_server(p, "shoot")
     end

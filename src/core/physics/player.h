@@ -70,6 +70,11 @@ struct Player {
     bool  on_ground = false;
     bool  flying    = false;
 
+    // Which way it falls (MovementRules::down, core/physics/down.h). yaw and
+    // pitch, and every way a wall or a ledge is, are in the frame where that is
+    // -y; pos, velocity and the places below are the world's.
+    uint8_t down = 0;
+
     // How fast a body that drives is going along its heading, in m/s; negative
     // in reverse. Read off the chassis (core/physics/vehicle.h).
     float drive_speed = 0.0f;
@@ -182,11 +187,13 @@ struct Player {
     bool  roped    = false;
     Vec3  rope_at  = {};
     float rope_len = 0.0f;
-    Vec3  hands() const { return Vec3{pos.x, pos.y + kRopeHands, pos.z}; }
+    Vec3  hands() const { return pos + up() * kRopeHands; }
 
     Vec3 eye() const;
     Vec3 forward() const;
-    Vec3 up() const { return Vec3{0.0f, 1.0f, 0.0f}; }
+    Vec3 up() const;
+    // Its heading, level in its own frame: forward() with the head straight.
+    Vec3 ahead() const;
 };
 
 // How fast the wheel of a body that drives asks it to turn at full lock going
@@ -215,6 +222,12 @@ void player_update(Player &player, const World &world, const NodeRegistry &reg,
                    const MovementRules &rules, const PlayerInput &input, float dt,
                    std::vector<DriveEvent> *log = nullptr);
 
+// Has it fall another way from here on (core.body_gravity): turned about its
+// middle and moved out of what is in the way (turn_down), looking where it
+// looked as far as a head turns, at the speed it had -- and with both gone round
+// with it onto a wall it is at the foot of.
+void player_turn(Player &player, const World &world, const NodeRegistry &reg, const MovementRules &rules, uint8_t down);
+
 // A rope shot from the eye toward what the camera's ray (cam_eye, cam_look:
 // the crosshair) is on, into the first solid block within kRopeReach
 // (core.rope): the body hangs on it from there. False, and no rope, when
@@ -235,6 +248,7 @@ struct StepSmooth {
     float speed = 0.0f;
     bool  riding = false;  // Player::riding at the last note
 
+    // `y_before`: how high its feet were, along its own up (Player::down).
     void note(const Player &p, bool was_on_ground, float y_before);
     void settle(float dt);
 };
