@@ -15,8 +15,8 @@ In short:
 - **Pepe and Bruno in every world of the story.**
 - **Walking on walls and ceilings**, with gravity panels and boots.
 - **Falls hurt again**, unless you wear cushioned boots.
-- **It no longer plays with 0.25**: client and server must both be updated, and the add-ons with them. Saved worlds open as they
-  are; only the land of the laboratory and of the wasteland is made again, bag and missions kept (the old file stays beside
+- **Update client and server, and the add-ons with them.** A 0.25 still joins a 0.26 and the other way round, but without what is
+  new: no walking on walls, and no way into a world with very many add-ons. Saved worlds open as they are; only the land of the laboratory and of the wasteland is made again, bag and missions kept (the old file stays beside
   it, `.old`).
 - **The game has grown with its worlds**: the downloads are twice as large, and on Android it takes about 1.5 GB.
 

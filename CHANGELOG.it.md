@@ -15,8 +15,8 @@ In breve:
 - **Pepe e Bruno in ogni mondo della storia.**
 - **Si cammina sui muri e sui soffitti**, con i pannelli e gli stivali di gravità.
 - **Le cadute fanno di nuovo male**, a meno di avere ai piedi gli stivali anticaduta.
-- **Non gioca più con la 0.25**: vanno aggiornati sia il client sia il server, e con loro gli add-on. I mondi salvati si aprono come
-  sono; si rifà solo il terreno del laboratorio e della wasteland, tenendo borsa e missioni (il vecchio file resta accanto,
+- **Aggiorna client e server, e con loro gli add-on.** Una 0.25 entra ancora in una 0.26 e viceversa, ma senza le novità: non si
+  cammina sui muri, e non si entra in un mondo con moltissimi add-on. I mondi salvati si aprono come sono; si rifà solo il terreno del laboratorio e della wasteland, tenendo borsa e missioni (il vecchio file resta accanto,
   `.old`).
 - **Con i mondi nuovi il gioco pesa di più**: i file da scaricare sono il doppio, e su Android occupa circa 1,5 GB.
 
