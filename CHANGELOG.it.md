@@ -5,7 +5,22 @@
 Una voce per ogni alpha consegnata, la più recente in cima. Come si numerano e come si fa
 un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 
-## Non ancora uscito
+## 0.26.0-alpha.1 — 2027-01-01
+
+In breve:
+
+- **La storia si può giocare fino alla fine**: il laboratorio dell'ingegnere rifatto da capo, la battaglia dei sette mondi
+  paralleli, il matrimonio, e una casa che non è fatta di cubi.
+- **La Secca**, un mare di nebbia in cui si arriva con la Morsalto e Vela, e un faro che dà la caccia a orecchio.
+- **Pepe e Bruno in ogni mondo della storia.**
+- **Si cammina sui muri e sui soffitti**, con i pannelli e gli stivali di gravità.
+- **Le cadute fanno di nuovo male**, a meno di avere ai piedi gli stivali anticaduta.
+- **Non gioca più con la 0.25**: vanno aggiornati sia il client sia il server, e con loro gli add-on. I mondi salvati si aprono come
+  sono; si rifà solo il terreno del laboratorio e della wasteland, tenendo borsa e missioni (il vecchio file resta accanto,
+  `.old`).
+- **Con i mondi nuovi il gioco pesa di più**: i file da scaricare sono il doppio, e su Android occupa circa 1,5 GB.
+
+Una per una:
 
 - Il protocollo è 142 (era 139). Vanno aggiornati sia client che server: ognuno fa la sua metà dei punti sulla gravità, sulla spada e sui file.
 - **Si cammina sui muri e sui soffitti.** Due cose nuove. Il **pannello di gravità**, un blocco che si illumina: se ne trovi uno su un muro
@@ -161,12 +176,12 @@ un'alpha: [docs/BUILDING.it.md](docs/BUILDING.it.md#versioni).
 - **`core.render.blocks`**: un mod disegna un corpo fino a 28 x 28 x 28 blocchi, con le texture e la luce del mondo, grande e
   girato come vuole; costruito fuori dal thread dei fotogrammi. `tools/soglia.sh` mostra a che serve: un mondo nero con il
   corpo a quattro dimensioni dell'ultimo nemico, `/entita` da `1` a `6`.
-- **La battaglia dei sette mondi paralleli** (`tools/soglia.sh`, provvisoria). Dall'anello della Soglia sette portali portano ad
+- **La battaglia dei sette mondi paralleli** (`games/soglia`). Dall'anello della Soglia sette portali portano ad
   altrettanti mondi, ognuno con una fetta dell'ultimo nemico e una tacca. Tolta la tacca il mondo si chiude: il suo colpo
   passa agli altri, che si fanno più duri, e chi ci combatteva viene ad aiutare. Chi non ha da sparare colpisce la sua
   eco, una copia piccola che cammina nell'arena, con qualsiasi arma, o lancia i frammenti che lascia. `/battaglia` (admin). Più corpi di
   `core.render.blocks` con numeri vicini ora si vedono tutti: prima ogni coppia diventava uno solo.
-- **La Cripta della battaglia** (`tools/soglia.sh`, `/battaglia 2`). La prima delle sette arene fatta davvero: Pepe e Bruno sono
+- **La Cripta della battaglia** (`/battaglia 2`). Pepe e Bruno sono
   lì, la polvere nera che cade dai solchi si porta alla pentola e diventa la bomba che apre il guscio, in tre atti: le rovine,
   la lava che sale, le stanze di prova appese dove Bruno entra e la accende. `/battaglia 2 3` parte dal terzo.
   A nocciolo scoperto, altri tre mucchi fanno la bomba grande di Pepe: Bruno la fa cadere fra due porte, sempre più veloce, mentre i due

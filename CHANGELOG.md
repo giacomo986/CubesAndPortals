@@ -5,7 +5,22 @@
 One entry for every alpha handed out, the newest at the top. How they are numbered and how an
 alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 
-## Unreleased
+## 0.26.0-alpha.1 — 2027-01-01
+
+In short:
+
+- **The story can be played to its end**: the engineer's laboratory made again from scratch, the battle of the seven
+  parallel worlds, the wedding, and a house that is not made of cubes.
+- **The Shoal**, a sea of fog to sail to with the Morsalto and Vela, and a lighthouse that hunts by ear.
+- **Pepe and Bruno in every world of the story.**
+- **Walking on walls and ceilings**, with gravity panels and boots.
+- **Falls hurt again**, unless you wear cushioned boots.
+- **It no longer plays with 0.25**: client and server must both be updated, and the add-ons with them. Saved worlds open as they
+  are; only the land of the laboratory and of the wasteland is made again, bag and missions kept (the old file stays beside
+  it, `.old`).
+- **The game has grown with its worlds**: the downloads are twice as large, and on Android it takes about 1.5 GB.
+
+One by one:
 
 - The protocol is 142 (it was 139). Update both client and server: each does its own half of the points about gravity, about the sword and about the files.
 - **Walking on walls and ceilings.** Two new things. The **gravity panel**, a block that glows: walk into one on a wall and you go on up
@@ -156,12 +171,12 @@ alpha is made: [docs/BUILDING.md](docs/BUILDING.md#versions).
 - **`core.render.blocks`**: a mod draws a body of up to 28 x 28 x 28 blocks, with the world's textures and light, any size and
   turned as it likes; built off the frame thread. `tools/soglia.sh` shows what it is for: a black world with the last enemy's
   four-dimensional body, `/entita 1` to `6`.
-- **The battle of the seven parallel worlds** (`tools/soglia.sh`, provisional). From the Threshold's ring seven portals lead to
+- **The battle of the seven parallel worlds** (`games/soglia`). From the Threshold's ring seven portals lead to
   as many worlds, each with a slice of the last enemy and a notch. With the notch gone the world closes: its blow goes on
   to the others, which get harder, and whoever fought there comes to help. Whoever has nothing to shoot with strikes
   its echo, a small copy that walks the arena, with any weapon, or throws the fragments it leaves. `/battaglia` (admin). Several bodies of
   `core.render.blocks` with ids next to each other are now all drawn: before, each pair became one.
-- **The battle's Crypt** (`tools/soglia.sh`, `/battaglia 2`). The first of the seven arenas built for real: Pepe and Bruno are
+- **The battle's Crypt** (`/battaglia 2`). Pepe and Bruno are
   there, the black powder that falls from the seams is carried to the cauldron and becomes the bomb that opens the shell, in three
   acts: the ruins, the rising lava, the hanging test chambers where Bruno goes in and lights it. `/battaglia 2 3` starts at the third.
   With the core bare, three more lumps make Pepe's big bomb: Bruno drops it between two doors, faster and faster, while they argue about who

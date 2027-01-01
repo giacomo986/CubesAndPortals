@@ -5,7 +5,22 @@
 Uma entrada para cada alfa distribuída, a mais nova no topo. Como elas são numeradas e como se faz
 uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 
-## Ainda não lançado
+## 0.26.0-alpha.1 — 2027-01-01
+
+Em resumo:
+
+- **A história pode ser jogada até o fim**: o laboratório do engenheiro refeito do zero, a batalha dos sete mundos paralelos,
+  o casamento, e uma casa que não é feita de cubos.
+- **A Secca**, um mar de névoa aonde se chega com a Morsalto e a Vela, e um farol que caça de ouvido.
+- **Pepe e Bruno em todos os mundos da história.**
+- **Anda-se nas paredes e nos tetos**, com os painéis e as botas de gravidade.
+- **As quedas voltam a machucar**, a não ser com as botas antiqueda nos pés.
+- **Não joga mais com a 0.25**: é preciso atualizar o cliente e o servidor, e com eles os add-ons. Os mundos salvos se abrem como
+  estão; só o terreno do laboratório e da wasteland é refeito, mantendo a bolsa e as missões (o arquivo antigo fica ao lado,
+  `.old`).
+- **Com os mundos novos o jogo pesa mais**: os arquivos para baixar são o dobro, e no Android ele ocupa cerca de 1,5 GB.
+
+Uma por uma:
 
 - O protocolo é 142 (era 139). Atualize tanto o cliente quanto o servidor: cada um faz a sua metade dos pontos sobre a gravidade, sobre a espada e sobre os arquivos.
 - **Anda-se nas paredes e nos tetos.** Duas coisas novas. O **painel de gravidade**, um bloco que brilha: ande contra um deles numa parede e
@@ -158,12 +173,12 @@ uma alfa: [docs/BUILDING.pt.md](docs/BUILDING.pt.md#versões).
 - **`core.render.blocks`**: um mod desenha um corpo de até 28 x 28 x 28 blocos, com as texturas e a luz do mundo, do tamanho e
   virado como quiser; construído fora do thread dos quadros. `tools/soglia.sh` mostra para que serve: um mundo preto com o
   corpo de quatro dimensões do último inimigo, `/entita` de `1` a `6`.
-- **A batalha dos sete mundos paralelos** (`tools/soglia.sh`, provisória). Do anel do Limiar sete portais levam a outros tantos
+- **A batalha dos sete mundos paralelos** (`games/soglia`). Do anel do Limiar sete portais levam a outros tantos
   mundos, cada um com uma fatia do último inimigo e uma marca. Tirada a marca o mundo se fecha: seu golpe passa para os
   outros, que ficam mais duros, e quem lutava ali vem ajudar. Quem não tem com que atirar golpeia o eco
   dele, uma cópia pequena que anda pela arena, com qualquer arma, ou lança os estilhaços que ele deixa. `/battaglia` (admin). Vários corpos de
   `core.render.blocks` com números vizinhos agora aparecem todos: antes, cada par virava um só.
-- **A Cripta da batalha** (`tools/soglia.sh`, `/battaglia 2`). A primeira das sete arenas feita de verdade: Pepe e Bruno estão
+- **A Cripta da batalha** (`/battaglia 2`). Pepe e Bruno estão
   lá, a pólvora preta que cai dos sulcos vai para o caldeirão e vira a bomba que abre a casca, em três atos: as ruínas, a lava
   que sobe, as salas de teste suspensas onde Bruno entra e a acende. `/battaglia 2 3` começa no terceiro.
   Com o núcleo aberto, mais três montes fazem a bomba grande do Pepe: Bruno a faz cair entre duas portas, cada vez mais rápido, enquanto

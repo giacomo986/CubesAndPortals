@@ -36,9 +36,9 @@ Sem Gradle, porque não há Java: a `android.app.NativeActivity` carrega a `libc
   descarta onde o valor fica abaixo de zero (DESIGN.md 2.4, caminho B).
 - **Dados.** `mods/`, `games/` e `assets/` (os mesmos arquivos que o `stage.sh` põe no pacote de
   desktop) entram no APK em `data/`, listados em `data/files.txt`. Cada conteúdo entra uma vez só: a árvore
-  compartilha arquivos por symlink (507 MB seguindo-os, 123 MB de arquivos diferentes), então o
+  compartilha arquivos por symlink (1480 MB seguindo-os, 500 MB de arquivos diferentes), então o
   `files.txt` lista os outros como `caminho<TAB>o caminho que o guarda`, copiados dele no
-  telefone. O APK tem uns 80 MB; a cópia no telefone, uns 830 MB. Não são symlinks: o servidor de um
+  telefone. O APK tem uns 165 MB; a cópia no telefone, uns 1,5 GB. Não são symlinks: o servidor de um
   mundo não oferece aos clientes o código de um mod que tem um link para fora dele, e o tiro do
   jogo de tiro parava de funcionar. Hard links, o armazenamento dos apps do Android recusa. Na primeira execução de cada
   APK novo, o `client/android_boot.cpp` os copia para o armazenamento do app, e o `CNP_DATA_ROOT`
